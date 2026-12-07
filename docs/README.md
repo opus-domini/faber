@@ -82,6 +82,6 @@ flowchart TD
 | Check all 14 audit rules, capability checks, and `Makefile` targets | [Audit Rules and Makefile](/reference/audit-and-makefile.md) |
 | Use the 6 `sdlc-*` agent skills for specs, code, review, and docs | [SDLC Skills Catalog](/reference/skills.md) |
 | Verify a downloaded release or inspect the release pipeline | [Releasing and Verification](/reference/releasing.md) |
-| Read the permanent design decisions behind `faber` | [ADR Index](/adr/) |
+| Read the permanent design decisions behind `faber` | [Decisions (ADRs)](/adr/) |
 
 Next: [Quickstart](/getting-started/quickstart.md)

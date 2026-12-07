@@ -24,7 +24,7 @@
       subMaxLevel: 2,
       auto2top: true,
       topMargin: 24,
-      relativePath: false,
+      relativePath: true,
       search: {
         namespace: [[jsonQuote .Name]],
         maxAge: 86400000,
@@ -32,10 +32,12 @@
         depth: 3,
 [[- if .DocsIsPTBR]]
         placeholder: 'Buscar na documentação',
-        noData: 'Nenhum resultado encontrado'
+        noData: 'Nenhum resultado encontrado',
+        indexing: 'Indexando...'
 [[- else]]
         placeholder: 'Search documentation',
-        noData: 'No results found'
+        noData: 'No results found',
+        indexing: 'Indexing...'
 [[- end]]
       },
       copyCode: {
@@ -65,6 +67,69 @@
         close: 'Close',
         hint: 'Scroll to zoom · Drag to pan · Double-click to toggle · Esc to close'
 [[- end]]
+      },
+      adrI18n: {
+[[- if .DocsIsPTBR]]
+        filterPlaceholder: 'Filtrar ADRs por ID, decisão ou palavra-chave...',
+        filterAriaLabel: 'Filtrar ADRs',
+        clearFilter: 'Limpar filtro',
+        allStatuses: 'Todos',
+        sortNewest: 'Mais recentes',
+        sortOldest: 'Mais antigos',
+        sortToggleAriaLabel: 'Alternar ordem cronológica',
+        countOf: '{shown} de {total}',
+        showingOf: 'Exibindo {shown} de {total} ADRs',
+        loadMore: 'Carregar mais {count}',
+        showAll: 'Mostrar todos ({total})',
+        emptyFilter: 'Nenhum ADR corresponde aos filtros atuais.',
+        resetFilters: 'Limpar filtros',
+        breadcrumbRoot: 'Decisões (ADRs)',
+        positionOf: '{index} de {total}',
+        previousAdr: 'ADR anterior',
+        nextAdr: 'Próximo ADR',
+        allDecisions: 'Todos os ADRs',
+        relatedLabel: 'Relacionados',
+        statusLabel: 'Status',
+        dateLabel: 'Data',
+        sidebarCountAria: '{label} ({count} decisões)',
+        statusNames: {
+          accepted: 'Aceita',
+          proposed: 'Proposta',
+          superseded: 'Substituída',
+          deprecated: 'Obsoleta',
+          rejected: 'Rejeitada'
+        }
+[[- else]]
+        filterPlaceholder: 'Filter ADRs by ID, decision, or keyword...',
+        filterAriaLabel: 'Filter ADRs',
+        clearFilter: 'Clear filter',
+        allStatuses: 'All',
+        sortNewest: 'Newest first',
+        sortOldest: 'Oldest first',
+        sortToggleAriaLabel: 'Toggle chronological sort order',
+        countOf: '{shown} of {total}',
+        showingOf: 'Showing {shown} of {total} ADRs',
+        loadMore: 'Load {count} more',
+        showAll: 'Show all ({total})',
+        emptyFilter: 'No ADRs match the current filters.',
+        resetFilters: 'Reset filters',
+        breadcrumbRoot: 'Decisions (ADRs)',
+        positionOf: '{index} of {total}',
+        previousAdr: 'Previous ADR',
+        nextAdr: 'Next ADR',
+        allDecisions: 'All Decisions',
+        relatedLabel: 'Related',
+        statusLabel: 'Status',
+        dateLabel: 'Date',
+        sidebarCountAria: '{label} ({count} decisions)',
+        statusNames: {
+          accepted: 'Accepted',
+          proposed: 'Proposed',
+          superseded: 'Superseded',
+          deprecated: 'Deprecated',
+          rejected: 'Rejected'
+        }
+[[- end]]
       }
     };
   </script>
@@ -73,6 +138,7 @@
   <script src="assets/js/copy-code.js"></script>
   <script src="assets/js/zoom-image.js"></script>
   <script src="assets/js/search.js"></script>
+  <script src="assets/js/adr.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/docsify.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-go.min.js"></script>

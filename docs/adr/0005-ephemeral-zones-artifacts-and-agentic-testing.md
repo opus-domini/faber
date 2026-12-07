@@ -70,4 +70,4 @@ Choosing **`.work/`** avoids every collision (in Go, `go.work` is a visible file
 
 ---
 
-Back to [ADR Index](/adr/) | Related: [Operating Model](/overview/sdlc-model.md), [Audit Rules and Makefile](/reference/audit-and-makefile.md)
+Back to [ADR Index](./) | Related: [Operating Model](/overview/sdlc-model.md), [Audit Rules and Makefile](/reference/audit-and-makefile.md)

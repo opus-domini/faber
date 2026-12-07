@@ -37,6 +37,7 @@ func TestRenderProjectBase(t *testing.T) {
 		"cmd/acme-core/main.go",
 		"docs/_sidebar.md",
 		"docs/assets/css/theme.css",
+		"docs/assets/js/adr.js",
 		"docs/assets/js/copy-code.js",
 		"docs/assets/js/mermaid.js",
 		"docs/assets/js/search.js",
@@ -74,6 +75,7 @@ func TestRenderProjectBase(t *testing.T) {
 		`src="assets/js/copy-code.js"`,
 		`src="assets/js/zoom-image.js"`,
 		`src="assets/js/search.js"`,
+		`src="assets/js/adr.js"`,
 	} {
 		if !strings.Contains(docsHTML, want) {
 			t.Errorf("docs/index.html missing %s", want)
@@ -465,6 +467,18 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 			docsHTML := string(byPath["docs/index.html"].Content)
 			if !strings.Contains(docsHTML, tc.wantDistLang) {
 				t.Errorf("docs/index.html missing %q:\n%s", tc.wantDistLang, docsHTML)
+			}
+			sidebar := string(byPath["docs/_sidebar.md"].Content)
+			if !strings.Contains(sidebar, "](/adr/)") || strings.Contains(sidebar, "0001-initial-architecture.md") {
+				t.Errorf("docs/_sidebar.md must keep O(1) /adr/ entry without individual ADRs:\n%s", sidebar)
+			}
+			adrIndex := string(byPath["docs/adr/README.md"].Content)
+			if !strings.Contains(adrIndex, "(0001-initial-architecture.md)") || !strings.Contains(adrIndex, "| 0001 |") {
+				t.Errorf("docs/adr/README.md must render 5-column GFM table with relative ADR link:\n%s", adrIndex)
+			}
+			adr0001 := string(byPath["docs/adr/0001-initial-architecture.md"].Content)
+			if !strings.Contains(adr0001, "](./)") {
+				t.Errorf("docs/adr/0001-initial-architecture.md must include relative ./ back-link:\n%s", adr0001)
 			}
 			qml := string(byPath["internal/omarchy/plugin/BarWidget.qml"].Content)
 			if !strings.Contains(qml, tc.wantQMLTooltip) {

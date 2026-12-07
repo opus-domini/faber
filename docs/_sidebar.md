@@ -4,16 +4,9 @@
 - Concepts
   - [Operating Model](/overview/sdlc-model.md)
   - [Architecture & Boundaries](/architecture/overview.md)
+  - [Decisions (ADRs)](/adr/)
 - Reference
   - [CLI Commands](/reference/cli.md)
   - [Audit Rules & Makefile](/reference/audit-and-makefile.md)
   - [SDLC Skills Catalog](/reference/skills.md)
   - [Releasing & Verification](/reference/releasing.md)
-- Decisions (ADRs)
-  - [ADR Index](/adr/)
-  - [0001 Golden Path Harness](/adr/0001-golden-path-harness.md)
-  - [0002 Manifest & Updates](/adr/0002-managed-manifest-and-updates.md)
-  - [0003 Brownfield Init](/adr/0003-brownfield-init.md)
-  - [0004 Zero-TUI CLI](/adr/0004-zero-tui-agent-first-cli.md)
-  - [0005 .work/ & Testing](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)
-  - [0006 English & Locales](/adr/0006-english-core-and-project-locales.md)

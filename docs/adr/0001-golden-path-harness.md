@@ -33,4 +33,4 @@ Build `faber` as a single static Go binary (`CGO_ENABLED=0`) featuring:
 
 ---
 
-Back to [ADR Index](/adr/) | Related: [Architecture and Boundaries](/architecture/overview.md), [ADR 0002](/adr/0002-managed-manifest-and-updates.md)
+Back to [ADR Index](./) | Related: [Architecture and Boundaries](/architecture/overview.md), [ADR 0002](0002-managed-manifest-and-updates.md)

@@ -120,6 +120,7 @@ var projectEntries = []entry{
 	{src: "assets/base/docs/assets/js/copy-code.js", dst: fixed("docs/assets/js/copy-code.js"), when: always, raw: true},
 	{src: "assets/base/docs/assets/js/zoom-image.js", dst: fixed("docs/assets/js/zoom-image.js"), when: always, raw: true},
 	{src: "assets/base/docs/assets/js/search.js", dst: fixed("docs/assets/js/search.js"), when: always, raw: true},
+	{src: "assets/base/docs/assets/js/adr.js", dst: fixed("docs/assets/js/adr.js"), when: always, raw: true},
 	{src: "assets/base/docs/_sidebar.md.tmpl", dst: fixed("docs/_sidebar.md"), when: always},
 	{src: "assets/base/docs/README.md.tmpl", dst: fixed("docs/README.md"), when: always},
 	{src: "assets/base/docs/getting-started/quickstart.md.tmpl", dst: fixed("docs/getting-started/quickstart.md"), when: always},

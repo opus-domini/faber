@@ -9,7 +9,7 @@ The `faber` CLI executes focused, sub-second commands (`new`, `init`, `check`, `
 
 Technical evaluation uncovered four structural risks incompatible with `faber`'s design goals:
 
-1. **Supply-chain expansion and binary bloat:** `go.mod` maintains 1 direct dependency (`github.com/spf13/cobra`) and 2 indirect modules, yielding a ~6 MB static `CGO_ENABLED=0` binary. As documented in [ADR 0002](/adr/0002-managed-manifest-and-updates.md), even a TOML parser was rejected to protect this minimal surface. Adding `bubbletea` + `lipgloss` + `huh` would pull dozens of transitive modules (`charmbracelet/x/*`, `termenv`, `rivo/uniseg`, `golang.org/x/{sys,term,text}`), expanding `govulncheck` alerts, build time, and API churn merely to style short output and run an occasional wizard.
+1. **Supply-chain expansion and binary bloat:** `go.mod` maintains 1 direct dependency (`github.com/spf13/cobra`) and 2 indirect modules, yielding a ~6 MB static `CGO_ENABLED=0` binary. As documented in [ADR 0002](0002-managed-manifest-and-updates.md), even a TOML parser was rejected to protect this minimal surface. Adding `bubbletea` + `lipgloss` + `huh` would pull dozens of transitive modules (`charmbracelet/x/*`, `termenv`, `rivo/uniseg`, `golang.org/x/{sys,term,text}`), expanding `govulncheck` alerts, build time, and API churn merely to style short output and run an occasional wizard.
 2. **Scrollback loss from alt-screen UIs:** `faber check`, `faber init`, `faber update`, and `faber doctor` print `hint:`, paths, and next steps that engineers copy from scrollback or pipe (`faber check | grep FAIL`). Alt-screen interfaces erase terminal scrollback on exit, and spinners pollute redirected logs.
 3. **PTY traps inside AI agent harnesses:** agent runners routinely allocate pseudo-TTYs (`ModeCharDevice != 0`). `termenv`/`lipgloss`-based libraries enter raw mode and send OSC 10/11 background-color queries that can hang or leak escape sequences (`^[]11;rgb:...`) into captured output. In addition, launching a wizard automatically whenever `faber new <name>` ran without capability flags surprised both humans and agents expecting a plain base project.
 4. **Testability regression:** existing CLI tests (`internal/cli/cli_test.go`) exercise the wizard and every command in milliseconds using `strings.NewReader` and `bytes.Buffer`, with zero flaky terminal snapshot harnesses.
@@ -36,4 +36,4 @@ Reject `bubbletea`, `lipgloss`, and `huh` (keeping zero new dependencies in `go.
 
 ---
 
-Back to [ADR Index](/adr/) | Related: [CLI Commands](/reference/cli.md), [Architecture and Boundaries](/architecture/overview.md)
+Back to [ADR Index](./) | Related: [CLI Commands](/reference/cli.md), [Architecture and Boundaries](/architecture/overview.md)

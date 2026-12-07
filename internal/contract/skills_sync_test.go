@@ -53,6 +53,7 @@ func TestDocsAssetsSync(t *testing.T) {
 		{"docs/assets/js/copy-code.js", "internal/templates/assets/base/docs/assets/js/copy-code.js"},
 		{"docs/assets/js/zoom-image.js", "internal/templates/assets/base/docs/assets/js/zoom-image.js"},
 		{"docs/assets/js/search.js", "internal/templates/assets/base/docs/assets/js/search.js"},
+		{"docs/assets/js/adr.js", "internal/templates/assets/base/docs/assets/js/adr.js"},
 	}
 
 	root, err := os.OpenRoot("../..")

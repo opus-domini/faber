@@ -1,7 +1,33 @@
-/* Faber Docsify native search plugin (clean Markdown indexing, page badges, Ctrl/Cmd+K & keyboard navigation) */
+/* Faber Docsify native search plugin v2 (two-level index discovery, bounded concurrency, quota-safe cache & ADR ranking) */
 (function () {
-  const INDEX_VERSION = 1;
+  const INDEX_VERSION = 2;
   const MAX_RESULTS = 12;
+  const CONCURRENCY = 6;
+  const LAZY_CHILD_THRESHOLD = 30;
+  const NON_MD_ASSET_RE = /\.(?:png|jpe?g|gif|svg|webp|ico|pdf|css|js|mjs|json|html?|xml|zip|tar|gz|mp4|webm|woff2?|ttf)$/i;
+
+  function ensureFetchText() {
+    if (typeof window.__faberFetchText === 'function') {
+      return window.__faberFetchText;
+    }
+    const cache = Object.create(null);
+    window.__faberFetchText = function (path) {
+      const key = String(path || '').replace(/^\/+/, '');
+      if (!key) return Promise.resolve('');
+      if (!cache[key]) {
+        cache[key] = fetch(key)
+          .then((res) => (res.ok ? res.text() : ''))
+          .catch(() => {
+            delete cache[key];
+            return '';
+          });
+      }
+      return cache[key];
+    };
+    return window.__faberFetchText;
+  }
+
+  const fetchText = ensureFetchText();
 
   function escapeHTML(str) {
     return String(str)
@@ -14,6 +40,14 @@
 
   function escapeRegExp(str) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function normalizeToken(str) {
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
   }
 
   function cleanInlineMarkdown(text) {
@@ -42,6 +76,33 @@
     // Strip horizontal rules.
     text = text.replace(/^\s*([-*_]){3,}\s*$/gm, ' ');
     return cleanInlineMarkdown(text);
+  }
+
+  function stripCodeForLinkScan(markdown) {
+    const lines = String(markdown || '').split('\n');
+    const out = [];
+    let fenceMarker = '';
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+      if (fenceMatch) {
+        const marker = fenceMatch[1][0];
+        if (!fenceMarker) {
+          fenceMarker = marker;
+          continue;
+        }
+        if (fenceMarker === marker) {
+          fenceMarker = '';
+          continue;
+        }
+      }
+      if (!fenceMarker) {
+        // Replace inline code spans with spaces to prevent fake links inside code.
+        out.push(line.replace(/`+[^`]*`+/g, ' '));
+      }
+    }
+    return out.join('\n');
   }
 
   function makeSlugger() {
@@ -83,6 +144,71 @@
     return '/' + file.replace(/\.md$/, '');
   }
 
+  function resolveSubtreeMarkdownFile(rawHref, baseDir) {
+    let href = String(rawHref || '').trim();
+    if (!href) return '';
+    if (href.startsWith('<') && href.endsWith('>')) {
+      href = href.slice(1, -1).trim();
+    } else {
+      const spaceIdx = href.search(/\s/);
+      if (spaceIdx > 0) href = href.slice(0, spaceIdx);
+    }
+    if (!href || href.startsWith('#') || href.includes('://') || /^(?:mailto|tel|javascript):/i.test(href)) {
+      return '';
+    }
+    href = href.split('#')[0].split('?')[0].trim();
+    if (!href) return '';
+
+    const combined = href.startsWith('/') ? href.replace(/^\/+/, '') : baseDir + '/' + href;
+    const rawWithIndex = combined.endsWith('/') ? combined + 'README.md' : combined;
+    const parts = rawWithIndex.split('/');
+    const stack = [];
+    for (let i = 0; i < parts.length; i++) {
+      const seg = parts[i];
+      if (!seg || seg === '.') continue;
+      if (seg === '..') {
+        if (!stack.length) return '';
+        stack.pop();
+      } else {
+        stack.push(seg);
+      }
+    }
+    if (!stack.length) return '';
+
+    let resolved = stack.join('/');
+    if (NON_MD_ASSET_RE.test(resolved)) return '';
+    if (!resolved.endsWith('.md')) resolved += '.md';
+    if (!resolved.startsWith(baseDir + '/')) return '';
+    return resolved;
+  }
+
+  function extractDirectoryChildPages(indexPage, markdown, seen) {
+    if (!indexPage || !indexPage.file || !indexPage.file.endsWith('/README.md')) {
+      return [];
+    }
+    const baseDir = indexPage.file.slice(0, -'/README.md'.length);
+    if (!baseDir) return [];
+
+    const stripped = stripCodeForLinkScan(markdown);
+    const re = /\[([^\]]+)\]\(([^)]+)\)/g;
+    const children = [];
+    let m;
+
+    while ((m = re.exec(stripped)) !== null) {
+      if (m.index > 0 && stripped[m.index - 1] === '!') continue;
+      const resolved = resolveSubtreeMarkdownFile(m[2], baseDir);
+      if (!resolved || resolved === indexPage.file || seen.has(resolved)) continue;
+      seen.add(resolved);
+      children.push({
+        file: resolved,
+        route: fileToRoute(resolved),
+        label: '',
+        preferHeading: true
+      });
+    }
+    return children;
+  }
+
   function parseSidebarPages(markdown) {
     const pages = [];
     const seen = new Set();
@@ -90,12 +216,19 @@
       const file = routeToFile(route);
       if (seen.has(file)) return;
       seen.add(file);
-      pages.push({ file, route: fileToRoute(file), label: cleanInlineMarkdown(label) });
+      pages.push({
+        file,
+        route: fileToRoute(file),
+        label: cleanInlineMarkdown(label),
+        preferHeading: false
+      });
     };
 
+    const stripped = stripCodeForLinkScan(markdown);
     const re = /\[([^\]]+)\]\(([^)]+)\)/g;
     let m;
-    while ((m = re.exec(markdown)) !== null) {
+    while ((m = re.exec(stripped)) !== null) {
+      if (m.index > 0 && stripped[m.index - 1] === '!') continue;
       const label = m[1];
       const href = m[2].trim();
       if (!href || href.startsWith('#') || href.includes('://') || href.startsWith('mailto:')) {
@@ -104,18 +237,44 @@
       add(href, label);
     }
     if (!seen.has('README.md')) {
-      pages.unshift({ file: 'README.md', route: '/', label: 'Overview' });
+      seen.add('README.md');
+      pages.unshift({ file: 'README.md', route: '/', label: 'Overview', preferHeading: false });
     }
-    return pages;
+    return { pages, seen };
+  }
+
+  function detectInactiveAdrStatus(route, markdown) {
+    if (!/^\/adr\/.+/.test(route || '')) return '';
+    const lines = String(markdown || '').split('\n');
+    const limit = Math.min(lines.length, 30);
+    let inFence = false;
+
+    for (let i = 0; i < limit; i++) {
+      const line = lines[i];
+      if (/^\s*(?:```|~~~)/.test(line)) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      const m = line.match(/^\s*[-*]?\s*(?:\*\*|__)?status(?:\*\*|__)?\s*:?\s*(?:\*\*|__)?\s*([^\n]+)/i);
+      if (!m) continue;
+      const norm = normalizeToken(cleanInlineMarkdown(m[1])).replace(/^[^a-z]+/, '');
+      if (/^(?:superseded|substituid)/.test(norm)) return 'superseded';
+      if (/^(?:deprecated|obsolet|depreciad)/.test(norm)) return 'deprecated';
+      if (/^(?:rejected|rejeitad)/.test(norm)) return 'rejected';
+      return '';
+    }
+    return '';
   }
 
   function indexMarkdownPage(page, markdown, maxDepth) {
     const lines = String(markdown || '').split('\n');
     const slugify = makeSlugger();
     const entries = [];
+    const inactiveAdrStatus = detectInactiveAdrStatus(page.route, markdown);
 
-    let pageTitle = page.label || 'Overview';
-    let currentTitle = pageTitle;
+    let pageTitle = !page.preferHeading && page.label ? page.label : '';
+    let currentTitle = pageTitle || 'Overview';
     let currentSlug = '';
     let buf = [];
     let inFence = false;
@@ -123,13 +282,17 @@
     function flush() {
       const body = cleanBodyMarkdown(buf.join('\n'));
       if (body || currentSlug) {
-        entries.push({
+        const entry = {
           page: pageTitle,
           title: currentTitle,
           route: page.route,
           slug: currentSlug,
           body
-        });
+        };
+        if (inactiveAdrStatus) {
+          entry.adrStatus = inactiveAdrStatus;
+        }
+        entries.push(entry);
       }
       buf = [];
     }
@@ -149,8 +312,11 @@
           const cleanHeading = cleanInlineMarkdown(rawHeading);
           if (level <= maxDepth) {
             flush();
-            if (level === 1 && !page.label) {
+            if (level === 1 && (page.preferHeading || !pageTitle)) {
               pageTitle = cleanHeading;
+              for (let j = 0; j < entries.length; j++) {
+                if (!entries[j].page) entries[j].page = pageTitle;
+              }
             }
             currentTitle = cleanHeading;
             currentSlug = slugify(cleanHeading);
@@ -161,7 +327,39 @@
       buf.push(line);
     }
     flush();
+
+    if (!pageTitle) {
+      const fallback = page.label || page.route.split('/').filter(Boolean).pop() || 'Overview';
+      for (let j = 0; j < entries.length; j++) {
+        if (!entries[j].page) entries[j].page = fallback;
+      }
+    }
+
     return entries;
+  }
+
+  function mapWithConcurrency(items, limit, worker) {
+    if (!items.length) return Promise.resolve([]);
+    const results = new Array(items.length);
+    let cursor = 0;
+
+    function next() {
+      if (cursor >= items.length) return Promise.resolve();
+      const idx = cursor++;
+      return Promise.resolve()
+        .then(() => worker(items[idx], idx))
+        .then((res) => {
+          results[idx] = res;
+          return next();
+        });
+    }
+
+    const count = Math.min(limit, items.length);
+    const runners = [];
+    for (let i = 0; i < count; i++) {
+      runners.push(next());
+    }
+    return Promise.all(runners).then(() => results);
   }
 
   function buildSnippet(body, terms) {
@@ -205,7 +403,9 @@
     const terms = q.split(/\s+/).filter(Boolean);
     if (!terms.length) return [];
 
+    const isAdrQuery = /\badr\b/i.test(q) || /\b\d{4}\b/.test(q);
     const scored = [];
+
     for (let i = 0; i < entries.length; i++) {
       const item = entries[i];
       const titleLow = item.title.toLowerCase();
@@ -231,6 +431,15 @@
         if (pageLow.includes(terms[t])) score += 10;
         if (bodyLow.includes(terms[t])) score += 4;
       }
+
+      if (!isAdrQuery) {
+        if (item.adrStatus) {
+          score *= 0.75;
+        } else if (!String(item.route || '').startsWith('/adr/')) {
+          score += 2;
+        }
+      }
+
       scored.push({ item, score });
     }
 
@@ -248,12 +457,17 @@
     const maxDepth = typeof cfg.depth === 'number' ? cfg.depth : 3;
     const placeholder = cfg.placeholder || 'Search documentation';
     const noData = cfg.noData || 'No results found';
+    const indexingLabel = cfg.indexing || 'Indexing...';
 
     const indexKey = 'faber.search.index:' + namespace;
     const expiresKey = 'faber.search.expires:' + namespace;
 
     let indexEntries = null;
-    let indexPromise = null;
+    let basePromise = null;
+    let childrenPromise = null;
+    let pendingChildren = [];
+    let isFullIndex = false;
+    let wantFullIndex = false;
     let mounted = false;
     let selectedIdx = -1;
     let currentLinks = [];
@@ -278,45 +492,115 @@
 
     function writeCache(entries) {
       try {
-        window.localStorage.setItem(indexKey, JSON.stringify({ v: INDEX_VERSION, entries }));
+        const payload = JSON.stringify({ v: INDEX_VERSION, entries });
+        window.localStorage.setItem(indexKey, payload);
         window.localStorage.setItem(expiresKey, String(Date.now() + maxAge));
-      } catch (_) {}
+      } catch (_) {
+        // Stay functional in-memory on QuotaExceededError without leaving partial cache keys.
+        try {
+          window.localStorage.removeItem(indexKey);
+          window.localStorage.removeItem(expiresKey);
+        } catch (__) {}
+      }
     }
 
-    function loadIndex() {
-      if (indexEntries) return Promise.resolve(indexEntries);
-      if (indexPromise) return indexPromise;
+    function loadChildIndex() {
+      if (isFullIndex) return Promise.resolve(indexEntries || []);
+      if (childrenPromise) return childrenPromise;
 
-      const cached = readCache();
-      if (cached) {
-        indexEntries = cached;
-        return Promise.resolve(indexEntries);
+      const batch = pendingChildren.slice();
+      pendingChildren = [];
+      if (!batch.length) {
+        isFullIndex = true;
+        writeCache(indexEntries || []);
+        return Promise.resolve(indexEntries || []);
       }
 
-      indexPromise = fetch('_sidebar.md')
-        .then((res) => (res.ok ? res.text() : ''))
-        .then((sidebarMd) => {
-          const pages = parseSidebarPages(sidebarMd);
-          return Promise.all(
-            pages.map((page) =>
-              fetch(page.file)
-                .then((res) => (res.ok ? res.text() : ''))
-                .then((md) => indexMarkdownPage(page, md, maxDepth))
-                .catch(() => [])
-            )
-          );
-        })
+      childrenPromise = mapWithConcurrency(batch, CONCURRENCY, (page) =>
+        fetchText(page.file)
+          .then((md) => indexMarkdownPage(page, md, maxDepth))
+          .catch(() => [])
+      )
         .then((nested) => {
-          indexEntries = nested.flat();
+          const childEntries = nested.flat();
+          indexEntries = (indexEntries || []).concat(childEntries);
+          isFullIndex = true;
           writeCache(indexEntries);
           return indexEntries;
         })
         .catch(() => {
-          indexEntries = [];
+          isFullIndex = true;
+          return indexEntries || [];
+        });
+
+      return childrenPromise;
+    }
+
+    function loadBaseIndex() {
+      if (isFullIndex && indexEntries) return Promise.resolve(indexEntries);
+      if (basePromise) return basePromise;
+
+      const cached = readCache();
+      if (cached) {
+        indexEntries = cached;
+        isFullIndex = true;
+        return Promise.resolve(indexEntries);
+      }
+
+      basePromise = fetchText('_sidebar.md')
+        .then((sidebarMd) => {
+          const { pages, seen } = parseSidebarPages(sidebarMd);
+          return mapWithConcurrency(pages, CONCURRENCY, (page) =>
+            fetchText(page.file)
+              .then((md) => ({ page, md }))
+              .catch(() => ({ page, md: '' }))
+          ).then((fetched) => {
+            const baseEntries = [];
+            const discoveredChildren = [];
+
+            for (let i = 0; i < fetched.length; i++) {
+              const { page, md } = fetched[i];
+              baseEntries.push(...indexMarkdownPage(page, md, maxDepth));
+              if (page.file.endsWith('/README.md') && md) {
+                discoveredChildren.push(...extractDirectoryChildPages(page, md, seen));
+              }
+            }
+
+            indexEntries = baseEntries;
+            const totalDiscovered = pages.length + discoveredChildren.length;
+
+            if (!discoveredChildren.length) {
+              isFullIndex = true;
+              writeCache(indexEntries);
+              return indexEntries;
+            }
+
+            pendingChildren = discoveredChildren;
+            if (totalDiscovered <= LAZY_CHILD_THRESHOLD || wantFullIndex) {
+              return loadChildIndex();
+            }
+
+            return indexEntries;
+          });
+        })
+        .catch(() => {
+          indexEntries = indexEntries || [];
+          isFullIndex = true;
           return indexEntries;
         });
 
-      return indexPromise;
+      return basePromise;
+    }
+
+    function loadIndex(requireFull) {
+      if (requireFull) wantFullIndex = true;
+      if (isFullIndex && indexEntries) return Promise.resolve(indexEntries);
+      return loadBaseIndex().then((entries) => {
+        if (requireFull && !isFullIndex) {
+          return loadChildIndex();
+        }
+        return entries;
+      });
     }
 
     function updateSelection(nextIdx) {
@@ -356,6 +640,56 @@
       }
     }
 
+    function renderMatchList(entries, trimmed, stillIndexing) {
+      const matches = searchEntries(entries, trimmed);
+      if (!matches.length) {
+        if (stillIndexing) {
+          panelEl.innerHTML = '<p class="empty search-indexing">' + escapeHTML(indexingLabel) + '</p>';
+        } else {
+          panelEl.innerHTML = '<p class="empty">' + escapeHTML(noData) + '</p>';
+        }
+        panelEl.classList.add('show');
+        currentLinks = [];
+        selectedIdx = -1;
+        return;
+      }
+
+      const html = matches
+        .map(({ item, terms }) => {
+          const href =
+            '#' +
+            item.route +
+            (item.slug ? '?id=' + encodeURIComponent(item.slug) : '');
+          const snippet = buildSnippet(item.body, terms);
+          const showPageBadge = item.page && item.page.toLowerCase() !== item.title.toLowerCase();
+          return (
+            '<div class="matching-post" role="option" aria-selected="false">' +
+            '<a href="' +
+            escapeHTML(href) +
+            '">' +
+            (showPageBadge
+              ? '<span class="matching-post-page">' + highlightTerms(item.page, terms) + '</span>'
+              : '') +
+            '<h2>' +
+            highlightTerms(item.title, terms) +
+            '</h2>' +
+            (snippet ? '<p>' + highlightTerms(snippet, terms) + '</p>' : '') +
+            '</a>' +
+            '</div>'
+          );
+        })
+        .join('');
+
+      const footer = stillIndexing
+        ? '<p class="search-indexing">' + escapeHTML(indexingLabel) + '</p>'
+        : '';
+
+      panelEl.innerHTML = html + footer;
+      panelEl.classList.add('show');
+      currentLinks = Array.from(panelEl.querySelectorAll('.matching-post'));
+      selectedIdx = -1;
+    }
+
     function renderResults(query) {
       const trimmed = query.trim();
       clearBtn.classList.toggle('show', trimmed.length > 0);
@@ -369,47 +703,24 @@
         return;
       }
 
-      loadIndex().then((entries) => {
-        if (!inputEl || inputEl.value.trim() !== trimmed) return;
-        const matches = searchEntries(entries, trimmed);
-        if (!matches.length) {
-          panelEl.innerHTML = '<p class="empty">' + escapeHTML(noData) + '</p>';
-          panelEl.classList.add('show');
-          currentLinks = [];
-          selectedIdx = -1;
-          return;
-        }
+      if (isFullIndex && indexEntries) {
+        renderMatchList(indexEntries, trimmed, false);
+        return;
+      }
 
-        const html = matches
-          .map(({ item, terms }) => {
-            const href =
-              '#' +
-              item.route +
-              (item.slug ? '?id=' + encodeURIComponent(item.slug) : '');
-            const snippet = buildSnippet(item.body, terms);
-            const showPageBadge = item.page && item.page.toLowerCase() !== item.title.toLowerCase();
-            return (
-              '<div class="matching-post" role="option" aria-selected="false">' +
-              '<a href="' +
-              escapeHTML(href) +
-              '">' +
-              (showPageBadge
-                ? '<span class="matching-post-page">' + highlightTerms(item.page, terms) + '</span>'
-                : '') +
-              '<h2>' +
-              highlightTerms(item.title, terms) +
-              '</h2>' +
-              (snippet ? '<p>' + highlightTerms(snippet, terms) + '</p>' : '') +
-              '</a>' +
-              '</div>'
-            );
-          })
-          .join('');
-
-        panelEl.innerHTML = html;
+      // Show partial results or subtle indexing notice; never flash false "No results found" while indexing.
+      if (indexEntries && indexEntries.length) {
+        renderMatchList(indexEntries, trimmed, true);
+      } else {
+        panelEl.innerHTML = '<p class="empty search-indexing">' + escapeHTML(indexingLabel) + '</p>';
         panelEl.classList.add('show');
-        currentLinks = Array.from(panelEl.querySelectorAll('.matching-post'));
+        currentLinks = [];
         selectedIdx = -1;
+      }
+
+      loadIndex(true).then((entries) => {
+        if (!inputEl || inputEl.value.trim() !== trimmed) return;
+        renderMatchList(entries, trimmed, false);
       });
     }
 
@@ -465,7 +776,7 @@
       });
 
       inputEl.addEventListener('focus', () => {
-        loadIndex();
+        loadIndex(true);
       });
 
       inputEl.addEventListener('keydown', (e) => {
@@ -523,14 +834,14 @@
         }
         inputEl.focus();
         inputEl.select();
-        loadIndex();
+        loadIndex(true);
       });
 
-      // Warm index quietly after initial paint.
+      // Warm base index (and children if <= 30 pages) quietly after initial paint.
       if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => loadIndex(), { timeout: 2500 });
+        window.requestIdleCallback(() => loadIndex(false), { timeout: 2500 });
       } else {
-        window.setTimeout(() => loadIndex(), 800);
+        window.setTimeout(() => loadIndex(false), 800);
       }
     }
 

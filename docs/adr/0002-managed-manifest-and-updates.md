@@ -1,6 +1,6 @@
 # ADR 0002: `.faber.json` Manifest & Safe Evolution (`faber update`)
 
-- **Status:** Accepted (extended by [ADR 0003](/adr/0003-brownfield-init.md) for dedicated brownfield adoption via `faber init` and [ADR 0006](/adr/0006-english-core-and-project-locales.md) for explicit `docs_lang`/`specs_lang` fields)
+- **Status:** Accepted (extended by [ADR 0003](0003-brownfield-init.md) for dedicated brownfield adoption via `faber init` and [ADR 0006](0006-english-core-and-project-locales.md) for explicit `docs_lang`/`specs_lang` fields)
 - **Date:** 2026-12-06
 
 ## 1. Context
@@ -31,8 +31,8 @@ Adopt a versioned `.faber.json` manifest at each repository root combining:
 ## 4. Consequences
 
 - **Positive:** safe multi-repository evolution without overwriting local customizations; capability-aware CI auditing; zero additional external dependencies.
-- **Trade-offs:** `faber update` requires `.faber.json` to be committed in the repository; existing brownfield repositories go through dedicated adoption first via `faber init` ([ADR 0003](/adr/0003-brownfield-init.md)).
+- **Trade-offs:** `faber update` requires `.faber.json` to be committed in the repository; existing brownfield repositories go through dedicated adoption first via `faber init` ([ADR 0003](0003-brownfield-init.md)).
 
 ---
 
-Back to [ADR Index](/adr/) | Related: [faber update](/reference/cli.md#faber-update), [ADR 0003](/adr/0003-brownfield-init.md)
+Back to [ADR Index](./) | Related: [faber update](/reference/cli.md#faber-update), [ADR 0003](0003-brownfield-init.md)

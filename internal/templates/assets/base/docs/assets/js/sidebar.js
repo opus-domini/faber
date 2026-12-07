@@ -1,7 +1,26 @@
-/* Faber Docsify sidebar overflow popover tooltip (only shown when a single-line link truncates) */
+/* Faber Docsify sidebar overflow popover tooltip, bare /adr canonicalization & nested route title sync */
 (function () {
   let tooltip = null;
   let activeLink = null;
+
+  function canonicalizeBareAdrHash() {
+    const hash = window.location.hash || '';
+    const match = hash.match(/^#\/adr(\?.*)?$/);
+    if (!match) return false;
+
+    const nextHash = '#/adr/' + (match[1] || '');
+    if (window.history && typeof window.history.replaceState === 'function') {
+      const nextUrl = window.location.pathname + window.location.search + nextHash;
+      window.history.replaceState(null, '', nextUrl);
+    } else {
+      window.location.hash = nextHash;
+    }
+    return true;
+  }
+
+  // Canonicalize before Docsify initializes and before Docsify's hashchange handler runs.
+  canonicalizeBareAdrHash();
+  window.addEventListener('hashchange', canonicalizeBareAdrHash);
 
   function ensureTooltip() {
     if (tooltip) return tooltip;
@@ -102,4 +121,67 @@
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hide();
   });
+
+  function normalizeRoutePath(path) {
+    let p = String(path || '/').split('#')[0].split('?')[0].trim();
+    if (!p.startsWith('/')) p = '/' + p;
+    p = p.replace(/\.md$/i, '');
+    if (p.length > 1 && /\/README$/i.test(p)) {
+      p = p.slice(0, -'README'.length);
+    }
+    return p;
+  }
+
+  function syncDocumentTitle(vm) {
+    const routePath = normalizeRoutePath((vm && vm.route && vm.route.path) || '/');
+    if (routePath === '/' || /^\/README$/i.test(routePath)) return;
+
+    const links = document.querySelectorAll('.sidebar-nav a[href]');
+    for (let i = 0; i < links.length; i++) {
+      if (links[i].closest('.app-sub-sidebar')) continue;
+      const rawHref = (links[i].getAttribute('href') || '').trim();
+      if (!rawHref.startsWith('#')) continue;
+      if (normalizeRoutePath(rawHref.slice(1)) === routePath) {
+        return;
+      }
+    }
+
+    const h1 = document.querySelector('.markdown-section h1');
+    if (!h1) return;
+    const heading = (h1.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!heading) return;
+
+    const siteName =
+      (window.$docsify && typeof window.$docsify.name === 'string' && window.$docsify.name.trim()) ||
+      '';
+    document.title = siteName ? heading + ' | ' + siteName : heading;
+  }
+
+  function sidebarRoutePlugin(hook, vm) {
+    hook.init(function () {
+      canonicalizeBareAdrHash();
+    });
+
+    hook.doneEach(function () {
+      if (vm && vm.route && vm.route.path === '/adr') {
+        const hash = window.location.hash || '';
+        const match = hash.match(/^#\/adr(\?.*)?$/);
+        if (match) {
+          window.location.replace(
+            window.location.pathname + window.location.search + '#/adr/' + (match[1] || '')
+          );
+          return;
+        }
+      }
+      syncDocumentTitle(vm);
+      window.requestAnimationFrame(() => syncDocumentTitle(vm));
+    });
+
+    hook.ready(function () {
+      syncDocumentTitle(vm);
+    });
+  }
+
+  window.$docsify = window.$docsify || {};
+  window.$docsify.plugins = (window.$docsify.plugins || []).concat(sidebarRoutePlugin);
 })();

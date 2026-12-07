@@ -45,4 +45,4 @@ Separate the language of `faber`'s core harness (single-source English) from the
 
 ---
 
-Back to [ADR Index](/adr/) | Related: [CLI Commands](/reference/cli.md), [SDLC Skills Catalog](/reference/skills.md)
+Back to [ADR Index](./) | Related: [CLI Commands](/reference/cli.md), [SDLC Skills Catalog](/reference/skills.md)
