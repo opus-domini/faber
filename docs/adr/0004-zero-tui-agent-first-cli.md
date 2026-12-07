@@ -33,3 +33,7 @@ Reject `bubbletea`, `lipgloss`, and `huh` (keeping zero new dependencies in `go.
 
 - **Positive:** `go.mod` retains 1 direct dependency and a ~6 MB static binary; zero OSC 10/11 hangs or unexpected wizard triggers on `faber new <name>`; crisp human readability with native `NO_COLOR` support; fast deterministic in-memory unit tests; generated `--cli` repos inherit the exact same `--json` contract.
 - **Trade-offs:** the wizard uses linear numbered prompts rather than arrow-key checkboxes, prioritizing PTY safety, pipe/test ergonomics, and a minimal dependency footprint.
+
+---
+
+Back to [ADR Index](/adr/) | Related: [CLI Commands](/reference/cli.md), [Architecture and Boundaries](/architecture/overview.md)

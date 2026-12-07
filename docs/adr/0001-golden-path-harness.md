@@ -30,3 +30,7 @@ Build `faber` as a single static Go binary (`CGO_ENABLED=0`) featuring:
 
 - **Positive:** zero runtime dependencies; all scaffolds are verified in CI via golden tests (`go vet`, `go test`, `golangci-lint`, and `TestDocsSidebar`); harness upgrades scale across N repositories through `faber update` (alias `sync`).
 - **Trade-offs:** evolving templates requires maintaining golden test coverage for every capability added to `faber`.
+
+---
+
+Back to [ADR Index](/adr/) | Related: [Architecture and Boundaries](/architecture/overview.md), [ADR 0002](/adr/0002-managed-manifest-and-updates.md)

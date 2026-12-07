@@ -42,3 +42,7 @@ Separate the language of `faber`'s core harness (single-source English) from the
 
 - **Positive:** `faber` launches publicly with crisp, idiomatic English documentation and zero harness fragmentation; `.faber.json` makes locale expectations explicit and machine-readable without breaking schema v1; supports pure English, pure `pt-BR`, hybrid (`--docs-lang en --specs-lang pt-BR`), and arbitrary BCP-47 locales seamlessly.
 - **Trade-offs:** projects configured with a BCP-47 tag other than `en` or `pt-BR` start with English starter prose until updated by humans or `sdlc-docs`, while `<html lang>`, `.faber.json`, and `AGENTS.md` enforce the chosen locale from the first commit.
+
+---
+
+Back to [ADR Index](/adr/) | Related: [CLI Commands](/reference/cli.md), [SDLC Skills Catalog](/reference/skills.md)

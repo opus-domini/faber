@@ -1,39 +1,36 @@
-# Architecture & Boundaries
+# Architecture and Boundaries
 
 `faber` is compiled as a single static binary (`CGO_ENABLED=0`) with embedded templates via `//go:embed` and package boundaries mechanically enforced by the `depguard` linter in `.golangci.yml`. No critical structural rule relies solely on manual code review or wishful prompts.
 
-## Layers & Dependency Diagram
+## Layers and Dependency Diagram
 
 The layers below map directly to the `depguard` rules configured in `.golangci.yml`:
 
 ```mermaid
+%%{init: {'flowchart': {'nodeSpacing': 22, 'rankSpacing': 46, 'padding': 10}}}%%
 flowchart TB
   subgraph SG_ENTRY["1. Entrypoint"]
-    direction LR
-    CMD["cmd/faber<br/>cmd-layer"]
-    CLI["internal/cli<br/>Cobra + JSON + style.go (ANSI)"]
+    CMD["cmd/faber (cmd-layer)"]
+    CLI["internal/cli<br/>Cobra, JSON, style.go"]
     CMD --> CLI
   end
 
-  subgraph SG_CORE["2. Use Cases (core-no-cli)"]
+  subgraph SG_CORE["2. Use Cases"]
     SCAFFOLD["internal/scaffold<br/>faber new"]
-    UPDATER["internal/updater<br/>faber init & update"]
-    AUDIT["internal/audit<br/>faber check (audit-no-mutators)"]
+    UPDATER["internal/updater<br/>init, update"]
+    AUDIT["internal/audit<br/>faber check"]
     DOCTOR["internal/doctor<br/>faber doctor"]
-    UPDATER --> AUDIT
   end
 
-  subgraph SG_INFRA["3. Rendering & Manifest"]
-    TMPL["internal/templates<br/>//go:embed (templates-isolation)"]
-    MANIFEST["internal/manifest<br/>.faber.json (manifest-isolation)"]
-    TMPL --> MANIFEST
+  subgraph SG_INFRA["3. Infra"]
+    TMPL["internal/templates<br/>//go:embed"]
+    MANIFEST["internal/manifest<br/>.faber.json"]
   end
 
-  subgraph SG_LEAF["4. Leaf Packages"]
-    SPEC["internal/spec<br/>spec-is-leaf"]
-    SAFEFS["internal/safefs<br/>safefs-is-leaf"]
-    PKG["pkg/faber<br/>pkg-no-internal"]
-    SPEC --> PKG
+  subgraph SG_LEAF["4. Leaf"]
+    SPEC["internal/spec<br/>domain"]
+    SAFEFS["internal/safefs<br/>os.OpenRoot"]
+    PKG["pkg/faber<br/>public API"]
   end
 
   CLI --> SCAFFOLD
@@ -42,15 +39,10 @@ flowchart TB
   CLI --> DOCTOR
 
   SCAFFOLD --> TMPL
-  SCAFFOLD --> SAFEFS
-
   UPDATER --> TMPL
   UPDATER --> MANIFEST
-  UPDATER --> SAFEFS
-
   AUDIT --> TMPL
   AUDIT --> MANIFEST
-  AUDIT --> SAFEFS
 
   TMPL --> SPEC
   MANIFEST --> SPEC
@@ -70,7 +62,9 @@ flowchart TB
   class SPEC,SAFEFS,PKG domain
 ```
 
-## `depguard` Rules & Rationale
+*Primary cross-layer dependencies shown; within layers `updater -> audit`, `templates -> manifest`, and `spec -> pkg/faber`, and upper layers also import leaf packages (`internal/spec`, `internal/safefs`, `pkg/faber`, `internal/manifest`) where allowed by `depguard`. Legend: blue = entry, indigo = mutator, teal = read-only, slate = infra, green = leaf.*
+
+## Depguard Rules and Rationale
 
 | Rule | Scope | What it blocks | Failure mode it prevents |
 |---|---|---|---|
@@ -83,7 +77,7 @@ flowchart TB
 | `core-no-cli` | `internal/{scaffold,audit,updater,doctor}/**` | `internal/cli` and `cobra` | Keeps core use cases transport-agnostic (free from flag parsing or terminal formatting). |
 | `audit-no-mutators` | `internal/audit/**` | `internal/scaffold` and `internal/updater` | Mechanically guarantees `faber check` can never import mutating packages, preserving its strictly read-only nature and preventing cycles with `updater`. |
 
-## Key Structural Decisions (The Whys)
+## Key Structural Decisions
 
 ### Why a strict 9-file managed harness boundary (not the whole repository)
 
@@ -133,3 +127,7 @@ In projects generated with `--web`, the Vite + React + TypeScript SPA lives in `
 - **`TestSkillsCanonicalSync` (`internal/contract/skills_sync_test.go`):** prevents drift inside `faber` itself by failing if any of the 9 canonical files in `faber` diverges from embedded assets in `internal/templates/assets/harness/` or the SHA-256 digests recorded in `.faber.json`.
 - **`make self-check` (executed inside `make ci-fast`):** runs `./bin/faber check .` on `faber`'s own repository, verifying all **14 base invariants** (including `work-gitignored` for the `.work/` workspace and `specs-no-binaries` against binary media in `specs/`).
 - **Native fuzzing (`Fuzz*`) and modest coverage floor:** zero-dependency fuzz targets (`FuzzCleanRel` in `internal/safefs`, `FuzzParse` in `internal/manifest`, `FuzzValidate` in `internal/spec`, and `FuzzNormalizeArgs` in `internal/cli`) complement the modest coverage floor (`75%` in `faber`, `65%` in generated templates) and the Anti-Test-Theater rule (see [ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)).
+
+---
+
+Next: [CLI Commands](/reference/cli.md)

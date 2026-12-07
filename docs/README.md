@@ -1,45 +1,64 @@
 <div align="center">
-  <img src="assets/images/logo.png" alt="Faber logo" width="420" />
+  <img src="assets/images/logo.png" alt="Faber logo" width="260" />
   <hr />
   <p><strong>Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.</strong></p>
 </div>
 
-**Faber** (Latin: artisan, builder) is a standalone, org-agnostic Go CLI compiled as a single static binary for creating structured Go repositories, adopting existing brownfield repositories safely, and keeping them aligned over time without drift.
+**Faber** is a single static Go binary that scaffolds structured Go repositories, adopts existing Go repos safely, and audits engineering guardrails in CI. It keeps architecture boundaries, tests, docs, and AI agent workflows consistent without touching your business code.
+
+## Try in 60 Seconds
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
+faber new my-api --cli --api --storage
+cd my-api && make tidy
+make ci-fast
+```
+
+Want to adopt an existing Go repository or customize options? Follow the [Quickstart](/getting-started/quickstart.md).
+
+## Composable Capabilities
+
+| Flag | What it adds and audits |
+|---|---|
+| *(base)* | `.faber.json`, `mise.toml`, `.golangci.yml` (`depguard`), `Makefile`, hardened CI, `.work/`, Docsify + `TestDocsSidebar`, `AGENTS.md`, 6 `sdlc-*` skills, `specs/README.md` |
+| `--cli` | Grouped Cobra CLI (`doctor`, `version`, `completion`) with `--json` and exit codes `0`/`1`/`64` |
+| `--api` | `net/http` server with `/healthz`, `/api/v1/status`, isolated DTOs, and graceful shutdown |
+| `--storage [engine]` | `internal/storage` port and `depguard`-isolated adapter (`sqlite` default, `postgres`, `mysql`, `mariadb`) |
+| `--web` | Vite + React + TypeScript SPA in `web/` embedded via `//go:embed` (enables `--api`) |
+| `--daemon` | Background lifecycle manager in `internal/daemon/` and user systemd unit |
+| `--omarchy` | Embedded Omarchy bar plugin in `internal/omarchy/plugin/` (enables `--cli`) |
 
 ## Why Faber Exists
 
-When generating code with AI agents becomes fast and inexpensive, the engineering bottleneck shifts from typing lines of Go to **governing intent, architectural boundaries, and continuous verification**:
-
-1. **Prompts do not prevent architectural erosion:** natural-language guidance in `AGENTS.md` is probabilistic. During large refactors, agents readily import `database/sql` inside HTTP handlers or mix CLI concerns into domain logic. `faber` turns critical boundaries into deterministic compiler and linter failures (`depguard` in `.golangci.yml`), `TestDocsSidebar` against orphaned documentation, `scripts/go-test-nonempty.sh` against `go test -run` false positives, and 14 base rules in `faber check` (including `.work/` gitignored and zero binary media in `specs/`).
-2. **Versioned intent and a single local workspace without clutter:** instead of relying on ephemeral chat history or rigid waterfall processes that slow down trivial fixes, `faber` pairs text-only specifications in `specs/`, living documentation in `docs/` (`docs/assets/` for durable visuals), a single gitignored local directory `.work/` (`.work/refs/` preserved and `.work/tmp/` cleaned by `make clean`), and three risk-proportional tracks (`fast`, `standard`, and `architectural`).
-3. **Agentic verification against Goodhart's Law:** high line-coverage floors push agents to fabricate empty tests. `faber` combines a modest sanity floor (`75%` in `faber`, `65%` in generated templates) with the **Anti-Test-Theater** rule, output contracts, negative proofs, a hardened E2E golden matrix, and native Go fuzzing (`Fuzz*`).
-4. **Agent-First CLI without heavy TUI frameworks:** rejects `bubbletea`/`lipgloss`/`huh` to keep 1 direct dependency and a lean binary (~6 MB), adopting zero-dep ANSI styling aware of TTY/`NO_COLOR` (no alt-screen or OSC 10/11 probes), strict PTY guards, and a guaranteed `--json` contract even on errors (inherited by `--cli` templates).
-5. **Safe evolution with explicit ownership and locale boundaries:** the `.faber.json` manifest records capabilities, explicit `docs_lang` and `specs_lang` locales (defaulting to `"en"`), and SHA-256 digests for strictly **9 canonical harness files**, allowing CI compliance audits (`faber check`) and safe upgrades (`faber update`) without ever touching business code.
+1. **Mechanical guardrails over prompt hope:** prose rules fade during refactors; `faber` enforces package boundaries (`depguard`), non-empty test runs, sidebar integrity, and 14 base CI audit rules.
+2. **Versioned intent and honest verification:** specs stay text-only in `specs/`, living docs stay in `docs/`, scratch stays in `.work/`, and verification pairs modest coverage floors with contract tests and Go fuzzing ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)).
+3. **Safe evolution and agent-friendly CLI:** `.faber.json` tracks 9 managed harness files by SHA-256 so `faber update` never touches business code, while every command guarantees `--dry-run`, `--json`, and semantic exit codes ([ADR 0004](/adr/0004-zero-tui-agent-first-cli.md)).
 
 ## Repository Lifecycle
 
-`faber` separates new project scaffolding, brownfield adoption, compliance auditing, and ongoing evolution into distinct verbs so intent is never ambiguous for humans or automation:
+`faber` separates scaffolding, adoption, auditing, and harness upgrades into four distinct verbs:
 
 ```mermaid
-flowchart LR
-  subgraph SG_ENTRY["Golden Path Entry"]
-    NEW["faber new<br/>New project (greenfield)"]
-    INIT["faber init<br/>Existing repo (brownfield)"]
+flowchart TD
+  subgraph SG_ENTRY["Project Entry"]
+    NEW["faber new<br/>Scaffold a new Go repo"]
+    INIT["faber init<br/>Adopt an existing Go repo"]
   end
 
-  MANIFEST[".faber.json<br/>Capabilities + Locales + SHA-256<br/>(9 managed files)"]
+  MANIFEST[".faber.json<br/>Capabilities, locales, SHA-256<br/>(9 managed harness files)"]
 
   subgraph SG_CONT["Continuous Operation"]
     CHECK["faber check<br/>Read-only CI audit"]
-    UPDATE["faber update<br/>3-way SHA-256 evolution"]
+    UPDATE["faber update<br/>3-way SHA-256 upgrades"]
   end
 
   NEW --> MANIFEST
-  INIT -->|"never touches business code"| MANIFEST
+  INIT -->|"never edits business code"| MANIFEST
   MANIFEST --> CHECK
   MANIFEST --> UPDATE
   UPDATE -->|"updates baseline"| MANIFEST
-  CHECK -. "detects drift or<br/>available updates" .-> UPDATE
+  CHECK -. "drift or upgrade" .-> UPDATE
 
   classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
   classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
@@ -54,20 +73,15 @@ flowchart LR
 
 ## Where to Start
 
-| Your goal right now | Recommended reading |
+| What you want to do | Read next |
 |---|---|
-| Create a new Go repository, adopt an existing one, configure locales, or run `Makefile` targets | [Quickstart](/getting-started/quickstart.md) |
-| Understand Pragmatic SDD, `.work/`, `specs/`, `docs/`, `git worktree`, and the Agentic Verification Pyramid | [Pragmatic SDD & Harness Engineering](/overview/sdlc-model.md) |
-| Inspect `faber` internal packages, `internal/cli/style.go`, `depguard`, `os.OpenRoot`, and contract tests | [Architecture & Boundaries](/architecture/overview.md) |
-| Look up CLI commands, locale flags/env vars, the 14 `faber check` rules, wizard/ANSI behavior, and `Makefile` targets | [CLI Commands](/reference/cli.md) |
-| Review the 6 canonical `sdlc-*` skills, review remediation, locale rules, and Anti-Test-Theater | [SDLC Skills Catalog](/reference/skills.md) |
-| Understand Release Please + GoReleaser publishing, recovery, SBOMs, and `cosign` verification | [Releasing & Verification](/reference/releasing.md) |
-| Review permanent architectural decisions (zero-TUI, `.work/`, agentic testing, English core and project locales) | [ADR Index](/adr/) |
+| Install `faber`, scaffold a new repo, or adopt an existing one | [Quickstart](/getting-started/quickstart.md) |
+| Learn the spec-driven workflow, `.work/` layout, and test pyramid | [Operating Model](/overview/sdlc-model.md) |
+| Understand package layers, boundaries, and security guarantees | [Architecture and Boundaries](/architecture/overview.md) |
+| Look up CLI commands, flags, locales, and adoption or upgrade flows | [CLI Commands](/reference/cli.md) |
+| Check all 14 audit rules, capability checks, and `Makefile` targets | [Audit Rules and Makefile](/reference/audit-and-makefile.md) |
+| Use the 6 `sdlc-*` agent skills for specs, code, review, and docs | [SDLC Skills Catalog](/reference/skills.md) |
+| Verify a downloaded release or inspect the release pipeline | [Releasing and Verification](/reference/releasing.md) |
+| Read the permanent design decisions behind `faber` | [ADR Index](/adr/) |
 
-## Serving Documentation Locally
-
-```bash
-make docs-serve
-```
-
-The `docs-serve` target (`[blocking]`) serves the Docsify portal at `http://127.0.0.1:3000` (configurable via `DOCS_HOST` and `DOCS_PORT`).
+Next: [Quickstart](/getting-started/quickstart.md)

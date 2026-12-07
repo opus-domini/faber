@@ -34,17 +34,13 @@ When writing code becomes fast and cheap with AI agents, engineering bottlenecks
 
 ## Installation
 
-Install `faber` into your `$PATH` (`~/.local/bin/faber`) along with shell completion (`bash`, `zsh`, or `fish`):
-
-```bash
-./install.sh
-```
-
-Alternatively, run `make install` (binary only), `./install.sh --release` to download a SHA-256 checksum-verified binary from GitHub Releases, or install directly once a release is published:
+Install the latest checksum-verified release of `faber` into `~/.local/bin/faber` along with shell completion (`bash`, `zsh`, or `fish`):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
 ```
+
+To build and install from a local source checkout instead, run `mise install && ./install.sh --from-source` (or `make install` for the binary only). You can also run `./install.sh --release` inside a checkout to download a prebuilt binary from GitHub Releases.
 
 Every published release includes per-platform archives (`linux`/`darwin`, `amd64`/`arm64`), CycloneDX SBOMs, a SHA-256 checksums manifest (`faber-<version>-checksums.txt`), and a keyless Sigstore `cosign` bundle (`faber-<version>-checksums.txt.bundle`) signed via GitHub Actions OIDC. See [Releasing & Verification](docs/reference/releasing.md) for manual `cosign` verification instructions.
 
@@ -53,38 +49,38 @@ The installer never requires `sudo` and never edits `.bashrc` or `.zshrc`.
 ## Quickstart
 
 ```bash
-# 1. Activate pinned toolchain (Go, golangci-lint, govulncheck)
-mise install
+# 1. Install the latest verified release binary + shell completion
+curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
 
-# 2. Install the binary to ~/.local/bin/faber + shell completion
-./install.sh
-
-# 3. Verify your local environment
+# 2. Verify your local environment
 faber doctor
 
-# 4. Optional: set team defaults for module prefix, author, and project language
-export FABER_MODULE_PREFIX=github.com/your-org
-export FABER_AUTHOR="Your Team"
-# Optional: default language for generated docs/ and specs/ (BCP-47, default: en)
-# export FABER_LANG=pt-BR
-
-# 5. Create a new composable Go repository (--storage without a value defaults to sqlite)
+# 3. Create a new composable Go repository (--storage without a value defaults to sqlite)
 faber new flag-service --cli --api --storage
-faber new billing-api --cli --api --storage postgres --web
+cd flag-service && make tidy && make ci-fast
 
-# 5b. Create a project with explicit docs and specs locales (built-in en and pt-BR starters; any BCP-47 tag supported)
-FABER_LANG=pt-BR faber new orders-api --cli --api --storage
-faber new orders-api --cli --api --docs-lang en --specs-lang pt-BR
-
-# 6. Adopt an existing Go repository safely (without touching business code or legacy skills)
+# 4. Adopt an existing Go repository safely (without touching business code or legacy skills)
 faber init ../my-service --dry-run
 faber init ../my-service
 
-# 7. Audit compliance locally or in CI
+# 5. Audit compliance locally or in CI
 faber check ../my-service --json
 
-# 8. Evolve the 9 managed harness files with 3-way SHA-256 protection
+# 6. Evolve the 9 managed harness files with 3-way SHA-256 protection
 faber update ../my-service --dry-run
+```
+
+Optional team defaults and multi-locale examples:
+
+```bash
+export FABER_MODULE_PREFIX=github.com/your-org
+export FABER_AUTHOR="Your Team"
+
+# PostgreSQL (pgx/v5) + embedded Vite + React + TypeScript SPA in web/
+faber new billing-api --cli --api --storage postgres --web
+
+# Localized starter docs/specs (built-in en and pt-BR; any BCP-47 tag supported)
+faber new orders-api --cli --api --docs-lang en --specs-lang pt-BR
 ```
 
 ## Composable Capabilities (`faber new` and `faber init`)
@@ -107,7 +103,7 @@ Both `faber new` and `faber init` also accept `--lang <bcp47>`, `--docs-lang <bc
 make docs-serve
 ```
 
-The `docs-serve` target (`[blocking]`) serves `docs/` on loopback (`http://127.0.0.1:3000` by default, configurable via `DOCS_HOST` and `DOCS_PORT`). Open it to browse the repository lifecycle, Pragmatic SDD model, Agentic Verification Pyramid, `.work/` workspace and artifact policy, architecture diagrams, CLI/Makefile/skills references, and ADRs.
+The `docs-serve` target (`[blocking]`) serves `docs/` on loopback (`http://127.0.0.1:3000` by default, configurable via `DOCS_HOST` and `DOCS_PORT`). Browse the published portal at [opus-domini.github.io/faber](https://opus-domini.github.io/faber/) or read locally from [Quickstart](docs/getting-started/quickstart.md), [CLI Commands](docs/reference/cli.md), [Audit Rules & Makefile](docs/reference/audit-and-makefile.md), [SDLC Skills Catalog](docs/reference/skills.md), and [ADRs](docs/adr/README.md).
 
 ## Contributing & Security
 

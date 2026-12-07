@@ -27,7 +27,7 @@ Standardize a single gitignored local root directory (**`.work/`**), a 3-bucket 
   - **`docs/` and `docs/adr/` (permanent living truth):** self-contained documentation served locally via `make docs-serve` (loopback `127.0.0.1:3000`, marked `[blocking]`) and verified in CI by `TestDocsSidebar`. Diagrams follow a text-first Mermaid approach; durable binary visuals live strictly under `docs/assets/<topic>/` and must be referenced by a `docs/` page.
 - **3-Bucket policy:**
   1. **Local disposable:** `.work/tmp/` (`COVERAGE_PROFILE ?= .work/tmp/coverage.out`, `make coverage-html` writes `.work/tmp/coverage.html` and prints a `file://` URL without launching a browser, `make clean` wipes only `.work/tmp/` + `bin/` + `dist/` + legacy `coverage.txt`/`cover.out`, preserving `.work/refs/` and everything else outside `.work/tmp/`).
-  2. **CI ephemeral:** GitHub Actions publishes coverage summary to `$GITHUB_STEP_SUMMARY` and uploads `.work/tmp/coverage.out` via `actions/upload-artifact@v4` with `retention-days: 7`, never committing generated artifacts back into Git.
+  2. **CI ephemeral:** GitHub Actions publishes coverage summary to `$GITHUB_STEP_SUMMARY` and uploads `.work/tmp/coverage.out` via `actions/upload-artifact@v7` with `retention-days: 7`, never committing generated artifacts back into Git.
   3. **Durable visual:** `docs/assets/<topic>/`, never `specs/`.
 - **Mechanical enforcement in `faber check` and brownfield adoption (`faber init`):**
   - Baseline expands to **14 base rules**, consolidating ignore checks into **`work-gitignored`** (accepts explicit `.work/` or allowlist `*` without `!.work`, plus a brownfield leak guard checking that any legacy `.refs/` or `.tmp/` present on disk is also gitignored) alongside **`specs-no-binaries`**.
@@ -39,7 +39,7 @@ Standardize a single gitignored local root directory (**`.work/`**), a 3-bucket 
 - **Modest sanity floor against Goodhart's Law:** set `COVERAGE_MIN ?= 65` in generated templates and `COVERAGE_MIN ?= 75` in `faber` itself, treating coverage as a floor against completely untested packages rather than a vanity trophy.
 - **Five high-signal layers:**
   1. **Mechanical invariants and negative proofs:** `depguard` + negative leakage proofs, `TestDocsSidebar`, `TestSkillsCanonicalSync`, `work-gitignored`, `specs-no-binaries`, `os.OpenRoot` symlink validation, and all-or-nothing conflict atomicity.
-  2. **Contracts and behavioral tests (`CA-*`):** black-box tests over real boundaries (`t.TempDir()`, `httptest`, SQLite `:memory:`), `-race -shuffle=on`, `scripts/go-test-nonempty.sh`, and exit-code `0`/`1`/`64` + `--json` contracts.
+  2. **Contracts and behavioral tests (`AC-*`):** black-box tests over real boundaries (`t.TempDir()`, `httptest`, SQLite `:memory:`), `-race -shuffle=on`, `scripts/go-test-nonempty.sh`, and exit-code `0`/`1`/`64` + `--json` contracts.
   3. **Hardened Golden E2E Matrix:** compiles, tests, and lints generated scaffolds end to end; fails explicitly (never skips silently) when `golangci-lint` is missing under `CI=true`; in `--web` projects, `make build` and `make ci-fast` include `build-web` and `test-web` to eliminate local-versus-CI divergence.
   4. **Native Go fuzzing (`Fuzz*`, zero dependencies):** `FuzzCleanRel` (`internal/safefs`), `FuzzParse` (`internal/manifest`), `FuzzValidate` (`internal/spec`), and `FuzzNormalizeArgs` (`internal/cli`), running deterministically via seed corpora in `make test` and actively via `make fuzz` (`FUZZ_TIME ?= 15s`), paired with `make test-short` for rapid iteration.
   5. **Anti-Test-Theater rule:** enforced in `sdlc-implement` and audited in `sdlc-review` Axis 5, flagging getter-only, mock-mirror, or assertion-free tests as `MAJOR`.
@@ -67,3 +67,7 @@ Choosing **`.work/`** avoids every collision (in Go, `go.work` is a visible file
 
 - **Positive:** clean repo root with 1 local dotdir (`.work/`); safe, extensible `make clean` (wipes only `.work/tmp/`); lean 14-rule `faber check` guarding against legacy `.refs/`/`.tmp/` leaks in brownfield repos; safe parallel agent/worktree runs with zero `/tmp` collisions; Git history mechanically protected from binary media in `specs/`; true local-versus-CI parity including `--web` and `make docs-serve`; stronger parser and boundary bug discovery without encouraging coverage theater.
 - **Trade-offs:** brownfield repos using denylist `.gitignore` files that adopt newer `faber` versions will need to add `.work/` to `.gitignore` (allowlist `*` repos already ignore `.work/` automatically) and migrate legacy `.refs/` to `.work/refs/` at their own pace.
+
+---
+
+Back to [ADR Index](/adr/) | Related: [Operating Model](/overview/sdlc-model.md), [Audit Rules and Makefile](/reference/audit-and-makefile.md)

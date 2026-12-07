@@ -18,20 +18,89 @@
       --table-row-odd-background: rgba(15, 23, 42, 0.35);
     }
 
+    .markdown-section h1,
+    .markdown-section h2,
+    .markdown-section h3,
+    .markdown-section h4 {
+      scroll-margin-top: 1.25rem;
+    }
+
+    .sidebar-nav > ul > li {
+      margin-top: 1.1rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+
+    .sidebar-nav > ul > li:first-child {
+      margin-top: 0.25rem;
+    }
+
+    .sidebar-nav > ul > li > p {
+      margin: 0 0 0.35rem;
+      padding: 0;
+      font-size: inherit;
+      font-weight: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: inherit;
+    }
+
+    .sidebar-nav > ul > li > ul {
+      margin-top: 0.35rem;
+      font-size: 0.9375rem;
+      font-weight: 400;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .sidebar-nav > ul > li > a {
+      font-size: 0.9375rem;
+      font-weight: 400;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .sidebar-nav li > a,
+    .app-sub-sidebar li > a {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+      line-height: 1.35;
+      padding-top: 0.2rem;
+      padding-bottom: 0.2rem;
+    }
+
     .mermaid {
-      display: flex;
-      justify-content: center;
+      display: block;
       margin: 1.5rem 0;
       padding: 1.25rem;
       border-radius: 8px;
       background: rgba(15, 23, 42, 0.65);
       border: 1px solid rgba(148, 163, 184, 0.22);
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      line-height: normal;
     }
 
     .mermaid svg {
-      max-width: 100%;
+      display: block;
+      margin: 0 auto;
+      max-width: none;
       height: auto;
+    }
+
+    .mermaid .cluster-label span {
+      display: inline-block;
+      background: #0f172a;
+      padding: 0 6px;
+      border-radius: 3px;
+    }
+
+    .mermaid .cluster-label p {
+      margin: 0;
     }
   </style>
 </head>
@@ -47,6 +116,12 @@
         look: 'classic',
         securityLevel: 'strict',
         flowchart: {
+          useMaxWidth: false,
+          subGraphTitleMargin: {
+            top: 8,
+            bottom: 14
+          },
+          wrappingWidth: 320,
           htmlLabels: true,
           curve: 'basis',
           padding: 14,
@@ -85,10 +160,15 @@
       repo: 'https://github.com/opus-domini/faber',
       homepage: 'README.md',
       loadSidebar: true,
+      alias: {
+        '/.*/_sidebar.md': '/_sidebar.md'
+      },
       subMaxLevel: 2,
       auto2top: true,
+      topMargin: 20,
       relativePath: false,
       search: {
+        namespace: 'faber',
         maxAge: 86400000,
         paths: 'auto',
         depth: 3,
@@ -103,8 +183,61 @@
       plugins: [
         function renderMermaid(hook) {
           let renderGeneration = 0;
+          let anchorTimer = null;
+
+          function clearAnchorTimer() {
+            if (anchorTimer !== null) {
+              window.clearTimeout(anchorTimer);
+              anchorTimer = null;
+            }
+          }
+
+          ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach((evt) => {
+            window.addEventListener(evt, clearAnchorTimer, { passive: true });
+          });
+
+          function getHashAnchorTarget() {
+            const hash = window.location.hash || '';
+            const queryIndex = hash.indexOf('?');
+            if (queryIndex === -1) return null;
+            const params = new URLSearchParams(hash.slice(queryIndex + 1));
+            const targetId = params.get('id');
+            if (!targetId) return null;
+            return (
+              document.getElementById(targetId) ||
+              (window.CSS && typeof window.CSS.escape === 'function'
+                ? document.querySelector('[data-id="' + window.CSS.escape(targetId) + '"]')
+                : null)
+            );
+          }
+
+          function scrollToHashAnchor() {
+            const target = getHashAnchorTarget();
+            if (!target) return;
+            target.scrollIntoView({ behavior: 'auto', block: 'start' });
+          }
+
+          function schedulePostMermaidAnchorScroll(generation) {
+            clearAnchorTimer();
+            if (!getHashAnchorTarget()) return;
+            window.requestAnimationFrame(() => {
+              if (generation !== renderGeneration) return;
+              scrollToHashAnchor();
+            });
+            anchorTimer = window.setTimeout(() => {
+              anchorTimer = null;
+              if (generation !== renderGeneration) return;
+              const target = getHashAnchorTarget();
+              if (!target) return;
+              if (Math.abs(target.getBoundingClientRect().top - 20) > 24) {
+                target.scrollIntoView({ behavior: 'auto', block: 'start' });
+              }
+            }, 560);
+          }
+
           hook.doneEach(function () {
             const generation = ++renderGeneration;
+            clearAnchorTimer();
             const diagrams = [];
             window.mermaidReady
               .then((mermaid) => {
@@ -122,7 +255,11 @@
                   generation === renderGeneration &&
                   diagrams.some((diagram) => diagram.isConnected)
                 ) {
-                  return mermaid.run({ nodes: diagrams });
+                  return mermaid.run({ nodes: diagrams }).then(() => {
+                    if (generation === renderGeneration) {
+                      schedulePostMermaidAnchorScroll(generation);
+                    }
+                  });
                 }
               })
               .catch((error) => {

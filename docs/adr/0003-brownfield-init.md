@@ -5,7 +5,7 @@
 
 ## 1. Context
 
-In the first version of the `.faber.json` manifest (ADR 0002), adopting existing Go repositories was overloaded into `faber update`. Testing that model against real brownfield Go repositories exposed four concrete problems:
+In the first version of the `.faber.json` manifest ([ADR 0002](/adr/0002-managed-manifest-and-updates.md)), adopting existing Go repositories was overloaded into `faber update`. Testing that model against real brownfield Go repositories exposed four concrete problems:
 
 1. **Ambiguous intent:** running `faber update` in an unadopted directory must not silently create `.faber.json`, and re-initializing an already-adopted repository must not overwrite metadata without explicit confirmation (`--force`).
 2. **Heterogeneous legacy layouts:** existing repositories do not always follow the exact scaffold layout (for instance, an Omarchy plugin may live at `internal/omarchy/plugin/manifest.json` rather than `packaging/omarchy/manifest.json`), requiring explicit capability and metadata overrides (`--omarchy`, `--storage`, `--author`, `--module`).
@@ -26,7 +26,7 @@ Split the lifecycle explicitly into three mutating verbs and one read-only verb:
   - runs residual auditing (`audit.CheckResidual` on `--dry-run`, `audit.Check` after apply) to output a manual checklist with `hint` in both text and `--json`;
   - exits `0` when the harness converges without conflicts (even when `audit_passed: false` indicates manual follow-ups), `1` on conflict/precondition/I/O errors, and `64` on usage errors.
 - **`faber update [path]` (alias `sync`):** requires an existing `.faber.json`, exiting `1` and directing users to run `faber init` when absent.
-- **`faber check [path]`:** remains strictly read-only, suggesting `faber init` when `.faber.json` is absent, supporting allowlist `*` `.gitignore` patterns (now consolidated under `work-gitignored` per ADR 0005), and accepting both `packaging/omarchy/manifest.json` and `internal/omarchy/plugin/manifest.json` in `cap-omarchy-manifest`.
+- **`faber check [path]`:** remains strictly read-only, suggesting `faber init` when `.faber.json` is absent, supporting allowlist `*` `.gitignore` patterns (now consolidated under `work-gitignored` per [ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)), and accepting both `packaging/omarchy/manifest.json` and `internal/omarchy/plugin/manifest.json` in `cap-omarchy-manifest`.
 
 ## 3. Alternatives Considered
 
@@ -38,3 +38,7 @@ Split the lifecycle explicitly into three mutating verbs and one read-only verb:
 
 - **Positive:** crystal-clear lifecycle separation (`new` / `init` / `check` / `update`); safe, inspectable brownfield adoption with `--dry-run`; peaceful coexistence with legacy skills and allowlist `.gitignore` repos; zero new dependencies in `go.mod`.
 - **Trade-offs:** adjustments outside the 9 managed files (CI, `.golangci.yml`, `.gitignore`, `docs/_sidebar.md`) remain team-controlled, guided by the residual checklist and subsequently verified by `faber check`.
+
+---
+
+Back to [ADR Index](/adr/) | Related: [faber init](/reference/cli.md#faber-init), [ADR 0002](/adr/0002-managed-manifest-and-updates.md)

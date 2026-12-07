@@ -32,3 +32,7 @@ Adopt a versioned `.faber.json` manifest at each repository root combining:
 
 - **Positive:** safe multi-repository evolution without overwriting local customizations; capability-aware CI auditing; zero additional external dependencies.
 - **Trade-offs:** `faber update` requires `.faber.json` to be committed in the repository; existing brownfield repositories go through dedicated adoption first via `faber init` ([ADR 0003](/adr/0003-brownfield-init.md)).
+
+---
+
+Back to [ADR Index](/adr/) | Related: [faber update](/reference/cli.md#faber-update), [ADR 0003](/adr/0003-brownfield-init.md)
