@@ -2,6 +2,7 @@ export GOTOOLCHAIN := go1.27.4
 GOCMD         ?= go
 GOLANGCI_LINT ?= golangci-lint
 GOVULNCHECK   ?= govulncheck
+GORELEASER    ?= goreleaser
 
 APP      := faber
 BIN_DIR  := bin
@@ -154,6 +155,27 @@ install: build ## Install faber binary to $(BINDIR)
 	mkdir -p "$(BINDIR)" && install -m 755 "$(BIN)" "$(INSTALLED_BIN)"
 	@echo "Installed $(APP) to $(INSTALLED_BIN)"
 
+# --- Release ---------------------------------------------------
+
+# Real releases go through .github/workflows/release-pr.yml and
+# .github/workflows/release.yml. The default-branch push CI is the single
+# ci-full gate. Publication verifies that exact SHA, pins GoReleaser,
+# generates CycloneDX SBOMs, and signs checksums with keyless cosign via
+# GitHub OIDC. Use release-check/release-snapshot for local validation.
+.PHONY: release
+release:
+	@printf '%s\n' 'Releases are published by the Release Please workflow (gated, pinned, cosign-signed).' \
+		'Merge the prepared Release Please PR; use `make release-snapshot` or `make release-check` locally.'
+	@exit 1
+
+.PHONY: release-check
+release-check: check-goreleaser ## Validate the GoReleaser configuration
+	$(GORELEASER) check
+
+.PHONY: release-snapshot
+release-snapshot: check-goreleaser ## Build a local snapshot release (no publish, no sign)
+	$(GORELEASER) release --snapshot --skip=sign --clean
+
 # --- Maintenance -----------------------------------------------
 
 .PHONY: clean
@@ -180,7 +202,7 @@ help: ## Show available targets
 	@echo
 
 # Internal dependency checks
-.PHONY: check-go check-lint check-govulncheck
+.PHONY: check-go check-lint check-govulncheck check-goreleaser
 
 check-go:
 	@command -v $(GOCMD) >/dev/null 2>&1 || { echo "error: go is not installed"; exit 1; }
@@ -190,3 +212,6 @@ check-lint:
 
 check-govulncheck:
 	@command -v $(GOVULNCHECK) >/dev/null 2>&1 || { echo "error: govulncheck $(GOVULNCHECK_VERSION) is not installed (see mise.toml)"; exit 1; }
+
+check-goreleaser:
+	@command -v $(GORELEASER) >/dev/null 2>&1 || { echo "error: goreleaser is not installed (https://goreleaser.com/install)"; exit 1; }

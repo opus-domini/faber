@@ -59,6 +59,7 @@ flowchart LR
 | Inspect `faber` internal packages, `internal/cli/style.go`, `depguard`, `os.OpenRoot`, and contract tests | [Architecture & Boundaries](/architecture/overview.md) |
 | Look up CLI commands, locale flags/env vars, the 14 `faber check` rules, wizard/ANSI behavior, and `Makefile` targets | [CLI Commands](/reference/cli.md) |
 | Review the 6 canonical `sdlc-*` skills, review remediation, locale rules, and Anti-Test-Theater | [SDLC Skills Catalog](/reference/skills.md) |
+| Understand Release Please + GoReleaser publishing, recovery, SBOMs, and `cosign` verification | [Releasing & Verification](/reference/releasing.md) |
 | Review permanent architectural decisions (zero-TUI, `.work/`, agentic testing, English core and project locales) | [ADR Index](/adr/) |
 
 ## Serving Documentation Locally

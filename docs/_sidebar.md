@@ -8,6 +8,7 @@
 - Reference
   - [CLI Commands](/reference/cli.md)
   - [SDLC Skills Catalog](/reference/skills.md)
+  - [Releasing & Verification](/reference/releasing.md)
 - Decisions (ADRs)
   - [ADR Index](/adr/)
   - [ADR 0001: Deterministic Golden Path & Embedded Harness](/adr/0001-golden-path-harness.md)

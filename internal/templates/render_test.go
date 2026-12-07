@@ -149,13 +149,13 @@ func TestRenderProjectFullCapabilities(t *testing.T) {
 	}
 
 	ciYML := string(byPath[".github/workflows/ci.yml"].Content)
-	if !strings.Contains(ciYML, "actions/setup-node@v4") {
+	if !strings.Contains(ciYML, "actions/setup-node@v7") {
 		t.Error("expected ci.yml to keep Setup Node step when Web=true")
 	}
 	if strings.Contains(ciYML, "make test-web build-web") {
 		t.Error("ci.yml must not duplicate `make test-web build-web` now that ci-fast runs them")
 	}
-	if !strings.Contains(ciYML, "GITHUB_STEP_SUMMARY") || !strings.Contains(ciYML, "actions/upload-artifact@v4") || !strings.Contains(ciYML, ".work/tmp/coverage.out") {
+	if !strings.Contains(ciYML, "GITHUB_STEP_SUMMARY") || !strings.Contains(ciYML, "actions/upload-artifact@v7") || !strings.Contains(ciYML, ".work/tmp/coverage.out") {
 		t.Error("expected ci.yml to publish coverage summary and upload .work/tmp/coverage.out artifact")
 	}
 

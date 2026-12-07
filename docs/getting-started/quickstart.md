@@ -12,6 +12,23 @@ faber doctor
 
 `install.sh` builds the binary with embedded version and commit metadata, installs it to `~/.local/bin/faber`, and configures shell completion (`bash`, `zsh`, or `fish`) without editing `.bashrc`/`.zshrc` and without requiring `sudo`. `faber doctor` verifies required workflow tools (`go`, `git`, `make`, and `golangci-lint`) and optional tools (`mise`, `govulncheck`, `node`, `npm`). To compile only inside the checkout, run `make build` (`./bin/faber`).
 
+### Verify a Downloaded Release
+
+To install a prebuilt release binary without building from source, run `./install.sh --release` (or pipe `install.sh` from GitHub). Every release ships `faber-<version>-checksums.txt` covering all archives and CycloneDX SBOMs by SHA-256, plus a keyless Sigstore `cosign` bundle (`faber-<version>-checksums.txt.bundle`). `install.sh` verifies the SHA-256 checksum automatically; when downloading assets manually, verify the signature first:
+
+```bash
+VERSION=0.1.0
+cosign verify-blob \
+  --bundle "faber-${VERSION}-checksums.txt.bundle" \
+  --certificate-identity-regexp '^https://github\.com/opus-domini/faber/\.github/workflows/release\.yml@' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  "faber-${VERSION}-checksums.txt"
+
+sha256sum --ignore-missing -c "faber-${VERSION}-checksums.txt"
+```
+
+See [Releasing & Verification](/reference/releasing.md) for the complete release pipeline, artifact inventory, and recovery flow.
+
 To avoid repeating flags across multiple repositories for your team or organization, set optional environment defaults:
 
 ```bash

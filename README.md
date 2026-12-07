@@ -22,11 +22,13 @@ Install `faber` into your `$PATH` (`~/.local/bin/faber`) along with shell comple
 ./install.sh
 ```
 
-Alternatively, run `make install` (binary only), `./install.sh --release` to download a checksum-verified binary from GitHub Releases, or install directly once a release is published:
+Alternatively, run `make install` (binary only), `./install.sh --release` to download a SHA-256 checksum-verified binary from GitHub Releases, or install directly once a release is published:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
 ```
+
+Every published release includes per-platform archives (`linux`/`darwin`, `amd64`/`arm64`), CycloneDX SBOMs, a SHA-256 checksums manifest (`faber-<version>-checksums.txt`), and a keyless Sigstore `cosign` bundle (`faber-<version>-checksums.txt.bundle`) signed via GitHub Actions OIDC. See [Releasing & Verification](docs/reference/releasing.md) for manual `cosign` verification instructions.
 
 The installer never requires `sudo` and never edits `.bashrc` or `.zshrc`.
 

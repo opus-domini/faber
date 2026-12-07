@@ -6,7 +6,7 @@ set -euo pipefail
 # Usage:
 #   ./install.sh                  # Build and install from local repo (or latest release outside repo)
 #   ./install.sh --from-source    # Force build from local Go source checkout
-#   ./install.sh --release        # Force download from GitHub Releases (verifies checksums.txt)
+#   ./install.sh --release        # Force download from GitHub Releases (verifies faber-<version>-checksums.txt)
 #   curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
 #
 # Environment variables:
@@ -238,8 +238,8 @@ install_from_release() {
     fail "invalid release version: ${ver}; expected vMAJOR.MINOR.PATCH"
   fi
   local asset_version="${ver#v}"
-  local archive="${APP}_${asset_version}_${os}_${arch}.tar.gz"
-  local checksums_file="checksums.txt"
+  local archive="${APP}-${asset_version}-${os}-${arch}.tar.gz"
+  local checksums_file="${APP}-${asset_version}-checksums.txt"
 
   local tmp
   tmp="$(mktemp -d)"

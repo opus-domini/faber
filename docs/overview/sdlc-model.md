@@ -113,7 +113,7 @@ flowchart LR
 |---|---|---|---|
 | **`.work/refs/`** (local) | Gitignored under `.work/`, **preserved** by `make clean` | Shallow clones, RFCs, and external reference code for `sdlc-research` | Single `work-gitignored` rule in `faber check` |
 | **`.work/tmp/`** (disposable local) | Gitignored under `.work/`, **only subdirectory wiped** by `make clean` | `.work/tmp/logs/ci-fast.log`, `.work/tmp/bench/`, `.work/tmp/coverage.out`, `.work/tmp/coverage.html`, `.work/tmp/previews/`, `.work/tmp/screenshots/` | `work-gitignored` rule in `faber check` + `make clean` (`rm -rf .work/tmp`) |
-| **GitHub Actions CI** (ephemeral) | Automatic **7-day** retention | Coverage summary in `$GITHUB_STEP_SUMMARY` + `.work/tmp/coverage.out` uploaded via `actions/upload-artifact@v4` | Never committed back to the repository |
+| **GitHub Actions CI** (ephemeral) | Automatic **7-day** retention | Coverage summary in `$GITHUB_STEP_SUMMARY` + `.work/tmp/coverage.out` uploaded via `actions/upload-artifact@v7` | Never committed back to the repository |
 | **`specs/`** (versioned) | Point-in-time PR history, **text-only** | `spec.md`, `research.md`, `plan.md`, `review.md` | `specs-no-binaries` rule rejects `.png`/`.jpg`/`.jpeg`/`.gif`/`.webp`/`.webm`/`.mp4`/`.pdf` |
 | **`docs/` and `docs/assets/`** (versioned) | Permanent living truth | Mermaid diagrams (text-first) and durable visuals in `docs/assets/<topic>/` referenced by `docs/` pages | `TestDocsSidebar` (`make docs-check`) + local preview via `make docs-serve` |
 

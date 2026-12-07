@@ -66,3 +66,11 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) in English with
 - [ ] Public behavior changes are reflected in `docs/` (and `docs/_sidebar.md` for new pages).
 - [ ] Architectural decisions are recorded in `docs/adr/`.
 - [ ] No binary assets were added under `specs/` and no files from `.work/` were committed.
+
+## Releases
+
+Releases are automated through [Release Please](.github/workflows/release-pr.yml) and [GoReleaser](.github/workflows/release.yml) and are never published manually from developer workstations:
+
+1. Merging Conventional Commits to `main` triggers `.github/workflows/release-pr.yml`, which opens or updates the Release Please pull request (`CHANGELOG.md` and `.github/.release-please-manifest.json`).
+2. Merging that Release Please pull request triggers `.github/workflows/release.yml`, which verifies the exact merge commit SHA, waits for the mainline `ci.yml` push run on that SHA to pass, creates the `vX.Y.Z` tag and GitHub Release, and runs GoReleaser to build static binaries, generate CycloneDX SBOMs, compute SHA-256 checksums, and sign the checksums manifest with keyless `cosign` via GitHub Actions OIDC.
+3. To validate packaging locally without publishing, run `make release-check` or `make release-snapshot` (clean up with `make clean`). See [docs/reference/releasing.md](docs/reference/releasing.md) for recovery procedures and signature verification.

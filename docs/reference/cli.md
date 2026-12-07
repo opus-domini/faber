@@ -301,5 +301,6 @@ The GNU `Makefile` is the single contract shared by humans, AI agents, and CI in
 | `make fix` | Runs `fmt` then `tidy` | Convenience target to format code and synchronize `go.mod`/`go.sum`. |
 | `make ci-fast` / `make ci-full` | Pull-request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build` + `self-check` in `faber`) and mainline gate (`+ vuln`) | In `--web` projects, `build` depends on `build-web` and `ci-fast` runs `test-web build-web` (zero duplication in `ci.yml`). |
 | `make install` | Installs binary to `$(BINDIR)` with `mkdir -p` + `install -m 755` | Portable across Linux and macOS BSD `install`. |
+| `make release-check` / `make release-snapshot` | Validates `.goreleaser.yaml` and builds local snapshot release artifacts in `dist/` (without publishing) | Available in `faber`; real releases are published through `.github/workflows/release.yml` (`make release` intentionally exits non-zero). |
 | `make clean` | Clears Go cache and removes `bin/`, `dist/`, `.work/tmp/`, `coverage.txt`, and `cover.out` | **Never** deletes `.work/refs/` or any subdirectory outside `.work/tmp/`. |
 | `make help` | Prints grouped targets with ANSI accents only on TTY without `NO_COLOR` | Emits clean plain text in pipes or when `NO_COLOR=1`. |
