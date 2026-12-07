@@ -258,36 +258,13 @@ func (m Manifest) HasCapability(capName string) bool {
 func InferFromRepo(root *os.Root, absDir string) Manifest {
 	name := filepath.Base(absDir)
 	modulePath := spec.DefaultModulePrefix + "/" + name
+	var goModContent string
 
 	if data, err := safefs.ReadRegularNoSymlink(root, "go.mod"); err == nil {
-		if parsedMod := parseGoModModule(string(data)); parsedMod != "" {
+		goModContent = string(data)
+		if parsedMod := parseGoModModule(goModContent); parsedMod != "" {
 			modulePath = parsedMod
 		}
-	}
-
-	var caps []string
-	if dirExists(root, "internal/cli") {
-		caps = append(caps, "cli")
-	}
-	if dirExists(root, "internal/api") {
-		caps = append(caps, "api")
-	}
-	for _, engine := range []string{"sqlite", "postgres", "mysql", "mariadb"} {
-		if dirExists(root, "internal/storage/"+engine) {
-			caps = append(caps, "storage:"+engine)
-		}
-	}
-	if dirExists(root, "internal/ui") && dirExists(root, "web") {
-		caps = append(caps, "web")
-	}
-	if dirExists(root, "internal/daemon") {
-		caps = append(caps, "daemon")
-	}
-	if dirExists(root, "packaging/omarchy") || dirExists(root, "internal/omarchy/plugin") {
-		caps = append(caps, "omarchy")
-	}
-	if caps == nil {
-		caps = []string{}
 	}
 
 	return Manifest{
@@ -299,10 +276,108 @@ func InferFromRepo(root *os.Root, absDir string) Manifest {
 			Author:       spec.DefaultAuthor,
 			DocsLang:     spec.DefaultLang,
 			SpecsLang:    spec.DefaultLang,
-			Capabilities: caps,
+			Capabilities: inferCapabilities(root, goModContent),
 		},
 		ManagedFiles: map[string]string{},
 	}
+}
+
+func inferCapabilities(root *os.Root, goModContent string) []string {
+	var caps []string
+	if dirExists(root, "internal/cli") {
+		caps = append(caps, "cli")
+	}
+	if dirExists(root, "internal/api") {
+		caps = append(caps, "api")
+	}
+	caps = append(caps, inferStorageCapabilities(root, goModContent)...)
+	if dirExists(root, "internal/ui") && (dirExists(root, "web") || dirExists(root, "frontend")) {
+		caps = append(caps, "web")
+	}
+	if dirExists(root, "internal/daemon") {
+		caps = append(caps, "daemon")
+	}
+	if dirExists(root, "packaging/omarchy") || dirExists(root, "internal/omarchy/plugin") {
+		caps = append(caps, "omarchy")
+	}
+	if caps == nil {
+		return []string{}
+	}
+	return caps
+}
+
+func inferStorageCapabilities(root *os.Root, goModContent string) []string {
+	var storages []string
+	for _, engine := range []string{"sqlite", "postgres", "mysql", "mariadb"} {
+		if dirExists(root, "internal/storage/"+engine) {
+			storages = append(storages, "storage:"+engine)
+		}
+	}
+	if len(storages) == 0 && goModContent != "" {
+		if engine := inferStorageFromGoMod(goModContent); engine != "" {
+			storages = append(storages, "storage:"+engine)
+		}
+	}
+	return storages
+}
+
+func inferStorageFromGoMod(content string) string {
+	direct := parseGoModDirectRequires(content)
+	switch {
+	case direct["modernc.org/sqlite"]:
+		return "sqlite"
+	case direct["github.com/jackc/pgx/v5"]:
+		return "postgres"
+	case direct["github.com/go-sql-driver/mysql"]:
+		return "mysql"
+	default:
+		return ""
+	}
+}
+
+func parseGoModDirectRequires(content string) map[string]bool {
+	direct := make(map[string]bool)
+	inRequire := false
+	for rawLine := range strings.SplitSeq(content, "\n") {
+		line, comment, hasComment := strings.Cut(rawLine, "//")
+		if hasComment && strings.Contains(comment, "indirect") {
+			continue
+		}
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		if inRequire {
+			if trimmed == ")" {
+				inRequire = false
+				continue
+			}
+			fields := strings.Fields(trimmed)
+			if len(fields) >= 2 {
+				direct[unquoteGoModToken(fields[0])] = true
+			}
+			continue
+		}
+		fields := strings.Fields(trimmed)
+		if len(fields) == 0 || fields[0] != "require" {
+			continue
+		}
+		if len(fields) == 2 && fields[1] == "(" {
+			inRequire = true
+			continue
+		}
+		if len(fields) >= 3 && fields[1] != "(" {
+			direct[unquoteGoModToken(fields[1])] = true
+		}
+	}
+	return direct
+}
+
+func unquoteGoModToken(tok string) string {
+	if unquoted, err := strconv.Unquote(tok); err == nil {
+		return unquoted
+	}
+	return tok
 }
 
 func parseGoModModule(content string) string {

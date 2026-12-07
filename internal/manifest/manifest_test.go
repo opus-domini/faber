@@ -267,6 +267,66 @@ func TestManifestInferGoModCommentsTabsAndQuotes(t *testing.T) {
 		})
 	}
 
+	t.Run("infer-brownfield-frontend-and-gomod-storage", func(t *testing.T) {
+		repoDir := t.TempDir()
+		r, openErr := os.OpenRoot(repoDir)
+		if openErr != nil {
+			t.Fatal(openErr)
+		}
+		defer r.Close()
+		mod := "module github.com/acme/stack\n\ngo 1.27.4\n\nrequire (\n\tmodernc.org/sqlite v1.63.0\n\tgithub.com/jackc/pgx/v5 v5.9.0 // indirect\n)\n"
+		if err := r.WriteFile("go.mod", []byte(mod), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.MkdirAll("internal/ui", 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.MkdirAll("frontend", 0o750); err != nil {
+			t.Fatal(err)
+		}
+		got := manifest.InferFromRepo(r, repoDir)
+		if !got.HasCapability("web") || !got.HasCapability("storage:sqlite") || got.HasCapability("storage:postgres") {
+			t.Fatalf("unexpected inferred capabilities for frontend+sqlite repo: %v", got.Project.Capabilities)
+		}
+	})
+
+	t.Run("infer-gomod-single-line-postgres-and-ignore-indirect", func(t *testing.T) {
+		repoDir := t.TempDir()
+		r, openErr := os.OpenRoot(repoDir)
+		if openErr != nil {
+			t.Fatal(openErr)
+		}
+		defer r.Close()
+		mod := "module github.com/acme/pgapp\n\ngo 1.27.4\n\nrequire github.com/jackc/pgx/v5 v5.9.0\nrequire modernc.org/sqlite v1.63.0 // indirect\n"
+		if err := r.WriteFile("go.mod", []byte(mod), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		got := manifest.InferFromRepo(r, repoDir)
+		if !got.HasCapability("storage:postgres") || got.HasCapability("storage:sqlite") {
+			t.Fatalf("unexpected inferred capabilities: %v", got.Project.Capabilities)
+		}
+	})
+
+	t.Run("dir-storage-mariadb-beats-gomod-mysql-driver", func(t *testing.T) {
+		repoDir := t.TempDir()
+		r, openErr := os.OpenRoot(repoDir)
+		if openErr != nil {
+			t.Fatal(openErr)
+		}
+		defer r.Close()
+		mod := "module github.com/acme/mdb\n\ngo 1.27.4\n\nrequire github.com/go-sql-driver/mysql v1.9.0\n"
+		if err := r.WriteFile("go.mod", []byte(mod), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := r.MkdirAll("internal/storage/mariadb", 0o750); err != nil {
+			t.Fatal(err)
+		}
+		got := manifest.InferFromRepo(r, repoDir)
+		if !got.HasCapability("storage:mariadb") || got.HasCapability("storage:mysql") {
+			t.Fatalf("expected storage:mariadb from directory precedence, got %v", got.Project.Capabilities)
+		}
+	})
+
 	for _, engine := range []string{"postgres", "mysql", "mariadb"} {
 		t.Run("infer-"+engine, func(t *testing.T) {
 			repoDir := t.TempDir()

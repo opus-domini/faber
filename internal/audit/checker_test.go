@@ -658,3 +658,80 @@ func TestCheckMiseGoVersionParity(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckCIWorkflowReusableAndBrownfieldFrontend(t *testing.T) {
+	ciCases := []struct {
+		name      string
+		yaml      string
+		wantPass  bool
+		wantInMsg string
+	}{
+		{
+			name:      "sha-pinned reusable workflow with read-only permissions passes",
+			yaml:      "name: CI\npermissions:\n  contents: read\njobs:\n  ci:\n    uses: acme/actions/.github/workflows/ci.yml@fe18d4fdbfe1e3a89fb62e27ffb2b58669b60176\n",
+			wantPass:  true,
+			wantInMsg: "delegates CI to SHA-pinned reusable workflow",
+		},
+		{
+			name:      "sha-pinned reusable workflow without read-only permissions fails",
+			yaml:      "name: CI\njobs:\n  ci:\n    uses: acme/actions/.github/workflows/ci.yml@fe18d4fdbfe1e3a89fb62e27ffb2b58669b60176\n",
+			wantPass:  false,
+			wantInMsg: "without read-only permissions",
+		},
+		{
+			name:      "unpinned reusable workflow fails",
+			yaml:      "name: CI\npermissions:\n  contents: read\njobs:\n  ci:\n    uses: acme/actions/.github/workflows/ci.yml@main\n",
+			wantPass:  false,
+			wantInMsg: "unpinned reusable workflow",
+		},
+	}
+
+	for _, tc := range ciCases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "reusable-ci")
+			cfg := spec.Default("reusable-ci")
+			cfg.GitInit = false
+			if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+				t.Fatalf("Generate: %v", err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, ".github", "workflows", "ci.yml"), []byte(tc.yaml), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			rep, err := audit.Check(dir)
+			if err != nil {
+				t.Fatalf("Check: %v", err)
+			}
+			var found audit.Finding
+			for _, f := range rep.Findings {
+				if f.ID == "ci-workflow" {
+					found = f
+					break
+				}
+			}
+			if found.Passed != tc.wantPass || !strings.Contains(found.Message, tc.wantInMsg) {
+				t.Fatalf("ci-workflow = %+v, want pass=%v msg~=%q", found, tc.wantPass, tc.wantInMsg)
+			}
+		})
+	}
+
+	t.Run("brownfield frontend/package.json satisfies cap-web-package", func(t *testing.T) {
+		dir := filepath.Join(t.TempDir(), "brownfield-web")
+		cfg := spec.ProjectConfig{
+			Name:    "brownfield-web",
+			Module:  "github.com/acme/brownfield-web",
+			API:     true,
+			Web:     true,
+			GitInit: false,
+		}
+		if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+			t.Fatalf("Generate: %v", err)
+		}
+		if err := os.Rename(filepath.Join(dir, "web"), filepath.Join(dir, "frontend")); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := audit.Check(dir)
+		if err != nil || !rep.Passed {
+			t.Fatalf("expected brownfield frontend/package.json to satisfy cap-web-package: err=%v rep=%+v", err, rep)
+		}
+	})
+}

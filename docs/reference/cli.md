@@ -200,7 +200,7 @@ Audits a Go repository strictly read-only (confined via `os.OpenRoot` with symli
 | `golangci-depguard` | `quality` | `.golangci.yml` v2 with `depguard` enabled |
 | `makefile-gates` | `quality` | `ci-fast:`, `ci-full:`, and `docs-check:` targets in `Makefile` |
 | `nonempty-test-script` | `quality` | `scripts/go-test-nonempty.sh` present, non-empty, and executable (`+x`) |
-| `ci-workflow` | `ci` | `.github/workflows/ci.yml` executes `ci-fast` with `persist-credentials: false` |
+| `ci-workflow` | `ci` | `.github/workflows/ci.yml` executes `ci-fast` with `persist-credentials: false`, or delegates to a 40-char SHA-pinned reusable workflow with `permissions: contents: read` |
 | `agents-md` | `harness` | Presence of `AGENTS.md` at repository root |
 | `sdlc-skills` | `harness` | Presence and valid frontmatter for all 6 `sdlc-*` skills under `.agents/skills/` |
 | `specs-contract` | `harness` | Presence of `specs/README.md` |
@@ -212,7 +212,7 @@ Audits a Go repository strictly read-only (confined via `os.OpenRoot` with symli
 
 ### Capability-Specific Rules (`.faber.json`)
 - `storage:{sqlite,postgres,mysql,mariadb}`: requires the corresponding `depguard` boundary rule and driver restriction in `.golangci.yml`.
-- `web`: requires `internal/ui/embed.go` and `web/package.json`.
+- `web`: requires `internal/ui/embed.go` and `web/package.json` or `frontend/package.json` (greenfield uses `web/`; brownfield repos may keep `frontend/`).
 - `omarchy`: requires `packaging/omarchy/manifest.json` or `internal/omarchy/plugin/manifest.json` (compatible with brownfield layouts).
 
 ---

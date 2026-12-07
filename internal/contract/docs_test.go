@@ -59,14 +59,20 @@ func TestDocsSidebar(t *testing.T) {
 		if walkErr != nil {
 			return walkErr
 		}
-		if d.IsDir() || !strings.HasSuffix(d.Name(), ".md") {
-			return nil
-		}
 		rel, relErr := filepath.Rel(docsRoot, path)
 		if relErr != nil {
 			return relErr
 		}
 		relSlash := filepath.ToSlash(rel)
+		if d.IsDir() {
+			if relSlash == "assets" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(d.Name(), ".md") {
+			return nil
+		}
 		if !referenced[relSlash] {
 			t.Errorf("docs page %s is orphaned (not linked in docs/_sidebar.md)", relSlash)
 		}

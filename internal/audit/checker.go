@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -104,10 +105,7 @@ func nonHarnessChecks(rootFS *os.Root) []Finding {
 			{"ci-full:"},
 			{"docs-check:"},
 		}),
-		checkUncommentedContains(rootFS, "ci-workflow", "GitHub Actions CI with hardened checkout", categoryCI, ".github/workflows/ci.yml", [][]string{
-			{"ci-fast"},
-			{"persist-credentials: false"},
-		}),
+		checkCIWorkflow(rootFS),
 		checkFileExists(rootFS, "agents-md", "Agent contract (AGENTS.md)", categoryHarness, "AGENTS.md"),
 		checkWorkGitignored(rootFS),
 		checkSpecsNoBinaries(rootFS),
@@ -140,7 +138,7 @@ var findingHints = map[string]string{
 	"mise-toml":            "Pin Go and lint tool versions in mise.toml (`go = \"...\"`) matching go.mod",
 	"golangci-depguard":    "Configure golangci-lint v2 with `depguard` rules in .golangci.yml",
 	"makefile-gates":       "Define `ci-fast:`, `ci-full:`, and `docs-check:` targets in Makefile",
-	"ci-workflow":          "Run `make ci-fast` and set `persist-credentials: false` in .github/workflows/ci.yml",
+	"ci-workflow":          "Run `make ci-fast` with `persist-credentials: false`, or delegate to a 40-char SHA-pinned reusable workflow with `permissions: contents: read` in .github/workflows/ci.yml",
 	"agents-md":            "Add an AGENTS.md repository contract at repo root",
 	"sdlc-skills":          hintRunFaberUpdate,
 	"specs-contract":       hintRunFaberUpdate,
@@ -151,7 +149,7 @@ var findingHints = map[string]string{
 	"specs-no-binaries":    "Remove binary media from specs/ (keep text/Mermaid in specs/, move durable visuals to docs/assets/<topic>/, or ephemeral captures to .work/tmp/previews/)",
 	"docs-docsify":         "Add Docsify entry files `docs/index.html` and `docs/_sidebar.md`",
 	"cap-web-embed":        "Restore `internal/ui/embed.go` with `//go:embed all:dist` for the web capability",
-	"cap-web-package":      "Restore `web/package.json` for the web SPA workspace",
+	"cap-web-package":      "Restore `web/package.json` (or `frontend/package.json`) for the web SPA workspace",
 	"cap-omarchy-manifest": "Restore `packaging/omarchy/manifest.json` (or `internal/omarchy/plugin/manifest.json`) for the Omarchy plugin capability",
 }
 
@@ -223,7 +221,7 @@ func checkCapabilityFindings(rootFS *os.Root, m manifest.Manifest) []Finding {
 		findings = append(
 			findings,
 			checkFileExists(rootFS, "cap-web-embed", "Embedded SPA package (internal/ui/embed.go)", categoryQuality, "internal/ui/embed.go"),
-			checkFileExists(rootFS, "cap-web-package", "Web SPA workspace manifest (web/package.json)", categoryQuality, "web/package.json"),
+			checkAnyFileExists(rootFS, "cap-web-package", "Web SPA workspace manifest", categoryQuality, []string{"web/package.json", "frontend/package.json"}),
 		)
 	}
 	if m.HasCapability("omarchy") {
@@ -928,4 +926,99 @@ func goVersionsAlign(miseVer, goModVer, toolchainVer string) (bool, string) {
 		return true, expected
 	}
 	return false, expected
+}
+
+var (
+	reusableWorkflowSHARe   = regexp.MustCompile(`(?i)^\s*uses:\s*['"]?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml@[0-9a-f]{40})['"]?\s*$`)
+	reusableWorkflowAnyRefR = regexp.MustCompile(`(?i)^\s*uses:\s*['"]?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml@`)
+)
+
+func checkCIWorkflow(rootFS *os.Root) Finding {
+	const (
+		id   = "ci-workflow"
+		name = "GitHub Actions CI with hardened checkout"
+		rel  = ".github/workflows/ci.yml"
+	)
+	data, err := safefs.ReadRegularNoSymlink(rootFS, rel)
+	if err != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryCI,
+			Passed:   false,
+			Message:  fmt.Sprintf("cannot read %s (%v)", rel, err),
+		}
+	}
+
+	var uncommentedLines []string
+	var pinnedReusable string
+	hasUnpinnedReusable := false
+	for rawLine := range strings.SplitSeq(string(data), "\n") {
+		line := stripTOMLComment(rawLine)
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		uncommentedLines = append(uncommentedLines, trimmed)
+		if match := reusableWorkflowSHARe.FindStringSubmatch(trimmed); len(match) == 2 {
+			pinnedReusable = match[1]
+		} else if reusableWorkflowAnyRefR.MatchString(trimmed) {
+			hasUnpinnedReusable = true
+		}
+	}
+
+	body := strings.Join(uncommentedLines, "\n")
+	if strings.Contains(body, "ci-fast") && strings.Contains(body, "persist-credentials: false") {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryCI,
+			Passed:   true,
+			Message:  fmt.Sprintf("%s satisfies all required directives", rel),
+		}
+	}
+
+	if pinnedReusable != "" {
+		if strings.Contains(body, "permissions:") && strings.Contains(body, "contents: read") {
+			return Finding{
+				ID:       id,
+				Name:     name,
+				Category: categoryCI,
+				Passed:   true,
+				Message:  fmt.Sprintf("%s delegates CI to SHA-pinned reusable workflow (%s)", rel, pinnedReusable),
+			}
+		}
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryCI,
+			Passed:   false,
+			Message:  fmt.Sprintf("%s delegates to a reusable workflow without read-only permissions (contents: read)", rel),
+		}
+	}
+
+	if hasUnpinnedReusable {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryCI,
+			Passed:   false,
+			Message:  fmt.Sprintf("%s delegates to an unpinned reusable workflow (pin to a 40-char commit SHA)", rel),
+		}
+	}
+
+	var missing []string
+	if !strings.Contains(body, "ci-fast") {
+		missing = append(missing, "ci-fast")
+	}
+	if !strings.Contains(body, "persist-credentials: false") {
+		missing = append(missing, "persist-credentials: false")
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: categoryCI,
+		Passed:   false,
+		Message:  fmt.Sprintf("%s is missing required directive(s): %s", rel, strings.Join(missing, ", ")),
+	}
 }
