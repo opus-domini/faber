@@ -173,7 +173,7 @@ func printInitReport(w io.Writer, report updater.InitReport, s styler) {
 	}
 
 	_, _ = fmt.Fprintf(w, "Faber Repository Adoption (%s): %s\n", mode, report.Path)
-	_, _ = fmt.Fprintf(w, "  Project:      %s (%s, Go %s)\n", report.Project.Name, report.Project.Module, report.Project.GoVersion)
+	_, _ = fmt.Fprintf(w, "  Project:      %s (%s)\n", report.Project.Name, report.Project.Module)
 	_, _ = fmt.Fprintf(w, "  Author:       %s\n", report.Project.Author)
 	_, _ = fmt.Fprintf(w, "  Language:     %s\n", formatLanguages(report.Project.DocsLang, report.Project.SpecsLang))
 	_, _ = fmt.Fprintf(w, "  Capabilities: %s\n", caps)

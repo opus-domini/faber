@@ -16,7 +16,7 @@ In addition, `faber check` must know which capabilities a project declared (`sto
 
 Adopt a versioned `.faber.json` manifest at each repository root combining:
 
-- `schema_version`, `faber_version`, `project` (`name`, `module`, `author`, `go_version`, `docs_lang`, `specs_lang`, `capabilities`), and `managed_files` (map of paths to `sha256:` digests);
+- `schema_version`, `faber_version`, `project` (`name`, `module`, `author`, `docs_lang`, `specs_lang`, `capabilities`), and `managed_files` (map of paths to `sha256:` digests); Go version stays exclusively in `go.mod` and `mise.toml` (audited directly for parity by `faber check`) to avoid duplicate drift;
 - deterministic JSON serialization with zero volatile timestamps (pure stdlib, zero new dependencies, and zero spurious diffs on idempotent runs);
 - strict ownership boundary: `faber update` (alias `sync`) manages strictly the **9 canonical harness files** (6 `sdlc-*` skills, `specs/README.md`, `scripts/go-test-nonempty.sh`, `internal/contract/docs_test.go`), never touching business code (`cmd/`, `internal/domain/`, `internal/api/`, `Makefile`, `.golangci.yml`, `.gitignore`);
 - two-phase 3-way SHA-256 conflict detection (complete preflight before any write) with `os.OpenRoot` confinement, ancestor/leaf symlink rejection, and atomic writes via `internal/safefs`: files matching the `.faber.json` baseline upgrade automatically, while locally modified files are preserved as `conflict` (exit code `1`), requiring explicit `--force` to overwrite;

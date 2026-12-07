@@ -152,7 +152,6 @@ Adopts an existing brownfield Go repository into the `faber` harness without tou
     "name": "my-service",
     "module": "github.com/your-org/my-service",
     "author": "Your Team",
-    "go_version": "1.27.4",
     "docs_lang": "en",
     "specs_lang": "en",
     "capabilities": ["cli", "api", "storage:sqlite"]
@@ -197,7 +196,7 @@ Audits a Go repository strictly read-only (confined via `os.OpenRoot` with symli
 | ID | Category | What it verifies |
 |---|---|---|
 | `go-mod` | `toolchain` | Presence of `go.mod` at repository root |
-| `mise-toml` | `toolchain` | Pinned Go version (`go =`) in `mise.toml` |
+| `mise-toml` | `toolchain` | Pinned Go version (`go =`) in `mise.toml` aligned with `go.mod` |
 | `golangci-depguard` | `quality` | `.golangci.yml` v2 with `depguard` enabled |
 | `makefile-gates` | `quality` | `ci-fast:`, `ci-full:`, and `docs-check:` targets in `Makefile` |
 | `nonempty-test-script` | `quality` | `scripts/go-test-nonempty.sh` present, non-empty, and executable (`+x`) |

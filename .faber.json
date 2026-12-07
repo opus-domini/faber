@@ -5,7 +5,6 @@
     "name": "faber",
     "module": "github.com/opus-domini/faber",
     "author": "Opus Domini",
-    "go_version": "1.27.4",
     "docs_lang": "en",
     "specs_lang": "en",
     "capabilities": [

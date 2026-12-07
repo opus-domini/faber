@@ -43,6 +43,9 @@ func TestManifestMarshalParseAndDeterminism(t *testing.T) {
 	if !strings.Contains(string(raw1), `"docs_lang": "en"`) || !strings.Contains(string(raw1), `"specs_lang": "pt-BR"`) {
 		t.Fatalf("expected explicit docs_lang and normalized specs_lang in JSON, got:\n%s", string(raw1))
 	}
+	if strings.Contains(string(raw1), `"go_version"`) {
+		t.Fatalf("manifest Marshal must not emit go_version, got:\n%s", string(raw1))
+	}
 
 	parsed, err := manifest.Parse(raw1)
 	if err != nil {
@@ -78,6 +81,9 @@ func TestManifestLocaleDefaultsNormalizationAndValidation(t *testing.T) {
 	}
 	if !strings.Contains(string(remarshaled), `"docs_lang": "en"`) || !strings.Contains(string(remarshaled), `"specs_lang": "en"`) {
 		t.Fatalf("expected explicit docs_lang/specs_lang after marshal:\n%s", string(remarshaled))
+	}
+	if strings.Contains(string(remarshaled), `"go_version"`) {
+		t.Fatalf("remarshaled legacy manifest must drop deprecated go_version:\n%s", string(remarshaled))
 	}
 
 	// Non-canonical casing is normalized on Parse.
@@ -239,8 +245,26 @@ func TestManifestInferGoModCommentsTabsAndQuotes(t *testing.T) {
 	if inferred.Project.Module != "github.com/acme/quoted-app" {
 		t.Errorf("module = %q, want github.com/acme/quoted-app", inferred.Project.Module)
 	}
-	if inferred.Project.GoVersion != "1.27.4" {
-		t.Errorf("go_version = %q, want 1.27.4", inferred.Project.GoVersion)
+	if inferred.Project.LegacyGoVersion != "" {
+		t.Errorf("expected LegacyGoVersion to stay empty, got %q", inferred.Project.LegacyGoVersion)
+	}
+
+	for _, omarchyDir := range []string{"packaging/omarchy", "internal/omarchy/plugin"} {
+		t.Run("infer-omarchy-"+omarchyDir, func(t *testing.T) {
+			repoDir := t.TempDir()
+			r, openErr := os.OpenRoot(repoDir)
+			if openErr != nil {
+				t.Fatal(openErr)
+			}
+			defer r.Close()
+			if err := r.MkdirAll(omarchyDir, 0o750); err != nil {
+				t.Fatal(err)
+			}
+			got := manifest.InferFromRepo(r, repoDir)
+			if !got.HasCapability("omarchy") {
+				t.Fatalf("expected capability omarchy from %s, got %v", omarchyDir, got.Project.Capabilities)
+			}
+		})
 	}
 
 	for _, engine := range []string{"postgres", "mysql", "mariadb"} {

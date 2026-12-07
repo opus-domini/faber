@@ -546,3 +546,115 @@ func TestCheckWorkGitignoredBrownfieldGuardAndSpecsNoBinaries(t *testing.T) {
 		t.Fatalf("expected symlink under specs/ to fail specs-no-binaries, got %+v", symRep)
 	}
 }
+
+func TestCheckMiseGoVersionParity(t *testing.T) {
+	cases := []struct {
+		name      string
+		goMod     string
+		miseToml  string
+		wantPass  bool
+		wantInMsg string
+	}{
+		{
+			name:      "exact match",
+			goMod:     "module example.com/app\n\ngo 1.27.4\n",
+			miseToml:  "[tools]\ngo = \"1.27.4\"\n",
+			wantPass:  true,
+			wantInMsg: `matching go.mod (1.27.4)`,
+		},
+		{
+			name:      "single quotes and inline comment",
+			goMod:     "module example.com/app\n\ngo 1.27.4 // pinned\n",
+			miseToml:  "[tools]\ngo = '1.27.4' # pinned\n",
+			wantPass:  true,
+			wantInMsg: `matching go.mod (1.27.4)`,
+		},
+		{
+			name:      "inline table version",
+			goMod:     "module example.com/app\n\ngo 1.27.4\n",
+			miseToml:  "[tools]\ngo = { version = \"1.27.4\", os = [\"linux\"] }\n",
+			wantPass:  true,
+			wantInMsg: `matching go.mod (1.27.4)`,
+		},
+		{
+			name:      "minor go.mod satisfied by patch pin in mise.toml",
+			goMod:     "module example.com/app\n\ngo 1.27\n",
+			miseToml:  "[tools]\ngo = \"1.27.4\"\n",
+			wantPass:  true,
+			wantInMsg: `matching go.mod (1.27)`,
+		},
+		{
+			name:      "toolchain directive takes precedence over go minimum",
+			goMod:     "module example.com/app\n\ngo 1.27.0\ntoolchain go1.27.4\n",
+			miseToml:  "[tools]\ngo = \"1.27.4\"\n",
+			wantPass:  true,
+			wantInMsg: `matching go.mod (1.27.4)`,
+		},
+		{
+			name:      "drifted go version fails with clear message",
+			goMod:     "module example.com/app\n\ngo 1.27.4\n",
+			miseToml:  "[tools]\ngo = \"1.26.2\"\n",
+			wantPass:  false,
+			wantInMsg: `but go.mod expects 1.27.4`,
+		},
+		{
+			name:      "unpinned latest fails parity",
+			goMod:     "module example.com/app\n\ngo 1.27.4\n",
+			miseToml:  "[tools]\ngo = \"latest\"\n",
+			wantPass:  false,
+			wantInMsg: `but go.mod expects 1.27.4`,
+		},
+		{
+			name:      "go under env section is ignored",
+			goMod:     "module example.com/app\n\ngo 1.27.4\n",
+			miseToml:  "[env]\ngo = \"1.27.4\"\n[tools]\ngolangci-lint = \"2.15.0\"\n",
+			wantPass:  false,
+			wantInMsg: `missing an uncommented pinned Go version`,
+		},
+		{
+			name:      "commented out go fails",
+			goMod:     "module example.com/app\n\ngo 1.27.4\n",
+			miseToml:  "[tools]\n# go = \"1.27.4\"\n",
+			wantPass:  false,
+			wantInMsg: `missing an uncommented pinned Go version`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "parity-app")
+			cfg := spec.Default("parity-app")
+			cfg.GitInit = false
+			if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+				t.Fatalf("Generate: %v", err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte(tc.goMod), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "mise.toml"), []byte(tc.miseToml), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			rep, err := audit.Check(dir)
+			if err != nil {
+				t.Fatalf("Check: %v", err)
+			}
+			var found audit.Finding
+			for _, f := range rep.Findings {
+				if f.ID == "mise-toml" {
+					found = f
+					break
+				}
+			}
+			if found.ID != "mise-toml" {
+				t.Fatalf("mise-toml finding not found in %+v", rep.Findings)
+			}
+			if found.Passed != tc.wantPass {
+				t.Fatalf("mise-toml passed=%v, want %v (finding=%+v)", found.Passed, tc.wantPass, found)
+			}
+			if !strings.Contains(found.Message, tc.wantInMsg) {
+				t.Fatalf("mise-toml message=%q, want substring %q", found.Message, tc.wantInMsg)
+			}
+		})
+	}
+}

@@ -94,7 +94,7 @@ func CheckResidual(root string, planned manifest.Manifest) (Report, error) {
 func nonHarnessChecks(rootFS *os.Root) []Finding {
 	return []Finding{
 		checkFileExists(rootFS, "go-mod", "Go module manifest", categoryToolchain, "go.mod"),
-		checkUncommentedContains(rootFS, "mise-toml", "Pinned toolchain (mise.toml)", categoryToolchain, "mise.toml", [][]string{{"go ="}}),
+		checkMiseToolchain(rootFS),
 		checkUncommentedContains(rootFS, "golangci-depguard", "Linter v2 + depguard boundaries", categoryQuality, ".golangci.yml", [][]string{
 			{`version: "2"`, `version: '2'`, `version: 2`},
 			{"depguard"},
@@ -137,7 +137,7 @@ func finalizeReport(absRoot string, checks []Finding) Report {
 
 var findingHints = map[string]string{
 	"go-mod":               "Initialize a Go module at repo root (`go mod init <module>`)",
-	"mise-toml":            "Pin Go and lint tool versions in mise.toml (`go = \"...\"`)",
+	"mise-toml":            "Pin Go and lint tool versions in mise.toml (`go = \"...\"`) matching go.mod",
 	"golangci-depguard":    "Configure golangci-lint v2 with `depguard` rules in .golangci.yml",
 	"makefile-gates":       "Define `ci-fast:`, `ci-full:`, and `docs-check:` targets in Makefile",
 	"ci-workflow":          "Run `make ci-fast` and set `persist-credentials: false` in .github/workflows/ci.yml",
@@ -738,4 +738,194 @@ func checkExecutableScript(rootFS *os.Root, id, name, category, rel string) Find
 		Passed:   true,
 		Message:  fmt.Sprintf("%s present and executable", rel),
 	}
+}
+
+func checkMiseToolchain(rootFS *os.Root) Finding {
+	const (
+		id   = "mise-toml"
+		name = "Pinned toolchain (mise.toml)"
+	)
+	data, err := safefs.ReadRegularNoSymlink(rootFS, "mise.toml")
+	if err != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryToolchain,
+			Passed:   false,
+			Message:  fmt.Sprintf("cannot read mise.toml (%v)", err),
+		}
+	}
+	miseGo, ok := parseMiseGoVersion(string(data))
+	if !ok {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryToolchain,
+			Passed:   false,
+			Message:  "mise.toml is missing an uncommented pinned Go version under [tools] (`go = \"...\"`)",
+		}
+	}
+
+	goModData, err := safefs.ReadRegularNoSymlink(rootFS, "go.mod")
+	if err != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryToolchain,
+			Passed:   true,
+			Message:  fmt.Sprintf("mise.toml pins go = %q", miseGo),
+		}
+	}
+	goModVer, toolchainVer := parseGoModGoVersion(string(goModData))
+	aligned, expected := goVersionsAlign(miseGo, goModVer, toolchainVer)
+	if !aligned {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryToolchain,
+			Passed:   false,
+			Message:  fmt.Sprintf("mise.toml pins go = %q but go.mod expects %s", miseGo, expected),
+			Hint:     fmt.Sprintf("Align the pinned Go version in mise.toml (`go = %q`) with go.mod", expected),
+		}
+	}
+	if expected == "" {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryToolchain,
+			Passed:   true,
+			Message:  fmt.Sprintf("mise.toml pins go = %q", miseGo),
+		}
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: categoryToolchain,
+		Passed:   true,
+		Message:  fmt.Sprintf("mise.toml pins go = %q matching go.mod (%s)", miseGo, expected),
+	}
+}
+
+func parseMiseGoVersion(content string) (string, bool) {
+	inTools := true
+	for rawLine := range strings.SplitSeq(content, "\n") {
+		line := strings.TrimSpace(stripTOMLComment(rawLine))
+		if line == "" {
+			continue
+		}
+		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
+			section := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(line, "["), "]"))
+			inTools = section == "tools"
+			continue
+		}
+		if !inTools {
+			continue
+		}
+		key, val, found := strings.Cut(line, "=")
+		if !found {
+			continue
+		}
+		key = strings.TrimSpace(key)
+		if key != "go" && key != `"go"` && key != `'go'` {
+			continue
+		}
+		if ver := extractTOMLVersionValue(strings.TrimSpace(val)); ver != "" {
+			return ver, true
+		}
+	}
+	return "", false
+}
+
+func stripTOMLComment(line string) string {
+	var quote byte
+	for i := 0; i < len(line); i++ {
+		ch := line[i]
+		if quote != 0 {
+			if ch == '\\' && quote == '"' && i+1 < len(line) {
+				i++
+				continue
+			}
+			if ch == quote {
+				quote = 0
+			}
+			continue
+		}
+		if ch == '"' || ch == '\'' {
+			quote = ch
+			continue
+		}
+		if ch == '#' {
+			return line[:i]
+		}
+	}
+	return line
+}
+
+func extractTOMLVersionValue(val string) string {
+	if s, ok := unquoteTOMLString(val); ok {
+		return strings.TrimSpace(s)
+	}
+	if strings.HasPrefix(val, "{") && strings.HasSuffix(val, "}") {
+		inner := strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(val, "{"), "}"))
+		for pair := range strings.SplitSeq(inner, ",") {
+			k, v, found := strings.Cut(pair, "=")
+			if !found || strings.TrimSpace(k) != "version" {
+				continue
+			}
+			if s, ok := unquoteTOMLString(strings.TrimSpace(v)); ok {
+				return strings.TrimSpace(s)
+			}
+		}
+	}
+	return ""
+}
+
+func unquoteTOMLString(s string) (string, bool) {
+	if len(s) < 2 {
+		return "", false
+	}
+	if (s[0] == '"' && s[len(s)-1] == '"') || (s[0] == '\'' && s[len(s)-1] == '\'') {
+		return s[1 : len(s)-1], true
+	}
+	return "", false
+}
+
+func parseGoModGoVersion(content string) (goVer, toolchainVer string) {
+	for rawLine := range strings.SplitSeq(content, "\n") {
+		if idx := strings.Index(rawLine, "//"); idx >= 0 {
+			rawLine = rawLine[:idx]
+		}
+		fields := strings.Fields(rawLine)
+		if len(fields) < 2 {
+			continue
+		}
+		switch fields[0] {
+		case "go":
+			goVer = fields[1]
+		case "toolchain":
+			if after, ok := strings.CutPrefix(fields[1], "go"); ok && after != "" {
+				toolchainVer = after
+			}
+		}
+	}
+	return goVer, toolchainVer
+}
+
+func goVersionsAlign(miseVer, goModVer, toolchainVer string) (bool, string) {
+	expected := goModVer
+	if toolchainVer != "" {
+		expected = toolchainVer
+	}
+	if expected == "" {
+		return true, ""
+	}
+	if miseVer == expected {
+		return true, expected
+	}
+	// When go.mod specifies only major.minor (e.g. "1.27"), a patch pin in the
+	// same series inside mise.toml (e.g. "1.27.4") aligns cleanly.
+	if strings.Count(expected, ".") == 1 && strings.HasPrefix(miseVer, expected+".") {
+		return true, expected
+	}
+	return false, expected
 }

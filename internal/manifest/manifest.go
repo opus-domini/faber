@@ -36,10 +36,14 @@ type ProjectInfo struct {
 	Name         string   `json:"name"`
 	Module       string   `json:"module"`
 	Author       string   `json:"author"`
-	GoVersion    string   `json:"go_version"`
 	DocsLang     string   `json:"docs_lang"`
 	SpecsLang    string   `json:"specs_lang"`
 	Capabilities []string `json:"capabilities"`
+
+	// LegacyGoVersion is retained with omitempty solely so older schema v1
+	// manifests containing "go_version" still decode under DisallowUnknownFields.
+	// Go version truth lives in go.mod and mise.toml; Marshal never emits it.
+	LegacyGoVersion string `json:"go_version,omitempty"`
 }
 
 // Manifest tracks the faber schema, tool version, project capabilities, and SHA-256 baselines
@@ -85,7 +89,6 @@ func New(cfg spec.ProjectConfig, faberVersion string, managed []ManagedEntry) Ma
 			Name:         cfg.Name,
 			Module:       cfg.Module,
 			Author:       cfg.Author,
-			GoVersion:    cfg.GoVersion,
 			DocsLang:     cfg.DocsLang,
 			SpecsLang:    cfg.SpecsLang,
 			Capabilities: caps,
@@ -96,6 +99,7 @@ func New(cfg spec.ProjectConfig, faberVersion string, managed []ManagedEntry) Ma
 
 // Marshal serializes m into deterministic, 2-space-indented JSON with a trailing newline.
 func Marshal(m Manifest) ([]byte, error) {
+	m.Project.LegacyGoVersion = ""
 	if m.Project.DocsLang == "" {
 		m.Project.DocsLang = spec.DefaultLang
 	}
@@ -166,6 +170,7 @@ func validateManifest(m *Manifest) error {
 	if m.Project.Capabilities == nil {
 		m.Project.Capabilities = []string{}
 	}
+	m.Project.LegacyGoVersion = ""
 	for k, digest := range m.ManagedFiles {
 		if err := validateManagedKey(k); err != nil {
 			return err
@@ -253,16 +258,10 @@ func (m Manifest) HasCapability(capName string) bool {
 func InferFromRepo(root *os.Root, absDir string) Manifest {
 	name := filepath.Base(absDir)
 	modulePath := spec.DefaultModulePrefix + "/" + name
-	goVersion := spec.DefaultGoVersion
 
 	if data, err := safefs.ReadRegularNoSymlink(root, "go.mod"); err == nil {
-		if parsedMod, parsedGo := parseGoModHeaders(string(data)); parsedMod != "" || parsedGo != "" {
-			if parsedMod != "" {
-				modulePath = parsedMod
-			}
-			if parsedGo != "" {
-				goVersion = parsedGo
-			}
+		if parsedMod := parseGoModModule(string(data)); parsedMod != "" {
+			modulePath = parsedMod
 		}
 	}
 
@@ -284,7 +283,7 @@ func InferFromRepo(root *os.Root, absDir string) Manifest {
 	if dirExists(root, "internal/daemon") {
 		caps = append(caps, "daemon")
 	}
-	if dirExists(root, "packaging/omarchy") {
+	if dirExists(root, "packaging/omarchy") || dirExists(root, "internal/omarchy/plugin") {
 		caps = append(caps, "omarchy")
 	}
 	if caps == nil {
@@ -298,7 +297,6 @@ func InferFromRepo(root *os.Root, absDir string) Manifest {
 			Name:         name,
 			Module:       modulePath,
 			Author:       spec.DefaultAuthor,
-			GoVersion:    goVersion,
 			DocsLang:     spec.DefaultLang,
 			SpecsLang:    spec.DefaultLang,
 			Capabilities: caps,
@@ -307,27 +305,21 @@ func InferFromRepo(root *os.Root, absDir string) Manifest {
 	}
 }
 
-func parseGoModHeaders(content string) (modulePath, goVersion string) {
+func parseGoModModule(content string) string {
 	for line := range strings.SplitSeq(content, "\n") {
 		if idx := strings.Index(line, "//"); idx >= 0 {
 			line = line[:idx]
 		}
 		fields := strings.Fields(line)
-		if len(fields) < 2 {
+		if len(fields) < 2 || fields[0] != "module" {
 			continue
 		}
-		switch fields[0] {
-		case "module":
-			if unquoted, err := strconv.Unquote(fields[1]); err == nil {
-				modulePath = unquoted
-			} else {
-				modulePath = fields[1]
-			}
-		case "go":
-			goVersion = fields[1]
+		if unquoted, err := strconv.Unquote(fields[1]); err == nil {
+			return unquoted
 		}
+		return fields[1]
 	}
-	return modulePath, goVersion
+	return ""
 }
 
 func dirExists(root *os.Root, rel string) bool {
