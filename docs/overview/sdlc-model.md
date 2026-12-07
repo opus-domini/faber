@@ -189,6 +189,8 @@ flowchart TB
 4. **Native Go fuzzing (`Fuzz*`):** zero extra dependencies, exercising parsers and untrusted inputs (`FuzzCleanRel`, `FuzzParse`, `FuzzValidate`, `FuzzNormalizeArgs`). Seed corpora run deterministically inside `make test`, active fuzzing runs on demand via `make fuzz` (`FUZZ_TIME ?= 15s`), and `make test-short` delivers rapid iteration in seconds.
 5. **Anti-Test-Theater rule:** `sdlc-implement` prohibits padding coverage with synthetic tests, and `sdlc-review` Axis 5 classifies assertion-free tests, getter-only tests, and mock-mirror tests as `MAJOR`.
 
+> **Faber vs. generated repositories:** `TestSkillsCanonicalSync`, the Hardened Golden E2E Matrix, the 4 named `Fuzz*` targets above, and `COVERAGE_MIN ?= 75` belong to `faber`'s own repository. Generated applications start with `COVERAGE_MIN ?= 65` (excluding `/cmd/`), per-layer starter tests, and a wired `make fuzz` target ready for team-authored `Fuzz*` functions; see [Generated Testing Baseline](/guide/project-blueprint.md#generated-testing-baseline).
+
 ## Why Mechanical Guardrails Beat Prompts
 
 Prompts and `AGENTS.md` establish intent, vocabulary, and priorities, yet offer zero execution guarantee. `faber` converts the highest-cost invariants into automated checks that exit non-zero on violation:
@@ -211,4 +213,4 @@ Not every task warrants the full lifecycle. Pick the right track explicitly up f
 
 ---
 
-Next: [Architecture and Boundaries](/architecture/overview.md)
+Next: [CLI Commands](/reference/cli.md)

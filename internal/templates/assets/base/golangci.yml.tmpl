@@ -53,6 +53,8 @@ linters:
               desc: internal/domain is a leaf package and must not import internal/daemon
             - pkg: [[.Module]]/internal/ui
               desc: internal/domain is a leaf package and must not import internal/ui
+            - pkg: [[.Module]]/internal/omarchy
+              desc: internal/domain is a leaf package and must not import internal/omarchy
 [[- if .HasStorage]]
         [[.StoragePackage]]-adapter-boundary:
           files:

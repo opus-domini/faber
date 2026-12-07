@@ -17,20 +17,22 @@ flowchart TB
     CMD["cmd/[[.Name]]<br/>[[if .DocsIsPTBR]]Entrypoint mínimo[[else]]Thin entrypoint[[end]]"]
 [[- if .CLI]]
     CLI["internal/cli<br/>[[if .DocsIsPTBR]]Comandos Cobra[[else]]Cobra commands[[end]]"]
-    CMD --> CLI
 [[- end]]
   end
-[[- if or .Daemon .HasHTTP .Web]]
+[[- if or .Daemon .HasHTTP .Web .Omarchy]]
 
   subgraph SG_RUNTIME["[[if .DocsIsPTBR]]Transporte & Execução[[else]]Transport & Runtime[[end]]"]
 [[- if .Daemon]]
-    DAEMON["internal/daemon<br/>[[if .DocsIsPTBR]]Lifecycle & Sinais[[else]]Lifecycle & Signals[[end]]"]
+    DAEMON["internal/daemon<br/>[[if .DocsIsPTBR]]Lifecycle & Sinais (systemd)[[else]]Lifecycle & Signals (systemd)[[end]]"]
 [[- end]]
 [[- if .HasHTTP]]
     API["internal/api<br/>HTTP & DTOs"]
 [[- end]]
 [[- if .Web]]
     UI["internal/ui<br/>[[if .DocsIsPTBR]]SPA Embarcada (web/)[[else]]Embedded SPA (web/)[[end]]"]
+[[- end]]
+[[- if .Omarchy]]
+    OMARCHY["internal/omarchy<br/>[[if .DocsIsPTBR]]Plugin Omarchy (plugin/)[[else]]Omarchy Plugin (plugin/)[[end]]"]
 [[- end]]
   end
 [[- end]]
@@ -48,44 +50,48 @@ flowchart TB
   end
 [[- end]]
 
+[[if .CLI]]  CMD --> CLI
+[[- else if .Daemon]]  CMD --> DAEMON
+[[- else if .HasHTTP]]  CMD --> API
+[[- if .HasStorage]]
+  CMD -. "[[if .DocsIsPTBR]]abre[[else]]opens[[end]]" .-> ADAPTER
+[[- end]]
+[[- else]]  CMD --> DOMAIN
   CMD --> PKG
-[[- if .Daemon]]
+[[- if .HasStorage]]
+  CMD -. "[[if .DocsIsPTBR]]abre[[else]]opens[[end]]" .-> ADAPTER
+[[- end]]
+[[- end]]
 [[- if .CLI]]
+[[- if .Daemon]]
   CLI --> DAEMON
-[[- else]]
-  CMD --> DAEMON
+[[- end]]
+[[- if .HasHTTP]]
+  CLI --> API
+[[- end]]
+  CLI --> DOMAIN
+  CLI --> PKG
+[[- if and .HasHTTP .HasStorage]]
+  CLI -. "[[if .DocsIsPTBR]]abre[[else]]opens[[end]]" .-> ADAPTER
+[[- end]]
+[[- end]]
+[[- if .Daemon]]
+[[- if .HasHTTP]]
+  DAEMON --> API
+[[- end]]
+[[- if .HasStorage]]
+  DAEMON --> PORT
+  DAEMON -. "[[if .DocsIsPTBR]]abre[[else]]opens[[end]]" .-> ADAPTER
 [[- end]]
 [[- end]]
 [[- if .HasHTTP]]
-[[- if .Daemon]]
-  DAEMON --> API
-[[- else if .CLI]]
-  CLI --> API
-[[- else]]
-  CMD --> API
-[[- end]]
-[[- end]]
 [[- if .Web]]
   API --> UI
 [[- end]]
-[[- if .HasHTTP]]
   API --> DOMAIN
-[[- else if .Daemon]]
-  DAEMON --> DOMAIN
-[[- else if .CLI]]
-  CLI --> DOMAIN
-[[- else]]
-  CMD --> DOMAIN
-[[- end]]
+  API --> PKG
 [[- if .HasStorage]]
-[[- if .HasHTTP]]
   API --> PORT
-[[- else if .Daemon]]
-  DAEMON --> PORT
-[[- else if .CLI]]
-  CLI --> PORT
-[[- else]]
-  CMD --> PORT
 [[- end]]
 [[- end]]
 
@@ -107,6 +113,9 @@ flowchart TB
 [[- if .Web]]
   class UI neutral
 [[- end]]
+[[- if .Omarchy]]
+  class OMARCHY neutral
+[[- end]]
   class DOMAIN,PKG domain
 [[- if .HasStorage]]
   class PORT domain
@@ -115,35 +124,105 @@ flowchart TB
 ```
 
 [[if .DocsIsPTBR -]]
+Setas sólidas representam imports diretos entre pacotes Go.[[- if and .HasStorage (or .Daemon .HasHTTP (not .CLI))]] Setas tracejadas (`abre`) marcam os composition roots que inicializam o adapter concreto [[.StorageDisplayName]] (que implementa `storage.Store`).[[- end]] O pacote `internal/contract` (`TestDocsSidebar`) valida `docs/` fora do grafo de runtime, sem importar pacotes da aplicação.
+
 ## Fronteiras Verificadas em Lint (`depguard`)
 
 | Regra | Escopo | Garantia mecânica e motivo |
 |---|---|---|
 | `pkg-no-internal` | `pkg/[[.PackageName]]/**` | Nunca importa `internal/`, mantendo o contrato público estável e livre de detalhes privados. |
-| `domain-is-leaf` | `internal/domain/**` | Proíbe importar `internal/cli`, `internal/api`, `internal/storage`, `internal/daemon` e `internal/ui`, preservando regras de negócio puras e testáveis sem I/O. |
+| `domain-is-leaf` | `internal/domain/**` | Proíbe importar `internal/cli`, `internal/api`, `internal/storage`, `internal/daemon`, `internal/ui` e `internal/omarchy`, preservando regras de negócio puras e testáveis sem I/O. |
 [[- if .HasStorage]]
 | `[[.StoragePackage]]-adapter-boundary` | Todo código de produção fora de `internal/storage/[[.StoragePackage]]/**` | Restringe `database/sql` e `[[.StorageDriverModule]]` exclusivamente ao adapter, impedindo vazamento de SQL ou driver para transporte e domínio. |
 [[- end]]
+
+## Onde Colocar Código Novo
+
+| Mudança | Onde colocar | Regra e contrato |
+|---|---|---|
+| Regras de negócio e modelos | `internal/domain/` | Lógica pura, tipos de domínio, erros sentinela e testes sem I/O (`domain-is-leaf`). |
+| Contrato público e metadados | `pkg/[[.PackageName]]/` | Versão via `-ldflags` e erros compartilhados (`ErrUsage`); nunca importa `internal/` (`pkg-no-internal`). |
+| Entrypoint e sinais | `cmd/[[.Name]]/main.go` | Apenas captura de `SIGINT`/`SIGTERM` e delegação inicial (excluído do piso de cobertura). |
+[[- if .CLI]]
+| Comandos e flags de CLI | `internal/cli/` | Subcomandos Cobra agrupados, envelope JSON (`--json`) e códigos de saída `0`/`1`/`64`. |
+[[- end]]
+[[- if .HasHTTP]]
+| Rotas HTTP, handlers e DTOs | `internal/api/` | Rotas em `net/http` (`ServeMux`), structs de transporte isolados em `dto.go` e testes com `httptest`. |
+[[- end]]
+[[- if .HasStorage]]
+| Porta e adapter de persistência | `internal/storage/` e `internal/storage/[[.StoragePackage]]/` | Interface `Store` voltada ao domínio em `internal/storage/`; SQL, migrações e `[[.StorageDriverModule]]` isolados no adapter. |
+[[- end]]
+[[- if .Web]]
+| Interface web SPA | `web/` e `internal/ui/` | Fontes React + TypeScript e testes Vitest em `web/`; `make build-web` gera os ativos embutidos em `internal/ui/dist/`. |
+[[- end]]
+[[- if .Daemon]]
+| Ciclo de vida de daemon e systemd | `internal/daemon/` e `packaging/systemd/[[.Name]].service` | Execução em segundo plano com shutdown gracioso e unit systemd de usuário. |
+[[- end]]
+[[- if .Omarchy]]
+| Plugin de barra Omarchy | `internal/omarchy/` e `internal/omarchy/plugin/` | Ativos QML embarcados (`manifest.json`, `Service.qml`, `BarWidget.qml`) para `[[.OmarchyPluginID]]`, validados por `embed_test.go` e instalados com `make install-omarchy`. |
+[[- end]]
+| Testes de contrato de documentação | `internal/contract/` | Invariantes de repositório como `TestDocsSidebar` (`make docs-check`) garantindo links válidos e zero páginas órfãs em `docs/`. |
 [[- if .Web]]
 
 ## Convenção `web/` e `internal/ui/`
 
 O código-fonte da SPA Vite + React + TypeScript vive em `web/`, enquanto `internal/ui/embed.go` embute os ativos compilados (`//go:embed all:dist`) no binário único Go. Essa separação mantém o ecossistema Node isolado dos pacotes Go sem exigir runtime externo em produção.
 [[- end]]
+[[- if .Omarchy]]
+
+## Plugin de Barra Omarchy (`internal/omarchy/`)
+
+Os ativos do plugin Quickshell (`manifest.json`, `Service.qml`, `BarWidget.qml`) vivem em `internal/omarchy/plugin/` e são embutidos no binário por `internal/omarchy/embed.go` (`[[.OmarchyPluginID]]`). Em tempo de execução, `Service.qml` consulta o binário instalado via `[[.Name]] version`, e `make install-omarchy` instala o plugin substituindo `@APP_BIN@`.
+[[- end]]
 [[else -]]
+Solid arrows represent direct Go package imports.[[- if and .HasStorage (or .Daemon .HasHTTP (not .CLI))]] Dashed arrows (`opens`) mark the composition roots that initialize the concrete [[.StorageDisplayName]] adapter (implementing `storage.Store`).[[- end]] The `internal/contract` package (`TestDocsSidebar`) verifies `docs/` out of band without importing application packages.
+
 ## Lint-Enforced Boundaries (`depguard`)
 
 | Rule | Scope | Mechanical guarantee and rationale |
 |---|---|---|
 | `pkg-no-internal` | `pkg/[[.PackageName]]/**` | Never imports `internal/`, keeping the public contract stable and free from private implementation details. |
-| `domain-is-leaf` | `internal/domain/**` | Blocks imports of `internal/cli`, `internal/api`, `internal/storage`, `internal/daemon`, and `internal/ui`, keeping business logic pure and testable without I/O. |
+| `domain-is-leaf` | `internal/domain/**` | Blocks imports of `internal/cli`, `internal/api`, `internal/storage`, `internal/daemon`, `internal/ui`, and `internal/omarchy`, keeping business logic pure and testable without I/O. |
 [[- if .HasStorage]]
 | `[[.StoragePackage]]-adapter-boundary` | All production code outside `internal/storage/[[.StoragePackage]]/**` | Restricts `database/sql` and `[[.StorageDriverModule]]` strictly to the adapter, preventing SQL or driver leakage into transport and domain layers. |
 [[- end]]
+
+## Where New Code Goes
+
+| Change | Location | Rule and contract |
+|---|---|---|
+| Domain rules and models | `internal/domain/` | Pure business logic, domain types, sentinel errors, and unit tests without I/O (`domain-is-leaf`). |
+| Public contract and metadata | `pkg/[[.PackageName]]/` | Build version via `-ldflags` and shared sentinel errors (`ErrUsage`); never imports `internal/` (`pkg-no-internal`). |
+| Entrypoint and signals | `cmd/[[.Name]]/main.go` | Thin `SIGINT`/`SIGTERM` handling and top-level delegation only (excluded from coverage floor). |
+[[- if .CLI]]
+| CLI commands and flags | `internal/cli/` | Grouped Cobra subcommands, structured `--json` error envelope, and exit codes `0`/`1`/`64`. |
+[[- end]]
+[[- if .HasHTTP]]
+| HTTP routes, handlers, and DTOs | `internal/api/` | `net/http` `ServeMux` routes, wire DTOs isolated in `dto.go`, and `httptest` black-box tests. |
+[[- end]]
+[[- if .HasStorage]]
+| Storage port and adapter | `internal/storage/` and `internal/storage/[[.StoragePackage]]/` | Application-facing `Store` interface in `internal/storage/`; SQL, migrations, and `[[.StorageDriverModule]]` isolated in the adapter. |
+[[- end]]
+[[- if .Web]]
+| Web SPA and embedded assets | `web/` and `internal/ui/` | React + TypeScript sources and Vitest specs under `web/`; `make build-web` compiles assets into `internal/ui/dist/`. |
+[[- end]]
+[[- if .Daemon]]
+| Daemon lifecycle and systemd unit | `internal/daemon/` and `packaging/systemd/[[.Name]].service` | Long-running foreground lifecycle with graceful shutdown and systemd user service unit. |
+[[- end]]
+[[- if .Omarchy]]
+| Omarchy bar plugin | `internal/omarchy/` and `internal/omarchy/plugin/` | Embedded QML assets (`manifest.json`, `Service.qml`, `BarWidget.qml`) for `[[.OmarchyPluginID]]`, verified by `embed_test.go` and installed with `make install-omarchy`. |
+[[- end]]
+| Documentation contract tests | `internal/contract/` | Repository invariants such as `TestDocsSidebar` (`make docs-check`) keeping `docs/` free of broken links or orphan pages. |
 [[- if .Web]]
 
 ## `web/` and `internal/ui/` Convention
 
 The Vite + React + TypeScript SPA source lives under `web/`, while `internal/ui/embed.go` embeds built assets (`//go:embed all:dist`) into the single Go binary. This keeps the Node toolchain isolated from Go packages while shipping zero external runtime dependencies.
+[[- end]]
+[[- if .Omarchy]]
+
+## Omarchy Bar Plugin (`internal/omarchy/`)
+
+The Quickshell bar plugin assets (`manifest.json`, `Service.qml`, `BarWidget.qml`) live under `internal/omarchy/plugin/` and are embedded into the binary by `internal/omarchy/embed.go` (`[[.OmarchyPluginID]]`). At runtime, `Service.qml` probes the installed binary with `[[.Name]] version`, and `make install-omarchy` installs the plugin while stamping `@APP_BIN@`.
 [[- end]]
 [[end -]]

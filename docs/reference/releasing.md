@@ -131,4 +131,4 @@ make clean             # Remove dist/ and build artifacts
 
 ---
 
-Next: [ADR Index](/adr/)
+Next: [Faber CLI Internals](/architecture/overview.md)

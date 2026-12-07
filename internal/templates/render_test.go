@@ -1,7 +1,13 @@
 package templates_test
 
 import (
+	"go/parser"
+	"go/token"
+	"maps"
+	"path"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -160,6 +166,9 @@ func TestRenderProjectFullCapabilities(t *testing.T) {
 	lintCfg := string(byPath[".golangci.yml"].Content)
 	if !strings.Contains(lintCfg, "sqlite-adapter-boundary") || !strings.Contains(lintCfg, "modernc.org/sqlite") {
 		t.Error("expected sqlite depguard rule in .golangci.yml")
+	}
+	if !strings.Contains(lintCfg, "github.com/acme/pulse-hub/internal/omarchy") {
+		t.Error("expected domain-is-leaf in .golangci.yml to deny internal/omarchy")
 	}
 
 	makefile := string(byPath["Makefile"].Content)
@@ -541,4 +550,458 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 			assertRenderedManifest(t, cfg, byPath)
 		})
 	}
+}
+
+var mermaidEdgeRe = regexp.MustCompile(`^\s*([A-Z]+)\s+(?:-->|-\.\s+"[^"]+"\s+\.->)\s+([A-Z]+)\s*$`)
+
+func TestRenderProjectArchitectureOverview(t *testing.T) {
+	cases := []struct {
+		name           string
+		cfg            spec.ProjectConfig
+		wantSubstrings []string
+		forbidStrings  []string
+	}{
+		{
+			name: "base-en",
+			cfg:  spec.Default("acme-core"),
+			wantSubstrings: []string{
+				"## Layer Diagram",
+				"  CMD --> DOMAIN\n",
+				"  CMD --> PKG\n",
+				"## Lint-Enforced Boundaries (`depguard`)",
+				"`internal/omarchy`",
+				"## Where New Code Goes",
+				"`internal/contract/`",
+				"`TestDocsSidebar`",
+			},
+			forbidStrings: []string{
+				"DAEMON",
+				"CLI",
+				"API",
+				"OMARCHY",
+				"packaging/systemd/",
+				"-. \"opens\" .->",
+				"Onde Colocar Código Novo",
+			},
+		},
+		{
+			name: "base-pt-BR",
+			cfg: func() spec.ProjectConfig {
+				cfg := spec.Default("acme-core")
+				cfg.DocsLang = "pt-BR"
+				return cfg
+			}(),
+			wantSubstrings: []string{
+				"## Diagrama de Camadas",
+				"  CMD --> DOMAIN\n",
+				"  CMD --> PKG\n",
+				"## Fronteiras Verificadas em Lint (`depguard`)",
+				"`internal/omarchy`",
+				"## Onde Colocar Código Novo",
+				"`internal/contract/`",
+				"`TestDocsSidebar`",
+			},
+			forbidStrings: []string{
+				"Where New Code Goes",
+				"-. \"abre\" .->",
+				"OMARCHY",
+			},
+		},
+		{
+			name: "base-storage-en",
+			cfg: spec.ProjectConfig{
+				Name:    "store-only",
+				Module:  "github.com/acme/store-only",
+				Storage: spec.StorageSQLite,
+			},
+			wantSubstrings: []string{
+				"  CMD --> DOMAIN\n",
+				"  CMD --> PKG\n",
+				"  CMD -. \"opens\" .-> ADAPTER\n",
+				"  ADAPTER --> PORT\n",
+			},
+			forbidStrings: []string{
+				"CMD --> PORT",
+				"CLI",
+				"DAEMON",
+			},
+		},
+		{
+			name: "daemon-only-en",
+			cfg: spec.ProjectConfig{
+				Name:   "worker-svc",
+				Module: "github.com/acme/worker-svc",
+				Daemon: true,
+			},
+			wantSubstrings: []string{
+				"  CMD --> DAEMON\n",
+				"`packaging/systemd/worker-svc.service`",
+			},
+			forbidStrings: []string{
+				"CMD --> PKG",
+				"DAEMON --> DOMAIN",
+				"API",
+			},
+		},
+		{
+			name: "cli-storage-no-api-en",
+			cfg: spec.ProjectConfig{
+				Name:    "tool-db",
+				Module:  "github.com/acme/tool-db",
+				CLI:     true,
+				Storage: spec.StorageSQLite,
+			},
+			wantSubstrings: []string{
+				"  CMD --> CLI\n",
+				"  CLI --> DOMAIN\n",
+				"  CLI --> PKG\n",
+				"  ADAPTER --> PORT\n",
+			},
+			forbidStrings: []string{
+				"CMD --> PKG",
+				"CLI --> PORT",
+				"CLI -. \"opens\" .-> ADAPTER",
+				"CMD -. \"opens\" .-> ADAPTER",
+				"Dashed arrows (`opens`)",
+			},
+		},
+		{
+			name: "cli-api-storage-en",
+			cfg: spec.ProjectConfig{
+				Name:    "order-svc",
+				Module:  "github.com/acme/order-svc",
+				CLI:     true,
+				API:     true,
+				Storage: spec.StorageSQLite,
+			},
+			wantSubstrings: []string{
+				"## Layer Diagram",
+				"  CMD --> CLI\n",
+				"  CLI --> API\n",
+				"  CLI --> DOMAIN\n",
+				"  CLI --> PKG\n",
+				"  CLI -. \"opens\" .-> ADAPTER\n",
+				"  API --> DOMAIN\n",
+				"  API --> PKG\n",
+				"  API --> PORT\n",
+				"  ADAPTER --> PORT\n",
+				"## Where New Code Goes",
+				"`internal/contract/`",
+			},
+			forbidStrings: []string{
+				"CMD --> PKG",
+				"CLI --> PORT",
+				"DAEMON",
+				"OMARCHY",
+				"packaging/systemd/",
+			},
+		},
+		{
+			name: "cli-api-storage-pt-BR",
+			cfg: spec.ProjectConfig{
+				Name:     "order-svc",
+				Module:   "github.com/acme/order-svc",
+				DocsLang: "pt-BR",
+				CLI:      true,
+				API:      true,
+				Storage:  spec.StoragePostgres,
+			},
+			wantSubstrings: []string{
+				"## Diagrama de Camadas",
+				"  CMD --> CLI\n",
+				"  CLI --> API\n",
+				"  CLI -. \"abre\" .-> ADAPTER\n",
+				"  API --> PORT\n",
+				"## Onde Colocar Código Novo",
+				"`postgres-adapter-boundary`",
+			},
+			forbidStrings: []string{
+				"CMD --> PKG",
+				"CLI --> PORT",
+				"Where New Code Goes",
+				"OMARCHY",
+			},
+		},
+		{
+			name: "full-all-6-en",
+			cfg: spec.ProjectConfig{
+				Name:    "pulse-hub",
+				Module:  "github.com/acme/pulse-hub",
+				CLI:     true,
+				API:     true,
+				Storage: spec.StorageSQLite,
+				Web:     true,
+				Daemon:  true,
+				Omarchy: true,
+			},
+			wantSubstrings: []string{
+				"## Layer Diagram",
+				"OMARCHY[\"internal/omarchy<br/>Omarchy Plugin (plugin/)\"]",
+				"  CMD --> CLI\n",
+				"  CLI --> DAEMON\n",
+				"  CLI --> API\n",
+				"  CLI --> DOMAIN\n",
+				"  CLI --> PKG\n",
+				"  CLI -. \"opens\" .-> ADAPTER\n",
+				"  DAEMON --> API\n",
+				"  DAEMON --> PORT\n",
+				"  DAEMON -. \"opens\" .-> ADAPTER\n",
+				"  API --> UI\n",
+				"  API --> DOMAIN\n",
+				"  API --> PKG\n",
+				"  API --> PORT\n",
+				"  ADAPTER --> PORT\n",
+				"## Where New Code Goes",
+				"`packaging/systemd/pulse-hub.service`",
+				"`internal/omarchy/plugin/`",
+				"## Omarchy Bar Plugin (`internal/omarchy/`)",
+				"`internal/contract/`",
+				"`TestDocsSidebar`",
+			},
+			forbidStrings: []string{
+				"CMD --> PKG",
+				"DAEMON --> DOMAIN",
+				"CLI --> PORT",
+			},
+		},
+		{
+			name: "full-all-6-pt-BR",
+			cfg: spec.ProjectConfig{
+				Name:     "pulse-hub",
+				Module:   "github.com/acme/pulse-hub",
+				DocsLang: "pt-BR",
+				CLI:      true,
+				API:      true,
+				Storage:  spec.StorageSQLite,
+				Web:      true,
+				Daemon:   true,
+				Omarchy:  true,
+			},
+			wantSubstrings: []string{
+				"## Diagrama de Camadas",
+				"OMARCHY[\"internal/omarchy<br/>Plugin Omarchy (plugin/)\"]",
+				"  CMD --> CLI\n",
+				"  CLI --> DAEMON\n",
+				"  CLI --> API\n",
+				"  CLI -. \"abre\" .-> ADAPTER\n",
+				"  DAEMON --> API\n",
+				"  DAEMON --> PORT\n",
+				"  DAEMON -. \"abre\" .-> ADAPTER\n",
+				"  API --> UI\n",
+				"  API --> PORT\n",
+				"## Onde Colocar Código Novo",
+				"`packaging/systemd/pulse-hub.service`",
+				"`internal/omarchy/plugin/`",
+				"## Plugin de Barra Omarchy (`internal/omarchy/`)",
+				"`internal/contract/`",
+				"`TestDocsSidebar`",
+			},
+			forbidStrings: []string{
+				"CMD --> PKG",
+				"DAEMON --> DOMAIN",
+				"CLI --> PORT",
+				"Where New Code Goes",
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := tc.cfg
+			cfg.Normalize()
+
+			files, err := templates.RenderProject(cfg)
+			if err != nil {
+				t.Fatalf("RenderProject(%s): %v", tc.name, err)
+			}
+			byPath := map[string]templates.File{}
+			for _, f := range files {
+				byPath[f.Path] = f
+			}
+
+			overview := string(byPath["docs/architecture/overview.md"].Content)
+
+			for _, banned := range []string{"theme: dark", "—", "Day 0", "Day 2", "Dia 0", "Dia 2"} {
+				if strings.Contains(overview, banned) {
+					t.Errorf("docs/architecture/overview.md must not contain %q", banned)
+				}
+			}
+			for _, want := range tc.wantSubstrings {
+				if !strings.Contains(overview, want) {
+					t.Errorf("docs/architecture/overview.md missing %q\n--- rendered ---\n%s", want, overview)
+				}
+			}
+			for _, forbid := range tc.forbidStrings {
+				if strings.Contains(overview, forbid) {
+					t.Errorf("docs/architecture/overview.md must not contain %q\n--- rendered ---\n%s", forbid, overview)
+				}
+			}
+
+			gotEdges := extractMermaidEdges(t, overview)
+			wantEdges := extractGoImportEdges(t, cfg, files)
+			if !maps.Equal(gotEdges, wantEdges) {
+				t.Errorf("Mermaid edges do not match real Go imports:\n  got:  %v\n  want: %v\n--- overview ---\n%s",
+					sortedKeys(gotEdges), sortedKeys(wantEdges), overview)
+			}
+
+			lintCfg := string(byPath[".golangci.yml"].Content)
+			wantDeny := "pkg: " + cfg.Module + "/internal/omarchy"
+			if !strings.Contains(lintCfg, wantDeny) {
+				t.Errorf(".golangci.yml domain-is-leaf missing %q:\n%s", wantDeny, lintCfg)
+			}
+			assertRenderedManifest(t, cfg, byPath)
+		})
+	}
+}
+
+func TestRenderProjectArchitectureOverviewAllCombinations(t *testing.T) {
+	bools := []bool{false, true}
+	storages := []spec.StorageKind{spec.StorageNone, spec.StorageSQLite}
+
+	for _, cli := range bools {
+		for _, api := range bools {
+			for _, web := range bools {
+				for _, daemon := range bools {
+					for _, storage := range storages {
+						for _, omarchy := range bools {
+							cfg := spec.ProjectConfig{
+								Name:    "matrix-app",
+								Module:  "github.com/acme/matrix-app",
+								CLI:     cli,
+								API:     api,
+								Web:     web,
+								Daemon:  daemon,
+								Storage: storage,
+								Omarchy: omarchy,
+							}
+							cfg.Normalize()
+
+							files, err := templates.RenderProject(cfg)
+							if err != nil {
+								t.Fatalf("RenderProject(%+v): %v", cfg, err)
+							}
+							var overview string
+							for _, f := range files {
+								if f.Path == "docs/architecture/overview.md" {
+									overview = string(f.Content)
+									break
+								}
+							}
+							if overview == "" {
+								t.Fatalf("missing docs/architecture/overview.md for %+v", cfg)
+							}
+							if strings.Contains(overview, "\n\n\n") || strings.Contains(overview, "end  ") {
+								t.Errorf("malformed whitespace in overview.md for caps %v:\n%s", cfg.Capabilities(), overview)
+							}
+							gotEdges := extractMermaidEdges(t, overview)
+							wantEdges := extractGoImportEdges(t, cfg, files)
+							if !maps.Equal(gotEdges, wantEdges) {
+								t.Errorf("caps %v Mermaid edges mismatch:\n  got:  %v\n  want: %v",
+									cfg.Capabilities(), sortedKeys(gotEdges), sortedKeys(wantEdges))
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func extractMermaidEdges(t *testing.T, markdown string) map[string]bool {
+	t.Helper()
+	_, after, ok := strings.Cut(markdown, "```mermaid\n")
+	if !ok {
+		t.Fatalf("missing mermaid code fence in overview.md")
+	}
+	block, _, ok := strings.Cut(after, "\n```")
+	if !ok {
+		t.Fatalf("unterminated mermaid code fence in overview.md")
+	}
+	edges := map[string]bool{}
+	for _, line := range strings.Split(block, "\n") {
+		if m := mermaidEdgeRe.FindStringSubmatch(line); m != nil {
+			edges[m[1]+"->"+m[2]] = true
+			continue
+		}
+		if strings.Contains(line, "-->") || strings.Contains(line, ".->") {
+			t.Errorf("unparsed Mermaid arrow line: %q", line)
+		}
+	}
+	return edges
+}
+
+func extractGoImportEdges(t *testing.T, cfg spec.ProjectConfig, files []templates.File) map[string]bool {
+	t.Helper()
+	fset := token.NewFileSet()
+	edges := map[string]bool{}
+	modPrefix := cfg.Module + "/"
+
+	for _, f := range files {
+		if !strings.HasSuffix(f.Path, ".go") || strings.HasSuffix(f.Path, "_test.go") {
+			continue
+		}
+		srcNode, ok := goDirToMermaidNode(cfg, path.Dir(f.Path))
+		if !ok {
+			continue
+		}
+		parsed, err := parser.ParseFile(fset, f.Path, f.Content, parser.ImportsOnly)
+		if err != nil {
+			t.Fatalf("parse imports of %s: %v", f.Path, err)
+		}
+		for _, imp := range parsed.Imports {
+			impPath, err := strconv.Unquote(imp.Path.Value)
+			if err != nil {
+				t.Fatalf("unquote import %s in %s: %v", imp.Path.Value, f.Path, err)
+			}
+			rel, ok := strings.CutPrefix(impPath, modPrefix)
+			if !ok {
+				continue
+			}
+			dstNode, ok := goDirToMermaidNode(cfg, rel)
+			if !ok {
+				t.Fatalf("unmapped internal import %q in %s", impPath, f.Path)
+			}
+			edges[srcNode+"->"+dstNode] = true
+		}
+	}
+	return edges
+}
+
+func goDirToMermaidNode(cfg spec.ProjectConfig, relDir string) (string, bool) {
+	switch relDir {
+	case "cmd/" + cfg.Name:
+		return "CMD", true
+	case "internal/cli":
+		return "CLI", true
+	case "internal/daemon":
+		return "DAEMON", true
+	case "internal/api":
+		return "API", true
+	case "internal/ui":
+		return "UI", true
+	case "internal/omarchy":
+		return "OMARCHY", true
+	case "internal/domain":
+		return "DOMAIN", true
+	case "pkg/" + cfg.PackageName():
+		return "PKG", true
+	case "internal/storage":
+		return "PORT", true
+	case "internal/storage/" + string(cfg.Storage):
+		if cfg.HasStorage() {
+			return "ADAPTER", true
+		}
+		return "", false
+	default:
+		return "", false
+	}
+}
+
+func sortedKeys(m map[string]bool) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
 }

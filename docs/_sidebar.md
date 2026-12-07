@@ -1,12 +1,15 @@
 - Start Here
   - [Overview](/)
   - [Quickstart](/getting-started/quickstart.md)
-- Concepts
+- Project Guide
+  - [Generated App Blueprint](/guide/project-blueprint.md)
+  - [Evolving Generated Apps](/guide/evolving-apps.md)
   - [Operating Model](/overview/sdlc-model.md)
-  - [Architecture & Boundaries](/architecture/overview.md)
-  - [Decisions (ADRs)](/adr/)
 - Reference
   - [CLI Commands](/reference/cli.md)
   - [Audit Rules & Makefile](/reference/audit-and-makefile.md)
   - [SDLC Skills Catalog](/reference/skills.md)
   - [Releasing & Verification](/reference/releasing.md)
+- Faber Internals
+  - [Faber CLI Internals](/architecture/overview.md)
+  - [Decisions (ADRs)](/adr/)

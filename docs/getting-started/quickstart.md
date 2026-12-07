@@ -145,6 +145,12 @@ For daily `Makefile` targets (`make test-short`, `make fuzz`, `make fix`, `make 
 
 ## Next Steps
 
+- [Generated App Blueprint](/guide/project-blueprint.md): inspect the generated layers, `depguard` rules, stack trade-offs, and greenfield vs brownfield boundaries.
+- [Evolving Generated Apps](/guide/evolving-apps.md): follow concrete vertical-slice recipes, daily verification commands, sharp-edge fixes, and escape hatches.
 - [Operating Model](/overview/sdlc-model.md): learn the spec-driven workflow, `.work/` workspace, and Agentic Verification Pyramid.
 - [CLI Commands](/reference/cli.md): inspect every command flag, exit code, `faber init` ownership diagram, and `faber update` decision tree.
 - [Audit Rules and Makefile](/reference/audit-and-makefile.md): review all 14 base invariants, capability rules, and `Makefile` targets.
+
+---
+
+Next: [Generated App Blueprint](/guide/project-blueprint.md)

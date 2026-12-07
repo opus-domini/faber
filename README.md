@@ -103,7 +103,7 @@ Both `faber new` and `faber init` also accept `--lang <bcp47>`, `--docs-lang <bc
 make docs-serve
 ```
 
-The `docs-serve` target (`[blocking]`) serves `docs/` on loopback (`http://127.0.0.1:3000` by default, configurable via `DOCS_HOST` and `DOCS_PORT`). Browse the published portal at [opus-domini.github.io/faber](https://opus-domini.github.io/faber/) or read locally from [Quickstart](docs/getting-started/quickstart.md), [CLI Commands](docs/reference/cli.md), [Audit Rules & Makefile](docs/reference/audit-and-makefile.md), [SDLC Skills Catalog](docs/reference/skills.md), and [ADRs](docs/adr/README.md).
+The `docs-serve` target (`[blocking]`) serves `docs/` on loopback (`http://127.0.0.1:3000` by default, configurable via `DOCS_HOST` and `DOCS_PORT`). Browse the published portal at [opus-domini.github.io/faber](https://opus-domini.github.io/faber/) or read locally from [Quickstart](docs/getting-started/quickstart.md), [Generated App Blueprint](docs/guide/project-blueprint.md), [Evolving Generated Apps](docs/guide/evolving-apps.md), [CLI Commands](docs/reference/cli.md), [Audit Rules & Makefile](docs/reference/audit-and-makefile.md), [SDLC Skills Catalog](docs/reference/skills.md), and [ADRs](docs/adr/README.md).
 
 ## Contributing & Security
 

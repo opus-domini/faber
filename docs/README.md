@@ -76,12 +76,14 @@ flowchart TD
 | What you want to do | Read next |
 |---|---|
 | Install `faber`, scaffold a new repo, or adopt an existing one | [Quickstart](/getting-started/quickstart.md) |
+| Understand generated app layers, `depguard` rules, and stack trade-offs | [Generated App Blueprint](/guide/project-blueprint.md) |
+| Add features, write behavioral/fuzz tests, and handle common sharp edges | [Evolving Generated Apps](/guide/evolving-apps.md) |
 | Learn the spec-driven workflow, `.work/` layout, and test pyramid | [Operating Model](/overview/sdlc-model.md) |
-| Understand package layers, boundaries, and security guarantees | [Architecture and Boundaries](/architecture/overview.md) |
 | Look up CLI commands, flags, locales, and adoption or upgrade flows | [CLI Commands](/reference/cli.md) |
 | Check all 14 audit rules, capability checks, and `Makefile` targets | [Audit Rules and Makefile](/reference/audit-and-makefile.md) |
 | Use the 8 `sdlc-*` agent skills for specs, previews, challenges, code, review, and docs | [SDLC Skills Catalog](/reference/skills.md) |
 | Verify a downloaded release or inspect the release pipeline | [Releasing and Verification](/reference/releasing.md) |
+| Inspect Faber's own CLI internals, `safefs`, and security confinement | [Faber CLI Internals](/architecture/overview.md) |
 | Read the permanent design decisions behind `faber` | [Decisions (ADRs)](/adr/) |
 
 Next: [Quickstart](/getting-started/quickstart.md)
