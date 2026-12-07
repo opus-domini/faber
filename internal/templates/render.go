@@ -112,6 +112,7 @@ var projectEntries = []entry{
 	{src: "assets/base/AGENTS.md.tmpl", dst: fixed("AGENTS.md"), when: always},
 	{src: "assets/base/CLAUDE.md.tmpl", dst: fixed("CLAUDE.md"), when: always},
 	{src: "assets/base/README.md.tmpl", dst: fixed("README.md"), when: always},
+	{src: "assets/base/docs/nojekyll.tmpl", dst: fixed("docs/.nojekyll"), when: always},
 	{src: "assets/base/docs/index.html.tmpl", dst: fixed("docs/index.html"), when: always},
 	{src: "assets/base/docs/_sidebar.md.tmpl", dst: fixed("docs/_sidebar.md"), when: always},
 	{src: "assets/base/docs/README.md.tmpl", dst: fixed("docs/README.md"), when: always},

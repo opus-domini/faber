@@ -147,7 +147,7 @@ var findingHints = map[string]string{
 	manifestCheckID:        hintRunFaberUpdate,
 	"work-gitignored":      "Add `.work/` to .gitignore so local references, logs, and scratch files are never committed (migrate any legacy `.refs/` or `.tmp/` into `.work/`)",
 	"specs-no-binaries":    "Remove binary media from specs/ (keep text/Mermaid in specs/, move durable visuals to docs/assets/<topic>/, or ephemeral captures to .work/tmp/previews/)",
-	"docs-docsify":         "Add Docsify entry files `docs/index.html` and `docs/_sidebar.md`",
+	"docs-docsify":         "Add Docsify entry files `docs/.nojekyll`, `docs/index.html`, and `docs/_sidebar.md`",
 	"cap-web-embed":        "Restore `internal/ui/embed.go` with `//go:embed all:dist` for the web capability",
 	"cap-web-package":      "Restore `web/package.json` (or `frontend/package.json`) for the web SPA workspace",
 	"cap-omarchy-manifest": "Restore `internal/omarchy/plugin/manifest.json` (or `packaging/omarchy/manifest.json`) for the Omarchy plugin capability",
@@ -624,7 +624,7 @@ func checkSDLCSkills(rootFS *os.Root) Finding {
 }
 
 func checkDocsify(rootFS *os.Root) Finding {
-	required := []string{"docs/index.html", "docs/_sidebar.md"}
+	required := []string{"docs/.nojekyll", "docs/index.html", "docs/_sidebar.md"}
 	var missing []string
 	for _, rel := range required {
 		if _, err := safefs.StatRegularNoSymlink(rootFS, rel); err != nil {
@@ -645,7 +645,7 @@ func checkDocsify(rootFS *os.Root) Finding {
 		Name:     "Docsify living documentation portal",
 		Category: categoryDocs,
 		Passed:   true,
-		Message:  "docs/index.html and docs/_sidebar.md present",
+		Message:  "docs/.nojekyll, docs/index.html, and docs/_sidebar.md present",
 	}
 }
 

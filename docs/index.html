@@ -38,6 +38,48 @@
 <body>
   <div id="app"></div>
   <script>
+    window.mermaidReady = import(
+      'https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.esm.min.mjs'
+    ).then(({ default: mermaid }) => {
+      mermaid.initialize({
+        startOnLoad: false,
+        theme: 'base',
+        look: 'classic',
+        securityLevel: 'strict',
+        flowchart: {
+          htmlLabels: true,
+          curve: 'basis',
+          padding: 14,
+          nodeSpacing: 42,
+          rankSpacing: 52
+        },
+        themeVariables: {
+          darkMode: true,
+          background: 'transparent',
+          fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+          fontSize: '14px',
+          primaryColor: '#1e293b',
+          primaryTextColor: '#f8fafc',
+          primaryBorderColor: '#60a5fa',
+          secondaryColor: '#1e1b4b',
+          secondaryTextColor: '#f8fafc',
+          secondaryBorderColor: '#818cf8',
+          tertiaryColor: '#0f172a',
+          tertiaryTextColor: '#cbd5e1',
+          tertiaryBorderColor: '#475569',
+          lineColor: '#94a3b8',
+          textColor: '#e2e8f0',
+          mainBkg: '#1e293b',
+          nodeBorder: '#60a5fa',
+          clusterBkg: '#0f172a',
+          clusterBorder: '#334155',
+          titleColor: '#f8fafc',
+          edgeLabelBackground: '#0f172a'
+        }
+      });
+      return mermaid;
+    });
+
     window.$docsify = {
       name: 'Faber',
       repo: 'https://github.com/opus-domini/faber',
@@ -58,52 +100,46 @@
         errorText: 'Error',
         successText: 'Copied'
       },
-      mermaidConfig: {
-        querySelector: '.mermaid'
-      }
+      plugins: [
+        function renderMermaid(hook) {
+          let renderGeneration = 0;
+          hook.doneEach(function () {
+            const generation = ++renderGeneration;
+            const diagrams = [];
+            window.mermaidReady
+              .then((mermaid) => {
+                if (generation !== renderGeneration) return;
+                document.querySelectorAll('pre[data-lang="mermaid"]').forEach((block) => {
+                  const source = block.querySelector('code');
+                  if (!source) return;
+                  const diagram = document.createElement('pre');
+                  diagram.className = 'mermaid';
+                  diagram.textContent = source.textContent;
+                  block.replaceWith(diagram);
+                  diagrams.push(diagram);
+                });
+                if (
+                  generation === renderGeneration &&
+                  diagrams.some((diagram) => diagram.isConnected)
+                ) {
+                  return mermaid.run({ nodes: diagrams });
+                }
+              })
+              .catch((error) => {
+                const renderWasCancelled =
+                  generation !== renderGeneration ||
+                  diagrams.every((diagram) => !diagram.isConnected);
+                if (!renderWasCancelled) {
+                  console.error('failed to render Mermaid', error);
+                }
+              });
+          });
+        }
+      ]
     };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js"></script>
-  <script>
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: 'base',
-      look: 'classic',
-      securityLevel: 'strict',
-      flowchart: {
-        htmlLabels: true,
-        curve: 'basis',
-        padding: 14,
-        nodeSpacing: 42,
-        rankSpacing: 52
-      },
-      themeVariables: {
-        darkMode: true,
-        background: 'transparent',
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        fontSize: '14px',
-        primaryColor: '#1e293b',
-        primaryTextColor: '#f8fafc',
-        primaryBorderColor: '#60a5fa',
-        secondaryColor: '#1e1b4b',
-        secondaryTextColor: '#f8fafc',
-        secondaryBorderColor: '#818cf8',
-        tertiaryColor: '#0f172a',
-        tertiaryTextColor: '#cbd5e1',
-        tertiaryBorderColor: '#475569',
-        lineColor: '#94a3b8',
-        textColor: '#e2e8f0',
-        mainBkg: '#1e293b',
-        nodeBorder: '#60a5fa',
-        clusterBkg: '#0f172a',
-        clusterBorder: '#334155',
-        titleColor: '#f8fafc',
-        edgeLabelBackground: '#0f172a'
-      }
-    });
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/docsify-mermaid@2.0.1/dist/docsify-mermaid.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/docsify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/plugins/zoom-image.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/plugins/search.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@3.0.1/dist/docsify-copy-code.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>

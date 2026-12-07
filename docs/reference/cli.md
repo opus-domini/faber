@@ -207,7 +207,7 @@ Audits a Go repository strictly read-only (confined via `os.OpenRoot` with symli
 | `specs-no-binaries` | `harness` | Rejects versioned binary media (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`) inside `specs/` |
 | `work-gitignored` | `harness` | `.work/` ignored in `.gitignore` (accepts explicit entry or allowlist `*` without `!.work`), plus brownfield leak guard: if legacy `.refs/` or `.tmp/` exists on disk, confirms it is also ignored |
 | `faber-manifest` | `harness` | Presence and integrity of `.faber.json` (including valid BCP-47 `docs_lang`/`specs_lang`, defaulting omitted v1 fields to `"en"`) against the 9 managed files (suggests `faber init` when absent; reports available upgrades via `faber update`) |
-| `docs-docsify` | `docs` | Presence of `docs/index.html` and `docs/_sidebar.md` |
+| `docs-docsify` | `docs` | Presence of `docs/.nojekyll`, `docs/index.html`, and `docs/_sidebar.md` |
 | `docs-contract-test` | `docs` | Presence of `func TestDocsSidebar` under `internal/contract/*_test.go` |
 
 ### Capability-Specific Rules (`.faber.json`)

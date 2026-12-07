@@ -29,6 +29,7 @@ func seedAllowlistBrownfieldRepo(t *testing.T) string {
 		".github/workflows/ci.yml":              "name: CI\njobs:\n  ci:\n    steps:\n      - run: make ci-fast\n",
 		"AGENTS.md":                             "# Guidelines\n",
 		".gitignore":                            "*\n!/.gitignore\n!/cmd\n!/internal\n!/scripts\n",
+		"docs/.nojekyll":                        "",
 		"docs/index.html":                       "<!doctype html>\n",
 		"docs/_sidebar.md":                      "- [Home](/)\n",
 		"internal/cli/cli.go":                   "package cli\n",
