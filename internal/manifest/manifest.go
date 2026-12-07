@@ -297,7 +297,7 @@ func inferCapabilities(root *os.Root, goModContent string) []string {
 	if dirExists(root, "internal/daemon") {
 		caps = append(caps, "daemon")
 	}
-	if dirExists(root, "packaging/omarchy") || dirExists(root, "internal/omarchy/plugin") {
+	if dirExists(root, "internal/omarchy/plugin") || dirExists(root, "packaging/omarchy") {
 		caps = append(caps, "omarchy")
 	}
 	if caps == nil {

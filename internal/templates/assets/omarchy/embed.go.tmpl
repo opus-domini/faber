@@ -1,0 +1,19 @@
+// Package omarchy embeds the native Quickshell bar plugin assets for single-binary delivery.
+package omarchy
+
+import (
+	"embed"
+	"io/fs"
+)
+
+//go:embed plugin
+var embedded embed.FS
+
+// PluginFS returns the embedded plugin/ filesystem rooted at its contents.
+func PluginFS() fs.FS {
+	sub, err := fs.Sub(embedded, "plugin")
+	if err != nil {
+		panic(err)
+	}
+	return sub
+}

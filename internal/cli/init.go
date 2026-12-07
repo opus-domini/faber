@@ -50,7 +50,7 @@ func newInitCmd(stdoutIsTTY func() bool) *cobra.Command {
 			"CAPABILITY & LANGUAGE OVERRIDES:\n" +
 			"  - Project metadata and capabilities are inferred from go.mod and known directories.\n" +
 			"  - Pass --cli, --api, --storage, --web, --daemon, --omarchy, --module, or --author to override\n" +
-			"    or supplement inference when a legacy layout differs (e.g. internal/omarchy instead of packaging/omarchy).\n" +
+			"    or supplement inference when a legacy layout differs (e.g. custom storage or web paths).\n" +
 			"  - Bare --storage defaults to sqlite; pass --<cap>=false or --storage=none to suppress an inferred capability.\n" +
 			"  - Pass --lang, --docs-lang, or --specs-lang (or set FABER_LANG/FABER_DOCS_LANG/FABER_SPECS_LANG) to configure\n" +
 			"    project locales in .faber.json (precedence: --docs-lang > $FABER_DOCS_LANG > --lang > $FABER_LANG > existing .faber.json on --force > en).\n\n" +

@@ -97,9 +97,11 @@ func TestRenderProjectFullCapabilities(t *testing.T) {
 		"web/.gitignore",
 		"internal/daemon/daemon.go",
 		"packaging/systemd/pulse-hub.service",
-		"packaging/omarchy/manifest.json",
-		"packaging/omarchy/Service.qml",
-		"packaging/omarchy/BarWidget.qml",
+		"internal/omarchy/embed.go",
+		"internal/omarchy/embed_test.go",
+		"internal/omarchy/plugin/manifest.json",
+		"internal/omarchy/plugin/Service.qml",
+		"internal/omarchy/plugin/BarWidget.qml",
 	}
 	for _, path := range expected {
 		if _, ok := byPath[path]; !ok {
@@ -266,7 +268,7 @@ func TestRenderProjectEscapesSpecialDescription(t *testing.T) {
 	if !strings.Contains(byPath["docs/index.html"], `Service &#34;alpha&#34; &lt;beta&gt; &amp; {gamma}`) {
 		t.Errorf("expected HTML-escaped description in docs/index.html")
 	}
-	if !strings.Contains(byPath["packaging/omarchy/manifest.json"], `"description": "Service \"alpha\"`) {
+	if !strings.Contains(byPath["internal/omarchy/plugin/manifest.json"], `"description": "Service \"alpha\"`) {
 		t.Errorf("expected JSON-escaped description in manifest.json")
 	}
 }
@@ -434,9 +436,9 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 			if !strings.Contains(docsHTML, tc.wantDistLang) {
 				t.Errorf("docs/index.html missing %q:\n%s", tc.wantDistLang, docsHTML)
 			}
-			qml := string(byPath["packaging/omarchy/BarWidget.qml"].Content)
+			qml := string(byPath["internal/omarchy/plugin/BarWidget.qml"].Content)
 			if !strings.Contains(qml, tc.wantQMLTooltip) {
-				t.Errorf("packaging/omarchy/BarWidget.qml missing %q:\n%s", tc.wantQMLTooltip, qml)
+				t.Errorf("internal/omarchy/plugin/BarWidget.qml missing %q:\n%s", tc.wantQMLTooltip, qml)
 			}
 
 			rawManifest := string(byPath[manifest.FileName].Content)

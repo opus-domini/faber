@@ -183,10 +183,12 @@ var projectEntries = []entry{
 		when: func(c spec.ProjectConfig) bool { return c.Daemon },
 	},
 
-	// Omarchy plugin capability
-	{src: "assets/omarchy/manifest.json.tmpl", dst: fixed("packaging/omarchy/manifest.json"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
-	{src: "assets/omarchy/Service.qml.tmpl", dst: fixed("packaging/omarchy/Service.qml"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
-	{src: "assets/omarchy/BarWidget.qml.tmpl", dst: fixed("packaging/omarchy/BarWidget.qml"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
+	// Omarchy plugin capability (embedded in single binary)
+	{src: "assets/omarchy/embed.go.tmpl", dst: fixed("internal/omarchy/embed.go"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
+	{src: "assets/omarchy/embed_test.go.tmpl", dst: fixed("internal/omarchy/embed_test.go"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
+	{src: "assets/omarchy/manifest.json.tmpl", dst: fixed("internal/omarchy/plugin/manifest.json"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
+	{src: "assets/omarchy/Service.qml.tmpl", dst: fixed("internal/omarchy/plugin/Service.qml"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
+	{src: "assets/omarchy/BarWidget.qml.tmpl", dst: fixed("internal/omarchy/plugin/BarWidget.qml"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
 }
 
 // CanonicalSkillNames returns the sorted list of canonical SDLC skill names

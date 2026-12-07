@@ -20,7 +20,7 @@ INSTALLED_BIN  = $(BINDIR)/$(APP)
 XDG_CONFIG_HOME ?= $(HOME)/.config
 BAR_PLUGIN      := [[.OmarchyPluginID]]
 BAR_PLUGIN_DIR  := $(XDG_CONFIG_HOME)/omarchy/plugins/$(BAR_PLUGIN)
-BAR_PLUGIN_SRC  := $(wildcard packaging/omarchy/*)
+BAR_PLUGIN_SRC  := $(wildcard internal/omarchy/plugin/*)
 [[- end]]
 
 DOCS_HOST ?= 127.0.0.1

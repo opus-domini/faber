@@ -91,7 +91,7 @@ func TestCheckDetectsMissingManifestAndCapabilityDrift(t *testing.T) {
 	if err := os.Remove(filepath.Join(target, "web", "package.json")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(filepath.Join(target, "packaging", "omarchy", "manifest.json")); err != nil {
+	if err := os.Remove(filepath.Join(target, "internal", "omarchy", "plugin", "manifest.json")); err != nil {
 		t.Fatal(err)
 	}
 	drifted, err := audit.Check(target)
@@ -335,20 +335,20 @@ func TestCheckAllowlistGitignoreEmbeddedOmarchyAndResidual(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(allowlist), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// Move Omarchy manifest from packaging/omarchy/ to internal/omarchy/plugin/ (embedded layout).
-	if err := os.RemoveAll(filepath.Join(dir, "packaging", "omarchy")); err != nil {
+	// Move Omarchy manifest from canonical internal/omarchy/plugin/ to legacy packaging/omarchy/ layout.
+	if err := os.RemoveAll(filepath.Join(dir, "internal", "omarchy")); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(dir, "internal", "omarchy", "plugin"), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "packaging", "omarchy"), 0o750); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "internal", "omarchy", "plugin", "manifest.json"), []byte(`{"id":"acme.brownfield-app"}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "packaging", "omarchy", "manifest.json"), []byte(`{"id":"acme.brownfield-app"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
 	rep, err := audit.Check(dir)
 	if err != nil || !rep.Passed {
-		t.Fatalf("expected allowlist gitignore + embedded omarchy manifest to pass: err=%v rep=%+v", err, rep)
+		t.Fatalf("expected allowlist gitignore + legacy packaging/omarchy manifest to pass: err=%v rep=%+v", err, rep)
 	}
 
 	// Negating .work/ inside allowlist mode must fail work-gitignored.

@@ -34,7 +34,7 @@ make tidy && make ci-fast
 - **Daemon:** lifecycle em `internal/daemon/` e unit em `packaging/systemd/[[.Name]].service`.
 [[- end]]
 [[- if .Omarchy]]
-- **Plugin Omarchy:** `packaging/omarchy/` (`[[.OmarchyPluginID]]`).
+- **Plugin Omarchy:** `internal/omarchy/plugin/` (`[[.OmarchyPluginID]]`, embutido via `internal/omarchy/embed.go`).
 [[- end]]
 
 ## Documentação Viva
@@ -82,7 +82,7 @@ make tidy && make ci-fast
 - **Daemon:** lifecycle manager under `internal/daemon/` and systemd user unit at `packaging/systemd/[[.Name]].service`.
 [[- end]]
 [[- if .Omarchy]]
-- **Omarchy Plugin:** `packaging/omarchy/` (`[[.OmarchyPluginID]]`).
+- **Omarchy Plugin:** `internal/omarchy/plugin/` (`[[.OmarchyPluginID]]`, embedded via `internal/omarchy/embed.go`).
 [[- end]]
 
 ## Living Documentation

@@ -91,7 +91,7 @@ The pure-stdlib wizard (`bufio.Scanner`) applies strict PTY guards so it never a
 | `--storage` | `none` (`sqlite` when value omitted) | `depguard`-isolated adapter: `sqlite`, `postgres` (`pgx/v5`), `mysql`, `mariadb`, or `none` |
 | `--web` | `false` | Include Vite + React + TS SPA in `web/` embedded via `//go:embed` with `dev-web`/`build-web`/`test-web` wired into `make build` and `make ci-fast` (enables `--api`) |
 | `--daemon` | `false` | Include `internal/daemon` and user systemd unit |
-| `--omarchy` | `false` | Include Omarchy bar plugin in `packaging/omarchy/` (enables `--cli`) |
+| `--omarchy` | `false` | Include embedded Omarchy bar plugin in `internal/omarchy/plugin/` (enables `--cli`) |
 | `--git-init` | `true` | Initialize a local Git repository on branch `main` |
 | `--force` | `false` | Allow writing into a non-empty directory |
 | `--dry-run` | `false` | Validate options and list planned files without touching disk |
@@ -213,7 +213,7 @@ Audits a Go repository strictly read-only (confined via `os.OpenRoot` with symli
 ### Capability-Specific Rules (`.faber.json`)
 - `storage:{sqlite,postgres,mysql,mariadb}`: requires the corresponding `depguard` boundary rule and driver restriction in `.golangci.yml`.
 - `web`: requires `internal/ui/embed.go` and `web/package.json` or `frontend/package.json` (greenfield uses `web/`; brownfield repos may keep `frontend/`).
-- `omarchy`: requires `packaging/omarchy/manifest.json` or `internal/omarchy/plugin/manifest.json` (compatible with brownfield layouts).
+- `omarchy`: requires `internal/omarchy/plugin/manifest.json` (canonical embedded layout) or `packaging/omarchy/manifest.json` (legacy brownfield layout).
 
 ---
 

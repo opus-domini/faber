@@ -77,7 +77,7 @@ faber update ../my-service --dry-run
 | `--storage [engine]` | `internal/storage` port + `depguard`-isolated adapter: `sqlite` (default when `--storage` has no value), `postgres` (`pgx/v5`), `mysql`, or `mariadb` (`go-sql-driver/mysql`) |
 | `--web` | Vite + React + TypeScript web app in `web/` (idiomatic Go layout with `dev-web`/`build-web`/`test-web` wired into `make build` and `make ci-fast`) embedded via `internal/ui` (`//go:embed`) (enables `--api`) |
 | `--daemon` | Lifecycle manager in `internal/daemon/` + user systemd unit |
-| `--omarchy` | Omarchy bar plugin in `packaging/omarchy/` + `Makefile` targets (enables `--cli`; `faber check` also recognizes brownfield layouts at `internal/omarchy/plugin/manifest.json`) |
+| `--omarchy` | Embedded Omarchy bar plugin in `internal/omarchy/plugin/` (`//go:embed`) + `Makefile` targets (enables `--cli`; `faber check` also recognizes legacy `packaging/omarchy/manifest.json`) |
 
 Both `faber new` and `faber init` also accept `--lang <bcp47>`, `--docs-lang <bcp47>`, and `--specs-lang <bcp47>` (with `FABER_LANG`, `FABER_DOCS_LANG`, and `FABER_SPECS_LANG` environment defaults) to configure project documentation and specification locales while keeping code, commits, and canonical skills in English.
 

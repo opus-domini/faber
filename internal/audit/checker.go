@@ -150,7 +150,7 @@ var findingHints = map[string]string{
 	"docs-docsify":         "Add Docsify entry files `docs/index.html` and `docs/_sidebar.md`",
 	"cap-web-embed":        "Restore `internal/ui/embed.go` with `//go:embed all:dist` for the web capability",
 	"cap-web-package":      "Restore `web/package.json` (or `frontend/package.json`) for the web SPA workspace",
-	"cap-omarchy-manifest": "Restore `packaging/omarchy/manifest.json` (or `internal/omarchy/plugin/manifest.json`) for the Omarchy plugin capability",
+	"cap-omarchy-manifest": "Restore `internal/omarchy/plugin/manifest.json` (or `packaging/omarchy/manifest.json`) for the Omarchy plugin capability",
 }
 
 func defaultFindingHint(id string) string {
@@ -230,7 +230,7 @@ func checkCapabilityFindings(rootFS *os.Root, m manifest.Manifest) []Finding {
 			"cap-omarchy-manifest",
 			"Omarchy bar plugin manifest",
 			categoryQuality,
-			[]string{"packaging/omarchy/manifest.json", "internal/omarchy/plugin/manifest.json"},
+			[]string{"internal/omarchy/plugin/manifest.json", "packaging/omarchy/manifest.json"},
 		))
 	}
 	return findings
