@@ -24,7 +24,7 @@
       themeVariables: {
         darkMode: true,
         background: 'transparent',
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+        fontFamily: '"Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
         fontSize: '14px',
         primaryColor: '#1e293b',
         primaryTextColor: '#f8fafc',

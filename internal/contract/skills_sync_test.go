@@ -49,6 +49,10 @@ func TestDocsAssetsSync(t *testing.T) {
 	pairs := [][2]string{
 		{"docs/assets/css/theme.css", "internal/templates/assets/base/docs/assets/css/theme.css"},
 		{"docs/assets/js/mermaid.js", "internal/templates/assets/base/docs/assets/js/mermaid.js"},
+		{"docs/assets/js/sidebar.js", "internal/templates/assets/base/docs/assets/js/sidebar.js"},
+		{"docs/assets/js/copy-code.js", "internal/templates/assets/base/docs/assets/js/copy-code.js"},
+		{"docs/assets/js/zoom-image.js", "internal/templates/assets/base/docs/assets/js/zoom-image.js"},
+		{"docs/assets/js/search.js", "internal/templates/assets/base/docs/assets/js/search.js"},
 	}
 
 	root, err := os.OpenRoot("../..")

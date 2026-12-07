@@ -37,7 +37,11 @@ func TestRenderProjectBase(t *testing.T) {
 		"cmd/acme-core/main.go",
 		"docs/_sidebar.md",
 		"docs/assets/css/theme.css",
+		"docs/assets/js/copy-code.js",
 		"docs/assets/js/mermaid.js",
+		"docs/assets/js/search.js",
+		"docs/assets/js/sidebar.js",
+		"docs/assets/js/zoom-image.js",
 		"docs/index.html",
 		"go.mod",
 		"internal/contract/docs_test.go",
@@ -63,11 +67,27 @@ func TestRenderProjectBase(t *testing.T) {
 	}
 
 	docsHTML := string(byPath["docs/index.html"].Content)
-	if !strings.Contains(docsHTML, `href="assets/css/theme.css"`) || !strings.Contains(docsHTML, `src="assets/js/mermaid.js"`) {
-		t.Error("docs/index.html must reference local assets/css/theme.css and assets/js/mermaid.js")
+	for _, want := range []string{
+		`href="assets/css/theme.css"`,
+		`src="assets/js/mermaid.js"`,
+		`src="assets/js/sidebar.js"`,
+		`src="assets/js/copy-code.js"`,
+		`src="assets/js/zoom-image.js"`,
+		`src="assets/js/search.js"`,
+	} {
+		if !strings.Contains(docsHTML, want) {
+			t.Errorf("docs/index.html missing %s", want)
+		}
 	}
-	if strings.Contains(docsHTML, "docsify-themeable") {
-		t.Error("docs/index.html must not depend on external docsify-themeable CDN")
+	for _, forbidden := range []string{
+		"docsify-themeable",
+		"docsify-copy-code",
+		"plugins/search.min.js",
+		"plugins/zoom-image.min.js",
+	} {
+		if strings.Contains(docsHTML, forbidden) {
+			t.Errorf("docs/index.html must not depend on external %s CDN", forbidden)
+		}
 	}
 
 	assertRenderedManifest(t, cfg, byPath)

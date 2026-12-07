@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/images/logo.png" alt="Faber logo" width="260" />
+  <img src="assets/images/logo.png" alt="Faber logo" width="260" data-no-zoom />
   <hr />
   <p><strong>Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.</strong></p>
 </div>
