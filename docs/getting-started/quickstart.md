@@ -28,12 +28,12 @@ make tidy
 make ci-fast
 ```
 
-Here is the core structure Faber generates (`46` files for `--cli --api --storage`):
+Here is the core structure Faber generates (`56` files for `--cli --api --storage`):
 
 ```text
 flag-service/
-├── .faber.json                 # Capabilities, locales, and SHA-256 baseline (9 managed files)
-├── .agents/skills/sdlc-*/      # 6 canonical SDLC skills for AI agents
+├── .faber.json                 # Capabilities, locales, and SHA-256 baseline (13 managed files)
+├── .agents/skills/sdlc-*/      # 8 canonical SDLC skills (including structured assets/scripts)
 ├── .github/workflows/ci.yml    # Hardened CI (ci-fast + 7-day coverage artifact)
 ├── .golangci.yml               # golangci-lint v2 with depguard package boundaries
 ├── AGENTS.md                   # Repository contract for humans and AI agents
@@ -51,7 +51,7 @@ Run `faber check .` to verify all 14 base invariants plus capability checks:
 Faber Golden Path Audit: /path/to/flag-service
   [PASS] go-mod                 Go module manifest (found go.mod)
   [PASS] golangci-depguard      Linter v2 + depguard boundaries (.golangci.yml satisfies all required directives)
-  [PASS] faber-manifest         Faber repository manifest (.faber.json) (schema v1 (faber 0.1.0, 9 managed files verified))
+  [PASS] faber-manifest         Faber repository manifest (.faber.json) (schema v1 (faber 0.1.0, 13 managed files verified))
   [PASS] cap-sqlite-depguard    SQLite adapter boundary (depguard) (.golangci.yml enforces sqlite-adapter-boundary for modernc.org/sqlite)
   ...
 Summary: 15 passed, 0 failed
@@ -59,7 +59,7 @@ Summary: 15 passed, 0 failed
 
 ## 3. Adopt an Existing Repository
 
-In any existing Go repository with `go.mod` at root and no `.faber.json`, run `faber init` (alias `adopt`). It installs only the **9 managed harness files** and `.faber.json`, never touches business code, CI, `.golangci.yml`, `Makefile`, `.gitignore`, or legacy skills, and returns a residual checklist for any remaining manual tweaks. See the ownership boundary diagram in [CLI Commands](/reference/cli.md#faber-init).
+In any existing Go repository with `go.mod` at root and no `.faber.json`, run `faber init` (alias `adopt`). It installs only the **13 managed harness files** and `.faber.json`, never touches business code, CI, `.golangci.yml`, `Makefile`, `.gitignore`, or legacy skills, and returns a residual checklist for any remaining manual tweaks. See the ownership boundary diagram in [CLI Commands](/reference/cli.md#faber-init).
 
 ```bash
 # Preview adoption, warnings, and residual checklist without writing to disk
@@ -80,7 +80,7 @@ faber check ../my-service
 
 ## 4. Keep the Harness Updated
 
-Once `.faber.json` is committed, audit compliance in CI and evolve the 9 managed harness files safely with 3-way SHA-256 protection:
+Once `.faber.json` is committed, audit compliance in CI and evolve the 13 managed harness files safely with 3-way SHA-256 protection:
 
 ```bash
 # Audit compliance, .faber.json manifest, and capability rules

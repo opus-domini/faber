@@ -87,16 +87,46 @@ func fixed(path string) func(spec.ProjectConfig) string {
 
 func always(spec.ProjectConfig) bool { return true }
 
-var canonicalHarnessEntries = []entry{
-	{src: "assets/harness/skills/sdlc-specify/SKILL.md", dst: fixed(".agents/skills/sdlc-specify/SKILL.md"), when: always, raw: true},
-	{src: "assets/harness/skills/sdlc-research/SKILL.md", dst: fixed(".agents/skills/sdlc-research/SKILL.md"), when: always, raw: true},
-	{src: "assets/harness/skills/sdlc-plan/SKILL.md", dst: fixed(".agents/skills/sdlc-plan/SKILL.md"), when: always, raw: true},
-	{src: "assets/harness/skills/sdlc-implement/SKILL.md", dst: fixed(".agents/skills/sdlc-implement/SKILL.md"), when: always, raw: true},
-	{src: "assets/harness/skills/sdlc-review/SKILL.md", dst: fixed(".agents/skills/sdlc-review/SKILL.md"), when: always, raw: true},
-	{src: "assets/harness/skills/sdlc-docs/SKILL.md", dst: fixed(".agents/skills/sdlc-docs/SKILL.md"), when: always, raw: true},
+var canonicalCoreHarnessEntries = []entry{
 	{src: "assets/harness/specs/README.md", dst: fixed("specs/README.md"), when: always, raw: true},
 	{src: "assets/harness/scripts/go-test-nonempty.sh", dst: fixed("scripts/go-test-nonempty.sh"), when: always, executable: true, raw: true},
 	{src: "assets/harness/contract/docs_test.go.tmpl", dst: fixed("internal/contract/docs_test.go"), when: always, raw: true},
+}
+
+func canonicalHarnessEntries() ([]entry, error) {
+	entries := make([]entry, 0, len(canonicalCoreHarnessEntries)+12)
+	entries = append(entries, canonicalCoreHarnessEntries...)
+
+	const skillsRoot = "assets/harness/skills"
+	err := fs.WalkDir(assetsFS, skillsRoot, func(srcPath string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() {
+			return nil
+		}
+		rel, ok := strings.CutPrefix(srcPath, skillsRoot+"/")
+		if !ok || rel == "" {
+			return nil
+		}
+		entries = append(entries, entry{
+			src:        srcPath,
+			dst:        fixed(".agents/skills/" + rel),
+			when:       always,
+			executable: isSkillScript(rel),
+			raw:        true,
+		})
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("walk canonical skills: %w", err)
+	}
+	return entries, nil
+}
+
+func isSkillScript(rel string) bool {
+	parts := strings.Split(rel, "/")
+	return len(parts) >= 3 && parts[1] == "scripts"
 }
 
 var projectEntries = []entry{
@@ -110,7 +140,6 @@ var projectEntries = []entry{
 	{src: "assets/base/ci.yml.tmpl", dst: fixed(".github/workflows/ci.yml"), when: always},
 	{src: "assets/base/LICENSE.tmpl", dst: fixed("LICENSE"), when: always},
 	{src: "assets/base/AGENTS.md.tmpl", dst: fixed("AGENTS.md"), when: always},
-	{src: "assets/base/CLAUDE.md.tmpl", dst: fixed("CLAUDE.md"), when: always},
 	{src: "assets/base/README.md.tmpl", dst: fixed("README.md"), when: always},
 	{src: "assets/base/docs/nojekyll.tmpl", dst: fixed("docs/.nojekyll"), when: always},
 	{src: "assets/base/docs/index.html.tmpl", dst: fixed("docs/index.html"), when: always},
@@ -202,13 +231,17 @@ var projectEntries = []entry{
 // CanonicalSkillNames returns the sorted list of canonical SDLC skill names
 // managed under .agents/skills/<name>/SKILL.md.
 func CanonicalSkillNames() []string {
+	entries, err := canonicalHarnessEntries()
+	if err != nil {
+		return nil
+	}
 	const prefix = ".agents/skills/"
 	const suffix = "/SKILL.md"
-	names := make([]string, 0, len(canonicalHarnessEntries))
-	for _, e := range canonicalHarnessEntries {
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
 		dst := e.dst(spec.ProjectConfig{})
 		if rest, ok := strings.CutPrefix(dst, prefix); ok {
-			if name, ok := strings.CutSuffix(rest, suffix); ok && name != "" {
+			if name, ok := strings.CutSuffix(rest, suffix); ok && name != "" && !strings.Contains(name, "/") {
 				names = append(names, name)
 			}
 		}
@@ -219,11 +252,15 @@ func CanonicalSkillNames() []string {
 
 // CanonicalHarnessFiles returns the verbatim SDLC harness files managed by faber update.
 func CanonicalHarnessFiles() ([]File, error) {
-	files := make([]File, 0, len(canonicalHarnessEntries))
-	for _, e := range canonicalHarnessEntries {
-		content, err := fs.ReadFile(assetsFS, e.src)
-		if err != nil {
-			return nil, fmt.Errorf("read canonical asset %s: %w", e.src, err)
+	entries, err := canonicalHarnessEntries()
+	if err != nil {
+		return nil, err
+	}
+	files := make([]File, 0, len(entries))
+	for _, e := range entries {
+		content, readErr := fs.ReadFile(assetsFS, e.src)
+		if readErr != nil {
+			return nil, fmt.Errorf("read canonical asset %s: %w", e.src, readErr)
 		}
 		files = append(files, File{
 			Path:       e.dst(spec.ProjectConfig{}),

@@ -53,7 +53,7 @@ func seedAllowlistBrownfieldRepo(t *testing.T) string {
 func TestInitBrownfieldAllowlistDryRunApplyAndReinit(t *testing.T) {
 	dir := seedAllowlistBrownfieldRepo(t)
 
-	// Dry-run previews 9 created files, legacy skills, allowlist gitignore warning, and exact 1 manual checklist item (ci-workflow).
+	// Dry-run previews 13 created files, legacy skills, allowlist gitignore warning, and exact 1 manual checklist item (ci-workflow).
 	dry, err := updater.Init(dir, updater.InitOptions{
 		DryRun:    true,
 		Omarchy:   boolPtr(true),
@@ -64,7 +64,7 @@ func TestInitBrownfieldAllowlistDryRunApplyAndReinit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Init(dry-run): %v", err)
 	}
-	if !dry.DryRun || dry.ManifestWritten || dry.Created != 9 || dry.Conflicts != 0 {
+	if !dry.DryRun || dry.ManifestWritten || dry.Created != 13 || dry.Conflicts != 0 {
 		t.Fatalf("unexpected dry-run report: %+v", dry)
 	}
 	if !slices.Equal(dry.Project.Capabilities, []string{"cli", "omarchy"}) {
@@ -89,7 +89,7 @@ func TestInitBrownfieldAllowlistDryRunApplyAndReinit(t *testing.T) {
 		t.Fatalf("dry-run must not write .faber.json, stat err=%v", statErr)
 	}
 
-	// Real apply writes all 9 harness files + .faber.json while preserving business code and legacy skills.
+	// Real apply writes all 13 harness files + .faber.json while preserving business code and legacy skills.
 	applied, err := updater.Init(dir, updater.InitOptions{
 		Omarchy:   boolPtr(true),
 		Author:    "Platform Team",
@@ -99,7 +99,7 @@ func TestInitBrownfieldAllowlistDryRunApplyAndReinit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Init(apply): %v", err)
 	}
-	if applied.DryRun || !applied.ManifestWritten || applied.Created != 9 || applied.Conflicts != 0 {
+	if applied.DryRun || !applied.ManifestWritten || applied.Created != 13 || applied.Conflicts != 0 {
 		t.Fatalf("unexpected apply report: %+v", applied)
 	}
 	if applied.Project.DocsLang != "pt-BR" || applied.Project.SpecsLang != "es" {
@@ -171,17 +171,17 @@ func TestInitAllOrNothingOnConflictAndForceAdoption(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/conflict-repo\n\ngo 1.27.4\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// Pre-existing divergent specs/README.md; other 8 harness files are missing.
+	// Pre-existing divergent specs/README.md; other 12 harness files are missing.
 	if err := os.WriteFile(filepath.Join(dir, "specs", "README.md"), []byte("# custom specs\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	// Without --force: must NOT write ANY of the 8 missing files or .faber.json (all-or-nothing!).
+	// Without --force: must NOT write ANY of the 12 missing files or .faber.json (all-or-nothing!).
 	rep, err := updater.Init(dir, updater.InitOptions{})
 	if err != nil {
 		t.Fatalf("Init(conflict): %v", err)
 	}
-	if rep.Conflicts != 1 || rep.Created != 8 || rep.ManifestWritten {
+	if rep.Conflicts != 1 || rep.Created != 12 || rep.ManifestWritten {
 		t.Fatalf("unexpected conflict report: %+v", rep)
 	}
 	if _, err := os.Stat(filepath.Join(dir, manifest.FileName)); !errors.Is(err, fs.ErrNotExist) {
@@ -201,7 +201,7 @@ func TestInitAllOrNothingOnConflictAndForceAdoption(t *testing.T) {
 		t.Fatalf("expected missing docs/_sidebar.md warning, got %v", rep.Warnings)
 	}
 
-	// With --force: creates 8, overwrites 1, writes .faber.json cleanly.
+	// With --force: creates 12, overwrites 1, writes .faber.json cleanly.
 	forced, err := updater.Init(dir, updater.InitOptions{
 		Force:  true,
 		Module: "github.com/acme/custom-mod",
@@ -210,7 +210,7 @@ func TestInitAllOrNothingOnConflictAndForceAdoption(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Init(--force): %v", err)
 	}
-	if forced.Conflicts != 0 || forced.Created != 8 || forced.Updated != 1 || !forced.ManifestWritten {
+	if forced.Conflicts != 0 || forced.Created != 12 || forced.Updated != 1 || !forced.ManifestWritten {
 		t.Fatalf("unexpected forced init report: %+v", forced)
 	}
 	if forced.Project.Module != "github.com/acme/custom-mod" {

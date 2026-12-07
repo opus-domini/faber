@@ -23,12 +23,16 @@ func TestRenderProjectBase(t *testing.T) {
 	}
 
 	required := []string{
-		".agents/skills/sdlc-specify/SKILL.md",
-		".agents/skills/sdlc-research/SKILL.md",
-		".agents/skills/sdlc-plan/SKILL.md",
-		".agents/skills/sdlc-implement/SKILL.md",
-		".agents/skills/sdlc-review/SKILL.md",
+		".agents/skills/sdlc-challenge/SKILL.md",
 		".agents/skills/sdlc-docs/SKILL.md",
+		".agents/skills/sdlc-implement/SKILL.md",
+		".agents/skills/sdlc-plan/SKILL.md",
+		".agents/skills/sdlc-preview/SKILL.md",
+		".agents/skills/sdlc-preview/assets/preview-shell.html",
+		".agents/skills/sdlc-preview/scripts/check-preview.sh",
+		".agents/skills/sdlc-research/SKILL.md",
+		".agents/skills/sdlc-review/SKILL.md",
+		".agents/skills/sdlc-specify/SKILL.md",
 		".github/workflows/ci.yml",
 		".faber.json",
 		".golangci.yml",
@@ -57,9 +61,15 @@ func TestRenderProjectBase(t *testing.T) {
 			t.Errorf("missing expected file %s", path)
 		}
 	}
+	if _, ok := byPath["CLAUDE.md"]; ok {
+		t.Error("CLAUDE.md must not be rendered (AGENTS.md is the single root agent contract)")
+	}
 
 	if !byPath["scripts/go-test-nonempty.sh"].Executable {
 		t.Error("scripts/go-test-nonempty.sh must be marked executable")
+	}
+	if !byPath[".agents/skills/sdlc-preview/scripts/check-preview.sh"].Executable {
+		t.Error(".agents/skills/sdlc-preview/scripts/check-preview.sh must be marked executable")
 	}
 
 	ciYML := string(byPath[".github/workflows/ci.yml"].Content)
@@ -258,19 +268,64 @@ func TestCanonicalHarnessFiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CanonicalHarnessFiles: %v", err)
 	}
-	if len(files) != 9 {
-		t.Fatalf("expected 9 canonical harness files (6 skills + specs/README.md + go-test-nonempty.sh + docs_test.go), got %d", len(files))
+	if len(files) != 13 {
+		t.Fatalf("expected 13 canonical harness files (8 skills with assets/scripts + specs/README.md + go-test-nonempty.sh + docs_test.go), got %d", len(files))
 	}
+
+	skillRoots := map[string]bool{}
+	allowedCompanionDirs := map[string]bool{"assets": true, "references": true, "scripts": true}
+
 	for _, f := range files {
 		if strings.Contains(string(f.Content), "—") {
 			t.Errorf("canonical harness file %s must not contain em-dashes", f.Path)
 		}
+		rest, ok := strings.CutPrefix(f.Path, ".agents/skills/")
+		if !ok {
+			continue
+		}
+		parts := strings.Split(rest, "/")
+		if len(parts) < 2 {
+			t.Errorf("invalid skill path %s", f.Path)
+			continue
+		}
+		skillName := parts[0]
+		if len(parts) == 2 && parts[1] == "SKILL.md" {
+			skillRoots[skillName] = true
+			body := string(f.Content)
+			if !strings.HasPrefix(body, "---\n") || !strings.Contains(body, "name: "+skillName+"\n") || !strings.Contains(body, "description: ") {
+				t.Errorf("skill %s missing valid YAML frontmatter (---, name: %s, description:)", f.Path, skillName)
+			}
+			continue
+		}
+		if len(parts) < 3 || !allowedCompanionDirs[parts[1]] {
+			t.Errorf("skill companion file %s must live under assets/, references/, or scripts/", f.Path)
+		}
+		if parts[1] == "scripts" && !f.Executable {
+			t.Errorf("skill script %s must be marked executable", f.Path)
+		}
+		if parts[1] != "scripts" && f.Executable {
+			t.Errorf("non-script skill file %s must not be marked executable", f.Path)
+		}
 	}
 
 	skills := templates.CanonicalSkillNames()
-	want := []string{"sdlc-docs", "sdlc-implement", "sdlc-plan", "sdlc-research", "sdlc-review", "sdlc-specify"}
+	want := []string{
+		"sdlc-challenge",
+		"sdlc-docs",
+		"sdlc-implement",
+		"sdlc-plan",
+		"sdlc-preview",
+		"sdlc-research",
+		"sdlc-review",
+		"sdlc-specify",
+	}
 	if !slices.Equal(skills, want) {
 		t.Fatalf("CanonicalSkillNames() = %v, want %v", skills, want)
+	}
+	for _, s := range skills {
+		if !skillRoots[s] {
+			t.Errorf("canonical skill %s missing root SKILL.md", s)
+		}
 	}
 }
 
@@ -361,7 +416,6 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 		wantDistLang   string
 		wantDistSub    string
 		wantSPALang    string
-		wantClaudeText string
 		wantQMLTooltip string
 	}{
 		{
@@ -374,7 +428,6 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 			wantDistLang:   `<html lang="en">`,
 			wantDistSub:    "Run <code>make build-web</code>",
 			wantSPALang:    `<html lang="en">`,
-			wantClaudeText: "Follow all repository guidelines",
 			wantQMLTooltip: `tooltipText: root.available ? "Locale Demo active" : "Locale Demo unavailable"`,
 		},
 		{
@@ -387,7 +440,6 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 			wantDistLang:   `<html lang="pt-BR">`,
 			wantDistSub:    "Execute <code>make build-web</code>",
 			wantSPALang:    `<html lang="pt-BR">`,
-			wantClaudeText: "Siga integralmente as diretrizes",
 			wantQMLTooltip: `tooltipText: root.available ? "Locale Demo ativo" : "Locale Demo indisponível"`,
 		},
 		{
@@ -400,7 +452,6 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 			wantDistLang:   `<html lang="en">`,
 			wantDistSub:    "Run <code>make build-web</code>",
 			wantSPALang:    `<html lang="en">`,
-			wantClaudeText: "Follow all repository guidelines",
 			wantQMLTooltip: `tooltipText: root.available ? "Locale Demo active" : "Locale Demo unavailable"`,
 		},
 		{
@@ -413,7 +464,6 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 			wantDistLang:   `<html lang="es">`,
 			wantDistSub:    "Run <code>make build-web</code>",
 			wantSPALang:    `<html lang="es">`,
-			wantClaudeText: "Follow all repository guidelines",
 			wantQMLTooltip: `tooltipText: root.available ? "Locale Demo active" : "Locale Demo unavailable"`,
 		},
 	}
@@ -451,9 +501,8 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 				}
 			}
 
-			claude := string(byPath["CLAUDE.md"].Content)
-			if !strings.Contains(claude, tc.wantClaudeText) {
-				t.Errorf("CLAUDE.md missing %q:\n%s", tc.wantClaudeText, claude)
+			if _, hasClaude := byPath["CLAUDE.md"]; hasClaude {
+				t.Errorf("CLAUDE.md must not be rendered for locale %s", tc.name)
 			}
 
 			distHTML := string(byPath["internal/ui/dist/index.html"].Content)

@@ -21,8 +21,8 @@ func newUpdateCmd(stdoutIsTTY func() bool) *cobra.Command {
 		Use:     "update [path]",
 		Aliases: []string{"sync"},
 		Short:   "Evolve managed SDLC skills and harness scripts safely using .faber.json",
-		Long: "Evolve the 9 canonical harness files (6 sdlc-* skills, specs/README.md,\n" +
-			"scripts/go-test-nonempty.sh, internal/contract/docs_test.go) using two-phase 3-way\n" +
+		Long: "Evolve the 13 canonical harness files (8 sdlc-* skills with structured assets/scripts,\n" +
+			"specs/README.md, scripts/go-test-nonempty.sh, internal/contract/docs_test.go) using two-phase 3-way\n" +
 			"SHA-256 conflict detection confined to the repository root via os.OpenRoot.\n\n" +
 			"OWNERSHIP & SAFETY:\n" +
 			"  - Requires an existing .faber.json manifest (use `faber init` to adopt brownfield repositories).\n" +

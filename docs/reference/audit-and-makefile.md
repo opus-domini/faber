@@ -15,11 +15,11 @@ Every repository audited by `faber check [path]` is inspected strictly read-only
 | `nonempty-test-script` | `quality` | `scripts/go-test-nonempty.sh` present, non-empty, and executable (`+x`) |
 | `ci-workflow` | `ci` | `.github/workflows/ci.yml` executes `ci-fast` with `persist-credentials: false`, or delegates to a 40-char SHA-pinned reusable workflow with `permissions: contents: read` |
 | `agents-md` | `harness` | Presence of `AGENTS.md` at repository root |
-| `sdlc-skills` | `harness` | Presence and valid frontmatter for all 6 `sdlc-*` skills under `.agents/skills/` |
+| `sdlc-skills` | `harness` | Presence and valid YAML frontmatter (`name:` + non-empty `description:`) for all 8 `sdlc-*` skills under `.agents/skills/` |
 | `specs-contract` | `harness` | Presence of `specs/README.md` |
-| `specs-no-binaries` | `harness` | Rejects versioned binary media (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`) inside `specs/` |
+| `specs-no-binaries` | `harness` | Rejects versioned binary media and HTML previews (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`, `.html`, `.htm`) inside `specs/` |
 | `work-gitignored` | `harness` | `.work/` ignored in `.gitignore` (accepts explicit entry or allowlist `*` without `!.work`), plus brownfield leak guard: if legacy `.refs/` or `.tmp/` exists on disk, confirms it is also ignored |
-| `faber-manifest` | `harness` | Presence and integrity of `.faber.json` (including valid BCP-47 `docs_lang`/`specs_lang`, defaulting omitted v1 fields to `"en"`) against the 9 managed files (suggests `faber init` when absent; reports available upgrades via `faber update`) |
+| `faber-manifest` | `harness` | Presence, SHA-256 integrity, and executable (`+x`) permissions of `.faber.json` (including valid BCP-47 `docs_lang`/`specs_lang`, defaulting omitted v1 fields to `"en"`) against the 13 managed files (suggests `faber init` when absent; reports available upgrades via `faber update`) |
 | `docs-docsify` | `docs` | Presence of `docs/.nojekyll`, `docs/index.html`, and `docs/_sidebar.md` |
 | `docs-contract-test` | `docs` | Presence of `func TestDocsSidebar` under `internal/contract/*_test.go` |
 

@@ -8,10 +8,10 @@ Separating scaffolding, adoption, auditing, and upgrades prevents ambiguous side
 
 | Command | Alias | Purpose | Precondition | What it writes |
 |---|---|---|---|---|
-| `faber new [name]` | `-` | Scaffold a new Go repository (greenfield) | Empty target directory (or `--force`) | Full project layout + 9 harness files + `.faber.json` |
-| `faber init [path]` | `adopt` | Adopt an existing Go repository (brownfield) | `go.mod` present and no `.faber.json` (or `--force`) | Only the 9 harness files + `.faber.json` (all-or-nothing on conflict) |
+| `faber new [name]` | `-` | Scaffold a new Go repository (greenfield) | Empty target directory (or `--force`) | Full project layout + 13 harness files + `.faber.json` |
+| `faber init [path]` | `adopt` | Adopt an existing Go repository (brownfield) | `go.mod` present and no `.faber.json` (or `--force`) | Only the 13 harness files + `.faber.json` (all-or-nothing on conflict) |
 | `faber check [path]` | `-` | Audit Golden Path and capability invariants | Repository directory | Nothing (strictly read-only) |
-| `faber update [path]` | `sync` | Upgrade managed harness files safely | Existing `.faber.json` | Only the 9 harness files (3-way SHA-256) + `.faber.json` |
+| `faber update [path]` | `sync` | Upgrade managed harness files safely | Existing `.faber.json` | Only the 13 harness files (3-way SHA-256) + `.faber.json` |
 | `faber doctor` | `-` | Verify required and optional local tools | None | Nothing (read-only environment check) |
 | `faber version` | `-` | Print version, commit, Go version, schema | None | Nothing |
 | `faber completion` | `-` | Output `bash`, `zsh`, or `fish` completion | None | Completion script to `stdout` |
@@ -22,7 +22,7 @@ Separating scaffolding, adoption, auditing, and upgrades prevents ambiguous side
 
 Usage: `faber new [name]`
 
-Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, 6 `sdlc-*` skills, explicit locale configuration, and `.faber.json`.
+Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, 8 `sdlc-*` skills, explicit locale configuration, and `.faber.json`.
 
 Optional environment variables:
 - `FABER_MODULE_PREFIX`: default module path prefix (for example, `github.com/your-org`), applied when `--module` is omitted.
@@ -90,7 +90,7 @@ flowchart TD
   APPLY["All-or-nothing preflight ok"]
 
   subgraph SG_MANAGED["Faber-Managed (Writes)"]
-    HARNESS["9 harness files + .faber.json<br/>6 sdlc-* skills, specs/README.md,<br/>go-test-nonempty.sh, docs_test.go"]
+    HARNESS["13 harness files + .faber.json<br/>8 sdlc-* skills (with assets/scripts),<br/>specs/README.md, go-test-nonempty.sh, docs_test.go"]
   end
 
   subgraph SG_TEAM["Team-Owned (Untouched)"]
@@ -126,7 +126,7 @@ flowchart TD
 
 - **Requires `go.mod` at root:** prevents polluting non-Go directories.
 - **Prevents accidental re-initialization:** if `.faber.json` already exists and `--force` is not set, exits `1` suggesting `faber update`. If `.faber.json` is a symlink or directory, always fails (even with `--force`).
-- **All-or-nothing on conflict:** if any of the 9 managed files already exists with non-canonical content and `--force` is not set, aborts in preflight without writing any file or `.faber.json` (exit code `1`), returning the complete conflict report.
+- **All-or-nothing on conflict:** if any of the 13 managed files already exists with non-canonical content and `--force` is not set, aborts in preflight without writing any file or `.faber.json` (exit code `1`), returning the complete conflict report.
 - **Proactive brownfield warnings:**
   - preserves non-canonical skills in `.agents/skills/` (for example, `custom-analysis`, `custom-plan`) and reports them in `legacy_skills` + `warnings`;
   - detects allowlist `.gitignore` files (`*` or `/*`) that would hide `!/.faber.json`, `!/AGENTS.md`, `!/.agents`, or `!/specs`, and suggests the exact `!` allowlist lines;
@@ -177,7 +177,7 @@ flowchart TD
     "capabilities": ["cli", "api", "storage:sqlite"]
   },
   "manifest_written": true,
-  "created": 9,
+  "created": 13,
   "updated": 0,
   "unchanged": 0,
   "conflicts": 0,
@@ -225,7 +225,7 @@ For the complete rule catalog (all 14 base invariants, storage/web/omarchy capab
 
 Usage: `faber update [path]` (alias: `sync`)
 
-Evolves the 9 managed harness files in already-adopted repositories (with `.faber.json`), using two-phase 3-way SHA-256 verification and atomic writes via `internal/safefs` (see [ADR 0002](/adr/0002-managed-manifest-and-updates.md)).
+Evolves the 13 managed harness files in already-adopted repositories (with `.faber.json`), using two-phase 3-way SHA-256 verification and atomic writes via `internal/safefs` (see [ADR 0002](/adr/0002-managed-manifest-and-updates.md)).
 
 If `.faber.json` does not exist, exits `1` and directs you to run `faber init` first.
 
@@ -275,7 +275,7 @@ flowchart TD
   class NO_M,CONF danger
 ```
 
-- **Two-phase execution (Phase 1 preflight -> Phase 2 atomic writes):** Phase 1 validates symlinks and classifies all 9 managed files before touching disk. On partial conflicts without `--force`, Phase 2 still applies safe non-conflict files and records their updated hashes in `.faber.json`, while preserving conflicted files, keeping `faber_version` pinned to the previous version, and exiting `1`.
+- **Two-phase execution (Phase 1 preflight -> Phase 2 atomic writes):** Phase 1 validates symlinks and classifies all 13 managed files before touching disk. On partial conflicts without `--force`, Phase 2 still applies safe non-conflict files and records their updated hashes in `.faber.json`, while preserving conflicted files, keeping `faber_version` pinned to the previous version, and exiting `1`.
 - **Zero-write preview (`--dry-run`):** runs Phase 1 completely (emitting every planned change, conflict, and `next_action`) and skips Phase 2 without writing any file or `.faber.json`.
 
 | Flag | Default | Description |

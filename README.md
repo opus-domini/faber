@@ -27,9 +27,9 @@
 When writing code becomes fast and cheap with AI agents, engineering bottlenecks move elsewhere:
 
 1. **Clear intent without heavy ceremony:** chat-only coding loses requirements in ephemeral threads and forces reviewers into diff archaeology, while heavy waterfall processes stall even simple bugfixes. `faber` versions text-only specifications in `specs/` separately from living documentation in `docs/`, with three risk-proportional tracks (`fast`, `standard`, and `architectural`).
-2. **Architecture and test invariants enforced by tools, not hope:** instructions in `AGENTS.md` are probabilistic and erode during large refactors. `faber` turns boundaries into deterministic failures via `depguard` (`golangci-lint` v2), `scripts/go-test-nonempty.sh` (preventing `go test -run` false positives that exit `0` after running zero tests), `TestDocsSidebar` (preventing broken links or orphaned docs), `faber check` (14 base invariants, including `.work/` gitignored and zero binary media in `specs/`), and uniform `make ci-fast`/`ci-full` gates.
+2. **Architecture and test invariants enforced by tools, not hope:** instructions in `AGENTS.md` are probabilistic and erode during large refactors. `faber` turns boundaries into deterministic failures via `depguard` (`golangci-lint` v2), `scripts/go-test-nonempty.sh` (preventing `go test -run` false positives that exit `0` after running zero tests), `TestDocsSidebar` (preventing broken links or orphaned docs), `faber check` (14 base invariants, including `.work/` gitignored and zero binary media or HTML previews in `specs/`), and uniform `make ci-fast`/`ci-full` gates.
 3. **Testing philosophy hardened against Goodhart's Law:** aggressive line-coverage floors incentivize agents to fabricate test theater. `faber` pairs a modest sanity floor (`75%` in `faber`, `65%` in generated templates) with the **Anti-Test-Theater** rule (`sdlc-review` Axis 5), exit-code and JSON output contracts, negative proofs, a hardened E2E golden matrix, and native Go fuzzing (`Fuzz*`, zero extra dependencies).
-4. **Explicit lifecycle, locale control, and unified local workspace (`.work/`):** every repository tracks `.faber.json` with capabilities, explicit `docs_lang` and `specs_lang` locales (defaulting to `"en"`), and SHA-256 digests for the **9 managed harness files** (6 `sdlc-*` skills, `specs/README.md`, `scripts/go-test-nonempty.sh`, and `internal/contract/docs_test.go`). All gitignored local state lives under one `.work/` root: `.work/tmp/` holds disposable outputs (logs, coverage, benchmarks, previews, cleaned by `make clean`), `.work/refs/` preserves external references, CI publishes coverage for 7 days via `upload-artifact`, and durable visuals live in `docs/assets/`.
+4. **Explicit lifecycle, locale control, and unified local workspace (`.work/`):** every repository tracks `.faber.json` with capabilities, explicit `docs_lang` and `specs_lang` locales (defaulting to `"en"`), and SHA-256 digests for the **13 managed harness files** (8 `sdlc-*` skills including `sdlc-preview` assets/guard script and `sdlc-challenge`, `specs/README.md`, `scripts/go-test-nonempty.sh`, and `internal/contract/docs_test.go`). All gitignored local state lives under one `.work/` root: `.work/tmp/` holds disposable outputs (logs, coverage, benchmarks, previews, cleaned by `make clean`), `.work/refs/` preserves external references, CI publishes coverage for 7 days via `upload-artifact`, and durable visuals live in `docs/assets/`.
 5. **Agent-First CLI with zero TUI bloat:** rejects `bubbletea`/`lipgloss`/`huh` to preserve 1 direct dependency (`cobra`) and a lean static binary (~6 MB), using zero-dep TTY/`NO_COLOR`-aware ANSI styling (no alt-screen or OSC 10/11 probes), strict PTY guards (`CI`/`FABER_NON_INTERACTIVE`, never ambushing `faber new <name>`), a hardened stdlib wizard with inline retry, `--dry-run`, guaranteed `--json` output even on errors, and semantic exit codes (`0`, `1`, `64`).
 
 ## Installation
@@ -66,7 +66,7 @@ faber init ../my-service
 # 5. Audit compliance locally or in CI
 faber check ../my-service --json
 
-# 6. Evolve the 9 managed harness files with 3-way SHA-256 protection
+# 6. Evolve the 13 managed harness files with 3-way SHA-256 protection
 faber update ../my-service --dry-run
 ```
 
@@ -87,7 +87,7 @@ faber new orders-api --cli --api --docs-lang en --specs-lang pt-BR
 
 | Flag | What it adds / audits |
 |---|---|
-| *(base)* | `.faber.json` (capabilities, `docs_lang`, `specs_lang`, SHA-256 baseline), `mise.toml`, `.golangci.yml` v2 (`depguard`), `Makefile` (`ci-fast`/`ci-full`/`test-short`/`coverage-html`/`fuzz`/`fix`/`docs-check`/`docs-serve`), single `.work/` workspace (`.work/tmp/` disposable + `.work/refs/` preserved), `scripts/go-test-nonempty.sh`, hardened GitHub Actions (with coverage summary + 7-day artifact upload), Docsify (`docs/` + `TestDocsSidebar`), `AGENTS.md`, 6 `sdlc-*` skills, `specs/README.md` |
+| *(base)* | `.faber.json` (capabilities, `docs_lang`, `specs_lang`, SHA-256 baseline), `mise.toml`, `.golangci.yml` v2 (`depguard`), `Makefile` (`ci-fast`/`ci-full`/`test-short`/`coverage-html`/`fuzz`/`fix`/`docs-check`/`docs-serve`), single `.work/` workspace (`.work/tmp/` disposable + `.work/refs/` preserved), `scripts/go-test-nonempty.sh`, hardened GitHub Actions (with coverage summary + 7-day artifact upload), Docsify (`docs/` + `TestDocsSidebar`), `AGENTS.md`, 8 `sdlc-*` skills (structured under `.agents/skills/`), `specs/README.md` |
 | `--cli` | Grouped Cobra command tree (`doctor`, `version`, `completion` + `serve`/`daemon`) with Agent-First contract (`--json` even on errors and exit codes `0`, `1`, `64`) |
 | `--api` | `net/http` server with `/healthz`, `/api/v1/status`, DTOs separated from `internal/domain`, and graceful shutdown |
 | `--storage [engine]` | `internal/storage` port + `depguard`-isolated adapter: `sqlite` (default when `--storage` has no value), `postgres` (`pgx/v5`), `mysql`, or `mariadb` (`go-sql-driver/mysql`) |

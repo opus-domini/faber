@@ -55,6 +55,8 @@ Canonical skills live in `.agents/skills/`:
 4. `sdlc-implement`: incremental milestone execution on a feature branch with verified evidence, post-review `fix(review):` remediation, and local commits.
 5. `sdlc-review`: independent adversarial audit of the diff against spec, plan, architecture, and Anti-Test-Theater (writes only `specs/.../review.md`, supporting `## Re-evaluation`).
 6. `sdlc-docs`: living documentation sync in `docs/` (Mermaid first, durable images in `docs/assets/<topic>/`) and `docs/adr/`.
+7. `sdlc-preview` *(optional, read-only)*: builds a disposable offline single-file HTML preview in `.work/tmp/previews/` from `spec.md`/`plan.md` before Gate #1/#2 (with mandatory Sync-Back to Markdown and mechanical guard `check-preview.sh`).
+8. `sdlc-challenge` *(optional, read-only)*: bounded adversarial review and consensus check for pre-implementation One-Way Doors distilled into existing `specs/` or `docs/adr/` slots.
 
 ### Proportionality Tracks
 
@@ -68,6 +70,6 @@ Canonical skills live in `.agents/skills/`:
 - **Anti-Test-Theater and non-empty filters:** write tests that prove invariants, contracts, negative cases, edge cases, and `Fuzz*` (never `_ = fn()`, getter-only tests, or implementation-mirroring mocks). Run focused Go tests via `scripts/go-test-nonempty.sh <TestName> -run '^<TestName>$' <package>`.
 - **Unified local workspace (`.work/`):** `.work/` is always gitignored (`work-gitignored`). Store disposable artifacts in `.work/tmp/` (`logs/ci-fast.log`, `bench/`, `coverage.out`, `coverage.html`, `previews/`, cleaned by `make clean`) and external references in `.work/refs/` (preserved by `make clean`).
 - **Optional personal scratchpad (`.work/notes/`):** preserved by `make clean` and gitignored; strictly for human use, never for formal plans, scripts, or `sdlc-*` skill input.
-- **Strict separation of historical records and living docs:** `specs/` stores point-in-time text/Mermaid records only (binary media blocked by `specs-no-binaries`); living documentation lives in `docs/` (durable images only under `docs/assets/<topic>/`). Code and `docs/` never depend on `specs/`.
+- **Strict separation of historical records and living docs:** `specs/` stores point-in-time text/Mermaid records only (binary media and HTML previews are blocked by `specs-no-binaries`); living documentation lives in `docs/` (durable images only under `docs/assets/<topic>/`). Code and `docs/` never depend on `specs/` or `.work/tmp/previews/`.
 - **External `git worktree` only (4 triggers):** place worktrees only as siblings outside the repo at `../.worktrees/<repo>/<slug>` (never inside repo root) for parallel execution, baseline comparison, hotfix with a dirty tree, or clean review verification.
 - **Safe Git hygiene:** make product changes on a dedicated branch with Conventional Commits; never run `push`, `reset --hard`, `checkout --`, or `amend` without explicit authorization.

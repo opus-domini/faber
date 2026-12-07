@@ -38,6 +38,12 @@ func TestSkillsCanonicalSync(t *testing.T) {
 		if !bytes.Equal(got, f.Content) {
 			t.Errorf("drift detected between faber repo %s and embedded template asset", f.Path)
 		}
+		if f.Executable {
+			info, statErr := os.Stat(repoPath)
+			if statErr != nil || info.Mode().Perm()&0o111 == 0 {
+				t.Errorf("canonical executable %s in faber repo must have +x permission", f.Path)
+			}
+		}
 		wantHash := manifest.HashContent(f.Content)
 		if recorded := m.ManagedFiles[f.Path]; recorded != wantHash {
 			t.Errorf("faber repo %s digest mismatch for %s: got %q, want %q", manifest.FileName, f.Path, recorded, wantHash)

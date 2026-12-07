@@ -19,7 +19,7 @@ When AI agents author a large share of the codebase, typing speed is no longer t
 
 ## SDLC Flow with Principle of Least Privilege
 
-The 6 canonical skills separate **read-only** phases from **controlled write** phases. This separation prevents two recurring agent errors: writing code prematurely during discovery and allowing a reviewer to silently patch issues instead of producing an auditable verdict.
+The 8 canonical skills (6 core lifecycle skills plus optional read-only `sdlc-preview` and `sdlc-challenge`) separate **read-only** phases from **controlled write** phases. This separation prevents two recurring agent errors: writing code prematurely during discovery and allowing a reviewer to silently patch issues instead of producing an auditable verdict.
 
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 28, 'rankSpacing': 34, 'padding': 10}}}%%
@@ -115,7 +115,7 @@ flowchart TB
 | **`.work/refs/`** (local) | Gitignored under `.work/`, **preserved** by `make clean` | Shallow clones, RFCs, and external reference code for `sdlc-research` | Single `work-gitignored` rule in `faber check` |
 | **`.work/tmp/`** (disposable local) | Gitignored under `.work/`, **only subdirectory wiped** by `make clean` | `.work/tmp/logs/ci-fast.log`, `.work/tmp/bench/`, `.work/tmp/coverage.out`, `.work/tmp/coverage.html`, `.work/tmp/previews/`, `.work/tmp/screenshots/` | `work-gitignored` rule in `faber check` + `make clean` (`rm -rf .work/tmp`) |
 | **GitHub Actions CI** (ephemeral) | Automatic **7-day** retention | Coverage summary in `$GITHUB_STEP_SUMMARY` + `.work/tmp/coverage.out` uploaded via `actions/upload-artifact@v7` | Never committed back to the repository |
-| **`specs/`** (versioned) | Point-in-time PR history, **text-only** | `spec.md`, `research.md`, `plan.md`, `review.md` | `specs-no-binaries` rule rejects `.png`/`.jpg`/`.jpeg`/`.gif`/`.webp`/`.webm`/`.mp4`/`.pdf` |
+| **`specs/`** (versioned) | Point-in-time PR history, **text-only** | `spec.md`, `research.md`, `plan.md`, `review.md` | `specs-no-binaries` rule rejects `.png`/`.jpg`/`.jpeg`/`.gif`/`.webp`/`.webm`/`.mp4`/`.pdf`/`.html`/`.htm` |
 | **`docs/` and `docs/assets/`** (versioned) | Permanent living truth | Mermaid diagrams (text-first) and durable visuals in `docs/assets/<topic>/` referenced by `docs/` pages | `TestDocsSidebar` (`make docs-check`) + local preview via `make docs-serve` |
 
 Golden rule: **code, `README.md`, and `docs/` never depend on `specs/` or `.work/`**. Even if `specs/` is archived in the future, the codebase and living documentation remain 100% self-contained.
@@ -124,7 +124,7 @@ Golden rule: **code, `README.md`, and `docs/` never depend on `specs/` or `.work
 
 To keep canonical harness distribution deterministic across teams worldwide while letting each repository write documentation and specifications in its native language (see [ADR 0006](/adr/0006-english-core-and-project-locales.md)):
 
-- **Code, identifiers, comments, CLI messages, `Makefile`, commits, and the 6 canonical `sdlc-*` skills** stay in English (`en`).
+- **Code, identifiers, comments, CLI messages, `Makefile`, commits, and the 8 canonical `sdlc-*` skills** stay in English (`en`).
 - **Project living docs (`docs/`) and specifications (`specs/`)** declare explicit BCP-47 locales in `.faber.json` (`project.docs_lang` and `project.specs_lang`, both defaulting to `"en"`) and in `AGENTS.md` (`Language & Conventions`).
 - Every canonical skill reads `AGENTS.md` and `.faber.json` so AI agents author `specs/` in `specs_lang` and `docs/` in `docs_lang` without duplicating skill files per language.
 
@@ -196,7 +196,7 @@ Prompts and `AGENTS.md` establish intent, vocabulary, and priorities, yet offer 
 - **`depguard` (`golangci-lint` v2):** mechanically blocks imports that cross layer boundaries (for example, domain packages importing HTTP/CLI, or code outside the storage adapter importing database drivers). Agents see the exact error in `make ci-fast` and fix it before opening a PR, freeing human reviewers to focus on design and product trade-offs.
 - **`scripts/go-test-nonempty.sh`:** in Go, running `go test -run '^TestWithTypo$' ./...` prints only a warning (`no tests to run`) and exits with **code `0`**. Humans and agents routinely mistake that false positive for a green test run. This script inspects `go test -json` output and exits `1` if no `"Action":"run"` event matches the expected test prefix.
 - **`TestDocsSidebar` (`internal/contract/docs_test.go`):** fails CI if `docs/_sidebar.md` contains a broken link or if any `.md` page under `docs/` is orphaned outside sidebar navigation, preventing silent doc rot.
-- **`work-gitignored` and `specs-no-binaries` (`faber check`):** guarantee that all local state under `.work/` (plus any legacy `.refs/`/`.tmp/` folders present on disk in brownfield repos) stays out of version control and that binary media never inflates history under `specs/`.
+- **`work-gitignored` and `specs-no-binaries` (`faber check`):** guarantee that all local state under `.work/` (plus any legacy `.refs/`/`.tmp/` folders present on disk in brownfield repos) stays out of version control and that binary media or HTML previews never inflate history under `specs/`.
 - **Single interface (`make ci-fast` / `make ci-full`):** the exact command run locally by humans and agents runs in GitHub Actions (including `test-web` and `build-web` when `--web` is enabled), eliminating local-versus-CI drift.
 
 ## Proportionality Tracks

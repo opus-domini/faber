@@ -21,7 +21,7 @@ Want to adopt an existing Go repository or customize options? Follow the [Quicks
 
 | Flag | What it adds and audits |
 |---|---|
-| *(base)* | `.faber.json`, `mise.toml`, `.golangci.yml` (`depguard`), `Makefile`, hardened CI, `.work/`, Docsify + `TestDocsSidebar`, `AGENTS.md`, 6 `sdlc-*` skills, `specs/README.md` |
+| *(base)* | `.faber.json`, `mise.toml`, `.golangci.yml` (`depguard`), `Makefile`, hardened CI, `.work/`, Docsify + `TestDocsSidebar`, `AGENTS.md`, 8 `sdlc-*` skills, `specs/README.md` |
 | `--cli` | Grouped Cobra CLI (`doctor`, `version`, `completion`) with `--json` and exit codes `0`/`1`/`64` |
 | `--api` | `net/http` server with `/healthz`, `/api/v1/status`, isolated DTOs, and graceful shutdown |
 | `--storage [engine]` | `internal/storage` port and `depguard`-isolated adapter (`sqlite` default, `postgres`, `mysql`, `mariadb`) |
@@ -33,7 +33,7 @@ Want to adopt an existing Go repository or customize options? Follow the [Quicks
 
 1. **Mechanical guardrails over prompt hope:** prose rules fade during refactors; `faber` enforces package boundaries (`depguard`), non-empty test runs, sidebar integrity, and 14 base CI audit rules.
 2. **Versioned intent and honest verification:** specs stay text-only in `specs/`, living docs stay in `docs/`, scratch stays in `.work/`, and verification pairs modest coverage floors with contract tests and Go fuzzing ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)).
-3. **Safe evolution and agent-friendly CLI:** `.faber.json` tracks 9 managed harness files by SHA-256 so `faber update` never touches business code, while every command guarantees `--dry-run`, `--json`, and semantic exit codes ([ADR 0004](/adr/0004-zero-tui-agent-first-cli.md)).
+3. **Safe evolution and agent-friendly CLI:** `.faber.json` tracks 13 managed harness files by SHA-256 so `faber update` never touches business code, while every command guarantees `--dry-run`, `--json`, and semantic exit codes ([ADR 0004](/adr/0004-zero-tui-agent-first-cli.md)).
 
 ## Repository Lifecycle
 
@@ -46,7 +46,7 @@ flowchart TD
     INIT["faber init<br/>Adopt an existing Go repo"]
   end
 
-  MANIFEST[".faber.json<br/>Capabilities, locales, SHA-256<br/>(9 managed harness files)"]
+  MANIFEST[".faber.json<br/>Capabilities, locales, SHA-256<br/>(13 managed harness files)"]
 
   subgraph SG_CONT["Continuous Operation"]
     CHECK["faber check<br/>Read-only CI audit"]
@@ -80,7 +80,7 @@ flowchart TD
 | Understand package layers, boundaries, and security guarantees | [Architecture and Boundaries](/architecture/overview.md) |
 | Look up CLI commands, flags, locales, and adoption or upgrade flows | [CLI Commands](/reference/cli.md) |
 | Check all 14 audit rules, capability checks, and `Makefile` targets | [Audit Rules and Makefile](/reference/audit-and-makefile.md) |
-| Use the 6 `sdlc-*` agent skills for specs, code, review, and docs | [SDLC Skills Catalog](/reference/skills.md) |
+| Use the 8 `sdlc-*` agent skills for specs, previews, challenges, code, review, and docs | [SDLC Skills Catalog](/reference/skills.md) |
 | Verify a downloaded release or inspect the release pipeline | [Releasing and Verification](/reference/releasing.md) |
 | Read the permanent design decisions behind `faber` | [Decisions (ADRs)](/adr/) |
 

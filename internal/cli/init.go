@@ -37,9 +37,9 @@ func newInitCmd(stdoutIsTTY func() bool) *cobra.Command {
 		Use:     "init [path]",
 		Aliases: []string{"adopt"},
 		Short:   "Adopt an existing Go repository into the faber SDLC harness",
-		Long: "Adopt an existing Go repository (with go.mod) into faber by installing the 9 canonical\n" +
-			"harness files (6 sdlc-* skills, specs/README.md, scripts/go-test-nonempty.sh, and\n" +
-			"internal/contract/docs_test.go) and writing a deterministic .faber.json manifest.\n\n" +
+		Long: "Adopt an existing Go repository (with go.mod) into faber by installing the 13 canonical\n" +
+			"harness files (8 sdlc-* skills with structured assets/scripts, specs/README.md,\n" +
+			"scripts/go-test-nonempty.sh, and internal/contract/docs_test.go) and writing a deterministic .faber.json manifest.\n\n" +
 			"OWNERSHIP & BROWNFIELD SAFETY:\n" +
 			"  - Requires go.mod at the repository root to prevent polluting non-Go directories.\n" +
 			"  - Refuses to re-initialize an existing .faber.json unless --force is passed (use `faber update` instead).\n" +

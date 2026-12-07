@@ -104,7 +104,7 @@ func Init(repoDir string, opts InitOptions) (InitReport, error) {
 		NextActions:   []string{},
 	}
 
-	// Phase 1: Preflight all 9 managed harness files without mutating disk.
+	// Phase 1: Preflight all canonical managed harness files without mutating disk.
 	ops, err := planInitOps(rootFS, canonical, opts.Force, &report)
 	if err != nil {
 		return InitReport{}, err
@@ -128,7 +128,7 @@ func Init(repoDir string, opts InitOptions) (InitReport, error) {
 		return report, nil
 	}
 
-	// Phase 2: Atomically write all 9 managed harness files, then persist .faber.json.
+	// Phase 2: Atomically write all canonical managed harness files, then persist .faber.json.
 	if err := applyInitOps(rootFS, ops, &plannedManifest); err != nil {
 		return InitReport{}, err
 	}

@@ -146,7 +146,7 @@ var findingHints = map[string]string{
 	"nonempty-test-script": hintRunFaberUpdate,
 	manifestCheckID:        hintRunFaberUpdate,
 	"work-gitignored":      "Add `.work/` to .gitignore so local references, logs, and scratch files are never committed (migrate any legacy `.refs/` or `.tmp/` into `.work/`)",
-	"specs-no-binaries":    "Remove binary media from specs/ (keep text/Mermaid in specs/, move durable visuals to docs/assets/<topic>/, or ephemeral captures to .work/tmp/previews/)",
+	"specs-no-binaries":    "Remove binary media or HTML previews from specs/ (keep text/Mermaid in specs/, move durable visuals to docs/assets/<topic>/, or disposable previews to .work/tmp/previews/)",
 	"docs-docsify":         "Add Docsify entry files `docs/.nojekyll`, `docs/index.html`, and `docs/_sidebar.md`",
 	"cap-web-embed":        "Restore `internal/ui/embed.go` with `//go:embed all:dist` for the web capability",
 	"cap-web-package":      "Restore `web/package.json` (or `frontend/package.json`) for the web SPA workspace",
@@ -241,6 +241,7 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 
 	var missingTracked []string
 	var locallyDrifted []string
+	var missingExec []string
 	outdated := 0
 
 	for _, f := range canonical {
@@ -255,6 +256,13 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 		data, readErr := safefs.ReadRegularNoSymlink(rootFS, f.Path)
 		if readErr != nil || manifest.HashContent(data) != recorded {
 			locallyDrifted = append(locallyDrifted, f.Path)
+			continue
+		}
+		if f.Executable {
+			info, statErr := safefs.StatRegularNoSymlink(rootFS, f.Path)
+			if statErr != nil || info.Mode().Perm()&0o111 == 0 {
+				missingExec = append(missingExec, f.Path)
+			}
 		}
 	}
 
@@ -274,6 +282,15 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 			Category: categoryHarness,
 			Passed:   false,
 			Message:  fmt.Sprintf("managed files on disk diverge from .faber.json baseline: %s (run `faber update`)", strings.Join(locallyDrifted, ", ")),
+		}, nil
+	}
+	if len(missingExec) > 0 {
+		return Finding{
+			ID:       manifestCheckID,
+			Name:     manifestCheckName,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf("managed executable files missing +x permission: %s (run `faber update`)", strings.Join(missingExec, ", ")),
 		}, nil
 	}
 
@@ -339,6 +356,8 @@ var forbiddenSpecMediaExts = map[string]bool{
 	".webm": true,
 	".mp4":  true,
 	".pdf":  true,
+	".html": true,
+	".htm":  true,
 }
 
 func checkWorkGitignored(rootFS *os.Root) Finding {
@@ -442,7 +461,7 @@ func (r gitignoreRules) isIgnored(dir string) bool {
 func checkSpecsNoBinaries(rootFS *os.Root) Finding {
 	const (
 		id   = "specs-no-binaries"
-		name = "No binary media committed under specs/"
+		name = "No binary media or HTML previews committed under specs/"
 	)
 	info, err := rootFS.Lstat("specs")
 	if err != nil {
@@ -452,7 +471,7 @@ func checkSpecsNoBinaries(rootFS *os.Root) Finding {
 				Name:     name,
 				Category: categoryHarness,
 				Passed:   true,
-				Message:  "no binary media found under specs/",
+				Message:  "no binary media or HTML previews found under specs/",
 			}
 		}
 		return Finding{
@@ -490,7 +509,7 @@ func checkSpecsNoBinaries(rootFS *os.Root) Finding {
 			Name:     name,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf("binary media not allowed under specs/: %s", strings.Join(offenders, ", ")),
+			Message:  fmt.Sprintf("binary media or HTML previews not allowed under specs/: %s", strings.Join(offenders, ", ")),
 		}
 	}
 	return Finding{
@@ -498,7 +517,7 @@ func checkSpecsNoBinaries(rootFS *os.Root) Finding {
 		Name:     name,
 		Category: categoryHarness,
 		Passed:   true,
-		Message:  "no binary media found under specs/",
+		Message:  "no binary media or HTML previews found under specs/",
 	}
 }
 
@@ -600,8 +619,7 @@ func checkSDLCSkills(rootFS *os.Root) Finding {
 			problems = append(problems, skill+" (missing/invalid)")
 			continue
 		}
-		content := strings.TrimSpace(string(data))
-		if content == "" || !strings.Contains(content, "name: "+skill) {
+		if !hasValidSkillFrontmatter(string(data), skill) {
 			problems = append(problems, skill+" (empty or invalid frontmatter)")
 		}
 	}
@@ -621,6 +639,48 @@ func checkSDLCSkills(rootFS *os.Root) Finding {
 		Passed:   true,
 		Message:  fmt.Sprintf("all %d canonical sdlc-* skills valid", len(skills)),
 	}
+}
+
+func hasValidSkillFrontmatter(raw, wantName string) bool {
+	normalized := strings.ReplaceAll(raw, "\r\n", "\n")
+	rest, ok := strings.CutPrefix(normalized, "---\n")
+	if !ok {
+		return false
+	}
+	fm, _, found := strings.Cut(rest, "\n---")
+	if !found {
+		return false
+	}
+	var hasName, hasDesc bool
+	lines := strings.Split(fm, "\n")
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		if val, ok := strings.CutPrefix(trimmed, "name:"); ok {
+			if strings.Trim(strings.TrimSpace(val), `"'`) == wantName {
+				hasName = true
+			}
+		}
+		if val, ok := strings.CutPrefix(trimmed, "description:"); ok && hasYAMLDescription(lines, i, val) {
+			hasDesc = true
+		}
+	}
+	return hasName && hasDesc
+}
+
+func hasYAMLDescription(lines []string, idx int, inline string) bool {
+	desc := strings.TrimSpace(inline)
+	if !slices.Contains([]string{"", ">", ">-", "|", "|-"}, desc) {
+		return true
+	}
+	for _, next := range lines[idx+1:] {
+		if !strings.HasPrefix(next, " ") && !strings.HasPrefix(next, "\t") {
+			return false
+		}
+		if strings.TrimSpace(next) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func checkDocsify(rootFS *os.Root) Finding {

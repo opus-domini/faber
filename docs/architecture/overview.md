@@ -79,12 +79,13 @@ flowchart TB
 
 ## Key Structural Decisions
 
-### Why a strict 9-file managed harness boundary (not the whole repository)
+### Why a strict 13-file managed harness boundary (not the whole repository)
 
 Scaffolding tools that attempt 3-way merges across the entire repository (including `cmd/`, `internal/api/`, `Makefile`, and `.golangci.yml`) trigger constant merge conflicts the moment a team starts writing product code. In practice, that causes merge fatigue and abandoned upgrades.
 
-`faber` solves this by defining a small, stable contract of **9 canonical harness files**:
-- 6 skills under `.agents/skills/sdlc-{specify,research,plan,implement,review,docs}/SKILL.md`
+`faber` solves this by defining a small, stable contract of **13 canonical harness files**:
+- 6 core lifecycle skills under `.agents/skills/sdlc-{specify,research,plan,implement,review,docs}/SKILL.md`
+- 2 optional read-only skills: `.agents/skills/sdlc-preview/` (`SKILL.md`, `assets/preview-shell.html`, `scripts/check-preview.sh`) and `.agents/skills/sdlc-challenge/SKILL.md`
 - `specs/README.md`
 - `scripts/go-test-nonempty.sh`
 - `internal/contract/docs_test.go`
@@ -110,7 +111,7 @@ The `internal/cli` layer hosts the Cobra command tree, the hardened stdlib wizar
 
 ### Why single-source English core with explicit project locales
 
-`faber`'s codebase, documentation, and 6 canonical skills stay single-source **English** to prevent N-language drift in the 9-file SHA-256 managed harness. Meanwhile, generated and adopted projects persist explicit BCP-47 locales (`project.docs_lang` and `project.specs_lang`, defaulting to `"en"`) in `.faber.json` and `AGENTS.md` (see [ADR 0006](/adr/0006-english-core-and-project-locales.md)):
+`faber`'s codebase, documentation, and 8 canonical skills stay single-source **English** to prevent N-language drift in the 13-file SHA-256 managed harness. Meanwhile, generated and adopted projects persist explicit BCP-47 locales (`project.docs_lang` and `project.specs_lang`, defaulting to `"en"`) in `.faber.json` and `AGENTS.md` (see [ADR 0006](/adr/0006-english-core-and-project-locales.md)):
 
 - `internal/spec` validates and normalizes BCP-47 tags (for example, `pt-br` becomes `pt-BR`), and `internal/manifest` falls back cleanly to `"en"` when older v1 manifests omit those keys.
 - `internal/templates` exposes `DocsLang`, `SpecsLang`, `DocsIsPTBR`, and `SpecsIsPTBR` to project templates, shipping built-in idiomatic starter docs for `en` (default) and `pt-BR`, while setting `<html lang="[[.DocsLang]]">` and `AGENTS.md` rules so any valid BCP-47 locale works cleanly.
@@ -123,9 +124,9 @@ In projects generated with `--web`, the Vite + React + TypeScript SPA lives in `
 
 ### Why `TestDocsSidebar`, `TestSkillsCanonicalSync`, `Fuzz*`, and `self-check`
 
-- **`TestDocsSidebar` (`internal/contract/docs_test.go`):** fails CI if any link in `docs/_sidebar.md` targets a missing file or if any `.md` file under `docs/` is orphaned. Distributed as one of the 9 managed files in every repository.
-- **`TestSkillsCanonicalSync` (`internal/contract/skills_sync_test.go`):** prevents drift inside `faber` itself by failing if any of the 9 canonical files in `faber` diverges from embedded assets in `internal/templates/assets/harness/` or the SHA-256 digests recorded in `.faber.json`.
-- **`make self-check` (executed inside `make ci-fast`):** runs `./bin/faber check .` on `faber`'s own repository, verifying all **14 base invariants** (including `work-gitignored` for the `.work/` workspace and `specs-no-binaries` against binary media in `specs/`).
+- **`TestDocsSidebar` (`internal/contract/docs_test.go`):** fails CI if any link in `docs/_sidebar.md` targets a missing file or if any `.md` file under `docs/` is orphaned. Distributed as one of the 13 managed files in every repository.
+- **`TestSkillsCanonicalSync` (`internal/contract/skills_sync_test.go`):** prevents drift inside `faber` itself by failing if any of the 13 canonical files in `faber` diverges from embedded assets in `internal/templates/assets/harness/`, loses its `+x` permission on managed scripts, or mismatches the SHA-256 digests recorded in `.faber.json`.
+- **`make self-check` (executed inside `make ci-fast`):** runs `./bin/faber check .` on `faber`'s own repository, verifying all **14 base invariants** (including `work-gitignored` for the `.work/` workspace and `specs-no-binaries` against binary media or HTML previews in `specs/`).
 - **Native fuzzing (`Fuzz*`) and modest coverage floor:** zero-dependency fuzz targets (`FuzzCleanRel` in `internal/safefs`, `FuzzParse` in `internal/manifest`, `FuzzValidate` in `internal/spec`, and `FuzzNormalizeArgs` in `internal/cli`) complement the modest coverage floor (`75%` in `faber`, `65%` in generated templates) and the Anti-Test-Theater rule (see [ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)).
 
 ---

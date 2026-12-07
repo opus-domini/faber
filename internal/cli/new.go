@@ -54,7 +54,7 @@ func newNewCmd(stdinIsTTY, stdoutIsTTY func() bool) *cobra.Command {
 		Short: "Craft a new Go repository with built-in guardrails and SDLC skills",
 		Long: "Scaffold a Go repository with pinned toolchain (mise.toml), golangci-lint v2 depguard\n" +
 			"boundaries, uniform Makefile gates (ci-fast/ci-full/docs-check), Docsify documentation,\n" +
-			"6 canonical SDLC skills, specs/README.md, and a deterministic .faber.json manifest.\n\n" +
+			"8 canonical SDLC skills, specs/README.md, and a deterministic .faber.json manifest.\n\n" +
 			"CAPABILITY RULES:\n" +
 			"  - Bare --storage (without value) defaults to sqlite; supported: sqlite, postgres, mysql, mariadb, none.\n" +
 			"  - --web generates a Vite + React + TS SPA in web/ embedded via internal/ui and implies --api.\n" +

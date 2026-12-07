@@ -504,7 +504,7 @@ func TestCheckWorkGitignoredBrownfieldGuardAndSpecsNoBinaries(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// 4. Binary media committed inside specs/ (including uppercase extensions) fails specs-no-binaries.
+	// 4. Binary media and HTML previews committed inside specs/ (including uppercase extensions) fail specs-no-binaries.
 	nestedSpec := filepath.Join(dir, "specs", "2026-12", "06-demo")
 	if err := os.MkdirAll(nestedSpec, 0o750); err != nil {
 		t.Fatal(err)
@@ -515,21 +515,26 @@ func TestCheckWorkGitignoredBrownfieldGuardAndSpecsNoBinaries(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(nestedSpec, "deck.pdf"), []byte("pdf"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(nestedSpec, "mockup.html"), []byte("<html></html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nestedSpec, "legacy.HTM"), []byte("<html></html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	binRep, err := audit.Check(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	fBin := findByID(t, binRep, "specs-no-binaries")
-	if fBin.Passed || !strings.Contains(fBin.Message, "shot.PNG") || !strings.Contains(fBin.Message, "deck.pdf") || !strings.Contains(fBin.Hint, "docs/assets/") {
-		t.Fatalf("expected specs-no-binaries failure listing binaries and hint, got %+v", fBin)
+	if fBin.Passed || !strings.Contains(fBin.Message, "shot.PNG") || !strings.Contains(fBin.Message, "deck.pdf") || !strings.Contains(fBin.Message, "mockup.html") || !strings.Contains(fBin.Message, "legacy.HTM") || !strings.Contains(fBin.Hint, "docs/assets/") {
+		t.Fatalf("expected specs-no-binaries failure listing binaries and HTML previews, got %+v", fBin)
 	}
 
 	// 5. Symlink inside specs/ is rejected.
-	if err := os.Remove(filepath.Join(nestedSpec, "shot.PNG")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Remove(filepath.Join(nestedSpec, "deck.pdf")); err != nil {
-		t.Fatal(err)
+	for _, fname := range []string{"shot.PNG", "deck.pdf", "mockup.html", "legacy.HTM"} {
+		if err := os.Remove(filepath.Join(nestedSpec, fname)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	outside := filepath.Join(t.TempDir(), "outside.md")
 	if err := os.WriteFile(outside, []byte("# hi\n"), 0o600); err != nil {
@@ -843,4 +848,63 @@ linters:
 			}
 		})
 	}
+}
+
+func TestCheckStructuredSkillsFrontmatterAndExecutableBit(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "structured-skills")
+	cfg := spec.Default("structured-skills")
+	cfg.GitInit = false
+	if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+
+	lookupFinding := func(t *testing.T, rep audit.Report, id string) audit.Finding {
+		t.Helper()
+		for _, f := range rep.Findings {
+			if f.ID == id {
+				return f
+			}
+		}
+		t.Fatalf("finding %s not found in %+v", id, rep.Findings)
+		return audit.Finding{}
+	}
+
+	t.Run("missing executable bit on managed skill script fails faber-manifest", func(t *testing.T) {
+		scriptPath := filepath.Join(dir, ".agents", "skills", "sdlc-preview", "scripts", "check-preview.sh")
+		if err := os.Chmod(scriptPath, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = os.Chmod(scriptPath, 0o755) }()
+
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatalf("Check: %v", err)
+		}
+		f := lookupFinding(t, rep, "faber-manifest")
+		if f.Passed || !strings.Contains(f.Message, "check-preview.sh") || !strings.Contains(f.Message, "+x") {
+			t.Fatalf("expected faber-manifest to fail on missing +x for check-preview.sh, got %+v", f)
+		}
+	})
+
+	t.Run("missing description in SKILL.md frontmatter fails sdlc-skills", func(t *testing.T) {
+		skillPath := filepath.Join(dir, ".agents", "skills", "sdlc-challenge", "SKILL.md")
+		orig, err := os.ReadFile(skillPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = os.WriteFile(skillPath, orig, 0o644) }()
+
+		broken := "---\nname: sdlc-challenge\n---\n\n# Broken\n"
+		if err := os.WriteFile(skillPath, []byte(broken), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatalf("Check: %v", err)
+		}
+		f := lookupFinding(t, rep, "sdlc-skills")
+		if f.Passed || !strings.Contains(f.Message, "sdlc-challenge") {
+			t.Fatalf("expected sdlc-skills failure on missing description frontmatter, got %+v", f)
+		}
+	})
 }
