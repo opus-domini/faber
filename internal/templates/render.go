@@ -114,6 +114,8 @@ var projectEntries = []entry{
 	{src: "assets/base/README.md.tmpl", dst: fixed("README.md"), when: always},
 	{src: "assets/base/docs/nojekyll.tmpl", dst: fixed("docs/.nojekyll"), when: always},
 	{src: "assets/base/docs/index.html.tmpl", dst: fixed("docs/index.html"), when: always},
+	{src: "assets/base/docs/assets/css/theme.css", dst: fixed("docs/assets/css/theme.css"), when: always, raw: true},
+	{src: "assets/base/docs/assets/js/mermaid.js", dst: fixed("docs/assets/js/mermaid.js"), when: always, raw: true},
 	{src: "assets/base/docs/_sidebar.md.tmpl", dst: fixed("docs/_sidebar.md"), when: always},
 	{src: "assets/base/docs/README.md.tmpl", dst: fixed("docs/README.md"), when: always},
 	{src: "assets/base/docs/getting-started/quickstart.md.tmpl", dst: fixed("docs/getting-started/quickstart.md"), when: always},

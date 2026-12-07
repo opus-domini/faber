@@ -44,3 +44,30 @@ func TestSkillsCanonicalSync(t *testing.T) {
 		}
 	}
 }
+
+func TestDocsAssetsSync(t *testing.T) {
+	pairs := [][2]string{
+		{"docs/assets/css/theme.css", "internal/templates/assets/base/docs/assets/css/theme.css"},
+		{"docs/assets/js/mermaid.js", "internal/templates/assets/base/docs/assets/js/mermaid.js"},
+	}
+
+	root, err := os.OpenRoot("../..")
+	if err != nil {
+		t.Fatalf("open repo root: %v", err)
+	}
+	defer func() { _ = root.Close() }()
+
+	for _, pair := range pairs {
+		repoBytes, err := root.ReadFile(pair[0])
+		if err != nil {
+			t.Fatalf("read %s: %v", pair[0], err)
+		}
+		tmplBytes, err := root.ReadFile(pair[1])
+		if err != nil {
+			t.Fatalf("read %s: %v", pair[1], err)
+		}
+		if !bytes.Equal(repoBytes, tmplBytes) {
+			t.Errorf("drift detected between %s and %s", pair[0], pair[1])
+		}
+	}
+}

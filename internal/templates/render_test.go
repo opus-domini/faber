@@ -36,6 +36,8 @@ func TestRenderProjectBase(t *testing.T) {
 		"Makefile",
 		"cmd/acme-core/main.go",
 		"docs/_sidebar.md",
+		"docs/assets/css/theme.css",
+		"docs/assets/js/mermaid.js",
 		"docs/index.html",
 		"go.mod",
 		"internal/contract/docs_test.go",
@@ -58,6 +60,14 @@ func TestRenderProjectBase(t *testing.T) {
 	ciYML := string(byPath[".github/workflows/ci.yml"].Content)
 	if !strings.Contains(ciYML, "${{ github.workflow }}") {
 		t.Error("ci.yml must preserve GitHub Actions ${{ }} expressions intact")
+	}
+
+	docsHTML := string(byPath["docs/index.html"].Content)
+	if !strings.Contains(docsHTML, `href="assets/css/theme.css"`) || !strings.Contains(docsHTML, `src="assets/js/mermaid.js"`) {
+		t.Error("docs/index.html must reference local assets/css/theme.css and assets/js/mermaid.js")
+	}
+	if strings.Contains(docsHTML, "docsify-themeable") {
+		t.Error("docs/index.html must not depend on external docsify-themeable CDN")
 	}
 
 	assertRenderedManifest(t, cfg, byPath)
