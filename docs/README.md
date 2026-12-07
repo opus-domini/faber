@@ -1,6 +1,8 @@
-# Faber
-
-> **Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.**
+<div align="center">
+  <img src="assets/images/logo.png" alt="Faber logo" width="420" />
+  <hr />
+  <p><strong>Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.</strong></p>
+</div>
 
 **Faber** (Latin: artisan, builder) is a standalone, org-agnostic Go CLI compiled as a single static binary for creating structured Go repositories, adopting existing brownfield repositories safely, and keeping them aligned over time without drift.
 

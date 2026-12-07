@@ -1,8 +1,26 @@
-# Faber
-
-> **Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.**
+<div align="center">
+    <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/assets/images/logo.png" />
+        <source media="(prefers-color-scheme: light)" srcset="docs/assets/images/logo-light.png" />
+        <img src="docs/assets/images/logo.png" alt="Faber logo" width="320" />
+    </picture>
+    <hr />
+    <p><strong>Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.</strong></p>
+    <p>
+        <a href="https://pkg.go.dev/github.com/opus-domini/faber"><img src="https://pkg.go.dev/badge/github.com/opus-domini/faber.svg" alt="Go Package Docs Badge"></a>
+        <a href="https://github.com/opus-domini/faber/actions/workflows/ci.yml"><img src="https://github.com/opus-domini/faber/actions/workflows/ci.yml/badge.svg" alt="CI Badge"></a>
+        <a href="https://github.com/opus-domini/faber/blob/main/LICENSE"><img src="https://img.shields.io/github/license/opus-domini/faber.svg" alt="License Badge"></a>
+        <a href="https://github.com/opus-domini/faber/releases"><img src="https://img.shields.io/github/v/release/opus-domini/faber" alt="Release Badge"></a>
+    </p>
+</div>
 
 *Faber* (Latin: artisan, builder) is a standalone, org-agnostic Go CLI compiled as a single static binary (`CGO_ENABLED=0`) for creating structured Go repositories, adopting existing brownfield repositories safely, auditing compliance in CI, and evolving SDLC harness files over time without drift.
+
+<p align="center">
+  <a href="https://opus-domini.github.io/faber/">Documentation</a> &bull;
+  <a href="https://github.com/opus-domini/faber/releases">Releases</a> &bull;
+  <a href="#quickstart">Quickstart</a>
+</p>
 
 ## Why Faber Exists
 
