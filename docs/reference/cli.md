@@ -211,7 +211,7 @@ Audits a Go repository strictly read-only (confined via `os.OpenRoot` with symli
 | `docs-contract-test` | `docs` | Presence of `func TestDocsSidebar` under `internal/contract/*_test.go` |
 
 ### Capability-Specific Rules (`.faber.json`)
-- `storage:{sqlite,postgres,mysql,mariadb}`: requires the corresponding `depguard` boundary rule and driver restriction in `.golangci.yml`.
+- `storage:{sqlite,postgres,mysql,mariadb}`: requires a `depguard` `deny` rule isolating the storage driver in `.golangci.yml` (accepts canonical `*-adapter-boundary` or equivalent custom rule names).
 - `web`: requires `internal/ui/embed.go` and `web/package.json` or `frontend/package.json` (greenfield uses `web/`; brownfield repos may keep `frontend/`).
 - `omarchy`: requires `internal/omarchy/plugin/manifest.json` (canonical embedded layout) or `packaging/omarchy/manifest.json` (legacy brownfield layout).
 

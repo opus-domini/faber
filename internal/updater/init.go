@@ -387,6 +387,9 @@ func collectInitAdvisories(rootFS *os.Root) ([]string, []string, error) {
 	if msg := detectMissingDocsSidebarWarning(rootFS); msg != "" {
 		warnings = append(warnings, msg)
 	}
+	if msg := detectDuplicateDocsSidebarTestWarning(rootFS); msg != "" {
+		warnings = append(warnings, msg)
+	}
 	return legacySkills, warnings, nil
 }
 
@@ -430,45 +433,58 @@ func detectLegacySkills(rootFS *os.Root) ([]string, error) {
 	return legacy, nil
 }
 
-func detectAllowlistGitignoreWarning(rootFS *os.Root) string {
-	data, err := safefs.ReadRegularNoSymlink(rootFS, ".gitignore")
-	if err != nil {
-		return ""
-	}
-	var (
-		allowlistAll   bool
-		allowsManifest bool
-		allowsAgents   bool
-		allowsSpecs    bool
-	)
-	for line := range strings.SplitSeq(string(data), "\n") {
+type allowlistCoverage struct {
+	all      bool
+	manifest bool
+	agentsMD bool
+	agents   bool
+	specs    bool
+}
+
+func parseAllowlistGitignore(content string) allowlistCoverage {
+	var cov allowlistCoverage
+	for line := range strings.SplitSeq(content, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 			continue
 		}
 		switch trimmed {
 		case "*", "/*":
-			allowlistAll = true
+			cov.all = true
 		case "!.faber.json", "!/.faber.json":
-			allowsManifest = true
+			cov.manifest = true
+		case "!AGENTS.md", "!/AGENTS.md":
+			cov.agentsMD = true
 		case "!.agents", "!/.agents", "!.agents/", "!/.agents/":
-			allowsAgents = true
+			cov.agents = true
 		case "!specs", "!/specs", "!specs/", "!/specs/":
-			allowsSpecs = true
+			cov.specs = true
 		}
 	}
-	if !allowlistAll {
+	return cov
+}
+
+func detectAllowlistGitignoreWarning(rootFS *os.Root) string {
+	data, err := safefs.ReadRegularNoSymlink(rootFS, ".gitignore")
+	if err != nil {
+		return ""
+	}
+	cov := parseAllowlistGitignore(string(data))
+	if !cov.all {
 		return ""
 	}
 
 	var missing []string
-	if !allowsManifest {
+	if !cov.manifest {
 		missing = append(missing, "!/.faber.json")
 	}
-	if !allowsAgents {
+	if !cov.agentsMD {
+		missing = append(missing, "!/AGENTS.md")
+	}
+	if !cov.agents {
 		missing = append(missing, "!/.agents", "!/.agents/**/*")
 	}
-	if !allowsSpecs {
+	if !cov.specs {
 		missing = append(missing, "!/specs", "!/specs/**/*")
 	}
 	if len(missing) == 0 {
@@ -501,6 +517,56 @@ func detectMissingDocsSidebarWarning(rootFS *os.Root) string {
 		return ""
 	}
 	return "docs/_sidebar.md is missing; internal/contract/docs_test.go (TestDocsSidebar) will fail `go test ./...` until Docsify sidebar documentation is added"
+}
+
+func detectDuplicateDocsSidebarTestWarning(rootFS *os.Root) string {
+	info, err := rootFS.Lstat("internal/contract")
+	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return ""
+	}
+	dir, err := rootFS.Open("internal/contract")
+	if err != nil {
+		return ""
+	}
+	defer func() { _ = dir.Close() }()
+
+	entries, err := dir.ReadDir(-1)
+	if err != nil {
+		return ""
+	}
+	var duplicates []string
+	for _, entry := range entries {
+		name := entry.Name()
+		if entry.IsDir() || !strings.HasSuffix(name, "_test.go") || name == "docs_test.go" {
+			continue
+		}
+		rel := "internal/contract/" + name
+		data, readErr := safefs.ReadRegularNoSymlink(rootFS, rel)
+		if readErr != nil {
+			continue
+		}
+		if hasTestDocsSidebarDecl(string(data)) {
+			duplicates = append(duplicates, rel)
+		}
+	}
+	if len(duplicates) == 0 {
+		return ""
+	}
+	slices.Sort(duplicates)
+	return fmt.Sprintf(
+		"Existing TestDocsSidebar definition found in %s; remove the legacy definition so managed internal/contract/docs_test.go compiles cleanly",
+		strings.Join(duplicates, ", "),
+	)
+}
+
+func hasTestDocsSidebarDecl(content string) bool {
+	for rawLine := range strings.SplitSeq(content, "\n") {
+		line, _, _ := strings.Cut(rawLine, "//")
+		if strings.Contains(line, "func TestDocsSidebar(") {
+			return true
+		}
+	}
+	return false
 }
 
 func applyAuditChecklist(report *InitReport, auditRep audit.Report) {

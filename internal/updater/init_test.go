@@ -331,3 +331,58 @@ func TestInitAdvisesOnLegacyRootEphemeralDirsWithoutMovingThem(t *testing.T) {
 		}
 	}
 }
+
+func TestInitAdvisesOnAllowlistAgentsMDAndDuplicateDocsSidebarTest(t *testing.T) {
+	dir := seedAllowlistBrownfieldRepo(t)
+	// Allowlist .gitignore tracks .faber.json, .agents, and specs, but omits !/AGENTS.md.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("*\n!/.faber.json\n!/.agents\n!/specs\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Pre-existing duplicate TestDocsSidebar in internal/contract/contract_test.go.
+	contractDir := filepath.Join(dir, "internal", "contract")
+	if err := os.MkdirAll(contractDir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	dupTest := "package contract_test\n\nimport \"testing\"\n\nfunc TestDocsSidebar(t *testing.T) {}\n"
+	if err := os.WriteFile(filepath.Join(contractDir, "contract_test.go"), []byte(dupTest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rep, err := updater.Init(dir, updater.InitOptions{DryRun: true, Omarchy: boolPtr(true)})
+	if err != nil {
+		t.Fatalf("Init(dry-run): %v", err)
+	}
+	foundAgentsMD := false
+	foundDuplicate := false
+	for _, w := range rep.Warnings {
+		if strings.Contains(w, "!/AGENTS.md") {
+			foundAgentsMD = true
+		}
+		if strings.Contains(w, "internal/contract/contract_test.go") && strings.Contains(w, "TestDocsSidebar") {
+			foundDuplicate = true
+		}
+	}
+	if !foundAgentsMD {
+		t.Fatalf("expected allowlist warning mentioning !/AGENTS.md, got %v", rep.Warnings)
+	}
+	if !foundDuplicate {
+		t.Fatalf("expected duplicate TestDocsSidebar warning, got %v", rep.Warnings)
+	}
+
+	// Once !/AGENTS.md is added and duplicate is only in a comment, both warnings disappear.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("*\n!/.faber.json\n!/AGENTS.md\n!/.agents\n!/specs\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(contractDir, "contract_test.go"), []byte("package contract_test\n// func TestDocsSidebar(t *testing.T) {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	clean, err := updater.Init(dir, updater.InitOptions{DryRun: true, Omarchy: boolPtr(true)})
+	if err != nil {
+		t.Fatalf("Init(clean dry-run): %v", err)
+	}
+	for _, w := range clean.Warnings {
+		if strings.Contains(w, "!/AGENTS.md") || strings.Contains(w, "TestDocsSidebar") {
+			t.Fatalf("unexpected residual warning after fixing allowlist and duplicate: %v", clean.Warnings)
+		}
+	}
+}

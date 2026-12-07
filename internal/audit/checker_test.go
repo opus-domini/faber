@@ -735,3 +735,112 @@ func TestCheckCIWorkflowReusableAndBrownfieldFrontend(t *testing.T) {
 		}
 	})
 }
+
+func TestCheckStorageDepguardCustomAndInvalidRules(t *testing.T) {
+	cases := []struct {
+		name      string
+		config    string
+		wantPass  bool
+		wantInMsg string
+	}{
+		{
+			name: "custom depguard rule denying modernc.org/sqlite passes",
+			config: `version: "2"
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        sqlite-driver:
+          files:
+            - "$all"
+            - "!**/internal/store/**"
+          deny:
+            - pkg: "modernc.org/sqlite"
+              desc: "isolate sqlite"
+`,
+			wantPass:  true,
+			wantInMsg: "custom rule name; canonical name is sqlite-adapter-boundary",
+		},
+		{
+			name: "flush-indented yaml list under deny passes",
+			config: `version: "2"
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        sqlite-adapter-boundary:
+          deny:
+          - pkg: 'modernc.org/sqlite'
+            desc: "isolate sqlite"
+`,
+			wantPass:  true,
+			wantInMsg: "enforces sqlite-adapter-boundary for modernc.org/sqlite",
+		},
+		{
+			name: "allow instead of deny fails",
+			config: `version: "2"
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        sqlite-driver:
+          allow:
+            - "modernc.org/sqlite"
+`,
+			wantPass:  false,
+			wantInMsg: "missing a depguard deny rule for modernc.org/sqlite",
+		},
+		{
+			name: "commented out deny fails",
+			config: `version: "2"
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        sqlite-adapter-boundary:
+          deny:
+            # - pkg: "modernc.org/sqlite"
+            - pkg: "unsafe"
+`,
+			wantPass:  false,
+			wantInMsg: "missing a depguard deny rule for modernc.org/sqlite",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "sqlite-depguard")
+			cfg := spec.Default("sqlite-depguard")
+			cfg.Storage = spec.StorageSQLite
+			cfg.GitInit = false
+			if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+				t.Fatalf("Generate: %v", err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte(tc.config), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			rep, err := audit.Check(dir)
+			if err != nil {
+				t.Fatalf("Check: %v", err)
+			}
+			var found audit.Finding
+			for _, f := range rep.Findings {
+				if f.ID == "cap-sqlite-depguard" {
+					found = f
+					break
+				}
+			}
+			if found.Passed != tc.wantPass || !strings.Contains(found.Message, tc.wantInMsg) {
+				t.Fatalf("cap-sqlite-depguard = %+v, want pass=%v msg~=%q", found, tc.wantPass, tc.wantInMsg)
+			}
+		})
+	}
+}

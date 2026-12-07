@@ -211,10 +211,7 @@ func checkCapabilityFindings(rootFS *os.Root, m manifest.Manifest) []Finding {
 	}
 	for _, sc := range storageChecks {
 		if m.HasCapability(sc.capName) {
-			findings = append(findings, checkUncommentedContains(rootFS, sc.id, sc.label, categoryQuality, ".golangci.yml", [][]string{
-				{sc.rule},
-				{sc.driver},
-			}))
+			findings = append(findings, checkStorageDepguard(rootFS, sc.id, sc.label, sc.rule, sc.driver))
 		}
 	}
 	if m.HasCapability("web") {
@@ -1021,4 +1018,112 @@ func checkCIWorkflow(rootFS *os.Root) Finding {
 		Passed:   false,
 		Message:  fmt.Sprintf("%s is missing required directive(s): %s", rel, strings.Join(missing, ", ")),
 	}
+}
+
+func checkStorageDepguard(rootFS *os.Root, id, name, canonicalRule, driver string) Finding {
+	const rel = ".golangci.yml"
+	data, err := safefs.ReadRegularNoSymlink(rootFS, rel)
+	if err != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryQuality,
+			Passed:   false,
+			Message:  fmt.Sprintf("cannot read %s (%v)", rel, err),
+		}
+	}
+
+	denied, hasCanonical := inspectDepguardDriverDeny(string(data), canonicalRule, driver)
+	if !denied {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryQuality,
+			Passed:   false,
+			Message:  fmt.Sprintf("%s is missing a depguard deny rule for %s (canonical rule: %s)", rel, driver, canonicalRule),
+		}
+	}
+	if hasCanonical {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryQuality,
+			Passed:   true,
+			Message:  fmt.Sprintf("%s enforces %s for %s", rel, canonicalRule, driver),
+		}
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: categoryQuality,
+		Passed:   true,
+		Message:  fmt.Sprintf("%s enforces a depguard deny rule for %s (custom rule name; canonical name is %s)", rel, driver, canonicalRule),
+	}
+}
+
+func inspectDepguardDriverDeny(content, canonicalRule, driver string) (denied, hasCanonical bool) {
+	inDepguard := false
+	depguardIndent := -1
+	inDeny := false
+	denyIndent := -1
+
+	for rawLine := range strings.SplitSeq(content, "\n") {
+		line := stripTOMLComment(rawLine)
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+		indent := yamlIndent(line)
+		if inDepguard && indent <= depguardIndent {
+			inDepguard = false
+			inDeny = false
+		}
+		if !inDepguard {
+			if trimmed == "depguard:" {
+				inDepguard = true
+				depguardIndent = indent
+			}
+			continue
+		}
+		if strings.Contains(trimmed, canonicalRule+":") {
+			hasCanonical = true
+		}
+		if inDeny && (indent < denyIndent || (indent == denyIndent && !strings.HasPrefix(trimmed, "-"))) {
+			inDeny = false
+		}
+		if trimmed == "deny:" {
+			inDeny = true
+			denyIndent = indent
+			continue
+		}
+		if inDeny && containsDepguardPkg(trimmed, driver) {
+			denied = true
+		}
+	}
+	return denied, hasCanonical
+}
+
+func yamlIndent(line string) int {
+	n := 0
+	for i := range len(line) {
+		if line[i] == ' ' || line[i] == '\t' {
+			n++
+			continue
+		}
+		break
+	}
+	return n
+}
+
+func containsDepguardPkg(trimmed, driver string) bool {
+	s := strings.TrimSpace(strings.TrimPrefix(trimmed, "-"))
+	key, val, ok := strings.Cut(s, ":")
+	if !ok || strings.TrimSpace(key) != "pkg" {
+		return false
+	}
+	val = strings.TrimSpace(val)
+	if unquoted, quoted := unquoteTOMLString(val); quoted {
+		val = strings.TrimSpace(unquoted)
+	}
+	return val == driver || strings.HasPrefix(val, driver+"/")
 }
