@@ -1,0 +1,179 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - copyloopvar
+    - depguard
+    - errcheck
+    - errorlint
+    - exhaustive
+    - goconst
+    - gocritic
+    - gocyclo
+    - gosec
+    - govet
+    - ineffassign
+    - intrange
+    - misspell
+    - noctx
+    - nolintlint
+    - revive
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - whitespace
+  settings:
+    depguard:
+      rules:
+        pkg-no-internal:
+          files:
+            - "**/pkg/faber/**"
+          deny:
+            - pkg: github.com/opus-domini/faber/internal
+              desc: public pkg/faber must stay dependency-free and never import internal packages
+        safefs-is-leaf:
+          files:
+            - "!$test"
+            - "**/internal/safefs/**"
+          deny:
+            - pkg: github.com/opus-domini/faber/internal
+              desc: internal/safefs is a stdlib leaf package and must not import internal packages
+            - pkg: github.com/spf13/cobra
+              desc: internal/safefs must not depend on CLI frameworks
+        spec-is-leaf:
+          files:
+            - "**/internal/spec/**"
+          deny:
+            - pkg: github.com/opus-domini/faber/internal/cli
+              desc: internal/spec is a leaf domain package and must not import internal/cli
+            - pkg: github.com/opus-domini/faber/internal/safefs
+              desc: internal/spec is a leaf domain package and must not import internal/safefs
+            - pkg: github.com/opus-domini/faber/internal/manifest
+              desc: internal/spec is a leaf domain package and must not import internal/manifest
+            - pkg: github.com/opus-domini/faber/internal/templates
+              desc: internal/spec is a leaf domain package and must not import internal/templates
+            - pkg: github.com/opus-domini/faber/internal/scaffold
+              desc: internal/spec is a leaf domain package and must not import internal/scaffold
+            - pkg: github.com/opus-domini/faber/internal/audit
+              desc: internal/spec is a leaf domain package and must not import internal/audit
+            - pkg: github.com/opus-domini/faber/internal/updater
+              desc: internal/spec is a leaf domain package and must not import internal/updater
+            - pkg: github.com/opus-domini/faber/internal/doctor
+              desc: internal/spec is a leaf domain package and must not import internal/doctor
+            - pkg: github.com/spf13/cobra
+              desc: internal/spec must not depend on CLI frameworks
+        manifest-isolation:
+          files:
+            - "**/internal/manifest/**"
+          deny:
+            - pkg: github.com/opus-domini/faber/internal/cli
+              desc: internal/manifest must not import internal/cli
+            - pkg: github.com/opus-domini/faber/internal/templates
+              desc: internal/manifest must not import internal/templates
+            - pkg: github.com/opus-domini/faber/internal/scaffold
+              desc: internal/manifest must not import internal/scaffold
+            - pkg: github.com/opus-domini/faber/internal/audit
+              desc: internal/manifest must not import internal/audit
+            - pkg: github.com/opus-domini/faber/internal/updater
+              desc: internal/manifest must not import internal/updater
+            - pkg: github.com/opus-domini/faber/internal/doctor
+              desc: internal/manifest must not import internal/doctor
+            - pkg: github.com/spf13/cobra
+              desc: internal/manifest must not depend on cobra
+        templates-isolation:
+          files:
+            - "**/internal/templates/**"
+          deny:
+            - pkg: github.com/opus-domini/faber/internal/cli
+              desc: internal/templates must not import internal/cli
+            - pkg: github.com/opus-domini/faber/internal/scaffold
+              desc: internal/templates must not import internal/scaffold
+            - pkg: github.com/opus-domini/faber/internal/audit
+              desc: internal/templates must not import internal/audit
+            - pkg: github.com/opus-domini/faber/internal/updater
+              desc: internal/templates must not import internal/updater
+            - pkg: github.com/opus-domini/faber/internal/doctor
+              desc: internal/templates must not import internal/doctor
+            - pkg: github.com/spf13/cobra
+              desc: internal/templates must not depend on cobra
+        audit-no-mutators:
+          files:
+            - "!$test"
+            - "**/internal/audit/**"
+          deny:
+            - pkg: github.com/opus-domini/faber/internal/scaffold
+              desc: internal/audit is strictly read-only and must not import internal/scaffold
+            - pkg: github.com/opus-domini/faber/internal/updater
+              desc: internal/audit is strictly read-only and must not import internal/updater
+        cmd-layer:
+          files:
+            - "**/cmd/faber/**"
+          deny:
+            - pkg: github.com/opus-domini/faber/internal/spec
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+            - pkg: github.com/opus-domini/faber/internal/safefs
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+            - pkg: github.com/opus-domini/faber/internal/manifest
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+            - pkg: github.com/opus-domini/faber/internal/templates
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+            - pkg: github.com/opus-domini/faber/internal/scaffold
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+            - pkg: github.com/opus-domini/faber/internal/audit
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+            - pkg: github.com/opus-domini/faber/internal/updater
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+            - pkg: github.com/opus-domini/faber/internal/doctor
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+            - pkg: github.com/spf13/cobra
+              desc: cmd/faber is a thin entrypoint and must delegate through internal/cli
+        core-no-cli:
+          files:
+            - "**/internal/scaffold/**"
+            - "**/internal/audit/**"
+            - "**/internal/updater/**"
+            - "**/internal/doctor/**"
+          deny:
+            - pkg: github.com/opus-domini/faber/internal/cli
+              desc: core use-case packages must not depend on internal/cli
+            - pkg: github.com/spf13/cobra
+              desc: core use-case packages must not depend on cobra
+    gocyclo:
+      min-complexity: 15
+    goconst:
+      min-len: 3
+      min-occurrences: 4
+    revive:
+      rules:
+        - name: exported
+          disabled: false
+        - name: var-naming
+          disabled: false
+        - name: error-return
+          disabled: false
+        - name: error-strings
+          disabled: false
+        - name: increment-decrement
+          disabled: false
+        - name: blank-imports
+          disabled: false
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - goconst
+          - gocyclo
+          - gosec
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt

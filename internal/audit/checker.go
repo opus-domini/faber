@@ -1,0 +1,741 @@
+// Package audit inspects Go repositories for compliance with faber guardrails,
+// .faber.json manifest parity, capability invariants, and SDLC harness contracts.
+// All repository file reads are confined inside os.OpenRoot and reject symlinks.
+package audit
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/opus-domini/faber/internal/manifest"
+	"github.com/opus-domini/faber/internal/safefs"
+	"github.com/opus-domini/faber/internal/templates"
+)
+
+// Finding describes the outcome of a single compliance rule.
+type Finding struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Category string `json:"category"`
+	Passed   bool   `json:"passed"`
+	Message  string `json:"message"`
+	Hint     string `json:"hint,omitempty"`
+}
+
+// Report aggregates all compliance checks for an audited repository.
+type Report struct {
+	Path        string    `json:"path"`
+	Passed      bool      `json:"passed"`
+	PassedCount int       `json:"passed_count"`
+	FailedCount int       `json:"failed_count"`
+	Findings    []Finding `json:"findings"`
+}
+
+const (
+	categoryToolchain     = "toolchain"
+	categoryQuality       = "quality"
+	categoryCI            = "ci"
+	categoryHarness       = "harness"
+	categoryDocs          = "docs"
+	manifestCheckID       = "faber-manifest"
+	manifestCheckName     = "Faber repository manifest (.faber.json)"
+	docsContractCheckID   = "docs-contract-test"
+	docsContractCheckName = "Automated Docsify sidebar contract test"
+	hintRunFaberUpdate    = "Run `faber update` to restore managed harness files and .faber.json"
+	hintRunFaberInit      = "Run `faber init` to adopt this repository and create .faber.json"
+)
+
+// Check audits the repository located at root against the faber guardrail contract.
+func Check(root string) (Report, error) {
+	absRoot, rootFS, err := safefs.OpenDir(root)
+	if err != nil {
+		return Report{}, err
+	}
+	defer func() { _ = rootFS.Close() }()
+
+	checks := make([]Finding, 0, 18)
+	checks = append(checks, nonHarnessChecks(rootFS)...)
+	checks = append(checks,
+		checkSDLCSkills(rootFS),
+		checkFileExists(rootFS, "specs-contract", "Versioned specs contract (specs/README.md)", categoryHarness, "specs/README.md"),
+		checkDocsContractTest(rootFS),
+		checkExecutableScript(rootFS, "nonempty-test-script", "Anti-empty Go test filter guard", categoryQuality, "scripts/go-test-nonempty.sh"),
+	)
+
+	manifestFindings, err := checkManifestAndCapabilities(rootFS)
+	if err != nil {
+		return Report{}, err
+	}
+	checks = append(checks, manifestFindings...)
+
+	return finalizeReport(absRoot, checks), nil
+}
+
+// CheckResidual evaluates non-harness baseline checks and capability invariants for
+// a planned manifest during `faber init --dry-run` (or pre-apply conflict previews),
+// omitting the 5 harness checks satisfied directly by managed file adoption.
+func CheckResidual(root string, planned manifest.Manifest) (Report, error) {
+	absRoot, rootFS, err := safefs.OpenDir(root)
+	if err != nil {
+		return Report{}, err
+	}
+	defer func() { _ = rootFS.Close() }()
+
+	checks := nonHarnessChecks(rootFS)
+	checks = append(checks, checkCapabilityFindings(rootFS, planned)...)
+	return finalizeReport(absRoot, checks), nil
+}
+
+func nonHarnessChecks(rootFS *os.Root) []Finding {
+	return []Finding{
+		checkFileExists(rootFS, "go-mod", "Go module manifest", categoryToolchain, "go.mod"),
+		checkUncommentedContains(rootFS, "mise-toml", "Pinned toolchain (mise.toml)", categoryToolchain, "mise.toml", [][]string{{"go ="}}),
+		checkUncommentedContains(rootFS, "golangci-depguard", "Linter v2 + depguard boundaries", categoryQuality, ".golangci.yml", [][]string{
+			{`version: "2"`, `version: '2'`, `version: 2`},
+			{"depguard"},
+		}),
+		checkUncommentedContains(rootFS, "makefile-gates", "Makefile ci-fast/ci-full/docs-check gates", categoryQuality, "Makefile", [][]string{
+			{"ci-fast:"},
+			{"ci-full:"},
+			{"docs-check:"},
+		}),
+		checkUncommentedContains(rootFS, "ci-workflow", "GitHub Actions CI with hardened checkout", categoryCI, ".github/workflows/ci.yml", [][]string{
+			{"ci-fast"},
+			{"persist-credentials: false"},
+		}),
+		checkFileExists(rootFS, "agents-md", "Agent contract (AGENTS.md)", categoryHarness, "AGENTS.md"),
+		checkWorkGitignored(rootFS),
+		checkSpecsNoBinaries(rootFS),
+		checkDocsify(rootFS),
+	}
+}
+
+func finalizeReport(absRoot string, checks []Finding) Report {
+	report := Report{
+		Path:     absRoot,
+		Passed:   true,
+		Findings: checks,
+	}
+	for i := range checks {
+		if checks[i].Passed {
+			report.PassedCount++
+			continue
+		}
+		if checks[i].Hint == "" {
+			checks[i].Hint = defaultFindingHint(checks[i].ID)
+		}
+		report.FailedCount++
+		report.Passed = false
+	}
+	return report
+}
+
+var findingHints = map[string]string{
+	"go-mod":               "Initialize a Go module at repo root (`go mod init <module>`)",
+	"mise-toml":            "Pin Go and lint tool versions in mise.toml (`go = \"...\"`)",
+	"golangci-depguard":    "Configure golangci-lint v2 with `depguard` rules in .golangci.yml",
+	"makefile-gates":       "Define `ci-fast:`, `ci-full:`, and `docs-check:` targets in Makefile",
+	"ci-workflow":          "Run `make ci-fast` and set `persist-credentials: false` in .github/workflows/ci.yml",
+	"agents-md":            "Add an AGENTS.md repository contract at repo root",
+	"sdlc-skills":          hintRunFaberUpdate,
+	"specs-contract":       hintRunFaberUpdate,
+	docsContractCheckID:    hintRunFaberUpdate,
+	"nonempty-test-script": hintRunFaberUpdate,
+	manifestCheckID:        hintRunFaberUpdate,
+	"work-gitignored":      "Add `.work/` to .gitignore so local references, logs, and scratch files are never committed (migrate any legacy `.refs/` or `.tmp/` into `.work/`)",
+	"specs-no-binaries":    "Remove binary media from specs/ (keep text/Mermaid in specs/, move durable visuals to docs/assets/<topic>/, or ephemeral captures to .work/tmp/previews/)",
+	"docs-docsify":         "Add Docsify entry files `docs/index.html` and `docs/_sidebar.md`",
+	"cap-web-embed":        "Restore `internal/ui/embed.go` with `//go:embed all:dist` for the web capability",
+	"cap-web-package":      "Restore `web/package.json` for the web SPA workspace",
+	"cap-omarchy-manifest": "Restore `packaging/omarchy/manifest.json` (or `internal/omarchy/plugin/manifest.json`) for the Omarchy plugin capability",
+}
+
+func defaultFindingHint(id string) string {
+	if hint, ok := findingHints[id]; ok {
+		return hint
+	}
+	if strings.HasPrefix(id, "cap-") && strings.HasSuffix(id, "-depguard") {
+		return "Restore the storage adapter depguard boundary rule in .golangci.yml"
+	}
+	return ""
+}
+
+func checkManifestAndCapabilities(rootFS *os.Root) ([]Finding, error) {
+	m, found, err := manifest.ReadFromRoot(rootFS)
+	if err != nil {
+		return []Finding{{
+			ID:       manifestCheckID,
+			Name:     manifestCheckName,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  err.Error(),
+		}}, nil
+	}
+	if !found {
+		return []Finding{{
+			ID:       manifestCheckID,
+			Name:     manifestCheckName,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  "missing .faber.json (run `faber init` to adopt this repository)",
+			Hint:     hintRunFaberInit,
+		}}, nil
+	}
+
+	manifestFinding, err := verifyManifestIntegrity(rootFS, m)
+	if err != nil {
+		return nil, err
+	}
+
+	findings := []Finding{manifestFinding}
+	findings = append(findings, checkCapabilityFindings(rootFS, m)...)
+	return findings, nil
+}
+
+func checkCapabilityFindings(rootFS *os.Root, m manifest.Manifest) []Finding {
+	var findings []Finding
+	storageChecks := []struct {
+		capName string
+		id      string
+		label   string
+		rule    string
+		driver  string
+	}{
+		{"storage:sqlite", "cap-sqlite-depguard", "SQLite adapter boundary (depguard)", "sqlite-adapter-boundary", "modernc.org/sqlite"},
+		{"storage:postgres", "cap-postgres-depguard", "PostgreSQL adapter boundary (depguard)", "postgres-adapter-boundary", "github.com/jackc/pgx/v5"},
+		{"storage:mysql", "cap-mysql-depguard", "MySQL adapter boundary (depguard)", "mysql-adapter-boundary", "github.com/go-sql-driver/mysql"},
+		{"storage:mariadb", "cap-mariadb-depguard", "MariaDB adapter boundary (depguard)", "mariadb-adapter-boundary", "github.com/go-sql-driver/mysql"},
+	}
+	for _, sc := range storageChecks {
+		if m.HasCapability(sc.capName) {
+			findings = append(findings, checkUncommentedContains(rootFS, sc.id, sc.label, categoryQuality, ".golangci.yml", [][]string{
+				{sc.rule},
+				{sc.driver},
+			}))
+		}
+	}
+	if m.HasCapability("web") {
+		findings = append(
+			findings,
+			checkFileExists(rootFS, "cap-web-embed", "Embedded SPA package (internal/ui/embed.go)", categoryQuality, "internal/ui/embed.go"),
+			checkFileExists(rootFS, "cap-web-package", "Web SPA workspace manifest (web/package.json)", categoryQuality, "web/package.json"),
+		)
+	}
+	if m.HasCapability("omarchy") {
+		findings = append(findings, checkAnyFileExists(
+			rootFS,
+			"cap-omarchy-manifest",
+			"Omarchy bar plugin manifest",
+			categoryQuality,
+			[]string{"packaging/omarchy/manifest.json", "internal/omarchy/plugin/manifest.json"},
+		))
+	}
+	return findings
+}
+
+func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, error) {
+	canonical, err := templates.CanonicalHarnessFiles()
+	if err != nil {
+		return Finding{}, fmt.Errorf("load canonical harness files: %w", err)
+	}
+
+	var missingTracked []string
+	var locallyDrifted []string
+	outdated := 0
+
+	for _, f := range canonical {
+		recorded, ok := m.ManagedFiles[f.Path]
+		if !ok {
+			missingTracked = append(missingTracked, f.Path)
+			continue
+		}
+		if recorded != manifest.HashContent(f.Content) {
+			outdated++
+		}
+		data, readErr := safefs.ReadRegularNoSymlink(rootFS, f.Path)
+		if readErr != nil || manifest.HashContent(data) != recorded {
+			locallyDrifted = append(locallyDrifted, f.Path)
+		}
+	}
+
+	if len(missingTracked) > 0 {
+		return Finding{
+			ID:       manifestCheckID,
+			Name:     manifestCheckName,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf(".faber.json is missing managed_files entries: %s (run `faber update`)", strings.Join(missingTracked, ", ")),
+		}, nil
+	}
+	if len(locallyDrifted) > 0 {
+		return Finding{
+			ID:       manifestCheckID,
+			Name:     manifestCheckName,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf("managed files on disk diverge from .faber.json baseline: %s (run `faber update`)", strings.Join(locallyDrifted, ", ")),
+		}, nil
+	}
+
+	msg := fmt.Sprintf("schema v%d (faber %s, %d managed files verified)", m.SchemaVersion, m.FaberVersion, len(canonical))
+	if outdated > 0 {
+		msg = fmt.Sprintf("schema v%d (faber %s; %d managed file update(s) available via `faber update`)", m.SchemaVersion, m.FaberVersion, outdated)
+	}
+	return Finding{
+		ID:       manifestCheckID,
+		Name:     manifestCheckName,
+		Category: categoryHarness,
+		Passed:   true,
+		Message:  msg,
+	}, nil
+}
+
+func checkFileExists(rootFS *os.Root, id, name, category, rel string) Finding {
+	if _, err := safefs.StatRegularNoSymlink(rootFS, rel); err != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: category,
+			Passed:   false,
+			Message:  fmt.Sprintf("missing or invalid %s (%v)", rel, err),
+		}
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: category,
+		Passed:   true,
+		Message:  fmt.Sprintf("found %s", rel),
+	}
+}
+
+func checkAnyFileExists(rootFS *os.Root, id, name, category string, candidates []string) Finding {
+	for _, rel := range candidates {
+		if _, err := safefs.StatRegularNoSymlink(rootFS, rel); err == nil {
+			return Finding{
+				ID:       id,
+				Name:     name,
+				Category: category,
+				Passed:   true,
+				Message:  fmt.Sprintf("found %s", rel),
+			}
+		}
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: category,
+		Passed:   false,
+		Message:  fmt.Sprintf("missing %s", strings.Join(candidates, " or ")),
+	}
+}
+
+var forbiddenSpecMediaExts = map[string]bool{
+	".png":  true,
+	".jpg":  true,
+	".jpeg": true,
+	".gif":  true,
+	".webp": true,
+	".webm": true,
+	".mp4":  true,
+	".pdf":  true,
+}
+
+func checkWorkGitignored(rootFS *os.Root) Finding {
+	const (
+		id   = "work-gitignored"
+		name = "Local .work/ workspace ignored in .gitignore"
+	)
+	data, err := safefs.ReadRegularNoSymlink(rootFS, ".gitignore")
+	if err != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf("missing or invalid .gitignore (%v)", err),
+		}
+	}
+
+	rules := parseGitignoreRules(string(data))
+	if !rules.isIgnored(".work") {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  ".gitignore is missing required directive(s): .work/",
+		}
+	}
+
+	// Brownfield leak guard: if legacy root .refs/ or .tmp/ exists on disk,
+	// ensure it is also ignored so unmigrated scratch directories cannot leak into Git.
+	var exposedLegacy []string
+	for _, legacy := range []string{".refs", ".tmp"} {
+		if _, statErr := rootFS.Lstat(legacy); statErr == nil && !rules.isIgnored(legacy) {
+			exposedLegacy = append(exposedLegacy, legacy+"/")
+		}
+	}
+	if len(exposedLegacy) > 0 {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf("legacy root directory(s) on disk not ignored in .gitignore: %s", strings.Join(exposedLegacy, ", ")),
+		}
+	}
+
+	msg := ".gitignore satisfies all required directives"
+	if rules.allowlistAll && !rules.explicit[".work"] {
+		msg = ".gitignore ignores .work/ via allowlist mode (*)"
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: categoryHarness,
+		Passed:   true,
+		Message:  msg,
+	}
+}
+
+type gitignoreRules struct {
+	allowlistAll bool
+	explicit     map[string]bool
+	negated      map[string]bool
+}
+
+func parseGitignoreRules(content string) gitignoreRules {
+	r := gitignoreRules{
+		explicit: map[string]bool{},
+		negated:  map[string]bool{},
+	}
+	for line := range strings.SplitSeq(content, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		if trimmed == "*" || trimmed == "/*" {
+			r.allowlistAll = true
+			continue
+		}
+		if neg, ok := strings.CutPrefix(trimmed, "!"); ok {
+			if norm := strings.Trim(neg, "/"); norm != "" {
+				r.negated[norm] = true
+			}
+			continue
+		}
+		if norm := strings.Trim(trimmed, "/"); norm != "" {
+			r.explicit[norm] = true
+		}
+	}
+	return r
+}
+
+func (r gitignoreRules) isIgnored(dir string) bool {
+	if r.negated[dir] {
+		return false
+	}
+	return r.explicit[dir] || r.allowlistAll
+}
+
+func checkSpecsNoBinaries(rootFS *os.Root) Finding {
+	const (
+		id   = "specs-no-binaries"
+		name = "No binary media committed under specs/"
+	)
+	info, err := rootFS.Lstat("specs")
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return Finding{
+				ID:       id,
+				Name:     name,
+				Category: categoryHarness,
+				Passed:   true,
+				Message:  "no binary media found under specs/",
+			}
+		}
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf("inspect specs/: %v", err),
+		}
+	}
+	if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  "specs/ must be a real directory (not a symlink or file)",
+		}
+	}
+
+	offenders, walkErr := findSpecBinaries(rootFS, "specs")
+	if walkErr != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  walkErr.Error(),
+		}
+	}
+	if len(offenders) > 0 {
+		slices.Sort(offenders)
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf("binary media not allowed under specs/: %s", strings.Join(offenders, ", ")),
+		}
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: categoryHarness,
+		Passed:   true,
+		Message:  "no binary media found under specs/",
+	}
+}
+
+func findSpecBinaries(rootFS *os.Root, dirRel string) ([]string, error) {
+	dir, err := rootFS.Open(dirRel)
+	if err != nil {
+		return nil, fmt.Errorf("open %s: %w", dirRel, err)
+	}
+	entries, readErr := dir.ReadDir(-1)
+	_ = dir.Close()
+	if readErr != nil {
+		return nil, fmt.Errorf("read %s: %w", dirRel, readErr)
+	}
+
+	var offenders []string
+	for _, entry := range entries {
+		child := dirRel + "/" + entry.Name()
+		if entry.Type()&fs.ModeSymlink != 0 {
+			return nil, fmt.Errorf("symlink not allowed at %s", child)
+		}
+		if entry.IsDir() {
+			nested, nestedErr := findSpecBinaries(rootFS, child)
+			if nestedErr != nil {
+				return nil, nestedErr
+			}
+			offenders = append(offenders, nested...)
+			continue
+		}
+		ext := strings.ToLower(path.Ext(entry.Name()))
+		if forbiddenSpecMediaExts[ext] {
+			offenders = append(offenders, child)
+		}
+	}
+	return offenders, nil
+}
+
+// checkUncommentedContains verifies every requirement group has at least one matching
+// token on a non-comment line (lines starting with '#' are ignored).
+func checkUncommentedContains(rootFS *os.Root, id, name, category, rel string, groups [][]string) Finding {
+	data, err := safefs.ReadRegularNoSymlink(rootFS, rel)
+	if err != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: category,
+			Passed:   false,
+			Message:  fmt.Sprintf("missing or invalid %s (%v)", rel, err),
+		}
+	}
+
+	var activeLines []string
+	for line := range strings.SplitSeq(string(data), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			continue
+		}
+		activeLines = append(activeLines, trimmed)
+	}
+	active := strings.Join(activeLines, "\n")
+
+	var missing []string
+	for _, alts := range groups {
+		matched := false
+		for _, tok := range alts {
+			if strings.Contains(active, tok) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			missing = append(missing, alts[0])
+		}
+	}
+	if len(missing) > 0 {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: category,
+			Passed:   false,
+			Message:  fmt.Sprintf("%s is missing required directive(s): %s", rel, strings.Join(missing, ", ")),
+		}
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: category,
+		Passed:   true,
+		Message:  fmt.Sprintf("%s satisfies all required directives", rel),
+	}
+}
+
+func checkSDLCSkills(rootFS *os.Root) Finding {
+	skills := templates.CanonicalSkillNames()
+	var problems []string
+	for _, skill := range skills {
+		rel := ".agents/skills/" + skill + "/SKILL.md"
+		data, err := safefs.ReadRegularNoSymlink(rootFS, rel)
+		if err != nil {
+			problems = append(problems, skill+" (missing/invalid)")
+			continue
+		}
+		content := strings.TrimSpace(string(data))
+		if content == "" || !strings.Contains(content, "name: "+skill) {
+			problems = append(problems, skill+" (empty or invalid frontmatter)")
+		}
+	}
+	if len(problems) > 0 {
+		return Finding{
+			ID:       "sdlc-skills",
+			Name:     "Canonical SDLC skills (.agents/skills/sdlc-*)",
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf("invalid/missing skills: %s", strings.Join(problems, ", ")),
+		}
+	}
+	return Finding{
+		ID:       "sdlc-skills",
+		Name:     "Canonical SDLC skills (.agents/skills/sdlc-*)",
+		Category: categoryHarness,
+		Passed:   true,
+		Message:  fmt.Sprintf("all %d canonical sdlc-* skills valid", len(skills)),
+	}
+}
+
+func checkDocsify(rootFS *os.Root) Finding {
+	required := []string{"docs/index.html", "docs/_sidebar.md"}
+	var missing []string
+	for _, rel := range required {
+		if _, err := safefs.StatRegularNoSymlink(rootFS, rel); err != nil {
+			missing = append(missing, rel)
+		}
+	}
+	if len(missing) > 0 {
+		return Finding{
+			ID:       "docs-docsify",
+			Name:     "Docsify living documentation portal",
+			Category: categoryDocs,
+			Passed:   false,
+			Message:  fmt.Sprintf("missing %s", strings.Join(missing, ", ")),
+		}
+	}
+	return Finding{
+		ID:       "docs-docsify",
+		Name:     "Docsify living documentation portal",
+		Category: categoryDocs,
+		Passed:   true,
+		Message:  "docs/index.html and docs/_sidebar.md present",
+	}
+}
+
+func checkDocsContractTest(rootFS *os.Root) Finding {
+	dir, err := rootFS.Open("internal/contract")
+	if err != nil {
+		return Finding{
+			ID:       docsContractCheckID,
+			Name:     docsContractCheckName,
+			Category: categoryDocs,
+			Passed:   false,
+			Message:  "missing internal/contract directory",
+		}
+	}
+	defer func() { _ = dir.Close() }()
+
+	entries, err := dir.ReadDir(-1)
+	if err != nil {
+		return Finding{
+			ID:       docsContractCheckID,
+			Name:     docsContractCheckName,
+			Category: categoryDocs,
+			Passed:   false,
+			Message:  fmt.Sprintf("read internal/contract: %v", err),
+		}
+	}
+
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), "_test.go") {
+			continue
+		}
+		data, readErr := safefs.ReadRegularNoSymlink(rootFS, "internal/contract/"+entry.Name())
+		if readErr == nil && strings.Contains(string(data), "func TestDocsSidebar") {
+			return Finding{
+				ID:       docsContractCheckID,
+				Name:     docsContractCheckName,
+				Category: categoryDocs,
+				Passed:   true,
+				Message:  "TestDocsSidebar found under internal/contract/",
+			}
+		}
+	}
+	return Finding{
+		ID:       docsContractCheckID,
+		Name:     docsContractCheckName,
+		Category: categoryDocs,
+		Passed:   false,
+		Message:  "missing func TestDocsSidebar under internal/contract/*_test.go",
+	}
+}
+
+func checkExecutableScript(rootFS *os.Root, id, name, category, rel string) Finding {
+	info, err := safefs.StatRegularNoSymlink(rootFS, rel)
+	if err != nil {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: category,
+			Passed:   false,
+			Message:  fmt.Sprintf("missing or invalid %s (%v)", rel, err),
+		}
+	}
+	if info.Size() == 0 {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: category,
+			Passed:   false,
+			Message:  fmt.Sprintf("%s is empty", rel),
+		}
+	}
+	if info.Mode().Perm()&0o111 == 0 {
+		return Finding{
+			ID:       id,
+			Name:     name,
+			Category: category,
+			Passed:   false,
+			Message:  fmt.Sprintf("%s is not executable (run chmod +x)", rel),
+		}
+	}
+	return Finding{
+		ID:       id,
+		Name:     name,
+		Category: category,
+		Passed:   true,
+		Message:  fmt.Sprintf("%s present and executable", rel),
+	}
+}

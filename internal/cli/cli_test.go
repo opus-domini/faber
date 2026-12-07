@@ -1,0 +1,1155 @@
+package cli
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/opus-domini/faber/internal/audit"
+	"github.com/opus-domini/faber/internal/doctor"
+	"github.com/opus-domini/faber/internal/scaffold"
+	"github.com/opus-domini/faber/internal/updater"
+)
+
+type stubDoctorRunner struct {
+	paths    map[string]string
+	versions map[string]string
+}
+
+func (s stubDoctorRunner) LookPath(name string) (string, error) {
+	if p, ok := s.paths[name]; ok {
+		return p, nil
+	}
+	return "", errors.New("not found")
+}
+
+func (s stubDoctorRunner) VersionOutput(_ context.Context, name string, _ ...string) (string, error) {
+	return s.versions[name], nil
+}
+
+func healthyDoctorDeps() runtimeDeps {
+	return runtimeDeps{
+		doctorRunner: stubDoctorRunner{
+			paths: map[string]string{
+				"go":            "/usr/bin/go",
+				"git":           "/usr/bin/git",
+				"make":          "/usr/bin/make",
+				"golangci-lint": "/usr/bin/golangci-lint",
+				"mise":          "/usr/bin/mise",
+			},
+			versions: map[string]string{
+				"go":            "go version go1.27.4 linux/amd64",
+				"git":           "git version 2.50.0",
+				"make":          "GNU Make 4.4.1",
+				"golangci-lint": "2.15.0",
+				"mise":          "2026.12.3",
+			},
+		},
+		stdinIsTTY:  func() bool { return false },
+		stdoutIsTTY: func() bool { return false },
+	}
+}
+
+func TestCLIHelpAndVersion(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"--help"}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("help exit code = %d, stderr = %s", code, errBuf.String())
+	}
+	for _, group := range []string{"SETUP COMMANDS", "CORE COMMANDS", "ADDITIONAL COMMANDS"} {
+		if !strings.Contains(out.String(), group) {
+			t.Errorf("expected help to contain %q, got:\n%s", group, out.String())
+		}
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"version"}, healthyDoctorDeps())
+	if code != exitOK || !strings.Contains(out.String(), "faber version") {
+		t.Fatalf("version failed: code=%d out=%q err=%q", code, out.String(), errBuf.String())
+	}
+}
+
+func TestCLINewCheckAndSyncJSONWorkflow(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "flag-service")
+	var out, errBuf bytes.Buffer
+
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "flag-service",
+		"--dir", target,
+		"--module", "github.com/acme/flag-service",
+		"--cli", "--api", "--storage", "sqlite", "--omarchy",
+		"--git-init=false",
+		"--non-interactive",
+		"--json",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("new exit code = %d, stderr = %s", code, errBuf.String())
+	}
+
+	var genRes scaffold.Result
+	if err := json.Unmarshal(out.Bytes(), &genRes); err != nil {
+		t.Fatalf("decode new json: %v", err)
+	}
+	if genRes.Project.Name != "flag-service" || len(genRes.Files) == 0 {
+		t.Fatalf("unexpected generate result: %+v", genRes)
+	}
+	if genRes.Project.DocsLang != "en" || genRes.Project.SpecsLang != "en" {
+		t.Fatalf("expected default en locales, got docs=%q specs=%q", genRes.Project.DocsLang, genRes.Project.SpecsLang)
+	}
+
+	// Attempting to overwrite target without --force returns exit 1.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "flag-service", "--dir", target, "--git-init=false", "--non-interactive",
+	}, healthyDoctorDeps())
+	if code != exitGeneric {
+		t.Fatalf("overwrite without --force exit code = %d, want %d", code, exitGeneric)
+	}
+
+	// Audit newly created repo.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"check", target, "--json"}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("check exit code = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	var auditRep audit.Report
+	if err := json.Unmarshal(out.Bytes(), &auditRep); err != nil {
+		t.Fatalf("decode check json: %v", err)
+	}
+	if !auditRep.Passed {
+		t.Fatalf("expected passing audit, got %+v", auditRep)
+	}
+
+	// Remove a canonical skill to verify check fails and sync restores it.
+	skillPath := filepath.Join(target, ".agents", "skills", "sdlc-docs", "SKILL.md")
+	if err := os.Remove(skillPath); err != nil {
+		t.Fatal(err)
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"check", target}, healthyDoctorDeps())
+	if code != exitGeneric {
+		t.Fatalf("check after drift exit code = %d, want %d", code, exitGeneric)
+	}
+	if !strings.Contains(out.String(), "[FAIL]") {
+		t.Fatalf("expected [FAIL] in output, got:\n%s", out.String())
+	}
+
+	// Update dry-run then apply (and verify `sync` alias works).
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"update", target, "--dry-run", "--json"}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("update dry-run exit code = %d, err=%s", code, errBuf.String())
+	}
+	var updateRep updater.Report
+	if err := json.Unmarshal(out.Bytes(), &updateRep); err != nil {
+		t.Fatalf("decode update json: %v", err)
+	}
+	if !updateRep.DryRun || updateRep.Created != 1 {
+		t.Fatalf("unexpected update dry-run report: %+v", updateRep)
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"sync", target}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("sync alias apply exit code = %d, err=%s", code, errBuf.String())
+	}
+
+	// Local customization triggers conflict (exit 1) until --force is passed.
+	customSkill := filepath.Join(target, ".agents", "skills", "sdlc-review", "SKILL.md")
+	if err := os.WriteFile(customSkill, []byte("# team override\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"update", target}, healthyDoctorDeps())
+	if code != exitGeneric || !strings.Contains(out.String(), "[conflict") || !strings.Contains(out.String(), "(unchanged)") {
+		t.Fatalf("expected conflict exit 1 with manifest unchanged status, got code=%d out=%s", code, out.String())
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"update", target, "--force"}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("update --force exit code = %d, err=%s", code, errBuf.String())
+	}
+
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"check", target}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("check after update exit code = %d, out=%s", code, out.String())
+	}
+}
+
+func TestCLINewInteractiveWizardAndAutoTTY(t *testing.T) {
+	t.Setenv("CI", "")
+	t.Setenv("FABER_NON_INTERACTIVE", "")
+	t.Setenv("FABER_LANG", "")
+	t.Setenv("FABER_DOCS_LANG", "")
+	t.Setenv("FABER_SPECS_LANG", "")
+	t.Setenv("TERM", "xterm-256color")
+
+	// 1. 0-arg `faber new` on interactive TTY (both stdin + stdout) auto-triggers the wizard.
+	target := filepath.Join(t.TempDir(), "wizard-app")
+	answers := strings.Join([]string{
+		"wizard-app",
+		"github.com/acme/wizard-app",
+		"Wizard generated service",
+		"",  // Docs & specs language (defaults to en)
+		"y", // CLI
+		"y", // API
+		"y", // Storage
+		"",  // Storage engine (defaults to sqlite)
+		"n", // Web
+		"n", // Daemon
+		"n", // Omarchy
+		"y", // Proceed?
+	}, "\n") + "\n"
+
+	var out, errBuf bytes.Buffer
+	deps := healthyDoctorDeps()
+	deps.stdinIsTTY = func() bool { return true }
+	deps.stdoutIsTTY = func() bool { return true }
+
+	code := execute(context.Background(), strings.NewReader(answers), &out, &errBuf, []string{
+		"new",
+		"--dir", target,
+		"--git-init=false",
+	}, deps)
+	if code != exitOK {
+		t.Fatalf("interactive 0-arg TTY new exit code = %d, err=%s out=%s", code, errBuf.String(), out.String())
+	}
+	if !strings.Contains(errBuf.String(), "Faber Interactive Project Wizard") {
+		t.Fatalf("expected prompts on stderr, got: %q", errBuf.String())
+	}
+	if !strings.Contains(out.String(), "Created wizard-app") {
+		t.Fatalf("expected summary output on stdout, got:\n%s", out.String())
+	}
+	if _, err := os.Stat(filepath.Join(target, "internal", "storage", "sqlite", "store.go")); err != nil {
+		t.Fatalf("expected sqlite adapter created by wizard: %v", err)
+	}
+
+	// 2. Supplying <name> on a TTY NEVER ambushes with the wizard unless --interactive is explicit.
+	noAmbushTarget := filepath.Join(t.TempDir(), "no-ambush")
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "no-ambush",
+		"--dir", noAmbushTarget,
+		"--git-init=false",
+	}, deps)
+	if code != exitOK {
+		t.Fatalf("new <name> on TTY exit code = %d, err=%s", code, errBuf.String())
+	}
+	if strings.Contains(errBuf.String(), "Faber Interactive Project Wizard") {
+		t.Fatalf("supplying <name> on TTY must not trigger wizard, got stderr: %q", errBuf.String())
+	}
+
+	// 3. Stdin-only TTY (stdout piped) must NOT auto-trigger the wizard.
+	stdinOnlyDeps := healthyDoctorDeps()
+	stdinOnlyDeps.stdinIsTTY = func() bool { return true }
+	stdinOnlyDeps.stdoutIsTTY = func() bool { return false }
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"new"}, stdinOnlyDeps)
+	if code != exitUsage || strings.Contains(errBuf.String(), "Faber Interactive Project Wizard") {
+		t.Fatalf("stdin-only TTY must not trigger wizard: code=%d err=%q", code, errBuf.String())
+	}
+
+	// 4. TERM=dumb must NOT auto-trigger the wizard even when both TTYs are true.
+	t.Setenv("TERM", "dumb")
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"new"}, deps)
+	if code != exitUsage || strings.Contains(errBuf.String(), "Faber Interactive Project Wizard") {
+		t.Fatalf("TERM=dumb must not trigger wizard: code=%d err=%q", code, errBuf.String())
+	}
+}
+
+func TestCLIUsageExitCodesAndCompletion(t *testing.T) {
+	cases := [][]string{
+		{"bogus"},
+		{"new", "--non-interactive"},
+		{"new", "--interactive", "--non-interactive"},
+		{"new", "--interactive", "--json"},
+		{"new", "../invalid", "--non-interactive"},
+		{"new", "demo", "--unknown-flag"},
+		{"update", "a", "b"},
+		{"update", "--unknown-flag"},
+		{"completion"},
+		{"completion", "powershell"},
+		{"version", "extra-arg"},
+	}
+	for _, args := range cases {
+		var out, errBuf bytes.Buffer
+		code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, args, healthyDoctorDeps())
+		if code != exitUsage {
+			t.Errorf("args %v exit code = %d, want %d (stderr=%q)", args, code, exitUsage, errBuf.String())
+		}
+	}
+
+	for _, shell := range []string{"bash", "zsh", "fish"} {
+		var out, errBuf bytes.Buffer
+		code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"completion", shell}, healthyDoctorDeps())
+		if code != exitOK || out.Len() == 0 {
+			t.Errorf("completion %s failed: code=%d len=%d err=%q", shell, code, out.Len(), errBuf.String())
+		}
+	}
+}
+
+func TestCLIDoctorJSONAndTextModes(t *testing.T) {
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor", "--json"}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("doctor json exit code = %d, err=%s out=%s", code, errBuf.String(), out.String())
+	}
+	var rep doctor.Report
+	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
+		t.Fatalf("decode doctor json: %v", err)
+	}
+	if !rep.Healthy {
+		t.Fatalf("expected healthy report, got %+v", rep)
+	}
+
+	// Human-readable healthy output (includes WARN for optional tools).
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor"}, healthyDoctorDeps())
+	if code != exitOK || !strings.Contains(out.String(), "[PASS]") || !strings.Contains(out.String(), "[WARN]") {
+		t.Fatalf("unexpected doctor text output: code=%d out=%s", code, out.String())
+	}
+
+	// Human-readable unhealthy output (FAIL on missing required tools).
+	unhealthy := runtimeDeps{
+		doctorRunner: stubDoctorRunner{
+			paths:    map[string]string{"go": "/usr/bin/go"},
+			versions: map[string]string{"go": "go version go1.27.4"},
+		},
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor"}, unhealthy)
+	if code != exitGeneric || !strings.Contains(out.String(), "[FAIL]") {
+		t.Fatalf("expected unhealthy doctor exit 1 with [FAIL], got code=%d out=%s", code, out.String())
+	}
+}
+
+func TestCLINewUsesEnvPrefixAndAuthor(t *testing.T) {
+	t.Setenv("FABER_MODULE_PREFIX", "github.com/my-org/")
+	t.Setenv("FABER_AUTHOR", "Acme Platform")
+
+	target := filepath.Join(t.TempDir(), "env-app")
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "env-app",
+		"--dir", target,
+		"--git-init=false",
+		"--non-interactive",
+		"--json",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("new with env defaults failed: code=%d err=%s", code, errBuf.String())
+	}
+
+	var res scaffold.Result
+	if err := json.Unmarshal(out.Bytes(), &res); err != nil {
+		t.Fatalf("decode json: %v", err)
+	}
+	if res.Project.Module != "github.com/my-org/env-app" {
+		t.Errorf("module = %q, want github.com/my-org/env-app", res.Project.Module)
+	}
+	if res.Project.Author != "Acme Platform" {
+		t.Errorf("author = %q, want Acme Platform", res.Project.Author)
+	}
+}
+
+func TestCLINewStorageFlagVariantsAndWizardEngine(t *testing.T) {
+	cases := []struct {
+		name        string
+		extraArgs   []string
+		wantStorage string
+		wantFile    string
+	}{
+		{"bare trailing --storage defaults to sqlite", []string{"--non-interactive", "--storage"}, "sqlite", "internal/storage/sqlite/store.go"},
+		{"bare --storage before flag defaults to sqlite", []string{"--storage", "--api", "--non-interactive"}, "sqlite", "internal/storage/sqlite/store.go"},
+		{"explicit postgres", []string{"--storage", "postgres", "--non-interactive"}, "postgres", "internal/storage/postgres/store.go"},
+		{"explicit mysql with equals", []string{"--storage=mysql", "--non-interactive"}, "mysql", "internal/storage/mysql/store.go"},
+		{"explicit mariadb", []string{"--storage", "mariadb", "--non-interactive"}, "mariadb", "internal/storage/mariadb/store.go"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			target := filepath.Join(t.TempDir(), "db-demo")
+			args := append([]string{"new", "db-demo", "--dir", target, "--git-init=false", "--json"}, tc.extraArgs...)
+			var out, errBuf bytes.Buffer
+			code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, args, healthyDoctorDeps())
+			if code != exitOK {
+				t.Fatalf("args %v exit code = %d, err=%s", args, code, errBuf.String())
+			}
+			var res scaffold.Result
+			if err := json.Unmarshal(out.Bytes(), &res); err != nil {
+				t.Fatalf("decode json: %v", err)
+			}
+			if string(res.Project.Storage) != tc.wantStorage {
+				t.Fatalf("storage = %q, want %q", res.Project.Storage, tc.wantStorage)
+			}
+			if _, err := os.Stat(filepath.Join(target, filepath.FromSlash(tc.wantFile))); err != nil {
+				t.Fatalf("expected %s: %v", tc.wantFile, err)
+			}
+		})
+	}
+
+	// Unsupported storage engine returns usage exit code 64.
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "bad-db", "--dir", filepath.Join(t.TempDir(), "bad-db"), "--storage", "mongodb", "--non-interactive",
+	}, healthyDoctorDeps())
+	if code != exitUsage {
+		t.Fatalf("unsupported storage exit code = %d, want %d (stderr=%q)", code, exitUsage, errBuf.String())
+	}
+
+	// Interactive wizard selecting postgres.
+	t.Setenv("FABER_LANG", "")
+	t.Setenv("FABER_DOCS_LANG", "")
+	t.Setenv("FABER_SPECS_LANG", "")
+	wizTarget := filepath.Join(t.TempDir(), "wiz-pg")
+	answers := strings.Join([]string{
+		"wiz-pg",
+		"github.com/acme/wiz-pg",
+		"Postgres wizard service",
+		"",         // Language (defaults to en)
+		"n",        // CLI
+		"y",        // API
+		"y",        // Storage
+		"postgres", // Engine
+		"n",        // Web
+		"n",        // Daemon
+		"n",        // Omarchy
+		"y",        // Proceed?
+	}, "\n") + "\n"
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(answers), &out, &errBuf, []string{
+		"new", "wiz-pg", "--dir", wizTarget, "--git-init=false", "--interactive",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("interactive postgres exit code = %d, err=%s", code, errBuf.String())
+	}
+	if _, err := os.Stat(filepath.Join(wizTarget, "internal", "storage", "postgres", "store.go")); err != nil {
+		t.Fatalf("expected postgres store.go created by wizard: %v", err)
+	}
+}
+
+func TestCLIAgentJSONContractDryRunErrorsAndEnvSafety(t *testing.T) {
+	// 1. version --json emits version, go_version, and schema_version.
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"version", "--json"}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("version --json exit = %d, err=%s", code, errBuf.String())
+	}
+	var ver versionOutput
+	if err := json.Unmarshal(out.Bytes(), &ver); err != nil {
+		t.Fatalf("decode version json: %v (raw=%q)", err, out.String())
+	}
+	if ver.Version == "" || ver.GoVersion == "" || ver.SchemaVersion < 1 {
+		t.Fatalf("unexpected version json: %+v", ver)
+	}
+
+	// 2. new --dry-run --json previews files and capabilities without touching disk.
+	dryTarget := filepath.Join(t.TempDir(), "dry-portal")
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "dry-portal",
+		"--dir", dryTarget,
+		"--storage", "postgres",
+		"--web",
+		"--dry-run",
+		"--non-interactive",
+		"--json",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("new --dry-run --json exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	var dryRes scaffold.Result
+	if err := json.Unmarshal(out.Bytes(), &dryRes); err != nil {
+		t.Fatalf("decode dry-run json: %v", err)
+	}
+	if !dryRes.DryRun || len(dryRes.Files) == 0 || len(dryRes.Capabilities) == 0 || len(dryRes.NextSteps) == 0 {
+		t.Fatalf("unexpected dry-run result: %+v", dryRes)
+	}
+	if _, err := os.Stat(dryTarget); !os.IsNotExist(err) {
+		t.Fatalf("expected --dry-run not to create %s, stat err=%v", dryTarget, err)
+	}
+
+	// Human dry-run prints Planned header without touching disk.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "dry-portal", "--dir", dryTarget, "--dry-run", "--non-interactive",
+	}, healthyDoctorDeps())
+	if code != exitOK || !strings.Contains(out.String(), "Planned (dry-run)") {
+		t.Fatalf("unexpected human dry-run: code=%d out=%s", code, out.String())
+	}
+
+	// 3. Usage error with --json emits structured JSON error envelope to stdout (exit 64).
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "../bad", "--non-interactive", "--json",
+	}, healthyDoctorDeps())
+	if code != exitUsage || errBuf.Len() != 0 {
+		t.Fatalf("expected exit 64 with empty stderr, got code=%d stderr=%q", code, errBuf.String())
+	}
+	var errEnv cliErrorEnvelope
+	if err := json.Unmarshal(out.Bytes(), &errEnv); err != nil {
+		t.Fatalf("decode usage error json: %v (out=%q)", err, out.String())
+	}
+	if errEnv.OK || errEnv.Error.Code != "usage_error" || errEnv.Error.ExitCode != exitUsage || errEnv.Error.Hint == "" {
+		t.Fatalf("unexpected usage error envelope: %+v", errEnv)
+	}
+
+	// 4. Operational error with --json emits structured JSON error envelope (exit 1).
+	nonEmpty := t.TempDir()
+	if err := os.WriteFile(filepath.Join(nonEmpty, "keep.txt"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "clash-app", "--dir", nonEmpty, "--non-interactive", "--json",
+	}, healthyDoctorDeps())
+	if code != exitGeneric || errBuf.Len() != 0 {
+		t.Fatalf("expected exit 1 with empty stderr, got code=%d stderr=%q", code, errBuf.String())
+	}
+	var opEnv cliErrorEnvelope
+	if err := json.Unmarshal(out.Bytes(), &opEnv); err != nil {
+		t.Fatalf("decode operational error json: %v (out=%q)", err, out.String())
+	}
+	if opEnv.OK || opEnv.Error.Code != "operational_error" || !strings.Contains(opEnv.Error.Hint, "--force") {
+		t.Fatalf("unexpected operational error envelope: %+v", opEnv)
+	}
+
+	// Missing directory in check --json also emits structured JSON error.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"check", filepath.Join(t.TempDir(), "missing"), "--json",
+	}, healthyDoctorDeps())
+	if code != exitGeneric || errBuf.Len() != 0 {
+		t.Fatalf("expected check missing dir exit 1, got code=%d stderr=%q", code, errBuf.String())
+	}
+	if err := json.Unmarshal(out.Bytes(), &opEnv); err != nil || opEnv.OK {
+		t.Fatalf("expected valid json error envelope, err=%v out=%q", err, out.String())
+	}
+
+	// 5. Human usage error prints actionable Hint on stderr.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "../bad", "--non-interactive",
+	}, healthyDoctorDeps())
+	if code != exitUsage || !strings.Contains(errBuf.String(), "Hint:") || !strings.Contains(errBuf.String(), "faber new --help") {
+		t.Fatalf("expected usage hint on stderr, got code=%d stderr=%q", code, errBuf.String())
+	}
+
+	// 6. FABER_NON_INTERACTIVE=1 suppresses auto-wizard even on a 0-arg TTY.
+	t.Setenv("FABER_NON_INTERACTIVE", "1")
+	ttyDeps := healthyDoctorDeps()
+	ttyDeps.stdinIsTTY = func() bool { return true }
+	ttyDeps.stdoutIsTTY = func() bool { return true }
+	ttyTarget := filepath.Join(t.TempDir(), "ci-safe")
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "ci-safe", "--dir", ttyTarget, "--git-init=false",
+	}, ttyDeps)
+	if code != exitOK || strings.Contains(errBuf.String(), "Interactive Project Wizard") {
+		t.Fatalf("expected FABER_NON_INTERACTIVE=1 to bypass wizard: code=%d stderr=%q", code, errBuf.String())
+	}
+
+	// 7. Unhealthy doctor --json populates missing_required (git, make, golangci-lint).
+	unhealthy := runtimeDeps{
+		doctorRunner: stubDoctorRunner{
+			paths:    map[string]string{"go": "/usr/bin/go"},
+			versions: map[string]string{"go": "go version go1.27.4"},
+		},
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor", "--json"}, unhealthy)
+	if code != exitGeneric {
+		t.Fatalf("expected unhealthy doctor exit 1, got %d", code)
+	}
+	var docRep doctor.Report
+	if err := json.Unmarshal(out.Bytes(), &docRep); err != nil {
+		t.Fatalf("decode doctor json: %v", err)
+	}
+	if docRep.Healthy || len(docRep.MissingRequired) != 3 {
+		t.Fatalf("expected 3 missing required tools (git, make, golangci-lint), got %+v", docRep)
+	}
+
+	// 8. Check failure includes actionable hint, update requires .faber.json (hinting init), and update conflict includes next_action.
+	if err := os.WriteFile(filepath.Join(ttyTarget, ".agents", "skills", "sdlc-review", "SKILL.md"), []byte("custom"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"update", ttyTarget, "--dry-run", "--json"}, healthyDoctorDeps())
+	if code != exitGeneric {
+		t.Fatalf("expected update conflict exit 1, got %d", code)
+	}
+	var updRep updater.Report
+	if err := json.Unmarshal(out.Bytes(), &updRep); err != nil {
+		t.Fatalf("decode update json: %v", err)
+	}
+	if updRep.Conflicts == 0 || updRep.NextAction == "" {
+		t.Fatalf("expected conflicts and next_action in update report, got %+v", updRep)
+	}
+
+	if err := os.Remove(filepath.Join(ttyTarget, ".faber.json")); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"check", ttyTarget, "--json"}, healthyDoctorDeps())
+	if code != exitGeneric {
+		t.Fatalf("expected check drift exit 1, got %d", code)
+	}
+	var checkRep audit.Report
+	if err := json.Unmarshal(out.Bytes(), &checkRep); err != nil {
+		t.Fatalf("decode check json: %v", err)
+	}
+	foundHint := false
+	for _, f := range checkRep.Findings {
+		if !f.Passed && f.Hint != "" {
+			foundHint = true
+		}
+	}
+	if !foundHint {
+		t.Fatalf("expected actionable hint on failed findings: %+v", checkRep.Findings)
+	}
+
+	// update without .faber.json returns structured operational error hinting `faber init`.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"update", ttyTarget, "--json"}, healthyDoctorDeps())
+	if code != exitGeneric || errBuf.Len() != 0 {
+		t.Fatalf("expected update without manifest exit 1, got code=%d stderr=%q", code, errBuf.String())
+	}
+	if err := json.Unmarshal(out.Bytes(), &opEnv); err != nil || opEnv.OK || !strings.Contains(opEnv.Error.Hint, "faber init") {
+		t.Fatalf("expected json error hinting faber init, err=%v out=%q", err, out.String())
+	}
+}
+
+func TestCLIInitAndAdoptWorkflow(t *testing.T) {
+	t.Setenv("FABER_AUTHOR", "Env Maintainer")
+
+	repo := filepath.Join(t.TempDir(), "brownfield-cli")
+	if err := os.MkdirAll(filepath.Join(repo, ".agents", "skills", "legacy-task"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, "go.mod"), []byte("module github.com/acme/brownfield-cli\n\ngo 1.27.4\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(repo, ".agents", "skills", "legacy-task", "SKILL.md"), []byte("# legacy\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Bare `--storage` before a path-like token (`./...` or absolute path) defaults to sqlite.
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", "--storage", repo, "--dry-run", "--json",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("init --storage <path> --dry-run exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	var dryRep updater.InitReport
+	if err := json.Unmarshal(out.Bytes(), &dryRep); err != nil {
+		t.Fatalf("decode init json: %v", err)
+	}
+	if !dryRep.DryRun || dryRep.ManifestWritten || dryRep.Project.Author != "Env Maintainer" {
+		t.Fatalf("unexpected init dry-run report: %+v", dryRep)
+	}
+	if len(dryRep.Project.Capabilities) != 1 || dryRep.Project.Capabilities[0] != "storage:sqlite" {
+		t.Fatalf("expected storage:sqlite from bare --storage, got %v", dryRep.Project.Capabilities)
+	}
+	if len(dryRep.LegacySkills) != 1 || dryRep.LegacySkills[0] != "legacy-task" {
+		t.Fatalf("expected legacy-task preserved, got %v", dryRep.LegacySkills)
+	}
+
+	// 2. Invalid storage engine still exits 64 with usage hint pointing to `faber init --help`.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", repo, "--storage", "mongodb", "--json",
+	}, healthyDoctorDeps())
+	if code != exitUsage {
+		t.Fatalf("expected exit 64 for bad storage, got %d (out=%s err=%s)", code, out.String(), errBuf.String())
+	}
+	var usageEnv cliErrorEnvelope
+	if err := json.Unmarshal(out.Bytes(), &usageEnv); err != nil || !strings.Contains(usageEnv.Error.Hint, "faber init --help") {
+		t.Fatalf("unexpected usage error envelope: err=%v out=%q", err, out.String())
+	}
+
+	// 3. Apply via `adopt` alias in human mode: exits 0 even though manual checklist items remain!
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"adopt", repo, "--omarchy", "--author", "Explicit Author",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("adopt apply exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	for _, want := range []string{
+		"Faber Repository Adoption (apply)",
+		"Explicit Author",
+		"Warnings:",
+		"[WARN]",
+		"Manual checklist",
+		"[TODO]",
+		"hint:",
+		"Next:",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("human init output missing %q:\n%s", want, out.String())
+		}
+	}
+
+	// 4. Re-running init without --force exits 1 and hints `faber update` and `--force`.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", repo, "--json",
+	}, healthyDoctorDeps())
+	if code != exitGeneric {
+		t.Fatalf("re-init without --force exit = %d, want 1", code)
+	}
+	var reinitEnv cliErrorEnvelope
+	if err := json.Unmarshal(out.Bytes(), &reinitEnv); err != nil || !strings.Contains(reinitEnv.Error.Hint, "faber update") {
+		t.Fatalf("expected re-init hint mentioning faber update, err=%v out=%q", err, out.String())
+	}
+
+	// 5. Missing go.mod exits 1 and hints `go mod init`.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", t.TempDir(), "--json",
+	}, healthyDoctorDeps())
+	if code != exitGeneric {
+		t.Fatalf("init missing go.mod exit = %d, want 1", code)
+	}
+	var noModEnv cliErrorEnvelope
+	if err := json.Unmarshal(out.Bytes(), &noModEnv); err != nil || !strings.Contains(noModEnv.Error.Hint, "go mod init") {
+		t.Fatalf("expected missing go.mod hint, err=%v out=%q", err, out.String())
+	}
+
+	// 6. Conflict on init without --force emits full JSON InitReport and exits 1.
+	conflictRepo := filepath.Join(t.TempDir(), "conflict-cli")
+	if err := os.MkdirAll(filepath.Join(conflictRepo, "specs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(conflictRepo, "go.mod"), []byte("module example.com/conflict-cli\n\ngo 1.27.4\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(conflictRepo, "specs", "README.md"), []byte("custom"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", conflictRepo, "--json",
+	}, healthyDoctorDeps())
+	if code != exitGeneric || errBuf.Len() != 0 {
+		t.Fatalf("expected conflict init exit 1 with clean stderr, got code=%d stderr=%q", code, errBuf.String())
+	}
+	var confRep updater.InitReport
+	if err := json.Unmarshal(out.Bytes(), &confRep); err != nil || confRep.Conflicts != 1 || confRep.ManifestWritten {
+		t.Fatalf("unexpected conflict init json: err=%v rep=%+v", err, confRep)
+	}
+}
+
+func TestCLIWizardRetriesNumberedStorageImplicationsAndAbort(t *testing.T) {
+	// 1. Retry loop recovers from invalid name, invalid language, invalid bool, and invalid storage; numbered selector chooses mariadb;
+	// implication hints fire for --web (api) and --omarchy (cli).
+	t.Setenv("FABER_LANG", "")
+	t.Setenv("FABER_DOCS_LANG", "")
+	t.Setenv("FABER_SPECS_LANG", "")
+	target := filepath.Join(t.TempDir(), "retry-app")
+	answers := strings.Join([]string{
+		"../bad",                    // invalid name attempt 1
+		"retry-app",                 // valid name attempt 2
+		"github.com/acme/retry-app", // module
+		"Wizard retry test",         // description
+		"bad_lang",                  // invalid BCP-47 language attempt 1
+		"pt-br",                     // valid language attempt 2 (normalized to pt-BR)
+		"maybe",                     // invalid bool attempt 1
+		"n",                         // CLI = false
+		"n",                         // API = false
+		"y",                         // Storage = true
+		"9",                         // invalid storage attempt 1
+		"4",                         // numbered selection -> mariadb
+		"y",                         // Web = true (implies api)
+		"n",                         // Daemon = false
+		"y",                         // Omarchy = true (implies cli)
+		"y",                         // Proceed? = true
+	}, "\n") + "\n"
+
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(answers), &out, &errBuf, []string{
+		"new", "--dir", target, "--git-init=false", "--interactive",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("wizard retry recovery exit = %d, err=%s out=%s", code, errBuf.String(), out.String())
+	}
+	for _, want := range []string{
+		"Docs & specs language [en]:",
+		"Language:     pt-BR",
+		"1) sqlite [default]  2) postgres  3) mysql  4) mariadb",
+		"--web -> enables api",
+		"--omarchy -> enables cli",
+		"Note: --web enables --api automatically.",
+		"Note: --omarchy enables --cli automatically.",
+		"Proceed? (Y/n)",
+	} {
+		if !strings.Contains(errBuf.String(), want) {
+			t.Errorf("wizard stderr missing %q:\n%s", want, errBuf.String())
+		}
+	}
+	if _, err := os.Stat(filepath.Join(target, "internal", "storage", "mariadb", "store.go")); err != nil {
+		t.Fatalf("expected mariadb adapter from numbered selection 4: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(target, "internal", "api", "server.go")); err != nil {
+		t.Fatalf("expected implied api layer from --web: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(target, "internal", "cli", "cli.go")); err != nil {
+		t.Fatalf("expected implied cli layer from --omarchy: %v", err)
+	}
+
+	// 2. Answering 'n' to Proceed? aborts cleanly (exit 1) without creating target dir.
+	abortTarget := filepath.Join(t.TempDir(), "aborted-app")
+	abortAnswers := strings.Join([]string{
+		"aborted-app",
+		"github.com/acme/aborted-app",
+		"Aborted",
+		"", // language default
+		"n", "n", "n", "n", "n", "n",
+		"n", // Proceed? -> no
+	}, "\n") + "\n"
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(abortAnswers), &out, &errBuf, []string{
+		"new", "--dir", abortTarget, "--git-init=false", "--interactive",
+	}, healthyDoctorDeps())
+	if code != exitGeneric {
+		t.Fatalf("aborted wizard exit = %d, want %d (err=%s)", code, exitGeneric, errBuf.String())
+	}
+	if _, err := os.Stat(abortTarget); !os.IsNotExist(err) {
+		t.Fatalf("expected aborted wizard not to create %s, stat err=%v", abortTarget, err)
+	}
+
+	// 3. Exceeding max 3 invalid attempts fails with usage exit code 64.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader("BAD1\nBAD2\nBAD3\n"), &out, &errBuf, []string{
+		"new", "--interactive",
+	}, healthyDoctorDeps())
+	if code != exitUsage {
+		t.Fatalf("3 invalid attempts exit = %d, want %d (err=%s)", code, exitUsage, errBuf.String())
+	}
+}
+
+func TestCLILanguageFlagsEnvPrecedenceWizardAndInit(t *testing.T) {
+	// 1. Precedence matrix on `faber new`:
+	//    --docs-lang > $FABER_DOCS_LANG > --lang > $FABER_LANG > en
+	//    --specs-lang > $FABER_SPECS_LANG > --lang > $FABER_LANG > en
+	newCases := []struct {
+		name      string
+		env       map[string]string
+		extraArgs []string
+		wantDocs  string
+		wantSpecs string
+	}{
+		{
+			name:      "defaults to en",
+			wantDocs:  "en",
+			wantSpecs: "en",
+		},
+		{
+			name:      "FABER_LANG sets both normalized",
+			env:       map[string]string{"FABER_LANG": "pt-br"},
+			wantDocs:  "pt-BR",
+			wantSpecs: "pt-BR",
+		},
+		{
+			name:      "flag --lang overrides FABER_LANG",
+			env:       map[string]string{"FABER_LANG": "pt-BR"},
+			extraArgs: []string{"--lang", "es"},
+			wantDocs:  "es",
+			wantSpecs: "es",
+		},
+		{
+			name:      "FABER_DOCS_LANG overrides --lang while specs uses --lang",
+			env:       map[string]string{"FABER_LANG": "fr", "FABER_DOCS_LANG": "pt-br"},
+			extraArgs: []string{"--lang", "es"},
+			wantDocs:  "pt-BR",
+			wantSpecs: "es",
+		},
+		{
+			name:      "FABER_SPECS_LANG overrides --lang",
+			env:       map[string]string{"FABER_SPECS_LANG": "pt-br"},
+			extraArgs: []string{"--lang", "en"},
+			wantDocs:  "en",
+			wantSpecs: "pt-BR",
+		},
+		{
+			name:      "explicit --docs-lang and --specs-lang beat env vars",
+			env:       map[string]string{"FABER_LANG": "fr", "FABER_DOCS_LANG": "de", "FABER_SPECS_LANG": "it"},
+			extraArgs: []string{"--lang", "es", "--docs-lang", "en", "--specs-lang", "pt-br"},
+			wantDocs:  "en",
+			wantSpecs: "pt-BR",
+		},
+	}
+
+	for _, tc := range newCases {
+		t.Run("new/"+tc.name, func(t *testing.T) {
+			t.Setenv("FABER_LANG", "")
+			t.Setenv("FABER_DOCS_LANG", "")
+			t.Setenv("FABER_SPECS_LANG", "")
+			for k, v := range tc.env {
+				t.Setenv(k, v)
+			}
+
+			target := filepath.Join(t.TempDir(), "lang-app")
+			args := append([]string{"new", "lang-app", "--dir", target, "--dry-run", "--non-interactive", "--json"}, tc.extraArgs...)
+			var out, errBuf bytes.Buffer
+			code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, args, healthyDoctorDeps())
+			if code != exitOK {
+				t.Fatalf("exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+			}
+			var res scaffold.Result
+			if err := json.Unmarshal(out.Bytes(), &res); err != nil {
+				t.Fatalf("decode json: %v", err)
+			}
+			if res.Project.DocsLang != tc.wantDocs || res.Project.SpecsLang != tc.wantSpecs {
+				t.Fatalf("got (docs=%q, specs=%q), want (%q, %q)", res.Project.DocsLang, res.Project.SpecsLang, tc.wantDocs, tc.wantSpecs)
+			}
+		})
+	}
+
+	// 2. Invalid language flags/env exit 64 on both `new` and `init`.
+	for _, badArgs := range [][]string{
+		{"new", "bad-lang", "--lang", "en_US", "--non-interactive"},
+		{"new", "bad-lang", "--docs-lang", "english", "--non-interactive"},
+		{"new", "bad-lang", "--specs-lang", "123", "--non-interactive"},
+		{"new", "bad-lang", "--lang", "", "--non-interactive"},
+		{"init", t.TempDir(), "--lang", "en_US"},
+		{"init", t.TempDir(), "--docs-lang", "bad_tag"},
+		{"init", t.TempDir(), "--specs-lang", ""},
+	} {
+		var out, errBuf bytes.Buffer
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, badArgs, healthyDoctorDeps()); code != exitUsage {
+			t.Errorf("args %v exit = %d, want %d (stderr=%q)", badArgs, code, exitUsage, errBuf.String())
+		}
+	}
+
+	// 3. Interactive wizard honors $FABER_LANG default when user presses Enter.
+	t.Setenv("FABER_LANG", "pt-br")
+	t.Setenv("FABER_DOCS_LANG", "")
+	t.Setenv("FABER_SPECS_LANG", "")
+	wizTarget := filepath.Join(t.TempDir(), "wiz-pt")
+	wizAnswers := strings.Join([]string{
+		"wiz-pt",
+		"github.com/acme/wiz-pt",
+		"PT wizard service",
+		"", // accept $FABER_LANG default [pt-BR]
+		"n", "n", "n", "n", "n", "n",
+		"y",
+	}, "\n") + "\n"
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(wizAnswers), &out, &errBuf, []string{
+		"new", "--dir", wizTarget, "--git-init=false", "--interactive",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("wizard $FABER_LANG exit = %d, err=%s", code, errBuf.String())
+	}
+	if !strings.Contains(errBuf.String(), "Docs & specs language [pt-BR]:") {
+		t.Fatalf("expected wizard prompt with [pt-BR] default, got:\n%s", errBuf.String())
+	}
+	agentsBytes, err := os.ReadFile(filepath.Join(wizTarget, "AGENTS.md"))
+	if err != nil || !strings.Contains(string(agentsBytes), "# Diretrizes do Repositório: wiz-pt") {
+		t.Fatalf("expected pt-BR AGENTS.md from wizard, err=%v", err)
+	}
+
+	// 4. `faber init` precedence including preserving existing .faber.json on `--force`.
+	t.Setenv("FABER_LANG", "")
+	t.Setenv("FABER_DOCS_LANG", "")
+	t.Setenv("FABER_SPECS_LANG", "")
+	initRepo := filepath.Join(t.TempDir(), "init-lang")
+	if err := os.MkdirAll(initRepo, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(initRepo, "go.mod"), []byte("module github.com/acme/init-lang\n\ngo 1.27.4\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", initRepo, "--docs-lang", "pt-br", "--specs-lang", "es", "--json",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("init with langs exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	var initRep updater.InitReport
+	if err := json.Unmarshal(out.Bytes(), &initRep); err != nil {
+		t.Fatalf("decode init json: %v", err)
+	}
+	if initRep.Project.DocsLang != "pt-BR" || initRep.Project.SpecsLang != "es" {
+		t.Fatalf("init langs = (%q, %q), want (pt-BR, es)", initRep.Project.DocsLang, initRep.Project.SpecsLang)
+	}
+
+	// Re-init with --force and no lang flags/env preserves existing (pt-BR, es).
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", initRepo, "--force", "--json",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("init --force preserve exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	if err := json.Unmarshal(out.Bytes(), &initRep); err != nil {
+		t.Fatalf("decode reinit json: %v", err)
+	}
+	if initRep.Project.DocsLang != "pt-BR" || initRep.Project.SpecsLang != "es" {
+		t.Fatalf("reinit should preserve (pt-BR, es), got (%q, %q)", initRep.Project.DocsLang, initRep.Project.SpecsLang)
+	}
+
+	// Re-init with --force + FABER_LANG overrides existing .faber.json.
+	t.Setenv("FABER_LANG", "fr")
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", initRepo, "--force", "--docs-lang", "en", "--json",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("init --force override exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	if err := json.Unmarshal(out.Bytes(), &initRep); err != nil {
+		t.Fatalf("decode override json: %v", err)
+	}
+	if initRep.Project.DocsLang != "en" || initRep.Project.SpecsLang != "fr" {
+		t.Fatalf("expected (en, fr) from --docs-lang + FABER_LANG, got (%q, %q)", initRep.Project.DocsLang, initRep.Project.SpecsLang)
+	}
+}
+
+func TestCLIANSIStylerTTYAndEnvGuards(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	t.Setenv("CLICOLOR", "")
+	t.Setenv("TERM", "xterm-256color")
+
+	ttyDeps := healthyDoctorDeps()
+	ttyDeps.stdoutIsTTY = func() bool { return true }
+
+	// 1. TTY human output emits ANSI styling for doctor badges.
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor"}, ttyDeps)
+	if code != exitOK {
+		t.Fatalf("tty doctor exit = %d, err=%s", code, errBuf.String())
+	}
+	if !strings.Contains(out.String(), "\033[") {
+		t.Fatalf("expected ANSI escape codes on TTY stdout, got:\n%s", out.String())
+	}
+
+	// 2. --json on TTY emits ZERO ANSI codes.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor", "--json"}, ttyDeps)
+	if code != exitOK || strings.Contains(out.String(), "\033[") {
+		t.Fatalf("expected plain JSON on TTY: code=%d out=%q", code, out.String())
+	}
+
+	// 3. Piped (stdoutIsTTY=false) emits ZERO ANSI codes.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor"}, healthyDoctorDeps())
+	if code != exitOK || strings.Contains(out.String(), "\033[") {
+		t.Fatalf("expected plain text when piped: code=%d out=%q", code, out.String())
+	}
+
+	// 4. NO_COLOR=1, CLICOLOR=0, and TERM=dumb each disable ANSI even on TTY.
+	for _, env := range []struct{ k, v string }{
+		{"NO_COLOR", "1"},
+		{"CLICOLOR", "0"},
+		{"TERM", "dumb"},
+	} {
+		t.Run(env.k+"="+env.v, func(t *testing.T) {
+			t.Setenv(env.k, env.v)
+			var buf, ebuf bytes.Buffer
+			c := execute(context.Background(), strings.NewReader(""), &buf, &ebuf, []string{"doctor"}, ttyDeps)
+			if c != exitOK || strings.Contains(buf.String(), "\033[") {
+				t.Fatalf("expected %s=%s to disable ANSI: code=%d out=%q", env.k, env.v, c, buf.String())
+			}
+		})
+	}
+}
+
+func FuzzNormalizeArgs(f *testing.F) {
+	seeds := []string{
+		"",
+		"new\x00app\x00--storage",
+		"new\x00app\x00--storage\x00--api",
+		"new\x00app\x00--storage\x00postgres",
+		"new\x00app\x00--\x00--storage",
+		"init\x00--storage\x00.",
+		"init\x00--storage\x00../repo",
+		"adopt\x00--storage\x00/tmp/demo",
+		"check\x00--storage",
+	}
+	for _, s := range seeds {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, raw string) {
+		var orig []string
+		if raw != "" {
+			orig = strings.Split(raw, "\x00")
+		}
+		snapshot := slices.Clone(orig)
+
+		out := normalizeArgs(orig)
+		if !slices.Equal(orig, snapshot) {
+			t.Fatalf("normalizeArgs mutated input slice: got %v, want %v", orig, snapshot)
+		}
+		if len(out) != len(orig) {
+			t.Fatalf("len(out)=%d, want %d", len(out), len(orig))
+		}
+		if len(orig) > 0 && orig[0] != "new" && orig[0] != "init" && orig[0] != "adopt" {
+			if !slices.Equal(out, orig) {
+				t.Fatalf("non-new/init command modified: %v -> %v", orig, out)
+			}
+		}
+		// Arguments after "--" must remain untouched.
+		if idx := slices.Index(orig, "--"); idx >= 0 {
+			if !slices.Equal(out[idx:], orig[idx:]) {
+				t.Fatalf("args after -- modified: %v -> %v", orig[idx:], out[idx:])
+			}
+		}
+		// Must be idempotent.
+		again := normalizeArgs(out)
+		if !slices.Equal(again, out) {
+			t.Fatalf("normalizeArgs not idempotent: %v -> %v -> %v", orig, out, again)
+		}
+	})
+}

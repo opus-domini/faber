@@ -1,0 +1,30 @@
+package domain_test
+
+import (
+	"testing"
+	"time"
+
+	"[[.Module]]/internal/domain"
+)
+
+func TestCheckHealth(t *testing.T) {
+	now := time.Date(2026, time.December, 6, 12, 0, 0, 0, time.UTC)
+	got := domain.CheckHealth("[[.Name]]", "1.0.0", now)
+	if got.Status != "ok" {
+		t.Fatalf("status = %q, want ok", got.Status)
+	}
+	if got.Service != "[[.Name]]" {
+		t.Fatalf("service = %q, want [[.Name]]", got.Service)
+	}
+	if got.Version != "1.0.0" {
+		t.Fatalf("version = %q, want 1.0.0", got.Version)
+	}
+	if !got.Timestamp.Equal(now) {
+		t.Fatalf("timestamp = %v, want %v", got.Timestamp, now)
+	}
+
+	fallback := domain.CheckHealth("", "", now)
+	if fallback.Service != "[[.Name]]" || fallback.Version != "dev" {
+		t.Fatalf("unexpected defaults: %+v", fallback)
+	}
+}

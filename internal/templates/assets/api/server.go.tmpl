@@ -1,0 +1,134 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"time"
+
+	"[[.Module]]/internal/domain"
+[[- if .HasStorage]]
+	"[[.Module]]/internal/storage"
+[[- end]]
+[[- if .Web]]
+	"[[.Module]]/internal/ui"
+[[- end]]
+	"[[.Module]]/pkg/[[.PackageName]]"
+)
+
+const (
+	readHeaderTimeout = 5 * time.Second
+	shutdownTimeout   = 5 * time.Second
+)
+
+// Server serves the HTTP API endpoints with graceful context shutdown.
+type Server struct {
+	addr  string
+	mux   *http.ServeMux
+[[- if .HasStorage]]
+	store storage.Store
+[[- end]]
+}
+
+// NewServer builds a configured HTTP server bound to addr.
+[[- if .HasStorage]]
+func NewServer(addr string, store storage.Store) *Server {
+[[- else]]
+func NewServer(addr string) *Server {
+[[- end]]
+	if addr == "" {
+		addr = "127.0.0.1:8080"
+	}
+	s := &Server{
+		addr:  addr,
+		mux:   http.NewServeMux(),
+[[- if .HasStorage]]
+		store: store,
+[[- end]]
+	}
+	s.routes()
+	return s
+}
+
+func (s *Server) routes() {
+	s.mux.HandleFunc("GET /healthz", s.handleHealth)
+	s.mux.HandleFunc("GET /api/v1/status", s.handleHealth)
+[[- if .Web]]
+	s.mux.Handle("GET /", http.FileServerFS(ui.DistFS()))
+[[- end]]
+}
+
+// Handler returns the underlying HTTP handler for testing or custom listeners.
+func (s *Server) Handler() http.Handler {
+	return s.mux
+}
+
+// Run starts listening on the configured address and shuts down gracefully when ctx is canceled.
+func (s *Server) Run(ctx context.Context) error {
+	lc := net.ListenConfig{}
+	ln, err := lc.Listen(ctx, "tcp", s.addr)
+	if err != nil {
+		return fmt.Errorf("listen %s: %w", s.addr, err)
+	}
+	return s.Serve(ctx, ln)
+}
+
+// Serve serves HTTP traffic on ln until ctx is canceled.
+func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
+	httpSrv := &http.Server{
+		Handler:           s.mux,
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- httpSrv.Serve(ln)
+	}()
+
+	select {
+	case <-ctx.Done():
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+		defer cancel()
+		if err := httpSrv.Shutdown(shutdownCtx); err != nil {
+			return fmt.Errorf("shutdown http server: %w", err)
+		}
+		err := <-errCh
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("serve http: %w", err)
+		}
+		return nil
+	case err := <-errCh:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			return fmt.Errorf("serve http: %w", err)
+		}
+		return nil
+	}
+}
+
+func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	health := domain.CheckHealth("[[.Name]]", [[.PackageName]].Version(), time.Now())
+	code := http.StatusOK
+[[- if .HasStorage]]
+	storageState := "disabled"
+	if s.store != nil {
+		if err := s.store.Ping(r.Context()); err != nil {
+			storageState = "error"
+			health.Status = "degraded"
+			code = http.StatusServiceUnavailable
+		} else {
+			storageState = "ok"
+		}
+	}
+	payload := toHealthResponse(health, storageState)
+[[- else]]
+	_ = r
+	payload := toHealthResponse(health)
+[[- end]]
+
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.WriteHeader(code)
+	_ = json.NewEncoder(w).Encode(payload)
+}

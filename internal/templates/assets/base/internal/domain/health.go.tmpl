@@ -1,0 +1,29 @@
+// Package domain contains pure domain types and business rules for [[.Name]].
+// This is a leaf package enforced by depguard.
+package domain
+
+import "time"
+
+// HealthStatus represents the domain-level health report of the service.
+type HealthStatus struct {
+	Service   string    `json:"service"`
+	Status    string    `json:"status"`
+	Version   string    `json:"version"`
+	Timestamp time.Time `json:"timestamp"`
+}
+
+// CheckHealth builds a deterministic health status snapshot.
+func CheckHealth(service, version string, now time.Time) HealthStatus {
+	if service == "" {
+		service = "[[.Name]]"
+	}
+	if version == "" {
+		version = "dev"
+	}
+	return HealthStatus{
+		Service:   service,
+		Status:    "ok",
+		Version:   version,
+		Timestamp: now.UTC(),
+	}
+}

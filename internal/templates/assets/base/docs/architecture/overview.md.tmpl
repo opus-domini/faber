@@ -1,0 +1,149 @@
+[[if .DocsIsPTBR -]]
+# Visão Arquitetural
+
+**[[.Title]]** segue a organização em camadas do Golden Path Go com fronteiras impostas mecanicamente por `depguard` em `.golangci.yml`. Em vez de depender apenas de convenções textuais em prompts ou code review manual, violações de acoplamento falham imediatamente em `make lint` e `make ci-fast`.
+
+## Diagrama de Camadas
+[[else -]]
+# Architecture Overview
+
+**[[.Title]]** follows the Go Golden Path layered layout with package boundaries mechanically enforced by `depguard` in `.golangci.yml`. Instead of relying on prose conventions in prompts or manual code review, coupling violations fail immediately in `make lint` and `make ci-fast`.
+
+## Layer Diagram
+[[end]]
+```mermaid
+flowchart TB
+  subgraph SG_ENTRY["[[if .DocsIsPTBR]]Entrada[[else]]Entrypoint[[end]]"]
+    CMD["cmd/[[.Name]]<br/>[[if .DocsIsPTBR]]Entrypoint mínimo[[else]]Thin entrypoint[[end]]"]
+[[- if .CLI]]
+    CLI["internal/cli<br/>[[if .DocsIsPTBR]]Comandos Cobra[[else]]Cobra commands[[end]]"]
+    CMD --> CLI
+[[- end]]
+  end
+[[- if or .Daemon .HasHTTP .Web]]
+
+  subgraph SG_RUNTIME["[[if .DocsIsPTBR]]Transporte & Execução[[else]]Transport & Runtime[[end]]"]
+[[- if .Daemon]]
+    DAEMON["internal/daemon<br/>[[if .DocsIsPTBR]]Lifecycle & Sinais[[else]]Lifecycle & Signals[[end]]"]
+[[- end]]
+[[- if .HasHTTP]]
+    API["internal/api<br/>HTTP & DTOs"]
+[[- end]]
+[[- if .Web]]
+    UI["internal/ui<br/>[[if .DocsIsPTBR]]SPA Embarcada (web/)[[else]]Embedded SPA (web/)[[end]]"]
+[[- end]]
+  end
+[[- end]]
+
+  subgraph SG_CORE["[[if .DocsIsPTBR]]Domínio & Contrato Público[[else]]Domain & Public Contract[[end]]"]
+    DOMAIN["internal/domain<br/>[[if .DocsIsPTBR]]Domínio Puro (Leaf)[[else]]Pure Domain (Leaf)[[end]]"]
+    PKG["pkg/[[.PackageName]]<br/>[[if .DocsIsPTBR]]Contrato Público[[else]]Public Contract[[end]]"]
+  end
+[[- if .HasStorage]]
+
+  subgraph SG_DATA["[[if .DocsIsPTBR]]Persistência (Port & Adapter)[[else]]Persistence (Port & Adapter)[[end]]"]
+    PORT["internal/storage<br/>[[if .DocsIsPTBR]]Porta / Interface[[else]]Port / Interface[[end]]"]
+    ADAPTER["internal/storage/[[.StoragePackage]]<br/>[[if .DocsIsPTBR]]Adapter [[.StorageDisplayName]][[else]][[.StorageDisplayName]] Adapter[[end]]"]
+    ADAPTER --> PORT
+  end
+[[- end]]
+
+  CMD --> PKG
+[[- if .Daemon]]
+[[- if .CLI]]
+  CLI --> DAEMON
+[[- else]]
+  CMD --> DAEMON
+[[- end]]
+[[- end]]
+[[- if .HasHTTP]]
+[[- if .Daemon]]
+  DAEMON --> API
+[[- else if .CLI]]
+  CLI --> API
+[[- else]]
+  CMD --> API
+[[- end]]
+[[- end]]
+[[- if .Web]]
+  API --> UI
+[[- end]]
+[[- if .HasHTTP]]
+  API --> DOMAIN
+[[- else if .Daemon]]
+  DAEMON --> DOMAIN
+[[- else if .CLI]]
+  CLI --> DOMAIN
+[[- else]]
+  CMD --> DOMAIN
+[[- end]]
+[[- if .HasStorage]]
+[[- if .HasHTTP]]
+  API --> PORT
+[[- else if .Daemon]]
+  DAEMON --> PORT
+[[- else if .CLI]]
+  CLI --> PORT
+[[- else]]
+  CMD --> PORT
+[[- end]]
+[[- end]]
+
+  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
+  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
+  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
+
+  class CMD entry
+[[- if .CLI]]
+  class CLI entry
+[[- end]]
+[[- if .Daemon]]
+  class DAEMON core
+[[- end]]
+[[- if .HasHTTP]]
+  class API core
+[[- end]]
+[[- if .Web]]
+  class UI neutral
+[[- end]]
+  class DOMAIN,PKG domain
+[[- if .HasStorage]]
+  class PORT domain
+  class ADAPTER neutral
+[[- end]]
+```
+
+[[if .DocsIsPTBR -]]
+## Fronteiras Verificadas em Lint (`depguard`)
+
+| Regra | Escopo | Garantia mecânica e motivo |
+|---|---|---|
+| `pkg-no-internal` | `pkg/[[.PackageName]]/**` | Nunca importa `internal/`, mantendo o contrato público estável e livre de detalhes privados. |
+| `domain-is-leaf` | `internal/domain/**` | Proíbe importar `internal/cli`, `internal/api`, `internal/storage`, `internal/daemon` e `internal/ui`, preservando regras de negócio puras e testáveis sem I/O. |
+[[- if .HasStorage]]
+| `[[.StoragePackage]]-adapter-boundary` | Todo código de produção fora de `internal/storage/[[.StoragePackage]]/**` | Restringe `database/sql` e `[[.StorageDriverModule]]` exclusivamente ao adapter, impedindo vazamento de SQL ou driver para transporte e domínio. |
+[[- end]]
+[[- if .Web]]
+
+## Convenção `web/` e `internal/ui/`
+
+O código-fonte da SPA Vite + React + TypeScript vive em `web/`, enquanto `internal/ui/embed.go` embute os ativos compilados (`//go:embed all:dist`) no binário único Go. Essa separação mantém o ecossistema Node isolado dos pacotes Go sem exigir runtime externo em produção.
+[[- end]]
+[[else -]]
+## Lint-Enforced Boundaries (`depguard`)
+
+| Rule | Scope | Mechanical guarantee and rationale |
+|---|---|---|
+| `pkg-no-internal` | `pkg/[[.PackageName]]/**` | Never imports `internal/`, keeping the public contract stable and free from private implementation details. |
+| `domain-is-leaf` | `internal/domain/**` | Blocks imports of `internal/cli`, `internal/api`, `internal/storage`, `internal/daemon`, and `internal/ui`, keeping business logic pure and testable without I/O. |
+[[- if .HasStorage]]
+| `[[.StoragePackage]]-adapter-boundary` | All production code outside `internal/storage/[[.StoragePackage]]/**` | Restricts `database/sql` and `[[.StorageDriverModule]]` strictly to the adapter, preventing SQL or driver leakage into transport and domain layers. |
+[[- end]]
+[[- if .Web]]
+
+## `web/` and `internal/ui/` Convention
+
+The Vite + React + TypeScript SPA source lives under `web/`, while `internal/ui/embed.go` embeds built assets (`//go:embed all:dist`) into the single Go binary. This keeps the Node toolchain isolated from Go packages while shipping zero external runtime dependencies.
+[[- end]]
+[[end -]]

@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci-fast:
+    name: Fast CI Gate (PR)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+[[- if .Web]]
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "[[.NodeVersion]]"
+[[- end]]
+
+      - name: Install golangci-lint
+        uses: golangci/golangci-lint-action@v7
+        with:
+          version: v[[.GolangCILintVersion]]
+          args: --version
+
+      - name: Run ci-fast
+        run: make ci-fast
+
+      - name: Publish coverage summary
+        if: always()
+        run: |
+          if [ -f .work/tmp/coverage.out ]; then
+            {
+              echo "## Go Test Coverage"
+              echo '```text'
+              go tool cover -func=.work/tmp/coverage.out | tail -n 1
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload coverage profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-profile
+          path: .work/tmp/coverage.out
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ci-full:
+    name: Full CI Gate (Mainline)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: ci-fast
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v[[.GovulncheckVersion]]
+
+      - name: Run vulnerability scan
+        run: make vuln

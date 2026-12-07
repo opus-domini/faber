@@ -1,0 +1,18 @@
+- [Overview](/)
+- Operating Model
+  - [Pragmatic SDD & Harness Engineering](/overview/sdlc-model.md)
+- Getting Started
+  - [Quickstart](/getting-started/quickstart.md)
+- Architecture
+  - [Architecture & Boundaries](/architecture/overview.md)
+- Reference
+  - [CLI Commands](/reference/cli.md)
+  - [SDLC Skills Catalog](/reference/skills.md)
+- Decisions (ADRs)
+  - [ADR Index](/adr/)
+  - [ADR 0001: Deterministic Golden Path & Embedded Harness](/adr/0001-golden-path-harness.md)
+  - [ADR 0002: `.faber.json` Manifest & `faber update`](/adr/0002-managed-manifest-and-updates.md)
+  - [ADR 0003: Dedicated Brownfield Adoption (`faber init`)](/adr/0003-brownfield-init.md)
+  - [ADR 0004: Zero-TUI Agent-First CLI](/adr/0004-zero-tui-agent-first-cli.md)
+  - [ADR 0005: `.work/` Workspace, Artifacts & Agentic Testing](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)
+  - [ADR 0006: English Core & Explicit Project Locales](/adr/0006-english-core-and-project-locales.md)

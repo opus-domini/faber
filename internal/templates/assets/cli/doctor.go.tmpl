@@ -1,0 +1,30 @@
+package cli
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/spf13/cobra"
+
+	"[[.Module]]/internal/domain"
+	"[[.Module]]/pkg/[[.PackageName]]"
+)
+
+func newDoctorCmd() *cobra.Command {
+	var asJSON bool
+	cmd := &cobra.Command{
+		Use:   "doctor",
+		Short: "Validate runtime health and environment",
+		Args:  noArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			health := domain.CheckHealth("[[.Name]]", [[.PackageName]].Version(), time.Now())
+			if asJSON {
+				return writeJSON(cmd.OutOrStdout(), health)
+			}
+			_, err := fmt.Fprintf(cmd.OutOrStdout(), "service: %s\nstatus:  %s\nversion: %s\n", health.Service, health.Status, health.Version)
+			return err
+		},
+	}
+	cmd.Flags().BoolVar(&asJSON, "json", false, "Emit output as JSON")
+	return cmd
+}

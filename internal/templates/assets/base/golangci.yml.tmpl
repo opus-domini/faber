@@ -1,0 +1,97 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - copyloopvar
+    - depguard
+    - errcheck
+    - errorlint
+    - exhaustive
+    - goconst
+    - gocritic
+    - gocyclo
+    - gosec
+    - govet
+    - ineffassign
+    - intrange
+    - misspell
+    - noctx
+    - nolintlint
+    - revive
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - whitespace
+  settings:
+    depguard:
+      rules:
+        pkg-no-internal:
+          files:
+            - "**/pkg/[[.PackageName]]/**"
+          deny:
+            - pkg: [[.Module]]/internal
+              desc: public pkg/[[.PackageName]] must stay dependency-free and never import internal packages
+        domain-is-leaf:
+          files:
+            - "**/internal/domain/**"
+          deny:
+            - pkg: [[.Module]]/internal/cli
+              desc: internal/domain is a leaf package and must not import internal/cli
+            - pkg: [[.Module]]/internal/api
+              desc: internal/domain is a leaf package and must not import internal/api
+            - pkg: [[.Module]]/internal/storage
+              desc: internal/domain is a leaf package and must not import internal/storage
+            - pkg: [[.Module]]/internal/daemon
+              desc: internal/domain is a leaf package and must not import internal/daemon
+            - pkg: [[.Module]]/internal/ui
+              desc: internal/domain is a leaf package and must not import internal/ui
+[[- if .HasStorage]]
+        [[.StoragePackage]]-adapter-boundary:
+          files:
+            - "!$test"
+            - "!**/internal/storage/[[.StoragePackage]]/**"
+          deny:
+            - pkg: database/sql
+              desc: database/sql is an implementation detail isolated under internal/storage/[[.StoragePackage]]
+            - pkg: [[.StorageDriverModule]]
+              desc: the [[.StorageDisplayName]] driver is imported only under internal/storage/[[.StoragePackage]]
+[[- end]]
+    gocyclo:
+      min-complexity: 15
+    goconst:
+      min-len: 3
+      min-occurrences: 4
+    revive:
+      rules:
+        - name: exported
+          disabled: false
+        - name: var-naming
+          disabled: false
+        - name: error-return
+          disabled: false
+        - name: error-strings
+          disabled: false
+        - name: increment-decrement
+          disabled: false
+        - name: blank-imports
+          disabled: false
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - goconst
+          - gocyclo
+          - gosec
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt

@@ -1,0 +1,68 @@
+# Contributing to Faber
+
+Thank you for your interest in contributing to **Faber**. This guide explains how to set up your environment, run the quality gates, and follow the repository workflow.
+
+## Prerequisites
+
+Activate the pinned toolchain defined in `mise.toml` (Go, `golangci-lint`, and `govulncheck`):
+
+```bash
+mise install
+```
+
+If you do not use `mise`, install the exact versions listed in `mise.toml` manually along with `git`, `make`, and `python3` (used by `make docs-serve`). Verify your environment with:
+
+```bash
+make build
+./bin/faber doctor
+```
+
+## Quality Gates
+
+Local development and GitHub Actions share the same `Makefile` targets:
+
+```bash
+make test-short     # Fast Go test loop (-short -race -shuffle=on, skips slow golden matrix)
+make test           # Full Go tests with -race and -shuffle=on (includes Fuzz* regression corpora)
+make fuzz           # Run native Go Fuzz* targets (FUZZ_TIME=15s by default)
+make fix            # Format Go code (golangci-lint fmt) and tidy go.mod/go.sum
+make docs-check     # Validate docs/_sidebar.md links and ensure no orphan docs pages
+make self-check     # Build bin/faber and audit this repository against all 14 base invariants
+make ci-fast        # Pull request gate: tidy-check, fmt-check, vet, lint, test-coverage, docs-check, build, self-check
+make ci-full        # Mainline gate: ci-fast + govulncheck (vuln)
+```
+
+Before opening a pull request, ensure `make ci-fast` (and `make ci-full` when changing dependencies or tooling) passes cleanly.
+
+## Workflow & Proportionality Tracks
+
+This repository follows the same Pragmatic SDD harness it generates. Read [`AGENTS.md`](AGENTS.md) and [`specs/README.md`](specs/README.md) before starting substantial changes, and choose the track proportional to your change:
+
+- **Fast track:** isolated bugfix, copy tweak, or low-risk configuration change. Branch, add regression tests, run `make ci-fast`, and open a pull request.
+- **Standard track:** new feature, CLI flag, template capability, or multi-package refactor. Write a specification (`specs/{YYYY-MM}/{DD}-{slug}/spec.md`) and implementation plan (`plan.md`), implement milestone by milestone, perform a review, and update living docs in `docs/`.
+- **Architectural track:** boundary changes, new storage engines, manifest schema changes, or contract breaks. Follow the standard track plus external research (`.work/refs/`, gitignored) and a permanent ADR under `docs/adr/`.
+
+### Workspace & Artifact Hygiene
+
+- **Local scratch and references:** keep disposable logs, coverage profiles, benchmarks, and previews under `.work/tmp/` (cleaned by `make clean`) and external reference clones under `.work/refs/` (preserved by `make clean`). Never commit files from `.work/`.
+- **No binaries in `specs/`:** `specs/` is strictly text-only Markdown. `faber check` rejects binary media (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`) inside `specs/`. Place durable diagrams (prefer Mermaid text-first) or visual assets in `docs/assets/<topic>/` and link them from `docs/`.
+- **Canonical harness sync:** the 9 canonical files under `internal/templates/assets/harness/` are the single source of truth for `.agents/skills/sdlc-*/SKILL.md`, `specs/README.md`, `scripts/go-test-nonempty.sh`, and `internal/contract/docs_test.go`. Whenever you update canonical harness assets, sync this repository via `./bin/faber update .` so `TestSkillsCanonicalSync` and `make self-check` stay green.
+- **Language:** all code, comments, CLI messages, documentation, ADRs, canonical skills, and specifications in `faber` itself are written in English.
+
+## Commit Style
+
+Use [Conventional Commits](https://www.conventionalcommits.org/) in English with clear, atomic scopes:
+
+- `feat(cli): add --lang, --docs-lang, and --specs-lang flags`
+- `fix(updater): reject symlinked manifest targets during preflight`
+- `docs(adr): add ADR 0006 for English core and project locales`
+- `test(manifest): cover default en fallback for legacy v1 manifests`
+- `chore(deps): bump golangci-lint to v2.15.0`
+
+## Pull Request Checklist
+
+- [ ] `make ci-fast` passes with zero lint or test failures.
+- [ ] New or changed behavior includes black-box tests (no test theater; negative proofs where invariants apply).
+- [ ] Public behavior changes are reflected in `docs/` (and `docs/_sidebar.md` for new pages).
+- [ ] Architectural decisions are recorded in `docs/adr/`.
+- [ ] No binary assets were added under `specs/` and no files from `.work/` were committed.

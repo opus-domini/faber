@@ -1,0 +1,14 @@
+package [[.PackageName]]_test
+
+import (
+	"testing"
+
+	"[[.Module]]/pkg/[[.PackageName]]"
+)
+
+func TestVersionDefault(t *testing.T) {
+	if got := [[.PackageName]].Version(); got == "" {
+		t.Fatal("Version() must not be empty")
+	}
+	_ = [[.PackageName]].Commit()
+}

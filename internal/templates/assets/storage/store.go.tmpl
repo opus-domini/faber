@@ -1,0 +1,11 @@
+// Package storage defines persistence ports owned by the application layer.
+// Concrete database drivers are isolated in subpackages (e.g. storage/sqlite, storage/postgres, storage/mysql, storage/mariadb).
+package storage
+
+import "context"
+
+// Store represents the minimal persistence contract exposed to upper layers.
+type Store interface {
+	Ping(ctx context.Context) error
+	Close() error
+}

@@ -1,0 +1,548 @@
+package audit_test
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/opus-domini/faber/internal/audit"
+	"github.com/opus-domini/faber/internal/manifest"
+	"github.com/opus-domini/faber/internal/scaffold"
+	"github.com/opus-domini/faber/internal/spec"
+)
+
+func TestCheckGeneratedRepoPassesAndDetectsDrift(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "checked-app")
+	cfg := spec.Default("checked-app")
+	cfg.CLI = true
+	cfg.API = true
+	cfg.Storage = spec.StorageSQLite
+	cfg.GitInit = false
+
+	if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: target}); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+
+	rep, err := audit.Check(target)
+	if err != nil {
+		t.Fatalf("Check(clean): %v", err)
+	}
+	if !rep.Passed || rep.FailedCount != 0 {
+		t.Fatalf("expected clean repo to pass all checks, got %+v", rep)
+	}
+
+	// Introduce drift: empty a skill, comment out depguard, remove mise.toml, and strip exec bit.
+	if err := os.Remove(filepath.Join(target, "mise.toml")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(target, ".agents", "skills", "sdlc-review", "SKILL.md"), []byte(""), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(target, ".golangci.yml"), []byte("version: \"2\"\n# depguard\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(filepath.Join(target, "scripts", "go-test-nonempty.sh"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	drifted, err := audit.Check(target)
+	if err != nil {
+		t.Fatalf("Check(drifted): %v", err)
+	}
+	if drifted.Passed {
+		t.Fatal("expected drifted repo to fail check")
+	}
+	if drifted.FailedCount != 6 {
+		t.Fatalf("expected 6 failed checks (including cap-sqlite-depguard and faber-manifest disk drift), got %d (%+v)", drifted.FailedCount, drifted.Findings)
+	}
+}
+
+func TestCheckDetectsMissingManifestAndCapabilityDrift(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "cap-app")
+	cfg := spec.ProjectConfig{
+		Name:    "cap-app",
+		Module:  "github.com/acme/cap-app",
+		CLI:     true,
+		API:     true,
+		Storage: spec.StorageSQLite,
+		Web:     true,
+		Omarchy: true,
+		GitInit: false,
+	}
+	if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: target}); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+
+	rep, err := audit.Check(target)
+	if err != nil || !rep.Passed {
+		t.Fatalf("expected full capability repo to pass: err=%v rep=%+v", err, rep)
+	}
+
+	// Remove SQLite depguard rule while keeping generic depguard: capability check must catch it.
+	if err := os.WriteFile(filepath.Join(target, ".golangci.yml"), []byte("version: \"2\"\nlinters:\n  enable:\n    - depguard\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Also remove web embed.go, web/package.json, and omarchy manifest.json to verify capability checks fail.
+	if err := os.Remove(filepath.Join(target, "internal", "ui", "embed.go")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(target, "web", "package.json")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(target, "packaging", "omarchy", "manifest.json")); err != nil {
+		t.Fatal(err)
+	}
+	drifted, err := audit.Check(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if drifted.Passed || drifted.FailedCount != 4 {
+		t.Fatalf("expected exactly 4 capability checks to fail, got %+v", drifted)
+	}
+	failedIDs := map[string]bool{}
+	for _, f := range drifted.Findings {
+		if !f.Passed {
+			failedIDs[f.ID] = true
+		}
+	}
+	for _, id := range []string{"cap-sqlite-depguard", "cap-web-embed", "cap-web-package", "cap-omarchy-manifest"} {
+		if !failedIDs[id] {
+			t.Errorf("expected capability check %s to fail", id)
+		}
+	}
+
+	// Missing .faber.json must fail faber-manifest.
+	if err := os.Remove(filepath.Join(target, ".faber.json")); err != nil {
+		t.Fatal(err)
+	}
+	noManifest, err := audit.Check(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if noManifest.Passed {
+		t.Fatal("expected missing .faber.json to fail check")
+	}
+}
+
+func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
+	newRepo := func(t *testing.T) string {
+		t.Helper()
+		dir := filepath.Join(t.TempDir(), "manifest-audit")
+		cfg := spec.Default("manifest-audit")
+		cfg.GitInit = false
+		if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+			t.Fatalf("Generate: %v", err)
+		}
+		return dir
+	}
+
+	findByID := func(t *testing.T, rep audit.Report, id string) audit.Finding {
+		t.Helper()
+		for _, f := range rep.Findings {
+			if f.ID == id {
+				return f
+			}
+		}
+		t.Fatalf("finding %s not found in %+v", id, rep.Findings)
+		return audit.Finding{}
+	}
+
+	t.Run("corrupted json", func(t *testing.T) {
+		dir := newRepo(t)
+		if err := os.WriteFile(filepath.Join(dir, manifest.FileName), []byte("{bad"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if findByID(t, rep, "faber-manifest").Passed {
+			t.Fatal("expected corrupted .faber.json to fail")
+		}
+	})
+
+	t.Run("future schema version", func(t *testing.T) {
+		dir := newRepo(t)
+		raw := `{"schema_version":99,"faber_version":"9.0.0","project":{"name":"manifest-audit","module":"example.com/manifest-audit"},"managed_files":{}}`
+		if err := os.WriteFile(filepath.Join(dir, manifest.FileName), []byte(raw), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := findByID(t, rep, "faber-manifest")
+		if f.Passed || !strings.Contains(f.Message, "schema_version 99") {
+			t.Fatalf("expected future schema_version failure, got %+v", f)
+		}
+	})
+
+	t.Run("incomplete managed_files", func(t *testing.T) {
+		dir := newRepo(t)
+		raw := `{"schema_version":1,"faber_version":"0.1.0","project":{"name":"manifest-audit","module":"example.com/manifest-audit","capabilities":[]},"managed_files":{}}`
+		if err := os.WriteFile(filepath.Join(dir, manifest.FileName), []byte(raw), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := findByID(t, rep, "faber-manifest")
+		if f.Passed || !strings.Contains(f.Message, "missing managed_files entries") {
+			t.Fatalf("expected missing managed_files entries failure, got %+v", f)
+		}
+	})
+
+	t.Run("outdated upstream baseline still passes with notice", func(t *testing.T) {
+		dir := newRepo(t)
+		rel := ".agents/skills/sdlc-plan/SKILL.md"
+		oldContent := []byte("---\nname: sdlc-plan\n---\nolder release\n")
+		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(rel)), oldContent, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, _, err := manifest.ReadFromRoot(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m.ManagedFiles[rel] = manifest.HashContent(oldContent)
+		if err := manifest.WriteToRoot(root, m); err != nil {
+			t.Fatal(err)
+		}
+		_ = root.Close()
+
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := findByID(t, rep, "faber-manifest")
+		if !f.Passed || !strings.Contains(f.Message, "1 managed file update(s) available") {
+			t.Fatalf("expected passing outdated notice, got %+v", f)
+		}
+	})
+
+	t.Run("symlinks rejected on manifest and managed skill", func(t *testing.T) {
+		dir := newRepo(t)
+		outside := filepath.Join(t.TempDir(), "outside.md")
+		if err := os.WriteFile(outside, []byte("---\nname: sdlc-docs\n---\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		skillPath := filepath.Join(dir, ".agents", "skills", "sdlc-docs", "SKILL.md")
+		if err := os.Remove(skillPath); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(outside, skillPath); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if findByID(t, rep, "sdlc-skills").Passed || findByID(t, rep, "faber-manifest").Passed {
+			t.Fatalf("expected symlinked skill to fail both sdlc-skills and faber-manifest, got %+v", rep.Findings)
+		}
+
+		// Symlink at .faber.json also fails faber-manifest.
+		if err := os.Remove(filepath.Join(dir, manifest.FileName)); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(outside, filepath.Join(dir, manifest.FileName)); err != nil {
+			t.Fatal(err)
+		}
+		rep2, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if findByID(t, rep2, "faber-manifest").Passed {
+			t.Fatal("expected symlink .faber.json to fail")
+		}
+	})
+}
+
+func TestCheckStorageEngineCapabilities(t *testing.T) {
+	cases := []struct {
+		kind      spec.StorageKind
+		findingID string
+	}{
+		{spec.StoragePostgres, "cap-postgres-depguard"},
+		{spec.StorageMySQL, "cap-mysql-depguard"},
+		{spec.StorageMariaDB, "cap-mariadb-depguard"},
+	}
+	for _, tc := range cases {
+		t.Run(string(tc.kind), func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "svc-"+string(tc.kind))
+			cfg := spec.Default("svc-" + string(tc.kind))
+			cfg.API = true
+			cfg.Storage = tc.kind
+			cfg.GitInit = false
+			if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+				t.Fatalf("Generate: %v", err)
+			}
+			rep, err := audit.Check(dir)
+			if err != nil || !rep.Passed {
+				t.Fatalf("expected clean %s repo to pass: err=%v rep=%+v", tc.kind, err, rep)
+			}
+
+			// Removing engine boundary while leaving generic depguard must fail that engine's check.
+			if err := os.WriteFile(filepath.Join(dir, ".golangci.yml"), []byte("version: \"2\"\nlinters:\n  enable:\n    - depguard\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			drifted, err := audit.Check(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if drifted.Passed || drifted.FailedCount != 1 || drifted.Findings[len(drifted.Findings)-1].ID != tc.findingID {
+				t.Fatalf("expected %s to fail, got %+v", tc.findingID, drifted.Findings)
+			}
+		})
+	}
+}
+
+func TestCheckInvalidPaths(t *testing.T) {
+	if _, err := audit.Check(filepath.Join(t.TempDir(), "does-not-exist")); err == nil {
+		t.Fatal("expected error for missing directory")
+	}
+
+	filePath := filepath.Join(t.TempDir(), "plain-file")
+	if err := os.WriteFile(filePath, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := audit.Check(filePath); err == nil {
+		t.Fatal("expected error for non-directory path")
+	}
+}
+
+func TestCheckAllowlistGitignoreEmbeddedOmarchyAndResidual(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "brownfield-app")
+	cfg := spec.ProjectConfig{
+		Name:    "brownfield-app",
+		Module:  "github.com/acme/brownfield-app",
+		CLI:     true,
+		Omarchy: true,
+		GitInit: false,
+	}
+	if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+
+	// Switch .gitignore to allowlist mode (*): work-gitignored must pass.
+	allowlist := "*\n!/.gitignore\n!/cmd\n!/internal\n"
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(allowlist), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	// Move Omarchy manifest from packaging/omarchy/ to internal/omarchy/plugin/ (embedded layout).
+	if err := os.RemoveAll(filepath.Join(dir, "packaging", "omarchy")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "internal", "omarchy", "plugin"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "internal", "omarchy", "plugin", "manifest.json"), []byte(`{"id":"acme.brownfield-app"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	rep, err := audit.Check(dir)
+	if err != nil || !rep.Passed {
+		t.Fatalf("expected allowlist gitignore + embedded omarchy manifest to pass: err=%v rep=%+v", err, rep)
+	}
+
+	// Negating .work/ inside allowlist mode must fail work-gitignored.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(allowlist+"!/.work/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	negated, err := audit.Check(dir)
+	if err != nil || negated.Passed {
+		t.Fatalf("expected negated .work/ to fail audit: err=%v rep=%+v", err, negated)
+	}
+
+	// Missing .faber.json must hint `faber init`.
+	if err := os.Remove(filepath.Join(dir, manifest.FileName)); err != nil {
+		t.Fatal(err)
+	}
+	noMan, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundInitHint := false
+	for _, f := range noMan.Findings {
+		if f.ID == "faber-manifest" && !f.Passed && strings.Contains(f.Hint, "faber init") {
+			foundInitHint = true
+		}
+	}
+	if !foundInitHint {
+		t.Fatalf("expected missing .faber.json finding hint to mention `faber init`, got %+v", noMan.Findings)
+	}
+
+	// CheckResidual omits the 5 managed harness checks even when skills/manifest are deleted,
+	// while still catching non-harness issues (negated .refs/) and checking planned capabilities.
+	if err := os.RemoveAll(filepath.Join(dir, ".agents")); err != nil {
+		t.Fatal(err)
+	}
+	planned := manifest.Manifest{
+		SchemaVersion: manifest.CurrentSchemaVersion,
+		FaberVersion:  "dev",
+		Project: manifest.ProjectInfo{
+			Name:         "brownfield-app",
+			Module:       "github.com/acme/brownfield-app",
+			Capabilities: []string{"cli", "omarchy"},
+		},
+	}
+	residual, err := audit.CheckResidual(dir, planned)
+	if err != nil {
+		t.Fatalf("CheckResidual: %v", err)
+	}
+	if residual.Passed || residual.FailedCount != 1 {
+		t.Fatalf("expected exactly 1 residual failure (work-gitignored), got %+v", residual)
+	}
+	for _, f := range residual.Findings {
+		switch f.ID {
+		case "sdlc-skills", "specs-contract", "docs-contract-test", "nonempty-test-script", "faber-manifest":
+			t.Errorf("CheckResidual must omit harness-managed check %s", f.ID)
+		}
+	}
+}
+
+func TestCheckWorkGitignoredBrownfieldGuardAndSpecsNoBinaries(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "artifacts-guard")
+	cfg := spec.Default("artifacts-guard")
+	cfg.GitInit = false
+	if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+
+	clean, err := audit.Check(dir)
+	if err != nil || !clean.Passed {
+		t.Fatalf("expected clean baseline repo to pass: err=%v rep=%+v", err, clean)
+	}
+	if len(clean.Findings) != 14 {
+		t.Fatalf("expected 14 baseline findings, got %d (%+v)", len(clean.Findings), clean.Findings)
+	}
+
+	findByID := func(t *testing.T, rep audit.Report, id string) audit.Finding {
+		t.Helper()
+		for _, f := range rep.Findings {
+			if f.ID == id {
+				return f
+			}
+		}
+		t.Fatalf("finding %s not found in %+v", id, rep.Findings)
+		return audit.Finding{}
+	}
+
+	// 1. Missing .work/ in standard .gitignore fails work-gitignored with hint.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("/bin/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	missingWork, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fWork := findByID(t, missingWork, "work-gitignored")
+	if fWork.Passed || !strings.Contains(fWork.Hint, ".work/") {
+		t.Fatalf("expected work-gitignored failure with hint, got %+v", fWork)
+	}
+
+	// 2. Brownfield leak guard: legacy root .refs/ or .tmp/ on disk must also be ignored.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(".work/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, ".refs"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	exposedLegacy, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fLegacy := findByID(t, exposedLegacy, "work-gitignored")
+	if fLegacy.Passed || !strings.Contains(fLegacy.Message, ".refs/") {
+		t.Fatalf("expected brownfield leak guard to flag unignored .refs/, got %+v", fLegacy)
+	}
+	// Ignoring legacy .refs/ explicitly (or using allowlist *) satisfies the leak guard.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(".work/\n.refs/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	guardedLegacy, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !findByID(t, guardedLegacy, "work-gitignored").Passed {
+		t.Fatalf("expected ignored legacy .refs/ to pass work-gitignored, got %+v", guardedLegacy)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, ".refs")); err != nil {
+		t.Fatal(err)
+	}
+
+	// 3. Allowlist mode (*) passes work-gitignored, while negating !/.work/ fails it.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("*\n!/.gitignore\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	allowRep, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !findByID(t, allowRep, "work-gitignored").Passed {
+		t.Fatalf("expected allowlist .gitignore to pass work-gitignored, got %+v", allowRep)
+	}
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("*\n!/.work/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	negWork, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findByID(t, negWork, "work-gitignored").Passed {
+		t.Fatalf("expected negated !/.work/ to fail work-gitignored, got %+v", negWork)
+	}
+
+	// Restore clean .gitignore for specs-no-binaries checks.
+	if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte(".work/\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 4. Binary media committed inside specs/ (including uppercase extensions) fails specs-no-binaries.
+	nestedSpec := filepath.Join(dir, "specs", "2026-12", "06-demo")
+	if err := os.MkdirAll(nestedSpec, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nestedSpec, "shot.PNG"), []byte("png"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(nestedSpec, "deck.pdf"), []byte("pdf"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	binRep, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fBin := findByID(t, binRep, "specs-no-binaries")
+	if fBin.Passed || !strings.Contains(fBin.Message, "shot.PNG") || !strings.Contains(fBin.Message, "deck.pdf") || !strings.Contains(fBin.Hint, "docs/assets/") {
+		t.Fatalf("expected specs-no-binaries failure listing binaries and hint, got %+v", fBin)
+	}
+
+	// 5. Symlink inside specs/ is rejected.
+	if err := os.Remove(filepath.Join(nestedSpec, "shot.PNG")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(nestedSpec, "deck.pdf")); err != nil {
+		t.Fatal(err)
+	}
+	outside := filepath.Join(t.TempDir(), "outside.md")
+	if err := os.WriteFile(outside, []byte("# hi\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(nestedSpec, "link.md")); err != nil {
+		t.Fatal(err)
+	}
+	symRep, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if findByID(t, symRep, "specs-no-binaries").Passed {
+		t.Fatalf("expected symlink under specs/ to fail specs-no-binaries, got %+v", symRep)
+	}
+}

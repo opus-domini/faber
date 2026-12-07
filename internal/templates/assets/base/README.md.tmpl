@@ -1,0 +1,97 @@
+[[if .DocsIsPTBR -]]
+# [[.Title]]
+
+[[.Description]]
+
+> Criado com o [`faber`](https://github.com/opus-domini/faber): repositórios Go com guardrails reais para humanos e agentes de IA (Go [[.GoVersion]]).
+
+## Início Rápido
+
+```bash
+# Instalar/ativar toolchain pinada (Go, golangci-lint, govulncheck)
+mise install
+
+# Resolver dependências (go.sum), compilar e rodar o gate rápido completo
+make tidy && make ci-fast
+```
+
+## Capabilities Habilitadas
+
+- **Base Golden Path:** `.faber.json`, `mise.toml`, `.golangci.yml` v2 (`depguard`), `Makefile` (`ci-fast`/`ci-full`/`test-short`/`coverage-html`/`fuzz`/`fix`/`docs-check`/`docs-serve`), workspace local único `.work/` (`.work/refs/` preservada e `.work/tmp/` limpa por `make clean`), Docsify (`docs/` + `make docs-check`), `AGENTS.md`, skills `.agents/skills/sdlc-*` e `specs/README.md`.
+[[- if .CLI]]
+- **CLI:** Cobra agrupado (`doctor`, `version`, `completion`[[- if .HasHTTP]], `serve`[[- end]][[- if .Daemon]], `daemon`[[- end]]) com contrato Agent-First (`--json` inclusive em erro e códigos `0`, `1`, `64`).
+[[- end]]
+[[- if .HasHTTP]]
+- **API HTTP:** `net/http` com `/healthz`, `/api/v1/status` e graceful shutdown.
+[[- end]]
+[[- if .HasStorage]]
+- **Storage [[.StorageDisplayName]]:** adapter isolado em `internal/storage/[[.StoragePackage]]` (imposto via `depguard`).
+[[- end]]
+[[- if .Web]]
+- **Web SPA:** aplicação web Vite + React + TypeScript em `web/`, embarcada via `//go:embed` e integrada a `make build` e `make ci-fast`.
+[[- end]]
+[[- if .Daemon]]
+- **Daemon:** lifecycle em `internal/daemon/` e unit em `packaging/systemd/[[.Name]].service`.
+[[- end]]
+[[- if .Omarchy]]
+- **Plugin Omarchy:** `packaging/omarchy/` (`[[.OmarchyPluginID]]`).
+[[- end]]
+
+## Documentação Viva
+
+```bash
+make docs-serve
+```
+
+O alvo `docs-serve` (`[blocking]`) serve a pasta `docs/` em loopback (`http://127.0.0.1:3000` por padrão, configurável via `DOCS_HOST` e `DOCS_PORT`).
+
+Consulte também [`AGENTS.md`](./AGENTS.md) e [`specs/README.md`](./specs/README.md) para o fluxo SDLC do repositório.
+[[else -]]
+# [[.Title]]
+
+[[.Description]]
+
+> Built with [`faber`](https://github.com/opus-domini/faber): Go repositories with real guardrails for humans and AI agents (Go [[.GoVersion]]).
+
+## Quickstart
+
+```bash
+# Install/activate pinned toolchain (Go, golangci-lint, govulncheck)
+mise install
+
+# Resolve dependencies (go.sum), build, and run the fast quality gate
+make tidy && make ci-fast
+```
+
+## Enabled Capabilities
+
+- **Base Golden Path:** `.faber.json`, `mise.toml`, `.golangci.yml` v2 (`depguard`), `Makefile` (`ci-fast`/`ci-full`/`test-short`/`coverage-html`/`fuzz`/`fix`/`docs-check`/`docs-serve`), single `.work/` local workspace (`.work/refs/` preserved and `.work/tmp/` wiped by `make clean`), Docsify (`docs/` + `make docs-check`), `AGENTS.md`, `.agents/skills/sdlc-*` skills, and `specs/README.md`.
+[[- if .CLI]]
+- **CLI:** grouped Cobra command tree (`doctor`, `version`, `completion`[[- if .HasHTTP]], `serve`[[- end]][[- if .Daemon]], `daemon`[[- end]]) with an Agent-First contract (`--json` even on errors and exit codes `0`, `1`, `64`).
+[[- end]]
+[[- if .HasHTTP]]
+- **HTTP API:** `net/http` server with `/healthz`, `/api/v1/status`, and graceful shutdown.
+[[- end]]
+[[- if .HasStorage]]
+- **[[.StorageDisplayName]] Storage:** isolated adapter under `internal/storage/[[.StoragePackage]]` (enforced via `depguard`).
+[[- end]]
+[[- if .Web]]
+- **Web SPA:** Vite + React + TypeScript web application in `web/`, embedded via `//go:embed` and wired into `make build` and `make ci-fast`.
+[[- end]]
+[[- if .Daemon]]
+- **Daemon:** lifecycle manager under `internal/daemon/` and systemd user unit at `packaging/systemd/[[.Name]].service`.
+[[- end]]
+[[- if .Omarchy]]
+- **Omarchy Plugin:** `packaging/omarchy/` (`[[.OmarchyPluginID]]`).
+[[- end]]
+
+## Living Documentation
+
+```bash
+make docs-serve
+```
+
+The `docs-serve` target (`[blocking]`) serves `docs/` on loopback (`http://127.0.0.1:3000` by default, configurable via `DOCS_HOST` and `DOCS_PORT`).
+
+See also [`AGENTS.md`](./AGENTS.md) and [`specs/README.md`](./specs/README.md) for the repository SDLC workflow.
+[[end -]]
