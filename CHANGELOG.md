@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.1.1](https://github.com/opus-domini/faber/compare/v0.1.0...v0.1.1) (2026-12-08)
+
+
+### Features
+
+* **docs:** add native Mermaid inline zoom and fullscreen pan-zoom lightbox ([f37a895](https://github.com/opus-domini/faber/commit/f37a8955bb8eaaa0f7c74bae4811c25fe33ac7c9))
+* **docs:** add scalable ADR catalog, two-level docs contract, and sidebar logo ([6d92938](https://github.com/opus-domini/faber/commit/6d929384c1d5ba3ba6fb71807710c0ab3b96289e))
+* **docs:** polish typography, sidebar popover, and native copy, zoom, and search plugins ([5b2bd9b](https://github.com/opus-domini/faber/commit/5b2bd9bc6a4227d92f1ddb7cebdee0bd3297c913))
+* **docs:** replace docsify-themeable with self-hosted Faber dark theme and modular Mermaid script ([5751084](https://github.com/opus-domini/faber/commit/575108450f833c10327d8c42f92b908b326590af))
+* **harness:** add structured sdlc-preview and sdlc-challenge skills ([8e20de1](https://github.com/opus-domini/faber/commit/8e20de125651e0617b9dbf22fc26bc1e53ccce83))
+* **templates:** add a 404 page and SQLite ignores, and correct generated docs claims ([cf98dd3](https://github.com/opus-domini/faber/commit/cf98dd31e15a18ab1cfa76e77fca63bfdaee31ec))
+
+
+### Bug Fixes
+
+* **audit:** require a make ci-fast step and stop hints that loop on local edits ([1fb4d8f](https://github.com/opus-domini/faber/commit/1fb4d8ff01f36fc8e78ff5322482f78d339dcdd2))
+* **cli:** label aborted init runs, honor split locales, and correct help text ([cf8e335](https://github.com/opus-domini/faber/commit/cf8e3350d851de90df6035179d0dd7510497401b))
+* **cli:** stop telling adopters to remove custom skills and tighten help text ([c38611d](https://github.com/opus-domini/faber/commit/c38611db1231ca5d04439d4d5ec5085a00823f8e))
+* **docs:** add docs/.nojekyll and render Mermaid v11 via native Docsify hook ([8eeaacb](https://github.com/opus-domini/faber/commit/8eeaacbd4396266bd340b1b1ac0f5e57703104ef))
+* **docs:** constrain wide sidebar logos to 156px max-width in theme.css ([b6c3785](https://github.com/opus-domini/faber/commit/b6c37859eba7c9bac6dbb6292b6c4ab73165a4c1))
+* **docs:** overhaul Docsify onboarding, IA, Mermaid diagrams, and runtime parity ([09e1049](https://github.com/opus-domini/faber/commit/09e104919fba9a3a1e666c91819c538959f16550))
+* **docs:** repair portal shell rendering on desktop and mobile ([1b48f88](https://github.com/opus-domini/faber/commit/1b48f88430bb7b37002f0a38976fe4bc7c79665a))
+* **doctor:** suggest mise only where mise.toml pins the tool ([925444b](https://github.com/opus-domini/faber/commit/925444ba83e2153f8609817ffa55b3e649df3a63))
+* **safefs:** stop repeating the root path in confined-root errors ([ab4ce23](https://github.com/opus-domini/faber/commit/ab4ce2359811e392e1f17bc2ac36a576ee044dee))
+* **templates:** install dev-web dependencies through web-install ([2984bb6](https://github.com/opus-domini/faber/commit/2984bb63d6f55476b97aa7980a20a6017cc67209))
+
+
+### Documentation
+
+* align contributor guides and release config comments with current behavior ([713404b](https://github.com/opus-domini/faber/commit/713404b9975e6b82c4c7dcb54042369589919e16))
+* align counts, verification guards, and wording with this round's changes ([aa55ed8](https://github.com/opus-domini/faber/commit/aa55ed8584b1f933ed945b9caf9291a36de6adda))
+* **brand:** add minimalist forge logo, README header badges, and docs branding ([d4760cd](https://github.com/opus-domini/faber/commit/d4760cd9a959a22aa7d45f3f5785ac61d8650d4b))
+* **guide:** add generated app blueprint, evolution playbook, and template parity ([cd79208](https://github.com/opus-domini/faber/commit/cd792083e22326cf0ffcb7fd90a9202b0c203f1f))
+* **readme:** slim the root README into an entry point to the portal ([668cb13](https://github.com/opus-domini/faber/commit/668cb134800fe11d7e666df60b7200fba38b8cfe))
+* restructure the portal for accuracy, navigation, and diagrams ([983d902](https://github.com/opus-domini/faber/commit/983d9026036e1eb809b44774baa7d03dd52919f7))
+
 ## 0.1.0 (2026-12-07)
 
 
