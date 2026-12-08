@@ -3,6 +3,7 @@ package doctor_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/opus-domini/faber/internal/doctor"
@@ -73,6 +74,23 @@ func TestRunDoctorUnhealthyWhenRequiredMissingOrBroken(t *testing.T) {
 		}
 		if len(rep.MissingRequired) != 3 {
 			t.Fatalf("missing required = %v, want 3 tools (git, make, golangci-lint)", rep.MissingRequired)
+		}
+	})
+
+	t.Run("missing required tools get hints that work outside a mise-pinned repository", func(t *testing.T) {
+		// `faber doctor` runs before any project exists, where a bare `mise install` installs nothing.
+		rep := doctor.RunWithRunner(context.Background(), fakeRunner{})
+		if len(rep.MissingRequired) != 4 {
+			t.Fatalf("missing required = %v, want go, git, make, golangci-lint", rep.MissingRequired)
+		}
+		for _, c := range rep.Checks {
+			if !c.Required {
+				continue
+			}
+			worksAnywhere := strings.Contains(c.Message, "https://") || strings.Contains(c.Message, "system packages")
+			if !worksAnywhere {
+				t.Errorf("hint for missing %s = %q, want an install URL or system-package instruction", c.Name, c.Message)
+			}
 		}
 	})
 

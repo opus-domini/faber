@@ -80,10 +80,10 @@ func parseGovulncheckVersion(out string) string {
 }
 
 var probes = []probeSpec{
-	{name: "go", required: true, args: []string{"version"}, hint: "install Go via mise (mise install)", parse: firstLine},
+	{name: "go", required: true, args: []string{"version"}, hint: "install Go (mise install where mise.toml pins it; otherwise https://go.dev/dl/)", parse: firstLine},
 	{name: "git", required: true, args: []string{flagVersion}, hint: "install Git from system packages", parse: firstLine},
 	{name: "make", required: true, args: []string{flagVersion}, hint: "install GNU Make from system packages", parse: firstLine},
-	{name: "golangci-lint", required: true, args: []string{"version", "--short"}, hint: "install golangci-lint via mise (mise install)", parse: firstLine},
+	{name: "golangci-lint", required: true, args: []string{"version", "--short"}, hint: "install golangci-lint v2 (mise install where mise.toml pins it; otherwise https://golangci-lint.run/docs/welcome/install/)", parse: firstLine},
 	{name: "mise", required: false, args: []string{flagVersion}, hint: "recommended for pinned local toolchains (https://mise.jdx.dev)", parse: firstLine},
 	{name: "govulncheck", required: false, args: []string{"-version"}, hint: "needed for make ci-full / vuln scanning", parse: parseGovulncheckVersion},
 	{name: "node", required: false, args: []string{flagVersion}, hint: "needed only for projects with --web", parse: firstLine},
