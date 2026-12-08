@@ -1,67 +1,92 @@
 # Audit Rules and Makefile
 
-Reference for the deterministic compliance checks executed by `faber check` (see [CLI Commands](/reference/cli.md#faber-check)) and the shared GNU `Makefile` interface used across `faber` and every generated repository.
+Reference for every rule `faber check` runs and every `Makefile` target: use it to fix a failed rule, work through the `faber init` residual checklist, or look up a target. Each failing finding prints a one-line `hint`; the rows below state what each rule actually matches. Flags, JSON output, and exit codes are covered in [CLI Commands: faber check](/reference/cli.md#faber-check).
 
 ## Base Invariants (14 Rules)
 
-Every repository audited by `faber check [path]` is inspected strictly read-only (confined via `os.OpenRoot` with symlink rejection) against these 14 baseline rules:
+`faber check [path]` runs these 14 base invariants on every audit. Each one is a static check of files on disk, read through `os.OpenRoot` with symlinks rejected; `faber check` makes no write calls and does not run `golangci-lint`, `make`, or Git. A pass shows that a guardrail is declared, not that it works: `golangci-depguard` passes when `depguard` is configured but missing from `linters.enable`, while `make lint` is what enforces the boundaries.
 
 | ID | Category | What it verifies |
 |---|---|---|
 | `go-mod` | `toolchain` | Presence of `go.mod` at repository root |
 | `mise-toml` | `toolchain` | Pinned Go version (`go =`) in `mise.toml` aligned with `go.mod` |
-| `golangci-depguard` | `quality` | `.golangci.yml` v2 with `depguard` enabled |
+| `golangci-depguard` | `quality` | The lines of `.golangci.yml` that are not `#` comments contain `version: "2"` (or `'2'`, `2`) and the text `depguard` |
 | `makefile-gates` | `quality` | `ci-fast:`, `ci-full:`, and `docs-check:` targets in `Makefile` |
 | `nonempty-test-script` | `quality` | `scripts/go-test-nonempty.sh` present, non-empty, and executable (`+x`) |
-| `ci-workflow` | `ci` | `.github/workflows/ci.yml` executes `ci-fast` with `persist-credentials: false`, or delegates to a 40-char SHA-pinned reusable workflow with `permissions: contents: read` |
+| `ci-workflow` | `ci` | `.github/workflows/ci.yml` has `make` followed by `ci-fast` on one non-comment line (as in `run: make ci-fast`) and contains `persist-credentials: false`, or delegates to a reusable workflow pinned to a 40-character commit SHA and declares `permissions: contents: read` |
 | `agents-md` | `harness` | Presence of `AGENTS.md` at repository root |
-| `sdlc-skills` | `harness` | Presence and valid YAML frontmatter (`name:` + non-empty `description:`) for all 8 `sdlc-*` skills under `.agents/skills/` |
+| `sdlc-skills` | `harness` | Presence and valid YAML frontmatter (`name:` equal to the skill directory name, and a non-empty `description:`) for all 8 `sdlc-*` skills under `.agents/skills/` |
 | `specs-contract` | `harness` | Presence of `specs/README.md` |
-| `specs-no-binaries` | `harness` | Rejects versioned binary media and HTML previews (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`, `.html`, `.htm`) inside `specs/` |
+| `specs-no-binaries` | `harness` | Rejects binary media and HTML previews (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`, `.html`, `.htm`, in any letter case) anywhere under `specs/` on disk, whether tracked or gitignored; a symlink under `specs/` also fails, and a missing `specs/` passes |
 | `work-gitignored` | `harness` | `.work/` ignored in `.gitignore` (accepts explicit entry or allowlist `*` without `!.work`), plus brownfield leak guard: if legacy `.refs/` or `.tmp/` exists on disk, confirms it is also ignored |
-| `faber-manifest` | `harness` | Presence, SHA-256 integrity, and executable (`+x`) permissions of `.faber.json` (including valid BCP-47 `docs_lang`/`specs_lang`, defaulting omitted v1 fields to `"en"`) against the 13 managed files (suggests `faber init` when absent; reports available upgrades via `faber update`) |
+| `faber-manifest` | `harness` | `.faber.json` exists, passes strict schema validation, and tracks all 13 [managed harness files](/reference/manifest.md#managed-files); each file on disk matches its recorded SHA-256 and keeps `+x` where required. A local edit to a managed file is never overwritten without `--force`: `faber update` reports it as a `conflict` and exits `1`, and `faber check` fails `faber-manifest` until the file is reverted or replaced with `faber update --force` ([Manifest (.faber.json): Editing Rules](/reference/manifest.md#editing-rules)). |
 | `docs-docsify` | `docs` | Presence of `docs/.nojekyll`, `docs/index.html`, and `docs/_sidebar.md` |
 | `docs-contract-test` | `docs` | Presence of `func TestDocsSidebar` under `internal/contract/*_test.go` |
 
+`sdlc-skills` and `faber-manifest` compare the repository with the templates embedded in the `faber` binary that runs the audit. A newer binary fails `faber-manifest` when its release adds a managed file, and `sdlc-skills` when it adds a skill. When recorded baselines differ from the binary's templates, `faber-manifest` still passes with an "update(s) available" note. That note also appears when the binary is older than the release that last updated the managed files, and its `faber update` would then rewrite them to its older templates. Run the same `faber` release locally and in any CI job that installs it ([Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated)).
+
+[ADR 0001](/adr/0001-golden-path-harness.md) records the Golden Path these rules audit, and [ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md) records the reasons for `work-gitignored` and `specs-no-binaries`.
+
 ## Capability-Specific Rules
 
-When `.faber.json` declares optional capabilities, `faber check` adds targeted invariants automatically:
+The capabilities recorded in `.faber.json` turn on the matching rules below (7 in total), all reported in category `quality`; the `cli`, `api`, and `daemon` tokens turn on none (see [Manifest (.faber.json): Fields](/reference/manifest.md#fields)). Capability rules run only when `.faber.json` parses: a missing or invalid manifest fails `faber-manifest` and skips every capability rule, while drifted managed files do not skip them.
 
-| Capability | Rule ID(s) | What it verifies |
-|---|---|---|
-| `storage:{sqlite,postgres,mysql,mariadb}` | `cap-<engine>-depguard` | Requires a `depguard` `deny` rule isolating the storage driver in `.golangci.yml` (accepts canonical `*-adapter-boundary` or equivalent custom rule names) |
-| `web` | `cap-web-embed`, `cap-web-package` | Requires `internal/ui/embed.go` and `web/package.json` or `frontend/package.json` (greenfield uses `web/`; brownfield repos may keep `frontend/`) |
-| `omarchy` | `cap-omarchy-manifest` | Requires `internal/omarchy/plugin/manifest.json` (canonical embedded layout) or `packaging/omarchy/manifest.json` (legacy brownfield layout) |
+| ID | What it verifies |
+|---|---|
+| `cap-sqlite-depguard` | With `storage:sqlite`, `.golangci.yml` has a `deny` entry for `modernc.org/sqlite` under its `depguard` settings |
+| `cap-postgres-depguard` | With `storage:postgres`, `.golangci.yml` has a `deny` entry for `github.com/jackc/pgx/v5` under its `depguard` settings |
+| `cap-mysql-depguard` | With `storage:mysql`, `.golangci.yml` has a `deny` entry for `github.com/go-sql-driver/mysql` under its `depguard` settings |
+| `cap-mariadb-depguard` | With `storage:mariadb`, `.golangci.yml` has a `deny` entry for `github.com/go-sql-driver/mysql` under its `depguard` settings |
+| `cap-web-embed` | With `web`, requires `internal/ui/embed.go` |
+| `cap-web-package` | With `web`, requires `web/package.json` or `frontend/package.json` (greenfield uses `web/`; brownfield repos may keep `frontend/`) |
+| `cap-omarchy-manifest` | With `omarchy`, requires `internal/omarchy/plugin/manifest.json` (canonical embedded layout) or `packaging/omarchy/manifest.json` (legacy brownfield layout) |
+
+The storage rules accept any `depguard` rule name for that `deny` entry; the canonical name is `<engine>-adapter-boundary`, such as `sqlite-adapter-boundary`. Like `golangci-depguard`, they do not check that `depguard` is enabled.
 
 ## Makefile Targets Reference
 
-The GNU `Makefile` is the single development and CI interface shared by humans, AI agents, and GitHub Actions in both `faber` itself and every repository created by `faber new`:
+The GNU `Makefile` is the single development and CI interface for humans, AI agents, and GitHub Actions, and bare `make` runs `make help`. Rows follow the `make help` order. Every target exists in `faber` and in every repository created by `faber new`, unless its Notes begin with a scope: `faber` only, or capability flags such as `--web` only for generated repositories with that capability.
 
 | Target | Behavior | Notes |
 |---|---|---|
 | `make docs-serve` | `[blocking]` Serves `docs/` via `python3 -m http.server --bind $(DOCS_HOST) -d docs $(DOCS_PORT)` | Defaults to `DOCS_HOST ?= 127.0.0.1`, `DOCS_PORT ?= 3000`; fails clearly if `python3` is missing; intentionally has no `docs` alias so agents do not invoke a blocking server by mistake. |
-| `make test-short` | Runs `go test -short -race -shuffle=on ./...` | Fast dev and agent loop (skips slow E2E golden matrix). |
-| `make test` | Runs `go test -race -shuffle=on ./...` | Includes deterministic seed regression corpora for `Fuzz*` targets. |
-| `make test-coverage` | Writes `COVERAGE_PROFILE ?= .work/tmp/coverage.out` (creating `.work/tmp/` on demand) and checks the modest floor | `COVERAGE_MIN ?= 75` in `faber`, `65` in generated templates; in CI, writes summary to `$GITHUB_STEP_SUMMARY` and uploads artifact for 7 days. |
-| `make coverage-html` | Generates `.work/tmp/coverage.html` from `.work/tmp/coverage.out` and prints a `file://` URL | Never opens a browser automatically (safe in headless shells and agent runs). |
-| `make fuzz` | Runs native `Fuzz*` targets bounded by `FUZZ_TIME ?= 15s` | Zero extra dependencies (`FuzzCleanRel`, `FuzzParse`, `FuzzValidate`, `FuzzNormalizeArgs` in `faber`). |
+| `make run` | Runs `go run ./cmd/<name>`, where `<name>` is the project name; with `--cli`, it adds the `daemon` subcommand when `--daemon` is set, otherwise `serve` | `--api`, `--web`, or `--daemon` only. Flags and environment variables are covered in [Evolving Generated Apps: Run the Service Locally](/guide/evolving-apps.md#run-the-service-locally). |
+| `make dev-web` | `[blocking]` Runs the Vite dev server on `127.0.0.1`, running `make web-install` first when `web/node_modules` is missing | `--web` only. |
+| `make web-install` | Runs `npm ci` in `web/`, or `npm install` when `web/package-lock.json` is missing | `--web` only. |
+| `make build-web` / `make test-web` | Runs `web-install`, then `npm run build` into `internal/ui/dist/` / `npm run test` (Vitest) | `--web` only; `make build` depends on `build-web`, and `make ci-fast` runs both. |
+| `make build` | Runs `CGO_ENABLED=0 go build -trimpath` into `bin/<name>`, stamping `VERSION ?= dev` and the short Git commit through `-ldflags` | With `--web`, depends on `build-web`, so each build embeds a freshly built SPA. |
+| `make test` | Runs `go test -race -shuffle=on ./...` | Also runs the seed corpus of each `Fuzz*` target as a regular test. |
+| `make test-short` | Runs `go test -short -race -shuffle=on ./...` | Fast dev and agent loop. In `faber`, `-short` skips the end-to-end golden tests (`internal/scaffold/golden_test.go`); generated test templates have no `testing.Short()` guards. |
+| `make test-coverage` | Writes `COVERAGE_PROFILE ?= .work/tmp/coverage.out` (creating `.work/tmp/` on demand) and fails when total coverage is below `COVERAGE_MIN` | `COVERAGE_MIN ?= 75` in `faber`, `?= 65` in generated repositories; packages under `cmd/` are left out of the measured set unless `COVERAGE_PKGS` overrides it. In CI, `ci.yml` steps (not the target) publish the total to `$GITHUB_STEP_SUMMARY` and upload the profile for 7 days. |
+| `make coverage-html` | Generates `.work/tmp/coverage.html` from the coverage profile (running `test-coverage` first when the profile is missing) and prints a `file://` URL | Never opens a browser automatically (safe in headless shells and agent runs). |
+| `make fuzz` | Runs each native `Fuzz*` target for `FUZZ_TIME ?= 15s` | `faber` has 4 targets (`FuzzCleanRel`, `FuzzParse`, `FuzzValidate`, `FuzzNormalizeArgs`); generated repositories start with none, so the target prints `No Fuzz* targets found.` |
 | `make fmt` / `make fmt-check` | Formats and verifies Go code via `golangci-lint fmt` (explicitly enforcing an empty `--diff` output) | Covers the whole module while ignoring dotdirs (`.work/`) and `web/node_modules/`. |
+| `make vet` / `make lint` | Runs `go vet ./...` / `golangci-lint run ./...` | `lint` runs the `depguard` rules in `.golangci.yml` when `depguard` is listed in `linters.enable` (as in `faber` and generated repositories), so a boundary violation fails `make ci-fast`. |
+| `make tidy` / `make tidy-check` | Runs `go mod tidy` / `go mod tidy -diff` | Run `make tidy` once after `faber new` (required to create `go.sum` with `--cli` or `--storage`); `tidy-check` runs in `ci-fast`. |
 | `make fix` | Runs `fmt` then `tidy` | Convenience target to format code and synchronize `go.mod`/`go.sum`. |
-| `make docs-check` | Runs `go test -v ./internal/contract -run '^TestDocsSidebar$'` | Validates every link in `docs/_sidebar.md` and linked directory indexes (such as `docs/adr/README.md`), failing if any Markdown page under `docs/` is orphaned. |
-| `make ci-fast` / `make ci-full` | Pull-request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build` + `self-check` in `faber`) and mainline gate (`+ vuln`) | In `--web` projects, `build` depends on `build-web` and `ci-fast` runs `test-web build-web` (zero duplication in `ci.yml`). |
-| `make install` | Installs binary to `$(BINDIR)` with `mkdir -p` + `install -m 755` | Portable across Linux and macOS BSD `install`. |
-| `make release-check` / `make release-snapshot` | Validates `.goreleaser.yaml` and builds local snapshot release artifacts in `dist/` (without publishing) | Available in `faber`; real releases are published through `.github/workflows/release.yml` (`make release` intentionally exits non-zero). |
-| `make clean` | Clears Go cache and removes `bin/`, `dist/`, `.work/tmp/`, `coverage.txt`, and `cover.out` | **Never** deletes `.work/refs/` or any subdirectory outside `.work/tmp/`. |
-| `make help` | Prints grouped targets with ANSI accents only on TTY without `NO_COLOR` | Emits clean plain text in pipes or when `NO_COLOR=1`. |
+| `make docs-check` | Runs `go test -v ./internal/contract -run '^TestDocsSidebar$'` | Validates every internal link in `docs/_sidebar.md` and linked directory indexes (such as `docs/adr/README.md`), failing if any Markdown page under `docs/` is orphaned. Links on other pages and `#` anchors are not checked. |
+| `make vuln` | Runs `govulncheck -db "$(GOVULNCHECK_DB)" ./...` | `GOVULNCHECK_DB ?= https://vuln.go.dev`; part of `ci-full`. |
+| `make self-check` | Builds `bin/faber`, then runs `bin/faber check .` | `faber` only; the last step of its `ci-fast`. Generated CI does not run `faber check`. |
+| `make ci-fast` | Pull-request gate: `tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build`, plus `self-check` in `faber` | With `--web`, also runs `test-web build-web` before `test-coverage`, so `ci.yml` needs no separate npm steps. |
+| `make ci-full` / `make ci` | Mainline gate: `ci-fast` plus `vuln`; `ci` is an alias | CI does not call this target: the `ci-fast` job runs `make ci-fast` on pull requests and pushes to `main`, and a dependent `ci-full` job runs `make vuln` on pushes to `main`. |
+| `make install` | Runs `build`, then installs the binary to `$(BINDIR)` with `mkdir -p` and `install -m 755` | `BINDIR` defaults to `~/.local/bin` (`PREFIX ?= $(HOME)/.local`); portable across Linux and macOS BSD `install`. |
+| `make install-omarchy` / `make uninstall-omarchy` | Runs `install`, then copies `internal/omarchy/plugin/*` into `<plugin-id>/` under `$(XDG_CONFIG_HOME)/omarchy/plugins/`, replacing `@APP_BIN@` with the installed binary path / deletes that directory | `--omarchy` only; `<plugin-id>` is `<org>.<name>`, where `<org>` is the lowercased second-to-last segment of the module path (`acme.demo` for project `demo` with module `github.com/acme/svc`), or `local.<name>` when the module path has fewer than 3 segments. Both rescan plugins with `omarchy-shell` when it is installed. |
+| `make release-check` / `make release-snapshot` | Validates `.goreleaser.yaml` / builds snapshot release artifacts in `dist/` without publishing or signing | `faber` only; real releases are published through `.github/workflows/release.yml`, and `make release` intentionally exits non-zero (see [Releasing and Verification](/reference/releasing.md)). |
+| `make clean` | Runs `go clean` (does not purge the Go build cache) and removes `bin/`, `dist/`, `.work/tmp/`, `coverage.txt`, and `cover.out` | Inside `.work/`, only `.work/tmp/` is deleted; `.work/refs/` and `.work/notes/` are preserved. |
+| `make help` | Prints every target that has a `##` description, grouped by section | ANSI colors only on a TTY, and not when `NO_COLOR` is set, `CLICOLOR=0`, or `TERM=dumb`. |
+
+For the tests behind the gates of the `faber` repository and where each gate runs in CI, see [Faber CLI Internals: How Faber Verifies Itself](/architecture/overview.md#how-faber-verifies-itself).
 
 ### Serving Documentation Locally
 
-Preview the Docsify portal locally on loopback (`http://127.0.0.1:3000` by default):
+Preview the Docsify portal locally on loopback, at `http://127.0.0.1:3000` by default:
 
 ```bash
 make docs-serve
 # Override host or port when needed:
 DOCS_PORT=4000 make docs-serve
 ```
+
+---
 
 Next: [SDLC Skills Catalog](/reference/skills.md)

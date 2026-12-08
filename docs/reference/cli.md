@@ -1,317 +1,58 @@
 # CLI Commands
 
-The `faber` CLI organizes commands into explicit verbs backed by a deterministic contract for engineers, AI agents, and CI pipelines.
+Reference for every `faber` command: usage, flags, defaults, environment variables, exit codes, and the JSON contract. For a guided first run, start with the [Quickstart](/getting-started/quickstart.md).
 
 ## Command Overview
 
 Separating scaffolding, adoption, auditing, and upgrades prevents ambiguous side effects (such as creating `.faber.json` in the wrong directory):
 
-| Command | Alias | Purpose | Precondition | What it writes |
-|---|---|---|---|---|
-| `faber new [name]` | `-` | Scaffold a new Go repository (greenfield) | Empty target directory (or `--force`) | Full project layout + 13 harness files + `.faber.json` |
-| `faber init [path]` | `adopt` | Adopt an existing Go repository (brownfield) | `go.mod` present and no `.faber.json` (or `--force`) | Only the 13 harness files + `.faber.json` (all-or-nothing on conflict) |
-| `faber check [path]` | `-` | Audit Golden Path and capability invariants | Repository directory | Nothing (strictly read-only) |
-| `faber update [path]` | `sync` | Upgrade managed harness files safely | Existing `.faber.json` | Only the 13 harness files (3-way SHA-256) + `.faber.json` |
-| `faber doctor` | `-` | Verify required and optional local tools | None | Nothing (read-only environment check) |
-| `faber version` | `-` | Print version, commit, Go version, schema | None | Nothing |
-| `faber completion` | `-` | Output `bash`, `zsh`, or `fish` completion | None | Completion script to `stdout` |
-
----
-
-## faber new
-
-Usage: `faber new [name]`
-
-Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, 8 `sdlc-*` skills, explicit locale configuration, and `.faber.json`.
-
-Optional environment variables:
-- `FABER_MODULE_PREFIX`: default module path prefix (for example, `github.com/your-org`), applied when `--module` is omitted.
-- `FABER_AUTHOR`: default author/maintainer (for example, `"Your Team"`), applied when `--author` is omitted.
-- `FABER_LANG`: default BCP-47 language for both `docs/` and `specs/` (default `"en"`), applied when `--lang` is omitted.
-- `FABER_DOCS_LANG`: default BCP-47 language for `docs/` (overrides `FABER_LANG`).
-- `FABER_SPECS_LANG`: default BCP-47 language for `specs/` (overrides `FABER_LANG`).
-- `FABER_NON_INTERACTIVE` / `CI`: when truthy (`1`/`true`), automatically disable the interactive wizard.
-- `NO_COLOR` / `CLICOLOR=0`: disable ANSI colors across all textual CLI output.
-
-### Locale Precedence
-
-- **`docs_lang`:** `--docs-lang` > `$FABER_DOCS_LANG` > `--lang` > `$FABER_LANG` > `"en"`
-- **`specs_lang`:** `--specs-lang` > `$FABER_SPECS_LANG` > `--lang` > `$FABER_LANG` > `"en"`
-
-Both values are normalized (for example, `pt-br` becomes `pt-BR`) and validated as BCP-47 tags; invalid tags fail with exit code `64`. Starter documentation renders idiomatic English by default and idiomatic Brazilian Portuguese when `docs_lang` is `pt-BR` or `pt`, while any valid BCP-47 tag is persisted in `.faber.json`, `AGENTS.md`, and `<html lang="...">`.
-
-### Interactive Wizard Behavior
-
-The pure-stdlib wizard (`bufio.Scanner`) applies strict PTY guards so it never ambushes automation or humans:
-- **Strict trigger:** runs only when `--interactive` is passed explicitly **or** when `faber new` is invoked without `<name>` while **both** `stdin` and `stdout` are TTYs, `TERM != "dumb"`, and none of `CI`, `FABER_NON_INTERACTIVE`, `--non-interactive`, or `--json` is set. Providing `<name>` (`faber new my-app`) scaffolds directly without prompts.
-- **Inline validation with retry:** invalid inputs re-prompt the field (up to 3 attempts) rather than aborting the whole session with a usage error.
-- **Language prompt:** prompts `Docs & specs language [en]:` (honoring `$FABER_LANG` as default), validates BCP-47 with up to 3 attempts, and sets both `docs_lang` and `specs_lang`.
-- **Two-step numeric storage selector:** first asks whether to include a storage adapter (`Include storage adapter? (y/N)`, keeping `none` on `n`); when enabled, lists numbered options (`1) sqlite [default]`, `2) postgres`, `3) mysql`, `4) mariadb`, accepting `1-4` or the engine name) to avoid typos.
-- **Explicit capability implications and confirmation:** shows inline hints for implied capabilities (`--web` -> `--api`; `--omarchy` -> `--cli`) and asks for final confirmation (`Proceed? (Y/n)`) before writing to disk.
-
-| Flag | Default | Description |
-|---|---|---|
-| `--dir` | `./<name>` | Target directory |
-| `--module` | `$FABER_MODULE_PREFIX/<name>` or `example.com/<name>` | Go module path |
-| `--author` | `$FABER_AUTHOR` or `Maintainer` | Author/maintainer in `LICENSE` and `.faber.json` |
-| `--description` | default summary | Short project description |
-| `--go-version` | `1.27.4` | Pinned Go version in `go.mod` and `mise.toml` |
-| `--lang` | `$FABER_LANG` or `en` | Default BCP-47 language for both `docs/` and `specs/` |
-| `--docs-lang` | precedence above | BCP-47 language for living documentation (`docs/`, `README.md`, `<html lang>`) |
-| `--specs-lang` | precedence above | BCP-47 language for specifications and plans (`specs/`) |
-| `--cli` | `false` | Include grouped Cobra CLI |
-| `--api` | `false` | Include `net/http` server with `/healthz` and DTOs |
-| `--storage` | `none` (`sqlite` when value omitted) | `depguard`-isolated adapter: `sqlite`, `postgres` (`pgx/v5`), `mysql`, `mariadb`, or `none` |
-| `--web` | `false` | Include Vite + React + TS SPA in `web/` embedded via `//go:embed` with `dev-web`/`build-web`/`test-web` wired into `make build` and `make ci-fast` (enables `--api`) |
-| `--daemon` | `false` | Include `internal/daemon` and user systemd unit |
-| `--omarchy` | `false` | Include embedded Omarchy bar plugin in `internal/omarchy/plugin/` (enables `--cli`) |
-| `--git-init` | `true` | Initialize a local Git repository on branch `main` |
-| `--force` | `false` | Allow writing into a non-empty directory |
-| `--dry-run` | `false` | Validate options and list planned files without touching disk |
-| `--interactive` | `false` | Launch the interactive wizard |
-| `--non-interactive` | `false` | Disable prompts (exits `64` if `<name>` is missing) |
-| `--json` | `false` | Emit structured JSON result (disables prompts) |
-
----
-
-## faber init
-
-Usage: `faber init [path]` (alias: `adopt`)
-
-Adopts an existing brownfield Go repository into the `faber` harness without touching business code, CI, `.golangci.yml`, `Makefile`, `.gitignore`, or team-owned legacy skills (see [ADR 0003](/adr/0003-brownfield-init.md)).
-
-### Ownership Boundary and Safety Flow
-
-```mermaid
-flowchart TD
-  START["faber init [path]<br/>Requires go.mod + symlink check"]
-  CONF{{"Managed file diverges<br/>without --force?"}}
-  ABORT["Abort (exit 1)<br/>Zero disk writes + conflict list"]
-  APPLY["All-or-nothing preflight ok"]
-
-  subgraph SG_MANAGED["Faber-Managed (Writes)"]
-    HARNESS["13 harness files + .faber.json<br/>8 sdlc-* skills (with assets/scripts),<br/>specs/README.md, go-test-nonempty.sh, docs_test.go"]
-  end
-
-  subgraph SG_TEAM["Team-Owned (Untouched)"]
-    TEAM["Go code, CI, .golangci.yml,<br/>Makefile, .gitignore, legacy skills"]
-  end
-
-  CHECK["Residual audit checklist<br/>Warnings + structured hints"]
-
-  START --> CONF
-  CONF -->|"Yes"| ABORT
-  CONF -->|"No (or --force)"| APPLY
-  APPLY -->|"writes atomically"| HARNESS
-  APPLY -. "never modified" .-> TEAM
-  HARNESS --> CHECK
-  TEAM -. "audited read-only" .-> CHECK
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef gate fill:#b45309,stroke:#fbbf24,color:#fefce8,stroke-width:2px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-  classDef danger fill:#be123c,stroke:#fb7185,color:#fff1f2,stroke-width:1.5px
-
-  class START entry
-  class CONF gate
-  class APPLY,HARNESS core
-  class TEAM domain
-  class CHECK readonly
-  class ABORT danger
-```
-
-### Adoption Safety Guarantees
-
-- **Requires `go.mod` at root:** prevents polluting non-Go directories.
-- **Prevents accidental re-initialization:** if `.faber.json` already exists and `--force` is not set, exits `1` suggesting `faber update`. If `.faber.json` is a symlink or directory, always fails (even with `--force`).
-- **All-or-nothing on conflict:** if any of the 13 managed files already exists with non-canonical content and `--force` is not set, aborts in preflight without writing any file or `.faber.json` (exit code `1`), returning the complete conflict report.
-- **Proactive brownfield warnings:**
-  - preserves non-canonical skills in `.agents/skills/` (for example, `custom-analysis`, `custom-plan`) and reports them in `legacy_skills` + `warnings`;
-  - detects allowlist `.gitignore` files (`*` or `/*`) that would hide `!/.faber.json`, `!/AGENTS.md`, `!/.agents`, or `!/specs`, and suggests the exact `!` allowlist lines;
-  - warns when `docs/_sidebar.md` does not exist yet, noting that `TestDocsSidebar` will require it for `go test ./...` to pass;
-  - detects duplicate `func TestDocsSidebar(` declarations in other `internal/contract/*_test.go` files and warns to remove the legacy definition so managed `internal/contract/docs_test.go` compiles cleanly;
-  - emits a non-blocking warning when legacy root dotdirs `.refs/`, `.tmp/`, or `.notes/` exist on disk, suggesting migration to `.work/{refs,tmp,notes}/` without moving or editing user files.
-- **Actionable residual checklist:** audits against the planned (`--dry-run`) or written manifest, listing every remaining manual tweak with a structured `hint`.
-
-### Metadata, Locale, and Capability Precedence
-
-- **`--author`:** `--author` > `$FABER_AUTHOR` > existing `.faber.json` author (on re-init with `--force`) > `Maintainer`.
-- **`--docs-lang`:** `--docs-lang` > `$FABER_DOCS_LANG` > `--lang` > `$FABER_LANG` > existing `.faber.json` (on re-init with `--force`) > `"en"`.
-- **`--specs-lang`:** `--specs-lang` > `$FABER_SPECS_LANG` > `--lang` > `$FABER_LANG` > existing `.faber.json` (on re-init with `--force`) > `"en"`.
-- **Capabilities:** conservatively inferred from repository structure (`manifest.InferFromRepo`), with explicit tri-state overrides (passing `--omarchy` adds `omarchy` and implies `cli`; passing `--api=false` removes an unwanted inference; passing `--storage` without a value selects `sqlite`, including in `faber init --storage .`).
-
-| Flag | Default | Description |
-|---|---|---|
-| `--dry-run` | `false` | Simulate adoption, warnings, and residual checklist without touching disk |
-| `--force` | `false` | Overwrite diverging managed files and/or re-initialize `.faber.json` |
-| `--json` | `false` | Emit structured `InitReport` JSON |
-| `--module` | inferred from `go.mod` | Override the Go module path in the manifest |
-| `--author` | precedence above | Set author/maintainer in the manifest |
-| `--lang` | precedence above | Default BCP-47 language for both `docs/` and `specs/` |
-| `--docs-lang` | precedence above | BCP-47 language persisted in `project.docs_lang` |
-| `--specs-lang` | precedence above | BCP-47 language persisted in `project.specs_lang` |
-| `--cli` | inferred | Force inclusion or removal (`--cli=false`) of `cli` capability |
-| `--api` | inferred | Force inclusion or removal (`--api=false`) of `api` capability |
-| `--storage` | inferred | Override storage: `sqlite`, `postgres`, `mysql`, `mariadb`, or `none` (omitted value defaults to `sqlite`) |
-| `--web` | inferred | Force `web` capability (implies `api`) |
-| `--daemon` | inferred | Force `daemon` capability |
-| `--omarchy` | inferred | Force `omarchy` capability (implies `cli`) |
-
-### Sample JSON Output
-
-```json
-{
-  "path": "/abs/path/to/repo",
-  "dry_run": false,
-  "force": false,
-  "reinitialized": false,
-  "target_version": "0.1.0",
-  "project": {
-    "name": "my-service",
-    "module": "github.com/your-org/my-service",
-    "author": "Your Team",
-    "docs_lang": "en",
-    "specs_lang": "en",
-    "capabilities": ["cli", "api", "storage:sqlite"]
-  },
-  "manifest_written": true,
-  "created": 13,
-  "updated": 0,
-  "unchanged": 0,
-  "conflicts": 0,
-  "changes": [
-    {"path": ".agents/skills/sdlc-docs/SKILL.md", "action": "created", "reason": "new managed harness file"}
-  ],
-  "legacy_skills": ["custom-helper"],
-  "warnings": [
-    "Legacy non-canonical skill(s) preserved in .agents/skills/: custom-helper (review and remove manually after migrating to sdlc-*)"
-  ],
-  "checklist": [
-    {
-      "id": "ci-workflow",
-      "name": "GitHub Actions CI with hardened checkout",
-      "category": "ci",
-      "passed": false,
-      "message": ".github/workflows/ci.yml is missing required directive(s): persist-credentials: false",
-      "hint": "Run `make ci-fast` and set `persist-credentials: false` in .github/workflows/ci.yml"
-    }
-  ],
-  "audit_passed": false,
-  "next_actions": [
-    "Resolve the 1 manual checklist item(s) above, then run `faber check` to verify 100% compliance"
-  ]
-}
-```
-
----
-
-## faber check
-
-Usage: `faber check [path]`
-
-Audits a Go repository strictly read-only (confined via `os.OpenRoot` with symlink rejection) against **14 base invariants** plus capability-specific rules derived from `.faber.json`. Exits `0` when all rules pass, `1` when any rule fails, and `64` on invalid arguments.
-
-| Flag | Default | Description |
-|---|---|---|
-| `--json` | `false` | Emit structured `Report` JSON including a `hint` for every failed rule |
-
-For the complete rule catalog (all 14 base invariants, storage/web/omarchy capability checks, and `Makefile` quality targets), see [Audit Rules and Makefile](/reference/audit-and-makefile.md).
-
----
-
-## faber update
-
-Usage: `faber update [path]` (alias: `sync`)
-
-Evolves the 13 managed harness files in already-adopted repositories (with `.faber.json`), using two-phase 3-way SHA-256 verification and atomic writes via `internal/safefs` (see [ADR 0002](/adr/0002-managed-manifest-and-updates.md)).
-
-If `.faber.json` does not exist, exits `1` and directs you to run `faber init` first.
-
-### 3-Way SHA-256 Decision Tree
-
-```mermaid
-flowchart TD
-  START["faber update [path]<br/>os.OpenRoot + symlink preflight"]
-  HAS_M{{".faber.json exists?"}}
-  NO_M["exit 1<br/>Run faber init"]
-  EXIST{{"File exists<br/>on disk?"}}
-  CREATE["created<br/>Write asset"]
-  EQ_CAN{{"Disk ==<br/>canonical?"}}
-  PERM{{"Executable<br/>+x ok?"}}
-  UNCH["unchanged"]
-  CHMOD["updated<br/>Restore +x"]
-  UNTOUCHED{{"Disk SHA-256<br/>== baseline?"}}
-  AUTO["updated<br/>Auto-upgrade"]
-  FORCE{{"--force<br/>passed?"}}
-  OVER["updated<br/>Overwrite"]
-  CONF["conflict (exit 1)<br/>Keep local edit"]
-
-  START --> HAS_M
-  HAS_M -->|"No"| NO_M
-  HAS_M -->|"Yes"| EXIST
-  EXIST -->|"No"| CREATE
-  EXIST -->|"Yes"| EQ_CAN
-  EQ_CAN -->|"Yes"| PERM
-  PERM -->|"Yes"| UNCH
-  PERM -->|"No"| CHMOD
-  EQ_CAN -->|"No"| UNTOUCHED
-  UNTOUCHED -->|"Yes<br/>(untouched)"| AUTO
-  UNTOUCHED -->|"No (edited<br/>or untracked)"| FORCE
-  FORCE -->|"Yes"| OVER
-  FORCE -->|"No"| CONF
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef gate fill:#b45309,stroke:#fbbf24,color:#fefce8,stroke-width:2px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-  classDef danger fill:#be123c,stroke:#fb7185,color:#fff1f2,stroke-width:1.5px
-
-  class START entry
-  class HAS_M,EXIST,EQ_CAN,PERM,UNTOUCHED,FORCE gate
-  class UNCH readonly
-  class CREATE,CHMOD,AUTO,OVER core
-  class NO_M,CONF danger
-```
-
-- **Two-phase execution (Phase 1 preflight -> Phase 2 atomic writes):** Phase 1 validates symlinks and classifies all 13 managed files before touching disk. On partial conflicts without `--force`, Phase 2 still applies safe non-conflict files and records their updated hashes in `.faber.json`, while preserving conflicted files, keeping `faber_version` pinned to the previous version, and exiting `1`.
-- **Zero-write preview (`--dry-run`):** runs Phase 1 completely (emitting every planned change, conflict, and `next_action`) and skips Phase 2 without writing any file or `.faber.json`.
-
-| Flag | Default | Description |
-|---|---|---|
-| `--dry-run` | `false` | Preview upgrades and conflicts without writing files or `.faber.json` |
-| `--force` | `false` | Overwrite locally customized managed files |
-| `--json` | `false` | Emit structured JSON report |
-
----
-
-## Utility Commands
-
-- **`faber doctor`:** verifies availability and versions of required tools (`go`, `git`, `make`, `golangci-lint`) and optional tools (`mise`, `govulncheck`, `node`, `npm`). Exits `0` if all required tools are healthy and `1` otherwise. Supports `--json`.
-- **`faber completion [bash|zsh|fish]`:** outputs shell completion scripts (`install.sh` installs them automatically to standard XDG paths).
-- **`faber version`:** prints binary version and commit; with `--json`, returns `version`, `commit`, `go_version`, and supported `.faber.json` `schema_version`.
-
----
+| Command | Purpose | Precondition | What it writes |
+|---|---|---|---|
+| `faber new [name]` | Scaffold a new Go repository (greenfield) | Empty target directory (or `--force`) | Full project layout, the 13 [managed harness files](/reference/manifest.md#managed-files), and `.faber.json` (with `--force`, overwrites colliding files) |
+| `faber init [path]` (alias `adopt`) | Adopt an existing Go repository (brownfield) | `go.mod` present and no `.faber.json` (or `--force`) | Only the 13 managed harness files and `.faber.json` (all-or-nothing on conflict) |
+| `faber check [path]` | Audit the 14 [base invariants](/reference/audit-and-makefile.md#base-invariants-14-rules) and the [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) | Repository directory | Nothing |
+| `faber update [path]` (alias `sync`) | Upgrade managed harness files | Existing `.faber.json` | Only the 13 managed harness files (3-way SHA-256 check, conflicts kept) and `.faber.json` |
+| `faber doctor` | Check required and optional local tools | None | Nothing |
+| `faber version` | Print version and commit (`--json` adds Go version and schema) | None | Nothing |
+| `faber completion` | Print `bash`, `zsh`, or `fish` completion | None | Completion script to `stdout` |
 
 ## Agent-First CLI Contract
 
-Every `faber` command follows a deterministic, zero-TUI contract designed for both human terminals and automated agent/CI runners (for the full rationale behind rejecting TUI frameworks and OSC probes, see [ADR 0004](/adr/0004-zero-tui-agent-first-cli.md)):
+Every command follows the same rules, so scripts, agents, and CI can run `faber` without a terminal. [ADR 0004](/adr/0004-zero-tui-agent-first-cli.md) records why `faber` uses a standard-library wizard and ANSI styler instead of a terminal UI (TUI) framework.
 
-- **Semantic exit codes (`0`, `1`, `64`):** scripts and agents can separate invocation errors (`64`) from operational/audit/conflict failures (`1`).
-- **Guaranteed JSON on `stdout`:** with `--json`, even usage (`64`) and operational (`1`) errors emit a structured JSON envelope. Projects generated with `--cli` inherit this exact contract.
-- **Zero hanging prompts and `NO_COLOR`-aware output:** passing `<name>`, `--non-interactive`, `--json`, `CI=true`, or `FABER_NON_INTERACTIVE=1` disables prompts; ANSI color applies only on interactive TTYs without `NO_COLOR`/`CLICOLOR=0`.
-- **Safe previews and actionable guidance:** `--dry-run` simulates mutations without writing to disk, and failures include structured `hint`, `next_action`, or `next_actions`.
+- **Exit codes:** `0` on success, `1` when the command ran and failed (an operational error, a failed audit or `doctor` run, or an unresolved `init`/`update` conflict), and `64` when the invocation was invalid.
+- **Flag support:** `--json` works on every command except `completion`, and `--dry-run` only on `new`, `init`, and `update`, the three commands that write files. Elsewhere either flag is unknown and exits `64` (for example, `faber check --dry-run`).
+- **One JSON document on `stdout`:** with `--json`, each run prints exactly one JSON document; only `--help` prints text instead. Usage errors, and errors that stop a command before it builds its report, print the [JSON error envelope](/reference/cli.md#json-error-envelope).
+- **Verdicts are reports, not errors:** a failing `check` rule, a required tool missing in `doctor`, or an `init`/`update` conflict exits `1` with the command's normal report, which has no `ok` key. Test for `ok` first, then read `passed`, `healthy`, or `conflicts`.
+- **No prompts in automation:** only the `faber new` wizard prompts. Passing a project name (`<name>`), `--non-interactive`, `--json`, `CI=true`, or `FABER_NON_INTERACTIVE=1` disables it.
+- **Color only on interactive terminals:** ANSI badges appear only when `stdout` is a TTY and none of `--json`, `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` is set.
+- **Previews and hints:** `--dry-run` plans every change without writing to disk. Failed `check` rules carry a `hint`, `update` reports `next_action`, `init` reports `next_actions`, and known operational errors add `error.hint`.
+- **Generated CLIs:** projects generated with `--cli` print the same envelope for every error under `--json`, without `error.hint`.
 
 ### Exit Code Matrix
 
 | Code | Meaning | When it occurs |
 |---|---|---|
-| `0` | Success | Scaffold/adoption/update converged without conflicts, `check` passed all rules, or `doctor` is healthy. For `faber init`, returns `0` when the harness converges cleanly even if manual residual checklist items remain (`audit_passed: false`). |
-| `1` | Operational, audit, or conflict failure | Failed rule in `check`, missing required tool in `doctor`, unresolved conflict in `init`/`update` (without `--force`), existing `.faber.json` in `init` (without `--force`), missing `.faber.json` in `update`, missing `go.mod` in `init`, invalid symlink, or I/O error. |
-| `64` | Usage error (`EX_USAGE`) | Unknown flag, extra positional arguments, invalid name/module/author/storage/BCP-47 locale, or incompatible flag combination (such as `--interactive` with `--json`). |
+| `0` | Success | Scaffold, adoption, or update converged without conflicts (including a dry-run), `check` passed every rule, or `doctor` is healthy. `faber init` also returns `0` when residual checklist items remain (`audit_passed: false`). |
+| `1` | Operational, audit, or conflict failure | Failed rule in `check`; missing required tool in `doctor`; unresolved conflict in `init`/`update` (without `--force`); non-empty target directory in `new` (without `--force`) or a declined wizard confirmation; missing `go.mod`, or existing `.faber.json` without `--force`, in `init`; missing, malformed, or newer-`schema_version` `.faber.json` in `update` (upgrade `faber` for a newer schema; an invalid language tag in it exits `64`); invalid symlink; or I/O error. |
+| `64` | Usage error (`EX_USAGE`) | Unknown command or flag, extra positional arguments, missing or unsupported `completion` shell, invalid name/module/author/description/storage/`--go-version`/BCP-47 language tag, or incompatible flag combination (such as `--interactive` with `--json`). |
+
+### JSON Output by Command
+
+With `--json`, each command prints a report with these top-level keys; `*` marks a key that is omitted when empty.
+
+| Command | Top-level `--json` keys | What exit `1` looks like |
+|---|---|---|
+| `new` | `target_dir`, `dry_run`\*, `project`, `capabilities`, `files`, `git_inited`, `next_steps`\* | Error envelope |
+| `init` | See [Sample JSON Output](/reference/cli.md#sample-json-output) | Report with `conflicts > 0`, or error envelope |
+| `check` | `path`, `passed`, `passed_count`, `failed_count`, `findings[]` (`id`, `name`, `category`, `passed`, `message`, `hint`\*) | Report with `passed: false`, or error envelope |
+| `update` | `path`, `dry_run`, `force`, `manifest_found`, `manifest_updated`, `previous_version`\*, `target_version`, `created`, `updated`, `unchanged`, `conflicts`, `next_action`\*, `changes[]` (`path`, `action`, `reason`\*) | Report with `conflicts > 0`, or error envelope |
+| `doctor` | `healthy`, `missing_required`\*, `checks[]` (`name`, `required`, `installed`, `path`\*, `version`\*, `message`) | Report with `healthy: false` |
+| `version` | `version`, `commit`\*, `go_version`, `schema_version` | Not applicable |
 
 ### JSON Error Envelope
+
+Usage errors, and operational errors that stop a command before it builds a report, print this envelope on `stdout`. `code` is `usage_error` or `operational_error`, and `hint` is omitted when no fix is known. Without `--json`, the same message and hint go to `stderr`.
 
 ```json
 {
@@ -325,4 +66,351 @@ Every `faber` command follows a deterministic, zero-TUI contract designed for bo
 }
 ```
 
-Next: [Audit Rules and Makefile](/reference/audit-and-makefile.md)
+## Environment Variables
+
+`faber` reads these variables at run time; the matching flag, when passed, takes precedence.
+
+| Variable | Applies to | Effect |
+|---|---|---|
+| `FABER_MODULE_PREFIX` | `new` | Module path `$FABER_MODULE_PREFIX/<name>` when `--module` is omitted (otherwise `example.com/<name>`) |
+| `FABER_AUTHOR` | `new`, `init` | Author when `--author` is omitted (otherwise `Maintainer`) |
+| `FABER_LANG` | `new`, `init` | BCP-47 language tag (for example `en` or `pt-BR`) for both `docs/` and `specs/` when `--lang` is omitted |
+| `FABER_DOCS_LANG` | `new`, `init` | Language for `docs/`; overrides `--lang` and `FABER_LANG` (see [Locale Precedence](/reference/cli.md#locale-precedence)) |
+| `FABER_SPECS_LANG` | `new`, `init` | Language for `specs/`; overrides `--lang` and `FABER_LANG` |
+| `FABER_NON_INTERACTIVE`, `CI` | `new` | Any value except empty, `0`, `false`, `no`, or `off` disables the automatic wizard (`--interactive` still forces it) |
+| `NO_COLOR` (non-empty), `CLICOLOR=0`, `TERM=dumb` | `init`, `check`, `update`, `doctor` | Disable ANSI badges (color is also off when `stdout` is not a TTY or `--json` is set); `TERM=dumb` also disables the automatic `new` wizard (`--interactive` still forces it) |
+
+## faber new
+
+Usage: `faber new [name]`
+
+Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, the 8 `sdlc-*` skills, explicit locale configuration, and `.faber.json`. For the files each capability adds, see [Generated App Blueprint: Layers and Capabilities](/guide/project-blueprint.md#layers-and-capabilities).
+
+### faber new Flags
+
+| Flag | Default | Description |
+|---|---|---|
+| `--dir` | `./<name>` | Target directory |
+| `--module` | `$FABER_MODULE_PREFIX/<name>` or `example.com/<name>` | Go module path |
+| `--author` | `$FABER_AUTHOR` or `Maintainer` | Author/maintainer in `LICENSE` and `.faber.json` |
+| `--description` | `Go project crafted with faber` | Short project description |
+| `--go-version` | `1.27.4` | Pinned Go version in `go.mod` and `mise.toml` |
+| `--lang` | `$FABER_LANG` or `en` | Default BCP-47 language for both `docs/` and `specs/` |
+| `--docs-lang` | see [Locale Precedence](/reference/cli.md#locale-precedence) | BCP-47 language for living documentation (`docs/`, `README.md`, `<html lang>`) |
+| `--specs-lang` | see [Locale Precedence](/reference/cli.md#locale-precedence) | BCP-47 language for specifications and plans (`specs/`) |
+| `--cli` | `false` | Include grouped Cobra CLI |
+| `--api` | `false` | Include `net/http` server with `/healthz` and DTOs |
+| `--storage` | `none` (`sqlite` when value omitted) | `depguard`-isolated adapter: `sqlite`, `postgres` (`pgx/v5`), `mysql`, `mariadb`, or `none`. A bare `--storage` must be last or followed by another flag (`faber new my-app --storage`); in `faber new --storage my-app`, `my-app` is parsed as the engine |
+| `--web` | `false` | Include a Vite + React + TS SPA in `web/`, embedded via `//go:embed` (enables `--api`). `make build` depends on `build-web`, and `make ci-fast` also runs `test-web` |
+| `--daemon` | `false` | Include `internal/daemon` and user systemd unit |
+| `--omarchy` | `false` | Include embedded Omarchy bar plugin in `internal/omarchy/plugin/` (enables `--cli`) |
+| `--git-init` | `true` | Initialize a local Git repository on branch `main` |
+| `--force` | `false` | Write into a non-empty directory. Any existing file whose path matches a generated file (for example `go.mod`, `Makefile`, `README.md`, `.gitignore`) is overwritten without a prompt; other files are left in place. To add `faber` to an existing repository, use `faber init`. |
+| `--dry-run` | `false` | Validate options and plan files without writing to disk; human output prints only the file count, and `--json` lists every file |
+| `--interactive` | `false` | Launch the interactive wizard (exits `64` with `--json` or `--non-interactive`) |
+| `--non-interactive` | `false` | Disable prompts (exits `64` if `<name>` is missing) |
+| `--json` | `false` | Emit structured JSON result (disables prompts) |
+
+### Locale Precedence
+
+`faber new` resolves each language from the first source that is set:
+
+- **`docs_lang`:** `--docs-lang` > `$FABER_DOCS_LANG` > `--lang` > `$FABER_LANG` > `"en"`
+- **`specs_lang`:** `--specs-lang` > `$FABER_SPECS_LANG` > `--lang` > `$FABER_LANG` > `"en"`
+
+Both values are normalized (for example, `pt-br` becomes `pt-BR`) and validated as BCP-47 tags; invalid tags fail with exit code `64`. Starter documentation renders idiomatic English by default and idiomatic Brazilian Portuguese when `docs_lang` is `pt-BR` or `pt`, while any valid BCP-47 tag is persisted in `.faber.json`, `AGENTS.md`, and `<html lang="...">`. [ADR 0006](/adr/0006-english-core-and-project-locales.md) records why code, CLI output, and skills stay in English while these two settings localize `docs/` and `specs/`.
+
+### Interactive Wizard Behavior
+
+The wizard uses only the standard library (`bufio.Scanner`) and writes its prompts to `stderr`, so `stdout` stays clean for the result:
+
+- **Trigger:** runs only when `--interactive` is passed explicitly **or** when `faber new` is invoked without `<name>` while **both** `stdin` and `stdout` are TTYs, `TERM != "dumb"`, and none of `CI`, `FABER_NON_INTERACTIVE`, `--non-interactive`, or `--json` is set. Providing `<name>` (`faber new my-app`) scaffolds directly without prompts.
+- **Inline validation with retry:** an invalid answer re-prompts the field, up to 3 attempts. The third invalid answer, or end of input on a field whose default is invalid (such as an empty project name), aborts the session with exit code `64`.
+- **Language prompt:** prompts `Docs & specs language [en]:` (defaulting to the docs language resolved from flags and environment), validates BCP-47 with up to 3 attempts, and sets both `docs_lang` and `specs_lang`. When flags or environment already resolve different docs and specs languages (for example, `--docs-lang en --specs-lang pt-BR`), the wizard skips this prompt and keeps the split.
+- **Two-step storage selector:** asks `Include isolated storage adapter (with depguard)? (y/N):` and keeps `none` on `n`. On `y`, it lists `1) sqlite [default]  2) postgres  3) mysql  4) mariadb` and asks `Select engine [1-4 or name] [sqlite]:`, accepting a number or an engine name.
+- **Explicit capability implications and confirmation:** shows inline hints for implied capabilities (`--web` -> `--api`; `--omarchy` -> `--cli`) and asks for final confirmation (`Proceed? (Y/n)`) before writing to disk; answering `n` exits `1` without writing anything.
+
+## faber init
+
+Usage: `faber init [path]` (alias: `adopt`)
+
+Adopts an existing Go repository (brownfield): it writes the 13 managed harness files and `.faber.json`, and leaves business code, CI, `.golangci.yml`, `Makefile`, `.gitignore`, and legacy skills untouched ([ADR 0003](/adr/0003-brownfield-init.md)).
+
+### Ownership Boundary and Safety Flow
+
+The flow shows how `faber init` ends once its `go.mod` and symlink checks pass. Hexagons are decisions, solid arrows are the path a run takes, and dotted arrows mark the team-owned files that `init` never writes but still audits.
+
+```mermaid
+flowchart TD
+  START["faber init [path]<br/>requires go.mod; rejects symlinks"]
+  HAS_M{{".faber.json exists?"}}
+  REFUSE["exit 1: already initialized<br/>hint: run faber update"]
+  CONF{{"Any managed file differs<br/>from canonical?"}}
+  ABORT["Abort: exit 1, zero writes<br/>conflict list"]
+  DRY{{"--dry-run?"}}
+  PLAN["Plan only: exit 0<br/>zero writes"]
+  WRITE["Write the 13 managed files,<br/>each atomically, then .faber.json"]
+  TEAM["Team-owned files<br/>Go code, CI, Makefile,<br/>.golangci.yml, .gitignore"]
+  CHECK["Residual checklist<br/>failing audit rules + hints"]
+
+  START --> HAS_M
+  HAS_M -->|"no, or --force"| CONF
+  CONF -->|"no, or --force"| DRY
+  DRY -->|"no"| WRITE
+  WRITE --> CHECK
+  HAS_M -->|"yes, no --force"| REFUSE
+  CONF -->|"yes, no --force"| ABORT
+  DRY -->|"yes"| PLAN
+  PLAN --> CHECK
+  ABORT --> CHECK
+  WRITE -. "never written" .-> TEAM
+  TEAM -. "audited" .-> CHECK
+  REFUSE ~~~ ABORT
+
+  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
+  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
+  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#b45309,stroke:#fbbf24,color:#fefce8,stroke-width:2px
+  classDef danger fill:#be123c,stroke:#fb7185,color:#fff1f2,stroke-width:1.5px
+
+  class START entry
+  class HAS_M,CONF,DRY gate
+  class WRITE core
+  class PLAN,CHECK readonly
+  class TEAM domain
+  class REFUSE,ABORT danger
+```
+
+*Only one path writes to disk: each managed file atomically, then `.faber.json`. The refusal, the conflict abort, and `--dry-run` write nothing, and team-owned files are outside `init`'s write set.*
+
+### Adoption Safety Guarantees
+
+- **Requires `go.mod` at root:** prevents polluting non-Go directories.
+- **Prevents accidental re-initialization:** if `.faber.json` already exists and `--force` is not set, exits `1` suggesting `faber update`. If `.faber.json` is a symlink or directory, always fails (even with `--force`).
+- **All-or-nothing on conflict:** if any of the 13 managed files already exists with non-canonical content and `--force` is not set, aborts in preflight without writing any file or `.faber.json` (exit code `1`), returning the complete conflict report. The report still lists the planned `created`/`updated` actions; the `aborted: no files written` header and the `Planned (not applied):` tally line in human output, and `manifest_written: false` in JSON, confirm that nothing was written.
+- **Per-file atomic writes:** without a conflict, `init` writes each managed file atomically, then `.faber.json`. The apply is not transactional across files: an I/O error midway leaves the files already written and no `.faber.json`.
+- **Proactive brownfield warnings:**
+  - preserves non-canonical skills in `.agents/skills/` (for example, `custom-analysis`, `custom-plan`) and reports them in `legacy_skills` + `warnings`;
+  - detects allowlist `.gitignore` files (`*` or `/*`) that would hide `!/.faber.json`, `!/AGENTS.md`, `!/.agents`, or `!/specs`, and suggests the exact `!` allowlist lines;
+  - warns when `docs/_sidebar.md` does not exist yet, noting that `TestDocsSidebar` will require it for `go test ./...` to pass;
+  - detects duplicate `func TestDocsSidebar(` declarations in other `internal/contract/*_test.go` files and warns to remove the legacy definition so managed `internal/contract/docs_test.go` compiles cleanly;
+  - emits a non-blocking warning when legacy root dotdirs `.refs/`, `.tmp/`, or `.notes/` exist on disk, suggesting migration to `.work/{refs,tmp,notes}/` without moving or editing user files.
+- **Residual checklist:** on `--dry-run` and on a conflict abort, `init` audits the planned manifest with the capability rules and 9 of the 14 base invariants. It skips the 5 that installing the managed files satisfies: `sdlc-skills`, `specs-contract`, `docs-contract-test`, `nonempty-test-script`, and `faber-manifest`. After a successful apply, it runs the full `faber check`. Each failing rule appears under `Manual checklist` (JSON `checklist`) with its `hint`.
+
+### Metadata, Locale, and Capability Precedence
+
+- **`--author`:** `--author` > `$FABER_AUTHOR` > existing `.faber.json` author (on re-init with `--force`) > `Maintainer`.
+- **`--docs-lang`:** `--docs-lang` > `$FABER_DOCS_LANG` > `--lang` > `$FABER_LANG` > existing `.faber.json` (on re-init with `--force`) > `"en"`.
+- **`--specs-lang`:** `--specs-lang` > `$FABER_SPECS_LANG` > `--lang` > `$FABER_LANG` > existing `.faber.json` (on re-init with `--force`) > `"en"`.
+- **Capabilities:** inferred from the repository layout, then overridden by explicit flags: `--<cap>` adds a capability, `--<cap>=false` removes an unwanted inference, and an omitted flag keeps the inference (`<cap>` is `cli`, `api`, `web`, `daemon`, or `omarchy`). `--storage <engine>` replaces every inferred storage entry with that one engine, and `--storage=none` removes them all. `--storage` without a value selects `sqlite`, including in `faber init --storage .`. Inferred `storage:*`, `web`, and `omarchy` capabilities enable the matching `faber check` rules, so review `project.capabilities` in `--dry-run --json` output before applying.
+
+| Capability | Inferred when |
+|---|---|
+| `cli` | `internal/cli/` exists, or `omarchy` is enabled (unless `--cli=false`) |
+| `api` | `internal/api/` exists, or `web` is enabled (unless `--api=false`) |
+| `storage:<engine>` | `internal/storage/<engine>/` exists for `sqlite`, `postgres`, `mysql`, or `mariadb` (each matching directory adds one entry); otherwise one entry from the direct `go.mod` requires, checked in the order `modernc.org/sqlite`, `github.com/jackc/pgx/v5`, `github.com/go-sql-driver/mysql` (mapped to `mysql`, never `mariadb`) |
+| `web` | `internal/ui/` and either `web/` or `frontend/` exist |
+| `daemon` | `internal/daemon/` exists |
+| `omarchy` | `internal/omarchy/plugin/` or `packaging/omarchy/` exists |
+
+- **Name and module:** `project.name` is always the target directory's base name. `project.module` comes from the `module` line of `go.mod` unless you pass `--module`.
+- **Re-initialization (`--force` over an existing `.faber.json`):** only `author` (when not `Maintainer`), `docs_lang`, and `specs_lang` carry over. `module` and `capabilities` are re-inferred, so values that were set only by flags on the first run are dropped unless you pass the same flags again. Examples are `--module`, `--omarchy`, or `--storage postgres` without a matching directory. Preview the result and compare its `project.capabilities` with the current `.faber.json`, then apply with the dropped flags repeated:
+
+  ```bash
+  faber init . --force --dry-run --json
+  faber init . --force --omarchy --storage postgres
+  ```
+
+The field rules and token spellings for `.faber.json` are in [Manifest (.faber.json): Fields](/reference/manifest.md#fields).
+
+### faber init Flags
+
+| Flag | Default | Description |
+|---|---|---|
+| `--dry-run` | `false` | Simulate adoption, warnings, and residual checklist without touching disk (exits `1` if a conflict is found) |
+| `--force` | `false` | Overwrite diverging managed files and/or re-initialize `.faber.json` (re-infers `module` and capabilities; repeat explicit flags) |
+| `--json` | `false` | Emit the adoption report as JSON |
+| `--module` | inferred from `go.mod` | Override the Go module path in the manifest |
+| `--author` | see [Metadata, Locale, and Capability Precedence](/reference/cli.md#metadata-locale-and-capability-precedence) | Set author/maintainer in the manifest |
+| `--lang` | see [Metadata, Locale, and Capability Precedence](/reference/cli.md#metadata-locale-and-capability-precedence) | Default BCP-47 language for both `docs/` and `specs/` |
+| `--docs-lang` | see [Metadata, Locale, and Capability Precedence](/reference/cli.md#metadata-locale-and-capability-precedence) | BCP-47 language persisted in `project.docs_lang` |
+| `--specs-lang` | see [Metadata, Locale, and Capability Precedence](/reference/cli.md#metadata-locale-and-capability-precedence) | BCP-47 language persisted in `project.specs_lang` |
+| `--cli` | inferred | Add (`--cli`) or remove (`--cli=false`) the `cli` capability |
+| `--api` | inferred | Add (`--api`) or remove (`--api=false`) the `api` capability |
+| `--storage` | inferred | Override storage: `sqlite`, `postgres`, `mysql`, `mariadb`, or `none`. A bare `--storage` selects `sqlite` only when last, followed by a flag, or followed by a path (`.`, `..`, or containing `/`); otherwise write `--storage=sqlite` |
+| `--web` | inferred | Add or remove the `web` capability (adds `api` unless `--api=false`) |
+| `--daemon` | inferred | Add or remove the `daemon` capability |
+| `--omarchy` | inferred | Add or remove the `omarchy` capability (adds `cli` unless `--cli=false`) |
+
+### Sample JSON Output
+
+A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a repository named `my-service` that already has CLI, API, and SQLite code and one legacy skill (trimmed to 2 of the 13 `changes` entries):
+
+```json
+{
+  "path": "/abs/path/to/my-service",
+  "dry_run": false,
+  "force": false,
+  "reinitialized": false,
+  "target_version": "<version>",
+  "project": {
+    "name": "my-service",
+    "module": "github.com/your-org/my-service",
+    "author": "Your Team",
+    "docs_lang": "en",
+    "specs_lang": "en",
+    "capabilities": [
+      "cli",
+      "api",
+      "storage:sqlite"
+    ]
+  },
+  "manifest_written": true,
+  "created": 13,
+  "updated": 0,
+  "unchanged": 0,
+  "conflicts": 0,
+  "changes": [
+    {
+      "path": ".agents/skills/sdlc-challenge/SKILL.md",
+      "action": "created",
+      "reason": "new managed harness file"
+    },
+    {
+      "path": ".agents/skills/sdlc-docs/SKILL.md",
+      "action": "created",
+      "reason": "new managed harness file"
+    },
+    ...
+  ],
+  "legacy_skills": [
+    "custom-helper"
+  ],
+  "warnings": [
+    "Legacy non-canonical skill(s) preserved in .agents/skills/: custom-helper (review and remove manually after migrating to sdlc-*)"
+  ],
+  "checklist": [
+    {
+      "id": "ci-workflow",
+      "name": "GitHub Actions CI with hardened checkout",
+      "category": "ci",
+      "passed": false,
+      "message": ".github/workflows/ci.yml is missing required directive(s): persist-credentials: false",
+      "hint": "Run `make ci-fast` with `persist-credentials: false`, or delegate to a 40-char SHA-pinned reusable workflow with `permissions: contents: read` in .github/workflows/ci.yml"
+    }
+  ],
+  "audit_passed": false,
+  "next_actions": [
+    "Resolve the 1 manual checklist item(s) above, then run `faber check` to verify 100% compliance"
+  ]
+}
+```
+
+## faber check
+
+Usage: `faber check [path]`
+
+Audits a repository against the 14 base invariants plus the capability rules that `project.capabilities` in `.faber.json` enables; capability rules run only when `.faber.json` parses. All reads go through `os.Root` and reject symlinks. `internal/audit` contains no write calls, and the `audit-no-mutators` `depguard` rule blocks it from importing the writer packages `internal/scaffold` and `internal/updater`. Exits `0` when every rule passes, `1` when any rule fails or the path cannot be audited, and `64` on invalid arguments.
+
+The rule catalog, with what each rule matches, is in [Audit Rules and Makefile](/reference/audit-and-makefile.md). `faber check` compares managed files with the templates embedded in the binary that runs it, so run the same release that last updated the harness ([Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated)).
+
+### faber check Flags
+
+| Flag | Default | Description |
+|---|---|---|
+| `--json` | `false` | Emit the audit report as JSON; each failed finding carries a `hint` |
+
+`faber check` has no flag to skip or waive a rule.
+
+## faber update
+
+Usage: `faber update [path]` (alias: `sync`)
+
+Upgrades the 13 managed harness files of a repository that already has `.faber.json` to the templates embedded in the running `faber` binary, using a two-phase 3-way SHA-256 check and atomic writes through `internal/safefs` ([ADR 0002](/adr/0002-managed-manifest-and-updates.md)). It downloads nothing: install the target `faber` release first, then follow [Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated).
+
+If `.faber.json` does not exist, exits `1` and directs you to run `faber init` first.
+
+### 3-Way SHA-256 Decision Tree
+
+**3-way** means each managed file is classified by comparing three versions: the file on disk, its SHA-256 baseline in `.faber.json`, and the canonical content embedded in the installed `faber` binary. Files are replaced whole, never merged.
+
+The run checks `.faber.json` once, then classifies each managed file; every leaf below `For each managed file` is the `action` reported for that file.
+
+```mermaid
+%%{init: {'flowchart': {'rankSpacing': 40}}}%%
+flowchart TD
+  START["faber update [path]<br/>os.OpenRoot + symlink preflight"]
+  HAS_M{{".faber.json exists?"}}
+  NO_M["exit 1<br/>Run faber init"]
+  LOOP["For each managed file"]
+  EXIST{{"File exists<br/>on disk?"}}
+  CREATE["created<br/>Write asset"]
+  EQ_CAN{{"Disk ==<br/>canonical?"}}
+  PERM{{"Executable<br/>+x ok?"}}
+  UNCH["unchanged"]
+  CHMOD["updated<br/>Restore +x"]
+  UNTOUCHED{{"Disk SHA-256<br/>== baseline?"}}
+  AUTO["updated<br/>Auto-upgrade"]
+  FORCE{{"--force<br/>passed?"}}
+  OVER["updated<br/>Overwrite"]
+  CONF["conflict: file kept<br/>run exits 1 after<br/>other files apply"]
+
+  START --> HAS_M
+  HAS_M -->|"no"| NO_M
+  HAS_M -->|"yes"| LOOP
+  LOOP --> EXIST
+  EXIST -->|"no"| CREATE
+  EXIST -->|"yes"| EQ_CAN
+  EQ_CAN -->|"yes"| PERM
+  PERM -->|"yes"| UNCH
+  PERM -->|"no"| CHMOD
+  EQ_CAN -->|"no"| UNTOUCHED
+  UNTOUCHED -->|"yes (untouched)"| AUTO
+  UNTOUCHED -->|"no (edited or untracked)"| FORCE
+  FORCE -->|"yes"| OVER
+  FORCE -->|"no"| CONF
+
+  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
+  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
+  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#b45309,stroke:#fbbf24,color:#fefce8,stroke-width:2px
+  classDef danger fill:#be123c,stroke:#fb7185,color:#fff1f2,stroke-width:1.5px
+
+  class START entry
+  class LOOP neutral
+  class HAS_M,EXIST,EQ_CAN,PERM,UNTOUCHED,FORCE gate
+  class UNCH readonly
+  class CREATE,CHMOD,AUTO,OVER core
+  class NO_M,CONF danger
+```
+
+*Untouched files always converge; edited files never change without `--force`.*
+
+### Two-Phase Execution
+
+- **Phase 1 (preflight):** validates symlinks and classifies all 13 managed files before touching disk.
+- **Phase 2 (apply):** writes each non-conflicting file atomically, then `.faber.json`; the phase is not transactional across files. On partial conflicts without `--force`, Phase 2 still applies the other files and records their new hashes, keeps the conflicted files and `faber_version` unchanged, and exits `1`. `faber init`, by contrast, writes nothing while any conflict remains.
+- **Version promotion:** `faber_version` changes to the running binary's version, older or newer, only when every managed file converges without a conflict.
+- **Preview (`--dry-run`):** runs Phase 1 completely (reporting every planned change, conflict, and `next_action`) and skips Phase 2 without writing any file or `.faber.json`.
+
+A local edit to a managed file is never overwritten without `--force`: `faber update` reports it as a `conflict` and exits `1`, and `faber check` fails `faber-manifest` until the file is reverted or replaced with `faber update --force` ([Manifest (.faber.json): Editing Rules](/reference/manifest.md#editing-rules)).
+
+### faber update Flags
+
+| Flag | Default | Description |
+|---|---|---|
+| `--dry-run` | `false` | Preview upgrades and conflicts without writing files or `.faber.json` (exits `1` if a conflict is found) |
+| `--force` | `false` | Overwrite locally edited or untracked managed files with canonical content |
+| `--json` | `false` | Emit the update report as JSON |
+
+## Utility Commands
+
+- **`faber doctor`:** checks that the required tools (`go`, `git`, `make`, `golangci-lint`) are on `PATH` and answer a version probe, and reports each detected version. The optional tools (`mise`, `govulncheck`, `node`, `npm`) only produce warnings when they are missing. It does not compare versions with a project's `mise.toml` pins; use `mise install` in the project to get the pinned versions. Exits `0` if all required tools are present and runnable, `1` otherwise. Supports `--json`.
+- **`faber completion [bash|zsh|fish]`:** prints a shell completion script to `stdout`. `install.sh` installs it for the shell in `$SHELL` unless you pass `--no-completion` (see [Quickstart](/getting-started/quickstart.md)).
+- **`faber version`:** prints binary version and commit; with `--json`, returns `version`, `commit`, `go_version`, and supported `.faber.json` `schema_version`.
+
+---
+
+Next: [Manifest (.faber.json)](/reference/manifest.md)

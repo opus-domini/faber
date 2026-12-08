@@ -1,4 +1,4 @@
-# ADR 0001: Deterministic Golden Path & Embedded Harness
+# ADR 0001: Deterministic Golden Path and Embedded Harness
 
 - **Status:** Accepted
 - **Date:** 2026-12-06
@@ -23,14 +23,14 @@ Build `faber` as a single static Go binary (`CGO_ENABLED=0`) featuring:
 ## 3. Alternatives Considered
 
 - **Generic external generators (Cookiecutter, Copier, Yeoman):** require external runtimes (Python/Node), complicate end-to-end Go verification, and lack native continuous compliance auditing.
-- **GitHub template repository ("Use this template"):** cannot compose optional capabilities (`--cli`, `--api`, `--storage`, `--web`, `--daemon`, `--omarchy`) and provides no drift protection after repository creation.
+- **Fixed template copies (GitHub template repositories, or the Go-native `gonew`):** need no external runtime, but they copy one fixed template and at most rewrite its module path, so they cannot compose optional capabilities (`--cli`, `--api`, `--storage`, `--web`, `--daemon`, `--omarchy`) and provide no drift protection after repository creation.
 - **Prompts and `AGENTS.md` alone without mechanical guardrails:** fail silently during large refactors and shift boundary enforcement onto human code reviewers.
 
 ## 4. Consequences
 
-- **Positive:** zero runtime dependencies; all scaffolds are verified in CI via golden tests (`go vet`, `go test`, `golangci-lint`, and `TestDocsSidebar`); harness upgrades scale across N repositories through `faber update` (alias `sync`).
-- **Trade-offs:** evolving templates requires maintaining golden test coverage for every capability added to `faber`.
+- **Positive:** zero runtime dependencies; 9 representative capability profiles (every storage engine plus the full-capability build) are generated and checked in CI with `faber check`, `gofmt`, `go vet`, `go test -race` (including `TestDocsSidebar`), and `golangci-lint`; harness upgrades scale across N repositories through `faber update` (alias `sync`).
+- **Trade-offs:** evolving templates requires maintaining golden test coverage for every capability added to `faber`; the golden matrix does not exercise the generated `web/` npm/Vitest pipeline.
 
 ---
 
-Back to [ADR Index](./) | Related: [Architecture and Boundaries](/architecture/overview.md), [ADR 0002](0002-managed-manifest-and-updates.md)
+Back to [ADR Index](./) | Related: [Faber CLI Internals](/architecture/overview.md), [ADR 0002](0002-managed-manifest-and-updates.md)
