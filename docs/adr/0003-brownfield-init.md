@@ -32,7 +32,7 @@ Split the lifecycle explicitly into three mutating verbs and one read-only verb:
 
 - **Keeping implicit adoption inside `faber update`:** mixes two distinct intents (initial onboarding with capability overrides + residual report vs incremental baseline sync), making flags and error messages less predictable for humans and agents.
 - **Auto-rewriting `.gitignore`, `.github/workflows/ci.yml`, `.golangci.yml`, and `Makefile` during `faber init`:** would require brittle YAML/Makefile rewriters, break the 9-file ownership boundary, and risk damaging mature CI pipelines.
-- **Interactive wizard on `faber init`:** harms determinism in CI and AI agent workflows; explicit flags + `--dry-run` + `--json` serve both humans and automation cleanly.
+- **Interactive wizard on `faber init`:** harms determinism in CI and AI agent workflows; explicit flags + `--dry-run` + `--json` serve both humans and automation.
 
 ## 4. Consequences
 

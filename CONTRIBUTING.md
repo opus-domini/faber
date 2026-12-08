@@ -26,13 +26,13 @@ make test-short     # Fast Go test loop (-short -race -shuffle=on, skips slow go
 make test           # Full Go tests with -race and -shuffle=on (includes Fuzz* regression corpora)
 make fuzz           # Run native Go Fuzz* targets (FUZZ_TIME=15s by default)
 make fix            # Format Go code (golangci-lint fmt) and tidy go.mod/go.sum
-make docs-check     # Validate docs/_sidebar.md links and ensure no orphan docs pages
+make docs-check     # Check docs links, anchors, orphan pages, cited test names, and the managed-file table
 make self-check     # Build bin/faber and audit this repository against all 14 base invariants
 make ci-fast        # Pull request gate: tidy-check, fmt-check, vet, lint, test-coverage, docs-check, build, self-check
 make ci-full        # Mainline gate: ci-fast + govulncheck (vuln)
 ```
 
-Before opening a pull request, ensure `make ci-fast` (and `make ci-full` when changing dependencies or tooling) passes cleanly.
+Before opening a pull request, ensure `make ci-fast` (and `make ci-full` when changing dependencies or tooling) passes.
 
 ## Workflow & Proportionality Tracks
 

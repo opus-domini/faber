@@ -9,7 +9,7 @@ Teams scaling AI-assisted engineering across multiple Go repositories repeatedly
 
 1. **Cross-repository drift:** every new project spawns with diverging `Makefile` targets, lint rules, CI pipelines, and agent instructions, multiplying maintenance and onboarding overhead.
 2. **Limits of pure prompts:** natural-language instructions in `AGENTS.md` guide agents but remain probabilistic. Across large refactors, they fail to stop architectural boundary violations, empty test filters (`go test -run` exiting `0` with zero tests run), or broken and orphaned documentation.
-3. **External runtime friction for scaffolding:** Python- or Node-based generators add installation friction and make end-to-end validation of generated Go code harder to automate cleanly.
+3. **External runtime friction for scaffolding:** Python- or Node-based generators add installation friction and make end-to-end validation of generated Go code harder to automate.
 
 ## 2. Decision
 

@@ -87,7 +87,7 @@ With `--storage`, `internal/storage/store.go` owns the persistence port (`storag
 
 ### Add a Cobra Command Keeping the Agent-First Contract
 
-Projects with `--cli` propagate the Agent-First CLI contract (`internal/cli/cli.go`): grouped help output, semantic exit codes (`0`, `1`, `64`), and guaranteed JSON error envelopes on `stdout`.
+Projects with `--cli` propagate the Agent-First CLI contract (`internal/cli/cli.go`): grouped help output, semantic exit codes (`0`, `1`, `64`), and JSON error envelopes on `stdout` when `--json` is passed.
 
 - **Do this:**
   - Create `internal/cli/<cmd>.go` returning `*cobra.Command`, and register it in `newRoot()` in `internal/cli/cli.go` with `addGrouped(root, groupCore, ...)`. Without `--api`, `groupCore` does not exist yet: first declare `groupCore = "core"` in the group `const` block next to `groupSetup`, then add `&cobra.Group{ID: groupCore, Title: "CORE COMMANDS"}` to `root.AddGroup(...)`.
@@ -186,7 +186,7 @@ For the complete `Makefile` target table, see [Audit Rules and Makefile: Makefil
 The address defaults to `127.0.0.1:8080`, the SQLite path to `<name>.db`, and `--dsn` to `$<ENV_PREFIX>_DSN`.
 
 - **Check it:** with `--api`, run `curl http://127.0.0.1:8080/healthz` from another terminal to get the health JSON (`/api/v1/status` serves the same); with storage, a failed ping returns `503` and status `degraded`.
-- **SQLite file:** `<name>.db` is relative to the working directory, so `make run` creates it in the repository root, and the generated `.gitignore` does not ignore it. Add `*.db` to `.gitignore`, or use `:memory:` for throwaway sessions: with `--cli`, run the subcommand directly with `--db :memory:`; without `--cli` or `--daemon`, set `<ENV_PREFIX>_DB=:memory:` before `make run`.
+- **SQLite file:** `<name>.db` is relative to the working directory, so `make run` creates it in the repository root. The generated `.gitignore` ignores `/<name>.db` and its `-journal`, `-wal`, and `-shm` sidecar files, but not a different path you pass with `--db` or `<ENV_PREFIX>_DB`. For throwaway sessions, use `:memory:`: with `--cli`, run the subcommand directly with `--db :memory:`; without `--cli` or `--daemon`, set `<ENV_PREFIX>_DB=:memory:` before `make run`.
 - **Networked engines:** set the DSN before `make run`, for example `BILLING_API_DSN='postgres://user:pass@127.0.0.1:5432/billing' make run` for a project named `billing-api`. Without it, the process exits with `postgres dsn must not be empty` (or the `mysql`/`mariadb` equivalent).
 - **Flags:** `make run` passes no arguments; to change `--addr`, `--db`, or `--dsn`, run the subcommand directly, for example `go run ./cmd/<name> serve --addr 127.0.0.1:9090`.
 

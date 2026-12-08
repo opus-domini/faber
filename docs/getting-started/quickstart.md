@@ -44,9 +44,9 @@ make ci-fast
 
 `mise install` provisions the Go, `golangci-lint` v2.15.0, and `govulncheck` versions pinned in the generated `mise.toml` (the same next steps `faber new` prints). Activate mise in your shell so the pinned tools are on your `PATH`; otherwise prefix the `make` commands with `mise exec --`. Without mise, install `golangci-lint` v2.15.0 yourself, or `make ci-fast` stops with `golangci-lint v2.15.0 is not installed`. `make ci-fast` also runs the tests with `-race`, which on Linux needs cgo and a C compiler (`gcc` or `clang`); `faber doctor` does not check for one.
 
-Start the service with `make run`. It blocks and serves HTTP on `127.0.0.1:8080`; from another terminal, `curl http://127.0.0.1:8080/healthz` returns `"status":"ok"`. With SQLite storage, `make run` creates `flag-service.db` in the repository root, which the generated `.gitignore` does not ignore; see [Evolving Generated Apps: Run the Service Locally](/guide/evolving-apps.md#run-the-service-locally).
+Start the service with `make run`. It blocks and serves HTTP on `127.0.0.1:8080`; from another terminal, `curl http://127.0.0.1:8080/healthz` returns `"status":"ok"`. With SQLite storage, `make run` creates `flag-service.db` in the repository root, which the generated `.gitignore` ignores; see [Evolving Generated Apps: Run the Service Locally](/guide/evolving-apps.md#run-the-service-locally).
 
-`faber new` writes 56 files for `--cli --api --storage`. This is the core structure:
+`faber new` writes 57 files for `--cli --api --storage`. This is the core structure:
 
 ```text
 flag-service/
@@ -92,7 +92,7 @@ faber init ../my-service
 faber init ../my-service --force
 ```
 
-> **Heads-up:** one managed file is `internal/contract/docs_test.go`. Its `TestDocsSidebar` fails `go test ./...`, and any CI job that runs it, until `docs/_sidebar.md` links at least one existing page, for example with `- [Overview](README.md)`. A bare `/` link does not count. The test also fails on Markdown pages under `docs/` that neither the sidebar nor a linked directory index links, so link the pages the repository already has. `faber init` prints a `[WARN]` while `docs/_sidebar.md` is missing.
+> **Heads-up:** one managed file is `internal/contract/docs_test.go`. Its `TestDocsSidebar` fails `go test ./...`, and any CI job that runs it, until `docs/_sidebar.md` links at least one existing page, for example with `- [Overview](/README.md)` (root-relative, so it resolves from every page). A bare `/` link does not count. The test also fails on Markdown pages under `docs/` that neither the sidebar nor a linked directory index links, so link the pages the repository already has. `faber init` prints a `[WARN]` while `docs/_sidebar.md` is missing.
 
 A repository that has only Go code typically gets these checklist items:
 
