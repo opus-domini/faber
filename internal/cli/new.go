@@ -249,17 +249,18 @@ func runInteractiveWizard(in io.Reader, out io.Writer, cfg *spec.ProjectConfig) 
 	}
 	cfg.Description = desc
 
-	langDefault := cfg.DocsLang
-	if langDefault == "" {
-		langDefault = spec.DefaultLang
+	// A docs/specs split resolved from flags or environment wins over the single combined prompt.
+	if cfg.DocsLang != cfg.SpecsLang {
+		_, _ = fmt.Fprintf(out, "  Languages: docs=%s, specs=%s (from flags/env)\n", cfg.DocsLang, cfg.SpecsLang)
+	} else {
+		lang, err := promptValidatedString(scanner, out, "Docs & specs language", cfg.DocsLang, spec.ValidateLang)
+		if err != nil {
+			return err
+		}
+		lang = spec.NormalizeLang(lang)
+		cfg.DocsLang = lang
+		cfg.SpecsLang = lang
 	}
-	lang, err := promptValidatedString(scanner, out, "Docs & specs language", langDefault, spec.ValidateLang)
-	if err != nil {
-		return err
-	}
-	lang = spec.NormalizeLang(lang)
-	cfg.DocsLang = lang
-	cfg.SpecsLang = lang
 
 	if err := promptCapabilities(scanner, out, cfg); err != nil {
 		return err

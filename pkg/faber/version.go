@@ -12,7 +12,7 @@ var (
 // ErrUsage marks invalid user input, arguments, or flags (mapped to exit code 64).
 var ErrUsage = errors.New("usage error")
 
-// ErrCheckFailed marks a failing audit, doctor verification, or update conflict (mapped to exit code 1).
+// ErrCheckFailed marks a failing audit, an unhealthy doctor run, or an init/update conflict (mapped to exit code 1).
 var ErrCheckFailed = errors.New("check failed")
 
 // Version returns the build version stamped via ldflags, defaulting to "dev".

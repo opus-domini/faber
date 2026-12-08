@@ -103,7 +103,7 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 
 	if err := root.ExecuteContext(ctx); err != nil {
 		code := ExitCode(err)
-		// Check, doctor, and update-conflict failures already emitted their structured report to stdout.
+		// Failed checks, unhealthy doctor runs, and init/update conflicts already emitted their report to stdout.
 		if !errors.Is(err, faber.ErrCheckFailed) {
 			errCode, hint := errorCodeAndHint(err, args)
 			if wantsJSON(args) {
@@ -183,8 +183,9 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 		Short: "Craft Go repositories with real guardrails, not just prompts",
 		Long: "Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.\n\n" +
 			"AGENT & AUTOMATION CONTRACT:\n" +
-			"  - Pass --json on new, init, check, update, doctor, or version for machine-readable stdout\n" +
-			"    (including structured JSON errors with ok=false when exit code is 1 or 64).\n" +
+			"  - Pass --json on new, init, check, update, doctor, or version for machine-readable stdout.\n" +
+			"    Usage (64) and operational (1) errors emit {\"ok\": false, \"error\": {...}}; failed checks,\n" +
+			"    unhealthy doctor runs, and init/update conflicts exit 1 with their normal JSON report.\n" +
 			"  - Pass --non-interactive (or set CI=true / FABER_NON_INTERACTIVE=1) to disable prompts.\n" +
 			"  - Use --dry-run on new, init, and update to preview planned file changes without touching disk.\n\n" +
 			"EXIT CODES:\n" +
