@@ -1,8 +1,11 @@
 package safefs_test
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -20,8 +23,13 @@ func TestOpenDirAndCleanRel(t *testing.T) {
 		t.Fatal("expected non-empty absolute path")
 	}
 
-	if _, _, err := safefs.OpenDir(filepath.Join(dir, "missing")); err == nil {
-		t.Fatal("expected error for missing directory")
+	missing := filepath.Join(dir, "missing")
+	_, _, err = safefs.OpenDir(missing)
+	if !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("OpenDir(missing) err = %v, want fs.ErrNotExist", err)
+	}
+	if n := strings.Count(err.Error(), missing); n != 1 {
+		t.Fatalf("OpenDir(missing) error names the path %d times, want 1: %q", n, err.Error())
 	}
 	plain := filepath.Join(dir, "file.txt")
 	if err := os.WriteFile(plain, []byte("x"), 0o600); err != nil {
@@ -39,6 +47,28 @@ func TestOpenDirAndCleanRel(t *testing.T) {
 	got, err := safefs.CleanRel("a/b/c.txt")
 	if err != nil || filepath.ToSlash(got) != "a/b/c.txt" {
 		t.Fatalf("CleanRel valid path: got=%q err=%v", got, err)
+	}
+}
+
+func TestOpenDirUnopenableDirectoryNamesPathOnce(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("requires POSIX permission checks for a non-root user")
+	}
+	locked := filepath.Join(t.TempDir(), "locked")
+	if err := os.Mkdir(locked, 0o000); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+
+	_, _, err := safefs.OpenDir(locked)
+	if !errors.Is(err, fs.ErrPermission) {
+		t.Fatalf("OpenDir(locked) err = %v, want fs.ErrPermission", err)
+	}
+	if !strings.HasPrefix(err.Error(), "open confined root: ") {
+		t.Fatalf("OpenDir(locked) error must state the failed operation: %q", err.Error())
+	}
+	if n := strings.Count(err.Error(), locked); n != 1 {
+		t.Fatalf("OpenDir(locked) error names the path %d times, want 1: %q", n, err.Error())
 	}
 }
 

@@ -24,14 +24,16 @@ func OpenDir(dir string) (string, *os.Root, error) {
 	}
 	info, err := os.Stat(absRoot)
 	if err != nil {
-		return "", nil, fmt.Errorf("stat %s: %w", absRoot, err)
+		// os.Stat already returns a *PathError naming the operation and path.
+		return "", nil, err
 	}
 	if !info.IsDir() {
 		return "", nil, fmt.Errorf("%s is not a directory", absRoot)
 	}
 	rootFS, err := os.OpenRoot(absRoot)
 	if err != nil {
-		return "", nil, fmt.Errorf("open confined root %s: %w", absRoot, err)
+		// os.OpenRoot already returns a *PathError naming the path.
+		return "", nil, fmt.Errorf("open confined root: %w", err)
 	}
 	return absRoot, rootFS, nil
 }
