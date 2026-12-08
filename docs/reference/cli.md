@@ -103,7 +103,7 @@ Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, t
 | `--storage` | `none` (`sqlite` when value omitted) | `depguard`-isolated adapter: `sqlite`, `postgres` (`pgx/v5`), `mysql`, `mariadb`, or `none`. A bare `--storage` must be last or followed by another flag (`faber new my-app --storage`); in `faber new --storage my-app`, `my-app` is parsed as the engine |
 | `--web` | `false` | Include a Vite + React + TS SPA in `web/`, embedded via `//go:embed` (enables `--api`). `make build` depends on `build-web`, and `make ci-fast` also runs `test-web` |
 | `--daemon` | `false` | Include `internal/daemon` and user systemd unit |
-| `--omarchy` | `false` | Include embedded Omarchy bar plugin in `internal/omarchy/plugin/` (enables `--cli`) |
+| `--omarchy` | `false` | Include the Omarchy bar plugin in `internal/omarchy/plugin/`, installed with `make install-omarchy` (enables `--cli`) |
 | `--git-init` | `true` | Initialize a local Git repository on branch `main` |
 | `--force` | `false` | Write into a non-empty directory. Any existing file whose path matches a generated file (for example `go.mod`, `Makefile`, `README.md`, `.gitignore`) is overwritten without a prompt; other files are left in place. To add `faber` to an existing repository, use `faber init`. |
 | `--dry-run` | `false` | Validate options and plan files without writing to disk; human output prints only the file count, and `--json` lists every file |
@@ -134,7 +134,7 @@ The wizard uses only the standard library (`bufio.Scanner`) and writes its promp
 
 Usage: `faber init [path]` (alias: `adopt`)
 
-Adopts an existing Go repository (brownfield): it writes the 13 managed harness files and `.faber.json`, and leaves business code, CI, `.golangci.yml`, `Makefile`, `.gitignore`, and legacy skills untouched ([ADR 0003](/adr/0003-brownfield-init.md)).
+Adopts an existing Go repository (brownfield): it writes the 13 managed harness files and `.faber.json`, and leaves business code, CI, `.golangci.yml`, `Makefile`, `.gitignore`, and skills outside the `sdlc-*` set untouched ([ADR 0003](/adr/0003-brownfield-init.md)).
 
 ### Ownership Boundary and Safety Flow
 
@@ -191,10 +191,10 @@ flowchart TD
 - **All-or-nothing on conflict:** if any of the 13 managed files already exists with non-canonical content and `--force` is not set, aborts in preflight without writing any file or `.faber.json` (exit code `1`), returning the complete conflict report. The report still lists the planned `created`/`updated` actions; the `aborted: no files written` header and the `Planned (not applied):` tally line in human output, and `manifest_written: false` in JSON, confirm that nothing was written.
 - **Per-file atomic writes:** without a conflict, `init` writes each managed file atomically, then `.faber.json`. The apply is not transactional across files: an I/O error midway leaves the files already written and no `.faber.json`.
 - **Proactive brownfield warnings:**
-  - preserves non-canonical skills in `.agents/skills/` (for example, `custom-analysis`, `custom-plan`) and reports them in `legacy_skills` + `warnings`;
+  - preserves non-canonical skills in `.agents/skills/` (for example, `custom-analysis` or `custom-plan`), lists them in `legacy_skills`, and warns that `faber` never manages them, asking you to remove only those that duplicate an `sdlc-*` skill ([SDLC Skills Catalog: Coexisting with Legacy Skills](/reference/skills.md#coexisting-with-legacy-skills));
   - detects allowlist `.gitignore` files (`*` or `/*`) that would hide `!/.faber.json`, `!/AGENTS.md`, `!/.agents`, or `!/specs`, and suggests the exact `!` allowlist lines;
   - warns when `docs/_sidebar.md` does not exist yet, noting that `TestDocsSidebar` will require it for `go test ./...` to pass;
-  - detects duplicate `func TestDocsSidebar(` declarations in other `internal/contract/*_test.go` files and warns to remove the legacy definition so managed `internal/contract/docs_test.go` compiles cleanly;
+  - detects duplicate `func TestDocsSidebar(` declarations in other `internal/contract/*_test.go` files and warns to remove the legacy definition so the managed `internal/contract/docs_test.go` compiles;
   - emits a non-blocking warning when legacy root dotdirs `.refs/`, `.tmp/`, or `.notes/` exist on disk, suggesting migration to `.work/{refs,tmp,notes}/` without moving or editing user files.
 - **Residual checklist:** on `--dry-run` and on a conflict abort, `init` audits the planned manifest with the capability rules and 9 of the 14 base invariants. It skips the 5 that installing the managed files satisfies: `sdlc-skills`, `specs-contract`, `docs-contract-test`, `nonempty-test-script`, and `faber-manifest`. After a successful apply, it runs the full `faber check`. Each failing rule appears under `Manual checklist` (JSON `checklist`) with its `hint`.
 
@@ -245,7 +245,7 @@ The field rules and token spellings for `.faber.json` are in [Manifest (.faber.j
 
 ### Sample JSON Output
 
-A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a repository named `my-service` that already has CLI, API, and SQLite code and one legacy skill (trimmed to 2 of the 13 `changes` entries):
+A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a repository named `my-service` that already has CLI, API, and SQLite code and one custom skill, `custom-helper`. The output is trimmed to 2 of the 13 `changes` entries:
 
 ```json
 {
@@ -288,7 +288,7 @@ A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a rep
     "custom-helper"
   ],
   "warnings": [
-    "Legacy non-canonical skill(s) preserved in .agents/skills/: custom-helper (review and remove manually after migrating to sdlc-*)"
+    "Non-canonical skill(s) preserved in .agents/skills/: custom-helper (faber never manages them; remove only those that duplicate an sdlc-* skill)"
   ],
   "checklist": [
     {
@@ -302,7 +302,7 @@ A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a rep
   ],
   "audit_passed": false,
   "next_actions": [
-    "Resolve the 1 manual checklist item(s) above, then run `faber check` to verify 100% compliance"
+    "Resolve the 1 manual checklist item(s) above, then run `faber check` to confirm that every audit rule passes"
   ]
 }
 ```

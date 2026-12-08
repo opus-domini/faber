@@ -24,7 +24,7 @@ The package boundaries below are mechanically enforced by `depguard` in `.golang
 - `internal/updater/`: orchestrates `faber init` (safe brownfield adoption with residual checklist) and `faber update` (safe 3-way SHA-256 managed-file evolution with `--dry-run` and `--force`).
 - `internal/doctor/`: orchestrates `faber doctor` (local toolchain checks for required `go`, `git`, `make`, `golangci-lint` and optional tools).
 - `internal/cli/`: grouped Cobra command tree (`gh`-style), zero-dependency ANSI styler (`style.go` honoring TTY, `NO_COLOR`, `CLICOLOR`, `TERM=dumb`), stdlib interactive wizard with strict TTY guards, stable exit codes (`0`, `1`, `64`), and human/`--json` output.
-- `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`), byte-for-byte sync between `faber`'s own managed harness files and the embedded harness templates (`TestSkillsCanonicalSync`), and byte-for-byte sync between `docs/assets/` CSS/JS and `internal/templates/assets/base/docs/assets/` (`TestDocsAssetsSync`).
+- `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`); links, images, and heading anchors in `docs/` and the root Markdown files, backticked `Test*`/`Fuzz*` names, and the managed-file table in `docs/reference/manifest.md` (`TestDocsReferences`); byte-for-byte sync between `faber`'s own managed harness files and the embedded harness templates (`TestSkillsCanonicalSync`); and byte-for-byte sync between `docs/assets/` CSS/JS and `internal/templates/assets/base/docs/assets/` (`TestDocsAssetsSync`).
 
 ## Primary Commands (Single Interface)
 
@@ -39,7 +39,7 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make fuzz`: run all native Go `Fuzz*` targets (`FUZZ_TIME=15s` per target).
 - `make fix`: run `fmt` (`golangci-lint fmt`) and `tidy`.
 - `make lint`: run `golangci-lint run` (including `depguard`).
-- `make docs-check`: validate links and orphan pages across `docs/_sidebar.md` and linked directory indexes (such as `docs/adr/README.md`).
+- `make docs-check`: run `TestDocsSidebar` (links and orphan pages across `docs/_sidebar.md` and linked directory indexes such as `docs/adr/README.md`) and `TestDocsReferences` (body links and anchors in `docs/` and the root Markdown files, cited test names, and the managed-file table).
 - `make self-check`: run `bin/faber check .` against this repository.
 - `make ci-fast`: fast Pull Request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build`, `self-check`).
 - `make ci-full`: full mainline gate (`ci-fast` + `vuln`).

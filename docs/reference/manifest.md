@@ -97,7 +97,7 @@ Each token records one capability, selected with its flag on `faber new` or `fab
 | `scripts/go-test-nonempty.sh` | Executable (`+x`): runs `go test` and fails when no test with the given name prefix ran |
 | `specs/README.md` | Layout and rules for `specs/` |
 
-`faber check` compares every file in this table with its baseline hash under `faber-manifest`, and also requires `+x` on the two executable files.
+`faber check` compares every file in this table with its baseline hash under `faber-manifest`, and also requires `+x` on the two executable files. In the `faber` repository, `TestDocsReferences` fails when this table and `templates.CanonicalHarnessFiles()` disagree on a path or on which files are executable.
 
 The set comes from the templates embedded in the installed `faber` binary, so a release can grow it: v0.1.0 shipped 9. When a newer binary adds files, `faber update` creates them and records their baselines; until then, that binary's `faber check` fails `faber-manifest` (see [Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated)). If a release stops managing a file, `faber update` keeps its entry in `managed_files` and no command compares it with the disk; `faber init --force` drops it when it rebuilds the manifest.
 

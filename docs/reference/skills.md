@@ -103,18 +103,23 @@ The 8 canonical skills stay single-source **English**, so every repository, what
 
 ## Using Skills with Your Agent
 
-Each skill follows the open **Agent Skills** directory layout (`.agents/skills/<name>/SKILL.md`, with optional bundled `assets/`, `references/`, or `scripts/` where deterministic templates or guardrails beat prompt prose) and is referenced from the single root `AGENTS.md` contract (no plugin or vendor runtime required).
+Each skill is a directory in the open [Agent Skills](https://agentskills.io/specification) format: a `SKILL.md` file with `name` and `description` frontmatter, plus optional `assets/`, `references/`, or `scripts/` where a deterministic template or guard beats prompt prose. `faber` writes the skills only to `.agents/skills/<name>/` and writes nothing to vendor-specific paths such as `.claude/`, `.gemini/`, or `CLAUDE.md`. `faber new` also writes a root `AGENTS.md` that points agents to `.agents/skills/`. In an adopted repository, `AGENTS.md` is team-owned, and `faber check` (`agents-md`) checks only that it exists.
 
-- **Native `.agents/skills/` and `AGENTS.md` discovery:** Codex CLI, Cursor, Antigravity, GitHub Copilot, Gemini CLI, and OpenCode discover `.agents/skills/*/SKILL.md` directly; Claude Code reads root `AGENTS.md` automatically when no `CLAUDE.md` is present.
-- **Optional Claude Code skills symlink:** Claude Code loads project skills from `.claude/skills/`. Expose the canonical skills there with a **single directory symlink** from the repository root (generated repositories have no `.claude/` directory yet):
+Whether an agent loads these files depends on the agent, and vendors change discovery paths between releases, so confirm the paths in your agent's documentation. As of December 2026, the official documentation says:
+
+- **`.agents/skills/` as a project skill location:** listed by [Codex](https://learn.chatgpt.com/docs/build-skills), [GitHub Copilot](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [Gemini CLI](https://geminicli.com/docs/cli/skills/), [Antigravity](https://antigravity.google/docs/skills), and [OpenCode](https://opencode.ai/docs/skills/).
+- **Claude Code:** loads project skills from `.claude/skills/<name>/SKILL.md`, and its documented skill locations do not include `.agents/skills/`. A skill folder there may be a symlink to a directory elsewhere ([Claude Code: Skills](https://code.claude.com/docs/en/skills)). From v2.1.277, it reads a root `AGENTS.md` by default when no `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` exists in the working directory or above it ([Claude Code: AGENTS.md](https://code.claude.com/docs/en/memory#agents-md)). To expose the skills, link each skill folder from the repository root:
 
   ```bash
-  mkdir -p .claude
-  ln -sn ../.agents/skills .claude/skills
+  mkdir -p .claude/skills
+  for dir in .agents/skills/*/; do
+    name=$(basename "$dir")
+    [ -e ".claude/skills/$name" ] || ln -s "../../.agents/skills/$name" ".claude/skills/$name"
+  done
   ```
 
-  If `.claude/skills/` already exists as a real directory, `ln` creates a broken `.claude/skills/skills` link inside it. First move your own skills into `.agents/skills/`, where they sit beside the canonical set (see [Coexisting with Legacy Skills](/reference/skills.md#coexisting-with-legacy-skills)), then delete the directory. The `-n` flag makes a repeated run fail with `File exists` instead of creating a link inside `.agents/skills/`. Avoid per-skill symlinks, which silently miss newly added skills such as `sdlc-preview` or `sdlc-challenge`. Do not invert the link (real files in `.claude/skills/`, symlink at `.agents/skills`): `faber` refuses symlinked managed paths, so `faber check` fails `sdlc-skills` and `faber update` refuses to run.
-- **Optional Gemini CLI rule alignment:** if using standalone Gemini CLI, add this to `.gemini/settings.json` so it reads `AGENTS.md` directly:
+  The loop skips any name that already exists in `.claude/skills/`. Run it again after `faber update` adds a skill or after you add one of your own. Keep the real files in `.agents/skills/`: `faber` refuses symlinked managed paths, so a symlink at `.agents/skills` or at a canonical skill folder fails `faber check` (`sdlc-skills`) and makes `faber update` exit `1`.
+- **Gemini CLI context file:** Gemini CLI loads `GEMINI.md` by default. To have it read `AGENTS.md` as well, set `context.fileName` in `.gemini/settings.json` ([Gemini CLI: GEMINI.md Files](https://geminicli.com/docs/cli/gemini-md/)):
 
   ```json
   {
@@ -126,10 +131,10 @@ Example prompt: `"Use sdlc-specify to draft a specification for adding a --timeo
 
 ## Coexisting with Legacy Skills
 
-In brownfield repositories, teams adopting `faber` often already maintain custom skills under `.agents/skills/` (such as `custom-analysis`, `custom-plan`, or domain-specific workflows).
+A brownfield repository may already have its own skills under `.agents/skills/`, such as `custom-analysis`, `custom-plan`, or domain-specific workflows. `faber` keeps them in place:
 
 - `faber init` and `faber update` write only the [managed harness files](/reference/manifest.md#managed-files) and `.faber.json`, so they never delete or overwrite skills outside the canonical set of 8 `sdlc-*` skills.
-- `faber init` lists non-canonical skills under `legacy_skills` (and `warnings`) so the team can deliberately keep them side by side or migrate gradually.
+- `faber init` lists the other skills in `.agents/skills/` under `legacy_skills` and names them in one `warnings` entry. The warning says that `faber` never manages them and asks you to remove only those that duplicate an `sdlc-*` skill. Keep the rest for team-specific behavior, as [Manifest (.faber.json): Editing Rules](/reference/manifest.md#editing-rules) recommends.
 - `faber check` (`sdlc-skills`) validates only the 8 canonical skill names, so extra skills do not fail the audit.
 
 ## Safe Evolution Without Drift

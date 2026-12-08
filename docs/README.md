@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/images/logo.png" alt="Faber logo" width="260" data-no-zoom />
   <hr />
-  <p><strong>Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.</strong></p>
+  <p><strong>Craft Go repositories with guardrails that fail the build, not just prompts. Built for humans and AI agents.</strong></p>
 </div>
 
 Rules written only in prose (`AGENTS.md`, review comments) erode as AI agents refactor, yet agents fix a failing linter or test at once. `faber` is a single static Go binary that turns those rules into checks that fail: it scaffolds Go repositories with `depguard` boundaries and agent skills built in, adopts existing repositories without touching business code, and audits both with `faber check`.
@@ -31,7 +31,7 @@ The [Quickstart](/getting-started/quickstart.md) covers prerequisites, `faber do
 | `--storage [engine]` | `internal/storage` port and `depguard`-isolated adapter (`sqlite` default, `postgres`, `mysql`, `mariadb`) |
 | `--web` | Vite + React + TypeScript SPA in `web/` embedded via `//go:embed` (implies `--api`) |
 | `--daemon` | Background lifecycle manager in `internal/daemon/` and user systemd unit |
-| `--omarchy` | Embedded Omarchy bar plugin under `internal/omarchy/` (implies `--cli`) |
+| `--omarchy` | Omarchy bar plugin under `internal/omarchy/plugin/`, installed with `make install-omarchy` (implies `--cli`) |
 
 Only `--storage`, `--web`, and `--omarchy` add [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) to `faber check`; `--cli`, `--api`, and `--daemon` add none.
 
