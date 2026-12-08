@@ -3,13 +3,13 @@
 
 [[.Description]]
 
-Esta é a documentação viva de **[[.Title]]**, publicada em Docsify e validada continuamente em CI por `make docs-check` (`TestDocsSidebar`).
+Esta é a documentação viva de **[[.Title]]**, publicada em Docsify. Em CI, `make docs-check` (`TestDocsSidebar`) falha com link quebrado na barra lateral ou em um índice de diretório vinculado e com página órfã.
 
 ## Como a documentação se organiza
 
-O repositório separa estritamente um workspace local único (gitignored) e zonas versionadas para evitar drift e poluição de contexto:
+O repositório separa um workspace local único (gitignored) e zonas versionadas para evitar drift e poluição de contexto:
 
-- **`.work/` (gitignored, raiz local única):** concentra todo estado efêmero do checkout. `.work/refs/` guarda referências externas somente leitura (**preservada** por `make clean`) e `.work/tmp/` concentra saídas descartáveis (logs, benchmarks, `.work/tmp/coverage.out`, `.work/tmp/coverage.html` e previews, **única subpasta limpa** por `make clean`).
+- **`.work/` (gitignored, raiz local única):** concentra o estado de trabalho local do checkout. `.work/refs/` guarda referências externas somente leitura (**preservada** por `make clean`) e `.work/tmp/` concentra saídas descartáveis (logs, benchmarks, `.work/tmp/coverage.out`, `.work/tmp/coverage.html` e previews, **única subpasta limpa** por `make clean`).
 - **`specs/` (versionado em PR, somente texto):** especificações, planos e pareceres pontuais de cada iniciativa (sem mídia binária).
 - **`docs/` (este portal):** verdade viva e autossuficiente sobre arquitetura, operação, visuais duráveis em `docs/assets/` e ADRs permanentes, servida localmente com `make docs-serve`.
 
@@ -17,19 +17,19 @@ O repositório separa estritamente um workspace local único (gitignored) e zona
 
 - [Quickstart](/getting-started/quickstart.md): preparação de ambiente, build, execução e gates de qualidade.
 - [Visão Arquitetural](/architecture/overview.md): camadas, fluxo e fronteiras impostas mecanicamente via `depguard`.
-- [ADRs](/adr/): registro imutável de decisões arquiteturais permanentes.
+- [ADRs](/adr/): registro de decisões arquiteturais permanentes.
 [[else -]]
 # [[.Title]]
 
 [[.Description]]
 
-This is the living documentation for **[[.Title]]**, published with Docsify and continuously verified in CI by `make docs-check` (`TestDocsSidebar`).
+This is the living documentation for **[[.Title]]**, published with Docsify. In CI, `make docs-check` (`TestDocsSidebar`) fails on a broken link in the sidebar or a linked directory index and on an orphaned page.
 
 ## How Documentation Is Organized
 
-The repository strictly separates a single gitignored local workspace from versioned zones to prevent drift and context clutter:
+The repository separates a single gitignored local workspace from versioned zones to prevent drift and context clutter:
 
-- **`.work/` (gitignored, single local root):** holds all ephemeral checkout state. `.work/refs/` stores read-only external references (**preserved** by `make clean`) and `.work/tmp/` holds disposable outputs (logs, benchmarks, `.work/tmp/coverage.out`, `.work/tmp/coverage.html`, and previews, the **only subdirectory wiped** by `make clean`).
+- **`.work/` (gitignored, single local root):** holds the checkout's local working state. `.work/refs/` stores read-only external references (**preserved** by `make clean`) and `.work/tmp/` holds disposable outputs (logs, benchmarks, `.work/tmp/coverage.out`, `.work/tmp/coverage.html`, and previews, the **only subdirectory wiped** by `make clean`).
 - **`specs/` (PR-versioned, text-only):** point-in-time specifications, plans, and review reports for each initiative (zero binary media).
 - **`docs/` (this portal):** self-contained living truth covering architecture, operations, durable visuals under `docs/assets/`, and permanent ADRs, previewed locally with `make docs-serve`.
 
@@ -37,5 +37,5 @@ The repository strictly separates a single gitignored local workspace from versi
 
 - [Quickstart](/getting-started/quickstart.md): environment setup, build, run, and quality gates.
 - [Architecture Overview](/architecture/overview.md): layers, dependency flow, and boundaries mechanically enforced via `depguard`.
-- [ADRs](/adr/): immutable record of permanent architectural decisions.
+- [ADRs](/adr/): record of permanent architectural decisions.
 [[end -]]

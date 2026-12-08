@@ -172,7 +172,7 @@ O código-fonte da SPA Vite + React + TypeScript vive em `web/`, enquanto `inter
 
 ## Plugin de Barra Omarchy (`internal/omarchy/`)
 
-Os ativos do plugin Quickshell (`manifest.json`, `Service.qml`, `BarWidget.qml`) vivem em `internal/omarchy/plugin/` e são embutidos no binário por `internal/omarchy/embed.go` (`[[.OmarchyPluginID]]`). Em tempo de execução, `Service.qml` consulta o binário instalado via `[[.Name]] version`, e `make install-omarchy` instala o plugin substituindo `@APP_BIN@`.
+Os ativos do plugin Quickshell `[[.OmarchyPluginID]]` (`manifest.json`, `Service.qml`, `BarWidget.qml`) vivem em `internal/omarchy/plugin/`. `internal/omarchy/embed.go` os embute com `//go:embed` para que `embed_test.go` os verifique, mas no código gerado só esse teste importa `internal/omarchy`, então o binário não carrega o plugin. `make install-omarchy` instala o binário e copia `internal/omarchy/plugin/` da árvore de código-fonte para o diretório de plugins do Omarchy, substituindo `@APP_BIN@` pelo caminho do binário instalado. Em tempo de execução, `Service.qml` consulta esse binário via `[[.Name]] version`.
 [[- end]]
 [[else -]]
 Solid arrows represent direct Go package imports.[[- if and .HasStorage (or .Daemon .HasHTTP (not .CLI))]] Dashed arrows (`opens`) mark the composition roots that initialize the concrete [[.StorageDisplayName]] adapter (implementing `storage.Store`).[[- end]] The `internal/contract` package (`TestDocsSidebar`) verifies `docs/` out of band without importing application packages.
@@ -184,7 +184,7 @@ Solid arrows represent direct Go package imports.[[- if and .HasStorage (or .Dae
 | `pkg-no-internal` | `pkg/[[.PackageName]]/**` | Never imports `internal/`, keeping the public contract stable and free from private implementation details. |
 | `domain-is-leaf` | `internal/domain/**` | Blocks imports of `internal/cli`, `internal/api`, `internal/storage`, `internal/daemon`, `internal/ui`, and `internal/omarchy`, keeping business logic pure and testable without I/O. |
 [[- if .HasStorage]]
-| `[[.StoragePackage]]-adapter-boundary` | All production code outside `internal/storage/[[.StoragePackage]]/**` | Restricts `database/sql` and `[[.StorageDriverModule]]` strictly to the adapter, preventing SQL or driver leakage into transport and domain layers. |
+| `[[.StoragePackage]]-adapter-boundary` | All production code outside `internal/storage/[[.StoragePackage]]/**` | Restricts `database/sql` and `[[.StorageDriverModule]]` to the adapter, preventing SQL or driver leakage into transport and domain layers. |
 [[- end]]
 
 ## Where New Code Goes
@@ -217,12 +217,12 @@ Solid arrows represent direct Go package imports.[[- if and .HasStorage (or .Dae
 
 ## `web/` and `internal/ui/` Convention
 
-The Vite + React + TypeScript SPA source lives under `web/`, while `internal/ui/embed.go` embeds built assets (`//go:embed all:dist`) into the single Go binary. This keeps the Node toolchain isolated from Go packages while shipping zero external runtime dependencies.
+The Vite + React + TypeScript SPA source lives under `web/`, while `internal/ui/embed.go` embeds built assets (`//go:embed all:dist`) into the single Go binary. This keeps the Node toolchain isolated from Go packages, and production needs no Node runtime.
 [[- end]]
 [[- if .Omarchy]]
 
 ## Omarchy Bar Plugin (`internal/omarchy/`)
 
-The Quickshell bar plugin assets (`manifest.json`, `Service.qml`, `BarWidget.qml`) live under `internal/omarchy/plugin/` and are embedded into the binary by `internal/omarchy/embed.go` (`[[.OmarchyPluginID]]`). At runtime, `Service.qml` probes the installed binary with `[[.Name]] version`, and `make install-omarchy` installs the plugin while stamping `@APP_BIN@`.
+The `[[.OmarchyPluginID]]` Quickshell bar plugin assets (`manifest.json`, `Service.qml`, `BarWidget.qml`) live under `internal/omarchy/plugin/`. `internal/omarchy/embed.go` embeds them with `//go:embed` so `embed_test.go` can verify them, but in the generated code only that test imports `internal/omarchy`, so the binary does not carry the plugin. `make install-omarchy` installs the binary and copies `internal/omarchy/plugin/` from the source tree into the Omarchy plugin directory, replacing `@APP_BIN@` with the installed binary path. At runtime, `Service.qml` probes that binary with `[[.Name]] version`.
 [[- end]]
 [[end -]]
