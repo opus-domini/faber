@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +15,7 @@ import (
 	"github.com/opus-domini/faber/internal/audit"
 	"github.com/opus-domini/faber/internal/doctor"
 	"github.com/opus-domini/faber/internal/scaffold"
+	"github.com/opus-domini/faber/internal/templates"
 	"github.com/opus-domini/faber/internal/updater"
 )
 
@@ -73,6 +75,32 @@ func TestCLIHelpAndVersion(t *testing.T) {
 	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"version"}, healthyDoctorDeps())
 	if code != exitOK || !strings.Contains(out.String(), "faber version") {
 		t.Fatalf("version failed: code=%d out=%q err=%q", code, out.String(), errBuf.String())
+	}
+}
+
+func TestCLIHelpCountsMatchCanonicalHarness(t *testing.T) {
+	files, err := templates.CanonicalHarnessFiles()
+	if err != nil {
+		t.Fatalf("CanonicalHarnessFiles: %v", err)
+	}
+	skills := fmt.Sprintf("%d sdlc-* skills", len(templates.CanonicalSkillNames()))
+	harness := fmt.Sprintf("%d canonical", len(files))
+	cases := map[string][]string{
+		"check":  {skills},
+		"init":   {skills, harness},
+		"update": {skills, harness},
+		"new":    {fmt.Sprintf("%d canonical SDLC skills", len(templates.CanonicalSkillNames()))},
+	}
+	for cmd, wants := range cases {
+		var out, errBuf bytes.Buffer
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{cmd, "--help"}, healthyDoctorDeps()); code != exitOK {
+			t.Fatalf("%s --help exit = %d, stderr = %s", cmd, code, errBuf.String())
+		}
+		for _, want := range wants {
+			if !strings.Contains(out.String(), want) {
+				t.Errorf("faber %s --help must state %q to match the embedded harness:\n%s", cmd, want, out.String())
+			}
+		}
 	}
 }
 
@@ -716,6 +744,7 @@ func TestCLIInitAndAdoptWorkflow(t *testing.T) {
 	}
 	for _, want := range []string{
 		"Faber Repository Adoption (apply)",
+		"  Summary: ",
 		"Explicit Author",
 		"Warnings:",
 		"[WARN]",
@@ -779,6 +808,36 @@ func TestCLIInitAndAdoptWorkflow(t *testing.T) {
 	var confRep updater.InitReport
 	if err := json.Unmarshal(out.Bytes(), &confRep); err != nil || confRep.Conflicts != 1 || confRep.ManifestWritten {
 		t.Fatalf("unexpected conflict init json: err=%v rep=%+v", err, confRep)
+	}
+
+	// 7. The same conflict in human mode labels the run as aborted and its tallies as planned,
+	// and nothing reaches disk (neither the planned managed files nor .faber.json).
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"init", conflictRepo,
+	}, healthyDoctorDeps())
+	if code != exitGeneric {
+		t.Fatalf("human conflict init exit = %d, want 1 (out=%s err=%s)", code, out.String(), errBuf.String())
+	}
+	if confRep.Created == 0 {
+		t.Fatalf("expected the conflicting init to plan created files, got %+v", confRep)
+	}
+	for _, want := range []string{
+		"Faber Repository Adoption (aborted: no files written)",
+		fmt.Sprintf("  Planned (not applied): %d created, 0 updated, 0 unchanged, 1 conflict(s)", confRep.Created),
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("aborted init output missing %q:\n%s", want, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "(apply)") || strings.Contains(out.String(), "  Summary:") {
+		t.Errorf("aborted init output must not read as an applied run:\n%s", out.String())
+	}
+	for _, rel := range []string{".faber.json", "scripts/go-test-nonempty.sh"} {
+		if _, err := os.Stat(filepath.Join(conflictRepo, filepath.FromSlash(rel))); !os.IsNotExist(err) {
+			t.Errorf("aborted init must not write %s, stat err=%v", rel, err)
+		}
 	}
 }
 
@@ -992,6 +1051,62 @@ func TestCLILanguageFlagsEnvPrecedenceWizardAndInit(t *testing.T) {
 	agentsBytes, err := os.ReadFile(filepath.Join(wizTarget, "AGENTS.md"))
 	if err != nil || !strings.Contains(string(agentsBytes), "# Diretrizes do Repositório: wiz-pt") {
 		t.Fatalf("expected pt-BR AGENTS.md from wizard, err=%v", err)
+	}
+
+	// 3b. A docs/specs split resolved from flags or environment skips the combined language
+	// prompt, so the wizard cannot collapse it into one language.
+	splitCases := []struct {
+		name      string
+		env       map[string]string
+		extraArgs []string
+	}{
+		{name: "flags", extraArgs: []string{"--docs-lang", "en", "--specs-lang", "pt-br"}},
+		{name: "env", env: map[string]string{"FABER_SPECS_LANG": "pt-br"}},
+	}
+	for _, tc := range splitCases {
+		t.Run("wizard keeps split from "+tc.name, func(t *testing.T) {
+			t.Setenv("FABER_LANG", "")
+			t.Setenv("FABER_DOCS_LANG", "")
+			t.Setenv("FABER_SPECS_LANG", "")
+			for k, v := range tc.env {
+				t.Setenv(k, v)
+			}
+			target := filepath.Join(t.TempDir(), "wiz-split")
+			answers := strings.Join([]string{
+				"wiz-split",
+				"github.com/acme/wiz-split",
+				"Split language service",
+				"n", "n", "n", "n", "n", "n", // no language answer: the prompt is skipped
+				"y",
+			}, "\n") + "\n"
+			args := append([]string{"new", "--dir", target, "--git-init=false", "--interactive"}, tc.extraArgs...)
+			var out, errBuf bytes.Buffer
+			if code := execute(context.Background(), strings.NewReader(answers), &out, &errBuf, args, healthyDoctorDeps()); code != exitOK {
+				t.Fatalf("split wizard exit = %d, err=%s", code, errBuf.String())
+			}
+			if !strings.Contains(errBuf.String(), "Languages: docs=en, specs=pt-BR (from flags/env)") {
+				t.Errorf("expected wizard to report the resolved split, got:\n%s", errBuf.String())
+			}
+			if strings.Contains(errBuf.String(), "Docs & specs language") {
+				t.Errorf("wizard must not prompt for a combined language when docs and specs differ:\n%s", errBuf.String())
+			}
+			raw, err := os.ReadFile(filepath.Join(target, ".faber.json"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var written struct {
+				Project struct {
+					DocsLang  string `json:"docs_lang"`
+					SpecsLang string `json:"specs_lang"`
+				} `json:"project"`
+			}
+			if err := json.Unmarshal(raw, &written); err != nil {
+				t.Fatalf("decode .faber.json: %v", err)
+			}
+			if written.Project.DocsLang != "en" || written.Project.SpecsLang != "pt-BR" {
+				t.Fatalf(".faber.json langs = (%q, %q), want (en, pt-BR)", written.Project.DocsLang, written.Project.SpecsLang)
+			}
+		})
 	}
 
 	// 4. `faber init` precedence including preserving existing .faber.json on `--force`.

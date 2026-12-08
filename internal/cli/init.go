@@ -162,11 +162,21 @@ func buildInitOptions(cmd *cobra.Command, f *initFlags) (updater.InitOptions, er
 	return opts, nil
 }
 
-func printInitReport(w io.Writer, report updater.InitReport, s styler) {
-	mode := "apply"
-	if report.DryRun {
-		mode = "dry-run"
+// initReportLabels returns the report header mode and the summary label. A conflict
+// without --force aborts before any write, so its tallies are planned, not applied.
+func initReportLabels(report updater.InitReport) (mode, summaryLabel string) {
+	switch {
+	case report.DryRun:
+		return "dry-run", "Summary"
+	case report.Conflicts > 0:
+		return "aborted: no files written", "Planned (not applied)"
+	default:
+		return "apply", "Summary"
 	}
+}
+
+func printInitReport(w io.Writer, report updater.InitReport, s styler) {
+	mode, summaryLabel := initReportLabels(report)
 	caps := "none"
 	if len(report.Project.Capabilities) > 0 {
 		caps = strings.Join(report.Project.Capabilities, ", ")
@@ -189,8 +199,8 @@ func printInitReport(w io.Writer, report updater.InitReport, s styler) {
 	}
 	_, _ = fmt.Fprintf(
 		w,
-		"  Summary: %d created, %d updated, %d unchanged, %d conflict(s)\n",
-		report.Created, report.Updated, report.Unchanged, report.Conflicts,
+		"  %s: %d created, %d updated, %d unchanged, %d conflict(s)\n",
+		summaryLabel, report.Created, report.Updated, report.Unchanged, report.Conflicts,
 	)
 
 	if len(report.Warnings) > 0 {
