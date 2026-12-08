@@ -180,8 +180,8 @@ func helpCommandForArgs(args []string) string {
 func newRoot(deps runtimeDeps) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "faber",
-		Short: "Craft Go repositories with real guardrails, not just prompts",
-		Long: "Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.\n\n" +
+		Short: "Craft Go repositories with guardrails that fail the build, not just prompts",
+		Long: "Craft Go repositories with guardrails that fail the build, not just prompts. Built for humans and AI agents.\n\n" +
 			"AGENT & AUTOMATION CONTRACT:\n" +
 			"  - Pass --json on new, init, check, update, doctor, or version for machine-readable stdout.\n" +
 			"    Usage (64) and operational (1) errors emit {\"ok\": false, \"error\": {...}}; failed checks,\n" +
@@ -189,7 +189,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 			"  - Pass --non-interactive (or set CI=true / FABER_NON_INTERACTIVE=1) to disable prompts.\n" +
 			"  - Use --dry-run on new, init, and update to preview planned file changes without touching disk.\n\n" +
 			"EXIT CODES:\n" +
-			"  0   Success (all checks passed or operation completed cleanly)\n" +
+			"  0   Success (all checks passed or the operation completed)\n" +
 			"  1   Operational failure, failed audit/doctor check, or unresolved init/update conflict\n" +
 			"  64  Usage error (invalid arguments, flags, project name, or unsupported option)\n\n" +
 			"ENVIRONMENT:\n" +

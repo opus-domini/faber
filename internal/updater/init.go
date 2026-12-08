@@ -374,7 +374,7 @@ func collectInitAdvisories(rootFS *os.Root) ([]string, []string, error) {
 	warnings := make([]string, 0, 4)
 	if len(legacySkills) > 0 {
 		warnings = append(warnings, fmt.Sprintf(
-			"Legacy non-canonical skill(s) preserved in .agents/skills/: %s (review and remove manually after migrating to sdlc-*)",
+			"Non-canonical skill(s) preserved in .agents/skills/: %s (faber never manages them; remove only those that duplicate an sdlc-* skill)",
 			strings.Join(legacySkills, ", "),
 		))
 	}
@@ -554,7 +554,7 @@ func detectDuplicateDocsSidebarTestWarning(rootFS *os.Root) string {
 	}
 	slices.Sort(duplicates)
 	return fmt.Sprintf(
-		"Existing TestDocsSidebar definition found in %s; remove the legacy definition so managed internal/contract/docs_test.go compiles cleanly",
+		"Existing TestDocsSidebar definition found in %s; remove the legacy definition so managed internal/contract/docs_test.go compiles",
 		strings.Join(duplicates, ", "),
 	)
 }
@@ -591,7 +591,7 @@ func buildInitNextActions(report InitReport) []string {
 		}
 		return actions
 	case !report.AuditPassed:
-		return []string{fmt.Sprintf("Resolve the %d manual checklist item(s) above, then run `faber check` to verify 100%% compliance", len(report.Checklist))}
+		return []string{fmt.Sprintf("Resolve the %d manual checklist item(s) above, then run `faber check` to confirm that every audit rule passes", len(report.Checklist))}
 	default:
 		return []string{"Run `faber check` or `make ci-fast` to verify tests, lint, and Golden Path compliance"}
 	}

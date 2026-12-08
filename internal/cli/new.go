@@ -58,7 +58,7 @@ func newNewCmd(stdinIsTTY, stdoutIsTTY func() bool) *cobra.Command {
 			"CAPABILITY RULES:\n" +
 			"  - Bare --storage (without value) defaults to sqlite; supported: sqlite, postgres, mysql, mariadb, none.\n" +
 			"  - --web generates a Vite + React + TS SPA in web/ embedded via internal/ui and implies --api.\n" +
-			"  - --omarchy generates an embedded internal/omarchy/plugin/ bar plugin and implies --cli.\n\n" +
+			"  - --omarchy generates an Omarchy bar plugin in internal/omarchy/plugin/ (installed by make install-omarchy) and implies --cli.\n\n" +
 			"LANGUAGE CONFIGURATION:\n" +
 			"  - Code, comments, CLI, Makefile, and commits always use English (en).\n" +
 			"  - Docs and specs languages default to \"en\" and are recorded explicitly in .faber.json.\n" +
