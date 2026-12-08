@@ -48,7 +48,10 @@ const (
 	docsContractCheckID   = "docs-contract-test"
 	docsContractCheckName = "Automated Docsify sidebar contract test"
 	hintRunFaberUpdate    = "Run `faber update` to restore managed harness files and .faber.json"
-	hintRunFaberInit      = "Run `faber init` to adopt this repository and create .faber.json"
+	// hintRestoreOrForceUpdate serves rules that a local edit can fail, which plain
+	// `faber update` reports as a conflict instead of fixing.
+	hintRestoreOrForceUpdate = "Run `faber update` to restore missing managed harness files; for locally edited ones, revert the edits or run `faber update --force` (plain `faber update` reports them as conflicts)"
+	hintRunFaberInit         = "Run `faber init` to adopt this repository and create .faber.json"
 )
 
 // Check audits the repository located at root against the faber guardrail contract.
@@ -59,19 +62,30 @@ func Check(root string) (Report, error) {
 	}
 	defer func() { _ = rootFS.Close() }()
 
-	checks := make([]Finding, 0, 18)
-	checks = append(checks, nonHarnessChecks(rootFS)...)
-	checks = append(checks,
+	manifestFindings, adopted, err := checkManifestAndCapabilities(rootFS)
+	if err != nil {
+		return Report{}, err
+	}
+
+	harness := []Finding{
 		checkSDLCSkills(rootFS),
 		checkFileExists(rootFS, "specs-contract", "Versioned specs contract (specs/README.md)", categoryHarness, "specs/README.md"),
 		checkDocsContractTest(rootFS),
 		checkExecutableScript(rootFS, "nonempty-test-script", "Anti-empty Go test filter guard", categoryQuality, "scripts/go-test-nonempty.sh"),
-	)
-
-	manifestFindings, err := checkManifestAndCapabilities(rootFS)
-	if err != nil {
-		return Report{}, err
 	}
+	if !adopted {
+		// `faber update` refuses a repository without .faber.json, so failing managed-file
+		// rules point at adoption, matching the faber-manifest finding.
+		for i := range harness {
+			if !harness[i].Passed {
+				harness[i].Hint = hintRunFaberInit
+			}
+		}
+	}
+
+	checks := make([]Finding, 0, 18)
+	checks = append(checks, nonHarnessChecks(rootFS)...)
+	checks = append(checks, harness...)
 	checks = append(checks, manifestFindings...)
 
 	return finalizeReport(absRoot, checks), nil
@@ -140,10 +154,10 @@ var findingHints = map[string]string{
 	"makefile-gates":       "Define `ci-fast:`, `ci-full:`, and `docs-check:` targets in Makefile",
 	"ci-workflow":          "Run `make ci-fast` with `persist-credentials: false`, or delegate to a 40-char SHA-pinned reusable workflow with `permissions: contents: read` in .github/workflows/ci.yml",
 	"agents-md":            "Add an AGENTS.md repository contract at repo root",
-	"sdlc-skills":          hintRunFaberUpdate,
+	"sdlc-skills":          hintRestoreOrForceUpdate,
 	"specs-contract":       hintRunFaberUpdate,
-	docsContractCheckID:    hintRunFaberUpdate,
-	"nonempty-test-script": hintRunFaberUpdate,
+	docsContractCheckID:    hintRestoreOrForceUpdate,
+	"nonempty-test-script": hintRestoreOrForceUpdate,
 	manifestCheckID:        hintRunFaberUpdate,
 	"work-gitignored":      "Add `.work/` to .gitignore so local references, logs, and scratch files are never committed (migrate any legacy `.refs/` or `.tmp/` into `.work/`)",
 	"specs-no-binaries":    "Remove binary media or HTML previews from specs/ (keep text/Mermaid in specs/, move durable visuals to docs/assets/<topic>/, or disposable previews to .work/tmp/previews/)",
@@ -163,7 +177,10 @@ func defaultFindingHint(id string) string {
 	return ""
 }
 
-func checkManifestAndCapabilities(rootFS *os.Root) ([]Finding, error) {
+// checkManifestAndCapabilities audits .faber.json and the capability rules it declares.
+// The bool reports adoption: it is false only when .faber.json is absent, so an
+// unreadable or invalid manifest still marks the repository as adopted.
+func checkManifestAndCapabilities(rootFS *os.Root) ([]Finding, bool, error) {
 	m, found, err := manifest.ReadFromRoot(rootFS)
 	if err != nil {
 		return []Finding{{
@@ -172,7 +189,7 @@ func checkManifestAndCapabilities(rootFS *os.Root) ([]Finding, error) {
 			Category: categoryHarness,
 			Passed:   false,
 			Message:  err.Error(),
-		}}, nil
+		}}, true, nil
 	}
 	if !found {
 		return []Finding{{
@@ -182,17 +199,17 @@ func checkManifestAndCapabilities(rootFS *os.Root) ([]Finding, error) {
 			Passed:   false,
 			Message:  "missing .faber.json (run `faber init` to adopt this repository)",
 			Hint:     hintRunFaberInit,
-		}}, nil
+		}}, false, nil
 	}
 
 	manifestFinding, err := verifyManifestIntegrity(rootFS, m)
 	if err != nil {
-		return nil, err
+		return nil, true, err
 	}
 
 	findings := []Finding{manifestFinding}
 	findings = append(findings, checkCapabilityFindings(rootFS, m)...)
-	return findings, nil
+	return findings, true, nil
 }
 
 func checkCapabilityFindings(rootFS *os.Root, m manifest.Manifest) []Finding {
@@ -276,12 +293,15 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 		}, nil
 	}
 	if len(locallyDrifted) > 0 {
+		// Plain `faber update` reports locally edited files as conflicts, so the hint
+		// must name the two actions that actually clear this finding.
 		return Finding{
 			ID:       manifestCheckID,
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf("managed files on disk diverge from .faber.json baseline: %s (run `faber update`)", strings.Join(locallyDrifted, ", ")),
+			Message:  fmt.Sprintf("managed files on disk diverge from .faber.json baseline: %s (revert local edits or run `faber update --force`)", strings.Join(locallyDrifted, ", ")),
+			Hint:     "Revert the local edits to the listed managed files, or run `faber update --force` to overwrite them with canonical content (plain `faber update` reports edited files as conflicts and exits 1)",
 		}, nil
 	}
 	if len(missingExec) > 0 {
@@ -988,6 +1008,9 @@ func goVersionsAlign(miseVer, goModVer, toolchainVer string) (bool, string) {
 var (
 	reusableWorkflowSHARe   = regexp.MustCompile(`(?i)^\s*uses:\s*['"]?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml@[0-9a-f]{40})['"]?\s*$`)
 	reusableWorkflowAnyRefR = regexp.MustCompile(`(?i)^\s*uses:\s*['"]?[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/\.github/workflows/[A-Za-z0-9_.-]+\.ya?ml@`)
+	// ciFastInvocationRe requires `make` and `ci-fast` on one line, so the job id
+	// `ci-fast:`, `needs: ci-fast`, or a step named `Run ci-fast` alone cannot pass.
+	ciFastInvocationRe = regexp.MustCompile(`\bmake\b[^\n]*\bci-fast\b`)
 )
 
 func checkCIWorkflow(rootFS *os.Root) Finding {
@@ -1025,7 +1048,7 @@ func checkCIWorkflow(rootFS *os.Root) Finding {
 	}
 
 	body := strings.Join(uncommentedLines, "\n")
-	if strings.Contains(body, "ci-fast") && strings.Contains(body, "persist-credentials: false") {
+	if ciFastInvocationRe.MatchString(body) && strings.Contains(body, "persist-credentials: false") {
 		return Finding{
 			ID:       id,
 			Name:     name,
@@ -1065,8 +1088,8 @@ func checkCIWorkflow(rootFS *os.Root) Finding {
 	}
 
 	var missing []string
-	if !strings.Contains(body, "ci-fast") {
-		missing = append(missing, "ci-fast")
+	if !ciFastInvocationRe.MatchString(body) {
+		missing = append(missing, "make ci-fast")
 	}
 	if !strings.Contains(body, "persist-credentials: false") {
 		missing = append(missing, "persist-credentials: false")
