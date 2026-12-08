@@ -11,6 +11,7 @@ import (
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/scaffold"
 	"github.com/opus-domini/faber/internal/spec"
+	"github.com/opus-domini/faber/internal/updater"
 )
 
 func TestCheckGeneratedRepoPassesAndDetectsDrift(t *testing.T) {
@@ -126,6 +127,39 @@ func TestCheckDetectsMissingManifestAndCapabilityDrift(t *testing.T) {
 	}
 }
 
+func TestCheckUnadoptedRepoPointsHarnessRulesAtInit(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module example.com/brownfield\n\ngo 1.26\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// `faber update` refuses a repository without .faber.json, so no hint may send users there.
+	if _, err := updater.Update(dir, updater.Options{}); err == nil || !strings.Contains(err.Error(), "missing .faber.json") {
+		t.Fatalf("expected update to refuse an unadopted repository, got err=%v", err)
+	}
+
+	rep, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[string]audit.Finding{}
+	for _, f := range rep.Findings {
+		byID[f.ID] = f
+		if strings.Contains(f.Hint, "faber update") {
+			t.Errorf("finding %s hints `faber update` on an unadopted repository: %q", f.ID, f.Hint)
+		}
+	}
+	for _, id := range []string{"sdlc-skills", "specs-contract", "docs-contract-test", "nonempty-test-script", "faber-manifest"} {
+		f, ok := byID[id]
+		if !ok {
+			t.Fatalf("finding %s not found in %+v", id, rep.Findings)
+		}
+		if f.Passed || !strings.Contains(f.Hint, "Run `faber init`") {
+			t.Errorf("expected %s to fail with the `faber init` hint, got %+v", id, f)
+		}
+	}
+}
+
 func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 	newRepo := func(t *testing.T) string {
 		t.Helper()
@@ -192,6 +226,119 @@ func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 		f := findByID(t, rep, "faber-manifest")
 		if f.Passed || !strings.Contains(f.Message, "missing managed_files entries") {
 			t.Fatalf("expected missing managed_files entries failure, got %+v", f)
+		}
+		// Plain `faber update` adds the missing entries, so this branch keeps the update hint.
+		if !strings.Contains(f.Hint, "Run `faber update`") || strings.Contains(f.Hint, "--force") {
+			t.Fatalf("expected plain faber update hint for missing entries, got %q", f.Hint)
+		}
+	})
+
+	t.Run("local edit hints revert or update --force, not plain update", func(t *testing.T) {
+		dir := newRepo(t)
+		readme := filepath.Join(dir, "specs", "README.md")
+		data, err := os.ReadFile(readme)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(readme, append(data, []byte("\nTeam-specific note.\n")...), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := findByID(t, rep, "faber-manifest")
+		if f.Passed || !strings.Contains(f.Message, "specs/README.md") {
+			t.Fatalf("expected local edit of specs/README.md to fail faber-manifest, got %+v", f)
+		}
+		// Plain `faber update` reports the edit as a conflict and exits 1, so neither the
+		// message nor the hint may send the user there without --force.
+		for _, text := range []string{f.Message, f.Hint} {
+			if !strings.Contains(text, "faber update --force") || !strings.Contains(strings.ToLower(text), "revert") {
+				t.Errorf("expected revert or `faber update --force` guidance, got %q", text)
+			}
+		}
+
+		// The guidance must match updater behavior: plain update leaves the finding red,
+		// update --force clears it.
+		plain, err := updater.Update(dir, updater.Options{})
+		if err != nil || plain.Conflicts != 1 {
+			t.Fatalf("plain update: err=%v conflicts=%d, want 1 conflict", err, plain.Conflicts)
+		}
+		if rep, err = audit.Check(dir); err != nil || findByID(t, rep, "faber-manifest").Passed {
+			t.Fatalf("expected faber-manifest to stay red after plain update: err=%v", err)
+		}
+		if _, err := updater.Update(dir, updater.Options{Force: true}); err != nil {
+			t.Fatalf("update --force: %v", err)
+		}
+		if rep, err = audit.Check(dir); err != nil || !findByID(t, rep, "faber-manifest").Passed {
+			t.Fatalf("expected faber-manifest to pass after update --force: err=%v", err)
+		}
+	})
+
+	t.Run("harness rule hints match what plain update fixes", func(t *testing.T) {
+		dir := newRepo(t)
+		// Local edits: strip the sdlc-plan frontmatter, drop TestDocsSidebar, and empty
+		// the test guard script.
+		skill := filepath.Join(dir, ".agents", "skills", "sdlc-plan", "SKILL.md")
+		data, err := os.ReadFile(skill)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, body, ok := strings.Cut(strings.TrimPrefix(string(data), "---\n"), "\n---\n")
+		if !ok {
+			t.Fatalf("sdlc-plan SKILL.md has no frontmatter to strip")
+		}
+		if err := os.WriteFile(skill, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "internal", "contract", "docs_test.go"), []byte("package contract\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "scripts", "go-test-nonempty.sh"), nil, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		// Deletion: plain `faber update` re-creates a missing managed file.
+		if err := os.Remove(filepath.Join(dir, "specs", "README.md")); err != nil {
+			t.Fatal(err)
+		}
+
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		edited := []string{"sdlc-skills", "docs-contract-test", "nonempty-test-script"}
+		for _, id := range edited {
+			if f := findByID(t, rep, id); f.Passed || !strings.Contains(f.Hint, "faber update --force") || !strings.Contains(f.Hint, "revert") {
+				t.Errorf("expected %s to fail with revert or `faber update --force` guidance, got %+v", id, f)
+			}
+		}
+		if f := findByID(t, rep, "specs-contract"); f.Passed || !strings.Contains(f.Hint, "Run `faber update`") || strings.Contains(f.Hint, "--force") {
+			t.Errorf("expected specs-contract to fail with the plain update hint, got %+v", f)
+		}
+
+		// Plain update re-creates specs/README.md but reports every edit as a conflict.
+		plain, err := updater.Update(dir, updater.Options{})
+		if err != nil || plain.Conflicts != len(edited) || plain.Created != 1 {
+			t.Fatalf("plain update: err=%v conflicts=%d created=%d, want %d conflicts and 1 created", err, plain.Conflicts, plain.Created, len(edited))
+		}
+		if rep, err = audit.Check(dir); err != nil {
+			t.Fatal(err)
+		}
+		if !findByID(t, rep, "specs-contract").Passed {
+			t.Errorf("expected specs-contract to pass after plain update")
+		}
+		for _, id := range edited {
+			if findByID(t, rep, id).Passed {
+				t.Errorf("expected %s to stay red after plain update", id)
+			}
+		}
+
+		if _, err := updater.Update(dir, updater.Options{Force: true}); err != nil {
+			t.Fatalf("update --force: %v", err)
+		}
+		if rep, err = audit.Check(dir); err != nil || !rep.Passed {
+			t.Fatalf("expected a clean audit after update --force: err=%v findings=%+v", err, rep.Findings)
 		}
 	})
 
@@ -688,6 +835,24 @@ func TestCheckCIWorkflowReusableAndBrownfieldFrontend(t *testing.T) {
 			yaml:      "name: CI\npermissions:\n  contents: read\njobs:\n  ci:\n    uses: acme/actions/.github/workflows/ci.yml@main\n",
 			wantPass:  false,
 			wantInMsg: "unpinned reusable workflow",
+		},
+		{
+			name:      "ci-fast job id without a make ci-fast step fails",
+			yaml:      "name: CI\njobs:\n  ci-fast:\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      - name: Run ci-fast\n        run: echo skipped\n",
+			wantPass:  false,
+			wantInMsg: "make ci-fast",
+		},
+		{
+			name:      "commented-out make ci-fast step fails",
+			yaml:      "name: CI\njobs:\n  ci-fast:\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      # - run: make ci-fast\n",
+			wantPass:  false,
+			wantInMsg: "make ci-fast",
+		},
+		{
+			name:      "multi-line run block invoking make ci-fast passes",
+			yaml:      "name: CI\njobs:\n  build:\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          persist-credentials: false\n      - run: |\n          make tidy\n          make ci-fast\n",
+			wantPass:  true,
+			wantInMsg: "satisfies all required directives",
 		},
 	}
 
