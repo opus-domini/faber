@@ -128,8 +128,8 @@ tidy-check: check-go ## Verify go.mod and go.sum are tidy
 fix: fmt tidy ## Auto-format Go code and tidy module dependencies
 
 .PHONY: docs-check
-docs-check: check-go ## Validate Docsify sidebar links and orphan pages
-	$(GOCMD) test -v ./internal/contract -run '^TestDocsSidebar$$'
+docs-check: check-go ## Validate docs links, anchors, orphan pages, cited tests, and the managed-file table
+	$(GOCMD) test -v ./internal/contract -run '^(TestDocsSidebar|TestDocsReferences)$$'
 
 .PHONY: vuln
 vuln: check-go check-govulncheck ## Run vulnerability scanner
