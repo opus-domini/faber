@@ -82,6 +82,21 @@ func TestInitBrownfieldAllowlistDryRunApplyAndReinit(t *testing.T) {
 	if len(dry.Warnings) != 2 {
 		t.Fatalf("expected 2 warnings (legacy skills + allowlist gitignore), got %v", dry.Warnings)
 	}
+	// The legacy-skill advisory names the preserved skills, states that faber never manages them,
+	// and asks to remove only duplicates of sdlc-* skills (custom skills are a supported extension point).
+	skillWarning := dry.Warnings[0]
+	for _, want := range []string{
+		"preserved in .agents/skills/: make-analysis, make-plan",
+		"faber never manages them",
+		"remove only those that duplicate an sdlc-* skill",
+	} {
+		if !strings.Contains(skillWarning, want) {
+			t.Fatalf("legacy-skill warning %q missing %q", skillWarning, want)
+		}
+	}
+	if strings.Contains(skillWarning, "remove manually") || strings.Contains(skillWarning, "after migrating") {
+		t.Fatalf("legacy-skill warning must not ask to remove every custom skill: %q", skillWarning)
+	}
 	if dry.AuditPassed || len(dry.Checklist) != 1 || dry.Checklist[0].ID != "ci-workflow" {
 		t.Fatalf("expected 1 residual checklist item (ci-workflow), got passed=%v checklist=%+v", dry.AuditPassed, dry.Checklist)
 	}
@@ -107,6 +122,10 @@ func TestInitBrownfieldAllowlistDryRunApplyAndReinit(t *testing.T) {
 	}
 	if applied.AuditPassed || len(applied.Checklist) != 1 || applied.Checklist[0].ID != "ci-workflow" {
 		t.Fatalf("expected 1 residual checklist item after apply, got %+v", applied.Checklist)
+	}
+	wantNext := "Resolve the 1 manual checklist item(s) above, then run `faber check` to confirm that every audit rule passes"
+	if !slices.Equal(applied.NextActions, []string{wantNext}) {
+		t.Fatalf("next_actions after apply with residual items = %q, want [%q]", applied.NextActions, wantNext)
 	}
 	// Legacy skills and business code must remain untouched.
 	for _, preserved := range []string{
