@@ -1101,4 +1101,22 @@ func TestCheckStructuredSkillsFrontmatterAndExecutableBit(t *testing.T) {
 			t.Fatalf("expected sdlc-skills failure on missing description frontmatter, got %+v", f)
 		}
 	})
+
+	t.Run("claude skills symlinks pass sdlc-skills and faber-manifest", func(t *testing.T) {
+		claudeDir := filepath.Join(t.TempDir(), "claude-linked")
+		claudeCfg := spec.Default("claude-linked")
+		claudeCfg.API = true
+		claudeCfg.Agents = []string{"claude"}
+		claudeCfg.GitInit = false
+		if _, err := scaffold.Generate(context.Background(), claudeCfg, scaffold.Options{TargetDir: claudeDir}); err != nil {
+			t.Fatalf("Generate: %v", err)
+		}
+		rep, err := audit.Check(claudeDir)
+		if err != nil {
+			t.Fatalf("Check: %v", err)
+		}
+		if !rep.Passed {
+			t.Fatalf("expected audit.Check to pass with .claude/skills symlinks, got %+v", rep.Findings)
+		}
+	})
 }

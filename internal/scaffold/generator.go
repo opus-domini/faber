@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/opus-domini/faber/internal/safefs"
@@ -31,6 +32,7 @@ type Result struct {
 	Project      spec.ProjectConfig `json:"project"`
 	Capabilities []string           `json:"capabilities"`
 	Files        []string           `json:"files"`
+	AgentLinks   []string           `json:"agent_links,omitempty"`
 	GitInited    bool               `json:"git_inited"`
 	NextSteps    []string           `json:"next_steps,omitempty"`
 }
@@ -68,6 +70,7 @@ func Generate(ctx context.Context, cfg spec.ProjectConfig, opts Options) (Result
 	for _, f := range files {
 		planned = append(planned, f.Path)
 	}
+	plannedLinks := plannedAgentLinks(cfg, files)
 
 	if opts.DryRun {
 		return Result{
@@ -76,36 +79,15 @@ func Generate(ctx context.Context, cfg spec.ProjectConfig, opts Options) (Result
 			Project:      cfg,
 			Capabilities: caps,
 			Files:        planned,
+			AgentLinks:   plannedLinks,
 			GitInited:    false,
 			NextSteps:    []string{"Re-run without --dry-run to write files to disk"},
 		}, nil
 	}
 
-	if err := os.MkdirAll(absTarget, 0o750); err != nil {
-		return Result{}, fmt.Errorf("create target directory %s: %w", absTarget, err)
-	}
-
-	rootFS, err := os.OpenRoot(absTarget)
+	written, agentLinks, gitInited, err := writeProjectToDisk(ctx, absTarget, cfg, files)
 	if err != nil {
-		return Result{}, fmt.Errorf("open confined target root %s: %w", absTarget, err)
-	}
-	defer func() { _ = rootFS.Close() }()
-
-	written := make([]string, 0, len(files))
-	for _, f := range files {
-		if err := writeRenderedFile(rootFS, f); err != nil {
-			return Result{}, err
-		}
-		written = append(written, f.Path)
-	}
-
-	gitInited := false
-	if cfg.GitInit {
-		inited, gitErr := initGitRepo(ctx, absTarget)
-		if gitErr != nil {
-			return Result{}, gitErr
-		}
-		gitInited = inited
+		return Result{}, err
 	}
 
 	return Result{
@@ -113,9 +95,101 @@ func Generate(ctx context.Context, cfg spec.ProjectConfig, opts Options) (Result
 		Project:      cfg,
 		Capabilities: caps,
 		Files:        written,
+		AgentLinks:   agentLinks,
 		GitInited:    gitInited,
 		NextSteps:    buildNextSteps(absTarget, cfg),
 	}, nil
+}
+
+func writeProjectToDisk(ctx context.Context, absTarget string, cfg spec.ProjectConfig, files []templates.File) (written, agentLinks []string, gitInited bool, err error) {
+	if err = os.MkdirAll(absTarget, 0o750); err != nil {
+		return nil, nil, false, fmt.Errorf("create target directory %s: %w", absTarget, err)
+	}
+
+	rootFS, err := os.OpenRoot(absTarget)
+	if err != nil {
+		return nil, nil, false, fmt.Errorf("open confined target root %s: %w", absTarget, err)
+	}
+	defer func() { _ = rootFS.Close() }()
+
+	written = make([]string, 0, len(files))
+	for _, f := range files {
+		if err = writeRenderedFile(rootFS, f); err != nil {
+			return nil, nil, false, err
+		}
+		written = append(written, f.Path)
+	}
+
+	agentLinks, err = createAgentLinks(rootFS, cfg, files)
+	if err != nil {
+		return nil, nil, false, err
+	}
+
+	if cfg.GitInit {
+		gitInited, err = initGitRepo(ctx, absTarget)
+		if err != nil {
+			return nil, nil, false, err
+		}
+	}
+	return written, agentLinks, gitInited, nil
+}
+
+func skillNamesFromFiles(files []templates.File) []string {
+	const prefix = ".agents/skills/"
+	const suffix = "/SKILL.md"
+	names := make([]string, 0, 8)
+	for _, f := range files {
+		if !strings.HasPrefix(f.Path, prefix) || !strings.HasSuffix(f.Path, suffix) {
+			continue
+		}
+		name := strings.TrimSuffix(strings.TrimPrefix(f.Path, prefix), suffix)
+		if name != "" && !strings.Contains(name, "/") {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+func plannedAgentLinks(cfg spec.ProjectConfig, files []templates.File) []string {
+	if !slices.Contains(cfg.Agents, "claude") {
+		return nil
+	}
+	names := skillNamesFromFiles(files)
+	links := make([]string, 0, len(names))
+	for _, name := range names {
+		links = append(links, ".claude/skills/"+name)
+	}
+	return links
+}
+
+func createAgentLinks(root *os.Root, cfg spec.ProjectConfig, files []templates.File) ([]string, error) {
+	if !slices.Contains(cfg.Agents, "claude") {
+		return nil, nil
+	}
+	if err := safefs.RejectAncestorSymlinks(root, ".claude/skills/placeholder"); err != nil {
+		return nil, err
+	}
+	if err := root.MkdirAll(filepath.FromSlash(".claude/skills"), 0o750); err != nil {
+		return nil, fmt.Errorf("create .claude/skills: %w", err)
+	}
+
+	names := skillNamesFromFiles(files)
+	created := make([]string, 0, len(names))
+	for _, name := range names {
+		rel := ".claude/skills/" + name
+		if _, err := root.Lstat(filepath.FromSlash(rel)); err == nil {
+			// Preserve preexisting user skill directories or links without overwriting.
+			continue
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("stat %s: %w", rel, err)
+		}
+		if err := root.Symlink("../../.agents/skills/"+name, filepath.FromSlash(rel)); err != nil {
+			return nil, fmt.Errorf("create symlink %s: %w", rel, err)
+		}
+		created = append(created, rel)
+	}
+	return created, nil
 }
 
 func buildNextSteps(targetDir string, cfg spec.ProjectConfig) []string {
@@ -127,6 +201,9 @@ func buildNextSteps(targetDir string, cfg spec.ProjectConfig) []string {
 		steps = append(steps, "make build-web")
 	}
 	steps = append(steps, "make tidy && make ci-fast")
+	if cfg.GitInit {
+		steps = append(steps, fmt.Sprintf("git add -A && git commit -m \"chore: scaffold %s with faber\"", cfg.Name))
+	}
 	return steps
 }
 

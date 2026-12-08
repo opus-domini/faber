@@ -40,7 +40,10 @@ cd flag-service
 mise install   # pinned toolchain from mise.toml
 make tidy
 make ci-fast
+git add -A && git commit -m "chore: scaffold flag-service with faber"
 ```
+
+Create that green baseline commit before starting the first SDLC feature branch so `sdlc-implement` branches from a valid `main` and `sdlc-review` (`git diff main...HEAD`) audits only feature changes. If you use Claude Code, pass `--agent claude` to `faber new` (or run `make skills-link` anytime) to expose `.agents/skills/*` via relative symlinks under `.claude/skills/`.
 
 `mise install` provisions the Go, `golangci-lint` v2.15.0, and `govulncheck` versions pinned in the generated `mise.toml` (the same next steps `faber new` prints). Activate mise in your shell so the pinned tools are on your `PATH`; otherwise prefix the `make` commands with `mise exec --`. Without mise, install `golangci-lint` v2.15.0 yourself, or `make ci-fast` stops with `golangci-lint v2.15.0 is not installed`. `make ci-fast` also runs the tests with `-race`, which on Linux needs cgo and a C compiler (`gcc` or `clang`); `faber doctor` does not check for one.
 

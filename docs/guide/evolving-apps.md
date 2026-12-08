@@ -262,6 +262,8 @@ These are the most frequent sharp edges teams hit in their first week inside a g
 - **Fix B:** Run `make tidy` once after `faber new` to materialize `go.sum`.
 - **Symptom C:** `make` attempts to download `go<version>` on an air-gapped or restricted network because `Makefile` sets `export GOTOOLCHAIN := go<version>`.
 - **Fix C:** Install the pinned Go release with `mise install`, or pre-install the matching toolchain. To work offline with your installed Go, pass the override as a make variable: `make test-short GOTOOLCHAIN=local`. An environment prefix such as `GOTOOLCHAIN=local make ...` is ignored because the Makefile's `export GOTOOLCHAIN := go<version>` takes precedence. `local` only works when the installed Go is at least the `go` version declared in `go.mod`.
+- **Symptom D:** `make check-lint` or `faber doctor` fails with `golangci-lint was built with go1.25.x, older than go1.27...` even though `golangci-lint` is installed on `PATH`.
+- **Fix D:** `golangci-lint` requires its build Go `major.minor` version to match or exceed the repository's target Go minor version (patch differences such as `go1.27.0` vs `go1.27.4` are compatible). Run `mise install` inside the repository (and ensure mise shims are ahead of system binaries on `PATH`) or reinstall `golangci-lint` built with Go >= the required minor version.
 
 ## Escape Hatches and Deviations
 

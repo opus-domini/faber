@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -17,15 +18,17 @@ func newDoctorCmd(runner doctor.Runner, stdoutIsTTY func() bool) *cobra.Command 
 		Use:   "doctor",
 		Short: "Validate local Go, lint, and toolchain dependencies",
 		Long: "Check whether required toolchain binaries (go, git, make, golangci-lint) and optional\n" +
-			"tools (mise, govulncheck, node, npm) are installed and runnable on PATH.\n\n" +
+			"tools (mise, govulncheck, node, npm) are installed and runnable on PATH, and verify\n" +
+			"that golangci-lint was built with a Go major.minor version compatible with the target.\n\n" +
 			"EXIT CODES:\n" +
 			"  0   All required tools are installed and healthy\n" +
-			"  1   One or more required tools are missing or broken (see missing_required in --json)\n" +
+			"  1   One or more required tools are missing, broken, or built with an older Go minor version\n" +
 			"  64  Invalid arguments or flags",
 		Example: "  faber doctor\n  faber doctor --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			report := doctor.RunWithRunner(cmd.Context(), runner)
+			cwd, _ := os.Getwd()
+			report := doctor.RunWithOptions(cmd.Context(), runner, doctor.Options{Dir: cwd})
 			if asJSON {
 				if err := writeJSON(cmd.OutOrStdout(), report); err != nil {
 					return err
@@ -45,12 +48,17 @@ func newDoctorCmd(runner doctor.Runner, stdoutIsTTY func() bool) *cobra.Command 
 
 func printDoctorReport(w io.Writer, report doctor.Report, s styler) {
 	_, _ = fmt.Fprintln(w, "Faber Toolchain Doctor")
+	var unhealthyRequired []string
 	for _, c := range report.Checks {
 		status := "PASS"
 		detail := c.Version
-		if !c.Installed {
+		if c.BuiltWith != "" && detail != "" {
+			detail = fmt.Sprintf("%s (built with %s)", detail, c.BuiltWith)
+		}
+		if !c.Installed || !c.Healthy {
 			if c.Required {
 				status = "FAIL"
+				unhealthyRequired = append(unhealthyRequired, c.Name)
 			} else {
 				status = "WARN"
 			}
@@ -60,9 +68,12 @@ func printDoctorReport(w io.Writer, report doctor.Report, s styler) {
 		}
 		_, _ = fmt.Fprintf(w, "  [%s] %-14s %s\n", s.badge(status), c.Name, detail)
 	}
-	if report.Healthy {
+	switch {
+	case report.Healthy:
 		_, _ = fmt.Fprintln(w, "Result: healthy")
-	} else {
+	case len(report.MissingRequired) > 0 && len(report.MissingRequired) == len(unhealthyRequired):
 		_, _ = fmt.Fprintf(w, "Result: missing required toolchain dependencies (%s)\n", strings.Join(report.MissingRequired, ", "))
+	default:
+		_, _ = fmt.Fprintf(w, "Result: unhealthy required toolchain dependencies (%s)\n", strings.Join(unhealthyRequired, ", "))
 	}
 }

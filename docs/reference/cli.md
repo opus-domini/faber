@@ -43,11 +43,11 @@ With `--json`, each command prints a report with these top-level keys; `*` marks
 
 | Command | Top-level `--json` keys | What exit `1` looks like |
 |---|---|---|
-| `new` | `target_dir`, `dry_run`\*, `project`, `capabilities`, `files`, `git_inited`, `next_steps`\* | Error envelope |
+| `new` | `target_dir`, `dry_run`\*, `project`, `capabilities`, `files`, `agent_links`\*, `git_inited`, `next_steps`\* | Error envelope |
 | `init` | See [Sample JSON Output](/reference/cli.md#sample-json-output) | Report with `conflicts > 0`, or error envelope |
 | `check` | `path`, `passed`, `passed_count`, `failed_count`, `findings[]` (`id`, `name`, `category`, `passed`, `message`, `hint`\*) | Report with `passed: false`, or error envelope |
 | `update` | `path`, `dry_run`, `force`, `manifest_found`, `manifest_updated`, `previous_version`\*, `target_version`, `created`, `updated`, `unchanged`, `conflicts`, `next_action`\*, `changes[]` (`path`, `action`, `reason`\*) | Report with `conflicts > 0`, or error envelope |
-| `doctor` | `healthy`, `missing_required`\*, `checks[]` (`name`, `required`, `installed`, `path`\*, `version`\*, `message`) | Report with `healthy: false` |
+| `doctor` | `healthy`, `missing_required`\*, `checks[]` (`name`, `required`, `installed`, `healthy`, `path`\*, `version`\*, `built_with`\*, `message`) | Report with `healthy: false` |
 | `version` | `version`, `commit`\*, `go_version`, `schema_version` | Not applicable |
 
 ### JSON Error Envelope
@@ -104,7 +104,8 @@ Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, t
 | `--web` | `false` | Include a Vite + React + TS SPA in `web/`, embedded via `//go:embed` (enables `--api`). `make build` depends on `build-web`, and `make ci-fast` also runs `test-web` |
 | `--daemon` | `false` | Include `internal/daemon` and user systemd unit |
 | `--omarchy` | `false` | Include the Omarchy bar plugin in `internal/omarchy/plugin/`, installed with `make install-omarchy` (enables `--cli`) |
-| `--git-init` | `true` | Initialize a local Git repository on branch `main` |
+| `--agent` | *(empty)* | Create opt-in vendor skill symlinks pointing to `.agents/skills/` (supported: `claude`; unknown values exit `64`) |
+| `--git-init` | `true` | Initialize a local Git repository on branch `main` (also appends the green baseline `git commit` command to `Next steps`) |
 | `--force` | `false` | Write into a non-empty directory. Any existing file whose path matches a generated file (for example `go.mod`, `Makefile`, `README.md`, `.gitignore`) is overwritten without a prompt; other files are left in place. To add `faber` to an existing repository, use `faber init`. |
 | `--dry-run` | `false` | Validate options and plan files without writing to disk; human output prints only the file count, and `--json` lists every file |
 | `--interactive` | `false` | Launch the interactive wizard (exits `64` with `--json` or `--non-interactive`) |
@@ -407,7 +408,7 @@ A local edit to a managed file is never overwritten without `--force`: `faber up
 
 ## Utility Commands
 
-- **`faber doctor`:** checks that the required tools (`go`, `git`, `make`, `golangci-lint`) are on `PATH` and answer a version probe, and reports each detected version. The optional tools (`mise`, `govulncheck`, `node`, `npm`) only produce warnings when they are missing. It does not compare versions with a project's `mise.toml` pins; use `mise install` in the project to get the pinned versions. Exits `0` if all required tools are present and runnable, `1` otherwise. Supports `--json`.
+- **`faber doctor`:** checks that the required tools (`go`, `git`, `make`, `golangci-lint`) are on `PATH` and answer a version probe, reports each detected version, and verifies that `golangci-lint` was compiled with a Go `major.minor` version (`built_with`) at least as new as the current directory's `go.mod`/`mise.toml` target (or `spec.DefaultGoVersion` outside a repository). The optional tools (`mise`, `govulncheck`, `node`, `npm`) only produce warnings when they are missing. Exits `0` if all required tools are present and healthy, `1` otherwise. Supports `--json`.
 - **`faber completion [bash|zsh|fish]`:** prints a shell completion script to `stdout`. `install.sh` installs it for the shell in `$SHELL` unless you pass `--no-completion` (see [Quickstart](/getting-started/quickstart.md)).
 - **`faber version`:** prints binary version and commit; with `--json`, returns `version`, `commit`, `go_version`, and supported `.faber.json` `schema_version`.
 

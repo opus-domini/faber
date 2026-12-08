@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/token"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/opus-domini/faber/pkg/faber"
@@ -40,6 +41,9 @@ const (
 	StorageMariaDB  StorageKind = "mariadb"
 )
 
+// SupportedAgents lists accepted values for the opt-in --agent flag.
+var SupportedAgents = []string{"claude"}
+
 // ProjectConfig describes a project to be scaffolded.
 type ProjectConfig struct {
 	Name        string      `json:"name"`
@@ -55,6 +59,7 @@ type ProjectConfig struct {
 	Web         bool        `json:"web"`
 	Daemon      bool        `json:"daemon"`
 	Omarchy     bool        `json:"omarchy"`
+	Agents      []string    `json:"agents,omitempty"`
 	GitInit     bool        `json:"git_init"`
 }
 
@@ -121,6 +126,24 @@ func (c *ProjectConfig) Normalize() {
 	if c.Omarchy {
 		c.CLI = true
 	}
+	c.Agents = normalizeAgents(c.Agents)
+}
+
+func normalizeAgents(raw []string) []string {
+	if len(raw) == 0 {
+		return nil
+	}
+	normalized := make([]string, 0, len(raw))
+	for _, entry := range raw {
+		for part := range strings.SplitSeq(entry, ",") {
+			item := strings.ToLower(strings.TrimSpace(part))
+			if item == "" || slices.Contains(normalized, item) {
+				continue
+			}
+			normalized = append(normalized, item)
+		}
+	}
+	return normalized
 }
 
 // Validate checks every field of ProjectConfig against safety and Go naming invariants.
@@ -149,7 +172,33 @@ func (c ProjectConfig) Validate() error {
 	if err := ValidateLang(c.SpecsLang); err != nil {
 		return err
 	}
+	if _, err := ParseAgents(c.Agents); err != nil {
+		return err
+	}
 	return nil
+}
+
+// ParseAgents normalizes, deduplicates, and validates the opt-in --agent list.
+func ParseAgents(raw []string) ([]string, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	out := make([]string, 0, len(raw))
+	for _, entry := range raw {
+		for part := range strings.SplitSeq(entry, ",") {
+			agent := strings.ToLower(strings.TrimSpace(part))
+			if agent == "" {
+				continue
+			}
+			if !slices.Contains(SupportedAgents, agent) {
+				return nil, fmt.Errorf("%w: unsupported agent %q (supported: %s)", faber.ErrUsage, agent, strings.Join(SupportedAgents, ", "))
+			}
+			if !slices.Contains(out, agent) {
+				out = append(out, agent)
+			}
+		}
+	}
+	return out, nil
 }
 
 // ValidateName verifies that name is a valid, safe lowercase kebab-case Go project name.
