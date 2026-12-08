@@ -181,6 +181,13 @@ func TestRenderProjectFullCapabilities(t *testing.T) {
 	if !strings.Contains(makefile, "test-web build-web") {
 		t.Error("expected Makefile ci-fast target to run test-web build-web when Web=true")
 	}
+	// A fresh scaffold ships no web/package-lock.json, where `npm ci` fails with EUSAGE;
+	// dev-web must install through web-install, which falls back to `npm install`.
+	_, devWeb, _ := strings.Cut(makefile, "\ndev-web:")
+	devWeb, _, _ = strings.Cut(devWeb, "\n.PHONY:")
+	if !strings.Contains(devWeb, `|| $(MAKE) web-install`) || strings.Contains(devWeb, "npm ci") || strings.Contains(devWeb, "$(NPM) ci") {
+		t.Errorf("expected dev-web to install dependencies via web-install, got:\n%s", devWeb)
+	}
 	if !strings.Contains(makefile, "docs-serve:") || !strings.Contains(makefile, "COVERAGE_MIN     ?= 65") || !strings.Contains(makefile, ".work/tmp/coverage.out") {
 		t.Error("expected Makefile to include docs-serve target, COVERAGE_MIN ?= 65, and .work/tmp/coverage.out")
 	}
