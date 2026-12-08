@@ -5,7 +5,7 @@
         <img src="docs/assets/images/logo.png" alt="Faber logo" width="320" />
     </picture>
     <hr />
-    <p><strong>Craft Go repositories with real guardrails, not just prompts. Built for humans and AI agents.</strong></p>
+    <p><strong>Craft Go repositories with guardrails that fail the build, not just prompts. Built for humans and AI agents.</strong></p>
     <p>
         <a href="https://pkg.go.dev/github.com/opus-domini/faber"><img src="https://pkg.go.dev/badge/github.com/opus-domini/faber.svg" alt="Go Package Docs Badge"></a>
         <a href="https://github.com/opus-domini/faber/actions/workflows/ci.yml"><img src="https://github.com/opus-domini/faber/actions/workflows/ci.yml/badge.svg" alt="CI Badge"></a>
@@ -14,102 +14,56 @@
     </p>
 </div>
 
-*Faber* (Latin: artisan, builder) is a standalone, org-agnostic Go CLI compiled as a single static binary (`CGO_ENABLED=0`) for creating structured Go repositories, adopting existing brownfield repositories safely, auditing compliance in CI, and evolving SDLC harness files over time without drift.
+Conventions written only in prose, such as `AGENTS.md` or review comments, drift as people and AI coding agents change a Go codebase; a check that fails in CI does not. `faber` is a single static Go binary for Go teams that let agents change their code: `faber new` scaffolds a repository with `depguard` package boundaries, a `make ci-fast` gate, and `sdlc-*` agent skills, `faber init` adopts an existing repository, and `faber check` audits both. Apart from the one-time `faber new` scaffold, it stays out of your application code: `faber init` and `faber update` write only `.faber.json` and the [managed harness files](https://opus-domini.github.io/faber/#/reference/manifest). They replace whole files instead of merging edits, and a local edit to a managed file is kept and reported as a `conflict` unless you pass `--force`. `faber check` verifies that required files and targets exist, not that they work.
 
 <p align="center">
   <a href="https://opus-domini.github.io/faber/">Documentation</a> &bull;
   <a href="https://github.com/opus-domini/faber/releases">Releases</a> &bull;
-  <a href="#quickstart">Quickstart</a>
+  <a href="#try-it">Try It</a>
 </p>
 
-## Why Faber Exists
+## Try It
 
-When writing code becomes fast and cheap with AI agents, engineering bottlenecks move elsewhere:
-
-1. **Clear intent without heavy ceremony:** chat-only coding loses requirements in ephemeral threads and forces reviewers into diff archaeology, while heavy waterfall processes stall even simple bugfixes. `faber` versions text-only specifications in `specs/` separately from living documentation in `docs/`, with three risk-proportional tracks (`fast`, `standard`, and `architectural`).
-2. **Architecture and test invariants enforced by tools, not hope:** instructions in `AGENTS.md` are probabilistic and erode during large refactors. `faber` turns boundaries into deterministic failures via `depguard` (`golangci-lint` v2), `scripts/go-test-nonempty.sh` (preventing `go test -run` false positives that exit `0` after running zero tests), `TestDocsSidebar` (preventing broken links or orphaned docs), `faber check` (14 base invariants, including `.work/` gitignored and zero binary media or HTML previews in `specs/`), and uniform `make ci-fast`/`ci-full` gates.
-3. **Testing philosophy hardened against Goodhart's Law:** aggressive line-coverage floors incentivize agents to fabricate test theater. `faber` pairs a modest sanity floor (`75%` in `faber`, `65%` in generated templates) with the **Anti-Test-Theater** rule (`sdlc-review` Axis 5), exit-code and JSON output contracts, negative proofs, a hardened E2E golden matrix, and native Go fuzzing (`Fuzz*`, zero extra dependencies).
-4. **Explicit lifecycle, locale control, and unified local workspace (`.work/`):** every repository tracks `.faber.json` with capabilities, explicit `docs_lang` and `specs_lang` locales (defaulting to `"en"`), and SHA-256 digests for the **13 managed harness files** (8 `sdlc-*` skills including `sdlc-preview` assets/guard script and `sdlc-challenge`, `specs/README.md`, `scripts/go-test-nonempty.sh`, and `internal/contract/docs_test.go`). All gitignored local state lives under one `.work/` root: `.work/tmp/` holds disposable outputs (logs, coverage, benchmarks, previews, cleaned by `make clean`), `.work/refs/` preserves external references, CI publishes coverage for 7 days via `upload-artifact`, and durable visuals live in `docs/assets/`.
-5. **Agent-First CLI with zero TUI bloat:** rejects `bubbletea`/`lipgloss`/`huh` to preserve 1 direct dependency (`cobra`) and a lean static binary (~6 MB), using zero-dep TTY/`NO_COLOR`-aware ANSI styling (no alt-screen or OSC 10/11 probes), strict PTY guards (`CI`/`FABER_NON_INTERACTIVE`, never ambushing `faber new <name>`), a hardened stdlib wizard with inline retry, `--dry-run`, guaranteed `--json` output even on errors, and semantic exit codes (`0`, `1`, `64`).
-
-## Installation
-
-Install the latest checksum-verified release of `faber` into `~/.local/bin/faber` along with shell completion (`bash`, `zsh`, or `fish`):
+Install `faber`, check your toolchain, scaffold a service, run its local CI gate, and audit it:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
-```
-
-To build and install from a local source checkout instead, run `mise install && ./install.sh --from-source` (or `make install` for the binary only). You can also run `./install.sh --release` inside a checkout to download a prebuilt binary from GitHub Releases.
-
-Every published release includes per-platform archives (`linux`/`darwin`, `amd64`/`arm64`), CycloneDX SBOMs, a SHA-256 checksums manifest (`faber-<version>-checksums.txt`), and a keyless Sigstore `cosign` bundle (`faber-<version>-checksums.txt.bundle`) signed via GitHub Actions OIDC. See [Releasing & Verification](docs/reference/releasing.md) for manual `cosign` verification instructions.
-
-The installer never requires `sudo` and never edits `.bashrc` or `.zshrc`.
-
-## Quickstart
-
-```bash
-# 1. Install the latest verified release binary + shell completion
-curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
-
-# 2. Verify your local environment
 faber doctor
-
-# 3. Create a new composable Go repository (--storage without a value defaults to sqlite)
-faber new flag-service --cli --api --storage
-cd flag-service && make tidy && make ci-fast
-
-# 4. Adopt an existing Go repository safely (without touching business code or legacy skills)
-faber init ../my-service --dry-run
-faber init ../my-service
-
-# 5. Audit compliance locally or in CI
-faber check ../my-service --json
-
-# 6. Evolve the 13 managed harness files with 3-way SHA-256 protection
-faber update ../my-service --dry-run
+faber new my-api --cli --api --storage
+cd my-api && mise install
+make tidy && make ci-fast
+faber check .
 ```
 
-Optional team defaults and multi-locale examples:
+If `~/.local/bin` is not on your `PATH`, the installer prints the `export PATH=...` line to add. If `faber doctor` reports `golangci-lint` missing, continue: `mise install` inside the generated project provisions the pinned version; activate mise in your shell, or prefix the `make` commands with `mise exec --`, so the pinned tools are on your `PATH`. The [Quickstart](https://opus-domini.github.io/faber/#/getting-started/quickstart) covers prerequisites, installer options, setups without mise, running the service, and adopting an existing repository with `faber init`.
 
-```bash
-export FABER_MODULE_PREFIX=github.com/your-org
-export FABER_AUTHOR="Your Team"
+## Documentation
 
-# PostgreSQL (pgx/v5) + embedded Vite + React + TypeScript SPA in web/
-faber new billing-api --cli --api --storage postgres --web
+The portal at [opus-domini.github.io/faber](https://opus-domini.github.io/faber/) lists these pages in sidebar order. To read them locally from a clone, run `make docs-serve`; it blocks and serves `docs/` on `http://127.0.0.1:3000` by default.
 
-# Localized starter docs/specs (built-in en and pt-BR; any BCP-47 tag supported)
-faber new orders-api --cli --api --docs-lang en --specs-lang pt-BR
-```
-
-## Composable Capabilities (`faber new` and `faber init`)
-
-| Flag | What it adds / audits |
+| Page | What you find there |
 |---|---|
-| *(base)* | `.faber.json` (capabilities, `docs_lang`, `specs_lang`, SHA-256 baseline), `mise.toml`, `.golangci.yml` v2 (`depguard`), `Makefile` (`ci-fast`/`ci-full`/`test-short`/`coverage-html`/`fuzz`/`fix`/`docs-check`/`docs-serve`), single `.work/` workspace (`.work/tmp/` disposable + `.work/refs/` preserved), `scripts/go-test-nonempty.sh`, hardened GitHub Actions (with coverage summary + 7-day artifact upload), Docsify (`docs/` + `TestDocsSidebar`), `AGENTS.md`, 8 `sdlc-*` skills (structured under `.agents/skills/`), `specs/README.md` |
-| `--cli` | Grouped Cobra command tree (`doctor`, `version`, `completion` + `serve`/`daemon`) with Agent-First contract (`--json` even on errors and exit codes `0`, `1`, `64`) |
-| `--api` | `net/http` server with `/healthz`, `/api/v1/status`, DTOs separated from `internal/domain`, and graceful shutdown |
-| `--storage [engine]` | `internal/storage` port + `depguard`-isolated adapter: `sqlite` (default when `--storage` has no value), `postgres` (`pgx/v5`), `mysql`, or `mariadb` (`go-sql-driver/mysql`) |
-| `--web` | Vite + React + TypeScript web app in `web/` (idiomatic Go layout with `dev-web`/`build-web`/`test-web` wired into `make build` and `make ci-fast`) embedded via `internal/ui` (`//go:embed`) (enables `--api`) |
-| `--daemon` | Lifecycle manager in `internal/daemon/` + user systemd unit |
-| `--omarchy` | Embedded Omarchy bar plugin in `internal/omarchy/plugin/` (`//go:embed`) + `Makefile` targets (enables `--cli`; `faber check` also recognizes legacy `packaging/omarchy/manifest.json`) |
+| [Overview](https://opus-domini.github.io/faber/#/) | What `faber` is, its capability flags and design choices, its scope and limits, and the repository lifecycle |
+| [Quickstart](https://opus-domini.github.io/faber/#/getting-started/quickstart) | Install `faber`, create and run a repository, adopt an existing one, and keep the harness current |
+| [Generated App Blueprint](https://opus-domini.github.io/faber/#/guide/project-blueprint) | The layers, `depguard` boundaries, design choices, and testing baseline of a generated application |
+| [Evolving Generated Apps](https://opus-domini.github.io/faber/#/guide/evolving-apps) | Recipes that keep `depguard` green, the daily verification loop, common failures and fixes, and harness upgrades |
+| [Operating Model](https://opus-domini.github.io/faber/#/overview/sdlc-model) | How a change moves from request to merged pull request: proportionality tracks, the skill at each step, artifact zones, and the verification pyramid |
+| [CLI Commands](https://opus-domini.github.io/faber/#/reference/cli) | Every command with its flags, defaults, environment variables, exit codes, and JSON contract |
+| [Manifest (.faber.json)](https://opus-domini.github.io/faber/#/reference/manifest) | The manifest's fields, the managed harness files it tracks, and the rules for editing both |
+| [Audit Rules and Makefile](https://opus-domini.github.io/faber/#/reference/audit-and-makefile) | What each `faber check` rule matches and what each `Makefile` target does |
+| [SDLC Skills Catalog](https://opus-domini.github.io/faber/#/reference/skills) | What each `sdlc-*` skill may write and produce, how locales apply, and how to load the skills in your agent |
+| [Releasing and Verification](https://opus-domini.github.io/faber/#/reference/releasing) | The published release artifacts, how to verify a download, and the maintainer release pipeline |
+| [Faber CLI Internals](https://opus-domini.github.io/faber/#/architecture/overview) | How `faber` itself is built: package layers, `depguard` rules, how it verifies its own claims, and its limitations |
+| [Decisions (ADRs)](https://opus-domini.github.io/faber/#/adr/) | The architecture decision records behind `faber`, each with its context, decision, rejected alternatives, and trade-offs |
 
-Both `faber new` and `faber init` also accept `--lang <bcp47>`, `--docs-lang <bcp47>`, and `--specs-lang <bcp47>` (with `FABER_LANG`, `FABER_DOCS_LANG`, and `FABER_SPECS_LANG` environment defaults) to configure project documentation and specification locales while keeping code, commits, and canonical skills in English.
+## Contributing
 
-## Living Documentation (Docsify)
+See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites, quality gates, the workflow and proportionality tracks, commit style, and the pull request checklist.
 
-```bash
-make docs-serve
-```
+## Security
 
-The `docs-serve` target (`[blocking]`) serves `docs/` on loopback (`http://127.0.0.1:3000` by default, configurable via `DOCS_HOST` and `DOCS_PORT`). Browse the published portal at [opus-domini.github.io/faber](https://opus-domini.github.io/faber/) or read locally from [Quickstart](docs/getting-started/quickstart.md), [Generated App Blueprint](docs/guide/project-blueprint.md), [Evolving Generated Apps](docs/guide/evolving-apps.md), [CLI Commands](docs/reference/cli.md), [Audit Rules & Makefile](docs/reference/audit-and-makefile.md), [SDLC Skills Catalog](docs/reference/skills.md), and [ADRs](docs/adr/README.md).
-
-## Contributing & Security
-
-- Contributions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for prerequisites, quality gates, commit conventions, and the SDLC workflow.
-- For security guarantees and private vulnerability reporting, see [SECURITY.md](SECURITY.md).
+See [SECURITY.md](SECURITY.md) for the security model, supported versions, and how to report a vulnerability privately.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+`faber` is released under the [MIT License](LICENSE).
