@@ -192,8 +192,12 @@ func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if findByID(t, rep, "faber-manifest").Passed {
+		f := findByID(t, rep, "faber-manifest")
+		if f.Passed {
 			t.Fatal("expected corrupted .faber.json to fail")
+		}
+		if !strings.Contains(f.Hint, "faber init --force") || strings.Contains(f.Hint, "faber update") {
+			t.Fatalf("expected corrupted .faber.json hint to suggest repair or faber init --force, not faber update: got %q", f.Hint)
 		}
 	})
 
@@ -273,6 +277,31 @@ func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 		}
 		if rep, err = audit.Check(dir); err != nil || !findByID(t, rep, "faber-manifest").Passed {
 			t.Fatalf("expected faber-manifest to pass after update --force: err=%v", err)
+		}
+	})
+
+	t.Run("deleted managed file hints plain update, not --force", func(t *testing.T) {
+		dir := newRepo(t)
+		if err := os.Remove(filepath.Join(dir, "specs", "README.md")); err != nil {
+			t.Fatal(err)
+		}
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := findByID(t, rep, "faber-manifest")
+		if f.Passed || !strings.Contains(f.Message, "missing on disk") || !strings.Contains(f.Message, "specs/README.md") {
+			t.Fatalf("expected missing-on-disk failure for specs/README.md, got %+v", f)
+		}
+		if !strings.Contains(f.Hint, "Run `faber update`") || strings.Contains(f.Hint, "--force") {
+			t.Fatalf("expected plain faber update hint for deleted managed file, got %q", f.Hint)
+		}
+		plain, err := updater.Update(dir, updater.Options{})
+		if err != nil || plain.Conflicts != 0 || plain.Created != 1 {
+			t.Fatalf("plain update: err=%v conflicts=%d created=%d, want 0 conflicts and 1 created", err, plain.Conflicts, plain.Created)
+		}
+		if rep, err = audit.Check(dir); err != nil || !rep.Passed {
+			t.Fatalf("expected clean audit after plain update restores deleted file: err=%v findings=%+v", err, rep.Findings)
 		}
 	})
 

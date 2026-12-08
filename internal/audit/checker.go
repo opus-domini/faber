@@ -189,6 +189,7 @@ func checkManifestAndCapabilities(rootFS *os.Root) ([]Finding, bool, error) {
 			Category: categoryHarness,
 			Passed:   false,
 			Message:  err.Error(),
+			Hint:     "Fix or restore .faber.json from git (or upgrade faber if schema_version is newer), or run `faber init --force` to regenerate .faber.json",
 		}}, true, nil
 	}
 	if !found {
@@ -250,49 +251,66 @@ func checkCapabilityFindings(rootFS *os.Root, m manifest.Manifest) []Finding {
 	return findings
 }
 
+type manifestScan struct {
+	missingTracked []string
+	missingOnDisk  []string
+	locallyDrifted []string
+	missingExec    []string
+	outdated       int
+}
+
+func scanManagedFiles(rootFS *os.Root, m manifest.Manifest, canonical []templates.File) manifestScan {
+	var scan manifestScan
+	for _, f := range canonical {
+		recorded, ok := m.ManagedFiles[f.Path]
+		if !ok {
+			scan.missingTracked = append(scan.missingTracked, f.Path)
+			continue
+		}
+		if recorded != manifest.HashContent(f.Content) {
+			scan.outdated++
+		}
+		data, readErr := safefs.ReadRegularNoSymlink(rootFS, f.Path)
+		if readErr != nil {
+			if errors.Is(readErr, fs.ErrNotExist) {
+				scan.missingOnDisk = append(scan.missingOnDisk, f.Path)
+			} else {
+				scan.locallyDrifted = append(scan.locallyDrifted, f.Path)
+			}
+			continue
+		}
+		if manifest.HashContent(data) != recorded {
+			scan.locallyDrifted = append(scan.locallyDrifted, f.Path)
+			continue
+		}
+		if f.Executable {
+			info, statErr := safefs.StatRegularNoSymlink(rootFS, f.Path)
+			if statErr != nil || info.Mode().Perm()&0o111 == 0 {
+				scan.missingExec = append(scan.missingExec, f.Path)
+			}
+		}
+	}
+	return scan
+}
+
 func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, error) {
 	canonical, err := templates.CanonicalHarnessFiles()
 	if err != nil {
 		return Finding{}, fmt.Errorf("load canonical harness files: %w", err)
 	}
 
-	var missingTracked []string
-	var locallyDrifted []string
-	var missingExec []string
-	outdated := 0
+	scan := scanManagedFiles(rootFS, m, canonical)
 
-	for _, f := range canonical {
-		recorded, ok := m.ManagedFiles[f.Path]
-		if !ok {
-			missingTracked = append(missingTracked, f.Path)
-			continue
-		}
-		if recorded != manifest.HashContent(f.Content) {
-			outdated++
-		}
-		data, readErr := safefs.ReadRegularNoSymlink(rootFS, f.Path)
-		if readErr != nil || manifest.HashContent(data) != recorded {
-			locallyDrifted = append(locallyDrifted, f.Path)
-			continue
-		}
-		if f.Executable {
-			info, statErr := safefs.StatRegularNoSymlink(rootFS, f.Path)
-			if statErr != nil || info.Mode().Perm()&0o111 == 0 {
-				missingExec = append(missingExec, f.Path)
-			}
-		}
-	}
-
-	if len(missingTracked) > 0 {
+	if len(scan.missingTracked) > 0 {
 		return Finding{
 			ID:       manifestCheckID,
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf(".faber.json is missing managed_files entries: %s (run `faber update`)", strings.Join(missingTracked, ", ")),
+			Message:  fmt.Sprintf(".faber.json is missing managed_files entries: %s (run `faber update`)", strings.Join(scan.missingTracked, ", ")),
 		}, nil
 	}
-	if len(locallyDrifted) > 0 {
+	if len(scan.locallyDrifted) > 0 {
 		// Plain `faber update` reports locally edited files as conflicts, so the hint
 		// must name the two actions that actually clear this finding.
 		return Finding{
@@ -300,23 +318,32 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf("managed files on disk diverge from .faber.json baseline: %s (revert local edits or run `faber update --force`)", strings.Join(locallyDrifted, ", ")),
+			Message:  fmt.Sprintf("managed files on disk diverge from .faber.json baseline: %s (revert local edits or run `faber update --force`)", strings.Join(scan.locallyDrifted, ", ")),
 			Hint:     "Revert the local edits to the listed managed files, or run `faber update --force` to overwrite them with canonical content (plain `faber update` reports edited files as conflicts and exits 1)",
 		}, nil
 	}
-	if len(missingExec) > 0 {
+	if len(scan.missingOnDisk) > 0 {
 		return Finding{
 			ID:       manifestCheckID,
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf("managed executable files missing +x permission: %s (run `faber update`)", strings.Join(missingExec, ", ")),
+			Message:  fmt.Sprintf("managed files missing on disk: %s (run `faber update`)", strings.Join(scan.missingOnDisk, ", ")),
+		}, nil
+	}
+	if len(scan.missingExec) > 0 {
+		return Finding{
+			ID:       manifestCheckID,
+			Name:     manifestCheckName,
+			Category: categoryHarness,
+			Passed:   false,
+			Message:  fmt.Sprintf("managed executable files missing +x permission: %s (run `faber update`)", strings.Join(scan.missingExec, ", ")),
 		}, nil
 	}
 
 	msg := fmt.Sprintf("schema v%d (faber %s, %d managed files verified)", m.SchemaVersion, m.FaberVersion, len(canonical))
-	if outdated > 0 {
-		msg = fmt.Sprintf("schema v%d (faber %s; %d managed file update(s) available via `faber update`)", m.SchemaVersion, m.FaberVersion, outdated)
+	if scan.outdated > 0 {
+		msg = fmt.Sprintf("schema v%d (faber %s; %d managed file update(s) available via `faber update`)", m.SchemaVersion, m.FaberVersion, scan.outdated)
 	}
 	return Finding{
 		ID:       manifestCheckID,
