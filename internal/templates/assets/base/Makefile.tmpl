@@ -71,7 +71,11 @@ dev-web: check-npm ## Run the Vite development server [blocking]
 
 .PHONY: web-install
 web-install: check-npm ## Install web app dependencies
-	@test -f "$(WEB_DIR)/package-lock.json" && $(NPM) ci --prefix "$(WEB_DIR)" || $(NPM) install --prefix "$(WEB_DIR)"
+	@if [ -f "$(WEB_DIR)/package-lock.json" ]; then \
+	  $(NPM) ci --prefix "$(WEB_DIR)"; \
+	else \
+	  $(NPM) install --prefix "$(WEB_DIR)"; \
+	fi
 
 .PHONY: build-web
 build-web: web-install ## Build embedded web SPA assets into internal/ui/dist
