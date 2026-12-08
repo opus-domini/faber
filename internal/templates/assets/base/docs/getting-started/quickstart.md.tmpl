@@ -32,7 +32,7 @@ make ci-full        # Gate completo de mainline (inclui govulncheck)
 
 ## Workspace Local Unificado (`.work/` e `make clean`)
 
-Todo estado local gitignored vive sob um único diretório raiz `.work/` (criado sob demanda):
+O estado de trabalho local (logs, cobertura, previews e referências) vive sob um único diretório raiz gitignored `.work/` (criado sob demanda):
 
 - **`.work/tmp/`:** logs de gates em `.work/tmp/logs/`, perfis de cobertura em `.work/tmp/coverage.out` e `.work/tmp/coverage.html`, scripts/benchmarks em `.work/tmp/bench/` e previews em `.work/tmp/previews/`.
 - **`.work/refs/`:** cache local de referências externas usadas por `sdlc-research`.
@@ -121,7 +121,7 @@ make ci-full        # Full mainline gate (includes govulncheck)
 
 ## Unified Local Workspace (`.work/` and `make clean`)
 
-All gitignored local state lives under a single `.work/` root directory (created on demand):
+Local working state (logs, coverage, previews, and references) lives under a single gitignored `.work/` root directory (created on demand):
 
 - **`.work/tmp/`:** gate logs in `.work/tmp/logs/`, coverage profiles in `.work/tmp/coverage.out` and `.work/tmp/coverage.html`, scripts/benchmarks in `.work/tmp/bench/`, and previews in `.work/tmp/previews/`.
 - **`.work/refs/`:** local read-only cache of external references used by `sdlc-research`.

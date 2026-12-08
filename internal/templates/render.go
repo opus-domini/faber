@@ -151,6 +151,7 @@ var projectEntries = []entry{
 	{src: "assets/base/docs/assets/js/search.js", dst: fixed("docs/assets/js/search.js"), when: always, raw: true},
 	{src: "assets/base/docs/assets/js/adr.js", dst: fixed("docs/assets/js/adr.js"), when: always, raw: true},
 	{src: "assets/base/docs/_sidebar.md.tmpl", dst: fixed("docs/_sidebar.md"), when: always},
+	{src: "assets/base/docs/_404.md.tmpl", dst: fixed("docs/_404.md"), when: always},
 	{src: "assets/base/docs/README.md.tmpl", dst: fixed("docs/README.md"), when: always},
 	{src: "assets/base/docs/getting-started/quickstart.md.tmpl", dst: fixed("docs/getting-started/quickstart.md"), when: always},
 	{src: "assets/base/docs/architecture/overview.md.tmpl", dst: fixed("docs/architecture/overview.md"), when: always},
@@ -220,7 +221,7 @@ var projectEntries = []entry{
 		when: func(c spec.ProjectConfig) bool { return c.Daemon },
 	},
 
-	// Omarchy plugin capability (embedded in single binary)
+	// Omarchy plugin capability (not linked into the binary; make install-omarchy copies plugin/ from the source tree)
 	{src: "assets/omarchy/embed.go.tmpl", dst: fixed("internal/omarchy/embed.go"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
 	{src: "assets/omarchy/embed_test.go.tmpl", dst: fixed("internal/omarchy/embed_test.go"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},
 	{src: "assets/omarchy/manifest.json.tmpl", dst: fixed("internal/omarchy/plugin/manifest.json"), when: func(c spec.ProjectConfig) bool { return c.Omarchy }},

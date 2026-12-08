@@ -27,7 +27,7 @@ Adotar a estrutura Golden Path gerada pelo `faber`, combinando:
 
 ## 4. Consequências
 
-- **Positivas:** onboarding rápido, menor retrabalho em code review, arquitetura protegida por linter/compilador, evolução segura do harness via `faber update` e documentação viva continuamente verificada.
+- **Positivas:** onboarding rápido, menor retrabalho em code review, arquitetura protegida por linter/compilador, evolução segura do harness via `faber update` e documentação viva verificada em CI por `TestDocsSidebar`.
 - **Trade-offs:** exige disciplina mínima nos gates locais (`make ci-fast`) antes de cada commit.
 
 ---
@@ -51,7 +51,7 @@ Adopt the Go Golden Path layout scaffolded by `faber`, combining:
 - package boundaries mechanically enforced via `depguard` in `.golangci.yml`;
 - a single verification interface (`make ci-fast`, `make ci-full`, `make test-short`, `make coverage-html`, `make fuzz`, `make fix`), a modest coverage floor (`65%`) paired with the Anti-Test-Theater rule, and `scripts/go-test-nonempty.sh`;
 - a single gitignored local workspace `.work/`: `.work/refs/` preserved for external references and `.work/tmp/` as the sole disposable folder (coverage, logs, benchmarks, previews) wiped by `make clean`;
-- living Docsify documentation served by `make docs-serve`, continuously verified in CI by `TestDocsSidebar`, with durable visuals under `docs/assets/` (prohibiting binary media inside `specs/`);
+- living Docsify documentation served by `make docs-serve`, with sidebar links and orphaned pages checked in CI by `TestDocsSidebar`, with durable visuals under `docs/assets/` (prohibiting binary media inside `specs/`);
 - a versioned SDLC workflow in `specs/` governed by `.agents/skills/sdlc-*` and tracked via `.faber.json` (`docs_lang`: `[[.DocsLang]]`, `specs_lang`: `[[.SpecsLang]]`).
 
 ## 3. Alternatives Considered
@@ -62,7 +62,7 @@ Adopt the Go Golden Path layout scaffolded by `faber`, combining:
 
 ## 4. Consequences
 
-- **Positive:** fast onboarding, lower code-review churn, architecture protected by linter and compiler, safe harness upgrades via `faber update`, and continuously verified living docs.
+- **Positive:** fast onboarding, lower code-review churn, architecture protected by linter and compiler, safe harness upgrades via `faber update`, and living docs checked in CI by `TestDocsSidebar`.
 - **Trade-offs:** requires consistent execution of local gates (`make ci-fast`) before committing.
 
 ---

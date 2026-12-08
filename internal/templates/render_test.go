@@ -421,6 +421,107 @@ func TestRenderProjectStorageEngines(t *testing.T) {
 	}
 }
 
+func TestRenderProjectDocs404Page(t *testing.T) {
+	cases := []struct {
+		docsLang    string
+		wantHeading string
+		homeLink    string
+	}{
+		{docsLang: "en", wantHeading: "# Page Not Found\n", homeLink: "[Overview](/)"},
+		{docsLang: "pt-BR", wantHeading: "# Página Não Encontrada\n", homeLink: "[Visão Geral](/)"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.docsLang, func(t *testing.T) {
+			cfg := spec.Default("lost-page")
+			cfg.DocsLang = tc.docsLang
+			files, err := templates.RenderProject(cfg)
+			if err != nil {
+				t.Fatalf("RenderProject(%s): %v", tc.docsLang, err)
+			}
+			byPath := map[string]string{}
+			for _, f := range files {
+				byPath[f.Path] = string(f.Content)
+			}
+
+			// Docsify (notFoundPage defaults to true) fetches docs/_404.md for unknown routes.
+			page, ok := byPath["docs/_404.md"]
+			if !ok {
+				t.Fatal("missing docs/_404.md")
+			}
+			if !strings.HasPrefix(page, tc.wantHeading) {
+				t.Errorf("docs/_404.md must start with %q, got:\n%s", tc.wantHeading, page)
+			}
+			// The way back is the same home entry the sidebar uses.
+			if !strings.Contains(page, tc.homeLink) {
+				t.Errorf("docs/_404.md missing home link %s:\n%s", tc.homeLink, page)
+			}
+			if !strings.Contains(byPath["docs/_sidebar.md"], "- "+tc.homeLink+"\n") {
+				t.Errorf("docs/_sidebar.md home entry no longer matches the 404 link %s", tc.homeLink)
+			}
+		})
+	}
+}
+
+func TestRenderProjectGitignoreSQLiteFiles(t *testing.T) {
+	sqliteLines := func(name string) []string {
+		return []string{"/" + name + ".db", "/" + name + ".db-journal", "/" + name + ".db-wal", "/" + name + ".db-shm"}
+	}
+
+	cases := []struct {
+		name       string
+		cli        bool
+		api        bool
+		daemon     bool
+		storage    spec.StorageKind
+		wantIgnore bool
+		// Composition roots whose default SQLite path must equal the ignored file.
+		defaultDSNFiles []string
+	}{
+		{name: "sqlite-api", api: true, storage: spec.StorageSQLite, wantIgnore: true, defaultDSNFiles: []string{"cmd/ledger-api/main.go"}},
+		{name: "sqlite-daemon", daemon: true, storage: spec.StorageSQLite, wantIgnore: true, defaultDSNFiles: []string{"internal/daemon/daemon.go"}},
+		{name: "sqlite-cli-daemon", cli: true, api: true, daemon: true, storage: spec.StorageSQLite, wantIgnore: true, defaultDSNFiles: []string{"internal/cli/cli.go", "internal/daemon/daemon.go"}},
+		// Without HTTP or a daemon there is no make run target and nothing opens <name>.db.
+		{name: "sqlite-library", storage: spec.StorageSQLite},
+		{name: "sqlite-cli-only", cli: true, storage: spec.StorageSQLite},
+		{name: "postgres", api: true, storage: spec.StoragePostgres},
+		{name: "no-storage", api: true, storage: spec.StorageNone},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := spec.ProjectConfig{
+				Name:    "ledger-api",
+				Module:  "github.com/acme/ledger-api",
+				CLI:     tc.cli,
+				API:     tc.api,
+				Daemon:  tc.daemon,
+				Storage: tc.storage,
+			}
+			files, err := templates.RenderProject(cfg)
+			if err != nil {
+				t.Fatalf("RenderProject(%s): %v", tc.name, err)
+			}
+			byPath := map[string]string{}
+			for _, f := range files {
+				byPath[f.Path] = string(f.Content)
+			}
+			gitignore := strings.Split(byPath[".gitignore"], "\n")
+
+			for _, line := range sqliteLines(cfg.Name) {
+				if got := slices.Contains(gitignore, line); got != tc.wantIgnore {
+					t.Errorf(".gitignore contains %q = %v, want %v:\n%s", line, got, tc.wantIgnore, byPath[".gitignore"])
+				}
+			}
+			for _, file := range tc.defaultDSNFiles {
+				if want := strconv.Quote(cfg.Name + ".db"); !strings.Contains(byPath[file], want) {
+					t.Errorf("%s no longer defaults the SQLite path to %s; update gitignore.tmpl", file, want)
+				}
+			}
+		})
+	}
+}
+
 func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 	cases := []struct {
 		name           string
@@ -540,6 +641,14 @@ func TestRenderProjectLocalesDefaultPTBRAndHybrid(t *testing.T) {
 			adrIndex := string(byPath["docs/adr/README.md"].Content)
 			if !strings.Contains(adrIndex, "(0001-initial-architecture.md)") || !strings.Contains(adrIndex, "| 0001 |") {
 				t.Errorf("docs/adr/README.md must render 5-column GFM table with relative ADR link:\n%s", adrIndex)
+			}
+			// ADRs are amended in place (dated Status line), so neither the ADR index nor the docs home
+			// page may call them immutable.
+			for _, path := range []string{"docs/adr/README.md", "docs/README.md"} {
+				content := string(byPath[path].Content)
+				if strings.Contains(content, "immutable") || strings.Contains(content, "imutáve") {
+					t.Errorf("%s must not call ADRs immutable:\n%s", path, content)
+				}
 			}
 			adr0001 := string(byPath["docs/adr/0001-initial-architecture.md"].Content)
 			if !strings.Contains(adr0001, "](./)") {
@@ -769,6 +878,8 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 				"CMD --> PKG",
 				"DAEMON --> DOMAIN",
 				"CLI --> PORT",
+				// Only embed_test.go imports internal/omarchy, so the binary does not carry the plugin.
+				"embedded into the binary",
 			},
 		},
 		{
@@ -808,6 +919,7 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 				"DAEMON --> DOMAIN",
 				"CLI --> PORT",
 				"Where New Code Goes",
+				"embutidos no binário",
 			},
 		},
 	}
@@ -846,6 +958,12 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 
 			gotEdges := extractMermaidEdges(t, overview)
 			wantEdges := extractGoImportEdges(t, cfg, files)
+			// The overview states that only embed_test.go imports internal/omarchy.
+			for edge := range wantEdges {
+				if strings.HasSuffix(edge, "->OMARCHY") {
+					t.Errorf("non-test import edge %s contradicts the overview's Omarchy plugin section", edge)
+				}
+			}
 			if !maps.Equal(gotEdges, wantEdges) {
 				t.Errorf("Mermaid edges do not match real Go imports:\n  got:  %v\n  want: %v\n--- overview ---\n%s",
 					sortedKeys(gotEdges), sortedKeys(wantEdges), overview)

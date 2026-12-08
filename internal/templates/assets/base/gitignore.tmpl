@@ -8,6 +8,14 @@ coverage.*
 web/node_modules/
 web/dist/
 [[- end]]
+[[- if and .HasSQLite (or .HasHTTP .Daemon)]]
+
+# Default local SQLite database (created by `make run`) and its sidecar files
+/[[.Name]].db
+/[[.Name]].db-journal
+/[[.Name]].db-wal
+/[[.Name]].db-shm
+[[- end]]
 
 # Local checkout workspace (never committed: tmp/, refs/, notes/)
 .work/
