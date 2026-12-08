@@ -160,7 +160,7 @@ install: build ## Install faber binary to $(BINDIR)
 # Real releases go through .github/workflows/release-pr.yml and
 # .github/workflows/release.yml. The default-branch push CI is the single
 # ci-full gate. Publication verifies that exact SHA, pins GoReleaser,
-# generates CycloneDX SBOMs, and signs checksums with keyless cosign via
+# generates SPDX JSON SBOMs, and signs checksums with keyless cosign via
 # GitHub OIDC. Use release-check/release-snapshot for local validation.
 .PHONY: release
 release:

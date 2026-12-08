@@ -40,13 +40,14 @@ This repository follows the same Pragmatic SDD harness it generates. Read [`AGEN
 
 - **Fast track:** isolated bugfix, copy tweak, or low-risk configuration change. Branch, add regression tests, run `make ci-fast`, and open a pull request.
 - **Standard track:** new feature, CLI flag, template capability, or multi-package refactor. Write a specification (`specs/{YYYY-MM}/{DD}-{slug}/spec.md`) and implementation plan (`plan.md`), implement milestone by milestone, perform a review, and update living docs in `docs/`.
-- **Architectural track:** boundary changes, new storage engines, manifest schema changes, or contract breaks. Follow the standard track plus external research (`.work/refs/`, gitignored) and a permanent ADR under `docs/adr/`.
+- **Architectural track:** boundary changes, new storage engines, manifest schema changes, or contract breaks. Follow the standard track with a Full Format specification and a permanent ADR under `docs/adr/`, optionally adding external research (`.work/refs/`, gitignored).
 
 ### Workspace & Artifact Hygiene
 
 - **Local scratch and references:** keep disposable logs, coverage profiles, benchmarks, and previews under `.work/tmp/` (cleaned by `make clean`) and external reference clones under `.work/refs/` (preserved by `make clean`). Never commit files from `.work/`.
-- **No binaries in `specs/`:** `specs/` is strictly text-only Markdown. `faber check` rejects binary media (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`) inside `specs/`. Place durable diagrams (prefer Mermaid text-first) or visual assets in `docs/assets/<topic>/` and link them from `docs/`.
-- **Canonical harness sync:** the 9 canonical files under `internal/templates/assets/harness/` are the single source of truth for `.agents/skills/sdlc-*/SKILL.md`, `specs/README.md`, `scripts/go-test-nonempty.sh`, and `internal/contract/docs_test.go`. Whenever you update canonical harness assets, sync this repository via `./bin/faber update .` so `TestSkillsCanonicalSync` and `make self-check` stay green.
+- **No binaries in `specs/`:** keep `specs/` to text and Markdown. `faber check` (`specs-no-binaries`) rejects binary media and HTML previews (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`, `.html`, `.htm`) inside `specs/`. Place durable diagrams (prefer Mermaid text-first) or visual assets in `docs/assets/<topic>/` and link them from `docs/`.
+- **Managed harness sync:** the 13 files under `internal/templates/assets/harness/` are the single source of truth for this repository's 13 [managed harness files](docs/reference/manifest.md#managed-files). They cover every file under `.agents/skills/sdlc-*/` (8 skills, including `sdlc-preview`'s `assets/preview-shell.html` and `scripts/check-preview.sh`), `specs/README.md`, `scripts/go-test-nonempty.sh`, and `internal/contract/docs_test.go`. Edit the templates, not the repository copies, then rebuild with `make build` and sync this repository with `./bin/faber update .` so `TestSkillsCanonicalSync` and `make self-check` stay green.
+- **Docs asset mirror:** `docs/assets/css/theme.css` and the scripts in `docs/assets/js/` must stay byte-identical with their copies under `internal/templates/assets/base/docs/assets/`. `TestDocsAssetsSync` (`internal/contract/skills_sync_test.go`) enforces this for every pair it lists, so edit both copies in the same commit. To add an asset, also add its pair to that test, its entry to `internal/templates/render.go` (so `faber new` writes it), and its `<link>` or `<script>` tag to both `docs/index.html` and `internal/templates/assets/base/docs/index.html.tmpl`. Generated repositories receive these assets only through new scaffolds; `faber update` does not touch them.
 - **Language:** all code, comments, CLI messages, documentation, ADRs, canonical skills, and specifications in `faber` itself are written in English.
 
 ## Commit Style
@@ -65,12 +66,12 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) in English with
 - [ ] New or changed behavior includes black-box tests (no test theater; negative proofs where invariants apply).
 - [ ] Public behavior changes are reflected in `docs/` (and `docs/_sidebar.md` for new pages).
 - [ ] Architectural decisions are recorded in `docs/adr/`.
-- [ ] No binary assets were added under `specs/` and no files from `.work/` were committed.
+- [ ] No binary media or HTML previews were added under `specs/` (`specs-no-binaries`), and no files from `.work/` were committed.
 
 ## Releases
 
 Releases are automated through [Release Please](.github/workflows/release-pr.yml) and [GoReleaser](.github/workflows/release.yml) and are never published manually from developer workstations:
 
 1. Merging Conventional Commits to `main` triggers `.github/workflows/release-pr.yml`, which opens or updates the Release Please pull request (`CHANGELOG.md` and `.github/.release-please-manifest.json`).
-2. Merging that Release Please pull request triggers `.github/workflows/release.yml`, which verifies the exact merge commit SHA, waits for the mainline `ci.yml` push run on that SHA to pass, creates the `vX.Y.Z` tag and GitHub Release, and runs GoReleaser to build static binaries, generate CycloneDX SBOMs, compute SHA-256 checksums, and sign the checksums manifest with keyless `cosign` via GitHub Actions OIDC.
-3. To validate packaging locally without publishing, run `make release-check` or `make release-snapshot` (clean up with `make clean`). See [docs/reference/releasing.md](docs/reference/releasing.md) for recovery procedures and signature verification.
+2. Merging that Release Please pull request triggers `.github/workflows/release.yml`, which verifies the exact merge commit SHA, waits for the mainline `ci.yml` push run on that SHA to pass, creates the `vX.Y.Z` tag and GitHub Release, and runs GoReleaser to build static binaries, generate SPDX JSON SBOMs, compute SHA-256 checksums, and sign the checksums manifest with keyless `cosign` via GitHub Actions OIDC.
+3. To validate packaging locally without publishing, run `make release-check` or `make release-snapshot` (clean up with `make clean`). See [Releasing and Verification](docs/reference/releasing.md) for recovery procedures and signature verification.

@@ -24,7 +24,7 @@ The package boundaries below are mechanically enforced by `depguard` in `.golang
 - `internal/updater/`: orchestrates `faber init` (safe brownfield adoption with residual checklist) and `faber update` (safe 3-way SHA-256 managed-file evolution with `--dry-run` and `--force`).
 - `internal/doctor/`: orchestrates `faber doctor` (local toolchain checks for required `go`, `git`, `make`, `golangci-lint` and optional tools).
 - `internal/cli/`: grouped Cobra command tree (`gh`-style), zero-dependency ANSI styler (`style.go` honoring TTY, `NO_COLOR`, `CLICOLOR`, `TERM=dumb`), stdlib interactive wizard with strict TTY guards, stable exit codes (`0`, `1`, `64`), and human/`--json` output.
-- `internal/contract/`: contract tests (Docsify `docs/_sidebar.md` and directory-index integrity, plus byte-for-byte sync between `faber`'s own `.agents/skills/` and embedded harness templates).
+- `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`), byte-for-byte sync between `faber`'s own managed harness files and the embedded harness templates (`TestSkillsCanonicalSync`), and byte-for-byte sync between `docs/assets/` CSS/JS and `internal/templates/assets/base/docs/assets/` (`TestDocsAssetsSync`).
 
 ## Primary Commands (Single Interface)
 
@@ -62,7 +62,7 @@ Canonical skills live in `.agents/skills/`:
 
 - **Fast track** (simple bugfix or small localized adjustment): issue/context -> branch implementation + `make ci-fast` -> PR.
 - **Standard track** (feature or significant change): `sdlc-specify` -> *(human gate)* -> `sdlc-plan` -> *(human gate)* -> `sdlc-implement` -> `sdlc-review` -> `sdlc-docs` -> PR.
-- **Architectural track** (new cross-cutting capability or migration): adds `sdlc-research` (using `.work/refs/`) and an ADR under `docs/adr/`.
+- **Architectural track** (new cross-cutting capability or migration): standard track with the Full Format `spec.md` plus an ADR under `docs/adr/`; `sdlc-research` (using `.work/refs/`) is optional.
 
 ## Non-Negotiable Quality, Zone, and Evidence Rules
 
