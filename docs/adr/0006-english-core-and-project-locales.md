@@ -1,6 +1,6 @@
-# ADR 0006: English Core & Explicit Project Locales
+# ADR 0006: English Core and Explicit Project Locales
 
-- **Status:** Accepted
+- **Status:** Accepted (amended 2026-12-07: the canonical set is now 8 skills in 13 managed files; `sdlc-preview` and `sdlc-challenge` follow the same single-source English and locale rules)
 - **Date:** 2026-12-06
 
 ## 1. Context
@@ -29,7 +29,7 @@ Separate the language of `faber`'s core harness (single-source English) from the
   - Add a BCP-47 validated `Docs & specs language [en]:` prompt (3-attempt retry, honoring `$FABER_LANG`) to `faber new --interactive`.
 - **Locale-aware canonical skills and starter templates:**
   - Every canonical authoring skill (`sdlc-specify`, `sdlc-research`, `sdlc-plan`, `sdlc-review`, `sdlc-docs`) instructs agents to write artifacts in the target language configured in `AGENTS.md` (`Language & Conventions`) and `.faber.json` (`project.specs_lang` for `specs/`, `project.docs_lang` for `docs/`, defaulting to `en`).
-  - Template rendering exposes `DocsLang`, `SpecsLang`, `DocsIsPTBR`, and `SpecsIsPTBR` in `templateData`: built-in starter docs (`README.md`, `AGENTS.md`, `docs/**`, `internal/ui/dist/index.html`) render idiomatic **English** by default and idiomatic **Brazilian Portuguese** (`pt-BR`) when `DocsIsPTBR` (or `SpecsIsPTBR`) is true, while keeping all filenames invariant (`quickstart.md`, `overview.md`, `0001-initial-architecture.md`) so `TestDocsSidebar` contracts stay uniform.
+  - Template rendering exposes `DocsLang`, `SpecsLang`, `DocsIsPTBR`, and `SpecsIsPTBR` (true for `pt-BR` or bare `pt`) in `templateData`. Built-in starters (`README.md`, `docs/**`, `internal/ui/dist/index.html`, and the Omarchy `BarWidget.qml` tooltip) render idiomatic **English** by default and idiomatic **Brazilian Portuguese** when `DocsIsPTBR` is true; `AGENTS.md` switches to pt-BR only when **both** `DocsIsPTBR` and `SpecsIsPTBR` are true, so hybrid repositories keep an English `AGENTS.md` that declares both locales. All filenames stay invariant (`quickstart.md`, `overview.md`, `0001-initial-architecture.md`) so `TestDocsSidebar` contracts stay uniform.
   - Any other valid BCP-47 tag (such as `es`, `fr`, `de`, `ja`) is supported cleanly through `<html lang="[[.DocsLang]]">`, `.faber.json`, and explicit `AGENTS.md` language conventions (starting from English starter copy).
 
 ## 3. Alternatives Considered
@@ -41,8 +41,8 @@ Separate the language of `faber`'s core harness (single-source English) from the
 ## 4. Consequences
 
 - **Positive:** `faber` launches publicly with crisp, idiomatic English documentation and zero harness fragmentation; `.faber.json` makes locale expectations explicit and machine-readable without breaking schema v1; supports pure English, pure `pt-BR`, hybrid (`--docs-lang en --specs-lang pt-BR`), and arbitrary BCP-47 locales seamlessly.
-- **Trade-offs:** projects configured with a BCP-47 tag other than `en` or `pt-BR` start with English starter prose until updated by humans or `sdlc-docs`, while `<html lang>`, `.faber.json`, and `AGENTS.md` enforce the chosen locale from the first commit.
+- **Trade-offs:** projects configured with a BCP-47 tag other than `en` or `pt-BR` start with English starter prose until updated by humans or `sdlc-docs`, while `<html lang>`, `.faber.json`, and `AGENTS.md` declare the chosen locale from the first commit.
 
 ---
 
-Back to [ADR Index](./) | Related: [CLI Commands](/reference/cli.md), [SDLC Skills Catalog](/reference/skills.md)
+Back to [ADR Index](./) | Related: [ADR 0002](0002-managed-manifest-and-updates.md), [ADR 0003](0003-brownfield-init.md), [CLI Commands](/reference/cli.md), [SDLC Skills Catalog](/reference/skills.md)

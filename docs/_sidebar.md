@@ -7,9 +7,10 @@
   - [Operating Model](/overview/sdlc-model.md)
 - Reference
   - [CLI Commands](/reference/cli.md)
-  - [Audit Rules & Makefile](/reference/audit-and-makefile.md)
+  - [Manifest (.faber.json)](/reference/manifest.md)
+  - [Audit Rules and Makefile](/reference/audit-and-makefile.md)
   - [SDLC Skills Catalog](/reference/skills.md)
-  - [Releasing & Verification](/reference/releasing.md)
+  - [Releasing and Verification](/reference/releasing.md)
 - Faber Internals
   - [Faber CLI Internals](/architecture/overview.md)
   - [Decisions (ADRs)](/adr/)
