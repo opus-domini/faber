@@ -14,7 +14,9 @@
     </p>
 </div>
 
-Conventions written only in prose, such as `AGENTS.md` or review comments, drift as people and AI coding agents change a Go codebase; a check that fails in CI does not. `faber` is a single static Go binary for Go teams that let agents change their code: `faber new` scaffolds a repository with `depguard` package boundaries, a `make ci-fast` gate, and `sdlc-*` agent skills, `faber init` adopts an existing repository, and `faber check` audits both. Apart from the one-time `faber new` scaffold, it stays out of your application code: `faber init` and `faber update` write only `.faber.json` and the [managed harness files](https://opus-domini.github.io/faber/#/reference/manifest). They replace whole files instead of merging edits, and a local edit to a managed file is kept and reported as a `conflict` unless you pass `--force`. `faber check` verifies that required files and targets exist, not that they work.
+Conventions written only in prose, such as `AGENTS.md` or review comments, drift as people and AI coding agents change a Go codebase; a check that fails in CI does not. `faber` is a single static Go binary for Go teams that let agents change their code: `faber new` scaffolds a repository with `depguard` package boundaries, a `make ci-fast` gate, and `sdlc-*` agent skills (composing optional `--cli`, `--api`, `--storage`, `--web`, `--daemon`, and `--omarchy` capabilities), `faber init` adopts an existing Go repository, and `faber check` audits both.
+
+Apart from the one-time `faber new` scaffold, `faber` stays out of your application code: `faber init` and `faber update` write only `.faber.json` and the [managed harness files](https://opus-domini.github.io/faber/#/reference/manifest). They replace whole files instead of merging edits, keep local edits as `conflict` unless you pass `--force`, and `faber check` verifies that required files and targets exist rather than executing them.
 
 <p align="center">
   <a href="https://opus-domini.github.io/faber/">Documentation</a> &bull;

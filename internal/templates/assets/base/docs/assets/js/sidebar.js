@@ -171,6 +171,14 @@
     if (home && home.parentElement) home.parentElement.classList.remove('active');
   }
 
+  function safeDecodeURIComponent(value) {
+    try {
+      return decodeURIComponent(value);
+    } catch (_) {
+      return value;
+    }
+  }
+
   // Docsify's scroll-spy ignores topMargin and only reacts when the anchor nearest the viewport
   // top is listed in the sidebar (subMaxLevel: 2), so anchor jumps, H3-heavy sections and short
   // trailing sections leave the wrong entry active. Re-sync after Docsify's own scroll handler.
@@ -178,7 +186,7 @@
     const items = new Map();
     document.querySelectorAll('.sidebar-nav .app-sub-sidebar li').forEach((li) => {
       const link = li.querySelector('a[href*="?id="]');
-      if (link) items.set(decodeURIComponent(link.getAttribute('href').split('?id=')[1]), li);
+      if (link) items.set(safeDecodeURIComponent(link.getAttribute('href').split('?id=')[1].split('&')[0]), li);
     });
     const headings = Array.from(document.querySelectorAll('.markdown-section h2[id]')).filter((h) =>
       items.has(h.id)
@@ -196,7 +204,7 @@
     if (window.scrollY > 0 && window.innerHeight + window.scrollY >= doc.scrollHeight - 2) {
       // Short trailing sections never reach the top: at the bottom, keep the section linked in the
       // hash (a sidebar click) when it is on screen, otherwise fall back to the last section.
-      const hashId = decodeURIComponent((window.location.hash.split('?id=')[1] || '').split('&')[0]);
+      const hashId = safeDecodeURIComponent((window.location.hash.split('?id=')[1] || '').split('&')[0]);
       const linked = headings.find((h) => h.id === hashId && h.getBoundingClientRect().top >= 0);
       current = linked || headings[headings.length - 1];
     }
@@ -215,7 +223,7 @@
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const link = e.target && e.target.closest && e.target.closest('a[href*="?id="]');
     if (!link || link.getAttribute('href') !== window.location.hash) return;
-    const id = decodeURIComponent(link.getAttribute('href').split('?id=')[1].split('&')[0]);
+    const id = safeDecodeURIComponent(link.getAttribute('href').split('?id=')[1].split('&')[0]);
     const target = document.getElementById(id);
     if (!target) return;
     e.preventDefault();

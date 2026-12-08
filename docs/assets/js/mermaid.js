@@ -163,6 +163,8 @@
         tx: 0,
         ty: 0,
         dragging: false,
+        downOnBackdrop: false,
+        moved: false,
         startX: 0,
         startY: 0,
         origTx: 0,
@@ -266,20 +268,29 @@
       stage.addEventListener('pointerdown', (e) => {
         if (!state.open || e.button !== 0) return;
         state.dragging = true;
+        state.downOnBackdrop = e.target === stage;
+        state.moved = false;
         state.startX = e.clientX;
         state.startY = e.clientY;
         state.origTx = state.tx;
         state.origTy = state.ty;
         stage.classList.add('is-dragging');
         if (typeof stage.setPointerCapture === 'function') {
-          stage.setPointerCapture(e.pointerId);
+          try {
+            stage.setPointerCapture(e.pointerId);
+          } catch (_) {}
         }
       });
 
       stage.addEventListener('pointermove', (e) => {
         if (!state.dragging) return;
-        state.tx = state.origTx + (e.clientX - state.startX);
-        state.ty = state.origTy + (e.clientY - state.startY);
+        const dx = e.clientX - state.startX;
+        const dy = e.clientY - state.startY;
+        if (!state.moved && Math.hypot(dx, dy) >= 4) {
+          state.moved = true;
+        }
+        state.tx = state.origTx + dx;
+        state.ty = state.origTy + dy;
         applyTransform();
       });
 
@@ -297,6 +308,14 @@
       stage.addEventListener('pointerup', endDrag);
       stage.addEventListener('pointercancel', endDrag);
 
+      stage.addEventListener('click', () => {
+        const shouldClose = state.open && state.downOnBackdrop && !state.moved;
+        state.downOnBackdrop = false;
+        if (shouldClose) {
+          close();
+        }
+      });
+
       // Two-finger pinch zooms the canvas; touch-action: none on the stage disables native zoom.
       const touches = new Map();
       let pinchDist = 0;
@@ -311,6 +330,8 @@
         if (touches.size === 2) {
           // Stop the pan but keep the stage's capture on this finger, so its pointerup
           // reaches the stage (even when lifted over the toolbar) and leaves the Map.
+          state.downOnBackdrop = false;
+          state.moved = true;
           endDrag();
           pinchDist = spread().d;
           pinchScale = state.scale;

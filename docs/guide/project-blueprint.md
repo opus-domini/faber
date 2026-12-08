@@ -41,7 +41,9 @@ The diagram shows the package imports of a repository generated with all 6 capab
 ```mermaid
 %%{init: {'flowchart': {'nodeSpacing': 16, 'rankSpacing': 40, 'padding': 10, 'subGraphTitleMargin': {'top': 8, 'bottom': 30}}}}%%
 flowchart TB
-  OMARCHY["internal/omarchy/plugin/<br/>QML bar plugin, installed<br/>by make install-omarchy"]
+  subgraph SG_DESKTOP["Desktop Companion"]
+    OMARCHY["internal/omarchy/plugin/<br/>QML bar plugin, installed<br/>by make install-omarchy"]
+  end
 
   subgraph SG_ENTRY["1. Composition Roots"]
     CMD["cmd/&lt;name&gt;<br/>Signal ctx + wiring"]
