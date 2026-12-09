@@ -13,7 +13,7 @@ faber doctor
 
 The installer also installs shell completion for your `$SHELL` (bash, zsh, or fish). It runs without `sudo` (it refuses to run as root) and does not edit `.bashrc` or `.zshrc`. If `~/.local/bin` is not on your `PATH`, it prints the `export PATH=...` line to add before `faber doctor` will resolve. Completion loads automatically in fish and in bash with the bash-completion package; for zsh, add `fpath=(~/.local/share/zsh/site-functions $fpath)` to `~/.zshrc` before `compinit`.
 
-`faber doctor` checks required tools (`go`, `git`, `make`, `golangci-lint`) and optional tools (`mise`, `govulncheck`, `node`, `npm`). If it reports `golangci-lint` missing at this point, continue: `mise install` inside the generated project (step 2) provisions the pinned version.
+`faber doctor` checks required tools (`go`, `git`, `make`, `golangci-lint`) and optional tools (`mise`, `govulncheck`, `node`, `npm`). If it reports `golangci-lint` missing or older than v2 at this point, continue: `mise install` inside the generated project (step 2) provisions the pinned version.
 
 Pass installer options after `bash -s --`. Here `<version>` is a release tag such as `vX.Y.Z`; the leading `v` is optional:
 
@@ -43,7 +43,7 @@ make ci-fast
 git add -A && git commit -m "chore: scaffold flag-service with faber"
 ```
 
-Create that green baseline commit before starting the first SDLC feature branch so `sdlc-implement` branches from a valid `main` and `sdlc-review` (`git diff main...HEAD`) audits only feature changes. If you use Claude Code, pass `--agent claude` to `faber new` (or run `make skills-link` anytime) to expose `.agents/skills/*` via relative symlinks under `.claude/skills/`.
+Create that green baseline commit before the first SDLC feature branch: `sdlc-implement` stops when the repository has no commit yet, and with the scaffold committed on `main`, `sdlc-review` (`git diff main...HEAD`) audits only feature changes. `faber new` prints this commit command only when it ran `git init` itself. If you use Claude Code, run `make skills-link` to expose `.agents/skills/*` through relative symlinks under `.claude/skills/` ([SDLC Skills Catalog: Using Skills with Your Agent](/reference/skills.md#using-skills-with-your-agent)).
 
 `mise install` provisions the Go, `golangci-lint` v2.15.0, and `govulncheck` versions pinned in the generated `mise.toml` (the same next steps `faber new` prints). Activate mise in your shell so the pinned tools are on your `PATH`; otherwise prefix the `make` commands with `mise exec --`. Without mise, install `golangci-lint` v2.15.0 yourself, or `make ci-fast` stops with `golangci-lint v2.15.0 is not installed`. `make ci-fast` also runs the tests with `-race`, which on Linux needs cgo and a C compiler (`gcc` or `clang`); `faber doctor` does not check for one.
 
@@ -67,17 +67,17 @@ flag-service/
 └── specs/README.md             # Text-only specification workflow contract
 ```
 
-Run `faber check .` to audit the Golden Path: the 15 [base invariants](/reference/audit-and-makefile.md#base-invariants-15-rules) plus the capability rules declared in `.faber.json`. This project passes 16 rules, because `--storage` adds `cap-sqlite-depguard`:
+Run `faber check .` to audit the Golden Path: the [base invariants](/reference/audit-and-makefile.md#base-invariants) plus the capability rules declared in `.faber.json`. This project also passes `cap-sqlite-depguard`, because `--storage` enables it:
 
 ```text
 Faber Golden Path Audit: /path/to/flag-service
-  [PASS] go-mod                 Go module manifest (found go.mod)
+  [PASS] go-mod                      Go module manifest (found go.mod)
   ...
-  [PASS] golangci-depguard      Linter v2 + depguard boundaries (.golangci.yml satisfies all required directives)
+  [PASS] golangci-depguard           Linter v2 + depguard boundaries (.golangci.yml satisfies all required directives)
   ...
-  [PASS] faber-manifest         Faber repository manifest (.faber.json) (schema v1 (faber <version>, 13 managed files verified))
-  [PASS] cap-sqlite-depguard    SQLite adapter boundary (depguard) (.golangci.yml enforces sqlite-adapter-boundary for modernc.org/sqlite)
-Summary: 16 passed, 0 failed
+  [PASS] faber-manifest              Faber repository manifest (.faber.json) (schema v1 (faber <version>, 13 managed files verified))
+  [PASS] cap-sqlite-depguard         SQLite adapter boundary (depguard) (.golangci.yml enforces sqlite-adapter-boundary for modernc.org/sqlite)
+Summary: <n> passed, 0 failed
 ```
 
 ## 3. Adopt an Existing Repository
@@ -203,7 +203,7 @@ For daily `Makefile` targets such as `make test-short` and `make docs-serve`, se
 - [Operating Model](/overview/sdlc-model.md): learn the spec-driven workflow, `.work/` workspace, and Agentic Verification Pyramid.
 - [CLI Commands](/reference/cli.md): inspect every command flag, exit code, `faber init` ownership diagram, and `faber update` decision tree.
 - [Manifest (.faber.json)](/reference/manifest.md): read the manifest fields, the managed files, and what is safe to edit by hand.
-- [Audit Rules and Makefile](/reference/audit-and-makefile.md): review all 15 base invariants, capability rules, and `Makefile` targets.
+- [Audit Rules and Makefile](/reference/audit-and-makefile.md): review the base invariants, capability rules, and `Makefile` targets.
 
 ---
 

@@ -16,7 +16,7 @@
 
 Conventions written only in prose, such as `AGENTS.md` or review comments, drift as people and AI coding agents change a Go codebase; a check that fails in CI does not. `faber` is a single static Go binary for Go teams that let agents change their code: `faber new` scaffolds a repository with `depguard` package boundaries, a `make ci-fast` gate, and `sdlc-*` agent skills (composing optional `--cli`, `--api`, `--storage`, `--web`, `--daemon`, and `--omarchy` capabilities), `faber init` adopts an existing Go repository, and `faber check` audits both.
 
-Apart from the one-time `faber new` scaffold, `faber` stays out of your application code: `faber init` and `faber update` write only `.faber.json` and the [managed harness files](https://opus-domini.github.io/faber/#/reference/manifest). They replace whole files instead of merging edits, keep local edits as `conflict` unless you pass `--force`, and `faber check` verifies that required files and targets exist rather than executing them.
+Apart from the one-time `faber new` scaffold, `faber` stays out of your application code: `faber init` and `faber update` write only `.faber.json` and the [managed harness files](https://opus-domini.github.io/faber/#/reference/manifest). They replace whole files instead of merging edits and keep a locally edited file as a `conflict` unless you pass `--force`. `faber check` is static: it verifies that required files, targets, and settings exist, not that they work.
 
 <p align="center">
   <a href="https://opus-domini.github.io/faber/">Documentation</a> &bull;
@@ -37,7 +37,7 @@ make tidy && make ci-fast
 faber check .
 ```
 
-If `~/.local/bin` is not on your `PATH`, the installer prints the `export PATH=...` line to add. If `faber doctor` reports `golangci-lint` missing, continue: `mise install` inside the generated project provisions the pinned version; activate mise in your shell, or prefix the `make` commands with `mise exec --`, so the pinned tools are on your `PATH`. The [Quickstart](https://opus-domini.github.io/faber/#/getting-started/quickstart) covers prerequisites, installer options, setups without mise, running the service, and adopting an existing repository with `faber init`.
+If `~/.local/bin` is not on your `PATH`, the installer prints the `export PATH=...` line to add. If `faber doctor` reports `golangci-lint` missing or older than v2, continue: `mise install` inside the generated project provisions the pinned version; activate mise in your shell, or prefix the `make` commands with `mise exec --`, so the pinned tools are on your `PATH`. The [Quickstart](https://opus-domini.github.io/faber/#/getting-started/quickstart) covers prerequisites, installer options, setups without mise, running the service, and adopting an existing repository with `faber init`.
 
 ## Documentation
 

@@ -10,7 +10,7 @@ Separating scaffolding, adoption, auditing, and upgrades prevents ambiguous side
 |---|---|---|---|
 | `faber new [name]` | Scaffold a new Go repository (greenfield) | Empty target directory (or `--force`) | Full project layout, the 13 [managed harness files](/reference/manifest.md#managed-files), and `.faber.json` (with `--force`, overwrites colliding files) |
 | `faber init [path]` (alias `adopt`) | Adopt an existing Go repository (brownfield) | `go.mod` present and no `.faber.json` (or `--force`) | Only the 13 managed harness files and `.faber.json` (all-or-nothing on conflict) |
-| `faber check [path]` | Audit the 15 [base invariants](/reference/audit-and-makefile.md#base-invariants-15-rules) and the [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) | Repository directory | Nothing |
+| `faber check [path]` | Audit the [base invariants](/reference/audit-and-makefile.md#base-invariants) and the [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) | Repository directory | Nothing |
 | `faber update [path]` (alias `sync`) | Upgrade managed harness files | Existing `.faber.json` | Only the 13 managed harness files (3-way SHA-256 check, conflicts kept) and `.faber.json` |
 | `faber doctor` | Check required and optional local tools | None | Nothing |
 | `faber version` | Print version and commit (`--json` adds Go version and schema) | None | Nothing |
@@ -23,7 +23,7 @@ Every command follows the same rules, so scripts, agents, and CI can run `faber`
 - **Exit codes:** `0` on success, `1` when the command ran and failed (an operational error, a failed audit or `doctor` run, or an unresolved `init`/`update` conflict), and `64` when the invocation was invalid.
 - **Flag support:** `--json` works on every command except `completion`, and `--dry-run` only on `new`, `init`, and `update`, the three commands that write files. Elsewhere either flag is unknown and exits `64` (for example, `faber check --dry-run`).
 - **One JSON document on `stdout`:** with `--json`, each run prints exactly one JSON document; only `--help` prints text instead. Usage errors, and errors that stop a command before it builds its report, print the [JSON error envelope](/reference/cli.md#json-error-envelope).
-- **Verdicts are reports, not errors:** a failing `check` rule, a required tool missing in `doctor`, or an `init`/`update` conflict exits `1` with the command's normal report, which has no `ok` key. Test for `ok` first, then read `passed`, `healthy`, or `conflicts`.
+- **Verdicts are reports, not errors:** a failing `check` rule, an unhealthy required tool in `doctor`, or an `init`/`update` conflict exits `1` with the command's normal report, which has no `ok` key. Test for `ok` first, then read `passed`, `healthy`, or `conflicts`.
 - **No prompts in automation:** only the `faber new` wizard prompts. Passing a project name (`<name>`), `--non-interactive`, `--json`, `CI=true`, or `FABER_NON_INTERACTIVE=1` disables it.
 - **Color only on interactive terminals:** ANSI badges appear only when `stdout` is a TTY and none of `--json`, `NO_COLOR`, `CLICOLOR=0`, or `TERM=dumb` is set.
 - **Previews and hints:** `--dry-run` plans every change without writing to disk. Failed `check` rules carry a `hint`, `update` reports `next_action`, `init` reports `next_actions`, and known operational errors add `error.hint`.
@@ -34,7 +34,7 @@ Every command follows the same rules, so scripts, agents, and CI can run `faber`
 | Code | Meaning | When it occurs |
 |---|---|---|
 | `0` | Success | Scaffold, adoption, or update converged without conflicts (including a dry-run), `check` passed every rule, or `doctor` is healthy. `faber init` also returns `0` when residual checklist items remain (`audit_passed: false`). |
-| `1` | Operational, audit, or conflict failure | Failed rule in `check`; missing required tool in `doctor`; unresolved conflict in `init`/`update` (without `--force`); non-empty target directory in `new` (without `--force`) or a declined wizard confirmation; missing `go.mod`, or existing `.faber.json` without `--force`, in `init`; missing, malformed, or newer-`schema_version` `.faber.json` in `update` (upgrade `faber` for a newer schema; an invalid language tag in it exits `64`); invalid symlink; or I/O error. |
+| `1` | Operational, audit, or conflict failure | Failed rule in `check`; missing, broken, or incompatible required tool in `doctor`; unresolved conflict in `init`/`update` (without `--force`); non-empty target directory in `new` (without `--force`) or a declined wizard confirmation; missing `go.mod`, or existing `.faber.json` without `--force`, in `init`; missing, malformed, or newer-`schema_version` `.faber.json` in `update` (upgrade `faber` for a newer schema; an invalid language tag in it exits `64`); invalid symlink; or I/O error. |
 | `64` | Usage error (`EX_USAGE`) | Unknown command or flag, extra positional arguments, missing or unsupported `completion` shell, invalid name/module/author/description/storage/`--go-version`/BCP-47 language tag, or incompatible flag combination (such as `--interactive` with `--json`). |
 
 ### JSON Output by Command
@@ -43,7 +43,7 @@ With `--json`, each command prints a report with these top-level keys; `*` marks
 
 | Command | Top-level `--json` keys | What exit `1` looks like |
 |---|---|---|
-| `new` | `target_dir`, `dry_run`\*, `project`, `capabilities`, `files`, `agent_links`\*, `git_inited`, `next_steps`\* | Error envelope |
+| `new` | `target_dir`, `dry_run`\*, `project`, `capabilities`, `files`, `git_inited`, `next_steps`\* | Error envelope |
 | `init` | See [Sample JSON Output](/reference/cli.md#sample-json-output) | Report with `conflicts > 0`, or error envelope |
 | `check` | `path`, `passed`, `passed_count`, `failed_count`, `findings[]` (`id`, `name`, `category`, `passed`, `message`, `hint`\*) | Report with `passed: false`, or error envelope |
 | `update` | `path`, `dry_run`, `force`, `manifest_found`, `manifest_updated`, `previous_version`\*, `target_version`, `created`, `updated`, `unchanged`, `conflicts`, `next_action`\*, `changes[]` (`path`, `action`, `reason`\*) | Report with `conflicts > 0`, or error envelope |
@@ -84,7 +84,7 @@ Usage errors, and operational errors that stop a command before it builds a repo
 
 Usage: `faber new [name]`
 
-Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, the 8 `sdlc-*` skills, explicit locale configuration, and `.faber.json`. For the files each capability adds, see [Generated App Blueprint: Layers and Capabilities](/guide/project-blueprint.md#layers-and-capabilities).
+Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, the 8 `sdlc-*` skills, explicit locale configuration, and `.faber.json`. For the files each capability adds, see [Generated App Blueprint: Layers and Capabilities](/guide/project-blueprint.md#layers-and-capabilities). After writing, it prints `Next steps` (JSON `next_steps`): `cd` into the target, `mise install`, `make build-web` with `--web`, `make tidy && make ci-fast`, the baseline `git commit` when it initialized Git itself, and an optional `make skills-link` for Claude Code. `faber new` itself writes nothing under vendor paths such as `.claude/` ([SDLC Skills Catalog: Using Skills with Your Agent](/reference/skills.md#using-skills-with-your-agent)).
 
 ### faber new Flags
 
@@ -104,8 +104,7 @@ Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, t
 | `--web` | `false` | Include a Vite + React + TS SPA in `web/`, embedded via `//go:embed` (enables `--api`). `make build` depends on `build-web`, and `make ci-fast` also runs `test-web` |
 | `--daemon` | `false` | Include `internal/daemon` and user systemd unit |
 | `--omarchy` | `false` | Include the Omarchy bar plugin in `internal/omarchy/plugin/`, installed with `make install-omarchy` (enables `--cli`) |
-| `--agent` | *(empty)* | Create opt-in vendor skill symlinks pointing to `.agents/skills/` (supported: `claude`; unknown values exit `64`) |
-| `--git-init` | `true` | Initialize a local Git repository on branch `main` (also appends the green baseline `git commit` command to `Next steps`) |
+| `--git-init` | `true` | Initialize a local Git repository on branch `main` (when it initializes a new repository, also appends the green baseline `git commit` command to `Next steps`) |
 | `--force` | `false` | Write into a non-empty directory. Any existing file whose path matches a generated file (for example `go.mod`, `Makefile`, `README.md`, `.gitignore`) is overwritten without a prompt; other files are left in place. To add `faber` to an existing repository, use `faber init`. |
 | `--dry-run` | `false` | Validate options and plan files without writing to disk; human output prints only the file count, and `--json` lists every file |
 | `--interactive` | `false` | Launch the interactive wizard (exits `64` with `--json` or `--non-interactive`) |
@@ -197,7 +196,7 @@ flowchart TD
   - warns when `docs/_sidebar.md` does not exist yet, noting that `TestDocsSidebar` will require it for `go test ./...` to pass;
   - detects duplicate `func TestDocsSidebar(` declarations in other `internal/contract/*_test.go` files and warns to remove the legacy definition so the managed `internal/contract/docs_test.go` compiles;
   - emits a non-blocking warning when legacy root dotdirs `.refs/`, `.tmp/`, or `.notes/` exist on disk, suggesting migration to `.work/{refs,tmp,notes}/` without moving or editing user files.
-- **Residual checklist:** on `--dry-run` and on a conflict abort, `init` audits the planned manifest with the capability rules and 10 of the 15 base invariants. It skips the 5 that installing the managed files satisfies: `sdlc-skills`, `specs-contract`, `docs-contract-test`, `nonempty-test-script`, and `faber-manifest`. After a successful apply, it runs the full `faber check`. Each failing rule appears under `Manual checklist` (JSON `checklist`) with its `hint`.
+- **Residual checklist:** on `--dry-run` and on a conflict abort, `init` audits the planned manifest with the capability rules and every base invariant except the 5 that installing the managed files satisfies: `sdlc-skills`, `specs-contract`, `docs-contract-test`, `nonempty-test-script`, and `faber-manifest`. After a successful apply, it runs the full `faber check`. Each failing rule appears under `Manual checklist` (JSON `checklist`) with its `hint`.
 
 ### Metadata, Locale, and Capability Precedence
 
@@ -312,7 +311,7 @@ A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a rep
 
 Usage: `faber check [path]`
 
-Audits a repository against the 15 base invariants plus the capability rules that `project.capabilities` in `.faber.json` enables; capability rules run only when `.faber.json` parses. All reads go through `os.Root` and reject symlinks. `internal/audit` contains no write calls, and the `audit-no-mutators` `depguard` rule blocks it from importing the writer packages `internal/scaffold` and `internal/updater`. Exits `0` when every rule passes, `1` when any rule fails or the path cannot be audited, and `64` on invalid arguments.
+Audits a repository against the [base invariants](/reference/audit-and-makefile.md#base-invariants) plus the capability rules that `project.capabilities` in `.faber.json` enables; capability rules run only when `.faber.json` parses. All reads go through `os.Root` and reject symlinks. `internal/audit` contains no write calls, and the `audit-no-mutators` `depguard` rule blocks it from importing the writer packages `internal/scaffold` and `internal/updater`. Exits `0` when every rule passes, `1` when any rule fails or the path cannot be audited, and `64` on invalid arguments.
 
 The rule catalog, with what each rule matches, is in [Audit Rules and Makefile](/reference/audit-and-makefile.md). `faber check` compares managed files with the templates embedded in the binary that runs it, so run the same release that last updated the harness ([Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated)).
 
@@ -408,7 +407,7 @@ A local edit to a managed file is never overwritten without `--force`: `faber up
 
 ## Utility Commands
 
-- **`faber doctor`:** checks that the required tools (`go`, `git`, `make`, `golangci-lint`) are on `PATH` and answer a version probe, reports each detected version, and verifies that `golangci-lint` was compiled with a Go `major.minor` version (`built_with`) at least as new as the current directory's `go.mod`/`mise.toml` target (or `spec.DefaultGoVersion` outside a repository). The optional tools (`mise`, `govulncheck`, `node`, `npm`) only produce warnings when they are missing. Exits `0` if all required tools are present and healthy, `1` otherwise. Supports `--json`.
+- **`faber doctor`:** checks that the required tools (`go`, `git`, `make`, `golangci-lint`) are on `PATH` and answer a version probe, and reports each detected version. `golangci-lint` must be v2 and built with a Go `major.minor` (`built_with`) at least as new as the `go` directive of the nearest `go.mod` in the current directory or above it; outside a Go module the comparison is skipped. The optional tools (`mise`, `govulncheck`, `node`, `npm`) only produce warnings when they are missing or fail their version probe. In `--json`, a check's `installed` means found on `PATH` and its `healthy` is `true` only when the tool is usable; `missing_required` lists the required tools not found on `PATH`. Exits `0` if all required tools are present and healthy, `1` otherwise. Supports `--json`.
 - **`faber completion [bash|zsh|fish]`:** prints a shell completion script to `stdout`. `install.sh` installs it for the shell in `$SHELL` unless you pass `--no-completion` (see [Quickstart](/getting-started/quickstart.md)).
 - **`faber version`:** prints binary version and commit; with `--json`, returns `version`, `commit`, `go_version`, and supported `.faber.json` `schema_version`.
 

@@ -26,12 +26,6 @@ func TestDocsReferencesHeadingIDs(t *testing.T) {
 			github:   []string{"adr-0002-faberjson-manifest-and-safe-evolution-faber-update"},
 		},
 		{
-			name:     "parenthesized count",
-			headings: []string{"Base Invariants (15 Rules)"},
-			docsify:  []string{"base-invariants-15-rules"},
-			github:   []string{"base-invariants-15-rules"},
-		},
-		{
 			name:     "leading digit gets an underscore in Docsify only",
 			headings: []string{"3. Adopt an Existing Repository"},
 			docsify:  []string{"_3-adopt-an-existing-repository"},
@@ -84,6 +78,12 @@ func TestDocsReferencesHeadingIDs(t *testing.T) {
 			headings: []string{"Workflow & Proportionality Tracks"},
 			docsify:  []string{"workflow-amp-proportionality-tracks"},
 			github:   []string{"workflow--proportionality-tracks"},
+		},
+		{
+			name:     "parenthesized count",
+			headings: []string{"Widgets (3 Rules)"},
+			docsify:  []string{"widgets-3-rules"},
+			github:   []string{"widgets-3-rules"},
 		},
 		{
 			name:     "escaped angle brackets in a code span",
