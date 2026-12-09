@@ -121,7 +121,7 @@ Whether an agent loads these files depends on the agent, and vendors change disc
   done
   ```
 
-  Existing entries in `.claude/skills/` (including your own skill directories) are preserved untouched. Run it again after `faber update` adds a skill or after you add one of your own. Keep the real files in `.agents/skills/`: `faber` refuses symlinked managed paths, so a symlink at `.agents/skills` or at a canonical skill folder fails `faber check` (`sdlc-skills`) and makes `faber update` exit `1`, whereas relative symlinks under `.claude/skills/` pass `faber check`.
+  Existing entries in `.claude/skills/` (including your own skill directories) are preserved untouched. Run it again after `faber update` adds a skill or after you add one of your own. Commit the relative `.claude/skills/` symlinks if the team shares them in Git (as `faber` itself does), or ignore `.claude/skills/` in `.gitignore` or `.git/info/exclude` to keep them local. Keep the real files in `.agents/skills/`: `faber` refuses symlinked managed paths, so a symlink at `.agents/skills` or at a canonical skill folder fails `faber check` (`sdlc-skills`) and makes `faber update` exit `1`, whereas relative symlinks under `.claude/skills/` pass `faber check`.
 - **Gemini CLI context file:** Gemini CLI loads `GEMINI.md` by default. To have it read `AGENTS.md` as well, set `context.fileName` in `.gemini/settings.json` ([Gemini CLI: GEMINI.md Files](https://geminicli.com/docs/cli/gemini-md/)):
 
   ```json
