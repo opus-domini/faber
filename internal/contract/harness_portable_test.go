@@ -28,6 +28,7 @@ const harnessDir = "internal/templates/assets/harness"
 // self-check" remain allowed. Matching ignores case.
 var harnessDenyList = []string{
 	"with faber",       // scaffold-only commit message
+	"faber's",          // faber-specific possessive copy
 	"faber new",        // greenfield-only command
 	".claude",          // one vendor's skills directory
 	"bin/faber",        // faber's own build output
@@ -104,6 +105,7 @@ func TestHarnessPortableTextDetectsLeaks(t *testing.T) {
 		phrases []string
 	}{
 		{name: "scaffold commit message", line: `git commit -m "chore: scaffold demo with faber"`, phrases: []string{"with faber"}},
+		{name: "faber possessive wording", line: "Persist into Faber's canonical slots.", phrases: []string{"faber's"}},
 		{name: "greenfield command", line: "Run `faber new demo` first.", phrases: []string{"faber new"}},
 		{name: "vendor skills directory", line: "Link each skill under `.claude/skills/`.", phrases: []string{".claude"}},
 		{name: "faber build output", line: "Run `bin/faber check .` before review.", phrases: []string{"bin/faber"}},
