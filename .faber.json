@@ -16,7 +16,7 @@
     ".agents/skills/sdlc-docs/SKILL.md": "sha256:d3fb5308a70dd4659313c081fd59bd335641ecc8d900c62d29beb68e7bbb6986",
     ".agents/skills/sdlc-implement/SKILL.md": "sha256:d1adadcbeaacb519d9281cd71003a2d110f9212a1c4003dbd81c1c51fa94446f",
     ".agents/skills/sdlc-plan/SKILL.md": "sha256:8341f4e8dec08fa914f56d4404e6ebe623f54d75983011e5019037ae75a7dac9",
-    ".agents/skills/sdlc-preview/SKILL.md": "sha256:49a2f08b1f8bc080fc61a07fe40a732534aec3cd13405e33f36934037e1d618f",
+    ".agents/skills/sdlc-preview/SKILL.md": "sha256:342c8ab64494317ec55816d897f0a17531cb652f164049aff44aa9255877b4e7",
     ".agents/skills/sdlc-preview/assets/preview-shell.html": "sha256:82c52aa68a112a7309b27e606c1ac88de3aceebaf3e810c08eb7f5428fe8f3cd",
     ".agents/skills/sdlc-preview/scripts/check-preview.sh": "sha256:fd8b4f119f52a1944542b25dd5e3102446a945b2c1bab12f0cd15fcfe91ae2cd",
     ".agents/skills/sdlc-research/SKILL.md": "sha256:53445a6ba7b01d1b36f135fba41cb0c43b8b78865b4cd8b7571dda900969fd88",
