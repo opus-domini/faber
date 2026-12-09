@@ -595,8 +595,8 @@ func TestCheckWorkGitignoredBrownfieldGuardAndSpecsNoBinaries(t *testing.T) {
 	if err != nil || !clean.Passed {
 		t.Fatalf("expected clean baseline repo to pass: err=%v rep=%+v", err, clean)
 	}
-	if len(clean.Findings) != 14 {
-		t.Fatalf("expected 14 baseline findings, got %d (%+v)", len(clean.Findings), clean.Findings)
+	if len(clean.Findings) != 15 {
+		t.Fatalf("expected 15 baseline findings, got %d (%+v)", len(clean.Findings), clean.Findings)
 	}
 
 	findByID := func(t *testing.T, rep audit.Report, id string) audit.Finding {
@@ -1117,6 +1117,381 @@ func TestCheckStructuredSkillsFrontmatterAndExecutableBit(t *testing.T) {
 		}
 		if !rep.Passed {
 			t.Fatalf("expected audit.Check to pass with .claude/skills symlinks, got %+v", rep.Findings)
+		}
+	})
+}
+
+func TestCheckEphemeralArtifactsInWork(t *testing.T) {
+	newRepo := func(t *testing.T) string {
+		t.Helper()
+		dir := filepath.Join(t.TempDir(), "ephemeral-guard")
+		cfg := spec.Default("ephemeral-guard")
+		cfg.GitInit = false
+		if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+			t.Fatalf("Generate: %v", err)
+		}
+		return dir
+	}
+
+	findByID := func(t *testing.T, rep audit.Report, id string) audit.Finding {
+		t.Helper()
+		for _, f := range rep.Findings {
+			if f.ID == id {
+				return f
+			}
+		}
+		t.Fatalf("finding %s not found in %+v", id, rep.Findings)
+		return audit.Finding{}
+	}
+
+	makefileCases := []struct {
+		name      string
+		makefile  string
+		removeMk  bool
+		wantPass  bool
+		wantInMsg []string
+	}{
+		{
+			name: "clean .work/tmp/ targets pass",
+			makefile: `COVERAGE_PROFILE ?= .work/tmp/coverage.out
+COVERAGE_HTML    ?= .work/tmp/coverage.html
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  true,
+			wantInMsg: []string{"Makefile coverage targets use .work/tmp/"},
+		},
+		{
+			name: "relative ./, CURDIR, quoted, commented, recipe, multiline, and both-branch $(if ...) under .work/tmp/ pass",
+			makefile: `# COVERAGE_PROFILE ?= coverage.txt
+COVERAGE_PROFILE ?= ./.work/tmp/coverage.out # inline comment
+COVERAGE_HTML := "$(CURDIR)/.work/tmp/coverage.html"
+export COVERAGE_PROFILE := $(if $(CI),.work/tmp/ci-coverage.out,.work/tmp/coverage.out)
+COVERAGE_HTML ?= \
+  .work/tmp/coverage.html
+ci-fast:
+	COVERAGE_PROFILE=coverage.txt go test ./...
+	@echo ok \
+	  COVERAGE_HTML=coverage.html
+ci-full:
+docs-check:
+`,
+			wantPass:  true,
+			wantInMsg: []string{"Makefile coverage targets use .work/tmp/"},
+		},
+		{
+			name: "omitted COVERAGE_PROFILE and COVERAGE_HTML pass vacuously",
+			makefile: `ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  true,
+			wantInMsg: []string{"no root test/coverage artifacts found"},
+		},
+		{
+			name:      "missing Makefile passes vacuously without duplicating makefile-gates",
+			removeMk:  true,
+			wantPass:  true,
+			wantInMsg: []string{"no root test/coverage artifacts found"},
+		},
+		{
+			name: "root COVERAGE_PROFILE ?= coverage.txt fails",
+			makefile: `COVERAGE_PROFILE ?= coverage.txt
+COVERAGE_HTML ?= .work/tmp/coverage.html
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:1: COVERAGE_PROFILE ?= coverage.txt"},
+		},
+		{
+			name: "root COVERAGE_HTML ?= coverage.html fails",
+			makefile: `COVERAGE_PROFILE ?= .work/tmp/coverage.out
+COVERAGE_HTML ?= coverage.html
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:2: COVERAGE_HTML ?= coverage.html"},
+		},
+		{
+			name: "path outside .work/tmp/ or escaping via .. fails",
+			makefile: `COVERAGE_PROFILE ?= .work/coverage.out
+COVERAGE_HTML ?= .work/tmp/../coverage.html
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:1: COVERAGE_PROFILE ?= .work/coverage.out", "Makefile:2: COVERAGE_HTML ?= .work/tmp/../coverage.html"},
+		},
+		{
+			name: "conditional $(if $(CI),coverage.txt,.work/tmp/coverage.out) fails",
+			makefile: `COVERAGE_PROFILE ?= $(if $(CI),coverage.txt,.work/tmp/coverage.out)
+COVERAGE_HTML ?= .work/tmp/coverage.html
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:1: COVERAGE_PROFILE ?= $(if $(CI),coverage.txt,.work/tmp/coverage.out)"},
+		},
+		{
+			name: "conditional ${if ${CI},coverage.txt,.work/tmp/coverage.out} fails",
+			makefile: `COVERAGE_PROFILE := ${if ${CI},coverage.txt,.work/tmp/coverage.out}
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:1: COVERAGE_PROFILE := ${if ${CI},coverage.txt,.work/tmp/coverage.out}"},
+		},
+		{
+			name: "2-arg $(if ...) with empty else branch fails",
+			makefile: `COVERAGE_PROFILE := $(if $(CI),.work/tmp/coverage.out)
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:1: COVERAGE_PROFILE := $(if $(CI),.work/tmp/coverage.out)"},
+		},
+		{
+			name: "nested $(if ...) with root branch fails",
+			makefile: `COVERAGE_PROFILE := $(if $(CI),$(if $(RACE),coverage.txt,.work/tmp/race.out),.work/tmp/local.out)
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:1: COVERAGE_PROFILE :="},
+		},
+		{
+			name: "ifdef CI override to root coverage.txt fails",
+			makefile: `ifdef CI
+  COVERAGE_PROFILE := coverage.txt
+else
+  COVERAGE_PROFILE ?= .work/tmp/coverage.out
+endif
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:2: COVERAGE_PROFILE := coverage.txt"},
+		},
+		{
+			name: "ifdef CI tab-indented pre-rule override to root coverage.txt fails",
+			makefile: `ifdef CI
+	COVERAGE_PROFILE := coverage.txt
+else
+	COVERAGE_PROFILE ?= .work/tmp/coverage.out
+endif
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:2: COVERAGE_PROFILE := coverage.txt"},
+		},
+		{
+			name: "private modifier and target-specific coverage assignments outside .work/tmp/ fail",
+			makefile: `private COVERAGE_PROFILE := coverage.txt
+test-coverage: private COVERAGE_HTML := coverage.html
+%.out: COVERAGE_PROFILE = cover.out
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass: false,
+			wantInMsg: []string{
+				"Makefile:1: COVERAGE_PROFILE := coverage.txt",
+				"Makefile:2: COVERAGE_HTML := coverage.html",
+				"Makefile:3: COVERAGE_PROFILE = cover.out",
+			},
+		},
+		{
+			name: "private and target-specific coverage assignments under .work/tmp/ pass",
+			makefile: `private COVERAGE_PROFILE ?= .work/tmp/coverage.out
+test-coverage: private COVERAGE_HTML := .work/tmp/coverage.html
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  true,
+			wantInMsg: []string{"Makefile coverage targets use .work/tmp/"},
+		},
+		{
+			name: "define...endef macro blocks are skipped without false positives",
+			makefile: `define HELP_TEXT
+  COVERAGE_PROFILE=coverage.txt make test-coverage
+  define INNER_TEXT
+    COVERAGE_HTML := coverage.html
+  endef
+endef
+COVERAGE_PROFILE ?= .work/tmp/coverage.out
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  true,
+			wantInMsg: []string{"Makefile coverage targets use .work/tmp/"},
+		},
+		{
+			name: "top-level Make function call containing colon does not mask subsequent tab-indented pre-rule override",
+			makefile: `$(info note: checking coverage config)
+ifdef CI
+	COVERAGE_PROFILE := coverage.txt
+endif
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  false,
+			wantInMsg: []string{"Makefile:3: COVERAGE_PROFILE := coverage.txt"},
+		},
+		{
+			name: "top-level Make function call containing COVERAGE_PROFILE text is not treated as assignment",
+			makefile: `$(info note: COVERAGE_PROFILE := coverage.txt)
+COVERAGE_PROFILE ?= .work/tmp/coverage.out
+ci-fast:
+ci-full:
+docs-check:
+`,
+			wantPass:  true,
+			wantInMsg: []string{"Makefile coverage targets use .work/tmp/"},
+		},
+	}
+
+	for _, tc := range makefileCases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := newRepo(t)
+			mkPath := filepath.Join(dir, "Makefile")
+			if tc.removeMk {
+				if err := os.Remove(mkPath); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := os.WriteFile(mkPath, []byte(tc.makefile), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			rep, err := audit.Check(dir)
+			if err != nil {
+				t.Fatalf("Check: %v", err)
+			}
+			f := findByID(t, rep, "ephemeral-artifacts-in-work")
+			if f.Category != "harness" {
+				t.Errorf("category = %q, want harness", f.Category)
+			}
+			if f.Passed != tc.wantPass {
+				t.Fatalf("ephemeral-artifacts-in-work passed=%v, want %v (finding=%+v)", f.Passed, tc.wantPass, f)
+			}
+			for _, sub := range tc.wantInMsg {
+				if !strings.Contains(f.Message, sub) {
+					t.Errorf("message %q missing substring %q", f.Message, sub)
+				}
+			}
+			if !tc.wantPass && !strings.Contains(f.Hint, ".work/tmp/") {
+				t.Errorf("expected actionable .work/tmp/ hint on failure, got %q", f.Hint)
+			}
+		})
+	}
+
+	rootArtifactCases := []struct {
+		name      string
+		createDir bool
+		entry     string
+		wantEntry string
+	}{
+		{name: "root test-results dir fails", createDir: true, entry: "test-results", wantEntry: "test-results/"},
+		{name: "root coverage.txt.parts.abc dir fails", createDir: true, entry: "coverage.txt.parts.abc", wantEntry: "coverage.txt.parts.abc/"},
+		{name: "root coverage.txt file fails", entry: "coverage.txt", wantEntry: "coverage.txt"},
+		{name: "root cover.out file fails", entry: "cover.out", wantEntry: "cover.out"},
+		{name: "root coverage.out file fails", entry: "coverage.out", wantEntry: "coverage.out"},
+		{name: "root coverage.html file fails", entry: "coverage.html", wantEntry: "coverage.html"},
+	}
+
+	for _, tc := range rootArtifactCases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := newRepo(t)
+			p := filepath.Join(dir, tc.entry)
+			if tc.createDir {
+				if err := os.MkdirAll(p, 0o750); err != nil {
+					t.Fatal(err)
+				}
+			} else if err := os.WriteFile(p, []byte("mode: atomic\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+
+			rep, err := audit.Check(dir)
+			if err != nil {
+				t.Fatalf("Check: %v", err)
+			}
+			f := findByID(t, rep, "ephemeral-artifacts-in-work")
+			if f.Passed {
+				t.Fatalf("expected %s to fail ephemeral-artifacts-in-work, got %+v", tc.entry, f)
+			}
+			if !strings.Contains(f.Message, tc.wantEntry) {
+				t.Errorf("message %q missing %q", f.Message, tc.wantEntry)
+			}
+			if !strings.Contains(f.Hint, "COVERAGE_PROFILE ?= .work/tmp/coverage.out") {
+				t.Errorf("unexpected hint %q", f.Hint)
+			}
+		})
+	}
+
+	t.Run("non-ephemeral and brownfield dotdirs are not flagged", func(t *testing.T) {
+		dir := newRepo(t)
+		// Keep work-gitignored green for legacy .refs/.tmp while confirming ephemeral-artifacts-in-work does not flag them.
+		if err := os.WriteFile(filepath.Join(dir, ".gitignore"), []byte("*\n!/.gitignore\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		for _, allowed := range []string{"bin", "dist", "build", "node_modules", ".refs", ".tmp", ".notes"} {
+			if err := os.MkdirAll(filepath.Join(dir, allowed), 0o750); err != nil {
+				t.Fatal(err)
+			}
+		}
+		rep, err := audit.Check(dir)
+		if err != nil {
+			t.Fatalf("Check: %v", err)
+		}
+		if f := findByID(t, rep, "ephemeral-artifacts-in-work"); !f.Passed {
+			t.Fatalf("expected non-ephemeral/legacy dirs not to fail ephemeral-artifacts-in-work, got %+v", f)
+		}
+	})
+
+	t.Run("combined Makefile and root artifacts fail in both Check and CheckResidual", func(t *testing.T) {
+		dir := newRepo(t)
+		if err := os.WriteFile(filepath.Join(dir, "Makefile"), []byte("COVERAGE_PROFILE ?= coverage.txt\nci-fast:\nci-full:\ndocs-check:\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(dir, "test-results"), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "cover.out"), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		planned := manifest.Manifest{
+			SchemaVersion: manifest.CurrentSchemaVersion,
+			FaberVersion:  "dev",
+			Project:       manifest.ProjectInfo{Name: "ephemeral-guard", Module: "example.com/ephemeral-guard"},
+		}
+		residual, err := audit.CheckResidual(dir, planned)
+		if err != nil {
+			t.Fatalf("CheckResidual: %v", err)
+		}
+		f := findByID(t, residual, "ephemeral-artifacts-in-work")
+		if f.Passed {
+			t.Fatalf("expected CheckResidual to fail ephemeral-artifacts-in-work, got %+v", f)
+		}
+		for _, want := range []string{"Makefile:1: COVERAGE_PROFILE ?= coverage.txt", "cover.out", "test-results/"} {
+			if !strings.Contains(f.Message, want) {
+				t.Errorf("combined failure message %q missing %q", f.Message, want)
+			}
 		}
 	})
 }

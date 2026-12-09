@@ -20,7 +20,7 @@ The package boundaries below are mechanically enforced by `depguard` in `.golang
 - `internal/manifest/`: deterministic `.faber.json` manifest, SHA-256 hashing, backwards-compatible locale defaults, and confined `os.Root` persistence.
 - `internal/templates/`: embedded filesystem (`//go:embed`) and deterministic renderer. **Never imports `internal/cli`, `internal/scaffold`, `internal/audit`, `internal/updater`, `internal/doctor`, or `cobra`.**
 - `internal/scaffold/`: orchestrates `faber new` (safe disk generation, permissions, and optional `git init`).
-- `internal/audit/`: orchestrates `faber check` (read-only audit of 14 baseline invariants, including `work-gitignored` and `specs-no-binaries`, plus capability rules from `.faber.json`).
+- `internal/audit/`: orchestrates `faber check` (read-only audit of 15 baseline invariants, including `work-gitignored`, `ephemeral-artifacts-in-work`, and `specs-no-binaries`, plus capability rules from `.faber.json`).
 - `internal/updater/`: orchestrates `faber init` (safe brownfield adoption with residual checklist) and `faber update` (safe 3-way SHA-256 managed-file evolution with `--dry-run` and `--force`).
 - `internal/doctor/`: orchestrates `faber doctor` (local toolchain checks for required `go`, `git`, `make`, `golangci-lint` and optional tools).
 - `internal/cli/`: grouped Cobra command tree (`gh`-style), zero-dependency ANSI styler (`style.go` honoring TTY, `NO_COLOR`, `CLICOLOR`, `TERM=dumb`), stdlib interactive wizard with strict TTY guards, stable exit codes (`0`, `1`, `64`), and human/`--json` output.
@@ -43,7 +43,7 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make self-check`: run `bin/faber check .` against this repository.
 - `make ci-fast`: fast Pull Request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build`, `self-check`).
 - `make ci-full`: full mainline gate (`ci-fast` + `vuln`).
-- `make clean`: remove `bin/`, `dist/`, `.work/tmp/`, and legacy coverage files (preserving `.work/refs/` and `.work/notes/`).
+- `make clean`: remove `bin/`, `dist/`, `.work/tmp/`, and legacy root coverage/test artifacts (`coverage.txt`, `cover.out`, `coverage.out`, `coverage.html`, `test-results/`) (preserving `.work/refs/` and `.work/notes/`).
 
 ## SDLC Workflow & Proportionality
 
@@ -68,7 +68,7 @@ Canonical skills live in `.agents/skills/`:
 
 - **A checkbox is evidence, never intent:** mark `[x]` only after verification ran after the latest edit.
 - **Anti-Test-Theater and non-empty filters:** write tests that prove invariants, contracts, negative cases, edge cases, and `Fuzz*` (never `_ = fn()`, getter-only tests, or implementation-mirroring mocks). Run focused Go tests via `scripts/go-test-nonempty.sh <TestName> -run '^<TestName>$' <package>`.
-- **Unified local workspace (`.work/`):** `.work/` is always gitignored (`work-gitignored`). Store disposable artifacts in `.work/tmp/` (`logs/ci-fast.log`, `bench/`, `coverage.out`, `coverage.html`, `previews/`, cleaned by `make clean`) and external references in `.work/refs/` (preserved by `make clean`).
+- **Unified local workspace (`.work/`):** `.work/` is always gitignored (`work-gitignored`). Store all local test results (`test-results/`), coverage profiles, logs, benchmarks, previews, and scratch outputs exclusively under `.work/tmp/` (`logs/ci-fast.log`, `bench/`, `coverage.out`, `coverage.html`, `previews/`, cleaned by `make clean`), never at repository root (`ephemeral-artifacts-in-work`); store external references in `.work/refs/` (preserved by `make clean`).
 - **Optional personal scratchpad (`.work/notes/`):** preserved by `make clean` and gitignored; strictly for human use, never for formal plans, scripts, or `sdlc-*` skill input.
 - **Strict separation of historical records and living docs:** `specs/` stores point-in-time text/Mermaid records only (binary media and HTML previews are blocked by `specs-no-binaries`); living documentation lives in `docs/` (durable images only under `docs/assets/<topic>/`). Code and `docs/` never depend on `specs/` or `.work/tmp/previews/`.
 - **External `git worktree` only (4 triggers):** place worktrees only as siblings outside the repo at `../.worktrees/<repo>/<slug>` (never inside repo root) for parallel execution, baseline comparison, hotfix with a dirty tree, or clean review verification.

@@ -192,7 +192,7 @@ skills-link: ## Link canonical .agents/skills/* into .claude/skills/ for Claude 
 .PHONY: clean
 clean: ## Remove build, temp, and coverage artifacts (preserves .work/refs/ and .work/notes/)
 	$(GOCMD) clean
-	rm -rf "$(BIN_DIR)" dist .work/tmp coverage.txt cover.out
+	rm -rf "$(BIN_DIR)" dist .work/tmp coverage.txt cover.out coverage.out coverage.html test-results
 
 .PHONY: help
 help: ## Show available targets

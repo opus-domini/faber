@@ -10,7 +10,7 @@ Separating scaffolding, adoption, auditing, and upgrades prevents ambiguous side
 |---|---|---|---|
 | `faber new [name]` | Scaffold a new Go repository (greenfield) | Empty target directory (or `--force`) | Full project layout, the 13 [managed harness files](/reference/manifest.md#managed-files), and `.faber.json` (with `--force`, overwrites colliding files) |
 | `faber init [path]` (alias `adopt`) | Adopt an existing Go repository (brownfield) | `go.mod` present and no `.faber.json` (or `--force`) | Only the 13 managed harness files and `.faber.json` (all-or-nothing on conflict) |
-| `faber check [path]` | Audit the 14 [base invariants](/reference/audit-and-makefile.md#base-invariants-14-rules) and the [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) | Repository directory | Nothing |
+| `faber check [path]` | Audit the 15 [base invariants](/reference/audit-and-makefile.md#base-invariants-15-rules) and the [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) | Repository directory | Nothing |
 | `faber update [path]` (alias `sync`) | Upgrade managed harness files | Existing `.faber.json` | Only the 13 managed harness files (3-way SHA-256 check, conflicts kept) and `.faber.json` |
 | `faber doctor` | Check required and optional local tools | None | Nothing |
 | `faber version` | Print version and commit (`--json` adds Go version and schema) | None | Nothing |
@@ -197,7 +197,7 @@ flowchart TD
   - warns when `docs/_sidebar.md` does not exist yet, noting that `TestDocsSidebar` will require it for `go test ./...` to pass;
   - detects duplicate `func TestDocsSidebar(` declarations in other `internal/contract/*_test.go` files and warns to remove the legacy definition so the managed `internal/contract/docs_test.go` compiles;
   - emits a non-blocking warning when legacy root dotdirs `.refs/`, `.tmp/`, or `.notes/` exist on disk, suggesting migration to `.work/{refs,tmp,notes}/` without moving or editing user files.
-- **Residual checklist:** on `--dry-run` and on a conflict abort, `init` audits the planned manifest with the capability rules and 9 of the 14 base invariants. It skips the 5 that installing the managed files satisfies: `sdlc-skills`, `specs-contract`, `docs-contract-test`, `nonempty-test-script`, and `faber-manifest`. After a successful apply, it runs the full `faber check`. Each failing rule appears under `Manual checklist` (JSON `checklist`) with its `hint`.
+- **Residual checklist:** on `--dry-run` and on a conflict abort, `init` audits the planned manifest with the capability rules and 10 of the 15 base invariants. It skips the 5 that installing the managed files satisfies: `sdlc-skills`, `specs-contract`, `docs-contract-test`, `nonempty-test-script`, and `faber-manifest`. After a successful apply, it runs the full `faber check`. Each failing rule appears under `Manual checklist` (JSON `checklist`) with its `hint`.
 
 ### Metadata, Locale, and Capability Precedence
 
@@ -312,7 +312,7 @@ A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a rep
 
 Usage: `faber check [path]`
 
-Audits a repository against the 14 base invariants plus the capability rules that `project.capabilities` in `.faber.json` enables; capability rules run only when `.faber.json` parses. All reads go through `os.Root` and reject symlinks. `internal/audit` contains no write calls, and the `audit-no-mutators` `depguard` rule blocks it from importing the writer packages `internal/scaffold` and `internal/updater`. Exits `0` when every rule passes, `1` when any rule fails or the path cannot be audited, and `64` on invalid arguments.
+Audits a repository against the 15 base invariants plus the capability rules that `project.capabilities` in `.faber.json` enables; capability rules run only when `.faber.json` parses. All reads go through `os.Root` and reject symlinks. `internal/audit` contains no write calls, and the `audit-no-mutators` `depguard` rule blocks it from importing the writer packages `internal/scaffold` and `internal/updater`. Exits `0` when every rule passes, `1` when any rule fails or the path cannot be audited, and `64` on invalid arguments.
 
 The rule catalog, with what each rule matches, is in [Audit Rules and Makefile](/reference/audit-and-makefile.md). `faber check` compares managed files with the templates embedded in the binary that runs it, so run the same release that last updated the harness ([Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated)).
 

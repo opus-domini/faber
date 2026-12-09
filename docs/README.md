@@ -39,7 +39,7 @@ Only `--storage`, `--web`, and `--omarchy` add [capability rules](/reference/aud
 
 `faber` rests on three design choices:
 
-1. **Mechanical guardrails over prompt hope:** generated repositories ship `depguard` package boundaries, the `TestDocsSidebar` contract test, and `scripts/go-test-nonempty.sh`, and `faber check` audits the Golden Path: [14 base invariants](/reference/audit-and-makefile.md#base-invariants-14-rules) plus the capability rules declared in `.faber.json` ([ADR 0001](/adr/0001-golden-path-harness.md)).
+1. **Mechanical guardrails over prompt hope:** generated repositories ship `depguard` package boundaries, the `TestDocsSidebar` contract test, and `scripts/go-test-nonempty.sh`, and `faber check` audits the Golden Path: [15 base invariants](/reference/audit-and-makefile.md#base-invariants-15-rules) plus the capability rules declared in `.faber.json` ([ADR 0001](/adr/0001-golden-path-harness.md)).
 2. **Versioned intent and honest verification:** specs stay text-only in `specs/`, living docs stay in `docs/`, scratch stays in `.work/`, and verification pairs modest coverage floors with contract tests and Go fuzzing ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)).
 3. **Safe evolution and agent-friendly CLI:** `.faber.json` tracks the [13 managed harness files](/reference/manifest.md#managed-files) (the 8 `sdlc-*` skills with their assets and scripts, `specs/README.md`, `scripts/go-test-nonempty.sh`, and `internal/contract/docs_test.go`) by SHA-256, so `faber update` touches only those files and `.faber.json` ([ADR 0002](/adr/0002-managed-manifest-and-updates.md)). All commands share exit codes `0`/`1`/`64`, all but `completion` support `--json`, and the three that write files support `--dry-run` ([CLI Commands: Agent-First CLI Contract](/reference/cli.md#agent-first-cli-contract), [ADR 0004](/adr/0004-zero-tui-agent-first-cli.md)).
 
@@ -103,7 +103,7 @@ Each row routes a task to the page that owns it, in sidebar order:
 | Learn the spec-driven workflow, proportionality tracks, `.work/` layout, and verification pyramid | [Operating Model](/overview/sdlc-model.md) |
 | Look up CLI commands, flags, locales, and adoption or upgrade flows | [CLI Commands](/reference/cli.md) |
 | Look up `.faber.json` fields, the managed files, and what is safe to edit | [Manifest (.faber.json)](/reference/manifest.md) |
-| Look up the 14 base invariants, capability rules, and `Makefile` targets | [Audit Rules and Makefile](/reference/audit-and-makefile.md) |
+| Look up the 15 base invariants, capability rules, and `Makefile` targets | [Audit Rules and Makefile](/reference/audit-and-makefile.md) |
 | Use the 8 `sdlc-*` agent skills to specify, research, plan, preview, challenge, implement, review, and document changes | [SDLC Skills Catalog](/reference/skills.md) |
 | Verify a downloaded release or inspect the release pipeline | [Releasing and Verification](/reference/releasing.md) |
 | Inspect `faber`'s own package layers, design principles, how it verifies its claims, and its limitations | [Faber CLI Internals](/architecture/overview.md) |

@@ -27,9 +27,9 @@ func TestDocsReferencesHeadingIDs(t *testing.T) {
 		},
 		{
 			name:     "parenthesized count",
-			headings: []string{"Base Invariants (14 Rules)"},
-			docsify:  []string{"base-invariants-14-rules"},
-			github:   []string{"base-invariants-14-rules"},
+			headings: []string{"Base Invariants (15 Rules)"},
+			docsify:  []string{"base-invariants-15-rules"},
+			github:   []string{"base-invariants-15-rules"},
 		},
 		{
 			name:     "leading digit gets an underscore in Docsify only",

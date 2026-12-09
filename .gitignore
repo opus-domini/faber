@@ -1,6 +1,7 @@
-# Build and coverage artifacts
+# Build, test, and coverage artifacts
 /bin/
 /dist/
+test-results/
 coverage.*
 *.out
 *.test

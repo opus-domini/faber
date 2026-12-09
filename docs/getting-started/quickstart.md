@@ -67,7 +67,7 @@ flag-service/
 └── specs/README.md             # Text-only specification workflow contract
 ```
 
-Run `faber check .` to audit the Golden Path: the 14 [base invariants](/reference/audit-and-makefile.md#base-invariants-14-rules) plus the capability rules declared in `.faber.json`. This project passes 15 rules, because `--storage` adds `cap-sqlite-depguard`:
+Run `faber check .` to audit the Golden Path: the 15 [base invariants](/reference/audit-and-makefile.md#base-invariants-15-rules) plus the capability rules declared in `.faber.json`. This project passes 16 rules, because `--storage` adds `cap-sqlite-depguard`:
 
 ```text
 Faber Golden Path Audit: /path/to/flag-service
@@ -77,7 +77,7 @@ Faber Golden Path Audit: /path/to/flag-service
   ...
   [PASS] faber-manifest         Faber repository manifest (.faber.json) (schema v1 (faber <version>, 13 managed files verified))
   [PASS] cap-sqlite-depguard    SQLite adapter boundary (depguard) (.golangci.yml enforces sqlite-adapter-boundary for modernc.org/sqlite)
-Summary: 15 passed, 0 failed
+Summary: 16 passed, 0 failed
 ```
 
 ## 3. Adopt an Existing Repository
@@ -203,7 +203,7 @@ For daily `Makefile` targets such as `make test-short` and `make docs-serve`, se
 - [Operating Model](/overview/sdlc-model.md): learn the spec-driven workflow, `.work/` workspace, and Agentic Verification Pyramid.
 - [CLI Commands](/reference/cli.md): inspect every command flag, exit code, `faber init` ownership diagram, and `faber update` decision tree.
 - [Manifest (.faber.json)](/reference/manifest.md): read the manifest fields, the managed files, and what is safe to edit by hand.
-- [Audit Rules and Makefile](/reference/audit-and-makefile.md): review all 14 base invariants, capability rules, and `Makefile` targets.
+- [Audit Rules and Makefile](/reference/audit-and-makefile.md): review all 15 base invariants, capability rules, and `Makefile` targets.
 
 ---
 

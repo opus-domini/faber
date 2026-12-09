@@ -196,9 +196,12 @@ func TestRenderProjectFullCapabilities(t *testing.T) {
 	if !strings.Contains(makefile, "docs-serve:") || !strings.Contains(makefile, "COVERAGE_MIN     ?= 65") || !strings.Contains(makefile, ".work/tmp/coverage.out") {
 		t.Error("expected Makefile to include docs-serve target, COVERAGE_MIN ?= 65, and .work/tmp/coverage.out")
 	}
+	if !strings.Contains(makefile, "coverage.out coverage.html test-results") {
+		t.Error("expected Makefile clean target to defensively remove coverage.out, coverage.html, and test-results")
+	}
 	gitignore := string(byPath[".gitignore"].Content)
-	if !strings.Contains(gitignore, "web/node_modules/") || !strings.Contains(gitignore, ".work/") {
-		t.Error("expected web/node_modules/ and .work/ in .gitignore when Web=true")
+	if !strings.Contains(gitignore, "web/node_modules/") || !strings.Contains(gitignore, ".work/") || !strings.Contains(gitignore, "test-results/") {
+		t.Error("expected web/node_modules/, .work/, and test-results/ in .gitignore when Web=true")
 	}
 	for _, legacy := range []string{"\n.refs/\n", "\n.tmp/\n", "\n.notes/\n"} {
 		if strings.Contains(gitignore, legacy) {
