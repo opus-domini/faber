@@ -34,7 +34,6 @@ type newFlags struct {
 	webCap         bool
 	daemonCap      bool
 	omarchyCap     bool
-	agents         []string
 	gitInit        bool
 	force          bool
 	dryRun         bool
@@ -59,8 +58,7 @@ func newNewCmd(stdinIsTTY, stdoutIsTTY func() bool) *cobra.Command {
 			"CAPABILITY RULES:\n" +
 			"  - Bare --storage (without value) defaults to sqlite; supported: sqlite, postgres, mysql, mariadb, none.\n" +
 			"  - --web generates a Vite + React + TS SPA in web/ embedded via internal/ui and implies --api.\n" +
-			"  - --omarchy generates an Omarchy bar plugin in internal/omarchy/plugin/ (installed by make install-omarchy) and implies --cli.\n" +
-			"  - --agent claude adds opt-in relative symlinks under .claude/skills/ pointing to canonical .agents/skills/.\n\n" +
+			"  - --omarchy generates an Omarchy bar plugin in internal/omarchy/plugin/ (installed by make install-omarchy) and implies --cli.\n\n" +
 			"LANGUAGE CONFIGURATION:\n" +
 			"  - Code, comments, CLI, Makefile, and commits always use English (en).\n" +
 			"  - Docs and specs languages default to \"en\" and are recorded explicitly in .faber.json.\n" +
@@ -98,7 +96,6 @@ func newNewCmd(stdinIsTTY, stdoutIsTTY func() bool) *cobra.Command {
 	cmd.Flags().BoolVar(&f.webCap, "web", false, "Include embedded Vite + React + TS SPA in web/ (implies --api)")
 	cmd.Flags().BoolVar(&f.daemonCap, "daemon", false, "Include daemon lifecycle and systemd user unit")
 	cmd.Flags().BoolVar(&f.omarchyCap, "omarchy", false, "Include Omarchy bar plugin packaging (implies --cli)")
-	cmd.Flags().StringSliceVar(&f.agents, "agent", nil, "Create opt-in vendor skill symlinks (supported: claude)")
 	cmd.Flags().BoolVar(&f.gitInit, "git-init", true, "Initialize a local Git repository (branch main)")
 	cmd.Flags().BoolVar(&f.force, "force", false, "Allow writing into a non-empty target directory")
 	cmd.Flags().BoolVar(&f.dryRun, "dry-run", false, "Validate options and preview planned files without writing to disk")
@@ -164,7 +161,6 @@ func resolveNewConfig(cmd *cobra.Command, args []string, f *newFlags, stdinIsTTY
 		Web:         f.webCap,
 		Daemon:      f.daemonCap,
 		Omarchy:     f.omarchyCap,
-		Agents:      f.agents,
 		GitInit:     f.gitInit,
 	}
 	if len(args) == 1 {
@@ -466,9 +462,6 @@ func printGenerateSummary(w io.Writer, res scaffold.Result) {
 	_, _ = fmt.Fprintf(w, "  Language:     %s\n", formatLanguages(res.Project.DocsLang, res.Project.SpecsLang))
 	_, _ = fmt.Fprintf(w, "  Capabilities: %s\n", capSummary)
 	_, _ = fmt.Fprintf(w, "  Files:        %d\n", len(res.Files))
-	if len(res.AgentLinks) > 0 {
-		_, _ = fmt.Fprintf(w, "  Agent links:  %d (.claude/skills/)\n", len(res.AgentLinks))
-	}
 	if res.GitInited {
 		_, _ = fmt.Fprintln(w, "  Git:          initialized (branch main)")
 	}

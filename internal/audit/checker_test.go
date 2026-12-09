@@ -1106,10 +1106,23 @@ func TestCheckStructuredSkillsFrontmatterAndExecutableBit(t *testing.T) {
 		claudeDir := filepath.Join(t.TempDir(), "claude-linked")
 		claudeCfg := spec.Default("claude-linked")
 		claudeCfg.API = true
-		claudeCfg.Agents = []string{"claude"}
 		claudeCfg.GitInit = false
 		if _, err := scaffold.Generate(context.Background(), claudeCfg, scaffold.Options{TargetDir: claudeDir}); err != nil {
 			t.Fatalf("Generate: %v", err)
+		}
+		// Mirror `make skills-link`: relative .claude/skills/<skill> -> ../../.agents/skills/<skill>.
+		skills, err := os.ReadDir(filepath.Join(claudeDir, ".agents", "skills"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		linkDir := filepath.Join(claudeDir, ".claude", "skills")
+		if err := os.MkdirAll(linkDir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		for _, skill := range skills {
+			if err := os.Symlink(filepath.Join("..", "..", ".agents", "skills", skill.Name()), filepath.Join(linkDir, skill.Name())); err != nil {
+				t.Fatal(err)
+			}
 		}
 		rep, err := audit.Check(claudeDir)
 		if err != nil {

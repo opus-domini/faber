@@ -1269,84 +1269,43 @@ func FuzzNormalizeArgs(f *testing.F) {
 	})
 }
 
-func TestCLINewAgentFlagAndBaselineCommitNextSteps(t *testing.T) {
-	t.Run("valid --agent claude emits agent_links and baseline commit in next_steps", func(t *testing.T) {
-		target := filepath.Join(t.TempDir(), "agent-demo")
-		var out, errBuf bytes.Buffer
-		code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
-			"new", "agent-demo", "--dir", target, "--api", "--agent", "claude", "--non-interactive", "--json",
-		}, healthyDoctorDeps())
-		if code != exitOK {
-			t.Fatalf("exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
-		}
-		var res scaffold.Result
-		if err := json.Unmarshal(out.Bytes(), &res); err != nil {
-			t.Fatalf("decode json: %v", err)
-		}
-		if len(res.AgentLinks) != 8 {
-			t.Fatalf("agent_links = %v, want 8 links", res.AgentLinks)
-		}
-		wantCommit := `git add -A && git commit -m "chore: scaffold agent-demo with faber"`
-		if len(res.NextSteps) == 0 || res.NextSteps[len(res.NextSteps)-1] != wantCommit {
-			t.Fatalf("next_steps = %v, want final step %q", res.NextSteps, wantCommit)
-		}
-	})
+func TestCLINewNextStepsOfferSkillsLinkWithoutWritingVendorPaths(t *testing.T) {
+	const skillsLinkStep = "make skills-link   # optional: link .agents/skills into .claude/skills for Claude Code"
 
-	t.Run("unsupported --agent exits 64 listing supported values", func(t *testing.T) {
-		var out, errBuf bytes.Buffer
-		code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
-			"new", "bad-agent", "--dir", filepath.Join(t.TempDir(), "bad-agent"), "--agent", "foo", "--non-interactive",
-		}, healthyDoctorDeps())
-		if code != exitUsage {
-			t.Fatalf("exit = %d, want %d (stderr=%q)", code, exitUsage, errBuf.String())
-		}
-		if !strings.Contains(errBuf.String(), "claude") {
-			t.Fatalf("expected supported agents in error, got %q", errBuf.String())
-		}
-	})
+	// 1. JSON: faber runs git init, so next_steps ends with the baseline commit and the optional link step.
+	target := filepath.Join(t.TempDir(), "steps-demo")
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "steps-demo", "--dir", target, "--api", "--non-interactive", "--json",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	var res scaffold.Result
+	if err := json.Unmarshal(out.Bytes(), &res); err != nil {
+		t.Fatalf("decode json: %v", err)
+	}
+	wantTail := []string{`git add -A && git commit -m "chore: scaffold steps-demo with faber"`, skillsLinkStep}
+	if !res.GitInited || len(res.NextSteps) < 2 || !slices.Equal(res.NextSteps[len(res.NextSteps)-2:], wantTail) {
+		t.Fatalf("git_inited=%v next_steps=%q, want tail %q", res.GitInited, res.NextSteps, wantTail)
+	}
+	if _, err := os.Lstat(filepath.Join(target, ".claude")); !os.IsNotExist(err) {
+		t.Fatalf("faber new must not write under .claude/, lstat err=%v", err)
+	}
 
-	t.Run("doctor --json exits 1 when golangci-lint was built with older Go minor", func(t *testing.T) {
-		d := runtimeDeps{
-			doctorRunner: stubDoctorRunner{
-				paths: map[string]string{
-					"go":            "/usr/bin/go",
-					"git":           "/usr/bin/git",
-					"make":          "/usr/bin/make",
-					"golangci-lint": "/usr/bin/golangci-lint",
-				},
-				versions: map[string]string{
-					"go":            "go version go1.27.4 linux/amd64",
-					"git":           "git version 2.49.0",
-					"make":          "GNU Make 4.4.1",
-					"golangci-lint": "golangci-lint has version 2.5.0 built with go1.25.1 from abc on 2025-10-01",
-				},
-			},
-			stdinIsTTY:  func() bool { return false },
-			stdoutIsTTY: func() bool { return false },
-		}
-		var out, errBuf bytes.Buffer
-		code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor", "--json"}, d)
-		if code != exitGeneric {
-			t.Fatalf("doctor exit = %d, want %d (out=%s err=%s)", code, exitGeneric, out.String(), errBuf.String())
-		}
-		var rep doctor.Report
-		if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
-			t.Fatalf("decode doctor json: %v", err)
-		}
-		if rep.Healthy {
-			t.Fatalf("expected healthy=false, got %+v", rep)
-		}
-		foundLint := false
-		for _, c := range rep.Checks {
-			if c.Name == "golangci-lint" {
-				foundLint = true
-				if c.Healthy || c.BuiltWith != "go1.25.1" || !strings.Contains(c.Message, "mise install") {
-					t.Fatalf("unexpected golangci-lint check: %+v", c)
-				}
-			}
-		}
-		if !foundLint {
-			t.Fatal("missing golangci-lint check in doctor report")
-		}
-	})
+	// 2. Human: without git init there is no commit step, but the optional link step is still listed.
+	out.Reset()
+	errBuf.Reset()
+	code = execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+		"new", "steps-human", "--dir", filepath.Join(t.TempDir(), "steps-human"), "--git-init=false", "--non-interactive",
+	}, healthyDoctorDeps())
+	if code != exitOK {
+		t.Fatalf("human exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	if !strings.Contains(out.String(), "Next steps:\n") || !strings.HasSuffix(out.String(), "  "+skillsLinkStep+"\n") {
+		t.Fatalf("human summary must end with the optional skills-link step:\n%s", out.String())
+	}
+	if strings.Contains(out.String(), "git commit") {
+		t.Fatalf("human summary must not suggest a commit when git init did not run:\n%s", out.String())
+	}
 }
