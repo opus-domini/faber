@@ -18,17 +18,19 @@ func newDoctorCmd(runner doctor.Runner, stdoutIsTTY func() bool) *cobra.Command 
 		Use:   "doctor",
 		Short: "Validate local Go, lint, and toolchain dependencies",
 		Long: "Check whether required toolchain binaries (go, git, make, golangci-lint) and optional\n" +
-			"tools (mise, govulncheck, node, npm) are installed and runnable on PATH, and verify\n" +
-			"that golangci-lint was built with a Go major.minor version compatible with the target.\n\n" +
+			"tools (mise, govulncheck, node, npm) are installed and runnable on PATH. golangci-lint\n" +
+			"must be v2, built with a Go major.minor at least as new as the go directive of the\n" +
+			"nearest go.mod in or above the current directory; outside a Go module that comparison\n" +
+			"is skipped.\n\n" +
 			"EXIT CODES:\n" +
 			"  0   All required tools are installed and healthy\n" +
-			"  1   One or more required tools are missing, broken, or built with an older Go minor version\n" +
+			"  1   A required tool is missing, broken, or incompatible (golangci-lint before v2 or built with an older Go minor)\n" +
 			"  64  Invalid arguments or flags",
 		Example: "  faber doctor\n  faber doctor --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cwd, _ := os.Getwd()
-			report := doctor.RunWithOptions(cmd.Context(), runner, doctor.Options{Dir: cwd})
+			report := doctor.Run(cmd.Context(), runner, doctor.Options{Dir: cwd})
 			if asJSON {
 				if err := writeJSON(cmd.OutOrStdout(), report); err != nil {
 					return err
@@ -55,7 +57,7 @@ func printDoctorReport(w io.Writer, report doctor.Report, s styler) {
 		if c.BuiltWith != "" && detail != "" {
 			detail = fmt.Sprintf("%s (built with %s)", detail, c.BuiltWith)
 		}
-		if !c.Installed || !c.Healthy {
+		if !c.Healthy {
 			if c.Required {
 				status = "FAIL"
 				unhealthyRequired = append(unhealthyRequired, c.Name)

@@ -4,19 +4,23 @@ package doctor
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/opus-domini/faber/internal/safefs"
-	"github.com/opus-domini/faber/internal/spec"
 )
 
 // ToolCheck describes the discovery result for a single toolchain binary.
+// Installed means found on PATH. Healthy is true only when the tool is usable:
+// found on PATH, answering its version probe, and (for golangci-lint)
+// compatible with the target Go version.
 type ToolCheck struct {
 	Name      string `json:"name"`
 	Required  bool   `json:"required"`
@@ -28,17 +32,20 @@ type ToolCheck struct {
 	Message   string `json:"message"`
 }
 
-// Report aggregates all local toolchain checks.
+// Report aggregates all local toolchain checks. MissingRequired lists the
+// required tools not found on PATH.
 type Report struct {
 	Healthy         bool        `json:"healthy"`
 	MissingRequired []string    `json:"missing_required,omitempty"`
 	Checks          []ToolCheck `json:"checks"`
 }
 
-// Options configures optional context for toolchain verification.
+// Options configures Run.
 type Options struct {
-	// Dir is the working directory inspected for go.mod or mise.toml to determine
-	// the required Go major.minor version. When empty, spec.DefaultGoVersion is used.
+	// Dir is where the search for the nearest go.mod starts. Like the go command,
+	// the search walks up to the filesystem root; that go.mod's `go` directive is
+	// the Go major.minor golangci-lint must have been built with. When Dir is
+	// empty or no go.mod is found, the build-version comparison is skipped.
 	Dir string
 }
 
@@ -53,14 +60,12 @@ const (
 	probeTimeout     = 5 * time.Second
 	golangciLintTool = "golangci-lint"
 	goModFile        = "go.mod"
-	miseConfigFile   = "mise.toml"
 )
 
 var (
 	golangciVersionRe   = regexp.MustCompile(`(?i)\bhas\s+version\s+v?([0-9A-Za-z._+-]+)`)
 	golangciBuiltWithRe = regexp.MustCompile(`(?i)\bbuilt\s+with\s+go(\d+\.\d+(?:\.\d+)?)`)
 	goModVersionRe      = regexp.MustCompile(`(?m)^go[ \t]+(\d+\.\d+(?:\.\d+)?)`)
-	miseGoVersionRe     = regexp.MustCompile(`(?m)^\s*go\s*=\s*["'](\d+\.\d+(?:\.\d+)?)["']`)
 )
 
 type osRunner struct{}
@@ -73,7 +78,7 @@ func (osRunner) VersionOutput(ctx context.Context, name string, args ...string) 
 	probeCtx, cancel := context.WithTimeout(ctx, probeTimeout)
 	defer cancel()
 
-	//nolint:gosec // G204: tool names and version flags come from a static allowlist in Run.
+	//nolint:gosec // G204: tool names and version flags come from the static probes allowlist.
 	cmd := exec.CommandContext(probeCtx, name, args...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -105,10 +110,10 @@ func parseGovulncheckVersion(out string) string {
 	return firstLine(out)
 }
 
-// ParseGolangciVersion extracts the linter version and the Go toolchain version
+// parseGolangciVersion extracts the linter version and the Go toolchain version
 // used to compile golangci-lint (for example "2.15.0" and "go1.27.0") from the
 // output of `golangci-lint version`.
-func ParseGolangciVersion(out string) (version, builtWith string) {
+func parseGolangciVersion(out string) (version, builtWith string) {
 	trimmed := strings.TrimSpace(out)
 	if trimmed == "" {
 		return "", ""
@@ -135,30 +140,20 @@ var probes = []probeSpec{
 	{name: "npm", required: false, args: []string{flagVersion}, hint: "needed only for projects with --web", parse: firstLine},
 }
 
-// Run executes toolchain checks using the default host runner and current working directory.
-func Run(ctx context.Context) Report {
-	cwd, _ := os.Getwd()
-	return RunWithOptions(ctx, osRunner{}, Options{Dir: cwd})
-}
-
-// RunWithRunner executes toolchain checks using an injected Runner against spec defaults.
-func RunWithRunner(ctx context.Context, runner Runner) Report {
-	return RunWithOptions(ctx, runner, Options{})
-}
-
-// RunWithOptions executes toolchain checks using an injected Runner and explicit options.
-func RunWithOptions(ctx context.Context, runner Runner, opts Options) Report {
+// Run probes every toolchain binary through runner (the host PATH when nil) and
+// checks golangci-lint against the nearest go.mod in or above opts.Dir.
+func Run(ctx context.Context, runner Runner, opts Options) Report {
 	if runner == nil {
 		runner = osRunner{}
 	}
-	targetGo := resolveTargetGoVersion(opts.Dir)
+	target := findGoTarget(opts.Dir)
 	report := Report{
 		Healthy: true,
 		Checks:  make([]ToolCheck, 0, len(probes)),
 	}
 
 	for _, p := range probes {
-		tc, missing := runProbe(ctx, runner, p, targetGo)
+		tc, missing := runProbe(ctx, runner, p, target)
 		if missing {
 			report.MissingRequired = append(report.MissingRequired, p.name)
 		}
@@ -171,14 +166,14 @@ func RunWithOptions(ctx context.Context, runner Runner, opts Options) Report {
 	return report
 }
 
-func runProbe(ctx context.Context, runner Runner, p probeSpec, targetGo string) (ToolCheck, bool) {
+func runProbe(ctx context.Context, runner Runner, p probeSpec, target goTarget) (ToolCheck, bool) {
 	path, err := runner.LookPath(p.name)
 	if err != nil {
 		return ToolCheck{
 			Name:      p.name,
 			Required:  p.required,
 			Installed: false,
-			Healthy:   !p.required,
+			Healthy:   false,
 			Message:   p.hint,
 		}, p.required
 	}
@@ -188,15 +183,15 @@ func runProbe(ctx context.Context, runner Runner, p probeSpec, targetGo string) 
 		return ToolCheck{
 			Name:      p.name,
 			Required:  p.required,
-			Installed: !p.required,
-			Healthy:   !p.required,
+			Installed: true,
+			Healthy:   false,
 			Path:      path,
 			Message:   "installed (version probe failed)",
-		}, p.required
+		}, false
 	}
 
 	if p.name == golangciLintTool {
-		return evaluateGolangciLint(p, path, rawVer, targetGo), false
+		return evaluateGolangciLint(p, path, rawVer, target), false
 	}
 
 	return ToolCheck{
@@ -210,8 +205,10 @@ func runProbe(ctx context.Context, runner Runner, p probeSpec, targetGo string) 
 	}, false
 }
 
-func evaluateGolangciLint(p probeSpec, path, rawVer, targetGo string) ToolCheck {
-	ver, builtWith := ParseGolangciVersion(rawVer)
+// evaluateGolangciLint rejects releases before v2, which cannot load the v2
+// `.golangci.yml`, and builds whose Go major.minor is older than the target's.
+func evaluateGolangciLint(p probeSpec, path, rawVer string, target goTarget) ToolCheck {
+	ver, builtWith := parseGolangciVersion(rawVer)
 	tc := ToolCheck{
 		Name:      p.name,
 		Required:  p.required,
@@ -222,39 +219,78 @@ func evaluateGolangciLint(p probeSpec, path, rawVer, targetGo string) ToolCheck 
 		BuiltWith: builtWith,
 		Message:   "ok",
 	}
-	if builtWith != "" && goMinorOlder(builtWith, targetGo) {
+	switch {
+	case preV2(ver):
+		tc.Healthy = false
+		tc.Message = fmt.Sprintf("version %s predates v2; %s", ver, p.hint)
+	case target.version != "" && builtWith != "" && goMinorOlder(builtWith, target.version):
+		required := majorMinor(target.version)
 		tc.Healthy = false
 		tc.Message = fmt.Sprintf(
-			"built with %s, older than go%s required (run `mise install` where mise.toml pins it, or reinstall golangci-lint with Go >= %s)",
+			"built with %s, older than go%s targeted by %s (run `mise install` where mise.toml pins it, or reinstall golangci-lint with Go >= %s)",
 			builtWith,
-			majorMinor(targetGo),
-			majorMinor(targetGo),
+			required,
+			target.goMod,
+			required,
 		)
 	}
 	return tc
 }
 
-func resolveTargetGoVersion(dir string) string {
+// preV2 reports whether ver is a golangci-lint release before v2. Unparsable
+// versions are not rejected.
+func preV2(ver string) bool {
+	major, _, _ := strings.Cut(strings.TrimPrefix(ver, "v"), ".")
+	n, err := strconv.Atoi(major)
+	return err == nil && n >= 0 && n < 2
+}
+
+// goTarget is the Go version golangci-lint must support: the `go` directive of
+// the nearest go.mod. The zero value means there is no target.
+type goTarget struct {
+	version string
+	goMod   string
+}
+
+// findGoTarget walks up from dir to the filesystem root and returns the `go`
+// directive of the first go.mod it finds. It returns no target when dir is
+// empty, no go.mod exists, or the nearest go.mod is unreadable, a symlink, or
+// declares no go version.
+func findGoTarget(dir string) goTarget {
 	if strings.TrimSpace(dir) == "" {
-		return spec.DefaultGoVersion
+		return goTarget{}
 	}
+	cur, err := filepath.Abs(dir)
+	if err != nil {
+		return goTarget{}
+	}
+	for {
+		data, err := readGoMod(cur)
+		if err == nil {
+			m := goModVersionRe.FindSubmatch(data)
+			if len(m) != 2 {
+				return goTarget{}
+			}
+			return goTarget{version: string(m[1]), goMod: filepath.Join(cur, goModFile)}
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return goTarget{}
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return goTarget{}
+		}
+		cur = parent
+	}
+}
+
+func readGoMod(dir string) ([]byte, error) {
 	_, rootFS, err := safefs.OpenDir(dir)
 	if err != nil {
-		return spec.DefaultGoVersion
+		return nil, err
 	}
 	defer func() { _ = rootFS.Close() }()
-
-	if data, err := safefs.ReadRegularNoSymlink(rootFS, goModFile); err == nil {
-		if m := goModVersionRe.FindSubmatch(data); len(m) == 2 {
-			return string(m[1])
-		}
-	}
-	if data, err := safefs.ReadRegularNoSymlink(rootFS, miseConfigFile); err == nil {
-		if m := miseGoVersionRe.FindSubmatch(data); len(m) == 2 {
-			return string(m[1])
-		}
-	}
-	return spec.DefaultGoVersion
+	return safefs.ReadRegularNoSymlink(rootFS, goModFile)
 }
 
 func goMinorOlder(builtWith, required string) bool {

@@ -1309,3 +1309,61 @@ func TestCLINewNextStepsOfferSkillsLinkWithoutWritingVendorPaths(t *testing.T) {
 		t.Fatalf("human summary must not suggest a commit when git init did not run:\n%s", out.String())
 	}
 }
+
+func TestCLIDoctorFailsWhenGolangciLintBuiltWithOlderGoMinor(t *testing.T) {
+	// doctor runs from a subdirectory of a module whose go.mod targets go 1.27, so the
+	// command must hand its working directory to doctor, which walks up to that go.mod.
+	module := t.TempDir()
+	goMod := filepath.Join(module, "go.mod")
+	if err := os.WriteFile(goMod, []byte("module example.com/app\n\ngo 1.27.0\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	subdir := filepath.Join(module, "internal", "pkg")
+	if err := os.MkdirAll(subdir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(subdir)
+
+	d := runtimeDeps{
+		doctorRunner: stubDoctorRunner{
+			paths: map[string]string{
+				"go":            "/usr/bin/go",
+				"git":           "/usr/bin/git",
+				"make":          "/usr/bin/make",
+				"golangci-lint": "/usr/bin/golangci-lint",
+			},
+			versions: map[string]string{
+				"go":            "go version go1.27.4 linux/amd64",
+				"git":           "git version 2.49.0",
+				"make":          "GNU Make 4.4.1",
+				"golangci-lint": "golangci-lint has version 2.5.0 built with go1.25.1 from abc on 2025-10-01",
+			},
+		},
+		stdinIsTTY:  func() bool { return false },
+		stdoutIsTTY: func() bool { return false },
+	}
+	var out, errBuf bytes.Buffer
+	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor", "--json"}, d)
+	if code != exitGeneric {
+		t.Fatalf("doctor exit = %d, want %d (out=%s err=%s)", code, exitGeneric, out.String(), errBuf.String())
+	}
+	var rep doctor.Report
+	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
+		t.Fatalf("decode doctor json: %v", err)
+	}
+	if rep.Healthy {
+		t.Fatalf("expected healthy=false, got %+v", rep)
+	}
+	foundLint := false
+	for _, c := range rep.Checks {
+		if c.Name == "golangci-lint" {
+			foundLint = true
+			if c.Healthy || c.BuiltWith != "go1.25.1" || !strings.Contains(c.Message, "older than go1.27") || !strings.Contains(c.Message, "go.mod") || !strings.Contains(c.Message, "mise install") {
+				t.Fatalf("unexpected golangci-lint check: %+v", c)
+			}
+		}
+	}
+	if !foundLint {
+		t.Fatal("missing golangci-lint check in doctor report")
+	}
+}
