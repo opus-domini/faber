@@ -83,6 +83,24 @@ func TestRenderProjectBase(t *testing.T) {
 		t.Error("ci.yml must preserve GitHub Actions ${{ }} expressions intact")
 	}
 
+	makefile := string(byPath["Makefile"].Content)
+	// golangci-lint itself rejects a build Go older than the targeted Go version,
+	// so check-lint only verifies that the binary is on PATH.
+	wantCheckLint := []string{
+		"\t@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || { echo \"error: golangci-lint $(GOLANGCI_LINT_VERSION) is not installed (see mise.toml)\"; exit 1; }",
+	}
+	if got := makeRecipe(t, makefile, "check-lint"); !slices.Equal(got, wantCheckLint) {
+		t.Errorf("check-lint must only check that golangci-lint is installed, got:\n%s", strings.Join(got, "\n"))
+	}
+	// make clean removes exactly the root names that ephemeral-artifacts-in-work rejects.
+	wantClean := []string{
+		"\t$(GOCMD) clean",
+		"\trm -rf \"$(BIN_DIR)\" dist .work/tmp coverage.txt cover.out coverage.out coverage.html test-results",
+	}
+	if got := makeRecipe(t, makefile, "clean"); !slices.Equal(got, wantClean) {
+		t.Errorf("unexpected clean recipe, got:\n%s", strings.Join(got, "\n"))
+	}
+
 	docsHTML := string(byPath["docs/index.html"].Content)
 	for _, want := range []string{
 		`href="assets/css/theme.css"`,
@@ -196,9 +214,6 @@ func TestRenderProjectFullCapabilities(t *testing.T) {
 	if !strings.Contains(makefile, "docs-serve:") || !strings.Contains(makefile, "COVERAGE_MIN     ?= 65") || !strings.Contains(makefile, ".work/tmp/coverage.out") {
 		t.Error("expected Makefile to include docs-serve target, COVERAGE_MIN ?= 65, and .work/tmp/coverage.out")
 	}
-	if !strings.Contains(makefile, "coverage.out coverage.html test-results") {
-		t.Error("expected Makefile clean target to defensively remove coverage.out, coverage.html, and test-results")
-	}
 	gitignore := string(byPath[".gitignore"].Content)
 	if !strings.Contains(gitignore, "web/node_modules/") || !strings.Contains(gitignore, ".work/") || !strings.Contains(gitignore, "test-results/") {
 		t.Error("expected web/node_modules/, .work/, and test-results/ in .gitignore when Web=true")
@@ -262,6 +277,23 @@ func assertRenderedManifest(t *testing.T, cfg spec.ProjectConfig, byPath map[str
 			t.Errorf("manifest digest mismatch for %s: got %q, want %q", c.Path, got, want)
 		}
 	}
+}
+
+// makeRecipe returns the tab-indented recipe lines of target in a rendered Makefile.
+func makeRecipe(t *testing.T, makefile, target string) []string {
+	t.Helper()
+	_, rest, ok := strings.Cut(makefile, "\n"+target+":")
+	if !ok {
+		t.Fatalf("Makefile has no %s target", target)
+	}
+	var recipe []string
+	for _, line := range strings.Split(rest, "\n")[1:] {
+		if !strings.HasPrefix(line, "\t") {
+			break
+		}
+		recipe = append(recipe, line)
+	}
+	return recipe
 }
 
 func TestRenderProjectDeterministicOrder(t *testing.T) {

@@ -258,15 +258,6 @@ check-npm:
 
 check-lint:
 	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || { echo "error: golangci-lint $(GOLANGCI_LINT_VERSION) is not installed (see mise.toml)"; exit 1; }
-	@built=$$($(GOLANGCI_LINT) version 2>/dev/null | sed -n 's/.*built with go\([0-9][0-9]*\.[0-9][0-9]*\(\.[0-9][0-9]*\)\{0,1\}\).*/\1/p' | head -n 1); \
-	req=$$(printf '%s\n' "$(GOTOOLCHAIN)" | sed -n 's/^go\([0-9][0-9]*\.[0-9][0-9]*.*\)/\1/p'); \
-	if [ -z "$$req" ] && [ -f go.mod ]; then req=$$(awk '/^go[ \t]+[0-9]+\.[0-9]+/ {print $$2; exit}' go.mod); fi; \
-	if [ -z "$$built" ]; then \
-	  echo "warning: could not parse Go toolchain version from '$(GOLANGCI_LINT) version'; continuing" >&2; \
-	elif [ -n "$$req" ] && awk -v b="$$built" -v r="$$req" 'BEGIN { split(b, bv, "."); split(r, rv, "."); exit !((bv[1]+0 < rv[1]+0) || (bv[1]+0 == rv[1]+0 && bv[2]+0 < rv[2]+0)) }'; then \
-	  echo "error: golangci-lint was built with go$$built, older than go$$req required by go.mod; run 'mise install' or reinstall golangci-lint $(GOLANGCI_LINT_VERSION) with Go >= $$req" >&2; \
-	  exit 1; \
-	fi
 
 check-govulncheck:
 	@command -v $(GOVULNCHECK) >/dev/null 2>&1 || { echo "error: govulncheck $(GOVULNCHECK_VERSION) is not installed (see mise.toml)"; exit 1; }
