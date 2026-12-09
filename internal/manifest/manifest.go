@@ -29,6 +29,10 @@ const FileName = ".faber.json"
 // CurrentSchemaVersion is the highest .faber.json schema understood by this faber build.
 const CurrentSchemaVersion = 1
 
+// ErrUnsupportedSchema marks a .faber.json whose schema_version is newer than
+// CurrentSchemaVersion. Recovery is upgrading faber, never regenerating the file.
+var ErrUnsupportedSchema = errors.New("unsupported " + FileName + " schema_version")
+
 var sha256DigestRe = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 // ProjectInfo records the project metadata and enabled capabilities captured at creation or adoption.
@@ -147,7 +151,7 @@ func validateManifest(m *Manifest) error {
 		return fmt.Errorf("invalid %s: schema_version must be >= 1, got %d", FileName, m.SchemaVersion)
 	}
 	if m.SchemaVersion > CurrentSchemaVersion {
-		return fmt.Errorf("unsupported %s schema_version %d (this faber supports up to %d; upgrade faber first)", FileName, m.SchemaVersion, CurrentSchemaVersion)
+		return fmt.Errorf("%w %d (this faber supports up to %d; upgrade faber first)", ErrUnsupportedSchema, m.SchemaVersion, CurrentSchemaVersion)
 	}
 	if strings.TrimSpace(m.FaberVersion) == "" {
 		return fmt.Errorf("invalid %s: faber_version is required", FileName)

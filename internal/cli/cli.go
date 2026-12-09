@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/opus-domini/faber/internal/doctor"
+	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/pkg/faber"
 )
@@ -158,7 +159,7 @@ func errorCodeAndHint(err error, args []string) (code, hint string) {
 		return errCodeOperational, `Run "faber init" to adopt this repository first`
 	case strings.Contains(msg, "no go.mod found"):
 		return errCodeOperational, `Run "go mod init <module>" first, or use "faber new <name>" to scaffold a new repository`
-	case strings.Contains(msg, "schema_version"):
+	case errors.Is(err, manifest.ErrUnsupportedSchema):
 		return errCodeOperational, "Upgrade faber to support the newer .faber.json schema"
 	case strings.Contains(msg, "is not a directory"):
 		return errCodeOperational, "Pass a repository directory path instead of a file"

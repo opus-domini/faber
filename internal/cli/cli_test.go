@@ -683,6 +683,41 @@ func TestCLIAgentJSONContractDryRunErrorsAndEnvSafety(t *testing.T) {
 	}
 }
 
+func TestCLIUpdateHintsUpgradeOnlyForNewerManifestSchema(t *testing.T) {
+	cases := []struct {
+		name        string
+		schema      int
+		wantUpgrade bool
+	}{
+		{name: "newer schema asks to upgrade faber", schema: 99, wantUpgrade: true},
+		{name: "invalid schema gets no upgrade hint", schema: 0, wantUpgrade: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := t.TempDir()
+			manifestJSON := fmt.Sprintf(`{"schema_version":%d,"faber_version":"9.0.0","project":{"name":"app","module":"example.com/app"},"managed_files":{}}`, tc.schema)
+			if err := os.WriteFile(filepath.Join(repo, ".faber.json"), []byte(manifestJSON), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var out, errBuf bytes.Buffer
+			code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"update", repo, "--json"}, healthyDoctorDeps())
+			if code != exitGeneric {
+				t.Fatalf("expected exit 1, got %d stdout=%q stderr=%q", code, out.String(), errBuf.String())
+			}
+			var env cliErrorEnvelope
+			if err := json.Unmarshal(out.Bytes(), &env); err != nil || env.OK || env.Error.Code != "operational_error" {
+				t.Fatalf("expected operational error envelope, err=%v out=%q", err, out.String())
+			}
+			if !strings.Contains(env.Error.Message, "schema_version") {
+				t.Fatalf("expected schema_version in error message, got %q", env.Error.Message)
+			}
+			if got := strings.Contains(env.Error.Hint, "Upgrade faber"); got != tc.wantUpgrade {
+				t.Fatalf("upgrade hint = %v, want %v (hint %q)", got, tc.wantUpgrade, env.Error.Hint)
+			}
+		})
+	}
+}
+
 func TestCLIInitAndAdoptWorkflow(t *testing.T) {
 	t.Setenv("FABER_AUTHOR", "Env Maintainer")
 

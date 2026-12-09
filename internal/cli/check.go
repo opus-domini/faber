@@ -15,9 +15,9 @@ func newCheckCmd(stdoutIsTTY func() bool) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "check [path]",
 		Short: "Audit a Go repository for Golden Path and SDLC harness compliance",
-		Long: "Audit a Go repository against 15 baseline Golden Path invariants (go.mod, mise.toml,\n" +
+		Long: "Audit a Go repository against the base Golden Path invariants (go.mod, mise.toml,\n" +
 			"golangci-lint v2 depguard, Makefile gates, hardened CI, AGENTS.md, 8 sdlc-* skills,\n" +
-			"specs/README.md, .work/ ignored, ephemeral test/coverage artifacts confined to .work/tmp/,\n" +
+			"specs/README.md, .work/ ignored, no test/coverage artifacts at the repository root,\n" +
 			"no binary media or HTML previews under specs/, Docsify, TestDocsSidebar,\n" +
 			"go-test-nonempty.sh, and .faber.json parity) plus contextual rules for\n" +
 			"capabilities declared in .faber.json (storage:{sqlite,postgres,mysql,mariadb}, web, omarchy).\n\n" +

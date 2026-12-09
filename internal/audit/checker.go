@@ -48,13 +48,16 @@ const (
 	docsContractCheckID         = "docs-contract-test"
 	docsContractCheckName       = "Automated Docsify sidebar contract test"
 	ephemeralArtifactsCheckID   = "ephemeral-artifacts-in-work"
-	ephemeralArtifactsCheckName = "Ephemeral test and coverage artifacts confined to .work/tmp/"
-	workTmpPrefix               = ".work/tmp/"
+	ephemeralArtifactsCheckName = "No test or coverage artifacts at repo root"
 	hintRunFaberUpdate          = "Run `faber update` to restore managed harness files and .faber.json"
 	// hintRestoreOrForceUpdate serves rules that a local edit can fail, which plain
 	// `faber update` reports as a conflict instead of fixing.
 	hintRestoreOrForceUpdate = "Run `faber update` to restore missing managed harness files; for locally edited ones, revert the edits or run `faber update --force` (plain `faber update` reports them as conflicts)"
 	hintRunFaberInit         = "Run `faber init` to adopt this repository and create .faber.json"
+	// hintUpgradeFaber never offers `faber init --force`: an older binary would rewrite
+	// a newer-schema .faber.json down to its own schema.
+	hintUpgradeFaber    = "Upgrade faber to a release that supports this .faber.json schema_version"
+	hintRestoreManifest = "Restore .faber.json from git or run `faber init --force` to regenerate it"
 )
 
 // Check audits the repository located at root against the faber guardrail contract.
@@ -164,7 +167,7 @@ var findingHints = map[string]string{
 	"nonempty-test-script":    hintRestoreOrForceUpdate,
 	manifestCheckID:           hintRunFaberUpdate,
 	"work-gitignored":         "Add `.work/` to .gitignore so local references, logs, and scratch files are never committed (migrate any legacy `.refs/` or `.tmp/` into `.work/`)",
-	ephemeralArtifactsCheckID: "Move coverage and test outputs under .work/tmp/ (e.g. COVERAGE_PROFILE ?= .work/tmp/coverage.out) and remove root test-results/ or coverage files",
+	ephemeralArtifactsCheckID: "Run `make clean` or write outputs under .work/tmp/",
 	"specs-no-binaries":       "Remove binary media or HTML previews from specs/ (keep text/Mermaid in specs/, move durable visuals to docs/assets/<topic>/, or disposable previews to .work/tmp/previews/)",
 	"docs-docsify":            "Add Docsify entry files `docs/.nojekyll`, `docs/index.html`, and `docs/_sidebar.md`",
 	"cap-web-embed":           "Restore `internal/ui/embed.go` with `//go:embed all:dist` for the web capability",
@@ -188,13 +191,17 @@ func defaultFindingHint(id string) string {
 func checkManifestAndCapabilities(rootFS *os.Root) ([]Finding, bool, error) {
 	m, found, err := manifest.ReadFromRoot(rootFS)
 	if err != nil {
+		hint := hintRestoreManifest
+		if errors.Is(err, manifest.ErrUnsupportedSchema) {
+			hint = hintUpgradeFaber
+		}
 		return []Finding{{
 			ID:       manifestCheckID,
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
 			Message:  err.Error(),
-			Hint:     "Fix or restore .faber.json from git (or upgrade faber if schema_version is newer), or run `faber init --force` to regenerate .faber.json",
+			Hint:     hint,
 		}}, true, nil
 	}
 	if !found {
@@ -1243,28 +1250,21 @@ func containsDepguardPkg(trimmed, driver string) bool {
 	return val == driver || strings.HasPrefix(val, driver+"/")
 }
 
-const maxMakeExprDepth = 16
-
-var (
-	makefileCoverageAssignRe       = regexp.MustCompile(`^[ \t]*(?:(?:override|export|private)[ \t]+)*(COVERAGE_PROFILE|COVERAGE_HTML)[ \t]*(:::=|::=|[:?+!]?=)(.*)$`)
-	makefileTargetCoverageAssignRe = regexp.MustCompile(`^[ \t]*[^:=;\t#]+:[ \t]*(?:(?:override|export|private)[ \t]+)*(COVERAGE_PROFILE|COVERAGE_HTML)[ \t]*(:::=|::=|[:?+!]?=)(.*)$`)
-)
-
-type makefileLine struct {
-	num  int
-	text string
+// rootEphemeralArtifacts lists exactly the root entries `make clean` removes, so the
+// remedy in the rule hint always clears the finding.
+var rootEphemeralArtifacts = map[string]bool{
+	"test-results":  true,
+	"coverage.txt":  true,
+	"coverage.out":  true,
+	"cover.out":     true,
+	"coverage.html": true,
 }
 
-type makefileAssignment struct {
-	line  int
-	name  string
-	op    string
-	value string
-}
-
+// checkEphemeralArtifactsInWork is a working-tree hygiene check, like
+// specs-no-binaries: it inspects the repository root on disk, whether the entries are
+// tracked or gitignored, so stray test and coverage outputs fail the local gate.
 func checkEphemeralArtifactsInWork(rootFS *os.Root) Finding {
-	checkedVars, makefileProblems := inspectMakefileCoverageTargets(rootFS)
-	rootArtifacts, err := findRootEphemeralArtifacts(rootFS)
+	offenders, err := findRootEphemeralArtifacts(rootFS)
 	if err != nil {
 		return Finding{
 			ID:       ephemeralArtifactsCheckID,
@@ -1274,55 +1274,22 @@ func checkEphemeralArtifactsInWork(rootFS *os.Root) Finding {
 			Message:  fmt.Sprintf("inspect repository root: %v", err),
 		}
 	}
-
-	if len(makefileProblems) > 0 || len(rootArtifacts) > 0 {
-		var parts []string
-		if len(makefileProblems) > 0 {
-			parts = append(parts, fmt.Sprintf("Makefile coverage target(s) outside .work/tmp/: %s", strings.Join(makefileProblems, "; ")))
-		}
-		if len(rootArtifacts) > 0 {
-			parts = append(parts, fmt.Sprintf("ephemeral test/coverage artifact(s) at repo root: %s", strings.Join(rootArtifacts, ", ")))
-		}
+	if len(offenders) > 0 {
 		return Finding{
 			ID:       ephemeralArtifactsCheckID,
 			Name:     ephemeralArtifactsCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  strings.Join(parts, "; "),
+			Message:  fmt.Sprintf("ephemeral test/coverage artifact(s) at repo root: %s", strings.Join(offenders, ", ")),
 		}
-	}
-
-	msg := "no root test/coverage artifacts found"
-	if checkedVars > 0 {
-		msg = "Makefile coverage targets use .work/tmp/ and no root test/coverage artifacts found"
 	}
 	return Finding{
 		ID:       ephemeralArtifactsCheckID,
 		Name:     ephemeralArtifactsCheckName,
 		Category: categoryHarness,
 		Passed:   true,
-		Message:  msg,
+		Message:  "no root test/coverage artifacts found",
 	}
-}
-
-func inspectMakefileCoverageTargets(rootFS *os.Root) (int, []string) {
-	data, err := safefs.ReadRegularNoSymlink(rootFS, "Makefile")
-	if err != nil {
-		return 0, nil
-	}
-	assignments := parseMakefileCoverageAssignments(string(data))
-	var problems []string
-	for _, a := range assignments {
-		if isWorkTmpCoverageExpr(a.value, 0) {
-			continue
-		}
-		val := a.value
-		if val == "" {
-			val = "(empty)"
-		}
-		problems = append(problems, fmt.Sprintf("Makefile:%d: %s %s %s", a.line, a.name, a.op, val))
-	}
-	return len(assignments), problems
 }
 
 func findRootEphemeralArtifacts(rootFS *os.Root) ([]string, error) {
@@ -1339,7 +1306,7 @@ func findRootEphemeralArtifacts(rootFS *os.Root) ([]string, error) {
 	var offenders []string
 	for _, entry := range entries {
 		name := entry.Name()
-		if !isRootEphemeralArtifact(name) {
+		if !rootEphemeralArtifacts[name] {
 			continue
 		}
 		if entry.IsDir() {
@@ -1349,321 +1316,4 @@ func findRootEphemeralArtifacts(rootFS *os.Root) ([]string, error) {
 	}
 	slices.Sort(offenders)
 	return offenders, nil
-}
-
-func isRootEphemeralArtifact(name string) bool {
-	switch name {
-	case "test-results", "coverage.txt", "coverage.out", "cover.out", "coverage.html":
-		return true
-	}
-	return strings.HasPrefix(name, "coverage.txt.")
-}
-
-func parseMakefileCoverageAssignments(content string) []makefileAssignment {
-	var assignments []makefileAssignment
-	for _, line := range splitMakefileLogicalLines(content) {
-		name, op, value, ok := matchMakefileCoverageAssign(line.text)
-		if !ok {
-			continue
-		}
-		assignments = append(assignments, makefileAssignment{
-			line:  line.num,
-			name:  name,
-			op:    op,
-			value: value,
-		})
-	}
-	return assignments
-}
-
-func matchMakefileCoverageAssign(line string) (name, op, value string, ok bool) {
-	if match := makefileCoverageAssignRe.FindStringSubmatch(line); len(match) == 4 {
-		return match[1], match[2], strings.TrimSpace(match[3]), true
-	}
-	if isTopLevelMakeCall(strings.TrimSpace(line)) {
-		return "", "", "", false
-	}
-	if match := makefileTargetCoverageAssignRe.FindStringSubmatch(line); len(match) == 4 {
-		return match[1], match[2], strings.TrimSpace(match[3]), true
-	}
-	return "", "", "", false
-}
-
-func splitMakefileLogicalLines(content string) []makefileLine {
-	normalized := strings.ReplaceAll(content, "\r\n", "\n")
-	var (
-		out          []makefileLine
-		inRule       bool
-		skipCont     bool
-		defineDepth  int
-		pendingLine  int
-		pendingParts []string
-	)
-	for idx, raw := range strings.Split(normalized, "\n") {
-		if skipCont {
-			skipCont = hasTrailingBackslash(raw)
-			continue
-		}
-		if len(pendingParts) == 0 {
-			if nextDepth, consumed := advanceDefineDepth(raw, defineDepth, inRule); consumed {
-				defineDepth = nextDepth
-				continue
-			}
-			if shouldSkipMakefileRawLine(raw, inRule) {
-				skipCont = hasTrailingBackslash(raw)
-				continue
-			}
-			pendingLine = idx + 1
-		}
-		cleaned, hasComment := stripMakeComment(raw)
-		if !hasComment && hasTrailingBackslash(cleaned) {
-			pendingParts = append(pendingParts, strings.TrimRight(cleaned[:len(cleaned)-1], " "))
-			continue
-		}
-		pendingParts = append(pendingParts, cleaned)
-		joined := strings.Join(pendingParts, " ")
-		pendingParts = pendingParts[:0]
-		if strings.TrimSpace(joined) == "" {
-			continue
-		}
-		inRule = nextMakeRuleState(joined, inRule)
-		out = append(out, makefileLine{num: pendingLine, text: joined})
-	}
-	if len(pendingParts) > 0 {
-		if joined := strings.Join(pendingParts, " "); strings.TrimSpace(joined) != "" {
-			out = append(out, makefileLine{num: pendingLine, text: joined})
-		}
-	}
-	return out
-}
-
-func advanceDefineDepth(raw string, depth int, inRule bool) (int, bool) {
-	if depth > 0 {
-		if isMakefileEndef(raw) {
-			return depth - 1, true
-		}
-		if isMakefileDefineStart(strings.TrimSpace(raw)) {
-			return depth + 1, true
-		}
-		return depth, true
-	}
-	if inRule && strings.HasPrefix(raw, "\t") {
-		return 0, false
-	}
-	cleaned, _ := stripMakeComment(raw)
-	if isMakefileDefineStart(strings.TrimSpace(cleaned)) {
-		return 1, true
-	}
-	return 0, false
-}
-
-func isMakefileDefineStart(trimmed string) bool {
-	fields := strings.Fields(trimmed)
-	for i, tok := range fields {
-		switch tok {
-		case "override", "export", "private":
-			continue
-		case "define":
-			return i+1 < len(fields)
-		default:
-			return false
-		}
-	}
-	return false
-}
-
-func isMakefileEndef(raw string) bool {
-	cleaned, _ := stripMakeComment(raw)
-	return strings.TrimSpace(cleaned) == "endef"
-}
-
-func shouldSkipMakefileRawLine(raw string, inRule bool) bool {
-	if inRule && strings.HasPrefix(raw, "\t") {
-		return true
-	}
-	return strings.HasPrefix(strings.TrimLeft(raw, " \t"), "#")
-}
-
-func nextMakeRuleState(line string, inRule bool) bool {
-	trimmed := strings.TrimSpace(line)
-	if isMakefileConditional(trimmed) || isTopLevelMakeCall(trimmed) {
-		return inRule
-	}
-	if isMakefileRuleHeader(line) {
-		return true
-	}
-	if !strings.HasPrefix(line, "\t") {
-		return false
-	}
-	return inRule
-}
-
-func isMakefileRuleHeader(line string) bool {
-	trimmed := strings.TrimSpace(line)
-	if trimmed == "" || strings.HasPrefix(line, "\t") || strings.HasPrefix(trimmed, ".PHONY:") || isTopLevelMakeCall(trimmed) {
-		return false
-	}
-	colonIdx := strings.IndexByte(trimmed, ':')
-	if colonIdx <= 0 {
-		return false
-	}
-	if eqIdx := strings.IndexByte(trimmed, '='); eqIdx >= 0 && eqIdx < colonIdx {
-		return false
-	}
-	rest := trimmed[colonIdx:]
-	if strings.HasPrefix(rest, ":=") || strings.HasPrefix(rest, "::=") || strings.HasPrefix(rest, ":::=") {
-		return false
-	}
-	return true
-}
-
-func isTopLevelMakeCall(trimmed string) bool {
-	if len(trimmed) < 4 || trimmed[0] != '$' {
-		return false
-	}
-	var openDelim, closeDelim byte
-	switch trimmed[1] {
-	case '(':
-		openDelim, closeDelim = '(', ')'
-	case '{':
-		openDelim, closeDelim = '{', '}'
-	default:
-		return false
-	}
-	parenDepth, braceDepth := 0, 0
-	updateMakeDelimDepth(openDelim, &parenDepth, &braceDepth)
-	for i := 2; i < len(trimmed); i++ {
-		ch := trimmed[i]
-		updateMakeDelimDepth(ch, &parenDepth, &braceDepth)
-		if parenDepth < 0 || braceDepth < 0 {
-			return false
-		}
-		if parenDepth == 0 && braceDepth == 0 {
-			return i == len(trimmed)-1 && ch == closeDelim
-		}
-	}
-	return false
-}
-
-func isMakefileConditional(trimmed string) bool {
-	fields := strings.Fields(trimmed)
-	if len(fields) == 0 {
-		return false
-	}
-	switch fields[0] {
-	case "ifdef", "ifndef", "ifeq", "ifneq", "else", "endif":
-		return true
-	}
-	return strings.HasPrefix(trimmed, "ifeq(") || strings.HasPrefix(trimmed, "ifneq(")
-}
-
-func stripMakeComment(line string) (string, bool) {
-	for i := range len(line) {
-		if line[i] != '#' {
-			continue
-		}
-		if !hasTrailingBackslash(line[:i]) {
-			return line[:i], true
-		}
-	}
-	return line, false
-}
-
-func hasTrailingBackslash(s string) bool {
-	n := 0
-	for i := len(s) - 1; i >= 0 && s[i] == '\\'; i-- {
-		n++
-	}
-	return n%2 == 1
-}
-
-func isWorkTmpCoverageExpr(raw string, depth int) bool {
-	if depth > maxMakeExprDepth {
-		return false
-	}
-	expr := strings.TrimSpace(raw)
-	if unquoted, ok := unquoteTOMLString(expr); ok {
-		expr = strings.TrimSpace(unquoted)
-	}
-	if expr == "" {
-		return false
-	}
-	if thenPart, elsePart, ok := extractMakeIfArgs(expr); ok {
-		return isWorkTmpCoverageExpr(thenPart, depth+1) && isWorkTmpCoverageExpr(elsePart, depth+1)
-	}
-	expr = strings.TrimPrefix(expr, "$(CURDIR)/")
-	expr = strings.TrimPrefix(expr, "${CURDIR}/")
-	if strings.Contains(expr, "..") || hasTopLevelWhitespace(expr) {
-		return false
-	}
-	cleaned := path.Clean(expr)
-	return strings.HasPrefix(cleaned, workTmpPrefix) && len(cleaned) > len(workTmpPrefix)
-}
-
-func makeIfDelimiters(expr string) (openDelim, closeDelim byte, ok bool) {
-	if len(expr) < 6 || expr[0] != '$' || expr[2:4] != "if" || (expr[4] != ' ' && expr[4] != '\t') {
-		return 0, 0, false
-	}
-	switch expr[1] {
-	case '(':
-		return '(', ')', true
-	case '{':
-		return '{', '}', true
-	default:
-		return 0, 0, false
-	}
-}
-
-func updateMakeDelimDepth(ch byte, parenDepth, braceDepth *int) {
-	switch ch {
-	case '(':
-		*parenDepth++
-	case ')':
-		*parenDepth--
-	case '{':
-		*braceDepth++
-	case '}':
-		*braceDepth--
-	}
-}
-
-func extractMakeIfArgs(expr string) (thenPart, elsePart string, ok bool) {
-	openDelim, closeDelim, matched := makeIfDelimiters(expr)
-	if !matched {
-		return "", "", false
-	}
-	parenDepth, braceDepth := 0, 0
-	updateMakeDelimDepth(openDelim, &parenDepth, &braceDepth)
-
-	var commas []int
-	for i := 5; i < len(expr); i++ {
-		ch := expr[i]
-		if ch == ',' && parenDepth+braceDepth == 1 && len(commas) < 2 {
-			commas = append(commas, i)
-			continue
-		}
-		updateMakeDelimDepth(ch, &parenDepth, &braceDepth)
-		if parenDepth < 0 || braceDepth < 0 {
-			return "", "", false
-		}
-		if parenDepth == 0 && braceDepth == 0 {
-			if i != len(expr)-1 || ch != closeDelim || len(commas) < 2 {
-				return "", "", false
-			}
-			return expr[commas[0]+1 : commas[1]], expr[commas[1]+1 : i], true
-		}
-	}
-	return "", "", false
-}
-
-func hasTopLevelWhitespace(expr string) bool {
-	parenDepth, braceDepth := 0, 0
-	for i := range len(expr) {
-		ch := expr[i]
-		updateMakeDelimDepth(ch, &parenDepth, &braceDepth)
-		if parenDepth <= 0 && braceDepth <= 0 && (ch == ' ' || ch == '\t') {
-			return true
-		}
-	}
-	return false
 }

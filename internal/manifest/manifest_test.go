@@ -2,6 +2,7 @@ package manifest_test
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -140,8 +141,14 @@ func TestManifestParseErrors(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if _, err := manifest.Parse([]byte(tc.raw)); err == nil {
+			_, err := manifest.Parse([]byte(tc.raw))
+			if err == nil {
 				t.Fatalf("expected error for %s", tc.name)
+			}
+			// Only a newer schema means "upgrade faber"; every other failure is a broken file.
+			wantUnsupported := tc.name == "future schema"
+			if got := errors.Is(err, manifest.ErrUnsupportedSchema); got != wantUnsupported {
+				t.Fatalf("errors.Is(%v, ErrUnsupportedSchema) = %v, want %v", err, got, wantUnsupported)
 			}
 		})
 	}
