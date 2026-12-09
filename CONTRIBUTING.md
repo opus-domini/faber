@@ -62,6 +62,8 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) in English with
 
 ## Pull Request Checklist
 
+Every change reaches `main` through a pull request: the `Main Restrictions` ruleset rejects direct pushes and requires a passing `Fast CI Gate (PR)` check.
+
 - [ ] `make ci-fast` passes with zero lint or test failures.
 - [ ] New or changed behavior includes black-box tests (no test theater; negative proofs where invariants apply).
 - [ ] Public behavior changes are reflected in `docs/` (and `docs/_sidebar.md` for new pages).
@@ -73,5 +75,5 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) in English with
 Releases are automated through [Release Please](.github/workflows/release-pr.yml) and [GoReleaser](.github/workflows/release.yml) and are never published manually from developer workstations:
 
 1. Merging Conventional Commits to `main` triggers `.github/workflows/release-pr.yml`, which opens or updates the Release Please pull request (`CHANGELOG.md` and `.github/.release-please-manifest.json`).
-2. Merging that Release Please pull request triggers `.github/workflows/release.yml`, which verifies the exact merge commit SHA, waits for the mainline `ci.yml` push run on that SHA to pass, creates the `vX.Y.Z` tag and GitHub Release, and runs GoReleaser to build static binaries, generate SPDX JSON SBOMs, compute SHA-256 checksums, and sign the checksums manifest with keyless `cosign` via GitHub Actions OIDC.
+2. Merging that Release Please pull request (a repository admin merges it with `gh pr merge <number> --squash --admin`, because it has no `Fast CI Gate (PR)` run) triggers `.github/workflows/release.yml`, which verifies the exact merge commit SHA, waits for the mainline `ci.yml` push run on that SHA to pass, creates the `vX.Y.Z` tag and GitHub Release, and runs GoReleaser to build static binaries, generate SPDX JSON SBOMs, compute SHA-256 checksums, and sign the checksums manifest with keyless `cosign` via GitHub Actions OIDC.
 3. To validate packaging locally without publishing, run `make release-check` or `make release-snapshot` (clean up with `make clean`). See [Releasing and Verification](docs/reference/releasing.md) for recovery procedures and signature verification.
