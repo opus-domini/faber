@@ -182,10 +182,10 @@ func TestGenerateNextStepsBaselineCommitAndOptionalSkillsLink(t *testing.T) {
 		wantTail       []string
 	}{
 		{
-			name:          "faber runs git init: baseline commit then optional skills-link",
+			name:          "faber runs git init: optional skills-link before baseline commit",
 			gitInit:       true,
 			wantGitInited: true,
-			wantTail:      []string{ciStep, `git add -A && git commit -m "chore: scaffold steps-app with faber"`, skillsLinkStep},
+			wantTail:      []string{ciStep, skillsLinkStep, `git add -A && git commit -m "chore: scaffold steps-app with faber"`},
 		},
 		{
 			name:     "git init disabled: no commit step",

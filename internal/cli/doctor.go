@@ -22,6 +22,8 @@ func newDoctorCmd(runner doctor.Runner, stdoutIsTTY func() bool) *cobra.Command 
 			"must be v2, built with a Go major.minor at least as new as the go directive of the\n" +
 			"nearest go.mod in or above the current directory; outside a Go module that comparison\n" +
 			"is skipped.\n\n" +
+			"In --json mode, each check's installed means found on PATH and healthy is true only when\n" +
+			"usable; optional tools never make top-level healthy false.\n\n" +
 			"EXIT CODES:\n" +
 			"  0   All required tools are installed and healthy\n" +
 			"  1   A required tool is missing, broken, or incompatible (golangci-lint before v2 or built with an older Go minor)\n" +
@@ -50,6 +52,7 @@ func newDoctorCmd(runner doctor.Runner, stdoutIsTTY func() bool) *cobra.Command 
 
 func printDoctorReport(w io.Writer, report doctor.Report, s styler) {
 	_, _ = fmt.Fprintln(w, "Faber Toolchain Doctor")
+	nameWidth := toolNameWidth(report.Checks)
 	var unhealthyRequired []string
 	for _, c := range report.Checks {
 		status := "PASS"
@@ -68,7 +71,7 @@ func printDoctorReport(w io.Writer, report doctor.Report, s styler) {
 		} else if detail == "" {
 			detail = c.Message
 		}
-		_, _ = fmt.Fprintf(w, "  [%s] %-14s %s\n", s.badge(status), c.Name, detail)
+		_, _ = fmt.Fprintf(w, "  [%s] %-*s %s\n", s.badge(status), nameWidth, c.Name, detail)
 	}
 	switch {
 	case report.Healthy:
@@ -78,4 +81,14 @@ func printDoctorReport(w io.Writer, report doctor.Report, s styler) {
 	default:
 		_, _ = fmt.Fprintf(w, "Result: unhealthy required toolchain dependencies (%s)\n", strings.Join(unhealthyRequired, ", "))
 	}
+}
+
+// toolNameWidth sizes the tool-name column from the longest tool name in the
+// report, so adding a longer tool name never collapses the gap before detail.
+func toolNameWidth(checks []doctor.ToolCheck) int {
+	width := 0
+	for _, c := range checks {
+		width = max(width, len(c.Name))
+	}
+	return width
 }

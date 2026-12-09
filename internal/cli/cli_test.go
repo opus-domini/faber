@@ -1307,7 +1307,7 @@ func FuzzNormalizeArgs(f *testing.F) {
 func TestCLINewNextStepsOfferSkillsLinkWithoutWritingVendorPaths(t *testing.T) {
 	const skillsLinkStep = "make skills-link   # optional: link .agents/skills into .claude/skills for Claude Code"
 
-	// 1. JSON: faber runs git init, so next_steps ends with the baseline commit and the optional link step.
+	// 1. JSON: faber runs git init, so next_steps offers the optional link step before the baseline commit.
 	target := filepath.Join(t.TempDir(), "steps-demo")
 	var out, errBuf bytes.Buffer
 	code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
@@ -1320,7 +1320,7 @@ func TestCLINewNextStepsOfferSkillsLinkWithoutWritingVendorPaths(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &res); err != nil {
 		t.Fatalf("decode json: %v", err)
 	}
-	wantTail := []string{`git add -A && git commit -m "chore: scaffold steps-demo with faber"`, skillsLinkStep}
+	wantTail := []string{skillsLinkStep, `git add -A && git commit -m "chore: scaffold steps-demo with faber"`}
 	if !res.GitInited || len(res.NextSteps) < 2 || !slices.Equal(res.NextSteps[len(res.NextSteps)-2:], wantTail) {
 		t.Fatalf("git_inited=%v next_steps=%q, want tail %q", res.GitInited, res.NextSteps, wantTail)
 	}
@@ -1544,4 +1544,82 @@ func TestCLIDoctorFailsWhenGolangciLintBuiltWithOlderGoMinor(t *testing.T) {
 	if !foundLint {
 		t.Fatal("missing golangci-lint check in doctor report")
 	}
+}
+
+func TestCLIDoctorToolNameColumnAlignsToLongestName(t *testing.T) {
+	assertAligned := func(t *testing.T, output string, checks []doctor.ToolCheck) {
+		t.Helper()
+		longest := 0
+		for _, c := range checks {
+			longest = max(longest, len(c.Name))
+		}
+		lines := strings.Split(output, "\n")
+		detailCol := -1
+		for _, c := range checks {
+			badge := "PASS"
+			detail := c.Version
+			if c.BuiltWith != "" && detail != "" {
+				detail = fmt.Sprintf("%s (built with %s)", detail, c.BuiltWith)
+			}
+			if !c.Healthy {
+				if c.Required {
+					badge = "FAIL"
+				} else {
+					badge = "WARN"
+				}
+				detail = c.Message
+			} else if detail == "" {
+				detail = c.Message
+			}
+			prefix := "  [" + badge + "] " + c.Name + " "
+			row := ""
+			for _, line := range lines {
+				if strings.HasPrefix(line, prefix) {
+					row = line
+					break
+				}
+			}
+			if row == "" {
+				t.Fatalf("no %s row for %q in output:\n%s", badge, c.Name, output)
+			}
+			col := strings.Index(row, " "+detail) + 1
+			if col <= len("  ["+badge+"] ")+longest {
+				t.Fatalf("detail for %q starts at column %d, not after the %d-char name column:\n%s", c.Name, col, longest, output)
+			}
+			if detailCol == -1 {
+				detailCol = col
+			} else if col != detailCol {
+				t.Fatalf("detail for %q starts at column %d, want %d (misaligned):\n%s", c.Name, col, detailCol, output)
+			}
+		}
+	}
+
+	t.Run("real doctor report", func(t *testing.T) {
+		var out, errBuf bytes.Buffer
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor", "--json"}, healthyDoctorDeps()); code != exitOK {
+			t.Fatalf("doctor --json exit = %d, out=%s", code, out.String())
+		}
+		var rep doctor.Report
+		if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
+			t.Fatalf("decode doctor json: %v", err)
+		}
+		out.Reset()
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"doctor"}, healthyDoctorDeps()); code != exitOK {
+			t.Fatalf("doctor exit = %d, out=%s", code, out.String())
+		}
+		assertAligned(t, out.String(), rep.Checks)
+	})
+
+	t.Run("tool name longer than previous 14-char fixed width", func(t *testing.T) {
+		rep := doctor.Report{
+			Healthy: true,
+			Checks: []doctor.ToolCheck{
+				{Name: "go", Required: true, Installed: true, Healthy: true, Version: "go1.27.4", Message: "ok"},
+				{Name: "golangci-lint-extra-long", Required: true, Installed: true, Healthy: true, Version: "2.15.0", BuiltWith: "go1.27.0", Message: "ok"},
+			},
+		}
+		var out bytes.Buffer
+		printDoctorReport(&out, rep, styler{})
+		assertAligned(t, out.String(), rep.Checks)
+	})
 }
