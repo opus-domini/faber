@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.2](https://github.com/opus-domini/faber/compare/v0.1.1...v0.1.2) (2026-12-08)
+
+
+### Features
+
+* **cli:** add --agent claude, make skills-link, lint Go minor guard, and baseline next step ([d425340](https://github.com/opus-domini/faber/commit/d425340378520ee4491baa30c85b2f5718cf9a85))
+* **skills:** add baseline commit preflight and AC-to-test traceability ([4316f23](https://github.com/opus-domini/faber/commit/4316f23c2d579476f9aecc38d9cb0cd8586f0f4c))
+
+
+### Bug Fixes
+
+* **audit:** separate deleted managed files and corrupt manifests in hints ([1d3e03a](https://github.com/opus-domini/faber/commit/1d3e03add1cac98266772e778a0408f2dfb30c94))
+* **docs:** restore Mermaid lightbox backdrop close and fix blueprint diagram overlap ([a52fdab](https://github.com/opus-domini/faber/commit/a52fdab88d53ecf0debb5232822dda27ad490b3d))
+* **templates:** branch web-install with if/else instead of npm ci fallback ([43d26a9](https://github.com/opus-domini/faber/commit/43d26a9197d895b0118e4dfb308beafb1855640b))
+
 ## [0.1.1](https://github.com/opus-domini/faber/compare/v0.1.0...v0.1.1) (2026-12-08)
 
 
