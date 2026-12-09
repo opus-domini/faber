@@ -84,7 +84,7 @@ Usage errors, and operational errors that stop a command before it builds a repo
 
 Usage: `faber new [name]`
 
-Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, the 8 `sdlc-*` skills, explicit locale configuration, and `.faber.json`. For the files each capability adds, see [Generated App Blueprint: Layers and Capabilities](/guide/project-blueprint.md#layers-and-capabilities). After writing, it prints `Next steps` (JSON `next_steps`): `cd` into the target, `mise install`, `make build-web` with `--web`, `make tidy && make ci-fast`, the baseline `git commit` when it initialized Git itself, and an optional `make skills-link` for Claude Code. `faber new` itself writes nothing under vendor paths such as `.claude/` ([SDLC Skills Catalog: Using Skills with Your Agent](/reference/skills.md#using-skills-with-your-agent)).
+Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, the 8 `sdlc-*` skills, explicit locale configuration, and `.faber.json`. For the files each capability adds, see [Generated App Blueprint: Layers and Capabilities](/guide/project-blueprint.md#layers-and-capabilities). After writing, it prints `Next steps` (JSON `next_steps`): `cd` into the target, `mise install`, `make build-web` with `--web`, `make tidy && make ci-fast`, an optional `make skills-link` for Claude Code, and the baseline `git commit` when it initialized Git itself. `faber new` itself writes nothing under vendor paths such as `.claude/` ([SDLC Skills Catalog: Using Skills with Your Agent](/reference/skills.md#using-skills-with-your-agent)).
 
 ### faber new Flags
 
