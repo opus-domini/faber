@@ -133,11 +133,11 @@ func buildNextSteps(targetDir string, cfg spec.ProjectConfig, gitInited bool) []
 	if cfg.Web {
 		steps = append(steps, "make build-web")
 	}
-	steps = append(steps, "make tidy && make ci-fast")
+	steps = append(steps, "make tidy && make ci-fast", skillsLinkStep)
 	if gitInited {
 		steps = append(steps, fmt.Sprintf("git add -A && git commit -m \"chore: scaffold %s with faber\"", cfg.Name))
 	}
-	return append(steps, skillsLinkStep)
+	return steps
 }
 
 func ensureTargetReady(targetDir string, force bool) error {
