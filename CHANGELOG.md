@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.2.0](https://github.com/opus-domini/faber/compare/v0.1.3...v0.2.0) (2026-12-09)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** `faber new --agent` is removed and `faber new --json` no longer emits `agent_links`; run `make skills-link` in the generated repository instead.
+
+### Features
+
+* **cli:** remove faber new --agent in favor of make skills-link ([e0c4477](https://github.com/opus-domini/faber/commit/e0c4477f0be98be1dfcc409949fa6b36ab0b5a41))
+
+
+### Bug Fixes
+
+* **audit:** reduce ephemeral-artifacts-in-work to the root artifact check ([064e9a5](https://github.com/opus-domini/faber/commit/064e9a5f6795e498b053d22691140ec61b6e10a6))
+* **cli:** size report columns from the longest rule ID and managed path ([b3aab5e](https://github.com/opus-domini/faber/commit/b3aab5e65549ab17b0c05b0ae96f20876d6e387c))
+* **doctor:** compare golangci-lint with the nearest go.mod and reject v1 ([58856be](https://github.com/opus-domini/faber/commit/58856be4e71763cbcd171b548bb259f35c6f344d))
+* **skills:** keep shipped agent guidance to judgment, not scaffold recipes ([0b2abaa](https://github.com/opus-domini/faber/commit/0b2abaa4db9c0289b38294f175d94f86c38f8806))
+* **templates:** drop the golangci-lint Go-version guard from check-lint ([e3abea9](https://github.com/opus-domini/faber/commit/e3abea963b9d6d0a8fc71dd98e9e8175c7811239))
+
+
+### Documentation
+
+* align docs with judgment-only skills, the narrowed audit rule, and doctor ([d19499e](https://github.com/opus-domini/faber/commit/d19499e4b91c86dc2bb4be144db1bd75ef2d9937))
+* **release:** document the main ruleset and the admin merge of Release PRs ([121db71](https://github.com/opus-domini/faber/commit/121db71f8fa3cdcdee91eed116216a7dc171bd41))
+
 ## [0.1.3](https://github.com/opus-domini/faber/compare/v0.1.2...v0.1.3) (2026-12-09)
 
 
