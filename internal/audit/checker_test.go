@@ -1252,8 +1252,8 @@ func TestCheckEphemeralArtifactsInWork(t *testing.T) {
 				}
 				return
 			}
-			if !strings.Contains(f.Hint, "make clean") || !strings.Contains(f.Hint, ".work/tmp/") {
-				t.Errorf("failure hint %q must name `make clean` and .work/tmp/", f.Hint)
+			if !strings.Contains(f.Hint, "Remove") || !strings.Contains(f.Hint, "make clean") || !strings.Contains(f.Hint, ".work/tmp/") {
+				t.Errorf("failure hint %q must instruct removing root files (or running `make clean`) and writing under .work/tmp/", f.Hint)
 			}
 		})
 	}
@@ -1272,8 +1272,12 @@ func TestCheckEphemeralArtifactsInWork(t *testing.T) {
 		if err != nil {
 			t.Fatalf("CheckResidual: %v", err)
 		}
-		if f := findByID(t, residual, "ephemeral-artifacts-in-work"); f.Passed || !strings.Contains(f.Message, "coverage.out") {
+		f := findByID(t, residual, "ephemeral-artifacts-in-work")
+		if f.Passed || !strings.Contains(f.Message, "coverage.out") {
 			t.Fatalf("expected CheckResidual to fail ephemeral-artifacts-in-work on coverage.out, got %+v", f)
+		}
+		if !strings.Contains(f.Hint, "Remove") || !strings.Contains(f.Hint, ".work/tmp/") {
+			t.Fatalf("brownfield CheckResidual hint %q must guide removal without assuming make clean exists", f.Hint)
 		}
 	})
 }

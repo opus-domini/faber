@@ -167,7 +167,7 @@ var findingHints = map[string]string{
 	"nonempty-test-script":    hintRestoreOrForceUpdate,
 	manifestCheckID:           hintRunFaberUpdate,
 	"work-gitignored":         "Add `.work/` to .gitignore so local references, logs, and scratch files are never committed (migrate any legacy `.refs/` or `.tmp/` into `.work/`)",
-	ephemeralArtifactsCheckID: "Run `make clean` or write outputs under .work/tmp/",
+	ephemeralArtifactsCheckID: "Remove these root files (or run `make clean`) and write outputs under .work/tmp/",
 	"specs-no-binaries":       "Remove binary media or HTML previews from specs/ (keep text/Mermaid in specs/, move durable visuals to docs/assets/<topic>/, or disposable previews to .work/tmp/previews/)",
 	"docs-docsify":            "Add Docsify entry files `docs/.nojekyll`, `docs/index.html`, and `docs/_sidebar.md`",
 	"cap-web-embed":           "Restore `internal/ui/embed.go` with `//go:embed all:dist` for the web capability",
