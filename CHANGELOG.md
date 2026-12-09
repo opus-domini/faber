@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.1](https://github.com/opus-domini/faber/compare/v0.2.0...v0.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **audit:** clarify ephemeral-artifacts-in-work hint for brownfield repos ([a6f85b4](https://github.com/opus-domini/faber/commit/a6f85b4e98d30f9ff1310c02b63b399bcc31bdd7))
+* **cli:** order skills-link before baseline commit and size doctor column dynamically ([ff47334](https://github.com/opus-domini/faber/commit/ff473347d0e1b39cf5ce477a46c0d0428c37b8e4))
+* **skills:** replace Faber possessive wording in sdlc-preview ([5846e52](https://github.com/opus-domini/faber/commit/5846e522ed3bc3c092ea273c131f07d5b81372e2))
+
+
+### Documentation
+
+* document .claude/skills tracking choice and updated next-steps order ([8caf96f](https://github.com/opus-domini/faber/commit/8caf96f576c9e3b78c0326f76cb81a10350300e1))
+
 ## [0.2.0](https://github.com/opus-domini/faber/compare/v0.1.3...v0.2.0) (2026-12-09)
 
 
