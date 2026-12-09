@@ -1345,6 +1345,149 @@ func TestCLINewNextStepsOfferSkillsLinkWithoutWritingVendorPaths(t *testing.T) {
 	}
 }
 
+func TestCLIFindingIDColumnAlignsToLongestID(t *testing.T) {
+	// assertAligned requires every finding row to start its name at one shared column,
+	// at least one space after the longest ID in the listing.
+	assertAligned := func(t *testing.T, output, badge string, findings []audit.Finding) {
+		t.Helper()
+		longest := 0
+		for _, f := range findings {
+			longest = max(longest, len(f.ID))
+		}
+		lines := strings.Split(output, "\n")
+		nameCol := -1
+		for _, f := range findings {
+			prefix := "  [" + badge + "] " + f.ID + " "
+			row := ""
+			for _, line := range lines {
+				if strings.HasPrefix(line, prefix) {
+					row = line
+					break
+				}
+			}
+			if row == "" {
+				t.Fatalf("no %s row for %q in output:\n%s", badge, f.ID, output)
+			}
+			col := strings.Index(row, " "+f.Name+" (") + 1
+			if col <= len("  ["+badge+"] ")+longest {
+				t.Fatalf("name of %q starts at column %d, not after the %d-char ID column:\n%s", f.ID, col, longest, output)
+			}
+			if nameCol == -1 {
+				nameCol = col
+			} else if col != nameCol {
+				t.Fatalf("name of %q starts at column %d, want %d (misaligned):\n%s", f.ID, col, nameCol, output)
+			}
+		}
+	}
+
+	t.Run("check", func(t *testing.T) {
+		target := filepath.Join(t.TempDir(), "align-check")
+		var out, errBuf bytes.Buffer
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{
+			"new", "align-check", "--dir", target, "--git-init=false", "--non-interactive", "--json",
+		}, healthyDoctorDeps()); code != exitOK {
+			t.Fatalf("new exit = %d, err=%s", code, errBuf.String())
+		}
+		out.Reset()
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"check", target, "--json"}, healthyDoctorDeps()); code != exitOK {
+			t.Fatalf("check --json exit = %d, out=%s", code, out.String())
+		}
+		var rep audit.Report
+		if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
+			t.Fatalf("decode check json: %v", err)
+		}
+		out.Reset()
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"check", target}, healthyDoctorDeps()); code != exitOK {
+			t.Fatalf("check exit = %d, out=%s", code, out.String())
+		}
+		assertAligned(t, out.String(), "PASS", rep.Findings)
+	})
+
+	t.Run("init checklist", func(t *testing.T) {
+		repo := t.TempDir()
+		if err := os.WriteFile(filepath.Join(repo, "go.mod"), []byte("module example.com/align-init\n\ngo 1.27.4\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		// A root coverage profile puts the longest base rule ID into the residual checklist.
+		if err := os.WriteFile(filepath.Join(repo, "coverage.out"), []byte("mode: set\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var out, errBuf bytes.Buffer
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"init", repo, "--dry-run", "--json"}, healthyDoctorDeps()); code != exitOK {
+			t.Fatalf("init --dry-run --json exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+		}
+		var rep updater.InitReport
+		if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
+			t.Fatalf("decode init json: %v", err)
+		}
+		if len(rep.Checklist) < 2 {
+			t.Fatalf("expected several checklist items to compare, got %+v", rep.Checklist)
+		}
+		out.Reset()
+		if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"init", repo, "--dry-run"}, healthyDoctorDeps()); code != exitOK {
+			t.Fatalf("init --dry-run exit = %d, out=%s", code, out.String())
+		}
+		assertAligned(t, out.String(), "TODO", rep.Checklist)
+	})
+}
+
+func TestCLIManagedPathColumnAlignsToLongestPath(t *testing.T) {
+	const reason = "(new managed harness file)"
+	// assertAligned requires every created row to start its reason at one shared
+	// column, with at least one long sdlc-preview asset path among the rows.
+	assertAligned := func(t *testing.T, output string, wantRows int) {
+		t.Helper()
+		reasonCol, rows, previewRows := -1, 0, 0
+		for line := range strings.SplitSeq(output, "\n") {
+			col := strings.Index(line, reason)
+			if col < 0 {
+				continue
+			}
+			rows++
+			if strings.Contains(line, ".agents/skills/sdlc-preview/assets/") || strings.Contains(line, ".agents/skills/sdlc-preview/scripts/") {
+				previewRows++
+			}
+			if reasonCol == -1 {
+				reasonCol = col
+			} else if col != reasonCol {
+				t.Fatalf("reason starts at column %d, want %d (misaligned) in %q:\n%s", col, reasonCol, line, output)
+			}
+		}
+		if rows < wantRows || previewRows == 0 {
+			t.Fatalf("got %d created rows (%d sdlc-preview asset rows), want at least %d including a preview asset:\n%s", rows, previewRows, wantRows, output)
+		}
+	}
+
+	repo := t.TempDir()
+	if err := os.WriteFile(filepath.Join(repo, "go.mod"), []byte("module example.com/align-paths\n\ngo 1.27.4\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. init creates every managed harness file.
+	var out, errBuf bytes.Buffer
+	if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"init", repo}, healthyDoctorDeps()); code != exitOK {
+		t.Fatalf("init exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	harness, err := templates.CanonicalHarnessFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertAligned(t, out.String(), len(harness))
+
+	// 2. A short and a long managed path go missing after adoption, so update recreates both.
+	for _, rel := range []string{".agents/skills/sdlc-docs/SKILL.md", ".agents/skills/sdlc-preview/assets/preview-shell.html"} {
+		if err := os.Remove(filepath.Join(repo, filepath.FromSlash(rel))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out.Reset()
+	errBuf.Reset()
+	if code := execute(context.Background(), strings.NewReader(""), &out, &errBuf, []string{"update", repo}, healthyDoctorDeps()); code != exitOK {
+		t.Fatalf("update exit = %d, out=%s err=%s", code, out.String(), errBuf.String())
+	}
+	assertAligned(t, out.String(), 2)
+}
+
 func TestCLIDoctorFailsWhenGolangciLintBuiltWithOlderGoMinor(t *testing.T) {
 	// doctor runs from a subdirectory of a module whose go.mod targets go 1.27, so the
 	// command must hand its working directory to doctor, which walks up to that go.mod.

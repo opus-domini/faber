@@ -190,9 +190,10 @@ func printInitReport(w io.Writer, report updater.InitReport, s styler) {
 	_, _ = fmt.Fprintf(w, "  Manifest:     %s\n", formatInitManifestStatus(report))
 
 	_, _ = fmt.Fprintln(w, "\nManaged harness files:")
+	pathWidth := changePathWidth(report.Changes)
 	for _, c := range report.Changes {
 		if c.Reason != "" {
-			_, _ = fmt.Fprintf(w, "  [%s] %-44s (%s)\n", s.actionBadge(string(c.Action)), c.Path, c.Reason)
+			_, _ = fmt.Fprintf(w, "  [%s] %-*s (%s)\n", s.actionBadge(string(c.Action)), pathWidth, c.Path, c.Reason)
 		} else {
 			_, _ = fmt.Fprintf(w, "  [%s] %s\n", s.actionBadge(string(c.Action)), c.Path)
 		}
@@ -212,8 +213,9 @@ func printInitReport(w io.Writer, report updater.InitReport, s styler) {
 
 	if len(report.Checklist) > 0 {
 		_, _ = fmt.Fprintf(w, "\nManual checklist (%d remaining Golden Path item(s)):\n", len(report.Checklist))
+		idWidth := findingIDWidth(report.Checklist)
 		for _, f := range report.Checklist {
-			_, _ = fmt.Fprintf(w, "  [%s] %-22s %s (%s)\n", s.badge("TODO"), f.ID, f.Name, f.Message)
+			_, _ = fmt.Fprintf(w, "  [%s] %-*s %s (%s)\n", s.badge("TODO"), idWidth, f.ID, f.Name, f.Message)
 			if f.Hint != "" {
 				_, _ = fmt.Fprintf(w, "         %s %s\n", s.hintLabel(), f.Hint)
 			}

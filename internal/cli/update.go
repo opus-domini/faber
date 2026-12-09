@@ -85,9 +85,10 @@ func printUpdateReport(w io.Writer, report updater.Report, s styler) {
 	default:
 		_, _ = fmt.Fprintf(w, "  Manifest: %s (unchanged)\n", report.PreviousVersion)
 	}
+	pathWidth := changePathWidth(report.Changes)
 	for _, c := range report.Changes {
 		if c.Reason != "" {
-			_, _ = fmt.Fprintf(w, "  [%s] %-44s (%s)\n", s.actionBadge(string(c.Action)), c.Path, c.Reason)
+			_, _ = fmt.Fprintf(w, "  [%s] %-*s (%s)\n", s.actionBadge(string(c.Action)), pathWidth, c.Path, c.Reason)
 		} else {
 			_, _ = fmt.Fprintf(w, "  [%s] %s\n", s.actionBadge(string(c.Action)), c.Path)
 		}
@@ -100,4 +101,14 @@ func printUpdateReport(w io.Writer, report updater.Report, s styler) {
 	if report.NextAction != "" {
 		_, _ = fmt.Fprintf(w, "Next: %s\n", report.NextAction)
 	}
+}
+
+// changePathWidth sizes the managed-path column from the longest path in the
+// listing, so a long managed path never pushes its reason out of line.
+func changePathWidth(changes []updater.Change) int {
+	width := 0
+	for _, c := range changes {
+		width = max(width, len(c.Path))
+	}
+	return width
 }

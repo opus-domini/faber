@@ -56,15 +56,26 @@ func newCheckCmd(stdoutIsTTY func() bool) *cobra.Command {
 
 func printAuditReport(w io.Writer, report audit.Report, s styler) {
 	_, _ = fmt.Fprintf(w, "Faber Golden Path Audit: %s\n", report.Path)
+	idWidth := findingIDWidth(report.Findings)
 	for _, f := range report.Findings {
 		badge := "PASS"
 		if !f.Passed {
 			badge = "FAIL"
 		}
-		_, _ = fmt.Fprintf(w, "  [%s] %-22s %s (%s)\n", s.badge(badge), f.ID, f.Name, f.Message)
+		_, _ = fmt.Fprintf(w, "  [%s] %-*s %s (%s)\n", s.badge(badge), idWidth, f.ID, f.Name, f.Message)
 		if !f.Passed && f.Hint != "" {
 			_, _ = fmt.Fprintf(w, "         %s %s\n", s.hintLabel(), f.Hint)
 		}
 	}
 	_, _ = fmt.Fprintf(w, "Summary: %d passed, %d failed\n", report.PassedCount, report.FailedCount)
+}
+
+// findingIDWidth sizes the finding-ID column from the longest ID in the listing,
+// so a new long rule ID never collapses the gap before the name column.
+func findingIDWidth(findings []audit.Finding) int {
+	width := 0
+	for _, f := range findings {
+		width = max(width, len(f.ID))
+	}
+	return width
 }
