@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/opus-domini/faber/compare/v0.1.2...v0.1.3) (2026-12-09)
+
+
+### Features
+
+* **audit:** enforce .work/tmp for coverage and test artifacts ([b3050eb](https://github.com/opus-domini/faber/commit/b3050eb52ac7d53f55ac8ff0cbc0a41a6e12b193))
+
 ## [0.1.2](https://github.com/opus-domini/faber/compare/v0.1.1...v0.1.2) (2026-12-08)
 
 
