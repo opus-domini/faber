@@ -1040,6 +1040,44 @@ body.close .sidebar-toggle {
   color: #fb923c;
 }
 
+/* Task links are a plain list in a Markdown reader. */
+.markdown-section .learning-paths ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.markdown-section .learning-paths li {
+  margin: 0;
+}
+
+.markdown-section .learning-paths a {
+  display: block;
+  height: 100%;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.96rem;
+  line-height: 1.65;
+}
+
+.markdown-section .learning-paths a:is(:hover, :focus-visible) {
+  background: var(--surface-hover);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.markdown-section .learning-paths strong {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+
 /* Tables */
 .markdown-section table {
   width: 100%;

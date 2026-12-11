@@ -1,114 +1,35 @@
-<div align="center">
-  <img src="assets/images/logo.png" alt="Faber logo" width="260" data-no-zoom />
-  <hr />
-  <p><strong>Craft Go repositories with guardrails that fail the build, not just prompts. Built for humans and AI agents.</strong></p>
-</div>
+# Verifiable engineering standards for Go
 
-Rules written only in prose (`AGENTS.md`, review comments) erode as AI agents refactor, yet agents fix a failing linter or test at once. `faber` is a single static Go binary that turns those rules into checks that fail: it scaffolds Go repositories with `depguard` boundaries and agent skills built in, adopts existing repositories without touching business code, and audits both with `faber check`.
+Faber is a standalone CLI for Go teams. It helps people and AI agents apply the same rules for package boundaries, tests and documentation, from the first build through later upgrades.
 
-## Try in 60 Seconds
+## Where are you starting?
 
-Install `faber`, scaffold a service, and run its local CI gate:
+<nav class="learning-paths" aria-label="Getting started">
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
-faber new my-api --cli --api --storage
-cd my-api && mise install
-make tidy && make ci-fast
-```
+- [**Build a Go service** Generate an HTTP service with SQLite and make your first request.](/getting-started/quickstart.md)
+- [**Adopt an existing repo** Preview the files Faber would add and fit them into your build.](/getting-started/adoption.md)
+- [**Upgrade safely** Protect local edits and identify the work your team still owns.](/guide/upgrades.md)
 
-The [Quickstart](/getting-started/quickstart.md) covers prerequisites, `faber doctor`, setups without mise, and adopting an existing repository.
+</nav>
 
-## Composable Capabilities
+## What does a green check prove?
 
-`faber new` always writes the base files and adds one capability per flag; `faber init` accepts the same flags to record capabilities in `.faber.json` without generating their files.
+Someone renames a Go test. The old filter selects nothing and the package still passes. Faber ships a script that requires a passing test by name. [Reproduce the failure and fix it](/guide/verification.md) in a disposable project.
 
-| Flag | What it adds |
-|---|---|
-| *(base)* | `.faber.json`, `mise.toml`, `.golangci.yml` (`depguard`), `Makefile`, least-privilege CI (`make ci-fast`; `make vuln` on `main`), `.gitignore` entry for the `.work/` workspace, Docsify + `TestDocsSidebar`, `AGENTS.md`, 8 `sdlc-*` skills, `specs/README.md`, `scripts/go-test-nonempty.sh` |
-| `--cli` | Grouped Cobra CLI (`doctor`, `version`, `completion`) with exit codes `0`/`1`/`64`; `doctor --json` reports health, and any error under `--json` prints a JSON error envelope |
-| `--api` | `net/http` server with `/healthz`, `/api/v1/status`, isolated DTOs, and graceful shutdown |
-| `--storage [engine]` | `internal/storage` port and `depguard`-isolated adapter (`sqlite` default, `postgres`, `mysql`, `mariadb`) |
-| `--web` | Vite + React + TypeScript SPA in `web/` embedded via `//go:embed` (implies `--api`) |
-| `--daemon` | Background lifecycle manager in `internal/daemon/` and user systemd unit |
-| `--omarchy` | Omarchy bar plugin under `internal/omarchy/plugin/`, installed with `make install-omarchy` (implies `--cli`) |
+| Question | Command | What you learn |
+|---|---|---|
+| Is the rule in place? | `faber check .` | Which files, settings and declared capabilities match structural rules. |
+| Does it catch a mistake? | `make docs-check` | Whether the named test catches a broken sidebar link. |
+| Will this change build? | `make ci-fast` | Whether the code you tested passes the local build and quality checks. |
 
-Only `--storage`, `--web`, and `--omarchy` add [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) to `faber check`; `--cli`, `--api`, and `--daemon` add none.
+Each command has a different scope. A successful local build leaves remote CI, release and runtime behavior to be verified separately. [Lead a change](/overview/sdlc-model.md) shows how to record those distinctions.
 
-## Why Faber Exists
+## What stays in your hands
 
-`faber` rests on three design choices:
+`faber new` writes a complete starter once. After that, the team owns application code, dependencies, Make targets, CI and living documentation. `faber init` and `faber update` manage [13 files and a manifest](/reference/manifest.md), including the documentation test, the test runner and the agent instructions. We call this set the **harness**.
 
-1. **Mechanical guardrails over prompt hope:** generated repositories ship `depguard` package boundaries, the `TestDocsSidebar` contract test, and `scripts/go-test-nonempty.sh`, and `faber check` audits the Golden Path: the [base invariants](/reference/audit-and-makefile.md#base-invariants) plus the capability rules declared in `.faber.json` ([ADR 0001](/adr/0001-golden-path-harness.md)).
-2. **Versioned intent and honest verification:** specs stay text-only in `specs/`, living docs stay in `docs/`, scratch stays in `.work/`, and verification pairs modest coverage floors with contract tests and Go fuzzing ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)).
-3. **Safe evolution and agent-friendly CLI:** `.faber.json` tracks the [13 managed harness files](/reference/manifest.md#managed-files) (the 8 `sdlc-*` skills with their assets and scripts, `specs/README.md`, `scripts/go-test-nonempty.sh`, and `internal/contract/docs_test.go`) by SHA-256, so `faber update` touches only those files and `.faber.json` ([ADR 0002](/adr/0002-managed-manifest-and-updates.md)). All commands share exit codes `0`/`1`/`64`, all but `completion` support `--json`, and the three that write files support `--dry-run` ([CLI Commands: Agent-First CLI Contract](/reference/cli.md#agent-first-cli-contract), [ADR 0004](/adr/0004-zero-tui-agent-first-cli.md)).
+Your project can run its checks without installing Faber in CI. If you already maintain a different build system or documentation format, preview the [audit rules](/reference/audit-and-makefile.md) before adopting the full convention.
 
-## Scope and Limits
+## Explore the design
 
-These bullets bound the product; mechanism-level limits live in [Faber CLI Internals: Limitations and Non-Goals](/architecture/overview.md#limitations-and-non-goals).
-
-- **What `faber` owns:** after creation, only `.faber.json` and the [managed harness files](/reference/manifest.md#managed-files); `faber update` never upgrades other files.
-- **No in-place customization:** a local edit to a managed file is never overwritten without `--force`: `faber update` reports it as a `conflict` and exits `1`, and `faber check` fails `faber-manifest` until the file is reverted or replaced with `faber update --force` ([Manifest (.faber.json): Editing Rules](/reference/manifest.md#editing-rules)).
-- **No rule waivers:** `faber check` has no skip flag; its only option is `--json`.
-- **GitHub Actions only:** the `ci-workflow` rule audits `.github/workflows/ci.yml`.
-- **Platforms:** release archives and `install.sh` cover Linux and macOS on `amd64` and `arm64`.
-- **Layout:** one Go module with `go.mod` at the repository root, which `faber init` requires.
-- **Starter prose:** built-in `en` and `pt-BR` (also used for `pt`); other BCP-47 language tags get English starter text.
-
-## Repository Lifecycle
-
-`faber` separates scaffolding, adoption, auditing, and harness upgrades into four distinct verbs; the dotted arrow marks an optional next step:
-
-```mermaid
-flowchart TD
-  subgraph SG_ENTRY["Project Entry"]
-    NEW["faber new<br/>Scaffold a new Go repo"]
-    INIT["faber init<br/>Adopt an existing Go repo"]
-  end
-
-  MANIFEST[".faber.json<br/>Capabilities, locales, SHA-256<br/>(13 managed harness files)"]
-
-  CHECK["faber check<br/>Read-only audit (local or CI)"]
-  UPDATE["faber update<br/>3-way SHA-256 upgrades"]
-
-  NEW --> MANIFEST
-  INIT -->|"never edits business code"| MANIFEST
-  MANIFEST --> CHECK
-  MANIFEST --> UPDATE
-  UPDATE -->|"updates baseline"| MANIFEST
-  CHECK -. "drift or upgrade" .-> UPDATE
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-
-  class NEW,INIT entry
-  class MANIFEST domain
-  class CHECK readonly
-  class UPDATE core
-```
-
-*`new` writes the whole scaffold once; `init` and `update` write only `.faber.json` and the managed harness files; `check` only reads and reports.*
-
-## Where to Start
-
-Each row routes a task to the page that owns it, in sidebar order:
-
-| What you want to do | Read next |
-|---|---|
-| Install `faber`, scaffold a new repo, or adopt an existing one | [Quickstart](/getting-started/quickstart.md) |
-| Understand generated app layers, `depguard` rules, and stack trade-offs | [Generated App Blueprint](/guide/project-blueprint.md) |
-| Add features and tests, run the service, fix common failures, and upgrade the harness | [Evolving Generated Apps](/guide/evolving-apps.md) |
-| Learn the spec-driven workflow, proportionality tracks, `.work/` layout, and verification pyramid | [Operating Model](/overview/sdlc-model.md) |
-| Look up CLI commands, flags, locales, and adoption or upgrade flows | [CLI Commands](/reference/cli.md) |
-| Look up `.faber.json` fields, the managed files, and what is safe to edit | [Manifest (.faber.json)](/reference/manifest.md) |
-| Look up the base invariants, capability rules, and `Makefile` targets | [Audit Rules and Makefile](/reference/audit-and-makefile.md) |
-| Use the 8 `sdlc-*` agent skills to specify, research, plan, preview, challenge, implement, review, and document changes | [SDLC Skills Catalog](/reference/skills.md) |
-| Verify a downloaded release or inspect the release pipeline | [Releasing and Verification](/reference/releasing.md) |
-| Inspect `faber`'s own package layers, design principles, how it verifies its claims, and its limitations | [Faber CLI Internals](/architecture/overview.md) |
-| Read the permanent design decisions behind `faber` | [Decisions (ADRs)](/adr/) |
-
----
-
-Next: [Quickstart](/getting-started/quickstart.md)
+Follow a request through the [generated application](/guide/project-blueprint.md), see how [Faber tests its own promises](/architecture/overview.md), or read [why upgrades stop on conflicts](/adr/0007-ownership-and-evidence.md). Each decision record includes the alternatives considered and the costs of the choice.

@@ -30,7 +30,6 @@ Trimmed to 2 of the 13 managed files:
   },
   "managed_files": {
     ".agents/skills/sdlc-challenge/SKILL.md": "sha256:<64 hex>",
-    ...
     "specs/README.md": "sha256:<64 hex>"
   }
 }
@@ -45,7 +44,7 @@ The file has four top-level keys, which `faber` checks against these rules each 
 | Field | Rules |
 |---|---|
 | `schema_version` | Required integer, at least `1`. A value above the schema the installed binary supports (`1` today, printed by `faber version --json`) fails with "upgrade faber first". |
-| `faber_version` | Required. `faber new` and `faber init` write the running binary's version. `faber update` sets it to the running binary's version, older or newer, only when every managed file converges without a conflict; no command rejects a newer value. |
+| `faber_version` | Required. Use `dev` or a Go semantic version with optional leading `v`. Short forms such as `1.2` follow Go precedence. Prereleases sort below the corresponding final release and build metadata does not affect ordering. [Version rules](/guide/upgrades.md#choose-the-binary) apply before any forced replacement. |
 | `project.name` | Required. `faber new` writes its `<name>` argument (the project name). `faber init` always writes the target directory's base name, and no flag overrides it. |
 | `project.module` | Required and non-empty. `--module` sets it on both commands. Otherwise `faber new` defaults it to `$FABER_MODULE_PREFIX/<name>` (`example.com/<name>` when the variable is unset), and `faber init` reads the `module` line of `go.mod`. `faber new` checks the value as a Go module path whatever its source; `faber init` checks only a `--module` value. A value read from `go.mod` or edited by hand only has to be non-empty. |
 | `project.author` | Free text: `Maintainer` unless `--author` or `$FABER_AUTHOR` sets it. |
@@ -69,11 +68,11 @@ Each token records one capability, selected with its flag on `faber new` or `fab
 - **Storage:** `faber new` writes at most one storage token; `faber init` can infer several.
 - **Implications:** `faber new` always writes `api` with `web` and `cli` with `omarchy`. `faber init` adds them too, unless `--api=false` or `--cli=false` is passed.
 - **Audit effect:** `storage:<engine>`, `web`, and `omarchy` turn on [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) in `faber check`. `cli`, `api`, and `daemon` turn on none.
-- **No validation:** `faber` accepts any string and `faber check` matches tokens exactly, so a misspelled token such as `storage:sqllite` silently disables its rule.
+- **Validation.** Unknown and duplicate tokens make the manifest invalid. For example, correct `storage:sqllite` to `storage:sqlite` before retrying. A missing list is treated as empty.
 
 ### Parsing and Output
 
-`faber` decodes the file strictly: an unknown key, content after the closing brace, or a value that breaks the rules in the Fields table fails the load. The one tolerated extra is a legacy `project.go_version` key, which is accepted on read and dropped the next time `faber` writes the file; the Go version lives in `go.mod` and `mise.toml`. When the file fails to load, `faber check` fails `faber-manifest` and skips the capability rules. `faber update` writes nothing and exits `1`, or `64` when the invalid value is a language tag.
+The reader checks the schema header first, so unknown fields in a future schema still yield upgrade guidance. Within a supported schema, an unknown key, content after the closing brace, or a value that breaks the rules in the Fields table fails the load. The one tolerated extra is a legacy `project.go_version` key, which is accepted on read and dropped the next time `faber` writes the file; the Go version lives in `go.mod` and `mise.toml`. When the file fails to load, `faber check` fails `faber-manifest` and skips the capability rules. `faber update` writes nothing and exits `1`, or `64` when the invalid value is a language tag.
 
 `faber` writes the file with 2-space indentation, a trailing newline, keys in the order shown in the example, `managed_files` sorted by path, and no timestamps. `faber update` rewrites it only when its content changes, so a run that changes nothing leaves it byte-identical.
 
@@ -94,12 +93,12 @@ Each token records one capability, selected with its flag on `faber new` or `fab
 | `.agents/skills/sdlc-review/SKILL.md` | Core skill: audit the diff into `review.md` |
 | `.agents/skills/sdlc-specify/SKILL.md` | Core skill: write `spec.md` |
 | `internal/contract/docs_test.go` | `TestDocsSidebar`, the docs sidebar contract test |
-| `scripts/go-test-nonempty.sh` | Executable (`+x`): runs `go test` and fails when no test with the given name prefix ran |
+| `scripts/go-test-nonempty.sh` | Executable (`+x`): runs `go test` and requires a matching top-level test to pass |
 | `specs/README.md` | Layout and rules for `specs/` |
 
 `faber check` compares every file in this table with its baseline hash under `faber-manifest`, and also requires `+x` on the two executable files. In the `faber` repository, `TestDocsReferences` fails when this table and `templates.CanonicalHarnessFiles()` disagree on a path or on which files are executable.
 
-The set comes from the templates embedded in the installed `faber` binary, so a release can grow it: v0.1.0 shipped 9. When a newer binary adds files, `faber update` creates them and records their baselines; until then, that binary's `faber check` fails `faber-manifest` (see [Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated)). If a release stops managing a file, `faber update` keeps its entry in `managed_files` and no command compares it with the disk; `faber init --force` drops it when it rebuilds the manifest.
+The set comes from the templates embedded in the installed `faber` binary, so a release can grow it: v0.1.0 shipped 9. When a newer binary adds files, `faber update` creates them and records their baselines; until then, that binary's `faber check` fails `faber-manifest` (see [Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated)). If a release stops managing a file, `faber update` keeps its entry in `managed_files` and lists the path in `assessment.retired_files` without comparing it with disk; `faber init --force` drops it when it rebuilds the manifest.
 
 ## Editing Rules
 
@@ -115,7 +114,7 @@ Edit only the `project` metadata by hand:
 
 Do not hand-edit `managed_files`, `faber_version`, or `schema_version`; `faber` writes all three.
 
-`faber init --force` rebuilds `project` from the repository layout and `go.mod`, keeping only `author`, `docs_lang`, and `specs_lang`, so re-apply any hand-edited capabilities with explicit flags (see [CLI Commands: faber init](/reference/cli.md#faber-init)).
+`faber init --force` retains declared capabilities, including exclusions such as `--api=false` for `web`. Explicit capability flags override the stored values. Name and module are derived again, and author and locales follow [the documented precedence](/reference/cli.md#metadata-locale-and-capability-precedence). Reinitialization rebuilds the managed inventory, so preview it separately.
 
 Commit `.faber.json` with the managed files, so every clone and every `faber check` run compares against the same baselines.
 

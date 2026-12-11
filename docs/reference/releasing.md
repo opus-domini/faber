@@ -59,6 +59,12 @@ shasum -a 256 --ignore-missing -c "faber-${VERSION}-checksums.txt"
 
 The checksums manifest lists every archive and SBOM, so this step verifies the downloaded SBOM as well as the archive.
 
+## What to review before a release
+
+Run `make ci-full` in a full checkout. The [lifecycle tests](/architecture/overview.md#reproduce-an-upgrade-and-a-first-build) exercise complete generated projects and upgrades from earlier releases. For each change, document the affected versions, managed files, manual changes to team-owned files, recovery steps and a command that proves success. The [documentation test upgrade](/guide/upgrades.md#wire-the-documentation-test) is an example.
+
+A successful local run establishes the behavior of the tested checkout. Check the remote run for the exact release SHA separately, including `lifecycle`, `ci-fast` and the mainline vulnerability scan.
+
 ## Maintainer Release Pipeline
 
 `faber` uses a two-stage, CI-gated release pipeline owned by **Release Please** and **GoReleaser v2**, running entirely on public GitHub-hosted runners (`ubuntu-latest`) with SHA-pinned GitHub Actions and least-privilege `permissions`. The `ci.yml` jobs that gate a release are described in [Faber CLI Internals: How Faber Verifies Itself](/architecture/overview.md#how-faber-verifies-itself).

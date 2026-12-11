@@ -45,6 +45,7 @@ flowchart TB
   CLI --> DOCTOR
 
   SCAFFOLD --> TMPL
+  SCAFFOLD --> MANIFEST
   UPDATER --> TMPL
   UPDATER --> MANIFEST
   AUDIT --> TMPL
@@ -100,15 +101,15 @@ Each principle names the mechanism that applies it and the ADR that records it:
 | Disposable state stays out of Git | `faber check` checks that `.gitignore` lists `.work/` (`work-gitignored`), that no root test or coverage output that `make clean` removes exists on disk (`ephemeral-artifacts-in-work`), and that no file under `specs/` has an image, video, PDF, or HTML extension (`specs-no-binaries`) | [ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md) |
 | Coverage is a floor, not a target | A modest floor plus fuzzing, the golden matrix, and the Anti-Test-Theater rule (instructed by `sdlc-implement`, flagged by `sdlc-review` Axis 5) | [ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md) |
 | One English source, explicit project locales | Single-source English skills; `docs_lang` and `specs_lang` in `.faber.json` | [ADR 0006](/adr/0006-english-core-and-project-locales.md) |
-| Standard library first | Cobra is the only direct dependency; the TUI stack and a TOML parser were rejected | [ADR 0002](/adr/0002-managed-manifest-and-updates.md)<br>[ADR 0004](/adr/0004-zero-tui-agent-first-cli.md) |
+| Two direct dependencies | Cobra handles CLI parsing. `golang.org/x/mod` provides release ordering and Go import path validation. The distributed executable remains self-contained. | [ADR 0007](/adr/0007-ownership-and-evidence.md) |
 
 The sections below explain the decisions that shape the code most; where each mechanism stops is listed in [Limitations and Non-Goals](/architecture/overview.md#limitations-and-non-goals).
 
-### Why a Strict 13-File Managed Harness Boundary (Not the Whole Repository)
+### Why ownership stops at the shared files
 
-Scaffolding tools that attempt 3-way merges across the entire repository (including `cmd/`, `internal/api/`, `Makefile`, and `.golangci.yml`) hit merge conflicts as soon as a team edits those files. In practice, that causes merge fatigue and abandoned upgrades.
+Consider a team with custom deployment steps in its Makefile. Owning the entire file would let Faber upgrade one test command, but would also make it responsible for preserving the deployment logic. The [upgrade example](/guide/upgrades.md#wire-the-documentation-test) shows what stays manual.
 
-`faber` instead defines a small, stable contract of 13 [managed harness files](/reference/manifest.md#managed-files). Each file is tracked by SHA-256 in `.faber.json` and upgraded on its own by the 3-way SHA-256 check in [CLI Commands: faber update](/reference/cli.md#faber-update). The ownership boundary and the rejected whole-repository merge are recorded in [ADR 0002](/adr/0002-managed-manifest-and-updates.md); brownfield adoption is recorded in [ADR 0003](/adr/0003-brownfield-init.md).
+`faber` instead defines a small, stable contract of 13 [managed harness files](/reference/manifest.md#managed-files). Each file is tracked by SHA-256 in `.faber.json` and classified independently by the 3-way SHA-256 check in [CLI Commands: faber update](/reference/cli.md#faber-update). The ownership boundary and the rejected whole-repository merge are recorded in [ADR 0002](/adr/0002-managed-manifest-and-updates.md); brownfield adoption is recorded in [ADR 0003](/adr/0003-brownfield-init.md).
 
 After creation, application code, CI workflows, `.gitignore`, and `.golangci.yml` belong to the team, and `faber init` never writes them in an adopted repository. Instead of rewriting those files, `faber check` audits them and prints a `hint` for each failing finding.
 
@@ -141,7 +142,7 @@ The `internal/cli` layer hosts the Cobra command tree, the stdlib wizard (`new.g
 
 ## How Faber Verifies Itself
 
-`faber` holds its own repository to the contracts it ships. Every check below runs inside `make ci-fast` (fuzz targets only as their seed corpora), so a broken contract fails the pull request instead of reaching a release or a generated repository:
+The following checks run in `make ci-fast`, including seed cases for fuzz targets. The release and first-build exercises below run separately.
 
 - **`TestDocsSidebar` (`internal/contract/docs_test.go`):** fails if any link in `docs/_sidebar.md`, or in a directory index linked from it (such as `docs/adr/README.md`), targets a missing file, or if any other `.md` page under `docs/` (outside `docs/assets/`) is reachable from neither; `docs/README.md`, `docs/_sidebar.md`, and `docs/_404.md` are exempt. It reads only those links and strips `#` fragments. It ships as one of the managed harness files, so generated and adopted repositories run it too, without the body-link and anchor checks of `TestDocsReferences`.
 - **`TestDocsReferences` (`internal/contract/docs_references_test.go`):** runs only in the `faber` repository. It resolves every link, image, and anchor in `docs/` the way Docsify 4.13.1 does with this portal's `relativePath: true`, and fails on a missing page, asset, or heading id. `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, and `SECURITY.md` get GitHub's path and heading-id rules instead. It also fails when a backticked `Test*` or `Fuzz*` name matches no function in a `_test.go` or `_test.go.tmpl` file. Two tables are checked against the code: each test in [Claims and Their Proofs](/architecture/overview.md#claims-and-their-proofs) must be defined in its row's package, and the [Managed Files](/reference/manifest.md#managed-files) table must list exactly the embedded harness files and mark the executable ones. A link form it cannot resolve, such as a reference-style link, fails instead of being skipped; `TestDocsReferencesHeadingIDs` pins its port of Docsify's heading ids.
@@ -152,6 +153,19 @@ The `internal/cli` layer hosts the Cobra command tree, the stdlib wizard (`new.g
 - **Golden matrix (`internal/scaffold/golden_test.go`):** `TestGoldenGeneratedProjectsCompileTestAndLint` generates 9 of the 90 capability combinations, from `base` to `full-capabilities` and covering every storage engine. `TestGoldenDepguardBlocksSQLiteLeak` is its negative proof. Both skip under `-short`. When `golangci-lint` is missing, both fail if `CI` is truthy; otherwise the matrix skips only its lint step and the negative proof skips entirely.
 - **Fuzzing and a modest coverage floor:** native fuzz targets cover path cleaning (`FuzzCleanRel`), manifest parsing (`FuzzParse`), project validation (`FuzzValidate`), argument normalization (`FuzzNormalizeArgs`), and `golangci-lint` version parsing (`FuzzParseGolangciVersion`). Every unfiltered `go test` run executes their seed corpora; `make fuzz` explores further and runs only locally. They complement the coverage floor (`COVERAGE_MIN ?= 75` in `faber`, `65` in generated repositories) and the Anti-Test-Theater rule ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)).
 
+### Reproduce an upgrade and a first build
+
+In a full clone with the [contributor toolchain](https://github.com/opus-domini/faber/blob/main/CONTRIBUTING.md), run the same targets used by the lifecycle job.
+
+```bash
+make test-generated
+make test-upgrade
+```
+
+`test-generated` builds a base project named `domain`, a service named `cobra` and a web project named `time`. Each must pass the structural audit, `make tidy` and `make ci-fast`. The web case runs npm, Vitest and the frontend build, then checks for generated assets. The names exercise real import collisions.
+
+`test-upgrade` builds historical sources pinned to the release commits for v0.1.0, v0.1.3 and v0.2.1. Each creates a repository. The current code runs with test-only version stamps to exercise upgrade and downgrade paths. The script compares directory contents after preview, conflict and refusal, checks the team Makefile, and repeats the update to prove convergence. This tests behavior against historical source, independently of the release packaging and signing pipeline.
+
 ### Claims and Their Proofs
 
 These are the behavioral claims a reviewer is most likely to challenge, each with the tests that fail when it stops being true. `TestDocsReferences` fails if a test in this table is renamed, removed, or defined outside the package its row names:
@@ -159,6 +173,10 @@ These are the behavioral claims a reviewer is most likely to challenge, each wit
 | Claim | Proof (package) |
 |---|---|
 | `init` writes nothing when a managed file conflicts and `--force` is absent | `TestInitAllOrNothingOnConflictAndForceAdoption` (`internal/updater`) |
+| A skipped, missing or failing named test breaks the generated documentation gate | `TestGoldenDocsGate` (`internal/scaffold`) |
+| Reinitialization keeps explicit exclusions | `TestReinitPreservesCapabilityExclusions` (`internal/updater`) |
+| Inference, retired paths and manual work are visible in the CLI | `TestUpgradeAssessment` (`internal/cli`) |
+| Invalid declarations and future schemas block forced writes | `TestManifestWriteGuards` (`internal/updater`) |
 | `update` upgrades untouched files and keeps edited ones as conflicts unless `--force` is set | `TestUpdateUntouchedFileUpdatesAutomatically` and `TestUpdateProtectsLocalModificationAndRespectsForce` (`internal/updater`) |
 | `update` refuses a newer `schema_version` or a corrupt manifest | `TestUpdateRejectsFutureSchemaCorruptManifestAndUntrackedKey` (`internal/updater`) |
 | Reads and writes refuse symlinked ancestors and leaves, and paths cannot escape the root | `TestSymlinkAndDirectoryDefenses` and `FuzzCleanRel` (`internal/safefs`) |
@@ -175,6 +193,7 @@ The same Make targets run locally and in CI, but not every target runs on every 
 |---|---|---|
 | `make test-short` | Inner loop | Local only; `-short` skips the golden matrix |
 | `make ci-fast` | Pull request and mainline | `ci.yml` job `ci-fast`, on `pull_request` and on push to `main` |
+| `make test-generated` and `make test-upgrade` | Pull request and mainline | `ci.yml` job `lifecycle`, parallel to `ci-fast`. Both targets also run in local `make ci-full`. |
 | `make vuln` | Mainline only | `ci.yml` job `ci-full`, on push to `main` after `ci-fast`; CI never invokes the `make ci-full` target itself |
 | `release-gate` | Release | `release.yml` job that waits for the successful push-event `ci.yml` run on the exact release SHA ([Releasing and Verification](/reference/releasing.md)) |
 
@@ -183,15 +202,15 @@ The same Make targets run locally and in CI, but not every target runs on every 
 Each item below is a limit of the current mechanisms, stated here so a reviewer does not have to find it in the code:
 
 - **No content merge:** `faber update` replaces whole managed files and never merges local and upstream edits; a locally edited file stays a conflict until it is reverted or overwritten with `--force` ([Manifest (.faber.json): Editing Rules](/reference/manifest.md#editing-rules)).
-- **`init` is all-or-nothing only on conflict:** it writes nothing when a managed file conflicts and `--force` is absent. Otherwise it writes each file atomically, then `.faber.json`, so an I/O error mid-apply leaves the earlier files and no `.faber.json`.
-- **No downgrade guard:** once every managed file converges, `faber update` sets `faber_version` to the running binary's version, older or newer, and an older binary's `faber check` reports the downgrade as "update(s) available". Pin one `faber` version per repository, including in CI ([Manifest (.faber.json): Fields](/reference/manifest.md#fields)).
+- **Conflict handling.** Both adoption and upgrade stop before any writes on conflict. Once writes start, an I/O failure can interrupt a batch. Inspect the working diff before retrying.
+- **Release pinning.** Current guards reject older numbered binaries and limit development builds to previewing a released baseline. Binaries built before those guards can still rewrite a newer baseline. [Choose the binary](/guide/upgrades.md#choose-the-binary) before upgrading.
 - **No template updates for team-owned files:** `faber update` writes only the managed harness files and `.faber.json`, so later improvements to scaffold files such as the `Makefile` or CI workflow never reach existing repositories through it. The affected files and a throwaway-scaffold diff technique are in [Evolving Generated Apps: Keeping the Harness Updated](/guide/evolving-apps.md#keeping-the-harness-updated).
 - **`faber check` is structural, not semantic:** it confirms that required files, targets, and directives exist, not that they work; `make ci-fast` is what runs them. Generated CI does not run `faber check`: the audit applies the rules and templates of the binary that runs it, so an unpinned CI install can fail unrelated pull requests when a release adds managed files or base invariants. Adding it is opt-in, through a pinned install step bumped in the same pull request as `faber update` ([Quickstart: GitHub Actions CI Integration](/getting-started/quickstart.md#github-actions-ci-integration)).
 - **Docs checks model two renderers offline:** `TestDocsReferences` encodes the routing and heading-id rules of Docsify 4.13.1 with `relativePath: true`, and fails when `docs/index.html` stops loading that version or setting, so a Docsify upgrade fails the test until someone re-checks the port and updates the pin. Its GitHub heading ids for the four root Markdown files reimplement GitHub's rules without a network check. It requests no URL, so external links other than portal and repository paths go unchecked, and the key table in [CLI Commands: JSON Output by Command](/reference/cli.md#json-output-by-command) has no guard.
-- **Read-only by construction, not by lint:** `faber check` writes nothing because `internal/audit` makes no write calls. `audit-no-mutators` blocks imports of `scaffold` and `updater`, not the write helpers in `safefs` and `manifest`, and no test asserts that the tree is unchanged after a check.
-- **No pruning of retired files:** if a release drops a managed file, `faber update` keeps the file and its `.faber.json` entry, and `faber-manifest` no longer checks it.
+- **Read-only by construction, not by lint:** `faber check` writes nothing because `internal/audit` makes no write calls. `audit-no-mutators` blocks imports of `scaffold` and `updater`, not the write helpers in `safefs` and `manifest`, and the historical exercise compares repository contents after refused operations.
+- **Retired files.** `faber update` reports retired paths and keeps both the files and their manifest entries. The team reviews remaining references and decides what to keep.
 - **Agent rules are instructions, not a sandbox:** skill write scopes and the Anti-Test-Theater rule live in each `SKILL.md` and are checked at review, not enforced by code ([SDLC Skills Catalog: Write-Scope Boundaries](/reference/skills.md#write-scope-boundaries)).
-- **The golden matrix is a sample:** it covers 9 of 90 capability combinations and never runs the generated `web/` npm and Vitest pipeline.
+- **Profile coverage.** The Go matrix samples 9 of 90 combinations. The full build exercise covers three starters and one frontend configuration. Other combinations may still need their own tests.
 - **No pull request CI for Release Please PRs:** they are opened with the workflow's `GITHUB_TOKEN`, and GitHub starts no `ci.yml` jobs for them: their `pull_request` runs stop at `action_required`. The push to `main` after the merge runs `ci.yml`, and `release-gate` waits for that run ([Releasing and Verification](/reference/releasing.md)).
 
 User-facing scope (CI provider, platforms, repository layout, starter locales) is listed on the [Overview](/).

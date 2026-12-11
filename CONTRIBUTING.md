@@ -4,7 +4,7 @@ Thank you for your interest in contributing to **Faber**. This guide explains ho
 
 ## Prerequisites
 
-Activate the pinned toolchain defined in `mise.toml` (Go, `golangci-lint`, and `govulncheck`):
+Activate the pinned toolchain defined in `mise.toml` (Go, Node.js, `golangci-lint` and `govulncheck`):
 
 ```bash
 mise install
@@ -16,6 +16,19 @@ If you do not use `mise`, install the exact versions listed in `mise.toml` manua
 make build
 ./bin/faber doctor
 ```
+
+The complete suite needs a full Git checkout with the historical release commits, npm, Bash, a C compiler for race tests, and access to dependency registries on a cold cache. A shallow checkout cannot reproduce the historical builds.
+
+## Choose the right proof
+
+| Change | What to demonstrate |
+|---|---|
+| Audit rule | A failing example, a passing example and a hint that a maintainer can act on. Keep inspection read-only. |
+| Managed file | Update the embedded source, sync the local copy, then exercise a conflicting edit and a second upgrade. |
+| Generated starter | Build it as a user would and check a representative failure. |
+| Public guide | Follow the commands in a disposable directory. Check the expected failure as well as the recovery. Preview at desktop and phone widths with `make docs-serve`. |
+
+When proposing a breaking change, include migration guidance for existing repositories. [The upgrade guide](docs/guide/upgrades.md) shows how to separate automatic file changes from work that belongs to a team.
 
 ## Quality Gates
 
@@ -29,7 +42,9 @@ make fix            # Format Go code (golangci-lint fmt) and tidy go.mod/go.sum
 make docs-check     # Check docs links, anchors, orphan pages, cited test names, and the managed-file table
 make self-check     # Build bin/faber and audit this repository against every base invariant
 make ci-fast        # Pull request gate: tidy-check, fmt-check, vet, lint, test-coverage, docs-check, build, self-check
-make ci-full        # Mainline gate: ci-fast + govulncheck (vuln)
+make test-generated # Full builds for three generated applications, including web
+make test-upgrade   # Historical releases, conflicts, repeat runs and downgrade refusal
+make ci-full        # ci-fast + test-generated + test-upgrade + govulncheck
 ```
 
 Before opening a pull request, ensure `make ci-fast` (and `make ci-full` when changing dependencies or tooling) passes.
