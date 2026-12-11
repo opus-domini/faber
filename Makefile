@@ -59,6 +59,14 @@ test: check-go ## Run Go tests with race detection and shuffle
 test-short: check-go ## Run fast Go tests (-short) with race detection and shuffle
 	$(GOCMD) test -short -race -shuffle=on $(PKG_LIST)
 
+.PHONY: test-generated
+test-generated: build ## Run first-build gates for base, service and full web starters
+	./scripts/test-generated.sh "$(BIN)"
+
+.PHONY: test-upgrade
+test-upgrade: check-go ## Test upgrades from pinned releases (requires full Git history)
+	./scripts/test-upgrade.sh
+
 .PHONY: test-coverage
 test-coverage: check-go ## Run Go tests with race detection and coverage gate
 	@mkdir -p "$(dir $(COVERAGE_PROFILE))"
@@ -144,7 +152,7 @@ self-check: build ## Audit this repository with the freshly built faber binary
 ci-fast: tidy-check fmt-check vet lint test-coverage docs-check build self-check ## Fast CI gate for pull requests
 
 .PHONY: ci-full
-ci-full: ci-fast vuln ## Full CI gate for mainline
+ci-full: ci-fast test-generated test-upgrade vuln ## Full CI gate for mainline
 
 .PHONY: ci
 ci: ci-full ## Alias for ci-full
