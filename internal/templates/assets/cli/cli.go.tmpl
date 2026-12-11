@@ -21,7 +21,7 @@ import (
 [[- if and .HasHTTP .HasStorage]]
 	"[[.Module]]/internal/storage/[[.StoragePackage]]"
 [[- end]]
-	"[[.Module]]/pkg/[[.PackageName]]"
+	buildinfo "[[.Module]]/pkg/[[.PackageName]]"
 )
 
 const (
@@ -59,7 +59,7 @@ func ExitCode(err error) int {
 	switch {
 	case err == nil:
 		return exitOK
-	case errors.Is(err, [[.PackageName]].ErrUsage):
+	case errors.Is(err, buildinfo.ErrUsage):
 		return exitUsage
 	case strings.Contains(err.Error(), "unknown command"):
 		return exitUsage
@@ -133,7 +133,7 @@ func newRoot() *cobra.Command {
 	}
 	root.SetVersionTemplate("[[.Name]] version {{.Version}}\n")
 	root.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
-		return fmt.Errorf("%w: invalid flag for %q: %w", [[.PackageName]].ErrUsage, cmd.CommandPath(), err)
+		return fmt.Errorf("%w: invalid flag for %q: %w", buildinfo.ErrUsage, cmd.CommandPath(), err)
 	})
 
 	root.AddGroup(
@@ -170,7 +170,7 @@ func addGrouped(root *cobra.Command, groupID string, cmds ...*cobra.Command) {
 
 func noArgs(cmd *cobra.Command, args []string) error {
 	if len(args) > 0 {
-		return fmt.Errorf("%w: %s accepts no positional arguments", [[.PackageName]].ErrUsage, cmd.CommandPath())
+		return fmt.Errorf("%w: %s accepts no positional arguments", buildinfo.ErrUsage, cmd.CommandPath())
 	}
 	return nil
 }
@@ -178,7 +178,7 @@ func noArgs(cmd *cobra.Command, args []string) error {
 func exactArgs(n int) cobra.PositionalArgs {
 	return func(cmd *cobra.Command, args []string) error {
 		if len(args) != n {
-			return fmt.Errorf("%w: %s requires %d argument(s), got %d", [[.PackageName]].ErrUsage, cmd.CommandPath(), n, len(args))
+			return fmt.Errorf("%w: %s requires %d argument(s), got %d", buildinfo.ErrUsage, cmd.CommandPath(), n, len(args))
 		}
 		return nil
 	}

@@ -5,15 +5,18 @@ package spec
 import (
 	"fmt"
 	"go/token"
+	"go/version"
 	"regexp"
 	"strings"
+
+	"golang.org/x/mod/module"
 
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
 // Default versions aligned with the faber toolchain baseline.
 const (
-	DefaultGoVersion           = "1.27.4"
+	DefaultGoVersion           = "1.27.5"
 	DefaultNodeVersion         = "26.14.0"
 	DefaultNPMVersion          = "12.2.3"
 	DefaultGolangCILintVersion = "2.15.0"
@@ -103,6 +106,9 @@ func (c *ProjectConfig) Normalize() {
 	}
 	if c.GoVersion == "" {
 		c.GoVersion = DefaultGoVersion
+	} else if goVersionRe.MatchString(c.GoVersion) && strings.Count(c.GoVersion, ".") == 1 {
+		// GOTOOLCHAIN requires a concrete patch release.
+		c.GoVersion += ".0"
 	}
 	if c.DocsLang == "" {
 		c.DocsLang = DefaultLang
@@ -137,8 +143,8 @@ func (c ProjectConfig) Validate() error {
 	if err := ValidateSingleLine("description", c.Description); err != nil {
 		return err
 	}
-	if !goVersionRe.MatchString(c.GoVersion) {
-		return fmt.Errorf("%w: invalid go version %q (expected X.Y or X.Y.Z)", faber.ErrUsage, c.GoVersion)
+	if err := c.validateGoVersion(); err != nil {
+		return err
 	}
 	if _, err := ParseStorage(string(c.Storage)); err != nil {
 		return err
@@ -148,6 +154,20 @@ func (c ProjectConfig) Validate() error {
 	}
 	if err := ValidateLang(c.SpecsLang); err != nil {
 		return err
+	}
+	return nil
+}
+
+func (c ProjectConfig) validateGoVersion() error {
+	v := "go" + c.GoVersion
+	if !goVersionRe.MatchString(c.GoVersion) || !version.IsValid(v) {
+		return fmt.Errorf("%w: invalid go version %q (expected X.Y or X.Y.Z)", faber.ErrUsage, c.GoVersion)
+	}
+	if version.Compare(v, "go1.25") < 0 {
+		return fmt.Errorf("%w: the documentation test requires Go 1.25 or later (os.Root.ReadFile)", faber.ErrUsage)
+	}
+	if c.Storage == StorageSQLite && version.Compare(v, "go1.26") < 0 {
+		return fmt.Errorf("%w: modernc.org/sqlite %s requires Go 1.26 or later", faber.ErrUsage, DefaultSQLiteVersion)
 	}
 	return nil
 }
@@ -164,10 +184,15 @@ func ValidateName(name string) error {
 		return fmt.Errorf("%w: project name %q must be lowercase kebab-case (2-64 chars, e.g. my-service)", faber.ErrUsage, name)
 	}
 	pkg := strings.ReplaceAll(name, "-", "")
+	if err := module.CheckImportPath(pkg); err != nil {
+		return fmt.Errorf("%w: project name %q produces an invalid Go import path: %w", faber.ErrUsage, name, err)
+	}
 	if token.Lookup(pkg) != token.IDENT {
 		return fmt.Errorf("%w: project name %q collides with Go keyword %q", faber.ErrUsage, name, pkg)
 	}
 	switch pkg {
+	case "main":
+		return fmt.Errorf("%w: project name %q would generate a non-importable main package", faber.ErrUsage, name)
 	case "internal", "vendor", "testdata":
 		return fmt.Errorf("%w: project name %q collides with reserved Go directory %q", faber.ErrUsage, name, pkg)
 	}
@@ -181,6 +206,9 @@ func ValidateModule(mod string) error {
 	}
 	if strings.Contains(mod, "..") || strings.HasPrefix(mod, "/") || strings.HasSuffix(mod, "/") {
 		return fmt.Errorf("%w: invalid module path %q", faber.ErrUsage, mod)
+	}
+	if err := module.CheckImportPath(mod); err != nil {
+		return fmt.Errorf("%w: invalid module path %q: %w", faber.ErrUsage, mod, err)
 	}
 	segments := strings.Split(mod, "/")
 	for _, seg := range segments {

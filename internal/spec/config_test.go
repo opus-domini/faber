@@ -82,6 +82,11 @@ func TestProjectConfigValidationErrors(t *testing.T) {
 		{name: "double dash name", cfg: spec.ProjectConfig{Name: "my--app", Module: "github.com/acme/myapp", GoVersion: "1.27.4", Storage: spec.StorageNone}},
 		{name: "single char name", cfg: spec.ProjectConfig{Name: "a", Module: "github.com/acme/a", GoVersion: "1.27.4", Storage: spec.StorageNone}},
 		{name: "go keyword name", cfg: spec.ProjectConfig{Name: "switch", Module: "github.com/acme/switch", GoVersion: "1.27.4", Storage: spec.StorageNone}},
+		{name: "reserved Go import path", cfg: spec.Default("aux")},
+		{name: "reserved normalized path", cfg: spec.Default("au-x")},
+		{name: "reserved module path", cfg: spec.ProjectConfig{Name: "valid", Module: "example.com/CON/app", GoVersion: "1.27.4", Storage: spec.StorageNone}},
+		{name: "main package", cfg: spec.Default("main")},
+		{name: "normalized main package", cfg: spec.Default("ma-in")},
 		{name: "reserved internal dir", cfg: spec.ProjectConfig{Name: "internal", Module: "github.com/acme/internal", GoVersion: "1.27.4", Storage: spec.StorageNone}},
 		{name: "reserved vendor dir", cfg: spec.ProjectConfig{Name: "vendor", Module: "github.com/acme/vendor", GoVersion: "1.27.4", Storage: spec.StorageNone}},
 		{name: "reserved testdata dir", cfg: spec.ProjectConfig{Name: "testdata", Module: "github.com/acme/testdata", GoVersion: "1.27.4", Storage: spec.StorageNone}},
@@ -276,4 +281,30 @@ func FuzzValidate(f *testing.F) {
 		}
 		_ = cfg.Capabilities()
 	})
+}
+
+func TestStarterToolchain(t *testing.T) {
+	for _, tc := range []struct {
+		pin     string
+		storage spec.StorageKind
+		want    string
+	}{
+		{"1.24.9", spec.StorageNone, ""},
+		{"1.25", spec.StorageNone, "1.25.0"},
+		{"1.25.2", spec.StorageSQLite, ""},
+		{"1.26", spec.StorageSQLite, "1.26.0"},
+		{"1.27.4", spec.StorageSQLite, "1.27.4"},
+	} {
+		cfg := spec.Default("service")
+		cfg.GoVersion, cfg.Storage = tc.pin, tc.storage
+		cfg.Normalize()
+		err := cfg.Validate()
+		if tc.want == "" {
+			if !errors.Is(err, faber.ErrUsage) {
+				t.Errorf("%+v: expected usage error, got %v", tc, err)
+			}
+		} else if err != nil || cfg.GoVersion != tc.want {
+			t.Errorf("%+v: normalized to %q, err=%v", tc, cfg.GoVersion, err)
+		}
+	}
 }
