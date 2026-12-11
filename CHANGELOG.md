@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.3.0](https://github.com/opus-domini/faber/compare/v0.2.1...v0.3.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **updater:** Any unresolved conflict now stops the whole update before writing. Review the dry run and resolve local edits before retrying. Downgrades and incompatible manifests are refused even with --force.
+
+### Features
+
+* **updater:** guard release transitions and explain upgrade impact ([c1248db](https://github.com/opus-domini/faber/commit/c1248db5f2ffbae3faaf662bdb738ef570e1c1a6))
+
+
+### Bug Fixes
+
+* **harness:** require passing named tests and explicit Git authorization ([0cd683d](https://github.com/opus-domini/faber/commit/0cd683d5c9ecf8fc5918fe120d70e7a740b48eeb))
+* **scaffold:** prevent import collisions and reject unusable Go pins ([ffae14e](https://github.com/opus-domini/faber/commit/ffae14e4fcd4c99435c6770dcdb3cbe75e99e786))
+
+
+### CI
+
+* exercise generated Go and web applications and historical upgrades ([932f25f](https://github.com/opus-domini/faber/commit/932f25f361eeb6e781703a8841959d379032884d))
+
+
+### Documentation
+
+* **release:** approve pending checks before merging release PRs ([8dac644](https://github.com/opus-domini/faber/commit/8dac644afc6932cc8afa7f20de65410a8a3c6558))
+* teach Go project adoption, verification and safe upgrades ([78c3308](https://github.com/opus-domini/faber/commit/78c330894198b0f36534e9b0bcc9c2d0fcbf1b3b))
+
 ## [0.2.1](https://github.com/opus-domini/faber/compare/v0.2.0...v0.2.1) (2026-12-09)
 
 
