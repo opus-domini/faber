@@ -211,7 +211,7 @@ Each item below is a limit of the current mechanisms, stated here so a reviewer 
 - **Retired files.** `faber update` reports retired paths and keeps both the files and their manifest entries. The team reviews remaining references and decides what to keep.
 - **Agent rules are instructions, not a sandbox:** skill write scopes and the Anti-Test-Theater rule live in each `SKILL.md` and are checked at review, not enforced by code ([SDLC Skills Catalog: Write-Scope Boundaries](/reference/skills.md#write-scope-boundaries)).
 - **Profile coverage.** The Go matrix samples 9 of 90 combinations. The full build exercise covers three starters and one frontend configuration. Other combinations may still need their own tests.
-- **No pull request CI for Release Please PRs:** they are opened with the workflow's `GITHUB_TOKEN`, and GitHub starts no `ci.yml` jobs for them: their `pull_request` runs stop at `action_required`. The push to `main` after the merge runs `ci.yml`, and `release-gate` waits for that run ([Releasing and Verification](/reference/releasing.md)).
+- **Release PR checks need approval.** When the bot opens or updates the PR, a maintainer [approves the pending CI run](/reference/releasing.md#approve-release-pr-checks) for the reviewed head commit. After the merge, `release-gate` waits for a separate CI run on the exact commit pushed to `main`.
 
 User-facing scope (CI provider, platforms, repository layout, starter locales) is listed on the [Overview](/).
 

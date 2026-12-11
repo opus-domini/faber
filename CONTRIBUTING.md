@@ -87,8 +87,10 @@ Every change reaches `main` through a pull request: the `Main Restrictions` rule
 
 ## Releases
 
-Releases are automated through [Release Please](.github/workflows/release-pr.yml) and [GoReleaser](.github/workflows/release.yml) and are never published manually from developer workstations:
+Use [Release Please](.github/workflows/release-pr.yml) and [GoReleaser](.github/workflows/release.yml) for every release.
 
 1. Merging Conventional Commits to `main` triggers `.github/workflows/release-pr.yml`, which opens or updates the Release Please pull request (`CHANGELOG.md` and `.github/.release-please-manifest.json`).
-2. Merging that Release Please pull request (a repository admin merges it with `gh pr merge <number> --squash --admin`, because it has no `Fast CI Gate (PR)` run) triggers `.github/workflows/release.yml`, which verifies the exact merge commit SHA, waits for the mainline `ci.yml` push run on that SHA to pass, creates the `vX.Y.Z` tag and GitHub Release, and runs GoReleaser to build static binaries, generate SPDX JSON SBOMs, compute SHA-256 checksums, and sign the checksums manifest with keyless `cosign` via GitHub Actions OIDC.
-3. To validate packaging locally without publishing, run `make release-check` or `make release-snapshot` (clean up with `make clean`). See [Releasing and Verification](docs/reference/releasing.md) for recovery procedures and signature verification.
+2. Review the version and changelog. If CI shows `action_required`, [approve the run for the reviewed commit](docs/reference/releasing.md#approve-release-pr-checks). Wait for the PR checks to pass before merging.
+3. After the merge, `release.yml` waits for CI on that exact `main` commit before creating the tag and GitHub Release. GoReleaser uploads the archives, SPDX inventories and signed checksums.
+
+Use `make release-check` or `make release-snapshot` for local packaging checks. See [Releasing and Verification](docs/reference/releasing.md) for recovery and signature verification.
