@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"[[.Module]]/internal/domain"
-	"[[.Module]]/pkg/[[.PackageName]]"
+	buildinfo "[[.Module]]/pkg/[[.PackageName]]"
 )
 
 func newDoctorCmd() *cobra.Command {
@@ -17,7 +17,7 @@ func newDoctorCmd() *cobra.Command {
 		Short: "Validate runtime health and environment",
 		Args:  noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			health := domain.CheckHealth("[[.Name]]", [[.PackageName]].Version(), time.Now())
+			health := domain.CheckHealth("[[.Name]]", buildinfo.Version(), time.Now())
 			if asJSON {
 				return writeJSON(cmd.OutOrStdout(), health)
 			}

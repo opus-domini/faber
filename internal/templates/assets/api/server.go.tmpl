@@ -16,7 +16,7 @@ import (
 [[- if .Web]]
 	"[[.Module]]/internal/ui"
 [[- end]]
-	"[[.Module]]/pkg/[[.PackageName]]"
+	buildinfo "[[.Module]]/pkg/[[.PackageName]]"
 )
 
 const (
@@ -109,7 +109,7 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	health := domain.CheckHealth("[[.Name]]", [[.PackageName]].Version(), time.Now())
+	health := domain.CheckHealth("[[.Name]]", buildinfo.Version(), time.Now())
 	code := http.StatusOK
 [[- if .HasStorage]]
 	storageState := "disabled"

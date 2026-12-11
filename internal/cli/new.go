@@ -70,7 +70,7 @@ func newNewCmd(stdinIsTTY, stdoutIsTTY func() bool) *cobra.Command {
 			"  - Pass --dry-run to validate inputs and list every file that would be created without writing to disk.\n\n" +
 			"EXIT CODES:\n" +
 			"  0   Project created (or dry-run plan succeeded)\n" +
-			"  1   Target directory is not empty (without --force), aborted wizard, or I/O error\n" +
+			"  1   Non-empty target without --force, incompatible manifest or version, aborted wizard, or I/O error\n" +
 			"  64  Invalid project name, module path, language tag, storage engine, or flag combination",
 		Example: "  faber new flag-service --module github.com/acme/flag-service --cli --api --storage --non-interactive --json\n" +
 			"  faber new portal --module github.com/acme/portal --lang pt-BR --web --dry-run --json\n" +
@@ -86,7 +86,7 @@ func newNewCmd(stdinIsTTY, stdoutIsTTY func() bool) *cobra.Command {
 	cmd.Flags().StringVar(&f.module, "module", "", "Go module path (defaults to $FABER_MODULE_PREFIX/<name> or example.com/<name>)")
 	cmd.Flags().StringVar(&f.author, "author", "", "Project author/maintainer (defaults to $FABER_AUTHOR or Maintainer)")
 	cmd.Flags().StringVar(&f.description, "description", "", "Short project description")
-	cmd.Flags().StringVar(&f.goVersion, "go-version", spec.DefaultGoVersion, "Go version pinned in go.mod and mise.toml")
+	cmd.Flags().StringVar(&f.goVersion, "go-version", spec.DefaultGoVersion, "Go pin for go.mod and mise.toml (minimum 1.25, or 1.26 with SQLite)")
 	cmd.Flags().StringVar(&f.lang, "lang", "", "Default BCP-47 language for docs and specs (defaults to $FABER_LANG or en)")
 	cmd.Flags().StringVar(&f.docsLang, "docs-lang", "", "BCP-47 language for living docs/ (overrides $FABER_DOCS_LANG and --lang)")
 	cmd.Flags().StringVar(&f.specsLang, "specs-lang", "", "BCP-47 language for specs/ (overrides $FABER_SPECS_LANG and --lang)")

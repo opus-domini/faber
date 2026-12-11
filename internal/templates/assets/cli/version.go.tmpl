@@ -5,7 +5,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"[[.Module]]/pkg/[[.PackageName]]"
+	buildinfo "[[.Module]]/pkg/[[.PackageName]]"
 )
 
 func newVersionCmd() *cobra.Command {
@@ -22,8 +22,8 @@ func newVersionCmd() *cobra.Command {
 }
 
 func versionText() string {
-	if commit := [[.PackageName]].Commit(); commit != "" {
-		return fmt.Sprintf("%s (commit %s)", [[.PackageName]].Version(), commit)
+	if commit := buildinfo.Commit(); commit != "" {
+		return fmt.Sprintf("%s (commit %s)", buildinfo.Version(), commit)
 	}
-	return [[.PackageName]].Version()
+	return buildinfo.Version()
 }

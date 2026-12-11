@@ -3,12 +3,11 @@ package [[.PackageName]]_test
 import (
 	"testing"
 
-	"[[.Module]]/pkg/[[.PackageName]]"
+	buildinfo "[[.Module]]/pkg/[[.PackageName]]"
 )
 
 func TestVersionDefault(t *testing.T) {
-	if got := [[.PackageName]].Version(); got == "" {
-		t.Fatal("Version() must not be empty")
+	if v, commit := buildinfo.Version(), buildinfo.Commit(); v != "dev" || commit != "" {
+		t.Fatalf("unstamped build reports version %q and commit %q", v, commit)
 	}
-	_ = [[.PackageName]].Commit()
 }
