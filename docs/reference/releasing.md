@@ -78,7 +78,7 @@ flowchart TD
     PUSH["Push to main"]
     CLASSIFY["classify"]
     RPPR["release-please-pr<br/>open or update Release PR"]
-    PR["Release PR<br/>CHANGELOG.md + version"]
+    PR["Release PR<br/>review changes, approve CI, wait for checks"]
   end
 
   CI["ci.yml push run<br/>on the merge commit"]
@@ -130,8 +130,28 @@ Defined in `.github/workflows/release-pr.yml`:
 - Triggered on pushes to `main` (and manually via `workflow_dispatch` on `main`).
 - First runs `classify` with read-only `contents: read` permissions: if `.github/.release-please-manifest.json` changed in `HEAD^..HEAD` (a merged Release Please PR), the workflow skips creating a follow-up PR so it never races with Stage 2.
 - Otherwise runs `release-please-pr` (`googleapis/release-please-action` with `skip-github-release: true`) using `.github/release-please-config.json` and `.github/.release-please-manifest.json` to open or update the Release PR (`CHANGELOG.md` + version bump).
-- Release Please opens and updates the Release PR with the workflow's `GITHUB_TOKEN`, and GitHub runs no `ci.yml` jobs for it: its `pull_request` runs stop at `action_required` without starting a job. The CI evidence for a release is the mainline `push` run of `ci.yml` on the merge commit, which `release-gate` requires before anything is tagged. The `Main Restrictions` ruleset on `main` rejects direct pushes, force pushes, and deletion, and requires a pull request with a passing `Fast CI Gate (PR)` check; only repository admins may bypass it, and only when merging a pull request. Because the Release PR has no such check run, an admin merges it with `gh pr merge <number> --squash --admin`.
 - Pre-1.0 versioning began at `v0.1.0` (`initial-version: "0.1.0"`). `.github/.release-please-manifest.json` holds the version of the last merged Release PR. Before 1.0, `feat:` and `fix:` commits bump the patch version and breaking changes bump the minor version (`bump-patch-for-minor-pre-major: true`, `bump-minor-pre-major: true`).
+
+#### Approve release PR checks
+
+If the Release PR is blocked with no checks, look for a CI run marked `action_required`. [GitHub requires approval](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs) when Release Please opens or updates a PR using the workflow's `GITHUB_TOKEN`. The run can show zero jobs until a maintainer approves it.
+
+1. Confirm the bot opened the PR from this repository's `release-please--branches--main` branch into `main`. Review the manifest version and changelog, including any breaking changes.
+2. In Actions, approve the pending `CI` run for the reviewed commit. To do this from the repository checkout, set `PR` to the pull request number and inspect the matching run before approving it.
+
+```bash
+HEAD_SHA="$(gh pr view "$PR" --json headRefOid --jq .headRefOid)"
+gh run list --workflow ci.yml --event pull_request --commit "$HEAD_SHA"
+```
+
+Set `RUN_ID` to the matching `action_required` run ID. Approve it and wait for both `Fast CI Gate (PR)` and `Generated apps and upgrades` to pass.
+
+```bash
+gh api --method POST "repos/{owner}/{repo}/actions/runs/$RUN_ID/approve"
+gh run watch "$RUN_ID" --exit-status
+```
+
+Merge with `gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"`. If the bot updates the branch, review the new diff and check the new run before merging. The `Main Restrictions` ruleset requires a passing `Fast CI Gate (PR)`. The release itself waits for CI on the resulting merge commit.
 
 ### Stage 2: Publish Release
 
