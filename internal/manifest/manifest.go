@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -130,15 +129,23 @@ func Parse(data []byte) (Manifest, error) {
 		return Manifest{}, fmt.Errorf("invalid %s: expected JSON object", FileName)
 	}
 
+	// A newer schema may add fields unknown to this decoder. Report the
+	// version first so users never mistake an upgrade for corruption.
+	var header struct {
+		Schema int `json:"schema_version"`
+	}
+	if err := json.Unmarshal(trimmed, &header); err != nil {
+		return Manifest{}, fmt.Errorf("parse %s: %w", FileName, err)
+	}
+	if header.Schema > CurrentSchemaVersion {
+		return Manifest{}, fmt.Errorf("%w %d (this faber supports up to %d, upgrade faber first)", ErrUnsupportedSchema, header.Schema, CurrentSchemaVersion)
+	}
+
 	var m Manifest
 	dec := json.NewDecoder(bytes.NewReader(trimmed))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&m); err != nil {
 		return Manifest{}, fmt.Errorf("parse %s: %w", FileName, err)
-	}
-	var extra any
-	if err := dec.Decode(&extra); !errors.Is(err, io.EOF) {
-		return Manifest{}, fmt.Errorf("invalid %s: unexpected trailing content", FileName)
 	}
 	if err := validateManifest(&m); err != nil {
 		return Manifest{}, err
@@ -150,11 +157,11 @@ func validateManifest(m *Manifest) error {
 	if m.SchemaVersion < 1 {
 		return fmt.Errorf("invalid %s: schema_version must be >= 1, got %d", FileName, m.SchemaVersion)
 	}
-	if m.SchemaVersion > CurrentSchemaVersion {
-		return fmt.Errorf("%w %d (this faber supports up to %d; upgrade faber first)", ErrUnsupportedSchema, m.SchemaVersion, CurrentSchemaVersion)
+	if err := ValidateVersion(m.FaberVersion); err != nil {
+		return err
 	}
-	if strings.TrimSpace(m.FaberVersion) == "" {
-		return fmt.Errorf("invalid %s: faber_version is required", FileName)
+	if err := validateCapabilities(m.Project.Capabilities); err != nil {
+		return err
 	}
 	if strings.TrimSpace(m.Project.Name) == "" {
 		return fmt.Errorf("invalid %s: project.name is required", FileName)
@@ -181,6 +188,26 @@ func validateManifest(m *Manifest) error {
 		}
 		if !sha256DigestRe.MatchString(digest) {
 			return fmt.Errorf("invalid %s: managed_files[%q] must be sha256:<64 hex chars>, got %q", FileName, k, digest)
+		}
+	}
+	return nil
+}
+
+func validateCapabilities(caps []string) error {
+	seen := make(map[string]bool, len(caps))
+	for _, c := range caps {
+		if seen[c] {
+			return fmt.Errorf("invalid %s: duplicate capability %q", FileName, c)
+		}
+		seen[c] = true
+		switch c {
+		case "api", "cli", "daemon", "omarchy", "web":
+			continue
+		}
+		engine, ok := strings.CutPrefix(c, "storage:")
+		kind, err := spec.ParseStorage(engine)
+		if !ok || err != nil || kind == spec.StorageNone || string(kind) != engine {
+			return fmt.Errorf("invalid %s: unknown capability %q", FileName, c)
 		}
 	}
 	return nil

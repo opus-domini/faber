@@ -12,9 +12,11 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/safefs"
 	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/internal/templates"
+	"github.com/opus-domini/faber/pkg/faber"
 )
 
 // Options controls disk output behavior for Generate.
@@ -141,6 +143,9 @@ func buildNextSteps(targetDir string, cfg spec.ProjectConfig, gitInited bool) []
 }
 
 func ensureTargetReady(targetDir string, force bool) error {
+	if err := manifest.ValidateVersion(faber.Version()); err != nil {
+		return err
+	}
 	info, err := os.Stat(targetDir)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
@@ -152,7 +157,16 @@ func ensureTargetReady(targetDir string, force bool) error {
 		return fmt.Errorf("target path %s exists and is not a directory", targetDir)
 	}
 	if force {
-		return nil
+		root, err := os.OpenRoot(targetDir)
+		if err != nil {
+			return fmt.Errorf("open target: %w", err)
+		}
+		defer func() { _ = root.Close() }()
+		prev, found, err := manifest.ReadFromRoot(root)
+		if err != nil || !found {
+			return err
+		}
+		return manifest.CheckTransition(prev.FaberVersion, faber.Version())
 	}
 	entries, err := os.ReadDir(targetDir)
 	if err != nil {

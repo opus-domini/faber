@@ -17,8 +17,8 @@ import (
 )
 
 // InitOptions configures brownfield repository adoption via Init.
-// Pointer capability fields represent tri-state overrides: nil preserves the value
-// inferred from the repository layout, while non-nil explicitly enables or disables it.
+// A nil capability flag keeps the declaration on reinitialization or the
+// inferred value on first adoption. Explicit flags override that choice.
 type InitOptions struct {
 	DryRun    bool
 	Force     bool
@@ -51,6 +51,7 @@ type InitReport struct {
 	LegacySkills    []string             `json:"legacy_skills"`
 	Warnings        []string             `json:"warnings"`
 	Checklist       []audit.Finding      `json:"checklist"`
+	Assessment      *audit.Assessment    `json:"assessment,omitempty"`
 	AuditPassed     bool                 `json:"audit_passed"`
 	NextActions     []string             `json:"next_actions"`
 }
@@ -64,6 +65,9 @@ type InitReport struct {
 //   - All-or-nothing on managed-file conflicts without --force (zero partial disk writes).
 //   - All file I/O is confined to os.OpenRoot with ancestor/leaf symlink rejection and atomic writes.
 func Init(repoDir string, opts InitOptions) (InitReport, error) {
+	if err := manifest.ValidateVersion(faber.Version()); err != nil {
+		return InitReport{}, err
+	}
 	if err := validateInitOptions(opts); err != nil {
 		return InitReport{}, err
 	}
@@ -199,9 +203,10 @@ func validateInitOptions(opts InitOptions) error {
 }
 
 type existingInitMeta struct {
-	author    string
-	docsLang  string
-	specsLang string
+	capabilities []string
+	author       string
+	docsLang     string
+	specsLang    string
 }
 
 func checkInitPreconditions(rootFS *os.Root, absRoot string, force bool) (existing existingInitMeta, reinit bool, err error) {
@@ -225,18 +230,23 @@ func checkInitPreconditions(rootFS *os.Root, absRoot string, force bool) (existi
 	if info.IsDir() {
 		return existingInitMeta{}, false, fmt.Errorf("refusing to overwrite directory at %s", manifest.FileName)
 	}
+	prev, _, err := manifest.ReadFromRoot(rootFS)
+	if err != nil {
+		return existingInitMeta{}, false, err
+	}
+	if err := manifest.CheckTransition(prev.FaberVersion, faber.Version()); err != nil {
+		return existingInitMeta{}, false, err
+	}
 	if !force {
 		return existingInitMeta{}, false, fmt.Errorf("repository already initialized: %s already exists in %s", manifest.FileName, absRoot)
 	}
 
-	if prev, found, readErr := manifest.ReadFromRoot(rootFS); readErr == nil && found {
-		if author := strings.TrimSpace(prev.Project.Author); author != "" && author != spec.DefaultAuthor {
-			existing.author = author
-		}
-		existing.docsLang = prev.Project.DocsLang
-		existing.specsLang = prev.Project.SpecsLang
-	}
-	return existing, true, nil
+	return existingInitMeta{
+		author:       prev.Project.Author,
+		docsLang:     prev.Project.DocsLang,
+		specsLang:    prev.Project.SpecsLang,
+		capabilities: prev.Project.Capabilities,
+	}, true, nil
 }
 
 func buildInitManifest(rootFS *os.Root, absRoot string, opts InitOptions, existing existingInitMeta, targetVersion string) (manifest.Manifest, error) {
@@ -264,7 +274,11 @@ func buildInitManifest(rootFS *os.Root, absRoot string, opts InitOptions, existi
 		m.Project.SpecsLang = existing.specsLang
 	}
 
-	caps, err := resolveInitCapabilities(m.Project.Capabilities, opts)
+	// A declaration can describe a custom layout that inference cannot see.
+	if existing.capabilities != nil {
+		m.Project.Capabilities = existing.capabilities
+	}
+	caps, err := resolveInitCapabilities(m.Project.Capabilities, opts, existing.capabilities != nil)
 	if err != nil {
 		return manifest.Manifest{}, err
 	}
@@ -281,9 +295,9 @@ type capSet struct {
 	storages []string
 }
 
-func resolveInitCapabilities(inferred []string, opts InitOptions) ([]string, error) {
+func resolveInitCapabilities(inferred []string, opts InitOptions, reinit bool) ([]string, error) {
 	cs := parseInferredCaps(inferred)
-	if err := cs.applyOverrides(opts); err != nil {
+	if err := cs.applyOverrides(opts, reinit); err != nil {
 		return nil, err
 	}
 	return cs.ordered(), nil
@@ -310,7 +324,7 @@ func parseInferredCaps(inferred []string) capSet {
 	return cs
 }
 
-func (c *capSet) applyOverrides(opts InitOptions) error {
+func (c *capSet) applyOverrides(opts InitOptions, reinit bool) error {
 	applyBoolOverride(&c.cli, opts.CLI)
 	applyBoolOverride(&c.api, opts.API)
 	applyBoolOverride(&c.web, opts.Web)
@@ -329,11 +343,11 @@ func (c *capSet) applyOverrides(opts InitOptions) error {
 		}
 	}
 
-	// Apply capability implications unless explicitly overridden to false.
-	if c.web && opts.API == nil {
+	// On reinitialization preserve even explicit exclusions from the original adoption.
+	if c.web && opts.API == nil && (!reinit || opts.Web != nil) {
 		c.api = true
 	}
-	if c.omarchy && opts.CLI == nil {
+	if c.omarchy && opts.CLI == nil && (!reinit || opts.Omarchy != nil) {
 		c.cli = true
 	}
 	return nil
@@ -570,6 +584,7 @@ func hasTestDocsSidebarDecl(content string) bool {
 }
 
 func applyAuditChecklist(report *InitReport, auditRep audit.Report) {
+	report.Assessment = auditRep.Assessment
 	report.AuditPassed = auditRep.Passed
 	checklist := make([]audit.Finding, 0, auditRep.FailedCount)
 	for _, f := range auditRep.Findings {
@@ -593,6 +608,6 @@ func buildInitNextActions(report InitReport) []string {
 	case !report.AuditPassed:
 		return []string{fmt.Sprintf("Resolve the %d manual checklist item(s) above, then run `faber check` to confirm that every audit rule passes", len(report.Checklist))}
 	default:
-		return []string{"Run `faber check` or `make ci-fast` to verify tests, lint, and Golden Path compliance"}
+		return []string{"Run `faber check` for structure and `make ci-fast` to exercise the project gates"}
 	}
 }

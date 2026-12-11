@@ -401,3 +401,23 @@ func FuzzParse(f *testing.F) {
 		}
 	})
 }
+
+func TestVersionPrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		from, to string
+		want     error
+	}{
+		{"dev", "dev", nil},
+		{"dev", "0.1.0", nil},
+		{"0.1.0", "dev", manifest.ErrDevelopmentBuild},
+		{"v0.9.0", "0.10.0", nil},
+		{"0.10.0", "v0.9.0", manifest.ErrDowngrade},
+		{"1.0.0", "1.0.0-rc.3", manifest.ErrDowngrade},
+		{"1.0.0-rc.3", "1.0.0-rc.10", nil},
+		{"1.0.0+build.1", "1.0.0+build.2", nil},
+	} {
+		if err := manifest.CheckTransition(tc.from, tc.to); !errors.Is(err, tc.want) {
+			t.Errorf("%s -> %s: got %v, want %v", tc.from, tc.to, err, tc.want)
+		}
+	}
+}

@@ -16,6 +16,7 @@ import (
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/safefs"
 	"github.com/opus-domini/faber/internal/templates"
+	"github.com/opus-domini/faber/pkg/faber"
 )
 
 // Finding describes the outcome of a single compliance rule.
@@ -30,11 +31,12 @@ type Finding struct {
 
 // Report aggregates all compliance checks for an audited repository.
 type Report struct {
-	Path        string    `json:"path"`
-	Passed      bool      `json:"passed"`
-	PassedCount int       `json:"passed_count"`
-	FailedCount int       `json:"failed_count"`
-	Findings    []Finding `json:"findings"`
+	Path        string      `json:"path"`
+	Passed      bool        `json:"passed"`
+	PassedCount int         `json:"passed_count"`
+	FailedCount int         `json:"failed_count"`
+	Findings    []Finding   `json:"findings"`
+	Assessment  *Assessment `json:"assessment,omitempty"`
 }
 
 const (
@@ -54,10 +56,8 @@ const (
 	// `faber update` reports as a conflict instead of fixing.
 	hintRestoreOrForceUpdate = "Run `faber update` to restore missing managed harness files; for locally edited ones, revert the edits or run `faber update --force` (plain `faber update` reports them as conflicts)"
 	hintRunFaberInit         = "Run `faber init` to adopt this repository and create .faber.json"
-	// hintUpgradeFaber never offers `faber init --force`: an older binary would rewrite
-	// a newer-schema .faber.json down to its own schema.
-	hintUpgradeFaber    = "Upgrade faber to a release that supports this .faber.json schema_version"
-	hintRestoreManifest = "Restore .faber.json from git or run `faber init --force` to regenerate it"
+	hintUpgradeFaber         = "Upgrade faber to a release that supports this .faber.json schema_version"
+	hintRestoreManifest      = "Repair the reported field or restore a known good .faber.json from Git"
 )
 
 // Check audits the repository located at root against the faber guardrail contract.
@@ -68,9 +68,23 @@ func Check(root string) (Report, error) {
 	}
 	defer func() { _ = rootFS.Close() }()
 
-	manifestFindings, adopted, err := checkManifestAndCapabilities(rootFS)
-	if err != nil {
-		return Report{}, err
+	m, found, readErr := manifest.ReadFromRoot(rootFS)
+	var transitionErr error
+	var assessment *Assessment
+	var capabilityFindings []Finding
+	var manifestFinding Finding
+	if found && readErr == nil {
+		canonical, loadErr := templates.CanonicalHarnessFiles()
+		if loadErr != nil {
+			return Report{}, fmt.Errorf("load canonical harness: %w", loadErr)
+		}
+		impact, assessed := assessCapabilities(rootFS, m, canonical)
+		assessment = &impact
+		capabilityFindings = assessed
+		transitionErr = manifest.CheckTransition(m.FaberVersion, faber.Version())
+		manifestFinding = verifyManifestIntegrity(rootFS, m, canonical, transitionErr)
+	} else {
+		manifestFinding = manifestError(readErr)
 	}
 
 	harness := []Finding{
@@ -79,37 +93,41 @@ func Check(root string) (Report, error) {
 		checkDocsContractTest(rootFS),
 		checkExecutableScript(rootFS, "nonempty-test-script", "Anti-empty Go test filter guard", categoryQuality, "scripts/go-test-nonempty.sh"),
 	}
-	if !adopted {
-		// `faber update` refuses a repository without .faber.json, so failing managed-file
-		// rules point at adoption, matching the faber-manifest finding.
+	// Align every managed-file hint with the operations permitted by the manifest.
+	if !found || readErr != nil || transitionErr != nil {
+		hint := manifestFinding.Hint
+		if errors.Is(transitionErr, manifest.ErrDevelopmentBuild) {
+			hint = "Use `faber update --dry-run` to review changes. Install faber " + m.FaberVersion + " or newer before applying."
+			if !manifestFinding.Passed {
+				manifestFinding.Hint = hint
+			}
+		}
 		for i := range harness {
 			if !harness[i].Passed {
-				harness[i].Hint = hintRunFaberInit
+				harness[i].Hint = hint
 			}
 		}
 	}
 
-	checks := make([]Finding, 0, 20)
-	checks = append(checks, nonHarnessChecks(rootFS)...)
-	checks = append(checks, harness...)
-	checks = append(checks, manifestFindings...)
-
-	return finalizeReport(absRoot, checks), nil
+	checks := append(nonHarnessChecks(rootFS), harness...)
+	checks = append(checks, manifestFinding)
+	checks = append(checks, capabilityFindings...)
+	report := finalizeReport(absRoot, checks)
+	report.Assessment = assessment
+	return report, nil
 }
 
 // CheckResidual evaluates non-harness baseline checks and capability invariants for
 // a planned manifest during `faber init --dry-run` (or pre-apply conflict previews),
 // omitting the 5 harness checks satisfied directly by managed file adoption.
 func CheckResidual(root string, planned manifest.Manifest) (Report, error) {
-	absRoot, rootFS, err := safefs.OpenDir(root)
+	_, rootFS, err := safefs.OpenDir(root)
 	if err != nil {
 		return Report{}, err
 	}
 	defer func() { _ = rootFS.Close() }()
 
-	checks := nonHarnessChecks(rootFS)
-	checks = append(checks, checkCapabilityFindings(rootFS, planned)...)
-	return finalizeReport(absRoot, checks), nil
+	return Assess(rootFS, planned, nil), nil
 }
 
 func nonHarnessChecks(rootFS *os.Root) []Finding {
@@ -120,11 +138,7 @@ func nonHarnessChecks(rootFS *os.Root) []Finding {
 			{`version: "2"`, `version: '2'`, `version: 2`},
 			{"depguard"},
 		}),
-		checkUncommentedContains(rootFS, "makefile-gates", "Makefile ci-fast/ci-full/docs-check gates", categoryQuality, "Makefile", [][]string{
-			{"ci-fast:"},
-			{"ci-full:"},
-			{"docs-check:"},
-		}),
+		checkMakeGates(rootFS),
 		checkCIWorkflow(rootFS),
 		checkFileExists(rootFS, "agents-md", "Agent contract (AGENTS.md)", categoryHarness, "AGENTS.md"),
 		checkWorkGitignored(rootFS),
@@ -158,7 +172,7 @@ var findingHints = map[string]string{
 	"go-mod":                  "Initialize a Go module at repo root (`go mod init <module>`)",
 	"mise-toml":               "Pin Go and lint tool versions in mise.toml (`go = \"...\"`) matching go.mod",
 	"golangci-depguard":       "Configure golangci-lint v2 with `depguard` rules in .golangci.yml",
-	"makefile-gates":          "Define `ci-fast:`, `ci-full:`, and `docs-check:` targets in Makefile",
+	"makefile-gates":          "Give ci-fast, ci-full and docs-check prerequisites or recipes in Makefile",
 	"ci-workflow":             "Run `make ci-fast` with `persist-credentials: false`, or delegate to a 40-char SHA-pinned reusable workflow with `permissions: contents: read` in .github/workflows/ci.yml",
 	"agents-md":               "Add an AGENTS.md repository contract at repo root",
 	"sdlc-skills":             hintRestoreOrForceUpdate,
@@ -185,47 +199,21 @@ func defaultFindingHint(id string) string {
 	return ""
 }
 
-// checkManifestAndCapabilities audits .faber.json and the capability rules it declares.
-// The bool reports adoption: it is false only when .faber.json is absent, so an
-// unreadable or invalid manifest still marks the repository as adopted.
-func checkManifestAndCapabilities(rootFS *os.Root) ([]Finding, bool, error) {
-	m, found, err := manifest.ReadFromRoot(rootFS)
-	if err != nil {
-		hint := hintRestoreManifest
-		if errors.Is(err, manifest.ErrUnsupportedSchema) {
-			hint = hintUpgradeFaber
-		}
-		return []Finding{{
-			ID:       manifestCheckID,
-			Name:     manifestCheckName,
-			Category: categoryHarness,
-			Passed:   false,
-			Message:  err.Error(),
-			Hint:     hint,
-		}}, true, nil
+func manifestError(err error) Finding {
+	f := Finding{ID: manifestCheckID, Name: manifestCheckName, Category: categoryHarness}
+	if err == nil {
+		f.Message = "missing .faber.json (run `faber init` to adopt this repository)"
+		f.Hint = hintRunFaberInit
+		return f
 	}
-	if !found {
-		return []Finding{{
-			ID:       manifestCheckID,
-			Name:     manifestCheckName,
-			Category: categoryHarness,
-			Passed:   false,
-			Message:  "missing .faber.json (run `faber init` to adopt this repository)",
-			Hint:     hintRunFaberInit,
-		}}, false, nil
+	f.Message, f.Hint = err.Error(), hintRestoreManifest
+	if errors.Is(err, manifest.ErrUnsupportedSchema) {
+		f.Hint = hintUpgradeFaber
 	}
-
-	manifestFinding, err := verifyManifestIntegrity(rootFS, m)
-	if err != nil {
-		return nil, true, err
-	}
-
-	findings := []Finding{manifestFinding}
-	findings = append(findings, checkCapabilityFindings(rootFS, m)...)
-	return findings, true, nil
+	return f
 }
 
-func checkCapabilityFindings(rootFS *os.Root, m manifest.Manifest) []Finding {
+func capabilityChecks(rootFS *os.Root, capability string) []Finding {
 	var findings []Finding
 	storageChecks := []struct {
 		capName string
@@ -240,18 +228,18 @@ func checkCapabilityFindings(rootFS *os.Root, m manifest.Manifest) []Finding {
 		{"storage:mariadb", "cap-mariadb-depguard", "MariaDB adapter boundary (depguard)", "mariadb-adapter-boundary", "github.com/go-sql-driver/mysql"},
 	}
 	for _, sc := range storageChecks {
-		if m.HasCapability(sc.capName) {
+		if capability == sc.capName {
 			findings = append(findings, checkStorageDepguard(rootFS, sc.id, sc.label, sc.rule, sc.driver))
 		}
 	}
-	if m.HasCapability("web") {
+	if capability == "web" {
 		findings = append(
 			findings,
 			checkFileExists(rootFS, "cap-web-embed", "Embedded SPA package (internal/ui/embed.go)", categoryQuality, "internal/ui/embed.go"),
 			checkAnyFileExists(rootFS, "cap-web-package", "Web SPA workspace manifest", categoryQuality, []string{"web/package.json", "frontend/package.json"}),
 		)
 	}
-	if m.HasCapability("omarchy") {
+	if capability == "omarchy" {
 		findings = append(findings, checkAnyFileExists(
 			rootFS,
 			"cap-omarchy-manifest",
@@ -305,12 +293,14 @@ func scanManagedFiles(rootFS *os.Root, m manifest.Manifest, canonical []template
 	return scan
 }
 
-func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, error) {
-	canonical, err := templates.CanonicalHarnessFiles()
-	if err != nil {
-		return Finding{}, fmt.Errorf("load canonical harness files: %w", err)
+func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest, canonical []templates.File, transitionErr error) Finding {
+	preview := errors.Is(transitionErr, manifest.ErrDevelopmentBuild)
+	if transitionErr != nil && !preview {
+		return Finding{
+			ID: manifestCheckID, Name: manifestCheckName, Category: categoryHarness,
+			Message: transitionErr.Error(), Hint: "Install faber " + m.FaberVersion + " or newer",
+		}
 	}
-
 	scan := scanManagedFiles(rootFS, m, canonical)
 
 	if len(scan.missingTracked) > 0 {
@@ -319,20 +309,22 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf(".faber.json is missing managed_files entries: %s (run `faber update`)", strings.Join(scan.missingTracked, ", ")),
-		}, nil
+			Message:  fmt.Sprintf(".faber.json is missing managed_files entries: %s", strings.Join(scan.missingTracked, ", ")),
+		}
 	}
 	if len(scan.locallyDrifted) > 0 {
-		// Plain `faber update` reports locally edited files as conflicts, so the hint
-		// must name the two actions that actually clear this finding.
+		message := "managed files on disk diverge from .faber.json baseline: " + strings.Join(scan.locallyDrifted, ", ")
+		if !preview {
+			message += " (revert local edits or run `faber update --force`)"
+		}
 		return Finding{
 			ID:       manifestCheckID,
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf("managed files on disk diverge from .faber.json baseline: %s (revert local edits or run `faber update --force`)", strings.Join(scan.locallyDrifted, ", ")),
+			Message:  message,
 			Hint:     "Revert the local edits to the listed managed files, or run `faber update --force` to overwrite them with canonical content (plain `faber update` reports edited files as conflicts and exits 1)",
-		}, nil
+		}
 	}
 	if len(scan.missingOnDisk) > 0 {
 		return Finding{
@@ -340,8 +332,8 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf("managed files missing on disk: %s (run `faber update`)", strings.Join(scan.missingOnDisk, ", ")),
-		}, nil
+			Message:  fmt.Sprintf("managed files missing on disk: %s", strings.Join(scan.missingOnDisk, ", ")),
+		}
 	}
 	if len(scan.missingExec) > 0 {
 		return Finding{
@@ -349,12 +341,14 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf("managed executable files missing +x permission: %s (run `faber update`)", strings.Join(scan.missingExec, ", ")),
-		}, nil
+			Message:  fmt.Sprintf("managed executable files missing +x permission: %s", strings.Join(scan.missingExec, ", ")),
+		}
 	}
 
 	msg := fmt.Sprintf("schema v%d (faber %s, %d managed files verified)", m.SchemaVersion, m.FaberVersion, len(canonical))
-	if scan.outdated > 0 {
+	if preview {
+		msg = fmt.Sprintf("schema v%d (faber %s, %d managed files verified, %d differ from this dev build). Preview only via `faber update --dry-run`", m.SchemaVersion, m.FaberVersion, len(canonical), scan.outdated)
+	} else if scan.outdated > 0 {
 		msg = fmt.Sprintf("schema v%d (faber %s; %d managed file update(s) available via `faber update`)", m.SchemaVersion, m.FaberVersion, scan.outdated)
 	}
 	return Finding{
@@ -363,7 +357,7 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest) (Finding, err
 		Category: categoryHarness,
 		Passed:   true,
 		Message:  msg,
-	}, nil
+	}
 }
 
 func checkFileExists(rootFS *os.Root, id, name, category, rel string) Finding {

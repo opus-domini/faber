@@ -173,7 +173,11 @@ install_from_source() {
     build_commit="$(git -C "$root" rev-parse --short HEAD 2>/dev/null || true)"
     local exact_tag=""
     exact_tag="$(git -C "$root" describe --tags --exact-match 2>/dev/null || true)"
-    if [ -n "$exact_tag" ]; then
+    # Only a clean release checkout may advertise a numbered baseline.
+    local changes
+    if [[ "$exact_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] &&
+       changes="$(git -C "$root" status --porcelain --untracked-files=normal)" &&
+       [ -z "$changes" ]; then
       build_version="$exact_tag"
     fi
   fi

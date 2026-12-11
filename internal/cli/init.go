@@ -43,12 +43,13 @@ func newInitCmd(stdoutIsTTY func() bool) *cobra.Command {
 			"OWNERSHIP & BROWNFIELD SAFETY:\n" +
 			"  - Requires go.mod at the repository root to prevent polluting non-Go directories.\n" +
 			"  - Refuses to re-initialize an existing .faber.json unless --force is passed (use `faber update` instead).\n" +
+			"  - The managed documentation test requires Go 1.25 or later and a linked page in docs/_sidebar.md.\n" +
 			"  - Never modifies application business code, Makefile, .golangci.yml, CI workflows, or .gitignore.\n" +
 			"  - Preserves non-canonical skills in .agents/skills/ (never managed by faber) and reports them as advisory warnings.\n" +
 			"  - All-or-nothing on managed-file conflicts without --force (zero partial disk writes).\n" +
 			"  - Reports any remaining manual Golden Path checklist items with actionable hints.\n\n" +
 			"CAPABILITY & LANGUAGE OVERRIDES:\n" +
-			"  - Project metadata and capabilities are inferred from go.mod and known directories.\n" +
+			"  - Infer metadata from go.mod and known directories. Re-initialization keeps declared capabilities unless overridden.\n" +
 			"  - Pass --cli, --api, --storage, --web, --daemon, --omarchy, --module, or --author to override\n" +
 			"    or supplement inference when a legacy layout differs (e.g. custom storage or web paths).\n" +
 			"  - Bare --storage defaults to sqlite; pass --<cap>=false or --storage=none to suppress an inferred capability.\n" +
@@ -56,7 +57,7 @@ func newInitCmd(stdoutIsTTY func() bool) *cobra.Command {
 			"    project locales in .faber.json (precedence: --docs-lang > $FABER_DOCS_LANG > --lang > $FABER_LANG > existing .faber.json on --force > en).\n\n" +
 			"EXIT CODES:\n" +
 			"  0   Repository adopted (or dry-run with zero conflicts), even if manual checklist items remain\n" +
-			"  1   Already initialized (without --force), unresolved conflicts, missing go.mod, symlink violation, or I/O error\n" +
+			"  1   Already initialized (without --force), conflicts, incompatible manifest or version, missing go.mod, symlink violation, or I/O error\n" +
 			"  64  Invalid arguments, flags, module path, author, language tag, or storage engine",
 		Example: "  faber init . --dry-run --json\n" +
 			"  faber init ../my-service --omarchy --author \"Platform Team\" --lang pt-BR\n" +
@@ -162,13 +163,12 @@ func buildInitOptions(cmd *cobra.Command, f *initFlags) (updater.InitOptions, er
 	return opts, nil
 }
 
-// initReportLabels returns the report header mode and the summary label. A conflict
-// without --force aborts before any write, so its tallies are planned, not applied.
-func initReportLabels(report updater.InitReport) (mode, summaryLabel string) {
+// Both adoption and update report planned actions when writes are blocked.
+func reportLabels(dryRun bool, conflicts int) (mode, summary string) {
 	switch {
-	case report.DryRun:
+	case dryRun:
 		return "dry-run", "Summary"
-	case report.Conflicts > 0:
+	case conflicts > 0:
 		return "aborted: no files written", "Planned (not applied)"
 	default:
 		return "apply", "Summary"
@@ -176,7 +176,7 @@ func initReportLabels(report updater.InitReport) (mode, summaryLabel string) {
 }
 
 func printInitReport(w io.Writer, report updater.InitReport, s styler) {
-	mode, summaryLabel := initReportLabels(report)
+	mode, summaryLabel := reportLabels(report.DryRun, report.Conflicts)
 	caps := "none"
 	if len(report.Project.Capabilities) > 0 {
 		caps = strings.Join(report.Project.Capabilities, ", ")
@@ -221,9 +221,10 @@ func printInitReport(w io.Writer, report updater.InitReport, s styler) {
 			}
 		}
 	} else {
-		_, _ = fmt.Fprintln(w, "\nManual checklist: none (repository satisfies all Golden Path checks)")
+		_, _ = fmt.Fprintln(w, "\nManual checklist: none (no outstanding structural checks)")
 	}
 
+	printAssessment(w, report.Assessment)
 	if len(report.NextActions) > 0 {
 		_, _ = fmt.Fprintln(w, "\nNext:")
 		for i, action := range report.NextActions {

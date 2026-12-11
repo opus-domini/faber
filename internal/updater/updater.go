@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/opus-domini/faber/internal/audit"
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/safefs"
 	"github.com/opus-domini/faber/internal/templates"
@@ -41,19 +42,22 @@ type Options struct {
 
 // Report summarizes an update run over all managed harness files and .faber.json.
 type Report struct {
-	Path            string   `json:"path"`
-	DryRun          bool     `json:"dry_run"`
-	Force           bool     `json:"force"`
-	ManifestFound   bool     `json:"manifest_found"`
-	ManifestUpdated bool     `json:"manifest_updated"`
-	PreviousVersion string   `json:"previous_version,omitempty"`
-	TargetVersion   string   `json:"target_version"`
-	Created         int      `json:"created"`
-	Updated         int      `json:"updated"`
-	Unchanged       int      `json:"unchanged"`
-	Conflicts       int      `json:"conflicts"`
-	NextAction      string   `json:"next_action,omitempty"`
-	Changes         []Change `json:"changes"`
+	Path            string            `json:"path"`
+	DryRun          bool              `json:"dry_run"`
+	Force           bool              `json:"force"`
+	ManifestFound   bool              `json:"manifest_found"`
+	ManifestUpdated bool              `json:"manifest_updated"`
+	PreviousVersion string            `json:"previous_version,omitempty"`
+	TargetVersion   string            `json:"target_version"`
+	Created         int               `json:"created"`
+	Updated         int               `json:"updated"`
+	Unchanged       int               `json:"unchanged"`
+	Conflicts       int               `json:"conflicts"`
+	NextAction      string            `json:"next_action,omitempty"`
+	Assessment      *audit.Assessment `json:"assessment"`
+	Checklist       []audit.Finding   `json:"checklist"`
+	PreviewOnly     bool              `json:"preview_only"`
+	Changes         []Change          `json:"changes"`
 }
 
 type plannedOp struct {
@@ -78,21 +82,21 @@ func Update(repoDir string, opts Options) (Report, error) {
 	}
 	defer func() { _ = rootFS.Close() }()
 
-	currentManifest, found, err := manifest.ReadFromRoot(rootFS)
+	currentManifest, previewOnly, err := updateBaseline(rootFS, opts.DryRun)
 	if err != nil {
 		return Report{}, err
 	}
-	if !found {
-		return Report{}, fmt.Errorf("missing %s in %s: repository is not initialized with faber", manifest.FileName, absRoot)
-	}
-
+	targetVersion := faber.Version()
 	canonical, err := templates.CanonicalHarnessFiles()
 	if err != nil {
 		return Report{}, fmt.Errorf("load canonical harness files: %w", err)
 	}
 
-	targetVersion := faber.Version()
+	residual := audit.Assess(rootFS, currentManifest, canonical)
 	report := Report{
+		PreviewOnly:     previewOnly,
+		Assessment:      residual.Assessment,
+		Checklist:       make([]audit.Finding, 0),
 		Path:            absRoot,
 		DryRun:          opts.DryRun,
 		Force:           opts.Force,
@@ -100,6 +104,12 @@ func Update(repoDir string, opts Options) (Report, error) {
 		PreviousVersion: currentManifest.FaberVersion,
 		TargetVersion:   targetVersion,
 		Changes:         make([]Change, 0, len(canonical)),
+	}
+
+	for _, finding := range residual.Findings {
+		if !finding.Passed {
+			report.Checklist = append(report.Checklist, finding)
+		}
 	}
 
 	// Phase 1: Preflight and plan every managed file without mutating disk.
@@ -115,7 +125,13 @@ func Update(repoDir string, opts Options) (Report, error) {
 		tallyAction(&report.Created, &report.Updated, &report.Unchanged, &report.Conflicts, op.change.Action)
 	}
 
-	nextManifest, shouldWriteManifest, err := buildNextManifest(currentManifest, targetVersion, ops, report.Conflicts)
+	// Keep the release and every recorded hash on the same baseline.
+	if report.Conflicts > 0 {
+		report.NextAction = buildNextAction(report)
+		return report, nil
+	}
+
+	nextManifest, shouldWriteManifest, err := buildNextManifest(currentManifest, targetVersion, ops)
 	if err != nil {
 		return Report{}, err
 	}
@@ -126,7 +142,7 @@ func Update(repoDir string, opts Options) (Report, error) {
 		return report, nil
 	}
 
-	// Phase 2: Apply only safe non-conflict writes atomically, then persist .faber.json.
+	// Phase 2: Write each file atomically and persist the manifest last.
 	for _, op := range ops {
 		if err := applyOp(rootFS, op); err != nil {
 			return Report{}, err
@@ -141,11 +157,25 @@ func Update(repoDir string, opts Options) (Report, error) {
 	return report, nil
 }
 
+func updateBaseline(root *os.Root, dryRun bool) (manifest.Manifest, bool, error) {
+	m, found, err := manifest.ReadFromRoot(root)
+	if err != nil {
+		return manifest.Manifest{}, false, err
+	}
+	if !found {
+		return manifest.Manifest{}, false, fmt.Errorf("missing %s in %s: repository is not initialized with faber", manifest.FileName, root.Name())
+	}
+	err = manifest.CheckTransition(m.FaberVersion, faber.Version())
+	if dryRun && errors.Is(err, manifest.ErrDevelopmentBuild) {
+		return m, true, nil
+	}
+	return m, false, err
+}
+
 func buildNextManifest(
 	current manifest.Manifest,
 	targetVersion string,
 	ops []plannedOp,
-	conflicts int,
 ) (manifest.Manifest, bool, error) {
 	next := current
 	cloned := make(map[string]string, len(current.ManagedFiles))
@@ -161,12 +191,7 @@ func buildNextManifest(
 		}
 	}
 
-	// Only promote faber_version when all managed files converged with zero conflicts.
-	if conflicts == 0 {
-		next.FaberVersion = targetVersion
-	} else {
-		next.FaberVersion = current.FaberVersion
-	}
+	next.FaberVersion = targetVersion
 
 	dirty, err := manifestChanged(current, next)
 	if err != nil {
@@ -309,8 +334,10 @@ func tallyAction(created, updated, unchanged, conflicts *int, action Action) {
 
 func buildNextAction(report Report) string {
 	switch {
+	case report.PreviewOnly:
+		return "Preview only. Use a release at least as recent as the recorded version before applying changes."
 	case report.Conflicts > 0:
-		return "Inspect conflicted files or re-run with --force to overwrite with canonical harness files"
+		return "No files written. Review local edits, move team guidance outside managed paths and retry."
 	case report.DryRun && (report.Created > 0 || report.Updated > 0 || report.ManifestUpdated):
 		return "Re-run without --dry-run to apply planned harness updates"
 	default:

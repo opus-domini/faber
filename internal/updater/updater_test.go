@@ -39,7 +39,6 @@ func TestUpdateUntouchedFileUpdatesAutomatically(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("ReadFromRoot: found=%v err=%v", found, err)
 	}
-	m.FaberVersion = "0.1.0"
 	m.ManagedFiles[planSkillRel] = manifest.HashContent(oldContent)
 	if err := manifest.WriteToRoot(root, m); err != nil {
 		t.Fatal(err)
@@ -51,7 +50,7 @@ func TestUpdateUntouchedFileUpdatesAutomatically(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update(dry-run): %v", err)
 	}
-	if !dry.ManifestFound || dry.PreviousVersion != "0.1.0" || dry.Updated != 1 || dry.Conflicts != 0 {
+	if !dry.ManifestFound || dry.PreviousVersion != m.FaberVersion || dry.Updated != 1 || dry.Conflicts != 0 {
 		t.Fatalf("unexpected dry-run report: %+v", dry)
 	}
 
@@ -83,7 +82,7 @@ func TestUpdateProtectsLocalModificationAndRespectsForce(t *testing.T) {
 		t.Fatalf("Generate: %v", err)
 	}
 
-	// Set an older faber_version to ensure conflicts do not prematurely promote it.
+	// Capture the baseline before a local edit.
 	root, err := os.OpenRoot(target)
 	if err != nil {
 		t.Fatal(err)
@@ -92,11 +91,7 @@ func TestUpdateProtectsLocalModificationAndRespectsForce(t *testing.T) {
 	if err != nil || !found {
 		t.Fatalf("ReadFromRoot: found=%v err=%v", found, err)
 	}
-	origManifest.FaberVersion = "0.1.0"
 	origReviewHash := origManifest.ManagedFiles[".agents/skills/sdlc-review/SKILL.md"]
-	if err := manifest.WriteToRoot(root, origManifest); err != nil {
-		t.Fatal(err)
-	}
 	_ = root.Close()
 
 	// Team customizes sdlc-review locally without editing .faber.json.
@@ -107,7 +102,7 @@ func TestUpdateProtectsLocalModificationAndRespectsForce(t *testing.T) {
 	}
 
 	// Update without --force must report conflict, leave local edit untouched,
-	// keep faber_version at 0.1.0, and preserve the original baseline hash.
+	// keep faber_version unchanged, and preserve the original baseline hash.
 	rep, err := updater.Update(target, updater.Options{})
 	if err != nil {
 		t.Fatalf("Update(safe): %v", err)
@@ -127,8 +122,8 @@ func TestUpdateProtectsLocalModificationAndRespectsForce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if afterManifest.FaberVersion != "0.1.0" {
-		t.Fatalf("faber_version was promoted despite conflict: got %q, want 0.1.0", afterManifest.FaberVersion)
+	if afterManifest.FaberVersion != origManifest.FaberVersion {
+		t.Fatalf("faber_version was promoted despite conflict: got %q, want %q", afterManifest.FaberVersion, origManifest.FaberVersion)
 	}
 	if afterManifest.ManagedFiles[".agents/skills/sdlc-review/SKILL.md"] != origReviewHash {
 		t.Fatalf("baseline hash changed despite conflict")
@@ -139,8 +134,8 @@ func TestUpdateProtectsLocalModificationAndRespectsForce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Update(force): %v", err)
 	}
-	if forced.Conflicts != 0 || forced.Updated != 1 || !forced.ManifestUpdated {
-		t.Fatalf("expected 0 conflicts, 1 forced update, ManifestUpdated=true; got %+v", forced)
+	if forced.Conflicts != 0 || forced.Updated != 1 || forced.ManifestUpdated {
+		t.Fatalf("expected 1 forced restore with the original baseline still valid; got %+v", forced)
 	}
 }
 
@@ -214,7 +209,7 @@ func TestUpdateRejectsFutureSchemaCorruptManifestAndUntrackedKey(t *testing.T) {
 	}
 
 	// Valid manifest missing one key in managed_files + local edit yields specific "not tracked" conflict reason.
-	partial := `{"schema_version":1,"faber_version":"0.1.0","project":{"name":"schema-app","module":"example.com/schema-app","capabilities":[]},"managed_files":{}}`
+	partial := `{"schema_version":1,"faber_version":"dev","project":{"name":"schema-app","module":"example.com/schema-app","capabilities":[]},"managed_files":{}}`
 	if err := os.WriteFile(manifestPath, []byte(partial), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -282,5 +277,57 @@ func TestUpdateRestoresExecutableBitAndRejectsAncestorSymlinkTwoPhase(t *testing
 	}
 	if _, err := os.Stat(docsSkill); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("two-phase violation: earlier file %s was written before preflight rejected scripts symlink", docsSkill)
+	}
+}
+
+func TestManifestWriteGuards(t *testing.T) {
+	const base = `{"schema_version":1,"faber_version":"dev","project":{"name":"demo","module":"example.com/demo","capabilities":["cli"]}}`
+	for _, tc := range []struct {
+		name, raw, want string
+	}{
+		{"future", `{"extra":true,"schema_version":2,"project":{"new_key":true}}`, "schema_version 2"},
+		{"duplicate", strings.Replace(base, `"cli"`, `"cli","cli"`, 1), "duplicate capability"},
+		{"typo", strings.Replace(base, `"cli"`, `"storage:sqllite"`, 1), "unknown capability"},
+		{"bad version", strings.Replace(base, "dev", "broken", 1), "faber_version"},
+		{"dev over release", strings.Replace(base, "dev", "1.0.0", 1), "dev build"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			fixtures := map[string]string{manifest.FileName: tc.raw, "go.mod": "module example.com/demo\n", "AGENTS.md": "keep"}
+			for path, contents := range fixtures {
+				if err := os.WriteFile(filepath.Join(dir, path), []byte(contents), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, updateErr := updater.Update(dir, updater.Options{Force: true})
+			_, initErr := updater.Init(dir, updater.InitOptions{Force: true})
+			cfg := spec.Default("demo")
+			cfg.GitInit = false
+			_, newErr := scaffold.Generate(t.Context(), cfg, scaffold.Options{TargetDir: dir, Force: true})
+			for _, err := range []error{updateErr, initErr, newErr} {
+				if err == nil || !strings.Contains(err.Error(), tc.want) {
+					t.Fatalf("expected %q, got %v", tc.want, err)
+				}
+				if tc.name == "future" && !errors.Is(err, manifest.ErrUnsupportedSchema) {
+					t.Errorf("lost schema error: %v", err)
+				}
+			}
+			files, err := os.ReadDir(dir)
+			if err != nil || len(files) != 3 {
+				t.Fatalf("unexpected writes: %v, %v", files, err)
+			}
+			for path, want := range fixtures {
+				raw, err := os.ReadFile(filepath.Join(dir, path))
+				if err != nil || string(raw) != want {
+					t.Errorf("%s modified: %s (%v)", path, raw, err)
+				}
+			}
+			if tc.name == "dev over release" {
+				r, err := updater.Update(dir, updater.Options{DryRun: true})
+				if err != nil || !r.PreviewOnly || !strings.Contains(r.NextAction, "Preview only") {
+					t.Fatalf("expected preview: %+v %v", r, err)
+				}
+			}
+		})
 	}
 }
