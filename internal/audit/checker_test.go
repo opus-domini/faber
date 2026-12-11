@@ -196,8 +196,8 @@ func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 		if f.Passed {
 			t.Fatal("expected corrupted .faber.json to fail")
 		}
-		if !strings.Contains(f.Hint, "faber init --force") || strings.Contains(f.Hint, "faber update") {
-			t.Fatalf("expected corrupted .faber.json hint to suggest repair or faber init --force, not faber update: got %q", f.Hint)
+		if !strings.Contains(f.Hint, "Repair") || strings.Contains(f.Hint, "--force") {
+			t.Fatalf("expected corrupted .faber.json hint to suggest repair without a forced rewrite: got %q", f.Hint)
 		}
 	})
 
@@ -235,9 +235,8 @@ func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 		if f.Passed || !strings.Contains(f.Message, "missing managed_files entries") {
 			t.Fatalf("expected missing managed_files entries failure, got %+v", f)
 		}
-		// Plain `faber update` adds the missing entries, so this branch keeps the update hint.
-		if !strings.Contains(f.Hint, "Run `faber update`") || strings.Contains(f.Hint, "--force") {
-			t.Fatalf("expected plain faber update hint for missing entries, got %q", f.Hint)
+		if !strings.Contains(f.Hint, "faber update --dry-run") || !strings.Contains(f.Hint, "0.1.0") || strings.Contains(f.Hint, "--force") {
+			t.Fatalf("expected a preview-only hint for a dev build over a release, got %q", f.Hint)
 		}
 	})
 
@@ -331,7 +330,7 @@ func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "scripts", "go-test-nonempty.sh"), nil, 0o755); err != nil {
 			t.Fatal(err)
 		}
-		// Deletion: plain `faber update` re-creates a missing managed file.
+		// A missing file would normally be recreated, but this batch has conflicts.
 		if err := os.Remove(filepath.Join(dir, "specs", "README.md")); err != nil {
 			t.Fatal(err)
 		}
@@ -350,7 +349,7 @@ func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 			t.Errorf("expected specs-contract to fail with the plain update hint, got %+v", f)
 		}
 
-		// Plain update re-creates specs/README.md but reports every edit as a conflict.
+		// The report describes planned changes even though conflicts block all writes.
 		plain, err := updater.Update(dir, updater.Options{})
 		if err != nil || plain.Conflicts != len(edited) || plain.Created != 1 {
 			t.Fatalf("plain update: err=%v conflicts=%d created=%d, want %d conflicts and 1 created", err, plain.Conflicts, plain.Created, len(edited))
@@ -358,8 +357,8 @@ func TestCheckManifestValidationDriftSymlinksAndOutdated(t *testing.T) {
 		if rep, err = audit.Check(dir); err != nil {
 			t.Fatal(err)
 		}
-		if !findByID(t, rep, "specs-contract").Passed {
-			t.Errorf("expected specs-contract to pass after plain update")
+		if findByID(t, rep, "specs-contract").Passed || plain.ManifestUpdated {
+			t.Errorf("a conflicted update must leave missing files and the manifest alone")
 		}
 		for _, id := range edited {
 			if findByID(t, rep, id).Passed {

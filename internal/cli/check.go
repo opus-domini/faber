@@ -3,6 +3,7 @@ package cli
 import (
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -21,7 +22,8 @@ func newCheckCmd(stdoutIsTTY func() bool) *cobra.Command {
 			"no binary media or HTML previews under specs/, Docsify, TestDocsSidebar,\n" +
 			"go-test-nonempty.sh, and .faber.json parity) plus contextual rules for\n" +
 			"capabilities declared in .faber.json (storage:{sqlite,postgres,mysql,mariadb}, web, omarchy).\n\n" +
-			"In --json mode, each failed finding includes a machine-actionable hint.\n\n" +
+			"Static only. The assessment compares capabilities with layout clues and lists active rules.\n" +
+			"Run make ci-fast separately to exercise project checks. Each failed finding includes a hint.\n\n" +
 			"EXIT CODES:\n" +
 			"  0   All checks passed\n" +
 			"  1   One or more compliance checks failed, or path could not be audited\n" +
@@ -67,6 +69,7 @@ func printAuditReport(w io.Writer, report audit.Report, s styler) {
 			_, _ = fmt.Fprintf(w, "         %s %s\n", s.hintLabel(), f.Hint)
 		}
 	}
+	printAssessment(w, report.Assessment)
 	_, _ = fmt.Fprintf(w, "Summary: %d passed, %d failed\n", report.PassedCount, report.FailedCount)
 }
 
@@ -78,4 +81,24 @@ func findingIDWidth(findings []audit.Finding) int {
 		width = max(width, len(f.ID))
 	}
 	return width
+}
+
+func printAssessment(w io.Writer, a *audit.Assessment) {
+	if a == nil {
+		return
+	}
+	_, _ = fmt.Fprintln(w, "Static assessment (no project commands executed):")
+	for _, c := range a.Capabilities {
+		rules := strings.Join(c.Rules, ", ")
+		if rules == "" {
+			rules = "no active rules"
+		}
+		_, _ = fmt.Fprintf(w, "  %s: declared=%t inferred=%t (%s)\n", c.Name, c.Declared, c.Inferred, rules)
+	}
+	for _, path := range a.RetiredFiles {
+		_, _ = fmt.Fprintf(w, "  [RETIRED] %q: review the file and its manifest entry manually\n", path)
+	}
+	for _, hint := range a.Advice {
+		_, _ = fmt.Fprintf(w, "  [REVIEW] %s\n", hint)
+	}
 }

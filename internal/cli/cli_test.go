@@ -1623,3 +1623,94 @@ func TestCLIDoctorToolNameColumnAlignsToLongestName(t *testing.T) {
 		assertAligned(t, out.String(), rep.Checks)
 	})
 }
+
+func TestUpgradeAssessment(t *testing.T) {
+	dir := t.TempDir()
+	run := func(want int, args ...string) []byte {
+		t.Helper()
+		var out, stderr bytes.Buffer
+		if code := execute(t.Context(), strings.NewReader(""), &out, &stderr, args, healthyDoctorDeps()); code != want {
+			t.Fatalf("%v: exit %d, want %d: %s %s", args, code, want, &out, &stderr)
+		}
+		return out.Bytes()
+	}
+	run(0, "new", "sample", "--dir", dir, "--git-init=false", "--cli", "--storage=sqlite", "--json")
+	path := filepath.Join(dir, ".faber.json")
+	original, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := bytes.Replace(original, []byte(`"cli"`), []byte(`"daemon"`), 1)
+	changed = bytes.Replace(changed, []byte(`"managed_files": {`), []byte(`"managed_files": {"retired.txt":"sha256:`+strings.Repeat("a", 64)+`",`), 1)
+	makefile := "ci-fast:\nci-full: ci-fast\ndocs-check:\n\tgo test -run '^(TestDocsSidebar|TestDocsReferences)$$' ./internal/contract\n"
+	for p, b := range map[string][]byte{".faber.json": changed, "retired.txt": []byte("keep"), "Makefile": []byte(makefile)} {
+		if err := os.WriteFile(filepath.Join(dir, p), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var report audit.Report
+	if err := json.Unmarshal(run(1, "check", dir, "--json"), &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.FailedCount != 1 || report.Assessment == nil {
+		t.Fatalf("expected one empty target: %+v", report)
+	}
+	var preview updater.Report
+	raw := run(0, "update", dir, "--dry-run", "--json")
+	var wire struct {
+		Assessment struct {
+			Capabilities []struct {
+				Rules []string `json:"rules"`
+			} `json:"capabilities"`
+			RetiredFiles []string `json:"retired_files"`
+			Advice       []string `json:"advice"`
+		} `json:"assessment"`
+		PreviewOnly *bool             `json:"preview_only"`
+		Checklist   []json.RawMessage `json:"checklist"`
+	}
+	if err := json.Unmarshal(raw, &wire); err != nil {
+		t.Fatal(err)
+	}
+	if wire.PreviewOnly == nil || *wire.PreviewOnly || len(wire.Checklist) != 1 ||
+		len(wire.Assessment.Capabilities) != 3 || wire.Assessment.Capabilities[0].Rules == nil ||
+		len(wire.Assessment.RetiredFiles) != 1 || len(wire.Assessment.Advice) != 1 {
+		t.Fatalf("incomplete JSON assessment: %s", raw)
+	}
+	if err := json.Unmarshal(raw, &preview); err != nil {
+		t.Fatal(err)
+	}
+	a := preview.Assessment
+	if a == nil || len(preview.Checklist) != 1 || preview.Checklist[0].Hint == "" || preview.Checklist[0].ID != "makefile-gates" || len(a.Advice) != 1 || !slices.Equal(a.RetiredFiles, []string{"retired.txt"}) {
+		t.Fatalf("missing upgrade actions: %+v", preview)
+	}
+	for _, v := range []*audit.Assessment{a, report.Assessment} {
+		c := v.Capabilities
+		if len(c) != 3 || c[0].Name != "cli" || c[0].Declared || !c[0].Inferred || c[1].Name != "daemon" || !c[1].Declared || c[1].Inferred || len(c[1].Rules) > 0 || !slices.Equal(c[2].Rules, []string{"cap-sqlite-depguard"}) {
+			t.Fatalf("bad capabilities: %+v", c)
+		}
+	}
+	for _, word := range []string{"retired.txt", "ci-fast", "no active rules", "go-test-nonempty.sh", "Keep all tests"} {
+		if !strings.Contains(string(run(0, "update", dir, "--dry-run")), word) {
+			t.Errorf("missing %q", word)
+		}
+	}
+	if raw, err := os.ReadFile(path); err != nil || !bytes.Equal(raw, changed) {
+		t.Fatalf("preview mutated manifest: %v", err)
+	}
+	run(0, "update", dir, "--force")
+	for name, want := range map[string]string{"Makefile": makefile, "retired.txt": "keep"} {
+		if b, err := os.ReadFile(filepath.Join(dir, name)); err != nil || string(b) != want {
+			t.Errorf("%s changed: %v", name, err)
+		}
+	}
+	var initReport updater.InitReport
+	if err := json.Unmarshal(run(0, "init", dir, "--force", "--dry-run", "--json"), &initReport); err != nil {
+		t.Fatal(err)
+	}
+	if len(initReport.Checklist) != 1 || initReport.Checklist[0].Hint != preview.Checklist[0].Hint {
+		t.Errorf("inconsistent hints: %+v", initReport.Checklist)
+	}
+	if !slices.Contains(initReport.Project.Capabilities, "daemon") || slices.Contains(initReport.Project.Capabilities, "cli") {
+		t.Fatalf("lost declared intent: %+v", initReport.Project)
+	}
+}

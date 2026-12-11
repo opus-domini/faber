@@ -25,7 +25,7 @@ func seedAllowlistBrownfieldRepo(t *testing.T) string {
 		"go.mod":                                "module github.com/acme/brownfield-sim\n\ngo 1.27.4\n",
 		"mise.toml":                             "[tools]\ngo = \"1.27.4\"\n",
 		".golangci.yml":                         "version: \"2\"\nlinters:\n  enable:\n    - depguard\n",
-		"Makefile":                              "ci-fast:\nci-full:\ndocs-check:\n",
+		"Makefile":                              "ci-fast: docs-check\nci-full: ci-fast\ndocs-check:\n\tgo test ./internal/contract\n",
 		".github/workflows/ci.yml":              "name: CI\njobs:\n  ci:\n    steps:\n      - run: make ci-fast\n",
 		"AGENTS.md":                             "# Guidelines\n",
 		".gitignore":                            "*\n!/.gitignore\n!/cmd\n!/internal\n!/scripts\n",
@@ -404,5 +404,25 @@ func TestInitAdvisesOnAllowlistAgentsMDAndDuplicateDocsSidebarTest(t *testing.T)
 		if strings.Contains(w, "!/AGENTS.md") || strings.Contains(w, "TestDocsSidebar") {
 			t.Fatalf("unexpected residual warning after fixing allowlist and duplicate: %v", clean.Warnings)
 		}
+	}
+}
+
+func TestReinitPreservesCapabilityExclusions(t *testing.T) {
+	dir := seedAllowlistBrownfieldRepo(t)
+	initial, err := updater.Init(dir, updater.InitOptions{
+		Web: boolPtr(true), API: boolPtr(false), Omarchy: boolPtr(true), CLI: boolPtr(false),
+	})
+	if err != nil || !slices.Equal(initial.Project.Capabilities, []string{"web", "omarchy"}) {
+		t.Fatalf("unexpected adoption: %+v, %v", initial.Project, err)
+	}
+	for _, dryRun := range []bool{true, false} {
+		got, err := updater.Init(dir, updater.InitOptions{DryRun: dryRun, Force: true})
+		if err != nil || !slices.Equal(got.Project.Capabilities, initial.Project.Capabilities) {
+			t.Fatalf("dry run %t lost explicit exclusions: %+v, %v", dryRun, got.Project, err)
+		}
+	}
+	forced, err := updater.Init(dir, updater.InitOptions{Force: true, Web: boolPtr(true)})
+	if err != nil || !slices.Equal(forced.Project.Capabilities, []string{"api", "web", "omarchy"}) {
+		t.Fatalf("expected only the requested web implication: %+v, %v", forced.Project, err)
 	}
 }

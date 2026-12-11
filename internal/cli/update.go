@@ -27,11 +27,13 @@ func newUpdateCmd(stdoutIsTTY func() bool) *cobra.Command {
 			"OWNERSHIP & SAFETY:\n" +
 			"  - Requires an existing .faber.json manifest (use `faber init` to adopt brownfield repositories).\n" +
 			"  - Never modifies application business code (cmd/, internal/domain/, internal/api/, Makefile).\n" +
+			"  - The checklist covers team-owned files. Retired files stay on disk for manual review.\n" +
+			"  - Downgrades are refused even with --force. A dev build can preview a release but cannot replace it.\n" +
 			"  - Untouched files (disk hash == .faber.json baseline) update automatically.\n" +
-			"  - Locally customized files are preserved as conflicts (exit 1) unless --force is passed.\n\n" +
+			"  - Any conflict stops the entire update before writing (exit 1). --force replaces local edits.\n\n" +
 			"EXIT CODES:\n" +
 			"  0   All managed files converged (or dry-run found zero conflicts)\n" +
-			"  1   Missing .faber.json, unresolved conflicts, unsupported schema_version, or I/O error\n" +
+			"  1   Missing .faber.json, unresolved conflicts, incompatible manifest or version, or I/O error\n" +
 			"  64  Invalid arguments or flags",
 		Example: "  faber update . --dry-run --json\n  faber update ../my-service\n  faber update ../my-service --force --json",
 		Args:    atMostOneArg,
@@ -68,18 +70,11 @@ func newUpdateCmd(stdoutIsTTY func() bool) *cobra.Command {
 }
 
 func printUpdateReport(w io.Writer, report updater.Report, s styler) {
-	mode := "apply"
-	if report.DryRun {
-		mode = "dry-run"
-	}
+	mode, summaryLabel := reportLabels(report.DryRun, report.Conflicts)
 	_, _ = fmt.Fprintf(w, "Faber Harness Update (%s): %s\n", mode, report.Path)
 	switch {
-	case report.Conflicts > 0:
-		status := "unchanged"
-		if report.ManifestUpdated {
-			status = "partial hashes updated; version kept"
-		}
-		_, _ = fmt.Fprintf(w, "  Manifest: %s (%s)\n", report.PreviousVersion, status)
+	case report.DryRun && report.ManifestUpdated:
+		_, _ = fmt.Fprintf(w, "  Manifest: %s -> %s (planned)\n", report.PreviousVersion, report.TargetVersion)
 	case report.ManifestUpdated:
 		_, _ = fmt.Fprintf(w, "  Manifest: %s -> %s (updated)\n", report.PreviousVersion, report.TargetVersion)
 	default:
@@ -95,9 +90,13 @@ func printUpdateReport(w io.Writer, report updater.Report, s styler) {
 	}
 	_, _ = fmt.Fprintf(
 		w,
-		"Summary: %d created, %d updated, %d unchanged, %d conflict(s)\n",
-		report.Created, report.Updated, report.Unchanged, report.Conflicts,
+		"%s: %d created, %d updated, %d unchanged, %d conflict(s)\n",
+		summaryLabel, report.Created, report.Updated, report.Unchanged, report.Conflicts,
 	)
+	printAssessment(w, report.Assessment)
+	for _, item := range report.Checklist {
+		_, _ = fmt.Fprintf(w, "  [TODO] %s: %s. %s\n", item.ID, item.Message, item.Hint)
+	}
 	if report.NextAction != "" {
 		_, _ = fmt.Fprintf(w, "Next: %s\n", report.NextAction)
 	}

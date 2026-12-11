@@ -159,6 +159,8 @@ func errorCodeAndHint(err error, args []string) (code, hint string) {
 		return errCodeOperational, `Run "faber init" to adopt this repository first`
 	case strings.Contains(msg, "no go.mod found"):
 		return errCodeOperational, `Run "go mod init <module>" first, or use "faber new <name>" to scaffold a new repository`
+	case errors.Is(err, manifest.ErrDowngrade), errors.Is(err, manifest.ErrDevelopmentBuild):
+		return errCodeOperational, "Install the recorded faber release or a newer one before writing"
 	case errors.Is(err, manifest.ErrUnsupportedSchema):
 		return errCodeOperational, "Upgrade faber to support the newer .faber.json schema"
 	case strings.Contains(msg, "is not a directory"):
