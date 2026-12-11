@@ -1,6 +1,6 @@
 # ADR 0003: Dedicated Brownfield Adoption (`faber init`)
 
-- **Status:** Accepted (extended by [ADR 0005](0005-ephemeral-zones-artifacts-and-agentic-testing.md) for `.work/` consolidation and `work-gitignored`, and by [ADR 0006](0006-english-core-and-project-locales.md) for locale flags; amended 2026-12-07: the managed harness is now 13 files; commit d5aeb0f made `internal/omarchy/plugin/` the scaffold's canonical Omarchy layout, so the two layouts named in Context item 2 are reversed, and both `cap-omarchy-manifest` and `faber init` inference accept either one; `faber init` also warns when an existing `TestDocsSidebar` elsewhere in `internal/contract/` would collide with the managed `docs_test.go`)
+- **Status:** Accepted (extended by [ADR 0005](0005-ephemeral-zones-artifacts-and-agentic-testing.md) for `.work/` consolidation and `work-gitignored`, and by [ADR 0006](0006-english-core-and-project-locales.md) for locale flags; amended 2026-12-07: the managed harness is now 13 files; commit d5aeb0f made `internal/omarchy/plugin/` the scaffold's canonical Omarchy layout, so the two layouts named in Context item 2 are reversed, and both `cap-omarchy-manifest` and `faber init` inference accept either one; `faber init` also warns when an existing `TestDocsSidebar` elsewhere in `internal/contract/` would collide with the managed `docs_test.go`). Amended 2026-12-11 by [ADR 0007](0007-ownership-and-evidence.md). Reinitialization preserves declared capabilities and validates the manifest first.
 - **Date:** 2026-12-06
 
 ## 1. Context

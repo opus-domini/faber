@@ -11,7 +11,7 @@ Separating scaffolding, adoption, auditing, and upgrades prevents ambiguous side
 | `faber new [name]` | Scaffold a new Go repository (greenfield) | Empty target directory (or `--force`) | Full project layout, the 13 [managed harness files](/reference/manifest.md#managed-files), and `.faber.json` (with `--force`, overwrites colliding files) |
 | `faber init [path]` (alias `adopt`) | Adopt an existing Go repository (brownfield) | `go.mod` present and no `.faber.json` (or `--force`) | Only the 13 managed harness files and `.faber.json` (all-or-nothing on conflict) |
 | `faber check [path]` | Audit the [base invariants](/reference/audit-and-makefile.md#base-invariants) and the [capability rules](/reference/audit-and-makefile.md#capability-specific-rules) | Repository directory | Nothing |
-| `faber update [path]` (alias `sync`) | Upgrade managed harness files | Existing `.faber.json` | Only the 13 managed harness files (3-way SHA-256 check, conflicts kept) and `.faber.json` |
+| `faber update [path]` (alias `sync`) | Upgrade managed harness files | Existing `.faber.json` | Only the 13 managed harness files (3-way SHA-256 check, any conflict stops all writes) and `.faber.json` |
 | `faber doctor` | Check required and optional local tools | None | Nothing |
 | `faber version` | Print version and commit (`--json` adds Go version and schema) | None | Nothing |
 | `faber completion` | Print `bash`, `zsh`, or `fish` completion | None | Completion script to `stdout` |
@@ -45,10 +45,22 @@ With `--json`, each command prints a report with these top-level keys; `*` marks
 |---|---|---|
 | `new` | `target_dir`, `dry_run`\*, `project`, `capabilities`, `files`, `git_inited`, `next_steps`\* | Error envelope |
 | `init` | See [Sample JSON Output](/reference/cli.md#sample-json-output) | Report with `conflicts > 0`, or error envelope |
-| `check` | `path`, `passed`, `passed_count`, `failed_count`, `findings[]` (`id`, `name`, `category`, `passed`, `message`, `hint`\*) | Report with `passed: false`, or error envelope |
-| `update` | `path`, `dry_run`, `force`, `manifest_found`, `manifest_updated`, `previous_version`\*, `target_version`, `created`, `updated`, `unchanged`, `conflicts`, `next_action`\*, `changes[]` (`path`, `action`, `reason`\*) | Report with `conflicts > 0`, or error envelope |
+| `check` | `path`, `passed`, `passed_count`, `failed_count`, `assessment`\*, `findings[]` (`id`, `name`, `category`, `passed`, `message`, `hint`\*) | Report with `passed: false`, or error envelope |
+| `update` | `path`, `dry_run`, `force`, `manifest_found`, `manifest_updated`, `previous_version`\*, `target_version`, `created`, `updated`, `unchanged`, `conflicts`, `preview_only`, `assessment`, `checklist`, `next_action`\*, `changes[]` (`path`, `action`, `reason`\*) | Report with `conflicts > 0`, or error envelope |
 | `doctor` | `healthy`, `missing_required`\*, `checks[]` (`name`, `required`, `installed`, `healthy`, `path`\*, `version`\*, `built_with`\*, `message`) | Report with `healthy: false` |
 | `version` | `version`, `commit`\*, `go_version`, `schema_version` | Not applicable |
+
+### Shared assessment
+
+`check`, `init` and `update` report structural evidence. `check` omits `assessment` when the manifest is missing or invalid. In that case check the `faber-manifest` finding before interpreting missing capabilities.
+
+- `capabilities[]` lists the sorted union of declared and inferred names. Each entry includes `name`, `declared`, `inferred` and `rules`. The last field lists active rule IDs. Read the findings for their verdicts. In a preview of adoption, declarations come from the proposed project.
+- `retired_files[]` lists manifest paths outside the current embedded inventory. `update` preserves these paths and hashes.
+- `advice[]` suggests a manual review of visible patterns, such as a direct test filter. These suggestions do not change exit status.
+
+`init` and `update` also report a `checklist` of failed rules outside the managed changes. A successful update can have a nonempty checklist. For `update`, `preview_only` indicates a development binary inspecting a release. `dry_run` indicates the user requested a preview. `manifest_updated` in a dry run describes the proposed manifest change, even when applying it requires a different binary. A conflict sets it to false.
+
+For an example that preserves exit codes, see [Compare several repositories](/guide/upgrades.md#compare-several-repositories).
 
 ### JSON Error Envelope
 
@@ -86,6 +98,10 @@ Usage: `faber new [name]`
 
 Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, the 8 `sdlc-*` skills, explicit locale configuration, and `.faber.json`. For the files each capability adds, see [Generated App Blueprint: Layers and Capabilities](/guide/project-blueprint.md#layers-and-capabilities). After writing, it prints `Next steps` (JSON `next_steps`): `cd` into the target, `mise install`, `make build-web` with `--web`, `make tidy && make ci-fast`, an optional `make skills-link` for Claude Code, and the baseline `git commit` when it initialized Git itself. `faber new` itself writes nothing under vendor paths such as `.claude/` ([SDLC Skills Catalog: Using Skills with Your Agent](/reference/skills.md#using-skills-with-your-agent)).
 
+Choose a lowercase kebab-case name of 2–64 characters. Faber removes hyphens for the package name and rejects Go keywords, `main`, `internal`, `vendor`, `testdata` and invalid Go import paths such as `aux`. This also rejects `ma-in` and `au-x`. Names such as `domain`, `cobra` and `time` work because generated code imports its version package under an explicit alias.
+
+Forced writes still validate any existing manifest and the [allowed version transition](/guide/upgrades.md#choose-the-binary). `new --force` can replace application files. Use `init` to adopt a working repository.
+
 ### faber new Flags
 
 | Flag | Default | Description |
@@ -94,7 +110,7 @@ Scaffolds a new Go repository with mechanical guardrails, Docsify living docs, t
 | `--module` | `$FABER_MODULE_PREFIX/<name>` or `example.com/<name>` | Go module path |
 | `--author` | `$FABER_AUTHOR` or `Maintainer` | Author/maintainer in `LICENSE` and `.faber.json` |
 | `--description` | `Go project crafted with faber` | Short project description |
-| `--go-version` | `1.27.4` | Pinned Go version in `go.mod` and `mise.toml` |
+| `--go-version` | `1.27.5` | Pinned Go version in `go.mod` and `mise.toml`. Minimum 1.25, or 1.26 with the current SQLite driver. `X.Y` becomes `X.Y.0` for `GOTOOLCHAIN` |
 | `--lang` | `$FABER_LANG` or `en` | Default BCP-47 language for both `docs/` and `specs/` |
 | `--docs-lang` | see [Locale Precedence](/reference/cli.md#locale-precedence) | BCP-47 language for living documentation (`docs/`, `README.md`, `<html lang>`) |
 | `--specs-lang` | see [Locale Precedence](/reference/cli.md#locale-precedence) | BCP-47 language for specifications and plans (`specs/`) |
@@ -138,7 +154,7 @@ Adopts an existing Go repository (brownfield): it writes the 13 managed harness 
 
 ### Ownership Boundary and Safety Flow
 
-The flow shows how `faber init` ends once its `go.mod` and symlink checks pass. Hexagons are decisions, solid arrows are the path a run takes, and dotted arrows mark the team-owned files that `init` never writes but still audits.
+The flow shows how `faber init` ends once its `go.mod`, symlink, schema and version checks pass. Hexagons are decisions, solid arrows are the path a run takes, and dotted arrows mark the team-owned files that `init` never writes but still audits.
 
 ```mermaid
 flowchart TD
@@ -203,24 +219,20 @@ flowchart TD
 - **`--author`:** `--author` > `$FABER_AUTHOR` > existing `.faber.json` author (on re-init with `--force`) > `Maintainer`.
 - **`--docs-lang`:** `--docs-lang` > `$FABER_DOCS_LANG` > `--lang` > `$FABER_LANG` > existing `.faber.json` (on re-init with `--force`) > `"en"`.
 - **`--specs-lang`:** `--specs-lang` > `$FABER_SPECS_LANG` > `--lang` > `$FABER_LANG` > existing `.faber.json` (on re-init with `--force`) > `"en"`.
-- **Capabilities:** inferred from the repository layout, then overridden by explicit flags: `--<cap>` adds a capability, `--<cap>=false` removes an unwanted inference, and an omitted flag keeps the inference (`<cap>` is `cli`, `api`, `web`, `daemon`, or `omarchy`). `--storage <engine>` replaces every inferred storage entry with that one engine, and `--storage=none` removes them all. `--storage` without a value selects `sqlite`, including in `faber init --storage .`. Inferred `storage:*`, `web`, and `omarchy` capabilities enable the matching `faber check` rules, so review `project.capabilities` in `--dry-run --json` output before applying.
+- **First adoption.** Capabilities are inferred from the repository layout, then overridden by explicit flags: `--<cap>` adds a capability, `--<cap>=false` removes an unwanted inference, and an omitted flag keeps the inference (`<cap>` is `cli`, `api`, `web`, `daemon`, or `omarchy`). `--storage <engine>` replaces every inferred storage entry with that one engine, and `--storage=none` removes them all. `--storage` without a value selects `sqlite`, including in `faber init --storage .`. Inferred `storage:*`, `web`, and `omarchy` capabilities enable the matching `faber check` rules, so review `project.capabilities` in `--dry-run --json` output before applying.
 
 | Capability | Inferred when |
 |---|---|
-| `cli` | `internal/cli/` exists, or `omarchy` is enabled (unless `--cli=false`) |
-| `api` | `internal/api/` exists, or `web` is enabled (unless `--api=false`) |
+| `cli` | `internal/cli/` exists |
+| `api` | `internal/api/` exists |
 | `storage:<engine>` | `internal/storage/<engine>/` exists for `sqlite`, `postgres`, `mysql`, or `mariadb` (each matching directory adds one entry); otherwise one entry from the direct `go.mod` requires, checked in the order `modernc.org/sqlite`, `github.com/jackc/pgx/v5`, `github.com/go-sql-driver/mysql` (mapped to `mysql`, never `mariadb`) |
 | `web` | `internal/ui/` and either `web/` or `frontend/` exist |
 | `daemon` | `internal/daemon/` exists |
 | `omarchy` | `internal/omarchy/plugin/` or `packaging/omarchy/` exists |
 
 - **Name and module:** `project.name` is always the target directory's base name. `project.module` comes from the `module` line of `go.mod` unless you pass `--module`.
-- **Re-initialization (`--force` over an existing `.faber.json`):** only `author` (when not `Maintainer`), `docs_lang`, and `specs_lang` carry over. `module` and `capabilities` are re-inferred, so values that were set only by flags on the first run are dropped unless you pass the same flags again. Examples are `--module`, `--omarchy`, or `--storage postgres` without a matching directory. Preview the result and compare its `project.capabilities` with the current `.faber.json`, then apply with the dropped flags repeated:
-
-  ```bash
-  faber init . --force --dry-run --json
-  faber init . --force --omarchy --storage postgres
-  ```
+- **Implications.** On first adoption, `web` adds `api` and `omarchy` adds `cli` unless explicitly disabled. The `inferred` signal records only the layout evidence from the table.
+- **Reinitialization.** `init --force` starts with the recorded capabilities, including explicit omissions. Passing `--web` or `--omarchy` again reapplies the corresponding implication unless disabled. Pass `--module` again if it differs from `go.mod`. Preview with `faber init . --force --dry-run --json`. The operation rebuilds the inventory and replaces local managed edits. Use `update` for routine upgrades.
 
 The field rules and token spellings for `.faber.json` are in [Manifest (.faber.json): Fields](/reference/manifest.md#fields).
 
@@ -229,7 +241,7 @@ The field rules and token spellings for `.faber.json` are in [Manifest (.faber.j
 | Flag | Default | Description |
 |---|---|---|
 | `--dry-run` | `false` | Simulate adoption, warnings, and residual checklist without touching disk (exits `1` if a conflict is found) |
-| `--force` | `false` | Overwrite diverging managed files and/or re-initialize `.faber.json` (re-infers `module` and capabilities; repeat explicit flags) |
+| `--force` | `false` | Overwrite diverging managed files and/or re-initialize `.faber.json` (re-reads `module`, preserves capability declarations unless overridden) |
 | `--json` | `false` | Emit the adoption report as JSON |
 | `--module` | inferred from `go.mod` | Override the Go module path in the manifest |
 | `--author` | see [Metadata, Locale, and Capability Precedence](/reference/cli.md#metadata-locale-and-capability-precedence) | Set author/maintainer in the manifest |
@@ -281,8 +293,7 @@ A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a rep
       "path": ".agents/skills/sdlc-docs/SKILL.md",
       "action": "created",
       "reason": "new managed harness file"
-    },
-    ...
+    }
   ],
   "legacy_skills": [
     "custom-helper"
@@ -300,6 +311,15 @@ A successful `faber init . --json`, run with `FABER_AUTHOR="Your Team"` in a rep
       "hint": "Run `make ci-fast` with `persist-credentials: false`, or delegate to a 40-char SHA-pinned reusable workflow with `permissions: contents: read` in .github/workflows/ci.yml"
     }
   ],
+  "assessment": {
+    "capabilities": [
+      {"name": "api", "declared": true, "inferred": true, "rules": []},
+      {"name": "cli", "declared": true, "inferred": true, "rules": []},
+      {"name": "storage:sqlite", "declared": true, "inferred": true, "rules": ["cap-sqlite-depguard"]}
+    ],
+    "retired_files": [],
+    "advice": []
+  },
   "audit_passed": false,
   "next_actions": [
     "Resolve the 1 manual checklist item(s) above, then run `faber check` to confirm that every audit rule passes"
@@ -354,7 +374,7 @@ flowchart TD
   AUTO["updated<br/>Auto-upgrade"]
   FORCE{{"--force<br/>passed?"}}
   OVER["updated<br/>Overwrite"]
-  CONF["conflict: file kept<br/>run exits 1 after<br/>other files apply"]
+  CONF["conflict: stop batch<br/>exit 1, zero writes"]
 
   START --> HAS_M
   HAS_M -->|"no"| NO_M
@@ -386,13 +406,14 @@ flowchart TD
   class NO_M,CONF danger
 ```
 
-*Untouched files always converge; edited files never change without `--force`.*
+*Each action is a proposal until the full set passes preflight.*
 
 ### Two-Phase Execution
 
 - **Phase 1 (preflight):** validates symlinks and classifies all 13 managed files before touching disk.
-- **Phase 2 (apply):** writes each non-conflicting file atomically, then `.faber.json`; the phase is not transactional across files. On partial conflicts without `--force`, Phase 2 still applies the other files and records their new hashes, keeps the conflicted files and `faber_version` unchanged, and exits `1`. `faber init`, by contrast, writes nothing while any conflict remains.
-- **Version promotion:** `faber_version` changes to the running binary's version, older or newer, only when every managed file converges without a conflict.
+- **Conflict.** If any path conflicts, exit `1` with every file and the manifest untouched. Counts and actions describe the blocked plan.
+- **Phase 2 (apply).** Write each managed file atomically, then write the manifest if its content changed. An I/O interruption can leave a partially written batch.
+- **Version.** Use the [version matrix](/guide/upgrades.md#choose-the-binary). The new release is recorded only when the full set converges. Invalid manifests, incompatible schemas and downgrades stop before any write, including with `--force`.
 - **Preview (`--dry-run`):** runs Phase 1 completely (reporting every planned change, conflict, and `next_action`) and skips Phase 2 without writing any file or `.faber.json`.
 
 A local edit to a managed file is never overwritten without `--force`: `faber update` reports it as a `conflict` and exits `1`, and `faber check` fails `faber-manifest` until the file is reverted or replaced with `faber update --force` ([Manifest (.faber.json): Editing Rules](/reference/manifest.md#editing-rules)).

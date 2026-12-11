@@ -1,33 +1,39 @@
-# Operating Model: Pragmatic SDD and Harness Engineering
+# Lead a change from proposal to evidence
 
-This page explains how a change moves from request to merged Pull Request in `faber` and in repositories created with `faber new` or adopted with `faber init`. It covers which proportionality track to pick, which [`sdlc-*` skill](/reference/skills.md#complete-catalog) runs at each step, where each artifact lives, and which checks back the process. The model combines *Pragmatic Spec-Driven Development (SDD)*, which writes intent into versioned `specs/` before code only when the change's track requires it, with *Harness Engineering*, which turns the costliest rules into commands that fail (`depguard`, `faber check`, contract tests, and `make ci-fast`) instead of relying on prompts alone.
+A maintainer asks for a health endpoint that shows when storage is unavailable. A developer or agent can write the handler quickly. The harder decisions are what clients should see, who approves the behavior and what evidence will establish that it works.
 
-## Why This Model Exists
+## Start with the decision
 
-When AI agents author a large share of the codebase, typing speed is no longer the constraint. New failure modes appear both before and after the diff:
+Use the [sample service](/getting-started/quickstart.md) to frame a review.
 
-- **Ambiguous intent:** requirements remain trapped in ephemeral chat sessions, forcing Pull Request reviewers to reverse-engineer hundreds of lines of code to guess what was supposed to be built.
-- **Accelerated architectural erosion:** rules expressed only in natural language (`AGENTS.md`) degrade across long contexts and iterative refactors. Agents follow probabilistic prose loosely, yet immediately fix deterministic compiler, linter, or test failures.
-- **Doc drift and false-positive tests:** stale documentation erodes team trust, and mistyped test filters pass while executing zero tests.
+1. **Agree on the behavior.** For a failed storage ping, `GET /healthz` returns `503` and reports `degraded`. The response should avoid leaking connection details. Identify which clients depend on the contract.
+2. **Assign ownership.** The domain builds the initial health snapshot. The HTTP handler calls the storage interface and maps a failed ping to the degraded response. The storage adapter implements the ping. [The starter architecture](/guide/project-blueprint.md) shows the relevant boundaries.
+3. **Request a counterexample.** A successful response tells you little about an outage. Ask for a test that forces a failed ping and observes both status and body. A linter can check the package boundary separately.
+4. **Choose the scope.** A small correction to an existing test warrants a focused change. An externally visible contract change deserves an explicit design review.
 
-## Why Pragmatic SDD
+## Record evidence by phase
 
-This operating model draws on four practices: Spec-Driven Development, brownfield-first adoption, testable acceptance criteria, and Harness Engineering. Acceptance criteria are BDD `Given/When/Then` scenarios or EARS (Easy Approach to Requirements Syntax) statements such as `When <trigger>, the system shall <behavior>`. The model sits between two extremes that fail in practice:
+Here is a sample review record for that endpoint. Each row answers a different question. Use real revisions and results when applying it.
 
-| Approach | Typical failure mode | How `faber`'s Pragmatic SDD solves it |
+| Phase | Evidence to request | What remains open |
 |---|---|---|
-| **Vibe coding (chat-only)** | Fast first PR; chaotic second month. Decisions vanish in chat, cross-layer coupling grows silently, and regressions slip past review. | Has `sdlc-specify` and `sdlc-plan` write versioned specifications (`specs/`) before code on `standard` and `architectural` changes (by instruction), guards focused test runs with `scripts/go-test-nonempty.sh`, and enforces package boundaries mechanically via `depguard` inside `make ci-fast`. |
-| **Heavy SDD / waterfall frameworks** | Rigid ceremony requiring multiple mandatory documents even for a 5-line bugfix. Engineers route around the process (compliance theater). | Applies **explicit proportionality** (`fast`, `standard`, and `architectural` tracks) and keeps only **2 human gates** where course-correction is cheapest: Human Gate #1 (Scope) before planning and Human Gate #2 (Design) before coding. |
+| Local implementation | Working diff, named test for the failed ping and `make ci-fast` result | CI on the proposed revision |
+| Pull request | CI link and exact tested SHA | The release artifact |
+| Release | Tag, source SHA and verified artifact | Installation in the target environment |
+| Installation | Running version and response to a controlled request | Behavior under representative traffic |
+| Observation | Time window, workload and observed outcomes | Conditions outside that window |
+
+A code-only change can finish at local review. Leave later phases unclaimed unless the task includes them and you have the evidence. User authorization and repository policy govern commits, pushes and changes to running systems. Each step needs its own authority.
 
 ## Why Mechanical Guardrails Beat Prompts
 
 Prompts and `AGENTS.md` establish intent, vocabulary, and priorities, but nothing fails when an agent ignores them. `faber` converts the highest-cost invariants into checks that exit non-zero on violation:
 
 - **`depguard` (`golangci-lint` v2):** fails `make lint`, and therefore `make ci-fast`, on imports that cross layer boundaries. In a generated repository, for example, it rejects `internal/domain` importing `internal/api` or `internal/cli` and, with `--storage`, non-test code outside the storage adapter importing `database/sql` or the database driver. Agents see the exact error when they run `make ci-fast` locally and fix it before opening a PR, freeing human reviewers to focus on design and product trade-offs.
-- **`scripts/go-test-nonempty.sh`:** in Go, running `go test -run '^TestWithTypo$' ./...` prints only a warning (`no tests to run`) and exits with code `0`. Humans and agents routinely mistake that false positive for a green test run. This script inspects `go test -json` output and exits `1` if no `"Action":"run"` event matches the expected test prefix. It runs when invoked, as `sdlc-implement` instructs for every named test; `faber check` (`nonempty-test-script`) only checks that the script exists, is non-empty, and is executable.
+- **Named Go tests.** The [verification exercise](/guide/verification.md) shows how a package can pass when a filter runs no tests. `scripts/go-test-nonempty.sh` requires a top-level pass for the requested prefix. Pair it with a fresh, exact filter for each required test.
 - **`TestDocsSidebar` (`internal/contract/docs_test.go`):** fails CI if a link in `docs/_sidebar.md` or in a sidebar-linked directory index (such as `docs/adr/README.md`) points to a missing page, or if any `.md` page under `docs/` (outside `docs/assets/`) is reachable from neither. It does not check links inside page bodies.
 - **`work-gitignored`, `ephemeral-artifacts-in-work`, and `specs-no-binaries` (`faber check`):** `work-gitignored` fails unless the root `.gitignore` ignores `.work/` (plus any legacy `.refs/`/`.tmp/` folder present on disk in brownfield repos). It reads `.gitignore` only, so it cannot catch files already committed or force-added under `.work/`. `ephemeral-artifacts-in-work` fails when a root test or coverage output that `make clean` removes, such as `coverage.out` or `test-results/`, exists on disk. `specs-no-binaries` fails when binary media or HTML previews exist under `specs/`. `faber` runs all three inside `make ci-fast` via `make self-check`. Generated CI does not run `faber check`; to make these rules blocking there, add the pinned steps from [Quickstart: GitHub Actions CI Integration](/getting-started/quickstart.md#github-actions-ci-integration). [Audit Rules and Makefile](/reference/audit-and-makefile.md#base-invariants) lists every base invariant.
-- **Single interface (`make ci-fast` / `make ci-full`):** GitHub Actions runs the same `make ci-fast` target that humans and agents run locally, on Pull Requests and pushes to `main` (including `test-web` and `build-web` when `--web` is enabled). On pushes to `main`, a dependent job adds `make vuln`, so mainline CI covers the `make ci-full` composition (`ci-fast` + `vuln`) without calling that target. Local and CI runs execute the same Makefile targets.
+- **One way to run checks.** Pull requests and maintainers use `make ci-fast`. Mainline CI adds `make vuln`. Faber itself also exercises full generated builds and historical upgrades in a separate job. [Where each gate runs](/architecture/overview.md#where-each-gate-runs) lists the differences.
 
 ## Proportionality Tracks
 
@@ -95,7 +101,7 @@ Milestones in `plan.md` declare their `docs/` impact, and each acceptance criter
 This loop is the dotted `fix(review)` edge in the SDLC Flow diagram. It preserves the principle of least privilege without stalling fixes after review:
 
 1. By instruction in its `SKILL.md`, `sdlc-review` reads code, docs, and `plan.md` and writes only `specs/{YYYY-MM}/{DD}-{slug}/review.md`.
-2. When the verdict is `CHANGES_REQUESTED` or `BLOCKED`, `sdlc-implement` enters remediation mode: it fixes the `REV-*` findings on the same branch, validates with `make ci-fast` (logging to `.work/tmp/logs/ci-fast.log`), and creates dedicated `fix(review): ...` commits without rewriting closed milestone history.
+2. If the review requests changes, `sdlc-implement` fixes the findings on the same branch, runs `make ci-fast` and records the outcome. Dedicated `fix(review)` commits require explicit authorization.
 3. `sdlc-review` re-evaluates the updated diff and appends a `## Re-evaluation (YYYY-MM-DD)` section to the original `review.md` until the review converges on `APPROVED`.
 
 ## Git Worktree Policy
@@ -170,13 +176,13 @@ The flags that set these locales, and their precedence, are in [CLI Commands: Lo
 
 ## Agentic Verification Pyramid
 
-In the era of AI agents, making a high line-coverage floor (`90%+`) the primary quality gate triggers **Goodhart's Law**: once the metric becomes the target, agents manufacture "test theater" (getter-only tests, mock mirrors, and assertion-free calls) that turn coverage green while contract, concurrency, and boundary regressions slip through. Conversely, removing the coverage floor completely allows entire packages to go untested.
+Coverage describes which statements ran. It cannot tell a reviewer whether a test asserted the right behavior. A test that calls the health handler without checking its status would still execute the handler.
 
 `faber` addresses this tension by pairing a **modest sanity floor** (`COVERAGE_MIN ?= 65` in generated templates; `COVERAGE_MIN ?= 75` in `faber` itself) with five high-signal layers. [ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md) records the decision, and each layer below states where it runs:
 
-1. **Mechanical invariants and negative proofs:** `depguard`, `TestDocsSidebar`, `TestSkillsCanonicalSync`, `work-gitignored`, `ephemeral-artifacts-in-work`, `specs-no-binaries`, `os.OpenRoot` symlink confinement, and all-or-nothing conflict handling in `faber init`. A planted-violation proof backs `depguard`: `TestGoldenDepguardBlocksSQLiteLeak` adds a `database/sql` import to `internal/domain` in a SQLite scaffold and asserts that `depguard` rejects it. `depguard` runs in `make lint` and the tests in `make test`, and `make ci-fast` runs both (the tests through `test-coverage`); the three audit rules run only where `faber check` runs (`make self-check` in `faber`, an opt-in CI step in generated repositories).
+1. **Mechanical invariants and negative proofs:** `depguard`, `TestDocsSidebar`, `TestSkillsCanonicalSync`, `work-gitignored`, `ephemeral-artifacts-in-work`, `specs-no-binaries`, `os.OpenRoot` symlink confinement, and all-or-nothing conflict handling in `faber init` and `faber update`. A planted-violation proof backs `depguard`: `TestGoldenDepguardBlocksSQLiteLeak` adds a `database/sql` import to `internal/domain` in a SQLite scaffold and asserts that `depguard` rejects it. `depguard` runs in `make lint` and the tests in `make test`, and `make ci-fast` runs both (the tests through `test-coverage`); the three audit rules run only where `faber check` runs (`make self-check` in `faber`, an opt-in CI step in generated repositories).
 2. **Contracts and behavioral tests (`AC-*` acceptance criteria):** each acceptance criterion maps to black-box tests over real boundaries (`t.TempDir()`, `httptest`, SQLite `:memory:`) that verify observable contracts such as exit codes `0`/`1`/`64` and `--json` envelopes. They run with `-race -shuffle=on` in every `make test` and `make ci-fast`; focused runs during development go through `scripts/go-test-nonempty.sh`.
-3. **Hardened Golden E2E Matrix:** `TestGoldenGeneratedProjectsCompileTestAndLint` scaffolds 9 capability profiles and requires each to pass the `faber check` audit, `gofmt`, `go vet`, `go test -race`, and `golangci-lint` (failing explicitly, never skipping silently, if `golangci-lint` is missing when `CI=true`). It exercises the Go side only; template render tests assert that `--web` projects wire `test-web` and `build-web` into `make ci-fast`. It runs only in `faber`, inside `make test` and `make ci-fast`, and `make test-short` skips it.
+3. **Hardened Golden E2E Matrix:** `TestGoldenGeneratedProjectsCompileTestAndLint` scaffolds 9 capability profiles and requires each to pass the `faber check` audit, `gofmt`, `go vet`, `go test -race`, and `golangci-lint` (failing explicitly, never skipping silently, if `golangci-lint` is missing when `CI=true`). It exercises the Go side. Separately, `make test-generated` runs a real frontend install, test and build as part of a complete starter build. It runs only in `faber`, inside `make test` and `make ci-fast`, and `make test-short` skips it.
 4. **Native Go fuzzing (`Fuzz*`):** zero extra dependencies, exercising parsers and untrusted inputs (`FuzzCleanRel`, `FuzzParse`, `FuzzValidate`, `FuzzNormalizeArgs`, `FuzzParseGolangciVersion`). Seed corpora run deterministically in every unfiltered `go test` run, including `make test` and `make test-short`, and active fuzzing runs on demand via `make fuzz` (`FUZZ_TIME ?= 15s`). No CI job runs `make fuzz`.
 5. **Anti-Test-Theater rule:** `sdlc-implement` prohibits padding coverage with synthetic tests, and `sdlc-review` Axis 5 classifies assertion-free tests, getter-only tests, and mock-mirror tests as `MAJOR`. It is applied at review time by the agent running `sdlc-review`; no code enforces it.
 

@@ -1,6 +1,6 @@
 # ADR 0002: `.faber.json` Manifest and Safe Evolution (`faber update`)
 
-- **Status:** Accepted (extended by [ADR 0003](0003-brownfield-init.md) for dedicated brownfield adoption via `faber init` and [ADR 0006](0006-english-core-and-project-locales.md) for explicit `docs_lang`/`specs_lang` fields; amended 2026-12-07: the managed harness grew from 9 to 13 files when the optional `sdlc-preview` skill, with its `assets/preview-shell.html` and `scripts/check-preview.sh`, and the optional `sdlc-challenge` skill were added; the ownership boundary is unchanged)
+- **Status:** Accepted (extended by [ADR 0003](0003-brownfield-init.md) for dedicated brownfield adoption via `faber init` and [ADR 0006](0006-english-core-and-project-locales.md) for explicit `docs_lang`/`specs_lang` fields; amended 2026-12-07: the managed harness grew from 9 to 13 files when the optional `sdlc-preview` skill, with its `assets/preview-shell.html` and `scripts/check-preview.sh`, and the optional `sdlc-challenge` skill were added; the ownership boundary is unchanged). Amended 2026-12-11 by [ADR 0007](0007-ownership-and-evidence.md). Conflicts now stop the batch and upgrades enforce version ordering.
 - **Date:** 2026-12-06
 
 ## 1. Context

@@ -1,6 +1,6 @@
 # ADR 0004: Zero-TUI Agent-First CLI (Zero-Dep ANSI and Stdlib Wizard)
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended 2026-12-11 by [ADR 0007](0007-ownership-and-evidence.md). The CLI now also uses `golang.org/x/mod` for release precedence and Go import paths.
 - **Date:** 2026-12-06
 
 ## 1. Context

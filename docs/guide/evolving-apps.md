@@ -155,7 +155,7 @@ Use these commands during daily feature work in a generated repository:
 
 ```bash
 # 1. Run one focused test without silent zero-test false positives
-./scripts/go-test-nonempty.sh TestCheckHealth -run '^TestCheckHealth$' ./internal/domain
+./scripts/go-test-nonempty.sh TestCheckHealth -count=1 -run '^TestCheckHealth$' ./internal/domain
 
 # 2. Fast inner loop (-short -race -shuffle=on)
 make test-short
@@ -257,7 +257,7 @@ These are the most frequent sharp edges teams hit in their first week inside a g
 ### 5. Empty `go test -run`, Initial `make tidy`, and `GOTOOLCHAIN`
 
 - **Symptom A:** `go test -run '^TestTypo$' ./...` prints `[no tests to run]` and exits `0`, hiding a typo.
-- **Fix A:** Always run focused test filters through `./scripts/go-test-nonempty.sh <TestPrefix> -run '^<TestPrefix>$' <pkg>`.
+- **Fix A:** Always run focused test filters through `./scripts/go-test-nonempty.sh <TestPrefix> -count=1 -run '^<TestPrefix>$' <pkg>`.
 - **Symptom B:** `make ci-fast` fails `tidy-check` right after `faber new` on projects with `--cli` or `--storage`.
 - **Fix B:** Run `make tidy` once after `faber new` to materialize `go.sum`.
 - **Symptom C:** `make` attempts to download `go<version>` on an air-gapped or restricted network because `Makefile` sets `export GOTOOLCHAIN := go<version>`.
@@ -284,25 +284,7 @@ Common intentional deviations and how to keep `faber check` green:
 
 ## Keeping the Harness Updated
 
-As `faber` improves the 13 [managed harness files](/reference/manifest.md#managed-files), keep your repository compliant and current without risking business code. Upgrades ship inside the `faber` binary: `faber update` compares your files with the templates embedded in the installed release and downloads nothing, so install the target release first:
-
-```bash
-# 1. Install the release you are upgrading to (set <version>); it should be newer than faber_version in .faber.json
-curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash -s -- --version <version>
-faber version
-
-# 2. Preview, then apply (exit 1 = partial apply: conflicting files kept, faber_version not promoted)
-faber update . --dry-run
-faber update .
-
-# 3. Re-audit with the same binary; fix any failing team-owned file by following its hint
-faber check .
-```
-
-- **Resolve conflicts:** a `conflict` line names a managed file that differs from the new template and from its `.faber.json` baseline, or has no baseline. Move any team-specific guidance into `AGENTS.md` or a skill outside the `sdlc-*` set, then revert the file and re-run `faber update .`, or overwrite it with `faber update . --force`. [CLI Commands: faber update](/reference/cli.md#faber-update) gives the full 3-way decision tree.
-- **Fix new audit rules:** a release can add or tighten an audit rule that checks a team-owned file, which `faber update` does not write, so step 3 can fail even after a conflict-free update. Follow the failed finding's `hint`; for example, a repository scaffolded by v0.1.0 fails `docs-docsify` until you add an empty `docs/.nojekyll`.
-- **Commit together:** commit the managed files and `.faber.json` in one pull request. If your CI installs `faber` ([Quickstart: GitHub Actions CI Integration](/getting-started/quickstart.md#github-actions-ci-integration)), bump its `--version` pin to the same release in that pull request.
-- **Why the pin matters:** `faber check` audits against the binary that runs it, so a newer CI binary fails any managed file, skill, or audit rule its release adds that your repository does not yet meet, and an older one reports a downgrade as "update(s) available" ([Audit Rules and Makefile: Base Invariants](/reference/audit-and-makefile.md#base-invariants)).
+Read [Upgrade safely](/guide/upgrades.md) before changing the CLI pin. The guide covers version ordering, stopped updates, retired files and the change to `docs-check` for projects with a direct Go test filter.
 
 `faber update` writes only the managed files and `.faber.json`. Everything else `faber new` wrote, including `docs/` with the Docsify theme and plugins, `AGENTS.md`, `README.md`, and `mise.toml`, keeps the content of the release that created it. To pick up template improvements there, scaffold a throwaway reference project with your project's name, Go module path (`<module>`), capability flags, and locale flags, then compare and merge by hand. Set `--docs-lang` and `--specs-lang` to `docs_lang` and `specs_lang` from `.faber.json`; otherwise the reference can render in another language, and the diff shows translations instead of template changes:
 

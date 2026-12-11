@@ -1,16 +1,19 @@
-- Start Here
-  - [Overview](/)
-  - [Quickstart](/getting-started/quickstart.md)
-- Project Guide
-  - [Generated App Blueprint](/guide/project-blueprint.md)
-  - [Evolving Generated Apps](/guide/evolving-apps.md)
-  - [Operating Model](/overview/sdlc-model.md)
+- Get started
+  - [What Faber does](/)
+  - [Build a Go service](/getting-started/quickstart.md)
+  - [Adopt an existing repo](/getting-started/adoption.md)
+- Work with a project
+  - [Prove a check works](/guide/verification.md)
+  - [Upgrade safely](/guide/upgrades.md)
+  - [Understand the starter](/guide/project-blueprint.md)
+  - [Evolve the application](/guide/evolving-apps.md)
+  - [Lead a change](/overview/sdlc-model.md)
 - Reference
-  - [CLI Commands](/reference/cli.md)
-  - [Manifest (.faber.json)](/reference/manifest.md)
-  - [Audit Rules and Makefile](/reference/audit-and-makefile.md)
-  - [SDLC Skills Catalog](/reference/skills.md)
-  - [Releasing and Verification](/reference/releasing.md)
-- Faber Internals
-  - [Faber CLI Internals](/architecture/overview.md)
+  - [CLI and JSON](/reference/cli.md)
+  - [Manifest and ownership](/reference/manifest.md)
+  - [Audit rules and Make](/reference/audit-and-makefile.md)
+  - [SDLC skills](/reference/skills.md)
+  - [Release verification](/reference/releasing.md)
+- Inside Faber
+  - [Architecture and tests](/architecture/overview.md)
   - [Decisions (ADRs)](/adr/)

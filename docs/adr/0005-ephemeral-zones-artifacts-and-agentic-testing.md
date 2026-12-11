@@ -1,6 +1,6 @@
 # ADR 0005: Unified Local Workspace (`.work/`), Artifact Policy, and Agentic Verification Pyramid
 
-- **Status:** Accepted (amended 2026-12-07: `specs-no-binaries` also rejects `.html` and `.htm` since `sdlc-preview` introduced disposable HTML previews under `.work/tmp/previews/`; amended 2026-12-09: a 15th base invariant, `ephemeral-artifacts-in-work`, is a working-tree check like `specs-no-binaries` that fails on root test or coverage outputs `make clean` removes; [Audit Rules and Makefile](/reference/audit-and-makefile.md#base-invariants) lists the names)
+- **Status:** Accepted (amended 2026-12-07: `specs-no-binaries` also rejects `.html` and `.htm` since `sdlc-preview` introduced disposable HTML previews under `.work/tmp/previews/`; amended 2026-12-09: a 15th base invariant, `ephemeral-artifacts-in-work`, is a working-tree check like `specs-no-binaries` that fails on root test or coverage outputs `make clean` removes; [Audit Rules and Makefile](/reference/audit-and-makefile.md#base-invariants) lists the names). Amended 2026-12-11 by [ADR 0007](0007-ownership-and-evidence.md). A named test must pass and evidence is recorded by phase.
 - **Date:** 2026-12-06
 
 ## 1. Context

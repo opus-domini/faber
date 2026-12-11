@@ -14,7 +14,7 @@ Two capabilities imply their runtime prerequisite automatically:
 
 | Flag | Files added | Generated paths | Auto-implies and direct `go.mod` deps |
 |---|---|---|---|
-| *(base)* | 45 | `cmd/<name>/main.go`, `pkg/<pkg>/{version, version_test}.go`, `internal/domain/{health, health_test}.go`, `docs/` (Docsify portal with a 404 page, plus ADR 0001), `go.mod`, `mise.toml`, `.golangci.yml`, `Makefile`, `.github/workflows/ci.yml`, `AGENTS.md`, `README.md`, `LICENSE`, `.editorconfig`, `.gitignore`, plus the 13 managed harness files and `.faber.json` | Zero third-party Go deps. Pins Go `1.27.4`, `golangci-lint` `2.15.0`, and `govulncheck` `1.10.0`. |
+| *(base)* | 45 | `cmd/<name>/main.go`, `pkg/<pkg>/{version, version_test}.go`, `internal/domain/{health, health_test}.go`, `docs/` (Docsify portal with a 404 page, plus ADR 0001), `go.mod`, `mise.toml`, `.golangci.yml`, `Makefile`, `.github/workflows/ci.yml`, `AGENTS.md`, `README.md`, `LICENSE`, `.editorconfig`, `.gitignore`, plus the 13 managed harness files and `.faber.json` | Zero third-party Go deps. Pins Go `1.27.5`, `golangci-lint` `2.15.0`, and `govulncheck` `1.10.0`. |
 | `--cli` | +6 | `internal/cli/{cli, help, version, doctor, completion, cli_test}.go` | `github.com/spf13/cobra v1.10.2` |
 | `--api` | +3 | `internal/api/{dto, server, server_test}.go` | Zero extra Go deps (stdlib `net/http`) |
 | `--storage [engine]` | +3 | `internal/storage/store.go` (port) + `internal/storage/<engine>/{store, store_test}.go` (`sqlite` default when value omitted, `postgres`, `mysql`, `mariadb`) | `sqlite`: `modernc.org/sqlite v1.63.0`; `postgres`: `github.com/jackc/pgx/v5 v5.11.0`; `mysql`/`mariadb`: `github.com/go-sql-driver/mysql v1.9.3` |
