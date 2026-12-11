@@ -3,7 +3,7 @@ name: sdlc-plan
 description: Transforms a specification (spec.md), research note, issue, or technical context into an incremental implementation plan with verifiable WBS milestones and saves it to specs/{YYYY-MM}/{DD}-{slug}/plan.md. Use before implementing any feature or structural refactor.
 metadata:
   author: faber
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # SDLC Plan
@@ -28,14 +28,18 @@ When invoking this skill:
 
 ## Default Execution Policy (Team-Ready)
 
-Unless the user explicitly records an exception in the plan, every generated plan must require during `sdlc-implement`:
+Follow the user's instructions and repository policy before applying these defaults. Check which Make targets exist. Name the real command or record a missing prerequisite. Approval to implement does not authorize commits, publication or deployment.
+
+For each acceptance criterion identify the phase that can prove it. Distinguish local checks, remote CI, publication, installation and observation when applicable. For a time window, specify the start event, workload, success threshold and observation period. Keep those checks open until the evidence exists.
+
+Default execution policy:
 
 - **Dedicated feature branch** (`feat/<slug>`, `fix/<slug>`, or `refactor/<slug>`) branched from the default branch;
-- **1 local Conventional Commit per validated milestone** (never bundle multiple milestones into one commit);
+- **One coherent diff per milestone**. Create a local Conventional Commit only with explicit user authorization;
 - **`make ci-fast`** when closing each milestone (saving logs under `.work/tmp/logs/ci-fast.log`);
 - **`make ci-full`** at final integrated closeout;
 - **No `push` or PR creation** without explicit user authorization;
-- **Named Go tests** executed via `scripts/go-test-nonempty.sh <TestName> -run '^<TestName>$' <package>` (empty test filters are forbidden);
+- **Named Go tests** executed via `scripts/go-test-nonempty.sh <TestName> -count=1 -run '^<TestName>$' <package>` (empty test filters are forbidden);
 - **High-signal tests (Anti-Test-Theater):** include contract tests, negative proofs, edge cases, and `Fuzz*` targets for parsers or validators, avoiding hollow tests written only to inflate coverage.
 
 ## Milestone WBS Convention
@@ -44,7 +48,7 @@ Use stable IDs only inside milestones (`M01`, `M02`, ...) so closeout stays comp
 
 - `M01.TASK01`, `M01.TASK02`, ...: small, objective implementation, test, and documentation tasks (no sub-tasks);
 - `M01.VAL01 (AC-01)`, `M01.VAL02`, ...: milestone-specific validations (named tests, BDD/EARS scenarios, negative proofs, or fuzz checks);
-- `M01.CLOSE01`, `M01.CLOSE02`: single milestone closeout gate covering diff hygiene, `plan.md` updates, `make ci-fast`, `docs/`, and local commit without duplicating `DOD` blocks.
+- `M01.CLOSE01`, `M01.CLOSE02`: single milestone closeout gate covering diff hygiene, `plan.md` updates, `make ci-fast`, `docs/`, and Git status without duplicating `DOD` blocks.
 
 Rules:
 - every milestone must compile, pass tests without breaking `depguard`, and be independently committable;
@@ -80,12 +84,12 @@ Rules:
 - [ ] M01.TASK01: ...
 
 #### Validations
-- [ ] M01.VAL01 (AC-01): Run `scripts/go-test-nonempty.sh <TestName> -run '^<TestName>$' <package>`.
+- [ ] M01.VAL01 (AC-01): Run `scripts/go-test-nonempty.sh <TestName> -count=1 -run '^<TestName>$' <package>`.
 - [ ] M01.VAL02: Given ..., when ..., then ...
 
 #### Milestone Closeout
 - [ ] M01.CLOSE01: Review `git diff --check`, record evidence in this `plan.md`, and verify `make ci-fast` passes after the last edit.
-- [ ] M01.CLOSE02: Update `docs/` (or confirm `Docs update: not applicable in this milestone.`) and create 1 local Conventional Commit on the initiative branch.
+- [ ] M01.CLOSE02: Update `docs/` (or confirm `Docs update: not applicable in this milestone.`) and record Git status. Commit only if explicitly authorized.
 
 #### Suggested Commit
 ```text
@@ -94,7 +98,7 @@ Rules:
 
 ## 6. Final Integrated Validation
 
-- [ ] All milestones closed with 1 local commit each on the initiative branch.
+- [ ] All implementation milestones verified. Record pending operational checks separately.
 - [ ] Verify adherence to every acceptance criterion (`AC-*`) in `spec.md`.
 - [ ] Run `make ci-full` on the integrated final state and record the outcome.
 - [ ] Confirm zero temporary files, `.work/` artifacts, binary media in `specs/`, or secrets in the diff.

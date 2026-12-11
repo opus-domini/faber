@@ -173,7 +173,7 @@ fix: fmt tidy ## Auto-format Go code and tidy module dependencies
 
 .PHONY: docs-check
 docs-check: check-go ## Validate Docsify sidebar links and orphan pages
-	$(GOCMD) test -v ./internal/contract -run '^TestDocsSidebar$$'
+	GOCMD="$(GOCMD)" ./scripts/go-test-nonempty.sh TestDocsSidebar -count=1 -run '^TestDocsSidebar$$' ./internal/contract
 
 .PHONY: vuln
 vuln: check-go check-govulncheck ## Run vulnerability scanner

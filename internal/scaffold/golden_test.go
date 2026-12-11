@@ -218,3 +218,41 @@ func isTruthyCI() bool {
 		return true
 	}
 }
+
+// TestGoldenDocsGate exercises the generated Makefile and managed script
+// together. Each failure must come from the intended check, not a build error.
+func TestGoldenDocsGate(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping generated Make integration in -short mode")
+	}
+	dir := t.TempDir()
+	cfg := spec.Default("domain")
+	cfg.GitInit = false
+	if _, err := scaffold.Generate(t.Context(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+		t.Fatal(err)
+	}
+	runCmd(t, dir, "make", "build", "docs-check")
+	testFile := filepath.Join(dir, "internal", "contract", "docs_test.go")
+	original, err := os.ReadFile(testFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ name, replacement, failure string }{
+		{"renamed", "func TestNavigation(t *testing.T) {", "no TestDocsSidebar* tests passed"},
+		{"skipped", "func TestDocsSidebar(t *testing.T) { t.Skip(\"fixture\")", "no TestDocsSidebar* tests passed"},
+		{"failed", "func TestDocsSidebar(t *testing.T) { t.Fatal(\"fixture failed\")", "fixture failed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			altered := strings.Replace(string(original), "func TestDocsSidebar(t *testing.T) {", tc.replacement, 1)
+			if err := os.WriteFile(testFile, []byte(altered), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.CommandContext(t.Context(), "make", "docs-check")
+			cmd.Dir = dir
+			out, err := cmd.CombinedOutput()
+			if err == nil || !strings.Contains(string(out), tc.failure) {
+				t.Fatalf("expected failure containing %q, got %v:\n%s", tc.failure, err, out)
+			}
+		})
+	}
+}

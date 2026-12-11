@@ -42,7 +42,7 @@ Execute `make clean` sempre que quiser limpar `bin/`, `dist/` e `.work/tmp/`; o 
 Para executar testes focados durante o desenvolvimento sem risco de falso positivo por filtro vazio (`go test -run` que casa 0 testes e sai com código `0`), use o script de guarda:
 
 ```bash
-scripts/go-test-nonempty.sh TestNome -run '^TestNome$' ./internal/...
+scripts/go-test-nonempty.sh TestNome -count=1 -run '^TestNome$' ./internal/...
 ```
 [[- if or .HasHTTP .Daemon]]
 
@@ -131,7 +131,7 @@ Run `make clean` whenever you want to clear `bin/`, `dist/`, and `.work/tmp/`; i
 To run focused tests during development without false positives from empty filters (`go test -run` matching zero tests and exiting `0`), use the guard script:
 
 ```bash
-scripts/go-test-nonempty.sh TestName -run '^TestName$' ./internal/...
+scripts/go-test-nonempty.sh TestName -count=1 -run '^TestName$' ./internal/...
 ```
 [[- if or .HasHTTP .Daemon]]
 
