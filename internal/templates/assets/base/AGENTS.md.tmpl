@@ -70,12 +70,12 @@ Use as skills em `.agents/skills/`:
 ## Regras Invioláveis
 
 - **Checkbox é evidência, nunca intenção.**
-- **Anti-Test-Theater e filtro não vazio:** teste invariantes, contratos, caminhos de erro e edge cases reais. Testes focados em Go devem rodar via `scripts/go-test-nonempty.sh <TestNome> -run '^<TestNome>$' <pacote>`.
+- **Anti-Test-Theater e filtro não vazio:** teste invariantes, contratos, caminhos de erro e edge cases reais. Testes focados em Go devem rodar via `scripts/go-test-nonempty.sh <TestNome> -count=1 -run '^<TestNome>$' <pacote>`.
 - **Workspace local unificado (`.work/`):** `.work/` nunca entra em commit. Artefatos descartáveis (logs, benchmarks, cobertura, previews) ficam em `.work/tmp/` (limpo por `make clean`), nunca na raiz do repositório; referências externas ficam em `.work/refs/` (preservado).
 - **Caderno pessoal opcional (`.work/notes/`):** preservado por `make clean` e ignorado no Git; uso opcional exclusivamente humano, nunca para planos formais, scripts ou consumo pelas skills `sdlc-*`.
 - **`specs/` é registro pontual apenas em texto/Mermaid; `docs/` é documentação viva.** Mídia binária e previews HTML são proibidos em `specs/` (imagens duráveis ficam em `docs/assets/<topico>/`, previews descartáveis em `.work/tmp/previews/`). Código e `docs/` nunca dependem de `specs/` ou `.work/tmp/previews/`.
 - **Worktrees apenas fora do repo:** quando necessário (execução paralela, comparação de baseline, hotfix ou revisão limpa), use `../.worktrees/<repo>/<slug>`.
-- **Sem `push`, `reset --hard` ou `amend` sem autorização explícita.**
+- **Sem `commit`, `push`, `reset --hard` ou `amend` sem autorização explícita.**
 [[else -]]
 # Repository Guidelines: [[.Name]]
 
@@ -148,10 +148,10 @@ Use the canonical skills in `.agents/skills/`:
 ## Non-Negotiable Rules
 
 - **A checkbox is evidence, never intent.**
-- **Anti-Test-Theater and non-empty filters:** test real invariants, contracts, error paths, and edge cases. Focused Go tests must run via `scripts/go-test-nonempty.sh <TestName> -run '^<TestName>$' <package>`.
+- **Anti-Test-Theater and non-empty filters:** test real invariants, contracts, error paths, and edge cases. Focused Go tests must run via `scripts/go-test-nonempty.sh <TestName> -count=1 -run '^<TestName>$' <package>`.
 - **Unified local workspace (`.work/`):** `.work/` is never committed. Disposable artifacts (logs, benchmarks, coverage, previews) live in `.work/tmp/` (cleaned by `make clean`), never at the repository root; external references live in `.work/refs/` (preserved).
 - **Optional personal scratchpad (`.work/notes/`):** preserved by `make clean` and gitignored; strictly for human use, never for formal plans, scripts, or `sdlc-*` skill input.
 - **`specs/` is a point-in-time text/Mermaid record; `docs/` is living documentation.** Binary media and HTML previews are prohibited under `specs/` (durable visuals belong in `docs/assets/<topic>/`, disposable previews in `.work/tmp/previews/`). Code and `docs/` never depend on `specs/` or `.work/tmp/previews/`.
 - **External worktrees only:** when needed (parallel execution, baseline comparison, hotfix, or clean review), place worktrees outside the repo at `../.worktrees/<repo>/<slug>`.
-- **Never run `push`, `reset --hard`, or `amend` without explicit authorization.**
+- **Never run `commit`, `push`, `reset --hard`, or `amend` without explicit authorization.**
 [[end -]]

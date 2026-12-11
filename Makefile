@@ -129,7 +129,8 @@ fix: fmt tidy ## Auto-format Go code and tidy module dependencies
 
 .PHONY: docs-check
 docs-check: check-go ## Validate docs links, anchors, orphan pages, cited tests, and the managed-file table
-	$(GOCMD) test -v ./internal/contract -run '^(TestDocsSidebar|TestDocsReferences)$$'
+	GOCMD="$(GOCMD)" ./scripts/go-test-nonempty.sh TestDocsSidebar -count=1 -run '^TestDocsSidebar$$' ./internal/contract
+	GOCMD="$(GOCMD)" ./scripts/go-test-nonempty.sh TestDocsReferences -count=1 -run '^TestDocsReferences$$' ./internal/contract
 
 .PHONY: vuln
 vuln: check-go check-govulncheck ## Run vulnerability scanner
