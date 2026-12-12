@@ -22,7 +22,7 @@ A useful answer names a disputed case. A flag expires at noon. A request arrives
 
 **Human gate 1.** The product owner could decide as follows.
 
-> At the deadline the flag is off. A missing key is different from a disabled flag. Both clients must agree. Approve the read-only scope in the current spec. Leave administration and rollout out of scope. Prepare the plan only.
+> At the deadline the flag is off. A missing key is different from a disabled flag. Both clients must agree. I approve the read-only scope and these acceptance criteria in revision 1 of the spec. Leave administration and rollout out of scope. Prepare the plan only.
 
 Write this behavior as acceptance criteria. A spec that just says “support expiry” cannot resolve a disagreement in review.
 
@@ -32,7 +32,7 @@ Write this behavior as acceptance criteria. A spec that just says “support exp
 
 Ask why the CLI and HTTP handler would each need their own clock calculation. Look for one rule, one small lookup contract and separate mappings at the edges. The [architecture guide](/application/architecture.md) explains that choice.
 
-**Human gate 2.** Compare the plan to the approved scope. A possible decision is “Use the current SQLite adapter and a shared evaluator. I approve this plan for local implementation and verification. Leave commits and publication pending.”
+**Human gate 2.** Compare the plan to the approved scope. A possible decision is “Use the current SQLite adapter and a shared evaluator. I approve revision 1 of this plan for local implementation and verification. Leave commits and publication pending.”
 
 A new persistence engine or incompatible public contract changes the risk. Revisit the affected decision and the [architectural track](/overview/sdlc-model.md#proportionality-tracks) before proceeding.
 
@@ -43,12 +43,12 @@ Suppose the next agent has a fresh context. Keep the handoff in the existing con
 | Recover | Example from this exercise |
 |---|---|
 | Problem and boundary | Read flags. No writes through the API. |
-| Approval evidence | Link or point to the human decisions covering this spec and plan revision. |
-| Current work | Name the branch and compare the actual diff, including new files, with the plan. |
-| Verified so far | The pure rule passed its boundary tests on the identified revision. SQLite is still unverified. |
+| Approval evidence | The two decisions above cover revision 1 of the spec and plan, including the exclusive deadline. |
+| Current work | On `feat/flag-lookup`, the working diff adds only `internal/flags/flags.go` and `internal/flags/flags_test.go` to the baseline. |
+| Verified so far | On that diff, `./scripts/go-test-nonempty.sh TestExpiry -count=1 -run '^TestExpiry$' ./internal/flags` passed before, at and after expiry. SQLite is still unverified. |
 | Next permitted action | Implement the SQLite lookup locally. No Git publication was authorized. |
 
-If the decision still covers the work, continue. If the plan now calls for a write endpoint, pause that addition. If only the plan file survives and no approval can be recovered, report the missing decision. Do not infer consent from a checkbox or ask twice for a decision still in force.
+This handoff is illustrative. In a real handoff, identify the exact baseline and attach the diff or point to its revision. If the decision still covers the work, continue. If the plan now calls for a write endpoint, pause that addition. If only the plan file survives and no approval can be recovered, report the missing decision. Do not infer consent from a checkbox or ask twice for a decision still in force.
 
 ## Session 3 — implement in small steps
 

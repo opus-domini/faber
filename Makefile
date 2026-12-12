@@ -60,7 +60,7 @@ test-short: check-go ## Run fast Go tests (-short) with race detection and shuff
 	$(GOCMD) test -short -race -shuffle=on $(PKG_LIST)
 
 .PHONY: test-generated
-test-generated: build ## Run first-build gates for base, service and full web starters
+test-generated: build ## Run first-build gates for base, storage, daemon, service and web starters
 	./scripts/test-generated.sh "$(BIN)"
 
 .PHONY: example

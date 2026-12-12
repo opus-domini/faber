@@ -163,11 +163,11 @@ make test-example
 make test-upgrade
 ```
 
-`test-generated` builds a base project named `health`, a service named `cobra` and a web project named `time`. Each must pass the structural audit, `make tidy` and `make ci-fast`. The web case runs npm, Vitest and the frontend build, then checks for generated assets. The names exercise real import collisions.
+`test-generated` builds five projects. `health`, `cobra` and `time` exercise name collisions in base, HTTP and web builds. `standalone` opens SQLite without a transport. `pg-job` checks a PostgreSQL daemon without HTTP or a live database. Each must pass the structural audit, `make tidy` and `make ci-fast`. The web case runs npm, Vitest and the frontend build, then checks for generated assets.
 
-[The executable lesson](/guide/first-feature.md) starts with a fourth fresh project. `make test-example` runs the feature contracts and requires an intentional HTTP import in `flags` to fail under the expected rule.
+[The executable lesson](/guide/first-feature.md) starts with a separate fresh project. `make test-example` runs the feature contracts and requires an intentional HTTP import in `flags` to fail under the expected rule.
 
-`test-upgrade` builds historical sources pinned to the release commits for v0.1.0, v0.1.3, v0.2.1 and v0.3.0. Each creates a repository. The current code runs with test-only version stamps to exercise upgrade and downgrade paths. The script compares directory contents after preview, conflict and refusal, checks the team Makefile, and repeats the update to prove convergence. This tests behavior against historical source, independently of the release packaging and signing pipeline.
+`test-upgrade` builds historical sources pinned to the release commits for v0.1.0, v0.1.3, v0.2.1 and v0.3.0. Each creates a repository. The current code runs with test-only version stamps to exercise upgrade and downgrade paths. The script compares directory contents after preview, conflict and refusal, checks the team Makefile and the v0.3.0 application packages, and repeats the update to prove convergence. This tests behavior against historical source, independently of the release packaging and signing pipeline.
 
 ### Claims and Their Proofs
 

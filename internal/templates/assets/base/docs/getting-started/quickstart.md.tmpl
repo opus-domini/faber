@@ -56,7 +56,24 @@ make run
 
 ## Configuração de Persistência ([[.StorageDisplayName]])
 
-O adapter de [[.StorageDisplayName]] fica isolado em `internal/storage/[[.StoragePackage]]` e aceita configuração via flag `--[[.StorageDSNFlag]]` ou variável de ambiente `[[.StorageDSNEnvVar]]`.
+O adaptador fica em `internal/storage/[[.StoragePackage]]`.
+[[- if and .CLI (not (or .Daemon .HasHTTP))]]
+Os comandos iniciais não abrem uma conexão. Ao adicionar um comando que precisa de dados, abra e feche a conexão nele.
+[[- else if .HasSQLite]]
+[[- if .CLI]]
+O caminho padrão é `[[.Name]].db` no diretório atual. Passe `--db` ao subcomando para escolher outro arquivo.
+[[- else if .Daemon]]
+O daemon usa `[[.Name]].db` no diretório atual. Para alterar o caminho, edite `DefaultConfig` em `internal/daemon`.
+[[- else if .HasHTTP]]
+O servidor usa `[[.Name]].db` no diretório atual. Defina `[[.StorageDSNEnvVar]]` para escolher outro arquivo.
+[[- else]]
+O executável verifica uma conexão em memória (`:memory:`) e encerra sem criar um arquivo.
+[[- end]]
+[[- else if or .Daemon .HasHTTP]]
+Defina `[[.StorageDSNEnvVar]]` antes de iniciar o serviço.[[if .CLI]] O subcomando também aceita `--dsn`.[[end]]
+[[- else]]
+O executável só verifica a conexão se `[[.StorageDSNEnvVar]]` estiver definida.
+[[- end]]
 [[- end]]
 [[- if .Web]]
 
@@ -145,7 +162,24 @@ make run
 
 ## Persistence Configuration ([[.StorageDisplayName]])
 
-The [[.StorageDisplayName]] adapter is isolated under `internal/storage/[[.StoragePackage]]` and accepts configuration via `--[[.StorageDSNFlag]]` or the `[[.StorageDSNEnvVar]]` environment variable.
+The adapter lives in `internal/storage/[[.StoragePackage]]`.
+[[- if and .CLI (not (or .Daemon .HasHTTP))]]
+The initial commands open no connection. When adding a command that needs data, open and close the connection there.
+[[- else if .HasSQLite]]
+[[- if .CLI]]
+The default path is `[[.Name]].db` in the working directory. Pass `--db` to the subcommand to select another file.
+[[- else if .Daemon]]
+The daemon uses `[[.Name]].db` in the working directory. To change it, edit `DefaultConfig` in `internal/daemon`.
+[[- else if .HasHTTP]]
+The server uses `[[.Name]].db` in the working directory. Set `[[.StorageDSNEnvVar]]` to select another file.
+[[- else]]
+The executable checks an in-memory connection (`:memory:`) and exits without creating a file.
+[[- end]]
+[[- else if or .Daemon .HasHTTP]]
+Set `[[.StorageDSNEnvVar]]` before starting the service.[[if .CLI]] The subcommand also accepts `--dsn`.[[end]]
+[[- else]]
+The executable checks the connection only when `[[.StorageDSNEnvVar]]` is set.
+[[- end]]
 [[- end]]
 [[- if .Web]]
 
