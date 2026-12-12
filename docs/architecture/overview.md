@@ -150,7 +150,7 @@ The following checks run in `make ci-fast`, including seed cases for fuzz target
 - **`TestHarnessPortableText` (`internal/contract/harness_portable_test.go`):** runs only in the `faber` repository. It fails if a text file under `internal/templates/assets/harness/` contains a phrase from a short, case-insensitive deny-list of `faber`-only or vendor-only text, such as `faber new`, `make self-check`, or `.claude`, because `faber init` ships the same files to adopted repositories driven by any agent. The list is narrow by design, so it catches known leaks, not every assumption a skill could make.
 - **`TestDocsAssetsSync` (`internal/contract/skills_sync_test.go`):** fails if `docs/assets/css/theme.css` or one of the 6 Docsify plugins in `docs/assets/js/` differs byte for byte from its copy under `internal/templates/assets/base/docs/assets/`. `faber`'s own portal therefore runs the theme and plugins that `faber new` ships; edit both copies in the same change.
 - **`make self-check`:** builds the binary and runs `bin/faber check .` on the `faber` repository, so every [base invariant](/reference/audit-and-makefile.md#base-invariants) must pass, including `work-gitignored`, `ephemeral-artifacts-in-work`, and `specs-no-binaries`.
-- **Golden matrix (`internal/scaffold/golden_test.go`):** `TestGoldenGeneratedProjectsCompileTestAndLint` generates 9 of the 90 capability combinations, from `base` to `full-capabilities` and covering every storage engine. `TestGoldenDepguardBlocksSQLiteLeak` is its negative proof. Both skip under `-short`. When `golangci-lint` is missing, both fail if `CI` is truthy; otherwise the matrix skips only its lint step and the negative proof skips entirely.
+- **Golden matrix (`internal/scaffold/golden_test.go`):** `TestGoldenGeneratedProjectsCompileTestAndLint` generates 9 of the 90 capability combinations, from `base` to `full-capabilities` and covering every storage engine. `TestGoldenImportBoundaries` proves five imports fail for the intended rules. Both skip under `-short`. When `golangci-lint` is missing, both fail if `CI` is truthy; otherwise the matrix skips only its lint step and the negative proof skips entirely.
 - **Fuzzing and a modest coverage floor:** native fuzz targets cover path cleaning (`FuzzCleanRel`), manifest parsing (`FuzzParse`), project validation (`FuzzValidate`), argument normalization (`FuzzNormalizeArgs`), and `golangci-lint` version parsing (`FuzzParseGolangciVersion`). Every unfiltered `go test` run executes their seed corpora; `make fuzz` explores further and runs only locally. They complement the coverage floor (`COVERAGE_MIN ?= 75` in `faber`, `65` in generated repositories) and the Anti-Test-Theater rule ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)).
 
 ### Reproduce an upgrade and a first build
@@ -163,11 +163,11 @@ make test-example
 make test-upgrade
 ```
 
-`test-generated` builds a base project named `domain`, a service named `cobra` and a web project named `time`. Each must pass the structural audit, `make tidy` and `make ci-fast`. The web case runs npm, Vitest and the frontend build, then checks for generated assets. The names exercise real import collisions.
+`test-generated` builds a base project named `health`, a service named `cobra` and a web project named `time`. Each must pass the structural audit, `make tidy` and `make ci-fast`. The web case runs npm, Vitest and the frontend build, then checks for generated assets. The names exercise real import collisions.
 
 [The executable lesson](/guide/first-feature.md) starts with a fourth fresh project. `make test-example` runs the feature contracts and requires an intentional HTTP import in `flags` to fail under the expected rule.
 
-`test-upgrade` builds historical sources pinned to the release commits for v0.1.0, v0.1.3 and v0.2.1. Each creates a repository. The current code runs with test-only version stamps to exercise upgrade and downgrade paths. The script compares directory contents after preview, conflict and refusal, checks the team Makefile, and repeats the update to prove convergence. This tests behavior against historical source, independently of the release packaging and signing pipeline.
+`test-upgrade` builds historical sources pinned to the release commits for v0.1.0, v0.1.3, v0.2.1 and v0.3.0. Each creates a repository. The current code runs with test-only version stamps to exercise upgrade and downgrade paths. The script compares directory contents after preview, conflict and refusal, checks the team Makefile, and repeats the update to prove convergence. This tests behavior against historical source, independently of the release packaging and signing pipeline.
 
 ### Claims and Their Proofs
 
@@ -186,7 +186,8 @@ These are the behavioral claims a reviewer is most likely to challenge, each wit
 | Exit codes `0`/`1`/`64` and the `--json` error envelope | `TestCLIUsageExitCodesAndCompletion` and `TestCLIAgentJSONContractDryRunErrorsAndEnvSafety` (`internal/cli`) |
 | `check` fails `faber-manifest` on managed-file drift, a corrupt or future manifest, and symlinks | `TestCheckGeneratedRepoPassesAndDetectsDrift` and `TestCheckManifestValidationDriftSymlinksAndOutdated` (`internal/audit`) |
 | Every golden profile passes `faber check`, `gofmt`, `go vet`, `go test -race`, and `golangci-lint` | `TestGoldenGeneratedProjectsCompileTestAndLint` (`internal/scaffold`) |
-| With `--storage`, generated `depguard` rejects `database/sql` in `internal/domain` (`<engine>-adapter-boundary`, where `<engine>` is the selected storage engine) | `TestGoldenDepguardBlocksSQLiteLeak` (`internal/scaffold`) |
+| HTTP and Cobra in diagnostics, SQL and the driver in the API, and an internal package in public metadata fail their intended lint rules | `TestGoldenImportBoundaries` (`internal/scaffold`) |
+| Keeping 503 while corrupting the body or disclosing connection details fails the generated checks | `TestGoldenHealthContract` (`internal/scaffold`) |
 
 ### Where Each Gate Runs
 

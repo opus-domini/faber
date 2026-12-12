@@ -1,4 +1,4 @@
-// Package postgres implements storage.Store backed by github.com/jackc/pgx/v5/pgxpool.
+// Package postgres implements health.Pinger backed by github.com/jackc/pgx/v5/pgxpool.
 // By depguard rule, this is the only package allowed to import pgx/v5 or database/sql.
 package postgres
 
@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"[[.Module]]/internal/storage"
+	"[[.Module]]/internal/health"
 )
 
 const defaultConnectTimeout = 5 * time.Second
@@ -21,7 +21,7 @@ type Store struct {
 	pool *pgxpool.Pool
 }
 
-var _ storage.Store = (*Store)(nil)
+var _ health.Pinger = (*Store)(nil)
 
 // ParseConfig validates dsn and returns a pgxpool.Config with production timeouts.
 func ParseConfig(dsn string) (*pgxpool.Config, error) {

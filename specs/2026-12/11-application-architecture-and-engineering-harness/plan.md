@@ -77,12 +77,14 @@ Suggested commit — `feat(examples): exercise a flag through SQLite, CLI and HT
 
 ### M05 — Scaffold and skills alignment
 
+Working diff on a064444, including the skills in cd7de00. `make ci-full release-check example` passed with 90.5% coverage for Faber. Confirmed `build-web` is a prerequisite of generated web CI and reviewed the isolation instructions against it. Verified the named negative tests, all four pinned upgrades, a live CLI and HTTP comparison, actionlint, shellcheck and `git diff --check`. Browser checks covered 32 pages and 11 diagrams at 390 and 1440 pixels.
+
 Align generated code, both locales, skills and tests with the working model.
 
-- [ ] M05.TASK01 — Replace the generic diagnostic package, narrow storage access, test errors and boundaries, synchronize the example, guides and ADR 0008.
-- [ ] M05.VAL01 (AC-05) — make test-generated and make test-example, plus the targeted depguard and response checks.
-- [ ] M05.VAL02 (AC-06) — make test-upgrade and make ci-fast, inspect the review workflow against a web build.
-- [ ] M05.CLOSE01 — Verify `make ci-fast`, `git diff --check`, documentation impact and Git status.
+- [x] M05.TASK01 — Replace the generic diagnostic package, narrow storage access, test errors and boundaries, synchronize the example, guides and ADR 0008.
+- [x] M05.VAL01 (AC-05) — make test-generated and make test-example, plus the targeted depguard and response checks.
+- [x] M05.VAL02 (AC-06) — make test-upgrade and make ci-fast, inspect the review workflow against a web build.
+- [x] M05.CLOSE01 — Verify `make ci-fast`, `git diff --check`, documentation impact and Git status.
 
 Suggested commit — `feat(scaffold)!: isolate health and protect feature boundaries`
 

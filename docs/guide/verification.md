@@ -59,10 +59,20 @@ Fix the filter and run it again.
 
 The first argument is a literal name prefix. The anchored expression selects the exact test. `-count=1` requests a fresh run. Use one invocation per required test so a passing neighbor cannot hide an absent one.
 
+## Break the response while keeping the status
+
+In the [quickstart service](/getting-started/quickstart.md), run this focused check on both health routes.
+
+```bash
+./scripts/go-test-nonempty.sh TestServerHealthDegradedOnStorageError -count=1 -run '^TestServerHealthDegradedOnStorageError$' ./internal/api
+```
+
+In a disposable copy only, insert `payload.Status = "ok"` immediately after `payload := toHealthResponse(report)` in `internal/api/server.go`. Repeat the check. The status code stays 503. Both routes must now fail because their response body contradicts that status. Remove the line and verify a pass. The test also expects `storage` to be `error` and rejects the injected connection detail anywhere in the body.
+
 ## Use the result in review
 
 A useful review comment names the condition, the experiment and the limit of the evidence.
 
 > I moved the quickstart page out of the documentation tree. The static audit passed and the sidebar test failed on that path. After restoration the same test passed. I also verified that a misspelled test filter fails. This covers local navigation checks. Browser rendering and hosted CI still need separate evidence.
 
-Apply the same method to another rule. In a disposable project with SQLite, find the driver restriction in `.golangci.yml`, introduce a forbidden import in the domain package, and check that `make lint` identifies the boundary. [Understand the starter](/guide/project-blueprint.md) explains why that dependency belongs behind the storage interface.
+Apply the same method to another rule. In a disposable project with SQLite, find the driver restriction in `.golangci.yml`, introduce a forbidden import in a production file under `internal/api`, and check that `make lint` identifies the boundary. [Understand the starter](/guide/project-blueprint.md) explains why that dependency belongs behind the storage interface.

@@ -13,7 +13,7 @@ import (
 	"[[.Module]]/internal/api"
 [[- end]]
 [[- if .HasStorage]]
-	"[[.Module]]/internal/storage"
+	"[[.Module]]/internal/health"
 	"[[.Module]]/internal/storage/[[.StoragePackage]]"
 [[- end]]
 )
@@ -25,7 +25,7 @@ type Config struct {
 [[- end]]
 [[- if .HasStorage]]
 	DSN   string
-	Store storage.Store
+	Store health.Pinger
 [[- end]]
 }
 
@@ -65,12 +65,14 @@ func (d *Daemon) Run(ctx context.Context) error {
 [[- if .HasStorage]]
 	store := d.cfg.Store
 	if store == nil {
-		var err error
-		store, err = [[.StoragePackage]].Open(ctx, d.cfg.DSN)
+		opened, err := [[.StoragePackage]].Open(ctx, d.cfg.DSN)
 		if err != nil {
 			return err
 		}
-		defer func() { _ = store.Close() }()
+		defer func() { _ = opened.Close() }()
+[[- if .HasHTTP]]
+		store = opened
+[[- end]]
 	}
 [[- end]]
 [[- if .HasHTTP]]

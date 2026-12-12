@@ -56,7 +56,7 @@ func TestRenderProjectBase(t *testing.T) {
 		"docs/index.html",
 		"go.mod",
 		"internal/contract/docs_test.go",
-		"internal/domain/health.go",
+		"internal/health/health.go",
 		"mise.toml",
 		"pkg/acmecore/version.go",
 		"scripts/go-test-nonempty.sh",
@@ -154,7 +154,7 @@ func TestRenderProjectFullCapabilities(t *testing.T) {
 	expected := []string{
 		"internal/cli/cli.go",
 		"internal/api/server.go",
-		"internal/storage/store.go",
+		"internal/health/storage.go",
 		"internal/storage/sqlite/store.go",
 		"internal/ui/embed.go",
 		"internal/ui/dist/index.html",
@@ -186,7 +186,7 @@ func TestRenderProjectFullCapabilities(t *testing.T) {
 		t.Error("expected sqlite depguard rule in .golangci.yml")
 	}
 	if !strings.Contains(lintCfg, "github.com/acme/pulse-hub/internal/omarchy") {
-		t.Error("expected domain-is-leaf in .golangci.yml to deny internal/omarchy")
+		t.Error("expected health-boundary in .golangci.yml to deny internal/omarchy")
 	}
 
 	makefile := string(byPath["Makefile"].Content)
@@ -722,7 +722,7 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 			cfg:  spec.Default("acme-core"),
 			wantSubstrings: []string{
 				"## Layer Diagram",
-				"  CMD --> DOMAIN\n",
+				"  CMD --> HEALTH\n",
 				"  CMD --> PKG\n",
 				"## Lint-Enforced Boundaries (`depguard`)",
 				"`internal/omarchy`",
@@ -749,7 +749,7 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 			}(),
 			wantSubstrings: []string{
 				"## Diagrama de Camadas",
-				"  CMD --> DOMAIN\n",
+				"  CMD --> HEALTH\n",
 				"  CMD --> PKG\n",
 				"## Fronteiras Verificadas em Lint (`depguard`)",
 				"`internal/omarchy`",
@@ -771,13 +771,12 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 				Storage: spec.StorageSQLite,
 			},
 			wantSubstrings: []string{
-				"  CMD --> DOMAIN\n",
+				"  CMD --> HEALTH\n",
 				"  CMD --> PKG\n",
 				"  CMD -. \"opens\" .-> ADAPTER\n",
-				"  ADAPTER --> PORT\n",
+				"  ADAPTER --> HEALTH\n",
 			},
 			forbidStrings: []string{
-				"CMD --> PORT",
 				"CLI",
 				"DAEMON",
 			},
@@ -795,7 +794,7 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 			},
 			forbidStrings: []string{
 				"CMD --> PKG",
-				"DAEMON --> DOMAIN",
+				"DAEMON --> HEALTH",
 				"API",
 			},
 		},
@@ -809,13 +808,12 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 			},
 			wantSubstrings: []string{
 				"  CMD --> CLI\n",
-				"  CLI --> DOMAIN\n",
+				"  CLI --> HEALTH\n",
 				"  CLI --> PKG\n",
-				"  ADAPTER --> PORT\n",
+				"  ADAPTER --> HEALTH\n",
 			},
 			forbidStrings: []string{
 				"CMD --> PKG",
-				"CLI --> PORT",
 				"CLI -. \"opens\" .-> ADAPTER",
 				"CMD -. \"opens\" .-> ADAPTER",
 				"Dashed arrows (`opens`)",
@@ -834,19 +832,17 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 				"## Layer Diagram",
 				"  CMD --> CLI\n",
 				"  CLI --> API\n",
-				"  CLI --> DOMAIN\n",
+				"  CLI --> HEALTH\n",
 				"  CLI --> PKG\n",
 				"  CLI -. \"opens\" .-> ADAPTER\n",
-				"  API --> DOMAIN\n",
+				"  API --> HEALTH\n",
 				"  API --> PKG\n",
-				"  API --> PORT\n",
-				"  ADAPTER --> PORT\n",
+				"  ADAPTER --> HEALTH\n",
 				"## Where New Code Goes",
 				"`internal/contract/`",
 			},
 			forbidStrings: []string{
 				"CMD --> PKG",
-				"CLI --> PORT",
 				"DAEMON",
 				"OMARCHY",
 				"packaging/systemd/",
@@ -867,13 +863,12 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 				"  CMD --> CLI\n",
 				"  CLI --> API\n",
 				"  CLI -. \"abre\" .-> ADAPTER\n",
-				"  API --> PORT\n",
+				"  API --> HEALTH\n",
 				"## Onde Colocar Código Novo",
 				"`postgres-adapter-boundary`",
 			},
 			forbidStrings: []string{
 				"CMD --> PKG",
-				"CLI --> PORT",
 				"Where New Code Goes",
 				"OMARCHY",
 			},
@@ -896,17 +891,16 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 				"  CMD --> CLI\n",
 				"  CLI --> DAEMON\n",
 				"  CLI --> API\n",
-				"  CLI --> DOMAIN\n",
+				"  CLI --> HEALTH\n",
 				"  CLI --> PKG\n",
 				"  CLI -. \"opens\" .-> ADAPTER\n",
 				"  DAEMON --> API\n",
-				"  DAEMON --> PORT\n",
+				"  DAEMON --> HEALTH\n",
 				"  DAEMON -. \"opens\" .-> ADAPTER\n",
 				"  API --> UI\n",
-				"  API --> DOMAIN\n",
+				"  API --> HEALTH\n",
 				"  API --> PKG\n",
-				"  API --> PORT\n",
-				"  ADAPTER --> PORT\n",
+				"  ADAPTER --> HEALTH\n",
 				"## Where New Code Goes",
 				"`packaging/systemd/pulse-hub.service`",
 				"`internal/omarchy/plugin/`",
@@ -916,8 +910,6 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 			},
 			forbidStrings: []string{
 				"CMD --> PKG",
-				"DAEMON --> DOMAIN",
-				"CLI --> PORT",
 				// Only embed_test.go imports internal/omarchy, so the binary does not carry the plugin.
 				"embedded into the binary",
 			},
@@ -943,10 +935,10 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 				"  CLI --> API\n",
 				"  CLI -. \"abre\" .-> ADAPTER\n",
 				"  DAEMON --> API\n",
-				"  DAEMON --> PORT\n",
+				"  DAEMON --> HEALTH\n",
 				"  DAEMON -. \"abre\" .-> ADAPTER\n",
 				"  API --> UI\n",
-				"  API --> PORT\n",
+				"  API --> HEALTH\n",
 				"## Onde Colocar Código Novo",
 				"`packaging/systemd/pulse-hub.service`",
 				"`internal/omarchy/plugin/`",
@@ -956,8 +948,6 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 			},
 			forbidStrings: []string{
 				"CMD --> PKG",
-				"DAEMON --> DOMAIN",
-				"CLI --> PORT",
 				"Where New Code Goes",
 				"embutidos no binário",
 			},
@@ -980,7 +970,16 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 
 			overview := string(byPath["docs/architecture/overview.md"].Content)
 
-			for _, banned := range []string{"theme: dark", "—", "Day 0", "Day 2", "Dia 0", "Dia 2"} {
+			for _, retired := range []string{"internal/domain/health.go", "internal/storage/store.go"} {
+				if _, ok := byPath[retired]; ok {
+					t.Errorf("starter still generates %q", retired)
+				}
+			}
+			_, hasProbe := byPath["internal/health/storage.go"]
+			if hasProbe != (cfg.Storage != spec.StorageNone) {
+				t.Errorf("health probe presence = %t with storage %q", hasProbe, cfg.Storage)
+			}
+			for _, banned := range []string{"theme: dark", "—", "Day 0", "Day 2", "Dia 0", "Dia 2", "storage.Store", "internal/domain"} {
 				if strings.Contains(overview, banned) {
 					t.Errorf("docs/architecture/overview.md must not contain %q", banned)
 				}
@@ -1012,7 +1011,7 @@ func TestRenderProjectArchitectureOverview(t *testing.T) {
 			lintCfg := string(byPath[".golangci.yml"].Content)
 			wantDeny := "pkg: " + cfg.Module + "/internal/omarchy"
 			if !strings.Contains(lintCfg, wantDeny) {
-				t.Errorf(".golangci.yml domain-is-leaf missing %q:\n%s", wantDeny, lintCfg)
+				t.Errorf(".golangci.yml health-boundary missing %q:\n%s", wantDeny, lintCfg)
 			}
 			assertRenderedManifest(t, cfg, byPath)
 		})
@@ -1146,12 +1145,10 @@ func goDirToMermaidNode(cfg spec.ProjectConfig, relDir string) (string, bool) {
 		return "UI", true
 	case "internal/omarchy":
 		return "OMARCHY", true
-	case "internal/domain":
-		return "DOMAIN", true
+	case "internal/health":
+		return "HEALTH", true
 	case "pkg/" + cfg.PackageName():
 		return "PKG", true
-	case "internal/storage":
-		return "PORT", true
 	case "internal/storage/" + string(cfg.Storage):
 		if cfg.HasStorage() {
 			return "ADAPTER", true

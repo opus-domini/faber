@@ -51,6 +51,14 @@ check_upgrade() {
 	"$candidate" update "$project"
 	grep -Fq '"faber_version": "1.0.0-test.1"' "$project/.faber.json"
 	cmp "$project/Makefile" "$work/local"
+	if [ "$version" = 0.3.0 ]; then
+		# Updating shared skills must never migrate team-owned application packages.
+		test -f "$project/internal/domain/health.go"
+		diff -r "$work/preview-$version/internal" "$project/internal"
+		cmp "$work/preview-$version/AGENTS.md" "$project/AGENTS.md"
+		cmp "$work/preview-$version/.golangci.yml" "$project/.golangci.yml"
+		cmp .agents/skills/sdlc-review/SKILL.md "$project/.agents/skills/sdlc-review/SKILL.md"
+	fi
 	cp -a "$project" "$work/applied-$version"
 	"$candidate" update "$project" --json > "$work/repeat.json"
 	grep -Fq '"manifest_updated": false' "$work/repeat.json"
@@ -66,3 +74,4 @@ check_upgrade() {
 check_upgrade 0.1.0 941937ca0429a3581ffb79404a2f20da26686e21
 check_upgrade 0.1.3 7bc058a76c2ba9c5e9ad6ac79303480046c72081
 check_upgrade 0.2.1 e599c4d8a6b2f81bdb3eadbf8fd5c7c49662c5b1
+check_upgrade 0.3.0 9527647e58aa659eddaac66d60b7df804b79f6e8

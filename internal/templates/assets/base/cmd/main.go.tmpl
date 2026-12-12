@@ -101,7 +101,7 @@ import (
 	"os"
 	"time"
 
-	"[[.Module]]/internal/domain"
+	"[[.Module]]/internal/health"
 [[- if .HasStorage]]
 	"[[.Module]]/internal/storage/[[.StoragePackage]]"
 [[- end]]
@@ -139,8 +139,8 @@ func run() error {
 		}
 	}
 [[- end]]
-	health := domain.CheckHealth("[[.Name]]", buildinfo.Version(), time.Now())
-	_, err := fmt.Fprintf(os.Stdout, "%s %s (%s)\n", health.Service, health.Version, health.Status)
+	report := health.Check("[[.Name]]", buildinfo.Version(), time.Now())
+	_, err := fmt.Fprintf(os.Stdout, "%s %s (%s)\n", report.Service, report.Version, report.Status)
 	return err
 }
 [[- end]]

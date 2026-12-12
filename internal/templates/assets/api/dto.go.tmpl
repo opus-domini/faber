@@ -1,7 +1,7 @@
 // Package api exposes the HTTP transport layer and explicit response DTOs.
 package api
 
-import "[[.Module]]/internal/domain"
+import "[[.Module]]/internal/health"
 
 // HealthResponse is the wire DTO emitted by /healthz and /api/v1/status.
 type HealthResponse struct {
@@ -14,14 +14,14 @@ type HealthResponse struct {
 [[- end]]
 }
 
-func toHealthResponse(h domain.HealthStatus[[- if .HasStorage]], storageState string[[- end]]) HealthResponse {
+func toHealthResponse(h health.Report) HealthResponse {
 	return HealthResponse{
 		Service:   h.Service,
 		Status:    h.Status,
 		Version:   h.Version,
 		Timestamp: h.Timestamp.Format("2006-01-02T15:04:05Z07:00"),
 [[- if .HasStorage]]
-		Storage:   storageState,
+		Storage:   h.Storage,
 [[- end]]
 	}
 }

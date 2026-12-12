@@ -12,7 +12,6 @@ import (
 type stubStore struct{}
 
 func (stubStore) Ping(context.Context) error { return nil }
-func (stubStore) Close() error               { return nil }
 [[- end]]
 
 func TestDaemonRunCancelsCleanly(t *testing.T) {

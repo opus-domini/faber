@@ -9,10 +9,7 @@ import (
 	"net/http"
 	"time"
 
-	"[[.Module]]/internal/domain"
-[[- if .HasStorage]]
-	"[[.Module]]/internal/storage"
-[[- end]]
+	"[[.Module]]/internal/health"
 [[- if .Web]]
 	"[[.Module]]/internal/ui"
 [[- end]]
@@ -29,13 +26,13 @@ type Server struct {
 	addr  string
 	mux   *http.ServeMux
 [[- if .HasStorage]]
-	store storage.Store
+	store health.Pinger
 [[- end]]
 }
 
 // NewServer builds a configured HTTP server bound to addr.
 [[- if .HasStorage]]
-func NewServer(addr string, store storage.Store) *Server {
+func NewServer(addr string, store health.Pinger) *Server {
 [[- else]]
 func NewServer(addr string) *Server {
 [[- end]]
@@ -109,24 +106,17 @@ func (s *Server) Serve(ctx context.Context, ln net.Listener) error {
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	health := domain.CheckHealth("[[.Name]]", buildinfo.Version(), time.Now())
+	report := health.Check("[[.Name]]", buildinfo.Version(), time.Now())
 	code := http.StatusOK
 [[- if .HasStorage]]
-	storageState := "disabled"
-	if s.store != nil {
-		if err := s.store.Ping(r.Context()); err != nil {
-			storageState = "error"
-			health.Status = "degraded"
-			code = http.StatusServiceUnavailable
-		} else {
-			storageState = "ok"
-		}
+	report = report.WithStorage(r.Context(), s.store)
+	if report.Status == "degraded" {
+		code = http.StatusServiceUnavailable
 	}
-	payload := toHealthResponse(health, storageState)
 [[- else]]
 	_ = r
-	payload := toHealthResponse(health)
 [[- end]]
+	payload := toHealthResponse(report)
 
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(code)

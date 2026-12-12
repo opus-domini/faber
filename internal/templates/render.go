@@ -167,8 +167,8 @@ var projectEntries = []entry{
 		dst:  func(c spec.ProjectConfig) string { return "pkg/" + c.PackageName() + "/version_test.go" },
 		when: always,
 	},
-	{src: "assets/base/internal/domain/health.go.tmpl", dst: fixed("internal/domain/health.go"), when: always},
-	{src: "assets/base/internal/domain/health_test.go.tmpl", dst: fixed("internal/domain/health_test.go"), when: always},
+	{src: "assets/base/internal/health/health.go.tmpl", dst: fixed("internal/health/health.go"), when: always},
+	{src: "assets/base/internal/health/health_test.go.tmpl", dst: fixed("internal/health/health_test.go"), when: always},
 	{
 		src:  "assets/base/cmd/main.go.tmpl",
 		dst:  func(c spec.ProjectConfig) string { return "cmd/" + c.Name + "/main.go" },
@@ -189,7 +189,7 @@ var projectEntries = []entry{
 	{src: "assets/api/server_test.go.tmpl", dst: fixed("internal/api/server_test.go"), when: func(c spec.ProjectConfig) bool { return c.HasHTTP() }},
 
 	// Storage capability (port + engine adapter)
-	{src: "assets/storage/store.go.tmpl", dst: fixed("internal/storage/store.go"), when: func(c spec.ProjectConfig) bool { return c.HasStorage() }},
+	{src: "assets/base/internal/health/storage.go.tmpl", dst: fixed("internal/health/storage.go"), when: func(c spec.ProjectConfig) bool { return c.HasStorage() }},
 	{src: "assets/storage/sqlite/store.go.tmpl", dst: fixed("internal/storage/sqlite/store.go"), when: func(c spec.ProjectConfig) bool { return c.HasSQLite() }},
 	{src: "assets/storage/sqlite/store_test.go.tmpl", dst: fixed("internal/storage/sqlite/store_test.go"), when: func(c spec.ProjectConfig) bool { return c.HasSQLite() }},
 	{src: "assets/storage/postgres/store.go.tmpl", dst: fixed("internal/storage/postgres/store.go"), when: func(c spec.ProjectConfig) bool { return c.HasPostgres() }},

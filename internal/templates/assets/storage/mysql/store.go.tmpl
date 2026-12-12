@@ -1,4 +1,4 @@
-// Package mysql implements storage.Store backed by github.com/go-sql-driver/mysql.
+// Package mysql implements health.Pinger backed by github.com/go-sql-driver/mysql.
 // By depguard rule, this is the only package allowed to import database/sql or the MySQL driver.
 package mysql
 
@@ -12,7 +12,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 
-	"[[.Module]]/internal/storage"
+	"[[.Module]]/internal/health"
 )
 
 const (
@@ -27,7 +27,7 @@ type Store struct {
 	db *sql.DB
 }
 
-var _ storage.Store = (*Store)(nil)
+var _ health.Pinger = (*Store)(nil)
 
 // ParseConfig validates dsn and enforces ParseTime and dial timeout defaults.
 func ParseConfig(dsn string) (*mysql.Config, error) {

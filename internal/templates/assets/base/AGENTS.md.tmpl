@@ -16,7 +16,7 @@ As fronteiras abaixo são impostas mecanicamente por `depguard` em `.golangci.ym
 
 - `cmd/[[.Name]]/`: entrypoint fino da aplicação.
 - `pkg/[[.PackageName]]/`: metadados e contratos públicos. **Nunca importa `internal/`.**
-- `internal/domain/`: regras e modelos de domínio puros. **Pacote folha: não importa camadas de transporte, CLI ou storage.**
+- `internal/health/` contém diagnósticos operacionais. Crie pacotes com o nome do domínio quando surgirem regras de negócio. Registre cada fronteira no `depguard` e teste as regras sem infraestrutura.
 [[- if .CLI]]
 - `internal/cli/`: árvore de comandos Cobra agrupada, envelope JSON de erro para agentes (`--json`) e mapeamento de códigos de saída (`0`, `1`, `64`).
 [[- end]]
@@ -24,7 +24,7 @@ As fronteiras abaixo são impostas mecanicamente por `depguard` em `.golangci.ym
 - `internal/api/`: handlers HTTP (`net/http`), DTOs separados do domínio e shutdown gracioso.
 [[- end]]
 [[- if .HasStorage]]
-- `internal/storage/`: interface de persistência voltada ao domínio.
+- `health.Pinger` exige apenas `Ping`. Cada consumidor define as operações que utiliza. Quem abre a conexão é responsável por fechá-la.
 - `internal/storage/[[.StoragePackage]]/`: único pacote autorizado a importar `database/sql` e `[[.StorageDriverModule]]`.
 [[- end]]
 [[- if .Web]]
@@ -67,6 +67,10 @@ Use as skills em `.agents/skills/`:
 7. `sdlc-preview` -> preview HTML offline descartável em `.work/tmp/previews/` antes do Gate #1/#2 *(opcional, somente leitura; exige Sync-Back em Markdown)*
 8. `sdlc-challenge` -> revisão adversarial limitada para decisões irreversíveis pré-implementação *(opcional, somente leitura; destilada em `specs/` ou `docs/adr/`)*
 
+Escolha a trilha antes de começar. Uma correção simples exige contexto, branch, testes e `make ci-fast`. Para uma funcionalidade, uma pessoa aprova o escopo antes do plano (gate 1) e o desenho antes da implementação (gate 2). Depois faça uma revisão independente, corrija os achados e atualize a documentação. Mudanças de fronteira e migrações exigem especificação completa e ADR.
+
+Ao retomar, recupere o escopo, o desenho, a revisão aprovada, as evidências e a próxima ação permitida. Reutilize decisões válidas. Pause apenas o trabalho afetado se faltar autorização ou houver mudança material. Verifique os efeitos do build antes da revisão, especialmente em arquivos web versionados.
+
 ## Regras Invioláveis
 
 - **Checkbox é evidência, nunca intenção.**
@@ -94,7 +98,7 @@ The package boundaries below are mechanically enforced by `depguard` in `.golang
 
 - `cmd/[[.Name]]/`: thin application entrypoint.
 - `pkg/[[.PackageName]]/`: public metadata and contracts. **Never imports `internal/`.**
-- `internal/domain/`: pure domain rules and models. **Leaf package: never imports transport, CLI, or storage layers.**
+- `internal/health/` contains operational diagnostics. Name business packages after the decisions they own. Register their boundaries in `depguard` and test rules without infrastructure.
 [[- if .CLI]]
 - `internal/cli/`: grouped Cobra command tree, structured JSON error envelope for agents (`--json`), and stable exit codes (`0`, `1`, `64`).
 [[- end]]
@@ -102,7 +106,7 @@ The package boundaries below are mechanically enforced by `depguard` in `.golang
 - `internal/api/`: HTTP handlers (`net/http`), transport DTOs separated from domain models, and graceful shutdown.
 [[- end]]
 [[- if .HasStorage]]
-- `internal/storage/`: domain-facing persistence interface.
+- `health.Pinger` requires only `Ping`. Declare small interfaces at their consumers. The caller that opens a connection closes it.
 - `internal/storage/[[.StoragePackage]]/`: the only package permitted to import `database/sql` and `[[.StorageDriverModule]]`.
 [[- end]]
 [[- if .Web]]
@@ -144,6 +148,10 @@ Use the canonical skills in `.agents/skills/`:
 6. `sdlc-docs` -> living documentation sync in `docs/` and `docs/adr/`
 7. `sdlc-preview` -> disposable offline HTML preview in `.work/tmp/previews/` before Gate #1/#2 *(optional, read-only; requires Markdown Sync-Back)*
 8. `sdlc-challenge` -> bounded adversarial consensus check for pre-implementation One-Way Doors *(optional, read-only; distilled into `specs/` or `docs/adr/`)*
+
+Choose the track before starting. A focused low-risk correction needs context, a branch, tests and `make ci-fast`. For a feature, a person approves the scope (gate 1) before planning and the design (gate 2) before implementation. Then review independently, address findings and update living docs. A boundary change or migration also needs a full spec and ADR.
+
+On resumption recover the approved scope, design, revision, evidence and next permitted action. Reuse valid decisions. Pause only the affected work if authority is missing or the proposal changed materially. Check build side effects before review, especially tracked web output.
 
 ## Non-Negotiable Rules
 
