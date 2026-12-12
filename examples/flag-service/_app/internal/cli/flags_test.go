@@ -32,6 +32,15 @@ func seed(t *testing.T, path string) {
 	}
 }
 
+func assertDecision(t *testing.T, source string, body []byte, want bool) {
+	t.Helper()
+	// A struct would also accept "Active", which breaks case-sensitive clients.
+	var result map[string]*bool
+	if err := json.Unmarshal(body, &result); err != nil || result["active"] == nil || *result["active"] != want {
+		t.Errorf("%s returned %q, want active=%v", source, body, want)
+	}
+}
+
 func TestFlagDecisions(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "demo.db")
 	seed(t, path)
@@ -71,14 +80,8 @@ func TestFlagDecisions(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("HTTP %d: %s", rec.Code, rec.Body)
 			}
-			for source, body := range map[string][]byte{"cli": out.Bytes(), "http": rec.Body.Bytes()} {
-				var result struct {
-					Active *bool `json:"active"`
-				}
-				if err := json.Unmarshal(body, &result); err != nil || result.Active == nil || *result.Active != tc.want {
-					t.Errorf("%s returned %q, want active=%v", source, body, tc.want)
-				}
-			}
+			assertDecision(t, "cli", out.Bytes(), tc.want)
+			assertDecision(t, "http", rec.Body.Bytes(), tc.want)
 		})
 	}
 }

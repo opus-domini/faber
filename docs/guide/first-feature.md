@@ -12,7 +12,7 @@ From a clone of [Faber](https://github.com/opus-domini/faber) with the Go toolch
 make example
 ```
 
-This builds Faber, generates a fresh `flag-service` with `--cli --api --storage`, adds the example and runs the checks. Change into the directory printed on the final line. Each run gets a separate directory under `.work/tmp/`. Copy any work you want to keep elsewhere before running `make clean` in the Faber checkout.
+This builds Faber, generates a fresh `flag-service` with `--cli --api --storage`, adds the example and runs the checks. The tests start a temporary server on a loopback port. Change into the directory printed on the final line. Each run gets a separate directory under `.work/tmp/`. Copy any work you want to keep elsewhere before running `make clean` in the Faber checkout.
 
 The checked-in [lesson source](https://github.com/opus-domini/faber/tree/main/examples/flag-service) contains only the feature and the assembly script. The `_app` prefix keeps these Go files out of Faber’s own module until they are copied into the generated module. The changes below happen only in that copy.
 
@@ -66,11 +66,12 @@ Stop the server with Ctrl+C. The CLI and HTTP operations only read flags. Loadin
 ```bash
 ./scripts/go-test-nonempty.sh TestFlagDecisions -count=1 -run '^TestFlagDecisions$' ./internal/cli
 ./scripts/go-test-nonempty.sh TestLookupFailure -count=1 -run '^TestLookupFailure$' ./internal/cli
+./scripts/go-test-nonempty.sh TestFlagService -count=1 -run '^TestFlagService$' ./internal/cli
 make ci-fast
 ```
 
-The integration tests supply the same instant to both entry points, use real SQLite rows and send HTTP requests through the handler. They verify the decision immediately before, at and after expiry, plus disabled, missing and failing lookups. The interactive requests above also check the listening server.
+The integration tests supply the same instant to both entry points, use real SQLite rows and send HTTP requests through the handler. They verify the decision immediately before, at and after expiry, plus disabled, missing and failing lookups. The service test builds a binary in a temporary directory and exercises both commands against a seeded `flag-service.db` without passing `--db`. This catches a missing route registration or a change to one command’s default database.
 
-From the Faber checkout, `make test-example` repeats the build and tests, deliberately introduces a forbidden HTTP import, checks the lint diagnostic and removes the copy. The CI lifecycle job runs this on PRs and main.
+From the Faber checkout, `make test-example` repeats the build and tests. It then makes three deliberate mistakes in the disposable copy. An inclusive deadline must fail at equality, `Active` must fail where clients expect `active`, and an HTTP import in `flags` must fail the specific lint rule. The script removes the copy afterward. The CI lifecycle job runs this on PRs and main.
 
 [Lead this feature across sessions](/overview/sessions.md), [challenge the proof](/overview/review.md) or [consider a second domain](/application/evolution.md).
