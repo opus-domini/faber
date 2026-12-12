@@ -1,9 +1,9 @@
 ---
 name: sdlc-plan
-description: Transforms a specification (spec.md), research note, issue, or technical context into an incremental implementation plan with verifiable WBS milestones and saves it to specs/{YYYY-MM}/{DD}-{slug}/plan.md. Use before implementing any feature or structural refactor.
+description: Plans an approved specification as incremental, verifiable milestones in specs/{YYYY-MM}/{DD}-{slug}/plan.md. Use for standard and architectural changes after scope approval.
 metadata:
   author: faber
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # SDLC Plan
@@ -18,6 +18,7 @@ When invoking this skill:
 
 - read `AGENTS.md`, `.faber.json` (when present), `specs/README.md`, and existing initiative artifacts (`spec.md`, `research.md`) completely;
 - write artifacts in the target language configured in `AGENTS.md` (`Language & Conventions`) and `.faber.json` (`project.specs_lang` for `specs/`, `project.docs_lang` for `docs/`; default `en`);
+- recover the human scope decision from the conversation, PR or an existing record. Check it covers the actual spec revision or identified working diff. An issue alone may justify a fast fix. If scope is missing or materially different, pause the affected planning and identify the decision needed. Reuse valid authorization without asking again.
 - audit actual source code, interfaces, callers, `depguard` rules, tests, `Makefile`, and `docs/` before citing paths or commands;
 - lock architectural decisions wherever evidence supports it, and flag when the change requires a new ADR under `docs/adr/`;
 - convert current limitations into explicit enabling prerequisites rather than quietly shrinking the target state;
@@ -107,4 +108,4 @@ Rules:
 
 ## Human Gate
 
-After writing `plan.md`, deliver a concise summary covering milestones, locked decisions, risks, and planned validations, and **wait for human approval before starting `sdlc-implement`**.
+After writing `plan.md`, summarize milestones, decisions, risks and validations. Identify the reviewed revision or scoped diff in the existing conversation or PR. Wait for human design approval before implementation unless that authorization already covers the proposed plan. Do not treat file existence as approval. Include the next permitted action and any outstanding permissions in the handoff.

@@ -3,7 +3,7 @@ name: sdlc-review
 description: Performs an independent, adversarial audit of a change diff against spec.md, plan.md, AGENTS.md, security, test quality (Anti-Test-Theater), and documentation, saving the verdict to specs/{YYYY-MM}/{DD}-{slug}/review.md. Use before opening or approving a Pull Request and for post-remediation re-evaluations.
 metadata:
   author: faber
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # SDLC Review
@@ -22,8 +22,9 @@ When invoking this skill:
 - write artifacts in the target language configured in `AGENTS.md` (`Language & Conventions`) and `.faber.json` (`project.specs_lang` for `specs/`, `project.docs_lang` for `docs/`; default `en`);
 - for uncommitted work, include the relevant tracked and new files and identify the working diff explicitly. Never require a commit solely to perform a review.
 - inspect real source code and tests; never trust checkboxes in `plan.md` at face value;
-- execute read-only verification commands (`make ci-fast`, `git status`, test inspection);
-- if the local working tree has unrelated dirty changes outside the audited range, run clean verification in a detached sibling worktree (`git worktree add --detach ../.worktrees/<repo>/review-<slug> <head>`). Reproduce the exact scoped diff there, including additions, deletions and file modes, before running `make ci-fast`. If the scope cannot be isolated, record a verification gap. A clean HEAD alone cannot verify uncommitted work. Remove the worktree when done (`git worktree remove ../.worktrees/<repo>/review-<slug>`);
+- capture the original status and scoped diff before running checks. Inspect the real Make recipes first. Builds may replace tracked assets, install dependencies or update lockfiles. A command called `make ci-fast` is not inherently read-only.
+- isolate verification if a command may affect reviewed files or if unrelated changes are present. Create a detached sibling via `git worktree add --detach ../.worktrees/<repo>/review-<slug> <head>`. Reproduce the scoped changes there, including staged and unstaged content, deletions, new files and modes. Compare the reproduced diff and file contents with the intended scope before testing. A clean HEAD alone cannot verify uncommitted changes.
+- run `make ci-fast` only where it can preserve the original checkout. Check the original status and diff again before writing the report. Remove only the disposable worktree you created after inspecting its changes. If the scope cannot be reproduced safely, record the verification gap and withhold approval for any affected criterion. Never discard a contributor's files.
 - write the review report exclusively to `specs/{YYYY-MM}/{DD}-{slug}/review.md`;
 - never edit product code, `docs/`, `plan.md`, commits, or branches.
 
