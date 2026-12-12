@@ -5,18 +5,21 @@
   - [Adopt an existing repo](/getting-started/adoption.md)
 - Application engineering
   - [Scaffolding](/guide/project-blueprint.md)
-  - [Evolve the application](/guide/evolving-apps.md)
+  - [Application architecture](/application/architecture.md)
+  - [Evolving the architecture](/application/evolution.md)
+  - [Infrastructure recipes](/guide/evolving-apps.md)
 - AI-assisted engineering
   - [How we work](/overview/sdlc-model.md)
 - Practical guides
   - [Prove a check works](/guide/verification.md)
   - [Upgrade the harness](/guide/upgrades.md)
+  - [Troubleshooting](/guide/troubleshooting.md)
 - Reference
   - [CLI and JSON](/reference/cli.md)
   - [Manifest and ownership](/reference/manifest.md)
   - [Audit rules and Make](/reference/audit-and-makefile.md)
   - [SDLC skills](/reference/skills.md)
 - Inside Faber
-  - [Architecture and tests](/architecture/overview.md)
+  - [How Faber works](/architecture/overview.md)
   - [Release verification](/reference/releasing.md)
   - [Decisions (ADRs)](/adr/)

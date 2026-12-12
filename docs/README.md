@@ -16,7 +16,7 @@ Faber combines a Go project generator with a way to work with AI agents. Start w
 
 <nav class="learning-paths" aria-label="Learning paths">
 
-- [**Application engineering** Follow a request through a Go service. Decide when to add a package, isolate a driver or share a rule between HTTP and the CLI.](/guide/project-blueprint.md)
+- [**Application engineering** Follow a request through a Go service. Decide when to add a package, isolate a driver or share a rule between HTTP and the CLI.](/application/architecture.md)
 - [**AI-assisted engineering** Lead a change across sessions. Decide what the agent can do, when a person must decide and which test could disprove the result.](/overview/sdlc-model.md)
 
 </nav>

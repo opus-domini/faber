@@ -14,9 +14,11 @@
     </p>
 </div>
 
-Faber is a standalone Go CLI. Start a project with package boundaries enforced by `depguard`, adopt the same checks in an existing repository, and review changes to the shared tooling before they land.
+Faber grew out of carrying good ideas from one Go project to the next. How do you share a better check across existing repositories? How does a new agent know what a person already approved?
 
-Consider a Go test that protects your documentation. If someone renames it, a filter for the old name can exit successfully after running zero tests. Faber generates a Make target that requires the named test to pass. [Try breaking it](https://opus-domini.github.io/faber/#/guide/verification) in a disposable project.
+Faber combines a **Go project generator** with a **shared engineering harness**. A single CLI scaffolds applications, adopts existing repositories and previews upgrades. The working method gives people control over scope and design, and gives reviewers concrete evidence to check.
+
+[Why Faber?](https://opus-domini.github.io/faber/#/overview/why) · [Application engineering](https://opus-domini.github.io/faber/#/application/architecture) · [Working with AI agents](https://opus-domini.github.io/faber/#/overview/sdlc-model)
 
 ## Try Faber
 

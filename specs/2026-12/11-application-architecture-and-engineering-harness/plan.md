@@ -41,11 +41,13 @@ Suggested commit — `docs: introduce the two paths through Faber`
 
 ### M02 — Application engineering
 
+Local diff on efda329. Traced CLI startup through the handler and SQLite. The design keeps targeting independent from flags. ADR, anchors, sidebar, `make docs-check` and `make ci-fast` passed.
+
 Teach progressive domain boundaries and the cost of explicit rules.
 
-- [ ] M02.TASK01 — Separate the scaffold reference, application design, evolution and infrastructure recipes. Add ADR 0008.
-- [ ] M02.VAL01 (AC-02) — make docs-check and trace one request through the design.
-- [ ] M02.CLOSE01 — Verify `make ci-fast`, `git diff --check`, documentation impact and Git status.
+- [x] M02.TASK01 — Separate the scaffold reference, application design, evolution and infrastructure recipes. Add ADR 0008.
+- [x] M02.VAL01 (AC-02) — make docs-check and trace one request through the design.
+- [x] M02.CLOSE01 — Verify `make ci-fast`, `git diff --check`, documentation impact and Git status.
 
 Suggested commit — `docs(architecture): teach application boundaries and progressive growth`
 

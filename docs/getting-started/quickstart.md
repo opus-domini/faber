@@ -46,7 +46,7 @@ faber check .
 - **Build.** `make tidy` resolves modules on first use. `make ci-fast` checks formatting, dependencies, lint, tests, documentation and the build. Expect `bin/flag-service` and a successful exit.
 - **Structure.** Look for `cap-sqlite-depguard` and zero failed rules in the audit. The audit reads the configuration. The build actually runs the linter.
 
-If the first build fails, follow [common failures and fixes](/guide/evolving-apps.md#common-failure-modes-and-fixes). With `--web`, provision Node and npm and run `make build-web` before the first Go build.
+If the first build fails, follow [common failures and fixes](/guide/troubleshooting.md#common-failure-modes-and-fixes). With `--web`, provision Node and npm and run `make build-web` before the first Go build.
 
 ## 4. Make the first request
 
