@@ -9,7 +9,10 @@
   - [Evolving the architecture](/application/evolution.md)
   - [Infrastructure recipes](/guide/evolving-apps.md)
 - AI-assisted engineering
-  - [How we work](/overview/sdlc-model.md)
+  - [The engineering harness](/overview/harness.md)
+  - [Our development lifecycle](/overview/sdlc-model.md)
+  - [Working across sessions](/overview/sessions.md)
+  - [Adversarial review](/overview/review.md)
 - Practical guides
   - [Prove a check works](/guide/verification.md)
   - [Upgrade the harness](/guide/upgrades.md)
@@ -18,6 +21,7 @@
   - [CLI and JSON](/reference/cli.md)
   - [Manifest and ownership](/reference/manifest.md)
   - [Audit rules and Make](/reference/audit-and-makefile.md)
+  - [Workspace and records](/reference/workspace.md)
   - [SDLC skills](/reference/skills.md)
 - Inside Faber
   - [How Faber works](/architecture/overview.md)
