@@ -22,13 +22,15 @@ Imagine the service growing through the following requests. Each row is a decisi
 Suppose rollout now depends on a visitor's region. A flag's expiry has no reason to depend on how a region is determined. Keep those rules independently testable. If only one caller combines two booleans, that caller may be enough. Extract a named operation when the sequence gains a policy of its own, requires one transaction, or starts to diverge across callers.
 
 ```mermaid
-flowchart TD
-  API["HTTP or CLI"]:::edge --> R["rollout<br/>May this visitor see it?"]:::entry
-  R --> F["flags<br/>Is it active now?"]:::core
-  R --> T["targeting<br/>Is the visitor eligible?"]:::core
-  classDef edge fill:#4338ca,stroke:#818cf8,color:#f8fafc
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc
-  classDef core fill:#047857,stroke:#34d399,color:#f8fafc
+flowchart TB
+  accTitle: Who decides on rollout?
+  accDescr: A CLI or HTTP handler calls rollout, which combines an active flag with an eligible visitor. The two rules remain independent.
+  A(["CLI or HTTP"]):::entry --> R("<b>rollout</b><br/>Show the feature?"):::action
+  R --> F("<b>flags</b><br/>Active now?"):::core
+  R --> T("<b>targeting</b><br/>Eligible visitor?"):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
 ```
 
 These arrows represent a possible dependency graph. Neither rule imports `rollout` or the other rule. If two packages start importing one another, ask which decision needs both facts. Move the coordination there or pass the computed fact as a value. A shared `utils` directory usually hides the question.

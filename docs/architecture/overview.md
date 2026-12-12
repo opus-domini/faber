@@ -6,70 +6,41 @@ This page explains how `faber` itself is built and how it verifies its own claim
 
 ## Layers and Dependency Diagram
 
-Boxes are Go packages and arrows are non-test imports, read top to bottom; the label on each layer lists the `depguard` rules scoped to that layer's packages:
+Start at `cmd/faber` and find the package responsible for a command. Then follow the shared dependencies of the three packages that inspect or change a repository. Arrows show selected Go imports. Short names such as `audit` refer to packages under `internal/`.
+
+<div class="mermaid-pair">
 
 ```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 22, 'rankSpacing': 46, 'padding': 10, 'subGraphTitleMargin': {'top': 0, 'bottom': 0}}}}%%
 flowchart TB
-  subgraph SG_ENTRY[" "]
-    L1@{ shape: text, label: "<b>1. Entrypoint</b><br/>cmd-layer" }
-    CMD["cmd/faber<br/>main.go"]
-    CLI["internal/cli<br/>Cobra, JSON, style.go"]
-    CMD --> CLI
-  end
-
-  subgraph SG_CORE[" "]
-    L2@{ shape: text, label: "<b>2. Use Cases</b><br/>core-no-cli<br/>audit-no-mutators" }
-    SCAFFOLD["internal/scaffold<br/>faber new"]
-    UPDATER["internal/updater<br/>init, update"]
-    AUDIT["internal/audit<br/>faber check"]
-    DOCTOR["internal/doctor<br/>faber doctor"]
-  end
-
-  subgraph SG_INFRA[" "]
-    L3@{ shape: text, label: "<b>3. Infra</b><br/>manifest-isolation<br/>templates-isolation" }
-    TMPL["internal/templates<br/>//go:embed"]
-    MANIFEST["internal/manifest<br/>.faber.json"]
-  end
-
-  subgraph SG_LEAF[" "]
-    L4@{ shape: text, label: "<b>4. Leaf</b><br/>spec-is-leaf, safefs-is-leaf<br/>pkg-no-internal" }
-    SPEC["internal/spec<br/>domain"]
-    SAFEFS["internal/safefs<br/>os.OpenRoot"]
-    PKG["pkg/faber<br/>public API"]
-  end
-
-  CLI --> SCAFFOLD
-  CLI --> UPDATER
-  CLI --> AUDIT
-  CLI --> DOCTOR
-
-  SCAFFOLD --> TMPL
-  SCAFFOLD --> MANIFEST
-  UPDATER --> TMPL
-  UPDATER --> MANIFEST
-  AUDIT --> TMPL
-  AUDIT --> MANIFEST
-
-  TMPL --> SPEC
-  MANIFEST --> SPEC
-  MANIFEST --> SAFEFS
-  MANIFEST --> PKG
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-
-  class CMD,CLI entry
-  class SCAFFOLD,UPDATER core
-  class AUDIT,DOCTOR readonly
-  class TMPL,MANIFEST neutral
-  class SPEC,SAFEFS,PKG domain
+  accTitle: Command routing
+  accDescr: The entry point calls the CLI. Commands that write use scaffold or updater. Read-only checks use audit or doctor.
+  MAIN(["cmd/faber"]):::entry --> CLI("<b>internal/cli</b><br/>Parse arguments"):::entry
+  CLI --> W("<b>Write</b><br/>new → scaffold<br/>init, update → updater"):::action
+  CLI --> R("<b>Read</b><br/>check → audit<br/>doctor → doctor"):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
 ```
 
-*A named `depguard` rule denies every non-test import that would point up a layer. Legend: blue = entrypoint, indigo = writes to the target repository, teal = read-only, slate = infrastructure, green = leaf package. Omitted: 13 more imports that `depguard` allows, such as the same-layer `updater` → `audit` and `templates` → `manifest`, and direct `safefs` imports from `scaffold`, `updater`, and `audit`.*
+```mermaid
+flowchart TB
+  accTitle: Shared dependencies
+  accDescr: The scaffold, updater and audit packages import templates and manifest. Both use spec. Manifest also depends on safefs. The spec package imports the public contract.
+  A("scaffold · updater · audit"):::entry --> T("templates"):::action
+  A --> M("manifest"):::action
+  T --> S("spec"):::core
+  M --> S
+  M --> FS("safefs"):::core
+  S --> P(["pkg/faber"]):::data
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
+```
+
+</div>
+
+The `doctor` package checks local tools independently of the template renderer. Some imports skip a level. For example, `scaffold`, `updater` and `audit` use `safefs` directly. The updater also imports `audit` for the residual checklist, and `templates` imports `manifest`. The rules below explain which reverse dependencies would break these boundaries.
 
 ## Depguard Rules and Rationale
 

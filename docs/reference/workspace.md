@@ -22,31 +22,23 @@ Mixing external research, disposable agent outputs, per-change history, and perm
 3. **Committing external references or binary media in `specs/`:** permanently bloats Git history, introduces third-party licenses, and confuses linters and code search.
 4. **Sprawling ephemeral dotdirs at root and logs in `/tmp`:** maintaining separate `.refs/`, `.tmp/`, `.notes/`, and `.artifacts/` roots clutters `ls -la`, duplicates `.gitignore` lines, and multiplies audit rules, while shared `/tmp/ci-fast.log` paths collide across parallel agents or worktrees and root-level `coverage.txt` files accumulate megabytes of forgotten artifacts.
 
-`faber` therefore replaces those root dotdirs and shared `/tmp` log paths with one gitignored root for local working state, `.work/`, which is created on demand and never scaffolded ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)). The diagram shows where each kind of artifact lives: solid arrows are the distillation path, and dotted arrows are optional or CI-only flows.
+Faber keeps local material under the gitignored `.work/` directory, created on demand ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)). Follow the references and the disposable outputs separately.
 
 ```mermaid
 flowchart TB
-  subgraph SG_LOCAL[".work/ (gitignored)"]
-    REFS[".work/refs/<br/>External reference cache<br/>Preserved by make clean"]
-    TMP[".work/tmp/<br/>Logs, bench, coverage, previews<br/>Wiped by make clean"]
-  end
-
-  SPECS["specs/{YYYY-MM}/{DD}-{slug}/<br/>Versioned point-in-time record<br/>Text only"]
-  DOCS["docs/, docs/adr/, docs/assets/<br/>Versioned living truth<br/>Checked by TestDocsSidebar"]
-  CI["GitHub Actions run<br/>Step summary and coverage<br/>artifact kept 7 days"]
-
-  REFS -.->|"sdlc-research"| SPECS
-  SPECS -->|"sdlc-docs distills"| DOCS
-  TMP -.->|"uploaded in CI"| CI
-
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-
-  class SPECS,DOCS domain
-  class REFS,TMP,CI neutral
+  accTitle: What survives make clean?
+  accDescr: Local references survive cleanup and can inform versioned records. Local temporary files are removed. CI uploads its own coverage report for seven days.
+  W([".work/ · local only"]):::entry --> R("<b>.work/refs/</b><br/>Keep references"):::data
+  W --> T("<b>.work/tmp/</b><br/>Delete outputs"):::data
+  R -.->|Research| S("<b>specs/</b><br/>Change record"):::core
+  S -->|Distill| D("<b>docs/</b><br/>Living guides"):::core
+  T -.->|In CI| C("<b>Coverage</b><br/>7-day artifact"):::data
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
 ```
 
-*Knowledge flows one way, from `.work/` to `specs/` to `docs/`. ADR 0005 records that code and `docs/` must not depend on `specs/` or `.work/`; `AGENTS.md` instructs this for `specs/` and `.work/tmp/previews/`, and `sdlc-docs` for `specs/`. Legend: slate boxes are not versioned, and green boxes are versioned in Git.*
+The arrows trace how knowledge moves. A guide must stand on its own even if the reader has no access to the research or historical record. In CI, the runner uploads its own coverage profile. Nothing uploads your local scratch files.
 
 ### Artifact Policy by Zone
 

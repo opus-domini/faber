@@ -69,59 +69,45 @@ A successful local run establishes the behavior of the tested checkout. Check th
 
 `faber` uses a two-stage, CI-gated release pipeline owned by **Release Please** and **GoReleaser v2**, running entirely on public GitHub-hosted runners (`ubuntu-latest`) with SHA-pinned GitHub Actions and least-privilege `permissions`. The `ci.yml` jobs that gate a release are described in [Faber CLI Internals: How Faber Verifies Itself](/architecture/overview.md#how-faber-verifies-itself).
 
-The diagram shows both release workflows and the `ci.yml` run that links them. Solid arrows are the path from a push to a published release; dashed arrows run only during manual recovery.
+A release crosses two different CI checks. First the proposed version and changelog must pass PR checks. After merge, the publisher waits for the **exact commit** on `main` to pass push CI.
+
+<div class="mermaid-pair">
 
 ```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 24, 'rankSpacing': 32, 'padding': 10}}}%%
-flowchart TD
-  subgraph SG_S1["Stage 1: release-pr.yml"]
-    PUSH["Push to main"]
-    CLASSIFY["classify"]
-    RPPR["release-please-pr<br/>open or update Release PR"]
-    PR["Release PR<br/>review changes, approve CI, wait for checks"]
-  end
-
-  CI["ci.yml push run<br/>on the merge commit"]
-
-  subgraph SG_S2["Stage 2: release.yml"]
-    WD["workflow_dispatch<br/>recovery (release_sha)"]
-    GATE{{"release-gate<br/>verify SHA, wait for CI"}}
-    RP["release-please<br/>create tag + Release"]
-    GR["goreleaser<br/>build, SBOM, sign, upload"]
-    REC["reconcile-release-please<br/>mark Release PR tagged"]
-  end
-
-  REL["GitHub Release vX.Y.Z<br/>tag + signed assets"]
-
-  PUSH --> CLASSIFY
-  CLASSIFY -->|"manifest unchanged"| RPPR
-  RPPR --> PR
-  PR -->|"merged"| GATE
-  PR -->|"merge push"| CI
-  CI -->|"must succeed"| GATE
-  WD -.->|"manual recovery"| GATE
-  GATE --> RP
-  RP --> GR
-  GR -.->|"recovery only"| REC
-  RP --> REL
-  GR --> REL
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-  classDef gate fill:#b45309,stroke:#fbbf24,color:#fefce8,stroke-width:2px
-
-  class PUSH,WD entry
-  class RPPR,PR,RP,GR core
-  class CI readonly
-  class REL domain
-  class CLASSIFY,REC neutral
-  class GATE gate
+flowchart TB
+  accTitle: 1. Prepare the PR
+  accDescr: A push to main with no manifest change lets Release Please prepare a release PR. Review its diff and wait for PR checks before merging.
+  P(["Push to main"]):::entry --> M{{"Version manifest<br/>changed?"}}:::gate
+  M -->|Yes| K("Skip new PR"):::data
+  M -->|No| RP("<b>Release Please</b><br/>Prepare PR"):::action
+  RP --> H("Review diff and CI"):::entry
+  H --> MERGE(["Merge release PR"]):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
 ```
 
-*Nothing is tagged until the mainline CI run for the exact merge commit has succeeded. Legend: blue = trigger, indigo = writing job or the Release PR, teal = read-only CI run, amber = release gate, green = published release, slate = supporting or recovery-only job. Omitted: the merge push also starts Stage 1 again, where `classify` stops it.*
+```mermaid
+flowchart TB
+  accTitle: 2. Publish the release
+  accDescr: The release gate checks the merge SHA and waits for push CI. A successful gate allows tag creation. GoReleaser then builds, signs and uploads the assets.
+  START(["Merge commit"]):::entry --> G{{"CI passed for<br/>this SHA?"}}:::gate
+  G -->|No| S("Hold release"):::stop
+  G -->|Yes| R("<b>Release Please</b><br/>Tag and release"):::action
+  R --> GR("<b>GoReleaser</b><br/>Build and sign"):::action
+  GR --> A(["Assets uploaded"]):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
+```
+
+</div>
+
+A visible tag can precede the signed assets. Verify the downloads before announcing the release. [Manual recovery](/reference/releasing.md#manual-recovery) reuses the release gate and reconciles the PR label after a successful upload.
 
 ### Stage 1: Prepare Release PR
 

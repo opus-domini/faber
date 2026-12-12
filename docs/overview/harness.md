@@ -19,21 +19,25 @@ Faber tracks [13 paths](/reference/manifest.md#managed-files) in `.faber.json`. 
 The broader working environment includes **team-owned** `AGENTS.md`, the Makefile, lint rules, CI and documentation. A generated project starts with these connected. An existing repository needs a maintainer to connect the pieces. Put local instructions in `AGENTS.md` so an upgrade can replace the shared skills cleanly.
 
 ```mermaid
-flowchart TD
-  S["Shared skill instructions"]:::shared --> D["Person and agent decide scope"]:::human
-  L["Local AGENTS.md"]:::local --> D
-  D --> P["Plan and change"]:::human
-  P --> M["Project Makefile and CI"]:::local
-  M --> T["Named runner and sidebar test"]:::shared
-  M --> I["Project lint rules and tests"]:::local
-  T --> R["Evidence for independent review"]:::human
+flowchart TB
+  accTitle: From instructions to evidence
+  accDescr: Shared skills and local instructions inform a human decision. The project runs shared checks alongside local tests and sends the evidence to independent review.
+  S("<b>Shared</b><br/>SDLC skills"):::action --> H{{"<b>Human approval</b><br/>Scope and design"}}:::gate
+  L("<b>Local</b><br/>AGENTS.md"):::entry --> H
+  H --> P("Implement the plan"):::data
+  P --> M("Project Makefile and CI"):::entry
+  M --> T("<b>Shared checks</b><br/>Runner · sidebar"):::action
+  M --> I("<b>Local checks</b><br/>Lint · tests"):::entry
+  T --> R(["Independent review"]):::core
   I --> R
-  classDef shared fill:#4338ca,stroke:#818cf8,color:#f8fafc
-  classDef local fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc
-  classDef human fill:#047857,stroke:#34d399,color:#f8fafc
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
 ```
 
-Purple components travel through the manifest. Blue components belong to the repository. Green steps involve judgment. A skill cannot grant permissions or enforce that a person reviewed a decision.
+The shared skills and checks travel through the manifest. The local files determine what CI actually runs. A reviewer can inspect a test result. Only a person can say which scope and design they approved.
 
 ## Follow one improvement into an older repository
 

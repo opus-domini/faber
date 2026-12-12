@@ -44,60 +44,44 @@ Generated CI does not run `faber check`; [Quickstart: GitHub Actions CI Integrat
 
 Application startup wires the selected adapters. With storage, `health.Pinger` describes the one operation diagnostics needs. The concrete store also has `Close`, which belongs to whoever opened it. A query for a business feature gets [its own consumer contract](/application/architecture.md#draw-two-different-arrows).
 
-The diagram shows the package imports of a repository generated with all 6 capabilities; each arrow points from a package to the package it imports or calls.
+Follow a service with `--cli --api --daemon --storage`. On startup, the chosen command determines **who opens the store**. On each health request, the HTTP handler needs only the ability to ping it.
+
+<div class="mermaid-pair">
 
 ```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 16, 'rankSpacing': 40, 'padding': 10, 'subGraphTitleMargin': {'top': 8, 'bottom': 30}}}}%%
 flowchart TB
-  subgraph SG_DESKTOP["Desktop Companion"]
-    OMARCHY["internal/omarchy/plugin/<br/>QML bar plugin, installed<br/>by make install-omarchy"]
-  end
-
-  subgraph SG_ENTRY["1. Composition Roots"]
-    CMD["cmd/&lt;name&gt;<br/>Signal ctx + wiring"]
-    CLI["internal/cli<br/>Cobra, --json, 0/1/64"]
-    DAEMON["internal/daemon<br/>Lifecycle + systemd"]
-    CMD --> CLI
-    CLI --> DAEMON
-  end
-
-  subgraph SG_ADAPT["2. Adapters"]
-    ADAPTER["internal/storage/&lt;engine&gt;<br/>SQL and driver only"]
-    API["internal/api<br/>net/http + DTOs"]
-  end
-
-  subgraph SG_CORE["3. Leaf Packages"]
-    HEALTH["internal/health<br/>Diagnostics and Pinger"]
-    PKG["pkg/&lt;pkg&gt;<br/>Version, ErrUsage"]
-    UI["internal/ui + web/<br/>SPA //go:embed"]
-  end
-
-  OMARCHY -. "probes binary" .-> CLI
-  CLI -->|"serve"| API
-  DAEMON -->|"hosts"| API
-  DAEMON -->|"opens"| ADAPTER
-
-  CLI --> ADAPTER
-  CLI --> HEALTH
-  CLI --> PKG
-  DAEMON --> HEALTH
-  ADAPTER -->|"implements Pinger"| HEALTH
-  API --> HEALTH
-  API --> PKG
-  API --> UI
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-
-  class CMD,CLI,DAEMON entry
-  class API core
-  class HEALTH,PKG domain
-  class UI,OMARCHY,ADAPTER neutral
+  accTitle: 1. Start the service
+  accDescr: The entry point delegates to the CLI. The serve command opens storage directly. The daemon command delegates that work to internal/daemon. Either path starts the same HTTP server.
+  CMD(["cmd/&lt;name&gt;"]):::entry --> CLI("<b>internal/cli</b><br/>Select a command"):::action
+  CLI --> S("<b>serve</b><br/>CLI opens DB"):::action
+  CLI --> D("<b>daemon</b><br/>Daemon opens DB"):::action
+  S --> API("<b>internal/api</b><br/>Start HTTP server"):::core
+  D --> API
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
 ```
 
-Solid arrows are Go imports. The dotted arrow is a runtime call from the installed plugin. The generated documentation test has no runtime dependencies on these packages.
+```mermaid
+flowchart TB
+  accTitle: 2. Check storage
+  accDescr: With storage configured, the health handler pings the injected store. HTTP returns 200 for a successful ping or 503 for a degraded service.
+  REQ(["GET /healthz"]):::entry --> H("<b>internal/api</b><br/>Build a health report"):::action
+  H --> P{{"Ping succeeds?"}}:::gate
+  P -->|Yes| OK("<b>200 OK</b><br/>Storage ready"):::core
+  P -->|No| ERR("<b>503</b><br/>Degraded"):::stop
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
+```
+
+</div>
+
+The same handler serves `/api/v1/status`. The concrete adapter under `internal/storage/<engine>` implements `health.Pinger`. The package import graph for your exact selection lives in the generated `docs/architecture/overview.md`.
+
+Two optional capabilities extend the edges of the application. With `--web`, `internal/api` serves the SPA embedded by `internal/ui`. With `--omarchy`, the installed QML plugin runs the CLI as a separate process.
 
 The composition root shifts with the capabilities you select:
 - **With `--cli`:** `cmd/<name>` only calls `internal/cli`. Its `serve` command (with `--api`) starts `internal/api`, and its `daemon` command (with `--daemon`) runs `internal/daemon`. With `--storage`, `serve` and `internal/daemon` each open the storage adapter themselves.
@@ -215,7 +199,7 @@ Adopting Faber on an existing Go repository leaves your package names and depend
 | **Package layout required** | Starts with the layered blueprint above; team owns all business code afterward | Any Go module layout with `go.mod` at root (`faber check` never requires `internal/health` or `internal/api` paths) |
 | **`faber check` tolerances** | Audits every base invariant plus enabled capability rules | Accepts custom `depguard` rule names denying the storage driver, accepts `frontend/package.json` alongside `web/package.json`, and accepts legacy `packaging/omarchy/manifest.json` alongside `internal/omarchy/plugin/manifest.json` (see [Audit Rules and Makefile: Capability-Specific Rules](/reference/audit-and-makefile.md#capability-specific-rules)) |
 
-For the complete `faber init` ownership diagram, preflight conflict guarantees, and residual checklist workflow, see [CLI Commands: faber init](/reference/cli.md#faber-init) and [Audit Rules and Makefile](/reference/audit-and-makefile.md). [ADR 0003](/adr/0003-brownfield-init.md) records why adoption is a separate command that installs only the managed harness files.
+For the `faber init` checks, ownership boundaries and residual checklist, see [CLI Commands: faber init](/reference/cli.md#faber-init) and [Audit Rules and Makefile](/reference/audit-and-makefile.md). [ADR 0003](/adr/0003-brownfield-init.md) records why adoption is a separate command that installs only the managed harness files.
 
 ---
 

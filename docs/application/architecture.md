@@ -35,23 +35,47 @@ The strict comparison is a product choice. At exactly the expiration instant the
 
 ## Draw two different arrows
 
-At runtime the application asks SQLite for a record. At compile time the SQLite adapter imports the package that defines the record. The direction matters when a driver changes.
+**Who imports whom?** Follow the solid arrows to the packages Go needs at compile time. The CLI wires the HTTP handler to a SQLite store. All three packages import `flags`.
+
+**Who calls whom?** Read the sequence from top to bottom. During a lookup, `Evaluate` calls `Find` through the supplied `Reader`. The adapter returns a `Flag`. The evaluator checks whether it is active. For the `always` fixture in the [example service](/guide/first-feature.md), it returns `true`.
+
+<div class="mermaid-pair">
 
 ```mermaid
-flowchart TD
-  W["Composition in the CLI"]:::entry --> A["HTTP handler"]:::edge
-  W --> S["SQLite adapter"]:::edge
-  W --> F["flags<br/>Evaluate, Flag, Reader"]:::core
-  A --> F
-  S -->|"returns flags.Flag"| F
-  F -.->|"runtime call through Reader"| S
-  S --> DB["SQL driver"]:::edge
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc
-  classDef edge fill:#4338ca,stroke:#818cf8,color:#f8fafc
-  classDef core fill:#047857,stroke:#34d399,color:#f8fafc
+flowchart TB
+  accTitle: Go imports
+  accDescr: The CLI imports the API, SQLite and flags. Both the API and SQLite depend on flags. The flags package imports neither of them.
+  CLI("<b>cli</b><br/>Wire the service"):::entry
+  API("api"):::action
+  SQL("storage/sqlite"):::data
+  F("<b>flags</b><br/>Flag · Reader · Evaluate"):::core
+  CLI --> API
+  CLI --> F
+  CLI --> SQL
+  API --> F
+  SQL --> F
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
 ```
 
-Solid arrows show imports. The dashed arrow shows a call on a value supplied by the composition code. This is the useful part of ports and adapters for this example.
+```mermaid
+sequenceDiagram
+  accTitle: One lookup
+  accDescr: The HTTP handler calls Evaluate. The evaluator asks the SQLite store to find a flag through Reader and returns the decision to the handler.
+  participant A as Handler
+  participant F as flags
+  participant S as SQLite
+  A->>F: Evaluate
+  F->>S: Find
+  S-->>F: Flag
+  F-->>A: true
+```
+
+</div>
+
+Changing the SQL driver affects the adapter. Changing the expiry policy affects `flags`. The interface between them lets you test each change on its own.
 
 The code that **needs a lookup** can declare its contract in `internal/flags`.
 
