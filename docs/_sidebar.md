@@ -1,19 +1,22 @@
 - Get started
   - [What Faber does](/)
+  - [Why Faber?](/overview/why.md)
   - [Build a Go service](/getting-started/quickstart.md)
   - [Adopt an existing repo](/getting-started/adoption.md)
-- Work with a project
-  - [Prove a check works](/guide/verification.md)
-  - [Upgrade safely](/guide/upgrades.md)
-  - [Understand the starter](/guide/project-blueprint.md)
+- Application engineering
+  - [Scaffolding](/guide/project-blueprint.md)
   - [Evolve the application](/guide/evolving-apps.md)
-  - [Lead a change](/overview/sdlc-model.md)
+- AI-assisted engineering
+  - [How we work](/overview/sdlc-model.md)
+- Practical guides
+  - [Prove a check works](/guide/verification.md)
+  - [Upgrade the harness](/guide/upgrades.md)
 - Reference
   - [CLI and JSON](/reference/cli.md)
   - [Manifest and ownership](/reference/manifest.md)
   - [Audit rules and Make](/reference/audit-and-makefile.md)
   - [SDLC skills](/reference/skills.md)
-  - [Release verification](/reference/releasing.md)
 - Inside Faber
   - [Architecture and tests](/architecture/overview.md)
+  - [Release verification](/reference/releasing.md)
   - [Decisions (ADRs)](/adr/)

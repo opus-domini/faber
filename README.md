@@ -5,7 +5,7 @@
         <img src="docs/assets/images/logo.png" alt="Faber logo" width="320" />
     </picture>
     <hr />
-    <p><strong>Verifiable engineering standards for Go repositories, built for humans and AI agents.</strong></p>
+    <p><strong>Build and evolve Go applications with people and AI agents.</strong></p>
     <p>
         <a href="https://pkg.go.dev/github.com/opus-domini/faber"><img src="https://pkg.go.dev/badge/github.com/opus-domini/faber.svg" alt="Go Package Docs Badge"></a>
         <a href="https://github.com/opus-domini/faber/actions/workflows/ci.yml"><img src="https://github.com/opus-domini/faber/actions/workflows/ci.yml/badge.svg" alt="CI Badge"></a>
