@@ -12,6 +12,8 @@ If the requirement already exists and the test is weak, a focused test change fi
 
 For the standard track, use the [service from the quickstart](/getting-started/quickstart.md). It has a CLI, HTTP and SQLite. It has no flag feature yet. Agree on a baseline commit under your repository's policy before starting implementation.
 
+The [working example](/guide/first-feature.md) shows one outcome. Try the prompts before looking at its source.
+
 ## Session 1 — agree on scope
 
 > Use sdlc-specify. Investigate what it would take to read a feature flag from the CLI and HTTP. Include an optional expiry. Identify decisions a person needs to make. Do not change code.

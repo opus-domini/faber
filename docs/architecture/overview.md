@@ -159,10 +159,13 @@ In a full clone with the [contributor toolchain](https://github.com/opus-domini/
 
 ```bash
 make test-generated
+make test-example
 make test-upgrade
 ```
 
 `test-generated` builds a base project named `domain`, a service named `cobra` and a web project named `time`. Each must pass the structural audit, `make tidy` and `make ci-fast`. The web case runs npm, Vitest and the frontend build, then checks for generated assets. The names exercise real import collisions.
+
+[The executable lesson](/guide/first-feature.md) starts with a fourth fresh project. `make test-example` runs the feature contracts and requires an intentional HTTP import in `flags` to fail under the expected rule.
 
 `test-upgrade` builds historical sources pinned to the release commits for v0.1.0, v0.1.3 and v0.2.1. Each creates a repository. The current code runs with test-only version stamps to exercise upgrade and downgrade paths. The script compares directory contents after preview, conflict and refusal, checks the team Makefile, and repeats the update to prove convergence. This tests behavior against historical source, independently of the release packaging and signing pipeline.
 
@@ -193,7 +196,7 @@ The same Make targets run locally and in CI, but not every target runs on every 
 |---|---|---|
 | `make test-short` | Inner loop | Local only; `-short` skips the golden matrix |
 | `make ci-fast` | Pull request and mainline | `ci.yml` job `ci-fast`, on `pull_request` and on push to `main` |
-| `make test-generated` and `make test-upgrade` | Pull request and mainline | `ci.yml` job `lifecycle`, parallel to `ci-fast`. Both targets also run in local `make ci-full`. |
+| `make test-generated`, `make test-example` and `make test-upgrade` | Pull request and mainline | `ci.yml` job `lifecycle`, parallel to `ci-fast`. All three targets also run in local `make ci-full`. |
 | `make vuln` | Mainline only | `ci.yml` job `ci-full`, on push to `main` after `ci-fast`; CI never invokes the `make ci-full` target itself |
 | `release-gate` | Release | `release.yml` job that waits for the successful push-event `ci.yml` run on the exact release SHA ([Releasing and Verification](/reference/releasing.md)) |
 

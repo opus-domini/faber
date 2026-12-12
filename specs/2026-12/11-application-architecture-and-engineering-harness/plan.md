@@ -65,11 +65,13 @@ Suggested commit — `docs(harness): connect shared checks to a human-led lifecy
 
 ### M04 — Executable learning
 
+Working diff on 9991544. `make test-example example` passed. The test caught the inclusive deadline at equality and rejected HTTP via flags-boundary. Seeded SQLite and compared the built CLI with a listening loopback server for enabled, disabled, expired and missing keys. `make ci-fast`, shellcheck and actionlint passed.
+
 Evolve the tutorial service without generating a product for everyone.
 
-- [ ] M04.TASK01 — Add a first-feature guide and a buildable exercise to generated app CI. No additional ADR.
-- [ ] M04.VAL01 (AC-04) — make test-example and prove the package boundary rejects a forbidden import.
-- [ ] M04.CLOSE01 — Verify `make ci-fast`, `git diff --check`, documentation impact and Git status.
+- [x] M04.TASK01 — Add a first-feature guide and a buildable exercise to generated app CI. No additional ADR.
+- [x] M04.VAL01 (AC-04) — make test-example and prove the package boundary rejects a forbidden import.
+- [x] M04.CLOSE01 — Verify `make ci-fast`, `git diff --check`, documentation impact and Git status.
 
 Suggested commit — `feat(examples): exercise a flag through SQLite, CLI and HTTP`
 

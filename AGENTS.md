@@ -43,8 +43,9 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make self-check`: run `bin/faber check .` against this repository.
 - `make ci-fast`: fast Pull Request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build`, `self-check`).
 - `make test-generated` runs the starter build gates including the web pipeline (Node and npm required).
+- `make example` keeps an assembled flag-service under `.work/tmp/`. `make test-example` tests the exercise and its negative import proof, then removes it.
 - `make test-upgrade` exercises upgrades from three pinned historical revisions (full Git history required).
-- `make ci-full` runs `ci-fast`, `test-generated`, `test-upgrade` and `vuln`.
+- `make ci-full` runs `ci-fast`, `test-generated`, `test-example`, `test-upgrade` and `vuln`.
 - `make clean`: remove `bin/`, `dist/`, `.work/tmp/`, and stray root coverage/test files (preserving `.work/refs/` and `.work/notes/`).
 
 ## SDLC Workflow & Proportionality

@@ -14,6 +14,7 @@
   - [Working across sessions](/overview/sessions.md)
   - [Adversarial review](/overview/review.md)
 - Practical guides
+  - [Build your first feature](/guide/first-feature.md)
   - [Prove a check works](/guide/verification.md)
   - [Upgrade the harness](/guide/upgrades.md)
   - [Troubleshooting](/guide/troubleshooting.md)
