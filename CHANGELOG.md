@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.1](https://github.com/opus-domini/faber/compare/v0.4.0...v0.4.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **docs:** fit Mermaid diagrams to the viewport and keep zoom centered ([b28b205](https://github.com/opus-domini/faber/commit/b28b205387ba2f69871b8c4e77f47d06e74dab6f))
+* **templates:** separate Go imports from the Omarchy plugin lifecycle ([ff1a55f](https://github.com/opus-domini/faber/commit/ff1a55f024f650c0516f3c9cb9f80c7e80069bee))
+
+
+### Documentation
+
+* split complex diagrams into focused views with accessible descriptions ([865437b](https://github.com/opus-domini/faber/commit/865437b6ef7651b0ccffd56cc821e7128c89275f))
+
 ## [0.4.0](https://github.com/opus-domini/faber/compare/v0.3.0...v0.4.0) (2026-12-12)
 
 
