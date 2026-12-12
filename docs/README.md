@@ -1,6 +1,6 @@
-# Verifiable engineering standards for Go
+# Build and evolve Go applications
 
-Faber is a standalone CLI for Go teams. It helps people and AI agents apply the same rules for package boundaries, tests and documentation, from the first build through later upgrades.
+Faber combines a Go project generator with a way to work with AI agents. Start with a runnable application, decide where a new rule belongs and carry verified improvements from one repository to the next. [Why Faber?](/overview/why.md)
 
 ## Where are you starting?
 
@@ -9,6 +9,15 @@ Faber is a standalone CLI for Go teams. It helps people and AI agents apply the 
 - [**Build a Go service** Generate an HTTP service with SQLite and make your first request.](/getting-started/quickstart.md)
 - [**Adopt an existing repo** Preview the files Faber would add and fit them into your build.](/getting-started/adoption.md)
 - [**Upgrade safely** Protect local edits and identify the work your team still owns.](/guide/upgrades.md)
+
+</nav>
+
+## Two ways to learn
+
+<nav class="learning-paths" aria-label="Learning paths">
+
+- [**Application engineering** Follow a request through a Go service. Decide when to add a package, isolate a driver or share a rule between HTTP and the CLI.](/guide/project-blueprint.md)
+- [**AI-assisted engineering** Lead a change across sessions. Decide what the agent can do, when a person must decide and which test could disprove the result.](/overview/sdlc-model.md)
 
 </nav>
 
@@ -26,7 +35,7 @@ Each command has a different scope. A successful local build leaves remote CI, r
 
 ## What stays in your hands
 
-`faber new` writes a complete starter once. After that, the team owns application code, dependencies, Make targets, CI and living documentation. `faber init` and `faber update` manage [13 files and a manifest](/reference/manifest.md), including the documentation test, the test runner and the agent instructions. We call this set the **harness**.
+`faber new` writes a complete starter once. After that, the team owns application code, dependencies, Make targets, CI and living documentation. `faber init` and `faber update` manage [13 files and a manifest](/reference/manifest.md), including the documentation test, the test runner and the shared agent skills. We call this set the **harness**.
 
 Your project can run its checks without installing Faber in CI. If you already maintain a different build system or documentation format, preview the [audit rules](/reference/audit-and-makefile.md) before adopting the full convention.
 
