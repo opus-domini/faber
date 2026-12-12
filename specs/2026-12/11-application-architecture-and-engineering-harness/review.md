@@ -70,3 +70,27 @@ In `examples/flag-service/run.sh:45-49` the binary is built but the tests direct
 ## 5. Recommended next steps
 
 Fix the above on the initiative branch. Re-run negative checks, the generated build matrix, the live example and the full gate. Re-evaluate before publishing.
+
+## Re-evaluation (2026-12-11)
+
+> Incremental audited range `031d4ff..003a1e8`
+> New verdict **APPROVED** for integration
+
+All three reviewers independently accepted the fixes on static re-inspection. The lead ran the following checks. The earlier blocked verdict and its evidence remain above.
+
+| Finding | Status | Evidence |
+|---|---|---|
+| REV-001 | Resolved | `make test-generated` includes standalone SQLite. Its first build passed at 75.0% coverage. |
+| REV-002 | Resolved | The canceled context, absent and available probes are checked directly. The PostgreSQL daemon passed at 75.9% without a live test database. Fourteen disposable profile builds passed `make tidy ci-fast`. |
+| REV-003 | Resolved | The formerly colliding project name passes. A marker containing `=` is rejected if included in the response. |
+| REV-004 | Resolved | `TestGoldenHealthContract` requires both routes to detect altered status, storage, connection detail and a tag-only change. `make test-example` catches case drift in the HTTP key. |
+| REV-005 | Resolved | `make test-upgrade` passed across all four pinned sources. The v0.3.0 exercise preserves the original packages, including the storage contract, and verifies the incoming review instructions separately. |
+| REV-006 | Resolved | `TestRenderProjectStorageGuidance` covers seven configurations in two languages. Both agent contracts describe the production-only restriction. |
+| REV-007 | Resolved | The revised handoff associates the decisions with a specific scoped revision, named command and unresolved SQLite work. A web build in a disposable replica replaced the modified embedded asset and left the original tree intact. |
+| REV-008 | Resolved | `TestFlagService` runs a compiled binary against its default database. Changing that path or removing route registration independently caused failure. Both restorations were checked with the named runner. |
+
+### New findings
+
+No remaining blocker or major finding. A concurrent process could claim the short-lived test port between selection and binding. The process and response checks fail on a bind failure. The integration run used local loopback and SQLite. It makes no claim about a live network database.
+
+**AC-01 through AC-06 passed.** `make ci-full release-check example`, shellcheck, actionlint and the local browser sweep passed on the working diff committed as 003a1e8. The lead repeated `make ci-fast` at 003a1e8, compared the branch diff before and after the run and verified a clean checkout. The final CI, publication and public distribution in AC-07 require post-merge evidence.
