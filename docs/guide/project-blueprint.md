@@ -1,8 +1,16 @@
-# Generated App Blueprint
+# Scaffolding a Go application
 
-`faber new` scaffolds a Go application with Ports and Adapters boundaries enforced by `depguard`, static `CGO_ENABLED=0` builds, and a pre-wired testing and CI baseline. This page explains what each capability generates and why, for engineers and agents working in a generated repository and for reviewers judging its architecture. Step-by-step changes live in [Evolving Generated Apps](/guide/evolving-apps.md).
+A scaffold is a starting point you can inspect. Run `faber new flag-service --cli --api --storage --dry-run` before creating it. Then [make the first request](/getting-started/quickstart.md) and trace it through three places.
 
-> **Note:** For the architecture of the `faber` CLI itself, see [Faber CLI Internals](/architecture/overview.md).
+1. **Entry point.** `cmd/flag-service/main.go` handles process lifetime and gives control to the CLI.
+2. **Composition.** The `serve` command opens SQLite, arranges to close it and supplies the server with the dependency it needs.
+3. **Transport.** `internal/api` maps the health result to an HTTP response. The database driver stays in `internal/storage/sqlite`.
+
+The starter answers health requests. It has no flag policy yet. [Design your first domain](/application/architecture.md) and [decide how to grow it](/application/evolution.md). For an existing service, [preview adoption](/getting-started/adoption.md) to see the smaller set of files Faber manages.
+
+## Decide what to generate
+
+Start with the smallest set of capabilities you can exercise. Add HTTP if you need a network boundary, storage when records must survive a restart and a daemon for background work. Capabilities shape the first tree. Your team evolves the application afterward.
 
 ## Layers and Capabilities
 
@@ -117,7 +125,7 @@ Every default in a generated Faber project is an explicit engineering trade-off 
 | Choice | Why Faber picks it | Known trade-off | Clean escape hatch |
 |---|---|---|---|
 | **Stdlib `net/http` (`ServeMux` + DTOs)** | Go 1.22+ method/path routing, zero HTTP framework CVE churn, native `http.Handler`/`httptest`, built-in `ReadHeaderTimeout: 5s`, zero framework version drift for AI agents. | No built-in middleware chaining or parameter binding helpers out of the box. | Swap `s.mux` inside `internal/api/server.go` for `go-chi/chi` (still returns `http.Handler` from `Server.Handler()`). |
-| **`CGO_ENABLED=0` + pure-Go drivers (`modernc.org/sqlite`, `pgx/v5`, `go-sql-driver/mysql`)** | Single static `-trimpath` binaries that build without a C compiler and run without glibc, trivial cross-compilation, and SQLite `:memory:` tests with zero external services. | `modernc.org/sqlite` is slightly slower than CGO `mattn/go-sqlite3` under extreme write contention; starter SQLite omits WAL/FK PRAGMAs; the `-race` test targets (and so `make ci-fast`) still need cgo and a C compiler on Linux. | Enable WAL/FK PRAGMAs in `sqlite.Open` (see [Evolving Generated Apps: SQLite Starter Omits WAL Mode](/guide/evolving-apps.md#_3-sqlite-starter-omits-wal-mode-and-foreign_keys-on)), switch to `--storage postgres`, or opt into CGO in `Makefile`. |
+| **`CGO_ENABLED=0` + pure-Go drivers (`modernc.org/sqlite`, `pgx/v5`, `go-sql-driver/mysql`)** | Single static `-trimpath` binaries that build without a C compiler and run without glibc, trivial cross-compilation, and SQLite `:memory:` tests with zero external services. | `modernc.org/sqlite` is slightly slower than CGO `mattn/go-sqlite3` under extreme write contention; starter SQLite omits WAL/FK PRAGMAs; the `-race` test targets (and so `make ci-fast`) still need cgo and a C compiler on Linux. | Enable WAL/FK PRAGMAs in `sqlite.Open` (see [Evolving Generated Apps: SQLite Starter Omits WAL Mode](/guide/troubleshooting.md#_3-sqlite-starter-omits-wal-mode-and-foreign_keys-on)), switch to `--storage postgres`, or opt into CGO in `Makefile`. |
 | **Mechanical `depguard` (`golangci-lint` v2)** | Turns layer drift into a deterministic `make lint` failure before code review, freeing humans from policing imports. | Extra ceremony on small prototypes when translating driver errors or placing multi-port services. | Add `internal/service/` for orchestration or customize rules in `.golangci.yml` while keeping driver isolation intact. |
 | **Isolated DTOs (`internal/api/dto.go`)** | External JSON schemas outlive internal domain refactors and block accidental field or secret leaks. | Small boilerplate mapper functions (`to<Entity>Response`) per endpoint. | Keep internal-only CLI diagnostics direct where safe; reserve DTO isolation for external HTTP and versioned APIs. |
 | **Zero-TUI Cobra CLI (`--cli`)** | One direct dependency (`cobra`) and no terminal user interface (TUI) framework, a ~5 MB static binary, no terminal color queries (OSC 10/11) that can hang an agent's pseudo-terminal (PTY), JSON error envelopes with `--json`, and exit codes `0`/`1`/`64`. | No interactive TUI menus, arrow-key pickers, or live terminal dashboards. | Add a TUI only behind an opt-in interactive subcommand while preserving `--json` and non-interactive paths. |
