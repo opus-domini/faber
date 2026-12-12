@@ -3,7 +3,7 @@ name: sdlc-specify
 description: Produces a technical and functional specification grounded in evidence from the current repository and saves it to specs/{YYYY-MM}/{DD}-{slug}/spec.md. Use at the start of an initiative to align problem, scope, non-goals, requirements, BDD/EARS acceptance criteria, and risks before technical planning.
 metadata:
   author: faber
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # SDLC Specify
@@ -119,4 +119,4 @@ When the change is well bounded (1 to 2 milestones, no new package boundary or s
 
 ## Human Gate
 
-After writing `spec.md`, reply concisely with the file path, selected track, core requirements, open questions (if any), and **wait for human validation before invoking `sdlc-plan`**.
+After writing `spec.md`, summarize the path, track, scope, acceptance criteria and open decisions. For standard and architectural work, stop before planning unless the human has already approved this scope. Make the decision recoverable in the existing conversation or PR, identifying the revision or working diff it covers. Do not copy private discussions into versioned records. A spec file by itself cannot establish consent.

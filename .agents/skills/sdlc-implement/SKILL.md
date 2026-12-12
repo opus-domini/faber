@@ -3,7 +3,7 @@ name: sdlc-implement
 description: Executes an approved specs/{YYYY-MM}/{DD}-{slug}/plan.md milestone by milestone on a dedicated branch, requiring real evidence for every checkbox, CI gates, post-review remediation, and explicit authorization for Git writes. Use when a plan is approved for implementation or when remediating findings from review.md.
 metadata:
   author: faber
-  version: "1.6.0"
+  version: "1.7.0"
 ---
 
 # SDLC Implement
@@ -52,11 +52,11 @@ git worktree remove ../.worktrees/<repo>/<slug>
 
 ## Required Preflight
 
-1. Resolve `plan.md` and read it to EOF.
+1. Read `plan.md` to EOF. Recover the scope and design decisions from the existing conversation, PR or records. Compare the approved revision or identified working diff with current files, including additions. Reuse valid authority. A plan alone does not establish approval. If a required decision is missing, pause only the affected work and identify what remains undecided.
 2. If `git rev-parse --verify HEAD` fails (no baseline commit yet), **stop before creating a branch or editing files** and ask the human to get `make ci-fast` green and create the baseline commit; never create it yourself.
 3. Verify the target branch in the plan; if currently on the default branch and the plan requires a feature branch, create it before the first edit.
 4. Confirm real `Makefile` targets and verify `scripts/go-test-nonempty.sh` exists.
-5. Check for factual drift between the plan and current code; if found, update the plan description while preserving WBS IDs and recording the technical reason.
+5. Check for drift. Correct incidental facts in the plan with a reason and stable IDs. If behavior, ownership or a boundary changes materially, pause that work for the affected scope or design decision. Preserve unrelated progress.
 
 ## Milestone-by-Milestone Execution
 
@@ -72,6 +72,10 @@ For each milestone (`M01`, `M02`, ...):
    - run `make ci-fast` after the last edit, capturing the real exit code without masking it behind a pipe (`mkdir -p .work/tmp/logs && make ci-fast > .work/tmp/logs/ci-fast.log 2>&1`);
    - record the phase, tested revision (or explicitly identify an uncommitted diff), exact command, outcome and remaining conditions. CI requires evidence for that revision. Installation needs a running version check. For observation, record the window and qualifying workload.
    - when authorized, stage only the milestone's files including `plan.md` and create a Conventional Commit. Otherwise leave the work unstaged and continue once the needed checks pass. Keep later operational checks open.
+
+## Session handoff
+
+In the existing plan, conversation or PR, identify the authorized scope and design revision, branch and current diff, checked commands and results, unresolved conditions and next permitted action. Preserve private discussion outside public artifacts. On resumption compare that record to the tree. Recheck evidence invalidated by edits.
 
 ## Post-Review Remediation Flow
 
