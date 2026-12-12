@@ -13,40 +13,26 @@
 [[end]]
 ```mermaid
 flowchart TB
-  subgraph SG_ENTRY["[[if .DocsIsPTBR]]Entrada[[else]]Entrypoint[[end]]"]
-    CMD["cmd/[[.Name]]<br/>[[if .DocsIsPTBR]]Entrypoint mínimo[[else]]Thin entrypoint[[end]]"]
+  accTitle: [[if .DocsIsPTBR]]Dependências em Go[[else]]Go imports[[end]]
+  accDescr: [[if .DocsIsPTBR]]Cada seta aponta para um pacote importado. Comece em cmd e siga as dependências até os pacotes sem saídas.[[else]]Each arrow points to an imported package. Start at cmd and follow the dependencies down to the packages with no outgoing arrows.[[end]]
+  CMD(["cmd/[[.Name]]"]):::entry
 [[- if .CLI]]
-    CLI["internal/cli<br/>[[if .DocsIsPTBR]]Comandos Cobra[[else]]Cobra commands[[end]]"]
+  CLI("cli"):::entry
 [[- end]]
-  end
-[[- if or .Daemon .HasHTTP .Web .Omarchy]]
-
-  subgraph SG_RUNTIME["[[if .DocsIsPTBR]]Transporte & Execução[[else]]Transport & Runtime[[end]]"]
 [[- if .Daemon]]
-    DAEMON["internal/daemon<br/>[[if .DocsIsPTBR]]Lifecycle & Sinais (systemd)[[else]]Lifecycle & Signals (systemd)[[end]]"]
+  DAEMON("daemon"):::action
 [[- end]]
 [[- if .HasHTTP]]
-    API["internal/api<br/>HTTP & DTOs"]
+  API("api"):::action
 [[- end]]
 [[- if .Web]]
-    UI["internal/ui<br/>[[if .DocsIsPTBR]]SPA Embarcada (web/)[[else]]Embedded SPA (web/)[[end]]"]
+  UI("ui"):::data
 [[- end]]
-[[- if .Omarchy]]
-    OMARCHY["internal/omarchy<br/>[[if .DocsIsPTBR]]Plugin Omarchy (plugin/)[[else]]Omarchy Plugin (plugin/)[[end]]"]
-[[- end]]
-  end
-[[- end]]
-
-  subgraph SG_CORE["[[if .DocsIsPTBR]]Diagnósticos & Contrato Público[[else]]Diagnostics & Public Contract[[end]]"]
-    HEALTH["internal/health<br/>[[if .DocsIsPTBR]]Diagnósticos[[else]]Diagnostics[[end]]"]
-    PKG["pkg/[[.PackageName]]<br/>[[if .DocsIsPTBR]]Contrato Público[[else]]Public Contract[[end]]"]
-  end
+  HEALTH("health"):::core
+  PKG("pkg"):::core
 [[- if .HasStorage]]
-
-  subgraph SG_DATA["[[if .DocsIsPTBR]]Persistência[[else]]Persistence[[end]]"]
-    ADAPTER["internal/storage/[[.StoragePackage]]<br/>[[if .DocsIsPTBR]]Adapter [[.StorageDisplayName]][[else]][[.StorageDisplayName]] Adapter[[end]]"]
-    ADAPTER --> HEALTH
-  end
+  ADAPTER("storage/[[.StoragePackage]]"):::data
+  ADAPTER --> HEALTH
 [[- end]]
 
 [[if .CLI]]  CMD --> CLI
@@ -62,64 +48,43 @@ flowchart TB
 [[- end]]
 [[- end]]
 [[- if .CLI]]
+  CLI --> HEALTH
+[[- if and .HasHTTP .HasStorage]]
+  CLI -. "[[if .DocsIsPTBR]]abre[[else]]opens[[end]]" .-> ADAPTER
+[[- end]]
 [[- if .Daemon]]
   CLI --> DAEMON
 [[- end]]
 [[- if .HasHTTP]]
   CLI --> API
 [[- end]]
-  CLI --> HEALTH
   CLI --> PKG
-[[- if and .HasHTTP .HasStorage]]
-  CLI -. "[[if .DocsIsPTBR]]abre[[else]]opens[[end]]" .-> ADAPTER
-[[- end]]
 [[- end]]
 [[- if .Daemon]]
+[[- if .HasStorage]]
+  DAEMON -. "[[if .DocsIsPTBR]]abre[[else]]opens[[end]]" .-> ADAPTER
+  DAEMON --> HEALTH
+[[- end]]
 [[- if .HasHTTP]]
   DAEMON --> API
 [[- end]]
-[[- if .HasStorage]]
-  DAEMON --> HEALTH
-  DAEMON -. "[[if .DocsIsPTBR]]abre[[else]]opens[[end]]" .-> ADAPTER
-[[- end]]
 [[- end]]
 [[- if .HasHTTP]]
+  API --> HEALTH
 [[- if .Web]]
   API --> UI
 [[- end]]
-  API --> HEALTH
   API --> PKG
 [[- end]]
 
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-
-  class CMD entry
-[[- if .CLI]]
-  class CLI entry
-[[- end]]
-[[- if .Daemon]]
-  class DAEMON core
-[[- end]]
-[[- if .HasHTTP]]
-  class API core
-[[- end]]
-[[- if .Web]]
-  class UI neutral
-[[- end]]
-[[- if .Omarchy]]
-  class OMARCHY neutral
-[[- end]]
-  class HEALTH,PKG domain
-[[- if .HasStorage]]
-  class ADAPTER neutral
-[[- end]]
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
 ```
 
 [[if .DocsIsPTBR -]]
-Setas sólidas representam imports diretos entre pacotes Go.[[- if and .HasStorage (or .Daemon .HasHTTP (not .CLI))]] Setas tracejadas (`abre`) marcam os composition roots que inicializam o adapter concreto [[.StorageDisplayName]] (que implementa `health.Pinger`).[[- end]] O pacote `internal/contract` (`TestDocsSidebar`) valida `docs/` fora do grafo de runtime, sem importar pacotes da aplicação.
+`pkg` representa `pkg/[[.PackageName]]`. Os demais pacotes abaixo de `cmd/[[.Name]]` ficam em `internal/`. Setas sólidas representam imports diretos entre pacotes Go.[[- if and .HasStorage (or .Daemon .HasHTTP (not .CLI))]] Setas tracejadas (`abre`) marcam os composition roots que inicializam o adapter concreto [[.StorageDisplayName]] (que implementa `health.Pinger`).[[- end]] O pacote `internal/contract` (`TestDocsSidebar`) valida `docs/` fora do grafo de runtime, sem importar pacotes da aplicação.
 
 ## Fronteiras Verificadas em Lint (`depguard`)
 
@@ -171,7 +136,7 @@ O código-fonte da SPA Vite + React + TypeScript vive em `web/`, enquanto `inter
 Os ativos do plugin Quickshell `[[.OmarchyPluginID]]` (`manifest.json`, `Service.qml`, `BarWidget.qml`) vivem em `internal/omarchy/plugin/`. `internal/omarchy/embed.go` os embute com `//go:embed` para que `embed_test.go` os verifique, mas no código gerado só esse teste importa `internal/omarchy`, então o binário não carrega o plugin. `make install-omarchy` instala o binário e copia `internal/omarchy/plugin/` da árvore de código-fonte para o diretório de plugins do Omarchy, substituindo `@APP_BIN@` pelo caminho do binário instalado. Em tempo de execução, `Service.qml` consulta esse binário via `[[.Name]] version`.
 [[- end]]
 [[else -]]
-Solid arrows represent direct Go package imports.[[- if and .HasStorage (or .Daemon .HasHTTP (not .CLI))]] Dashed arrows (`opens`) mark the composition roots that initialize the concrete [[.StorageDisplayName]] adapter (implementing `health.Pinger`).[[- end]] The `internal/contract` package (`TestDocsSidebar`) verifies `docs/` out of band without importing application packages.
+`pkg` stands for `pkg/[[.PackageName]]`. Other packages below `cmd/[[.Name]]` live under `internal/`. Solid arrows represent direct Go package imports.[[- if and .HasStorage (or .Daemon .HasHTTP (not .CLI))]] Dashed arrows (`opens`) mark the composition roots that initialize the concrete [[.StorageDisplayName]] adapter (implementing `health.Pinger`).[[- end]] The `internal/contract` package (`TestDocsSidebar`) verifies `docs/` out of band without importing application packages.
 
 ## Lint-Enforced Boundaries (`depguard`)
 
@@ -222,4 +187,17 @@ The Vite + React + TypeScript SPA source lives under `web/`, while `internal/ui/
 
 The `[[.OmarchyPluginID]]` Quickshell bar plugin assets (`manifest.json`, `Service.qml`, `BarWidget.qml`) live under `internal/omarchy/plugin/`. `internal/omarchy/embed.go` embeds them with `//go:embed` so `embed_test.go` can verify them, but in the generated code only that test imports `internal/omarchy`, so the binary does not carry the plugin. `make install-omarchy` installs the binary and copies `internal/omarchy/plugin/` from the source tree into the Omarchy plugin directory, replacing `@APP_BIN@` with the installed binary path. At runtime, `Service.qml` probes that binary with `[[.Name]] version`.
 [[- end]]
+[[end -]]
+[[- if .Omarchy]]
+```mermaid
+flowchart TB
+  accTitle: [[if .DocsIsPTBR]]Instalação e execução[[else]]Install and run[[end]]
+  accDescr: [[if .DocsIsPTBR]]A instalação copia o plugin para a barra. O serviço QML chama o binário instalado para ler a versão.[[else]]Installation copies the plugin to the bar. The QML service calls the installed binary to read its version.[[end]]
+  OMARCHY["internal/omarchy<br/>[[if .DocsIsPTBR]]Plugin Omarchy (plugin/)[[else]]Omarchy Plugin (plugin/)[[end]]"]:::entry
+  OMARCHY -->|make install-omarchy| QML("Service.qml"):::action
+  QML -->|[[if .DocsIsPTBR]]executa[[else]]runs[[end]]| BIN(["[[.Name]] version"]):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+```
 [[end -]]
