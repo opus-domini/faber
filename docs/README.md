@@ -21,6 +21,8 @@ Faber combines a Go project generator with a way to work with AI agents. Start w
 
 </nav>
 
+Both paths meet in [Build your first feature](/guide/first-feature.md). A flag expires at noon. Should it still work at exactly noon? See how that decision travels from a conversation to a Go test, a SQLite lookup and two clients.
+
 ## What does a green check prove?
 
 Someone renames a Go test. The old filter selects nothing and the package still passes. Faber ships a script that requires a passing test by name. [Reproduce the failure and fix it](/guide/verification.md) in a disposable project.

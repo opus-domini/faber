@@ -4,6 +4,8 @@ A customer asks, “Why does the CLI say a flag is active when the API says it e
 
 The [starter](/guide/project-blueprint.md) gives you a running service with diagnostics. This chapter designs the first business feature. Faber leaves the choice of business packages to the team.
 
+[Build the working example](/guide/first-feature.md) to follow along with real HTTP, CLI and SQLite code.
+
 ## Organize by the decision
 
 Give the rule a name that makes sense to a teammate discussing the product. In a flag service, `flags` is a useful name. A package called `services` tells the reader little about what will change when the expiry policy changes.

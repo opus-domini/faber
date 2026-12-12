@@ -63,6 +63,14 @@ test-short: check-go ## Run fast Go tests (-short) with race detection and shuff
 test-generated: build ## Run first-build gates for base, service and full web starters
 	./scripts/test-generated.sh "$(BIN)"
 
+.PHONY: example
+example: build ## Build and keep a working flag-service under .work/tmp
+	./examples/flag-service/run.sh "$(abspath $(BIN))" keep
+
+.PHONY: test-example
+test-example: build ## Verify the feature lesson and its forbidden-import counterexample
+	./examples/flag-service/run.sh "$(abspath $(BIN))" test
+
 .PHONY: test-upgrade
 test-upgrade: check-go ## Test upgrades from pinned releases (requires full Git history)
 	./scripts/test-upgrade.sh
@@ -152,7 +160,7 @@ self-check: build ## Audit this repository with the freshly built faber binary
 ci-fast: tidy-check fmt-check vet lint test-coverage docs-check build self-check ## Fast CI gate for pull requests
 
 .PHONY: ci-full
-ci-full: ci-fast test-generated test-upgrade vuln ## Full CI gate for mainline
+ci-full: ci-fast test-generated test-example test-upgrade vuln ## Full CI gate for mainline
 
 .PHONY: ci
 ci: ci-full ## Alias for ci-full

@@ -54,6 +54,8 @@ This preview lists proposed changes, conflicts and work for the team. An already
 
 ## Learn by doing
 
+In a Faber checkout, run `make example` to [build the first feature](https://opus-domini.github.io/faber/#/guide/first-feature). Test one expiry rule through both CLI and HTTP using real SQLite records. The starter itself stays free of demonstration business logic.
+
 | If you want to… | Start here |
 |---|---|
 | Evaluate the cost of adoption | [Adopt an existing repository](https://opus-domini.github.io/faber/#/getting-started/adoption) |
