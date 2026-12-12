@@ -20,6 +20,8 @@ check_project() {
 }
 
 check_project health
+check_project standalone --storage
+check_project pg-job --daemon --storage postgres
 check_project cobra --cli --api --storage
 check_project time --web --daemon --omarchy --storage --specs-lang pt-BR
 test -s time/internal/ui/dist/index.html

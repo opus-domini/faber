@@ -35,7 +35,11 @@ check_upgrade() {
 	mkdir "$source"
 	git archive "$commit" | tar -x -C "$source"
 	make -C "$source" build VERSION="$version" COMMIT="$commit"
-	"$source/bin/faber" new demo --dir "$project" --git-init=false --cli
+	local capabilities=(--cli)
+	if [ "$version" = 0.3.0 ]; then
+		capabilities+=(--api --storage)
+	fi
+	"$source/bin/faber" new demo --dir "$project" --git-init=false "${capabilities[@]}"
 	cp "$project/Makefile" "$work/local"
 	cp -a "$project" "$work/preview-$version"
 	"$candidate" update "$project" --dry-run
@@ -54,7 +58,11 @@ check_upgrade() {
 	if [ "$version" = 0.3.0 ]; then
 		# Updating shared skills must never migrate team-owned application packages.
 		test -f "$project/internal/domain/health.go"
-		diff -r "$work/preview-$version/internal" "$project/internal"
+		test -f "$project/internal/storage/store.go"
+		test ! -e "$project/internal/health"
+		for area in cmd internal/api internal/cli internal/domain internal/storage pkg; do
+			diff -r "$work/preview-$version/$area" "$project/$area"
+		done
 		cmp "$work/preview-$version/AGENTS.md" "$project/AGENTS.md"
 		cmp "$work/preview-$version/.golangci.yml" "$project/.golangci.yml"
 		cmp .agents/skills/sdlc-review/SKILL.md "$project/.agents/skills/sdlc-review/SKILL.md"

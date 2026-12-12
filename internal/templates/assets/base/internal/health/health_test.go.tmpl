@@ -1,6 +1,9 @@
 package health_test
 
 import (
+[[- if .HasStorage]]
+	"context"
+[[- end]]
 	"testing"
 	"time"
 
@@ -28,3 +31,27 @@ func TestCheckHealth(t *testing.T) {
 		t.Fatalf("unexpected defaults: %+v", fallback)
 	}
 }
+[[- if .HasStorage]]
+
+type contextProbe struct{}
+
+func (contextProbe) Ping(ctx context.Context) error { return ctx.Err() }
+
+func TestStorageHealth(t *testing.T) {
+	base := health.Check("[[.Name]]", "dev", time.Now())
+	if got := base.WithStorage(t.Context(), nil); got.Status != "ok" || got.Storage != "disabled" {
+		t.Fatalf("absent store: %+v", got)
+	}
+	if got := base.WithStorage(t.Context(), contextProbe{}); got.Status != "ok" || got.Storage != "ok" {
+		t.Fatalf("healthy store: %+v", got)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if got := base.WithStorage(ctx, contextProbe{}); got.Status != "degraded" || got.Storage != "error" {
+		t.Fatalf("canceled probe: %+v", got)
+	}
+	if base.Status != "ok" || base.Storage != "" {
+		t.Fatalf("probe changed the original report: %+v", base)
+	}
+}
+[[- end]]

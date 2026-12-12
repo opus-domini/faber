@@ -209,7 +209,7 @@ func TestGoldenHealthContract(t *testing.T) {
 		t.Skip("skipping generated health mutations in -short mode")
 	}
 	dir := t.TempDir()
-	cfg := spec.Default("health")
+	cfg := spec.Default("private-connection-marker")
 	cfg.API, cfg.Storage, cfg.GitInit = true, spec.StorageSQLite, false
 	if _, err := scaffold.Generate(t.Context(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
 		t.Fatal(err)
@@ -218,27 +218,34 @@ func TestGoldenHealthContract(t *testing.T) {
 	const script = "./scripts/go-test-nonempty.sh"
 	args := []string{"TestServerHealthDegradedOnStorageError", "-count=1", "-run", "^TestServerHealthDegradedOnStorageError$", "./internal/api"}
 	runCmd(t, dir, script, args...)
-	file := filepath.Join(dir, "internal/api/server.go")
-	src, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, tc := range []struct{ field, value, message string }{
-		{"Status", "ok", "unexpected degraded response"},
-		{"Storage", "ok", "unexpected degraded response"},
-		{"Service", "private-connection-marker", "response leaked connection details"},
+	const call = "payload := toHealthResponse(report)"
+	const wrongBody = "unexpected degraded response"
+	for _, tc := range []struct{ name, file, from, to, message string }{
+		{"Status", "server.go", call, call + "\n\tpayload.Status = \"ok\"", wrongBody},
+		{"Storage", "server.go", call, call + "\n\tpayload.Storage = \"ok\"", wrongBody},
+		{"Service", "server.go", call, call + "\n\tpayload.Service = \"db-error=private-connection-marker\"", "response leaked connection details"},
+		{"WireKey", "dto.go", `json:"storage"`, `json:"db"`, wrongBody},
 	} {
-		t.Run(tc.field, func(t *testing.T) {
-			const call = "payload := toHealthResponse(report)"
-			mutated := strings.Replace(string(src), call, call+"\n\tpayload."+tc.field+" = \""+tc.value+"\"", 1)
+		t.Run(tc.name, func(t *testing.T) {
+			file := filepath.Join(dir, "internal/api", tc.file)
+			src, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := os.WriteFile(file, src, 0o600); err != nil {
+					t.Error(err)
+				}
+			})
+			mutated := strings.Replace(string(src), tc.from, tc.to, 1)
 			if err := os.WriteFile(file, []byte(mutated), 0o600); err != nil {
 				t.Fatal(err)
 			}
 			cmd := exec.CommandContext(t.Context(), script, args...)
 			cmd.Dir = dir
 			out, err := cmd.CombinedOutput()
-			if err == nil || !strings.Contains(string(out), tc.message) {
-				t.Fatalf("expected the generated test to catch %s corruption:\n%s", tc.field, out)
+			if err == nil || strings.Count(string(out), tc.message) < 2 {
+				t.Fatalf("expected both routes to catch %s corruption:\n%s", tc.name, out)
 			}
 		})
 	}

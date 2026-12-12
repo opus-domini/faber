@@ -42,7 +42,7 @@ make fix            # Format Go code (golangci-lint fmt) and tidy go.mod/go.sum
 make docs-check     # Check docs links, anchors, orphan pages, cited test names, and the managed-file table
 make self-check     # Build bin/faber and audit this repository against every base invariant
 make ci-fast        # Pull request gate: tidy-check, fmt-check, vet, lint, test-coverage, docs-check, build, self-check
-make test-generated # Full builds for three generated applications, including web
+make test-generated # Full builds for five generated applications, including web
 make example        # Keep the tutorial project under .work/tmp for inspection
 make test-example   # Verify the flag exercise, including a forbidden dependency
 make test-upgrade   # Historical releases, conflicts, repeat runs and downgrade refusal

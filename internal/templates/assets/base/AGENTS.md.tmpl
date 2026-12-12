@@ -25,7 +25,7 @@ As fronteiras abaixo são impostas mecanicamente por `depguard` em `.golangci.ym
 [[- end]]
 [[- if .HasStorage]]
 - `health.Pinger` exige apenas `Ping`. Cada consumidor define as operações que utiliza. Quem abre a conexão é responsável por fechá-la.
-- `internal/storage/[[.StoragePackage]]/`: único pacote autorizado a importar `database/sql` e `[[.StorageDriverModule]]`.
+- `internal/storage/[[.StoragePackage]]/`: único pacote de produção autorizado a importar `database/sql` e `[[.StorageDriverModule]]`.
 [[- end]]
 [[- if .Web]]
 - `web/` e `internal/ui/`: SPA Vite/React/TS embarcada no binário via `//go:embed`.
@@ -107,7 +107,7 @@ The package boundaries below are mechanically enforced by `depguard` in `.golang
 [[- end]]
 [[- if .HasStorage]]
 - `health.Pinger` requires only `Ping`. Declare small interfaces at their consumers. The caller that opens a connection closes it.
-- `internal/storage/[[.StoragePackage]]/`: the only package permitted to import `database/sql` and `[[.StorageDriverModule]]`.
+- `internal/storage/[[.StoragePackage]]/`: the only production package permitted to import `database/sql` and `[[.StorageDriverModule]]`.
 [[- end]]
 [[- if .Web]]
 - `web/` and `internal/ui/`: Vite + React + TypeScript SPA embedded into the Go binary via `//go:embed`.

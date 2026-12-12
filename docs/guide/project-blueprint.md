@@ -189,7 +189,7 @@ The base and each capability ship a behavioral starter test; Go tests run under 
 | Starter test file | Verified boundary |
 |---|---|
 | `pkg/<pkg>/version_test.go` *(base)* | Unstamped `Version()` falls back to a non-empty default (`dev`) |
-| `internal/health/health_test.go` *(base)* | Deterministic `health.Check` with injected `time.Time` and default fallbacks |
+| `internal/health/health_test.go` *(base)* | Deterministic `health.Check` with injected `time.Time` and default fallbacks. With storage, check absent, successful and canceled probes |
 | `internal/contract/docs_test.go` *(base, managed)* | `TestDocsSidebar`, confined via `os.OpenRoot`: no broken link in `docs/_sidebar.md` or a linked directory index, and no orphan `.md` page (body links and anchors are not checked) |
 | `internal/cli/cli_test.go` (`--cli`) | In-memory `bytes.Buffer` tests for `version`, grouped `--help`, `doctor --json`, exit `64`, and `cliErrorEnvelope` |
 | `internal/api/server_test.go` (`--api`) | `httptest` on `/healthz` and `/api/v1/status`, degraded `503` with both status fields and no leaked storage detail via `fakeStore`, real ephemeral TCP graceful shutdown |

@@ -140,7 +140,7 @@ func run() error {
 	}
 [[- end]]
 	report := health.Check("[[.Name]]", buildinfo.Version(), time.Now())
-	_, err := fmt.Fprintf(os.Stdout, "%s %s (%s)\n", report.Service, report.Version, report.Status)
-	return err
+	_, writeErr := fmt.Fprintf(os.Stdout, "%s %s (%s)\n", report.Service, report.Version, report.Status)
+	return writeErr
 }
 [[- end]]

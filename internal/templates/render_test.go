@@ -461,6 +461,44 @@ func TestRenderProjectStorageEngines(t *testing.T) {
 	}
 }
 
+func TestRenderProjectStorageGuidance(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		storage          spec.StorageKind
+		cli, api, daemon bool
+		want, forbid     string
+	}{
+		{"standalone", spec.StorageSQLite, false, false, false, ":memory:", "LEDGER_DB"},
+		{"cli-only", spec.StorageSQLite, true, false, false, "internal/storage/sqlite", "--db"},
+		{"cli-api", spec.StorageSQLite, true, true, false, "--db", "LEDGER_DB"},
+		{"api", spec.StorageSQLite, false, true, false, "LEDGER_DB", "--db"},
+		{"daemon", spec.StorageSQLite, false, true, true, "DefaultConfig", "LEDGER_DB"},
+		{"postgres", spec.StoragePostgres, false, false, true, "LEDGER_DSN", "--dsn"},
+		{"mysql-cli", spec.StorageMySQL, true, true, false, "--dsn", "--db"},
+	} {
+		for _, lang := range []string{"en", "pt-BR"} {
+			t.Run(tc.name+"/"+lang, func(t *testing.T) {
+				cfg := spec.Default("ledger")
+				cfg.CLI, cfg.API, cfg.Daemon = tc.cli, tc.api, tc.daemon
+				cfg.Storage, cfg.DocsLang = tc.storage, lang
+				files, err := templates.RenderProject(cfg)
+				if err != nil {
+					t.Fatal(err)
+				}
+				var guide string
+				for _, file := range files {
+					if file.Path == "docs/getting-started/quickstart.md" {
+						guide = string(file.Content)
+					}
+				}
+				if !strings.Contains(guide, tc.want) || strings.Contains(guide, tc.forbid) {
+					t.Fatalf("quickstart must mention %q and omit %q:\n%s", tc.want, tc.forbid, guide)
+				}
+			})
+		}
+	}
+}
+
 func TestRenderProjectDocs404Page(t *testing.T) {
 	cases := []struct {
 		docsLang    string
