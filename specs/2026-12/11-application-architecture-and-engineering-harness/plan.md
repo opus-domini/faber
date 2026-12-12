@@ -53,11 +53,13 @@ Suggested commit — `docs(architecture): teach application boundaries and progr
 
 ### M03 — Engineering harness
 
+Working diff on 6b2eb4d. Walked through the session examples. The approved read-only plan permits local lookup work, a new write endpoint stops for review and a file alone conveys no consent. Links, navigation and `make ci-fast` passed.
+
 Teach ownership, human decision points and session continuity.
 
-- [ ] M03.TASK01 — Group the harness and collaboration guides, explain upgrades and rehearse a handoff. No additional ADR.
-- [ ] M03.VAL01 (AC-03) — make docs-check and rehearse a second session with and without approval evidence.
-- [ ] M03.CLOSE01 — Verify `make ci-fast`, `git diff --check`, documentation impact and Git status.
+- [x] M03.TASK01 — Group the harness and collaboration guides, explain upgrades and rehearse a handoff. No additional ADR.
+- [x] M03.VAL01 (AC-03) — make docs-check and rehearse a second session with and without approval evidence.
+- [x] M03.CLOSE01 — Verify `make ci-fast`, `git diff --check`, documentation impact and Git status.
 
 Suggested commit — `docs(harness): connect shared checks to a human-led lifecycle`
 

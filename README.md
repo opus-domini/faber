@@ -18,7 +18,7 @@ Faber grew out of carrying good ideas from one Go project to the next. How do yo
 
 Faber combines a **Go project generator** with a **shared engineering harness**. A single CLI scaffolds applications, adopts existing repositories and previews upgrades. The working method gives people control over scope and design, and gives reviewers concrete evidence to check.
 
-[Why Faber?](https://opus-domini.github.io/faber/#/overview/why) · [Application engineering](https://opus-domini.github.io/faber/#/application/architecture) · [Working with AI agents](https://opus-domini.github.io/faber/#/overview/sdlc-model)
+[Why Faber?](https://opus-domini.github.io/faber/#/overview/why) · [Application engineering](https://opus-domini.github.io/faber/#/application/architecture) · [Working with AI agents](https://opus-domini.github.io/faber/#/overview/sessions)
 
 ## Try Faber
 
@@ -58,6 +58,7 @@ This preview lists proposed changes, conflicts and work for the team. An already
 |---|---|
 | Evaluate the cost of adoption | [Adopt an existing repository](https://opus-domini.github.io/faber/#/getting-started/adoption) |
 | Interpret a preview and resolve conflicts | [Upgrade safely](https://opus-domini.github.io/faber/#/guide/upgrades) |
+| Understand the shared working environment | [The engineering harness](https://opus-domini.github.io/faber/#/overview/harness) |
 | Review work across people and agents | [Lead a change](https://opus-domini.github.io/faber/#/overview/sdlc-model) |
 | Automate a read-only audit | [CLI and JSON](https://opus-domini.github.io/faber/#/reference/cli) |
 | Understand the engineering trade-offs | [Architecture](https://opus-domini.github.io/faber/#/architecture/overview) · [Decision records](https://opus-domini.github.io/faber/#/adr/) |

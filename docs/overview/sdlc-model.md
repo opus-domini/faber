@@ -1,6 +1,15 @@
-# Lead a change from proposal to evidence
+# How we lead a change
 
-A maintainer asks for a health endpoint that shows when storage is unavailable. A developer or agent can write the handler quickly. The harder decisions are what clients should see, who approves the behavior and what evidence will establish that it works.
+The software development lifecycle (SDLC) is the sequence of decisions that takes a request into a reviewed change. Start by agreeing on the risk. Pick a track, then use only the skills that help the team make or verify a decision.
+
+| Decision | Person responsible | Agent contribution | Evidence or stopping point |
+|---|---|---|---|
+| What should change? | Product or engineering owner | Investigate ambiguity and write acceptance criteria | Approve scope before planning a standard change |
+| How should it work? | Technical owner | Compare designs and define milestones | Approve the design before implementation |
+| Is it correct? | Reviewer | Challenge the diff and reproduce checks | Fix and re-evaluate material findings |
+| May we ship it? | Authorized maintainer | Identify the tested revision and remaining risks | Separate authorization and a passing release gate |
+
+Use the [session walkthrough](/overview/sessions.md) for concrete prompts and the [harness guide](/overview/harness.md) to connect these decisions to actual tools.
 
 ## Start with the decision
 
@@ -70,12 +79,13 @@ flowchart TB
   CH["sdlc-challenge<br/>optional: One-Way Doors"]
 
   REQ -.-> RES -.-> S
+  S -.-> PV
   PV -.-> G1
-  PV -.-> G2
+  P -.-> PV2["Optional plan preview"]:::neutral -.-> G2
   REQ --> S --> G1 --> P --> G2 --> I --> V
   V -->|"approved"| D --> PR
   V -.->|"fix(review)"| I
-  CH -.-> G2
+  P -.-> CH -.-> G2
 
   classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
   classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
@@ -92,7 +102,7 @@ flowchart TB
   class G1,G2 gate
 ```
 
-*The Standard track has two human gates and one mechanical check: by instruction in each `SKILL.md`, no skill writes code before Human Gate #2 and `sdlc-review` writes only `review.md`; `make ci-fast` on the Pull Request is the mechanical check. Legend: the blue box is the incoming request, teal skills are read-only over code, indigo skills write code or docs, amber hexagons are human gates, slate boxes are optional aids, and the green box is the Pull Request outcome.*
+The two diamonds are human decisions. The optional paths help resolve uncertainty. The solid path ends in PR checks. A passing build has no authority to approve scope, design or publication.
 
 Milestones in `plan.md` declare their `docs/` impact, and each acceptance criterion (`AC-*`) is cited by a validation tag such as `M01.VAL01 (AC-01)` that names the check proving it (instructed by `sdlc-plan`; no code checks it). `sdlc-implement` stops when the repository has no commit yet, so create the green baseline commit right after scaffolding ([Quickstart: Create a Project](/getting-started/quickstart.md#_2-create-a-project)). `sdlc-review` audits the diff on 6 axes and records an `AC Traceability` table in `review.md`; under Axis 5 it flags an unproven `AC-*` or test theater as `MAJOR`, and under Axis 6 it flags material documentation drift as `MAJOR`. After review, `sdlc-docs` distills the change into living docs and validates with `make docs-check` before the Pull Request.
 
@@ -104,75 +114,9 @@ This loop is the dotted `fix(review)` edge in the SDLC Flow diagram. It preserve
 2. If the review requests changes, `sdlc-implement` fixes the findings on the same branch, runs `make ci-fast` and records the outcome. Dedicated `fix(review)` commits require explicit authorization.
 3. `sdlc-review` re-evaluates the updated diff and appends a `## Re-evaluation (YYYY-MM-DD)` section to the original `review.md` until the review converges on `APPROVED`.
 
-## Git Worktree Policy
+## Continue in another session
 
-Implementation proceeds on a standard feature branch (`feat/<slug>`) while only one task is active. Worktrees add friction and cold Go/npm caches, so a sibling worktree is created only under these **4 triggers** (the same rule `sdlc-implement` and `AGENTS.md` apply):
-
-1. **Parallel execution:** multiple agents or independent workstreams edit the same repository concurrently.
-2. **Active baseline comparison:** side-by-side A/B benchmarking or regression diagnosis against the default branch (results in `.work/tmp/bench/`).
-3. **Urgent hotfix or review with a dirty tree:** switching branches without disturbing work in progress.
-4. **Clean isolated verification:** building or auditing on a clean checkout without touching local state (for example, `sdlc-review` running `make ci-fast` in a detached worktree).
-
-**Path rule:** by instruction in `sdlc-implement`, `sdlc-review`, and `AGENTS.md`, every worktree lives in a sibling directory outside the repository (`../.worktrees/<repo>/<slug>`), never inside the repository root. A nested checkout pollutes `git status`, and path-walking tools such as `golangci-lint fmt` and code search can traverse a duplicate copy of the codebase. Remove each worktree with `git worktree remove` when its work is done.
-
-## State Zones and Artifact Policy
-
-Mixing external research, disposable agent outputs, per-change history, and permanent documentation causes four predictable failures:
-
-1. **Putting living docs in `specs/`:** forces newcomers to read dozens of dated initiative folders just to reconstruct how the system behaves today.
-2. **Putting one-off plans and checklists in `docs/`:** clutters the reference portal with expired milestones and superseded decisions.
-3. **Committing external references or binary media in `specs/`:** permanently bloats Git history, introduces third-party licenses, and confuses linters and code search.
-4. **Sprawling ephemeral dotdirs at root and logs in `/tmp`:** maintaining separate `.refs/`, `.tmp/`, `.notes/`, and `.artifacts/` roots clutters `ls -la`, duplicates `.gitignore` lines, and multiplies audit rules, while shared `/tmp/ci-fast.log` paths collide across parallel agents or worktrees and root-level `coverage.txt` files accumulate megabytes of forgotten artifacts.
-
-`faber` therefore replaces those root dotdirs and shared `/tmp` log paths with one gitignored root for local working state, `.work/`, which is created on demand and never scaffolded ([ADR 0005](/adr/0005-ephemeral-zones-artifacts-and-agentic-testing.md)). The diagram shows where each kind of artifact lives: solid arrows are the distillation path, and dotted arrows are optional or CI-only flows.
-
-```mermaid
-flowchart TB
-  subgraph SG_LOCAL[".work/ (gitignored)"]
-    REFS[".work/refs/<br/>External reference cache<br/>Preserved by make clean"]
-    TMP[".work/tmp/<br/>Logs, bench, coverage, previews<br/>Wiped by make clean"]
-  end
-
-  SPECS["specs/{YYYY-MM}/{DD}-{slug}/<br/>Versioned point-in-time record<br/>Text only"]
-  DOCS["docs/, docs/adr/, docs/assets/<br/>Versioned living truth<br/>Checked by TestDocsSidebar"]
-  CI["GitHub Actions run<br/>Step summary and coverage<br/>artifact kept 7 days"]
-
-  REFS -.->|"sdlc-research"| SPECS
-  SPECS -->|"sdlc-docs distills"| DOCS
-  TMP -.->|"uploaded in CI"| CI
-
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-
-  class SPECS,DOCS domain
-  class REFS,TMP,CI neutral
-```
-
-*Knowledge flows one way, from `.work/` to `specs/` to `docs/`. ADR 0005 records that code and `docs/` must not depend on `specs/` or `.work/`; `AGENTS.md` instructs this for `specs/` and `.work/tmp/previews/`, and `sdlc-docs` for `specs/`. Legend: slate boxes are not versioned, and green boxes are versioned in Git.*
-
-### Artifact Policy by Zone
-
-ADR 0005's three artifact buckets are local disposable (`.work/tmp/`), CI ephemeral (GitHub Actions), and durable visual (`docs/assets/<topic>/`); the table places them alongside the preserved `.work/refs/` cache and the versioned `specs/` zone.
-
-| Zone | Lifecycle | What belongs here | Mechanism |
-|---|---|---|---|
-| **`.work/refs/`** (local) | Gitignored under `.work/`, **preserved** by `make clean` | Shallow clones, RFCs, and external reference code for `sdlc-research` | Single `work-gitignored` rule in `faber check` |
-| **`.work/tmp/`** (disposable local) | Gitignored under `.work/`, **only subdirectory wiped** by `make clean` | `.work/tmp/logs/ci-fast.log`, `.work/tmp/bench/`, `.work/tmp/coverage.out`, `.work/tmp/coverage.html`, `.work/tmp/previews/`, `.work/tmp/screenshots/`, `.work/tmp/challenge/<slug>/` | `work-gitignored` rule in `faber check` + `make clean` (`rm -rf .work/tmp`); `ephemeral-artifacts-in-work` fails on stray root coverage/test outputs |
-| **GitHub Actions CI** (ephemeral) | Coverage artifact expires after **7 days** | Coverage summary in `$GITHUB_STEP_SUMMARY` + `.work/tmp/coverage.out` uploaded via `actions/upload-artifact@v7` | `contents: read` permission in `ci.yml`, so the job token cannot push |
-| **`specs/`** (versioned) | Point-in-time PR history, **text-only** | `spec.md`, `research.md`, `plan.md`, `review.md` | `specs-no-binaries` rule in `faber check` fails on binary media and HTML previews ([Audit Rules and Makefile](/reference/audit-and-makefile.md#base-invariants) lists the extensions) |
-| **`docs/` and `docs/assets/`** (versioned) | Permanent living truth | Mermaid diagrams (text-first) and durable visuals in `docs/assets/<topic>/` referenced by `docs/` pages | `TestDocsSidebar` (`make docs-check`) + local preview via `make docs-serve` |
-
-Keeping code and `docs/` independent of `specs/` lets a team archive dated `specs/{YYYY-MM}/` folders without breaking either.
-
-## Language Governance Across Projects
-
-The [managed harness files](/reference/manifest.md#managed-files) stay single-source English, so every repository shares one SHA-256 baseline per file, while each repository writes its documentation and specifications in its own language (see [ADR 0006](/adr/0006-english-core-and-project-locales.md)):
-
-- **Code, identifiers, comments, CLI messages, `Makefile`, commits, and the 8 canonical `sdlc-*` skills** stay in English (`en`).
-- **Project living docs (`docs/`) and specifications (`specs/`)** declare explicit BCP-47 language tags such as `pt-BR` in `.faber.json` (`project.docs_lang` and `project.specs_lang`, both defaulting to `"en"`) and in `AGENTS.md` (`Language & Conventions`).
-- Every canonical skill reads `AGENTS.md` and `.faber.json` so AI agents author `specs/` in `specs_lang` and `docs/` in `docs_lang` without duplicating skill files per language.
-
-The flags that set these locales, and their precedence, are in [CLI Commands: Locale Precedence](/reference/cli.md#locale-precedence).
+Keep the decisions in the existing artifacts or a retrievable approval. [Resume the work](/overview/sessions.md#resume-without-guessing) against the current diff. Use [workspace and records](/reference/workspace.md) to choose where each item belongs. [Adversarial review](/overview/review.md) shows how to preserve the original tree while checking a build.
 
 ## Agentic Verification Pyramid
 
@@ -190,4 +134,4 @@ Coverage describes which statements ran. It cannot tell a reviewer whether a tes
 
 ---
 
-Next: [CLI Commands](/reference/cli.md)
+Continue with [Working with AI agents](/overview/sessions.md).

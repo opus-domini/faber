@@ -17,7 +17,7 @@ Faber combines a Go project generator with a way to work with AI agents. Start w
 <nav class="learning-paths" aria-label="Learning paths">
 
 - [**Application engineering** Follow a request through a Go service. Decide when to add a package, isolate a driver or share a rule between HTTP and the CLI.](/application/architecture.md)
-- [**AI-assisted engineering** Lead a change across sessions. Decide what the agent can do, when a person must decide and which test could disprove the result.](/overview/sdlc-model.md)
+- [**AI-assisted engineering** Lead a change across sessions. Decide what the agent can do, when a person must decide and which test could disprove the result.](/overview/harness.md)
 
 </nav>
 
@@ -35,7 +35,7 @@ Each command has a different scope. A successful local build leaves remote CI, r
 
 ## What stays in your hands
 
-`faber new` writes a complete starter once. After that, the team owns application code, dependencies, Make targets, CI and living documentation. `faber init` and `faber update` manage [13 files and a manifest](/reference/manifest.md), including the documentation test, the test runner and the shared agent skills. We call this set the **harness**.
+`faber new` writes a complete starter once. After that, the team owns application code, dependencies, Make targets, CI and living documentation. `faber init` and `faber update` manage [13 files and a manifest](/reference/manifest.md), including the documentation test, the test runner and the shared agent skills. See [how to work with agents](/overview/sessions.md) and [how to review a change](/overview/review.md).
 
 Your project can run its checks without installing Faber in CI. If you already maintain a different build system or documentation format, preview the [audit rules](/reference/audit-and-makefile.md) before adopting the full convention.
 
