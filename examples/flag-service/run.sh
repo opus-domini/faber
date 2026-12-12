@@ -47,6 +47,7 @@ make tidy ci-fast
 ./scripts/go-test-nonempty.sh TestExpiry -count=1 -run '^TestExpiry$' ./internal/flags
 ./scripts/go-test-nonempty.sh TestFlagDecisions -count=1 -run '^TestFlagDecisions$' ./internal/cli
 ./scripts/go-test-nonempty.sh TestLookupFailure -count=1 -run '^TestLookupFailure$' ./internal/cli
+./scripts/go-test-nonempty.sh TestFlagService -count=1 -run '^TestFlagService$' ./internal/cli
 
 if [[ "$mode" == test ]]; then
 	# Equality is the only instant that distinguishes these two policies.
@@ -56,8 +57,16 @@ if [[ "$mode" == test ]]; then
 		echo "the expiry test missed an inclusive deadline" >&2
 		exit 1
 	fi
-	grep -E -- '--- FAIL: TestExpiry/at ' "$work/deadline.log" || { cat "$work/deadline.log"; exit 1; }
+	grep -Eq -- '--- FAIL: TestExpiry/at ' "$work/deadline.log" || { cat "$work/deadline.log"; exit 1; }
 	mv "$work/strict.go" internal/flags/flags.go
+	cp internal/api/flags.go "$work/api.go"
+	sed 's/"active": active/"Active": active/' "$work/api.go" > internal/api/flags.go
+	if ./scripts/go-test-nonempty.sh TestFlagDecisions -count=1 -run '^TestFlagDecisions$' ./internal/cli > "$work/key.log" 2>&1; then
+		echo "the transport test missed a renamed JSON key" >&2
+		exit 1
+	fi
+	grep -q 'http returned .*Active.*want active=' "$work/key.log" || { cat "$work/key.log"; exit 1; }
+	mv "$work/api.go" internal/api/flags.go
 	cat > internal/flags/leak.go <<'GO'
 package flags
 
@@ -70,8 +79,8 @@ GO
 		echo "flags must reject HTTP dependencies" >&2
 		exit 1
 	fi
-	grep -E 'flags/leak.go:.*net/http.*flags-boundary.*depguard' "$work/lint.log" || { cat "$work/lint.log"; exit 1; }
-	echo 'Verified domain, SQLite, CLI, HTTP and flags-boundary'
+	grep -Eq 'flags/leak\.go:.*net/http.*flags-boundary.*depguard' "$work/lint.log" || { cat "$work/lint.log"; exit 1; }
+	echo 'Verified the running service, expiry boundary, JSON keys and flags-boundary'
 else
 	printf 'Explore the service in %s\n' "$app"
 fi

@@ -67,7 +67,7 @@ In the [quickstart service](/getting-started/quickstart.md), run this focused ch
 ./scripts/go-test-nonempty.sh TestServerHealthDegradedOnStorageError -count=1 -run '^TestServerHealthDegradedOnStorageError$' ./internal/api
 ```
 
-In a disposable copy only, insert `payload.Status = "ok"` immediately after `payload := toHealthResponse(report)` in `internal/api/server.go`. Repeat the check. The status code stays 503. Both routes must now fail because their response body contradicts that status. Remove the line and verify a pass. The test also expects `storage` to be `error` and rejects the injected connection detail anywhere in the body.
+In a disposable copy only, insert `payload.Status = "ok"` immediately after `payload := toHealthResponse(report)` in `internal/api/server.go`. Repeat the check. The status code stays 503. Both routes must now fail because their response body contradicts that status. Remove the line and verify a pass. The test checks the exact JSON keys independently of the production DTO. It expects `storage` to be `error` and rejects the injected connection detail anywhere in the body. Renaming only the `storage` JSON tag to `db` in `internal/api/dto.go` must also fail. Restore the tag before continuing.
 
 ## Use the result in review
 
