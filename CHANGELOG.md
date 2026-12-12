@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.4.0](https://github.com/opus-domini/faber/compare/v0.3.0...v0.4.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **scaffold:** New projects use internal/health and health.Pinger in place of internal/domain and storage.Store. Existing applications keep their packages on update. Review import rules and adjust team-owned callers separately if adopting the new layout.
+
+### Features
+
+* **examples:** exercise a flag through SQLite, CLI and HTTP ([ebdd119](https://github.com/opus-domini/faber/commit/ebdd11969e32fb71662b454c1e06a47e7be9ef2c))
+* **harness:** carry human decisions across sessions and isolate review builds ([9604cf7](https://github.com/opus-domini/faber/commit/9604cf7668e88154ca7a1219324b185761873f99))
+* **scaffold:** isolate health and protect feature boundaries ([3671316](https://github.com/opus-domini/faber/commit/3671316b40ab3a8d518092e954f6ed452c04a856))
+
+
+### Bug Fixes
+
+* **review:** exercise the compiled service and exact JSON keys (REV-004, REV-008) ([d87b016](https://github.com/opus-domini/faber/commit/d87b016fa4bd40e43faa8cad83f91a1a77c89357))
+* **review:** verify starter profiles, health responses and ownership (REV-001 to REV-007) ([9b37a33](https://github.com/opus-domini/faber/commit/9b37a33c649e525095bd5858e04069f580b143db))
+
+
+### Documentation
+
+* **architecture:** teach application boundaries and progressive growth ([449a0b6](https://github.com/opus-domini/faber/commit/449a0b63a564c23af7c23c8f4b85658ad0a48499))
+* **harness:** connect shared checks to a human-led lifecycle ([ca69794](https://github.com/opus-domini/faber/commit/ca69794c4af5f9570d5e9d13363099809a962f1a))
+* introduce the two paths through Faber ([3d20cae](https://github.com/opus-domini/faber/commit/3d20cae9534e69e9fc19ef432f5d582d3aa728ba))
+* record the independent pre-release review ([280bd89](https://github.com/opus-domini/faber/commit/280bd89c06a99ac8cfcb7a751bfef8732f503d80))
+* record verification and independent approval after fixes ([dd3662d](https://github.com/opus-domini/faber/commit/dd3662d312da8dfc20af10d20b2872fa4e199684))
+
 ## [0.3.0](https://github.com/opus-domini/faber/compare/v0.2.1...v0.3.0) (2026-12-11)
 
 
