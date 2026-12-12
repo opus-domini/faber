@@ -33,9 +33,18 @@
         wrappingWidth: 320,
         htmlLabels: true,
         curve: 'basis',
-        padding: 14,
-        nodeSpacing: 42,
-        rankSpacing: 52
+        padding: 10,
+        nodeSpacing: 24,
+        rankSpacing: 36
+      },
+      sequence: {
+        useMaxWidth: false,
+        mirrorActors: false,
+        actorMargin: 24,
+        width: 76,
+        height: 42,
+        actorFontSize: 14,
+        messageFontSize: 14
       },
       themeVariables: {
         darkMode: true,
@@ -58,7 +67,13 @@
         clusterBkg: '#0f172a',
         clusterBorder: '#334155',
         titleColor: '#f8fafc',
-        edgeLabelBackground: '#0f172a'
+        edgeLabelBackground: '#0d1422',
+        actorBkg: '#123650',
+        actorBorder: '#51bded',
+        actorTextColor: '#f8fafc',
+        actorLineColor: '#64748b',
+        signalColor: '#94a3b8',
+        signalTextColor: '#f8fafc'
       }
     });
     return mermaid;
@@ -406,6 +421,16 @@
       const frame = document.createElement('div');
       frame.className = 'mermaid-frame';
 
+      const header = document.createElement('div');
+      header.className = 'mermaid-header';
+      const title = svg.querySelector(':scope > title');
+      if (title) {
+        const heading = document.createElement('span');
+        heading.textContent = title.textContent;
+        heading.setAttribute('aria-hidden', 'true');
+        header.appendChild(heading);
+      }
+
       const toolbar = document.createElement('div');
       toolbar.className = 'mermaid-toolbar';
 
@@ -439,13 +464,14 @@
 
       function setInlineScale(next) {
         scale = Math.min(4, Math.max(0.5, Math.round(next * 100) / 100));
-        if (scale === 1) {
-          svg.style.width = '';
-          svg.style.height = '';
-        } else {
-          svg.style.width = Math.round(base.width * scale) + 'px';
-          svg.style.height = Math.round(base.height * scale) + 'px';
-        }
+        // Zoom relative to the fitted drawing, even when the sidebar changes width.
+        const center = diagram.scrollWidth
+          ? (diagram.scrollLeft + diagram.clientWidth / 2) / diagram.scrollWidth
+          : 0.5;
+        svg.style.maxWidth = 'none';
+        svg.style.width = 'min(' + scale * 100 + '%, ' + Math.ceil(base.width * scale) + 'px)';
+        svg.style.height = 'auto';
+        diagram.scrollLeft = center * diagram.scrollWidth - diagram.clientWidth / 2;
         btnReset.textContent = Math.round(scale * 100) + '%';
       }
 
@@ -483,17 +509,10 @@
       });
 
       toolbar.append(btnOut, btnReset, btnIn, btnExpand);
+      header.appendChild(toolbar);
       diagram.parentNode.insertBefore(frame, diagram);
-      frame.append(toolbar, diagram);
-
-      // A diagram wider than its frame (phones) would open on its left edge; start the view
-      // centered on the first node of the palette's `entry` class, where the flow starts.
-      const entry = svg.querySelector('g.node.entry');
-      if (entry && diagram.scrollWidth > diagram.clientWidth) {
-        const d = diagram.getBoundingClientRect();
-        const n = entry.getBoundingClientRect();
-        diagram.scrollLeft = Math.max(0, n.left + n.width / 2 - d.left - diagram.clientWidth / 2);
-      }
+      frame.append(header, diagram);
+      setInlineScale(1);
     }
 
     function clearAnchorTimer() {
