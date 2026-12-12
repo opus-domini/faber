@@ -94,7 +94,7 @@ Use these commands during daily feature work in a generated repository:
 
 ```bash
 # 1. Run one focused test without silent zero-test false positives
-./scripts/go-test-nonempty.sh TestCheckHealth -count=1 -run '^TestCheckHealth$' ./internal/domain
+./scripts/go-test-nonempty.sh TestCheckHealth -count=1 -run '^TestCheckHealth$' ./internal/health
 
 # 2. Fast inner loop (-short -race -shuffle=on)
 make test-short

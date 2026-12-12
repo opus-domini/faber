@@ -22,10 +22,10 @@ Two capabilities imply their runtime prerequisite automatically:
 
 | Flag | Files added | Generated paths | Auto-implies and direct `go.mod` deps |
 |---|---|---|---|
-| *(base)* | 45 | `cmd/<name>/main.go`, `pkg/<pkg>/{version, version_test}.go`, `internal/domain/{health, health_test}.go`, `docs/` (Docsify portal with a 404 page, plus ADR 0001), `go.mod`, `mise.toml`, `.golangci.yml`, `Makefile`, `.github/workflows/ci.yml`, `AGENTS.md`, `README.md`, `LICENSE`, `.editorconfig`, `.gitignore`, plus the 13 managed harness files and `.faber.json` | Zero third-party Go deps. Pins Go `1.27.5`, `golangci-lint` `2.15.0`, and `govulncheck` `1.10.0`. |
+| *(base)* | 45 | `cmd/<name>/main.go`, `pkg/<pkg>/{version, version_test}.go`, `internal/health/{health, health_test}.go`, `docs/` (Docsify portal with a 404 page, plus ADR 0001), `go.mod`, `mise.toml`, `.golangci.yml`, `Makefile`, `.github/workflows/ci.yml`, `AGENTS.md`, `README.md`, `LICENSE`, `.editorconfig`, `.gitignore`, plus the 13 managed harness files and `.faber.json` | Zero third-party Go deps. Pins Go `1.27.5`, `golangci-lint` `2.15.0`, and `govulncheck` `1.10.0`. |
 | `--cli` | +6 | `internal/cli/{cli, help, version, doctor, completion, cli_test}.go` | `github.com/spf13/cobra v1.10.2` |
 | `--api` | +3 | `internal/api/{dto, server, server_test}.go` | Zero extra Go deps (stdlib `net/http`) |
-| `--storage [engine]` | +3 | `internal/storage/store.go` (port) + `internal/storage/<engine>/{store, store_test}.go` (`sqlite` default when value omitted, `postgres`, `mysql`, `mariadb`) | `sqlite`: `modernc.org/sqlite v1.63.0`; `postgres`: `github.com/jackc/pgx/v5 v5.11.0`; `mysql`/`mariadb`: `github.com/go-sql-driver/mysql v1.9.3` |
+| `--storage [engine]` | +3 | `internal/health/storage.go` (probe) + `internal/storage/<engine>/{store, store_test}.go` (`sqlite` default when value omitted, `postgres`, `mysql`, `mariadb`) | `sqlite`: `modernc.org/sqlite v1.63.0`; `postgres`: `github.com/jackc/pgx/v5 v5.11.0`; `mysql`/`mariadb`: `github.com/go-sql-driver/mysql v1.9.3` |
 | `--web` | +11 (+14 total if `--api` omitted) | `internal/ui/{embed.go, dist/index.html}`, `web/{package.json, tsconfig.json, vite.config.ts, vitest.config.ts, index.html, .gitignore, src/{main.tsx, App.tsx, App.test.tsx}}` | Auto-enables `--api`. Pins Node `26.14.0` + npm `12.2.3` in `mise.toml` (and Node `26.14.0` in `ci.yml`); React `19.2`, Vite `7`, Vitest `4`, TypeScript `5.9` in `web/package.json`. |
 | `--daemon` | +3 | `internal/daemon/{daemon, daemon_test}.go`, `packaging/systemd/<name>.service` | Zero extra Go deps |
 | `--omarchy` | +5 (+11 total if `--cli` omitted) | `internal/omarchy/{embed, embed_test}.go`, `internal/omarchy/plugin/{manifest.json, Service.qml, BarWidget.qml}` | Auto-enables `--cli`. Zero extra Go deps. |
@@ -42,7 +42,7 @@ Generated CI does not run `faber check`; [Quickstart: GitHub Actions CI Integrat
 
 ## Layers and Composition Roots
 
-Dependencies flow inward through three layers. Composition roots (`cmd/<name>`, `internal/cli`, `internal/daemon`) wire the adapters: `internal/api` for HTTP transport and `internal/storage/<engine>` for persistence. Both depend on leaf packages that import nothing internal: the pure core (`internal/domain`, `pkg/<pkg>`), the persistence port (`internal/storage`), and the embedded UI (`internal/ui`). Concrete database adapters implement `storage.Store` and are opened only at composition roots.
+Application startup wires the selected adapters. With storage, `health.Pinger` describes the one operation diagnostics needs. The concrete store also has `Close`, which belongs to whoever opened it. A query for a business feature gets [its own consumer contract](/application/architecture.md#draw-two-different-arrows).
 
 The diagram shows the package imports of a repository generated with all 6 capabilities; each arrow points from a package to the package it imports or calls.
 
@@ -67,8 +67,7 @@ flowchart TB
   end
 
   subgraph SG_CORE["3. Leaf Packages"]
-    PORT["internal/storage<br/>Store interface"]
-    DOMAIN["internal/domain<br/>Pure business rules"]
+    HEALTH["internal/health<br/>Diagnostics and Pinger"]
     PKG["pkg/&lt;pkg&gt;<br/>Version, ErrUsage"]
     UI["internal/ui + web/<br/>SPA //go:embed"]
   end
@@ -78,9 +77,12 @@ flowchart TB
   DAEMON -->|"hosts"| API
   DAEMON -->|"opens"| ADAPTER
 
-  ADAPTER -->|"implements"| PORT
-  API --> PORT
-  API --> DOMAIN
+  CLI --> ADAPTER
+  CLI --> HEALTH
+  CLI --> PKG
+  DAEMON --> HEALTH
+  ADAPTER -->|"implements Pinger"| HEALTH
+  API --> HEALTH
   API --> PKG
   API --> UI
 
@@ -91,16 +93,16 @@ flowchart TB
 
   class CMD,CLI,DAEMON entry
   class API core
-  class DOMAIN,PKG,PORT domain
+  class HEALTH,PKG domain
   class UI,OMARCHY,ADAPTER neutral
 ```
 
-*Leaf packages import nothing internal, and only composition roots open the storage adapter. Legend: solid = Go import; dotted = runtime call, not an import (the installed plugin's `Service.qml` runs `<name> version`); blue = composition root, indigo = request-handling transport, green = pure core and port, slate = driven or embedded adapter. Omitted: `internal/cli` also imports the storage adapter (to open it in `serve`), `internal/domain`, and `pkg/<pkg>`; `internal/daemon` also imports the `internal/storage` port; `internal/contract` holds only a test that imports no application code.*
+Solid arrows are Go imports. The dotted arrow is a runtime call from the installed plugin. The generated documentation test has no runtime dependencies on these packages.
 
 The composition root shifts with the capabilities you select:
 - **With `--cli`:** `cmd/<name>` only calls `internal/cli`. Its `serve` command (with `--api`) starts `internal/api`, and its `daemon` command (with `--daemon`) runs `internal/daemon`. With `--storage`, `serve` and `internal/daemon` each open the storage adapter themselves.
 - **With `--daemon` but no `--cli`:** `cmd/<name>` runs `internal/daemon` directly.
-- **With neither:** `cmd/<name>` wires the app itself. With `--api` it starts `internal/api`, opening the adapter first when `--storage` is set. Otherwise it calls `internal/domain` and `pkg/<pkg>`; with `--storage` it also opens and pings the adapter (networked engines only when their DSN environment variable is set).
+- **With neither:** `cmd/<name>` wires the app itself. With `--api` it starts `internal/api`, opening the adapter first when `--storage` is set. Otherwise it calls `internal/health` and `pkg/<pkg>`; with `--storage` it also opens and pings the adapter (networked engines only when their DSN environment variable is set).
 
 For the listen address and DSN each shape reads at runtime, see [Evolving Generated Apps: Run the Service Locally](/guide/evolving-apps.md#run-the-service-locally).
 
@@ -111,11 +113,11 @@ Generated repositories configure `golangci-lint` v2 (`version: "2"`, `default: n
 | Rule and scope (`files`) | Blocked imports (`deny`) | What it prevents |
 |---|---|---|
 | `pkg-no-internal`<br>`**/pkg/<pkg>/**` | `<module>/internal` | Keeps public metadata (`Version`, `Commit`) and shared sentinels (`ErrUsage`) dependency-free and safe to import externally. |
-| `domain-is-leaf`<br>`**/internal/domain/**` | `<module>/internal/{cli, api, storage, daemon, ui, omarchy}` | Blocks transport, CLI, storage, daemon, UI, and desktop plugin packages from leaking into pure business rules. |
+| `health-boundary`<br>`**/internal/health/**` | `<module>/internal/{cli, api, storage, daemon, ui, omarchy}`, `net/http`, Cobra, and `database/sql` without storage | Keeps diagnostics separate from transport and database implementations. With storage, the engine rule covers production SQL. |
 | `<engine>-adapter-boundary`<br>`!$test`, `!**/internal/storage/<engine>/**` | `database/sql` and the engine driver (`modernc.org/sqlite`, `github.com/jackc/pgx/v5`, or `github.com/go-sql-driver/mysql`) | *Only when `--storage` is enabled.* Isolates raw SQL, driver errors, and connection pools inside `internal/storage/<engine>/`. The [capability rule](/reference/audit-and-makefile.md#capability-specific-rules) `cap-<engine>-depguard` checks that `.golangci.yml` still denies the driver. |
 
 Two subtle details matter on real PRs:
-- **Composition roots stay driver-free:** `cmd/<name>`, `internal/cli`, and `internal/daemon` may import `internal/storage/<engine>` to call `<engine>.Open(ctx, dsn)` and inject the resulting `storage.Store`, yet `depguard` still blocks them from importing `database/sql` or the raw driver.
+- **Composition roots stay driver-free:** `cmd/<name>`, `internal/cli`, and `internal/daemon` may import `internal/storage/<engine>` to call `<engine>.Open(ctx, dsn)` and inject the resulting `health.Pinger`, yet `depguard` still blocks them from importing `database/sql` or the raw driver.
 - **Test exclusions stay tight:** `_test.go` files relax only `goconst`, `gocyclo`, `gosec`, and `errcheck`. `depguard`, `noctx`, `bodyclose`, `errorlint`, `exhaustive`, `govet`, `revive`, and `staticcheck` remain active across the module (with `<engine>-adapter-boundary` scoped to `!$test`).
 
 ## Design Choices and Rationales
@@ -133,11 +135,11 @@ Every default in a generated Faber project is an explicit engineering trade-off 
 | **`COVERAGE_MIN ?= 65` + Anti-Test-Theater** | A modest floor avoids Goodhart's Law under AI agents (getter padding, mock mirrors) while still failing `make test-coverage` when untested code drags the module-wide total below 65%; `-race -shuffle=on` separately detects data races and test-order dependence. | Module-wide 65% can hide an under-tested package if another package is at 95%. | Raise `COVERAGE_MIN` or set `COVERAGE_PKGS` in `Makefile`, and require per-feature `AC-*` boundary tests plus `Fuzz*` targets. |
 | **Pinned toolchain (`mise.toml` + `Makefile`)** | After `mise install`, local runs and CI start on the same Go, `golangci-lint`, `govulncheck`, and optional Node versions (CI does not pin npm); without `mise`, only Go is forced, by `GOTOOLCHAIN` in the `Makefile`. `faber check` (`mise-toml`) checks later drift only between the `mise.toml` Go pin and `go.mod`. | `GOTOOLCHAIN` tries to download the pinned Go version if missing locally on offline machines. | Run `mise install` or pre-install the matching Go release. Offline, with a local Go at or above the `go.mod` version, pass the override as a make variable (`make test GOTOOLCHAIN=local`); an exported shell variable is ignored because the `Makefile` sets `export GOTOOLCHAIN :=`. |
 
-### Pure Domain vs Public `pkg/` Package
+### Private diagnostics and public metadata
 
 `pkg/<pkg>` is the narrow, dependency-free external surface for build metadata (`Version()`, `Commit()` stamped via `-ldflags`) and shared CLI sentinel errors (`ErrUsage`). Service-only applications should keep `pkg/<pkg>` tiny rather than placing business models there.
 
-`internal/domain` holds private business entities, invariants, and pure logic (for example, `CheckHealth` takes an injected `now time.Time` for deterministic tests). Notice one deliberate template boundary: `domain.HealthStatus` retains `json:` struct tags so `internal/cli/doctor.go` can serialize diagnostic `doctor --json` output directly, whereas `internal/api/dto.go` maps `domain.HealthStatus` into a separate `api.HealthResponse` struct (adding RFC3339 string formatting and transport-only `storage` state). When adding new domain entities, keep them tag-free and map them through explicit transport DTOs whenever external wire schemas can evolve independently.
+`internal/health` owns operational reporting. `health.Check` receives the current time explicitly. The CLI doctor prints a report without touching storage. When storage is configured, the HTTP handler asks `WithStorage` to probe it before mapping the report into `api.HealthResponse`. Keep customer-facing policies in their own packages.
 
 ### Stdlib `net/http` and Isolated DTOs
 
@@ -145,7 +147,7 @@ Every default in a generated Faber project is an explicit engineering trade-off 
 
 ### Pure-Go Storage Engines and `CGO_ENABLED=0`
 
-`Makefile` builds every generated binary with `CGO_ENABLED=0` and `-trimpath`, keeping container images minimal and cross-compilation free of C toolchains. Each `--storage` engine lives exclusively under `internal/storage/<engine>/` and asserts `var _ storage.Store = (*Store)(nil)` at compile time:
+`Makefile` builds every generated binary with `CGO_ENABLED=0` and `-trimpath`, keeping container images minimal and cross-compilation free of C toolchains. Each `--storage` engine lives exclusively under `internal/storage/<engine>/` and asserts `var _ health.Pinger = (*Store)(nil)` at compile time:
 - **`sqlite` (`modernc.org/sqlite`):** default when `--storage` is passed without a value. Configures `SetMaxOpenConns(1)` and `PRAGMA busy_timeout = 5000;` so concurrent writes serialize and `:memory:` tests run under `-race` with zero external services.
 - **`postgres` (`github.com/jackc/pgx/v5/pgxpool`):** uses native `pgxpool` instead of `database/sql` wrappers, enforces a 5-second default `ConnectTimeout` in `ParseConfig`, keeps `Ping`/`Close` nil-safe, and supports optional live database tests via `<ENV_PREFIX>_TEST_POSTGRES_DSN`. `<ENV_PREFIX>` is the project name upper-cased with `-` replaced by `_`, so `flag-service` reads `FLAG_SERVICE_TEST_POSTGRES_DSN`; unlike `<pkg>`, hyphens become underscores instead of being stripped.
 - **`mysql` and `mariadb` (`github.com/go-sql-driver/mysql`):** builds connections through `mysql.NewConnector` + `sql.OpenDB`, forces `ParseTime = true` to avoid `time.Time` scan errors, enforces a 5-second dial timeout, bounds pool settings (`25` max open, `5` max idle, `30m` lifetime), and keeps `internal/storage/mariadb/` distinct so SQL dialects can diverge. Live tests opt in via `<ENV_PREFIX>_TEST_MYSQL_DSN` or `<ENV_PREFIX>_TEST_MARIADB_DSN`.
@@ -170,7 +172,7 @@ In projects generated with `--web`, the Vite + React + TypeScript SPA lives in `
 ### Embedded Omarchy Plugin and Systemd Daemon
 
 - **`--omarchy` (`internal/omarchy`):** keeps the Quickshell bar plugin (`plugin/{manifest.json, Service.qml, BarWidget.qml}`) in the repository. `internal/omarchy` embeds it via `//go:embed plugin` behind `omarchy.PluginFS()`, which `embed_test.go` verifies. No non-test package imports `internal/omarchy`, so the plugin is not linked into the binary. `make install-omarchy` installs the binary to `$(INSTALLED_BIN)` and copies `internal/omarchy/plugin/*` from the source tree into `$(XDG_CONFIG_HOME)/omarchy/plugins/<plugin-id>/` (default `~/.config`), replacing `@APP_BIN@` with the installed binary path. It then triggers `omarchy-shell shell rescanPlugins` when available.
-- **`--daemon` (`internal/daemon` + `packaging/systemd/<name>.service`):** coordinates long-running lifecycle and graceful `SIGINT`/`SIGTERM` shutdown alongside a ready-to-install user systemd unit (`ExecStart=%h/.local/bin/<name>[ daemon]`). `daemon.Config` exposes both `DSN` and an injectable `Store storage.Store` so tests run without starting external databases.
+- **`--daemon` (`internal/daemon` + `packaging/systemd/<name>.service`):** coordinates long-running lifecycle and graceful `SIGINT`/`SIGTERM` shutdown alongside a ready-to-install user systemd unit (`ExecStart=%h/.local/bin/<name>[ daemon]`). `daemon.Config` exposes both `DSN` and an injectable `Store health.Pinger` so tests run without starting external databases.
 
 ### Pinned Toolchain with `mise.toml`
 
@@ -187,10 +189,10 @@ The base and each capability ship a behavioral starter test; Go tests run under 
 | Starter test file | Verified boundary |
 |---|---|
 | `pkg/<pkg>/version_test.go` *(base)* | Unstamped `Version()` falls back to a non-empty default (`dev`) |
-| `internal/domain/health_test.go` *(base)* | Deterministic `CheckHealth` with injected `time.Time` and default fallbacks |
+| `internal/health/health_test.go` *(base)* | Deterministic `health.Check` with injected `time.Time` and default fallbacks |
 | `internal/contract/docs_test.go` *(base, managed)* | `TestDocsSidebar`, confined via `os.OpenRoot`: no broken link in `docs/_sidebar.md` or a linked directory index, and no orphan `.md` page (body links and anchors are not checked) |
 | `internal/cli/cli_test.go` (`--cli`) | In-memory `bytes.Buffer` tests for `version`, grouped `--help`, `doctor --json`, exit `64`, and `cliErrorEnvelope` |
-| `internal/api/server_test.go` (`--api`) | `httptest` on `/healthz` and `/api/v1/status`, degraded `503` via `fakeStore`, real ephemeral TCP graceful shutdown |
+| `internal/api/server_test.go` (`--api`) | `httptest` on `/healthz` and `/api/v1/status`, degraded `503` with both status fields and no leaked storage detail via `fakeStore`, real ephemeral TCP graceful shutdown |
 | `internal/storage/<engine>/store_test.go` (`--storage`) | SQLite `:memory:` + `t.TempDir()` + empty DSN rejection; Postgres/MySQL/MariaDB `ParseConfig`, canceled-context `Open`, nil-safety, and optional `*_TEST_*_DSN` live ping |
 | `internal/daemon/daemon_test.go` (`--daemon`) | Context cancellation and clean shutdown (`:memory:` for SQLite; `stubStore{}` for networked engines) |
 | `web/src/App.test.tsx` (`--web`) | Vitest suite wired into `make test-web` and `make ci-fast` |
@@ -205,12 +207,12 @@ For the underlying testing philosophy (Goodhart's Law, the 5-layer pyramid, and 
 
 ## Greenfield vs Brownfield
 
-Adopting Faber on an existing Go repository does **not** force you to rewrite your packages into `internal/domain` or `internal/api`.
+Adopting Faber on an existing Go repository leaves your package names and dependency rules in your hands.
 
 | Dimension | Greenfield (`faber new`) | Brownfield (`faber init`) |
 |---|---|---|
 | **What `faber` writes** | Full project layout (45 to 76 total files, including the 13 managed harness files and `.faber.json`) | **Only** the 13 managed harness files + `.faber.json` (never edits business code, CI, `.golangci.yml`, `Makefile`, `.gitignore`, or skills outside the `sdlc-*` set) |
-| **Package layout required** | Starts with the layered blueprint above; team owns all business code afterward | Any Go module layout with `go.mod` at root (`faber check` never requires `internal/domain` or `internal/api` paths) |
+| **Package layout required** | Starts with the layered blueprint above; team owns all business code afterward | Any Go module layout with `go.mod` at root (`faber check` never requires `internal/health` or `internal/api` paths) |
 | **`faber check` tolerances** | Audits every base invariant plus enabled capability rules | Accepts custom `depguard` rule names denying the storage driver, accepts `frontend/package.json` alongside `web/package.json`, and accepts legacy `packaging/omarchy/manifest.json` alongside `internal/omarchy/plugin/manifest.json` (see [Audit Rules and Makefile: Capability-Specific Rules](/reference/audit-and-makefile.md#capability-specific-rules)) |
 
 For the complete `faber init` ownership diagram, preflight conflict guarantees, and residual checklist workflow, see [CLI Commands: faber init](/reference/cli.md#faber-init) and [Audit Rules and Makefile](/reference/audit-and-makefile.md). [ADR 0003](/adr/0003-brownfield-init.md) records why adoption is a separate command that installs only the managed harness files.

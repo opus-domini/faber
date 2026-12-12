@@ -2,6 +2,10 @@
 
 A successful upgrade can still leave work for your team. Faber replaces the shared files. You decide how the project calls them. This guide uses the change from a plain Go test filter to a guarded documentation check as a worked example.
 
+## Existing packages stay with the team
+
+Projects generated with v0.3.0 may have `internal/domain/health.go` and `storage.Store`. New starters use `internal/health` and `health.Pinger`. An update refreshes the shared files and leaves your application, tests, local agent instructions and lint rules in place. Keep your current layout if it works. If you choose the new structure, treat it as a separate code change. Move the callers, tests, import rules and diagrams together. [ADR 0008](/adr/0008-application-boundaries.md) explains the trade-off.
+
 ## Choose the binary
 
 Read `faber version --json` and the repository’s `faber_version` in `.faber.json`. Choose the [release](/reference/releasing.md) you want to evaluate. Work from a clean, reviewable branch. The documentation follows the source tree, so older binaries can differ from the behavior described here.

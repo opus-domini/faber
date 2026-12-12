@@ -19,7 +19,7 @@ check_project() {
 	make -C "$name" tidy ci-fast
 }
 
-check_project domain
+check_project health
 check_project cobra --cli --api --storage
 check_project time --web --daemon --omarchy --storage --specs-lang pt-BR
 test -s time/internal/ui/dist/index.html

@@ -1,4 +1,4 @@
-// Package sqlite implements storage.Store backed by modernc.org/sqlite.
+// Package sqlite implements health.Pinger backed by modernc.org/sqlite.
 // By depguard rule, this is the only package allowed to import database/sql.
 package sqlite
 
@@ -10,7 +10,7 @@ import (
 	// Register the pure-Go SQLite driver.
 	_ "modernc.org/sqlite"
 
-	"[[.Module]]/internal/storage"
+	"[[.Module]]/internal/health"
 )
 
 // Store wraps an isolated SQLite database handle.
@@ -18,7 +18,7 @@ type Store struct {
 	db *sql.DB
 }
 
-var _ storage.Store = (*Store)(nil)
+var _ health.Pinger = (*Store)(nil)
 
 // Open initializes a SQLite store at dsn (use ":memory:" for ephemeral tests).
 func Open(ctx context.Context, dsn string) (*Store, error) {

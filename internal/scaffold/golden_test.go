@@ -150,52 +150,97 @@ func TestGoldenGeneratedProjectsCompileTestAndLint(t *testing.T) {
 	}
 }
 
-func TestGoldenDepguardBlocksSQLiteLeak(t *testing.T) {
+func TestGoldenImportBoundaries(t *testing.T) {
 	if testing.Short() {
-		t.Skip("skipping depguard proof in -short mode")
+		t.Skip("skipping generated lint in -short mode")
 	}
 	if _, err := exec.LookPath("golangci-lint"); err != nil {
 		if isTruthyCI() {
-			t.Fatalf("golangci-lint is required in CI: %v", err)
+			t.Fatal(err)
 		}
 		t.Skip("golangci-lint not installed")
 	}
-
-	target := filepath.Join(t.TempDir(), "guard-demo")
-	cfg := spec.ProjectConfig{
-		Name:    "guard-demo",
-		Module:  "github.com/acme/guard-demo",
-		API:     true,
-		Storage: spec.StorageSQLite,
-		GitInit: false,
+	dir := t.TempDir()
+	cfg := spec.Default("guard-demo")
+	cfg.CLI, cfg.API, cfg.Storage, cfg.GitInit = true, true, spec.StorageSQLite, false
+	if _, err := scaffold.Generate(t.Context(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := scaffold.Generate(context.Background(), cfg, scaffold.Options{TargetDir: target}); err != nil {
-		t.Fatalf("Generate: %v", err)
+	runCmd(t, dir, "go", "mod", "tidy")
+	runCmd(t, dir, "make", "lint")
+	// A compiler error (for example an import cycle) would not prove the rules.
+	probes := []struct{ path, pkg, dependency, rule, symbol string }{
+		{"internal/health/http.go", "health", "net/http", "health-boundary", "http.Client"},
+		{"internal/health/command.go", "health", "github.com/spf13/cobra", "health-boundary", "cobra.Command"},
+		{"internal/api/sql.go", "api", "database/sql", "sqlite-adapter-boundary", "sql.DB"},
+		{"internal/api/driver.go", "api", "modernc.org/sqlite", "sqlite-adapter-boundary", "sqlite.Driver"},
+		{"pkg/guarddemo/leak.go", "guarddemo", cfg.Module + "/internal/health", "pkg-no-internal", "health.Report"},
 	}
-	runCmd(t, target, "go", "mod", "tidy")
-
-	// Intentionally violate the architecture boundary by importing database/sql in internal/domain.
-	violation := `package domain
-
-import "database/sql"
-
-// LeakDB intentionally violates depguard to prove deterministic boundary enforcement.
-func LeakDB(db *sql.DB) bool {
-	return db != nil
-}
-`
-	if err := os.WriteFile(filepath.Join(target, "internal", "domain", "leak.go"), []byte(violation), 0o600); err != nil {
-		t.Fatalf("write violation: %v", err)
+	for _, probe := range probes {
+		src := "package " + probe.pkg + "\n\nimport \"" + probe.dependency + "\"\n\nvar _ *" + probe.symbol + "\n"
+		if err := os.WriteFile(filepath.Join(dir, probe.path), []byte(src), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
-
-	cmd := exec.CommandContext(context.Background(), "golangci-lint", "run", "./...")
-	cmd.Dir = target
+	runCmd(t, dir, "go", "build", "./...")
+	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "--max-same-issues=0", "./...")
+	cmd.Dir = dir
 	out, err := cmd.CombinedOutput()
 	if err == nil {
-		t.Fatal("expected golangci-lint depguard to reject database/sql inside internal/domain")
+		t.Fatal("lint accepted all deliberate violations")
 	}
-	if !strings.Contains(string(out), "depguard") {
-		t.Fatalf("expected depguard error, got:\n%s", string(out))
+	for _, probe := range probes {
+		want := "import '" + probe.dependency + "' is not allowed from list '" + probe.rule + "'"
+		found := false
+		for line := range strings.Lines(string(out)) {
+			if strings.Contains(line, probe.path+":") && strings.Contains(line, want) && strings.Contains(line, "(depguard)") {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Errorf("missing %s for %s:\n%s", want, probe.path, out)
+		}
+	}
+}
+
+func TestGoldenHealthContract(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping generated health mutations in -short mode")
+	}
+	dir := t.TempDir()
+	cfg := spec.Default("health")
+	cfg.API, cfg.Storage, cfg.GitInit = true, spec.StorageSQLite, false
+	if _, err := scaffold.Generate(t.Context(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
+		t.Fatal(err)
+	}
+	runCmd(t, dir, "go", "mod", "tidy")
+	const script = "./scripts/go-test-nonempty.sh"
+	args := []string{"TestServerHealthDegradedOnStorageError", "-count=1", "-run", "^TestServerHealthDegradedOnStorageError$", "./internal/api"}
+	runCmd(t, dir, script, args...)
+	file := filepath.Join(dir, "internal/api/server.go")
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ field, value, message string }{
+		{"Status", "ok", "unexpected degraded response"},
+		{"Storage", "ok", "unexpected degraded response"},
+		{"Service", "private-connection-marker", "response leaked connection details"},
+	} {
+		t.Run(tc.field, func(t *testing.T) {
+			const call = "payload := toHealthResponse(report)"
+			mutated := strings.Replace(string(src), call, call+"\n\tpayload."+tc.field+" = \""+tc.value+"\"", 1)
+			if err := os.WriteFile(file, []byte(mutated), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.CommandContext(t.Context(), script, args...)
+			cmd.Dir = dir
+			out, err := cmd.CombinedOutput()
+			if err == nil || !strings.Contains(string(out), tc.message) {
+				t.Fatalf("expected the generated test to catch %s corruption:\n%s", tc.field, out)
+			}
+		})
 	}
 }
 
@@ -226,7 +271,7 @@ func TestGoldenDocsGate(t *testing.T) {
 		t.Skip("skipping generated Make integration in -short mode")
 	}
 	dir := t.TempDir()
-	cfg := spec.Default("domain")
+	cfg := spec.Default("health")
 	cfg.GitInit = false
 	if _, err := scaffold.Generate(t.Context(), cfg, scaffold.Options{TargetDir: dir}); err != nil {
 		t.Fatal(err)

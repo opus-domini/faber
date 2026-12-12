@@ -26,7 +26,7 @@ func newUpdateCmd(stdoutIsTTY func() bool) *cobra.Command {
 			"SHA-256 conflict detection confined to the repository root via os.OpenRoot.\n\n" +
 			"OWNERSHIP & SAFETY:\n" +
 			"  - Requires an existing .faber.json manifest (use `faber init` to adopt brownfield repositories).\n" +
-			"  - Never modifies application business code (cmd/, internal/domain/, internal/api/, Makefile).\n" +
+			"  - Never modifies application business code (cmd/, internal/health/, internal/api/, Makefile).\n" +
 			"  - The checklist covers team-owned files. Retired files stay on disk for manual review.\n" +
 			"  - Downgrades are refused even with --force. A dev build can preview a release but cannot replace it.\n" +
 			"  - Untouched files (disk hash == .faber.json baseline) update automatically.\n" +
