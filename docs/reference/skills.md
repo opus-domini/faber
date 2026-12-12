@@ -13,55 +13,41 @@ Applying the **principle of least privilege** to agent workflows targets two cla
 
 Accordingly, 6 of the 8 skills are **read-only over code and docs**: 4 write one artifact each inside `specs/`, `sdlc-preview` writes only disposable files under `.work/tmp/`, and `sdlc-challenge` returns a Decision Block that is distilled into an existing `specs/` or `docs/adr/` slot. Only 2 skills write beyond their own artifact: `sdlc-implement` (code, tests, `plan.md` evidence, and any `docs/` update the approved plan assigns to a milestone) and `sdlc-docs` (`docs/`, `docs/adr/`, and `README.md`, never Go code).
 
-The diagram maps each skill to the paths its `SKILL.md` lets it write: solid arrows are direct writes, and dotted arrows are writes that depend on a caller or on the plan.
+Follow a row to see what a skill produces. The first four write a single record in the initiative’s `specs/` directory. The other four have different scopes.
+
+<div class="mermaid-pair">
 
 ```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 44, 'rankSpacing': 80, 'padding': 8, 'subGraphTitleMargin': {'top': 0, 'bottom': 4}}}}%%
 flowchart LR
-  subgraph SG_RO["Read-Only (Code and Docs)"]
-    PREV["sdlc-preview (optional)"]
-    SPEC["sdlc-specify"]
-    RES["sdlc-research"]
-    PLAN["sdlc-plan"]
-    REV["sdlc-review"]
-    CHAL["sdlc-challenge (optional)"]
-  end
-
-  subgraph SG_WR["Write Skills"]
-    IMP["sdlc-implement"]
-    DOCS["sdlc-docs"]
-  end
-
-  subgraph SG_TARGETS["Write Targets"]
-    T_PREV[".work/tmp/previews/<br/>(disposable HTML)"]
-    T_SPECS["specs/{YYYY-MM}/{DD}-{slug}/<br/>spec.md, research.md,<br/>plan.md, review.md"]
-    T_CODE["Code and tests"]
-    T_DOCS["docs/, docs/assets/,<br/>docs/adr/, README.md"]
-  end
-
-  PREV -->|"offline preview"| T_PREV
-  SPEC -->|"spec.md"| T_SPECS
-  RES -->|"research.md"| T_SPECS
-  PLAN -->|"plan.md"| T_SPECS
-  REV -->|"review.md"| T_SPECS
-  CHAL -.->|"decision block"| T_SPECS
-  IMP -->|"updates checkboxes"| T_SPECS
-  IMP -->|"code, tests"| T_CODE
-  IMP -.->|"planned docs tasks"| T_DOCS
-  DOCS -->|"living docs"| T_DOCS
-
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-
-  class SPEC,RES,PLAN,REV,PREV,CHAL readonly
-  class IMP,DOCS core
-  class T_SPECS,T_CODE,T_DOCS domain
-  class T_PREV neutral
+  accTitle: Initiative records
+  accDescr: Specify writes the spec, research records comparisons, plan defines milestones and review records an independent verdict.
+  S("sdlc-specify"):::entry --> F("spec.md"):::core
+  R("sdlc-research"):::entry --> A("research.md"):::core
+  P("sdlc-plan"):::entry --> L("plan.md"):::core
+  V("sdlc-review"):::entry --> B("review.md"):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
 ```
 
-*Outside gitignored `.work/` scratch, each skill writes only the paths drawn for it; these scopes are `SKILL.md` instructions, backed mechanically only by `specs-no-binaries` and `check-preview.sh`. `sdlc-challenge` edits no versioned file: the invoking skill or a human distills its Decision Block into `spec.md`, `research.md`, `plan.md`, or an ADR. Legend: teal = read-only skill, indigo = write skill, green = versioned target, slate = disposable target. Omitted: gitignored scratch under `.work/` (reference clones, gate logs, challenge notes, preview screenshots).*
+```mermaid
+flowchart LR
+  accTitle: Other outputs
+  accDescr: Preview produces disposable HTML. Challenge returns a decision for the caller to record. Implement changes code and tests. Docs maintains living documentation.
+  P("sdlc-preview"):::entry --> H("Local HTML"):::data
+  C("sdlc-challenge"):::entry -.-> D("Decision block"):::data
+  I("sdlc-implement"):::action --> T("Code and tests"):::core
+  S("sdlc-docs"):::action --> L("Living docs"):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
+```
+
+</div>
+
+The dotted line is a handoff. `sdlc-challenge` returns a decision block to a human or the invoking skill, which records it in `spec.md`, `research.md`, `plan.md` or an ADR. The preview stays in `.work/tmp/previews/`.
+
+`sdlc-implement` also updates milestone evidence in `plan.md` and can handle documentation tasks assigned by the plan. `sdlc-docs` maintains `docs/`, including assets and ADRs, and `README.md`.
 
 > **Enforcement model:** these write scopes are instructions in each `SKILL.md`; `faber` does not sandbox agents or restrict file access. Two mechanical checks back the costliest rules. `faber check` fails the `specs-no-binaries` [base invariant](/reference/audit-and-makefile.md#base-invariants) when a file under `specs/` has a blocked media or HTML extension, such as `.png`, `.pdf`, or `.html`. Generated CI does not run `faber check`; to make the rule blocking, add the steps in [Quickstart: GitHub Actions CI Integration](/getting-started/quickstart.md#github-actions-ci-integration). `sdlc-preview` instructs the agent to run `check-preview.sh`, which rejects a preview outside `.work/tmp/previews/` or without the `non-authoritative` banner. It also rejects content that breaks offline `file://` viewing, such as external scripts or stylesheets, `type="module"`, or `fetch()` calls. For hard limits, pair the skills with your agent runtime's permission settings; see [Operating Model: Why Mechanical Guardrails Beat Prompts](/overview/sdlc-model.md#why-mechanical-guardrails-beat-prompts).
 

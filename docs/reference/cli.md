@@ -154,51 +154,44 @@ Adopts an existing Go repository (brownfield): it writes the 13 managed harness 
 
 ### Ownership Boundary and Safety Flow
 
-The flow shows how `faber init` ends once its `go.mod`, symlink, schema and version checks pass. Hexagons are decisions, solid arrows are the path a run takes, and dotted arrows mark the team-owned files that `init` never writes but still audits.
+Follow the default path after the `go.mod`, symlink, schema and version checks. Even a preview checks for conflicts. The second diagram starts only when the first one reaches **Ready**.
+
+<div class="mermaid-pair">
 
 ```mermaid
-flowchart TD
-  START["faber init [path]<br/>requires go.mod; rejects symlinks"]
-  HAS_M{{".faber.json exists?"}}
-  REFUSE["exit 1: already initialized<br/>hint: run faber update"]
-  CONF{{"Any managed file differs<br/>from canonical?"}}
-  ABORT["Abort: exit 1, zero writes<br/>conflict list"]
-  DRY{{"--dry-run?"}}
-  PLAN["Plan only: exit 0<br/>zero writes"]
-  WRITE["Write the 13 managed files,<br/>each atomically, then .faber.json"]
-  TEAM["Team-owned files<br/>Go code, CI, Makefile,<br/>.golangci.yml, .gitignore"]
-  CHECK["Residual checklist<br/>failing audit rules + hints"]
-
-  START --> HAS_M
-  HAS_M -->|"no, or --force"| CONF
-  CONF -->|"no, or --force"| DRY
-  DRY -->|"no"| WRITE
-  WRITE --> CHECK
-  HAS_M -->|"yes, no --force"| REFUSE
-  CONF -->|"yes, no --force"| ABORT
-  DRY -->|"yes"| PLAN
-  PLAN --> CHECK
-  ABORT --> CHECK
-  WRITE -. "never written" .-> TEAM
-  TEAM -. "audited" .-> CHECK
-  REFUSE ~~~ ABORT
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef gate fill:#b45309,stroke:#fbbf24,color:#fefce8,stroke-width:2px
-  classDef danger fill:#be123c,stroke:#fb7185,color:#fff1f2,stroke-width:1.5px
-
-  class START entry
-  class HAS_M,CONF,DRY gate
-  class WRITE core
-  class PLAN,CHECK readonly
-  class TEAM domain
-  class REFUSE,ABORT danger
+flowchart TB
+  accTitle: 1. Adoption checks
+  accDescr: Without force, an existing manifest directs you to update. A conflict in any managed file stops adoption before anything is written.
+  A(["faber init"]):::entry --> B{{"Already adopted?"}}:::gate
+  B -->|Yes| C("<b>Exit 1</b><br/>Use update"):::stop
+  B -->|No| D{{"Managed file<br/>conflict?"}}:::gate
+  D -->|Yes| H("<b>Exit 1</b><br/>No writes"):::stop
+  D -->|No| K(["Ready"]):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
 ```
 
-*Only one path writes to disk: each managed file atomically, then `.faber.json`. The refusal, the conflict abort, and `--dry-run` write nothing, and team-owned files are outside `init`'s write set.*
+```mermaid
+flowchart TB
+  accTitle: 2. Preview or apply
+  accDescr: A dry run previews the plan. An apply writes the managed files before the manifest. Both paths report outstanding work for the team.
+  R(["Ready"]):::core --> DRY{{"--dry-run?"}}:::gate
+  DRY -->|Yes| PLAN("<b>Preview</b><br/>No writes"):::entry
+  DRY -->|No| WRITE("<b>Apply</b><br/>Managed files"):::action
+  WRITE --> M(".faber.json"):::action
+  M --> C(["Residual checklist"]):::core
+  PLAN --> C
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+```
+
+</div>
+
+**What changes with `--force`?** It allows reinitialization and replacement of conflicting managed files. It cannot override an unsafe path or permit a downgrade. Team-owned files remain outside the write set. A file conflict also returns a residual checklist, even though adoption stops.
 
 ### Adoption Safety Guarantees
 
@@ -355,58 +348,45 @@ If `.faber.json` does not exist, exits `1` and directs you to run `faber init` f
 
 **3-way** means each managed file is classified by comparing three versions: the file on disk, its SHA-256 baseline in `.faber.json`, and the canonical content embedded in the installed `faber` binary. Files are replaced whole, never merged.
 
-The run checks `.faber.json` once, then classifies each managed file; every leaf below `For each managed file` is the `action` reported for that file.
+After validating the manifest, Faber evaluates each managed path. Only a file whose contents **differ from the installed release** needs the second comparison.
+
+<div class="mermaid-pair">
 
 ```mermaid
-%%{init: {'flowchart': {'rankSpacing': 40}}}%%
-flowchart TD
-  START["faber update [path]<br/>os.OpenRoot + symlink preflight"]
-  HAS_M{{".faber.json exists?"}}
-  NO_M["exit 1<br/>Run faber init"]
-  LOOP["For each managed file"]
-  EXIST{{"File exists<br/>on disk?"}}
-  CREATE["created<br/>Write asset"]
-  EQ_CAN{{"Disk ==<br/>canonical?"}}
-  PERM{{"Executable<br/>+x ok?"}}
-  UNCH["unchanged"]
-  CHMOD["updated<br/>Restore +x"]
-  UNTOUCHED{{"Disk SHA-256<br/>== baseline?"}}
-  AUTO["updated<br/>Auto-upgrade"]
-  FORCE{{"--force<br/>passed?"}}
-  OVER["updated<br/>Overwrite"]
-  CONF["conflict: stop batch<br/>exit 1, zero writes"]
-
-  START --> HAS_M
-  HAS_M -->|"no"| NO_M
-  HAS_M -->|"yes"| LOOP
-  LOOP --> EXIST
-  EXIST -->|"no"| CREATE
-  EXIST -->|"yes"| EQ_CAN
-  EQ_CAN -->|"yes"| PERM
-  PERM -->|"yes"| UNCH
-  PERM -->|"no"| CHMOD
-  EQ_CAN -->|"no"| UNTOUCHED
-  UNTOUCHED -->|"yes (untouched)"| AUTO
-  UNTOUCHED -->|"no (edited or untracked)"| FORCE
-  FORCE -->|"yes"| OVER
-  FORCE -->|"no"| CONF
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-  classDef gate fill:#b45309,stroke:#fbbf24,color:#fefce8,stroke-width:2px
-  classDef danger fill:#be123c,stroke:#fb7185,color:#fff1f2,stroke-width:1.5px
-
-  class START entry
-  class LOOP neutral
-  class HAS_M,EXIST,EQ_CAN,PERM,UNTOUCHED,FORCE gate
-  class UNCH readonly
-  class CREATE,CHMOD,AUTO,OVER core
-  class NO_M,CONF danger
+flowchart TB
+  accTitle: 1. Compare to release
+  accDescr: A missing file is created. A file already matching the release stays unchanged unless it needs executable permissions. Different content goes to the baseline check.
+  P(["Managed path"]):::entry --> E{{"File exists?"}}:::gate
+  E -->|No| C("created"):::core
+  E -->|Yes| T{{"Matches<br/>release?"}}:::gate
+  T -->|Yes| K("unchanged*"):::core
+  T -->|No| B("Check baseline"):::action
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
 ```
 
-*Each action is a proposal until the full set passes preflight.*
+```mermaid
+flowchart TB
+  accTitle: 2. Compare to baseline
+  accDescr: An untouched file can be updated. If the baseline is missing or differs, only force permits replacement. Otherwise the entire batch stops.
+  B("Check baseline"):::action --> U{{"Matches<br/>saved hash?"}}:::gate
+  U -->|Yes| A("<b>updated</b><br/>Upgrade"):::core
+  U -->|No| F{{"--force?"}}:::gate
+  F -->|Yes| O("<b>updated</b><br/>Overwrite"):::action
+  F -->|No| X("<b>conflict</b><br/>Stop batch"):::stop
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
+```
+
+</div>
+
+\* If a managed executable has the right bytes but lacks execute permission, the action is `updated` to restore that permission. A missing baseline counts as a failed hash match.
+
+Every action remains a proposal until the full set passes preflight. A single unresolved conflict blocks all writes.
 
 ### Two-Phase Execution
 

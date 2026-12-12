@@ -60,55 +60,45 @@ At Human Gate #1 (Scope) a person approves `spec.md` before `sdlc-plan` runs; at
 
 The 8 canonical skills (6 core lifecycle skills plus optional read-only `sdlc-preview` and `sdlc-challenge`) separate **read-only** phases from **controlled write** phases to avoid two recurring agent errors: writing code prematurely during discovery, and a reviewer silently patching issues instead of producing an auditable verdict. These write scopes are instructions in each `SKILL.md`, not a sandbox; see [SDLC Skills Catalog: Write-Scope Boundaries](/reference/skills.md#write-scope-boundaries).
 
-The diagram traces the Standard track from top to bottom: solid arrows are the required path, and dotted arrows are optional aids and the post-review fix loop.
+Read the Standard track in two steps. A person decides what to build and approves the design. The agent can then implement the agreed work. A reviewer who finds a defect returns it to the implementer.
+
+<div class="mermaid-pair">
 
 ```mermaid
-%%{init: {'flowchart': {'nodeSpacing': 28, 'rankSpacing': 28}}}%%
 flowchart TB
-  RES["sdlc-research<br/>optional: research.md"]
-  PV["sdlc-preview<br/>optional: HTML preview"]
-  REQ["Issue or request"]
-  S["1. sdlc-specify: spec.md"]
-  G1{{"Human Gate #1: Scope"}}
-  P["2. sdlc-plan: plan.md (milestones)"]
-  G2{{"Human Gate #2: Design"}}
-  I["3. sdlc-implement: code, tests"]
-  V["4. sdlc-review: review.md only"]
-  D["5. sdlc-docs: docs/, README.md"]
-  PR["Pull Request: make ci-fast in CI"]
-  CH["sdlc-challenge<br/>optional: One-Way Doors"]
-
-  REQ -.-> RES -.-> S
-  S -.-> PV
-  PV -.-> G1
-  P -.-> PV2["Optional plan preview"]:::neutral -.-> G2
-  REQ --> S --> G1 --> P --> G2 --> I --> V
-  V -->|"approved"| D --> PR
-  V -.->|"fix(review)"| I
-  P -.-> CH -.-> G2
-
-  classDef entry fill:#1d4ed8,stroke:#60a5fa,color:#f8fafc,stroke-width:1.5px
-  classDef core fill:#4338ca,stroke:#818cf8,color:#f8fafc,stroke-width:1.5px
-  classDef readonly fill:#0f766e,stroke:#2dd4bf,color:#f8fafc,stroke-width:1.5px
-  classDef domain fill:#047857,stroke:#34d399,color:#f8fafc,stroke-width:1.5px
-  classDef neutral fill:#334155,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-  classDef gate fill:#b45309,stroke:#fbbf24,color:#fefce8,stroke-width:2px
-
-  class REQ entry
-  class S,P,V readonly
-  class I,D core
-  class PR domain
-  class RES,PV,CH neutral
-  class G1,G2 gate
+  accTitle: 1. Human decisions
+  accDescr: A request becomes a spec. A person approves scope before planning and design before implementation.
+  REQ(["Request"]):::entry --> S("<b>sdlc-specify</b><br/>Write spec.md"):::action
+  S --> G1{{"<b>Human gate 1</b><br/>Approve scope"}}:::gate
+  G1 --> P("<b>sdlc-plan</b><br/>Write plan.md"):::action
+  P --> G2{{"<b>Human gate 2</b><br/>Approve design"}}:::gate
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
 ```
 
-The two diamonds are human decisions. The optional paths help resolve uncertainty. The solid path ends in PR checks. A passing build has no authority to approve scope, design or publication.
+```mermaid
+flowchart TB
+  accTitle: 2. Delivery and review
+  accDescr: With the design approved, implement and verify. The reviewer records findings, sends fixes back to implementation or approves the change for documentation and PR checks.
+  I("<b>sdlc-implement</b><br/>Code and test"):::action --> V("<b>sdlc-review</b><br/>Write review.md"):::entry
+  V -.->|Revise| I
+  V -->|Approved| D("<b>sdlc-docs</b><br/>Update living docs"):::action
+  D --> PR(["PR · make ci-fast"]):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+```
+
+</div>
+
+**When a decision needs more evidence**, use `sdlc-research` to compare alternatives or `sdlc-challenge` to test a costly assumption. Before either human gate, `sdlc-preview` can make the spec or plan easier to review. Bring edits back into Markdown. A successful build grants no permission to publish.
 
 Milestones in `plan.md` declare their `docs/` impact, and each acceptance criterion (`AC-*`) is cited by a validation tag such as `M01.VAL01 (AC-01)` that names the check proving it (instructed by `sdlc-plan`; no code checks it). `sdlc-implement` stops when the repository has no commit yet, so create the green baseline commit right after scaffolding ([Quickstart: Create a Project](/getting-started/quickstart.md#_2-create-a-project)). `sdlc-review` audits the diff on 6 axes and records an `AC Traceability` table in `review.md`; under Axis 5 it flags an unproven `AC-*` or test theater as `MAJOR`, and under Axis 6 it flags material documentation drift as `MAJOR`. After review, `sdlc-docs` distills the change into living docs and validates with `make docs-check` before the Pull Request.
 
 ## Post-Review Remediation Loop
 
-This loop is the dotted `fix(review)` edge in the SDLC Flow diagram. It preserves the principle of least privilege without stalling fixes after review:
+Follow the dotted **Revise** arrow when the review finds a problem. The reviewer records what failed and the implementer owns the fix.
 
 1. By instruction in its `SKILL.md`, `sdlc-review` reads code, docs, and `plan.md` and writes only `specs/{YYYY-MM}/{DD}-{slug}/review.md`.
 2. If the review requests changes, `sdlc-implement` fixes the findings on the same branch, runs `make ci-fast` and records the outcome. Dedicated `fix(review)` commits require explicit authorization.
