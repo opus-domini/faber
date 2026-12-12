@@ -90,7 +90,9 @@ Suggested commit — `feat(scaffold)!: isolate health and protect feature bounda
 
 ## 6. Final integrated validation
 
-- [ ] All local milestones and acceptance criteria AC-01 through AC-06 verified.
-- [ ] Run `make ci-full` and inspect the scoped diff for artifacts, secrets and changes outside the initiative.
-- [ ] Independent review completed before the authorized push.
+The first review blocked release. After 19dd953 and 003a1e8, all three independent reviewers approved integration. The re-evaluation in `review.md` records the negative cases and repeated gates. The post-merge check below is intentionally open in this pre-publication snapshot.
+
+- [x] All local milestones and acceptance criteria AC-01 through AC-06 verified.
+- [x] Run `make ci-full` and inspect the scoped diff for artifacts, secrets and changes outside the initiative.
+- [x] Independent review completed before the authorized push.
 - [ ] M05.VAL03 (AC-07) — After merge verify the exact CI runs, public Pages, tag, signature, hashes, installed version, exercise and upgrade. Record post-merge evidence in the release handoff.
