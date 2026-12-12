@@ -1238,19 +1238,43 @@ body.close .sidebar-toggle {
 }
 
 /* Mermaid diagrams, inline zoom toolbar & fullscreen lightbox */
+.mermaid-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+
+.mermaid-pair .mermaid-frame {
+  margin: 0;
+}
+
 .mermaid-frame {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   margin: 1.5rem 0;
   border-radius: var(--radius);
-  background: rgba(13, 20, 34, 0.82);
+  background: var(--code-bg);
   border: 1px solid var(--border);
 }
 
+.mermaid-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.625rem 0.5rem 1rem;
+  color: var(--text-strong);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
 .mermaid-toolbar {
-  position: absolute;
-  top: 0.55rem;
-  right: 0.55rem;
-  z-index: 2;
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -1312,18 +1336,22 @@ body.close .sidebar-toggle {
 }
 
 .mermaid-frame .mermaid {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   border: 0;
-  background: transparent;
-  padding: 2.6rem 1.25rem 1.35rem;
+  background: radial-gradient(circle, rgba(148, 163, 184, 0.12) 0.8px, transparent 1px) center / 18px 18px;
+  padding: 1rem 0.5rem;
   overflow: auto;
   cursor: zoom-in;
 }
 
 .mermaid svg {
   display: block;
-  margin: 0 auto;
-  max-width: none;
+  flex: none;
+  margin: auto;
+  max-width: 100%;
   height: auto;
 }
 
@@ -2346,6 +2374,18 @@ body.close .sidebar-toggle {
 
   .mermaid-lightbox-bar {
     justify-content: flex-end;
+  }
+}
+
+/* Give diagrams a little of the article gutter on narrow phones. */
+@media (max-width: 379px) {
+  .mermaid-pair,
+  .mermaid-frame {
+    margin-inline: -0.75rem;
+  }
+
+  .mermaid-frame .mermaid {
+    padding-inline: 0.25rem;
   }
 }
 
