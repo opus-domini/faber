@@ -137,7 +137,7 @@ browser wait --fn 'location.hash === "#/" && document.querySelector("#main .lear
 browser wait --fn 'scrollY === 0 && document.querySelector("#main h1").getBoundingClientRect().top >= 0' --timeout 2500
 browser eval '
 	if (document.querySelector("#main .mermaid-frame").getBoundingClientRect().bottom > innerHeight)
-		throw Error("The introduction and the ownership diagram must fit in one laptop viewport");
+		throw Error("The introduction and the workflow diagram must fit in one laptop viewport");
 '
 
 # The exercise should expose the decision before the reader opens the draft.
