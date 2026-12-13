@@ -21,7 +21,9 @@ func CheckPreview(ctx context.Context, root *os.Root, rel string) (string, error
 		(!strings.HasSuffix(rel, ".html") && !strings.HasSuffix(rel, ".htm")) {
 		return "", errors.New("expected .work/tmp/previews/<name>.html or .htm")
 	}
-	if _, err := safefs.StatRegularNoSymlink(root, rel); err != nil {
+	if _, err := safefs.StatRegularNoSymlink(root, rel); errors.Is(err, fs.ErrNotExist) {
+		return "", errors.New("no preview at " + rel)
+	} else if err != nil {
 		return "", err
 	}
 	guard, err := templates.PreviewGuard()
@@ -35,7 +37,8 @@ func CheckPreview(ctx context.Context, root *os.Root, rel string) (string, error
 	cmd.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C"}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		if msg := strings.TrimSpace(string(out)); msg != "" {
+		// The guard labels its own lines for a terminal. The caller adds the label here.
+		if msg := strings.TrimPrefix(strings.TrimSpace(string(out)), "FAIL: "); msg != "" {
 			return "", errors.New(msg)
 		}
 		return "", err

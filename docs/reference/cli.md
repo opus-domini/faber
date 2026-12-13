@@ -195,7 +195,7 @@ Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- ad
 faber preview check .work/tmp/previews/<name>.html
 ```
 
-Checks that a preview lives under `.work/tmp/previews/`, carries the disposable banner and loads nothing from the network. It prints the `file://` URL to open. The guard needs `/bin/sh` and standard Unix tools, and it never runs the HTML.
+Checks that a preview lives under `.work/tmp/previews/`, carries the disposable banner, names the record it comes from and loads nothing from the network. It refuses when Git does not ignore `.work/`, so a preview never reaches a commit. It prints the `file://` URL to open. The guard needs `/bin/sh` and standard Unix tools, and it never runs the HTML.
 
 ### faber work clean
 

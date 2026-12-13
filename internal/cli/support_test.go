@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"regexp"
 	"slices"
@@ -60,15 +62,41 @@ func TestEmbeddedPreview(t *testing.T) {
 	t.Chdir(t.TempDir())
 	const base = ".work/tmp/previews/"
 	const path = base + "check this.html"
-	const banner = `<header data-faber-preview="non-authoritative"></header>`
+	const banner = `<header data-faber-preview="non-authoritative">Source: specs/2026-12/13-expire-stale-reservations/spec.md</header>`
 	putFile(t, ".agents/skills/faber-preview/scripts/check-preview.sh", "touch unexpected")
 	putFile(t, path, banner)
+	refusal := func(target string) string {
+		t.Helper()
+		var diag bytes.Buffer
+		if code := execute(t.Context(), strings.NewReader(""), io.Discard, &diag, []string{"preview", "check", target}, defaultDeps()); code != 1 {
+			t.Fatalf("%s: exit=%d %s", target, code, diag.String())
+		}
+		return diag.String()
+	}
+	// A preview is vouched for only where Git ignores .work/, so it cannot reach a commit.
+	if got := refusal(path); got != "Error: .gitignore does not protect .work/. Run `faber init` to add the rule\n" {
+		t.Fatal(got)
+	}
+	putFile(t, ".gitignore", ".work/\n")
 	if out := cliResult(t, 0, "preview", "check", path, "--json"); !strings.Contains(out, "check%20this.html") {
 		t.Fatal(out)
 	}
 	cliResult(t, 0, "preview", "check", path)
 	assertMissing(t, "unexpected")
 	cliResult(t, 1, "preview", "check", base+"../previews/check this.html")
+	// Each refusal is said in Faber's words, once, without the guard's own label.
+	for content, want := range map[string]string{
+		`<header data-faber-preview="non-authoritative">Source: specs/{YYYY-MM}/{DD}-{slug}/plan.md</header>`: "Error: the banner still shows the placeholder source. Name the record this preview comes from: ",
+		"<header>Source: specs/2026-12/13-expire-stale-reservations/spec.md</header>":                         "Error: missing required banner marker ",
+	} {
+		putFile(t, path, content)
+		if got := refusal(path); !strings.HasPrefix(got, want) {
+			t.Fatalf("got %q, want prefix %q", got, want)
+		}
+	}
+	if got := refusal(base + "absent/view.html"); got != "Error: no preview at "+base+"absent/view.html\n" {
+		t.Fatal(got)
+	}
 	for _, bad := range []string{"", "missing", banner + `<script src="https://example.org"></script>`, banner + `<script src = "https://example.org/lib.js"></script>`,
 		banner + "<script\n src='//example.org/script'></script>", banner + `<img src='https://example.org/image'>`,
 		banner + `<style>div { background: url( "//example.org/x" ) }</style>`,

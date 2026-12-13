@@ -7,6 +7,7 @@ import (
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/portal"
+	"github.com/opus-domini/faber/internal/workspace"
 )
 
 func newDecisionDraftCmd() *cobra.Command {
@@ -36,11 +37,15 @@ func newPreviewCmd() *cobra.Command {
 			"human decision. It is disposable: the Markdown record stays the source."}
 	group.AddCommand(&cobra.Command{Use: "check <path>", Short: "Check that a preview is disposable and works offline",
 		Long: "Check one file under .work/tmp/previews/: it must carry the disposable\n" +
-			"banner and load nothing from the network. Prints the file:// URL to open.\n" +
-			"A passing check still needs a look in a browser.",
+			"banner, name the record it comes from and load nothing from the network.\n" +
+			"Git must ignore .work/, so a preview never reaches a commit.\n" +
+			"Prints the file:// URL to open. A passing check still needs a look in a browser.",
 		Example: "  faber preview check .work/tmp/previews/expire-stale-reservations.html",
 		Args:    oneArg, RunE: func(cmd *cobra.Command, args []string) error {
 			return readProject(cmd, func(root *os.Root) error {
+				if err := workspace.RequireProtection(root); err != nil {
+					return err
+				}
 				address, err := portal.CheckPreview(cmd.Context(), root, args[0])
 				if err != nil {
 					return err

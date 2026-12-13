@@ -281,6 +281,19 @@ func (p Plan) protect(root *os.Root) error {
 	return f.Sync()
 }
 
+// RequireProtection fails unless Git is told to ignore .work/. A command that removes or
+// vouches for local material calls it first, so nothing kept there can reach a commit.
+func RequireProtection(root *os.Root) error {
+	state, err := Inspect(root)
+	if err != nil {
+		return err
+	}
+	if !state.Protected() {
+		return errors.New(".gitignore does not protect .work/. Run `faber init` to add the rule")
+	}
+	return nil
+}
+
 // Clean removes only a checkout's designated disposable directory. The ignore
 // policy, the directory types, Git tracking and the ownership marker guard the
 // deletion. The state of the shared skills does not.
@@ -292,14 +305,10 @@ func Clean(root *os.Root, preview bool) (bool, error) {
 		}
 		defer func() { _ = lock.Close() }()
 	}
-	state, err := Inspect(root)
-	if err != nil {
+	if err := RequireProtection(root); err != nil {
 		return false, err
 	}
-	if !state.Protected() {
-		return false, errors.New(".gitignore does not protect .work/. Run `faber init` to add the rule")
-	}
-	if _, err = root.Lstat(tmpDir); errors.Is(err, fs.ErrNotExist) {
+	if _, err := root.Lstat(tmpDir); errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	} else if err != nil {
 		return false, err

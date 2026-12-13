@@ -87,7 +87,7 @@ Eight skills, two preview resources and the guide to initiative records.
 | `.agents/skills/faber-plan/SKILL.md` | Core skill: write `plan.md` |
 | `.agents/skills/faber-preview/SKILL.md` | Optional skill: build a disposable offline HTML preview |
 | `.agents/skills/faber-preview/assets/preview-shell.html` | HTML template that `faber-preview` fills in |
-| `.agents/skills/faber-preview/scripts/check-preview.sh` | Executable (`+x`): guard for a preview's location, marker, and offline-only content |
+| `.agents/skills/faber-preview/scripts/check-preview.sh` | Executable (`+x`): guard for a preview's location, marker, source record and offline-only content |
 | `.agents/skills/faber-research/SKILL.md` | Core skill: write `research.md` from external references |
 | `.agents/skills/faber-review/SKILL.md` | Core skill: audit the diff into `review.md` |
 | `.agents/skills/faber-specify/SKILL.md` | Core skill: write `spec.md` |
