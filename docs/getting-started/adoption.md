@@ -1,0 +1,61 @@
+# Adopt a repository
+
+[Install Faber](installation.md), open the project root and run one command.
+
+```bash
+faber init
+```
+
+```text
+Faber init · /home/you/service
+Installed 8 skills in .agents/skills/ and the records guide at specs/README.md.
+Protected .work/ and created .faber.json.
+All 6 checks passed. Faber is ready.
+Example: faber spec new expire-stale-reservations --compact
+```
+
+To see the plan without writing anything, run `faber init --dry-run` first.
+
+## What changes?
+
+```text
+service/
+├── .agents/skills/faber-*/    Eight skills and two preview resources
+├── .faber.json                Version, languages and file hashes
+├── .gitignore                 One added rule: /.work/
+├── .work/                     Local scratch space, ignored by Git
+└── specs/README.md            Where the records of each change live
+```
+
+| Area | Result | Commit it? |
+|---|---|---|
+| Shared workflow | The [eleven managed files](../reference/manifest.md#managed-files): skills, preview resources and `specs/README.md` | Yes |
+| Project settings | `.faber.json` records the version, the languages and a hash of each managed file | Yes |
+| Ignore rule | `/.work/` in the root `.gitignore`, unless a rule already covers it | Yes |
+| Local work | `.work/` with [temporary files and references](../project/workspace.md) | No |
+
+Your application code, build and CI are not touched.
+
+## When adoption stops
+
+`init` checks everything before it writes. It stops, and changes nothing, when it finds one of these.
+
+| It found | What to do |
+|---|---|
+| A file at a managed path with different content | Move or rename your file, then run `faber init` again. |
+| Ignore rules that conflict over `.work/` | Read the reported rule and fix it. `init` never rewrites an ambiguous `.gitignore`. |
+| Files already in `.work/tmp/` | Move them elsewhere. Faber only cleans a directory it created. |
+
+## Options
+
+| Need | Command |
+|---|---|
+| Records in another language than the docs | `faber init --docs-lang en --specs-lang pt-BR` |
+| Adopt a directory other than the current one | `faber -C ../service init` |
+| Change the languages later | Run `faber init` again with the language flags. |
+
+Running `init` again keeps the installed files and the recorded version. Use [`faber update`](../guides/upgrades.md) to move to a newer version of the skills.
+
+After adoption, every other command finds the project from any subdirectory, the way Git does.
+
+**Next:** [Connect your agent](../workflow/harness.md#connect-your-agent) · [Try the tutorial](quickstart.md) · [Add a documentation portal](../project/documentation.md)

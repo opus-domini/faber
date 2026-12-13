@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="[[.DocsLang]]">
+<head>
+  <meta charset="UTF-8">
+  <title>[[htmlEscape .Name]] Docs</title>
+  <meta name="description" content="[[if .DocsIsPTBR]]Documentação de [[htmlEscape .Name]][[else]][[htmlEscape .Name]] documentation[[end]]">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="[[htmlEscape .Name]] Docs">
+  <meta property="og:description" content="[[if .DocsIsPTBR]]Documentação de [[htmlEscape .Name]][[else]][[htmlEscape .Name]] documentation[[end]]">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='12' y='6' width='40' height='52' rx='6' fill='%2338BDF8'/%3E%3Cpath d='M22 22h20M22 32h20M22 42h12' stroke='%230B0F17' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
+  <link rel="stylesheet" href="assets/css/theme.css">
+</head>
+<body>
+  <button type="button" class="skip-content">[[if .DocsIsPTBR]]Pular para o conteúdo[[else]]Skip to content[[end]]</button>
+  <noscript>
+    <p class="noscript-message">[[if .DocsIsPTBR]]Este site monta as páginas com JavaScript. As mesmas páginas são arquivos Markdown na pasta <code>docs/</code> do repositório.[[else]]This site renders its pages with JavaScript. The same pages are Markdown files in the repository's <code>docs/</code> folder.[[end]]</p>
+  </noscript>
+  <div id="app"></div>
+  <script>
+    window.$docsify = {
+      name: [[jsonQuote .Name]],
+      homepage: 'README.md',
+      loadSidebar: true,
+      alias: {
+        '/.*/_sidebar.md': '/_sidebar.md'
+      },
+      subMaxLevel: 2,
+      auto2top: true,
+      topMargin: 56,
+      relativePath: true,
+      requestHeaders: { 'Cache-Control': 'no-cache' },
+      search: {
+        paths: 'auto',
+        depth: 3,
+[[- if .DocsIsPTBR]]
+        placeholder: 'Buscar nos docs',
+        noData: 'Nenhum resultado encontrado',
+        indexing: 'Indexando...',
+        clear: 'Limpar busca',
+        overview: 'Visão geral'
+[[- else]]
+        placeholder: 'Search documentation',
+        noData: 'No results found',
+        indexing: 'Indexing...',
+        clear: 'Clear search',
+        overview: 'Overview'
+[[- end]]
+      },
+      copyCode: {
+[[- if .DocsIsPTBR]]
+        buttonText: 'Copiar',
+        errorText: 'Erro',
+        successText: 'Copiado'
+[[- else]]
+        buttonText: 'Copy',
+        errorText: 'Error',
+        successText: 'Copied'
+[[- end]]
+      },
+      mermaidZoomI18n: {
+[[- if .DocsIsPTBR]]
+        zoomOut: 'Diminuir zoom',
+        zoomIn: 'Aumentar zoom',
+        resetZoom: 'Redefinir zoom',
+        expand: 'Abrir em tela cheia com zoom',
+        close: 'Fechar',
+        image: 'Imagem ampliada',
+        hint: 'Rolar para zoom · Arrastar ou setas para mover · Clique duplo para alternar · Esc para fechar'
+[[- else]]
+        zoomOut: 'Zoom out',
+        zoomIn: 'Zoom in',
+        resetZoom: 'Reset zoom',
+        expand: 'Open fullscreen zoom view',
+        close: 'Close',
+        image: 'Enlarged image',
+        hint: 'Scroll to zoom · Drag or arrow keys to pan · Double-click to toggle · Esc to close'
+[[- end]]
+      },
+      adrI18n: {
+[[- if .DocsIsPTBR]]
+        filterPlaceholder: 'Filtrar por ID ou palavra-chave...',
+        filterAriaLabel: 'Filtrar ADRs',
+        clearFilter: 'Limpar filtro',
+        allStatuses: 'Todos',
+        sortNewest: 'Mais recentes',
+        sortOldest: 'Mais antigos',
+        sortToggleAriaLabel: 'Alternar ordem cronológica',
+        countOf: '{shown} de {total}',
+        showingOf: 'Exibindo {shown} de {total} ADRs',
+        loadMore: 'Carregar mais {count}',
+        showAll: 'Mostrar todos ({total})',
+        emptyFilter: 'Nenhum ADR corresponde aos filtros atuais.',
+        resetFilters: 'Limpar filtros',
+        breadcrumbRoot: 'Decisões (ADRs)',
+        positionOf: '{index} de {total}',
+        previousAdr: 'ADR anterior',
+        nextAdr: 'Próximo ADR',
+        allDecisions: 'Todos os ADRs',
+        relatedLabel: 'Relacionados',
+        statusLabel: 'Status',
+        dateLabel: 'Data',
+        sidebarCountAria: '{label} ({count})',
+        statusNames: {
+          accepted: 'Aceita',
+          proposed: 'Proposta',
+          superseded: 'Substituída',
+          deprecated: 'Obsoleta',
+          rejected: 'Rejeitada'
+        }
+[[- else]]
+        filterPlaceholder: 'Filter by ID or keyword...',
+        filterAriaLabel: 'Filter ADRs',
+        clearFilter: 'Clear filter',
+        allStatuses: 'All',
+        sortNewest: 'Newest first',
+        sortOldest: 'Oldest first',
+        sortToggleAriaLabel: 'Toggle chronological sort order',
+        countOf: '{shown} of {total}',
+        showingOf: 'Showing {shown} of {total} ADRs',
+        loadMore: 'Load {count} more',
+        showAll: 'Show all ({total})',
+        emptyFilter: 'No ADRs match the current filters.',
+        resetFilters: 'Reset filters',
+        breadcrumbRoot: 'Decisions (ADRs)',
+        positionOf: '{index} of {total}',
+        previousAdr: 'Previous ADR',
+        nextAdr: 'Next ADR',
+        allDecisions: 'All Decisions',
+        relatedLabel: 'Related',
+        statusLabel: 'Status',
+        dateLabel: 'Date',
+        sidebarCountAria: '{label} ({count})',
+        statusNames: {
+          accepted: 'Accepted',
+          proposed: 'Proposed',
+          superseded: 'Superseded',
+          deprecated: 'Deprecated',
+          rejected: 'Rejected'
+        }
+[[- end]]
+      }
+    };
+  </script>
+  <script src="assets/js/mermaid.js"></script>
+  <script src="assets/js/sidebar.js"></script>
+  <script src="assets/js/copy-code.js"></script>
+  <script src="assets/js/zoom-image.js"></script>
+  <script src="assets/js/search.js"></script>
+  <script src="assets/js/adr.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/docsify.min.js" integrity="sha384-KaHhgnx/OTLoJ4J33SSJsF4x1pk4I7q3s5ZOfIDHJYl6IG7Oyn2vNDsHiWJe46fD" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js" integrity="sha384-9WmlN8ABpoFSSHvBGGjhvB3E/D8UkNB9HpLJjBQFC2VSQsM1odiQDv4NbEo+7l15" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-diff.min.js" integrity="sha384-5MjMyjeLq48jKCQkz3wbIdVG8+jWbG3Dlh9oy9LkluQL7zDQghWEa+UYZiYi5qRJ" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-docker.min.js" integrity="sha384-44ggPevoK6FC5kDMdbbWoMCAFkSCwaRoXXtKMkslR2lf8Ra3OSzCRrFIyeK+TQBi" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-go.min.js" integrity="sha384-YxCco6ByOY5rJ3jD18514fa8w5so07zigIyV6tZa3CWSE5vYrbDSuFkZ5zOknnZ6" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-java.min.js" integrity="sha384-DioAMZB4yk91W6LuFit5wJDh8c5Ov09f/MBvja94y0PodMqTpTZeBeejqpRUru7D" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js" integrity="sha384-RhrmFFMb0ZCHImjFMpR/UE3VEtIVTCtNrtKQqXCzqXZNJala02N3UbVhi+qzw3CY" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-makefile.min.js" integrity="sha384-eASXOET+0aBTbGDc8BYhw+bm6DpuR1iIQG5OgJbeQbvGTNzSQCK6lr38ZDKEz8cq" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markdown.min.js" integrity="sha384-s888ApkYHxfPsp8n81g77Unl/0XYnYltLvWbwqKHcheRE8/dZPlT4IjW3mRGv/Hd" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js" integrity="sha384-WJdEkJKrbsqw0evQ4GB6mlsKe5cGTxBOw4KAEIa52ZLB7DDpliGkwdme/HMa5n1m" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-rust.min.js" integrity="sha384-JyDgFjMbyrE/TGiEUSXW3CLjQOySrsoiUNAlXTFdIsr/XUfaB7E+eYlR+tGQ9bCO" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-sql.min.js" integrity="sha384-/MKWdycCDliku23mP5sYXbZNuXrzgmQO/jsVxwPFn99dVOaXRyKsqDjarqpueGAp" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-toml.min.js" integrity="sha384-Uh6n44GRSQeQSMIIfAjlbqojWR7F5KALTHNsspuLDrNCsXpDPRdZbJ5A42AP/cA4" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-typescript.min.js" integrity="sha384-PeOqKNW/piETaCg8rqKFy+Pm6KEk7e36/5YZE5XO/OaFdO+/Aw3O8qZ9qDPKVUgx" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-yaml.min.js" integrity="sha384-AKAiycghK0jDCjD+aavMHzDkLzRR7Yzcwh3+xL/295cvyVMe+cxQfyQC8xxGGcI8" crossorigin="anonymous"></script>
+</body>
+</html>

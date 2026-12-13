@@ -1,0 +1,262 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+
+	"github.com/spf13/cobra"
+
+	"github.com/opus-domini/faber/internal/initiative"
+	"github.com/opus-domini/faber/internal/portal"
+	"github.com/opus-domini/faber/internal/spec"
+	"github.com/opus-domini/faber/pkg/faber"
+)
+
+const adrKind = "adr"
+
+// artifact is the common identity shared by every resource and operation.
+type artifact struct {
+	Kind   string `json:"kind"`
+	ID     string `json:"id"`
+	Path   string `json:"path"`
+	Title  string `json:"title,omitempty"`
+	Status string `json:"status,omitempty"`
+	Date   string `json:"date,omitempty"`
+}
+
+func datedArtifact(r initiative.Record) artifact {
+	return artifact{Kind: r.Kind, ID: r.ID, Path: r.Path()}
+}
+
+func decisionArtifact(d portal.Decision) artifact {
+	return artifact{Kind: adrKind, ID: d.ID, Path: d.Path, Title: d.Title, Status: d.Status, Date: d.Date}
+}
+
+// recordHelp is the group-level help for one resource.
+var recordHelp = map[string]struct{ short, long, example string }{
+	initiative.Spec: {
+		short: "Define requirements and acceptance criteria",
+		long: "A spec states what must be true when the work is done: requirements (FR, NFR)\n" +
+			"and the acceptance criteria (AC) that the plan and the review trace back to.\n\n" +
+			"new creates specs/YYYY-MM/DD-slug/spec.md and prints the initiative ID.\n" +
+			"check reports structure only. Approving the content is a human decision.",
+		example: "  faber spec new expire-stale-reservations --compact\n" +
+			"  faber spec check expire-stale-reservations\n" +
+			"  faber spec show expire-stale-reservations\n" +
+			"  faber spec list --json",
+	},
+	initiative.Research: {
+		short: "Compare options before committing to one",
+		long: "A research record compares external references and alternatives with their\n" +
+			"sources. It can start an initiative or join an existing one.",
+		example: "  faber research new expire-stale-reservations\n" +
+			"  faber research check expire-stale-reservations\n" +
+			"  faber research show expire-stale-reservations\n" +
+			"  faber research list --json",
+	},
+	initiative.Plan: {
+		short: "Break a spec into verifiable milestones and record evidence",
+		long: "A plan turns an approved spec into milestones. Each task and validation is a\n" +
+			"checkbox with an ID, and every acceptance criterion needs a validation.\n\n" +
+			"record checks items off together with the evidence that verified them.",
+		example: "  faber plan new expire-stale-reservations\n" +
+			"  faber plan check expire-stale-reservations\n" +
+			"  faber plan show expire-stale-reservations\n" +
+			"  faber plan list --json\n" +
+			"  faber plan record expire-stale-reservations --done M01.TASK01,M01.VAL01 \\\n" +
+			"    --expect sha256:8f2c... --phase local --revision working-diff \\\n" +
+			"    --evidence \"sh expiry-check.sh: 3 passed\"",
+	},
+	initiative.Review: {
+		short: "Record findings and a verdict for each revision",
+		long: "A review traces every acceptance criterion to a result, lists findings\n" +
+			"(REV-001, ...) and ends in a verdict for one phase and revision.\n\n" +
+			"reassess appends a new evaluation after a fix. Earlier ones are never rewritten.",
+		example: "  faber review new expire-stale-reservations\n" +
+			"  faber review check expire-stale-reservations\n" +
+			"  faber review show expire-stale-reservations\n" +
+			"  faber review list --json\n" +
+			"  faber review reassess expire-stale-reservations \\\n" +
+			"    --expect sha256:41d0... --phase local --revision working-diff",
+	},
+	adrKind: {
+		short: "Record architecture decisions in the documentation portal",
+		long: "Decision records live in the catalog that docs/_sidebar.md marks, by default\n" +
+			"docs/internals/adr/. Create the portal first with faber docs init.\n\n" +
+			"new picks the next four-digit ID, creates the file and adds the catalog row.",
+		example: "  faber adr new strict-deadline --title \"Reject reservations at the deadline\"\n" +
+			"  faber adr list\n" +
+			"  faber adr show 0001\n" +
+			"  faber adr check 0001",
+	},
+}
+
+func newRecordCmd(kind string) *cobra.Command {
+	help := recordHelp[kind]
+	group := &cobra.Command{Use: kind, Short: help.short, Long: help.long, Example: help.example}
+	group.AddCommand(newListCmd(kind), newShowCmd(kind), newRecordCheck(kind))
+	switch kind {
+	case adrKind:
+		group.AddCommand(newDecisionDraftCmd())
+	case initiative.Plan:
+		group.AddCommand(newDraftCmd(kind), newPlanRecordCmd())
+	case initiative.Review:
+		group.AddCommand(newDraftCmd(kind), newReviewReassessCmd())
+	default:
+		group.AddCommand(newDraftCmd(kind))
+	}
+	return group
+}
+
+func listArtifacts(root *os.Root, kind string) ([]artifact, error) {
+	rows := []artifact{}
+	if kind == adrKind {
+		entries, err := portal.Decisions(root)
+		if err != nil {
+			return nil, err
+		}
+		for _, d := range entries {
+			rows = append(rows, decisionArtifact(d))
+		}
+	} else {
+		entries, err := initiative.List(root, kind)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range entries {
+			rows = append(rows, datedArtifact(r))
+		}
+	}
+	return rows, nil
+}
+
+func newListCmd(kind string) *cobra.Command {
+	return &cobra.Command{Use: "list", Short: "List records in ID order", Args: noArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		return readProject(cmd, func(root *os.Root) error {
+			records, err := listArtifacts(root, kind)
+			if err != nil {
+				return err
+			}
+			if len(records) == 0 {
+				// As in status: nothing listed and nothing adopted means the next step is init.
+				if _, err := projectInfo(root); err != nil {
+					return err
+				}
+			}
+			if asJSON(cmd) {
+				return writeJSON(cmd.OutOrStdout(), records)
+			}
+			for _, r := range records {
+				if r.Kind == adrKind {
+					cmd.Println(r.ID, r.Title, "·", r.Status, "·", r.Path)
+				} else {
+					cmd.Println(r.ID)
+				}
+			}
+			return nil
+		})
+	}}
+}
+
+func readArtifact(root *os.Root, kind, query string) (artifact, []byte, error) {
+	if kind == adrKind {
+		d, b, err := portal.ReadDecision(root, query)
+		return decisionArtifact(d), b, err
+	}
+	id, b, err := initiative.Show(root, kind, query)
+	return datedArtifact(initiative.Record{Kind: kind, ID: id}), b, err
+}
+
+func newShowCmd(kind string) *cobra.Command {
+	return &cobra.Command{Use: "show <id-or-slug>", Short: "Print the record's Markdown", Args: oneArg, RunE: func(cmd *cobra.Command, args []string) error {
+		return readProject(cmd, func(root *os.Root) error {
+			file, body, err := readArtifact(root, kind, args[0])
+			if err != nil {
+				return err
+			}
+			if asJSON(cmd) {
+				return writeJSON(cmd.OutOrStdout(), struct {
+					artifact
+					Content string `json:"content"`
+				}{file, string(body)})
+			}
+			_, err = cmd.OutOrStdout().Write(body)
+			return err
+		})
+	}}
+}
+
+func createdArtifact(cmd *cobra.Command, file artifact, language string, preview, compact bool) error {
+	if asJSON(cmd) {
+		return writeJSON(cmd.OutOrStdout(), struct {
+			artifact
+			DryRun           bool   `json:"dry_run"`
+			Language         string `json:"language"`
+			TemplateLanguage string `json:"template_language"`
+			Compact          bool   `json:"compact,omitempty"`
+		}{file, preview, language, spec.TemplateLanguage(language), compact})
+	}
+	describeTemplate(cmd, language)
+	if preview {
+		cmd.Println("Would create", file.Path)
+	} else {
+		cmd.Println(file.ID)
+	}
+	return nil
+}
+
+func newDraftCmd(kind string) *cobra.Command {
+	var opts initiative.Options
+	var date string
+	var preview bool
+	start := kind == initiative.Spec || kind == initiative.Research
+	cmd := &cobra.Command{Use: "new <id-or-slug>", Short: "Create the draft for an existing initiative",
+		Long: "Create " + kind + ".md from the template and print the initiative ID.\n" +
+			"Name the initiative by its ID or by a slug that matches only one.\n" +
+			"An existing file is never replaced.",
+		Example: "  faber " + kind + " new expire-stale-reservations\n  faber " + kind + " new 2026-12/13-expire-stale-reservations --dry-run",
+		Args:    oneArg,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("date") && date == "" {
+				return fmt.Errorf("%w: expected a valid date YYYY-MM-DD", faber.ErrUsage)
+			}
+			return withWriter(cmd, preview, func(root *os.Root) error {
+				draft, err := initiative.ResolveDraft(root, kind, args[0], date, opts)
+				if err != nil {
+					return err
+				}
+				project, err := projectInfo(root)
+				if err != nil {
+					return err
+				}
+				opts.Language = project.SpecsLang
+				err = draft.Create(root, opts, preview)
+				if errors.Is(err, fs.ErrExist) {
+					return fmt.Errorf("%s already exists. Read it with %s %s show %s", draft.Path(), invocation(root.Name()), kind, draft.ID)
+				}
+				if err != nil {
+					return err
+				}
+				return createdArtifact(cmd, datedArtifact(draft), opts.Language, preview, opts.Compact)
+			})
+		}}
+	if start {
+		cmd.Short = "Start an initiative, or add this record to an existing one"
+		cmd.Long = "Create " + kind + ".md from the template and print the initiative ID.\n" +
+			"An existing file is never replaced.\n\n" +
+			"A new slug starts an initiative dated today: 3 to 6 lowercase words joined\n" +
+			"by hyphens. A slug that already exists reuses its initiative. Use the full ID\n" +
+			"when several dates share the slug, or --date to pick the date yourself."
+		cmd.Example = "  faber " + kind + " new expire-stale-reservations\n  faber " + kind + " new expire-stale-reservations --date 2026-12-13 --dry-run"
+		cmd.Flags().StringVar(&date, "date", "", "Date of the initiative (YYYY-MM-DD) instead of today or automatic reuse")
+	}
+	if kind == initiative.Spec {
+		cmd.Example = "  faber spec new expire-stale-reservations --compact\n  faber spec new move-billing-to-events --track architectural\n  faber spec new expire-stale-reservations --date 2026-12-13 --dry-run"
+		cmd.Flags().StringVar(&opts.Track, "track", "standard", "Template to use: standard or architectural")
+		cmd.Flags().BoolVar(&opts.Compact, "compact", false, "Use the four-section template instead of the full one")
+	}
+	cmd.Flags().BoolVar(&preview, "dry-run", false, "Show the path without writing")
+	return cmd
+}

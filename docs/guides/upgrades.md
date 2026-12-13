@@ -1,0 +1,78 @@
+# Upgrade the harness
+
+A Faber release ships new versions of the skills. Upgrading a repository takes two steps: install the new binary, then update the files it manages.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
+faber update --dry-run     # read the plan
+faber update               # apply it and verify
+```
+
+`faber update` touches only the [eleven managed files](../reference/manifest.md#managed-files) and `.faber.json`. Your code, your `AGENTS.md`, your team skills, your records and your documentation stay as they are.
+
+```mermaid
+flowchart LR
+  P["faber update --dry-run"]:::action --> Q{"Any managed file<br/>edited locally?"}:::gate
+  Q -->|No| A["faber update"]:::action --> V["Checks run<br/>automatically"]:::ok
+  Q -->|Yes| C["Conflict<br/>nothing is written"]:::stop --> R["Resolve it"]:::action --> P
+
+  classDef action fill:#123650,stroke:#58bff2,color:#f8fafc
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc
+  classDef ok fill:#10433f,stroke:#3dd9ae,color:#f8fafc
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc
+```
+
+## Resolve a conflict
+
+A conflict means someone edited a file that Faber manages. One conflict stops the whole update before any write.
+
+```console
+$ faber update
+Faber update · /home/you/service
+Stopped before writing. No files changed.
+  Harness 0.1.0 · Docs en · Specs en
+  Would create .agents/skills/faber-docs/SKILL.md
+  Conflict     .agents/skills/faber-plan/SKILL.md (locally modified. Review the edit before updating)
+Keep local edits in a separate skill or the team's instructions, then run `faber update --force` to take the shipped versions
+```
+
+The last line is the short version of these three steps.
+
+1. **Read the edit.** `git log -p .agents/skills/faber-plan/SKILL.md` shows who changed the file and why.
+2. **Keep what the team needs.** Move the rule to `AGENTS.md` or to a [team skill](../reference/skills.md#add-your-own-skills). Faber never touches either.
+3. **Take the shipped version.** `--force` replaces the edited file.
+
+```console
+$ faber update --force --dry-run
+Faber update · /home/you/service
+Dry run. No files written.
+  Harness 0.1.0 · Docs en · Specs en
+  Would create .agents/skills/faber-docs/SKILL.md
+  Would update .agents/skills/faber-plan/SKILL.md (overwritten with --force)
+Run faber update --force to apply.
+```
+
+`--force` only replaces files recorded in the manifest. It never bypasses a version check, and it never takes over a file Faber did not install.
+
+## Version rules
+
+| Situation | Result |
+|---|---|
+| The binary is newer than `faber_version` in `.faber.json` | The update applies. |
+| The binary is older | Refused. Faber never downgrades a repository. |
+| The manifest has a newer `schema_version` | Refused. Install a newer Faber. |
+| The binary is a development build and the repository is on a release | Preview only. Install that release or a newer one to apply. |
+
+Check what you are running with `faber version`.
+
+## Roll out to several repositories
+
+Start with one representative repository, then repeat.
+
+1. Run `faber update --dry-run` and read the plan.
+2. Apply, then review the diff like any other change. It contains only managed files.
+3. Open a pull request. `faber check` in CI confirms the result on every later change.
+
+Repositories can sit on different versions for a while. Each one records its own in `.faber.json`, and each one passes `faber check` against its own baseline.
+
+Next: [Troubleshooting](troubleshooting.md)

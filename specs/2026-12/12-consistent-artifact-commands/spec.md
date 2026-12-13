@@ -1,0 +1,51 @@
+<!-- faber:spec v1 -->
+# Specification — Consistent artifact commands
+
+> Destination: `specs/2026-12/12-consistent-artifact-commands/spec.md`
+> Track: architectural
+
+## 1. Summary and Problem
+
+An engineer who learns one kind of record should be able to create, find, read and check any of the five. A new session must preserve the date of work already in progress.
+
+## 2. Current Context (Repository Evidence)
+
+The CLI already creates, reads and checks records, but six of the twenty kind-and-action combinations are missing. Repeating a research slug on a later date creates a second initiative. ADR creation prints a path and wraps its JSON under `decision`.
+
+## 3. Goals
+
+Keep a single resource-first grammar and stable identifiers across human and machine interfaces.
+
+## 4. Out of Scope (Non-Goals)
+
+No automatic approvals, command aliases, new workflow engine, rewriting of existing records, installation or publication.
+
+## 5. Functional Requirements
+
+- FR-01: Resolve shared initiative identity before selecting a record. Preserve an explicit date as a deliberate choice.
+- FR-02: Offer new, list, show and check for spec, research, plan, review and adr with a common JSON contract.
+- FR-03: Keep domain-specific operations and teach the grammar through help, skills and living documentation.
+
+## 6. Non-Functional Requirements and Invariants
+
+- NFR-01: Use confined I/O, exclusive creation and the existing write lock. Dry runs and reads must never mutate.
+- NFR-02: Keep existing records readable and separate structural validity from authority.
+
+## 7. Acceptance Criteria
+
+- AC-01: Given one dated initiative, creating another record by slug reuses it across days. Ambiguous slugs fail before writing. Explicit dates and IDs disambiguate.
+- AC-02: Given any of the five resources, creation returns a usable ID, listing filters by kind and showing returns the original bytes. JSON exposes the same identifying fields.
+- AC-03: Given incomplete or contradictory research and ADR records, checks fail with actionable diagnostics. Completed English and Portuguese documents pass without implicit approval.
+- AC-04: Given an adopted repository, an update brings help, skills and docs in line with the command tree and leaves unrelated files intact.
+
+## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
+
+Update record resolution, CLI output, Markdown diagnostics, the marked ADR catalog and adopter guidance. Record the public command contract in ADR 0006.
+
+## 9. Risks and Mitigations
+
+Silent retargeting is worse than an explicit conflict. Surface all candidate IDs. Use structure-aware parsing to exclude code samples from validation.
+
+## 10. Open Questions and Suggested Defaults
+
+The user approved the grammar and the explicit-date rule. Keep setup, site initialization, evidence edits and reassessments distinct.

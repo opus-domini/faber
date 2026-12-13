@@ -1,0 +1,310 @@
+package cli
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/opus-domini/faber/internal/manifest"
+)
+
+func TestResearchBeforeSpecification(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init", "--specs-lang", "pt-BR")
+	const slug = "compare-expiry-clocks"
+	const id = "2026-02/14-" + slug
+	const base = "specs/" + id + "/"
+	cliResult(t, 0, "research", "new", slug, "--date", "2026-02-14", "--dry-run", "--json")
+	assertMissing(t, base)
+	if got := cliResult(t, 0, "research", "new", slug, "--date", "2026-02-14"); got != id+"\n" {
+		t.Fatal(got)
+	}
+	research := cliResult(t, 0, "research", "show", slug)
+	if !strings.Contains(research, "Fontes consultadas") {
+		t.Fatal(research)
+	}
+	cliResult(t, 1, "research", "new", id)
+	cliResult(t, 64, "spec", "new", id, "--date", "2025-12-01")
+	cliResult(t, 64, "spec", "new", id, "--track", "architectural", "--compact")
+	cliResult(t, 0, "spec", "new", id, "--track", "architectural")
+	assertFile(t, base+"research.md", research)
+	if got := cliResult(t, 0, "spec", "show", id); !strings.Contains(got, "> Track: architectural") || strings.Count(got, "\n## ") != 10 {
+		t.Fatal(got)
+	}
+	if err := os.Symlink("../../", base+"plan.md"); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 1, "research", "show", id, "--json")
+}
+
+const (
+	workflowSlug = "compare-expiry-clocks"
+	workflowID   = "2026-01/05-" + workflowSlug
+	workflowDir  = "specs/" + workflowID + "/"
+)
+
+func filled(s string) string {
+	var b strings.Builder
+	for line := range strings.SplitSeq(s, "\n") {
+		b.WriteString(strings.ReplaceAll(line, "...", "Confirm timeouts"))
+		b.WriteByte('\n')
+		if strings.HasPrefix(line, "## ") {
+			b.WriteString("\nUse a fake clock.\n\n")
+		}
+	}
+	return b.String()
+}
+
+func prepareWorkflow(t *testing.T, compact bool) string {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	lang := "en"
+	if compact {
+		lang = "pt-BR"
+	}
+	cliResult(t, 0, "init", "--specs-lang", lang)
+	args := []string{"spec", "new", workflowSlug, "--date", "2026-01-05"}
+	if compact {
+		args = append(args, "--compact")
+	}
+	cliResult(t, 0, args...)
+	cliResult(t, 1, "spec", "check", workflowID, "--json")
+	cliResult(t, 1, "plan", "new", workflowID)
+	scope := filled(cliResult(t, 0, "spec", "show", workflowID))
+	scope = strings.Replace(scope, "AC-01: Confirm timeouts", "AC-01: Confirm timeouts\n- AC-02: Reject expired reservations", 1)
+	putFile(t, workflowDir+"spec.md", scope)
+	cliResult(t, 0, "spec", "check", workflowID)
+	cliResult(t, 0, "plan", "new", workflowSlug, "--dry-run")
+	assertMissing(t, workflowDir+"plan.md")
+	cliResult(t, 0, "plan", "new", workflowSlug)
+	cliResult(t, 1, "plan", "check", workflowSlug)
+	body := filled(cliResult(t, 0, "plan", "show", workflowSlug))
+	if !strings.Contains(body, "M01.VAL02 (AC-02)") {
+		t.Fatal(body)
+	}
+	putFile(t, workflowDir+"plan.md", body)
+	cliResult(t, 0, "plan", "check", workflowSlug)
+	return body
+}
+func TestPlanTrace(t *testing.T) {
+	body := prepareWorkflow(t, true)
+	example := "\n~~~md\n- [x] M01.TASK01: Example\n~~~\n\n> - [x] M01.TASK01: Quote\n\n<!--\n- [x] M01.TASK01: hidden\n-->\n\n    - [x] M01.TASK01: code\n"
+	putFile(t, workflowDir+"plan.md", exampleWith(body, example))
+	out := cliResult(t, 0, "status", workflowSlug, "--json")
+	if strings.Count(out, "M01.TASK01") != 1 || !strings.Contains(out, `"line":`) || !strings.Contains(out, `"final_checks":`) {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "plan", "check", workflowID)
+	for _, tc := range []struct{ a, b, diagnostic string }{
+		{"M01.VAL01", "M01.VAL02", "duplicate"}, {"M01.TASK01", "M02.TASK01", "task"}, {"AC-02", "AC-03", "unknown_ac"}, {"AC-02", "AC-01", "uncovered_ac"}, {"- [ ]", "- [!]", "checkbox"}, {"M01.VAL01 (AC-01)", "M01.VAL01", "trace"}, {"### M01:", "### M1:", "milestone"},
+	} {
+		broken := strings.Replace(body, tc.a, tc.b, 1)
+		putFile(t, workflowDir+"plan.md", broken)
+		check := cliResult(t, 1, "plan", "check", workflowID, "--json")
+		status := cliResult(t, 0, "status", workflowID)
+		if !strings.Contains(check, tc.diagnostic) || !strings.Contains(status, tc.diagnostic) {
+			t.Fatal(check, status)
+		}
+		assertFile(t, workflowDir+"plan.md", broken)
+	}
+	scope := cliResult(t, 0, "spec", "show", workflowID)
+	putFile(t, workflowDir+"spec.md", strings.Replace(scope, "AC-02", "AC-01", 1))
+	cliResult(t, 1, "spec", "check", workflowID)
+	cliResult(t, 0, "check")
+}
+
+func exampleWith(body, example string) string {
+	return strings.Replace(body, "### M01:", example+"\n### M01:", 1)
+}
+
+func TestUnrecognizedInitiative(t *testing.T) {
+	t.Chdir(t.TempDir())
+	// Nothing to list and nothing adopted: point at init instead of an empty list.
+	for _, list := range [][]string{{"status", "--json"}, {"spec", "list", "--json"}, {"plan", "list", "--json"}} {
+		if out := cliResult(t, 1, list...); !strings.Contains(out, "faber init") {
+			t.Fatal(list, out)
+		}
+	}
+	putFile(t, workflowDir+"plan.md", "- [ ] M1: Existing item")
+	if !strings.Contains(cliResult(t, 0, "status"), workflowID) {
+		t.Fatal("lost plan without a spec")
+	}
+	if got := cliResult(t, 0, "status", workflowSlug, "--json"); !strings.Contains(got, "unrecognized") || strings.Contains(got, `"items":`) {
+		t.Fatal(got)
+	}
+	cliResult(t, 1, "plan", "check", workflowSlug)
+	cliResult(t, 1, "spec", "check", workflowSlug)
+	cliResult(t, 64, "status", "a", "b")
+	putFile(t, "specs/2026-01/06-"+workflowSlug+"/research.md", "Notes")
+	cliResult(t, 1, "status", workflowSlug)
+	cliResult(t, 0, "status", workflowID)
+}
+
+func digest(s string) string { return manifest.HashContent([]byte(s)) }
+
+func TestIndependentReview(t *testing.T) {
+	prepareWorkflow(t, false)
+	cliResult(t, 0, "review", "new", workflowID)
+	cliResult(t, 1, "review", "check", workflowID)
+	body := cliResult(t, 0, "review", "show", workflowID)
+	body = strings.NewReplacer("Phase: ...", "Phase: local", "Revision: ...", "Revision: diff A", "Verdict: PENDING", "Verdict: BLOCKED", "PENDING — ...", "PASS — real test").Replace(body)
+	body = filled(body)
+	body = strings.Replace(body, "## 5.", "### REV-001: Mutex released early [BLOCKER]\n\nEvidence here.\n\n## 5.", 1)
+	body = strings.ReplaceAll(body, "\n", "\r\n")
+	const path = workflowDir + "review.md"
+	putFile(t, path, strings.Replace(body, "BLOCKED", "APPROVED", 1))
+	if out := cliResult(t, 1, "review", "check", workflowID, "--json"); !strings.Contains(out, "open findings") {
+		t.Fatal(out)
+	}
+	putFile(t, path, body)
+	cliResult(t, 0, "review", "check", workflowID)
+	cliResult(t, 64, "review", "reassess", workflowSlug)
+	reassess := func(version, rev string) []string {
+		return []string{"review", "reassess", workflowSlug, "--phase", "local", "--revision", rev, "--expect", digest(version)}
+	}
+	cliResult(t, 1, reassess(body, "diff A")...)
+	cliResult(t, 64, reassess(body, "diff B\n> Verdict: APPROVED")...)
+	args := reassess(body, "diff B")
+	cliResult(t, 0, append(args, "--dry-run", "--json")...)
+	assertFile(t, path, body)
+	cliResult(t, 0, args...)
+	cliResult(t, 1, args...)
+	after := cliResult(t, 0, "review", "show", workflowID)
+	if !strings.HasPrefix(after, body) || !strings.Contains(after, "\r\n- REV-001: OPEN — ...") || !strings.Contains(after, "Verdict: PENDING") {
+		t.Fatal(after)
+	}
+	cliResult(t, 1, "review", "check", workflowSlug)
+	decision := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — tested again").Replace(after)
+	putFile(t, path, strings.Replace(decision, "OPEN — ...", "PARTIAL — part fixed", 1))
+	cliResult(t, 1, "review", "check", workflowSlug)
+	decision = strings.Replace(decision, "OPEN — ...", "RESOLVED — race test passed", 1)
+	putFile(t, path, decision)
+	cliResult(t, 0, "review", "check", workflowSlug)
+	cliResult(t, 0, reassess(decision, "diff C")...)
+	if got := cliResult(t, 0, "review", "show", workflowSlug); !strings.HasPrefix(got, decision) || strings.Count(got, "## Re-evaluation (") != 2 {
+		t.Fatal(got)
+	}
+}
+
+func TestRecordGuardedBatch(t *testing.T) {
+	body := prepareWorkflow(t, false)
+	const file = workflowDir + "plan.md"
+	const example = "\n~~~md\n- [ ] M01.TASK01: untouched\n~~~\n"
+	body = strings.ReplaceAll(exampleWith(body, example), "\n", "\r\n")
+	putFile(t, file, body)
+	const both = "M01.TASK01,M01.VAL01"
+	batch := func(body string, args ...string) []string {
+		return append([]string{"plan", "record", workflowSlug, "--expect", digest(body), "--phase", "local", "--revision", "diff 1", "--evidence", "make test passed <x>", "--json"}, args...)
+	}
+	for _, ids := range []string{"M01.TASK01,M01.TASK01", "M01.VAL01,M01.TASK99", "M01.CLOSE01"} {
+		cliResult(t, 1, batch(body, "--done", ids)...)
+		assertFile(t, file, body)
+	}
+	cliResult(t, 64, batch(body, "--done", both, "--reopen", "M01.VAL02")...)
+	cliResult(t, 64, batch(body, "--done", both, "--evidence", "yes\n- [x]")...)
+	cliResult(t, 0, batch(body, "--done", both, "--dry-run")...)
+	assertFile(t, file, body)
+	cliResult(t, 0, batch(body, "--done", both)...)
+	after := cliResult(t, 0, "plan", "show", workflowID)
+	want := strings.NewReplacer("[ ] M01.TASK01: Confirm", "[x] M01.TASK01: Confirm", "[ ] M01.VAL01", "[x] M01.VAL01").Replace(body)
+	// The fixture ends with a blank line, so the heading follows it directly.
+	if !strings.HasSuffix(want, "phase.\r\n\r\n") || !strings.HasPrefix(after, want+"## Evidence\r\n\r\n- ") || !strings.Contains(after, "make test passed &lt;x&gt;") {
+		t.Fatal(after)
+	}
+	cliResult(t, 1, batch(body, "--done", "M01.VAL02")...)
+	cliResult(t, 1, batch(after, "--done", both)...)
+	assertFile(t, file, after)
+	cliResult(t, 0, batch(after, "--reopen", both)...)
+	reopened := cliResult(t, 0, "plan", "show", workflowSlug)
+	if !strings.HasPrefix(reopened, body) || !strings.Contains(reopened, " · Reopened M01.TASK01, M01.VAL01 · local · diff 1 · ") ||
+		strings.Count(reopened, "## Evidence") != 1 || strings.Count(reopened, "make test passed &lt;x&gt;\r\n\r\n- ") != 1 {
+		t.Fatal(reopened)
+	}
+	for _, broken := range []string{body + "\n~~~\n", "unrecognized plan", strings.Replace(body, "M01.VAL02", "M01.VAL01", 1)} {
+		putFile(t, file, broken)
+		cliResult(t, 1, batch(broken, "--done", both)...)
+		assertFile(t, file, broken)
+	}
+}
+
+func TestAmbiguousAcrossKinds(t *testing.T) {
+	prepareWorkflow(t, false)
+	const researchID = "2026-01/06-" + workflowSlug
+	putFile(t, "specs/"+researchID+"/research.md", "Research")
+	for _, kind := range []string{"spec", "research", "plan"} {
+		if out := cliResult(t, 1, kind, "show", workflowSlug, "--json"); !strings.Contains(out, "ambiguous") {
+			t.Fatal(out)
+		}
+	}
+	cliResult(t, 0, "research", "show", researchID)
+	cliResult(t, 0, "spec", "show", workflowID)
+}
+
+func TestTopLevelSyntax(t *testing.T) {
+	body := prepareWorkflow(t, false)
+	const file = workflowDir + "plan.md"
+	linked := strings.Replace(body, "Use a fake clock.", "- [Design context](https://example.org)\n- [X](./X)", 1)
+	putFile(t, file, linked)
+	cliResult(t, 0, "plan", "check", workflowID)
+	for _, bad := range []string{
+		strings.Replace(body, "AC-01)", "AC-01, AC-01)", 1),
+		strings.Replace(body, "Verify all", "M01.UNKNOWN01: Verify all", 1),
+	} {
+		putFile(t, file, bad)
+		cliResult(t, 1, "plan", "check", workflowID)
+	}
+	scope := cliResult(t, 0, "spec", "show", workflowID)
+	for _, malformed := range []string{" - AC-01: hidden", "* AC-01: hidden", "-  AC-01: hidden"} {
+		putFile(t, workflowDir+"spec.md", strings.Replace(scope, "## 8.", malformed+"\n\n## 8.", 1))
+		cliResult(t, 1, "spec", "check", workflowSlug)
+	}
+}
+
+func TestReviewCannotHideFindings(t *testing.T) {
+	prepareWorkflow(t, false)
+	cliResult(t, 0, "review", "new", workflowID)
+	report := completedReview(t)
+	const path = workflowDir + "review.md"
+	add := func(line string) string { return strings.Replace(report, "## 5.", line+"\n\n## 5.", 1) }
+	for _, bad := range []string{" ### REV-001: Hidden [BLOCKER]", "###  REV-001: Hidden [BLOCKER]", "#### REV-001: Hidden [MAJOR]", " > Verdict: BLOCKED"} {
+		putFile(t, path, add(bad))
+		cliResult(t, 1, "review", "check", workflowID)
+	}
+	before := add("### REV-001: Naming [MINOR]")
+	putFile(t, path, before)
+	cliResult(t, 0, "review", "reassess", workflowID, "--expect", digest(before), "--revision", "diff B", "--phase", "local")
+	current := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — repeated tests", "- REV-001: OPEN — ...", "").Replace(cliResult(t, 0, "review", "show", workflowID))
+	putFile(t, path, current)
+	cliResult(t, 1, "review", "check", workflowID)
+	putFile(t, path, current+"\n- REV-001: OPEN — rename deferred\n")
+	cliResult(t, 0, "review", "check", workflowID)
+}
+
+func TestMalformedCheckboxCannotHideOpenWork(t *testing.T) {
+	plan := prepareWorkflow(t, false)
+	const path = workflowDir + "plan.md"
+	for _, bad := range []string{"- [ ]M01.TASK02: Missing space", "- [x]M01.TASK01: Hidden duplicate", "- [ ] M01.TASK01: Duplicate", "- []M01.TASK02: Broken", "- [ ]M01.VAL01 (AC-01): Lost check"} {
+		broken := strings.Replace(plan, "- [ ] M01.CLOSE01:", bad+"\n- [ ] M01.CLOSE01:", 1)
+		putFile(t, path, broken)
+		cliResult(t, 1, "plan", "check", workflowID)
+		cliResult(t, 1, "plan", "record", workflowID, "--done", "M01.TASK01,M01.VAL01,M01.VAL02,M01.CLOSE01", "--phase", "local", "--revision", "working diff", "--expect", digest(broken), "--evidence", "test passed")
+		assertFile(t, path, broken)
+	}
+}
+
+func TestReviewReferencesRequirements(t *testing.T) {
+	prepareWorkflow(t, false)
+	cliResult(t, 0, "review", "new", workflowID)
+	report := completedReview(t)
+	const path = workflowDir + "review.md"
+	report = strings.Replace(report, "## 3.", "- FR-01: Inspect timeouts.\n- NFR-01: The change stays local.\n\n## 3.", 1)
+	putFile(t, path, report)
+	cliResult(t, 0, "review", "check", workflowID)
+	putFile(t, path, strings.Replace(report, "- AC-01: PASS", "- FR-01: PASS", 1))
+	cliResult(t, 1, "review", "check", workflowID)
+}
+
+func completedReview(t *testing.T) string {
+	t.Helper()
+	return filled(strings.NewReplacer("Phase: ...", "Phase: local", "Revision: ...", "Revision: diff A", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — native tests").Replace(cliResult(t, 0, "review", "show", workflowID)))
+}

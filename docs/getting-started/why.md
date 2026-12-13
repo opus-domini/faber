@@ -1,0 +1,26 @@
+# Why Faber?
+
+A checkout bug resurfaces a week after a change. The diff shows a comparison. Who chose the deadline? Was the API tested too? The original conversation lives in someone else's account.
+
+## What a handoff costs
+
+| Question | What to leave for the next session |
+|---|---|
+| Why reject at noon? | A specification with the exact boundary and a reference to the owner's decision. |
+| Can checkout ship? | A plan that separates the tested rule from the untested client paths. |
+| What failed in review? | A finding with a reproducible failure and a later assessment of the fix. |
+| What should users rely on today? | A maintained guide that describes the current behavior. |
+
+Faber supplies the conventions and the checks for these records. Your team still pays the cost of writing decisions down and keeping evidence current.
+
+## Is the cost justified?
+
+| Situation | What to do |
+|---|---|
+| Several sessions, agents or reviewers touch the change | Try a [cold handoff](../workflow/sessions.md#resume-without-guessing). Ask a new contributor to recover the next task and the limits of their permission. |
+| A small, obvious fix | Take the [fast track](../workflow/lifecycle.md#proportionality-tracks). A focused test and a short explanation may be enough. |
+| An established process already covers this | [Compare workflows](comparison.md) before adding a second place to record the same decisions. |
+
+## What Faber leaves alone
+
+Faber never runs your code or chooses your tools. It [adopts a repository](adoption.md) at any age, including one that holds only documentation, and it leaves the language, the build and the CI to the team.

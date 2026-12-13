@@ -1,0 +1,80 @@
+# Repository Guidelines: faber
+
+`faber` is an engineering harness for people and AI agents. Its Go CLI installs shared skills and checks repository structure without requiring any application toolchain.
+
+## Language & Conventions
+
+- **Code, comments, CLI, Makefile, commits:** `en`
+- **Living documentation (`docs/`):** `en`
+- **Specifications & plans (`specs/`):** `en`
+- **Canonical Faber skills (`.agents/skills/`):** single-source English instructions; generated artifacts follow the configured `docs/` and `specs/` languages above (also persisted in `.faber.json`).
+
+## Architecture & Enforced Boundaries
+
+`depguard` in `.golangci.yml` enforces the boundaries below with one strict allow-list per package. An import that is not listed fails `make lint`, so a new dependency between packages is always an edit to that file.
+
+- `cmd/faber/`: minimal entrypoint; delegates directly to `internal/cli.Execute(ctx)`.
+- `pkg/faber/`: public contract (version, commit, and sentinel errors). **Never imports `internal/`.**
+- `internal/safefs/`: confined file I/O using `os.OpenRoot`, ancestor and leaf symlink rejection, and atomic writes. **Stdlib leaf package.**
+- `internal/spec/` validates language tags without depending on CLI or execution packages.
+- `internal/manifest/` stores schema 3, content languages, release precedence and SHA-256 baselines.
+- `internal/templates/` embeds the shared workflow and optional portal. Keep it independent of CLI and execution packages.
+- `internal/audit/` verifies the installed harness and workspace without running project code.
+- `internal/updater/` preflights adoption and updates, preserving team files and refusing conflicts before writes.
+- `internal/workspace/` protects the checkout, verifies Git policy and confines cleanup to declared temporary material.
+- `internal/cli/` owns commands, ANSI styling, exit codes (0, 1, 64) and machine-readable output.
+- `internal/markdown/` identifies top-level source lines and validates shared record structure.
+- `internal/initiative/` creates and inspects dated Markdown records, checks structural traceability and guards evidence edits.
+- `internal/portal/` creates the optional site, checks navigation, manages ADR catalogs, checks disposable previews and serves local docs.
+- `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`); Faber sidebar section paths, links, images, and heading anchors in `docs/` and the root Markdown files, backticked `Test*`/`Fuzz*` names, and the managed-file table in `docs/reference/manifest.md` (`TestDocsReferences`); byte-for-byte sync between `faber`'s own managed harness files and the embedded harness templates (`TestSkillsCanonicalSync`); byte-for-byte sync between `docs/assets/` CSS/JS and `internal/templates/assets/base/docs/assets/` (`TestDocsAssetsSync`); and a deny-list scan of the shipped harness templates for `faber`-only or vendor-only text (`TestHarnessPortableText`).
+
+## Primary Commands (Single Interface)
+
+Always use `Makefile` targets so local runs match CI identically:
+
+- `make docs-serve`: serve Docsify documentation locally on loopback (`127.0.0.1:3000`) `[blocking]`.
+- `make test-comparison`: check the workflow matrix and product filters against a running docs server.
+- `make test-adr`: check catalog navigation and search against a running docs server with `agent-browser`.
+- `make build`: build the binary into `bin/faber`.
+- `make test`: run Go tests with `-race -shuffle=on`.
+- `make test-short`: run fast Go tests (`-short -race -shuffle=on`).
+- `make test-coverage`: run tests with the minimum coverage gate (`COVERAGE_MIN=75`, profile at `.work/tmp/coverage.out`).
+- `make coverage-html`: generate HTML coverage report at `.work/tmp/coverage.html` and print its `file://` URL.
+- `make fuzz`: run all native Go `Fuzz*` targets (`FUZZ_TIME=15s` per target).
+- `make fix`: run `fmt` (`golangci-lint fmt`) and `tidy`.
+- `make lint`: run `golangci-lint run` (including `depguard`).
+- `make docs-check`: run `TestDocsSidebar` (links and orphan pages across `docs/_sidebar.md` and linked directory indexes such as `docs/internals/adr/README.md`), `TestDocsReferences` (Faber sidebar section paths, body links and anchors in `docs/` and the root Markdown files, cited test names, and the managed-file table) and `TestDocumentedWorkflow` (the tutorial's example records stay valid).
+- `make self-check`: run `bin/faber check` against this repository.
+- `make ci-fast`: fast Pull Request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build`, `self-check`).
+- `make test-upgrade` exercises versioned updates and conflicts with locally built binaries, without downloading a release.
+- `make ci-full` runs `ci-fast`, `test-upgrade` and `vuln`.
+- `make clean`: remove `bin/`, `dist/`, `.work/tmp/`, and stray root coverage/test files (preserving `.work/refs/` and `.work/notes/`).
+
+## SDLC Workflow & Proportionality
+
+Canonical skills live in `.agents/skills/`:
+
+1. `faber-specify`: discovery and specification (`specs/.../spec.md`, full or 4-section compact format), read-only.
+2. `faber-research`: comparative analysis of external references in `.work/refs/` (`specs/.../research.md`), read-only.
+3. `faber-plan`: technical design and milestone plan (`specs/.../plan.md`), read-only.
+4. `faber-implement`: incremental milestone execution on a feature branch with verified evidence, post-review `fix(review):` remediation, and local commits only with explicit user authorization.
+5. `faber-review`: independent adversarial audit of the diff against spec, plan, architecture and test quality (writes only `specs/.../review.md`, supporting `## Re-evaluation`).
+6. `faber-docs`: living documentation sync in `docs/` (Mermaid first, durable images in `docs/assets/<topic>/`) and `docs/internals/adr/`.
+7. `faber-preview` *(optional, read-only)*: builds a disposable offline single-file HTML preview in `.work/tmp/previews/` from `spec.md`/`plan.md` before a scope or design approval (accepted decisions are written back to Markdown; `faber preview check` guards the file).
+8. `faber-challenge` *(optional, read-only)*: bounded adversarial review of a hard-to-reverse decision before implementation, summarized in the existing `specs/` record or ADR.
+
+### Proportionality Tracks
+
+- **Fast track** (simple bugfix or small localized adjustment): issue/context -> branch implementation + `make ci-fast` -> PR.
+- **Standard track** (feature or significant change): `faber-specify` -> *(human gate)* -> `faber-plan` -> *(human gate)* -> `faber-implement` -> `faber-review` -> `faber-docs` -> PR.
+- **Architectural track** (new cross-cutting capability or migration): standard track with the Full Format `spec.md` plus an ADR under `docs/internals/adr/`; `faber-research` (using `.work/refs/`) is optional.
+
+## Non-Negotiable Quality, Zone, and Evidence Rules
+
+- **A checkbox is evidence, never intent:** mark `[x]` only after verification ran after the latest edit.
+- **Anti-Test-Theater and non-empty filters:** write tests that prove invariants, contracts, negative cases, edge cases, and `Fuzz*` (never `_ = fn()`, getter-only tests, or implementation-mirroring mocks). Run focused Go tests via `scripts/go-test-nonempty.sh <TestName> -count=1 -run '^<TestName>$' <package>`.
+- **Unified local workspace (`.work/`):** `.work/` is always gitignored (`work-gitignored`). Write disposable outputs (logs, test results, coverage, benchmarks, previews) under `.work/tmp/` (cleaned by `make clean`), never at the repository root; `faber check` (`ephemeral-artifacts-in-work`) fails only on root coverage/test-result files. Store external references in `.work/refs/` (preserved by `make clean`).
+- **Optional personal scratchpad (`.work/notes/`):** preserved by `make clean` and gitignored; strictly for human use, never for formal plans, scripts, or `faber-*` skill input.
+- **Strict separation of historical records and living docs:** `specs/` stores point-in-time text/Mermaid records only (binary media and HTML previews are blocked by `specs-no-binaries`); living documentation lives in `docs/` (durable images only under `docs/assets/<topic>/`). Code and `docs/` never depend on `specs/` or `.work/tmp/previews/`.
+- **External `git worktree` only (4 triggers):** place worktrees only as siblings outside the repo at `../.worktrees/<repo>/<slug>` (never inside repo root) for parallel execution, baseline comparison, hotfix with a dirty tree, or clean review verification.
+- **Safe Git hygiene:** make product changes on a dedicated branch with Conventional Commits; never run `commit`, `push`, `reset --hard`, `checkout --`, or `amend` without explicit authorization.

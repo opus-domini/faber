@@ -1,0 +1,237 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: none
+  enable:
+    - bodyclose
+    - copyloopvar
+    - depguard
+    - errcheck
+    - errorlint
+    - exhaustive
+    - goconst
+    - gocritic
+    - gocyclo
+    - gosec
+    - govet
+    - ineffassign
+    - intrange
+    - misspell
+    - noctx
+    - nolintlint
+    - revive
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - usestdlibvars
+    - whitespace
+  settings:
+    depguard:
+      # Every rule is an allow-list: an import that is not listed fails the
+      # build, so a new dependency is always a visible edit to this file. A
+      # package lists itself for its external _test package.
+      rules:
+        # cmd/faber only hands control to internal/cli.
+        entrypoint:
+          list-mode: strict
+          files:
+            - "**/cmd/faber/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/cli
+        # pkg/faber is the public contract: standard library only.
+        public-contract:
+          list-mode: strict
+          files:
+            - "**/pkg/faber/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/pkg/faber
+        # internal/safefs is a standard-library leaf.
+        safefs:
+          list-mode: strict
+          files:
+            - "**/internal/safefs/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/safefs
+        # internal/templates only embeds and renders files.
+        templates:
+          list-mode: strict
+          files:
+            - "**/internal/templates/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/templates
+        # internal/markdown reads structure with goldmark and nothing from this module.
+        markdown:
+          list-mode: strict
+          files:
+            - "**/internal/markdown/**"
+          allow:
+            - $gostd
+            - github.com/yuin/goldmark
+            - github.com/opus-domini/faber/internal/markdown
+        # internal/spec validates language tags and reports usage errors.
+        spec:
+          list-mode: strict
+          files:
+            - "**/internal/spec/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/pkg/faber
+            - github.com/opus-domini/faber/internal/spec
+        # internal/manifest stores .faber.json and compares versions.
+        manifest:
+          list-mode: strict
+          files:
+            - "**/internal/manifest/**"
+          allow:
+            - $gostd
+            - golang.org/x/mod/semver
+            - github.com/opus-domini/faber/internal/safefs
+            - github.com/opus-domini/faber/internal/spec
+            - github.com/opus-domini/faber/internal/manifest
+        # internal/workspace guards .work/ and asks Git. It never imports a command or a mutator.
+        workspace:
+          list-mode: strict
+          files:
+            - "**/internal/workspace/**"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/manifest
+            - github.com/opus-domini/faber/internal/safefs
+            - github.com/opus-domini/faber/internal/templates
+        # Workspace tests adopt a project through the updater and read the audit.
+        workspace-tests:
+          list-mode: strict
+          files:
+            - "**/internal/workspace/*_test.go"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/audit
+            - github.com/opus-domini/faber/internal/safefs
+            - github.com/opus-domini/faber/internal/updater
+            - github.com/opus-domini/faber/internal/workspace
+        # internal/audit only reads. It must not import the updater.
+        audit:
+          list-mode: strict
+          files:
+            - "**/internal/audit/**"
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/manifest
+            - github.com/opus-domini/faber/internal/safefs
+            - github.com/opus-domini/faber/internal/templates
+            - github.com/opus-domini/faber/internal/workspace
+            - github.com/opus-domini/faber/pkg/faber
+        # Audit tests adopt a project through the updater.
+        audit-tests:
+          list-mode: strict
+          files:
+            - "**/internal/audit/*_test.go"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/audit
+            - github.com/opus-domini/faber/internal/updater
+        # internal/updater plans and applies adoption and updates.
+        updater:
+          list-mode: strict
+          files:
+            - "**/internal/updater/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/audit
+            - github.com/opus-domini/faber/internal/manifest
+            - github.com/opus-domini/faber/internal/safefs
+            - github.com/opus-domini/faber/internal/spec
+            - github.com/opus-domini/faber/internal/templates
+            - github.com/opus-domini/faber/internal/workspace
+            - github.com/opus-domini/faber/internal/updater
+            - github.com/opus-domini/faber/pkg/faber
+        # internal/initiative manages records under specs/.
+        initiative:
+          list-mode: strict
+          files:
+            - "**/internal/initiative/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/manifest
+            - github.com/opus-domini/faber/internal/markdown
+            - github.com/opus-domini/faber/internal/safefs
+            - github.com/opus-domini/faber/internal/spec
+            - github.com/opus-domini/faber/internal/initiative
+            - github.com/opus-domini/faber/pkg/faber
+        # internal/portal manages the optional site under docs/.
+        portal:
+          list-mode: strict
+          files:
+            - "**/internal/portal/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/manifest
+            - github.com/opus-domini/faber/internal/markdown
+            - github.com/opus-domini/faber/internal/safefs
+            - github.com/opus-domini/faber/internal/spec
+            - github.com/opus-domini/faber/internal/templates
+            - github.com/opus-domini/faber/internal/portal
+            - github.com/opus-domini/faber/pkg/faber
+        # internal/cli is the only package that knows Cobra.
+        cli:
+          list-mode: strict
+          files:
+            - "**/internal/cli/**"
+          allow:
+            - $gostd
+            - github.com/spf13/cobra
+            - github.com/spf13/pflag
+            - github.com/opus-domini/faber/internal
+            - github.com/opus-domini/faber/pkg/faber
+        # internal/contract holds tests that compare the repository with what the binary ships.
+        contract:
+          list-mode: strict
+          files:
+            - "**/internal/contract/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/manifest
+            - github.com/opus-domini/faber/internal/portal
+            - github.com/opus-domini/faber/internal/templates
+    gocyclo:
+      min-complexity: 15
+    goconst:
+      min-len: 3
+      min-occurrences: 4
+    revive:
+      rules:
+        - name: exported
+          disabled: false
+        - name: var-naming
+          disabled: false
+        - name: error-return
+          disabled: false
+        - name: error-strings
+          disabled: false
+        - name: increment-decrement
+          disabled: false
+        - name: blank-imports
+          disabled: false
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - goconst
+          - gocyclo
+          - gosec
+          - errcheck
+
+formatters:
+  enable:
+    - gofmt

@@ -1,0 +1,280 @@
+// Package safefs reads and writes project files through an os.Root.
+//
+// The os.Root confines every operation to the project: the operating system
+// refuses a path that leaves it, including through a symbolic link. The
+// symlink checks here are a stricter policy on top of that confinement, and
+// they are advisory. They inspect the path before the operation and cannot
+// rule out a link that appears in between.
+//
+// A write goes to a temporary file that is synced to disk and then renamed or
+// hard-linked into place, so a reader never sees a partial file.
+package safefs
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"syscall"
+)
+
+// OpenDir resolves dir to an absolute directory path and opens a confined os.Root on it.
+func OpenDir(dir string) (string, *os.Root, error) {
+	if strings.TrimSpace(dir) == "" {
+		return "", nil, errors.New("directory path must not be blank")
+	}
+	// filepath.Abs cleans ".." before looking up symlinks and missing components.
+	// Resolve the original path exactly as the operating system would.
+	if !filepath.IsAbs(dir) {
+		cwd, err := os.Getwd()
+		if err != nil {
+			return "", nil, err
+		}
+		dir = cwd + string(filepath.Separator) + dir
+	}
+	absRoot, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", nil, fmt.Errorf("resolve directory path: %w", err)
+	}
+	info, err := os.Stat(absRoot)
+	if err != nil {
+		// os.Stat already returns a *PathError naming the operation and path.
+		return "", nil, err
+	}
+	if !info.IsDir() {
+		return "", nil, fmt.Errorf("%s is not a directory", absRoot)
+	}
+	rootFS, err := os.OpenRoot(absRoot)
+	if err != nil {
+		// os.OpenRoot already returns a *PathError naming the path.
+		return "", nil, fmt.Errorf("open confined root: %w", err)
+	}
+	return absRoot, rootFS, nil
+}
+
+// Lock serializes Faber writers without creating a lock file in the project.
+// The kernel releases the advisory lock when the caller closes the directory.
+func Lock(root *os.Root) (*os.File, error) {
+	dir, err := root.Open(".")
+	if err != nil {
+		return nil, err
+	}
+	if err = syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+		_ = dir.Close()
+		return nil, fmt.Errorf("cannot lock project for writing: %w", err)
+	}
+	return dir, nil
+}
+
+// Cause returns a file error without the system call and path that the
+// standard library puts in front, so the caller can name the file itself.
+func Cause(err error) error {
+	var failed *fs.PathError
+	if errors.As(err, &failed) {
+		return failed.Err
+	}
+	return err
+}
+
+// CleanRel validates and cleans a slash- or OS-separated relative file path inside a root.
+func CleanRel(rel string) (string, error) {
+	if strings.TrimSpace(rel) == "" || strings.HasPrefix(rel, "/") || strings.Contains(rel, `\`) {
+		return "", fmt.Errorf("unsafe relative path %q", rel)
+	}
+	clean := filepath.Clean(filepath.FromSlash(rel))
+	if strings.TrimSpace(clean) == "" || filepath.IsAbs(clean) || clean == "." || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+		return "", fmt.Errorf("unsafe relative path %q", rel)
+	}
+	return clean, nil
+}
+
+// RejectAncestorSymlinks verifies that no existing directory component above rel is a symlink or regular file.
+func RejectAncestorSymlinks(root *os.Root, rel string) error {
+	clean, err := CleanRel(rel)
+	if err != nil {
+		return err
+	}
+	parts := strings.Split(filepath.ToSlash(clean), "/")
+	cur := ""
+	for i := range len(parts) - 1 {
+		if cur == "" {
+			cur = parts[i]
+		} else {
+			cur = cur + "/" + parts[i]
+		}
+		info, statErr := root.Lstat(filepath.FromSlash(cur))
+		if statErr != nil {
+			if errors.Is(statErr, fs.ErrNotExist) {
+				return nil
+			}
+			return fmt.Errorf("stat ancestor %s: %w", cur, statErr)
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("refusing to traverse symlink directory at %s", cur)
+		}
+		if !info.IsDir() {
+			return fmt.Errorf("expected directory at %s, found regular file", cur)
+		}
+	}
+	return nil
+}
+
+// StatRegularNoSymlink validates that rel and all of its ancestor directories exist
+// without traversing symlinks, and that rel is a regular file (not a directory).
+func StatRegularNoSymlink(root *os.Root, rel string) (os.FileInfo, error) {
+	clean, err := CleanRel(rel)
+	if err != nil {
+		return nil, err
+	}
+	parts := strings.Split(filepath.ToSlash(clean), "/")
+	cur := ""
+	for i, part := range parts {
+		if cur == "" {
+			cur = part
+		} else {
+			cur = cur + "/" + part
+		}
+		info, statErr := root.Lstat(filepath.FromSlash(cur))
+		if statErr != nil {
+			return nil, statErr
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("symlink not allowed at %s", cur)
+		}
+		if i < len(parts)-1 && !info.IsDir() {
+			return nil, fmt.Errorf("expected directory at %s", cur)
+		}
+		if i == len(parts)-1 {
+			if info.IsDir() {
+				return nil, fmt.Errorf("%s is a directory", filepath.ToSlash(clean))
+			}
+			if !info.Mode().IsRegular() {
+				return nil, fmt.Errorf("%s is not a regular file", rel)
+			}
+			return info, nil
+		}
+	}
+	return nil, fmt.Errorf("invalid path %q", rel)
+}
+
+// ReadRegularNoSymlink reads a regular file confined to root while rejecting symlinks on all path segments.
+func ReadRegularNoSymlink(root *os.Root, rel string) ([]byte, error) {
+	if _, err := StatRegularNoSymlink(root, rel); err != nil {
+		return nil, err
+	}
+	clean, err := CleanRel(rel)
+	if err != nil {
+		return nil, err
+	}
+	return root.ReadFile(clean)
+}
+
+// WriteFileAtomic safely writes data to rel inside root using a unique temporary file
+// created with O_CREATE|O_EXCL followed by Chmod, Sync and atomic Rename.
+// It rejects symlinks on both ancestor directories and the leaf path, and refuses overwriting directories.
+func WriteFileAtomic(root *os.Root, rel string, data []byte, perm os.FileMode) error {
+	return writeFile(root, rel, data, perm, true)
+}
+
+// CreateFile publishes a complete new file without replacing a concurrent writer.
+func CreateFile(root *os.Root, rel string, data []byte) error {
+	return CreateFileMode(root, rel, data, 0o644)
+}
+
+// CreateFileMode publishes a complete file with the requested permissions exclusively.
+func CreateFileMode(root *os.Root, rel string, data []byte, perm os.FileMode) error {
+	return writeFile(root, rel, data, perm, false)
+}
+
+func writeFile(root *os.Root, rel string, data []byte, perm os.FileMode, replace bool) error {
+	clean, err := CleanRel(rel)
+	if err != nil {
+		return err
+	}
+	slashRel := filepath.ToSlash(clean)
+
+	if err := RejectAncestorSymlinks(root, clean); err != nil {
+		return err
+	}
+	if info, statErr := root.Lstat(clean); statErr == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("refusing to overwrite symlink at %s", slashRel)
+		}
+		if info.IsDir() {
+			return fmt.Errorf("refusing to overwrite directory at %s", slashRel)
+		}
+	} else if !errors.Is(statErr, fs.ErrNotExist) {
+		return fmt.Errorf("stat %s: %w", slashRel, statErr)
+	}
+
+	parent := filepath.Dir(clean)
+	if parent != "." {
+		if err := root.MkdirAll(parent, 0o750); err != nil {
+			return fmt.Errorf("create parent dir for %s: %w", slashRel, err)
+		}
+	}
+
+	tmpRel, tmpFile, err := createUniqueTemp(root, parent, filepath.Base(clean), perm)
+	if err != nil {
+		return fmt.Errorf("create temp file for %s: %w", slashRel, err)
+	}
+	if err := writeCloseTemp(tmpFile, data, perm); err != nil {
+		_ = root.Remove(tmpRel)
+		return fmt.Errorf("write %s: %w", slashRel, err)
+	}
+	if !replace {
+		err := root.Link(tmpRel, clean)
+		_ = root.Remove(tmpRel)
+		return err
+	}
+	if err := root.Rename(tmpRel, clean); err != nil {
+		_ = root.Remove(tmpRel)
+		return fmt.Errorf("rename temp file to %s: %w", slashRel, err)
+	}
+	return nil
+}
+
+func createUniqueTemp(root *os.Root, parent, base string, perm os.FileMode) (string, *os.File, error) {
+	const maxAttempts = 8
+	var rnd [8]byte
+	for range maxAttempts {
+		if _, err := rand.Read(rnd[:]); err != nil {
+			return "", nil, fmt.Errorf("generate temp suffix: %w", err)
+		}
+		name := ".faber-tmp-" + base + "-" + hex.EncodeToString(rnd[:])
+		tmpRel := name
+		if parent != "." {
+			tmpRel = filepath.Join(parent, name)
+		}
+		f, err := root.OpenFile(tmpRel, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+		if err != nil {
+			if errors.Is(err, fs.ErrExist) {
+				continue
+			}
+			return "", nil, err
+		}
+		return tmpRel, f, nil
+	}
+	return "", nil, errors.New("exhausted unique temporary filename attempts")
+}
+
+func writeCloseTemp(f *os.File, data []byte, perm os.FileMode) error {
+	if _, err := f.Write(data); err != nil {
+		_ = f.Close()
+		return err
+	}
+	if err := f.Chmod(perm); err != nil {
+		_ = f.Close()
+		return err
+	}
+	// Without this a crash after the rename can leave an empty file under the final name.
+	if err := f.Sync(); err != nil {
+		_ = f.Close()
+		return err
+	}
+	return f.Close()
+}

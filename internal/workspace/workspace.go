@@ -1,0 +1,320 @@
+// Package workspace protects local material independently of the project stack.
+package workspace
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"strings"
+	"syscall"
+
+	"github.com/opus-domini/faber/internal/safefs"
+)
+
+const (
+	ignoreFile = ".gitignore"
+	workDir    = ".work"
+	tmpDir     = ".work/tmp"
+	marker     = ".work/.faber-tmp"
+	ownership  = "Faber may remove .work/tmp/ in this checkout.\n"
+)
+
+// Plan lists only the writes necessary to prepare this checkout.
+type Plan struct {
+	Paths      []string
+	Git        bool
+	original   []byte
+	info       fs.FileInfo
+	appendRule bool
+}
+
+// Inspect verifies directory types, repository policy and tracking.
+// A missing root directive is repairable by init alone.
+func Inspect(root *os.Root) (Plan, error) {
+	var p Plan
+	if err := safefs.RejectAncestorSymlinks(root, tmpDir+"/entry"); err != nil {
+		return p, err
+	}
+	for _, dir := range []string{"refs", "notes"} {
+		if err := safefs.RejectAncestorSymlinks(root, workDir+"/"+dir+"/entry"); err != nil {
+			return p, err
+		}
+	}
+	info, err := safefs.StatRegularNoSymlink(root, ignoreFile)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return p, err
+	}
+	if info != nil {
+		p.info = info
+		p.original, err = root.ReadFile(ignoreFile)
+		if err != nil {
+			return p, err
+		}
+	}
+	if bytes.IndexByte(p.original, 0) >= 0 {
+		return p, errors.New(".gitignore must be a text file")
+	}
+	p.Git, err = inCheckout(root.Name())
+	if err != nil {
+		return p, err
+	}
+	protected, err := p.ignoreRule(root)
+	if err != nil {
+		return p, err
+	}
+	p.appendRule = !protected
+	if p.Git {
+		if err = checkGit(root.Name(), info == nil, protected); err != nil {
+			return p, err
+		}
+	}
+	return p, nil
+}
+
+// ignoreRule reports whether the root .gitignore already ignores .work/.
+func (p *Plan) ignoreRule(root *os.Root) (bool, error) {
+	policy := string(p.original)
+	if p.Git {
+		fold, err := git(root.Name(), "", "config", "--bool", "--get", "core.ignorecase")
+		if err != nil {
+			return false, err
+		}
+		if strings.TrimSpace(string(fold)) == "true" {
+			policy = strings.ToLower(policy)
+		}
+	}
+	return directoryRule(policy, workDir)
+}
+
+// Require an unambiguous rule for the whole root directory. Preserve order.
+// Descendant-only patterns cannot prove that the whole directory is private.
+func directoryRule(content, name string) (bool, error) {
+	var ignored, uncertain bool
+	for raw := range strings.SplitSeq(strings.TrimPrefix(content, "\ufeff"), "\n") {
+		rule := strings.TrimRight(strings.TrimSuffix(raw, "\r"), " ")
+		if rule == "" || strings.HasPrefix(rule, "#") {
+			continue
+		}
+		pattern, negated := strings.CutPrefix(rule, "!")
+		pattern = strings.TrimSuffix(strings.TrimPrefix(pattern, "/"), "/")
+		pattern = strings.TrimPrefix(pattern, "**/")
+		if strings.Contains(pattern, "/") {
+			if strings.HasPrefix(pattern, name+"/") && !ignored {
+				uncertain = true
+			}
+			continue
+		}
+		// A missing directory can hide a directory-only exception from Git,
+		// including on case-insensitive checkouts. Never override a possible exception.
+		if negated {
+			pattern = strings.ToLower(pattern)
+		}
+		match, err := path.Match(pattern, name)
+		// Git uses ! inside a bracket class for negation, unlike path.Match.
+		if err != nil || strings.Contains(pattern, "[:") || strings.Contains(pattern, "[!") {
+			uncertain = true
+			continue
+		}
+		if match {
+			ignored = !negated
+			uncertain = negated
+		}
+	}
+	if uncertain {
+		return false, fmt.Errorf("resolve ambiguous or negated .gitignore rules for %s/", name)
+	}
+	return ignored, nil
+}
+
+// Protected reports whether the current policy is sufficient without edits.
+func (p Plan) Protected() bool { return !p.appendRule }
+
+// Prepare determines whether init can provision the checkout without claiming user data.
+func (p *Plan) Prepare(root *os.Root, fresh bool) error {
+	if p.appendRule {
+		if err := p.allowAppend(root); err != nil {
+			return err
+		}
+		p.Paths = append(p.Paths, ignoreFile)
+	}
+	for _, dir := range []string{workDir, tmpDir, ".work/refs"} {
+		if _, err := root.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+			p.Paths = append(p.Paths, dir)
+		} else if err != nil {
+			return err
+		}
+	}
+	data, err := safefs.ReadRegularNoSymlink(root, marker)
+	if err == nil {
+		if string(data) != ownership {
+			return errors.New("existing workspace marker conflicts with adoption")
+		}
+		if fresh {
+			return empty(root, tmpDir)
+		}
+		return nil
+	}
+	if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err = empty(root, tmpDir); err != nil {
+		return err
+	}
+	p.Paths = append(p.Paths, marker)
+	return nil
+}
+
+func (p Plan) allowAppend(root *os.Root) error {
+	if p.Git {
+		if err := checkInheritedRules(root.Name()); err != nil {
+			return err
+		}
+	}
+	if err := empty(root, workDir); err != nil {
+		return err
+	}
+	if p.info != nil && p.info.Mode().Perm()&0o222 == 0 {
+		return errors.New("cannot append to a read-only .gitignore")
+	}
+	if p.info != nil && p.info.Sys().(*syscall.Stat_t).Nlink != 1 {
+		return errors.New("refusing to edit a hard-linked .gitignore")
+	}
+	return nil
+}
+
+func empty(root *os.Root, name string) error {
+	dir, err := root.Open(name)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer func() { _ = dir.Close() }()
+	_, err = dir.Readdirnames(1)
+	if errors.Is(err, io.EOF) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return fmt.Errorf("refusing to claim existing material in %s/; preserve it outside that directory first", name)
+}
+
+// Apply publishes each planned workspace change, reporting completed writes.
+func (p Plan) Apply(root *os.Root, applied *[]string) error {
+	// Verify the effective policy before publishing any local material, including
+	// when a previously valid ignore file has changed since planning.
+	verified := false
+	for _, name := range p.Paths {
+		if name != ignoreFile && !verified {
+			current, err := Inspect(root)
+			if err != nil {
+				return err
+			}
+			if !current.Protected() {
+				return errors.New("workspace protection changed since planning")
+			}
+			verified = true
+		}
+		var err error
+		switch name {
+		case ignoreFile:
+			err = p.protect(root)
+		case workDir, tmpDir, ".work/refs":
+			err = root.Mkdir(name, 0o700)
+		case marker:
+			if err = empty(root, tmpDir); err == nil {
+				err = safefs.CreateFileMode(root, marker, []byte(ownership), 0o600)
+			}
+		}
+		if err != nil {
+			return err
+		}
+		*applied = append(*applied, name)
+	}
+	return nil
+}
+
+func (p Plan) protect(root *os.Root) error {
+	if err := empty(root, workDir); err != nil {
+		return err
+	}
+	if p.info == nil {
+		return safefs.CreateFile(root, ignoreFile, []byte("/.work/\n"))
+	}
+	// Append to the original inode. A temp-file rename could erase another editor's changes.
+	f, err := root.OpenFile(ignoreFile, os.O_RDWR|os.O_APPEND|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(info, p.info) || info.Mode() != p.info.Mode() || info.Sys().(*syscall.Stat_t).Nlink != 1 {
+		return errors.New(".gitignore changed since planning")
+	}
+	current, err := io.ReadAll(f)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(current, p.original) {
+		return errors.New(".gitignore edited since planning")
+	}
+	eol := "\n"
+	if bytes.Contains(current, []byte("\r\n")) {
+		eol = "\r\n"
+	}
+	suffix := "/.work/" + eol
+	if len(current) > 0 && current[len(current)-1] != '\n' {
+		suffix = eol + suffix
+	}
+	if _, err = f.WriteString(suffix); err != nil {
+		return err
+	}
+	return f.Sync()
+}
+
+// Clean removes only a checkout's designated disposable directory. The ignore
+// policy, the directory types, Git tracking and the ownership marker guard the
+// deletion. The state of the shared skills does not.
+func Clean(root *os.Root, preview bool) (bool, error) {
+	if !preview {
+		lock, err := safefs.Lock(root)
+		if err != nil {
+			return false, err
+		}
+		defer func() { _ = lock.Close() }()
+	}
+	state, err := Inspect(root)
+	if err != nil {
+		return false, err
+	}
+	if !state.Protected() {
+		return false, errors.New(".gitignore does not protect .work/. Run faber init to add the rule")
+	}
+	if _, err = root.Lstat(tmpDir); errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, err
+	}
+	data, err := safefs.ReadRegularNoSymlink(root, marker)
+	if err != nil || string(data) != ownership {
+		return false, errors.New("unrecognized .work/tmp/; preserve its contents and run faber init with an empty temporary directory")
+	}
+	if preview {
+		return true, nil
+	}
+	dir, err := root.OpenRoot(workDir)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = dir.Close() }()
+	return true, dir.RemoveAll("tmp")
+}

@@ -1,0 +1,143 @@
+package cli
+
+import (
+	"encoding/json"
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/opus-domini/faber/internal/templates"
+)
+
+func TestCatalogCommands(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init", "--docs-lang", "pt-BR")
+	cliResult(t, 1, "adr", "new", "limit-work")
+	cliResult(t, 0, "docs", "init")
+	if err := os.Rename("docs/internals/adr", "docs/decisions"); err != nil {
+		t.Fatal(err)
+	}
+	const sidebar = "docs/_sidebar.md"
+	const index = "docs/decisions/README.md"
+	const link = "- [Decisions](/decisions/) <!-- adr -->\n"
+	putFile(t, sidebar, link)
+	before, err := os.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 0, "adr", "new", "limit-work", "--dry-run", "--json")
+	assertFile(t, index, string(before))
+	first := "docs/decisions/0001-limit-work.md"
+	assertMissing(t, first)
+	cliResult(t, 64, "adr", "new", "../outside")
+	cliResult(t, 64, "adr", "new", "limit-work", "--title", "bad|title")
+	cliResult(t, 0, "adr", "new", "limit-work", "--title", "Limite de trabalho")
+	b, err := os.ReadFile(first)
+	if err != nil || !strings.Contains(string(b), "## 1. Contexto") {
+		t.Fatal(err, string(b))
+	}
+	cliResult(t, 1, "adr", "new", "limit-work")
+	cliResult(t, 0, "adr", "new", "other", "--json")
+	if out := cliResult(t, 0, "adr", "list", "--json"); !strings.Contains(out, "0002-other.md") || !strings.Contains(out, "Limite de trabalho") {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "adr", "list")
+	cliResult(t, 0, "docs", "check")
+	assertFile(t, first, string(b))
+	putFile(t, "docs/decisions/0003-orphan.md", "orphan")
+	cliResult(t, 1, "adr", "new", "more")
+	putFile(t, index, string(before)+"| 0001 | broken |\n")
+	cliResult(t, 1, "adr", "list")
+	putFile(t, sidebar, link+link)
+	cliResult(t, 1, "adr", "list")
+	putFile(t, sidebar, "- [Other](/../private/) <!-- adr -->\n")
+	cliResult(t, 1, "adr", "new", "more")
+}
+
+func TestEmbeddedPreview(t *testing.T) {
+	t.Chdir(t.TempDir())
+	const base = ".work/tmp/previews/"
+	const path = base + "check this.html"
+	const banner = `<header data-faber-preview="non-authoritative"></header>`
+	putFile(t, ".agents/skills/faber-preview/scripts/check-preview.sh", "touch unexpected")
+	putFile(t, path, banner)
+	if out := cliResult(t, 0, "preview", "check", path, "--json"); !strings.Contains(out, "check%20this.html") {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "preview", "check", path)
+	assertMissing(t, "unexpected")
+	cliResult(t, 1, "preview", "check", base+"../previews/check this.html")
+	for _, bad := range []string{"", "missing", banner + `<script src="https://example.org"></script>`, banner + `<script src = "https://example.org/lib.js"></script>`,
+		banner + "<script\n src='//example.org/script'></script>", banner + `<img src='https://example.org/image'>`,
+		banner + `<style>div { background: url( "//example.org/x" ) }</style>`,
+		banner + `<script>fetch('/')</script>`} {
+		putFile(t, path, bad)
+		cliResult(t, 1, "preview", "check", path, "--json")
+	}
+	if err := os.Symlink("..", base+"link"); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 1, "preview", "check", base+"link/previews/check this.html")
+}
+
+func TestAdvertisedOperations(t *testing.T) {
+	var result versionOutput
+	if err := json.Unmarshal([]byte(cliResult(t, 0, "version", "--json")), &result); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.IsSorted(result.Capabilities) || slices.Contains(result.Capabilities, "spec") {
+		t.Fatal(result)
+	}
+	for _, operation := range []string{"spec check", "plan record", "review reassess", "preview check", "status", "research new", "adr new", "docs serve", "work clean"} {
+		if !slices.Contains(result.Capabilities, operation) {
+			t.Fatalf("missing %s in %v", operation, result)
+		}
+	}
+}
+
+func TestShippedSkillOperations(t *testing.T) {
+	files, err := templates.CanonicalHarnessFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := newRoot(defaultDeps())
+	supported := capabilities(root)
+	commands := regexp.MustCompile("(?m)(?:^|`)faber ([a-z]+(?: [a-z]+)?)([^`\\n]*)")
+	flags := regexp.MustCompile(`(?:^| )--([a-z-]+)`)
+	used := map[string]bool{}
+	for _, file := range files {
+		if !strings.HasSuffix(file.Path, ".md") {
+			continue
+		}
+		for _, m := range commands.FindAllStringSubmatch(string(file.Content), -1) {
+			if !slices.Contains(supported, m[1]) {
+				t.Errorf("%s: unknown command %s", file.Path, m[1])
+				continue
+			}
+			used[m[1]] = true
+			cmd, _, err := root.Find(strings.Fields(m[1]))
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, flag := range flags.FindAllStringSubmatch(m[2], -1) {
+				if cmd.Flag(flag[1]) == nil {
+					t.Errorf("%s: unknown %s flag %s", file.Path, m[1], flag[1])
+				}
+			}
+		}
+	}
+	for _, kind := range artifactKinds {
+		for _, action := range []string{"new", "list", "show", "check"} {
+			if !used[kind+" "+action] {
+				t.Errorf("missing skill command %s %s", kind, action)
+			}
+		}
+	}
+	for _, op := range []string{"plan record", "review reassess", "preview check", "status"} {
+		if !used[op] {
+			t.Errorf("missing skill operation %s", op)
+		}
+	}
+}

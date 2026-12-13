@@ -1,0 +1,563 @@
+package cli
+
+import (
+	"bytes"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/opus-domini/faber/internal/safefs"
+)
+
+func putFile(t *testing.T, name, content string) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(name), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(name, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertFile(t *testing.T, name, want string) {
+	t.Helper()
+	b, err := os.ReadFile(name)
+	if err != nil || string(b) != want {
+		t.Fatalf("%s = %s, want %s, err %v", name, b, want, err)
+	}
+}
+
+func assertMissing(t *testing.T, path string) {
+	t.Helper()
+	if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		t.Fatalf("expected no %s, got %v", path, err)
+	}
+}
+
+func TestInitiativeFlow(t *testing.T) {
+	t.Chdir(t.TempDir())
+	const slug = "expire-stale-reservations"
+	const id = "2026-01/24-" + slug
+	const dir = "specs/" + id
+	cliResult(t, 1, "spec", "new", slug, "--json")
+	cliResult(t, 0, "init", "--specs-lang", "pt-BR")
+	cliResult(t, 64, "spec", "new", "--json")
+	cliResult(t, 64, "spec", "new", "unsafe-../-folder", "--json")
+	cliResult(t, 64, "spec", "new", slug, "--date", "2025-02-29")
+	if out := cliResult(t, 0, "spec", "new", slug, "--dry-run"); !strings.Contains(out, time.Now().Format("2006-01/02-")+slug) {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-24", "--dry-run", "--json")
+	assertMissing(t, dir)
+	putFile(t, dir+"/research.md", "research")
+	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-24", "--compact")
+	assertFile(t, dir+"/research.md", "research")
+	if out := cliResult(t, 0, "spec", "list"); out != id+"\n" {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "spec", "show", slug); strings.Count(out, "\n## ") != 4 || !strings.Contains(out, "Rascunho · pt-BR") {
+		t.Fatal(out)
+	}
+	putFile(t, dir+"/spec.md", "my approved scope")
+	cliResult(t, 1, "spec", "new", slug, "--date", "2026-01-24")
+	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-25", "--json")
+	cliResult(t, 0, "spec", "list", "--json")
+	cliResult(t, 1, "spec", "show", slug, "--json")
+	cliResult(t, 64, "spec", "show", "../../.faber.json", "--json")
+	if out := cliResult(t, 0, "spec", "show", id, "--json"); !strings.Contains(out, "my approved scope") {
+		t.Fatal(out)
+	}
+	assertFile(t, dir+"/spec.md", "my approved scope")
+}
+
+func TestOptionalPortal(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init", "--docs-lang", "pt-BR")
+	// Without a portal every docs and adr command names the missing piece and the way out.
+	for _, args := range [][]string{{"docs", "check"}, {"adr", "list"}, {"adr", "new", "adopt-fake-clock"}, {"adr", "show", "0001"}} {
+		out := cliResult(t, 1, append(args, "--json")...)
+		if !strings.Contains(out, `"message": "no documentation portal: docs/`) || !strings.Contains(out, `"hint": "Run faber docs init to create the documentation portal"`) {
+			t.Fatal(out)
+		}
+	}
+	if out := cliResult(t, 0, "docs", "init", "--dry-run", "--json"); !strings.Contains(out, `"unlinked": []`) {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "docs", "init", "--dry-run"); !strings.HasPrefix(out, "Dry run. No files written.\n  Would create docs/") || !strings.Contains(out, "\n  Would create docs/_sidebar.md\n") {
+		t.Fatal(out)
+	}
+	assertMissing(t, "docs")
+	cliResult(t, 0, "docs", "init")
+	cliResult(t, 0, "docs", "check")
+	page, err := os.ReadFile("docs/index.html")
+	if err != nil || !strings.Contains(string(page), "Buscar nos docs") || strings.Contains(string(page), "[[") {
+		t.Fatalf("site language: %v", err)
+	}
+	putFile(t, "docs/README.md", "team")
+	if out := cliResult(t, 0, "docs", "init", "--json"); !strings.Contains(out, `"files": []`) {
+		t.Fatal(out)
+	}
+	assertFile(t, "docs/README.md", "team")
+	putFile(t, "docs/_sidebar.md", "- [Broken](/lost.md)")
+	if out := cliResult(t, 1, "docs", "check", "--json"); !strings.Contains(out, "lost.md") || !strings.Contains(out, "is orphaned") {
+		t.Fatal(out)
+	}
+	cliResult(t, 64, "docs", "serve", "--port", "65536")
+}
+
+func TestExistingSite(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	putFile(t, "docs/index.html", "custom site")
+	cliResult(t, 1, "docs", "init", "--json")
+	assertMissing(t, "docs/assets")
+	assertFile(t, "docs/index.html", "custom site")
+	if err := os.Remove("docs/index.html"); err != nil {
+		t.Fatal(err)
+	}
+	putFile(t, "docs/_sidebar.md", "- [Intro](/intro.md)")
+	putFile(t, "docs/intro.md", "intro")
+	cliResult(t, 0, "docs", "init")
+	assertMissing(t, "docs/internals")
+	assertFile(t, "docs/_sidebar.md", "- [Intro](/intro.md)")
+	cliResult(t, 0, "docs", "check", "--json")
+	// A page the sidebar does not link never fails docs init. A dry run and a
+	// real run list it the same way, and docs check still fails on it.
+	putFile(t, "docs/guides/setup.md", "setup")
+	const listing = "1 existing page(s) are not in the sidebar yet:\n  docs/guides/setup.md\nLink them in docs/_sidebar.md, then run faber docs check\n"
+	if out := cliResult(t, 0, "docs", "init", "--dry-run"); out != "Dry run. No files written.\n"+listing {
+		t.Fatal(out)
+	}
+	// The run does not claim a verified navigation while a page is still unlinked.
+	if out := cliResult(t, 0, "docs", "init"); out != "0 new documentation files.\n"+listing {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "docs", "init", "--json"); !strings.Contains(out, "\"unlinked\": [\n    \"docs/guides/setup.md\"\n  ]") {
+		t.Fatal(out)
+	}
+	cliResult(t, 1, "docs", "check")
+	putFile(t, "docs/_sidebar.md", "- [Intro](/intro.md)\n- [Setup](/guides/setup.md)")
+	if out := cliResult(t, 0, "docs", "init"); out != "0 new documentation files. Navigation verified.\n" {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "docs", "check")
+}
+
+func TestWorkClean(t *testing.T) {
+	t.Chdir(t.TempDir())
+	putFile(t, ".gitignore", "/.work/\n")
+	putFile(t, ".work/tmp/sub/file", "discard")
+	putFile(t, ".work/notes/note", "mine")
+	putFile(t, ".work/refs/source", "reference")
+	cliResult(t, 1, "work", "clean")
+	cliResult(t, 1, "init")
+	assertFile(t, ".work/tmp/sub/file", "discard")
+	assertMissing(t, ".faber.json")
+	if err := os.Rename(".work/tmp", "prior"); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 0, "init")
+	putFile(t, ".work/tmp/sub/file", "discard")
+	if err := os.Symlink("../refs", ".work/tmp/shortcut"); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 0, "work", "clean", "--dry-run", "--json")
+	assertFile(t, ".work/tmp/sub/file", "discard")
+	cliResult(t, 0, "work", "clean")
+	assertMissing(t, ".work/tmp")
+	cliResult(t, 0, "work", "clean")
+	assertFile(t, ".work/notes/note", "mine")
+	assertFile(t, ".work/refs/source", "reference")
+}
+
+func TestRejectSymlinks(t *testing.T) {
+	for _, path := range []string{".work", ".work/tmp", "docs", "docs/assets", "specs/2026-02"} {
+		t.Run(path, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			cliResult(t, 0, "init")
+			putFile(t, "safe/tmp/source", "keep")
+			target, err := filepath.Abs("safe")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if path == ".work" || path == ".work/tmp" {
+				if err := os.RemoveAll(path); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.Symlink(target, path); err != nil {
+				t.Fatal(err)
+			}
+			switch {
+			case strings.HasPrefix(path, ".work"):
+				cliResult(t, 1, "work", "clean", "--json")
+			case strings.HasPrefix(path, "docs"):
+				cliResult(t, 1, "docs", "init")
+			default:
+				cliResult(t, 1, "spec", "new", "reject-directory-links", "--date", "2026-02-01")
+			}
+			assertMissing(t, "safe/css")
+			assertMissing(t, "safe/01-reject-directory-links")
+			assertFile(t, "safe/tmp/source", "keep")
+		})
+	}
+}
+
+func TestInstallerWalkthrough(t *testing.T) {
+	script, err := os.ReadFile("../../install.sh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var commands []string
+	for _, line := range strings.Split(string(script), "\n") {
+		if command, ok := strings.CutPrefix(line, "  ${APP} "); ok {
+			commands = append(commands, command)
+		}
+	}
+	if len(commands) != 1 || commands[0] != "init" {
+		t.Fatalf("expected one-step adoption, got %v", commands)
+	}
+	// Both entry pages show the step the installer suggests, spelled the same way.
+	for name, want := range map[string]string{
+		"../../README.md":                        "\n$ faber " + commands[0] + "\n",
+		"../../docs/getting-started/adoption.md": "```bash\nfaber " + commands[0] + "\n```",
+	} {
+		body, err := os.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(body), want) {
+			t.Fatalf("%s does not show the installer's next step %q", name, want)
+		}
+	}
+	t.Chdir(t.TempDir())
+	t.Setenv("PATH", "")
+	if out := cliResult(t, 0, commands...); !strings.Contains(out, "All 6 checks passed") {
+		t.Fatal(out)
+	}
+	assertFile(t, ".gitignore", "/.work/\n")
+	cliResult(t, 0, "check")
+	if out := cliResult(t, 0, "init", "--json"); !strings.Contains(out, `"applied": []`) {
+		t.Fatal(out)
+	}
+}
+
+func TestRejectInvalidOperations(t *testing.T) {
+	t.Chdir(t.TempDir())
+	putFile(t, ".gitignore", ".work/\n")
+	cliResult(t, 0, "init")
+	putFile(t, ".work/tmp/keep", "keep")
+	for _, args := range [][]string{{"work", "clean", ""}, {"work", "clean", " "}, {"-C", "", "work", "clean"}, {"work", "clean", "--dir= "}, {"work", "clena"}, {"docs", "chek"}, {"spec", "typo", "--json"}, {"help", "docs", "bad"}, {"help", "bogus"}, {"bogus", "--json"}} {
+		cliResult(t, 64, args...)
+	}
+	// The ownership marker guards the deletion. The state of the manifest does not.
+	putFile(t, ".work/.faber-tmp", "someone else")
+	cliResult(t, 1, "work", "clean", "--json")
+	assertFile(t, ".work/tmp/keep", "keep")
+}
+
+func TestUnifiedProjectSelection(t *testing.T) {
+	t.Chdir(t.TempDir())
+	dir := "two words"
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 0, "--json", "-C", dir, "init", "--lang", "es")
+	assertMissing(t, ".faber.json")
+	out := cliResult(t, 0, "spec", "--json", "new", "make-target-reusable", "-C", dir, "--date", "2026-01-01")
+	for _, key := range []string{`"id": "2026-01/01-make-target-reusable"`, `"language": "es"`, `"template_language": "en"`} {
+		if !strings.Contains(out, key) {
+			t.Fatal(out)
+		}
+	}
+	id := strings.TrimSpace(cliResult(t, 0, "spec", "new", "make-target-reusable", "-C", dir, "--date", "2026-01-02"))
+	if id != "2026-01/02-make-target-reusable" {
+		t.Fatal(id)
+	}
+	cliResult(t, 0, "-C", dir, "spec", "show", id)
+	cliResult(t, 0, "--dir", dir, "spec", "list", "--json")
+	ambiguous := cliResult(t, 1, "spec", "show", "make-target-reusable", "--dir", dir, "--json")
+	if !strings.Contains(ambiguous, id) || !strings.Contains(ambiguous, "01-make-target-reusable") {
+		t.Fatal(ambiguous)
+	}
+	cliResult(t, 0, "docs", "--json", "init", "-C", dir)
+	cliResult(t, 0, "-C", dir, "docs", "check")
+	body, err := os.ReadFile(dir + "/docs/index.html")
+	if err != nil || !strings.Contains(string(body), `lang="en"`) {
+		t.Fatalf("portal locale: %v", err)
+	}
+	assertMissing(t, "docs")
+	cliResult(t, 0, "work", "clean", "--dir", dir)
+	assertMissing(t, dir+"/.work/tmp")
+}
+
+// Every command but init works on the nearest adopted ancestor, as Git does.
+func TestNearestProjectSelection(t *testing.T) {
+	base, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(base)
+	if out := cliResult(t, 1, "status", "--json"); !strings.Contains(out, "faber init") {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "init")
+	const slug = "find-project-from-subdirectory"
+	id := strings.TrimSpace(cliResult(t, 0, "spec", "new", slug))
+	if err := os.MkdirAll("src/deep", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir("src/deep")
+	if out := cliResult(t, 0, "status"); !strings.Contains(out, id) {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "check", "--json"); !strings.Contains(out, `"path": "`+base+`"`) {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "research", "new", slug)
+	assertMissing(t, "specs")
+	if _, err := os.Stat(filepath.Join(base, "specs", id, "research.md")); err != nil {
+		t.Fatal(err)
+	}
+	// A suggested command stays short when the plain one reaches the same project.
+	var diag bytes.Buffer
+	if code := execute(t.Context(), strings.NewReader(""), io.Discard, &diag, []string{"spec", "new", slug}, defaultDeps()); code != 1 ||
+		!strings.Contains(diag.String(), "Read it with faber spec show "+id) {
+		t.Fatalf("exit=%d %s", code, diag.String())
+	}
+	// init adopts exactly the directory it is given, never an ancestor.
+	if out := cliResult(t, 0, "init", "--dry-run", "--json"); !strings.Contains(out, `"path": "`+filepath.Join(base, "src", "deep")+`"`) {
+		t.Fatal(out)
+	}
+	assertMissing(t, ".faber.json")
+	// An explicit -C is never replaced by discovery.
+	if out := cliResult(t, 1, "-C", t.TempDir(), "status", "--json"); !strings.Contains(out, "missing .faber.json") {
+		t.Fatal(out)
+	}
+}
+
+// A run that writes nothing says why: a dry run, or a stop before the first write.
+func TestPlanWording(t *testing.T) {
+	t.Chdir(t.TempDir())
+	preview := cliResult(t, 0, "init", "--dry-run")
+	for _, want := range []string{"Dry run. No files written.", "Would create specs/README.md", "Would write .faber.json", "Run faber init to apply."} {
+		if !strings.Contains(preview, want) {
+			t.Fatalf("missing %q in\n%s", want, preview)
+		}
+	}
+	assertMissing(t, ".faber.json")
+	cliResult(t, 0, "init")
+	if out := cliResult(t, 0, "update", "--dry-run"); !strings.Contains(out, "Nothing to change.") || strings.Contains(out, "to apply") {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "init", "--specs-lang", "pt-BR", "--dry-run"); !strings.Contains(out, "Run faber init --specs-lang pt-BR to apply.") {
+		t.Fatal(out)
+	}
+	putFile(t, "specs/README.md", "team")
+	stopped := cliResult(t, 1, "update")
+	if !strings.Contains(stopped, "Stopped before writing. No files changed.") || strings.Contains(stopped, "Dry run") ||
+		!strings.Contains(stopped, "Conflict     specs/README.md") {
+		t.Fatal(stopped)
+	}
+	assertFile(t, "specs/README.md", "team")
+	if out := cliResult(t, 1, "update", "--dry-run"); !strings.Contains(out, "Dry run. No files written.") || strings.Contains(out, "to apply") {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "update", "--dry-run", "--force"); !strings.Contains(out, "Run faber update --force to apply.") {
+		t.Fatal(out)
+	}
+	assertFile(t, "specs/README.md", "team")
+}
+
+func TestPortalRecovery(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	cliResult(t, 0, "docs", "init")
+	const catalog = "docs/internals/adr/README.md"
+	if err := os.Remove(catalog); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 1, "docs", "check")
+	out := cliResult(t, 0, "docs", "init", "--json")
+	if !strings.Contains(out, catalog) {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "docs", "check")
+	putFile(t, "docs/_sidebar.md", "- [Missing](/missing.md)")
+	cliResult(t, 1, "docs", "init", "--json")
+	assertFile(t, "docs/_sidebar.md", "- [Missing](/missing.md)")
+}
+
+func TestOperationReports(t *testing.T) {
+	t.Chdir(t.TempDir())
+	putFile(t, "coverage.out", "owned by team")
+	for _, mode := range [][]string{{"init", "--json"}, {"init", "--dry-run", "--json"}} {
+		out := cliResult(t, 1, mode...)
+		for _, fragment := range []string{`"can_apply": false`, `"applied": []`, `"verification": null`, "coverage.out"} {
+			if !strings.Contains(out, fragment) {
+				t.Fatal(out)
+			}
+		}
+		assertMissing(t, ".faber.json")
+		assertMissing(t, ".work")
+		assertMissing(t, ".gitignore")
+		assertFile(t, "coverage.out", "owned by team")
+	}
+	if err := os.Remove("coverage.out"); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 0, "init", "--docs-lang", "pt-BR")
+	t.Setenv("FABER_DOCS_LANG", "fr")
+	out := cliResult(t, 0, "init", "--specs-lang", "es", "--json")
+	for _, fragment := range []string{`"docs_lang": "pt-BR"`, `"specs_lang": "es"`, `"passed_count": 6`} {
+		if !strings.Contains(out, fragment) {
+			t.Fatal(out)
+		}
+	}
+	putFile(t, "specs/README.md", "team edits")
+	before, err := os.ReadFile(".faber.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 1, "init", "--lang", "de", "--json")
+	assertFile(t, ".faber.json", string(before))
+	assertFile(t, "specs/README.md", "team edits")
+	putFile(t, "coverage.out", "blocked")
+	cliResult(t, 1, "update", "--force", "--json")
+	assertFile(t, "specs/README.md", "team edits")
+}
+
+func TestMachineErrors(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, args := range [][]string{{"version", "--json=1", "bad"}, {"--json", "unknown"}, {"docs", "--bad", "--json"}, {"spec", "typo", "--json"}, {"docs", "serve", "--json"}, {"--json", "-C", "", "work", "clean"}} {
+		out := cliResult(t, 64, args...)
+		if !strings.Contains(out, `"exit_code": 64`) || !strings.Contains(out, `"usage_error"`) {
+			t.Fatal(out)
+		}
+	}
+	cliResult(t, 1, "check", "-C", "unknown command", "--json")
+	putFile(t, ".faber.json", `{"schema_version":3,"faber_version":"dev","project":{"docs_lang":"_"}}`)
+	cliResult(t, 1, "update", "--json")
+}
+
+func TestPhysicalProjectSelection(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll("other/nested", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir("base", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("../other/nested", "base/link"); err != nil {
+		t.Fatal(err)
+	}
+	for _, dir := range []string{"base", "other"} {
+		cliResult(t, 0, "-C", dir, "init")
+		putFile(t, dir+"/.work/tmp/test", dir)
+	}
+	cliResult(t, 0, "-C", "other", "docs", "init")
+	cliResult(t, 0, "-C", "base/link/..", "docs", "check")
+	cliResult(t, 1, "-C", "base/nonexistent/..", "work", "clean", "--json")
+	assertFile(t, "base/.work/tmp/test", "base")
+	out := cliResult(t, 0, "-C", "base/link/..", "work", "clean", "--json")
+	if !strings.Contains(out, "/other/.work/tmp") {
+		t.Fatal(out)
+	}
+	assertFile(t, "base/.work/tmp/test", "base")
+	assertMissing(t, "other/.work/tmp")
+}
+
+func TestWriterLock(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	root, err := os.OpenRoot(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	lock, err := safefs.Lock(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Close()
+	for _, args := range [][]string{{"spec", "new", "cannot-write-now"}, {"docs", "init"}, {"init"}, {"update"}, {"work", "clean"}} {
+		out := cliResult(t, 1, append(args, "--json")...)
+		if !strings.Contains(out, "cannot lock project") {
+			t.Fatal(out)
+		}
+		cliResult(t, 0, append(args, "--dry-run", "--json")...)
+	}
+	assertMissing(t, "docs")
+	if out := cliResult(t, 0, "spec", "list"); out != "" {
+		t.Fatal(out)
+	}
+}
+
+func TestUsageWithoutAdoption(t *testing.T) {
+	t.Chdir(t.TempDir())
+	for _, adopted := range []bool{false, true} {
+		if adopted {
+			cliResult(t, 0, "init")
+		}
+		for _, args := range [][]string{{"spec", "new", "x"}, {"spec", "new", "a-new-draft", "--date", "2026-02-29"}} {
+			out := cliResult(t, 64, append(args, "--json")...)
+			if !strings.Contains(out, `"code": "usage_error"`) {
+				t.Fatal(out)
+			}
+		}
+	}
+}
+
+func TestVersionFormats(t *testing.T) {
+	want := cliResult(t, 0, "version", "--json")
+	if !strings.Contains(want, `"schema_version": 3`) {
+		t.Fatal(want)
+	}
+	for _, args := range [][]string{{"--json", "--version"}, {"--version", "--json"}, {"-v", "--json"}} {
+		if got := cliResult(t, 0, args...); got != want {
+			t.Fatal(got)
+		}
+	}
+	cliResult(t, 64, "--version", "invalid-command", "--json")
+}
+
+func TestTargetedHints(t *testing.T) {
+	t.Chdir(t.TempDir())
+	const dir = "other project"
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if out := cliResult(t, 64, "docs", "chek", "--json"); !strings.Contains(out, "faber docs check") {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 1, "-C", dir, "update", "--json"); !strings.Contains(out, "faber -C 'other project' init") {
+		t.Fatal(out)
+	}
+	putFile(t, dir+"/coverage.out", "local")
+	if out := cliResult(t, 1, "-C", dir, "init"); !strings.Contains(out, ".work/tmp/") {
+		t.Fatal(out)
+	}
+	if err := os.Remove(dir + "/coverage.out"); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 0, "-C", dir, "init")
+	if out := cliResult(t, 1, "-C", dir, "adr", "list", "--json"); !strings.Contains(out, "other project' docs init to create the documentation portal") {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "-C", dir, "spec", "new", "show-previous-draft")
+	if out := cliResult(t, 1, "-C", dir, "spec", "new", "show-previous-draft", "--json"); !strings.Contains(out, "/other project' spec show ") {
+		t.Fatal(out)
+	}
+	putFile(t, dir+"/specs/README.md", "team")
+	for _, cmd := range []string{"check", "init"} {
+		if out := cliResult(t, 1, "-C", dir, cmd); strings.Contains(out, "--force") || strings.Count(out, "/other project' update --dry-run") != 1 {
+			t.Fatal(out)
+		}
+	}
+}

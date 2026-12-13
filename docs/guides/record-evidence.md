@@ -1,0 +1,114 @@
+# Test and record evidence
+
+> **Tutorial** · [1 Start](../getting-started/quickstart.md) · [2 Specify](first-feature.md) · [3 Plan](plan-a-feature.md) · **4 Test and record** · [5 Hand off](../workflow/sessions.md#resume-without-guessing)
+
+**Which part of the change can we honestly mark complete?** The lab can test the deadline rule. Only a project with both consumers can show that checkout and the API enforce it. The plan must say exactly that.
+
+## Test the boundary
+
+Model the rule in seconds since midnight, with noon fixed at `43200`. In the lab, create `expiry-check.sh` with this content. It needs only a POSIX shell.
+
+```bash
+available() {
+  [ "$1" -lt "$2" ]
+}
+
+check() {
+  actual=reject
+  if available "$1" 43200
+  then
+    actual=accept
+  fi
+  if [ "$actual" != "$2" ]
+  then
+    printf 'FAIL %s expected %s got %s\n' "$1" "$2" "$actual"
+    return 1
+  fi
+  printf 'PASS %s %s\n' "$1" "$actual"
+}
+
+check 43199 accept && check 43200 reject && check 43201 reject
+```
+
+Run `sh expiry-check.sh` three times: as written, with the bug, and restored.
+
+| Comparison | What you should see |
+|---|---|
+| Strict `-lt` | Three `PASS` lines. Exit 0. |
+| Change only `-lt` to `-le` | `FAIL 43200 expected reject got accept`. Exit 1. |
+| Restore `-lt` | Three `PASS` lines again. Exit 0. |
+
+The middle run matters most. A test that has never failed proves little, and this one fails on exactly the bug the owner ruled out. [Prove a check works](verification.md) has more counterexamples of this kind.
+
+**What did that prove?** `AC-01`, the isolated rule. A real checkout could still bypass it, so `AC-02` stays open.
+
+## Record the result
+
+Ticking a box by hand would lose what was run and on which revision. `faber plan record` ticks the box and appends the evidence in one guarded edit.
+
+First read the plan digest. It identifies the exact text you are about to edit.
+
+```bash
+faber status expire-stale-reservations
+```
+
+```text
+specs/2026-12/13-expire-stale-reservations/plan.md · recognized sha256:e827b375…
+```
+
+Then preview the edit. Use the full digest printed by your own `status`.
+
+```bash
+faber plan record expire-stale-reservations --dry-run \
+  --done M01.TASK01,M01.VAL01 \
+  --expect sha256:e827b375… \
+  --phase local \
+  --revision "$(cksum expiry-check.sh)" \
+  --evidence "sh expiry-check.sh passed 3 cases, failed at noon with -le, passed after restore."
+```
+
+| Flag | What to give it |
+|---|---|
+| `--done` | The items this evidence covers, within one milestone. |
+| `--expect` | The plan digest from `faber status`. A plan edited since then is refused. |
+| `--phase` | Where the verification ran: `local`, `ci` and so on. |
+| `--revision` | Exactly what was tested. In a project, the commit or `working-diff`. Here, the checksum of the script. |
+| `--evidence` | The command and its result, in one line. |
+
+The preview shows the two boxes and the line it would append. If it matches what you observed, run the same command without `--dry-run`.
+
+```text
+Updated specs/2026-12/13-expire-stale-reservations/plan.md sha256:f2d59a9b…
+```
+
+Faber changed two checkboxes and appended one line under `## Evidence`, at the end of the plan. It never runs the evidence text. With `jq`, a script can read the digest directly: `faber status expire-stale-reservations --json | jq -r '.records.plan.digest'`.
+
+## Read the handoff
+
+```bash
+faber status expire-stale-reservations
+```
+
+```text
+2026-12/13-expire-stale-reservations
+specs/2026-12/13-expire-stale-reservations/research.md · absent
+specs/2026-12/13-expire-stale-reservations/spec.md · recognized sha256:db7c9433…
+specs/2026-12/13-expire-stale-reservations/plan.md · recognized sha256:f2d59a9b…
+  L31  [ ] M01.TASK02 Connect checkout and API to the rule.
+  L32  [ ] M01.VAL02 Check both callers at all three times with a stale row.
+  L33  [ ] M01.CLOSE01 Review the diff and run the project's checks.
+  L37  [ ] Verify both criteria on the integrated revision.
+  L38  [ ] Check published guidance against the observed cutoff.
+specs/2026-12/13-expire-stale-reservations/review.md · absent
+```
+
+This is what the next session finds, with no chat history: the rule is tested, both callers are not, and nothing has been reviewed. `faber plan show expire-stale-reservations` prints the plan with the evidence line at the end.
+
+**The lab ends here.** It has no checkout and no API, so the remaining items stay open on purpose.
+
+## When evidence changes
+
+- **The digest is stale.** Someone edited the plan after you read it. Read the change, then record against the new digest.
+- **A later edit invalidates the test.** Reopen the item with `--reopen M01.VAL01` in place of `--done`, plus the new digest, the affected revision and the reason as evidence. Include `M01.CLOSE01` if it was already checked. The earlier evidence line stays in the file.
+
+**Next:** [5 · Hand off the work](../workflow/sessions.md#resume-without-guessing)

@@ -1,0 +1,343 @@
+// Package cli builds the faber Cobra command tree, formats human and JSON
+// output, and maps errors to stable process exit codes.
+package cli
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/opus-domini/faber/internal/manifest"
+	"github.com/opus-domini/faber/internal/portal"
+	"github.com/opus-domini/faber/pkg/faber"
+)
+
+const (
+	exitOK             = 0
+	exitGeneric        = 1
+	exitUsage          = 64
+	errCodeUsage       = "usage_error"
+	errCodeOperational = "operational_error"
+)
+
+const (
+	groupSetup      = "setup"
+	groupWorkflow   = "workflow"
+	groupTools      = "tools"
+	groupAdditional = "additional"
+)
+
+type runtimeDeps struct {
+	stdoutIsTTY func() bool
+}
+
+func defaultDeps() runtimeDeps {
+	return runtimeDeps{
+		stdoutIsTTY: func() bool { return isCharDevice(os.Stdout) },
+	}
+}
+
+func isCharDevice(f *os.File) bool {
+	if f == nil {
+		return false
+	}
+	info, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&os.ModeCharDevice != 0
+}
+
+// ExitCode maps an error to its stable process exit code.
+func ExitCode(err error) int {
+	switch {
+	case err == nil:
+		return exitOK
+	case errors.Is(err, faber.ErrUsage):
+		return exitUsage
+	default:
+		return exitGeneric
+	}
+}
+
+// Execute runs the root command against standard process streams.
+func Execute(ctx context.Context) int {
+	return execute(ctx, os.Stdin, os.Stdout, os.Stderr, os.Args[1:], defaultDeps())
+}
+
+type cliErrorDetail struct {
+	Code     string `json:"code"`
+	Message  string `json:"message"`
+	ExitCode int    `json:"exit_code"`
+	Hint     string `json:"hint,omitempty"`
+}
+
+type cliErrorEnvelope struct {
+	OK    bool           `json:"ok"`
+	Error cliErrorDetail `json:"error"`
+}
+
+func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, args []string, deps runtimeDeps) int {
+	if deps.stdoutIsTTY == nil {
+		deps.stdoutIsTTY = func() bool { return false }
+	}
+	root := newRoot(deps)
+	root.SetIn(stdin)
+	root.SetOut(stdout)
+	root.SetErr(stderr)
+	root.SetArgs(outputFlagsFirst(root, args))
+
+	if command, err := root.ExecuteContextC(ctx); err != nil {
+		code := ExitCode(err)
+		// Failed checks and reported operations already emitted their report to stdout.
+		if !errors.Is(err, faber.ErrCheckFailed) {
+			errCode, hint := errorCodeAndHint(err, command)
+			if asJSON(root) {
+				_ = writeJSON(stdout, cliErrorEnvelope{
+					OK: false,
+					Error: cliErrorDetail{
+						Code:     errCode,
+						Message:  err.Error(),
+						ExitCode: code,
+						Hint:     hint,
+					},
+				})
+			} else {
+				_, _ = fmt.Fprintf(stderr, "Error: %v\n", err)
+				if hint != "" {
+					_, _ = fmt.Fprintf(stderr, "Hint: %s\n", hint)
+				}
+			}
+		}
+		return code
+	}
+	return exitOK
+}
+
+// Parse the output flag before other flags so even an early parser error has
+// the requested format. Cobra remains the sole parser for boolean values.
+func outputFlagsFirst(root *cobra.Command, args []string) []string {
+	var flags, rest []string
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			rest = append(rest, args[i:]...)
+			break
+		}
+		if arg == "--json" || strings.HasPrefix(arg, "--json=") {
+			flags = append(flags, arg)
+			continue
+		}
+		rest = append(rest, arg)
+		if takesValue(root, arg) && i+1 < len(args) {
+			i++
+			rest = append(rest, args[i])
+		}
+	}
+	return append(flags, rest...)
+}
+
+// takesValue reports whether any command declares arg as a flag that consumes
+// the next argument, so a value spelled --json is never read as the flag.
+func takesValue(cmd *cobra.Command, arg string) bool {
+	local, inherited := cmd.Flags(), cmd.PersistentFlags()
+	if name, ok := strings.CutPrefix(arg, "--"); ok {
+		if f := local.Lookup(name); f != nil && f.NoOptDefVal == "" {
+			return true
+		}
+		if f := inherited.Lookup(name); f != nil && f.NoOptDefVal == "" {
+			return true
+		}
+	} else if len(arg) == 2 && arg[0] == '-' {
+		if f := local.ShorthandLookup(arg[1:]); f != nil && f.NoOptDefVal == "" {
+			return true
+		}
+		if f := inherited.ShorthandLookup(arg[1:]); f != nil && f.NoOptDefVal == "" {
+			return true
+		}
+	}
+	for _, child := range cmd.Commands() {
+		if takesValue(child, arg) {
+			return true
+		}
+	}
+	return false
+}
+
+func asJSON(cmd *cobra.Command) bool {
+	enabled, _ := cmd.Root().PersistentFlags().GetBool("json")
+	return enabled
+}
+
+// selectedDir is the directory named by -C, or the working directory.
+func selectedDir(cmd *cobra.Command) string {
+	if dir := cmd.Root().PersistentFlags().Lookup("dir"); dir.Changed {
+		return dir.Value.String()
+	}
+	return "."
+}
+
+// projectDir is the adopted project a command works on. Without -C it is the
+// nearest directory, from the working directory upwards, that holds .faber.json.
+func projectDir(cmd *cobra.Command) string {
+	if cmd.Root().PersistentFlags().Changed("dir") {
+		return selectedDir(cmd)
+	}
+	return adoptedAncestor()
+}
+
+func adoptedAncestor() string {
+	dir, err := os.Getwd()
+	if err != nil {
+		return "."
+	}
+	for {
+		if _, err := os.Lstat(filepath.Join(dir, manifest.FileName)); err == nil {
+			return dir
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "."
+		}
+		dir = parent
+	}
+}
+
+// invocation spells the command prefix that reaches dir from the working directory.
+func invocation(dir string) string {
+	if dir == "." || sameDir(dir, adoptedAncestor()) {
+		return "faber"
+	}
+	return "faber -C '" + strings.ReplaceAll(dir, "'", "'\\''") + "'"
+}
+
+func sameDir(a, b string) bool {
+	left, errLeft := os.Stat(a)
+	right, errRight := os.Stat(b)
+	return errLeft == nil && errRight == nil && os.SameFile(left, right)
+}
+
+// Render suggested commands for the same target, in both human and JSON output.
+func projectHint(dir, hint string) string {
+	return strings.ReplaceAll(hint, "`faber ", "`"+invocation(dir)+" ")
+}
+
+func errorCodeAndHint(err error, cmd *cobra.Command) (code, hint string) {
+	switch {
+	case errors.Is(err, faber.ErrUsage):
+		return errCodeUsage, fmt.Sprintf("Run %q for valid arguments and flags", cmd.CommandPath()+" --help")
+	case errors.Is(err, manifest.ErrMissing):
+		return errCodeOperational, "Run " + invocation(projectDir(cmd)) + " init to adopt this project"
+	case errors.Is(err, portal.ErrNoPortal):
+		return errCodeOperational, "Run " + invocation(projectDir(cmd)) + " docs init to create the documentation portal"
+	case errors.Is(err, manifest.ErrDowngrade), errors.Is(err, manifest.ErrDevelopmentBuild):
+		return errCodeOperational, "Install the recorded faber release or a newer one before writing"
+	case errors.Is(err, manifest.ErrUnsupportedSchema):
+		return errCodeOperational, "Upgrade faber to support the newer .faber.json schema"
+	default:
+		return errCodeOperational, ""
+	}
+}
+
+func newRoot(deps runtimeDeps) *cobra.Command {
+	root := &cobra.Command{
+		Use:   "faber",
+		Short: "An engineering harness for people and AI agents",
+		Long: "Faber brings a shared engineering workflow to any repository.\n" +
+			"Use faber <resource> <action> to manage Markdown records.\n" +
+			"Resume work across sessions with faber status.\n\n" +
+			"Start with faber init. Every other command finds the adopted project from\n" +
+			"any subdirectory. Use -C to name another one.\n" +
+			"Commands that write accept --dry-run. Use --json for automation.\n\n" +
+			"Exit codes: 0 success, 1 failed check or operation, 64 usage error.",
+		Example: "  faber init\n  faber spec new expire-stale-reservations --compact\n  faber status expire-stale-reservations\n  faber check --json\n  faber -C ../service update --dry-run",
+		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			if strings.TrimSpace(selectedDir(cmd)) == "" {
+				return fmt.Errorf("%w: -C requires a non-empty directory", faber.ErrUsage)
+			}
+			if asJSON(cmd) && (cmd.Name() == "serve" || cmd.Name() == "completion") {
+				return fmt.Errorf("%w: %s produces native output only", faber.ErrUsage, cmd.CommandPath())
+			}
+			return nil
+		},
+		SilenceErrors: true,
+		SilenceUsage:  true,
+	}
+	root.PersistentFlags().StringP("dir", "C", "", "Work on this project directory instead of the nearest adopted one")
+	root.PersistentFlags().Bool("json", false, "Print one JSON document instead of text")
+	version := root.Flags().BoolP("version", "v", false, "Print the faber version and commit")
+	root.SetFlagErrorFunc(func(cmd *cobra.Command, err error) error {
+		return fmt.Errorf("%w: invalid flag for %q: %w", faber.ErrUsage, cmd.CommandPath(), err)
+	})
+
+	root.AddGroup(
+		&cobra.Group{ID: groupSetup, Title: "SETUP COMMANDS"},
+		&cobra.Group{ID: groupWorkflow, Title: "INITIATIVE COMMANDS"},
+		&cobra.Group{ID: groupTools, Title: "DOCUMENTATION AND WORKSPACE COMMANDS"},
+		&cobra.Group{ID: groupAdditional, Title: "ADDITIONAL COMMANDS"},
+	)
+	root.SetHelpCommandGroupID(groupAdditional)
+	root.SetCompletionCommandGroupID(groupAdditional)
+	applyHelpStyle(root)
+
+	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(deps.stdoutIsTTY), newUpdateCmd())
+	addGrouped(root, groupWorkflow, newStatusCmd(), newRecordCmd("spec"), newRecordCmd("research"), newRecordCmd("plan"), newRecordCmd("review"))
+	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newDocsCmd(), newWorkCmd())
+	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())
+	for _, group := range append(root.Commands(), root) {
+		if group == root || group.HasSubCommands() {
+			group.SuggestionsMinimumDistance = 2
+			group.Args = func(cmd *cobra.Command, args []string) error {
+				if len(args) > 0 {
+					hint := ""
+					if matches := cmd.SuggestionsFor(args[0]); len(matches) > 0 {
+						hint = ". Did you mean " + cmd.CommandPath() + " " + matches[0] + "?"
+					}
+					return fmt.Errorf("%w: unknown command %q for %s%s", faber.ErrUsage, args[0], cmd.CommandPath(), hint)
+				}
+				return nil
+			}
+			group.RunE = func(cmd *cobra.Command, args []string) error {
+				if cmd == root && *version {
+					return printVersion(cmd, args)
+				}
+				return cmd.Help()
+			}
+		}
+	}
+	root.SetHelpCommand(&cobra.Command{Use: "help [command]", Short: "Help about any command", GroupID: groupAdditional, RunE: func(cmd *cobra.Command, args []string) error {
+		target, rest, err := cmd.Root().Find(args)
+		if err != nil || len(rest) > 0 {
+			return fmt.Errorf("%w: unknown help topic %q", faber.ErrUsage, strings.Join(args, " "))
+		}
+		return target.Help()
+	}})
+	return root
+}
+
+func addGrouped(root *cobra.Command, groupID string, cmds ...*cobra.Command) {
+	for _, cmd := range cmds {
+		cmd.GroupID = groupID
+		root.AddCommand(cmd)
+	}
+}
+
+func writeJSON(w io.Writer, value any) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(value)
+}
+
+func noArgs(cmd *cobra.Command, args []string) error {
+	if len(args) > 0 {
+		return fmt.Errorf("%w: %s accepts no positional arguments", faber.ErrUsage, cmd.CommandPath())
+	}
+	return nil
+}

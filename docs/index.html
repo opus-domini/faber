@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Faber | One engineering workflow across repositories</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 10L32 32L54 10L48 4L32 20L16 4Z' fill='%23F59E0B'/%3E%3Cpath d='M6 40H58V45L42 50V54H48V60H16V54H22V50L6 45Z' fill='%2324C8F2'/%3E%3C/svg%3E" />
+  <meta name="description" content="Adopt a shared engineering workflow for people and AI agents. Plan a change, preserve decisions and verify the result.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Faber">
+  <meta property="og:title" content="Faber | One engineering workflow across repositories">
+  <meta property="og:description" content="Adopt a shared engineering workflow for people and AI agents. Plan a change, preserve decisions and verify the result.">
+  <meta property="og:url" content="https://opus-domini.github.io/faber/">
+  <meta property="og:image" content="https://opus-domini.github.io/faber/assets/images/logo.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap">
+  <link rel="stylesheet" href="assets/css/theme.css">
+  <link rel="stylesheet" href="assets/css/comparison.css">
+</head>
+<body>
+  <button type="button" class="skip-content">Skip to content</button>
+  <noscript>
+    <p class="noscript-message">This site renders its pages with JavaScript. The same pages are Markdown files in the <a href="https://github.com/opus-domini/faber/tree/main/docs">docs folder on GitHub</a>.</p>
+  </noscript>
+  <div id="app"></div>
+  <script>
+    window.$docsify = {
+      name: 'Faber',
+      logo: './assets/images/logo.png',
+      repo: 'https://github.com/opus-domini/faber',
+      homepage: 'README.md',
+      loadSidebar: true,
+      alias: {
+        '/.*/_sidebar.md': '/_sidebar.md'
+      },
+      subMaxLevel: 2,
+      auto2top: true,
+      topMargin: 56,
+      relativePath: true,
+      requestHeaders: { 'Cache-Control': 'no-cache' },
+      search: {
+        paths: 'auto',
+        depth: 3,
+        placeholder: 'Search documentation',
+        noData: 'No results found'
+      },
+      copyCode: {
+        buttonText: 'Copy',
+        errorText: 'Error',
+        successText: 'Copied'
+      }
+    };
+  </script>
+  <script src="assets/js/mermaid.js"></script>
+  <script src="assets/js/sidebar.js"></script>
+  <script src="assets/js/copy-code.js"></script>
+  <script src="assets/js/zoom-image.js"></script>
+  <script src="assets/js/search.js"></script>
+  <script src="assets/js/adr.js"></script>
+  <script src="assets/js/comparison.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/docsify.min.js" integrity="sha384-KaHhgnx/OTLoJ4J33SSJsF4x1pk4I7q3s5ZOfIDHJYl6IG7Oyn2vNDsHiWJe46fD" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js" integrity="sha384-9WmlN8ABpoFSSHvBGGjhvB3E/D8UkNB9HpLJjBQFC2VSQsM1odiQDv4NbEo+7l15" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-go.min.js" integrity="sha384-YxCco6ByOY5rJ3jD18514fa8w5so07zigIyV6tZa3CWSE5vYrbDSuFkZ5zOknnZ6" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js" integrity="sha384-RhrmFFMb0ZCHImjFMpR/UE3VEtIVTCtNrtKQqXCzqXZNJala02N3UbVhi+qzw3CY" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-markdown.min.js" integrity="sha384-s888ApkYHxfPsp8n81g77Unl/0XYnYltLvWbwqKHcheRE8/dZPlT4IjW3mRGv/Hd" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-toml.min.js" integrity="sha384-Uh6n44GRSQeQSMIIfAjlbqojWR7F5KALTHNsspuLDrNCsXpDPRdZbJ5A42AP/cA4" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-yaml.min.js" integrity="sha384-AKAiycghK0jDCjD+aavMHzDkLzRR7Yzcwh3+xL/295cvyVMe+cxQfyQC8xxGGcI8" crossorigin="anonymous"></script>
+</body>
+</html>

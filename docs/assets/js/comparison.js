@@ -1,0 +1,63 @@
+// Derive each side-by-side view from the Markdown matrix, including conditional support.
+(function () {
+  function comparisonPlugin(hook) {
+    hook.doneEach(function () {
+      const table = document.querySelector('.workflow-comparison table');
+      if (!table || table.parentElement.querySelector('.comparison-views')) return;
+
+      const [feature, faber, ...products] = table.tHead.rows[0].cells;
+      const rows = Array.from(table.tBodies[0].rows);
+      const notes = document.querySelectorAll('.comparison-notes li');
+      const heading = feature.textContent;
+      feature.setAttribute('aria-live', 'polite');
+      const views = document.createElement('div');
+      views.className = 'comparison-views';
+      views.setAttribute('role', 'group');
+      views.setAttribute('aria-label', 'Show all features or only differences with Faber');
+      table.setAttribute('aria-label', 'Engineering workflow features');
+
+      for (const row of rows) {
+        row.cells[0].setAttribute('role', 'rowheader');
+        for (const cell of Array.from(row.cells).slice(1)) {
+          const value = cell.textContent.trim();
+          if (value === '✓' || value === '—') {
+            cell.dataset.support = value === '✓' ? 'yes' : 'no';
+            cell.setAttribute('aria-label', value === '✓' ? 'Included' : 'Outside the documented workflow');
+          }
+        }
+      }
+
+      function show(selected) {
+        for (const row of table.rows) {
+          for (const product of products) {
+            row.cells[product.cellIndex].hidden = selected !== null && selected !== product;
+          }
+        }
+        for (const row of rows) {
+          row.hidden = selected !== null &&
+            row.cells[faber.cellIndex].textContent.trim() === row.cells[selected.cellIndex].textContent.trim();
+        }
+        for (const note of notes) {
+          note.hidden = selected !== null && note.querySelector('strong').textContent !== selected.textContent;
+        }
+        const count = rows.filter(row => !row.hidden).length;
+        feature.textContent = selected ? count + ' differences' : heading;
+      }
+
+      for (const product of [null, ...products]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = product ? 'vs. ' + product.textContent.trim() : 'All features';
+        button.setAttribute('aria-pressed', String(!product));
+        button.addEventListener('click', function () {
+          for (const item of views.children) item.setAttribute('aria-pressed', String(item === button));
+          show(product);
+        });
+        views.append(button);
+      }
+      table.before(views);
+    });
+  }
+
+  window.$docsify.plugins = (window.$docsify.plugins || []).concat(comparisonPlugin);
+})();

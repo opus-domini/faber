@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/opus-domini/faber/security/advisories/new
+    about: Report security problems privately. Never open a public issue for them.
+  - name: Documentation
+    url: https://opus-domini.github.io/faber/
+    about: Guides, the CLI reference and troubleshooting.

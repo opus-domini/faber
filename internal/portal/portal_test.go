@@ -1,0 +1,310 @@
+package portal_test
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"io"
+	"io/fs"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/opus-domini/faber/internal/portal"
+)
+
+func TestPreviewServesOnlyDocumentation(t *testing.T) {
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	if _, _, err := portal.Init(root, "en", false); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.WriteFile("private.txt", []byte("private"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Symlink("../private.txt", "docs/link"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
+	defer stop()
+	r, w := io.Pipe()
+	defer func() { _ = r.Close() }()
+	done := make(chan error, 1)
+	go func() {
+		err := portal.Serve(ctx, root, 0, w)
+		_ = w.CloseWithError(err)
+		done <- err
+	}()
+	line, err := bufio.NewReader(r).ReadString('\n')
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := strings.TrimSpace(strings.TrimPrefix(line, "Serving documentation at "))
+	if !strings.HasPrefix(addr, "http://127.0.0.1:") {
+		t.Fatalf("unexpected binding %s", addr)
+	}
+	for _, path := range []string{"", "private.txt", "link"} {
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		data, err := io.ReadAll(res.Body)
+		_ = res.Body.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if path == "" {
+			if res.StatusCode != http.StatusOK || !strings.Contains(string(data), "window.$docsify") {
+				t.Fatalf("missing site, status %d", res.StatusCode)
+			}
+		} else if res.StatusCode == http.StatusOK || string(data) == "private" {
+			t.Fatalf("exposed private file at %s", path)
+		}
+	}
+	stop()
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func openProject(t *testing.T) *os.Root {
+	t.Helper()
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = root.Close() })
+	return root
+}
+
+func put(t *testing.T, root *os.Root, name, body string) {
+	t.Helper()
+	if err := root.MkdirAll(path.Dir(name), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.WriteFile(name, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func tree(t *testing.T, root *os.Root) []string {
+	t.Helper()
+	var names []string
+	err := fs.WalkDir(root.FS(), ".", func(name string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			names = append(names, name)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return names
+}
+
+func TestInitReportsUnlinkedPages(t *testing.T) {
+	root := openProject(t)
+	put(t, root, "docs/guides/setup.md", "# Setup\n")
+	put(t, root, "docs/faq.md", "# FAQ\n")
+	put(t, root, "docs/assets/notes.md", "not a page\n")
+	before := tree(t, root)
+
+	planned, unlinked, err := portal.Init(root, "en", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"docs/faq.md", "docs/guides/setup.md"}
+	if !slices.Equal(unlinked, want) || !slices.Contains(planned, "docs/_sidebar.md") {
+		t.Fatalf("dry run: files %v, unlinked %v", planned, unlinked)
+	}
+	if after := tree(t, root); !slices.Equal(after, before) {
+		t.Fatalf("dry run wrote files: %v", after)
+	}
+
+	created, unlinked, err := portal.Init(root, "en", false)
+	if err != nil {
+		t.Fatalf("existing pages failed the run after it wrote: %v", err)
+	}
+	if !slices.Equal(created, planned) || !slices.Equal(unlinked, want) {
+		t.Fatalf("real run differs from the dry run: files %v, unlinked %v", created, unlinked)
+	}
+	// The check stays strict: the same pages fail it until the sidebar links them.
+	issues, err := portal.CheckSidebar(filepath.Join(root.Name(), "docs"))
+	if err != nil || len(issues) != 2 || !strings.Contains(issues[0], "faq.md is orphaned") || !strings.Contains(issues[1], "guides/setup.md is orphaned") {
+		t.Fatalf("check: %v %v", issues, err)
+	}
+	sidebar, err := root.ReadFile("docs/_sidebar.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, root, "docs/_sidebar.md", string(sidebar)+"- [FAQ](/faq.md)\n- [Setup](/guides/setup.md)\n")
+	if issues, err := portal.CheckSidebar(filepath.Join(root.Name(), "docs")); err != nil || len(issues) != 0 {
+		t.Fatalf("linked pages still fail: %v %v", issues, err)
+	}
+	if files, unlinked, err := portal.Init(root, "en", false); err != nil || len(files) != 0 || len(unlinked) != 0 || files == nil || unlinked == nil {
+		t.Fatalf("complete portal: files %v, unlinked %v, %v", files, unlinked, err)
+	}
+}
+
+func TestInitNeverWritesBeforeFailing(t *testing.T) {
+	for name, sidebar := range map[string]string{
+		"broken link":   "- [Home](/)\n- [Lost](/lost.md)\n",
+		"no links":      "Nothing here yet.\n",
+		"escaping link": "- [Out](/../secret.md)\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := openProject(t)
+			put(t, root, "docs/_sidebar.md", sidebar)
+			before := tree(t, root)
+			for _, preview := range []bool{true, false} {
+				files, unlinked, err := portal.Init(root, "en", preview)
+				if err == nil || len(files) != 0 || len(unlinked) != 0 {
+					t.Fatalf("preview=%v: expected a refusal, got %v %v %v", preview, files, unlinked, err)
+				}
+				if after := tree(t, root); !slices.Equal(after, before) {
+					t.Fatalf("preview=%v: refused run wrote %v", preview, after)
+				}
+			}
+		})
+	}
+	// A sidebar link may point at a page the same run creates.
+	root := openProject(t)
+	put(t, root, "docs/_sidebar.md", "- [Home](/README.md)\n- [Missing page](/_404.md)\n")
+	files, unlinked, err := portal.Init(root, "en", false)
+	if err != nil || !slices.Contains(files, "docs/README.md") || len(unlinked) != 0 {
+		t.Fatalf("planned target: %v %v %v", files, unlinked, err)
+	}
+}
+
+func TestMissingPortal(t *testing.T) {
+	root := openProject(t)
+	docs := filepath.Join(root.Name(), "docs")
+	calls := map[string]func() error{
+		"check": func() error { _, err := portal.CheckSidebar(docs); return err },
+		"serve": func() error { return portal.Serve(t.Context(), root, 0, io.Discard) },
+		"list":  func() error { _, err := portal.Decisions(root); return err },
+		"show":  func() error { _, _, err := portal.ReadDecision(root, "0001"); return err },
+		"new":   func() error { _, err := portal.NewDecision(root, "adopt-fake-clock", "", "en", false); return err },
+	}
+	expect := func(stage string, want map[string]string) {
+		t.Helper()
+		for name, call := range calls {
+			err := call()
+			if !errors.Is(err, portal.ErrNoPortal) || err.Error() != "no documentation portal: "+want[name]+" is missing" {
+				t.Errorf("%s, %s: %v", stage, name, err)
+			}
+			for _, raw := range []string{"stat", "open", "no such file"} {
+				if err != nil && strings.Contains(err.Error(), raw) {
+					t.Errorf("%s, %s: system call text in %q", stage, name, err)
+				}
+			}
+		}
+	}
+	expect("no docs", map[string]string{"check": "docs/", "serve": "docs/index.html", "list": "docs/_sidebar.md", "show": "docs/_sidebar.md", "new": "docs/_sidebar.md"})
+	put(t, root, "docs/guide.md", "# Guide\n")
+	expect("no sidebar", map[string]string{"check": "docs/_sidebar.md", "serve": "docs/index.html", "list": "docs/_sidebar.md", "show": "docs/_sidebar.md", "new": "docs/_sidebar.md"})
+	if names := tree(t, root); !slices.Equal(names, []string{"docs/guide.md"}) {
+		t.Fatalf("failed commands wrote %v", names)
+	}
+
+	// An existing portal with another problem is not reported as missing.
+	put(t, root, "docs/_sidebar.md", "- [Guide](/guide.md)\n")
+	if _, err := portal.Decisions(root); err == nil || errors.Is(err, portal.ErrNoPortal) || !strings.Contains(err.Error(), "<!-- adr -->") {
+		t.Fatalf("unmarked catalog: %v", err)
+	}
+	if issues, err := portal.CheckSidebar(docs); err != nil || len(issues) != 0 {
+		t.Fatalf("valid sidebar: %v %v", issues, err)
+	}
+}
+
+func TestCatalogToleratesTextAfterTheTable(t *testing.T) {
+	root := openProject(t)
+	if _, _, err := portal.Init(root, "en", false); err != nil {
+		t.Fatal(err)
+	}
+	const index = "docs/internals/adr/README.md"
+	shipped, err := root.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const footer = "\nSuperseded decisions stay listed.\n\n| Not | a | decision | row | here |\n"
+	put(t, root, index, "\n\n"+string(shipped)+footer)
+	if entries, err := portal.Decisions(root); err != nil || len(entries) != 0 {
+		t.Fatalf("empty catalog with a footer: %v %v", entries, err)
+	}
+	for i, slug := range []string{"adopt-fake-clock", "retire-legacy-queue"} {
+		d, err := portal.NewDecision(root, slug, "", "en", false)
+		if err != nil || d.ID != []string{"0001", "0002"}[i] {
+			t.Fatalf("%s: %+v %v", slug, d, err)
+		}
+	}
+	got, err := root.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	today := time.Now().Format(time.DateOnly)
+	rows := "| 0001 | [adopt fake clock](0001-adopt-fake-clock.md) | Proposed | " + today + " | — |\n" +
+		"| 0002 | [retire legacy queue](0002-retire-legacy-queue.md) | Proposed | " + today + " | — |\n"
+	if string(got) != "\n\n"+string(shipped)+rows+footer {
+		t.Fatalf("rows are not inside the table:\n%s", got)
+	}
+	entries, err := portal.Decisions(root)
+	if err != nil || len(entries) != 2 || entries[1].Path != "docs/internals/adr/0002-retire-legacy-queue.md" {
+		t.Fatalf("catalog after two decisions: %+v %v", entries, err)
+	}
+
+	// A malformed row is still refused, at its real line in the file.
+	line := strings.Count("\n\n"+string(shipped)+rows, "\n") + 1
+	put(t, root, index, "\n\n"+string(shipped)+rows+"| 0003 | broken |\n"+footer)
+	if _, err := portal.Decisions(root); err == nil || !strings.Contains(err.Error(), index+":"+strconv.Itoa(line)+": expected one catalog row") {
+		t.Fatalf("malformed row at line %d: %v", line, err)
+	}
+	// A listed decision without its file names the file, not a system call.
+	if err := root.Remove("docs/internals/adr/0002-retire-legacy-queue.md"); err != nil {
+		t.Fatal(err)
+	}
+	put(t, root, index, "\n\n"+string(shipped)+rows+footer)
+	_, err = portal.Decisions(root)
+	if err == nil || err.Error() != index+":"+strconv.Itoa(line-1)+": docs/internals/adr/0002-retire-legacy-queue.md is missing" {
+		t.Fatalf("missing decision file: %v", err)
+	}
+}
+
+func TestCatalogKeepsWindowsLineEndings(t *testing.T) {
+	root := openProject(t)
+	if _, _, err := portal.Init(root, "en", false); err != nil {
+		t.Fatal(err)
+	}
+	const index = "docs/internals/adr/README.md"
+	shipped, err := root.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// No final newline after the rule, and text follows only after a blank line.
+	body := strings.ReplaceAll(strings.TrimSuffix(string(shipped), "\n"), "\n", "\r\n")
+	put(t, root, index, body)
+	if _, err := portal.NewDecision(root, "adopt-fake-clock", "Adopt a fake clock", "en", false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := root.ReadFile(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	row := "| 0001 | [Adopt a fake clock](0001-adopt-fake-clock.md) | Proposed | " + time.Now().Format(time.DateOnly) + " | — |\r\n"
+	if string(got) != body+"\r\n"+row {
+		t.Fatalf("unexpected catalog:\n%q", got)
+	}
+}

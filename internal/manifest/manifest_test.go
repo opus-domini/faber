@@ -1,0 +1,105 @@
+package manifest_test
+
+import (
+	"bytes"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/opus-domini/faber/internal/manifest"
+	"github.com/opus-domini/faber/internal/spec"
+)
+
+const valid = `{"schema_version":3,"faber_version":"0.1.0","project":{"docs_lang":"pt-br","specs_lang":"en"},"managed_files":{}}`
+
+func TestManifestRoundTrip(t *testing.T) {
+	m, err := manifest.Parse([]byte(valid))
+	if err != nil || m.Project.DocsLang != "pt-BR" {
+		t.Fatalf("%+v %v", m, err)
+	}
+	m.ManagedFiles["specs/README.md"] = manifest.HashContent([]byte("test"))
+	out, err := manifest.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	re, err := manifest.Parse(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	again, err := manifest.Marshal(re)
+	if err != nil || !bytes.Equal(out, again) {
+		t.Fatalf("%s %v", again, err)
+	}
+	for _, key := range []string{"", "..", "/tmp/x", "../escape", "a/../../b", "a/./b", "back\\slash"} {
+		if _, err := manifest.Parse(bytes.Replace(out, []byte("specs/README.md"), []byte(key), 1)); err == nil {
+			t.Errorf("accepted %q", key)
+		}
+	}
+	if _, err := manifest.Parse(bytes.Replace(out, []byte("sha256:"), []byte("sha1:"), 1)); err == nil {
+		t.Error("accepted wrong algorithm")
+	}
+	for _, bad := range []string{"", "[]", "{}", valid + valid, strings.Replace(valid, "pt-br", "en_US", 1), strings.Replace(valid, "0.1.0", "nightly", 1), strings.Replace(valid, "3", "2", 1), strings.Replace(valid, "docs_lang", "stack", 1)} {
+		if _, err := manifest.Parse([]byte(bad)); err == nil {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}
+func FuzzParse(f *testing.F) {
+	seeds := []string{valid, "", "[]", `{"schema_version":999}`, valid + valid}
+	for _, s := range seeds {
+		f.Add([]byte(s))
+	}
+	f.Fuzz(func(t *testing.T, raw []byte) {
+		m, err := manifest.Parse(raw)
+		if err != nil {
+			return
+		}
+		if m.SchemaVersion != manifest.CurrentSchemaVersion {
+			t.Fatalf("parsed unsupported schema_version %d", m.SchemaVersion)
+		}
+		if strings.TrimSpace(m.FaberVersion) == "" {
+			t.Fatalf("parsed manifest missing required metadata: %+v", m)
+		}
+		if err := spec.ValidateLang(m.Project.DocsLang); err != nil {
+			t.Fatalf("parsed invalid docs_lang %q: %v", m.Project.DocsLang, err)
+		}
+		if err := spec.ValidateLang(m.Project.SpecsLang); err != nil {
+			t.Fatalf("parsed invalid specs_lang %q: %v", m.Project.SpecsLang, err)
+		}
+		for k, v := range m.ManagedFiles {
+			if k == "" || k == "." || k == ".." || strings.HasPrefix(k, "/") || strings.Contains(k, `\`) || strings.HasPrefix(k, "../") {
+				t.Fatalf("parsed unsafe managed_files key %q", k)
+			}
+			if !strings.HasPrefix(v, "sha256:") || len(v) != len("sha256:")+64 {
+				t.Fatalf("parsed invalid digest %q for %q", v, k)
+			}
+		}
+		out, err := manifest.Marshal(m)
+		if err != nil {
+			t.Fatalf("Marshal(parsed) failed: %v", err)
+		}
+		if _, err := manifest.Parse(out); err != nil {
+			t.Fatalf("Parse(Marshal(parsed)) failed: %v", err)
+		}
+	})
+}
+
+func TestVersionPrecedence(t *testing.T) {
+	for _, tc := range []struct {
+		from, to string
+		want     error
+	}{
+		{"dev", "dev", nil},
+		{"dev", "0.1.0", nil},
+		{"0.1.0", "dev", manifest.ErrDevelopmentBuild},
+		{"v0.9.0", "0.10.0", nil},
+		{"0.10.0", "v0.9.0", manifest.ErrDowngrade},
+		{"1.0.0", "1.0.0-rc.3", manifest.ErrDowngrade},
+		{"1.0.0-rc.3", "1.0.0-rc.10", nil},
+		{"1.0.0+build.1", "1.0.0+build.2", nil},
+	} {
+		if err := manifest.CheckTransition(tc.from, tc.to); !errors.Is(err, tc.want) {
+			t.Errorf("%s -> %s: got %v, want %v", tc.from, tc.to, err, tc.want)
+		}
+	}
+}

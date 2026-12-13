@@ -1,0 +1,32 @@
+- Get started
+  - [What Faber does](/)
+  - [Why Faber?](/getting-started/why.md)
+  - [Compare workflows](/getting-started/comparison.md)
+  - [Install Faber](/getting-started/installation.md)
+  - [Adopt a repository](/getting-started/adoption.md)
+  - [Your first session](/getting-started/quickstart.md)
+- Engineering workflow
+  - [The engineering harness](/workflow/harness.md)
+  - [Tracks and approvals](/workflow/lifecycle.md)
+  - [Working across sessions](/workflow/sessions.md)
+  - [Adversarial review](/workflow/review.md)
+- Practical guides
+  - [Specify a feature](/guides/first-feature.md)
+  - [Plan the work](/guides/plan-a-feature.md)
+  - [Test and record evidence](/guides/record-evidence.md)
+  - [Prove a check works](/guides/verification.md)
+  - [Upgrade the harness](/guides/upgrades.md)
+  - [Troubleshooting](/guides/troubleshooting.md)
+- Project structure
+  - [Workspace and records](/project/workspace.md)
+  - [Initiatives](/project/initiatives.md)
+  - [Living documentation](/project/documentation.md)
+- Reference
+  - [CLI reference](/reference/cli.md)
+  - [Skills](/reference/skills.md)
+  - [Manifest and ownership](/reference/manifest.md)
+  - [Repository checks](/reference/checks.md)
+- Inside Faber
+  - [How Faber works](/internals/architecture.md)
+  - [Releasing and verification](/internals/releasing.md)
+  - [Decisions (ADRs)](/internals/adr/) <!-- adr -->

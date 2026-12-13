@@ -1,0 +1,13 @@
+# Architecture decisions
+
+Each record explains a choice that constrains how Faber works across repositories.
+
+| ID | Decision | Status | Date | Relationships |
+|---|---|---|---|---|
+| 0001 | [A portable engineering workflow](0001-portable-workflow.md) | Accepted | 2026-12-12 | Foundation |
+| 0002 | [Ownership and safe updates](0002-file-ownership.md) | Accepted | 2026-12-12 | Extends [0001](0001-portable-workflow.md) |
+| 0003 | [Records, documentation and local work](0003-records-and-workspace.md) | Accepted | 2026-12-12 | Extends [0001](0001-portable-workflow.md) and [0002](0002-file-ownership.md) |
+| 0004 | [Verified adoption and workspace ownership](0004-verified-adoption.md) | Accepted | 2026-12-12 | Extends [0002](0002-file-ownership.md) and [0003](0003-records-and-workspace.md) |
+| 0005 | [Executable engineering workflow](0005-executable-engineering-workflow.md) | Accepted | 2026-12-12 | Extends [0003](0003-records-and-workspace.md) |
+| 0006 | [One command grammar for every record](0006-consistent-artifact-commands.md) | Accepted | 2026-12-13 | Extends [0005](0005-executable-engineering-workflow.md) |
+| 0007 | [Skill names and CLI commands](0007-skill-namespace.md) | Accepted | 2026-12-13 | Extends [0006](0006-consistent-artifact-commands.md) |

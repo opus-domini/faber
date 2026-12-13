@@ -1,0 +1,273 @@
+# CLI reference
+
+```text
+faber <resource> <action> [id-or-slug] [flags]
+```
+
+Every command prints its own help with `--help`. This page lists all of them, then the JSON each one returns.
+
+## Conventions
+
+| Topic | Rule |
+|---|---|
+| Project | Commands work on the nearest directory, from the current one upwards, that holds `.faber.json`. `-C <dir>` (or `--dir`) names another project. `faber init` adopts exactly the directory it is given. |
+| Output | Text by default. `--json` prints one JSON document on stdout, also for errors. |
+| Preview | Every command that writes accepts `--dry-run` and then writes nothing. |
+| Records | `<id-or-slug>` is the full initiative ID, or the slug alone while only one initiative uses it. |
+
+| Exit code | Meaning |
+|---|---|
+| `0` | The command succeeded. |
+| `1` | A check failed, a conflict stopped a write, or an operation failed. |
+| `64` | Invalid usage: unknown command, flag or argument. |
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| [`faber init`](#faber-init) | Install and verify the workflow in a directory. |
+| [`faber check`](#faber-check) | Verify the installed workflow. |
+| [`faber update`](#faber-update) | Bring the managed files to this binary's version. |
+| [`faber status`](#faber-status) | List initiatives, or show where one stands. |
+| [`faber spec`](#record-commands) · `research` · `plan` · `review` | Create, list, read and check the records of an initiative. |
+| [`faber plan record`](#faber-plan-record) | Mark plan items done with their evidence, or reopen them. |
+| [`faber review reassess`](#faber-review-reassess) | Append a new evaluation to a review. |
+| [`faber adr`](#faber-adr) | Create, list, read and check architecture decisions. |
+| [`faber docs`](#faber-docs) | Set up, check and serve the documentation portal. |
+| [`faber preview check`](#faber-preview-check) | Check a disposable HTML preview. |
+| [`faber work clean`](#faber-work-clean) | Remove `.work/tmp/`. |
+| `faber version` · `faber completion <shell>` | Print the version, or a completion script for bash, zsh or fish. |
+
+## Setup commands
+
+### faber init
+
+Installs the [managed files](manifest.md#managed-files), protects `.work/`, writes `.faber.json` and verifies the result. See [Adopt a repository](../getting-started/adoption.md).
+
+| Flag | Effect |
+|---|---|
+| `--dry-run` | Show what would change without writing. |
+| `--lang <tag>` | Set both content languages. |
+| `--docs-lang <tag>` | Set the documentation language. |
+| `--specs-lang <tag>` | Set the language of initiative records. |
+
+Running `init` again keeps the installed files and version. Language flags update the stored [languages](#languages).
+
+### faber check
+
+Runs the six [repository checks](checks.md). It never runs project code and never judges the content of a record. No flags.
+
+### faber update
+
+Replaces the managed files with the versions shipped in the binary, then verifies the result. See [Upgrade the harness](../guides/upgrades.md).
+
+| Flag | Effect |
+|---|---|
+| `--dry-run` | Show changes and conflicts without writing. |
+| `--force` | Replace locally edited managed files with the shipped versions. |
+
+A managed file edited locally is a conflict. One conflict stops the whole update before any write.
+
+## Record commands
+
+Five resources share four actions.
+
+| Record | Create | List | Read | Check |
+|---|---|---|---|---|
+| `spec.md` | `faber spec new` | `faber spec list` | `faber spec show` | `faber spec check` |
+| `research.md` | `faber research new` | `faber research list` | `faber research show` | `faber research check` |
+| `plan.md` | `faber plan new` | `faber plan list` | `faber plan show` | `faber plan check` |
+| `review.md` | `faber review new` | `faber review list` | `faber review show` | `faber review check` |
+| ADR | `faber adr new` | `faber adr list` | `faber adr show` | `faber adr check` |
+
+| Action | Argument | Behavior |
+|---|---|---|
+| `new` | `<id-or-slug>` | Creates the file from its template and prints the ID. Never replaces a file. Accepts `--dry-run`. |
+| `list` | none | Prints the IDs that have this record, in order. |
+| `show` | `<id-or-slug>` | Prints the Markdown as it is on disk. |
+| `check` | `<id-or-slug>` | Prints the [state](#record-states), the digest and every issue with its line. Exits 0 only for `recognized`. |
+
+### Start an initiative
+
+`faber spec new` and `faber research new` can start an initiative. `faber plan new` and `faber review new` need an existing one whose spec is `recognized`.
+
+| Flag | Applies to | Effect |
+|---|---|---|
+| `--compact` | `spec new` | Use the four-section template. Standard track only. |
+| `--track <name>` | `spec new` | `standard` (default) or `architectural`, which uses the full template. |
+| `--date <YYYY-MM-DD>` | `spec new`, `research new` | Use this date instead of today, or pick one of several initiatives that share a slug. |
+
+A new slug is 3 to 6 lowercase words joined by hyphens, such as `expire-stale-reservations`. A slug that already exists reuses its initiative, so a spec can join a research record started earlier. When two dates share a slug, use the full ID.
+
+### Record states
+
+| State | Meaning |
+|---|---|
+| `absent` | The file does not exist. Optional records can stay absent. |
+| `unrecognized` | The file lacks the format marker. Faber does not interpret it. Read it directly. |
+| `partial` | The structure is there and a section or value still needs content. |
+| `invalid` | The structure or a reference is inconsistent. The issues name the lines. |
+| `recognized` | Complete and consistent. Open work and a blocked verdict are still possible. |
+
+Keep the generated marker, the numbered sections and the top-level lists. IDs follow fixed shapes: `- FR-01:`, `- NFR-01:` and `- AC-01:` in a spec, `- REF-01:` in research, `- [ ] M01.TASK01:` in a plan and `### REV-001:` in a review. Examples inside code fences are ignored.
+
+### faber status
+
+```bash
+faber status                              # every initiative and its files
+faber status expire-stale-reservations    # one initiative in detail
+```
+
+For one initiative, `status` prints each record's state and digest, the issues its check would report, the review evaluations and the plan items still open. Start every session with it. The digest it prints is the `--expect` value for the two commands below.
+
+### faber plan record
+
+Checks or unchecks plan items and appends one line under `## Evidence`, at the end of the plan. [See it in the tutorial](../guides/record-evidence.md#record-the-result).
+
+| Flag | Required | Value |
+|---|---|---|
+| `--done <ids>` | One of the two | Comma-separated items to mark complete, within one milestone. |
+| `--reopen <ids>` | One of the two | Comma-separated items to reopen. |
+| `--evidence <text>` | Yes | One line: the command and its result, or the reason to reopen. Stored as text, never run. |
+| `--expect <digest>` | Yes | The plan digest from `faber status`. A plan edited since then is refused. |
+| `--phase <name>` | Yes | Where the verification ran, such as `local` or `ci`. |
+| `--revision <text>` | Yes | What was verified: a commit, or `working-diff` for uncommitted work. |
+| `--dry-run` | No | Show the edit without writing. |
+
+The final checks in the last section of a plan have no ID. Tick them by hand after the integrated verification.
+
+### faber review reassess
+
+Appends a new evaluation with the verdict `PENDING`, the criteria to trace and every finding still open. Earlier evaluations are never rewritten. [See it in use](../workflow/review.md#close-the-loop).
+
+| Flag | Required | Value |
+|---|---|---|
+| `--expect <digest>` | Yes | The review digest from `faber status`. |
+| `--phase <name>` | Yes | The phase under review. |
+| `--revision <text>` | Yes | The revision under review. It must differ from the previous evaluation. |
+| `--dry-run` | No | Show the edit without writing. |
+
+## Documentation and workspace commands
+
+### faber adr
+
+Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- adr -->`. Create the portal first with `faber docs init`. See [Give a decision a permanent address](../project/documentation.md#give-a-decision-a-permanent-address).
+
+| Command | Behavior |
+|---|---|
+| `faber adr new <slug>` | Picks the next four-digit ID, creates the file as Proposed and adds the catalog row. `--title <text>` sets the title. Accepts `--dry-run`. |
+| `faber adr list` | Prints ID, title, status and path. |
+| `faber adr show <id-or-slug>` | Prints the Markdown. Four digits always select an ID. |
+| `faber adr check <id-or-slug>` | Compares title, ID, date and status with the catalog and verifies the four sections. |
+
+### faber docs
+
+| Command | Behavior |
+|---|---|
+| `faber docs init` | Add a [Docsify portal](../project/documentation.md) under `docs/`. Never replaces a file, and lists existing pages the sidebar does not link yet. Accepts `--dry-run`. |
+| `faber docs check` | Check sidebar links, linked directory indexes and pages nothing links to. |
+| `faber docs serve` | Serve `docs/` on `127.0.0.1`. `--port <n>` changes the port from 3000, and `--port 0` picks a free one. Stop with Ctrl+C. |
+
+### faber preview check
+
+```bash
+faber preview check .work/tmp/previews/<name>.html
+```
+
+Checks that a preview lives under `.work/tmp/previews/`, carries the disposable banner and loads nothing from the network. It prints the `file://` URL to open. The guard needs `/bin/sh` and standard Unix tools, and it never runs the HTML.
+
+### faber work clean
+
+Removes [`.work/tmp/`](../project/workspace.md) and nothing else. References and notes stay. Accepts `--dry-run`.
+
+## Languages
+
+Two settings in `.faber.json` tell the skills which language to write in: `docs_lang` for living documentation and `specs_lang` for initiative records. `faber init` sets them from the first source that has a value.
+
+| Order | Documentation | Initiative records |
+|---|---|---|
+| 1 | `--docs-lang` | `--specs-lang` |
+| 2 | `--lang` | `--lang` |
+| 3 | `FABER_DOCS_LANG` | `FABER_SPECS_LANG` |
+| 4 | `FABER_LANG` | `FABER_LANG` |
+| 5 | `en` | `en` |
+
+An adopted project keeps its recorded languages until you pass a flag. Templates have English and Brazilian Portuguese headings. For any other language Faber uses the English headings, and JSON reports both `language` and `template_language`.
+
+## JSON output
+
+`--json` prints exactly one document on stdout. Help, completion scripts and `docs serve` have no JSON form.
+
+### Errors
+
+```json
+{
+  "ok": false,
+  "error": {
+    "code": "usage_error",
+    "message": "usage error: supply --expect, --phase and --revision with single-line values",
+    "exit_code": 64,
+    "hint": "Run \"faber plan record --help\" for valid arguments and flags"
+  }
+}
+```
+
+`code` is `usage_error` or `operational_error`. `hint` is present when Faber knows the next step. A failed check is not an error: it prints its normal report and exits 1.
+
+### Records
+
+Every record command returns `kind`, `id` and a project-relative `path`. Keep IDs as strings, so `0006` keeps its zeros.
+
+| Action | Document |
+|---|---|
+| `new` | One object, plus `dry_run`, `language` and `template_language`. |
+| `list` | An array of objects in ID order, or `[]`. |
+| `show` | One object, plus the Markdown in `content`. |
+| `check` | One object, plus `ok` and `record`. Read `record.state` and `record.diagnostics`. |
+
+### Status
+
+`faber status --json` returns an array of `{id, files}`. `faber status <id> --json` returns `id` and `records`, keyed by `research`, `spec`, `plan` and `review`.
+
+| Field | Content |
+|---|---|
+| `records.<kind>.state` | One of the [record states](#record-states). Read it before anything else. |
+| `records.<kind>.digest` | `sha256:` digest of the file. The `--expect` value for an edit. |
+| `records.<kind>.diagnostics` | Issues, each with `line`, `code` and `message`. |
+| `records.spec.criteria` | The acceptance criteria IDs. |
+| `records.plan.items` | Each item has `id`, `text`, `line`, `checked` and, for a validation, `criteria`. |
+| `records.plan.final_checks` | The checkboxes of the last section. They have no `id`. |
+| `records.review.evaluations` | Each has `phase`, `revision`, `verdict`, `open_findings` and `line`. |
+
+**A successful read can return `unrecognized`.** Missing `items` do not mean the work is complete. Read the Markdown and recover the [decision that covers this revision](../workflow/sessions.md#resume-without-guessing).
+
+### Edits
+
+`plan record` and `review reassess` return `path`, `before`, `after`, `appended` and `dry_run`. `before` and `after` are digests. A checkbox edit also returns `updates`, each with `id`, `line` and `checked`.
+
+### Setup reports
+
+`faber check --json` returns `path`, `passed`, `passed_count`, `failed_count` and one entry in `findings` for each of the six [checks](checks.md). `init` and `update` return a larger report.
+
+| Field | Content |
+|---|---|
+| `ok` | Whether the run succeeded. A dry run without conflicts is `ok`. |
+| `dry_run`, `can_apply` | Whether this was a preview, and whether the plan could be applied. |
+| `planned` | Counts, `workspace` paths, the file `changes` and `manifest_updated`. Each change has `path`, `action` and `reason`. |
+| `blockers` | Reasons the plan cannot run. |
+| `applied` | Paths actually written, including progress before an interruption. |
+| `verification` | The final check report, or `null` when it did not run. |
+| `next_action` | What to do next, when Faber knows. |
+
+### Documentation and workspace
+
+| Command | Fields |
+|---|---|
+| `docs init` | `ok`, `dry_run`, `files`, `language`, `template_language` and `unlinked`: the existing pages the sidebar does not link yet. |
+| `docs check` | `ok` and `issues`. |
+| `preview check` | `ok`, `path` and the `file://` `url` to open. |
+| `work clean` | `path`, `exists_before` and `dry_run`. |
+
+### Version
+
+`faber version --json` returns `version`, `go_version`, `schema_version` and `capabilities`, the list of commands this binary supports. A release build adds `commit`. Skills read the list before relying on a command.
