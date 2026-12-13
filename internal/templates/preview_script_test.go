@@ -63,7 +63,14 @@ func TestCheckPreviewScript(t *testing.T) {
 		}
 	})
 
-	t.Run("verbatim preview-shell.html passes in nested preview dir", func(t *testing.T) {
+	// The shell is a starting point: copied as it ships, its banner names no record yet, and
+	// the guard says so. With the source named and nothing else changed, it passes.
+	t.Run("preview-shell.html passes once its banner names the source record", func(t *testing.T) {
+		const placeholder = "specs/{YYYY-MM}/{DD}-{slug}/plan.md"
+		shell := string(shellAsset.Content)
+		if strings.Count(shell, placeholder) != 1 {
+			t.Fatalf("preview-shell.html must show the placeholder source %q exactly once", placeholder)
+		}
 		target := filepath.Join(repoDir, ".work", "tmp", "previews", "auth-flow", "ui.html")
 		if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
 			t.Fatal(err)
@@ -72,6 +79,14 @@ func TestCheckPreviewScript(t *testing.T) {
 			t.Fatal(err)
 		}
 		out, code := runGuard(".work/tmp/previews/auth-flow/ui.html")
+		if code != 1 || !strings.HasPrefix(out, "FAIL: the banner still shows the placeholder source. Name the record this preview comes from: ") {
+			t.Fatalf("expected the untouched shell to be refused, got code=%d out=%q", code, out)
+		}
+		named := strings.Replace(shell, placeholder, "specs/2026-12/13-auth-flow/plan.md", 1)
+		if err := os.WriteFile(target, []byte(named), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		out, code = runGuard(".work/tmp/previews/auth-flow/ui.html")
 		if code != 0 || !strings.HasPrefix(out, "OK: file://") || !strings.HasSuffix(strings.TrimSpace(out), "/.work/tmp/previews/auth-flow/ui.html") {
 			t.Fatalf("expected pass with file:// URL, got code=%d out=%q", code, out)
 		}
