@@ -37,9 +37,11 @@ An agent can write the code in minutes. What usually goes missing is everything 
 ```mermaid
 ---
 config:
+  look: classic
   flowchart:
     diagramPadding: 16
     rankSpacing: 36
+    wrappingWidth: 240
 ---
 flowchart TB
   accTitle: How Faber works
