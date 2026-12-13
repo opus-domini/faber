@@ -1,6 +1,6 @@
 # Adopt a repository
 
-[Install Faber](installation.md), open the project root and run one command.
+[Install Faber](installation.md), open the project root and run one command. Starting a new Go or TypeScript repository from scratch instead? [Sator](https://opus-domini.github.io/sator/) generates a working starter with `faber init` built in.
 
 ```bash
 faber init

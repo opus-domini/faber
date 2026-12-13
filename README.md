@@ -19,7 +19,7 @@
 
 Faber is a small CLI and eight agent skills for changing software on purpose: **specify, plan, implement, review, document**. Each decision and each test result is written to the repository as plain Markdown, so the next engineer or the next agent session can continue without the chat that produced the change.
 
-It runs in any repository, with any agent. Your language, build and CI stay yours.
+It runs in any repository, with any agent. Your language, build and CI stay yours. Starting a brand-new Go or TypeScript project from scratch? [Sator](https://opus-domini.github.io/sator/) generates a tested starter with Faber pre-initialized.
 
 ## Why
 
