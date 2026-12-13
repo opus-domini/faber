@@ -43,7 +43,7 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make fuzz`: run all native Go `Fuzz*` targets (`FUZZ_TIME=15s` per target).
 - `make fix`: run `fmt` (`golangci-lint fmt`) and `tidy`.
 - `make lint`: run `golangci-lint run` (including `depguard`).
-- `make docs-check`: run `TestDocsSidebar` (links and orphan pages across `docs/_sidebar.md` and linked directory indexes such as `docs/internals/adr/README.md`), `TestDocsReferences` (Faber sidebar section paths, body links and anchors in `docs/` and the root Markdown files, cited test names, and the managed-file table) and `TestDocumentedWorkflow` (the tutorial's example records stay valid).
+- `make docs-check`: run `TestDocsSidebar` (links and orphan pages across `docs/_sidebar.md` and linked directory indexes such as `docs/internals/adr/README.md`), `TestDocsReferences` (Faber sidebar section paths, body links and anchors in `docs/` and the root Markdown files, cited test names, and the managed-file table) and `TestDocumentedWorkflow` (the tutorial's example records stay valid, and the output shown in the README and the guides is what the commands print).
 - `make self-check`: run `bin/faber check` against this repository.
 - `make ci-fast`: fast Pull Request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build`, `self-check`).
 - `make test-upgrade` exercises versioned updates and conflicts with locally built binaries, without downloading a release.
