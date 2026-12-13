@@ -30,14 +30,34 @@ Commit `.faber.json`. Never edit `managed_files` by hand: `faber init` and `fabe
 ## Who owns what
 
 ```mermaid
-flowchart LR
-  F["Faber<br/>11 managed files<br/>.faber.json"]:::agent
-  T["Your team<br/>code, tests, AGENTS.md<br/>docs/, records in specs/<br/>team skills"]:::human
-  L["Each developer<br/>.work/ (never committed)"]:::local
-
-  classDef agent fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef human fill:#10433f,stroke:#3dd9ae,color:#f8fafc
-  classDef local fill:#302d60,stroke:#a6a1ff,color:#f8fafc
+flowchart TB
+  accTitle: Who writes what
+  accDescr: Faber writes its eleven managed files, the manifest and one ignore rule. The team writes everything else that is committed. Each developer keeps a local workspace that is never committed.
+  subgraph DEV["Each developer keeps"]
+    direction TB
+    L1("<b>.work/</b><br/>Never committed"):::open
+  end
+  subgraph TEAM["Your team writes"]
+    direction TB
+    T1("<b>Code, tests and CI</b><br/>Any language, any tools"):::core
+    T2("<b>AGENTS.md</b><br/>And your own team skills"):::core
+    T3("<b>specs/</b><br/>The records of each change"):::core
+    T4("<b>docs/</b><br/>Guides and decisions"):::core
+    T1 ~~~ T2 ~~~ T3 ~~~ T4
+  end
+  subgraph FABER["Faber writes"]
+    direction TB
+    F1("<b>.agents/skills/faber-*/</b><br/>Eight skills, two preview resources"):::entry
+    F2("<b>specs/README.md</b><br/>The records guide"):::entry
+    F3("<b>.faber.json</b><br/>Version, languages, digests"):::entry
+    F4("<b>.gitignore</b><br/>One rule, at adoption"):::entry
+    F1 ~~~ F2 ~~~ F3 ~~~ F4
+  end
+  class FABER,TEAM,DEV group
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef open fill:#1a2436,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px,stroke-dasharray:5 4
+  classDef group fill:none,stroke:#64748b,stroke-width:1px,stroke-dasharray:4 4
 ```
 
 Faber writes only its managed files, the manifest and, at adoption, one `.gitignore` line that protects `.work/`. Everything else is yours, and no update touches it.

@@ -35,15 +35,32 @@ An agent can write the code in minutes. What usually goes missing is everything 
 ## How it works
 
 ```mermaid
-flowchart LR
-    R([Request]) --> S["spec.md<br/>What must be true"]
-    S --> G1{{"Person approves<br/>the scope"}}
-    G1 --> P["plan.md<br/>Milestones and checks"]
-    P --> G2{{"Person approves<br/>the design"}}
-    G2 --> I["Implement<br/>and record evidence"]
-    I --> V["review.md<br/>Independent audit"]
-    V -. findings .-> I
-    V --> D["docs/<br/>What is true now"]
+---
+config:
+  flowchart:
+    diagramPadding: 16
+    rankSpacing: 36
+---
+flowchart TB
+  accTitle: How Faber works
+  accDescr: A spec says what must be true, and a person approves the scope. A plan lists milestones and checks, and a person approves the design. Then the work is implemented with recorded evidence, an independent review audits it and sends findings back, and the living documentation is updated last.
+
+  subgraph DECIDE["1 · Decide"]
+    direction LR
+    S("<b>spec.md</b><br/>What must be true"):::action --> G1{{"A person approves<br/>the scope"}}:::gate --> P("<b>plan.md</b><br/>Milestones and checks"):::action --> G2{{"A person approves<br/>the design"}}:::gate
+  end
+  subgraph DELIVER["2 · Deliver"]
+    direction LR
+    I("<b>Implement</b><br/>Record evidence"):::action --> V("<b>review.md</b><br/>Independent audit"):::entry --> D("<b>docs/</b><br/>What is true now"):::core
+    V -. Findings .-> I
+  end
+  DECIDE --> DELIVER
+  class DECIDE,DELIVER group
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef group fill:none,stroke:#64748b,stroke-width:1px,stroke-dasharray:4 4
 ```
 
 | Part | Role |

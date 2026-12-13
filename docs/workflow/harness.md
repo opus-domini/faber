@@ -6,14 +6,14 @@
 flowchart LR
   accTitle: How a team makes a change verifiable
   accDescr: Project instructions and skills guide the agent. Faber checks Markdown records while project tools test the behavior. People review both kinds of evidence.
-  A["Team<br/>Rules and approvals"]:::gate --> B["Agent<br/>Reads the skill"]:::entry
-  B --> C["Faber CLI<br/>Checks records"]:::entry
-  B --> D["Project tools<br/>Test behavior"]:::proof
-  C --> E["Engineer<br/>Reviews evidence"]:::proof
+  A{{"<b>Team</b><br/>Rules and approvals"}}:::gate --> B("<b>Agent</b><br/>Reads the skill"):::action
+  B --> C("<b>Faber CLI</b><br/>Checks the records"):::entry
+  B --> D("<b>Project tools</b><br/>Test the behavior"):::entry
+  C --> E{{"<b>Engineer</b><br/>Reviews the evidence"}}:::gate
   D --> E
-  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc
-  classDef proof fill:#10433f,stroke:#3dd9ae,color:#f8fafc
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
 ```
 
 | Layer | Owned by | Lives in |

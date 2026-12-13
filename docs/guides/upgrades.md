@@ -12,14 +12,17 @@ faber update               # apply it and verify
 
 ```mermaid
 flowchart LR
-  P["faber update --dry-run"]:::action --> Q{"Any managed file<br/>edited locally?"}:::gate
-  Q -->|No| A["faber update"]:::action --> V["Checks run<br/>automatically"]:::ok
-  Q -->|Yes| C["Conflict<br/>nothing is written"]:::stop --> R["Resolve it"]:::action --> P
-
-  classDef action fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc
-  classDef ok fill:#10433f,stroke:#3dd9ae,color:#f8fafc
-  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc
+  accTitle: Preview first, then apply or resolve
+  accDescr: A dry run shows the plan. With no local edit to a managed file, the update applies and the checks run. A local edit is a conflict that stops the update before any write. Resolve it and preview again.
+  P("<b>faber update --dry-run</b><br/>Read the plan"):::entry --> Q{{"A managed file<br/>edited locally?"}}:::gate
+  Q -->|No| A("<b>faber update</b><br/>Replaces the managed files"):::action --> V("<b>Verified</b><br/>The six checks ran"):::core
+  Q -->|Yes| C("<b>Conflict</b><br/>Nothing is written"):::stop --> R("<b>Resolve it</b><br/>Three steps below"):::action
+  R -.->|Preview again| P
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
 ```
 
 ## Resolve a conflict

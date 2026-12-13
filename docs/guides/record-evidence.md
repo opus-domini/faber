@@ -109,6 +109,22 @@ This is what the next session finds, with no chat history: the rule is tested, b
 ## When evidence changes
 
 - **The digest is stale.** Someone edited the plan after you read it. Read the change, then record against the new digest.
+
+```mermaid
+sequenceDiagram
+  accTitle: A stale digest stops the edit
+  accDescr: You read the plan digest. Another session records evidence first, which changes the plan. Your edit with the old digest is refused and nothing is written. You read the plan again and record against the new digest.
+  participant Y as You
+  participant P as plan.md
+  participant O as Another session
+  Y->>P: faber status
+  P-->>Y: sha256:e827b375…
+  O->>P: faber plan record --expect sha256:e827b375…
+  Note over P: The plan changed. Its digest is new.
+  Y->>P: faber plan record --expect sha256:e827b375…
+  P--xY: Stale digest · nothing is written
+  Y->>P: faber status, read the change, record again
+```
 - **A later edit invalidates the test.** Reopen the item with `--reopen M01.VAL01` in place of `--done`, plus the new digest, the affected revision and the reason as evidence. Include `M01.CLOSE01` if it was already checked. The earlier evidence line stays in the file.
 
 **Next:** [5 · Hand off the work](../workflow/sessions.md#resume-without-guessing)

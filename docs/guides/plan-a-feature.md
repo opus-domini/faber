@@ -8,13 +8,14 @@
 flowchart LR
   accTitle: Two criteria need different tests
   accDescr: The approved scope has two criteria. A fixed clock can prove the isolated deadline rule in the lab. Only checks against both consumers can prove they agree, so that work stays open.
-  R["Approved scope"]:::scope --> T["AC-01 · Deadline"]:::scope
-  R --> U["AC-02 · Both clients"]:::scope
-  T --> V["VAL01 · Fixed clock"]:::test --> P["Provable in the lab"]:::test
-  U --> W["VAL02 · Checkout and API"]:::wait --> O["Needs a real service"]:::wait
-  classDef scope fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef test fill:#10433f,stroke:#3dd9ae,color:#f8fafc
-  classDef wait fill:#513619,stroke:#ffbe52,color:#f8fafc
+  R{{"<b>Approved scope</b><br/>Two criteria"}}:::gate --> T("<b>AC-01</b><br/>The deadline"):::action
+  R --> U("<b>AC-02</b><br/>Both clients agree"):::action
+  T --> V("<b>M01.VAL01</b><br/>A fixed clock"):::action --> P("<b>Proven</b><br/>in the lab"):::core
+  U --> W("<b>M01.VAL02</b><br/>Checkout and API"):::action --> O("<b>Open</b><br/>Needs a real service"):::open
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef open fill:#1a2436,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px,stroke-dasharray:5 4
 ```
 
 ## Create the plan

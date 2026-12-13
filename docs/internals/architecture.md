@@ -3,19 +3,26 @@
 Faber is one Go binary with the skills embedded in it. It reads and writes Markdown and JSON, so the repository it works on can contain any kind of software.
 
 ```mermaid
-flowchart LR
-  accTitle: How shared files reach a repository
-  accDescr: Preflight compares the embedded files, recorded hashes and local content. Conflicts stop writes. Applied updates finish with a repository check.
-  A["Embedded skills"]:::input --> B["Preflight"]:::action
-  C["Recorded hashes"]:::input --> B
-  D["Local content"]:::input --> B
-  B -->|Conflict| E["Stop before writes"]:::stop
-  B -->|Preview| P["Show plan"]:::input
-  B -->|Apply| F["Publish files<br/>Manifest last"]:::action
-  F --> V["Verify result"]:::action
-  classDef input fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef action fill:#10433f,stroke:#3dd9ae,color:#f8fafc
-  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc
+sequenceDiagram
+  accTitle: What faber update does, in order
+  accDescr: Update reads the shipped files, the recorded digests and the files on disk, and plans every file before writing any. A conflict stops the run with nothing written. A dry run prints the plan. Otherwise each file is replaced atomically, the manifest is written last and the six checks run.
+  participant U as faber update
+  participant E as Embedded files
+  participant M as .faber.json
+  participant W as Working tree
+  U->>E: Read the shipped versions
+  U->>M: Read the recorded digests
+  U->>W: Read the content on disk
+  Note over U,W: Plan every file before writing any
+  alt A managed file was edited locally
+    U--xW: Conflict · nothing is written
+  else --dry-run
+    U-->>W: Print the plan · nothing is written
+  else Apply
+    U->>W: Replace each file atomically
+    U->>M: Write the manifest last
+    U->>W: Run the six checks
+  end
 ```
 
 ## Package map
@@ -30,6 +37,44 @@ flowchart LR
 | `internal/initiative` | Dated identity, traceability and guarded edits |
 | `internal/portal` | Site creation, navigation, decision catalogs, preview checks and local server |
 | `internal/safefs` | Confined paths, symlink checks and atomic file replacement |
+
+```mermaid
+---
+config:
+  flowchart:
+    rankSpacing: 24
+---
+flowchart TB
+  accTitle: Imports point down
+  accDescr: Four layers of packages. The entrypoint and the command layer sit on top. Below them are the operations, then the formats they read and write, then the file system and the public contract. Outside its tests, a package imports only from layers below it, or along an arrow inside its own layer.
+  subgraph ENTRY["Entry"]
+    direction LR
+    CMD("<b>cmd/faber</b><br/>main"):::entry --> CLI("<b>cli</b><br/>Commands, exit codes, JSON"):::entry
+  end
+  subgraph OPS["Operations"]
+    direction LR
+    UPD("<b>updater</b><br/>Adopt and update"):::action --> AUD("<b>audit</b><br/>The six checks"):::action --> WS("<b>workspace</b><br/>.work/ and Git policy"):::action
+    UPD --> WS
+    WS ~~~ INI("<b>initiative</b><br/>Dated records"):::action ~~~ POR("<b>portal</b><br/>Site, ADRs, previews"):::action
+  end
+  subgraph FORMATS["Formats"]
+    direction LR
+    MAN("<b>manifest</b><br/>.faber.json"):::core --> SPC("<b>spec</b><br/>Language tags"):::core
+    SPC ~~~ MD("<b>markdown</b><br/>Record structure"):::core ~~~ TPL("<b>templates</b><br/>Embedded files"):::core
+  end
+  subgraph BASE["Foundation"]
+    direction LR
+    SFS("<b>safefs</b><br/>Confined, atomic file I/O"):::data ~~~ PKG("<b>pkg/faber</b><br/>Version and errors"):::data
+  end
+  ENTRY --> OPS --> FORMATS --> BASE
+  class ENTRY,OPS,FORMATS,BASE group
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
+  classDef group fill:none,stroke:#64748b,stroke-width:1px,stroke-dasharray:4 4
+```
+Outside its tests, a package imports only from layers below it, or along an arrow inside its own layer.
 
 `depguard` holds one strict allow-list per package, so an import that is not listed fails `make lint`. A new dependency between packages is always a visible edit to `.golangci.yml`.
 

@@ -12,12 +12,31 @@ specs/2026-12/13-expire-stale-reservations/
 
 The ID is `2026-12/13-expire-stale-reservations`: the day the initiative started, then a slug of 3 to 6 words. Create each file when the work needs it. A [small fix](../workflow/lifecycle.md#proportionality-tracks) needs none of them.
 
+IDs tie the files together. Follow one criterion from the spec to its check, its evidence and its review.
+
 ```mermaid
 flowchart LR
-  Q["research.md<br/>optional"]:::optional -.-> S["spec.md"]:::record --> P["plan.md"]:::record --> R["review.md"]:::record
-
-  classDef record fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef optional fill:#302d60,stroke:#a6a1ff,color:#f8fafc
+  accTitle: One criterion, followed through three records
+  accDescr: A criterion declared in spec.md gets a validation in plan.md. Recording a result ticks that validation and appends an evidence line. review.md gives every criterion a result, and a failed one produces a finding.
+  subgraph SPEC["spec.md"]
+    AC("<b>AC-01</b><br/>A criterion"):::action
+  end
+  subgraph REVIEW["review.md"]
+    RES("<b>AC-01: PASS or FAIL</b><br/>The reviewer's result"):::entry
+    REV("<b>REV-001</b><br/>A finding to fix"):::stop
+  end
+  subgraph PLAN["plan.md"]
+    VAL("<b>M01.VAL01 (AC-01)</b><br/>The check that proves it"):::action
+    EV("<b>Evidence</b><br/>What ran, on which revision"):::core
+  end
+  AC -->|plan check| VAL -->|plan record| EV
+  AC -->|review check| RES -.->|If it fails| REV
+  class SPEC,PLAN,REVIEW group
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
+  classDef group fill:none,stroke:#64748b,stroke-width:1px,stroke-dasharray:4 4
 ```
 
 `faber plan new` and `faber review new` need a specification that passes its check. Architecture decisions live elsewhere, in a [numbered catalog](documentation.md#give-a-decision-a-permanent-address).

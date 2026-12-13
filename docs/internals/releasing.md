@@ -19,6 +19,17 @@ Each binary is compiled with `CGO_ENABLED=0`, `-trimpath`, `-s -w`, and stamped 
 
 The installer from the [installation guide](../getting-started/installation.md) downloads the matching archive and `faber-<version>-checksums.txt` from the release and checks the archive's SHA-256 digest before extracting it. It does not verify the `cosign` signature: a checksum fetched from the same release catches corrupted or truncated downloads, not a tampered release.
 
+```mermaid
+flowchart LR
+  accTitle: What each verification covers
+  accDescr: The release workflow signs the checksums file through Sigstore, and only a manual cosign check verifies that signature. The checksums file lists one SHA-256 digest per archive and SBOM. The installer verifies its archive against it, and a manual check covers the SBOM as well.
+  W("<b>release.yml</b><br/>Signs with its GitHub identity"):::entry -->|"Signature<br/>cosign, by hand"| C("<b>checksums.txt</b><br/>One digest per file"):::action
+  C -->|"SHA-256<br/>the installer, or by hand"| A("<b>Archive and SBOM</b><br/>The files you download"):::core
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+```
+
 To also verify provenance (that the checksums were signed by this repository's `release.yml`), download the assets manually, verify the Sigstore `cosign` bundle first, and then verify the checksums. From an empty directory, fetch the archive for your platform, its SBOM, the checksums file, and the bundle:
 
 ```bash

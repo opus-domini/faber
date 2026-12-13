@@ -14,12 +14,16 @@ Take the reservation change from the tutorial. Three kinds of knowledge come out
 
 ```mermaid
 flowchart LR
-  I["Initiative<br/>specs/"]:::record -->|"what is true now"| D["Guides<br/>docs/"]:::docs
-  I -->|"a choice that constrains the future"| A["ADR<br/>docs/…/adr/"]:::decision
-
-  classDef record fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef docs fill:#10433f,stroke:#3dd9ae,color:#f8fafc
-  classDef decision fill:#302d60,stroke:#a6a1ff,color:#f8fafc
+  accTitle: One change, three homes
+  accDescr: A finished change leaves three kinds of knowledge. Today's behavior goes to the guides in docs. A choice that constrains future designs goes to an ADR. The story of how the team got there stays in the initiative under specs.
+  C("<b>A finished change</b><br/>Reservations expire at noon"):::entry
+  C --> D("<b>Guide in docs/</b><br/>What works today"):::core
+  C --> A("<b>ADR</b><br/>A choice that constrains the future"):::action
+  C --> I("<b>Initiative in specs/</b><br/>How the team got there"):::data
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
 ```
 
 Documentation never links into `specs/`. A record is frozen at the moment it was written, and the documentation has to stay true. The `faber-docs` skill reads the code as the source of truth and updates the pages a change affects.
