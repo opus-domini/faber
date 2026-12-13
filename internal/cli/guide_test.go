@@ -30,6 +30,7 @@ var (
 	exampleDigest  = regexp.MustCompile(`sha256:[0-9a-f]+…?`)
 	exampleProject = regexp.MustCompile(`/home/you/[a-z-]+`)
 	exampleVersion = regexp.MustCompile(`\(faber [^,]+,`)
+	exampleHarness = regexp.MustCompile(`(?m)^Harness \S+ ·`)
 )
 
 // comparable removes what differs between a page and a run for reasons other than format:
@@ -39,6 +40,7 @@ func comparable(text, project string) []string {
 	text = exampleProject.ReplaceAllString(text, "<project>")
 	text = exampleDigest.ReplaceAllString(text, "sha256:<digest>")
 	text = exampleVersion.ReplaceAllString(text, "(faber <version>,")
+	text = exampleHarness.ReplaceAllString(text, "Harness <version> ·")
 	return strings.Split(strings.TrimRight(text, "\n"), "\n")
 }
 

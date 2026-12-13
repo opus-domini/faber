@@ -33,13 +33,16 @@ type Finding struct {
 	Hint     string `json:"hint,omitempty"`
 }
 
-// Report aggregates all compliance checks for an audited repository.
+// Report aggregates all compliance checks for an audited repository. HarnessVersion and
+// Project come from a readable manifest, so nobody has to open the file to learn them.
 type Report struct {
-	Path        string    `json:"path"`
-	Passed      bool      `json:"passed"`
-	PassedCount int       `json:"passed_count"`
-	FailedCount int       `json:"failed_count"`
-	Findings    []Finding `json:"findings"`
+	Path           string                `json:"path"`
+	HarnessVersion string                `json:"harness_version,omitempty"`
+	Project        *manifest.ProjectInfo `json:"project"`
+	Passed         bool                  `json:"passed"`
+	PassedCount    int                   `json:"passed_count"`
+	FailedCount    int                   `json:"failed_count"`
+	Findings       []Finding             `json:"findings"`
 }
 
 const (
@@ -49,6 +52,7 @@ const (
 	ephemeralArtifactsCheckID   = "ephemeral-artifacts-in-work"
 	ephemeralArtifactsCheckName = "No test or coverage artifacts at repo root"
 	hintRunFaberUpdate          = "Run `faber update --dry-run` to review repairs before applying them"
+	hintUpdateHarness           = "Run `faber update --dry-run` to see what this version changes"
 	hintPreserveChanges         = "Preserve local edits first. Run `faber update --dry-run` to inspect changes"
 	hintRunFaberInit            = "Run `faber init` to adopt this repository and create .faber.json"
 	hintUpgradeFaber            = "Upgrade faber to a release that supports this .faber.json schema_version"
@@ -72,7 +76,9 @@ func CheckRoot(rootFS *os.Root) (Report, error) {
 	if err != nil {
 		return Report{}, err
 	}
-	return finalizeReport(rootFS.Name(), slices.Concat(Assess(rootFS).Findings, harness.Findings)), nil
+	report := finalizeReport(rootFS.Name(), slices.Concat(Assess(rootFS).Findings, harness.Findings))
+	report.HarnessVersion, report.Project = harness.HarnessVersion, harness.Project
+	return report, nil
 }
 
 // Installed verifies the existing baseline independently of planned workspace repairs.
@@ -111,7 +117,11 @@ func Installed(rootFS *os.Root) (Report, error) {
 		}
 	}
 
-	return finalizeReport(rootFS.Name(), append(harness, manifestFinding)), nil
+	report := finalizeReport(rootFS.Name(), append(harness, manifestFinding))
+	if found && readErr == nil {
+		report.HarnessVersion, report.Project = m.FaberVersion, &m.Project
+	}
+	return report, nil
 }
 
 // Assess checks the workspace and project-owned records without running project code.
@@ -256,19 +266,22 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest, canonical []t
 		}
 	}
 
-	msg := fmt.Sprintf("schema v%d (faber %s, %d managed files verified)", m.SchemaVersion, m.FaberVersion, len(canonical))
-	if preview {
-		msg = fmt.Sprintf("schema v%d (faber %s, %d managed files verified, %d differ from this dev build, which can only preview changes)", m.SchemaVersion, m.FaberVersion, len(canonical), scan.outdated)
-	} else if scan.outdated > 0 {
-		msg = fmt.Sprintf("schema v%d (faber %s, managed files to update: %d)", m.SchemaVersion, m.FaberVersion, scan.outdated)
-	}
-	return Finding{
+	f := Finding{
 		ID:       manifestCheckID,
 		Name:     manifestCheckName,
 		Category: categoryHarness,
 		Passed:   true,
-		Message:  msg,
+		Message:  fmt.Sprintf("schema v%d (faber %s, %d managed files verified)", m.SchemaVersion, m.FaberVersion, len(canonical)),
 	}
+	if preview {
+		f.Message = fmt.Sprintf("schema v%d (faber %s, %d managed files verified, %d differ from this dev build, which can only preview changes)", m.SchemaVersion, m.FaberVersion, len(canonical), scan.outdated)
+	} else if scan.outdated > 0 {
+		// The harness is intact but older than this binary: its skills may name commands
+		// that changed since, so the report says how to catch up.
+		f.Message = fmt.Sprintf("schema v%d (faber %s, managed files to update: %d)", m.SchemaVersion, m.FaberVersion, scan.outdated)
+		f.Hint = hintUpdateHarness
+	}
+	return f
 }
 
 func checkFileExists(rootFS *os.Root, id, name, category, rel string) Finding {

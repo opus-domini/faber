@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"os"
 	"path/filepath"
@@ -315,7 +316,7 @@ func TestNearestProjectSelection(t *testing.T) {
 	if out := cliResult(t, 1, "status", "--json"); !strings.Contains(out, "faber init") {
 		t.Fatal(out)
 	}
-	cliResult(t, 0, "init")
+	cliResult(t, 0, "init", "--specs-lang", "pt-BR")
 	const slug = "find-project-from-subdirectory"
 	id := strings.TrimSpace(cliResult(t, 0, "spec", "new", slug))
 	if err := os.MkdirAll("src/deep", 0o700); err != nil {
@@ -327,6 +328,25 @@ func TestNearestProjectSelection(t *testing.T) {
 	}
 	if out := cliResult(t, 0, "check", "--json"); !strings.Contains(out, `"path": "`+base+`"`) {
 		t.Fatal(out)
+	}
+	// The manifest is not in this directory, and nobody has to find it: check names the
+	// harness version and the languages the project chose.
+	assertMissing(t, ".faber.json")
+	if out := cliResult(t, 0, "check"); !strings.HasPrefix(out, "Faber check · "+base+"\nHarness dev · Docs en · Specs pt-BR\n") {
+		t.Fatal(out)
+	}
+	var settings struct {
+		HarnessVersion string `json:"harness_version"`
+		Project        struct {
+			DocsLang  string `json:"docs_lang"`
+			SpecsLang string `json:"specs_lang"`
+		} `json:"project"`
+	}
+	if err := json.Unmarshal([]byte(cliResult(t, 0, "check", "--json")), &settings); err != nil {
+		t.Fatal(err)
+	}
+	if settings.HarnessVersion != "dev" || settings.Project.DocsLang != "en" || settings.Project.SpecsLang != "pt-BR" {
+		t.Fatalf("check --json names %+v", settings)
 	}
 	cliResult(t, 0, "research", "new", slug)
 	assertMissing(t, "specs")

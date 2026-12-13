@@ -1,6 +1,9 @@
 package audit_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -42,6 +45,98 @@ func TestCheckUnadoptedRepoPointsHarnessRulesAtInit(t *testing.T) {
 			t.Errorf("expected %s to fail with the `faber init` hint, got %+v", id, f)
 		}
 	}
+}
+
+// The report is where a person, a script or a skill reads the harness version and the
+// content languages, so nobody has to open the manifest for them.
+func TestCheckNamesHarnessAndLanguages(t *testing.T) {
+	bare, err := audit.Check(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bare.HarnessVersion != "" || bare.Project != nil {
+		t.Fatalf("a directory nobody adopted has no harness to name: %q %+v", bare.HarnessVersion, bare.Project)
+	}
+
+	dir := filepath.Join(t.TempDir(), "project")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, ".gitignore", ".work/\n")
+	if _, err := updater.Init(dir, updater.InitOptions{DocsLang: "en", SpecsLang: "pt-BR"}); err != nil {
+		t.Fatal(err)
+	}
+	rep, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.HarnessVersion != "dev" || rep.Project == nil || rep.Project.DocsLang != "en" || rep.Project.SpecsLang != "pt-BR" {
+		t.Fatalf("got harness %q and project %+v, want dev, en and pt-BR", rep.HarnessVersion, rep.Project)
+	}
+
+	// A manifest nobody can read names nothing, and its own finding says why.
+	put(t, dir, ".faber.json", "{")
+	broken, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if broken.HarnessVersion != "" || broken.Project != nil || findByID(t, broken, "faber-manifest").Passed {
+		t.Fatalf("an unreadable manifest must not be quoted: %+v", broken)
+	}
+}
+
+// A harness older than the binary still passes, because nothing is damaged. Its skills
+// may name commands that changed since, so the report says how to catch up.
+func TestCheckPointsOutdatedHarnessAtUpdate(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "project")
+	if _, err := adopt(t, dir); err != nil {
+		t.Fatal(err)
+	}
+	if f := findByID(t, check(t, dir), "faber-manifest"); !f.Passed || f.Hint != "" {
+		t.Fatalf("a current harness needs no next step: %+v", f)
+	}
+
+	// An earlier release shipped other text for this file and recorded its hash.
+	const earlier = "# specs/\n\nText from an earlier release.\n"
+	put(t, dir, "specs/README.md", earlier)
+	raw, err := os.ReadFile(filepath.Join(dir, ".faber.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256([]byte(earlier))
+	m["managed_files"].(map[string]any)["specs/README.md"] = "sha256:" + hex.EncodeToString(sum[:])
+	updated, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, ".faber.json", string(updated))
+
+	f := findByID(t, check(t, dir), "faber-manifest")
+	if !f.Passed || !strings.Contains(f.Message, "managed files to update: 1") {
+		t.Fatalf("an older intact harness passes and counts what changed: %+v", f)
+	}
+	if f.Hint != "Run `faber update --dry-run` to see what this version changes" {
+		t.Fatalf("hint = %q", f.Hint)
+	}
+
+	// The same file edited by the team is damage, with the hint that protects the edit.
+	put(t, dir, "specs/README.md", earlier+"A local note.\n")
+	if f := findByID(t, check(t, dir), "faber-manifest"); f.Passed || !strings.Contains(f.Hint, "Preserve local edits first") {
+		t.Fatalf("a local edit must fail with its own hint: %+v", f)
+	}
+}
+
+func check(t *testing.T, dir string) audit.Report {
+	t.Helper()
+	rep, err := audit.Check(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rep
 }
 
 func TestCheckInvalidPaths(t *testing.T) {
