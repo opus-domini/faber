@@ -38,9 +38,11 @@ An agent can write the code in minutes. What usually goes missing is everything 
 ---
 config:
   look: classic
+  layout: dagre
   flowchart:
     diagramPadding: 16
-    rankSpacing: 36
+    rankSpacing: 28
+    padding: 10
     wrappingWidth: 240
 ---
 flowchart TB
