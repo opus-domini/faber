@@ -2,6 +2,8 @@ package cli
 
 import (
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -24,19 +26,143 @@ func guideRecord(t *testing.T, page, start string) string {
 	return start + body + "\n"
 }
 
+var (
+	exampleDigest  = regexp.MustCompile(`sha256:[0-9a-f]+…?`)
+	exampleProject = regexp.MustCompile(`/home/you/[a-z-]+`)
+	exampleVersion = regexp.MustCompile(`\(faber [^,]+,`)
+)
+
+// comparable removes what differs between a page and a run for reasons other than format:
+// the digest, the project path and the version.
+func comparable(text, project string) []string {
+	text = strings.ReplaceAll(text, project, "<project>")
+	text = exampleProject.ReplaceAllString(text, "<project>")
+	text = exampleDigest.ReplaceAllString(text, "sha256:<digest>")
+	text = exampleVersion.ReplaceAllString(text, "(faber <version>,")
+	return strings.Split(strings.TrimRight(text, "\n"), "\n")
+}
+
+// documented returns the output a page shows inside a code block. A marker that starts with
+// "$ " is the command line, and the output is what follows it. Any other marker is the first
+// line of the output. The output ends at a blank line, at the next command or with the block.
+func documented(t *testing.T, repo, page, marker string, nth int) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(repo, page))
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(string(data), "\n")
+	fenced := false
+	for i, line := range lines {
+		if strings.HasPrefix(line, "```") {
+			fenced = !fenced
+			continue
+		}
+		if !fenced || line != marker {
+			continue
+		}
+		if nth--; nth > 0 {
+			continue
+		}
+		if strings.HasPrefix(marker, "$ ") {
+			i++
+		}
+		var output []string
+		for _, next := range lines[i:] {
+			if next == "" || strings.HasPrefix(next, "```") || strings.HasPrefix(next, "$ ") {
+				break
+			}
+			output = append(output, next)
+		}
+		return strings.Join(output, "\n")
+	}
+	t.Fatalf("%s shows no output for %q", page, marker)
+	return ""
+}
+
+// example names one output shown on a page. An excerpt shows only some lines of the output.
+type example struct {
+	page, marker string
+	nth          int
+	excerpt      bool
+}
+
+// lab is the directory a documented session runs in, and the repository whose pages show it.
+type lab struct{ repo, project string }
+
+// shows fails when a page shows output that the command does not print. Every documented
+// line must appear in the output, in order. A page that shows the whole output must show
+// all of it.
+func (l lab) shows(t *testing.T, got string, examples ...example) {
+	t.Helper()
+	printed := comparable(got, l.project)
+	for _, e := range examples {
+		shown := comparable(documented(t, l.repo, e.page, e.marker, max(e.nth, 1)), l.project)
+		rest := printed
+		for _, line := range shown {
+			at := -1
+			for i := range rest {
+				if rest[i] == line {
+					at = i
+					break
+				}
+			}
+			if at < 0 {
+				t.Fatalf("%s shows %q under %q, which the command does not print:\n%s", e.page, line, e.marker, got)
+			}
+			rest = rest[at+1:]
+		}
+		if !e.excerpt && len(shown) != len(printed) {
+			t.Fatalf("%s shows %d of %d lines under %q:\n%s", e.page, len(shown), len(printed), e.marker, got)
+		}
+	}
+}
+
 func TestDocumentedWorkflow(t *testing.T) {
 	spec := guideRecord(t, "guides/first-feature", "## 1.")
 	plan := guideRecord(t, "guides/plan-a-feature", "## 1.")
 	blocked := guideRecord(t, "workflow/review", "> Phase:")
 	approved := guideRecord(t, "workflow/review", "> Verdict: APPROVED")
 
-	t.Chdir(t.TempDir())
-	cliResult(t, 0, "init", "--lang", "en")
-	id := strings.TrimSpace(cliResult(t, 0, "spec", "new", "expire-stale-reservations", "--compact"))
-	dir := "specs/" + id + "/"
-	if got := cliResult(t, 1, "spec", "check", id); !strings.Contains(got, "partial") {
-		t.Fatal(got)
+	repo, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
 	}
+	project, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(project)
+	pages := lab{repo: repo, project: project}
+	const (
+		slug   = "expire-stale-reservations"
+		readme = "README.md"
+		start  = "docs/getting-started/quickstart.md"
+		record = "docs/guides/record-evidence.md"
+		review = "docs/workflow/review.md"
+	)
+	pages.shows(t, cliResult(t, 0, "init", "--lang", "en"),
+		example{page: readme, marker: "$ faber init"},
+		example{page: start, marker: "Faber init · /home/you/faber-lab"},
+		example{page: "docs/getting-started/adoption.md", marker: "Faber init · /home/you/service"})
+	pages.shows(t, cliResult(t, 0, "check"),
+		example{page: "docs/reference/checks.md", marker: "$ faber check"})
+	putFile(t, "coverage.out", "local")
+	pages.shows(t, cliResult(t, 1, "check"),
+		example{page: "docs/reference/cli.md", marker: "Faber check · /home/you/faber-lab"})
+	if err := os.Remove("coverage.out"); err != nil {
+		t.Fatal(err)
+	}
+	// The pages date the example. Every other command takes the ID from here.
+	created := cliResult(t, 0, "spec", "new", slug, "--compact", "--date", "2026-12-13")
+	pages.shows(t, created,
+		example{page: readme, marker: "$ faber spec new " + slug + " --compact"},
+		example{page: start, marker: "2026-12/13-" + slug})
+	id := strings.TrimSpace(created)
+	dir := "specs/" + id + "/"
+	pages.shows(t, cliResult(t, 1, "spec", "check", slug),
+		example{page: readme, marker: "$ faber spec check " + slug},
+		example{page: start, marker: "Faber spec check · " + id})
 	header, _, _ := strings.Cut(cliResult(t, 0, "spec", "show", id), "## 1.")
 	spec = header + spec
 	putFile(t, dir+"spec.md", strings.Replace(spec, "AC-02:", "AC-01:", 1))
@@ -45,7 +171,8 @@ func TestDocumentedWorkflow(t *testing.T) {
 	}
 	cliResult(t, 0, "check")
 	putFile(t, dir+"spec.md", spec)
-	cliResult(t, 0, "spec", "check", id)
+	pages.shows(t, cliResult(t, 0, "spec", "check", id),
+		example{page: "docs/guides/first-feature.md", marker: "Faber spec check · " + id})
 
 	cliResult(t, 0, "plan", "new", id)
 	header, tasks, _ := strings.Cut(cliResult(t, 0, "plan", "show", id), "## 1.")
@@ -58,23 +185,29 @@ func TestDocumentedWorkflow(t *testing.T) {
 		t.Fatal(got)
 	}
 	putFile(t, dir+"plan.md", plan)
-	cliResult(t, 0, "plan", "check", id)
-	cliResult(t, 0, "plan", "record", id, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(plan),
-		"--phase", "local", "--revision", "lab script", "--evidence", "Example isolated check")
+	pages.shows(t, cliResult(t, 0, "plan", "check", id),
+		example{page: "docs/guides/plan-a-feature.md", marker: "Faber plan check · " + id})
+	const planRow = "  plan.md      recognized  sha256:e827b375…"
+	pages.shows(t, cliResult(t, 0, "status", id), example{page: record, marker: planRow, excerpt: true})
+	pages.shows(t, cliResult(t, 0, "plan", "record", id, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(plan),
+		"--phase", "local", "--revision", "lab script", "--evidence", "Example isolated check"),
+		example{page: record, marker: "Faber plan record · " + id})
 	status := cliResult(t, 0, "status", id)
-	if strings.Contains(status, "M01.VAL01") || !strings.Contains(status, "[ ]  M01.TASK02 ") ||
-		!strings.Contains(status, "[ ]  M01.VAL02 ") || !strings.Contains(status, "[ ]  M01.CLOSE01 ") {
+	if strings.Contains(status, "M01.VAL01") {
 		t.Fatal(status)
 	}
+	pages.shows(t, status,
+		example{page: readme, marker: "$ faber status " + slug},
+		example{page: record, marker: "Faber status · " + id},
+		example{page: "docs/README.md", marker: "$ faber status " + slug, excerpt: true})
 
 	// The guide switches to an illustrative service review after the lab.
 	cliResult(t, 0, "review", "new", id)
 	header, _, _ = strings.Cut(cliResult(t, 0, "review", "show", id), "> Phase:")
 	first := header + blocked
 	putFile(t, dir+"review.md", first)
-	if got := cliResult(t, 0, "review", "check", id); !strings.Contains(got, "BLOCKED  open: REV-001") {
-		t.Fatal(got)
-	}
+	pages.shows(t, cliResult(t, 0, "review", "check", id),
+		example{page: review, marker: "Faber review check · " + id})
 	cliResult(t, 0, "review", "reassess", id, "--expect", digest(first), "--phase", "local", "--revision", "service diff B")
 	pending := cliResult(t, 0, "review", "show", id)
 	if !strings.HasPrefix(pending, first) || !strings.Contains(pending, "> Verdict: PENDING") {
@@ -83,7 +216,16 @@ func TestDocumentedWorkflow(t *testing.T) {
 	cliResult(t, 1, "review", "check", id)
 	header, _, _ = strings.Cut(pending, "> Verdict: PENDING")
 	putFile(t, dir+"review.md", header+approved)
-	if got := cliResult(t, 0, "review", "check", id); !strings.Contains(got, "APPROVED  no open findings") {
-		t.Fatal(got)
-	}
+	pages.shows(t, cliResult(t, 0, "review", "check", id),
+		example{page: review, marker: "Faber review check · " + id, nth: 2})
+
+	// The documentation guide follows the same lab into the optional portal.
+	const portal = "docs/project/documentation.md"
+	cliResult(t, 0, "docs", "init")
+	pages.shows(t, cliResult(t, 0, "docs", "check"), example{page: portal, marker: "$ faber docs check"})
+	pages.shows(t, cliResult(t, 0, "adr", "new", "expiry-boundary", "--title", "Enforce expiry on read"),
+		example{page: portal, marker: `$ faber adr new expiry-boundary --title "Enforce expiry on read"`})
+	pages.shows(t, cliResult(t, 0, "adr", "list"), example{page: portal, marker: "$ faber adr list"})
+	pages.shows(t, cliResult(t, 1, "adr", "check", "expiry-boundary"),
+		example{page: portal, marker: "$ faber adr check expiry-boundary"})
 }

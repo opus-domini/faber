@@ -90,6 +90,7 @@ Every claim this documentation makes about the mechanics has a test that would f
 |---|---|
 | Dated records preserve task references, checked work and prior reviews | `TestPlanTrace`, `TestRecordGuardedBatch` and `TestIndependentReview` (`internal/cli`) |
 | Published examples become valid records and expose open client checks | `TestDocumentedWorkflow` (`internal/cli`) |
+| The output shown in the README and the guides is what the commands print | `TestDocumentedWorkflow` (`internal/cli`) |
 | Every report has one layout: title, aligned rows, result, hints | `TestReportLayout` and `TestAlignRows` (`internal/cli`) |
 | Skills call supported commands | `TestShippedSkillOperations` (`internal/cli`) |
 | Adoption does not require an application toolchain | `TestIndependentAdoption` (`internal/updater`) |
