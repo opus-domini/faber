@@ -11,7 +11,7 @@ Faber init · /home/you/service
 Installed 8 skills in .agents/skills/ and the records guide at specs/README.md.
 Protected .work/ and created .faber.json.
 All 6 checks passed. Faber is ready.
-Example: faber spec new expire-stale-reservations --compact
+Hint: Try `faber spec new expire-stale-reservations --compact`
 ```
 
 To see the plan without writing anything, run `faber init --dry-run` first.

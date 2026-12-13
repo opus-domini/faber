@@ -94,7 +94,7 @@ Faber init · /home/you/your-project
 Installed 8 skills in .agents/skills/ and the records guide at specs/README.md.
 Protected .work/ and created .faber.json.
 All 6 checks passed. Faber is ready.
-Example: faber spec new expire-stale-reservations --compact
+Hint: Try `faber spec new expire-stale-reservations --compact`
 ```
 
 Start a change. The CLI creates the dated record and tells you what it still needs.
@@ -104,12 +104,13 @@ $ faber spec new expire-stale-reservations --compact
 2026-12/13-expire-stale-reservations
 
 $ faber spec check expire-stale-reservations
-specs/2026-12/13-expire-stale-reservations/spec.md · partial sha256:f69fc9c8…
-  specs/2026-12/13-expire-stale-reservations/spec.md:7  incomplete  Complete the empty section
-  specs/2026-12/13-expire-stale-reservations/spec.md:11  incomplete  Complete FR-01
-  specs/2026-12/13-expire-stale-reservations/spec.md:13  incomplete  Complete NFR-01
-  specs/2026-12/13-expire-stale-reservations/spec.md:17  incomplete  Complete AC-01
-  specs/2026-12/13-expire-stale-reservations/spec.md:19  incomplete  Complete the final section
+Faber spec check · 2026-12/13-expire-stale-reservations
+  spec.md  partial  sha256:f69fc9c8…
+    L7   incomplete  Complete the empty section
+    L11  incomplete  Complete FR-01
+    L13  incomplete  Complete NFR-01
+    L17  incomplete  Complete AC-01
+    L19  incomplete  Complete the final section
 ```
 
 Fill it in by hand, or hand the step to your agent:
@@ -120,16 +121,16 @@ Days later, a different agent in a fresh session asks where the work stands. It 
 
 ```console
 $ faber status expire-stale-reservations
-2026-12/13-expire-stale-reservations
-specs/2026-12/13-expire-stale-reservations/research.md · absent
-specs/2026-12/13-expire-stale-reservations/spec.md · recognized sha256:db7c9433…
-specs/2026-12/13-expire-stale-reservations/plan.md · recognized sha256:f2d59a9b…
-  L31  [ ] M01.TASK02 Connect checkout and API to the rule.
-  L32  [ ] M01.VAL02 Check both callers at all three times with a stale row.
-  L33  [ ] M01.CLOSE01 Review the diff and run the project's checks.
-  L37  [ ] Verify both criteria on the integrated revision.
-  L38  [ ] Check published guidance against the observed cutoff.
-specs/2026-12/13-expire-stale-reservations/review.md · absent
+Faber status · 2026-12/13-expire-stale-reservations
+  research.md  absent
+  spec.md      recognized  sha256:db7c9433…
+  plan.md      recognized  sha256:f2d59a9b…
+    L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L33  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L37  [ ]               Verify both criteria on the integrated revision.
+    L38  [ ]               Check published guidance against the observed cutoff.
+  review.md    absent
 ```
 
 The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart) takes this example from an empty directory to recorded evidence in about fifteen minutes.

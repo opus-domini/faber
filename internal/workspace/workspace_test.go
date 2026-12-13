@@ -201,7 +201,7 @@ func TestCleanGuardsOnlyTheDeletion(t *testing.T) {
 	}{
 		"foreign marker":     {func(root *os.Root) error { return root.WriteFile(".work/.faber-tmp", []byte("mine\n"), 0o600) }, "unrecognized .work/tmp/"},
 		"missing marker":     {func(root *os.Root) error { return root.Remove(".work/.faber-tmp") }, "unrecognized .work/tmp/"},
-		"unprotected":        {func(root *os.Root) error { return root.WriteFile(".gitignore", []byte("dist/\n"), 0o600) }, "Run faber init to add the rule"},
+		"unprotected":        {func(root *os.Root) error { return root.WriteFile(".gitignore", []byte("dist/\n"), 0o600) }, "Run `faber init` to add the rule"},
 		"negated":            {func(root *os.Root) error { return root.WriteFile(".gitignore", []byte("/.work/\n!/.work/\n"), 0o600) }, ".gitignore rules for .work/"},
 		"linked temporary":   {func(root *os.Root) error { return relink(root, ".work/tmp") }, "symlink"},
 		"linked workspace":   {func(root *os.Root) error { return relink(root, ".work") }, "symlink"},

@@ -32,14 +32,14 @@ A conflict means someone edited a file that Faber manages. One conflict stops th
 ```console
 $ faber update
 Faber update · /home/you/service
+Harness X.Y.Z · Docs en · Specs en
+  Would create  .agents/skills/faber-docs/SKILL.md
+  Conflict      .agents/skills/faber-plan/SKILL.md  locally modified
 Stopped before writing. No files changed.
-  Harness X.Y.Z · Docs en · Specs en
-  Would create .agents/skills/faber-docs/SKILL.md
-  Conflict     .agents/skills/faber-plan/SKILL.md (locally modified. Review the edit before updating)
-Keep local edits in a separate skill or the team's instructions, then run `faber update --force` to take the shipped versions
+Hint: Keep local edits in a team skill or the team's instructions, then run `faber update --force`
 ```
 
-The last line is the short version of these three steps.
+The hint is the short version of these three steps.
 
 1. **Read the edit.** `git log -p .agents/skills/faber-plan/SKILL.md` shows who changed the file and why.
 2. **Keep what the team needs.** Move the rule to `AGENTS.md` or to a [team skill](../reference/skills.md#add-your-own-skills). Faber never touches either.
@@ -48,11 +48,11 @@ The last line is the short version of these three steps.
 ```console
 $ faber update --force --dry-run
 Faber update · /home/you/service
+Harness X.Y.Z · Docs en · Specs en
+  Would create  .agents/skills/faber-docs/SKILL.md
+  Would update  .agents/skills/faber-plan/SKILL.md  overwritten with --force
 Dry run. No files written.
-  Harness X.Y.Z · Docs en · Specs en
-  Would create .agents/skills/faber-docs/SKILL.md
-  Would update .agents/skills/faber-plan/SKILL.md (overwritten with --force)
-Run faber update --force to apply.
+Hint: Run `faber update --force` to apply
 ```
 
 `--force` only replaces files recorded in the manifest. It never bypasses a version check, and it never takes over a file Faber did not install.

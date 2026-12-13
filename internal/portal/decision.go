@@ -39,7 +39,7 @@ func ReadDecision(root *os.Root, query string) (Decision, []byte, error) {
 		selected = entry
 	}
 	if selected.ID == "" {
-		return Decision{}, nil, fmt.Errorf("no decision for %q. Use faber adr list to see the catalog", query)
+		return Decision{}, nil, fmt.Errorf("no decision for %q. Use `faber adr list` to see the catalog", query)
 	}
 	data, err := safefs.ReadRegularNoSymlink(root, selected.Path)
 	return selected, data, err

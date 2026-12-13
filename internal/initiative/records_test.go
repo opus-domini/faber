@@ -210,7 +210,7 @@ func TestDiagnosticsFollowTheDocument(t *testing.T) {
 func TestMissingInitiativeWording(t *testing.T) {
 	p := newProject(t)
 	p.draft(initiative.Spec)
-	const missing = `no initiative matches "retire-legacy-queue". Run faber status to list IDs`
+	const missing = "no initiative matches \"retire-legacy-queue\". Run `faber status` to list IDs"
 	if _, err := initiative.Resolve(p.root, "retire-legacy-queue", ""); err == nil || err.Error() != missing {
 		t.Fatalf("Resolve: %v", err)
 	}
@@ -222,7 +222,7 @@ func TestMissingInitiativeWording(t *testing.T) {
 	}
 	// An initiative that exists without the requested record is a different answer.
 	_, _, err := initiative.Show(p.root, initiative.Plan, slug)
-	if err == nil || err.Error() != id+" has no plan record. Run faber status "+id+" to see its records" {
+	if err == nil || err.Error() != id+" has no plan record. Run `faber status "+id+"` to see its records" {
 		t.Fatalf("missing record: %v", err)
 	}
 	if record, err := initiative.ResolveDraft(p.root, initiative.Plan, slug, "", initiative.Options{}); err != nil || record.ID != id {

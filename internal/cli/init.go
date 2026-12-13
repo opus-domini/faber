@@ -95,7 +95,7 @@ func finish(cmd *cobra.Command, r updater.Report, err error) error {
 			return err
 		}
 	} else {
-		printOperation(cmd.OutOrStdout(), cmd.Name(), applyCommand(cmd), r)
+		printOperation(cmd.OutOrStdout(), stylerOf(cmd), cmd.Name(), applyCommand(cmd), r)
 	}
 	if !r.OK {
 		return faber.ErrCheckFailed
@@ -119,78 +119,85 @@ func applyCommand(cmd *cobra.Command) string {
 	return apply
 }
 
-func printOperation(w io.Writer, operation, apply string, r updater.Report) {
-	_, _ = fmt.Fprintf(w, "Faber %s · %s\n", operation, r.Path)
+// dryRunResult closes every preview, whatever the command.
+const dryRunResult = "Dry run. No files written."
+
+func printOperation(w io.Writer, s styler, operation, apply string, r updater.Report) {
+	printTitle(w, operation, r.Path)
+	hint := r.NextAction
 	switch {
 	case r.DryRun || r.Conflicts > 0 || len(r.Blockers) > 0:
-		printPlan(w, apply, r)
+		if applyHint := printPlan(w, apply, r); hint == "" {
+			hint = applyHint
+		}
 	case r.Failure != "":
+		printRows(w, rowIndent, appliedRows(r.Applied))
 		_, _ = fmt.Fprintln(w, "Interrupted:", r.Failure)
-		for _, file := range r.Applied {
-			_, _ = fmt.Fprintln(w, "Applied:", file)
-		}
 	case !r.OK:
-		for _, file := range r.Applied {
-			_, _ = fmt.Fprintln(w, "Applied:", file)
-		}
-		printFindings(w, *r.Verification, styler{})
+		printRows(w, rowIndent, appliedRows(r.Applied))
+		printFindings(w, *r.Verification, s)
 	default:
 		switch {
 		case len(r.Applied) == 0:
 			_, _ = fmt.Fprintln(w, "Already verified. No changes required.")
 		case r.PreviousVersion == "":
 			_, _ = fmt.Fprintf(w, "Installed %d skills in .agents/skills/ and the records guide at specs/README.md.\nProtected .work/ and created .faber.json.\n", len(templates.CanonicalSkillNames()))
+			hint = projectHint(r.Path, "Try `faber spec new expire-stale-reservations --compact`")
 		default:
-			_, _ = fmt.Fprintf(w, "Applied %d change(s). Docs: %s. Specs: %s.\n", len(r.Applied), r.Project.DocsLang, r.Project.SpecsLang)
+			_, _ = fmt.Fprintf(w, "Applied %s. Docs: %s. Specs: %s.\n", counted(len(r.Applied), "change"), r.Project.DocsLang, r.Project.SpecsLang)
 		}
 		_, _ = fmt.Fprintf(w, "All %d checks passed. Faber is ready.\n", r.Verification.PassedCount)
-		if r.PreviousVersion == "" {
-			_, _ = fmt.Fprintf(w, "Example: %s spec new expire-stale-reservations --compact\n", invocation(r.Path))
-		}
 	}
-	if r.NextAction != "" {
-		_, _ = fmt.Fprintln(w, r.NextAction)
+	if hint != "" {
+		printHint(w, s, hint)
 	}
 }
 
-// printPlan lists the writes a run would make. A run that stops on a conflict
-// or blocker prints the same plan, because nothing was written either way.
-func printPlan(w io.Writer, apply string, r updater.Report) {
-	if r.DryRun {
-		_, _ = fmt.Fprintln(w, "Dry run. No files written.")
-	} else {
-		_, _ = fmt.Fprintln(w, "Stopped before writing. No files changed.")
+func appliedRows(files []string) [][]string {
+	rows := make([][]string, len(files))
+	for i, file := range files {
+		rows[i] = []string{"Applied", file}
 	}
-	_, _ = fmt.Fprintf(w, "  Harness %s · Docs %s · Specs %s\n", r.TargetVersion, r.Project.DocsLang, r.Project.SpecsLang)
+	return rows
+}
+
+// printPlan names the version and languages a run works with, lists the writes it would
+// make and returns the hint that applies them. A run that stops on a conflict or blocker
+// prints the same plan, because nothing was written either way.
+func printPlan(w io.Writer, apply string, r updater.Report) (hint string) {
+	_, _ = fmt.Fprintf(w, "Harness %s · Docs %s · Specs %s\n", r.TargetVersion, r.Project.DocsLang, r.Project.SpecsLang)
+	var rows [][]string
 	for _, file := range r.Workspace {
-		_, _ = fmt.Fprintln(w, "  Would prepare", file)
+		rows = append(rows, []string{"Would prepare", file})
 	}
-	pending := len(r.Workspace)
 	for _, change := range r.Changes {
 		switch change.Action {
 		case updater.ActionUnchanged:
-			continue
 		case updater.ActionCreated:
-			_, _ = fmt.Fprintln(w, "  Would create", change.Path)
+			rows = append(rows, []string{"Would create", change.Path})
 		case updater.ActionUpdated:
-			_, _ = fmt.Fprintf(w, "  Would update %s (%s)\n", change.Path, change.Reason)
+			rows = append(rows, []string{"Would update", change.Path, change.Reason})
 		case updater.ActionConflict:
-			_, _ = fmt.Fprintf(w, "  Conflict     %s (%s)\n", change.Path, change.Reason)
+			rows = append(rows, []string{"Conflict", change.Path, change.Reason})
 		}
-		pending++
 	}
 	if r.ManifestUpdated {
-		_, _ = fmt.Fprintln(w, "  Would write .faber.json")
-		pending++
+		rows = append(rows, []string{"Would write", ".faber.json"})
+	}
+	printRows(w, rowIndent, rows)
+	switch {
+	case !r.DryRun:
+		_, _ = fmt.Fprintln(w, "Stopped before writing. No files changed.")
+	case r.CanApply && len(rows) == 0:
+		_, _ = fmt.Fprintln(w, "Dry run. Nothing to change.")
+	default:
+		_, _ = fmt.Fprintln(w, dryRunResult)
+		if r.CanApply {
+			hint = "Run `" + invocation(r.Path) + " " + apply + "` to apply"
+		}
 	}
 	for _, issue := range r.Blockers {
 		_, _ = fmt.Fprintln(w, "Blocked:", issue)
 	}
-	switch {
-	case !r.CanApply || !r.DryRun:
-	case pending == 0:
-		_, _ = fmt.Fprintln(w, "Nothing to change.")
-	default:
-		_, _ = fmt.Fprintf(w, "Run %s %s to apply.\n", invocation(r.Path), apply)
-	}
+	return hint
 }

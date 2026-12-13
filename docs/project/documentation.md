@@ -58,7 +58,8 @@ After editing, check the navigation:
 
 ```console
 $ faber docs check
-Documentation navigation: 0 issue(s)
+Faber docs check · /home/you/service
+Navigation verified.
 ```
 
 It reports sidebar links that lead nowhere and pages that nothing links to. It does not check anchors or links inside a page. Use your own link checker for those.
@@ -71,20 +72,24 @@ An architecture decision record (ADR) captures one choice that is expensive to r
 $ faber adr new expiry-boundary --title "Enforce expiry on read"
 0001
 $ faber adr list
-0001 Enforce expiry on read · Proposed · docs/internals/adr/0001-expiry-boundary.md
+0001  Proposed  Enforce expiry on read  docs/internals/adr/0001-expiry-boundary.md
 ```
 
 The command picks the next number, creates the file as **Proposed** and adds a row to the catalog. The catalog is the directory that `docs/_sidebar.md` marks with `<!-- adr -->`.
 
-Fill in the four sections, then check the record against the catalog:
+The new record is a draft. The check lists what it still needs:
 
 ```console
 $ faber adr check expiry-boundary
-docs/internals/adr/0001-expiry-boundary.md · partial sha256:64c68d7e…
-  docs/internals/adr/0001-expiry-boundary.md:6  incomplete  Complete the empty section
+Faber adr check · 0001
+  docs/internals/adr/0001-expiry-boundary.md  partial  sha256:64c68d7e…
+    L6   incomplete  Complete the empty section
+    L8   incomplete  Complete the empty section
+    L10  incomplete  Complete the empty section
+    L12  incomplete  Complete the final section
 ```
 
-When the team decides, change the status in the file and in the catalog together, and check again. The CLI never accepts a decision for you.
+Fill in the four sections and check again. When the team decides, change the status in the file and in the catalog together, and check again. The CLI never accepts a decision for you.
 
 [See Faber's own decisions](../internals/adr/)
 

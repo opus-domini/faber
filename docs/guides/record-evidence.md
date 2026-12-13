@@ -53,7 +53,7 @@ faber status expire-stale-reservations
 ```
 
 ```text
-specs/2026-12/13-expire-stale-reservations/plan.md · recognized sha256:e827b375…
+  plan.md      recognized  sha256:e827b375…
 ```
 
 Then preview the edit. Use the full digest printed by your own `status`.
@@ -78,7 +78,8 @@ faber plan record expire-stale-reservations --dry-run \
 The preview shows the two boxes and the line it would append. If it matches what you observed, run the same command without `--dry-run`.
 
 ```text
-Updated specs/2026-12/13-expire-stale-reservations/plan.md sha256:f2d59a9b…
+Faber plan record · 2026-12/13-expire-stale-reservations
+  Updated  plan.md  sha256:f2d59a9b…
 ```
 
 Faber changed two checkboxes and appended one line under `## Evidence`, at the end of the plan. It never runs the evidence text. With `jq`, a script can read the digest directly: `faber status expire-stale-reservations --json | jq -r '.records.plan.digest'`.
@@ -90,16 +91,16 @@ faber status expire-stale-reservations
 ```
 
 ```text
-2026-12/13-expire-stale-reservations
-specs/2026-12/13-expire-stale-reservations/research.md · absent
-specs/2026-12/13-expire-stale-reservations/spec.md · recognized sha256:db7c9433…
-specs/2026-12/13-expire-stale-reservations/plan.md · recognized sha256:f2d59a9b…
-  L31  [ ] M01.TASK02 Connect checkout and API to the rule.
-  L32  [ ] M01.VAL02 Check both callers at all three times with a stale row.
-  L33  [ ] M01.CLOSE01 Review the diff and run the project's checks.
-  L37  [ ] Verify both criteria on the integrated revision.
-  L38  [ ] Check published guidance against the observed cutoff.
-specs/2026-12/13-expire-stale-reservations/review.md · absent
+Faber status · 2026-12/13-expire-stale-reservations
+  research.md  absent
+  spec.md      recognized  sha256:db7c9433…
+  plan.md      recognized  sha256:f2d59a9b…
+    L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L33  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L37  [ ]               Verify both criteria on the integrated revision.
+    L38  [ ]               Check published guidance against the observed cutoff.
+  review.md    absent
 ```
 
 This is what the next session finds, with no chat history: the rule is tested, both callers are not, and nothing has been reviewed. `faber plan show expire-stale-reservations` prints the plan with the evidence line at the end.

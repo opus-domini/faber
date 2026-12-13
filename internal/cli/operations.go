@@ -81,7 +81,7 @@ func newDocsCmd() *cobra.Command {
 		Args:    noArgs, RunE: func(cmd *cobra.Command, args []string) error {
 			return withProject(cmd, preview, func(root *os.Root, project manifest.ProjectInfo) error {
 				files, unlinked, err := portal.Init(root, spec.TemplateLanguage(project.DocsLang), preview)
-				return finishSite(cmd, project.DocsLang, preview, files, unlinked, err)
+				return finishSite(cmd, root.Name(), project.DocsLang, preview, files, unlinked, err)
 			})
 		}}
 	initSite.Flags().BoolVar(&preview, "dry-run", false, "Show the files without writing")
@@ -103,10 +103,16 @@ func newDocsCmd() *cobra.Command {
 					return err
 				}
 			} else {
+				out := cmd.OutOrStdout()
+				printTitle(out, commandName(cmd), dir)
 				for _, issue := range issues {
-					cmd.Println(issue)
+					_, _ = fmt.Fprintln(out, rowIndent+issue)
 				}
-				cmd.Printf("Documentation navigation: %d issue(s)\n", len(issues))
+				if len(issues) == 0 {
+					_, _ = fmt.Fprintln(out, "Navigation verified.")
+				} else {
+					_, _ = fmt.Fprintln(out, counted(len(issues), "navigation issue"))
+				}
 			}
 			if len(issues) > 0 {
 				return faber.ErrCheckFailed
@@ -156,13 +162,16 @@ func newWorkCmd() *cobra.Command {
 			if asJSON(cmd) {
 				return writeJSON(cmd.OutOrStdout(), map[string]any{"path": path, dryRunField: preview, "exists_before": exists})
 			}
+			out := cmd.OutOrStdout()
+			printTitle(out, commandName(cmd), dir)
 			switch {
 			case !exists:
-				cmd.Printf("Nothing to remove at %s\n", path)
+				_, _ = fmt.Fprintln(out, "Nothing to remove. .work/tmp does not exist.")
 			case preview:
-				cmd.Printf("Would remove %s\n", path)
+				printRows(out, rowIndent, [][]string{{"Would remove", ".work/tmp"}})
+				_, _ = fmt.Fprintln(out, "Dry run. No files removed.")
 			default:
-				cmd.Printf("Removed %s\n", path)
+				_, _ = fmt.Fprintln(out, "Removed .work/tmp.")
 			}
 			return nil
 		}}
@@ -178,7 +187,7 @@ func describeTemplate(cmd *cobra.Command, lang string) {
 	}
 }
 
-func finishSite(cmd *cobra.Command, lang string, preview bool, files, unlinked []string, err error) error {
+func finishSite(cmd *cobra.Command, dir, lang string, preview bool, files, unlinked []string, err error) error {
 	if err != nil && len(files) == 0 {
 		return err
 	}
@@ -196,30 +205,53 @@ func finishSite(cmd *cobra.Command, lang string, preview bool, files, unlinked [
 		return nil
 	}
 	describeTemplate(cmd, lang)
-	switch {
-	case err != nil:
-		for _, f := range files {
-			cmd.Println("Applied:", f)
+	printSite(cmd, dir, preview, err != nil, files, unlinked)
+	return err
+}
+
+// printSite reports the portal files and the pages the sidebar does not link yet. A run
+// that failed halfway lists what it wrote and leaves the result to the error.
+func printSite(cmd *cobra.Command, dir string, preview, failed bool, files, unlinked []string) {
+	out := cmd.OutOrStdout()
+	printTitle(out, commandName(cmd), dir)
+	var rows [][]string
+	if preview || failed {
+		action := "Would create"
+		if failed {
+			action = "Applied"
 		}
-		return err
-	case preview:
-		cmd.Println("Dry run. No files written.")
 		for _, f := range files {
-			cmd.Println("  Would create", f)
+			rows = append(rows, []string{action, f})
 		}
-	case len(unlinked) > 0:
-		cmd.Printf("%d new documentation files.\n", len(files))
-	default:
-		cmd.Printf("%d new documentation files. Navigation verified.\n", len(files))
 	}
+	for _, page := range unlinked {
+		rows = append(rows, []string{"Not linked", page})
+	}
+	printRows(out, rowIndent, rows)
+	if failed {
+		return
+	}
+	_, _ = fmt.Fprintln(out, siteResult(preview, len(files), len(unlinked) == 0))
 	if len(unlinked) > 0 {
-		cmd.Printf("%d existing page(s) are not in the sidebar yet:\n", len(unlinked))
-		for _, page := range unlinked {
-			cmd.Println(" ", page)
-		}
-		cmd.Printf("Link them in docs/_sidebar.md, then run %s docs check\n", invocation(projectDir(cmd)))
+		printHint(out, stylerOf(cmd), "Link the pages marked Not linked in docs/_sidebar.md, then run `"+invocation(projectDir(cmd))+" docs check`")
 	}
-	return nil
+}
+
+func siteResult(preview bool, files int, linked bool) string {
+	switch {
+	case preview && files == 0:
+		return "Dry run. Nothing to create."
+	case preview:
+		return dryRunResult
+	}
+	result := "Created " + counted(files, "documentation file") + "."
+	if files == 0 {
+		result = "Nothing to create."
+	}
+	if linked {
+		result += " Navigation verified."
+	}
+	return result
 }
 
 const dryRunField = "dry_run"

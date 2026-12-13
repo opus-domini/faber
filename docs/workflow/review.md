@@ -80,11 +80,12 @@ faber review check expire-stale-reservations
 ```
 
 ```text
-specs/2026-12/13-expire-stale-reservations/review.md · recognized sha256:0587b203…
-  local · service diff A · BLOCKED · open: REV-001
+Faber review check · 2026-12/13-expire-stale-reservations
+  review.md  recognized  sha256:0587b203…
+    L2  local  service diff A  BLOCKED  open: REV-001
 ```
 
-**The check passes for a `BLOCKED` review.** It verifies that the findings, the trace and the verdict agree with each other. The verdict itself is the reviewer's. Each line under the file is one evaluation: phase, revision, verdict and the findings still open.
+**The check passes for a `BLOCKED` review.** It verifies that the findings, the trace and the verdict agree with each other. The verdict itself is the reviewer's. Each line under the file is one evaluation: the line where it starts, then phase, revision, verdict and the findings still open.
 
 | Verdict | Meaning |
 |---|---|
@@ -130,9 +131,10 @@ The command appends a new evaluation with the verdict `PENDING`, the criteria to
 ```
 
 ```text
-specs/2026-12/13-expire-stale-reservations/review.md · recognized sha256:f345850b…
-  local · service diff A · BLOCKED · open: REV-001
-  local · service diff B · APPROVED · no open findings
+Faber review check · 2026-12/13-expire-stale-reservations
+  review.md  recognized  sha256:f345850b…
+    L2   local  service diff A  BLOCKED   open: REV-001
+    L35  local  service diff B  APPROVED  no open findings
 ```
 
 The file now tells the whole story: what was wrong, on which revision, and which revision fixed it.
