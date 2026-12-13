@@ -25,9 +25,10 @@ Every command prints its own help with `--help`. This page lists all of them, th
 
 | Command | Purpose |
 |---|---|
-| [`faber init`](#faber-init) | Install and verify the workflow in a directory. |
+| [`faber init`](#faber-init) | Adopt a directory once: install and verify the workflow. |
 | [`faber check`](#faber-check) | Verify the installed workflow. |
 | [`faber update`](#faber-update) | Bring the managed files to this binary's version. |
+| [`faber config`](#faber-config) | Show or change the languages of `docs/` and `specs/`. |
 | [`faber status`](#faber-status) | List initiatives, or show where one stands. |
 | [`faber spec`](#record-commands) · `research` · `plan` · `review` | Create, list, read and check the records of an initiative. |
 | [`faber plan record`](#faber-plan-record) | Mark plan items done with their evidence, or reopen them. |
@@ -35,7 +36,7 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | [`faber adr`](#faber-adr) | Create, list, read and check architecture decisions. |
 | [`faber docs`](#faber-docs) | Set up, check and serve the documentation portal. |
 | [`faber preview check`](#faber-preview-check) | Check a disposable HTML preview. |
-| [`faber work clean`](#faber-work-clean) | Remove `.work/tmp/`. |
+| [`faber work`](#faber-work) | Prepare `.work/` in a new clone, or remove `.work/tmp/`. |
 | `faber version` · `faber completion <shell>` | Print the version, or a completion script for bash, zsh or fish. |
 
 ## Setup commands
@@ -47,15 +48,21 @@ Installs the [managed files](manifest.md#managed-files), protects `.work/`, writ
 | Flag | Effect |
 |---|---|
 | `--dry-run` | Show what would change without writing. |
-| `--lang <tag>` | Set both content languages. |
-| `--docs-lang <tag>` | Set the documentation language. |
-| `--specs-lang <tag>` | Set the language of initiative records. |
+| `--lang <tag>` | Choose both [languages](#languages). |
+| `--docs-lang <tag>` | Choose the documentation language. |
+| `--specs-lang <tag>` | Choose the language of initiative records. |
 
-Running `init` again keeps the installed files and version. Language flags update the stored [languages](#languages).
+A project is adopted once. On a project that already uses Faber, `init` writes nothing and exits 1. Each later need has its own command.
+
+| Need | Command |
+|---|---|
+| Move to a newer version of the skills | [`faber update`](#faber-update) |
+| Change a language | [`faber config set`](#faber-config) |
+| Prepare `.work/` in a new clone | [`faber work prepare`](#faber-work) |
 
 ### faber check
 
-Runs the six [repository checks](checks.md) and names the installed harness version and the two [languages](#languages). It never runs project code and never judges the content of a record. No flags.
+Runs the six [repository checks](checks.md) and nothing else. It never runs project code and never judges the content of a record. No flags.
 
 ### faber update
 
@@ -67,6 +74,28 @@ Replaces the managed files with the versions shipped in the binary, then verifie
 | `--force` | Replace locally edited managed files with the shipped versions. |
 
 A managed file edited locally is a conflict. One conflict stops the whole update before any write.
+
+### faber config
+
+A project has two settings, its [languages](#languages). Faber stores them in `.faber.json`, and these two commands are how you read and change them.
+
+| Command | Behavior |
+|---|---|
+| `faber config show` | Prints `docs-lang` and `specs-lang`, one per line. |
+| `faber config set` | Stores a new language. Takes `--lang`, `--docs-lang` and `--specs-lang` as `init` does, and needs at least one. Accepts `--dry-run`. |
+
+```console
+$ faber config show
+docs-lang   en
+specs-lang  en
+
+$ faber config set --specs-lang pt-BR
+Faber config set · /home/you/faber-lab
+  Updated  specs-lang  en → pt-BR
+Saved to .faber.json. Existing pages and records keep their language.
+```
+
+A change applies to what is written from then on. Faber translates nothing. `set` writes only the two languages in `.faber.json`, so the commit shows who changed a setting and when.
 
 ## Record commands
 
@@ -197,13 +226,18 @@ faber preview check .work/tmp/previews/<name>.html
 
 Checks that a preview lives under `.work/tmp/previews/`, carries the disposable banner, names the record it comes from and loads nothing from the network. It refuses when Git does not ignore `.work/`, so a preview never reaches a commit. It prints the `file://` URL to open. The guard needs `/bin/sh` and standard Unix tools, and it never runs the HTML.
 
-### faber work clean
+### faber work
 
-Removes [`.work/tmp/`](../project/workspace.md) and nothing else. References and notes stay. Accepts `--dry-run`.
+[`.work/`](../project/workspace.md) is local and Git never carries it. Both commands work on one checkout and accept `--dry-run`.
+
+| Command | Behavior |
+|---|---|
+| `faber work prepare` | Creates `.work/tmp/` and `.work/refs/`, and puts the `.gitignore` rule back when it is gone. Run it once in a new clone. It refuses to take over files it did not put there. |
+| `faber work clean` | Removes `.work/tmp/` and nothing else. References and notes stay. |
 
 ## Languages
 
-A project has two languages: one for living documentation and one for initiative records. `faber init` sets them from the first source that has a value, and `faber check` prints them.
+A project has two languages: one for living documentation and one for initiative records. `faber init` chooses them from the first source that has a value. Afterwards [`faber config`](#faber-config) shows and changes them.
 
 | Order | Documentation | Initiative records |
 |---|---|---|
@@ -213,7 +247,7 @@ A project has two languages: one for living documentation and one for initiative
 | 4 | `FABER_LANG` | `FABER_LANG` |
 | 5 | `en` | `en` |
 
-An adopted project keeps its recorded languages until you pass a flag. Templates have English and Brazilian Portuguese headings. For any other language Faber uses the English headings, and JSON reports both `language` and `template_language`.
+The environment variables only choose defaults for an adoption. They never change a stored language. Templates have English and Brazilian Portuguese headings. For any other language Faber uses the English headings, and JSON reports both `language` and `template_language`.
 
 ## Text output
 
@@ -221,7 +255,6 @@ Every report has the same parts, in the same order.
 
 ```text
 Faber check · /home/you/faber-lab
-Harness X.Y.Z · Docs en · Specs en
   PASS  work-gitignored              root .gitignore protects .work/ (structural check outside Git)
   FAIL  ephemeral-artifacts-in-work  ephemeral test/coverage artifacts at repo root: coverage.out
   PASS  specs-no-binaries            no binary files or HTML previews under specs/
@@ -235,12 +268,12 @@ Hint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outpu
 | Part | Rule |
 |---|---|
 | Title | `Faber <command> · <subject>`. The subject is the project directory, an initiative ID or a decision ID. |
-| Context | Only in `check` and in a plan for `init` or `update`: the harness version and the two languages. `check` names the installed version, a plan the version it would install. |
+| Context | Only in a plan for `init` or `update`: the harness version the run would install. A plan for `init` adds the two languages it would store. |
 | Rows | Indented two spaces, in columns as wide as their widest cell. Details sit under the row they explain, indented four. `L7` means line 7 of that record. |
 | Result | One line without indentation, such as `5 passed, 1 failed` or `Dry run. No files written.` |
 | Hint | `Hint:` and the next step, with the command in backticks. |
 
-Three actions print only a value, so a script can capture it: `new` prints the ID, `list` prints one record per line and `show` prints the Markdown. An error goes to stderr as `Error:`, followed by `Hint:` when Faber knows the next step.
+Three actions print only a value, so a script can capture it: `new` prints the ID, `list` prints one record per line and `show` prints the Markdown or, for `config show`, the settings. An error goes to stderr as `Error:`, followed by `Hint:` when Faber knows the next step.
 
 ## JSON output
 
@@ -295,11 +328,16 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 
 ### Setup reports
 
-`faber check --json` returns `path`, `harness_version`, `project`, `passed`, `passed_count`, `failed_count` and one entry in `findings` for each of the six [checks](checks.md). `project` holds `docs_lang` and `specs_lang`. Without a readable `.faber.json` it is `null` and `harness_version` is absent. `init` and `update` return a larger report.
+`faber check --json` returns `path`, `passed`, `passed_count`, `failed_count` and one entry in `findings` for each of the six [checks](checks.md).
+
+`faber config show --json` returns `docs_lang` and `specs_lang`. `faber config set --json` returns `path`, `dry_run`, `changed`, and the settings before and after in `previous` and `project`.
+
+`init` and `update` return a larger report.
 
 | Field | Content |
 |---|---|
 | `ok` | Whether the run succeeded. A dry run without conflicts is `ok`. |
+| `project` | Only for `init`: the `docs_lang` and `specs_lang` it stores. |
 | `dry_run`, `can_apply` | Whether this was a preview, and whether the plan could be applied. |
 | `planned` | Counts, `workspace` paths, the file `changes` and `manifest_updated`. Each change has `path`, `action` and `reason`. |
 | `blockers` | Reasons the plan cannot run. |
@@ -314,6 +352,7 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 | `docs init` | `ok`, `dry_run`, `files`, `language`, `template_language` and `unlinked`: the existing pages the sidebar does not link yet. |
 | `docs check` | `ok` and `issues`. |
 | `preview check` | `ok`, `path` and the `file://` `url` to open. |
+| `work prepare` | `path`, `dry_run` and `prepared`: the paths written, or the ones a dry run would write. A run that stops halfway keeps the paths it wrote in `prepared` and adds `failure`. |
 | `work clean` | `path`, `exists_before` and `dry_run`. |
 
 ### Version

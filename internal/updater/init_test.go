@@ -1,6 +1,7 @@
 package updater_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -33,12 +34,19 @@ func TestIndependentAdoption(t *testing.T) {
 			if err != nil || !r.OK || r.Verification == nil || !r.Verification.Passed || r.Project.SpecsLang != "pt-BR" {
 				t.Fatalf("%+v %v", r, err)
 			}
-			if got, err := updater.Init(dir, updater.InitOptions{}); err != nil || !got.OK || len(got.Applied) != 0 || got.Project.SpecsLang != "pt-BR" {
-				t.Fatalf("repeat adoption: %+v %v", got, err)
+			// A project is adopted once. A second run, a preview and a language flag are all
+			// refused, and none of them touches the manifest.
+			stored, err := os.ReadFile(filepath.Join(dir, ".faber.json"))
+			if err != nil {
+				t.Fatal(err)
 			}
-			r, err = updater.Init(dir, updater.InitOptions{DocsLang: "es"})
-			if err != nil || r.Project.DocsLang != "es" || r.Project.SpecsLang != "pt-BR" || r.Unchanged != 11 {
-				t.Fatalf("%+v %v", r, err)
+			for _, again := range []updater.InitOptions{{}, {DryRun: true}, {DocsLang: "es"}} {
+				if got, err := updater.Init(dir, again); !errors.Is(err, updater.ErrAdopted) || got.OK || len(got.Applied) != 0 {
+					t.Fatalf("init %+v on an adopted project: %+v %v", again, got, err)
+				}
+			}
+			if now, err := os.ReadFile(filepath.Join(dir, ".faber.json")); err != nil || string(now) != string(stored) {
+				t.Fatalf("a refused init changed the manifest: %s %v", now, err)
 			}
 			for path, contents := range map[string]string{marker: "existing", "AGENTS.md": "native policy", "docs/index.html": "existing portal", ".agents/skills/team/SKILL.md": "local"} {
 				if b, err := os.ReadFile(filepath.Join(dir, path)); err != nil || string(b) != contents {

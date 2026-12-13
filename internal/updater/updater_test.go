@@ -11,6 +11,7 @@ import (
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/updater"
+	"github.com/opus-domini/faber/internal/workspace"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
@@ -300,7 +301,16 @@ func TestManifestWriteGuards(t *testing.T) {
 			}
 			_, updateErr := updater.Update(dir, updater.Options{Force: true})
 			_, initErr := updater.Init(dir, updater.InitOptions{})
-			for _, err := range []error{updateErr, initErr} {
+			refused := []error{updateErr, initErr}
+			if tc.name == "dev over release" {
+				// A manifest that reads well means the project is adopted: init stops there,
+				// before any rule about versions.
+				if !errors.Is(initErr, updater.ErrAdopted) {
+					t.Fatalf("expected init to refuse an adopted project, got %v", initErr)
+				}
+				refused = refused[:1]
+			}
+			for _, err := range refused {
 				if err == nil || !strings.Contains(err.Error(), tc.want) {
 					t.Fatalf("expected %q, got %v", tc.want, err)
 				}
@@ -375,27 +385,18 @@ func TestDevBuildPreviewsAReleasedHarness(t *testing.T) {
 	before := snapshot(t, dir)
 	const advice = "Preview only. Install faber 1.2.3 or newer to apply"
 
-	for name, preview := range map[string]func() (updater.Report, error){
-		"init":   func() (updater.Report, error) { return updater.Init(dir, updater.InitOptions{DryRun: true}) },
-		"update": func() (updater.Report, error) { return updater.Update(dir, updater.Options{DryRun: true}) },
-	} {
-		r, err := preview()
-		if err != nil {
-			t.Fatalf("%s --dry-run was refused: %v", name, err)
-		}
-		if !r.OK || r.CanApply || len(r.Blockers) != 0 || len(r.Applied) != 0 || r.NextAction != advice || r.PreviousVersion != "1.2.3" {
-			t.Fatalf("%s --dry-run: %+v", name, r)
-		}
+	r, err := updater.Update(dir, updater.Options{DryRun: true})
+	if err != nil {
+		t.Fatalf("update --dry-run was refused: %v", err)
+	}
+	if !r.OK || r.CanApply || len(r.Blockers) != 0 || len(r.Applied) != 0 || r.NextAction != advice || r.PreviousVersion != "1.2.3" {
+		t.Fatalf("update --dry-run: %+v", r)
 	}
 	// Writing stays refused, with or without --force, and changes nothing.
-	for name, write := range map[string]func() (updater.Report, error){
-		"init":          func() (updater.Report, error) { return updater.Init(dir, updater.InitOptions{}) },
-		"update":        func() (updater.Report, error) { return updater.Update(dir, updater.Options{}) },
-		"forced update": func() (updater.Report, error) { return updater.Update(dir, updater.Options{Force: true}) },
-	} {
-		_, err := write()
+	for _, force := range []bool{false, true} {
+		_, err := updater.Update(dir, updater.Options{Force: force})
 		if !errors.Is(err, manifest.ErrDevelopmentBuild) || err.Error() != "a dev build cannot write to a harness installed by a release" {
-			t.Fatalf("%s: expected a refusal to write, got %v", name, err)
+			t.Fatalf("force=%v: expected a refusal to write, got %v", force, err)
 		}
 	}
 	if after := snapshot(t, dir); !maps.Equal(after, before) {
@@ -491,17 +492,35 @@ func TestStoppedRunsNameTheNextStep(t *testing.T) {
 			t.Fatalf("after moving the file: %+v %v", r, err)
 		}
 	})
-	t.Run("a blocker alone gets no conflict advice", func(t *testing.T) {
-		// init on an adopted project reports a local edit as a blocker and must
-		// not point at --force, which init does not have.
+	t.Run("update without the ignore rule", func(t *testing.T) {
+		const prepare = "run `faber work prepare` to protect .work/ before updating"
 		dir := adopted(t)
-		write(t, dir, skill, "team rules\n")
-		r, err := updater.Init(dir, updater.InitOptions{})
-		if err != nil || r.OK || r.Conflicts != 0 || len(r.Blockers) == 0 || r.NextAction != "" {
-			t.Fatalf("init on an adopted project: %+v %v", r, err)
+		write(t, dir, ".gitignore", "dist/\n")
+		for _, dry := range []bool{true, false} {
+			r, err := updater.Update(dir, updater.Options{DryRun: dry})
+			if err != nil || r.OK || len(r.Applied) != 0 || len(r.Blockers) != 1 || r.Blockers[0] != prepare {
+				t.Fatalf("dry=%v: %+v %v", dry, r, err)
+			}
 		}
+		// The blocker names the command that removes it.
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = root.Close() }()
+		if _, err := workspace.Prepare(root, false); err != nil {
+			t.Fatal(err)
+		}
+		if r, err := updater.Update(dir, updater.Options{}); err != nil || !r.OK || len(r.Blockers) != 0 {
+			t.Fatalf("after preparing: %+v %v", r, err)
+		}
+	})
+	t.Run("a blocker alone gets no conflict advice", func(t *testing.T) {
+		// A stray artifact stops the run without any conflict, so --force would not help
+		// and the report must not suggest it.
+		dir := adopted(t)
 		write(t, dir, "coverage.out", "mode: atomic\n")
-		r, err = updater.Update(dir, updater.Options{Force: true})
+		r, err := updater.Update(dir, updater.Options{Force: true})
 		if err != nil || r.OK || len(r.Blockers) != 1 || r.Conflicts != 0 || r.NextAction != "" {
 			t.Fatalf("blocked update: %+v %v", r, err)
 		}

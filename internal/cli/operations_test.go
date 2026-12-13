@@ -252,9 +252,6 @@ func TestInstallerWalkthrough(t *testing.T) {
 	}
 	assertFile(t, ".gitignore", "/.work/\n")
 	cliResult(t, 0, "check")
-	if out := cliResult(t, 0, "init", "--json"); !strings.Contains(out, `"applied": []`) {
-		t.Fatal(out)
-	}
 }
 
 func TestRejectInvalidOperations(t *testing.T) {
@@ -329,24 +326,43 @@ func TestNearestProjectSelection(t *testing.T) {
 	if out := cliResult(t, 0, "check", "--json"); !strings.Contains(out, `"path": "`+base+`"`) {
 		t.Fatal(out)
 	}
-	// The manifest is not in this directory, and nobody has to find it: check names the
-	// harness version and the languages the project chose.
+	// The manifest is not in this directory, and nobody has to find it: config show prints
+	// the languages the project chose, and config set changes them where they are stored.
 	assertMissing(t, ".faber.json")
-	if out := cliResult(t, 0, "check"); !strings.HasPrefix(out, "Faber check · "+base+"\nHarness dev · Docs en · Specs pt-BR\n") {
+	if out := cliResult(t, 0, "config", "show"); out != "docs-lang   en\nspecs-lang  pt-BR\n" {
 		t.Fatal(out)
 	}
-	var settings struct {
-		HarnessVersion string `json:"harness_version"`
-		Project        struct {
-			DocsLang  string `json:"docs_lang"`
-			SpecsLang string `json:"specs_lang"`
-		} `json:"project"`
+	if out := cliResult(t, 0, "config", "set", "--docs-lang", "es"); !strings.HasPrefix(out, "Faber config set · "+base+"\n  Updated  docs-lang  en → es\n") {
+		t.Fatal(out)
 	}
-	if err := json.Unmarshal([]byte(cliResult(t, 0, "check", "--json")), &settings); err != nil {
+	assertMissing(t, ".faber.json")
+	if out := cliResult(t, 0, "config", "show", "--json"); !strings.Contains(out, `"docs_lang": "es"`) || !strings.Contains(out, `"specs_lang": "pt-BR"`) {
+		t.Fatal(out)
+	}
+	// The workspace belongs to the project too, so a new clone is prepared from anywhere
+	// inside it.
+	if err := os.RemoveAll(filepath.Join(base, ".work")); err != nil {
 		t.Fatal(err)
 	}
-	if settings.HarnessVersion != "dev" || settings.Project.DocsLang != "en" || settings.Project.SpecsLang != "pt-BR" {
-		t.Fatalf("check --json names %+v", settings)
+	if out := cliResult(t, 0, "work", "prepare"); !strings.HasPrefix(out, "Faber work prepare · "+base+"\n  Prepared  .work\n") {
+		t.Fatal(out)
+	}
+	assertMissing(t, ".work")
+	if _, err := os.Stat(filepath.Join(base, ".work", ".faber-tmp")); err != nil {
+		t.Fatal(err)
+	}
+	// A check states integrity. It carries no settings, in text or in JSON.
+	if out := cliResult(t, 0, "check"); !strings.HasPrefix(out, "Faber check · "+base+"\n  PASS  ") {
+		t.Fatal(out)
+	}
+	var checked map[string]json.RawMessage
+	if err := json.Unmarshal([]byte(cliResult(t, 0, "check", "--json")), &checked); err != nil {
+		t.Fatal(err)
+	}
+	for _, setting := range []string{"project", "harness_version"} {
+		if _, found := checked[setting]; found {
+			t.Fatalf("check --json carries %q", setting)
+		}
 	}
 	cliResult(t, 0, "research", "new", slug)
 	assertMissing(t, "specs")
@@ -384,9 +400,16 @@ func TestPlanWording(t *testing.T) {
 	if out := cliResult(t, 0, "update", "--dry-run"); !strings.Contains(out, "Nothing to change.") || strings.Contains(out, "to apply") {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "init", "--specs-lang", "pt-BR", "--dry-run"); !strings.Contains(out, "Hint: Run `faber init --specs-lang pt-BR` to apply\n") {
+	if out := cliResult(t, 0, "config", "set", "--specs-lang", "pt-BR", "--dry-run"); !strings.Contains(out, "Hint: Run `faber config set --specs-lang pt-BR` to apply\n") {
 		t.Fatal(out)
 	}
+	if err := os.RemoveAll(".work/tmp"); err != nil {
+		t.Fatal(err)
+	}
+	if out := cliResult(t, 0, "work", "prepare", "--dry-run"); !strings.Contains(out, "\n  Would prepare  .work/tmp\nDry run. No files written.\nHint: Run `faber work prepare` to apply\n") {
+		t.Fatal(out)
+	}
+	assertMissing(t, ".work/tmp")
 	putFile(t, "specs/README.md", "team")
 	stopped := cliResult(t, 1, "update")
 	if !strings.Contains(stopped, "Stopped before writing. No files changed.") || strings.Contains(stopped, "Dry run") ||
@@ -440,20 +463,31 @@ func TestOperationReports(t *testing.T) {
 	if err := os.Remove("coverage.out"); err != nil {
 		t.Fatal(err)
 	}
-	cliResult(t, 0, "init", "--docs-lang", "pt-BR")
-	t.Setenv("FABER_DOCS_LANG", "fr")
-	out := cliResult(t, 0, "init", "--specs-lang", "es", "--json")
-	for _, fragment := range []string{`"docs_lang": "pt-BR"`, `"specs_lang": "es"`, `"passed_count": 6`} {
+	out := cliResult(t, 0, "init", "--docs-lang", "pt-BR", "--json")
+	for _, fragment := range []string{`"docs_lang": "pt-BR"`, `"specs_lang": "en"`, `"passed_count": 6`} {
 		if !strings.Contains(out, fragment) {
 			t.Fatal(out)
 		}
+	}
+	// An update reports files and versions. The languages are not its subject.
+	if out := cliResult(t, 0, "update", "--json"); strings.Contains(out, "docs_lang") || !strings.Contains(out, `"passed_count": 6`) {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "update"); strings.Contains(out, "Docs") || strings.Contains(out, "pt-BR") {
+		t.Fatal(out)
+	}
+	// The preview names the harness under its title, and stops there.
+	if out := cliResult(t, 0, "update", "--dry-run"); !strings.Contains(out, "\nHarness ") || strings.Contains(out, "Docs") || strings.Contains(out, "pt-BR") {
+		t.Fatal(out)
 	}
 	putFile(t, "specs/README.md", "team edits")
 	before, err := os.ReadFile(".faber.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	cliResult(t, 1, "init", "--lang", "de", "--json")
+	if out := cliResult(t, 1, "init", "--lang", "de", "--json"); !strings.Contains(out, "this project already uses Faber") {
+		t.Fatal(out)
+	}
 	assertFile(t, ".faber.json", string(before))
 	assertFile(t, "specs/README.md", "team edits")
 	putFile(t, "coverage.out", "blocked")
@@ -514,7 +548,11 @@ func TestWriterLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer lock.Close()
-	for _, args := range [][]string{{"spec", "new", "cannot-write-now"}, {"docs", "init"}, {"init"}, {"update"}, {"work", "clean"}} {
+	if err := os.RemoveAll(".work/refs"); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"spec", "new", "cannot-write-now"}, {"docs", "init"}, {"update"}, {"config", "set", "--lang", "es"},
+		{"work", "prepare"}, {"work", "clean"}} {
 		out := cliResult(t, 1, append(args, "--json")...)
 		if !strings.Contains(out, "cannot lock project") {
 			t.Fatal(out)
@@ -522,6 +560,10 @@ func TestWriterLock(t *testing.T) {
 		cliResult(t, 0, append(args, "--dry-run", "--json")...)
 	}
 	assertMissing(t, "docs")
+	assertMissing(t, ".work/refs")
+	if out := cliResult(t, 0, "config", "show"); out != "docs-lang   en\nspecs-lang  en\n" {
+		t.Fatal(out)
+	}
 	if out := cliResult(t, 0, "spec", "list"); out != "" {
 		t.Fatal(out)
 	}
@@ -583,9 +625,86 @@ func TestTargetedHints(t *testing.T) {
 		t.Fatal(out)
 	}
 	putFile(t, dir+"/specs/README.md", "team")
-	for _, cmd := range []string{"check", "init"} {
-		if out := cliResult(t, 1, "-C", dir, cmd); strings.Contains(out, "--force") || strings.Count(out, "/other project' update --dry-run") != 1 {
-			t.Fatal(out)
-		}
+	if out := cliResult(t, 1, "-C", dir, "check"); strings.Contains(out, "--force") || strings.Count(out, "/other project' update --dry-run") != 1 {
+		t.Fatal(out)
+	}
+}
+
+// Git never carries .work/, so a new clone has none. One command prepares it, says what it
+// would write first, and refuses to take over files it did not put there.
+func TestWorkPrepare(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	if err := os.RemoveAll(".work"); err != nil {
+		t.Fatal(err)
+	}
+	const all = `"prepared": [
+    ".work",
+    ".work/tmp",
+    ".work/refs",
+    ".work/.faber-tmp"
+  ]`
+	if out := cliResult(t, 0, "work", "prepare", "--dry-run", "--json"); !strings.Contains(out, `"dry_run": true`) || !strings.Contains(out, all) {
+		t.Fatal(out)
+	}
+	assertMissing(t, ".work")
+	if out := cliResult(t, 0, "work", "prepare", "--json"); !strings.Contains(out, `"dry_run": false`) || !strings.Contains(out, all) {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "work", "prepare", "--json"); !strings.Contains(out, `"prepared": []`) {
+		t.Fatal(out)
+	}
+	putFile(t, ".work/tmp/coverage.out", "mode: atomic\n")
+	cliResult(t, 0, "work", "clean")
+	assertMissing(t, ".work/tmp")
+
+	// A tool wrote into the clone before anyone prepared it. Clean names the command, and
+	// the command says what to do with the files instead of claiming them.
+	if err := os.RemoveAll(".work"); err != nil {
+		t.Fatal(err)
+	}
+	putFile(t, ".work/tmp/coverage.out", "mode: atomic\n")
+	if got := cliError(t, "work", "clean"); !strings.Contains(got, "run `faber work prepare` with an empty temporary directory") {
+		t.Fatal(got)
+	}
+	if got := cliError(t, "work", "prepare"); got != "Error: refusing to claim existing material in .work/tmp/; preserve it outside that directory first\n" {
+		t.Fatal(got)
+	}
+	assertFile(t, ".work/tmp/coverage.out", "mode: atomic\n")
+	assertMissing(t, ".work/.faber-tmp")
+
+	// The workspace does not depend on the harness: a directory nobody adopted is prepared
+	// the same way. Adopting it afterwards keeps what the person already stored there.
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "work", "prepare")
+	assertFile(t, ".gitignore", "/.work/\n")
+	putFile(t, ".work/tmp/run.log", "output\n")
+	if out := cliResult(t, 0, "init"); !strings.Contains(out, "All 6 checks passed") {
+		t.Fatal(out)
+	}
+	assertFile(t, ".work/tmp/run.log", "output\n")
+
+	// A run that stops halfway says what it already wrote, in text and in JSON.
+	if os.Geteuid() == 0 {
+		return
+	}
+	dir := t.TempDir()
+	t.Chdir(dir)
+	putFile(t, ".gitignore", "dist/\n")
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	var out, diag bytes.Buffer
+	if code := execute(t.Context(), strings.NewReader(""), &out, &diag, []string{"work", "prepare"}, defaultDeps()); code != 1 ||
+		out.String() != "Faber work prepare · "+dir+"\n  Prepared  .gitignore\n" || !strings.HasPrefix(diag.String(), "Error: ") {
+		t.Fatalf("exit=%d %q %q", code, out.String(), diag.String())
+	}
+	assertFile(t, ".gitignore", "dist/\n/.work/\n")
+	putFile(t, ".gitignore", "dist/\n")
+	if got := cliResult(t, 1, "work", "prepare", "--json"); !strings.Contains(got, `"failure": "`) || !strings.Contains(got, `"prepared": [
+    ".gitignore"
+  ]`) {
+		t.Fatal(got)
 	}
 }

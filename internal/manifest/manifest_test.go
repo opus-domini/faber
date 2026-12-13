@@ -3,6 +3,9 @@ package manifest_test
 import (
 	"bytes"
 	"errors"
+	"io/fs"
+	"os"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -101,5 +104,98 @@ func TestVersionPrecedence(t *testing.T) {
 		if err := manifest.CheckTransition(tc.from, tc.to); !errors.Is(err, tc.want) {
 			t.Errorf("%s -> %s: got %v, want %v", tc.from, tc.to, err, tc.want)
 		}
+	}
+}
+
+// Changing a language touches the two settings and nothing else, and only when asked to
+// write. A project nobody adopted has no settings to change.
+func TestSetLanguages(t *testing.T) {
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	if _, _, err := manifest.SetLanguages(root, "es", "", false); !errors.Is(err, manifest.ErrMissing) {
+		t.Fatalf("expected a missing manifest, got %v", err)
+	}
+	if _, err := root.Stat(manifest.FileName); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a refused change created the manifest: %v", err)
+	}
+
+	m, err := manifest.Parse([]byte(valid))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.ManagedFiles["specs/README.md"] = manifest.HashContent([]byte("test"))
+	if err := manifest.WriteToRoot(root, m); err != nil {
+		t.Fatal(err)
+	}
+	stored := func() string {
+		t.Helper()
+		raw, err := root.ReadFile(manifest.FileName)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(raw)
+	}
+	original := stored()
+	was := manifest.ProjectInfo{DocsLang: "pt-BR", SpecsLang: "en"}
+
+	// A preview, an empty request, the stored values and a tag that is no language write nothing.
+	for name, tc := range map[string]struct {
+		docs, specs string
+		preview     bool
+		want        manifest.ProjectInfo
+		fails       bool
+	}{
+		"preview":        {"es", "fr", true, manifest.ProjectInfo{DocsLang: "es", SpecsLang: "fr"}, false},
+		"nothing asked":  {"", "", false, was, false},
+		"already stored": {"pt-br", "EN", false, was, false},
+		"not a language": {"en_US", "", false, was, true},
+	} {
+		before, after, err := manifest.SetLanguages(root, tc.docs, tc.specs, tc.preview)
+		if (err != nil) != tc.fails || before != was || after != tc.want {
+			t.Fatalf("%s: before %+v, after %+v, err %v", name, before, after, err)
+		}
+		if got := stored(); got != original {
+			t.Fatalf("%s wrote the manifest:\n%s", name, got)
+		}
+	}
+
+	before, after, err := manifest.SetLanguages(root, "", "pt-br", false)
+	if err != nil || before != was || after != (manifest.ProjectInfo{DocsLang: "pt-BR", SpecsLang: "pt-BR"}) {
+		t.Fatalf("before %+v, after %+v, err %v", before, after, err)
+	}
+	got, _, err := manifest.ReadFromRoot(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m.Project = after
+	if !reflect.DeepEqual(got, m) {
+		t.Fatalf("the change touched more than the languages:\n%+v\n%+v", got, m)
+	}
+
+	// Somebody broke a tag by hand, and every read now refuses the manifest. Naming a
+	// language for that field repairs it. A request for the other field does not.
+	broken := strings.Replace(stored(), `"docs_lang": "pt-BR"`, `"docs_lang": "not a tag"`, 1)
+	if err := root.WriteFile(manifest.FileName, []byte(broken), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := manifest.ReadFromRoot(root); err == nil {
+		t.Fatal("read a manifest with an invalid language")
+	}
+	if _, _, err := manifest.SetLanguages(root, "", "en", false); err == nil || !strings.Contains(err.Error(), "project.docs_lang") {
+		t.Fatalf("expected the broken field to be named, got %v", err)
+	}
+	if stored() != broken {
+		t.Fatal("a refused change wrote the manifest")
+	}
+	before, after, err = manifest.SetLanguages(root, "es", "", false)
+	if err != nil || before.DocsLang != "not a tag" || after != (manifest.ProjectInfo{DocsLang: "es", SpecsLang: "pt-BR"}) {
+		t.Fatalf("before %+v, after %+v, err %v", before, after, err)
+	}
+	m.Project = after
+	if got, _, err := manifest.ReadFromRoot(root); err != nil || !reflect.DeepEqual(got, m) {
+		t.Fatalf("the repair touched more than the languages: %+v %v", got, err)
 	}
 }

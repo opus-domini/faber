@@ -13,7 +13,7 @@ faber status <slug>      # where does this initiative stand?
 |---|---|
 | `faber: command not found` | `~/.local/bin` is not on your `PATH`. See [Check the installation](../getting-started/installation.md#check-the-installation). |
 | `Error: missing .faber.json` | No adopted project here or in any parent directory. Move into one, name it with `-C <dir>`, or run `faber init`. |
-| A skill asks for a command your binary lacks | The repository is ahead of your binary. Compare `faber version` with the `Harness` version that `faber check` prints, then [install the newer release](../getting-started/installation.md). |
+| A skill asks for a command your binary lacks | The repository is ahead of your binary. `faber check` fails on `faber-manifest` and names the release to install. [Install it](../getting-started/installation.md). |
 | A skill names a command or flag that no longer exists | The skills are older than your binary. `faber check` passes and says so in a hint. Run [`faber update --dry-run`](upgrades.md), read the plan, then apply it. |
 | A slug matches two initiatives | Run `faber status` and use the full ID, such as `2026-12/13-expire-stale-reservations`. |
 | `faber check` passes and `faber spec check` fails | They answer [different questions](../reference/checks.md#what-each-check-proves). Read the line each issue names and [fill in the section](first-feature.md#check-the-structure). |
@@ -28,11 +28,12 @@ faber status <slug>      # where does this initiative stand?
 |---|---|
 | `init` or `update` reports a conflict | Nothing was written. Follow [Resolve a conflict](upgrades.md#resolve-a-conflict). |
 | `init` stops on an existing file | A file already sits at a path Faber manages. Move or rename it, then run `faber init --dry-run`. See [When adoption stops](../getting-started/adoption.md#when-adoption-stops). |
+| `init` says the project already uses Faber | A project is adopted once. To verify it run `faber check`. To change it, see [After adoption](../getting-started/adoption.md#after-adoption). |
 | The manifest schema is unsupported | The repository was adopted with a newer Faber. Install that release or a later one. Leave `.faber.json` as it is. |
 | `update` refuses a downgrade | Your binary is older than the repository's `faber_version`. Install the newer release. |
-| `work-gitignored` fails | Git tracks something under `.work/`, or an ignore rule overrides the root one. Untrack the files with `git rm -r --cached .work`, then run `faber init --dry-run`. |
+| `work-gitignored` fails | Git tracks something under `.work/`, or an ignore rule overrides the root one. Untrack the files with `git rm -r --cached .work`, commit the removal, then run `faber work prepare --dry-run`. |
 | A managed file is missing | Run `faber update`. It restores missing managed files. |
-| `work clean` refuses to run | It only removes a `.work/tmp/` that Git ignores and that Faber created. If `.gitignore` does not protect `.work/`, run `faber init`. If `.work/tmp/` existed before adoption, move its contents out and run `faber init`. |
+| `work clean` refuses to run | It only removes a `.work/tmp/` that Git ignores and that Faber created. If `.gitignore` does not protect `.work/`, run `faber work prepare`. If `.work/tmp/` held files before Faber prepared it, as in a new clone, move them out and run `faber work prepare`. |
 | `faber check` passes but CI fails | Read the failing command. `faber check` covers the [installation](../reference/checks.md), never your build or tests. |
 
 ## Still stuck?

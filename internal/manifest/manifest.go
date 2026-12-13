@@ -74,6 +74,18 @@ func Marshal(m Manifest) ([]byte, error) {
 
 // Parse strictly decodes and validates .faber.json bytes.
 func Parse(data []byte) (Manifest, error) {
+	m, err := decode(data)
+	if err != nil {
+		return Manifest{}, err
+	}
+	if err := validateManifest(&m); err != nil {
+		return Manifest{}, err
+	}
+	return m, nil
+}
+
+// decode reads the fields of a schema 3 manifest and leaves their values unchecked.
+func decode(data []byte) (Manifest, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || trimmed[0] != '{' {
 		return Manifest{}, fmt.Errorf("invalid %s: expected JSON object", FileName)
@@ -99,9 +111,6 @@ func Parse(data []byte) (Manifest, error) {
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&m); err != nil {
 		return Manifest{}, fmt.Errorf("parse %s: %w", FileName, err)
-	}
-	if err := validateManifest(&m); err != nil {
-		return Manifest{}, err
 	}
 	return m, nil
 }
@@ -157,28 +166,70 @@ func validateManagedKey(k string) error {
 // ReadFromRoot reads and validates .faber.json inside a confined os.Root.
 // It returns (Manifest{}, false, nil) when the manifest does not exist yet.
 func ReadFromRoot(root *os.Root) (Manifest, bool, error) {
-	info, err := root.Lstat(FileName)
-	if err != nil {
-		if errors.Is(err, fs.ErrNotExist) {
-			return Manifest{}, false, nil
-		}
-		return Manifest{}, false, fmt.Errorf("cannot read %s: %w", FileName, safefs.Cause(err))
-	}
-	if info.Mode()&os.ModeSymlink != 0 {
-		return Manifest{}, false, fmt.Errorf("refusing to read symlink at %s", FileName)
-	}
-	if !info.Mode().IsRegular() {
-		return Manifest{}, false, fmt.Errorf("%s must be a regular file", FileName)
-	}
-	data, err := root.ReadFile(FileName)
-	if err != nil {
-		return Manifest{}, false, fmt.Errorf("cannot read %s: %w", FileName, safefs.Cause(err))
+	data, found, err := stored(root)
+	if err != nil || !found {
+		return Manifest{}, false, err
 	}
 	m, err := Parse(data)
 	if err != nil {
 		return Manifest{}, false, err
 	}
 	return m, true, nil
+}
+
+// stored returns the bytes of .faber.json, and false when the project has none yet.
+func stored(root *os.Root) ([]byte, bool, error) {
+	info, err := root.Lstat(FileName)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, false, nil
+		}
+		return nil, false, fmt.Errorf("cannot read %s: %w", FileName, safefs.Cause(err))
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return nil, false, fmt.Errorf("refusing to read symlink at %s", FileName)
+	}
+	if !info.Mode().IsRegular() {
+		return nil, false, fmt.Errorf("%s must be a regular file", FileName)
+	}
+	data, err := root.ReadFile(FileName)
+	if err != nil {
+		return nil, false, fmt.Errorf("cannot read %s: %w", FileName, safefs.Cause(err))
+	}
+	return data, true, nil
+}
+
+// SetLanguages stores new content languages in the manifest of an adopted project. An
+// empty value keeps the stored one, and a tag is stored in its canonical case. It returns
+// the settings before and after, and writes only when they differ and preview is false.
+// Nothing else in the manifest changes. The new values replace the stored ones before the
+// manifest is validated, so the command also repairs a tag that was broken by hand.
+func SetLanguages(root *os.Root, docs, specs string, preview bool) (before, after ProjectInfo, err error) {
+	data, found, err := stored(root)
+	if err != nil {
+		return ProjectInfo{}, ProjectInfo{}, err
+	}
+	if !found {
+		return ProjectInfo{}, ProjectInfo{}, ErrMissing
+	}
+	m, err := decode(data)
+	if err != nil {
+		return ProjectInfo{}, ProjectInfo{}, err
+	}
+	before = m.Project
+	if docs != "" {
+		m.Project.DocsLang = docs
+	}
+	if specs != "" {
+		m.Project.SpecsLang = specs
+	}
+	if err = validateManifest(&m); err != nil {
+		return before, before, err
+	}
+	if preview || m.Project == before {
+		return before, m.Project, nil
+	}
+	return before, m.Project, WriteToRoot(root, m)
 }
 
 // WriteToRoot writes m atomically to .faber.json inside a confined os.Root via

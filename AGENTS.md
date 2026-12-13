@@ -20,8 +20,8 @@
 - `internal/manifest/` stores schema 3, content languages, release precedence and SHA-256 baselines.
 - `internal/templates/` embeds the shared workflow and optional portal. Keep it independent of CLI and execution packages.
 - `internal/audit/` verifies the installed harness and workspace without running project code.
-- `internal/updater/` preflights adoption and updates, preserving team files and refusing conflicts before writes.
-- `internal/workspace/` protects the checkout, verifies Git policy and confines cleanup to declared temporary material.
+- `internal/updater/` preflights the one-time adoption and later updates, preserving team files and refusing conflicts before writes.
+- `internal/workspace/` prepares and protects the checkout, verifies Git policy and confines cleanup to declared temporary material.
 - `internal/cli/` owns commands, the single layout of text reports (`report.go`: title, aligned rows, result, hints), ANSI styling, exit codes (0, 1, 64) and machine-readable output.
 - `internal/markdown/` identifies top-level source lines and validates shared record structure.
 - `internal/initiative/` creates and inspects dated Markdown records, checks structural traceability and guards evidence edits.

@@ -52,14 +52,14 @@ type Plan struct {
 
 // Report distinguishes simulation, conflict, interrupted writes and verification.
 type Report struct {
-	Path            string               `json:"path"`
-	DryRun          bool                 `json:"dry_run"`
-	OK              bool                 `json:"ok"`
-	CanApply        bool                 `json:"can_apply"`
-	PreviousVersion string               `json:"previous_version,omitempty"`
-	TargetVersion   string               `json:"target_version"`
-	Project         manifest.ProjectInfo `json:"project"`
-	CustomSkills    []string             `json:"custom_skills,omitempty"`
+	Path            string                `json:"path"`
+	DryRun          bool                  `json:"dry_run"`
+	OK              bool                  `json:"ok"`
+	CanApply        bool                  `json:"can_apply"`
+	PreviousVersion string                `json:"previous_version,omitempty"`
+	TargetVersion   string                `json:"target_version"`
+	Project         *manifest.ProjectInfo `json:"project,omitempty"`
+	CustomSkills    []string              `json:"custom_skills,omitempty"`
 	Plan            `json:"planned"`
 	Blockers        []string      `json:"blockers"`
 	Applied         []string      `json:"applied"`

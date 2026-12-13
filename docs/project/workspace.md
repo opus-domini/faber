@@ -12,7 +12,7 @@ your-project/
     └── notes/     Kept: your own notes. Skills never read them.
 ```
 
-`faber init` adds `/.work/` to the root `.gitignore` and creates `tmp/` and `refs/`. Run it again on a fresh clone to recreate them. `notes/` is yours to create.
+`faber init` adds `/.work/` to the root `.gitignore` and creates `tmp/` and `refs/`. `notes/` is yours to create.
 
 ## Where does this file go?
 
@@ -28,6 +28,22 @@ your-project/
 
 `specs/` accepts text only. [`faber check`](../reference/checks.md) fails when an image, a PDF or an HTML file lands there, or when a test artifact sits at the repository root.
 
+## Prepare a new clone
+
+Git never carries `.work/`, so a clone or a worktree starts without it. Run one command there, once.
+
+```console
+$ faber work prepare
+Faber work prepare · /home/you/service
+  Prepared  .work
+  Prepared  .work/tmp
+  Prepared  .work/refs
+  Prepared  .work/.faber-tmp
+Workspace ready.
+```
+
+It also puts the `/.work/` rule back when the root `.gitignore` lost it. It never takes over a `.work/tmp/` that already holds files. Move them elsewhere first: Faber only cleans a directory it prepared.
+
 ## Clear disposable files
 
 ```bash
@@ -39,7 +55,7 @@ faber work clean
 
 **Record the evidence before you clean.** A log that existed only on your machine cannot be recovered by the next session. The evidence line in `plan.md` can.
 
-Cleaning runs only in a verified installation. Faber checks its own marker (`.work/.faber-tmp`), the ignore rule and the managed files first, and refuses when Git tracks anything under `.work/`. [ADR 0004](../internals/adr/0004-verified-adoption.md) explains why.
+Cleaning runs only in a workspace Faber prepared. It checks its own marker (`.work/.faber-tmp`) and the ignore rule first, and refuses when Git tracks anything under `.work/`. [ADR 0004](../internals/adr/0004-verified-adoption.md) explains why.
 
 ## Git worktree policy
 
@@ -62,11 +78,13 @@ A worktree inside the repository would show up in searches, test discovery and l
 
 ## Languages
 
-A team can keep its documentation in English and its initiative records in Portuguese. `faber check` prints both, and a skill writes each record in the language its draft names. Set them when adopting, or later:
+A team can keep its documentation in English and its initiative records in Portuguese. Choose both when adopting:
 
 ```bash
 faber init --docs-lang en --specs-lang pt-BR
 ```
+
+Afterwards `faber config show` prints them and [`faber config set`](../reference/cli.md#faber-config) changes one. A change applies from then on: Faber translates nothing, and what is already written keeps its language. A skill writes each record in the language its draft names.
 
 The skill files themselves stay in English in every repository. See [Languages](../reference/cli.md#languages).
 

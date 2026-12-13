@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -95,10 +96,11 @@ func TestAdoptionGitPolicy(t *testing.T) {
 				t.Fatalf("mode changed: %v %v", info, err)
 			}
 			runGit(t, dir, "check-ignore", "-q", "--no-index", ".work/tmp/output")
-			r, err = updater.Init(dir, updater.InitOptions{})
-			if err != nil || !r.OK || len(r.Applied) != 0 {
-				t.Fatalf("repeat %+v %v", r, err)
+			// The adoption left nothing for a later preparation to write.
+			if paths, err := workspace.Prepare(root, false); err != nil || len(paths) != 0 {
+				t.Fatalf("prepare after adoption: %v %v", paths, err)
 			}
+			requireText(t, root, ".gitignore", tc.after)
 		})
 	}
 }
@@ -201,7 +203,7 @@ func TestCleanGuardsOnlyTheDeletion(t *testing.T) {
 	}{
 		"foreign marker":     {func(root *os.Root) error { return root.WriteFile(".work/.faber-tmp", []byte("mine\n"), 0o600) }, "unrecognized .work/tmp/"},
 		"missing marker":     {func(root *os.Root) error { return root.Remove(".work/.faber-tmp") }, "unrecognized .work/tmp/"},
-		"unprotected":        {func(root *os.Root) error { return root.WriteFile(".gitignore", []byte("dist/\n"), 0o600) }, "Run `faber init` to add the rule"},
+		"unprotected":        {func(root *os.Root) error { return root.WriteFile(".gitignore", []byte("dist/\n"), 0o600) }, "Run `faber work prepare` to add the rule"},
 		"negated":            {func(root *os.Root) error { return root.WriteFile(".gitignore", []byte("/.work/\n!/.work/\n"), 0o600) }, ".gitignore rules for .work/"},
 		"linked temporary":   {func(root *os.Root) error { return relink(root, ".work/tmp") }, "symlink"},
 		"linked workspace":   {func(root *os.Root) error { return relink(root, ".work") }, "symlink"},
@@ -297,7 +299,7 @@ func TestConcurrentPolicyEdit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := plan.Prepare(root, true); err != nil {
+	if err := plan.Prepare(root); err != nil {
 		t.Fatal(err)
 	}
 	write(t, root, ".gitignore", "# new edit\n")
@@ -328,7 +330,7 @@ func TestProtectionChangedBeforeProvisioning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := plan.Prepare(root, true); err != nil {
+	if err := plan.Prepare(root); err != nil {
 		t.Fatal(err)
 	}
 	write(t, root, ".gitignore", "!/.work/\n")
@@ -359,12 +361,21 @@ func TestCloneWithForeignTemporaries(t *testing.T) {
 	if _, err := workspace.Clean(root, false); err == nil {
 		t.Fatal("claimed foreign temporary files")
 	}
+	// Preparing the checkout does not claim them either, in a preview or for real.
+	for _, preview := range []bool{true, false} {
+		if paths, err := workspace.Prepare(root, preview); err == nil || !strings.Contains(err.Error(), "refusing to claim existing material") {
+			t.Fatalf("preview=%v: claimed foreign temporary files: %v %v", preview, paths, err)
+		}
+	}
 	requireText(t, root, ".work/tmp/foreign", "prior")
+	if _, err := root.Lstat(".work/.faber-tmp"); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a refused preparation wrote the marker: %v", err)
+	}
 	if err := root.Rename(".work/tmp", "saved"); err != nil {
 		t.Fatal(err)
 	}
-	if r, err := updater.Init(dir, updater.InitOptions{}); err != nil || !r.OK {
-		t.Fatal(r, err)
+	if paths, err := workspace.Prepare(root, false); err != nil || len(paths) == 0 {
+		t.Fatal(paths, err)
 	}
 	write(t, root, ".work/tmp/new", "temporary")
 	if existed, err := workspace.Clean(root, false); err != nil || !existed {
@@ -601,7 +612,7 @@ func TestLinkedParentIgnoreFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	r, err := updater.Init(project, updater.InitOptions{})
-	want := filepath.Join(top, ".gitignore") + " is a symbolic link, which Git does not read. Replace it with a regular file before adopting"
+	want := filepath.Join(top, ".gitignore") + " is a symbolic link, which Git does not read. Replace it with a regular file first"
 	if err != nil || r.OK || len(r.Blockers) != 1 || r.Blockers[0] != want {
 		t.Fatalf("expected %q, got %+v %v", want, r.Blockers, err)
 	}
@@ -661,5 +672,163 @@ func TestOnlyWorkIsTheWorkspace(t *testing.T) {
 			t.Fatal(err)
 		}
 		requireText(t, root, "tmp/kept", "team file")
+	}
+}
+
+// A new clone of an adopted project has no .work/, because Git never carries it. One
+// preparation makes it ready, a preview writes nothing, and a second run finds nothing
+// left to do. A checkout that lost the ignore rule gets it back the same way.
+func TestPrepareMakesACloneReady(t *testing.T) {
+	dir := t.TempDir()
+	runGit(t, dir, "init", "-q")
+	root := openRoot(t, dir)
+	if r, err := updater.Init(dir, updater.InitOptions{}); err != nil || !r.OK {
+		t.Fatal(r, err)
+	}
+	if err := root.RemoveAll(".work"); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{".work", ".work/tmp", ".work/refs", ".work/.faber-tmp"}
+
+	planned, err := workspace.Prepare(root, true)
+	if err != nil || !slices.Equal(planned, want) {
+		t.Fatalf("preview: %v %v", planned, err)
+	}
+	if _, err := root.Lstat(".work"); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("a preview wrote .work/: %v", err)
+	}
+	written, err := workspace.Prepare(root, false)
+	if err != nil || !slices.Equal(written, want) {
+		t.Fatalf("prepare: %v %v", written, err)
+	}
+	if again, err := workspace.Prepare(root, false); err != nil || len(again) != 0 {
+		t.Fatalf("second run: %v %v", again, err)
+	}
+	// The marker is what lets clean remove the temporary directory.
+	write(t, root, ".work/tmp/coverage.out", "mode: atomic\n")
+	if existed, err := workspace.Clean(root, false); err != nil || !existed {
+		t.Fatal(existed, err)
+	}
+
+	// Without the rule Git could commit local material, so the rule comes first. The
+	// workspace is in use by then: what it holds stays where it is.
+	if err := root.Mkdir(".work/tmp", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Mkdir(".work/notes", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write(t, root, ".work/tmp/coverage.out", "mode: atomic\n")
+	write(t, root, ".work/notes/idea.md", "mine\n")
+	write(t, root, ".gitignore", "dist/\n")
+	if err := workspace.RequireProtection(root); err == nil {
+		t.Fatal("a checkout without the rule counted as protected")
+	}
+	restored, err := workspace.Prepare(root, false)
+	if err != nil || !slices.Equal(restored, []string{".gitignore"}) {
+		t.Fatalf("restore the rule: %v %v", restored, err)
+	}
+	requireText(t, root, ".gitignore", "dist/\n/.work/\n")
+	requireText(t, root, ".work/tmp/coverage.out", "mode: atomic\n")
+	requireText(t, root, ".work/notes/idea.md", "mine\n")
+	if err := workspace.RequireProtection(root); err != nil {
+		t.Fatal(err)
+	}
+
+	// The marker is what tells Faber's workspace from somebody else's directory. Without
+	// it, or with another text in it, the rule stays out and nothing is written.
+	for name, damage := range map[string]func() error{
+		"no marker":      func() error { return root.Remove(".work/.faber-tmp") },
+		"foreign marker": func() error { return root.WriteFile(".work/.faber-tmp", []byte("mine\n"), 0o600) },
+	} {
+		write(t, root, ".gitignore", "dist/\n")
+		if err := damage(); err != nil {
+			t.Fatal(err)
+		}
+		for _, preview := range []bool{true, false} {
+			if paths, err := workspace.Prepare(root, preview); err == nil {
+				t.Fatalf("%s, preview=%v: claimed a directory Faber did not mark: %v", name, preview, paths)
+			}
+		}
+		requireText(t, root, ".gitignore", "dist/\n")
+	}
+}
+
+// A plan is checked again when it is applied. Between the two steps another process may
+// replace the marker or put files in a workspace that was empty, and then the ignore rule
+// must stay out: Faber would be hiding material it never saw.
+func TestWorkspaceChangedBeforeProtection(t *testing.T) {
+	for name, tc := range map[string]struct {
+		marked bool
+		change func(root *os.Root) error
+		want   string
+	}{
+		"marker replaced": {true, func(root *os.Root) error {
+			return root.WriteFile(".work/.faber-tmp", []byte("mine\n"), 0o600)
+		}, "workspace marker changed since planning"},
+		"material arrived": {false, func(root *os.Root) error {
+			if err := root.Mkdir(".work", 0o700); err != nil {
+				return err
+			}
+			return root.WriteFile(".work/keep.txt", []byte("mine\n"), 0o600)
+		}, "refusing to claim existing material in .work/"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			runGit(t, dir, "init", "-q")
+			root := openRoot(t, dir)
+			if tc.marked {
+				if _, err := workspace.Prepare(root, false); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(t, root, ".gitignore", "dist/\n")
+			plan, err := workspace.Inspect(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := plan.Prepare(root); err != nil {
+				t.Fatal(err)
+			}
+			if err := tc.change(root); err != nil {
+				t.Fatal(err)
+			}
+			var applied []string
+			if err := plan.Apply(root, &applied); err == nil || !strings.Contains(err.Error(), tc.want) || len(applied) != 0 {
+				t.Fatalf("applied %v, error %v, want %q", applied, err, tc.want)
+			}
+			requireText(t, root, ".gitignore", "dist/\n")
+		})
+	}
+}
+
+// A person may prepare the workspace and use it before adopting the project. The marker
+// says the directory is Faber's, so the adoption keeps what is there, with or without
+// the ignore rule in place.
+func TestAdoptionKeepsAPreparedWorkspace(t *testing.T) {
+	for _, ruleLost := range []bool{false, true} {
+		dir := t.TempDir()
+		runGit(t, dir, "init", "-q")
+		root := openRoot(t, dir)
+		if _, err := workspace.Prepare(root, false); err != nil {
+			t.Fatal(err)
+		}
+		if err := root.Mkdir(".work/notes", 0o700); err != nil {
+			t.Fatal(err)
+		}
+		write(t, root, ".work/tmp/run.log", "output\n")
+		write(t, root, ".work/notes/idea.md", "mine\n")
+		if ruleLost {
+			if err := root.Remove(".gitignore"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		r, err := updater.Init(dir, updater.InitOptions{})
+		if err != nil || !r.OK {
+			t.Fatalf("rule lost=%v: %v %+v", ruleLost, err, r.Blockers)
+		}
+		requireText(t, root, ".gitignore", "/.work/\n")
+		requireText(t, root, ".work/tmp/run.log", "output\n")
+		requireText(t, root, ".work/notes/idea.md", "mine\n")
 	}
 }

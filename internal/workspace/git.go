@@ -117,7 +117,7 @@ func checkIndex(dir string, missing bool) error {
 			return errors.New("tracked material in .work/ requires an ownership decision")
 		}
 		if missing {
-			return errors.New("restore or resolve the deleted .gitignore before adoption")
+			return errors.New("restore or resolve the deleted .gitignore first")
 		}
 	}
 	head, err := git(dir, "", "rev-parse", "--verify", "--quiet", "HEAD")

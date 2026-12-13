@@ -30,10 +30,12 @@ type Plan struct {
 	original   []byte
 	info       fs.FileInfo
 	appendRule bool
+	// marked: an earlier run wrote the marker, so the workspace already belongs to Faber.
+	marked bool
 }
 
 // Inspect verifies directory types, repository policy and tracking.
-// A missing root directive is repairable by init alone.
+// A missing root directive is repaired by an adoption or by Prepare.
 func Inspect(root *os.Root) (Plan, error) {
 	var p Plan
 	if err := safefs.RejectAncestorSymlinks(root, tmpDir+"/entry"); err != nil {
@@ -133,8 +135,19 @@ func directoryRule(content, name string) (bool, error) {
 // Protected reports whether the current policy is sufficient without edits.
 func (p Plan) Protected() bool { return !p.appendRule }
 
-// Prepare determines whether init can provision the checkout without claiming user data.
-func (p *Plan) Prepare(root *os.Root, fresh bool) error {
+// Prepare determines whether the checkout can be provisioned without claiming user data.
+// A workspace without the marker must be empty. One that carries the marker an earlier run
+// wrote already belongs to Faber: a lost ignore rule comes back around it and the
+// temporary files stay where they are.
+func (p *Plan) Prepare(root *os.Root) error {
+	data, err := safefs.ReadRegularNoSymlink(root, marker)
+	switch {
+	case err == nil && string(data) != ownership:
+		return errors.New("unrecognized " + marker + "; preserve it outside .work/ first")
+	case err != nil && !errors.Is(err, fs.ErrNotExist):
+		return err
+	}
+	p.marked = err == nil
 	if p.appendRule {
 		if err := p.allowAppend(root); err != nil {
 			return err
@@ -148,18 +161,8 @@ func (p *Plan) Prepare(root *os.Root, fresh bool) error {
 			return err
 		}
 	}
-	data, err := safefs.ReadRegularNoSymlink(root, marker)
-	if err == nil {
-		if string(data) != ownership {
-			return errors.New("existing workspace marker conflicts with adoption")
-		}
-		if fresh {
-			return empty(root, tmpDir)
-		}
+	if p.marked {
 		return nil
-	}
-	if !errors.Is(err, fs.ErrNotExist) {
-		return err
 	}
 	if err = empty(root, tmpDir); err != nil {
 		return err
@@ -174,7 +177,7 @@ func (p Plan) allowAppend(root *os.Root) error {
 			return err
 		}
 	}
-	if err := empty(root, workDir); err != nil {
+	if err := p.unclaimed(root); err != nil {
 		return err
 	}
 	if p.info != nil && p.info.Mode().Perm()&0o222 == 0 {
@@ -240,8 +243,20 @@ func (p Plan) Apply(root *os.Root, applied *[]string) error {
 	return nil
 }
 
+// unclaimed refuses to ignore a .work/ that holds material Faber did not put there. A
+// workspace Faber marked is its own, so a lost rule may come back around it.
+func (p Plan) unclaimed(root *os.Root) error {
+	if !p.marked {
+		return empty(root, workDir)
+	}
+	if data, err := safefs.ReadRegularNoSymlink(root, marker); err != nil || string(data) != ownership {
+		return errors.New("workspace marker changed since planning")
+	}
+	return nil
+}
+
 func (p Plan) protect(root *os.Root) error {
-	if err := empty(root, workDir); err != nil {
+	if err := p.unclaimed(root); err != nil {
 		return err
 	}
 	if p.info == nil {
@@ -289,9 +304,37 @@ func RequireProtection(root *os.Root) error {
 		return err
 	}
 	if !state.Protected() {
-		return errors.New(".gitignore does not protect .work/. Run `faber init` to add the rule")
+		return errors.New(".gitignore does not protect .work/. Run `faber work prepare` to add the rule")
 	}
 	return nil
+}
+
+// Prepare makes one checkout ready for local material: it restores the ignore rule when
+// the root .gitignore lost it, creates the local directories and writes the marker that
+// lets Clean remove .work/tmp/. A new clone needs it once, because Git never carries
+// .work/. It returns the paths it wrote, or would write in a preview. After a failure it
+// returns the paths written before the error.
+func Prepare(root *os.Root, preview bool) ([]string, error) {
+	if !preview {
+		lock, err := safefs.Lock(root)
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = lock.Close() }()
+	}
+	p, err := Inspect(root)
+	if err != nil {
+		return nil, err
+	}
+	if err = p.Prepare(root); err != nil {
+		return nil, err
+	}
+	if preview {
+		return p.Paths, nil
+	}
+	applied := []string{}
+	err = p.Apply(root, &applied)
+	return applied, err
 }
 
 // Clean removes only a checkout's designated disposable directory. The ignore
@@ -315,7 +358,7 @@ func Clean(root *os.Root, preview bool) (bool, error) {
 	}
 	data, err := safefs.ReadRegularNoSymlink(root, marker)
 	if err != nil || string(data) != ownership {
-		return false, errors.New("unrecognized .work/tmp/; preserve its contents and run `faber init` with an empty temporary directory")
+		return false, errors.New("unrecognized .work/tmp/; preserve its contents and run `faber work prepare` with an empty temporary directory")
 	}
 	if preview {
 		return true, nil

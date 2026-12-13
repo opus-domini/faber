@@ -25,7 +25,7 @@
 | `project.specs_lang` | Language of initiative records. |
 | `managed_files` | Each managed path with the `sha256:` digest of the installed content. |
 
-Commit `.faber.json`. Never edit `managed_files` by hand: `faber init` and `faber update` write it.
+Commit `.faber.json`, and leave the editing to the commands. `faber init` and `faber update` write `managed_files`. [`faber config set`](cli.md#faber-config) changes the two languages and nothing else.
 
 ## Who owns what
 

@@ -142,7 +142,9 @@ func newWorkCmd() *cobra.Command {
 	var preview bool
 	group := &cobra.Command{Use: "work", Short: "Manage the local .work/ directory",
 		Long: ".work/ is the local workspace Git ignores: disposable output in .work/tmp/,\n" +
-			"external references in .work/refs/ and personal notes in .work/notes/."}
+			"external references in .work/refs/ and personal notes in .work/notes/.",
+		Example: "  faber work prepare\n  faber work clean --dry-run"}
+	group.AddCommand(newWorkPrepareCmd())
 	clean := &cobra.Command{Use: "clean", Short: "Remove .work/tmp/ and nothing else",
 		Long: "Delete the disposable output under .work/tmp/. References and notes stay.\n" +
 			"Faber refuses when Git does not ignore .work/ or tracks a file inside it.",
@@ -178,6 +180,67 @@ func newWorkCmd() *cobra.Command {
 	clean.Flags().BoolVar(&preview, "dry-run", false, "Show the path without removing it")
 	group.AddCommand(clean)
 	return group
+}
+
+func newWorkPrepareCmd() *cobra.Command {
+	var preview bool
+	prepare := &cobra.Command{Use: "prepare", Short: "Make .work/ ready in this checkout",
+		Long: "Create .work/tmp/ and .work/refs/ with the marker that lets faber work clean\n" +
+			"remove disposable output, and restore the .gitignore rule when it is gone.\n\n" +
+			"Git never carries .work/, so every new clone needs this once. Faber refuses\n" +
+			"to claim a .work/ or a .work/tmp/ that holds files it did not put there.",
+		Example: "  faber work prepare --dry-run\n  faber work prepare",
+		Args:    noArgs, RunE: func(cmd *cobra.Command, args []string) error {
+			dir, root, err := safefs.OpenDir(projectDir(cmd))
+			if err != nil {
+				return err
+			}
+			defer func() { _ = root.Close() }()
+			// A run that failed halfway still reports what it wrote.
+			paths, err := workspace.Prepare(root, preview)
+			if err != nil && len(paths) == 0 {
+				return err
+			}
+			if asJSON(cmd) {
+				result := map[string]any{"path": dir, dryRunField: preview, "prepared": append([]string{}, paths...)}
+				if err == nil {
+					return writeJSON(cmd.OutOrStdout(), result)
+				}
+				result["failure"] = err.Error()
+				if writeErr := writeJSON(cmd.OutOrStdout(), result); writeErr != nil {
+					return writeErr
+				}
+				return faber.ErrCheckFailed
+			}
+			out := cmd.OutOrStdout()
+			printTitle(out, commandName(cmd), dir)
+			verb := "Prepared"
+			if preview {
+				verb = "Would prepare"
+			}
+			rows := make([][]string, len(paths))
+			for i, path := range paths {
+				rows[i] = []string{verb, path}
+			}
+			printRows(out, rowIndent, rows)
+			if err != nil {
+				return err
+			}
+			switch {
+			case len(paths) == 0 && preview:
+				_, _ = fmt.Fprintln(out, "Dry run. Nothing to change.")
+			case len(paths) == 0:
+				_, _ = fmt.Fprintln(out, "Already prepared. No changes required.")
+			case preview:
+				_, _ = fmt.Fprintln(out, dryRunResult)
+				printHint(out, stylerOf(cmd), "Run `"+invocation(dir)+" "+applyCommand(cmd)+"` to apply")
+			default:
+				_, _ = fmt.Fprintln(out, "Workspace ready.")
+			}
+			return nil
+		}}
+	prepare.Flags().BoolVar(&preview, "dry-run", false, "Show the paths without writing")
+	return prepare
 }
 
 // Keep the draft ID on stdout for command substitution.

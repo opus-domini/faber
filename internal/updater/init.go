@@ -14,24 +14,30 @@ import (
 	"github.com/opus-domini/faber/internal/templates"
 )
 
-// InitOptions separates explicit metadata edits from first-install defaults.
+// ErrAdopted refuses a second adoption. A project is adopted once: afterwards update
+// brings the harness to a new version, config set changes the languages and work prepare
+// makes a new clone ready.
+var ErrAdopted = errors.New("this project already uses Faber")
+
+// InitOptions names the languages chosen for the adoption. Defaults fill in what was
+// not chosen.
 type InitOptions struct {
 	DryRun              bool
 	DocsLang, SpecsLang string
 	Defaults            manifest.ProjectInfo
 }
 
-// Init adopts a project or verifies an existing adoption without upgrading it.
+// Init adopts a project. It fails with ErrAdopted when the project holds a manifest.
 func Init(dir string, opts InitOptions) (Report, error) {
 	return run(dir, request{init: &opts, Options: Options{DryRun: opts.DryRun}})
 }
 
-func configuredProject(prev manifest.ProjectInfo, opts InitOptions) (manifest.ProjectInfo, error) {
-	docs, err := language(opts.DocsLang, prev.DocsLang, opts.Defaults.DocsLang)
+func configuredProject(opts InitOptions) (manifest.ProjectInfo, error) {
+	docs, err := language(opts.DocsLang, opts.Defaults.DocsLang)
 	if err != nil {
 		return manifest.ProjectInfo{}, err
 	}
-	specs, err := language(opts.SpecsLang, prev.SpecsLang, opts.Defaults.SpecsLang)
+	specs, err := language(opts.SpecsLang, opts.Defaults.SpecsLang)
 	return manifest.ProjectInfo{DocsLang: docs, SpecsLang: specs}, err
 }
 

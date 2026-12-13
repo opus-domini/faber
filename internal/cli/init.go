@@ -20,36 +20,58 @@ func newInitCmd() *cobra.Command {
 	var opts updater.InitOptions
 	var lang string
 	cmd := &cobra.Command{
-		Use: "init", Short: "Install and verify the workflow in this directory", Args: noArgs,
+		Use: "init", Short: "Adopt this directory once: install and verify the workflow", Args: noArgs,
 		Long: "Install the shared skills and the records guide (specs/README.md), protect\n" +
 			".work/ in the root .gitignore, write .faber.json and verify the result.\n\n" +
-			"init adopts the working directory, or the one named by -C. Running it again\n" +
-			"keeps the installed files and version. Language flags update the stored preferences.",
+			"init adopts the working directory, or the one named by -C. A project is\n" +
+			"adopted once: init refuses one that already uses Faber. From then on, faber\n" +
+			"update brings a new version, faber config set changes the languages and\n" +
+			"faber work prepare makes a new clone ready.",
 		Example: "  faber init\n  faber init --dry-run\n  faber init --specs-lang pt-BR\n  faber -C ../service init",
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			for _, name := range []string{"lang", "docs-lang", "specs-lang"} {
-				if cmd.Flags().Changed(name) {
-					if err := spec.ValidateLang(spec.NormalizeLang(cmd.Flags().Lookup(name).Value.String())); err != nil {
-						return err
-					}
-				}
+			if err := validateLanguageFlags(cmd); err != nil {
+				return err
 			}
 			opts.Defaults = manifest.ProjectInfo{DocsLang: defaultLanguage("FABER_DOCS_LANG"), SpecsLang: defaultLanguage("FABER_SPECS_LANG")}
-			if opts.DocsLang == "" {
-				opts.DocsLang = lang
-			}
-			if opts.SpecsLang == "" {
-				opts.SpecsLang = lang
-			}
+			opts.DocsLang, opts.SpecsLang = chosenLanguages(lang, opts.DocsLang, opts.SpecsLang)
 			r, err := updater.Init(selectedDir(cmd), opts)
 			return finish(cmd, r, err)
 		},
 	}
 	cmd.Flags().BoolVar(&opts.DryRun, "dry-run", false, "Show what would change without writing")
-	cmd.Flags().StringVar(&lang, "lang", "", "Set both content languages (BCP-47)")
-	cmd.Flags().StringVar(&opts.DocsLang, "docs-lang", "", "Set the documentation language")
-	cmd.Flags().StringVar(&opts.SpecsLang, "specs-lang", "", "Set the initiative language")
+	addLanguageFlags(cmd, &lang, &opts.DocsLang, &opts.SpecsLang)
 	return cmd
+}
+
+// addLanguageFlags declares the three flags that choose the content languages, for the
+// adoption and for a later change.
+func addLanguageFlags(cmd *cobra.Command, both, docs, specs *string) {
+	cmd.Flags().StringVar(both, "lang", "", "Set both content languages (BCP-47)")
+	cmd.Flags().StringVar(docs, "docs-lang", "", "Set the documentation language")
+	cmd.Flags().StringVar(specs, "specs-lang", "", "Set the initiative language")
+}
+
+// validateLanguageFlags rejects a tag that is not BCP-47 before anything is read or written.
+func validateLanguageFlags(cmd *cobra.Command) error {
+	for _, name := range []string{"lang", "docs-lang", "specs-lang"} {
+		if cmd.Flags().Changed(name) {
+			if err := spec.ValidateLang(spec.NormalizeLang(cmd.Flags().Lookup(name).Value.String())); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// chosenLanguages lets --lang fill in the language that has no flag of its own.
+func chosenLanguages(both, docs, specs string) (string, string) {
+	if docs == "" {
+		docs = both
+	}
+	if specs == "" {
+		specs = both
+	}
+	return docs, specs
 }
 
 func defaultLanguage(axis string) string {
@@ -106,7 +128,7 @@ func finish(cmd *cobra.Command, r updater.Report, err error) error {
 // applyCommand repeats the options of a preview without --dry-run, so the
 // command it suggests applies exactly the plan that was shown.
 func applyCommand(cmd *cobra.Command) string {
-	apply := cmd.Name()
+	apply := commandName(cmd)
 	cmd.Flags().Visit(func(f *pflag.Flag) {
 		switch {
 		case f.Name == "dry-run" || cmd.Root().PersistentFlags().Lookup(f.Name) != nil:
@@ -144,7 +166,7 @@ func printOperation(w io.Writer, s styler, operation, apply string, r updater.Re
 			_, _ = fmt.Fprintf(w, "Installed %d skills in .agents/skills/ and the records guide at specs/README.md.\nProtected .work/ and created .faber.json.\n", len(templates.CanonicalSkillNames()))
 			hint = projectHint(r.Path, "Try `faber spec new expire-stale-reservations --compact`")
 		default:
-			_, _ = fmt.Fprintf(w, "Applied %s. Docs: %s. Specs: %s.\n", counted(len(r.Applied), "change"), r.Project.DocsLang, r.Project.SpecsLang)
+			_, _ = fmt.Fprintf(w, "Applied %s.\n", counted(len(r.Applied), "change"))
 		}
 		_, _ = fmt.Fprintf(w, "All %d checks passed. Faber is ready.\n", r.Verification.PassedCount)
 	}
@@ -161,11 +183,16 @@ func appliedRows(files []string) [][]string {
 	return rows
 }
 
-// printPlan names the version and languages a run works with, lists the writes it would
-// make and returns the hint that applies them. A run that stops on a conflict or blocker
-// prints the same plan, because nothing was written either way.
+// printPlan names the version a run would install, and for an adoption the languages it
+// would store. It lists the writes and returns the hint that applies them. A run that
+// stops on a conflict or blocker prints the same plan, because nothing was written
+// either way.
 func printPlan(w io.Writer, apply string, r updater.Report) (hint string) {
-	printContext(w, r.TargetVersion, r.Project)
+	context := "Harness " + r.TargetVersion
+	if r.Project != nil {
+		context += " · Docs " + r.Project.DocsLang + " · Specs " + r.Project.SpecsLang
+	}
+	_, _ = fmt.Fprintln(w, context)
 	var rows [][]string
 	for _, file := range r.Workspace {
 		rows = append(rows, []string{"Would prepare", file})
