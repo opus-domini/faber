@@ -2,22 +2,22 @@
 
 ## [0.0.2](https://github.com/opus-domini/faber/compare/v0.0.1...v0.0.2) (2026-12-13)
 
+This release makes the diagrams readable at normal zoom and gives a plain message for a flag value of the wrong type.
 
 ### Features
 
-* **portal:** match sequence diagrams to the portal theme ([f86fd98](https://github.com/opus-domini/faber/commit/f86fd98f1c763ce4e1664b8aef96e52075e0943b))
+- A documentation site created with `faber docs init` draws sequence diagrams in the site's colors and at the same text size as its flowcharts. A site that already exists keeps its own theme file.
 
+### Bug Fixes
 
-### Refactors
-
-* **cli:** list flags in Faber's own help format ([d4a3095](https://github.com/opus-domini/faber/commit/d4a309533f7df35b7238c8598f3fc6b029e544be))
-
+- A flag value of the wrong type gets a plain message, such as `must be an integer`, instead of a Go parsing error.
 
 ### Documentation
 
-* **readme:** keep diagram labels on one line on GitHub ([514fb45](https://github.com/opus-domini/faber/commit/514fb458a7f7a9570726d1ec5ff019de1802693b))
-* **readme:** pin the diagram layout on GitHub ([ee85452](https://github.com/opus-domini/faber/commit/ee85452615acce68c0bd271b77864d3ac3b171e4))
-* redesign the diagrams for desktop reading ([a3b8a56](https://github.com/opus-domini/faber/commit/a3b8a56f30080836ce7997e11cf2713cf518a9e8))
+- The workflow diagram in the README and on the [documentation home](https://opus-domini.github.io/faber/) is drawn in two rows and stays readable without zooming.
+- Seven new diagrams, among them [the review loop](https://opus-domini.github.io/faber/#/workflow/review?id=close-the-loop), [the states of a record](https://opus-domini.github.io/faber/#/reference/cli?id=record-states) and [what a release signature covers](https://opus-domini.github.io/faber/#/internals/releasing?id=verify-a-downloaded-release).
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 
 ## 0.0.1 (2026-12-13)
 
