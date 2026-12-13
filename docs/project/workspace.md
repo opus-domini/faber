@@ -62,7 +62,7 @@ A worktree inside the repository would show up in searches, test discovery and l
 
 ## Languages
 
-A team can keep its documentation in English and its initiative records in Portuguese. Both choices live in `.faber.json`, and the skills write in the language each one names. Set them when adopting, or later:
+A team can keep its documentation in English and its initiative records in Portuguese. `faber check` prints both, and a skill writes each record in the language its draft names. Set them when adopting, or later:
 
 ```bash
 faber init --docs-lang en --specs-lang pt-BR

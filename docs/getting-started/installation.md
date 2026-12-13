@@ -34,7 +34,7 @@ faber version
 
 The command prints the version and the commit it was built from. If the shell cannot find `faber`, add `~/.local/bin` to your `PATH`.
 
-Agents read the same facts as JSON. `faber version --json` lists every command the binary supports under `capabilities`, so a skill can confirm a command exists before it relies on it.
+A script reads the same facts as JSON. `faber version --json` lists every command the binary supports under `capabilities`, so automation can confirm a command exists before it relies on it.
 
 ## Shell completion
 

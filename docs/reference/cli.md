@@ -203,7 +203,7 @@ Removes [`.work/tmp/`](../project/workspace.md) and nothing else. References and
 
 ## Languages
 
-Two settings in `.faber.json` tell the skills which language to write in: `docs_lang` for living documentation and `specs_lang` for initiative records. `faber init` sets them from the first source that has a value.
+A project has two languages: one for living documentation and one for initiative records. `faber init` sets them from the first source that has a value, and `faber check` prints them.
 
 | Order | Documentation | Initiative records |
 |---|---|---|
@@ -318,4 +318,4 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 
 ### Version
 
-`faber version --json` returns `version`, `go_version`, `schema_version` and `capabilities`, the list of commands this binary supports. A release build adds `commit`. Skills read the list before relying on a command.
+`faber version --json` returns `version`, `go_version`, `schema_version` and `capabilities`, the list of commands this binary supports. A release build adds `commit`. A script can read the list before relying on a command.

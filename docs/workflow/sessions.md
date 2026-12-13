@@ -75,9 +75,10 @@ Identify the starting revision and any uncommitted changes. Use the [three cases
 
 <div>
 
-> Read the project instructions, `.faber.json`, `specs/README.md` and the relevant `SKILL.md`. Check `faber version --json` for the commands you need. If any are missing, report the gap before writing. What passed, what remains open and who authorized the next step? Cite the evidence. Stop before edits.
+> Read the project instructions, `specs/README.md` and the relevant `SKILL.md`. Run `faber check` and report any failed rule or hint before writing. What passed, what remains open and who authorized the next step? Cite the evidence. Stop before edits.
 
 ```bash
+faber check
 faber status
 faber status expire-stale-reservations
 ```

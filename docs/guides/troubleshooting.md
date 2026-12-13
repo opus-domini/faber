@@ -13,7 +13,8 @@ faber status <slug>      # where does this initiative stand?
 |---|---|
 | `faber: command not found` | `~/.local/bin` is not on your `PATH`. See [Check the installation](../getting-started/installation.md#check-the-installation). |
 | `Error: missing .faber.json` | No adopted project here or in any parent directory. Move into one, name it with `-C <dir>`, or run `faber init`. |
-| A skill asks for a command your binary lacks | The repository is ahead of your binary. Compare `faber version` with `faber_version` in `.faber.json`, then [install the newer release](../getting-started/installation.md). |
+| A skill asks for a command your binary lacks | The repository is ahead of your binary. Compare `faber version` with the `Harness` version that `faber check` prints, then [install the newer release](../getting-started/installation.md). |
+| A skill names a command or flag that no longer exists | The skills are older than your binary. `faber check` passes and says so in a hint. Run [`faber update --dry-run`](upgrades.md), read the plan, then apply it. |
 | A slug matches two initiatives | Run `faber status` and use the full ID, such as `2026-12/13-expire-stale-reservations`. |
 | `faber check` passes and `faber spec check` fails | They answer [different questions](../reference/checks.md#what-each-check-proves). Read the line each issue names and [fill in the section](first-feature.md#check-the-structure). |
 | `plan check` reports an unknown criterion | A validation cites an `AC-` ID the spec does not declare. Compare with `faber spec show <slug>`. |

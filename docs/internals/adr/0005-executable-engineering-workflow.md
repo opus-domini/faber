@@ -13,7 +13,7 @@ Use the CLI for deterministic work and the skills for judgment. A dated director
 
 | Boundary | Responsibility |
 |---|---|
-| CLI | Resolve paths, create drafts, link criteria, report gaps and guard targeted edits. |
+| CLI | Resolve paths, create drafts, link criteria, report gaps, guard targeted edits and name the project's settings. |
 | Agent and native tools | Explain decisions, test behavior and record what actually ran. |
 | Owners and reviewers | Approve scope and design, challenge claims and authorize later operations. |
 
@@ -21,7 +21,11 @@ Use the CLI for deterministic work and the skills for judgment. A dated director
 
 A separate progress database would have to reconcile human edits and branch changes. Inferring completion from arbitrary Markdown would hide unsupported formats. Executing commands from a plan would treat reviewed prose as executable input.
 
+Letting a skill read `.faber.json` for the languages would tie every skill to the field names of a file that is not in the working directory when the agent starts from a subdirectory. A `faber config` resource would answer the same question with a new command for two values and a second way to set what `faber init` already sets. Putting the answer in `faber status` would break its list for projects that hold records before they are adopted.
+
 ## 4. Consequences
+
+A skill never opens `.faber.json`. It writes in the language of the record it edits, which a new draft names, and `faber check` names the harness version and both languages for everything else. A contract test refuses a shipped skill that names the manifest.
 
 People can inspect a diff or edit a record without a running service. A targeted operation requires a recognized structure and a current digest. Writers cooperate through the project lock. An external editor can still race the final replacement. Review the diff after a conflict.
 
