@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.0.3](https://github.com/opus-domini/faber/compare/v0.0.2...v0.0.3) (2026-12-13)
+
+This release gives every command one output layout and moves what was mechanical in the skills into the CLI.
+
+### Features
+
+- Every report has the same parts in the same order: a title, rows in aligned columns, the result and then hints. A record is named once and its lines are cited as `L7`. The [CLI reference](https://opus-domini.github.io/faber/#/reference/cli?id=text-output) describes the layout.
+- `faber check` names the installed harness version and the languages of `docs/` and `specs/` under its title, and as `harness_version` and `project` in JSON. It answers from any subdirectory.
+- The skills no longer read `.faber.json`. A record is written in the language its draft names, and `faber check` answers the rest. They also lose shell recipes and the rules a check already enforces. [What a skill leaves to the CLI](https://opus-domini.github.io/faber/#/reference/skills?id=what-a-skill-leaves-to-the-cli) lists the boundary.
+- A harness older than the binary still passes `faber check`, now with a hint to run `faber update --dry-run`.
+
+### Bug Fixes
+
+- `faber preview check` refuses a preview when Git does not ignore `.work/`, and when its banner still shows the placeholder instead of the source record. A path that does not exist gets a plain message.
+
+### Upgrading
+
+- Run `faber update` in each repository to receive the new skills.
+- Text output changed in every command. A script that reads it should use `--json`, whose structure is the same: `faber check --json` only gained two fields.
+
+### Documentation
+
+- The output shown in the README and the guides is now compared with what the commands print, so an example cannot drift from the binary.
+- Examples no longer name a Faber version.
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
+
 ## [0.0.2](https://github.com/opus-domini/faber/compare/v0.0.1...v0.0.2) (2026-12-13)
 
 This release makes the diagrams readable at normal zoom and gives a plain message for a flag value of the wrong type.
