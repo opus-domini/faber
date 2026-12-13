@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.0.2](https://github.com/opus-domini/faber/compare/v0.0.1...v0.0.2) (2026-12-13)
+
+This release makes the diagrams readable at normal zoom and gives a plain message for a flag value of the wrong type.
+
+### Features
+
+- A documentation site created with `faber docs init` draws sequence diagrams in the site's colors and at the same text size as its flowcharts. A site that already exists keeps its own theme file.
+
+### Bug Fixes
+
+- A flag value of the wrong type gets a plain message, such as `must be an integer`, instead of a Go parsing error.
+
+### Documentation
+
+- The workflow diagram in the README and on the [documentation home](https://opus-domini.github.io/faber/) is drawn in two rows and stays readable without zooming.
+- Seven new diagrams, among them [the review loop](https://opus-domini.github.io/faber/#/workflow/review?id=close-the-loop), [the states of a record](https://opus-domini.github.io/faber/#/reference/cli?id=record-states) and [what a release signature covers](https://opus-domini.github.io/faber/#/internals/releasing?id=verify-a-downloaded-release).
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
+
 ## 0.0.1 (2026-12-13)
 
 Faber gives engineers and AI agents a shared workflow for changing software in an existing repository. Keep your own language, build system and tests.
