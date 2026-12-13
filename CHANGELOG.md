@@ -2,22 +2,30 @@
 
 ## [0.0.3](https://github.com/opus-domini/faber/compare/v0.0.2...v0.0.3) (2026-12-13)
 
+This release gives every command one output layout and moves what was mechanical in the skills into the CLI.
 
 ### Features
 
-* **check:** name the harness version and the content languages ([4158c3b](https://github.com/opus-domini/faber/commit/4158c3bfa31fb38eb2cf1657f237e465dc2828cb))
-* **cli:** print every report in one aligned layout ([8c6894a](https://github.com/opus-domini/faber/commit/8c6894a90286eb2dca713c0768c3df7089e03684))
-* **skills:** ask the CLI instead of reading the manifest ([c1774a5](https://github.com/opus-domini/faber/commit/c1774a51e58f0e439e59de4512fe444de3da6caf))
-
+- Every report has the same parts in the same order: a title, rows in aligned columns, the result and then hints. A record is named once and its lines are cited as `L7`. The [CLI reference](https://opus-domini.github.io/faber/#/reference/cli?id=text-output) describes the layout.
+- `faber check` names the installed harness version and the languages of `docs/` and `specs/` under its title, and as `harness_version` and `project` in JSON. It answers from any subdirectory.
+- The skills no longer read `.faber.json`. A record is written in the language its draft names, and `faber check` answers the rest. They also lose shell recipes and the rules a check already enforces. [What a skill leaves to the CLI](https://opus-domini.github.io/faber/#/reference/skills?id=what-a-skill-leaves-to-the-cli) lists the boundary.
+- A harness older than the binary still passes `faber check`, now with a hint to run `faber update --dry-run`.
 
 ### Bug Fixes
 
-* **preview:** refuse an unprotected workspace and an unnamed source ([314c131](https://github.com/opus-domini/faber/commit/314c131d5ae43c873679821524258d0383846f7e))
+- `faber preview check` refuses a preview when Git does not ignore `.work/`, and when its banner still shows the placeholder instead of the source record. A path that does not exist gets a plain message.
 
+### Upgrading
+
+- Run `faber update` in each repository to receive the new skills.
+- Text output changed in every command. A script that reads it should use `--json`, whose structure is the same: `faber check --json` only gained two fields.
 
 ### Documentation
 
-* make examples independent of the Faber version ([28611cf](https://github.com/opus-domini/faber/commit/28611cf54655dfa1aaa58d3a6260c263a73e1922))
+- The output shown in the README and the guides is now compared with what the commands print, so an example cannot drift from the binary.
+- Examples no longer name a Faber version.
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 
 ## [0.0.2](https://github.com/opus-domini/faber/compare/v0.0.1...v0.0.2) (2026-12-13)
 
