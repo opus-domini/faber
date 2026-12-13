@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.0.3](https://github.com/opus-domini/faber/compare/v0.0.2...v0.0.3) (2026-12-13)
+
+
+### Features
+
+* **check:** name the harness version and the content languages ([4158c3b](https://github.com/opus-domini/faber/commit/4158c3bfa31fb38eb2cf1657f237e465dc2828cb))
+* **cli:** print every report in one aligned layout ([8c6894a](https://github.com/opus-domini/faber/commit/8c6894a90286eb2dca713c0768c3df7089e03684))
+* **skills:** ask the CLI instead of reading the manifest ([c1774a5](https://github.com/opus-domini/faber/commit/c1774a51e58f0e439e59de4512fe444de3da6caf))
+
+
+### Bug Fixes
+
+* **preview:** refuse an unprotected workspace and an unnamed source ([314c131](https://github.com/opus-domini/faber/commit/314c131d5ae43c873679821524258d0383846f7e))
+
+
+### Documentation
+
+* make examples independent of the Faber version ([28611cf](https://github.com/opus-domini/faber/commit/28611cf54655dfa1aaa58d3a6260c263a73e1922))
+
 ## [0.0.2](https://github.com/opus-domini/faber/compare/v0.0.1...v0.0.2) (2026-12-13)
 
 This release makes the diagrams readable at normal zoom and gives a plain message for a flag value of the wrong type.
