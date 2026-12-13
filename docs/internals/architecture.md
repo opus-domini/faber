@@ -93,6 +93,10 @@ Every claim this documentation makes about the mechanics has a test that would f
 | The output shown in the README and the guides is what the commands print | `TestDocumentedWorkflow` (`internal/cli`) |
 | Every report has one layout: title, aligned rows, result, hints | `TestReportLayout` and `TestAlignRows` (`internal/cli`) |
 | Skills call supported commands | `TestShippedSkillOperations` (`internal/cli`) |
+| No shipped skill sends an agent to the manifest or names one toolchain | `TestHarnessPortableText` (`internal/contract`) |
+| `faber check` names the harness version and the languages, from any directory | `TestNearestProjectSelection` (`internal/cli`) |
+| A harness older than the binary passes with a hint to update | `TestCheckPointsOutdatedHarnessAtUpdate` (`internal/audit`) |
+| A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestEmbeddedPreview` (`internal/cli`) |
 | Adoption does not require an application toolchain | `TestIndependentAdoption` (`internal/updater`) |
 | Conflicting edits block the batch | `TestUpdateProtectsLocalModificationAndRespectsForce` (`internal/updater`) |
 | A blocked plan leaves files intact | `TestOperationReports` (`internal/cli`) |

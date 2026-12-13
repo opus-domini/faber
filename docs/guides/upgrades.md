@@ -61,12 +61,12 @@ Hint: Run `faber update --force` to apply
 
 | Situation | Result |
 |---|---|
-| The binary is newer than `faber_version` in `.faber.json` | The update applies. |
+| The binary is newer than the harness | The update applies. Until then `faber check` passes and hints at `faber update --dry-run`. |
 | The binary is older | Refused. Faber never downgrades a repository. |
 | The manifest has a newer `schema_version` | Refused. Install a newer Faber. |
 | The binary is a development build and the repository is on a release | Preview only. Install that release or a newer one to apply. |
 
-Check what you are running with `faber version`.
+`faber version` names the binary you are running. `faber check` names the harness a repository is on.
 
 ## Roll out to several repositories
 

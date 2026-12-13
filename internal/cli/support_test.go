@@ -149,6 +149,8 @@ func TestShippedSkillOperations(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			// A skill may send the agent to a command's own help, which every command has.
+			cmd.InitDefaultHelpFlag()
 			for _, flag := range flags.FindAllStringSubmatch(m[2], -1) {
 				if cmd.Flag(flag[1]) == nil {
 					t.Errorf("%s: unknown %s flag %s", file.Path, m[1], flag[1])
@@ -163,7 +165,7 @@ func TestShippedSkillOperations(t *testing.T) {
 			}
 		}
 	}
-	for _, op := range []string{"plan record", "review reassess", "preview check", "status"} {
+	for _, op := range []string{"plan record", "review reassess", "preview check", "status", "check"} {
 		if !used[op] {
 			t.Errorf("missing skill operation %s", op)
 		}

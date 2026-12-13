@@ -71,14 +71,29 @@ When an agent does not discover skills, give it the path:
 
 The skill files are written in English and are identical in every repository. That is what lets `faber update` [compare them with one baseline](manifest.md#managed-files).
 
-What a skill writes follows your project. Each skill reads `.faber.json`:
+What a skill writes follows your project. No skill opens `.faber.json` to find out. It follows what it is writing, and asks the CLI for the rest:
 
-| Setting | Language of |
+| What the skill writes | Language |
 |---|---|
-| `project.specs_lang` | `spec.md`, `research.md`, `plan.md`, `review.md` |
-| `project.docs_lang` | `docs/`, ADRs and `README.md` |
+| `spec.md`, `research.md`, `plan.md`, `review.md` | The one the draft names in its header line |
+| A page or a decision that already exists | The one it is written in |
+| A new page under `docs/` or a new ADR | The Docs language that [`faber check`](checks.md) prints |
 
 Code, commands and commit messages follow your project's own conventions. [Languages](cli.md#languages) lists the flags and environment variables that set both values.
+
+## What a skill leaves to the CLI
+
+A skill carries judgment: what to ask, what to doubt, when to stop. Anything that has one right answer belongs to a command, so every agent gets the same answer for the same repository.
+
+| The skill does not | Because |
+|---|---|
+| Read `.faber.json` | [`faber check`](checks.md) prints the harness version and the languages, from any directory. |
+| Build a record's path | `faber <kind> new` creates the file and prints its ID. |
+| Edit a checkbox of a recognized plan | [`faber plan record`](cli.md#faber-plan-record) changes it and appends the evidence. |
+| Decide whether `.work/` is safe | The `work-gitignored` rule of `faber check` does, and `faber preview check` refuses when it fails. |
+| Repeat how a command works | `faber <command> --help` is the reference. |
+
+[`TestHarnessPortableText`](../internals/architecture.md#claims-and-their-proofs) fails the build when a shipped skill names the manifest or one of its fields.
 
 ## Add your own skills
 

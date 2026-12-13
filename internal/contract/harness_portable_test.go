@@ -18,19 +18,24 @@ const harnessDir = "internal/templates/assets/harness"
 // appear in the shipped harness. faber init and faber update copy the harness
 // into repositories of any language, driven by any agent, so its text must not
 // name faber's own Makefile targets, scripts or paths, one toolchain's files,
-// or one vendor's directory layout. The list catches these known leaks, not
-// every assumption a skill could make. It stays narrow on purpose: plain
-// "faber" (`.faber.json`, `faber check`) and generic phrases such as "visual
-// self-check" remain allowed. Matching ignores case.
+// or one vendor's directory layout. Nor may it send an agent to the manifest:
+// a skill asks the CLI, which finds the project from any directory and prints
+// only what the skill needs. The list catches these known leaks, not every
+// assumption a skill could make. It stays narrow on purpose: plain "faber"
+// (`faber check`) and generic phrases such as "visual self-check" remain
+// allowed. Matching ignores case.
 var harnessDenyList = []string{
 	"make ci-fast", "make ci-full", "make docs-check", "make docs-serve",
 	"make self-check", "make skills-link", "make tidy", // faber's own Makefile targets
 	"go-test-nonempty.sh",    // faber's own test wrapper
 	"go.mod", "package.json", // one toolchain's files
-	"faber's",   // faber-specific possessive copy
-	".claude",   // one vendor's skills directory
-	"bin/faber", // faber's own build output
-	"/adr/",     // fixed ADR directory instead of the project's sidebar
+	"faber's",                                // faber-specific possessive copy
+	".claude",                                // one vendor's skills directory
+	"bin/faber",                              // faber's own build output
+	"/adr/",                                  // fixed ADR directory instead of the project's sidebar
+	".faber.json", "docs_lang", "specs_lang", // the manifest and its fields: faber check prints what they hold
+	"agents.md",         // one convention's file instead of "the project instructions"
+	"python3", "rm -rf", // one toolchain's server, and a shell recipe faber work clean replaces
 }
 
 // TestHarnessPortableText fails when a text file under the embedded harness
@@ -109,6 +114,13 @@ func TestHarnessPortableTextDetectsLeaks(t *testing.T) {
 		{name: "tidy target", line: "Run `make tidy && make ci-fast` first.", phrases: []string{"make ci-fast", "make tidy"}},
 		{name: "case is ignored", line: "Run `Make Self-Check` before review.", phrases: []string{"make self-check"}},
 		{name: "every phrase on a line is reported", line: "Run `make tidy`, then `bin/faber check .`.", phrases: []string{"make tidy", "bin/faber"}},
+		{name: "manifest read", line: "Read `.faber.json` when present.", phrases: []string{".faber.json"}},
+		{name: "manifest named among other files", line: "Never edit `docs/`, `.faber.json` or branches.", phrases: []string{".faber.json"}},
+		{name: "records language field", line: "Write the records in `project.specs_lang`.", phrases: []string{"specs_lang"}},
+		{name: "documentation language field", line: "ADRs follow `project.docs_lang`.", phrases: []string{"docs_lang"}},
+		{name: "one convention's instruction file", line: "Look for commands in AGENTS.md and CI.", phrases: []string{"agents.md"}},
+		{name: "one toolchain's server", line: "python3 -m http.server --bind 127.0.0.1", phrases: []string{"python3"}},
+		{name: "shell removal recipe", line: "Remove the views with `rm -rf .work/tmp/previews/<slug>`.", phrases: []string{"rm -rf"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -132,7 +144,7 @@ func TestHarnessPortableTextAllowsPortableText(t *testing.T) {
 	harness := fstest.MapFS{
 		"skills/faber-preview/SKILL.md": {Data: []byte("4. **Optional visual self-check:** capture a screenshot before sharing.\n")},
 		"skills/faber-plan/SKILL.md": {Data: []byte("Run `faber plan check <id>`.\n" +
-			"Read `.faber.json` (when present); this file is managed by faber.\nRun the checks defined by the team.\n")},
+			"Use the Docs language that `faber check` prints; this file is managed by faber.\nRead the project instructions.\nRun the checks defined by the team.\n")},
 		"skills/faber-preview/assets/mark.bin": {Data: []byte("\x00 .claude/skills make tidy bin/faber")},
 	}
 	problems, scanned, err := checkHarnessPortableText(harness)

@@ -51,7 +51,7 @@ Faber asks for process in proportion to risk. So does this repository.
 
 - **Tests that can fail.** Assert observable behavior and include an input that must be rejected. A test that cannot fail proves nothing.
 - **Package boundaries.** The [package map](docs/internals/architecture.md#package-map) says what each package owns. `make lint` enforces the import rules.
-- **Skills and their copies.** A skill lives in `.agents/skills/` and, byte for byte, in `internal/templates/assets/harness/`. Change both, then run `bin/faber update` to refresh the digests in `.faber.json`. Skills hold judgment. A rule a program can check belongs in the CLI.
+- **Skills and their copies.** A skill lives in `.agents/skills/` and, byte for byte, in `internal/templates/assets/harness/`. Change both, then run `bin/faber update` to refresh the digests in `.faber.json`. Skills hold judgment. A rule a program can check belongs in the CLI, and a skill asks the CLI instead of reading `.faber.json`: `TestHarnessPortableText` fails otherwise.
 - **Documentation with the change.** Update the page that describes the behavior you changed, then look at it with `make docs-serve`. Quote real output only.
 - **Conventional Commits.** `feat:`, `fix:`, `docs:` and the others. The changelog and the version number are generated from them.
 - **English.** Code, comments, documentation and records in this repository are in English.
