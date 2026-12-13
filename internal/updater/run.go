@@ -85,7 +85,10 @@ func (b *batch) prepare(root *os.Root, req request) error {
 	if err != nil {
 		return err
 	}
-	if !found && req.init == nil {
+	switch {
+	case found && req.init != nil:
+		return ErrAdopted
+	case !found && req.init == nil:
 		return manifest.ErrMissing
 	}
 	r := &b.report
@@ -94,30 +97,18 @@ func (b *batch) prepare(root *os.Root, req request) error {
 	if err = b.validateTransition(req, found); err != nil {
 		return err
 	}
-	b.planWorkspace(root, req.init != nil, !found)
+	b.planWorkspace(root, req.init != nil)
 	b.rejectFailures(audit.Records(root).Findings)
 	if req.init != nil {
-		prev.Project, err = configuredProject(prev.Project, *req.init)
+		prev.Project, err = configuredProject(*req.init)
 		if err != nil {
 			return err
 		}
+		r.Project = &prev.Project
 		r.CustomSkills, err = detectCustomSkills(root)
 		if err != nil {
 			return err
 		}
-	}
-	r.Project = prev.Project
-	if req.init != nil && found {
-		r.TargetVersion = prev.FaberVersion
-		installed, err := audit.Installed(root)
-		if err != nil {
-			return err
-		}
-		b.rejectFailures(installed.Findings)
-		b.after = prev
-		r.ManifestUpdated = b.before.Project != prev.Project
-		r.Unchanged = len(prev.ManagedFiles)
-		return nil
 	}
 	return b.planFiles(root, prev, found, req.Force)
 }
@@ -128,7 +119,7 @@ func (b *batch) validateTransition(req request, found bool) error {
 		return manifest.ValidateVersion(r.TargetVersion)
 	}
 	err := manifest.CheckTransition(b.before.FaberVersion, r.TargetVersion)
-	// A dev build may show what init or update would do. It never writes over a release.
+	// A dev build may show what an update would do. It never writes over a release.
 	if req.DryRun && errors.Is(err, manifest.ErrDevelopmentBuild) {
 		b.previewOnly = true
 		r.NextAction = "Preview only. Install faber " + b.before.FaberVersion + " or newer to apply"
@@ -151,14 +142,16 @@ func (b *batch) conflictAdvice(req request) string {
 	return "Keep local edits in a team skill or the team's instructions, then run `faber update --force`"
 }
 
-func (b *batch) planWorkspace(root *os.Root, init, fresh bool) {
+// planWorkspace prepares the checkout that adopts the project. An update writes nothing
+// there: it only refuses to run while Git could still commit local material.
+func (b *batch) planWorkspace(root *os.Root, init bool) {
 	p, err := workspace.Inspect(root)
 	if err == nil {
 		switch {
 		case init:
-			err = p.Prepare(root, fresh)
+			err = p.Prepare(root)
 		case !p.Protected():
-			err = errors.New("run `faber init` to protect .work/ before updating")
+			err = errors.New("run `faber work prepare` to protect .work/ before updating")
 		}
 	}
 	if err != nil {

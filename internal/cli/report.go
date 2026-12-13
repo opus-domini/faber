@@ -9,8 +9,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/spf13/cobra"
-
-	"github.com/opus-domini/faber/internal/manifest"
 )
 
 // Text output has one shape. A report opens with a title that names the command and its
@@ -41,11 +39,6 @@ func commandName(cmd *cobra.Command) string {
 
 func printTitle(w io.Writer, command, subject string) {
 	_, _ = fmt.Fprintf(w, "Faber %s · %s\n", command, subject)
-}
-
-// printContext names the harness version and the content languages a report is about.
-func printContext(w io.Writer, version string, project manifest.ProjectInfo) {
-	_, _ = fmt.Fprintf(w, "Harness %s · Docs %s · Specs %s\n", version, project.DocsLang, project.SpecsLang)
 }
 
 func printHint(w io.Writer, s styler, hint string) {

@@ -30,7 +30,7 @@ var (
 	exampleDigest  = regexp.MustCompile(`sha256:[0-9a-f]+…?`)
 	exampleProject = regexp.MustCompile(`/home/you/[a-z-]+`)
 	exampleVersion = regexp.MustCompile(`\(faber [^,]+,`)
-	exampleHarness = regexp.MustCompile(`(?m)^Harness \S+ ·`)
+	exampleHarness = regexp.MustCompile(`(?m)^Harness \S+`)
 )
 
 // comparable removes what differs between a page and a run for reasons other than format:
@@ -40,7 +40,7 @@ func comparable(text, project string) []string {
 	text = exampleProject.ReplaceAllString(text, "<project>")
 	text = exampleDigest.ReplaceAllString(text, "sha256:<digest>")
 	text = exampleVersion.ReplaceAllString(text, "(faber <version>,")
-	text = exampleHarness.ReplaceAllString(text, "Harness <version> ·")
+	text = exampleHarness.ReplaceAllString(text, "Harness <version>")
 	return strings.Split(strings.TrimRight(text, "\n"), "\n")
 }
 
@@ -230,4 +230,17 @@ func TestDocumentedWorkflow(t *testing.T) {
 	pages.shows(t, cliResult(t, 0, "adr", "list"), example{page: portal, marker: "$ faber adr list"})
 	pages.shows(t, cliResult(t, 1, "adr", "check", "expiry-boundary"),
 		example{page: portal, marker: "$ faber adr check expiry-boundary"})
+
+	// The reference shows the settings of the same lab, and what changing one prints.
+	const reference = "docs/reference/cli.md"
+	pages.shows(t, cliResult(t, 0, "config", "show"), example{page: reference, marker: "$ faber config show"})
+	pages.shows(t, cliResult(t, 0, "config", "set", "--specs-lang", "pt-BR"),
+		example{page: reference, marker: "$ faber config set --specs-lang pt-BR"})
+
+	// A new clone has no .work/. The workspace page shows the one command that prepares it.
+	if err := os.RemoveAll(".work"); err != nil {
+		t.Fatal(err)
+	}
+	pages.shows(t, cliResult(t, 0, "work", "prepare"),
+		example{page: "docs/project/workspace.md", marker: "$ faber work prepare"})
 }

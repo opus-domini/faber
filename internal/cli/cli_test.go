@@ -3,11 +3,15 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/opus-domini/faber/internal/manifest"
 )
 
 func TestCLIANSIStylerTTYAndEnvGuards(t *testing.T) {
@@ -73,6 +77,18 @@ func cliResult(t *testing.T, code int, args ...string) string {
 	}
 	return out.String()
 }
+
+// cliError runs a command that must stop with exit 1 and returns what it told the person
+// on stderr.
+func cliError(t *testing.T, args ...string) string {
+	t.Helper()
+	var out, diag bytes.Buffer
+	if got := execute(t.Context(), strings.NewReader(""), &out, &diag, args, defaultDeps()); got != 1 || out.Len() > 0 {
+		t.Fatalf("%v: exit=%d want 1 %s %s", args, got, out.String(), diag.String())
+	}
+	return diag.String()
+}
+
 func TestHarnessCLI(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("PATH", "")
@@ -98,17 +114,146 @@ func TestHarnessCLI(t *testing.T) {
 		t.Fatal(s)
 	}
 	cliResult(t, 0, "init", "-C", dir)
-	cliResult(t, 0, "init", "-C", dir, "--json")
 	cliResult(t, 0, "check", "-C", dir)
 	cliResult(t, 0, "update", "-C", dir)
+	if out := cliResult(t, 0, "config", "show", "-C", dir); out != "docs-lang   en\nspecs-lang  pt-BR\n" {
+		t.Fatal(out)
+	}
 	if err := os.WriteFile(filepath.Join(dir, "specs/README.md"), []byte("local"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, cmd := range []string{"init", "check", "update"} {
+	for _, cmd := range []string{"check", "update"} {
 		cliResult(t, 1, cmd, "-C", dir)
 		cliResult(t, 1, cmd, "-C", dir, "--json")
 	}
 	cliResult(t, 0, "update", "-C", dir, "--force")
+}
+
+// A project is adopted once. A second init changes nothing and says so, and the hint is
+// the command for what the person was trying to do.
+func TestInitRunsOnce(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init", "--specs-lang", "pt-BR")
+	stored, err := os.ReadFile(".faber.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const verify = "Error: this project already uses Faber\nHint: Run `faber check` to verify it\n"
+	const change = "Error: this project already uses Faber\nHint: Run `faber config set` with the same language flags to change them\n"
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"init"}, verify},
+		{[]string{"init", "--dry-run"}, verify},
+		{[]string{"init", "--docs-lang", "es"}, change},
+		{[]string{"init", "--lang", "es", "--dry-run"}, change},
+	} {
+		if got := cliError(t, tc.args...); got != tc.want {
+			t.Fatalf("%v:\n got: %q\nwant: %q", tc.args, got, tc.want)
+		}
+		assertFile(t, ".faber.json", string(stored))
+	}
+	// A new clone has no .work/, and init is still not the command that prepares it.
+	if err := os.RemoveAll(".work"); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 1, "init")
+	assertMissing(t, ".work")
+	if out := cliResult(t, 1, "init", "--json"); !strings.Contains(out, `"code": "operational_error"`) || !strings.Contains(out, `"message": "this project already uses Faber"`) {
+		t.Fatal(out)
+	}
+	// A hint for another directory names it.
+	t.Chdir(t.TempDir())
+	const dir = "other project"
+	if err := os.Mkdir(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 0, "-C", dir, "init")
+	if out := cliError(t, "-C", dir, "init"); !strings.Contains(out, "Hint: Run `faber -C 'other project' check` to verify it\n") {
+		t.Fatal(out)
+	}
+}
+
+// Settings have their own commands: show prints them, set changes them and nothing else.
+func TestConfig(t *testing.T) {
+	t.Chdir(t.TempDir())
+	// The environment chooses defaults for an adoption only. It never changes a stored setting.
+	t.Setenv("FABER_LANG", "fr")
+	for _, args := range [][]string{{"config", "show"}, {"config", "set", "--lang", "es"}} {
+		if out := cliError(t, args...); !strings.Contains(out, "missing .faber.json") || !strings.Contains(out, "Run `faber init` to adopt this project") {
+			t.Fatalf("%v: %s", args, out)
+		}
+	}
+	assertMissing(t, ".faber.json")
+	cliResult(t, 0, "init", "--lang", "en")
+	if out := cliResult(t, 0, "config", "show"); out != "docs-lang   en\nspecs-lang  en\n" {
+		t.Fatal(out)
+	}
+	var shown manifest.ProjectInfo
+	if err := json.Unmarshal([]byte(cliResult(t, 0, "config", "show", "--json")), &shown); err != nil || shown != (manifest.ProjectInfo{DocsLang: "en", SpecsLang: "en"}) {
+		t.Fatalf("%+v %v", shown, err)
+	}
+
+	stored, err := os.ReadFile(".faber.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Nothing to set, a tag that is no language and a stray argument are usage errors.
+	for _, args := range [][]string{{"config", "set"}, {"config", "set", "--docs-lang", "brazilian portuguese"}, {"config", "set", "--lang", "_"},
+		{"config", "set", "pt-BR"}, {"config", "show", "docs-lang"}, {"config", "get"}, {"config", "set", "--docs-lang", ""}} {
+		cliResult(t, 64, args...)
+		assertFile(t, ".faber.json", string(stored))
+	}
+	if out := cliResult(t, 0, "config", "set", "--docs-lang", "pt-br", "--dry-run"); !strings.Contains(out, "\n  Would update  docs-lang  en → pt-BR\nDry run. No files written.\nHint: Run `faber config set --docs-lang pt-br` to apply\n") {
+		t.Fatal(out)
+	}
+	assertFile(t, ".faber.json", string(stored))
+
+	var change struct {
+		DryRun, Changed   bool
+		Previous, Project manifest.ProjectInfo
+	}
+	if err := json.Unmarshal([]byte(cliResult(t, 0, "config", "set", "--docs-lang", "pt-br", "--json")), &change); err != nil {
+		t.Fatal(err)
+	}
+	if change.DryRun || !change.Changed || change.Previous.DocsLang != "en" || change.Project != (manifest.ProjectInfo{DocsLang: "pt-BR", SpecsLang: "en"}) {
+		t.Fatalf("%+v", change)
+	}
+	if out := cliResult(t, 0, "config", "show"); out != "docs-lang   pt-BR\nspecs-lang  en\n" {
+		t.Fatal(out)
+	}
+	// Only the two languages changed: the version and every file hash are the ones init wrote.
+	var before, after manifest.Manifest
+	now, err := os.ReadFile(".faber.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(json.Unmarshal(stored, &before), json.Unmarshal(now, &after)); err != nil {
+		t.Fatal(err)
+	}
+	before.Project = after.Project
+	if !reflect.DeepEqual(before, after) || len(after.ManagedFiles) != 11 {
+		t.Fatalf("config set changed more than the languages:\n%s", now)
+	}
+	cliResult(t, 0, "check")
+
+	if out := cliResult(t, 0, "config", "set", "--docs-lang", "pt-BR"); !strings.HasSuffix(out, "\nAlready set. No changes required.\n") || strings.Contains(out, "Updated") {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "config", "set", "--docs-lang", "pt-BR", "--dry-run"); !strings.HasSuffix(out, "\nDry run. Nothing to change.\n") || strings.Contains(out, "to apply") {
+		t.Fatal(out)
+	}
+	// --lang fills in the language that has no flag of its own.
+	cliResult(t, 0, "config", "set", "--lang", "es", "--specs-lang", "de")
+	if out := cliResult(t, 0, "config", "show"); out != "docs-lang   es\nspecs-lang  de\n" {
+		t.Fatal(out)
+	}
+	// A change does not depend on the state of the harness, and does not hide it either.
+	putFile(t, "specs/README.md", "team edits")
+	cliResult(t, 0, "config", "set", "--specs-lang", "en")
+	cliResult(t, 1, "check")
+	assertFile(t, "specs/README.md", "team edits")
 }
 
 // A flag value spelled like the output flag stays a value, for every flag any

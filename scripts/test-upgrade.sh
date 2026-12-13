@@ -70,7 +70,7 @@ cp -a "$project" "$work/applied"
 grep -Fq '"manifest_updated": false' "$work/repeat.json"
 grep -Fq '"unchanged": 11' "$work/repeat.json"
 expect_refusal 'downgrade' "$baseline" -C "$project" update --force
-expect_refusal 'downgrade' "$baseline" -C "$project" init
+expect_refusal 'already uses Faber' "$baseline" -C "$project" init
 expect_refusal 'downgrade' "$baseline" -C "$project" check
 diff -r "$work/applied" "$project"
 

@@ -33,16 +33,13 @@ type Finding struct {
 	Hint     string `json:"hint,omitempty"`
 }
 
-// Report aggregates all compliance checks for an audited repository. HarnessVersion and
-// Project come from a readable manifest, so nobody has to open the file to learn them.
+// Report aggregates all compliance checks for an audited repository.
 type Report struct {
-	Path           string                `json:"path"`
-	HarnessVersion string                `json:"harness_version,omitempty"`
-	Project        *manifest.ProjectInfo `json:"project"`
-	Passed         bool                  `json:"passed"`
-	PassedCount    int                   `json:"passed_count"`
-	FailedCount    int                   `json:"failed_count"`
-	Findings       []Finding             `json:"findings"`
+	Path        string    `json:"path"`
+	Passed      bool      `json:"passed"`
+	PassedCount int       `json:"passed_count"`
+	FailedCount int       `json:"failed_count"`
+	Findings    []Finding `json:"findings"`
 }
 
 const (
@@ -55,6 +52,7 @@ const (
 	hintUpdateHarness           = "Run `faber update --dry-run` to see what this version changes"
 	hintPreserveChanges         = "Preserve local edits first. Run `faber update --dry-run` to inspect changes"
 	hintRunFaberInit            = "Run `faber init` to adopt this repository and create .faber.json"
+	hintProtectWork             = "Run `faber work prepare` to protect .work/ before storing local material"
 	hintUpgradeFaber            = "Upgrade faber to a release that supports this .faber.json schema_version"
 	hintRestoreManifest         = "Repair the reported field or restore a known good .faber.json from Git"
 )
@@ -72,17 +70,15 @@ func Check(root string) (Report, error) {
 
 // CheckRoot checks the same confined root used for a write.
 func CheckRoot(rootFS *os.Root) (Report, error) {
-	harness, err := Installed(rootFS)
+	harness, err := installed(rootFS)
 	if err != nil {
 		return Report{}, err
 	}
-	report := finalizeReport(rootFS.Name(), slices.Concat(Assess(rootFS).Findings, harness.Findings))
-	report.HarnessVersion, report.Project = harness.HarnessVersion, harness.Project
-	return report, nil
+	return finalizeReport(rootFS.Name(), slices.Concat(Assess(rootFS).Findings, harness.Findings)), nil
 }
 
-// Installed verifies the existing baseline independently of planned workspace repairs.
-func Installed(rootFS *os.Root) (Report, error) {
+// installed verifies the managed files against the baseline the manifest records.
+func installed(rootFS *os.Root) (Report, error) {
 	m, found, readErr := manifest.ReadFromRoot(rootFS)
 	var transitionErr error
 	var manifestFinding Finding
@@ -117,11 +113,7 @@ func Installed(rootFS *os.Root) (Report, error) {
 		}
 	}
 
-	report := finalizeReport(rootFS.Name(), append(harness, manifestFinding))
-	if found && readErr == nil {
-		report.HarnessVersion, report.Project = m.FaberVersion, &m.Project
-	}
-	return report, nil
+	return finalizeReport(rootFS.Name(), append(harness, manifestFinding)), nil
 }
 
 // Assess checks the workspace and project-owned records without running project code.
@@ -331,7 +323,11 @@ func checkWorkGitignored(root *os.Root) Finding {
 		f.Hint = "Resolve the workspace issue before using .work/"
 	case !state.Protected():
 		f.Message = ".gitignore does not protect .work/"
-		f.Hint = "Run `faber init` to protect .work/ before storing local material"
+		f.Hint = hintProtectWork
+		// Adoption protects the workspace too, and nothing else works before it.
+		if _, adopted, err := manifest.ReadFromRoot(root); err == nil && !adopted {
+			f.Hint = hintRunFaberInit
+		}
 	default:
 		f.Passed = true
 		f.Message = "root .gitignore protects .work/ (structural check outside Git)"

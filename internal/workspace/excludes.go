@@ -86,7 +86,7 @@ func checkExceptions(file, target string, follow bool) error {
 	}
 	for line := range strings.SplitSeq(strings.TrimPrefix(string(data), "\ufeff"), "\n") {
 		if pattern, ok := strings.CutPrefix(line, "!"); ok && couldMatchDirectory(pattern, target) {
-			return fmt.Errorf("resolve inherited Git exception for %s in %s before adopting", target, file)
+			return fmt.Errorf("resolve inherited Git exception for %s in %s first", target, file)
 		}
 	}
 	return nil
@@ -108,7 +108,7 @@ func readExclusions(file string, follow bool) ([]byte, error) {
 	case errors.Is(err, fs.ErrNotExist), errors.Is(err, syscall.ENOTDIR):
 		return nil, nil
 	case !follow && errors.Is(err, syscall.ELOOP):
-		return nil, fmt.Errorf("%s is a symbolic link, which Git does not read. Replace it with a regular file before adopting", file)
+		return nil, fmt.Errorf("%s is a symbolic link, which Git does not read. Replace it with a regular file first", file)
 	case err != nil:
 		return nil, unreadable(file, err)
 	}

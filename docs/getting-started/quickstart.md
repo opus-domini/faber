@@ -46,7 +46,7 @@ faber spec new expire-stale-reservations --compact
 
 The line it prints is the **initiative ID**: the start date and the slug. One initiative is one change, and its records share the directory `specs/2026-12/13-expire-stale-reservations/`. Every command accepts the full ID or just the slug while only one initiative uses it.
 
-`--compact` selects the four-section template, enough for a small change. The examples use the English template. If your environment sets another language, run `faber init --lang en` in the lab.
+`--compact` selects the four-section template, enough for a small change. The examples use the English template. If your environment sets another language, run `faber config set --lang en` in the lab.
 
 ## See what is missing
 

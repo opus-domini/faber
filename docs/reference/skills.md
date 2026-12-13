@@ -77,9 +77,9 @@ What a skill writes follows your project. No skill opens `.faber.json` to find o
 |---|---|
 | `spec.md`, `research.md`, `plan.md`, `review.md` | The one the draft names in its header line |
 | A page or a decision that already exists | The one it is written in |
-| A new page under `docs/` or a new ADR | The Docs language that [`faber check`](checks.md) prints |
+| A new page under `docs/` or a new ADR | The `docs-lang` that [`faber config show`](cli.md#faber-config) prints |
 
-Code, commands and commit messages follow your project's own conventions. [Languages](cli.md#languages) lists the flags and environment variables that set both values.
+Code, commands and commit messages follow your project's own conventions. [Languages](cli.md#languages) lists the flags and environment variables that choose both values, and the command that changes them.
 
 ## What a skill leaves to the CLI
 
@@ -87,7 +87,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 
 | The skill does not | Because |
 |---|---|
-| Read `.faber.json` | [`faber check`](checks.md) prints the harness version and the languages, from any directory. |
+| Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
 | Build a record's path | `faber <kind> new` creates the file and prints its ID. |
 | Edit a checkbox of a recognized plan | [`faber plan record`](cli.md#faber-plan-record) changes it and appends the evidence. |
 | Decide whether `.work/` is safe | The `work-gitignored` rule of `faber check` does, and `faber preview check` refuses when it fails. |
@@ -99,7 +99,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 
 Keep team skills in `.agents/skills/` beside the shared ones, under a different prefix such as `team-release`.
 
-- Faber never edits them. `faber init --json` lists them under `custom_skills`.
+- Faber never edits them. An adoption lists the ones it finds under `custom_skills` in `faber init --json`.
 - The [`faber-skills` check](checks.md) verifies the eight shared skills and ignores yours.
 - To change how a shared skill behaves in your project, put the rule in `AGENTS.md` or in a team skill. An edited `faber-*` file becomes a [conflict on the next update](../guides/upgrades.md#resolve-a-conflict).
 

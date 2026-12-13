@@ -52,10 +52,19 @@ Your application code, build and CI are not touched.
 |---|---|
 | Records in another language than the docs | `faber init --docs-lang en --specs-lang pt-BR` |
 | Adopt a directory other than the current one | `faber -C ../service init` |
-| Change the languages later | Run `faber init` again with the language flags. |
 
-Running `init` again keeps the installed files and the recorded version. Use [`faber update`](../guides/upgrades.md) to move to a newer version of the skills.
+## After adoption
 
-After adoption, every other command finds the project from any subdirectory, the way Git does.
+A project is adopted once. Run `faber init` on it again and nothing changes: Faber answers that the project already uses it. Each later need has its own command.
+
+| Need | Command |
+|---|---|
+| Verify the installation | [`faber check`](../reference/checks.md) |
+| Read the languages | `faber config show` |
+| Change a language | [`faber config set --docs-lang pt-BR`](../reference/cli.md#faber-config) |
+| Move to a newer version of the skills | [`faber update`](../guides/upgrades.md) |
+| Start working in a new clone | [`faber work prepare`](../project/workspace.md#prepare-a-new-clone) |
+
+Every one of them finds the project from any subdirectory, the way Git does.
 
 **Next:** [Connect your agent](../workflow/harness.md#connect-your-agent) · [Try the tutorial](quickstart.md) · [Add a documentation portal](../project/documentation.md)

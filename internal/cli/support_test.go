@@ -74,7 +74,7 @@ func TestEmbeddedPreview(t *testing.T) {
 		return diag.String()
 	}
 	// A preview is vouched for only where Git ignores .work/, so it cannot reach a commit.
-	if got := refusal(path); got != "Error: .gitignore does not protect .work/. Run `faber init` to add the rule\n" {
+	if got := refusal(path); got != "Error: .gitignore does not protect .work/. Run `faber work prepare` to add the rule\n" {
 		t.Fatal(got)
 	}
 	putFile(t, ".gitignore", ".work/\n")
@@ -165,7 +165,7 @@ func TestShippedSkillOperations(t *testing.T) {
 			}
 		}
 	}
-	for _, op := range []string{"plan record", "review reassess", "preview check", "status", "check"} {
+	for _, op := range []string{"plan record", "review reassess", "preview check", "status", "check", "config show", "work prepare"} {
 		if !used[op] {
 			t.Errorf("missing skill operation %s", op)
 		}

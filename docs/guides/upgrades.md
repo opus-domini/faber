@@ -32,7 +32,7 @@ A conflict means someone edited a file that Faber manages. One conflict stops th
 ```console
 $ faber update
 Faber update · /home/you/service
-Harness X.Y.Z · Docs en · Specs en
+Harness X.Y.Z
   Would create  .agents/skills/faber-docs/SKILL.md
   Conflict      .agents/skills/faber-plan/SKILL.md  locally modified
 Stopped before writing. No files changed.
@@ -48,7 +48,7 @@ The hint is the short version of these three steps.
 ```console
 $ faber update --force --dry-run
 Faber update · /home/you/service
-Harness X.Y.Z · Docs en · Specs en
+Harness X.Y.Z
   Would create  .agents/skills/faber-docs/SKILL.md
   Would update  .agents/skills/faber-plan/SKILL.md  overwritten with --force
 Dry run. No files written.
@@ -66,7 +66,7 @@ Hint: Run `faber update --force` to apply
 | The manifest has a newer `schema_version` | Refused. Install a newer Faber. |
 | The binary is a development build and the repository is on a release | Preview only. Install that release or a newer one to apply. |
 
-`faber version` names the binary you are running. `faber check` names the harness a repository is on.
+`faber version` names the binary you are running. The `faber-manifest` row of `faber check` names the version a repository is on.
 
 ## Roll out to several repositories
 

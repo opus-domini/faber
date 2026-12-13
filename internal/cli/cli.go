@@ -16,6 +16,7 @@ import (
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/portal"
+	"github.com/opus-domini/faber/internal/updater"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
@@ -233,6 +234,15 @@ func errorCodeAndHint(err error, cmd *cobra.Command) (code, hint string) {
 	switch {
 	case errors.Is(err, faber.ErrUsage):
 		return errCodeUsage, "Run `" + cmd.CommandPath() + " --help` for valid arguments and flags"
+	case errors.Is(err, updater.ErrAdopted):
+		// Someone who passed a language meant to change it, and that has its own command.
+		hint := "Run `faber check` to verify it"
+		for _, name := range []string{"lang", "docs-lang", "specs-lang"} {
+			if cmd.Flags().Changed(name) {
+				hint = "Run `faber config set` with the same language flags to change them"
+			}
+		}
+		return errCodeOperational, projectHint(selectedDir(cmd), hint)
 	case errors.Is(err, manifest.ErrMissing):
 		return errCodeOperational, "Run `" + invocation(projectDir(cmd)) + " init` to adopt this project"
 	case errors.Is(err, portal.ErrNoPortal):
@@ -288,7 +298,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 	root.SetCompletionCommandGroupID(groupAdditional)
 	applyHelpStyle(root)
 
-	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd())
+	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd(), newConfigCmd())
 	addGrouped(root, groupWorkflow, newStatusCmd(), newRecordCmd("spec"), newRecordCmd("research"), newRecordCmd("plan"), newRecordCmd("review"))
 	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newDocsCmd(), newWorkCmd())
 	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())

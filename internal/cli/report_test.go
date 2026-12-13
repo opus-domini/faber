@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"github.com/opus-domini/faber/internal/audit"
-	"github.com/opus-domini/faber/internal/manifest"
 )
 
 func TestAlignRows(t *testing.T) {
@@ -138,6 +137,25 @@ Dry run. No files removed.
 `},
 		{"a removal", 0, []string{"work", "clean"}, "Faber work clean · <project>\nRemoved .work/tmp.\n"},
 		{"nothing left to remove", 0, []string{"work", "clean"}, "Faber work clean · <project>\nNothing to remove. .work/tmp does not exist.\n"},
+		{"a preparation preview", 0, []string{"work", "prepare", "--dry-run"}, `Faber work prepare · <project>
+  Would prepare  .work/tmp
+Dry run. No files written.
+Hint: Run ` + "`faber work prepare`" + ` to apply
+`},
+		{"a preparation", 0, []string{"work", "prepare"}, "Faber work prepare · <project>\n  Prepared  .work/tmp\nWorkspace ready.\n"},
+		{"nothing left to prepare", 0, []string{"work", "prepare"}, "Faber work prepare · <project>\nAlready prepared. No changes required.\n"},
+		{"settings are only their rows", 0, []string{"config", "show"}, "docs-lang   en\nspecs-lang  en\n"},
+		{"a setting preview", 0, []string{"config", "set", "--lang", "pt-br", "--dry-run"}, `Faber config set · <project>
+  Would update  docs-lang   en → pt-BR
+  Would update  specs-lang  en → pt-BR
+Dry run. No files written.
+Hint: Run ` + "`faber config set --lang pt-br`" + ` to apply
+`},
+		{"a setting change names what it does not touch", 0, []string{"config", "set", "--specs-lang", "pt-br"}, `Faber config set · <project>
+  Updated  specs-lang  en → pt-BR
+Saved to .faber.json. Existing pages and records keep their language.
+`},
+		{"a setting that is already there", 0, []string{"config", "set", "--specs-lang", "pt-BR"}, "Faber config set · <project>\nAlready set. No changes required.\n"},
 	}
 	for _, step := range steps {
 		if got := report(t, project, step.code, step.args...); got != step.want {
@@ -145,24 +163,24 @@ Dry run. No files removed.
 		}
 	}
 
-	// A check names the harness and the languages under its title. When it fails, it states
-	// the count before it says what to do.
+	// A check lists its rules right under the title. When it fails, it states the count
+	// before it says what to do.
 	putFile(t, "coverage.out", "local")
 	failed := report(t, project, 1, "check")
-	if !strings.HasPrefix(failed, "Faber check · <project>\nHarness dev · Docs en · Specs en\n  PASS  work-gitignored  ") ||
+	if !strings.HasPrefix(failed, "Faber check · <project>\n  PASS  work-gitignored  ") ||
 		!strings.HasSuffix(failed, "\n5 passed, 1 failed\nHint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outputs after adoption\n") ||
 		!strings.Contains(failed, "\n  FAIL  ephemeral-artifacts-in-work  ephemeral test/coverage artifacts at repo root: coverage.out\n") {
 		t.Fatal(failed)
 	}
 }
 
-// A check report opens with the harness and the languages when a manifest names them. A
-// rule that passes can still carry a next step, and a hint shared by two rules prints once.
+// A check report lists the rules right under its title: it states integrity and carries no
+// settings. A rule that passes can still carry a next step, and a hint shared by two rules
+// prints once.
 func TestCheckReport(t *testing.T) {
 	const update = "Run `faber update --dry-run` to see what this version changes"
 	report := audit.Report{
-		Path: "/srv/app", HarnessVersion: "0.0.1", Project: &manifest.ProjectInfo{DocsLang: "en", SpecsLang: "pt-BR"},
-		PassedCount: 1, FailedCount: 1,
+		Path: "/srv/app", PassedCount: 1, FailedCount: 1,
 		Findings: []audit.Finding{
 			{ID: "specs-contract", Message: "missing specs/README.md", Hint: update},
 			{ID: "faber-manifest", Passed: true, Message: "schema v3 (faber 0.0.1, managed files to update: 2)", Hint: update},
@@ -171,7 +189,6 @@ func TestCheckReport(t *testing.T) {
 	var out strings.Builder
 	printAuditReport(&out, report, styler{})
 	want := `Faber check · /srv/app
-Harness 0.0.1 · Docs en · Specs pt-BR
   FAIL  specs-contract  missing specs/README.md
   PASS  faber-manifest  schema v3 (faber 0.0.1, managed files to update: 2)
 1 passed, 1 failed
@@ -179,13 +196,5 @@ Hint: Run ` + "`faber update --dry-run`" + ` to see what this version changes
 `
 	if out.String() != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", out.String(), want)
-	}
-
-	// Without a readable manifest there is nothing to name, so the line is left out.
-	report.HarnessVersion, report.Project = "", nil
-	out.Reset()
-	printAuditReport(&out, report, styler{})
-	if got := out.String(); strings.Contains(got, "Harness") || !strings.HasPrefix(got, "Faber check · /srv/app\n  FAIL  specs-contract") {
-		t.Fatal(got)
 	}
 }

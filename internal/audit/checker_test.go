@@ -47,41 +47,26 @@ func TestCheckUnadoptedRepoPointsHarnessRulesAtInit(t *testing.T) {
 	}
 }
 
-// The report is where a person, a script or a skill reads the harness version and the
-// content languages, so nobody has to open the manifest for them.
-func TestCheckNamesHarnessAndLanguages(t *testing.T) {
-	bare, err := audit.Check(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if bare.HarnessVersion != "" || bare.Project != nil {
-		t.Fatalf("a directory nobody adopted has no harness to name: %q %+v", bare.HarnessVersion, bare.Project)
+// The fix for an unprotected workspace depends on what the repository is. Adoption protects
+// it where nobody adopted yet. An adopted project gets the rule back from work prepare,
+// because init runs once.
+func TestUnprotectedWorkspaceNamesTheCommandThatFixesIt(t *testing.T) {
+	bare := findByID(t, check(t, t.TempDir()), "work-gitignored")
+	if bare.Passed || bare.Hint != "Run `faber init` to adopt this repository and create .faber.json" {
+		t.Fatalf("an unadopted repository is protected by adopting it: %+v", bare)
 	}
 
 	dir := filepath.Join(t.TempDir(), "project")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	if _, err := adopt(t, dir); err != nil {
 		t.Fatal(err)
 	}
-	put(t, dir, ".gitignore", ".work/\n")
-	if _, err := updater.Init(dir, updater.InitOptions{DocsLang: "en", SpecsLang: "pt-BR"}); err != nil {
-		t.Fatal(err)
+	if f := findByID(t, check(t, dir), "work-gitignored"); !f.Passed || f.Hint != "" {
+		t.Fatalf("a fresh adoption protects the workspace: %+v", f)
 	}
-	rep, err := audit.Check(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if rep.HarnessVersion != "dev" || rep.Project == nil || rep.Project.DocsLang != "en" || rep.Project.SpecsLang != "pt-BR" {
-		t.Fatalf("got harness %q and project %+v, want dev, en and pt-BR", rep.HarnessVersion, rep.Project)
-	}
-
-	// A manifest nobody can read names nothing, and its own finding says why.
-	put(t, dir, ".faber.json", "{")
-	broken, err := audit.Check(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if broken.HarnessVersion != "" || broken.Project != nil || findByID(t, broken, "faber-manifest").Passed {
-		t.Fatalf("an unreadable manifest must not be quoted: %+v", broken)
+	put(t, dir, ".gitignore", "node_modules/\n")
+	lost := findByID(t, check(t, dir), "work-gitignored")
+	if lost.Passed || lost.Hint != "Run `faber work prepare` to protect .work/ before storing local material" {
+		t.Fatalf("an adopted project that lost the rule is sent to work prepare: %+v", lost)
 	}
 }
 
