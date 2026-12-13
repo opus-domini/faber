@@ -7,6 +7,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/opus-domini/faber/internal/audit"
+	"github.com/opus-domini/faber/internal/manifest"
 )
 
 func TestAlignRows(t *testing.T) {
@@ -142,11 +145,47 @@ Dry run. No files removed.
 		}
 	}
 
-	// A failed check states the count before it says what to do.
+	// A check names the harness and the languages under its title. When it fails, it states
+	// the count before it says what to do.
 	putFile(t, "coverage.out", "local")
 	failed := report(t, project, 1, "check")
-	if !strings.HasSuffix(failed, "\n5 passed, 1 failed\nHint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outputs after adoption\n") ||
+	if !strings.HasPrefix(failed, "Faber check · <project>\nHarness dev · Docs en · Specs en\n  PASS  work-gitignored  ") ||
+		!strings.HasSuffix(failed, "\n5 passed, 1 failed\nHint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outputs after adoption\n") ||
 		!strings.Contains(failed, "\n  FAIL  ephemeral-artifacts-in-work  ephemeral test/coverage artifacts at repo root: coverage.out\n") {
 		t.Fatal(failed)
+	}
+}
+
+// A check report opens with the harness and the languages when a manifest names them. A
+// rule that passes can still carry a next step, and a hint shared by two rules prints once.
+func TestCheckReport(t *testing.T) {
+	const update = "Run `faber update --dry-run` to see what this version changes"
+	report := audit.Report{
+		Path: "/srv/app", HarnessVersion: "0.0.1", Project: &manifest.ProjectInfo{DocsLang: "en", SpecsLang: "pt-BR"},
+		PassedCount: 1, FailedCount: 1,
+		Findings: []audit.Finding{
+			{ID: "specs-contract", Message: "missing specs/README.md", Hint: update},
+			{ID: "faber-manifest", Passed: true, Message: "schema v3 (faber 0.0.1, managed files to update: 2)", Hint: update},
+		},
+	}
+	var out strings.Builder
+	printAuditReport(&out, report, styler{})
+	want := `Faber check · /srv/app
+Harness 0.0.1 · Docs en · Specs pt-BR
+  FAIL  specs-contract  missing specs/README.md
+  PASS  faber-manifest  schema v3 (faber 0.0.1, managed files to update: 2)
+1 passed, 1 failed
+Hint: Run ` + "`faber update --dry-run`" + ` to see what this version changes
+`
+	if out.String() != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", out.String(), want)
+	}
+
+	// Without a readable manifest there is nothing to name, so the line is left out.
+	report.HarnessVersion, report.Project = "", nil
+	out.Reset()
+	printAuditReport(&out, report, styler{})
+	if got := out.String(); strings.Contains(got, "Harness") || !strings.HasPrefix(got, "Faber check · /srv/app\n  FAIL  specs-contract") {
+		t.Fatal(got)
 	}
 }

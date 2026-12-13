@@ -5,6 +5,7 @@
 ```console
 $ faber check
 Faber check · /home/you/faber-lab
+Harness X.Y.Z · Docs en · Specs en
   PASS  work-gitignored              root .gitignore protects .work/ (structural check outside Git)
   PASS  ephemeral-artifacts-in-work  no root test/coverage artifacts found
   PASS  specs-no-binaries            no binary files or HTML previews under specs/
@@ -13,6 +14,8 @@ Faber check · /home/you/faber-lab
   PASS  faber-manifest               schema v3 (faber X.Y.Z, 11 managed files verified)
 6 passed, 0 failed
 ```
+
+The line under the title names the installed harness version and the [languages](cli.md#languages) of `docs/` and `specs/`. It is the place to read them: nobody needs to open `.faber.json`.
 
 It exits 0 when every rule passes and 1 otherwise. A failed rule prints a `Hint:` line with the fix. Run it in CI to keep the installation from drifting.
 

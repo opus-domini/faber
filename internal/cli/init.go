@@ -165,7 +165,7 @@ func appliedRows(files []string) [][]string {
 // make and returns the hint that applies them. A run that stops on a conflict or blocker
 // prints the same plan, because nothing was written either way.
 func printPlan(w io.Writer, apply string, r updater.Report) (hint string) {
-	_, _ = fmt.Fprintf(w, "Harness %s · Docs %s · Specs %s\n", r.TargetVersion, r.Project.DocsLang, r.Project.SpecsLang)
+	printContext(w, r.TargetVersion, r.Project)
 	var rows [][]string
 	for _, file := range r.Workspace {
 		rows = append(rows, []string{"Would prepare", file})

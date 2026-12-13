@@ -55,7 +55,7 @@ Running `init` again keeps the installed files and version. Language flags updat
 
 ### faber check
 
-Runs the six [repository checks](checks.md). It never runs project code and never judges the content of a record. No flags.
+Runs the six [repository checks](checks.md) and names the installed harness version and the two [languages](#languages). It never runs project code and never judges the content of a record. No flags.
 
 ### faber update
 
@@ -221,6 +221,7 @@ Every report has the same parts, in the same order.
 
 ```text
 Faber check · /home/you/faber-lab
+Harness X.Y.Z · Docs en · Specs en
   PASS  work-gitignored              root .gitignore protects .work/ (structural check outside Git)
   FAIL  ephemeral-artifacts-in-work  ephemeral test/coverage artifacts at repo root: coverage.out
   PASS  specs-no-binaries            no binary files or HTML previews under specs/
@@ -234,11 +235,10 @@ Hint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outpu
 | Part | Rule |
 |---|---|
 | Title | `Faber <command> · <subject>`. The subject is the project directory, an initiative ID or a decision ID. |
+| Context | Only in `check` and in a plan for `init` or `update`: the harness version and the two languages. `check` names the installed version, a plan the version it would install. |
 | Rows | Indented two spaces, in columns as wide as their widest cell. Details sit under the row they explain, indented four. `L7` means line 7 of that record. |
 | Result | One line without indentation, such as `5 passed, 1 failed` or `Dry run. No files written.` |
 | Hint | `Hint:` and the next step, with the command in backticks. |
-
-A plan for `init` or `update` adds one line under the title: the harness version and the two languages.
 
 Three actions print only a value, so a script can capture it: `new` prints the ID, `list` prints one record per line and `show` prints the Markdown. An error goes to stderr as `Error:`, followed by `Hint:` when Faber knows the next step.
 
@@ -295,7 +295,7 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 
 ### Setup reports
 
-`faber check --json` returns `path`, `passed`, `passed_count`, `failed_count` and one entry in `findings` for each of the six [checks](checks.md). `init` and `update` return a larger report.
+`faber check --json` returns `path`, `harness_version`, `project`, `passed`, `passed_count`, `failed_count` and one entry in `findings` for each of the six [checks](checks.md). `project` holds `docs_lang` and `specs_lang`. Without a readable `.faber.json` it is `null` and `harness_version` is absent. `init` and `update` return a larger report.
 
 | Field | Content |
 |---|---|
