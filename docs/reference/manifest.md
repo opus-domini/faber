@@ -5,7 +5,7 @@
 ```json
 {
   "schema_version": 3,
-  "faber_version": "0.0.1",
+  "faber_version": "X.Y.Z",
   "project": {
     "docs_lang": "en",
     "specs_lang": "en"
