@@ -2,6 +2,20 @@
 
 A green result is useful only when you know what would turn it red. Each experiment here breaks something on purpose, in a disposable copy, and watches the check catch it.
 
+```mermaid
+flowchart LR
+  accTitle: A check counts once you have seen it fail
+  accDescr: Run the check as written and see it pass. Break the behavior on purpose in a disposable copy. If the check fails, restore the behavior and see it pass again. If it still passes, the check proves nothing yet.
+  A("<b>1 · Run it as written</b><br/>It passes"):::entry --> B("<b>2 · Break it on purpose</b><br/>In a disposable copy"):::action --> Q{{"Does the<br/>check fail?"}}:::gate
+  Q -->|Yes| C("<b>3 · Restore it</b><br/>It passes again"):::core
+  Q -->|No| D("<b>The check proves nothing yet</b><br/>Fix the check first"):::stop
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
+```
+
 | Experiment | The check under test |
 |---|---|
 | [Mutate the rule](#mutate-the-rule) | A boundary test |

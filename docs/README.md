@@ -13,21 +13,23 @@ Faber gives engineers and AI agents a shared way to specify, plan, test and revi
 ## The workflow at a glance
 
 ```mermaid
+---
+config:
+  flowchart:
+    rankSpacing: 24
+---
 flowchart LR
   accTitle: The workflow at a glance
-  accDescr: A request becomes a spec. A person approves the scope. The plan follows, and a person approves the design. Implementation records evidence, an independent review audits it and sends findings back, and the living documentation is updated last.
-  R(["Request"]):::entry --> S("<b>spec.md</b><br/>What must be true"):::action
-  S --> G1{{"Approve<br/>scope"}}:::gate
-  G1 --> P("<b>plan.md</b><br/>Milestones and checks"):::action
-  P --> G2{{"Approve<br/>design"}}:::gate
-  G2 --> I("<b>Implement</b><br/>Record evidence"):::action
-  I --> V("<b>review.md</b><br/>Independent audit"):::entry
-  V -.->|Findings| I
-  V --> D("<b>docs/</b><br/>What is true now"):::core
+  accDescr: A spec says what must be true, and a person approves the scope. A plan lists milestones and checks, and a person approves the design. Then the work is implemented with recorded evidence, an independent review audits it and sends findings back, and the living documentation is updated last.
+
+  L1(["<b>1 · Decide</b>"]):::data ~~~ S("<b>spec.md</b><br/>What must be true"):::action --> G1{{"A person approves<br/>the scope"}}:::gate --> P("<b>plan.md</b><br/>Milestones and checks"):::action --> G2{{"A person approves<br/>the design"}}:::gate
+  L2(["<b>2 · Deliver</b>"]):::data ~~~ I("<b>Implement</b><br/>Record evidence"):::action --> V("<b>review.md</b><br/>Independent audit"):::entry --> D("<b>docs/</b><br/>What is true now"):::core
+  V -. Findings .-> I
   classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
   classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
   classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
   classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
 ```
 
 Three parts make it work.
@@ -48,14 +50,14 @@ A reservation expires at noon. The rule passed its test. Can the team ship?
 flowchart LR
   accTitle: One rule, two kinds of evidence
   accDescr: The owner chooses rejection at noon. The plan includes an isolated test that passed and a separate check of checkout and API behavior that remains open.
-  D["Owner decides<br/>Reject at noon"]:::owner --> S["spec.md<br/>Two criteria"]:::step
-  S --> P["plan.md<br/>Two checks"]:::step
-  P --> A["AC-01 · Rule tested"]:::done
-  P --> B["AC-02 · Clients untested"]:::open
-  classDef step fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef owner fill:#302d60,stroke:#a6a1ff,color:#f8fafc
-  classDef done fill:#10433f,stroke:#3dd9ae,color:#f8fafc
-  classDef open fill:#513619,stroke:#ffbe52,color:#f8fafc
+  D{{"<b>Owner decides</b><br/>Reject at noon"}}:::gate --> S("<b>spec.md</b><br/>Two criteria"):::action
+  S --> P("<b>plan.md</b><br/>Two checks"):::action
+  P --> A("<b>AC-01</b> · Rule tested"):::core
+  P --> B("<b>AC-02</b> · Clients untested"):::open
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef open fill:#1a2436,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px,stroke-dasharray:5 4
 ```
 
 **Not yet.** Client behavior is still unverified, and the repository says so.

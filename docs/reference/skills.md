@@ -4,13 +4,14 @@ A skill is a Markdown file of instructions that an agent reads before doing one 
 
 ```mermaid
 flowchart LR
-  S["faber-specify"]:::agent --> P["faber-plan"]:::agent --> I["faber-implement"]:::agent --> R["faber-review"]:::agent --> D["faber-docs"]:::agent
-  Q["faber-research"]:::optional -.-> S
-  C["faber-challenge"]:::optional -.-> P
-  V["faber-preview"]:::optional -.-> P
-
-  classDef agent fill:#123650,stroke:#58bff2,color:#f8fafc
-  classDef optional fill:#302d60,stroke:#a6a1ff,color:#f8fafc
+  accTitle: The eight skills, in working order
+  accDescr: Five core skills run in order, which is specify, plan, implement, review and docs. Three optional skills support them. Research comes before a specification. Challenge and preview come before a plan is approved.
+  C("faber-challenge"):::open -.-> P
+  S("<b>faber-specify</b>"):::action --> P("<b>faber-plan</b>"):::action --> I("<b>faber-implement</b>"):::action --> R("<b>faber-review</b>"):::action --> D("<b>faber-docs</b>"):::action
+  Q("faber-research"):::open -.-> S
+  V("faber-preview"):::open -.-> P
+  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
+  classDef open fill:#1a2436,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px,stroke-dasharray:5 4
 ```
 
 ## The eight skills

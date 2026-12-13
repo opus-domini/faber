@@ -101,6 +101,27 @@ A new slug is 3 to 6 lowercase words joined by hyphens, such as `expire-stale-re
 
 ### Record states
 
+```mermaid
+stateDiagram-v2
+  accTitle: The states of a record
+  accDescr: A record starts absent. Creating it from the template makes it partial. Completing every section makes it recognized. A duplicate ID or a broken reference makes it invalid until the named lines are fixed. A file without the format marker is unrecognized.
+  direction LR
+  [*] --> absent
+  absent --> partial: new
+  partial --> recognized: Complete every section
+  recognized --> invalid: Break an ID or a reference
+  invalid --> recognized: Fix the named lines
+  absent --> unrecognized: No format marker
+  classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
+  classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
+  classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
+  classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
+  class recognized core
+  class partial gate
+  class invalid stop
+  class absent,unrecognized data
+```
+
 | State | Meaning |
 |---|---|
 | `absent` | The file does not exist. Optional records can stay absent. |

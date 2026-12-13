@@ -11,6 +11,21 @@ A checkout bug resurfaces a week after a change. The diff shows a comparison. Wh
 | What failed in review? | A finding with a reproducible failure and a later assessment of the fix. |
 | What should users rely on today? | A maintained guide that describes the current behavior. |
 
+```mermaid
+sequenceDiagram
+  accTitle: The repository outlives the conversation
+  accDescr: Earlier sessions leave the decision, the tested and untested work and the review finding in the repository. Their conversation ends. A later session asks the repository and learns what passed and what is still open.
+  participant A as Earlier sessions
+  participant R as Repository
+  participant B as Next session
+  A->>R: spec.md · the boundary and who decided it
+  A->>R: plan.md · the tested rule, the untested clients
+  A->>R: review.md · the finding and its repair
+  Note over A: The conversation ends
+  B->>R: faber status
+  R-->>B: What passed and what is still open
+```
+
 Faber supplies the conventions and the checks for these records. Your team still pays the cost of writing decisions down and keeping evidence current.
 
 ## Is the cost justified?

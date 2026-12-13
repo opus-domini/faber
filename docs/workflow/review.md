@@ -99,6 +99,21 @@ The check rejects a verdict that contradicts the file, such as `APPROVED` next t
 
 The implementer adds the failing test, repairs checkout and repeats the affected checks. A reviewer then inspects that new revision. Take the review digest from `faber status` and name the revision that was fixed.
 
+```mermaid
+sequenceDiagram
+  accTitle: One finding, from report to repair
+  accDescr: The reviewer records a blocked evaluation with an open finding. The implementer repairs it on a new revision. The reviewer reassesses, which appends a pending evaluation, and completes it with the new verdict. The first evaluation stays as written.
+  participant V as Reviewer
+  participant F as review.md
+  participant I as Implementer
+  V->>F: Evaluation 1 · diff A · BLOCKED
+  F-->>I: REV-001 is open
+  I->>I: Failing test, repair, checks · diff B
+  V->>F: faber review reassess · diff B
+  Note over F: Evaluation 2 is appended as PENDING.<br/>Evaluation 1 stays as written.
+  V->>F: Evaluation 2 · APPROVED · REV-001 resolved
+```
+
 ```bash
 faber review reassess expire-stale-reservations \
   --expect sha256:0587b203… --phase local --revision "service diff B"
