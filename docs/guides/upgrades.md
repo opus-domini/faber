@@ -33,7 +33,7 @@ A conflict means someone edited a file that Faber manages. One conflict stops th
 $ faber update
 Faber update · /home/you/service
 Stopped before writing. No files changed.
-  Harness 0.1.0 · Docs en · Specs en
+  Harness X.Y.Z · Docs en · Specs en
   Would create .agents/skills/faber-docs/SKILL.md
   Conflict     .agents/skills/faber-plan/SKILL.md (locally modified. Review the edit before updating)
 Keep local edits in a separate skill or the team's instructions, then run `faber update --force` to take the shipped versions
@@ -49,7 +49,7 @@ The last line is the short version of these three steps.
 $ faber update --force --dry-run
 Faber update · /home/you/service
 Dry run. No files written.
-  Harness 0.1.0 · Docs en · Specs en
+  Harness X.Y.Z · Docs en · Specs en
   Would create .agents/skills/faber-docs/SKILL.md
   Would update .agents/skills/faber-plan/SKILL.md (overwritten with --force)
 Run faber update --force to apply.

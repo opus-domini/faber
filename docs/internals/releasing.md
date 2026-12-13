@@ -33,7 +33,7 @@ flowchart LR
 To also verify provenance (that the checksums were signed by this repository's `release.yml`), download the assets manually, verify the Sigstore `cosign` bundle first, and then verify the checksums. From an empty directory, fetch the archive for your platform, its SBOM, the checksums file, and the bundle:
 
 ```bash
-VERSION=0.0.1         # set to the release you are verifying, without the leading v
+VERSION=X.Y.Z         # replace with the release you are verifying, without the leading v
 OS_ARCH=linux-amd64   # Also linux-arm64, darwin-amd64 and darwin-arm64
 BASE="https://github.com/opus-domini/faber/releases/download/v${VERSION}"
 for f in "faber-${VERSION}-${OS_ARCH}.tar.gz" \
@@ -197,7 +197,7 @@ The recovery run repeats Stage 2 against whatever the interrupted run already pu
 
 ### Local validation
 
-`make release` intentionally exits non-zero to prevent unverified local publishing. To validate `.goreleaser.yaml` and archive outputs without publishing, install GoReleaser v2 (CI pins `v2.20.4`) and `syft` (used for the SBOMs) on your `PATH`, then run:
+`make release` intentionally exits non-zero to prevent unverified local publishing. To validate `.goreleaser.yaml` and archive outputs without publishing, install GoReleaser v2 (CI pins its version in `.github/workflows/release.yml`) and `syft` (used for the SBOMs) on your `PATH`, then run:
 
 ```bash
 make release-check     # Validate .goreleaser.yaml via goreleaser check
