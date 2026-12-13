@@ -79,14 +79,14 @@ func TestOptionalPortal(t *testing.T) {
 	// Without a portal every docs and adr command names the missing piece and the way out.
 	for _, args := range [][]string{{"docs", "check"}, {"adr", "list"}, {"adr", "new", "adopt-fake-clock"}, {"adr", "show", "0001"}} {
 		out := cliResult(t, 1, append(args, "--json")...)
-		if !strings.Contains(out, `"message": "no documentation portal: docs/`) || !strings.Contains(out, `"hint": "Run faber docs init to create the documentation portal"`) {
+		if !strings.Contains(out, `"message": "no documentation portal: docs/`) || !strings.Contains(out, "\"hint\": \"Run `faber docs init` to create the documentation portal\"") {
 			t.Fatal(out)
 		}
 	}
 	if out := cliResult(t, 0, "docs", "init", "--dry-run", "--json"); !strings.Contains(out, `"unlinked": []`) {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "docs", "init", "--dry-run"); !strings.HasPrefix(out, "Dry run. No files written.\n  Would create docs/") || !strings.Contains(out, "\n  Would create docs/_sidebar.md\n") {
+	if out := cliResult(t, 0, "docs", "init", "--dry-run"); !strings.HasPrefix(out, "Faber docs init · ") || !strings.Contains(out, "\n  Would create  docs/_sidebar.md\n") || !strings.HasSuffix(out, "\nDry run. No files written.\n") {
 		t.Fatal(out)
 	}
 	assertMissing(t, "docs")
@@ -127,12 +127,20 @@ func TestExistingSite(t *testing.T) {
 	// A page the sidebar does not link never fails docs init. A dry run and a
 	// real run list it the same way, and docs check still fails on it.
 	putFile(t, "docs/guides/setup.md", "setup")
-	const listing = "1 existing page(s) are not in the sidebar yet:\n  docs/guides/setup.md\nLink them in docs/_sidebar.md, then run faber docs check\n"
-	if out := cliResult(t, 0, "docs", "init", "--dry-run"); out != "Dry run. No files written.\n"+listing {
+	project, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if project, err = filepath.EvalSymlinks(project); err != nil {
+		t.Fatal(err)
+	}
+	const hint = "Hint: Link the pages marked Not linked in docs/_sidebar.md, then run `faber docs check`\n"
+	listing := "Faber docs init · " + project + "\n  Not linked  docs/guides/setup.md\n"
+	if out := cliResult(t, 0, "docs", "init", "--dry-run"); out != listing+"Dry run. Nothing to create.\n"+hint {
 		t.Fatal(out)
 	}
 	// The run does not claim a verified navigation while a page is still unlinked.
-	if out := cliResult(t, 0, "docs", "init"); out != "0 new documentation files.\n"+listing {
+	if out := cliResult(t, 0, "docs", "init"); out != listing+"Nothing to create.\n"+hint {
 		t.Fatal(out)
 	}
 	if out := cliResult(t, 0, "docs", "init", "--json"); !strings.Contains(out, "\"unlinked\": [\n    \"docs/guides/setup.md\"\n  ]") {
@@ -140,7 +148,7 @@ func TestExistingSite(t *testing.T) {
 	}
 	cliResult(t, 1, "docs", "check")
 	putFile(t, "docs/_sidebar.md", "- [Intro](/intro.md)\n- [Setup](/guides/setup.md)")
-	if out := cliResult(t, 0, "docs", "init"); out != "0 new documentation files. Navigation verified.\n" {
+	if out := cliResult(t, 0, "docs", "init"); out != "Faber docs init · "+project+"\nNothing to create. Navigation verified.\n" {
 		t.Fatal(out)
 	}
 	cliResult(t, 0, "docs", "check")
@@ -328,7 +336,7 @@ func TestNearestProjectSelection(t *testing.T) {
 	// A suggested command stays short when the plain one reaches the same project.
 	var diag bytes.Buffer
 	if code := execute(t.Context(), strings.NewReader(""), io.Discard, &diag, []string{"spec", "new", slug}, defaultDeps()); code != 1 ||
-		!strings.Contains(diag.String(), "Read it with faber spec show "+id) {
+		!strings.Contains(diag.String(), "Read it with `faber spec show "+id+"`") {
 		t.Fatalf("exit=%d %s", code, diag.String())
 	}
 	// init adopts exactly the directory it is given, never an ancestor.
@@ -346,7 +354,7 @@ func TestNearestProjectSelection(t *testing.T) {
 func TestPlanWording(t *testing.T) {
 	t.Chdir(t.TempDir())
 	preview := cliResult(t, 0, "init", "--dry-run")
-	for _, want := range []string{"Dry run. No files written.", "Would create specs/README.md", "Would write .faber.json", "Run faber init to apply."} {
+	for _, want := range []string{"\n  Would create   specs/README.md\n", "\n  Would write    .faber.json\n", "\nDry run. No files written.\nHint: Run `faber init` to apply\n"} {
 		if !strings.Contains(preview, want) {
 			t.Fatalf("missing %q in\n%s", want, preview)
 		}
@@ -356,20 +364,20 @@ func TestPlanWording(t *testing.T) {
 	if out := cliResult(t, 0, "update", "--dry-run"); !strings.Contains(out, "Nothing to change.") || strings.Contains(out, "to apply") {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "init", "--specs-lang", "pt-BR", "--dry-run"); !strings.Contains(out, "Run faber init --specs-lang pt-BR to apply.") {
+	if out := cliResult(t, 0, "init", "--specs-lang", "pt-BR", "--dry-run"); !strings.Contains(out, "Hint: Run `faber init --specs-lang pt-BR` to apply\n") {
 		t.Fatal(out)
 	}
 	putFile(t, "specs/README.md", "team")
 	stopped := cliResult(t, 1, "update")
 	if !strings.Contains(stopped, "Stopped before writing. No files changed.") || strings.Contains(stopped, "Dry run") ||
-		!strings.Contains(stopped, "Conflict     specs/README.md") {
+		!strings.Contains(stopped, "\n  Conflict  specs/README.md  ") {
 		t.Fatal(stopped)
 	}
 	assertFile(t, "specs/README.md", "team")
 	if out := cliResult(t, 1, "update", "--dry-run"); !strings.Contains(out, "Dry run. No files written.") || strings.Contains(out, "to apply") {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "update", "--dry-run", "--force"); !strings.Contains(out, "Run faber update --force to apply.") {
+	if out := cliResult(t, 0, "update", "--dry-run", "--force"); !strings.Contains(out, "Hint: Run `faber update --force` to apply\n") {
 		t.Fatal(out)
 	}
 	assertFile(t, "specs/README.md", "team")
@@ -547,7 +555,7 @@ func TestTargetedHints(t *testing.T) {
 		t.Fatal(err)
 	}
 	cliResult(t, 0, "-C", dir, "init")
-	if out := cliResult(t, 1, "-C", dir, "adr", "list", "--json"); !strings.Contains(out, "other project' docs init to create the documentation portal") {
+	if out := cliResult(t, 1, "-C", dir, "adr", "list", "--json"); !strings.Contains(out, "other project' docs init` to create the documentation portal") {
 		t.Fatal(out)
 	}
 	cliResult(t, 0, "-C", dir, "spec", "new", "show-previous-draft")

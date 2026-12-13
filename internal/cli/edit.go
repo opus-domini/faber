@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"os"
 	"strings"
 
@@ -88,22 +89,44 @@ func runEdit(cmd *cobra.Command, query string, preview bool, apply func(*os.Root
 		if asJSON(cmd) {
 			return writeJSON(cmd.OutOrStdout(), edit)
 		}
+		out := cmd.OutOrStdout()
+		printTitle(out, commandName(cmd), r.ID)
+		file := strings.TrimPrefix(edit.Path, "specs/"+r.ID+"/")
 		if !preview {
-			cmd.Println("Updated", edit.Path, edit.After)
+			printRows(out, rowIndent, [][]string{{"Updated", file, edit.After}})
 			return nil
 		}
-		cmd.Println("Would update", edit.Path)
-		for _, u := range edit.Updates {
-			mark := " "
-			if u.Checked {
-				mark = "x"
-			}
-			cmd.Printf("  L%d  [%s] %s\n", u.Line, mark, u.ID)
+		printRows(out, rowIndent, [][]string{{"Would update", file}})
+		for _, line := range editLines(edit) {
+			_, _ = fmt.Fprintln(out, line)
 		}
-		cmd.Println("Would append:")
-		for line := range strings.SplitSeq(strings.Trim(edit.Appended, "\r\n"), "\n") {
-			cmd.Println(strings.TrimRight("  "+strings.TrimRight(line, "\r"), " "))
-		}
+		_, _ = fmt.Fprintln(out, dryRunResult)
 		return nil
 	})
+}
+
+// editLines shows an edit the way a diff would: each checkbox at its line with the mark it
+// gets, then every appended line behind a plus sign.
+func editLines(edit initiative.Edit) []string {
+	widest := 0
+	for _, u := range edit.Updates {
+		widest = max(widest, u.Line)
+	}
+	var boxes [][]string
+	for _, u := range edit.Updates {
+		mark := "[ ]"
+		if u.Checked {
+			mark = "[x]"
+		}
+		boxes = append(boxes, []string{lineRef(u.Line, widest), mark, u.ID})
+	}
+	added := "+"
+	if len(boxes) > 0 {
+		added = fmt.Sprintf("%-*s", len(lineRef(widest, widest)), "+")
+	}
+	var appended [][]string
+	for line := range strings.SplitSeq(strings.Trim(edit.Appended, "\r\n"), "\n") {
+		appended = append(appended, []string{added, strings.TrimRight(line, "\r")})
+	}
+	return append(alignRows(detailIndent, boxes), alignRows(detailIndent, appended)...)
 }

@@ -99,7 +99,7 @@ func Installed(rootFS *os.Root) (Report, error) {
 	if !found || readErr != nil || transitionErr != nil {
 		hint := manifestFinding.Hint
 		if errors.Is(transitionErr, manifest.ErrDevelopmentBuild) {
-			hint = "Use `faber update --dry-run` to review changes. Install faber " + m.FaberVersion + " or newer before applying."
+			hint = "Use `faber update --dry-run` to review changes. Install faber " + m.FaberVersion + " or newer before applying"
 			if !manifestFinding.Passed {
 				manifestFinding.Hint = hint
 			}
@@ -260,7 +260,7 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest, canonical []t
 	if preview {
 		msg = fmt.Sprintf("schema v%d (faber %s, %d managed files verified, %d differ from this dev build, which can only preview changes)", m.SchemaVersion, m.FaberVersion, len(canonical), scan.outdated)
 	} else if scan.outdated > 0 {
-		msg = fmt.Sprintf("schema v%d (faber %s, %d managed file update(s) available)", m.SchemaVersion, m.FaberVersion, scan.outdated)
+		msg = fmt.Sprintf("schema v%d (faber %s, managed files to update: %d)", m.SchemaVersion, m.FaberVersion, scan.outdated)
 	}
 	return Finding{
 		ID:       manifestCheckID,
@@ -581,10 +581,10 @@ func checkEphemeralArtifactsInWork(rootFS *os.Root) Finding {
 	}
 	switch {
 	case len(offenders) > 0:
-		f.Message = fmt.Sprintf("ephemeral test/coverage artifact(s) at repo root: %s", strings.Join(offenders, ", "))
+		f.Message = fmt.Sprintf("ephemeral test/coverage artifacts at repo root: %s", strings.Join(offenders, ", "))
 	case len(hidden) > 0:
 		f.Passed = true
-		f.Message = fmt.Sprintf("Git ignores the root test/coverage artifact(s): %s", strings.Join(hidden, ", "))
+		f.Message = fmt.Sprintf("Git ignores the root test/coverage artifacts: %s", strings.Join(hidden, ", "))
 	default:
 		f.Passed = true
 		f.Message = "no root test/coverage artifacts found"

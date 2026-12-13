@@ -196,11 +196,11 @@ func planExistingFile(root *os.Root, info os.FileInfo, rel string, f templates.F
 func conflictReason(manifestFound bool, baseHash string) string {
 	switch {
 	case !manifestFound:
-		return "team file differs from the incoming file. Preserve it before adopting"
+		return "team file differs from the incoming file"
 	case baseHash == "":
 		return "not tracked in .faber.json baseline and differs from canonical"
 	default:
-		return "locally modified. Review the edit before updating"
+		return "locally modified"
 	}
 }
 

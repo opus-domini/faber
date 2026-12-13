@@ -17,8 +17,8 @@ type styler struct {
 	enabled bool
 }
 
-func newStyler(stdoutIsTTY func() bool, asJSON bool) styler {
-	if asJSON || stdoutIsTTY == nil || !stdoutIsTTY() {
+func newStyler(stdoutIsTTY func() bool) styler {
+	if stdoutIsTTY == nil || !stdoutIsTTY() {
 		return styler{enabled: false}
 	}
 	return styler{enabled: colorAllowedByEnv()}

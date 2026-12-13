@@ -64,9 +64,9 @@ flowchart LR
 
 ```text
 $ faber status expire-stale-reservations
-specs/2026-12/13-expire-stale-reservations/plan.md · recognized sha256:f2d59a9b…
-  L31  [ ] M01.TASK02 Connect checkout and API to the rule.
-  L32  [ ] M01.VAL02 Check both callers at all three times with a stale row.
+  plan.md      recognized  sha256:f2d59a9b…
+    L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
 ```
 
 The [tutorial](getting-started/quickstart.md) builds this exact state from an empty directory.

@@ -148,7 +148,7 @@ func (b *batch) conflictAdvice(req request) string {
 			return "Move or rename the listed files, then run `faber update` again"
 		}
 	}
-	return "Keep local edits in a separate skill or the team's instructions, then run `faber update --force` to take the shipped versions"
+	return "Keep local edits in a team skill or the team's instructions, then run `faber update --force`"
 }
 
 func (b *batch) planWorkspace(root *os.Root, init, fresh bool) {

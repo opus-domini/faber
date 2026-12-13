@@ -90,14 +90,15 @@ faber plan check expire-stale-reservations
 ```
 
 ```text
-specs/2026-12/13-expire-stale-reservations/plan.md · recognized sha256:e827b375…
-  L29  [ ] M01.TASK01 Implement the isolated rule in expiry-check.sh.
-  L30  [ ] M01.VAL01 Run sh expiry-check.sh and reject an inclusive rule.
-  L31  [ ] M01.TASK02 Connect checkout and API to the rule.
-  L32  [ ] M01.VAL02 Check both callers at all three times with a stale row.
-  L33  [ ] M01.CLOSE01 Review the diff and run the project's checks.
-  L37  [ ] Verify both criteria on the integrated revision.
-  L38  [ ] Check published guidance against the observed cutoff.
+Faber plan check · 2026-12/13-expire-stale-reservations
+  plan.md  recognized  sha256:e827b375…
+    L29  [ ]  M01.TASK01   Implement the isolated rule in expiry-check.sh.
+    L30  [ ]  M01.VAL01    Run sh expiry-check.sh and reject an inclusive rule.
+    L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L33  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L37  [ ]               Verify both criteria on the integrated revision.
+    L38  [ ]               Check published guidance against the observed cutoff.
 ```
 
 A recognized plan can have every box open. The check proves the trace: every criterion in the spec has a validation, and every validation names a criterion that exists.

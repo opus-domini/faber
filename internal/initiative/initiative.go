@@ -195,13 +195,13 @@ func Resolve(root *os.Root, query, kind string) (Entry, error) {
 		return Entry{}, notFound(query)
 	}
 	if kind != "" && !e.has(kind) {
-		return Entry{}, fmt.Errorf("%s has no %s record. Run faber status %s to see its records", e.ID, kind, e.ID)
+		return Entry{}, fmt.Errorf("%s has no %s record. Run `faber status %s` to see its records", e.ID, kind, e.ID)
 	}
 	return e, nil
 }
 
 func notFound(query string) error {
-	return fmt.Errorf("no initiative matches %q. Run faber status to list IDs", query)
+	return fmt.Errorf("no initiative matches %q. Run `faber status` to list IDs", query)
 }
 
 // lookup returns an empty entry for an unused name. Resolve ambiguity across

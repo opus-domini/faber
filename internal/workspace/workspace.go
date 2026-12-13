@@ -297,7 +297,7 @@ func Clean(root *os.Root, preview bool) (bool, error) {
 		return false, err
 	}
 	if !state.Protected() {
-		return false, errors.New(".gitignore does not protect .work/. Run faber init to add the rule")
+		return false, errors.New(".gitignore does not protect .work/. Run `faber init` to add the rule")
 	}
 	if _, err = root.Lstat(tmpDir); errors.Is(err, fs.ErrNotExist) {
 		return false, nil
@@ -306,7 +306,7 @@ func Clean(root *os.Root, preview bool) (bool, error) {
 	}
 	data, err := safefs.ReadRegularNoSymlink(root, marker)
 	if err != nil || string(data) != ownership {
-		return false, errors.New("unrecognized .work/tmp/; preserve its contents and run faber init with an empty temporary directory")
+		return false, errors.New("unrecognized .work/tmp/; preserve its contents and run `faber init` with an empty temporary directory")
 	}
 	if preview {
 		return true, nil

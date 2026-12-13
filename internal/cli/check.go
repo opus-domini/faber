@@ -11,7 +11,7 @@ import (
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-func newCheckCmd(stdoutIsTTY func() bool) *cobra.Command {
+func newCheckCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "check",
 		Short: "Verify the installed workflow without running project code",
@@ -34,7 +34,7 @@ func newCheckCmd(stdoutIsTTY func() bool) *cobra.Command {
 					return err
 				}
 			} else {
-				printAuditReport(cmd.OutOrStdout(), report, newStyler(stdoutIsTTY, false))
+				printAuditReport(cmd.OutOrStdout(), report, stylerOf(cmd))
 			}
 			if !report.Passed {
 				return faber.ErrCheckFailed
@@ -53,35 +53,27 @@ func targetHints(report *audit.Report) {
 }
 
 func printAuditReport(w io.Writer, report audit.Report, s styler) {
-	_, _ = fmt.Fprintf(w, "Faber check · %s\n", report.Path)
+	printTitle(w, "check", report.Path)
 	printFindings(w, report, s)
 }
 
+// printFindings lists every rule, then the count, then one hint per distinct fix.
 func printFindings(w io.Writer, report audit.Report, s styler) {
-	idWidth := findingIDWidth(report.Findings)
+	rows := make([][]string, len(report.Findings))
 	var hints []string
-	for _, f := range report.Findings {
+	for i, f := range report.Findings {
 		badge := "PASS"
 		if !f.Passed {
 			badge = "FAIL"
 		}
-		_, _ = fmt.Fprintf(w, "  %s  %-*s  %s\n", s.badge(badge), idWidth, f.ID, f.Message)
+		rows[i] = []string{s.badge(badge), f.ID, f.Message}
 		if !f.Passed && f.Hint != "" && !slices.Contains(hints, f.Hint) {
 			hints = append(hints, f.Hint)
 		}
 	}
-	for _, hint := range hints {
-		_, _ = fmt.Fprintf(w, "%s %s\n", s.hintLabel(), hint)
-	}
+	printRows(w, rowIndent, rows)
 	_, _ = fmt.Fprintf(w, "%d passed, %d failed\n", report.PassedCount, report.FailedCount)
-}
-
-// findingIDWidth sizes the finding-ID column from the longest ID in the listing,
-// so a new long rule ID never collapses the gap before the name column.
-func findingIDWidth(findings []audit.Finding) int {
-	width := 0
-	for _, f := range findings {
-		width = max(width, len(f.ID))
+	for _, hint := range hints {
+		printHint(w, s, hint)
 	}
-	return width
 }

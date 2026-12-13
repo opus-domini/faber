@@ -148,13 +148,15 @@ func newListCmd(kind string) *cobra.Command {
 			if asJSON(cmd) {
 				return writeJSON(cmd.OutOrStdout(), records)
 			}
-			for _, r := range records {
-				if r.Kind == adrKind {
-					cmd.Println(r.ID, r.Title, "·", r.Status, "·", r.Path)
-				} else {
-					cmd.Println(r.ID)
+			// A listing is its rows and nothing else, so the IDs can be piped to another command.
+			rows := make([][]string, len(records))
+			for i, r := range records {
+				rows[i] = []string{r.ID, r.Status, r.Title, r.Path}
+				if r.Kind != adrKind {
+					rows[i] = []string{r.ID}
 				}
 			}
+			printRows(cmd.OutOrStdout(), "", rows)
 			return nil
 		})
 	}}
@@ -199,11 +201,15 @@ func createdArtifact(cmd *cobra.Command, file artifact, language string, preview
 		}{file, preview, language, spec.TemplateLanguage(language), compact})
 	}
 	describeTemplate(cmd, language)
+	out := cmd.OutOrStdout()
 	if preview {
-		cmd.Println("Would create", file.Path)
-	} else {
-		cmd.Println(file.ID)
+		printTitle(out, commandName(cmd), file.ID)
+		printRows(out, rowIndent, [][]string{{"Would create", file.Path}})
+		_, _ = fmt.Fprintln(out, dryRunResult)
+		return nil
 	}
+	// A new record prints only its ID, so a script can capture it.
+	_, _ = fmt.Fprintln(out, file.ID)
 	return nil
 }
 
@@ -234,7 +240,7 @@ func newDraftCmd(kind string) *cobra.Command {
 				opts.Language = project.SpecsLang
 				err = draft.Create(root, opts, preview)
 				if errors.Is(err, fs.ErrExist) {
-					return fmt.Errorf("%s already exists. Read it with %s %s show %s", draft.Path(), invocation(root.Name()), kind, draft.ID)
+					return fmt.Errorf("%s already exists. Read it with `%s %s show %s`", draft.Path(), invocation(root.Name()), kind, draft.ID)
 				}
 				if err != nil {
 					return err

@@ -22,7 +22,7 @@
 - `internal/audit/` verifies the installed harness and workspace without running project code.
 - `internal/updater/` preflights adoption and updates, preserving team files and refusing conflicts before writes.
 - `internal/workspace/` protects the checkout, verifies Git policy and confines cleanup to declared temporary material.
-- `internal/cli/` owns commands, ANSI styling, exit codes (0, 1, 64) and machine-readable output.
+- `internal/cli/` owns commands, the single layout of text reports (`report.go`: title, aligned rows, result, hints), ANSI styling, exit codes (0, 1, 64) and machine-readable output.
 - `internal/markdown/` identifies top-level source lines and validates shared record structure.
 - `internal/initiative/` creates and inspects dated Markdown records, checks structural traceability and guards evidence edits.
 - `internal/portal/` creates the optional site, checks navigation, manages ADR catalogs, checks disposable previews and serves local docs.

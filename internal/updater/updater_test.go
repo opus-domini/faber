@@ -405,7 +405,7 @@ func TestDevBuildPreviewsAReleasedHarness(t *testing.T) {
 
 func TestStoppedRunsNameTheNextStep(t *testing.T) {
 	const (
-		force  = "Keep local edits in a separate skill or the team's instructions, then run `faber update --force` to take the shipped versions"
+		force  = "Keep local edits in a team skill or the team's instructions, then run `faber update --force`"
 		move   = "Move or rename the listed files, then run `faber update` again"
 		adopt  = "Move or rename the listed files, then run `faber init` again"
 		skill  = ".agents/skills/faber-review/SKILL.md"

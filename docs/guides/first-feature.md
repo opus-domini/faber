@@ -65,7 +65,8 @@ faber spec check expire-stale-reservations
 ```
 
 ```text
-specs/2026-12/13-expire-stale-reservations/spec.md · recognized sha256:db7c9433…
+Faber spec check · 2026-12/13-expire-stale-reservations
+  spec.md  recognized  sha256:db7c9433…
 ```
 
 `recognized` means every section has content and every ID is unique and in its place. The digest identifies these exact bytes.

@@ -16,7 +16,7 @@ expect_refusal() {
 	local reason="$1" code=0
 	shift
 	"$@" >"$work/refusal" 2>&1 || code=$?
-	if [ "$code" -ne 1 ] || ! grep -Fq "$reason" "$work/refusal"; then
+	if [ "$code" -ne 1 ] || ! grep -Eq "$reason" "$work/refusal"; then
 		cat "$work/refusal" >&2
 		printf 'Expected exit 1 and %s from %s\n' "$reason" "$*" >&2
 		exit 1
@@ -53,7 +53,7 @@ diff -r "$work/before" "$project"
 # A later conflict must also prevent the first planned update.
 printf '\nTeam edit\n' >>"$project/specs/README.md"
 cp -a "$project" "$work/conflict"
-expect_refusal 'Conflict     specs/README.md' "$current" -C "$project" update
+expect_refusal 'Conflict +specs/README\.md' "$current" -C "$project" update
 diff -r "$work/conflict" "$project"
 cp "$work/before/specs/README.md" "$project/specs/README.md"
 

@@ -62,8 +62,8 @@ func TestDocumentedWorkflow(t *testing.T) {
 	cliResult(t, 0, "plan", "record", id, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(plan),
 		"--phase", "local", "--revision", "lab script", "--evidence", "Example isolated check")
 	status := cliResult(t, 0, "status", id)
-	if strings.Contains(status, "M01.VAL01") || !strings.Contains(status, "[ ] M01.TASK02") ||
-		!strings.Contains(status, "[ ] M01.VAL02") || !strings.Contains(status, "[ ] M01.CLOSE01") {
+	if strings.Contains(status, "M01.VAL01") || !strings.Contains(status, "[ ]  M01.TASK02 ") ||
+		!strings.Contains(status, "[ ]  M01.VAL02 ") || !strings.Contains(status, "[ ]  M01.CLOSE01 ") {
 		t.Fatal(status)
 	}
 
@@ -72,7 +72,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	header, _, _ = strings.Cut(cliResult(t, 0, "review", "show", id), "> Phase:")
 	first := header + blocked
 	putFile(t, dir+"review.md", first)
-	if got := cliResult(t, 0, "review", "check", id); !strings.Contains(got, "BLOCKED · open: REV-001") {
+	if got := cliResult(t, 0, "review", "check", id); !strings.Contains(got, "BLOCKED  open: REV-001") {
 		t.Fatal(got)
 	}
 	cliResult(t, 0, "review", "reassess", id, "--expect", digest(first), "--phase", "local", "--revision", "service diff B")
@@ -83,7 +83,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	cliResult(t, 1, "review", "check", id)
 	header, _, _ = strings.Cut(pending, "> Verdict: PENDING")
 	putFile(t, dir+"review.md", header+approved)
-	if got := cliResult(t, 0, "review", "check", id); !strings.Contains(got, "APPROVED · no open findings") {
+	if got := cliResult(t, 0, "review", "check", id); !strings.Contains(got, "APPROVED  no open findings") {
 		t.Fatal(got)
 	}
 }

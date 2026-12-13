@@ -250,7 +250,7 @@ func TestCheckEphemeralArtifactsInWork(t *testing.T) {
 	rootArtifacts := []string{"test-results", "coverage.txt", "coverage.out", "cover.out", "coverage.html"}
 	const (
 		passMsg = "no root test/coverage artifacts found"
-		failMsg = "ephemeral test/coverage artifact(s) at repo root: "
+		failMsg = "ephemeral test/coverage artifacts at repo root: "
 	)
 
 	type entry struct {
@@ -441,7 +441,7 @@ func TestIgnoredRootArtifacts(t *testing.T) {
 		put(t, dir, "coverage.out", "mode: atomic\n")
 		put(t, dir, "test-results/junit.xml", "<testsuite/>")
 		f := check(t, dir)
-		if !f.Passed || f.Message != "Git ignores the root test/coverage artifact(s): coverage.out, test-results/" {
+		if !f.Passed || f.Message != "Git ignores the root test/coverage artifacts: coverage.out, test-results/" {
 			t.Fatalf("ignored artifacts failed the rule: %+v", f)
 		}
 		r, err := updater.Init(dir, updater.InitOptions{})
@@ -455,7 +455,7 @@ func TestIgnoredRootArtifacts(t *testing.T) {
 		put(t, dir, "coverage.out", "mode: atomic\n")
 		put(t, dir, "coverage.html", "<html>")
 		f := check(t, dir)
-		if f.Passed || f.Message != "ephemeral test/coverage artifact(s) at repo root: coverage.html" {
+		if f.Passed || f.Message != "ephemeral test/coverage artifacts at repo root: coverage.html" {
 			t.Fatalf("expected only the visible artifact to fail: %+v", f)
 		}
 		r, err := updater.Init(dir, updater.InitOptions{})
@@ -470,7 +470,7 @@ func TestIgnoredRootArtifacts(t *testing.T) {
 		git(t, dir, "add", "--", "coverage.out", "test-results/junit.xml")
 		put(t, dir, ".gitignore", "coverage.out\n/test-results/\n")
 		f := check(t, dir)
-		if f.Passed || f.Message != "ephemeral test/coverage artifact(s) at repo root: coverage.out, test-results/" {
+		if f.Passed || f.Message != "ephemeral test/coverage artifacts at repo root: coverage.out, test-results/" {
 			t.Fatalf("tracked artifacts must fail: %+v", f)
 		}
 	})
@@ -479,7 +479,7 @@ func TestIgnoredRootArtifacts(t *testing.T) {
 		put(t, dir, ".gitignore", "coverage.out\n")
 		put(t, dir, "coverage.out", "mode: atomic\n")
 		f := check(t, dir)
-		if f.Passed || f.Message != "ephemeral test/coverage artifact(s) at repo root: coverage.out" {
+		if f.Passed || f.Message != "ephemeral test/coverage artifacts at repo root: coverage.out" {
 			t.Fatalf("expected the rule to fail outside Git: %+v", f)
 		}
 	})
@@ -489,7 +489,7 @@ func TestIgnoredRootArtifacts(t *testing.T) {
 		put(t, top, "service/coverage.out", "mode: atomic\n")
 		put(t, top, "service/cover.out", "mode: atomic\n")
 		f := check(t, filepath.Join(top, "service"))
-		if f.Passed || f.Message != "ephemeral test/coverage artifact(s) at repo root: cover.out" {
+		if f.Passed || f.Message != "ephemeral test/coverage artifacts at repo root: cover.out" {
 			t.Fatalf("expected the parent rule to cover coverage.out only: %+v", f)
 		}
 	})

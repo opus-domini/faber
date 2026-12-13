@@ -131,7 +131,7 @@ func (r Record) scope(root *os.Root) (*Document, error) {
 	}
 	scope := report.Records[Spec]
 	if !scope.Valid() {
-		return nil, fmt.Errorf("a recognized specification is required. Run faber spec check %s", r.ID)
+		return nil, fmt.Errorf("a recognized specification is required. Run `faber spec check %s`", r.ID)
 	}
 	return scope, nil
 }

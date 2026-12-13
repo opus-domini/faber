@@ -11,7 +11,7 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | Topic | Rule |
 |---|---|
 | Project | Commands work on the nearest directory, from the current one upwards, that holds `.faber.json`. `-C <dir>` (or `--dir`) names another project. `faber init` adopts exactly the directory it is given. |
-| Output | Text by default. `--json` prints one JSON document on stdout, also for errors. |
+| Output | Text by default, in [one layout](#text-output). `--json` prints one JSON document on stdout, also for errors. |
 | Preview | Every command that writes accepts `--dry-run` and then writes nothing. |
 | Records | `<id-or-slug>` is the full initiative ID, or the slug alone while only one initiative uses it. |
 
@@ -215,6 +215,33 @@ Two settings in `.faber.json` tell the skills which language to write in: `docs_
 
 An adopted project keeps its recorded languages until you pass a flag. Templates have English and Brazilian Portuguese headings. For any other language Faber uses the English headings, and JSON reports both `language` and `template_language`.
 
+## Text output
+
+Every report has the same parts, in the same order.
+
+```text
+Faber check · /home/you/faber-lab
+  PASS  work-gitignored              root .gitignore protects .work/ (structural check outside Git)
+  FAIL  ephemeral-artifacts-in-work  ephemeral test/coverage artifacts at repo root: coverage.out
+  PASS  specs-no-binaries            no binary files or HTML previews under specs/
+  PASS  faber-skills                 all 8 canonical faber-* skills valid
+  PASS  specs-contract               found specs/README.md
+  PASS  faber-manifest               schema v3 (faber X.Y.Z, 11 managed files verified)
+5 passed, 1 failed
+Hint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outputs after adoption
+```
+
+| Part | Rule |
+|---|---|
+| Title | `Faber <command> · <subject>`. The subject is the project directory, an initiative ID or a decision ID. |
+| Rows | Indented two spaces, in columns as wide as their widest cell. Details sit under the row they explain, indented four. `L7` means line 7 of that record. |
+| Result | One line without indentation, such as `5 passed, 1 failed` or `Dry run. No files written.` |
+| Hint | `Hint:` and the next step, with the command in backticks. |
+
+A plan for `init` or `update` adds one line under the title: the harness version and the two languages.
+
+Three actions print only a value, so a script can capture it: `new` prints the ID, `list` prints one record per line and `show` prints the Markdown. An error goes to stderr as `Error:`, followed by `Hint:` when Faber knows the next step.
+
 ## JSON output
 
 `--json` prints exactly one document on stdout. Help, completion scripts and `docs serve` have no JSON form.
@@ -228,7 +255,7 @@ An adopted project keeps its recorded languages until you pass a flag. Templates
     "code": "usage_error",
     "message": "usage error: supply --expect, --phase and --revision with single-line values",
     "exit_code": 64,
-    "hint": "Run \"faber plan record --help\" for valid arguments and flags"
+    "hint": "Run `faber plan record --help` for valid arguments and flags"
   }
 }
 ```

@@ -20,7 +20,7 @@ Faber init · /home/you/faber-lab
 Installed 8 skills in .agents/skills/ and the records guide at specs/README.md.
 Protected .work/ and created .faber.json.
 All 6 checks passed. Faber is ready.
-Example: faber spec new expire-stale-reservations --compact
+Hint: Try `faber spec new expire-stale-reservations --compact`
 ```
 
 That is the whole installation. [Adopt a repository](adoption.md) explains each file.
@@ -55,12 +55,13 @@ faber spec check expire-stale-reservations
 ```
 
 ```text
-specs/2026-12/13-expire-stale-reservations/spec.md · partial sha256:f69fc9c8…
-  specs/2026-12/13-expire-stale-reservations/spec.md:7  incomplete  Complete the empty section
-  specs/2026-12/13-expire-stale-reservations/spec.md:11  incomplete  Complete FR-01
-  specs/2026-12/13-expire-stale-reservations/spec.md:13  incomplete  Complete NFR-01
-  specs/2026-12/13-expire-stale-reservations/spec.md:17  incomplete  Complete AC-01
-  specs/2026-12/13-expire-stale-reservations/spec.md:19  incomplete  Complete the final section
+Faber spec check · 2026-12/13-expire-stale-reservations
+  spec.md  partial  sha256:f69fc9c8…
+    L7   incomplete  Complete the empty section
+    L11  incomplete  Complete FR-01
+    L13  incomplete  Complete NFR-01
+    L17  incomplete  Complete AC-01
+    L19  incomplete  Complete the final section
 ```
 
 `partial` means the structure is there and the content is not. The command exits 1 until the record is `recognized`, so a script or an agent cannot mistake a draft for a finished spec.

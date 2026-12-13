@@ -112,7 +112,7 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 			} else {
 				_, _ = fmt.Fprintf(stderr, "Error: %v\n", err)
 				if hint != "" {
-					_, _ = fmt.Fprintf(stderr, "Hint: %s\n", hint)
+					printHint(stderr, styler{}, hint)
 				}
 			}
 		}
@@ -232,11 +232,11 @@ func projectHint(dir, hint string) string {
 func errorCodeAndHint(err error, cmd *cobra.Command) (code, hint string) {
 	switch {
 	case errors.Is(err, faber.ErrUsage):
-		return errCodeUsage, fmt.Sprintf("Run %q for valid arguments and flags", cmd.CommandPath()+" --help")
+		return errCodeUsage, "Run `" + cmd.CommandPath() + " --help` for valid arguments and flags"
 	case errors.Is(err, manifest.ErrMissing):
-		return errCodeOperational, "Run " + invocation(projectDir(cmd)) + " init to adopt this project"
+		return errCodeOperational, "Run `" + invocation(projectDir(cmd)) + " init` to adopt this project"
 	case errors.Is(err, portal.ErrNoPortal):
-		return errCodeOperational, "Run " + invocation(projectDir(cmd)) + " docs init to create the documentation portal"
+		return errCodeOperational, "Run `" + invocation(projectDir(cmd)) + " docs init` to create the documentation portal"
 	case errors.Is(err, manifest.ErrDowngrade), errors.Is(err, manifest.ErrDevelopmentBuild):
 		return errCodeOperational, "Install the recorded faber release or a newer one before writing"
 	case errors.Is(err, manifest.ErrUnsupportedSchema):
@@ -259,6 +259,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 			"Exit codes: 0 success, 1 failed check or operation, 64 usage error.",
 		Example: "  faber init\n  faber spec new expire-stale-reservations --compact\n  faber status expire-stale-reservations\n  faber check --json\n  faber -C ../service update --dry-run",
 		PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+			cmd.SetContext(withStyler(cmd.Context(), newStyler(deps.stdoutIsTTY)))
 			if strings.TrimSpace(selectedDir(cmd)) == "" {
 				return fmt.Errorf("%w: -C requires a non-empty directory", faber.ErrUsage)
 			}
@@ -287,7 +288,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 	root.SetCompletionCommandGroupID(groupAdditional)
 	applyHelpStyle(root)
 
-	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(deps.stdoutIsTTY), newUpdateCmd())
+	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd())
 	addGrouped(root, groupWorkflow, newStatusCmd(), newRecordCmd("spec"), newRecordCmd("research"), newRecordCmd("plan"), newRecordCmd("review"))
 	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newDocsCmd(), newWorkCmd())
 	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())
