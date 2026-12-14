@@ -2,38 +2,38 @@
 
 ## [0.3.0](https://github.com/opus-domini/faber/compare/v0.2.0...v0.3.0) (2026-12-14)
 
+This release makes Faber keep the documentation portal it creates. The site is divided by path: `docs/index.html` and your pages are yours, and the eight files in `docs/assets/faber/` are Faber's. `.faber.json` records them, `faber update` keeps them current and `faber check` verifies them.
 
-### ⚠ BREAKING CHANGES
+### Breaking Changes
 
-* **portal:** .faber.json is written with schema_version 4. A binary of 0.2.0 or earlier refuses it and asks for an upgrade, so everyone who works on the repository needs the new release once one of them has run faber update. faber docs init no longer accepts a docs/index.html it did not write: a site created by 0.0.1 through 0.2.0 is handed over by the steps in the upgrade guide. In faber update --json, the reason "no longer part of the harness" is now "no longer shipped" and "new managed harness file" is "new managed file". faber docs init --json gains the field recorded.
+- `.faber.json` moves to schema 4, which records the portal files. `faber update` writes it, and from that commit on a binary of 0.2.0 or earlier refuses the repository with `upgrade faber first` and changes no file. Move the version your CI installs in the same push.
+- `faber docs init` stops with exit 1 on a portal that an earlier release created, where it used to report `Nothing to create`. It names `docs/index.html` and the steps that hand the site over. That site keeps working as it is, and no command changes it.
+- `faber docs init` is refused when the harness is on another release than the binary, as `faber update` already was for an older binary. Run `faber update` first.
 
 ### Features
 
-* **portal:** add faber docs eject to hand the portal back ([b76af76](https://github.com/opus-domini/faber/commit/b76af76c8558f8329059ef9617651920e557052f))
-* **portal:** divide the site between the team's page and Faber's files ([4efc347](https://github.com/opus-domini/faber/commit/4efc347ee890b71dac40c9afc72501d564baf1fa))
-* **portal:** record the portal in the manifest ([1bbbc7c](https://github.com/opus-domini/faber/commit/1bbbc7c723584c0691e06897482210ae5b12d0ea))
-* **portal:** request the web fonts from the loader and let a team turn them off (REV-008) ([c40abec](https://github.com/opus-domini/faber/commit/c40abec2f73989dce61ceafae585c9a93500ae3f))
-* **update:** keep a recorded portal current ([a2d22da](https://github.com/opus-domini/faber/commit/a2d22da9744efde009de404daeff9e3bf4ec1ab0))
+- `faber docs init` writes the portal in two parts and records Faber's part in `.faber.json`. Your part is `docs/index.html`, the sidebar, the home page and the decision catalog. Faber's part is the theme, the loader and the scripts in `docs/assets/faber/`. See [Know which part is yours](https://opus-domini.github.io/faber/#/project/documentation?id=know-which-part-is-yours).
+- `faber update` brings a recorded portal to the release in the same run as the skills. A portal file edited since Faber wrote it is a conflict that stops the update before any write. See [A conflict in the portal](https://opus-domini.github.io/faber/#/guides/upgrades?id=a-conflict-in-the-portal).
+- `faber check` holds the portal files to the shipped ones, with the skills: nineteen managed files in a repository with a portal.
+- `faber docs eject` takes the portal back. `.faber.json` stops recording the files, none is deleted or changed, and the whole site is yours from then on. See [Take the portal back](https://opus-domini.github.io/faber/#/project/documentation?id=take-the-portal-back).
+- `docs/index.html` carries only your choices: the title and the link preview as static HTML, and the name, logo and repository link in `window.$docsify`, where your value wins over the shipped one. `portal.plugins` and `portal.languages` load a plugin of your own and another language for syntax highlighting.
+- A style sheet of your own, linked after the theme, sets its variables. One variable, `--accent`, moves every tint of the theme, and `--warn-accent` every wash of a warning.
+- `portal.fonts: false` is for a site that may not call Google Fonts. The site then shows a font of the reader's system.
+- When Docsify cannot load, the site says so and points to the Markdown files, where it used to stay blank.
 
+### Upgrading
 
-### Bug Fixes
-
-* **portal:** mix every tint of the accent from the one variable a team sets ([f775dcb](https://github.com/opus-domini/faber/commit/f775dcbfc43d4efe07ab9f54c27d4e6a56f6459e))
-* **review:** allow a literal of the palette only where the palette is declared (REV-015) ([b2515ac](https://github.com/opus-domini/faber/commit/b2515ac70581d6c2686d8a76b10f762eb7d6338e))
-* **review:** hold every spelling of a tint to its variable and mix the warning color too (REV-013, REV-014) ([f995076](https://github.com/opus-domini/faber/commit/f995076640656c69c06dbd942753fa83832a21a7))
-* **review:** hold the portal commands to the version rule and check every destination first (REV-002, REV-003, REV-005) ([be79c78](https://github.com/opus-domini/faber/commit/be79c78c0d805dab00c9734cd4654b845c043f12))
-* **review:** name docs/index.html, reserve the portal directory and reconcile the records (REV-004, REV-006, REV-007) ([4001f9b](https://github.com/opus-domini/faber/commit/4001f9b364a571ffe5227a2b27c70582b2ce29a2))
-* **review:** prove the loader's wait with a script that arrives late (REV-001, REV-008) ([a7a7eae](https://github.com/opus-domini/faber/commit/a7a7eae24704df9dc9d0e54677fc1f1eb5563f02))
-* **review:** prove the three ways out of the wait for the fonts (REV-011) ([50ce535](https://github.com/opus-domini/faber/commit/50ce53536db83c894624087ceaafdad0d3edfb40))
-* **review:** prove the version rule of each portal command with a binary of every release (REV-009, REV-010) ([651e43b](https://github.com/opus-domini/faber/commit/651e43bb3495d242ff27e11ebbb80e93302a73c6))
-
+- Install 0.3.0 on every machine and in every CI job that runs `faber` in the repository, then run `faber update` in each repository. The skills did not change in this release, so the update writes `.faber.json` alone.
+- In a repository with a portal from an earlier release, choose one of two. To receive the portal from Faber from now on, follow [Hand an earlier portal to Faber](https://opus-domini.github.io/faber/#/guides/upgrades?id=hand-an-earlier-portal-to-faber): rename `docs/index.html`, run `faber docs init`, carry your title, logo and links into the new file and remove the files the earlier release wrote. To keep the site as your own, do nothing: `faber docs check` and `faber docs serve` work as before.
+- If you changed `docs/assets/css/theme.css` or a script in `docs/assets/js/`, move that change to a style sheet or a script of your own before you remove the file. A recorded portal file stays as Faber wrote it.
 
 ### Documentation
 
-* **portal:** teach the two owners and record this repository's portal ([430d28c](https://github.com/opus-domini/faber/commit/430d28c6b1cf6b713864a1641f494a39baeb5d07))
-* **spec:** close the portal plan and keep the independent review ([443641d](https://github.com/opus-domini/faber/commit/443641d84c93b59350e89cf5c4f551836dd8ff25))
-* **spec:** record the last revisions of the portal plan and their re-evaluations ([64fbf41](https://github.com/opus-domini/faber/commit/64fbf4186cb3a96dbf0200e3d794c9a3b0b75614))
-* **spec:** record the published site of the portal ([ca9fc7c](https://github.com/opus-domini/faber/commit/ca9fc7c731e0353b09ebee0e2bc4a547d9d71a47))
+- [ADR 0009](https://opus-domini.github.io/faber/#/internals/adr/0009-portal-ownership) records who owns each part of the portal and the alternatives that were set aside.
+- [Living documentation](https://opus-domini.github.io/faber/#/project/documentation) shows where each change to the site goes, and [the manifest reference](https://opus-domini.github.io/faber/#/reference/manifest?id=who-owns-what) lists the nineteen files Faber may own.
+- [The CLI reference](https://opus-domini.github.io/faber/#/reference/cli?id=faber-docs) lists what `faber docs init` checks before it writes.
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 
 ## [0.2.0](https://github.com/opus-domini/faber/compare/v0.1.0...v0.2.0) (2026-12-14)
 
