@@ -29,10 +29,20 @@ func TestSkillCatalog(t *testing.T) {
 	}
 }
 
-func TestSkillsCanonicalSync(t *testing.T) {
-	canonical, err := templates.CanonicalHarnessFiles()
+// This repository uses Faber as any project does, with one more duty: its managed files
+// are the files it ships. A skill or a portal file edited here and not in the embedded
+// assets, or the other way round, would ship one text and document another.
+func TestOwnManagedFilesAreTheShippedOnes(t *testing.T) {
+	shipped, err := templates.InstalledFiles(true)
+	if err != nil {
+		t.Fatalf("InstalledFiles: %v", err)
+	}
+	harness, err := templates.CanonicalHarnessFiles()
 	if err != nil {
 		t.Fatalf("CanonicalHarnessFiles: %v", err)
+	}
+	if len(shipped) <= len(harness) {
+		t.Fatalf("%d shipped files hold no portal file beside the %d of the harness", len(shipped), len(harness))
 	}
 
 	rawManifest, err := os.ReadFile(filepath.Join("../..", manifest.FileName))
@@ -43,27 +53,30 @@ func TestSkillsCanonicalSync(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse faber repo %s: %v", manifest.FileName, err)
 	}
-	if len(m.ManagedFiles) != len(canonical) {
-		t.Errorf("faber repo %s managed_files count = %d, want %d", manifest.FileName, len(m.ManagedFiles), len(canonical))
+	if !m.RecordsPortal() {
+		t.Errorf("faber repo %s does not record its own portal", manifest.FileName)
+	}
+	if len(m.ManagedFiles) != len(shipped) {
+		t.Errorf("faber repo %s managed_files count = %d, want %d", manifest.FileName, len(m.ManagedFiles), len(shipped))
 	}
 
-	for _, f := range canonical {
+	for _, f := range shipped {
 		if !manifest.Managed(f.Path) {
 			t.Errorf("%s is shipped outside the files a manifest may record", f.Path)
 		}
 		repoPath := filepath.Join("../..", filepath.FromSlash(f.Path))
 		got, readErr := os.ReadFile(repoPath)
 		if readErr != nil {
-			t.Errorf("missing canonical file %s in faber repo: %v", f.Path, readErr)
+			t.Errorf("missing shipped file %s in faber repo: %v", f.Path, readErr)
 			continue
 		}
 		if !bytes.Equal(got, f.Content) {
-			t.Errorf("drift detected between faber repo %s and embedded template asset", f.Path)
+			t.Errorf("drift detected between faber repo %s and the embedded asset", f.Path)
 		}
 		if f.Executable {
 			info, statErr := os.Stat(repoPath)
 			if statErr != nil || info.Mode().Perm()&0o111 == 0 {
-				t.Errorf("canonical executable %s in faber repo must have +x permission", f.Path)
+				t.Errorf("executable %s in faber repo must have +x permission", f.Path)
 			}
 		}
 		wantHash := manifest.HashContent(f.Content)
@@ -71,31 +84,15 @@ func TestSkillsCanonicalSync(t *testing.T) {
 			t.Errorf("faber repo %s digest mismatch for %s: got %q, want %q", manifest.FileName, f.Path, recorded, wantHash)
 		}
 	}
-}
 
-func TestDocsAssetsSync(t *testing.T) {
-	pairs := [][2]string{}
-	for _, name := range []string{"theme.css", "portal.js", "mermaid.js", "sidebar.js", "copy-code.js", "zoom-image.js", "search.js", "adr.js"} {
-		pairs = append(pairs, [2]string{"docs/assets/faber/" + name, "internal/templates/assets/base/docs/assets/faber/" + name})
+	// The team's files of a new portal are never something a manifest may record.
+	starters, err := templates.StarterFiles("orders", "en")
+	if err != nil || len(starters) == 0 {
+		t.Fatalf("StarterFiles: %d %v", len(starters), err)
 	}
-
-	root, err := os.OpenRoot("../..")
-	if err != nil {
-		t.Fatalf("open repo root: %v", err)
-	}
-	defer func() { _ = root.Close() }()
-
-	for _, pair := range pairs {
-		repoBytes, err := root.ReadFile(pair[0])
-		if err != nil {
-			t.Fatalf("read %s: %v", pair[0], err)
-		}
-		tmplBytes, err := root.ReadFile(pair[1])
-		if err != nil {
-			t.Fatalf("read %s: %v", pair[1], err)
-		}
-		if !bytes.Equal(repoBytes, tmplBytes) {
-			t.Errorf("drift detected between %s and %s", pair[0], pair[1])
+	for _, f := range starters {
+		if manifest.Managed(f.Path) {
+			t.Errorf("%s is a starter file, and a manifest may record it", f.Path)
 		}
 	}
 }

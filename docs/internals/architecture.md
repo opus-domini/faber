@@ -30,12 +30,12 @@ sequenceDiagram
 | Location | Responsibility |
 |---|---|
 | `cmd/faber` and `internal/cli` | Entrypoint, command groups, exit status and JSON |
-| `internal/templates` | Embedded skills, records guide and portal assets |
-| `internal/updater` and `internal/manifest` | Adoption, hash comparison and version ordering |
+| `internal/templates` | Embedded skills, records guide, portal files and the starter files of a site |
+| `internal/updater` and `internal/manifest` | Adoption, updates, the record of the portal, hash comparison and version ordering |
 | `internal/workspace` and `internal/audit` | Workspace protection, cleanup and shared verification |
 | `internal/markdown` | Top-level source lines, numbered sections and structural diagnostics |
 | `internal/spec` | Dated identity, traceability and guarded edits |
-| `internal/portal` | Site creation, navigation, decision catalogs, preview checks and local server |
+| `internal/portal` | The team's starter files, navigation, decision catalogs, preview checks and local server |
 | `internal/safefs` | Confined paths, symlink checks and atomic file replacement |
 
 ```mermaid
@@ -108,13 +108,23 @@ Every claim this documentation makes about the mechanics has a test that would f
 | An update names every file it removes, before and after | `TestUpdateNamesWhatItRemoves` (`internal/cli`) |
 | A blocked plan leaves files intact | `TestOperationReports` (`internal/cli`) |
 | Git policy protects prior work | `TestAdoptionGitPolicy` (`internal/workspace`) |
-| Managed content matches embedded assets | `TestSkillsCanonicalSync` (`internal/contract`) |
+| This repository's managed files, its portal included, are the files it ships | `TestOwnManagedFilesAreTheShippedOnes` (`internal/contract`) |
 | Concurrent writers cannot replace the same draft | `TestConcurrentCreation` (`internal/spec`) |
 | A spec is created once | `TestSpecIsCreatedOnce` (`internal/spec`) |
 | A record never starts a spec, so a mistyped slug is an error | `TestRecordsNeedAnExistingSpec` (`internal/cli`) |
 | A spec without requirements gets them from one command, and every refusal names it | `TestRequirementsJoinASpecThatHasNone` (`internal/cli`) |
 | A record, its skill and its command share one word | `TestOneWordPerRecord` (`internal/cli`) |
-| Existing site content survives portal setup | `TestExistingSite` (`internal/cli`) |
+| Existing site content survives portal setup, and a page Faber did not write is never taken | `TestExistingSite` (`internal/cli`) |
+| `docs init` records the portal files in the manifest, or writes nothing | `TestDocsInitRecordsThePortal` (`internal/cli`) |
+| The team's files of a portal are written once and never replaced | `TestStarterFilesBelongToTheTeam` (`internal/portal`) |
+| An update keeps a recorded portal current, in one batch with the skills | `TestUpdateKeepsARecordedPortalCurrent` and `TestPortalConflictStopsTheWholeUpdate` (`internal/updater`) |
+| Under `docs/` an update writes portal files only, and nothing in a site the manifest does not record | `TestUpdateLeavesTheTeamsFilesAlone` (`internal/updater`) |
+| A portal file behind a link is never written through | `TestUpdateRefusesASymlinkedPortalFile` (`internal/updater`) |
+| `faber check` holds a recorded portal to its digests | `TestCheckHoldsThePortalToItsBaseline` (`internal/audit`) |
+| Ejecting stops the record and moves no file | `TestEjectHandsThePortalBack` (`internal/cli`) |
+| A portal file holds nothing of the repository it is in | `TestPortalFilesAreTheSameEverywhere` and `TestUpdateIgnoresTheDirectoryName` (`internal/cli`) |
+| A manifest of the previous schema is still read | `TestManifestReadsThePreviousSchema` (`internal/manifest`) |
+| The next update raises a manifest of the previous schema | `TestUpdateRaisesThePreviousSchema` (`internal/updater`) |
 | Cleaning spares private notes and references | `TestWorkClean` (`internal/cli`) |
 | CLI reports failures in JSON | `TestHarnessCLI` (`internal/cli`) |
 | Commands find the nearest adopted project, and `init` never climbs | `TestNearestProjectSelection` (`internal/cli`) |

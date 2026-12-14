@@ -1,6 +1,6 @@
 # Manifest and ownership
 
-`.faber.json` records what `faber init` installed. Faber uses it to tell an untouched file from one your team edited.
+`.faber.json` records what Faber installed: the harness that `faber init` writes and, when a team asks for it, the portal files that `faber docs init` adds. Faber uses the record to tell an untouched file from one your team edited.
 
 ```json
 {
@@ -25,14 +25,14 @@
 | `project.specs_lang` | Language of the records in `specs/`. |
 | `managed_files` | Each managed path with the `sha256:` digest of the installed content. |
 
-Commit `.faber.json`, and leave the editing to the commands. `faber init` and `faber update` write `managed_files`. [`faber config set`](cli.md#faber-config) changes the two languages and nothing else.
+Commit `.faber.json`, and leave the editing to the commands. `faber init` and `faber update` write `managed_files`. `faber docs init` adds the portal files there and [`faber docs eject`](cli.md#faber-docs) drops them. [`faber config set`](cli.md#faber-config) changes the two languages and nothing else.
 
 ## Who owns what
 
 ```mermaid
 flowchart TB
   accTitle: Who writes what
-  accDescr: Faber writes its eleven managed files, the manifest and one ignore rule. The team writes everything else that is committed. Each developer keeps a local workspace that is never committed.
+  accDescr: Faber writes its managed files, the manifest and one ignore rule. The managed files are the skills, the records guide and, when the manifest records a portal, the theme and scripts of the site. The team writes everything else that is committed, the page of the site included. Each developer keeps a local workspace that is never committed.
   subgraph DEV["Each developer keeps"]
     direction TB
     L1("<b>.work/</b><br/>Never committed"):::open
@@ -43,7 +43,8 @@ flowchart TB
     T2("<b>AGENTS.md</b><br/>And your own team skills"):::core
     T3("<b>specs/</b><br/>The records of each change"):::core
     T4("<b>docs/</b><br/>Guides and decisions"):::core
-    T1 ~~~ T2 ~~~ T3 ~~~ T4
+    T5("<b>docs/index.html</b><br/>The page of your site"):::core
+    T1 ~~~ T2 ~~~ T3 ~~~ T4 ~~~ T5
   end
   subgraph FABER["Faber writes"]
     direction TB
@@ -51,7 +52,8 @@ flowchart TB
     F2("<b>specs/README.md</b><br/>The records guide"):::entry
     F3("<b>.faber.json</b><br/>Version, languages, digests"):::entry
     F4("<b>.gitignore</b><br/>One rule, at adoption"):::entry
-    F1 ~~~ F2 ~~~ F3 ~~~ F4
+    F5("<b>docs/assets/faber/</b><br/>Portal theme and scripts, if recorded"):::entry
+    F1 ~~~ F2 ~~~ F3 ~~~ F4 ~~~ F5
   end
   class FABER,TEAM,DEV group
   classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
@@ -62,7 +64,9 @@ flowchart TB
 
 Faber writes only its managed files, the manifest and, at adoption, one `.gitignore` line that protects `.work/`. Everything else is yours, and no update touches it.
 
-The manifest itself cannot widen that boundary. `managed_files` accepts a file of a `faber-*` skill or `specs/README.md`, and nothing else. Faber refuses a manifest that lists any other path, so an edit to `.faber.json` cannot point an update at your code.
+The manifest itself cannot widen that boundary. `managed_files` accepts a file of a `faber-*` skill, `specs/README.md` or a file directly inside `docs/assets/faber/`, and nothing else. Faber refuses a manifest that lists any other path, so an edit to `.faber.json` cannot point an update at your code or at a page of your site.
+
+Under `docs/` the boundary is one directory. [The portal has two parts](../project/documentation.md#know-which-part-is-yours): the page, the sidebar and every Markdown file are yours, and the files in `docs/assets/faber/` are Faber's once `faber docs init` records them. A site the manifest does not record is yours as a whole.
 
 ## How an update decides
 
@@ -81,7 +85,7 @@ Preview with `faber update --dry-run`. [Resolve a conflict](../guides/upgrades.m
 
 ## Managed files
 
-Eight skills, two preview resources and the guide to the records in `specs/`.
+Every adopted repository has the first eleven: eight skills, two preview resources and the guide to the records in `specs/`. The eight under `docs/assets/faber/` are managed only where `faber docs init` recorded the portal.
 
 | Path | Role |
 |---|---|
@@ -96,5 +100,13 @@ Eight skills, two preview resources and the guide to the records in `specs/`.
 | `.agents/skills/faber-review/SKILL.md` | Core skill: audit the diff into `review.md` |
 | `.agents/skills/faber-requirements/SKILL.md` | Core skill: write `requirements.md` |
 | `specs/README.md` | Where specs live and the rules their records follow |
+| `docs/assets/faber/adr.js` | Portal script: the filter of the decision catalog, with status badges and paging between records |
+| `docs/assets/faber/copy-code.js` | Portal script: the copy button of a code block |
+| `docs/assets/faber/mermaid.js` | Portal script: Mermaid diagrams with zoom, and the Mermaid version |
+| `docs/assets/faber/portal.js` | Portal loader: the Docsify and Prism versions with their integrity hashes, the script order, the labels and the settings a page can override |
+| `docs/assets/faber/search.js` | Portal script: search across every page |
+| `docs/assets/faber/sidebar.js` | Portal script: directory indexes and the active entry of the sidebar |
+| `docs/assets/faber/theme.css` | Portal theme: palette, fonts and layout, as variables a site can override |
+| `docs/assets/faber/zoom-image.js` | Portal script: an image opens enlarged |
 
 Next: [Repository checks](checks.md)

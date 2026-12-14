@@ -25,7 +25,7 @@ It exits 0 when every rule passes and 1 otherwise. A failed rule prints a `Hint:
 | `specs-no-binaries` | `specs/` holds text only: no images, video, PDF or HTML, and no binary content under any other name. | Move durable images to `docs/assets/<topic>/`. |
 | `faber-skills` | Each shared skill of the installed harness exists, with a name and a description. | Run `faber update`. |
 | `specs-contract` | `specs/README.md` exists. | Run `faber update`. |
-| `faber-manifest` | Every [managed file](manifest.md#managed-files) matches the digest and the executable bit the manifest records. | See [Resolve a conflict](../guides/upgrades.md#resolve-a-conflict). |
+| `faber-manifest` | Every [managed file](manifest.md#managed-files) matches the digest and the executable bit the manifest records. That covers the portal files of a repository that recorded its portal. | See [Resolve a conflict](../guides/upgrades.md#resolve-a-conflict). |
 
 `faber-skills` and `faber-manifest` compare the repository with the release named in `.faber.json`, in one of two ways.
 

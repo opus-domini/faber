@@ -30,7 +30,7 @@ var (
 	exampleDigest  = regexp.MustCompile(`sha256:[0-9a-f]+…?`)
 	exampleProject = regexp.MustCompile(`/home/you/[a-z-]+`)
 	exampleVersion = regexp.MustCompile(`\(faber [^,]+,`)
-	exampleHarness = regexp.MustCompile(`(?m)^Harness \S+`)
+	exampleHarness = regexp.MustCompile(`(?m)^Harness( and portal)? \S+`)
 )
 
 // comparable removes what differs between a page and a run for reasons other than format:
@@ -40,7 +40,7 @@ func comparable(text, project string) []string {
 	text = exampleProject.ReplaceAllString(text, "<project>")
 	text = exampleDigest.ReplaceAllString(text, "sha256:<digest>")
 	text = exampleVersion.ReplaceAllString(text, "(faber <version>,")
-	text = exampleHarness.ReplaceAllString(text, "Harness <version>")
+	text = exampleHarness.ReplaceAllString(text, "Harness$1 <version>")
 	return strings.Split(strings.TrimRight(text, "\n"), "\n")
 }
 
@@ -221,15 +221,34 @@ func TestDocumentedWorkflow(t *testing.T) {
 	pages.shows(t, cliResult(t, 0, "review", "check", id),
 		example{page: review, marker: "Faber review check · " + id, nth: 2})
 
-	// The documentation guide follows the same lab into the optional portal.
-	const portal = "docs/project/documentation.md"
-	cliResult(t, 0, "docs", "init")
+	// The documentation guide follows the same lab into the optional portal. A site of an
+	// earlier release is refused first, the way the upgrade guide shows.
+	const (
+		portal   = "docs/project/documentation.md"
+		upgrades = "docs/guides/upgrades.md"
+		theme    = "docs/assets/faber/theme.css"
+	)
+	putFile(t, "docs/index.html", "<title>A page of an earlier release</title>\n")
+	pages.shows(t, cliError(t, "docs", "init"), example{page: upgrades, marker: "$ faber docs init"})
+	if err := os.Rename("docs/index.html", "docs/index.old.html"); err != nil {
+		t.Fatal(err)
+	}
+	pages.shows(t, cliResult(t, 0, "docs", "init"), example{page: portal, marker: "$ faber docs init"})
+	if err := os.Remove("docs/index.old.html"); err != nil {
+		t.Fatal(err)
+	}
 	pages.shows(t, cliResult(t, 0, "docs", "check"), example{page: portal, marker: "$ faber docs check"})
+	// One edited portal file stops an update, and the guide shows the report.
+	shipped := readFile(t, theme)
+	putFile(t, theme, shipped+"\n")
+	pages.shows(t, cliResult(t, 1, "update"), example{page: upgrades, marker: "$ faber update", nth: 2})
+	putFile(t, theme, shipped)
 	pages.shows(t, cliResult(t, 0, "adr", "new", "expiry-boundary", "--title", "Enforce expiry on read"),
 		example{page: portal, marker: `$ faber adr new expiry-boundary --title "Enforce expiry on read"`})
 	pages.shows(t, cliResult(t, 0, "adr", "list"), example{page: portal, marker: "$ faber adr list"})
 	pages.shows(t, cliResult(t, 1, "adr", "check", "expiry-boundary"),
 		example{page: portal, marker: "$ faber adr check expiry-boundary"})
+	pages.shows(t, cliResult(t, 0, "docs", "eject"), example{page: portal, marker: "$ faber docs eject"})
 
 	// The reference shows the settings of the same lab, and what changing one prints.
 	const reference = "docs/reference/cli.md"

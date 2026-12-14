@@ -18,15 +18,15 @@
 - `internal/safefs/`: confined file I/O using `os.OpenRoot`, ancestor and leaf symlink rejection, and atomic writes. **Stdlib leaf package.**
 - `internal/lang/` validates language tags without depending on CLI or execution packages.
 - `internal/manifest/` stores schema 4 (and reads schema 3), content languages, release precedence, SHA-256 baselines and the rule for which paths Faber may own.
-- `internal/templates/` embeds the shared workflow and optional portal. Keep it independent of CLI and execution packages.
+- `internal/templates/` embeds the shared workflow and the optional portal: the files Faber keeps under `docs/assets/faber/` and the starter files a team owns. Keep it independent of CLI and execution packages.
 - `internal/audit/` verifies the installed harness and workspace without running project code.
-- `internal/updater/` preflights the one-time adoption and later updates, preserving team files and refusing conflicts before writes.
+- `internal/updater/` owns every write of the manifest: it preflights the one-time adoption and later updates, records and ejects the portal, preserves team files and refuses conflicts before writes.
 - `internal/workspace/` prepares and protects the checkout, verifies Git policy and confines cleanup to declared temporary material.
 - `internal/cli/` owns commands, the single layout of text reports (`report.go`: title, aligned rows, result, hints), ANSI styling, exit codes (0, 1, 64) and machine-readable output.
 - `internal/markdown/` identifies top-level source lines and validates shared record structure.
 - `internal/spec/` creates a spec and inspects its dated Markdown records, checks structural traceability and guards evidence edits.
-- `internal/portal/` creates the optional site, checks navigation, manages ADR catalogs, checks disposable previews and serves local docs.
-- `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`); Faber sidebar section paths, links, images, and heading anchors in `docs/` and the root Markdown files, backticked `Test*`/`Fuzz*` names, and the managed-file table in `docs/reference/manifest.md` (`TestDocsReferences`); byte-for-byte sync between `faber`'s own managed harness files and the embedded harness templates (`TestSkillsCanonicalSync`); byte-for-byte sync between `docs/assets/` CSS/JS and `internal/templates/assets/base/docs/assets/` (`TestDocsAssetsSync`); and a deny-list scan of the shipped harness templates for `faber`-only or vendor-only text and for text that sends an agent to `.faber.json` instead of the CLI (`TestHarnessPortableText`).
+- `internal/portal/` creates the team's starter files of the optional site, checks navigation, manages ADR catalogs, checks disposable previews and serves local docs.
+- `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`); Faber sidebar section paths, links, images, and heading anchors in `docs/` and the root Markdown files, backticked `Test*`/`Fuzz*` names, and the managed-file table in `docs/reference/manifest.md` (`TestDocsReferences`); byte-for-byte sync between every managed file of this repository, the skills and its own portal under `docs/assets/faber/`, and the embedded assets, with the digests in `.faber.json` (`TestOwnManagedFilesAreTheShippedOnes`); and a deny-list scan of the shipped harness templates for `faber`-only or vendor-only text and for text that sends an agent to `.faber.json` instead of the CLI (`TestHarnessPortableText`).
 
 ## Primary Commands (Single Interface)
 
@@ -35,6 +35,7 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make docs-serve`: serve Docsify documentation locally on loopback (`127.0.0.1:3000`) `[blocking]`.
 - `make test-comparison`: check the workflow matrix and product filters against a running docs server.
 - `make test-adr`: check catalog navigation and search against a running docs server with `agent-browser`.
+- `make test-portal`: build the binary, create a portal in a temporary repository and check the default site and a customized one with `agent-browser`.
 - `make build`: build the binary into `bin/faber`.
 - `make test`: run Go tests with `-race -shuffle=on`.
 - `make test-short`: run fast Go tests (`-short -race -shuffle=on`).

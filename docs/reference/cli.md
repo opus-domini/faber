@@ -69,6 +69,8 @@ Runs the six [repository checks](checks.md) and nothing else. It never runs proj
 
 Replaces the managed files with the versions shipped in the binary, then verifies the result. See [Upgrade the harness](../guides/upgrades.md).
 
+The managed files are the skills, the records guide and, in a repository where `faber docs init` recorded the portal, the files in `docs/assets/faber/`. All of them move in one batch. The report opens with `Harness and portal` and the version when the portal is part of it, and with `Harness` when it is not.
+
 | Flag | Effect |
 |---|---|
 | `--dry-run` | Show changes and conflicts without writing. |
@@ -229,9 +231,18 @@ Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- ad
 
 | Command | Behavior |
 |---|---|
-| `faber docs init` | Add a [Docsify portal](../project/documentation.md) under `docs/`. Never replaces a file, and lists existing pages the sidebar does not link yet. Accepts `--dry-run`. |
+| `faber docs init` | Add a [Docsify portal](../project/documentation.md) under `docs/` in [two parts](../project/documentation.md#know-which-part-is-yours). Your part is the page, the sidebar, the home page and an empty decision catalog: a file that exists is never replaced, and a missing one returns with its defaults. Faber's part is `docs/assets/faber/`, which it records in `.faber.json`. Lists existing pages the sidebar does not link yet. Accepts `--dry-run`. |
 | `faber docs check` | Check sidebar links, linked directory indexes and pages nothing links to. |
 | `faber docs serve` | Serve `docs/` on `127.0.0.1`. `--port <n>` changes the port from 3000, and `--port 0` picks a free one. Stop with Ctrl+C. |
+| `faber docs eject` | [Take the portal back](../project/documentation.md#take-the-portal-back): `.faber.json` stops recording the files in `docs/assets/faber/`, and no file is deleted or changed. Accepts `--dry-run`. |
+
+`docs init` stops before any write in three cases, and each message names the way out.
+
+| It found | What to do |
+|---|---|
+| A `docs/index.html` that is not the page Faber writes, in a repository whose manifest records no portal | [Hand the site over](../guides/upgrades.md#hand-an-earlier-portal-to-faber), or keep it as your own. |
+| A file in `docs/assets/faber/` that differs from the shipped one and that the manifest does not record | Move it out of that directory, which belongs to Faber. |
+| A harness on another release than the binary | Run `faber update` first. |
 
 ### faber preview check
 
@@ -354,6 +365,7 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 | `ok` | Whether the run succeeded. A dry run without conflicts is `ok`. |
 | `project` | Only for `init`: the `docs_lang` and `specs_lang` it stores. |
 | `dry_run`, `can_apply` | Whether this was a preview, and whether the plan could be applied. |
+| `portal` | Whether the manifest records the portal, so that its files are part of the plan. |
 | `planned` | Counts, `workspace` paths, the file `changes` and `manifest_updated`. Each change has `path`, `action` and `reason`. An `action` is `created`, `updated`, `removed`, `unchanged` or `conflict`. |
 | `blockers` | Reasons the plan cannot run. |
 | `applied` | Paths actually written, including progress before an interruption. |
@@ -364,7 +376,8 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 
 | Command | Fields |
 |---|---|
-| `docs init` | `ok`, `dry_run`, `files`, `language`, `template_language` and `unlinked`: the existing pages the sidebar does not link yet. |
+| `docs init` | `ok`, `dry_run`, `files`, `recorded`, `language`, `template_language` and `unlinked`. `files` are the ones created, `recorded` the portal files the manifest now records, and `unlinked` the existing pages the sidebar does not link yet. |
+| `docs eject` | `ok`, `dry_run` and `ejected`: the portal files the manifest stops recording. |
 | `docs check` | `ok` and `issues`. |
 | `preview check` | `ok`, `path` and the `file://` `url` to open. |
 | `work prepare` | `path`, `dry_run` and `prepared`: the paths written, or the ones a dry run would write. A run that stops halfway keeps the paths it wrote in `prepared` and adds `failure`. |

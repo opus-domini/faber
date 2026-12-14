@@ -1,6 +1,6 @@
 # Upgrade the harness
 
-A Faber release ships new versions of the skills. Upgrading a repository takes two steps: install the new binary, then update the files it manages.
+A Faber release ships new versions of the skills and of the portal files. Upgrading a repository takes two steps: install the new binary, then update the files it manages.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/opus-domini/faber/main/install.sh | bash
@@ -8,7 +8,7 @@ faber update --dry-run     # read the plan
 faber update               # apply it and verify
 ```
 
-`faber update` touches only the [eleven managed files](../reference/manifest.md#managed-files), the ones [a release retires](#when-a-release-retires-a-file) and `.faber.json`. Your code, your `AGENTS.md`, your team skills, your records and your documentation stay as they are. That includes a record whose name a release changed: [renaming it](#when-a-release-renames-a-record) is your edit.
+`faber update` touches only the [managed files](../reference/manifest.md#managed-files), the ones [a release retires](#when-a-release-retires-a-file) and `.faber.json`. The managed files are the eleven of the harness and, where `faber docs init` recorded the portal, the eight in `docs/assets/faber/`. Your code, your `AGENTS.md`, your team skills, your records and your pages stay as they are. That includes a record whose name a release changed: [renaming it](#when-a-release-renames-a-record) is your edit.
 
 ```mermaid
 flowchart LR
@@ -57,6 +57,21 @@ Hint: Run `faber update --force` to apply
 
 `--force` only replaces files recorded in the manifest. It never bypasses a version check, and it never takes over a file Faber did not install.
 
+### A conflict in the portal
+
+A recorded portal moves in the same batch as the skills, so an edited portal file stops them too.
+
+```console
+$ faber update
+Faber update · /home/you/service
+Harness and portal X.Y.Z
+  Conflict  docs/assets/faber/theme.css  locally modified
+Stopped before writing. No files changed.
+Hint: Keep local edits to the portal in a style sheet or a script of your own that docs/index.html loads, then run `faber update --force`
+```
+
+The three steps are the same, and the edit has [a place in your part of the site](../project/documentation.md#know-which-part-is-yours): a color goes to a style sheet linked after the theme, a behavior to a script the page lists. A team that wants to change the theme itself [takes the portal back](../project/documentation.md#take-the-portal-back) and leaves these updates.
+
 ## When a release retires a file
 
 A release can rename or drop a managed file. `faber update` then removes the file an earlier version installed, so a repository never keeps a skill that the binary no longer ships. The preview lists it as `Would remove`, and the update names it again once it is gone.
@@ -104,6 +119,38 @@ faber status expire-stale-reservations
 
 The plan and the review return to the state they had. The rest of the text can stay as written, including the old path those two cite in their header, which Faber never follows. If you carry the new word through the text as well, change names only and add a dated note to the header of each record, so that nobody reads a later name as what was typed that day. A record without a marker was never interpreted, and renaming it changes only what `faber status` lists.
 
+## Hand an earlier portal to Faber
+
+Releases up to 0.2.0 created the portal once and left every file to the team, with the theme in `docs/assets/css/` and the scripts in `docs/assets/js/`. An update never touches that site. It keeps working as it is, and a later fix to the theme does not reach it.
+
+`faber docs init` tells such a site apart by its page, and stops.
+
+```console
+$ faber docs init
+Error: docs/index.html is not the page Faber writes, and .faber.json records no portal
+Hint: To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new page
+```
+
+To receive the portal files from now on, hand the site over. Your Markdown, your sidebar and your decision catalog are not part of this.
+
+```bash
+mv docs/index.html docs/index.old.html
+faber docs init       # writes the new page and records docs/assets/faber/
+```
+
+1. **Carry your choices into the new page.** Copy the title, the description, the logo and the repository link from `docs/index.old.html` into `docs/index.html`. [Know which part is yours](../project/documentation.md#know-which-part-is-yours) shows where each one goes.
+2. **Move your edits out of the earlier files.** If you changed `docs/assets/css/theme.css` or a script in `docs/assets/js/`, keep that change in a style sheet or a script of your own and load it from the page.
+3. **Remove what the earlier release wrote.** Nothing loads these files any more.
+
+```bash
+rm docs/index.old.html docs/assets/css/theme.css
+rm docs/assets/js/{adr,copy-code,mermaid,search,sidebar,zoom-image}.js
+faber docs check && faber check
+faber docs serve      # read the site before you commit
+```
+
+`faber check` now verifies nineteen managed files, and the next `faber update` brings the portal with the skills.
+
 ## Version rules
 
 | Situation | Result |
@@ -113,6 +160,8 @@ The plan and the review return to the state they had. The rest of the text can s
 | The manifest has a newer `schema_version` | Refused. Install a newer Faber. |
 | The binary is a development build and the repository is on a release | Preview only. Install that release or a newer one to apply. |
 
+An update can raise `schema_version`: the first release with portal files moved it from 3 to 4. From that commit on, an earlier binary refuses the repository and names the upgrade, so move the version your CI installs in the same pull request.
+
 `faber version` names the binary you are running. The `faber-manifest` row of `faber check` names the version a repository is on.
 
 ## Roll out to several repositories
@@ -120,7 +169,7 @@ The plan and the review return to the state they had. The rest of the text can s
 Start with one representative repository, then repeat.
 
 1. Run `faber update --dry-run` and read the plan.
-2. Apply, then review the diff like any other change. It contains only managed files.
+2. Apply, then review the diff like any other change. It contains only managed files and `.faber.json`.
 3. Open a pull request. `faber check` in CI confirms the result on every later change.
 
 Repositories can sit on different versions for a while. Each one records its own in `.faber.json`, and each one passes `faber check` against its own baseline.

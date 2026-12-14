@@ -36,25 +36,82 @@ If the project has no site yet, Faber can add one: a [Docsify](https://docsify.j
 
 ```console
 $ faber docs init
-13 new documentation files. Navigation verified.
+Faber docs init · /home/you/service
+Created 14 documentation files. Navigation verified.
+Recorded 8 portal files in .faber.json.
+Hint: Set the title, the logo and the repository link in docs/index.html, then run `faber docs serve`
 $ faber docs serve
 ```
 
 Open `http://127.0.0.1:3000`. To see the file list first, run `faber docs init --dry-run`.
 
-- **The files become yours.** Edit them freely. `faber update` never touches `docs/`.
-- **Nothing is overwritten.** Existing Markdown stays as it is, and `docs init` lists the pages the new sidebar does not link yet. An existing `docs/index.html` or theme file stops the setup before any write.
+- **Nothing is overwritten.** Existing Markdown stays as it is, and `docs init` lists the pages the new sidebar does not link yet. A `docs/index.html` of your own stops the setup before any write.
 - **No build step.** The portal is static files, so any static host can publish `docs/`.
 - **It loads from the network.** Pages fetch Docsify, Prism and Mermaid from jsDelivr and two fonts from Google Fonts.
 
-| To change | Edit |
-|---|---|
-| The Docsify or Prism version | The `<script>` lines in `docs/index.html`. Each carries an `integrity` hash, so recalculate it with the version. |
-| Syntax highlighting for another language | Add one Prism line to `docs/index.html`. The portal ships fourteen common languages. |
-| The Mermaid version | The import at the top of `docs/assets/faber/mermaid.js`. |
-| The fonts | The Google Fonts `<link>` in `docs/index.html`. |
+## Know which part is yours
 
-After editing, check the navigation:
+The portal is divided by path, so a fix to the theme reaches your site without touching your page.
+
+| Part | Files | Who writes them |
+|---|---|---|
+| Yours | `docs/index.html`, `docs/_sidebar.md`, the home page, the decision catalog, every page and every asset you add | You. `faber docs init` creates one that is missing and never replaces one that exists. |
+| Faber's | The eight files in `docs/assets/faber/`: the theme, the loader and the scripts | [`faber update`](../guides/upgrades.md), in the same run as the skills. `faber check` holds them to the shipped version. |
+
+Leave the files in `docs/assets/faber/` as Faber wrote them. An edit there is a [conflict](../guides/upgrades.md#resolve-a-conflict) that stops the next update, and `faber check` fails until it is gone. Everything a site needs to change has a place in your part.
+
+| To change | Do this |
+|---|---|
+| The title, the description, the icon and the link preview | Edit the tags in the `<head>` of `docs/index.html`. They are static HTML, so a chat or a search engine reads them without running a script. |
+| The name, the logo and the repository link | Set `name`, `logo` and `repo` in `window.$docsify`. |
+| Colors, fonts and spacing | Link a style sheet of your own after `assets/faber/theme.css` and set the variables the theme declares, such as `--accent` and `--font-sans`. |
+| Any other Docsify setting, or a label of the portal | Set it in `window.$docsify`. Your value wins over the shipped one. |
+| A plugin of your own | Add its path to `portal.plugins`. |
+| Syntax highlighting for another language | Add its Prism component to `portal.languages`. The portal ships fourteen common languages. |
+
+Both places are in `docs/index.html`:
+
+```html
+<!-- In the head: your style sheet comes after the theme. -->
+<link rel="stylesheet" href="assets/faber/theme.css">
+<link rel="stylesheet" href="assets/css/site.css">
+
+<!-- In the body: your settings come before the loader. -->
+<script>
+  window.$docsify = {
+    name: 'Order Service',
+    logo: 'assets/images/logo.svg',
+    repo: 'https://github.com/example/orders',
+    portal: {
+      plugins: ['assets/js/glossary.js'],
+      languages: ['assets/js/prism-kotlin.min.js']
+    }
+  };
+</script>
+<script src="assets/faber/portal.js"></script>
+```
+
+An entry of `portal.plugins` or `portal.languages` is a path in your site, or an object with `src` and `integrity` for a file on a CDN. Take a Prism component from the Prism version that `docs/assets/faber/portal.js` names.
+
+The Docsify, Prism and Mermaid versions are Faber's part. A release moves them, with their integrity hashes, in every recorded portal at once.
+
+### Take the portal back
+
+To change the theme or a script itself, take the portal out of Faber's hands.
+
+```console
+$ faber docs eject
+Faber docs eject · /home/you/service
+Stopped recording 8 portal files in .faber.json. Every file under docs/ is still in place.
+```
+
+From then on the whole site is yours. `faber update` writes nothing under `docs/`, `faber check` does not read the portal, and a fix from a later release no longer arrives. `faber docs eject --dry-run` lists the files first.
+
+`faber docs init` is the way back. It records the portal again when the files in `docs/assets/faber/` are still the shipped ones, and names the ones that are not.
+
+## Check the navigation
+
+After adding or moving a page, check the navigation:
 
 ```console
 $ faber docs check
