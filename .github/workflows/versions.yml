@@ -5,9 +5,7 @@ on:
     - cron: "23 6 * * 1"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  issues: write
+permissions: {}
 
 concurrency:
   group: versions-${{ github.ref }}
@@ -18,6 +16,12 @@ jobs:
     name: Compare pinned versions
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The comparison builds and runs code of the repository, so its token can only read.
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.compare.outputs.code }}
+      report: ${{ steps.compare.outputs.report }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,6 +35,8 @@ jobs:
 
       # make and go run turn every failure into one code, and the issue needs to tell an
       # entry behind (1) from a source that gave no answer (2), so the command runs itself.
+      # The report quotes the summaries of advisories, so it ends at a delimiter no one
+      # can write in advance.
       - name: Compare every pinned version with its source
         id: compare
         env:
@@ -40,11 +46,37 @@ jobs:
           go build -o .work/tmp/versions-check ./cmd/versions
           set +e
           .work/tmp/versions-check | tee .work/tmp/versions.txt
-          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          code="${PIPESTATUS[0]}"
+          set -e
+          end="report-$(openssl rand -hex 16)"
+          {
+            echo "code=$code"
+            echo "report<<$end"
+            cat .work/tmp/versions.txt
+            echo "$end"
+          } >> "$GITHUB_OUTPUT"
+
+  issue:
+    name: Keep the issue in step
+    needs: compare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Keep the issue in step
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          CODE: ${{ steps.compare.outputs.code }}
-        run: scripts/versions-issue.sh "$CODE" .work/tmp/versions.txt
+          CODE: ${{ needs.compare.outputs.code }}
+          REPORT: ${{ needs.compare.outputs.report }}
+        run: |
+          mkdir -p .work/tmp
+          printf '%s\n' "$REPORT" > .work/tmp/versions.txt
+          scripts/versions-issue.sh "$CODE" .work/tmp/versions.txt

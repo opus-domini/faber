@@ -21,7 +21,9 @@ case "$code" in
 	;;
 esac
 
-issue="$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+# The open issues are listed, not searched: the search index can lag behind an issue
+# opened a moment before, and a second issue would follow.
+issue="$(gh issue list --state open --limit 1000 --json number,title \
 	--jq ".[] | select(.title == \"$title\") | .number" | head -n 1)"
 
 if [ "$code" = 0 ]; then
