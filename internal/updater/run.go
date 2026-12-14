@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
+	"slices"
 
 	"github.com/opus-domini/faber/internal/audit"
 	"github.com/opus-domini/faber/internal/manifest"
@@ -176,14 +178,28 @@ func (b *batch) planFiles(root *os.Root, prev manifest.Manifest, found, force bo
 		return err
 	}
 	r := &b.report
+	shipped := map[string]bool{}
 	for _, file := range files {
 		op, err := planFile(root, file, prev.ManagedFiles[file.Path], found, force)
 		if err != nil {
 			return err
 		}
+		shipped[file.Path] = true
 		b.ops = append(b.ops, op)
-		r.Changes = append(r.Changes, op.change)
-		tallyAction(&r.Created, &r.Updated, &r.Unchanged, &r.Conflicts, op.change.Action)
+		r.tally(op.change)
+	}
+	for _, name := range slices.Sorted(maps.Keys(prev.ManagedFiles)) {
+		if shipped[name] {
+			continue
+		}
+		op, present, err := planRetired(root, name, prev.ManagedFiles[name], force)
+		if err != nil {
+			return err
+		}
+		if present {
+			b.ops = append(b.ops, op)
+			r.tally(op.change)
+		}
 	}
 	if r.Conflicts > 0 {
 		return nil
@@ -242,7 +258,7 @@ func (b *batch) checkParents(root *os.Root) error {
 		paths = append(paths, manifest.FileName)
 	}
 	for _, op := range b.ops {
-		if op.change.Action == ActionUpdated || op.change.Action == ActionCreated {
+		if op.change.Action != ActionUnchanged {
 			paths = append(paths, op.file.Path)
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -86,7 +87,8 @@ func newUpdateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "update", Args: noArgs, Short: "Bring managed files to this binary's version and verify them",
 		Long: "Replace the files Faber manages with the versions shipped in this binary,\n" +
-			"then verify the result. Files the team owns are never touched.\n\n" +
+			"remove the ones it no longer ships, then verify the result. Files the team\n" +
+			"owns are never touched.\n\n" +
 			"A managed file that was edited locally is a conflict and stops the whole\n" +
 			"update before any write. Keep the edit in a separate skill or in the team's\n" +
 			"instructions, then use --force to take the shipped version.",
@@ -97,7 +99,7 @@ func newUpdateCmd() *cobra.Command {
 		},
 	}
 	cmd.Flags().BoolVar(&opts.DryRun, "dry-run", false, "Show changes and conflicts without writing")
-	cmd.Flags().BoolVar(&opts.Force, "force", false, "Replace locally edited managed files with the shipped versions")
+	cmd.Flags().BoolVar(&opts.Force, "force", false, "Discard local edits to managed files and take this version")
 	return cmd
 }
 
@@ -166,6 +168,7 @@ func printOperation(w io.Writer, s styler, operation, apply string, r updater.Re
 			_, _ = fmt.Fprintf(w, "Installed %d skills in .agents/skills/ and the records guide at specs/README.md.\nProtected .work/ and created .faber.json.\n", len(templates.CanonicalSkillNames()))
 			hint = projectHint(r.Path, "Try `faber spec new expire-stale-reservations --compact`")
 		default:
+			printRows(w, rowIndent, removedRows(r))
 			_, _ = fmt.Fprintf(w, "Applied %s.\n", counted(len(r.Applied), "change"))
 		}
 		_, _ = fmt.Fprintf(w, "All %d checks passed. Faber is ready.\n", r.Verification.PassedCount)
@@ -173,6 +176,18 @@ func printOperation(w io.Writer, s styler, operation, apply string, r updater.Re
 	if hint != "" {
 		printHint(w, s, hint)
 	}
+}
+
+// removedRows names what an update deleted. Everything else it wrote is still there to
+// read, and a deletion is the one change nobody can inspect afterwards.
+func removedRows(r updater.Report) [][]string {
+	var rows [][]string
+	for _, change := range r.Changes {
+		if change.Action == updater.ActionRemoved && slices.Contains(r.Applied, change.Path) {
+			rows = append(rows, []string{"Removed", change.Path})
+		}
+	}
+	return rows
 }
 
 func appliedRows(files []string) [][]string {
@@ -204,6 +219,8 @@ func printPlan(w io.Writer, apply string, r updater.Report) (hint string) {
 			rows = append(rows, []string{"Would create", change.Path})
 		case updater.ActionUpdated:
 			rows = append(rows, []string{"Would update", change.Path, change.Reason})
+		case updater.ActionRemoved:
+			rows = append(rows, []string{"Would remove", change.Path, change.Reason})
 		case updater.ActionConflict:
 			rows = append(rows, []string{"Conflict", change.Path, change.Reason})
 		}

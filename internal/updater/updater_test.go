@@ -1,6 +1,7 @@
 package updater_test
 
 import (
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"maps"
@@ -525,4 +526,250 @@ func TestStoppedRunsNameTheNextStep(t *testing.T) {
 			t.Fatalf("blocked update: %+v %v", r, err)
 		}
 	})
+}
+
+// retire records a file under .agents/skills/ as if an earlier release had installed it.
+// This binary does not ship it, so the next update has to deal with it.
+func retire(t *testing.T, dir, rel, content string, track bool) {
+	t.Helper()
+	name := filepath.Join(dir, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !track {
+		return
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	m, found, err := manifest.ReadFromRoot(root)
+	if err != nil || !found {
+		t.Fatalf("manifest: %v %v", found, err)
+	}
+	m.ManagedFiles[rel] = manifest.HashContent([]byte(content))
+	if err := manifest.WriteToRoot(root, m); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestUpdateRemovesWhatTheHarnessNoLongerShips(t *testing.T) {
+	const (
+		skill   = ".agents/skills/faber-retired/SKILL.md"
+		script  = ".agents/skills/faber-retired/scripts/run.sh"
+		shipped = "---\nname: faber-retired\n---\nshipped by an earlier release\n"
+	)
+	adopt := func(t *testing.T) string {
+		t.Helper()
+		dir := t.TempDir()
+		if _, err := updater.Init(dir, updater.InitOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+	managed := func(t *testing.T, dir string) map[string]string {
+		t.Helper()
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = root.Close() }()
+		m, _, err := manifest.ReadFromRoot(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m.ManagedFiles
+	}
+	exists := func(dir, rel string) bool {
+		_, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(rel)))
+		return err == nil
+	}
+
+	t.Run("an untouched skill goes with its directory", func(t *testing.T) {
+		dir := adopt(t)
+		shippedNow := len(managed(t, dir))
+		retire(t, dir, skill, shipped, true)
+		retire(t, dir, script, "#!/bin/sh\n", true)
+		before := snapshot(t, dir)
+
+		dry, err := updater.Update(dir, updater.Options{DryRun: true})
+		if err != nil || !dry.OK || dry.Removed != 2 || dry.Conflicts != 0 || !dry.ManifestUpdated {
+			t.Fatalf("preview: %+v %v", dry, err)
+		}
+		if !maps.Equal(before, snapshot(t, dir)) {
+			t.Fatal("the preview wrote")
+		}
+		r, err := updater.Update(dir, updater.Options{})
+		if err != nil || !r.OK || r.Removed != 2 || len(r.Applied) != 3 {
+			t.Fatalf("update: %+v %v", r, err)
+		}
+		if exists(dir, ".agents/skills/faber-retired") {
+			t.Fatal("the retired skill directory stayed")
+		}
+		if !exists(dir, ".agents/skills/faber-plan/SKILL.md") {
+			t.Fatal("a shipped skill went with the retired one")
+		}
+		files := managed(t, dir)
+		if _, tracked := files[skill]; tracked || len(files) != shippedNow {
+			t.Fatalf("the manifest still records the retired files: %v", files)
+		}
+		again, err := updater.Update(dir, updater.Options{})
+		if err != nil || !again.OK || again.Removed != 0 || len(again.Applied) != 0 {
+			t.Fatalf("second run: %+v %v", again, err)
+		}
+	})
+
+	t.Run("a team file keeps the directory", func(t *testing.T) {
+		dir := adopt(t)
+		retire(t, dir, skill, shipped, true)
+		retire(t, dir, ".agents/skills/faber-retired/NOTES.md", "ours\n", false)
+		r, err := updater.Update(dir, updater.Options{})
+		if err != nil || !r.OK || r.Removed != 1 {
+			t.Fatalf("update: %+v %v", r, err)
+		}
+		if exists(dir, skill) || !exists(dir, ".agents/skills/faber-retired/NOTES.md") {
+			t.Fatal("expected the skill gone and the team file kept")
+		}
+	})
+
+	t.Run("a local edit is a conflict until forced", func(t *testing.T) {
+		dir := adopt(t)
+		retire(t, dir, skill, shipped, true)
+		if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(skill)), []byte(shipped+"our rule\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		before := snapshot(t, dir)
+		r, err := updater.Update(dir, updater.Options{})
+		if err != nil || r.OK || r.Conflicts != 1 || r.Removed != 0 || len(r.Applied) != 0 {
+			t.Fatalf("update: %+v %v", r, err)
+		}
+		if !strings.Contains(r.NextAction, "faber update --force") {
+			t.Fatalf("next action: %q", r.NextAction)
+		}
+		if !maps.Equal(before, snapshot(t, dir)) {
+			t.Fatal("a refused update wrote")
+		}
+		forced, err := updater.Update(dir, updater.Options{Force: true})
+		if err != nil || !forced.OK || forced.Removed != 1 || exists(dir, skill) {
+			t.Fatalf("forced: %+v %v", forced, err)
+		}
+	})
+
+	t.Run("a file already deleted is only forgotten", func(t *testing.T) {
+		dir := adopt(t)
+		retire(t, dir, skill, shipped, true)
+		if err := os.RemoveAll(filepath.Join(dir, ".agents", "skills", "faber-retired")); err != nil {
+			t.Fatal(err)
+		}
+		r, err := updater.Update(dir, updater.Options{})
+		if err != nil || !r.OK || r.Removed != 0 || !r.ManifestUpdated {
+			t.Fatalf("update: %+v %v", r, err)
+		}
+		if _, tracked := managed(t, dir)[skill]; tracked {
+			t.Fatal("the manifest still records the deleted file")
+		}
+	})
+
+	t.Run("a link in its place is refused", func(t *testing.T) {
+		dir := adopt(t)
+		retire(t, dir, skill, shipped, true)
+		name := filepath.Join(dir, filepath.FromSlash(skill))
+		if err := os.Remove(name); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(filepath.Join(dir, "specs", "README.md"), name); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := updater.Update(dir, updater.Options{Force: true}); err == nil || !strings.Contains(err.Error(), "refusing to remove symlink") {
+			t.Fatalf("expected a refusal, got %v", err)
+		}
+		if !exists(dir, "specs/README.md") {
+			t.Fatal("the link target was removed")
+		}
+	})
+
+	t.Run("a link above it is refused", func(t *testing.T) {
+		dir := adopt(t)
+		retire(t, dir, skill, shipped, true)
+		retire(t, dir, "vault/SKILL.md", shipped, false)
+		if err := os.RemoveAll(filepath.Join(dir, ".agents", "skills", "faber-retired")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(filepath.Join(dir, "vault"), filepath.Join(dir, ".agents", "skills", "faber-retired")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := updater.Update(dir, updater.Options{Force: true}); err == nil || !strings.Contains(err.Error(), "symlink") {
+			t.Fatalf("expected a refusal, got %v", err)
+		}
+		if !exists(dir, "vault/SKILL.md") {
+			t.Fatal("the update removed a file through a link")
+		}
+	})
+
+	t.Run("a directory it cannot write blocks the whole update", func(t *testing.T) {
+		if os.Geteuid() == 0 {
+			t.Skip("root ignores directory permissions")
+		}
+		dir := adopt(t)
+		retire(t, dir, skill, shipped, true)
+		locked := filepath.Join(dir, ".agents", "skills", "faber-retired")
+		if err := os.Chmod(locked, 0o555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(locked, 0o755) })
+		before := snapshot(t, dir)
+		r, err := updater.Update(dir, updater.Options{})
+		if err != nil || r.OK || len(r.Applied) != 0 || len(r.Blockers) != 1 || !strings.Contains(r.Blockers[0], "cannot write "+skill) {
+			t.Fatalf("update: %+v %v", r, err)
+		}
+		if !maps.Equal(before, snapshot(t, dir)) {
+			t.Fatal("a blocked update wrote")
+		}
+	})
+}
+
+// The manifest decides what an update may delete, and it is a file anyone can edit. It
+// can therefore only name files of Faber's own skills and the records guide: an entry
+// for anything else makes the manifest invalid, and nothing is planned from it.
+func TestUpdateNeverRemovesAFileOfTheProject(t *testing.T) {
+	for _, foreign := range []string{"src/main.go", ".github/workflows/ci.yml", ".agents/skills/team/SKILL.md", "specs/2026-12/13-expire-stale-reservations/plan.md"} {
+		t.Run(foreign, func(t *testing.T) {
+			dir := t.TempDir()
+			if _, err := updater.Init(dir, updater.InitOptions{}); err != nil {
+				t.Fatal(err)
+			}
+			const content = "the team wrote this\n"
+			retire(t, dir, foreign, content, false)
+			name := filepath.Join(dir, manifest.FileName)
+			raw, err := os.ReadFile(name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var m map[string]any
+			if err := json.Unmarshal(raw, &m); err != nil {
+				t.Fatal(err)
+			}
+			m["managed_files"].(map[string]any)[foreign] = manifest.HashContent([]byte(content))
+			claimed, err := json.Marshal(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(name, claimed, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			before := snapshot(t, dir)
+			for _, opts := range []updater.Options{{DryRun: true}, {}, {Force: true}} {
+				if _, err := updater.Update(dir, opts); err == nil || !strings.Contains(err.Error(), "outside the files Faber installs") {
+					t.Fatalf("%+v: expected the manifest to be refused, got %v", opts, err)
+				}
+			}
+			if !maps.Equal(before, snapshot(t, dir)) {
+				t.Fatal("a refused manifest led to a write")
+			}
+		})
+	}
 }

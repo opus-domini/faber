@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
+	"strings"
 
 	"github.com/opus-domini/faber/internal/audit"
 	"github.com/opus-domini/faber/internal/manifest"
@@ -23,6 +25,7 @@ const (
 	ActionCreated   Action = "created"
 	ActionUpdated   Action = "updated"
 	ActionUnchanged Action = "unchanged"
+	ActionRemoved   Action = "removed"
 	ActionConflict  Action = "conflict"
 )
 
@@ -44,6 +47,7 @@ type Plan struct {
 	Created         int      `json:"created"`
 	Updated         int      `json:"updated"`
 	Unchanged       int      `json:"unchanged"`
+	Removed         int      `json:"removed"`
 	Conflicts       int      `json:"conflicts"`
 	ManifestUpdated bool     `json:"manifest_updated"`
 	Workspace       []string `json:"workspace"`
@@ -193,6 +197,47 @@ func planExistingFile(root *os.Root, info os.FileInfo, rel string, f templates.F
 	}, nil
 }
 
+// planRetired plans the removal of a file an earlier version installed and this one no
+// longer ships. A file the team edited is a conflict, like any other managed file. One
+// that is already gone needs nothing: the next manifest simply stops recording it.
+func planRetired(root *os.Root, name, baseHash string, force bool) (plannedOp, bool, error) {
+	rel, err := safefs.CleanRel(name)
+	if err != nil {
+		return plannedOp{}, false, err
+	}
+	if err := safefs.RejectAncestorSymlinks(root, rel); err != nil {
+		return plannedOp{}, false, err
+	}
+	info, err := root.Lstat(rel)
+	if errors.Is(err, fs.ErrNotExist) {
+		return plannedOp{}, false, nil
+	}
+	if err != nil {
+		return plannedOp{}, false, fmt.Errorf("stat %s: %w", name, err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 {
+		return plannedOp{}, false, fmt.Errorf("refusing to remove symlink at %s", name)
+	}
+	if !info.Mode().IsRegular() {
+		return plannedOp{}, false, fmt.Errorf("expected a regular file at %s", name)
+	}
+	existing, err := root.ReadFile(rel)
+	if err != nil {
+		return plannedOp{}, false, fmt.Errorf("read existing %s: %w", name, err)
+	}
+	op := plannedOp{rel: rel, file: templates.File{Path: name}, previousHash: manifest.HashContent(existing)}
+	switch {
+	case op.previousHash == baseHash:
+		op.change = Change{Path: name, Action: ActionRemoved, Reason: "no longer part of the harness"}
+	case force:
+		op.change = Change{Path: name, Action: ActionRemoved, Reason: "removed with --force"}
+	default:
+		op.change = Change{Path: name, Action: ActionConflict, Reason: "locally modified, and no longer part of the harness"}
+		op.nextHash = baseHash
+	}
+	return op, true, nil
+}
+
 func conflictReason(manifestFound bool, baseHash string) string {
 	switch {
 	case !manifestFound:
@@ -208,7 +253,7 @@ func applyOp(root *os.Root, op plannedOp) error {
 	if op.change.Action == ActionCreated {
 		return safefs.CreateFileMode(root, op.rel, op.file.Content, op.perm)
 	}
-	if op.change.Action != ActionUpdated {
+	if op.change.Action != ActionUpdated && op.change.Action != ActionRemoved {
 		return nil
 	}
 	current, err := safefs.ReadRegularNoSymlink(root, op.rel)
@@ -218,8 +263,28 @@ func applyOp(root *os.Root, op plannedOp) error {
 	if manifest.HashContent(current) != op.previousHash {
 		return fmt.Errorf("%s changed since planning", op.rel)
 	}
+	if op.change.Action == ActionRemoved {
+		if err := root.Remove(op.rel); err != nil {
+			return err
+		}
+		pruneSkillDirs(root, path.Dir(op.rel))
+		return nil
+	}
 	// Publish mode repairs through a fresh inode. A chmod could affect a hard link outside the project.
 	return safefs.WriteFileAtomic(root, op.file.Path, op.file.Content, op.perm)
+}
+
+// pruneSkillDirs removes the directories a retired skill leaves empty. A directory that
+// still holds a team file stays, because removing one that has entries fails, and so
+// does everything outside .agents/skills/. The file is already gone when this runs, so
+// a directory that cannot be removed does not fail the update: Git never tracked it.
+func pruneSkillDirs(root *os.Root, dir string) {
+	const skills = ".agents/skills/"
+	for ; strings.HasPrefix(dir, skills); dir = path.Dir(dir) {
+		if err := root.Remove(dir); err != nil {
+			return
+		}
+	}
 }
 
 func filePerm(executable bool) os.FileMode {
@@ -229,16 +294,19 @@ func filePerm(executable bool) os.FileMode {
 	return 0o644
 }
 
-func tallyAction(created, updated, unchanged, conflicts *int, action Action) {
-	switch action {
+func (p *Plan) tally(change Change) {
+	p.Changes = append(p.Changes, change)
+	switch change.Action {
 	case ActionCreated:
-		*created++
+		p.Created++
 	case ActionUpdated:
-		*updated++
+		p.Updated++
 	case ActionUnchanged:
-		*unchanged++
+		p.Unchanged++
+	case ActionRemoved:
+		p.Removed++
 	case ActionConflict:
-		*conflicts++
+		p.Conflicts++
 	}
 }
 

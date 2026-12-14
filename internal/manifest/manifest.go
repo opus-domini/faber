@@ -160,7 +160,21 @@ func validateManagedKey(k string) error {
 	if cleaned != k || cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") {
 		return fmt.Errorf("invalid %s: unsafe managed_files path %q", FileName, k)
 	}
+	if !Managed(k) {
+		return fmt.Errorf("invalid %s: managed_files path %q is outside the files Faber installs", FileName, k)
+	}
 	return nil
+}
+
+// Managed reports whether Faber may own a path: a file of one of its own skills, or the
+// records guide. The manifest can record nothing else, so an update can never replace
+// or remove a file of the project.
+func Managed(name string) bool {
+	if name == "specs/README.md" {
+		return true
+	}
+	skill, file, inside := strings.Cut(strings.TrimPrefix(name, ".agents/skills/faber-"), "/")
+	return strings.HasPrefix(name, ".agents/skills/faber-") && inside && skill != "" && file != ""
 }
 
 // ReadFromRoot reads and validates .faber.json inside a confined os.Root.

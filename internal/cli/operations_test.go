@@ -426,6 +426,50 @@ func TestPlanWording(t *testing.T) {
 	assertFile(t, "specs/README.md", "team")
 }
 
+// A release can retire a skill. A project still on the earlier release passes its check,
+// the preview names the file that goes, and so does the update: a deletion is the one
+// change nobody can read afterwards.
+func TestUpdateNamesWhatItRemoves(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	const (
+		retired = ".agents/skills/faber-retired/SKILL.md"
+		content = "---\nname: faber-retired\ndescription: Shipped by an earlier release.\n---\n"
+	)
+	putFile(t, retired, content)
+	raw, err := os.ReadFile(".faber.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	m["managed_files"].(map[string]any)[retired] = digest(content)
+	earlier, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	putFile(t, ".faber.json", string(earlier))
+
+	if out := cliResult(t, 0, "check"); !strings.Contains(out, "managed files to update: 1") || !strings.Contains(out, "Hint: Run `faber update --dry-run`") {
+		t.Fatal(out)
+	}
+	preview := cliResult(t, 0, "update", "--dry-run")
+	if !strings.Contains(preview, "\n  Would remove  "+retired+"  no longer part of the harness\n  Would write   .faber.json\nDry run. No files written.\nHint: Run `faber update` to apply\n") {
+		t.Fatal(preview)
+	}
+	assertFile(t, retired, content)
+	applied := cliResult(t, 0, "update")
+	if !strings.Contains(applied, "\n  Removed  "+retired+"\nApplied 2 changes.\nAll 6 checks passed. Faber is ready.\n") {
+		t.Fatal(applied)
+	}
+	assertMissing(t, ".agents/skills/faber-retired")
+	if out := cliResult(t, 0, "update"); !strings.Contains(out, "Already verified. No changes required.") {
+		t.Fatal(out)
+	}
+}
+
 func TestPortalRecovery(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cliResult(t, 0, "init")

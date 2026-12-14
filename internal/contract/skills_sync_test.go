@@ -48,6 +48,9 @@ func TestSkillsCanonicalSync(t *testing.T) {
 	}
 
 	for _, f := range canonical {
+		if !manifest.Managed(f.Path) {
+			t.Errorf("%s is shipped outside the files a manifest may record", f.Path)
+		}
 		repoPath := filepath.Join("../..", filepath.FromSlash(f.Path))
 		got, readErr := os.ReadFile(repoPath)
 		if readErr != nil {

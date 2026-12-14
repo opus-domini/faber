@@ -47,8 +47,42 @@ func TestManifestRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+// The manifest names what Faber owns in a project, and an update may replace or remove
+// exactly that. Only a file of one of Faber's own skills, or the records guide, fits.
+func TestManagedNamespace(t *testing.T) {
+	for name, want := range map[string]bool{
+		"specs/README.md":                            true,
+		".agents/skills/faber-plan/SKILL.md":         true,
+		".agents/skills/faber-preview/assets/a.html": true,
+		".agents/skills/faber-/SKILL.md":             false,
+		".agents/skills/faber-plan":                  false,
+		".agents/skills/faber-plan/":                 false,
+		".agents/skills/team/SKILL.md":               false,
+		".agents/skills/SKILL.md":                    false,
+		"specs/2026-12/13-a-b-c/requirements.md":     false,
+		"specs/readme.md":                            false,
+		"src/main.go":                                false,
+		".git/description":                           false,
+		".env":                                       false,
+		"AGENTS.md":                                  false,
+	} {
+		if got := manifest.Managed(name); got != want {
+			t.Errorf("Managed(%q) = %v, want %v", name, got, want)
+		}
+		claimed := strings.Replace(valid, `"managed_files":{}`, `"managed_files":{"`+name+`":"`+manifest.HashContent(nil)+`"}`, 1)
+		if _, err := manifest.Parse([]byte(claimed)); (err == nil) != want {
+			t.Errorf("Parse with %q: %v, want accepted = %v", name, err, want)
+		}
+	}
+}
+
 func FuzzParse(f *testing.F) {
-	seeds := []string{valid, "", "[]", `{"schema_version":999}`, valid + valid}
+	seeds := []string{
+		valid, "", "[]", `{"schema_version":999}`, valid + valid,
+		strings.Replace(valid, `{}}`, `{"specs/README.md":"`+manifest.HashContent(nil)+`"}}`, 1),
+		strings.Replace(valid, `{}}`, `{"src/main.go":"`+manifest.HashContent(nil)+`"}}`, 1),
+	}
 	for _, s := range seeds {
 		f.Add([]byte(s))
 	}
@@ -72,6 +106,9 @@ func FuzzParse(f *testing.F) {
 		for k, v := range m.ManagedFiles {
 			if k == "" || k == "." || k == ".." || strings.HasPrefix(k, "/") || strings.Contains(k, `\`) || strings.HasPrefix(k, "../") {
 				t.Fatalf("parsed unsafe managed_files key %q", k)
+			}
+			if !manifest.Managed(k) {
+				t.Fatalf("parsed a managed_files key outside what Faber installs: %q", k)
 			}
 			if !strings.HasPrefix(v, "sha256:") || len(v) != len("sha256:")+64 {
 				t.Fatalf("parsed invalid digest %q for %q", v, k)
