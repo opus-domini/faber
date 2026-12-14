@@ -36,6 +36,15 @@ jobs:
       - name: Run ci-fast
         run: make ci-fast
 
+      # A release pull request cannot merge while a pinned version is behind its source.
+      # Only this step reaches the network, so an outage of a source holds a release and
+      # nothing else.
+      - name: Compare every pinned version with its source
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--branches--main')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make versions-check
+
       - name: Publish coverage summary
         if: always()
         run: |

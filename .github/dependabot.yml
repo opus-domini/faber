@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A release counts seven days after its publication, as in make versions-check.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
       include: scope
@@ -11,6 +14,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A release counts seven days after its publication, as in make versions-check.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: chore
       include: scope
