@@ -65,6 +65,13 @@ func Init(root *os.Root, lang string, recorded, preview bool) (files, unlinked [
 	for _, page := range orphans {
 		unlinked = append(unlinked, "docs/"+page)
 	}
+	// The portal files and the manifest are written between this plan and these files, so
+	// a directory that refuses one of them has to stop the run here.
+	for _, file := range pending {
+		if err := safefs.CheckWritable(root, file.Path); err != nil {
+			return nil, nil, err
+		}
+	}
 	files = make([]string, 0, len(pending))
 	for _, file := range pending {
 		if !preview {

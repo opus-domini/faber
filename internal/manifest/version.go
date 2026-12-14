@@ -14,6 +14,10 @@ var ErrDowngrade = errors.New("refusing faber downgrade")
 // ErrDevelopmentBuild prevents promoting an unversioned binary over a release.
 var ErrDevelopmentBuild = errors.New("a dev build cannot write to a harness installed by a release")
 
+// ErrOtherRelease refuses to add files to a harness that another release installed. The
+// manifest names one release for everything it records, so the update comes first.
+var ErrOtherRelease = errors.New("the harness is on another faber release")
+
 // devBuild is the version of a binary built outside a release. It names no release.
 const devBuild = "dev"
 
@@ -55,6 +59,20 @@ func CheckTransition(previous, target string) error {
 	}
 	if semver.Compare(releaseTag(previous), releaseTag(target)) > 0 {
 		return fmt.Errorf("%w from %s to %s", ErrDowngrade, previous, target)
+	}
+	return nil
+}
+
+// CheckSameRelease is the rule for a command that adds files to what a harness records:
+// the binary must be on the release the manifest names. An older binary and a dev build
+// over a release are refused as CheckTransition refuses them, and a newer binary is sent
+// to the update.
+func CheckSameRelease(previous, target string) error {
+	if err := CheckTransition(previous, target); err != nil {
+		return err
+	}
+	if previous != target && !SameRelease(previous, target) {
+		return fmt.Errorf("%w: %s names %s and this binary is %s", ErrOtherRelease, FileName, previous, target)
 	}
 	return nil
 }

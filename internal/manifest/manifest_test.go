@@ -307,3 +307,34 @@ func TestSetLanguages(t *testing.T) {
 		t.Fatalf("the repair touched more than the languages: %+v %v", got, err)
 	}
 }
+
+// A command that adds files to a harness needs the binary on the release the manifest
+// names. Each other case is refused with its own reason, because each has its own fix.
+func TestSameReleaseRule(t *testing.T) {
+	for _, tc := range []struct {
+		previous, target string
+		want             error
+	}{
+		{"0.3.0", "0.3.0", nil},
+		{"0.3.0", "v0.3.0", nil},
+		{"dev", "dev", nil},
+		{"0.2.0", "0.3.0", manifest.ErrOtherRelease},
+		{"dev", "0.3.0", manifest.ErrOtherRelease},
+		{"0.3.0-rc.1", "0.3.0", manifest.ErrOtherRelease},
+		{"0.4.0", "0.3.0", manifest.ErrDowngrade},
+		{"0.3.0", "0.3.0-rc.1", manifest.ErrDowngrade},
+		{"0.3.0", "dev", manifest.ErrDevelopmentBuild},
+	} {
+		err := manifest.CheckSameRelease(tc.previous, tc.target)
+		if !errors.Is(err, tc.want) || (tc.want == nil && err != nil) {
+			t.Errorf("%s under a %s binary: got %v, want %v", tc.previous, tc.target, err, tc.want)
+		}
+	}
+	const told = "the harness is on another faber release: .faber.json names 0.2.0 and this binary is 0.3.0"
+	if err := manifest.CheckSameRelease("0.2.0", "0.3.0"); err == nil || err.Error() != told {
+		t.Errorf("message: %v", err)
+	}
+	if err := manifest.CheckSameRelease("0.3.0", "not a version"); err == nil || errors.Is(err, manifest.ErrOtherRelease) {
+		t.Errorf("an invalid version: %v", err)
+	}
+}

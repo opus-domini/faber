@@ -145,3 +145,73 @@ func TestReadOnlyDestination(t *testing.T) {
 		}
 	}
 }
+
+// A portal file that appears between the plan and the write stops the run. The manifest
+// is written last, so it still records no portal, and the report names the files the
+// run wrote and nothing else.
+func TestInterruptedPortalRecordsNothing(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Init(dir, InitOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	before, recorded, err := portalBaseline(root)
+	if err != nil || recorded {
+		t.Fatal(recorded, err)
+	}
+	b, planned, err := planPortal(root, before)
+	if err != nil || len(planned.Recorded) < 3 || !slices.Equal(planned.Created, planned.Recorded) {
+		t.Fatal(planned, err)
+	}
+	adopted, err := root.ReadFile(manifest.FileName)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Someone writes the third file after the plan.
+	const late = "written after the plan\n"
+	third := planned.Recorded[2]
+	if err := root.MkdirAll(filepath.Dir(third), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.WriteFile(third, []byte(late), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stopped, err := writePortal(root, &b, planned)
+	if err == nil {
+		t.Fatal("the run replaced a file that appeared after its plan")
+	}
+	if !slices.Equal(stopped.Created, planned.Recorded[:2]) || len(stopped.Recorded) != 0 || len(stopped.Conflicts) != 0 {
+		t.Fatalf("the report of a stopped run: %+v", stopped)
+	}
+	for _, name := range stopped.Created {
+		if _, err := root.Lstat(name); err != nil {
+			t.Fatal(name, err)
+		}
+	}
+	if data, err := root.ReadFile(third); err != nil || string(data) != late {
+		t.Fatalf("the newer content was lost: %q %v", data, err)
+	}
+	if after, err := root.ReadFile(manifest.FileName); err != nil || !bytes.Equal(after, adopted) {
+		t.Fatalf("the manifest moved on without the portal: %v", err)
+	}
+
+	// The next run finds the conflict before it writes. Once the team moves its file out
+	// of the way, a run creates the rest and records the two files written earlier as
+	// they are.
+	again, err := RecordPortal(root, false)
+	if err != nil || !slices.Equal(again.Conflicts, []string{third}) || len(again.Created) != 0 {
+		t.Fatalf("the run after the interruption: %+v %v", again, err)
+	}
+	if err := root.Remove(third); err != nil {
+		t.Fatal(err)
+	}
+	done, err := RecordPortal(root, false)
+	if err != nil || !slices.Equal(done.Created, planned.Recorded[2:]) || !slices.Equal(done.Recorded, planned.Recorded) {
+		t.Fatalf("the run that finishes the job: %+v %v", done, err)
+	}
+}

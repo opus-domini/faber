@@ -341,3 +341,161 @@ func TestUpdateRefusesASymlinkedPortalFile(t *testing.T) {
 		})
 	}
 }
+
+// names rewrites the release the manifest names, as a release build would have left it.
+func names(t *testing.T, dir, version string) []byte {
+	t.Helper()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	m, found, err := manifest.ReadFromRoot(root)
+	if err != nil || !found {
+		t.Fatalf("manifest: %v %v", found, err)
+	}
+	m.FaberVersion = version
+	if err := manifest.WriteToRoot(root, m); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := root.ReadFile(manifest.FileName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+// The two commands that change what the manifest records about the portal follow the
+// version rule of an update. This binary is a dev build, which never writes over a
+// harness that a release installed.
+func TestPortalCommandsFollowTheVersionRule(t *testing.T) {
+	for name, project := range map[string]func(*testing.T) string{
+		"a recorded portal": withPortal,
+		"no portal yet": func(t *testing.T) string {
+			dir := t.TempDir()
+			if _, err := updater.Init(dir, updater.InitOptions{}); err != nil {
+				t.Fatal(err)
+			}
+			return dir
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := project(t)
+			released := names(t, dir, "0.3.0")
+			// A recorded portal lost the team's page, which docs init would write back.
+			_ = os.Remove(filepath.Join(dir, "docs", "index.html"))
+			before := snapshot(t, dir)
+			root, err := os.OpenRoot(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = root.Close() }()
+			for _, preview := range []bool{true, false} {
+				if recorded, err := updater.RecordPortal(root, preview); !errors.Is(err, manifest.ErrDevelopmentBuild) || len(recorded.Created)+len(recorded.Recorded) != 0 {
+					t.Fatalf("preview=%v: record: %+v %v", preview, recorded, err)
+				}
+				ejected, err := updater.EjectPortal(root, preview)
+				if name == "a recorded portal" {
+					if !errors.Is(err, manifest.ErrDevelopmentBuild) || len(ejected) != 0 {
+						t.Fatalf("preview=%v: eject: %v %v", preview, ejected, err)
+					}
+				} else if !errors.Is(err, updater.ErrPortalNotRecorded) {
+					t.Fatalf("preview=%v: eject without a portal: %v", preview, err)
+				}
+			}
+			if !maps.Equal(before, snapshot(t, dir)) || content(t, dir, manifest.FileName) != string(released) {
+				t.Fatal("a refused command wrote a file")
+			}
+		})
+	}
+}
+
+// Every write of a plan is checked before the first one starts, in a dry run as well.
+// A manifest that cannot be written would otherwise leave portal files nobody records.
+func TestPortalCommandsCheckEveryDestinationFirst(t *testing.T) {
+	readOnly := func(t *testing.T, dir string) {
+		t.Helper()
+		if err := os.Chmod(dir, 0o555); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	}
+	t.Run("record", func(t *testing.T) {
+		dir := t.TempDir()
+		if _, err := updater.Init(dir, updater.InitOptions{}); err != nil {
+			t.Fatal(err)
+		}
+		// The portal directory can take the files. The directory of the manifest cannot.
+		if err := os.MkdirAll(filepath.Join(dir, "docs", "assets", "faber"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		before := snapshot(t, dir)
+		readOnly(t, dir)
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = root.Close() }()
+		for _, preview := range []bool{true, false} {
+			recorded, err := updater.RecordPortal(root, preview)
+			if err == nil || err.Error() != "cannot write .faber.json under ." || len(recorded.Created)+len(recorded.Recorded) != 0 {
+				t.Fatalf("preview=%v: %+v %v", preview, recorded, err)
+			}
+			if !maps.Equal(before, snapshot(t, dir)) {
+				t.Fatalf("preview=%v: portal files were written before the manifest was found read-only", preview)
+			}
+		}
+	})
+	t.Run("eject", func(t *testing.T) {
+		dir := withPortal(t)
+		before := snapshot(t, dir)
+		readOnly(t, dir)
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = root.Close() }()
+		for _, preview := range []bool{true, false} {
+			if ejected, err := updater.EjectPortal(root, preview); err == nil || err.Error() != "cannot write .faber.json under ." || len(ejected) != 0 {
+				t.Fatalf("preview=%v: %v %v", preview, ejected, err)
+			}
+			if !maps.Equal(before, snapshot(t, dir)) {
+				t.Fatalf("preview=%v: the manifest changed", preview)
+			}
+		}
+	})
+}
+
+// A manifest that an earlier release wrote is schema 3. The run that records the portal
+// raises it, so that a release which knows only schema 3 refuses the file and never
+// reads the portal paths as damage.
+func TestRecordingThePortalRaisesTheSchema(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := updater.Init(dir, updater.InitOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	name := filepath.Join(dir, manifest.FileName)
+	current := content(t, dir, manifest.FileName)
+	earlier := strings.Replace(current, `"schema_version": 4`, `"schema_version": 3`, 1)
+	if earlier == current {
+		t.Fatalf("no schema 4 to lower in:\n%s", current)
+	}
+	if err := os.WriteFile(name, []byte(earlier), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	if preview, err := updater.RecordPortal(root, true); err != nil || len(preview.Recorded) == 0 || content(t, dir, manifest.FileName) != earlier {
+		t.Fatalf("dry run: %+v %v", preview, err)
+	}
+	if recorded, err := updater.RecordPortal(root, false); err != nil || len(recorded.Recorded) == 0 {
+		t.Fatalf("record: %+v %v", recorded, err)
+	}
+	m, found, err := manifest.ReadFromRoot(root)
+	if err != nil || !found || m.SchemaVersion != manifest.CurrentSchemaVersion || !m.RecordsPortal() {
+		t.Fatalf("schema %d, portal %v: %v", m.SchemaVersion, m.RecordsPortal(), err)
+	}
+}

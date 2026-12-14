@@ -2,7 +2,6 @@ package updater
 
 import (
 	"errors"
-	"fmt"
 	"maps"
 	"os"
 	"slices"
@@ -11,10 +10,6 @@ import (
 	"github.com/opus-domini/faber/internal/templates"
 	"github.com/opus-domini/faber/pkg/faber"
 )
-
-// ErrOtherRelease refuses to record the portal beside a harness of another release. The
-// manifest names one release for everything it records.
-var ErrOtherRelease = errors.New("the harness is on another faber release")
 
 // PortalReport names what handing the documentation portal to Faber writes.
 type PortalReport struct {
@@ -52,17 +47,22 @@ func RecordPortal(root *os.Root, preview bool) (PortalReport, error) {
 	if preview {
 		return planned, nil
 	}
+	return writePortal(root, &b, planned)
+}
+
+// writePortal applies a planned portal. The manifest is written last, so a run that
+// stops recorded nothing: its report lists the files it wrote and no more.
+func writePortal(root *os.Root, b *batch, planned PortalReport) (PortalReport, error) {
 	if err := b.apply(root); err != nil {
-		// The manifest is written last, so a run that stopped recorded nothing.
-		none.Created = append(none.Created, b.report.Applied...)
-		return none, err
+		return PortalReport{Created: append([]string{}, b.report.Applied...), Conflicts: []string{}, Recorded: []string{}}, err
 	}
 	return planned, nil
 }
 
-// portalBaseline reads the manifest the portal would be recorded in. recorded is true
-// when it already names the portal, which faber update then keeps current. A manifest
-// of another release is refused.
+// portalBaseline reads the manifest the portal would be recorded in. A manifest of
+// another release is refused before anything else, so no binary creates a file of the
+// site beside a harness it did not install. recorded is true when the manifest already
+// names the portal, which faber update then keeps current.
 func portalBaseline(root *os.Root) (before manifest.Manifest, recorded bool, err error) {
 	before, found, err := manifest.ReadFromRoot(root)
 	if err != nil {
@@ -71,17 +71,10 @@ func portalBaseline(root *os.Root) (before manifest.Manifest, recorded bool, err
 	if !found {
 		return before, false, manifest.ErrMissing
 	}
-	if before.RecordsPortal() {
-		return before, true, nil
-	}
-	target := faber.Version()
-	if err := manifest.CheckTransition(before.FaberVersion, target); err != nil {
+	if err := manifest.CheckSameRelease(before.FaberVersion, faber.Version()); err != nil {
 		return before, false, err
 	}
-	if before.FaberVersion != target && !manifest.SameRelease(before.FaberVersion, target) {
-		return before, false, fmt.Errorf("%w: .faber.json names %s and this binary is %s", ErrOtherRelease, before.FaberVersion, target)
-	}
-	return before, false, nil
+	return before, before.RecordsPortal(), nil
 }
 
 // planPortal plans every portal file against a manifest that records none of them, and
@@ -125,6 +118,10 @@ var ErrPortalNotRecorded = errors.New("nothing to eject: .faber.json records no 
 // lock. The manifest stops recording the portal files, and no file is touched: from then
 // on an update writes nothing under docs/ and the check does not read the portal. It
 // returns the paths the manifest no longer records. With preview nothing is written.
+//
+// The version rule is the one of an update. A newer binary may eject, because a team
+// that edited a portal file must be able to leave before the update that would stop on
+// it. An older binary and a dev build over a release never rewrite the manifest.
 func EjectPortal(root *os.Root, preview bool) ([]string, error) {
 	before, found, err := manifest.ReadFromRoot(root)
 	if err != nil {
@@ -135,6 +132,9 @@ func EjectPortal(root *os.Root, preview bool) ([]string, error) {
 	}
 	if !before.RecordsPortal() {
 		return nil, ErrPortalNotRecorded
+	}
+	if err := manifest.CheckTransition(before.FaberVersion, faber.Version()); err != nil {
+		return nil, err
 	}
 	b := batch{before: before, after: before}
 	b.report.ManifestUpdated = true

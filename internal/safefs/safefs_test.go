@@ -239,3 +239,47 @@ func TestCauseDropsOnlyTheSystemCallAndPath(t *testing.T) {
 		t.Errorf("plain error changed to %v", got)
 	}
 }
+
+// A plan asks whether each write could start before the first one does. The answer comes
+// from the closest directory that exists, so a file several missing directories deep is
+// judged by the one that would have to create them.
+func TestCheckWritableReadsTheClosestExistingParent(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	for _, name := range []string{"open", "closed"} {
+		if err := root.Mkdir(name, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := root.WriteFile("open/file", []byte("text"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Chmod("closed", 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(filepath.Join(dir, "closed"), 0o755) })
+
+	for rel, want := range map[string]string{
+		"new.md":             "",
+		"open/new.md":        "",
+		"open/a/b/new.md":    "",
+		"missing/a/new.md":   "",
+		"closed/new.md":      "cannot write closed/new.md under closed",
+		"closed/a/b/new.md":  "cannot write closed/a/b/new.md under closed",
+		"open/file/new.md":   "cannot write open/file/new.md under open/file",
+		"open/file/a/new.md": "cannot write open/file/a/new.md under open/file",
+	} {
+		err := safefs.CheckWritable(root, rel)
+		if got := fmt.Sprint(err); (want == "" && err != nil) || (want != "" && got != want) {
+			t.Errorf("%s: got %v, want %q", rel, err, want)
+		}
+	}
+	// The question creates nothing.
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 2 {
+		t.Fatalf("the check left something behind: %v %v", entries, err)
+	}
+}

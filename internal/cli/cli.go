@@ -252,7 +252,7 @@ func errorCodeAndHint(err error, cmd *cobra.Command) (code, hint string) {
 		return errCodeOperational, projectHint(selectedDir(cmd), "To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new page")
 	case errors.Is(err, errPortalConflict):
 		return errCodeOperational, projectHint(selectedDir(cmd), "Move the named files out of that directory, which belongs to Faber, then run `faber docs init` again")
-	case errors.Is(err, updater.ErrOtherRelease):
+	case errors.Is(err, manifest.ErrOtherRelease):
 		return errCodeOperational, projectHint(selectedDir(cmd), "Run `faber update` to bring the harness to this binary's release, then run `faber docs init` again")
 	case errors.Is(err, manifest.ErrDowngrade), errors.Is(err, manifest.ErrDevelopmentBuild):
 		return errCodeOperational, "Install the recorded faber release or a newer one before writing"
