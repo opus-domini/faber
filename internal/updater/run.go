@@ -3,10 +3,8 @@ package updater
 import (
 	"errors"
 	"fmt"
-	"io/fs"
 	"maps"
 	"os"
-	"path"
 	"slices"
 
 	"github.com/opus-domini/faber/internal/audit"
@@ -269,8 +267,7 @@ func (b *batch) apply(root *os.Root) error {
 	return err
 }
 
-// Check the closest existing parent without creating probe files. Actual I/O
-// can still fail after planning, for example after a permissions change.
+// checkParents asks whether every write of the plan could start.
 func (b *batch) checkParents(root *os.Root) error {
 	paths := append([]string{}, b.report.Workspace...)
 	if b.report.ManifestUpdated {
@@ -282,18 +279,8 @@ func (b *batch) checkParents(root *os.Root) error {
 		}
 	}
 	for _, file := range paths {
-		for parent := path.Dir(file); ; parent = path.Dir(parent) {
-			info, err := root.Lstat(parent)
-			if parent != "." && errors.Is(err, fs.ErrNotExist) {
-				continue
-			}
-			if err != nil {
-				return err
-			}
-			if !info.IsDir() || info.Mode().Perm()&0o222 == 0 {
-				return fmt.Errorf("cannot write %s under %s", file, parent)
-			}
-			break
+		if err := safefs.CheckWritable(root, file); err != nil {
+			return err
 		}
 	}
 	return nil

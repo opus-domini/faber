@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -14,9 +15,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/spf13/cobra"
+
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/safefs"
 	"github.com/opus-domini/faber/internal/templates"
+	"github.com/opus-domini/faber/pkg/faber"
 )
 
 func putFile(t *testing.T, name, content string) {
@@ -588,6 +592,128 @@ func TestEjectHandsThePortalBack(t *testing.T) {
 		t.Fatal(told)
 	}
 	assertFile(t, theme, "ours now\n")
+}
+
+// names rewrites the release the manifest names, as a release build would have left it.
+func names(t *testing.T, version string) string {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal([]byte(readFile(t, ".faber.json")), &m); err != nil {
+		t.Fatal(err)
+	}
+	m["faber_version"] = version
+	raw, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	putFile(t, ".faber.json", string(raw)+"\n")
+	return string(raw) + "\n"
+}
+
+// docs init and docs eject change what the manifest records, so the version rule of an
+// update holds for both. This binary is a dev build: it never writes over a harness
+// that a release installed, not even a missing file of the team.
+func TestPortalCommandsRefuseAnotherRelease(t *testing.T) {
+	const told = "Error: a dev build cannot write to a harness installed by a release\n" +
+		"Hint: Install the recorded faber release or a newer one before writing\n"
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	cliResult(t, 0, "docs", "init")
+	if err := os.Remove("docs/index.html"); err != nil {
+		t.Fatal(err)
+	}
+	released := names(t, "0.3.0")
+	site := siteFiles(t)
+	for _, args := range [][]string{{"docs", "eject"}, {"docs", "eject", "--dry-run"}, {"docs", "init"}, {"docs", "init", "--dry-run"}} {
+		if got := cliError(t, args...); got != told {
+			t.Fatalf("%v:\n%s", args, got)
+		}
+		assertFile(t, ".faber.json", released)
+		if !maps.Equal(siteFiles(t), site) {
+			t.Fatalf("%v wrote under docs/", args)
+		}
+	}
+
+	// A binary newer than the harness is sent to the update, with the command to repeat.
+	docs, _, err := newRoot(defaultDeps()).Find([]string{"docs", "init"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := manifest.CheckSameRelease("0.2.0", "0.3.0")
+	if _, hint := errorCodeAndHint(other, docs); !errors.Is(other, manifest.ErrOtherRelease) || hint != "Run `faber update` to bring the harness to this binary's release, then run `faber docs init` again" {
+		t.Fatalf("%v: %q", other, hint)
+	}
+}
+
+// Every destination is checked before the first write, the team's files included. A
+// directory that cannot take one of them stops docs init before the portal is recorded.
+func TestDocsInitChecksEveryDestinationFirst(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	if err := os.MkdirAll("docs/internals/adr", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod("docs/internals/adr", 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod("docs/internals/adr", 0o755) })
+	adopted := readFile(t, ".faber.json")
+	for _, args := range [][]string{{"docs", "init", "--dry-run"}, {"docs", "init"}} {
+		if got := cliError(t, args...); got != "Error: cannot write docs/internals/adr/README.md under docs/internals/adr\n" {
+			t.Fatalf("%v:\n%s", args, got)
+		}
+		assertFile(t, ".faber.json", adopted)
+		if files := siteFiles(t); len(files) != 0 {
+			t.Fatalf("%v created %v", args, slices.Sorted(maps.Keys(files)))
+		}
+	}
+	if err := os.Chmod("docs/internals/adr", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if out := cliResult(t, 0, "docs", "init"); !strings.Contains(out, "Created 14 documentation files. Navigation verified.") {
+		t.Fatal(out)
+	}
+}
+
+// A run that stops while writing lists what it wrote and leaves the result to the error,
+// in text and in JSON. Nothing in the report claims that the portal was recorded.
+func TestDocsInitReportsAStoppedRun(t *testing.T) {
+	stopped := errors.New("docs/assets/faber/mermaid.js changed since planning")
+	written := siteReport{files: []string{"docs/assets/faber/adr.js", "docs/assets/faber/copy-code.js"}}
+	run := func(t *testing.T, args ...string) (string, error) {
+		t.Helper()
+		root := newRoot(defaultDeps())
+		var out bytes.Buffer
+		root.SetOut(&out)
+		root.SetErr(io.Discard)
+		root.SetArgs(append(args, "docs", "init"))
+		cmd, _, err := root.Find([]string{"docs", "init"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+			return finishSite(cmd, "/home/you/service", "en", false, written, stopped)
+		}
+		err = root.ExecuteContext(t.Context())
+		return out.String(), err
+	}
+	text, err := run(t)
+	if !errors.Is(err, stopped) || text != "Faber docs init · /home/you/service\n  Applied  docs/assets/faber/adr.js\n  Applied  docs/assets/faber/copy-code.js\n" {
+		t.Fatalf("%v\n%s", err, text)
+	}
+	raw, err := run(t, "--json")
+	var report struct {
+		OK       bool
+		Files    []string
+		Recorded []string
+		Failure  string
+	}
+	if !errors.Is(err, faber.ErrCheckFailed) || json.Unmarshal([]byte(raw), &report) != nil {
+		t.Fatalf("%v\n%s", err, raw)
+	}
+	if report.OK || !slices.Equal(report.Files, written.files) || len(report.Recorded) != 0 || report.Failure != stopped.Error() {
+		t.Fatalf("%+v", report)
+	}
 }
 
 func TestWorkClean(t *testing.T) {

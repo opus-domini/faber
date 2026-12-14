@@ -170,6 +170,30 @@ grep -Fq '"manifest_updated": false' "$work/repeat-portal.json"
 grep -Fq '"unchanged": 19' "$work/repeat-portal.json"
 grep -Fq '"portal": true' "$work/repeat-portal.json"
 expect_refusal 'downgrade' "$current" -C "$site" update --force
+# An older binary never rewrites what a newer one recorded, with any command.
+cp "$site/.faber.json" "$work/site-manifest"
+for command in 'docs eject' 'docs eject --dry-run' 'docs init'; do
+	# shellcheck disable=SC2086 # the command is two or three words
+	expect_refusal 'refusing faber downgrade from 0\.0\.3 to 0\.0\.2' "$current" -C "$site" $command
+	grep -Fq 'Install the recorded faber release or a newer one before writing' "$work/refusal"
+	cmp "$work/site-manifest" "$site/.faber.json"
+done
+
+# A team that edited a portal file may leave before the update that would stop on it:
+# the newer binary ejects, and the update then moves the skill and nothing under docs/.
+leave="$work/leave"
+cp -a "$work/site-conflict" "$leave"
+"$next" -C "$leave" docs eject >"$work/eject"
+grep -Fxq 'Stopped recording 8 portal files in .faber.json. Every file under docs/ is still in place.' "$work/eject"
+diff -r "$work/site-conflict/docs" "$leave/docs"
+"$next" -C "$leave" update >"$work/update-after-eject"
+if grep -Fq 'docs/' "$work/update-after-eject"; then
+	cat "$work/update-after-eject" >&2
+	exit 1
+fi
+cmp "$skill" "$leave/$skill"
+diff -r "$work/site-conflict/docs" "$leave/docs"
+"$next" -C "$leave" check
 
 # A site the manifest does not record is never touched, whatever it keeps where the
 # portal files would go.

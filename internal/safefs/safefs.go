@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -159,6 +160,28 @@ func StatRegularNoSymlink(root *os.Root, rel string) (os.FileInfo, error) {
 		}
 	}
 	return nil, fmt.Errorf("invalid path %q", rel)
+}
+
+// CheckWritable reports whether a write to rel could start: the closest ancestor that
+// exists must be a directory with a write bit. A command asks this for every file of a
+// plan before the first write. It creates no probe file, so the write itself can still
+// fail, for example after a permissions change.
+func CheckWritable(root *os.Root, rel string) error {
+	for parent := path.Dir(rel); ; parent = path.Dir(parent) {
+		info, err := root.Lstat(parent)
+		// A missing directory is judged by its parent, and so is a path below a file:
+		// the file is the ancestor that stands in the way.
+		if parent != "." && (errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() || info.Mode().Perm()&0o222 == 0 {
+			return fmt.Errorf("cannot write %s under %s", rel, parent)
+		}
+		return nil
+	}
 }
 
 // ReadRegularNoSymlink reads a regular file confined to root while rejecting symlinks on all path segments.
