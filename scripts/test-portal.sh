@@ -135,7 +135,7 @@ if [ ! -s "$work/late.port" ]; then
 	printf 'The server of the late language did not start.\n' >&2
 	exit 1
 fi
-printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n' >"$project/docs/exemplo.md"
+printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n\n?> Uma nota do time.\n' >"$project/docs/exemplo.md"
 cat >"$project/docs/index.html" <<'EOF'
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -207,6 +207,15 @@ browser eval '
 	expect("logo", new URL(document.querySelector(".app-name-link img").src).pathname, "/assets/images/logo.svg");
 	expect("repository link", document.querySelector("a.github-corner").href, "https://github.com/acme/pedidos");
 	expect("accent", getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), "#f59e0b");
+	// One value moves every tint: a note is drawn over the color of the team.
+	const probe = document.body.appendChild(document.createElement("span"));
+	probe.style.background = "color-mix(in srgb, #f59e0b 6%, transparent)";
+	expect("tint of a note", getComputedStyle(document.querySelector(".markdown-section p.warn")).backgroundColor, getComputedStyle(probe).backgroundColor);
+	probe.remove();
+	for (const tint of ["--accent-soft", "--accent-ring"]) {
+		const value = getComputedStyle(document.documentElement).getPropertyValue(tint);
+		if (!value.includes("#f59e0b")) throw Error(tint + " does not follow the accent: " + value);
+	}
 	expect("team label", document.querySelector(".search input").placeholder, "Procurar");
 	expect("shipped label beside it", window.$docsify.search.noData, "Nenhum resultado encontrado");
 	expect("team plugin, named outside a list", document.documentElement.dataset.teamPlugin, "ran");
