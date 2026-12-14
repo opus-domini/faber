@@ -1,0 +1,50 @@
+name: Versions
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: versions-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    name: Compare pinned versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # make and go run turn every failure into one code, and the issue needs to tell an
+      # entry behind (1) from a source that gave no answer (2), so the command runs itself.
+      - name: Compare every pinned version with its source
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .work/tmp
+          go build -o .work/tmp/versions-check ./cmd/versions
+          set +e
+          .work/tmp/versions-check | tee .work/tmp/versions.txt
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the issue in step
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CODE: ${{ steps.compare.outputs.code }}
+        run: scripts/versions-issue.sh "$CODE" .work/tmp/versions.txt
