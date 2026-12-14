@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.0](https://github.com/opus-domini/faber/compare/v0.0.3...v0.1.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** faber init refuses a project that already uses Faber, where it used to run again. faber check --json no longer returns harness_version and project, and faber update --json no longer returns project. Read the languages with faber config show.
+
+### Features
+
+* **cli:** give each setup command one job ([f1d4274](https://github.com/opus-domini/faber/commit/f1d4274f09b3e6965923b144680d94ca18d96b80))
+
+
+### Documentation
+
+* link Sator for greenfield scaffolds and scroll active sidebar links ([#11](https://github.com/opus-domini/faber/issues/11)) ([2a6e267](https://github.com/opus-domini/faber/commit/2a6e267a8ac96e2e55646cba69b2895efec4673e))
+
 ## [0.0.3](https://github.com/opus-domini/faber/compare/v0.0.2...v0.0.3) (2026-12-13)
 
 This release gives every command one output layout and moves what was mechanical in the skills into the CLI.
