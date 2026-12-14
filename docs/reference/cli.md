@@ -154,10 +154,10 @@ stateDiagram-v2
   direction LR
   [*] --> absent
   absent --> partial: new
-  partial --> recognized: Complete every section
-  recognized --> invalid: Break an ID or a reference
-  invalid --> recognized: Fix the named lines
-  absent --> unrecognized: No format marker
+  partial --> recognized: Complete<br/>every section
+  recognized --> invalid: Break an ID<br/>or a reference
+  invalid --> recognized: Fix the<br/>named lines
+  absent --> unrecognized: No format<br/>marker
   classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
   classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
   classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px

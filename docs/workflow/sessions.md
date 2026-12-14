@@ -92,10 +92,10 @@ flowchart TB
   accTitle: May I continue this work?
   accDescr: Look for the decisions that cover this diff. Recover a missing decision. Pause a material scope change. Otherwise continue within the approved scope.
   A("Check the decisions<br/>against this diff"):::entry --> B{{"Can you verify<br/>approval?"}}:::gate
-  B -->|No| C("Pause and obtain<br/>the missing decision"):::stop
-  B -->|Yes| D{{"Still within<br/>approval?"}}:::gate
-  D -->|No| E("Pause only the<br/>affected work"):::stop
-  D -->|Yes| F("Continue<br/>locally"):::check
+  B --> C("<b>No</b> · Obtain the<br/>missing decision"):::stop
+  B --> D{{"<b>Yes</b> · Still within<br/>approval?"}}:::gate
+  D --> E("<b>No</b> · Pause only<br/>the affected work"):::stop
+  D --> F("<b>Yes</b> · Continue<br/>locally"):::check
   classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
   classDef check fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
   classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px

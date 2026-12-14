@@ -200,3 +200,39 @@ browser eval '
 	if (!labels.length || labels.some(label => label.getBoundingClientRect().height < 10))
 		throw Error("Reduced motion left a diagram too small to read");
 '
+
+# Every diagram of the documentation is drawn at full size in its column on a laptop, with every
+# label inside its node. A flowchart or a state diagram that names no layout has the straight
+# runs of ELK, the layout Mermaid chooses.
+browser set viewport 1366 768
+while read -r file; do
+	route="${file#docs}"
+	route="${route%README.md}"
+	browser open about:blank
+	browser open "$1/#${route%.md}"
+	browser wait --fn 'document.fonts.status === "loaded" && document.querySelector("#main .mermaid") && !document.querySelector("#main pre[data-lang=mermaid], #main .mermaid.is-pending")'
+	browser eval "(async () => {
+		const page = await (await fetch('${file#docs/}')).text();
+		const sources = [...page.matchAll(/^\`\`\`mermaid\n([^]*?)^\`\`\`/gm)].map(block => block[1]);
+		const diagrams = [...document.querySelectorAll('#main .mermaid')];
+		if (diagrams.length !== sources.length) throw Error('$file: ' + diagrams.length + ' diagrams for ' + sources.length + ' sources');
+		for (const [index, diagram] of diagrams.entries()) {
+			const where = '$file, diagram ' + (index + 1) + ': ';
+			const svg = diagram.querySelector('svg');
+			if (!svg) throw Error(where + 'not drawn');
+			const natural = svg.viewBox.baseVal.width, shown = svg.getBoundingClientRect().width;
+			if (Math.abs(shown - natural) > 1) throw Error(where + Math.round(natural) + ' px wide, drawn at ' + Math.round(100 * shown / natural) + '%');
+			const out = [...svg.querySelectorAll('g.node')].filter(node => {
+				const shape = node.querySelector('rect, polygon, circle, path, ellipse'), label = node.querySelector('.nodeLabel, text');
+				if (!shape || !label || !label.getBoundingClientRect().width) return false;
+				const box = shape.getBoundingClientRect(), text = label.getBoundingClientRect();
+				return text.left < box.left - 1 || text.right > box.right + 1 || text.top < box.top - 1 || text.bottom > box.bottom + 1;
+			}).map(node => node.textContent.trim());
+			if (out.length) throw Error(where + 'a label leaves its node: ' + out.join(', '));
+			if (!/^\s*(flowchart|stateDiagram)/m.test(sources[index]) || /^\s*layout:/m.test(sources[index])) continue;
+			const edges = [...svg.querySelectorAll('.edgePaths path')];
+			const curved = edges.filter(edge => /C/.test(edge.getAttribute('d'))).length;
+			if (!edges.length || curved) throw Error(where + curved + ' of ' + edges.length + ' edges are curves, so ELK did not lay it out');
+		}
+	})()"
+done < <(grep -rl '^```mermaid' docs --include='*.md' | sort)
