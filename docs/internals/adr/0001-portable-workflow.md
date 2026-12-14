@@ -18,7 +18,7 @@ Use the same [skills](../../reference/skills.md) and [human gates](../../workflo
 | Faber | Manage portable files, create drafts and verify structure |
 | Project tools | Exercise real behavior and enforce local engineering policy |
 
-Keep the shared instructions in English. Let the team choose separate working languages for documentation and initiative records.
+Keep the shared instructions in English. Let the team choose separate working languages for documentation and specs.
 
 ## 3. Alternatives considered
 

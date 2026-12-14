@@ -14,7 +14,7 @@ import (
 func TestSkillCatalog(t *testing.T) {
 	want := []string{
 		"faber-challenge", "faber-docs", "faber-implement", "faber-plan",
-		"faber-preview", "faber-research", "faber-review", "faber-specify",
+		"faber-preview", "faber-requirements", "faber-research", "faber-review",
 	}
 	if got := templates.CanonicalSkillNames(); !slices.Equal(got, want) {
 		t.Fatalf("installation catalog = %v, want %v", got, want)

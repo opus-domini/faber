@@ -11,3 +11,4 @@ Each record explains a choice that constrains how Faber works across repositorie
 | 0005 | [Executable engineering workflow](0005-executable-engineering-workflow.md) | Accepted | 2026-12-12 | Extends [0003](0003-records-and-workspace.md) |
 | 0006 | [One command grammar for every record](0006-consistent-artifact-commands.md) | Accepted | 2026-12-13 | Extends [0005](0005-executable-engineering-workflow.md) |
 | 0007 | [Skill names and CLI commands](0007-skill-namespace.md) | Accepted | 2026-12-13 | Extends [0006](0006-consistent-artifact-commands.md) |
+| 0008 | [One word for each record](0008-one-word-per-record.md) | Accepted | 2026-12-14 | Amends [0006](0006-consistent-artifact-commands.md) and [0007](0007-skill-namespace.md) |

@@ -17,7 +17,7 @@
     </p>
 </div>
 
-Faber is a small CLI and eight agent skills for changing software on purpose: **specify, plan, implement, review, document**. Each decision and each test result is written to the repository as plain Markdown, so the next engineer or the next agent session can continue without the chat that produced the change.
+Faber is a small CLI and eight agent skills for changing software on purpose: **define requirements, plan, implement, review, document**. Each decision and each test result is written to the repository as plain Markdown, so the next engineer or the next agent session can continue without the chat that produced the change.
 
 It runs in any repository, with any agent. Your language, build and CI stay yours. Starting a brand-new Go or TypeScript project from scratch? [Sator](https://opus-domini.github.io/sator/) generates a tested starter with Faber pre-initialized.
 
@@ -27,7 +27,7 @@ An agent can write the code in minutes. What usually goes missing is everything 
 
 | What goes missing | What Faber keeps in the repository |
 |---|---|
-| **The decision.** Who chose this rule, and what exactly was agreed? | `spec.md`: requirements and acceptance criteria that a person approves before any plan. |
+| **The decision.** Who chose this rule, and what exactly was agreed? | `requirements.md`: requirements and acceptance criteria that a person approves before any plan. |
 | **The evidence.** Was it tested, and on which revision? | `plan.md`: a checkbox is ticked only together with the command that ran and its result. |
 | **The second opinion.** Who tried to break it? | `review.md`: an independent audit whose findings and verdicts are never rewritten. |
 | **The current truth.** What should a reader rely on today? | `docs/` and decision records, updated when the change is accepted. |
@@ -47,11 +47,11 @@ config:
 ---
 flowchart TB
   accTitle: How Faber works
-  accDescr: A spec says what must be true, and a person approves the scope. A plan lists milestones and checks, and a person approves the design. Then the work is implemented with recorded evidence, an independent review audits it and sends findings back, and the living documentation is updated last.
+  accDescr: The requirements say what must be true, and a person approves the scope. A plan lists milestones and checks, and a person approves the design. Then the work is implemented with recorded evidence, an independent review audits it and sends findings back, and the living documentation is updated last.
 
   subgraph DECIDE["1 · Decide"]
     direction LR
-    S("<b>spec.md</b><br/>What must be true"):::action --> G1{{"A person approves<br/>the scope"}}:::gate --> P("<b>plan.md</b><br/>Milestones and checks"):::action --> G2{{"A person approves<br/>the design"}}:::gate
+    S("<b>requirements.md</b><br/>What must be true"):::action --> G1{{"A person approves<br/>the scope"}}:::gate --> P("<b>plan.md</b><br/>Milestones and checks"):::action --> G2{{"A person approves<br/>the design"}}:::gate
   end
   subgraph DELIVER["2 · Deliver"]
     direction LR
@@ -70,8 +70,8 @@ flowchart TB
 | Part | Role |
 |---|---|
 | **Skills** | Eight Markdown instruction files in `.agents/skills/`. They tell an agent how to do each step and where to stop for a human decision. |
-| **Records** | One directory per change under `specs/YYYY-MM/DD-slug/`, holding `spec.md`, `plan.md`, `review.md` and an optional `research.md`. |
-| **CLI** | `faber` creates the records, checks their structure, guards every edit to evidence and reports what is still open. |
+| **Specs** | A spec is one directory per change, `specs/YYYY-MM/DD-slug/`. It holds `requirements.md`, `plan.md`, `review.md` and an optional `research.md`. |
+| **CLI** | `faber` creates the spec and its records, checks their structure, guards every edit to evidence and reports what is still open. |
 
 The steps scale with the change. A typo takes the [fast track](https://opus-domini.github.io/faber/#/workflow/lifecycle?id=proportionality-tracks) and skips the records.
 
@@ -97,15 +97,15 @@ All 6 checks passed. Faber is ready.
 Hint: Try `faber spec new expire-stale-reservations --compact`
 ```
 
-Start a change. The CLI creates the dated record and tells you what it still needs.
+Start a change. The CLI creates the dated spec and tells you what its requirements still need.
 
 ```console
 $ faber spec new expire-stale-reservations --compact
 2026-12/13-expire-stale-reservations
 
-$ faber spec check expire-stale-reservations
-Faber spec check · 2026-12/13-expire-stale-reservations
-  spec.md  partial  sha256:f69fc9c8…
+$ faber requirements check expire-stale-reservations
+Faber requirements check · 2026-12/13-expire-stale-reservations
+  requirements.md  partial  sha256:f69fc9c8…
     L7   incomplete  Complete the empty section
     L11  incomplete  Complete FR-01
     L13  incomplete  Complete NFR-01
@@ -115,22 +115,22 @@ Faber spec check · 2026-12/13-expire-stale-reservations
 
 Fill it in by hand, or hand the step to your agent:
 
-> Use the `faber-specify` skill. A reservation expires at noon and cleanup runs five minutes later. Trace both callers, write the specification and stop before planning.
+> Use the `faber-requirements` skill. A reservation expires at noon and cleanup runs five minutes later. Trace both callers, write the requirements and stop before planning.
 
 Days later, a different agent in a fresh session asks where the work stands. It needs no chat history.
 
 ```console
 $ faber status expire-stale-reservations
 Faber status · 2026-12/13-expire-stale-reservations
-  research.md  absent
-  spec.md      recognized  sha256:db7c9433…
-  plan.md      recognized  sha256:f2d59a9b…
+  research.md      absent
+  requirements.md  recognized  sha256:db7c9433…
+  plan.md          recognized  sha256:f2d59a9b…
     L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
     L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
     L33  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
     L37  [ ]               Verify both criteria on the integrated revision.
     L38  [ ]               Check published guidance against the observed cutoff.
-  review.md    absent
+  review.md        absent
 ```
 
 The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart) takes this example from an empty directory to recorded evidence in about fifteen minutes.
@@ -141,13 +141,13 @@ The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 
 | Skill | Use it to | Writes |
 |---|---|---|
-| `faber-specify` | Turn a request into scope and testable acceptance criteria. | `spec.md` |
+| `faber-requirements` | Turn a request into scope and testable acceptance criteria. | `requirements.md` |
 | `faber-research` | Compare options and external references before choosing. | `research.md` |
-| `faber-plan` | Break an approved spec into milestones, with a check for every criterion. | `plan.md` |
+| `faber-plan` | Break approved requirements into milestones, with a check for every criterion. | `plan.md` |
 | `faber-implement` | Build one milestone at a time and record what was verified. | Code, tests, `plan.md` |
-| `faber-review` | Audit the diff against the spec and the plan, looking for what would break. | `review.md` |
+| `faber-review` | Audit the diff against the requirements and the plan, looking for what would break. | `review.md` |
 | `faber-docs` | Bring the living documentation and decision records up to date. | `docs/` |
-| `faber-preview` | Show a spec or plan as a disposable HTML page before a decision. Optional. | `.work/tmp/previews/` |
+| `faber-preview` | Show the requirements or the plan as a disposable HTML page before a decision. Optional. | `.work/tmp/previews/` |
 | `faber-challenge` | Stress-test a choice that is expensive to reverse. Optional. | A recommendation |
 
 ## Use it with your agent
@@ -155,8 +155,8 @@ The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 The skills are plain Markdown, so any agent that can read files can follow them.
 
 - **Agents that read `.agents/skills/`** find the skills on their own. Look for `faber-` in the skill list.
-- **Claude Code** reads `.claude/skills/`. Link each skill once and commit the links, as [this repository does](.claude/skills).
-- **Any other agent** works with a path: *"Read `.agents/skills/faber-specify/SKILL.md` and follow it."*
+- **Claude Code** reads `.claude/skills/`. Link the skills and commit the links, as [this repository does](.claude/skills).
+- **Any other agent** works with a path: *"Read `.agents/skills/faber-requirements/SKILL.md` and follow it."*
 
 [Connect your agent](https://opus-domini.github.io/faber/#/workflow/harness?id=connect-your-agent) has the commands.
 
@@ -164,11 +164,11 @@ The skills are plain Markdown, so any agent that can read files can follow them.
 
 - It never runs your code or your tests. A check reads files. Your own tools prove behavior.
 - It cannot enforce permissions. The skills tell an agent where to stop. Your agent runtime decides what it can touch.
-- It does not judge content. `faber spec check` proves a spec is well formed. A person decides whether the rule is right.
+- It does not judge content. `faber requirements check` proves the requirements are well formed. A person decides whether the rule is right.
 
 ## Built with Faber
 
-This repository follows its own workflow. The [`specs/`](specs) directory holds the initiatives behind the CLI, [`docs/internals/adr/`](docs/internals/adr) the decisions, and [`AGENTS.md`](AGENTS.md) the rules every agent reads first.
+This repository follows its own workflow. The [`specs/`](specs) directory holds the specs behind the CLI, [`docs/internals/adr/`](docs/internals/adr) the decisions, and [`AGENTS.md`](AGENTS.md) the rules every agent reads first.
 
 ## Documentation
 

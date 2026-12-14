@@ -1,5 +1,5 @@
-// Package initiative manages Markdown records without granting workflow authority.
-package initiative
+// Package spec manages the Markdown records of a spec without granting workflow authority.
+package spec
 
 import (
 	"errors"
@@ -15,21 +15,22 @@ import (
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-// The four records share one dated identity, including before a spec exists.
+// A spec is one change under one dated identity. Its four records share that identity,
+// and each kind names its file, its command and its skill.
 const (
-	Spec     = "spec"
-	Research = "research"
-	Plan     = "plan"
-	Review   = "review"
+	Requirements = "requirements"
+	Research     = "research"
+	Plan         = "plan"
+	Review       = "review"
 )
 
 var (
-	kinds       = []string{Research, Spec, Plan, Review}
+	kinds       = []string{Research, Requirements, Plan, Review}
 	slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+){2,5}$`)
 	dated       = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}/[0-9]{2}-[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 )
 
-// Record addresses a single artifact in an initiative.
+// Record addresses a single record of a spec.
 type Record struct {
 	ID   string `json:"id"`
 	Kind string `json:"kind"`
@@ -46,20 +47,47 @@ func validID(id string) bool {
 	return err == nil
 }
 
-// NewDraft validates user input independently of adoption or the working directory.
-func NewDraft(kind, date, slug string) (Record, error) {
-	if kind != Spec && kind != Research {
-		return Record{}, fmt.Errorf("%w: start an initiative with research or spec", faber.ErrUsage)
+// New names a spec that does not exist yet. Its first record states the requirements.
+// The caller holds the project lock through creation.
+func New(root *os.Root, slug, date string, opts Options) (Record, error) {
+	if err := opts.template(); err != nil {
+		return Record{}, err
+	}
+	entries, err := Discover(root)
+	if err != nil {
+		return Record{}, err
+	}
+	day := date
+	if day == "" {
+		day = time.Now().Format(time.DateOnly)
+	}
+	id, dateErr := datedID(day, slug)
+	// An established name answers first, whatever rule a new one has to follow.
+	for _, e := range entries {
+		if date == "" && e.ID[11:] == slug || dateErr == nil && e.ID == id {
+			return Record{ID: e.ID, Kind: Requirements}, ErrExists
+		}
 	}
 	if !slugPattern.MatchString(slug) || len(slug) > 200 {
 		return Record{}, fmt.Errorf("%w: use 3 to 6 lowercase kebab-case words, for example expire-stale-reservations", faber.ErrUsage)
 	}
-	id, err := datedID(date, slug)
-	if err != nil {
-		return Record{}, err
+	if dateErr != nil {
+		return Record{}, dateErr
 	}
-	return Record{ID: id, Kind: kind}, nil
+	return Record{ID: id, Kind: Requirements}, nil
 }
+
+// template rejects a combination the requirements templates do not offer.
+func (o Options) template() error {
+	if o.Track != "standard" && o.Track != "architectural" || o.Compact && o.Track == "architectural" {
+		return fmt.Errorf("%w: choose standard or architectural. Only standard supports --compact", faber.ErrUsage)
+	}
+	return nil
+}
+
+// ErrExists reports a spec that was already started: New returns the one found.
+// A spec is created once.
+var ErrExists = errors.New("spec already exists")
 
 func datedID(date, slug string) (string, error) {
 	day, err := time.Parse(time.DateOnly, date)
@@ -72,7 +100,12 @@ func datedID(date, slug string) (string, error) {
 // Create publishes only the requested draft. It never overwrites prior work.
 func (r Record) Create(root *os.Root, opts Options, preview bool) error {
 	if !validID(r.ID) || !slices.Contains(kinds, r.Kind) {
-		return errors.New("invalid initiative record")
+		return errors.New("invalid spec record")
+	}
+	if r.Kind == Requirements {
+		if err := opts.template(); err != nil {
+			return err
+		}
 	}
 	if _, err := safefs.StatRegularNoSymlink(root, r.Path()); err == nil {
 		return fs.ErrExist
@@ -152,37 +185,17 @@ func inventory(root *os.Root, id string) (Entry, error) {
 	return e, nil
 }
 
-// ResolveDraft looks up an existing identity before enforcing naming rules
-// for a fresh initiative. The caller holds the project lock through creation.
-func ResolveDraft(root *os.Root, kind, query, date string, opts Options) (Record, error) {
-	if kind == Spec && (opts.Track != "standard" && opts.Track != "architectural" || opts.Compact && opts.Track == "architectural") {
-		return Record{}, fmt.Errorf("%w: choose standard or architectural. Only standard supports --compact", faber.ErrUsage)
-	}
-	selector := query
-	if date != "" {
-		if strings.Contains(query, "/") {
-			return Record{}, fmt.Errorf("%w: use a dated ID without --date, or a slug", faber.ErrUsage)
-		}
-		id, err := datedID(date, query)
-		if err != nil {
-			return Record{}, err
-		}
-		selector = id
-	}
-	e, err := lookup(root, selector)
+// ResolveDraft addresses a record to add to a spec that already exists.
+// The caller holds the project lock through creation.
+func ResolveDraft(root *os.Root, kind, query string) (Record, error) {
+	e, err := lookup(root, query)
 	if err != nil {
 		return Record{}, err
 	}
-	if e.ID != "" {
-		return Record{ID: e.ID, Kind: kind}, nil
+	if e.ID == "" {
+		return Record{}, fmt.Errorf("no spec matches %q. Run `faber status` to list IDs, or start one with `faber spec new`", query)
 	}
-	if strings.Contains(query, "/") || kind != Spec && kind != Research {
-		return Record{}, notFound(query)
-	}
-	if date == "" {
-		date = time.Now().Format(time.DateOnly)
-	}
-	return NewDraft(kind, date, query)
+	return Record{ID: e.ID, Kind: kind}, nil
 }
 
 // Resolve accepts an exact ID or an unambiguous slug. An empty kind selects any record.
@@ -201,7 +214,7 @@ func Resolve(root *os.Root, query, kind string) (Entry, error) {
 }
 
 func notFound(query string) error {
-	return fmt.Errorf("no initiative matches %q. Run `faber status` to list IDs", query)
+	return fmt.Errorf("no spec matches %q. Run `faber status` to list IDs", query)
 }
 
 // lookup returns an empty entry for an unused name. Resolve ambiguity across

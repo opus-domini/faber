@@ -1,4 +1,4 @@
-package initiative
+package spec
 
 import (
 	"bytes"
@@ -15,7 +15,7 @@ func FuzzRecordInspection(f *testing.F) {
 		if len(s) > 32768 {
 			t.Skip()
 		}
-		for _, kind := range []string{Spec, Plan, Review} {
+		for _, kind := range []string{Requirements, Plan, Review} {
 			raw := []byte(marker(kind) + "\n" + s)
 			d := Document{source: bytes.Clone(raw)}
 			d.analyze(kind, &Document{Report: markdown.Report{State: markdown.Recognized}, Criteria: []string{"AC-01"}})

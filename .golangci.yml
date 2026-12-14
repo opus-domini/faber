@@ -77,15 +77,15 @@ linters:
             - $gostd
             - github.com/yuin/goldmark
             - github.com/opus-domini/faber/internal/markdown
-        # internal/spec validates language tags and reports usage errors.
-        spec:
+        # internal/lang validates language tags and reports usage errors.
+        lang:
           list-mode: strict
           files:
-            - "**/internal/spec/**"
+            - "**/internal/lang/**"
           allow:
             - $gostd
             - github.com/opus-domini/faber/pkg/faber
-            - github.com/opus-domini/faber/internal/spec
+            - github.com/opus-domini/faber/internal/lang
         # internal/manifest stores .faber.json and compares versions.
         manifest:
           list-mode: strict
@@ -95,7 +95,7 @@ linters:
             - $gostd
             - golang.org/x/mod/semver
             - github.com/opus-domini/faber/internal/safefs
-            - github.com/opus-domini/faber/internal/spec
+            - github.com/opus-domini/faber/internal/lang
             - github.com/opus-domini/faber/internal/manifest
         # internal/workspace guards .work/ and asks Git. It never imports a command or a mutator.
         workspace:
@@ -151,23 +151,23 @@ linters:
             - github.com/opus-domini/faber/internal/audit
             - github.com/opus-domini/faber/internal/manifest
             - github.com/opus-domini/faber/internal/safefs
-            - github.com/opus-domini/faber/internal/spec
+            - github.com/opus-domini/faber/internal/lang
             - github.com/opus-domini/faber/internal/templates
             - github.com/opus-domini/faber/internal/workspace
             - github.com/opus-domini/faber/internal/updater
             - github.com/opus-domini/faber/pkg/faber
-        # internal/initiative manages records under specs/.
-        initiative:
+        # internal/spec creates a spec and manages its records under specs/.
+        spec:
           list-mode: strict
           files:
-            - "**/internal/initiative/**"
+            - "**/internal/spec/**"
           allow:
             - $gostd
             - github.com/opus-domini/faber/internal/manifest
             - github.com/opus-domini/faber/internal/markdown
             - github.com/opus-domini/faber/internal/safefs
+            - github.com/opus-domini/faber/internal/lang
             - github.com/opus-domini/faber/internal/spec
-            - github.com/opus-domini/faber/internal/initiative
             - github.com/opus-domini/faber/pkg/faber
         # internal/portal manages the optional site under docs/.
         portal:
@@ -179,7 +179,7 @@ linters:
             - github.com/opus-domini/faber/internal/manifest
             - github.com/opus-domini/faber/internal/markdown
             - github.com/opus-domini/faber/internal/safefs
-            - github.com/opus-domini/faber/internal/spec
+            - github.com/opus-domini/faber/internal/lang
             - github.com/opus-domini/faber/internal/templates
             - github.com/opus-domini/faber/internal/portal
             - github.com/opus-domini/faber/pkg/faber

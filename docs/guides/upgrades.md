@@ -8,7 +8,7 @@ faber update --dry-run     # read the plan
 faber update               # apply it and verify
 ```
 
-`faber update` touches only the [eleven managed files](../reference/manifest.md#managed-files) and `.faber.json`. Your code, your `AGENTS.md`, your team skills, your records and your documentation stay as they are.
+`faber update` touches only the [eleven managed files](../reference/manifest.md#managed-files), the ones [a release retires](#when-a-release-retires-a-file) and `.faber.json`. Your code, your `AGENTS.md`, your team skills, your records and your documentation stay as they are. That includes a record whose name a release changed: [renaming it](#when-a-release-renames-a-record) is your edit.
 
 ```mermaid
 flowchart LR
@@ -56,6 +56,53 @@ Hint: Run `faber update --force` to apply
 ```
 
 `--force` only replaces files recorded in the manifest. It never bypasses a version check, and it never takes over a file Faber did not install.
+
+## When a release retires a file
+
+A release can rename or drop a managed file. `faber update` then removes the file an earlier version installed, so a repository never keeps a skill that the binary no longer ships. The preview lists it as `Would remove`, and the update names it again once it is gone.
+
+```console
+$ faber update
+Faber update · /home/you/service
+  Removed  .agents/skills/faber-specify/SKILL.md
+Applied 12 changes.
+All 6 checks passed. Faber is ready.
+```
+
+| The retired file is | What `faber update` does |
+|---|---|
+| Untouched since Faber installed it | Removes it, and its directory when nothing else is left there. |
+| Edited locally | Reports a conflict and writes nothing, as for any managed file. `--force` removes it. |
+| Already deleted | Nothing. The manifest stops recording it. |
+
+A team file in the same directory stays, and so does the directory. Links that your agent setup keeps to a retired skill, such as one under `.claude/skills/`, are yours. [Create them again](../workflow/harness.md#connect-your-agent) after the update.
+
+## When a release renames a record
+
+Faber finds a record by its file name and by the marker on its first line. A release that renames a record changes both, and `faber update` never edits a record of yours. The older file stays on disk and is no longer read.
+
+| What `faber status` shows after the upgrade | Why |
+|---|---|
+| The spec is gone from the list | The renamed record was its only one. |
+| The renamed record is `absent` | Faber looks for the new file name. |
+| A plan or a review that was `recognized` is `invalid` | It traces criteria that Faber no longer finds. |
+
+`faber check` and `faber update` stay green through all of this, because neither one reads a record.
+
+| Since | Earlier record | Now |
+|---|---|---|
+| 0.2.0 | `spec.md`, starting with `<!-- faber:spec v1 -->` | `requirements.md`, starting with `<!-- faber:requirements v1 -->` |
+
+Rename the file, change its first line and check the result. Do it before you run `faber spec new` or `faber requirements new` for that spec: either one writes an empty draft where the renamed file belongs.
+
+```bash
+git mv specs/2026-12/13-expire-stale-reservations/spec.md \
+       specs/2026-12/13-expire-stale-reservations/requirements.md
+# first line: <!-- faber:requirements v1 -->
+faber status expire-stale-reservations
+```
+
+The plan and the review return to the state they had. The rest of the text can stay as written, including the old path those two cite in their header, which Faber never follows. If you carry the new word through the text as well, change names only and add a dated note to the header of each record, so that nobody reads a later name as what was typed that day. A record without a marker was never interpreted, and renaming it changes only what `faber status` lists.
 
 ## Version rules
 

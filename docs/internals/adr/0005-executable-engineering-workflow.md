@@ -5,11 +5,11 @@
 
 ## 1. Context
 
-A team changes agents between sessions. Earlier initiatives may contain only research, a free-form plan or several evaluations on one day. Duplicating file recipes across skills makes recovery depend on how each agent interprets them.
+A team changes agents between sessions. Earlier specs may contain only research, a free-form plan or several evaluations on one day. Duplicating file recipes across skills makes recovery depend on how each agent interprets them.
 
 ## 2. Decision
 
-Use the CLI for deterministic work and the skills for judgment. A dated directory anchors the four Markdown records. A format marker selects the grammar. Checks, edits and session inspection use the same parser. The [managed baseline](0002-file-ownership.md) stays independent of initiative progress.
+Use the CLI for deterministic work and the skills for judgment. A dated directory anchors the four Markdown records. A format marker selects the grammar. Checks, edits and session inspection use the same parser. The [managed baseline](0002-file-ownership.md) stays independent of the progress of any spec.
 
 | Boundary | Responsibility |
 |---|---|

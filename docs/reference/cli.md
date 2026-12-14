@@ -13,7 +13,7 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | Project | Commands work on the nearest directory, from the current one upwards, that holds `.faber.json`. `-C <dir>` (or `--dir`) names another project. `faber init` adopts exactly the directory it is given. |
 | Output | Text by default, in [one layout](#text-output). `--json` prints one JSON document on stdout, also for errors. |
 | Preview | Every command that writes accepts `--dry-run` and then writes nothing. |
-| Records | `<id-or-slug>` is the full initiative ID, or the slug alone while only one initiative uses it. |
+| Specs | `<id-or-slug>` is the full spec ID, or the slug alone while only one spec uses it. |
 
 | Exit code | Meaning |
 |---|---|
@@ -29,8 +29,9 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | [`faber check`](#faber-check) | Verify the installed workflow. |
 | [`faber update`](#faber-update) | Bring the managed files to this binary's version. |
 | [`faber config`](#faber-config) | Show or change the languages of `docs/` and `specs/`. |
-| [`faber status`](#faber-status) | List initiatives, or show where one stands. |
-| [`faber spec`](#record-commands) · `research` · `plan` · `review` | Create, list, read and check the records of an initiative. |
+| [`faber status`](#faber-status) | List specs, or show where one stands. |
+| [`faber spec new`](#start-a-spec) | Start a spec: one change, with the draft of its requirements. |
+| [`faber requirements`](#record-commands) · `research` · `plan` · `review` | List, read and check each record of a spec. Add research, a plan or a review. |
 | [`faber plan record`](#faber-plan-record) | Mark plan items done with their evidence, or reopen them. |
 | [`faber review reassess`](#faber-review-reassess) | Append a new evaluation to a review. |
 | [`faber adr`](#faber-adr) | Create, list, read and check architecture decisions. |
@@ -50,7 +51,7 @@ Installs the [managed files](manifest.md#managed-files), protects `.work/`, writ
 | `--dry-run` | Show what would change without writing. |
 | `--lang <tag>` | Choose both [languages](#languages). |
 | `--docs-lang <tag>` | Choose the documentation language. |
-| `--specs-lang <tag>` | Choose the language of initiative records. |
+| `--specs-lang <tag>` | Choose the language of specs. |
 
 A project is adopted once. On a project that already uses Faber, `init` writes nothing and exits 1. Each later need has its own command.
 
@@ -71,9 +72,11 @@ Replaces the managed files with the versions shipped in the binary, then verifie
 | Flag | Effect |
 |---|---|
 | `--dry-run` | Show changes and conflicts without writing. |
-| `--force` | Replace locally edited managed files with the shipped versions. |
+| `--force` | Discard local edits to managed files and take this version: an edited file is replaced, and an edited file that was retired is removed. |
 
 A managed file edited locally is a conflict. One conflict stops the whole update before any write.
+
+When a release renames or drops a managed file, `update` [removes the old one](../guides/upgrades.md#when-a-release-retires-a-file) as long as nobody edited it, and names it in its report.
 
 ### faber config
 
@@ -99,11 +102,11 @@ A change applies to what is written from then on. Faber translates nothing. `set
 
 ## Record commands
 
-Five resources share four actions.
+A [spec](../project/specs.md) holds up to four records. Each one has a single word, [shared](../project/specs.md#one-word-per-record) by the skill that writes it, the command that acts on it and the file itself. Decision records take the same four actions.
 
 | Record | Create | List | Read | Check |
 |---|---|---|---|---|
-| `spec.md` | `faber spec new` | `faber spec list` | `faber spec show` | `faber spec check` |
+| `requirements.md` | `faber requirements new` | `faber requirements list` | `faber requirements show` | `faber requirements check` |
 | `research.md` | `faber research new` | `faber research list` | `faber research show` | `faber research check` |
 | `plan.md` | `faber plan new` | `faber plan list` | `faber plan show` | `faber plan check` |
 | `review.md` | `faber review new` | `faber review list` | `faber review show` | `faber review check` |
@@ -111,22 +114,34 @@ Five resources share four actions.
 
 | Action | Argument | Behavior |
 |---|---|---|
-| `new` | `<id-or-slug>` | Creates the file from its template and prints the ID. Never replaces a file. Accepts `--dry-run`. |
+| `new` | `<id-or-slug>` | Adds the record to a spec that exists, from its template, and prints the spec ID. Never replaces a file. Accepts `--dry-run`. A decision record has no spec: [`faber adr new`](#faber-adr) files it in the catalog. |
 | `list` | none | Prints the IDs that have this record, in order. |
 | `show` | `<id-or-slug>` | Prints the Markdown as it is on disk. |
 | `check` | `<id-or-slug>` | Prints the [state](#record-states), the digest and every issue with its line. Exits 0 only for `recognized`. |
 
-### Start an initiative
+### Start a spec
 
-`faber spec new` and `faber research new` can start an initiative. `faber plan new` and `faber review new` need an existing one whose spec is `recognized`.
+```bash
+faber spec new expire-stale-reservations --compact
+```
 
-| Flag | Applies to | Effect |
-|---|---|---|
-| `--compact` | `spec new` | Use the four-section template. Standard track only. |
-| `--track <name>` | `spec new` | `standard` (default) or `architectural`, which uses the full template. |
-| `--date <YYYY-MM-DD>` | `spec new`, `research new` | Use this date instead of today, or pick one of several initiatives that share a slug. |
+`faber spec new <slug>` creates the dated directory with the draft of `requirements.md` and prints the spec ID. A spec is created once. When the slug is already in use, the command writes nothing and names the spec that has it.
 
-A new slug is 3 to 6 lowercase words joined by hyphens, such as `expire-stale-reservations`. A slug that already exists reuses its initiative, so a spec can join a research record started earlier. When two dates share a slug, use the full ID.
+| Flag | Effect |
+|---|---|
+| `--compact` | Use the four-section template. Standard track only. |
+| `--track <name>` | `standard` (default) or `architectural`, which uses the full template. |
+| `--date <YYYY-MM-DD>` | Date the spec on this day instead of today. It is also how a second spec starts under a slug that an earlier one uses. |
+
+A slug is 3 to 6 lowercase words joined by hyphens, such as `expire-stale-reservations`.
+
+Every other `new` adds a record to a spec that exists. A mistyped slug is an error, never a second spec. When two specs share a slug, use the full ID.
+
+| Command | Needs |
+|---|---|
+| `faber requirements new` | A spec that has no requirements yet. `faber spec new` already wrote the draft for every other one. Takes `--compact` and `--track`. |
+| `faber research new` | A spec. |
+| `faber plan new`, `faber review new` | A spec whose requirements are `recognized`. |
 
 ### Record states
 
@@ -159,16 +174,16 @@ stateDiagram-v2
 | `invalid` | The structure or a reference is inconsistent. The issues name the lines. |
 | `recognized` | Complete and consistent. Open work and a blocked verdict are still possible. |
 
-Keep the generated marker, the numbered sections and the top-level lists. IDs follow fixed shapes: `- FR-01:`, `- NFR-01:` and `- AC-01:` in a spec, `- REF-01:` in research, `- [ ] M01.TASK01:` in a plan and `### REV-001:` in a review. Examples inside code fences are ignored.
+Keep the generated marker, the numbered sections and the top-level lists. IDs follow fixed shapes: `- FR-01:`, `- NFR-01:` and `- AC-01:` in the requirements, `- REF-01:` in research, `- [ ] M01.TASK01:` in a plan and `### REV-001:` in a review. Examples inside code fences are ignored.
 
 ### faber status
 
 ```bash
-faber status                              # every initiative and its files
-faber status expire-stale-reservations    # one initiative in detail
+faber status                              # every spec and its files
+faber status expire-stale-reservations    # one spec in detail
 ```
 
-For one initiative, `status` prints each record's state and digest, the issues its check would report, the review evaluations and the plan items still open. Start every session with it. The digest it prints is the `--expect` value for the two commands below.
+For one spec, `status` prints each record's state and digest, the issues its check would report, the review evaluations and the plan items still open. Start every session with it. The digest it prints is the `--expect` value for the two commands below.
 
 ### faber plan record
 
@@ -237,9 +252,9 @@ Checks that a preview lives under `.work/tmp/previews/`, carries the disposable 
 
 ## Languages
 
-A project has two languages: one for living documentation and one for initiative records. `faber init` chooses them from the first source that has a value. Afterwards [`faber config`](#faber-config) shows and changes them.
+A project has two languages: one for living documentation and one for specs. `faber init` chooses them from the first source that has a value. Afterwards [`faber config`](#faber-config) shows and changes them.
 
-| Order | Documentation | Initiative records |
+| Order | Documentation | Specs |
 |---|---|---|
 | 1 | `--docs-lang` | `--specs-lang` |
 | 2 | `--lang` | `--lang` |
@@ -267,7 +282,7 @@ Hint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outpu
 
 | Part | Rule |
 |---|---|
-| Title | `Faber <command> · <subject>`. The subject is the project directory, an initiative ID or a decision ID. |
+| Title | `Faber <command> · <subject>`. The subject is the project directory, a spec ID or a decision ID. |
 | Context | Only in a plan for `init` or `update`: the harness version the run would install. A plan for `init` adds the two languages it would store. |
 | Rows | Indented two spaces, in columns as wide as their widest cell. Details sit under the row they explain, indented four. `L7` means line 7 of that record. |
 | Result | One line without indentation, such as `5 passed, 1 failed` or `Dry run. No files written.` |
@@ -308,14 +323,14 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 
 ### Status
 
-`faber status --json` returns an array of `{id, files}`. `faber status <id> --json` returns `id` and `records`, keyed by `research`, `spec`, `plan` and `review`.
+`faber status --json` returns an array of `{id, files}`. `faber status <id> --json` returns `id` and `records`, keyed by `research`, `requirements`, `plan` and `review`.
 
 | Field | Content |
 |---|---|
 | `records.<kind>.state` | One of the [record states](#record-states). Read it before anything else. |
 | `records.<kind>.digest` | `sha256:` digest of the file. The `--expect` value for an edit. |
 | `records.<kind>.diagnostics` | Issues, each with `line`, `code` and `message`. |
-| `records.spec.criteria` | The acceptance criteria IDs. |
+| `records.requirements.criteria` | The acceptance criteria IDs. |
 | `records.plan.items` | Each item has `id`, `text`, `line`, `checked` and, for a validation, `criteria`. |
 | `records.plan.final_checks` | The checkboxes of the last section. They have no `id`. |
 | `records.review.evaluations` | Each has `phase`, `revision`, `verdict`, `open_findings` and `line`. |
@@ -339,7 +354,7 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 | `ok` | Whether the run succeeded. A dry run without conflicts is `ok`. |
 | `project` | Only for `init`: the `docs_lang` and `specs_lang` it stores. |
 | `dry_run`, `can_apply` | Whether this was a preview, and whether the plan could be applied. |
-| `planned` | Counts, `workspace` paths, the file `changes` and `manifest_updated`. Each change has `path`, `action` and `reason`. |
+| `planned` | Counts, `workspace` paths, the file `changes` and `manifest_updated`. Each change has `path`, `action` and `reason`. An `action` is `created`, `updated`, `removed`, `unchanged` or `conflict`. |
 | `blockers` | Reasons the plan cannot run. |
 | `applied` | Paths actually written, including progress before an interruption. |
 | `verification` | The final check report, or `null` when it did not run. |

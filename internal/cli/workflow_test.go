@@ -8,15 +8,28 @@ import (
 	"github.com/opus-domini/faber/internal/manifest"
 )
 
-func TestResearchBeforeSpecification(t *testing.T) {
+// Research comes first when a fact is in dispute. It still joins a spec that exists, and
+// the requirements draft waits untouched while the research is written.
+func TestResearchBeforeRequirements(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cliResult(t, 0, "init", "--specs-lang", "pt-BR")
 	const slug = "compare-expiry-clocks"
 	const id = "2026-02/14-" + slug
 	const base = "specs/" + id + "/"
-	cliResult(t, 0, "research", "new", slug, "--date", "2026-02-14", "--dry-run", "--json")
+	cliResult(t, 1, "research", "new", slug, "--dry-run", "--json")
+	cliResult(t, 64, "spec", "new", slug, "--date", "2026-02-14", "--track", "architectural", "--compact")
+	cliResult(t, 64, "spec", "new", slug, "--date", "2026-02-14", "--track", "fast")
+	cliResult(t, 0, "spec", "new", slug, "--date", "2026-02-14", "--track", "architectural", "--dry-run", "--json")
 	assertMissing(t, base)
-	if got := cliResult(t, 0, "research", "new", slug, "--date", "2026-02-14"); got != id+"\n" {
+	if got := cliResult(t, 0, "spec", "new", slug, "--date", "2026-02-14", "--track", "architectural"); got != id+"\n" {
+		t.Fatal(got)
+	}
+	requirements := cliResult(t, 0, "requirements", "show", id)
+	if !strings.HasPrefix(requirements, "<!-- faber:requirements v1 -->\n# Requisitos — compare expiry clocks\n") ||
+		!strings.Contains(requirements, "> Track: architectural") || strings.Count(requirements, "\n## ") != 10 {
+		t.Fatal(requirements)
+	}
+	if got := cliResult(t, 0, "research", "new", slug); got != id+"\n" {
 		t.Fatal(got)
 	}
 	research := cliResult(t, 0, "research", "show", slug)
@@ -24,13 +37,8 @@ func TestResearchBeforeSpecification(t *testing.T) {
 		t.Fatal(research)
 	}
 	cliResult(t, 1, "research", "new", id)
-	cliResult(t, 64, "spec", "new", id, "--date", "2025-12-01")
-	cliResult(t, 64, "spec", "new", id, "--track", "architectural", "--compact")
-	cliResult(t, 0, "spec", "new", id, "--track", "architectural")
+	assertFile(t, base+"requirements.md", requirements)
 	assertFile(t, base+"research.md", research)
-	if got := cliResult(t, 0, "spec", "show", id); !strings.Contains(got, "> Track: architectural") || strings.Count(got, "\n## ") != 10 {
-		t.Fatal(got)
-	}
 	if err := os.Symlink("../../", base+"plan.md"); err != nil {
 		t.Fatal(err)
 	}
@@ -68,12 +76,12 @@ func prepareWorkflow(t *testing.T, compact bool) string {
 		args = append(args, "--compact")
 	}
 	cliResult(t, 0, args...)
-	cliResult(t, 1, "spec", "check", workflowID, "--json")
+	cliResult(t, 1, "requirements", "check", workflowID, "--json")
 	cliResult(t, 1, "plan", "new", workflowID)
-	scope := filled(cliResult(t, 0, "spec", "show", workflowID))
+	scope := filled(cliResult(t, 0, "requirements", "show", workflowID))
 	scope = strings.Replace(scope, "AC-01: Confirm timeouts", "AC-01: Confirm timeouts\n- AC-02: Reject expired reservations", 1)
-	putFile(t, workflowDir+"spec.md", scope)
-	cliResult(t, 0, "spec", "check", workflowID)
+	putFile(t, workflowDir+"requirements.md", scope)
+	cliResult(t, 0, "requirements", "check", workflowID)
 	cliResult(t, 0, "plan", "new", workflowSlug, "--dry-run")
 	assertMissing(t, workflowDir+"plan.md")
 	cliResult(t, 0, "plan", "new", workflowSlug)
@@ -107,9 +115,9 @@ func TestPlanTrace(t *testing.T) {
 		}
 		assertFile(t, workflowDir+"plan.md", broken)
 	}
-	scope := cliResult(t, 0, "spec", "show", workflowID)
-	putFile(t, workflowDir+"spec.md", strings.Replace(scope, "AC-02", "AC-01", 1))
-	cliResult(t, 1, "spec", "check", workflowID)
+	scope := cliResult(t, 0, "requirements", "show", workflowID)
+	putFile(t, workflowDir+"requirements.md", strings.Replace(scope, "AC-02", "AC-01", 1))
+	cliResult(t, 1, "requirements", "check", workflowID)
 	cliResult(t, 0, "check")
 }
 
@@ -117,23 +125,23 @@ func exampleWith(body, example string) string {
 	return strings.Replace(body, "### M01:", example+"\n### M01:", 1)
 }
 
-func TestUnrecognizedInitiative(t *testing.T) {
+func TestUnrecognizedSpec(t *testing.T) {
 	t.Chdir(t.TempDir())
 	// Nothing to list and nothing adopted: point at init instead of an empty list.
-	for _, list := range [][]string{{"status", "--json"}, {"spec", "list", "--json"}, {"plan", "list", "--json"}} {
+	for _, list := range [][]string{{"status", "--json"}, {"requirements", "list", "--json"}, {"plan", "list", "--json"}} {
 		if out := cliResult(t, 1, list...); !strings.Contains(out, "faber init") {
 			t.Fatal(list, out)
 		}
 	}
 	putFile(t, workflowDir+"plan.md", "- [ ] M1: Existing item")
 	if !strings.Contains(cliResult(t, 0, "status"), workflowID) {
-		t.Fatal("lost plan without a spec")
+		t.Fatal("lost a plan without requirements")
 	}
 	if got := cliResult(t, 0, "status", workflowSlug, "--json"); !strings.Contains(got, "unrecognized") || strings.Contains(got, `"items":`) {
 		t.Fatal(got)
 	}
 	cliResult(t, 1, "plan", "check", workflowSlug)
-	cliResult(t, 1, "spec", "check", workflowSlug)
+	cliResult(t, 1, "requirements", "check", workflowSlug)
 	cliResult(t, 64, "status", "a", "b")
 	putFile(t, "specs/2026-01/06-"+workflowSlug+"/research.md", "Notes")
 	cliResult(t, 1, "status", workflowSlug)
@@ -231,13 +239,13 @@ func TestAmbiguousAcrossKinds(t *testing.T) {
 	prepareWorkflow(t, false)
 	const researchID = "2026-01/06-" + workflowSlug
 	putFile(t, "specs/"+researchID+"/research.md", "Research")
-	for _, kind := range []string{"spec", "research", "plan"} {
+	for _, kind := range []string{"requirements", "research", "plan"} {
 		if out := cliResult(t, 1, kind, "show", workflowSlug, "--json"); !strings.Contains(out, "ambiguous") {
 			t.Fatal(out)
 		}
 	}
 	cliResult(t, 0, "research", "show", researchID)
-	cliResult(t, 0, "spec", "show", workflowID)
+	cliResult(t, 0, "requirements", "show", workflowID)
 }
 
 func TestTopLevelSyntax(t *testing.T) {
@@ -253,10 +261,10 @@ func TestTopLevelSyntax(t *testing.T) {
 		putFile(t, file, bad)
 		cliResult(t, 1, "plan", "check", workflowID)
 	}
-	scope := cliResult(t, 0, "spec", "show", workflowID)
+	scope := cliResult(t, 0, "requirements", "show", workflowID)
 	for _, malformed := range []string{" - AC-01: hidden", "* AC-01: hidden", "-  AC-01: hidden"} {
-		putFile(t, workflowDir+"spec.md", strings.Replace(scope, "## 8.", malformed+"\n\n## 8.", 1))
-		cliResult(t, 1, "spec", "check", workflowSlug)
+		putFile(t, workflowDir+"requirements.md", strings.Replace(scope, "## 8.", malformed+"\n\n## 8.", 1))
+		cliResult(t, 1, "requirements", "check", workflowSlug)
 	}
 }
 

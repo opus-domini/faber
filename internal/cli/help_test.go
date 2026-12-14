@@ -22,7 +22,7 @@ func TestHelpFlagLines(t *testing.T) {
 			"      --port int   Loopback port (0 picks a free port) (default 3000)\n"},
 		{"spec new", "FLAGS\n" +
 			"      --compact        Use the four-section template instead of the full one\n" +
-			"      --date string    Date of the initiative (YYYY-MM-DD) instead of today or automatic reuse\n" +
+			"      --date string    Date of the spec (YYYY-MM-DD) instead of today\n" +
 			"      --dry-run        Show the path without writing\n" +
 			"  -h, --help           help for new\n" +
 			"      --track string   Template to use: standard or architectural (default \"standard\")\n"},

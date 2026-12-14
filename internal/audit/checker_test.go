@@ -813,14 +813,14 @@ func TestSpecsRejectBinaryContent(t *testing.T) {
 		"notes":        "plain name\x00binary content",
 	}
 	text := map[string]string{
-		"spec.md":       "# Especificação — ação\n\n```mermaid\nflowchart LR\n  A --> B\n```\n",
-		"data.csv":      "id,name\n1,Zoë\n",
-		"diagram.svg":   "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n",
-		"empty.md":      "",
-		"emoji.md":      "Done ✅\n",
-		"boundary.md":   strings.Repeat("a", 8191) + "é" + strings.Repeat("b", 100),
-		"boundary-2.md": strings.Repeat("a", 8190) + "✅" + strings.Repeat("b", 100),
-		"long.md":       strings.Repeat("é", 20000),
+		"requirements.md": "# Requisitos — ação\n\n```mermaid\nflowchart LR\n  A --> B\n```\n",
+		"data.csv":        "id,name\n1,Zoë\n",
+		"diagram.svg":     "<svg xmlns=\"http://www.w3.org/2000/svg\"/>\n",
+		"empty.md":        "",
+		"emoji.md":        "Done ✅\n",
+		"boundary.md":     strings.Repeat("a", 8191) + "é" + strings.Repeat("b", 100),
+		"boundary-2.md":   strings.Repeat("a", 8190) + "✅" + strings.Repeat("b", 100),
+		"long.md":         strings.Repeat("é", 20000),
 	}
 	check := func(t *testing.T, dir string) audit.Finding {
 		t.Helper()

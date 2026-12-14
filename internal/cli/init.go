@@ -10,8 +10,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/manifest"
-	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/internal/templates"
 	"github.com/opus-domini/faber/internal/updater"
 	"github.com/opus-domini/faber/pkg/faber"
@@ -19,7 +19,7 @@ import (
 
 func newInitCmd() *cobra.Command {
 	var opts updater.InitOptions
-	var lang string
+	var both string
 	cmd := &cobra.Command{
 		Use: "init", Short: "Adopt this directory once: install and verify the workflow", Args: noArgs,
 		Long: "Install the shared skills and the records guide (specs/README.md), protect\n" +
@@ -34,13 +34,13 @@ func newInitCmd() *cobra.Command {
 				return err
 			}
 			opts.Defaults = manifest.ProjectInfo{DocsLang: defaultLanguage("FABER_DOCS_LANG"), SpecsLang: defaultLanguage("FABER_SPECS_LANG")}
-			opts.DocsLang, opts.SpecsLang = chosenLanguages(lang, opts.DocsLang, opts.SpecsLang)
+			opts.DocsLang, opts.SpecsLang = chosenLanguages(both, opts.DocsLang, opts.SpecsLang)
 			r, err := updater.Init(selectedDir(cmd), opts)
 			return finish(cmd, r, err)
 		},
 	}
 	cmd.Flags().BoolVar(&opts.DryRun, "dry-run", false, "Show what would change without writing")
-	addLanguageFlags(cmd, &lang, &opts.DocsLang, &opts.SpecsLang)
+	addLanguageFlags(cmd, &both, &opts.DocsLang, &opts.SpecsLang)
 	return cmd
 }
 
@@ -49,14 +49,14 @@ func newInitCmd() *cobra.Command {
 func addLanguageFlags(cmd *cobra.Command, both, docs, specs *string) {
 	cmd.Flags().StringVar(both, "lang", "", "Set both content languages (BCP-47)")
 	cmd.Flags().StringVar(docs, "docs-lang", "", "Set the documentation language")
-	cmd.Flags().StringVar(specs, "specs-lang", "", "Set the initiative language")
+	cmd.Flags().StringVar(specs, "specs-lang", "", "Set the language of specs")
 }
 
 // validateLanguageFlags rejects a tag that is not BCP-47 before anything is read or written.
 func validateLanguageFlags(cmd *cobra.Command) error {
 	for _, name := range []string{"lang", "docs-lang", "specs-lang"} {
 		if cmd.Flags().Changed(name) {
-			if err := spec.ValidateLang(spec.NormalizeLang(cmd.Flags().Lookup(name).Value.String())); err != nil {
+			if err := lang.Validate(lang.Normalize(cmd.Flags().Lookup(name).Value.String())); err != nil {
 				return err
 			}
 		}

@@ -30,18 +30,21 @@ flowchart LR
 | Your agent | Setup |
 |---|---|
 | Discovers `.agents/skills/` | None. Look for `faber-` in its skill list. Check your agent's documentation for the directories it reads. |
-| Claude Code | It reads `.claude/skills/`. Link each skill once, as shown below, and commit the links. |
-| Reads files and runs commands, without skill discovery | Give it the path: *Read `.agents/skills/faber-specify/SKILL.md` and follow it.* |
+| Claude Code | It reads `.claude/skills/`. Link the skills as shown below, and commit the links. |
+| Reads files and runs commands, without skill discovery | Give it the path: *Read `.agents/skills/faber-requirements/SKILL.md` and follow it.* |
 | Chat only, with no file access | Paste the skill and the relevant excerpts. Run the commands yourself and inspect every proposed edit. |
 
 ```bash
 mkdir -p .claude/skills
+find .claude/skills -maxdepth 1 -name 'faber-*' -type l -delete
 for skill in .agents/skills/faber-*; do
-  ln -s "../../$skill" ".claude/skills/$(basename "$skill")"
+  [ -f "$skill/SKILL.md" ] || continue
+  link=".claude/skills/$(basename "$skill")"
+  [ -e "$link" ] || ln -s "../../$skill" "$link"
 done
 ```
 
-The links point at the managed files, so `faber update` keeps both views current.
+The links point at the managed files, so a skill that `faber update` changes needs nothing else. Run the block again when an update adds or retires a skill: it drops the old links and creates the current ones. A path that is not a link stays as it is.
 
 Faber installs files. Your agent runtime supplies file access, command execution and permission controls. A skill can tell an agent where to stop. It cannot enforce a sandbox or prove who approved a decision.
 

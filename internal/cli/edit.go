@@ -7,13 +7,13 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/opus-domini/faber/internal/initiative"
 	"github.com/opus-domini/faber/internal/manifest"
+	"github.com/opus-domini/faber/internal/spec"
 )
 
 func newPlanRecordCmd() *cobra.Command {
-	var change initiative.Change
-	var batch initiative.Batch
+	var change spec.Change
+	var batch spec.Batch
 	cmd := &cobra.Command{
 		Use:   "record <id-or-slug>",
 		Short: "Mark plan items done with their evidence, or reopen them",
@@ -33,7 +33,7 @@ func newPlanRecordCmd() *cobra.Command {
 			"    --evidence \"REV-001: the deadline itself is still accepted\"",
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runEdit(cmd, args[0], change.Preview, func(root *os.Root, r initiative.Report) (initiative.Edit, error) {
+			return runEdit(cmd, args[0], change.Preview, func(root *os.Root, r spec.Report) (spec.Edit, error) {
 				return r.Record(root, change, batch)
 			})
 		},
@@ -41,12 +41,12 @@ func newPlanRecordCmd() *cobra.Command {
 	cmd.Flags().StringSliceVar(&batch.Done, "done", nil, "Comma-separated item IDs to mark complete")
 	cmd.Flags().StringSliceVar(&batch.Reopen, "reopen", nil, "Comma-separated item IDs to reopen")
 	cmd.Flags().StringVar(&batch.Evidence, "evidence", "", "Verification command and its result, or the reason to reopen")
-	addChangeFlags(cmd, &change, initiative.Plan)
+	addChangeFlags(cmd, &change, spec.Plan)
 	return cmd
 }
 
 func newReviewReassessCmd() *cobra.Command {
-	var change initiative.Change
+	var change spec.Change
 	cmd := &cobra.Command{
 		Use:   "reassess <id-or-slug>",
 		Short: "Append a pending evaluation for a new phase or revision",
@@ -60,23 +60,23 @@ func newReviewReassessCmd() *cobra.Command {
 			"    --expect sha256:41d0... --phase local --revision working-diff",
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runEdit(cmd, args[0], change.Preview, func(root *os.Root, r initiative.Report) (initiative.Edit, error) {
+			return runEdit(cmd, args[0], change.Preview, func(root *os.Root, r spec.Report) (spec.Edit, error) {
 				return r.Reassess(root, change)
 			})
 		},
 	}
-	addChangeFlags(cmd, &change, initiative.Review)
+	addChangeFlags(cmd, &change, spec.Review)
 	return cmd
 }
 
-func addChangeFlags(cmd *cobra.Command, change *initiative.Change, kind string) {
+func addChangeFlags(cmd *cobra.Command, change *spec.Change, kind string) {
 	cmd.Flags().StringVar(&change.Expected, "expect", "", "Current "+kind+" digest from faber status")
 	cmd.Flags().StringVar(&change.Phase, "phase", "", "Where the verification ran, for example local or ci")
 	cmd.Flags().StringVar(&change.Revision, "revision", "", "What was verified: a commit, or working-diff for uncommitted work")
 	cmd.Flags().BoolVar(&change.Preview, "dry-run", false, "Show the edit without writing")
 }
 
-func runEdit(cmd *cobra.Command, query string, preview bool, apply func(*os.Root, initiative.Report) (initiative.Edit, error)) error {
+func runEdit(cmd *cobra.Command, query string, preview bool, apply func(*os.Root, spec.Report) (spec.Edit, error)) error {
 	return withProject(cmd, preview, func(root *os.Root, _ manifest.ProjectInfo) error {
 		r, err := inspect(root, query)
 		if err != nil {
@@ -107,7 +107,7 @@ func runEdit(cmd *cobra.Command, query string, preview bool, apply func(*os.Root
 
 // editLines shows an edit the way a diff would: each checkbox at its line with the mark it
 // gets, then every appended line behind a plus sign.
-func editLines(edit initiative.Edit) []string {
+func editLines(edit spec.Edit) []string {
 	widest := 0
 	for _, u := range edit.Updates {
 		widest = max(widest, u.Line)

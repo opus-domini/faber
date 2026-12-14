@@ -4,7 +4,7 @@
 
 | Session | Skill | It ends with |
 |---|---|---|
-| [1 · Agree on scope](#session-1-agree-on-scope) | `faber-specify` | A spec and a scope decision |
+| [1 · Agree on scope](#session-1-agree-on-scope) | `faber-requirements` | Requirements and a scope decision |
 | [2 · Evaluate the design](#session-2-evaluate-the-design) | `faber-plan` | A plan and a design decision |
 | [3 · Implement in small steps](#session-3-implement-in-small-steps) | `faber-implement` | Verified milestones with evidence |
 | [4 · Invite disagreement](#session-4-invite-disagreement) | `faber-review` | Findings and a verdict |
@@ -17,13 +17,13 @@ Coming from the tutorial? Go straight to [Resume without guessing](#resume-witho
 
 ## Session 1. Agree on scope
 
-> **Ask the agent** · `faber-specify`
+> **Ask the agent** · `faber-requirements`
 >
 > Trace reservation checks at checkout and in the API. Which decisions need a person? Leave the code unchanged.
 
-<p class="tip"><strong>Human gate 1 · Example</strong> · Plan only<br>The owner approves spec v1. Reject reservations at noon in both clients. Leave scheduled cleanup unchanged.</p>
+<p class="tip"><strong>Human gate 1 · Example</strong> · Plan only<br>The owner approves the first revision of the requirements. Reject reservations at noon in both clients. Leave scheduled cleanup unchanged.</p>
 
-Review the [two acceptance criteria](../guides/first-feature.md#fill-in-the-specification). “Support expiry” would let the clients disagree.
+Review the [two acceptance criteria](../guides/first-feature.md#fill-in-the-requirements). “Support expiry” would let the clients disagree.
 
 </div>
 
@@ -47,7 +47,7 @@ flowchart TB
 
 > **Ask the agent** · `faber-plan`
 >
-> Use the approved spec. Trace both callers and propose milestones, failure cases and tests. How can we test time without waiting?
+> Use the approved requirements. Trace both callers and propose milestones, failure cases and tests. How can we test time without waiting?
 
 Look for a [plan with separate checks](../guides/plan-a-feature.md#write-the-milestones) for the isolated rule and both clients.
 
@@ -67,7 +67,7 @@ Identify the starting revision and any uncommitted changes. Use the [three cases
 
 ## Resume without guessing
 
-> **Tutorial** · [1 Start](../getting-started/quickstart.md) · [2 Specify](../guides/first-feature.md) · [3 Plan](../guides/plan-a-feature.md) · [4 Test and record](../guides/record-evidence.md) · **5 Hand off**
+> **Tutorial** · [1 Start](../getting-started/quickstart.md) · [2 Requirements](../guides/first-feature.md) · [3 Plan](../guides/plan-a-feature.md) · [4 Test and record](../guides/record-evidence.md) · **5 Hand off**
 
 **Try this request with a different agent.** Give it access to the checkout and to any decision record it may read. Keep the first pass read-only.
 
@@ -108,7 +108,7 @@ flowchart TB
 
 | Source | Finding in the exercise |
 |---|---|
-| `faber spec show expire-stale-reservations` | The rule rejects noon. Both callers must agree even with a stale row. |
+| `faber requirements show expire-stale-reservations` | The rule rejects noon. Both callers must agree even with a stale row. |
 | `faber plan show expire-stale-reservations` | The isolated rule passed. The inclusive version failed as expected. |
 | `faber status expire-stale-reservations` | `M01.TASK02` and `M01.VAL02` remain open. A successful read can also return [unrecognized records](../reference/cli.md#record-states). |
 | Working tree | Check the branch, baseline, tracked edits, deletions and new files against the tested revision. Re-run affected checks after a change. |
@@ -121,7 +121,7 @@ Link the owner's decision from the existing plan or PR. A conversation alone onl
 
 > Example for the service · The technical owner approved design v1 in the review of the linked plan revision. Branch `feat/reservation-expiry`. Local integration only. Cleanup unchanged. Compare the current diff to the reviewed base, then test both clients at noon.
 
-Use actual links to the approved revision and base in your project. Recording a result changes the plan digest. Compare the design itself before deciding whether approval still applies. A material change in meaning after review deserves a [linked successor initiative](../project/initiatives.md#when-the-rule-changes).
+Use actual links to the approved revision and base in your project. Recording a result changes the plan digest. Compare the design itself before deciding whether approval still applies. A material change in meaning after review deserves a [linked successor spec](../project/specs.md#when-the-rule-changes).
 
 ## Session 4. Invite disagreement
 

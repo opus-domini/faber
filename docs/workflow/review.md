@@ -14,7 +14,7 @@ A review in Faber is adversarial on purpose: the reviewer looks for the input th
 
 Should all consumers trust a cleanup job to invalidate reservations? Ask one reviewer to trace callers, one to simulate delayed cleanup and one to challenge the cost of changing every caller. Give them the same proposal independently.
 
-A five-minute delay exposes the trade-off. Deleting stale data saves storage. Enforcing the deadline on read prevents a late checkout. Share the strongest objections once. Record the decision, cost and conditions for reconsideration in the existing spec, plan or ADR.
+A five-minute delay exposes the trade-off. Deleting stale data saves storage. Enforcing the deadline on read prevents a late checkout. Share the strongest objections once. Record the decision, cost and conditions for reconsideration in the existing requirements, plan or ADR.
 
 Use `faber-challenge` for expensive choices. A single reviewer can run a pre-mortem and identify it as one perspective. Use a focused test when it can settle the question.
 
@@ -37,7 +37,7 @@ Inspect commands before running them. A build can replace tracked files. If veri
 
 The [tutorial lab](../guides/record-evidence.md#read-the-handoff) stops before integration, so this example assumes a service with both callers. In a real review, write only what you observed in your own diff.
 
-Run `faber review new expire-stale-reservations` once for the initiative. Keep the generated header and the reference to the spec. A completed review looks like this from the `Phase` line onward.
+Run `faber review new expire-stale-reservations` once for the spec. Keep the generated header and the reference to the requirements. A completed review looks like this from the `Phase` line onward.
 
 <details>
 <summary>Read the blocked review · Rule passes, checkout fails</summary>

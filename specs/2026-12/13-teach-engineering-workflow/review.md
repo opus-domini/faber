@@ -1,20 +1,21 @@
 <!-- faber:review v1 -->
 # Independent review — teach engineering workflow
 
-> Reference spec: `specs/2026-12/13-teach-engineering-workflow/spec.md`
+> Requirements: `specs/2026-12/13-teach-engineering-workflow/requirements.md`
 > Phase: local
 > Revision: Guide diff A
 > Verdict: APPROVED
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Executive Summary
 
 The exercise leaves a reproducible local result and shows exactly where a service still needs evidence. The illustrated service review starts separately. A reader can follow the exercise by hand or give the next agent a read-only task.
 
-I reviewed the working diff, including `internal/cli/guide_test.go`, the specification and the plan. I reproduced it in the detached sibling `../.worktrees/faber/docs-teach-13-review`, compared content and modes, and verified the original status, patch and file hashes again before opening this report.
+I reviewed the working diff, including `internal/cli/guide_test.go`, the requirements and the plan. I reproduced it in the detached sibling `../.worktrees/faber/docs-teach-13-review`, compared content and modes, and verified the original status, patch and file hashes again before opening this report.
 
 ## 2. Verification by Axis
 
-- **Specification.** The harness and sessions guides cover capability discovery, explicit skill selection, human decisions and restricted access (FR-01). The two criteria flow into separate validations, a failing counterexample and an illustrated review (FR-02). The checks reference and lifecycle distinguish repository integrity, record structure, local behavior, CI and operation (FR-03).
+- **Requirements.** The harness and sessions guides cover capability discovery, explicit skill selection, human decisions and restricted access (FR-01). The two criteria flow into separate validations, a failing counterexample and an illustrated review (FR-02). The checks reference and lifecycle distinguish repository integrity, record structure, local behavior, CI and operation (FR-03).
 - **Boundaries.** The changes affect documentation, optional portal templates and validation. The Go test reads examples as data. No command, manifest, import boundary or installed skill changed.
 - **Correctness.** The dry run left the plan digest intact. Applying the batch changed only the two selected boxes and appended one note. Reusing the old digest failed. In a separate project, editing the managed guide failed the manifest check and produced an update conflict. Restoring it returned six passes.
 - **Security and ownership.** The new test never executes guide text. I inspected the shell exercise before running it in a disposable project. The diff adds no dependency, secret or binary. The instructions separate permission to work locally from authority to commit or publish.

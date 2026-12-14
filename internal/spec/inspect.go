@@ -1,4 +1,4 @@
-package initiative
+package spec
 
 import (
 	"bytes"
@@ -42,7 +42,7 @@ func Inspect(root *os.Root, e Entry) (Report, error) {
 		}
 		d.Digest = manifest.HashContent(data)
 		d.source = data
-		d.analyze(kind, r.Records[Spec])
+		d.analyze(kind, r.Records[Requirements])
 	}
 	return r, nil
 }
@@ -58,8 +58,8 @@ func (d *Document) analyze(kind string, scope *Document) {
 	lines := markdown.Parse(d.source)
 	defer d.Sort()
 	switch kind {
-	case Spec:
-		d.inspectSpec(lines)
+	case Requirements:
+		d.inspectRequirements(lines)
 	case Research:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
 		d.declarations(lines, map[string]int{"REF": 3})

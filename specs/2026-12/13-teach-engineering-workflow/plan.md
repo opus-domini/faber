@@ -1,7 +1,8 @@
 <!-- faber:plan v1 -->
 # Implementation plan — Teach a portable engineering workflow
 
-> Reference spec: `specs/2026-12/13-teach-engineering-workflow/spec.md`
+> Requirements: `specs/2026-12/13-teach-engineering-workflow/requirements.md`
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Executive Summary and Target State
 

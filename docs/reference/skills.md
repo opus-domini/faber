@@ -5,9 +5,9 @@ A skill is a Markdown file of instructions that an agent reads before doing one 
 ```mermaid
 flowchart LR
   accTitle: The eight skills, in working order
-  accDescr: Five core skills run in order, which is specify, plan, implement, review and docs. Three optional skills support them. Research comes before a specification. Challenge and preview come before a plan is approved.
+  accDescr: Five core skills run in order, which is requirements, plan, implement, review and docs. Three optional skills support them. Research comes before the requirements. Challenge and preview come before a plan is approved.
   C("faber-challenge"):::open -.-> P
-  S("<b>faber-specify</b>"):::action --> P("<b>faber-plan</b>"):::action --> I("<b>faber-implement</b>"):::action --> R("<b>faber-review</b>"):::action --> D("<b>faber-docs</b>"):::action
+  S("<b>faber-requirements</b>"):::action --> P("<b>faber-plan</b>"):::action --> I("<b>faber-implement</b>"):::action --> R("<b>faber-review</b>"):::action --> D("<b>faber-docs</b>"):::action
   Q("faber-research"):::open -.-> S
   V("faber-preview"):::open -.-> P
   classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
@@ -18,22 +18,24 @@ flowchart LR
 
 | Skill | Ask for it when you want to | It writes |
 |---|---|---|
-| `faber-specify` | Agree on the problem, the scope and testable acceptance criteria. | `spec.md` |
+| `faber-requirements` | Agree on the problem, the scope and testable acceptance criteria. | `requirements.md` |
 | `faber-research` | Compare external references with the current code before deciding. | `research.md` |
-| `faber-plan` | Turn an approved spec into milestones, each with the check that proves it. | `plan.md` |
+| `faber-plan` | Turn approved requirements into milestones, each with the check that proves it. | `plan.md` |
 | `faber-implement` | Build one milestone at a time and record the evidence. | Code, tests and `plan.md` |
 | `faber-review` | Have the diff audited independently and get a verdict. | `review.md` |
 | `faber-docs` | Bring documentation and decision records in line with what was built. | `docs/` and `README.md` |
 | `faber-preview` | See a UI flow, CLI output or architecture before you approve. Optional. | Disposable HTML |
 | `faber-challenge` | Have a hard-to-reverse decision attacked before it is made. Optional. | Nothing |
 
-**A skill names an activity. A command acts on a record.** Ask `faber-review` to challenge an implementation. Run `faber review check <id>` to check the structure of its report. A well-formed report can still [block the change](../workflow/review.md#record-a-verdict). [ADR 0007](../internals/adr/0007-skill-namespace.md) explains the naming.
+**One word per record.** A skill that writes a record shares its word with the command that acts on it and with the file: `faber-plan`, `faber plan` and `plan.md`. [Specs](../project/specs.md#one-word-per-record) lists all four.
+
+**The skill carries the judgment. The command acts on the file.** Ask `faber-review` to challenge an implementation. Run `faber review check <id>` to check the structure of its report. A well-formed report can still [block the change](../workflow/review.md#record-a-verdict). ADRs [0007](../internals/adr/0007-skill-namespace.md) and [0008](../internals/adr/0008-one-word-per-record.md) explain the naming.
 
 ## What each skill may edit
 
 | Skill | May edit | Leaves alone |
 |---|---|---|
-| `faber-specify` | `spec.md` | Code, `docs/`, the plan |
+| `faber-requirements` | `requirements.md` | Code, `docs/`, the plan |
 | `faber-research` | `research.md`, references in `.work/refs/` | Code, `docs/` |
 | `faber-plan` | `plan.md` | Code, `docs/`, branches and commits |
 | `faber-implement` | Code, tests, `plan.md` checkboxes and evidence | Anything outside the approved plan |
@@ -52,7 +54,7 @@ On the [standard and architectural tracks](../workflow/lifecycle.md#proportional
 
 | Decision | Made after | Skill that stops and asks |
 |---|---|---|
-| Scope | `spec.md` is complete | `faber-specify` |
+| Scope | `requirements.md` is complete | `faber-requirements` |
 | Design | `plan.md` is complete | `faber-plan` |
 
 An approval covers the revision that was reviewed. When the scope or design changes materially, the skill pauses the affected work and asks again. When nothing changed, it reuses the approval already on record. See [Who can proceed?](../workflow/lifecycle.md#who-can-proceed)
@@ -65,7 +67,7 @@ Most agents list the skills they find. Look for the `faber-` prefix in your agen
 
 When an agent does not discover skills, give it the path:
 
-> Read `.agents/skills/faber-specify/SKILL.md` and our project instructions. Investigate how reservations expire. Show me the draft specification and stop before planning.
+> Read `.agents/skills/faber-requirements/SKILL.md` and our project instructions. Investigate how reservations expire. Show me the draft requirements and stop before planning.
 
 ## Language
 
@@ -75,7 +77,7 @@ What a skill writes follows your project. No skill opens `.faber.json` to find o
 
 | What the skill writes | Language |
 |---|---|
-| `spec.md`, `research.md`, `plan.md`, `review.md` | The one the draft names in its header line |
+| `requirements.md`, `research.md`, `plan.md`, `review.md` | The one the draft names in its header line |
 | A page or a decision that already exists | The one it is written in |
 | A new page under `docs/` or a new ADR | The `docs-lang` that [`faber config show`](cli.md#faber-config) prints |
 
@@ -88,7 +90,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 | The skill does not | Because |
 |---|---|
 | Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
-| Build a record's path | `faber <kind> new` creates the file and prints its ID. |
+| Build a record's path | `faber spec new` and `faber <record> new` create the file and print the spec ID. |
 | Edit a checkbox of a recognized plan | [`faber plan record`](cli.md#faber-plan-record) changes it and appends the evidence. |
 | Decide whether `.work/` is safe | The `work-gitignored` rule of `faber check` does, and `faber preview check` refuses when it fails. |
 | Repeat how a command works | `faber <command> --help` is the reference. |
@@ -100,7 +102,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 Keep team skills in `.agents/skills/` beside the shared ones, under a different prefix such as `team-release`.
 
 - Faber never edits them. An adoption lists the ones it finds under `custom_skills` in `faber init --json`.
-- The [`faber-skills` check](checks.md) verifies the eight shared skills and ignores yours.
+- The [`faber-skills` check](checks.md) verifies the shared skills and ignores yours.
 - To change how a shared skill behaves in your project, put the rule in `AGENTS.md` or in a team skill. An edited `faber-*` file becomes a [conflict on the next update](../guides/upgrades.md#resolve-a-conflict).
 
 Next: [Manifest and ownership](manifest.md)

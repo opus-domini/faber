@@ -1,6 +1,6 @@
-# Specify a feature
+# Write the requirements
 
-> **Tutorial** · [1 Start](../getting-started/quickstart.md) · **2 Specify** · [3 Plan](plan-a-feature.md) · [4 Test and record](record-evidence.md) · [5 Hand off](../workflow/sessions.md#resume-without-guessing)
+> **Tutorial** · [1 Start](../getting-started/quickstart.md) · **2 Requirements** · [3 Plan](plan-a-feature.md) · [4 Test and record](record-evidence.md) · [5 Hand off](../workflow/sessions.md#resume-without-guessing)
 
 **Can a customer use a reservation exactly at noon?** The reservation expires at 12:00. A cleanup job runs five minutes later. Until then, checkout and the API can still see the row.
 
@@ -16,15 +16,15 @@
 
 <p class="tip"><strong>Owner’s decision</strong> · Reject at the deadline. Leave the cleanup schedule alone.</p>
 
-A specification turns that decision into text a test can be held against.
+The requirements turn that decision into text a test can be held against.
 
-## Fill in the specification
+## Fill in the requirements
 
-You created the draft in [step 1](../getting-started/quickstart.md#create-the-first-record). Print it with `faber spec show expire-stale-reservations`, or open `spec.md` in your editor.
+The draft came with the spec you created in [step 1](../getting-started/quickstart.md#create-the-first-spec). Print it with `faber requirements show expire-stale-reservations`, or open `requirements.md` in your editor.
 
 **Working with an agent?** Give it the skill and the decision.
 
-> Use the `faber-specify` skill. Reject a reservation at its deadline and leave the cleanup schedule alone. In this empty lab, treat both callers and the time source as assumptions. Edit only the compact specification, show the boundary cases and stop before planning.
+> Use the `faber-requirements` skill. Reject a reservation at its deadline and leave the cleanup schedule alone. In this empty lab, treat both callers and the time source as assumptions. Edit only the compact requirements, show the boundary cases and stop before planning.
 
 **Working by hand?** Keep the first lines of the file: the marker, the title, the path and the `Track` line. Replace everything from the first numbered heading onward with this example.
 
@@ -61,12 +61,12 @@ Confirm that both consumers use the same time source before implementation.
 ## Check the structure
 
 ```bash
-faber spec check expire-stale-reservations
+faber requirements check expire-stale-reservations
 ```
 
 ```text
-Faber spec check · 2026-12/13-expire-stale-reservations
-  spec.md  recognized  sha256:db7c9433…
+Faber requirements check · 2026-12/13-expire-stale-reservations
+  requirements.md  recognized  sha256:db7c9433…
 ```
 
 `recognized` means every section has content and every ID is unique and in its place. The digest identifies these exact bytes.
@@ -77,7 +77,7 @@ A passing check is worth more once you have seen it fail. Try each edit, run the
 
 | Edit | What happens | Who catches it |
 |---|---|---|
-| Rename `AC-02` to `AC-01` | `spec check` exits 1 and points at the duplicate. `faber check` still passes. | Faber checks IDs. |
+| Rename `AC-02` to `AC-01` | `requirements check` exits 1 and points at the duplicate. `faber check` still passes. | Faber checks IDs. |
 | Replace the three times with “handle expired reservations” | The structure still passes. An inclusive comparison could ship. | Only a reviewer who asks for the exact cutoff. |
 
 The second row is the point of the first human gate: the tool cannot tell a vague criterion from a precise one.

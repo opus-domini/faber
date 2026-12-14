@@ -7,8 +7,8 @@ Choose the smallest process that can still expose a mistake. The same feature ca
 | Change | Track | What it takes |
 |---|---|---|
 | Test a deadline the team already agreed on | **Fast** | Confirm the current rule, add the missing assertion and run the local checks. No records. |
-| Agree on expiry across checkout and API | **Standard** | A spec and a plan, each approved by a person. Evidence per criterion and an independent review. |
-| Change a public time contract across services | **Architectural** | The Standard track with the full spec template and an [ADR](../project/documentation.md#give-a-decision-a-permanent-address) for alternatives, costs and consequences. |
+| Agree on expiry across checkout and API | **Standard** | Requirements and a plan, each approved by a person. Evidence per criterion and an independent review. |
+| Change a public time contract across services | **Architectural** | The Standard track with the full requirements template and an [ADR](../project/documentation.md#give-a-decision-a-permanent-address) for alternatives, costs and consequences. |
 
 When in doubt, start on the fast track and move up as soon as the change needs a decision someone else must be able to read later.
 
@@ -18,7 +18,7 @@ On the Standard track, two decisions belong to people. Faber calls each one a **
 
 | Gate | A person approves | The agent may then |
 |---|---|---|
-| 1 · Scope | `spec.md`: the problem, the requirements and the acceptance criteria | Write the plan |
+| 1 · Scope | `requirements.md`: the problem, the requirements and the acceptance criteria | Write the plan |
 | 2 · Design | `plan.md`: the approach, the milestones and the checks | Implement and verify locally |
 | Publish | The reviewed change | Commit, push or open a pull request |
 
@@ -29,8 +29,8 @@ Each approval covers the revision that was read. **Publishing needs its own perm
 ```mermaid
 flowchart TB
   accTitle: 1. Human decisions
-  accDescr: On the Standard track a request becomes a spec. A person approves scope before planning and design before implementation.
-  REQ(["Request"]):::entry --> S("<b>faber-specify</b><br/>Write spec.md"):::action
+  accDescr: On the Standard track a request becomes a spec with written requirements. A person approves scope before planning and design before implementation.
+  REQ(["Request"]):::entry --> S("<b>faber-requirements</b><br/>Write requirements.md"):::action
   S --> G1{{"<b>Human gate 1</b><br/>Approve scope"}}:::gate
   G1 --> P("<b>faber-plan</b><br/>Write plan.md"):::action
   P --> G2{{"<b>Human gate 2</b><br/>Approve design"}}:::gate
@@ -85,8 +85,8 @@ Pause the affected work when a decision is missing or the boundary of the change
 | Situation | Next step |
 |---|---|
 | Nobody can point to the approval for this revision | Stop and ask. A green check is not permission. |
-| Two approaches compete | Compare them in a [research record](../project/initiatives.md#start-an-initiative). |
+| Two approaches compete | Compare them in a [research record](../project/specs.md#start-a-spec). |
 | The choice is expensive to reverse | Ask for a [challenge](review.md#before-implementing-challenge-a-costly-choice) before committing to it. |
 | A decision was made on a preview | Copy it into the Markdown record before anyone approves. |
 
-[Try a cold handoff](sessions.md#resume-without-guessing) · [Specify a feature](../guides/first-feature.md)
+[Try a cold handoff](sessions.md#resume-without-guessing) · [Write the requirements](../guides/first-feature.md)

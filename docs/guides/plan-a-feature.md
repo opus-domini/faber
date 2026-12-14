@@ -1,6 +1,6 @@
 # Plan the work
 
-> **Tutorial** · [1 Start](../getting-started/quickstart.md) · [2 Specify](first-feature.md) · **3 Plan** · [4 Test and record](record-evidence.md) · [5 Hand off](../workflow/sessions.md#resume-without-guessing)
+> **Tutorial** · [1 Start](../getting-started/quickstart.md) · [2 Requirements](first-feature.md) · **3 Plan** · [4 Test and record](record-evidence.md) · [5 Hand off](../workflow/sessions.md#resume-without-guessing)
 
 **How will we know each criterion holds?** A plan answers that before any code exists. Every acceptance criterion gets a validation, and every validation is a checkbox someone must earn.
 
@@ -26,13 +26,13 @@ Continue in the lab, after a person [approved the two criteria](first-feature.md
 faber plan new expire-stale-reservations
 ```
 
-Faber refuses to create a plan until the spec is `recognized`. The template already lists one validation for each criterion it found in the spec.
+Faber refuses to create a plan until the requirements are `recognized`. The template already lists one validation for each criterion it found there.
 
 ## Write the milestones
 
 **Working with an agent?** In a real project, `faber-plan` traces the callers, names the test commands and proposes the milestones. It stops before implementation.
 
-**Working by hand?** Keep the header and the reference to `spec.md`. Replace the six numbered sections with this plan.
+**Working by hand?** Keep the header and the reference to `requirements.md`. Replace the six numbered sections with this plan.
 
 <details>
 <summary>Copy the complete example plan · 2 tasks and 2 validations</summary>
@@ -101,7 +101,7 @@ Faber plan check · 2026-12/13-expire-stale-reservations
     L38  [ ]               Check published guidance against the observed cutoff.
 ```
 
-A recognized plan can have every box open. The check proves the trace: every criterion in the spec has a validation, and every validation names a criterion that exists.
+A recognized plan can have every box open. The check proves the trace: every criterion in the requirements has a validation, and every validation names a criterion that exists.
 
 See it fail once. Change `(AC-02)` to `(AC-03)` and run the check again. It reports `unknown_ac` with the line number. Restore the reference.
 

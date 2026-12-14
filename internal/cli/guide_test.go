@@ -121,7 +121,7 @@ func (l lab) shows(t *testing.T, got string, examples ...example) {
 }
 
 func TestDocumentedWorkflow(t *testing.T) {
-	spec := guideRecord(t, "guides/first-feature", "## 1.")
+	requirements := guideRecord(t, "guides/first-feature", "## 1.")
 	plan := guideRecord(t, "guides/plan-a-feature", "## 1.")
 	blocked := guideRecord(t, "workflow/review", "> Phase:")
 	approved := guideRecord(t, "workflow/review", "> Verdict: APPROVED")
@@ -162,19 +162,19 @@ func TestDocumentedWorkflow(t *testing.T) {
 		example{page: start, marker: "2026-12/13-" + slug})
 	id := strings.TrimSpace(created)
 	dir := "specs/" + id + "/"
-	pages.shows(t, cliResult(t, 1, "spec", "check", slug),
-		example{page: readme, marker: "$ faber spec check " + slug},
-		example{page: start, marker: "Faber spec check · " + id})
-	header, _, _ := strings.Cut(cliResult(t, 0, "spec", "show", id), "## 1.")
-	spec = header + spec
-	putFile(t, dir+"spec.md", strings.Replace(spec, "AC-02:", "AC-01:", 1))
-	if got := cliResult(t, 1, "spec", "check", id); !strings.Contains(got, "duplicate") {
+	pages.shows(t, cliResult(t, 1, "requirements", "check", slug),
+		example{page: readme, marker: "$ faber requirements check " + slug},
+		example{page: start, marker: "Faber requirements check · " + id})
+	header, _, _ := strings.Cut(cliResult(t, 0, "requirements", "show", id), "## 1.")
+	requirements = header + requirements
+	putFile(t, dir+"requirements.md", strings.Replace(requirements, "AC-02:", "AC-01:", 1))
+	if got := cliResult(t, 1, "requirements", "check", id); !strings.Contains(got, "duplicate") {
 		t.Fatal(got)
 	}
 	cliResult(t, 0, "check")
-	putFile(t, dir+"spec.md", spec)
-	pages.shows(t, cliResult(t, 0, "spec", "check", id),
-		example{page: "docs/guides/first-feature.md", marker: "Faber spec check · " + id})
+	putFile(t, dir+"requirements.md", requirements)
+	pages.shows(t, cliResult(t, 0, "requirements", "check", id),
+		example{page: "docs/guides/first-feature.md", marker: "Faber requirements check · " + id})
 
 	cliResult(t, 0, "plan", "new", id)
 	header, tasks, _ := strings.Cut(cliResult(t, 0, "plan", "show", id), "## 1.")
@@ -189,7 +189,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	putFile(t, dir+"plan.md", plan)
 	pages.shows(t, cliResult(t, 0, "plan", "check", id),
 		example{page: "docs/guides/plan-a-feature.md", marker: "Faber plan check · " + id})
-	const planRow = "  plan.md      recognized  sha256:e827b375…"
+	const planRow = "  plan.md          recognized  sha256:e827b375…"
 	pages.shows(t, cliResult(t, 0, "status", id), example{page: record, marker: planRow, excerpt: true})
 	pages.shows(t, cliResult(t, 0, "plan", "record", id, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(plan),
 		"--phase", "local", "--revision", "lab script", "--evidence", "Example isolated check"),

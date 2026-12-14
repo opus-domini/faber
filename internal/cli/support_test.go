@@ -62,7 +62,7 @@ func TestEmbeddedPreview(t *testing.T) {
 	t.Chdir(t.TempDir())
 	const base = ".work/tmp/previews/"
 	const path = base + "check this.html"
-	const banner = `<header data-faber-preview="non-authoritative">Source: specs/2026-12/13-expire-stale-reservations/spec.md</header>`
+	const banner = `<header data-faber-preview="non-authoritative">Source: specs/2026-12/13-expire-stale-reservations/requirements.md</header>`
 	putFile(t, ".agents/skills/faber-preview/scripts/check-preview.sh", "touch unexpected")
 	putFile(t, path, banner)
 	refusal := func(target string) string {
@@ -87,7 +87,7 @@ func TestEmbeddedPreview(t *testing.T) {
 	// Each refusal is said in Faber's words, once, without the guard's own label.
 	for content, want := range map[string]string{
 		`<header data-faber-preview="non-authoritative">Source: specs/{YYYY-MM}/{DD}-{slug}/plan.md</header>`: "Error: the banner still shows the placeholder source. Name the record this preview comes from: ",
-		"<header>Source: specs/2026-12/13-expire-stale-reservations/spec.md</header>":                         "Error: missing required banner marker ",
+		"<header>Source: specs/2026-12/13-expire-stale-reservations/requirements.md</header>":                 "Error: missing required banner marker ",
 	} {
 		putFile(t, path, content)
 		if got := refusal(path); !strings.HasPrefix(got, want) {
@@ -118,7 +118,7 @@ func TestAdvertisedOperations(t *testing.T) {
 	if !slices.IsSorted(result.Capabilities) || slices.Contains(result.Capabilities, "spec") {
 		t.Fatal(result)
 	}
-	for _, operation := range []string{"spec check", "plan record", "review reassess", "preview check", "status", "research new", "adr new", "docs serve", "work clean"} {
+	for _, operation := range []string{"spec new", "requirements check", "plan record", "review reassess", "preview check", "status", "research new", "adr new", "docs serve", "work clean"} {
 		if !slices.Contains(result.Capabilities, operation) {
 			t.Fatalf("missing %s in %v", operation, result)
 		}
@@ -141,7 +141,11 @@ func TestShippedSkillOperations(t *testing.T) {
 		}
 		for _, m := range commands.FindAllStringSubmatch(string(file.Content), -1) {
 			if !slices.Contains(supported, m[1]) {
-				t.Errorf("%s: unknown command %s", file.Path, m[1])
+				// A record is also named by its command group alone, as in `faber plan`.
+				// Nothing may be left over: `faber plan mend` names no command at all.
+				if group, rest, err := root.Find(strings.Fields(m[1])); err != nil || len(rest) != 0 || group == root || !group.HasSubCommands() || m[2] != "" {
+					t.Errorf("%s: unknown command %s", file.Path, m[1])
+				}
 				continue
 			}
 			used[m[1]] = true
@@ -165,7 +169,7 @@ func TestShippedSkillOperations(t *testing.T) {
 			}
 		}
 	}
-	for _, op := range []string{"plan record", "review reassess", "preview check", "status", "check", "config show", "work prepare"} {
+	for _, op := range []string{"spec new", "plan record", "review reassess", "preview check", "status", "check", "config show", "work prepare"} {
 		if !used[op] {
 			t.Errorf("missing skill operation %s", op)
 		}

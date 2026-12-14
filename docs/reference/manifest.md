@@ -11,7 +11,7 @@
     "specs_lang": "en"
   },
   "managed_files": {
-    ".agents/skills/faber-specify/SKILL.md": "sha256:9c1e…",
+    ".agents/skills/faber-requirements/SKILL.md": "sha256:9c1e…",
     "specs/README.md": "sha256:4f0a…"
   }
 }
@@ -22,7 +22,7 @@
 | `schema_version` | `3`. A binary that does not support the schema refuses to write. |
 | `faber_version` | The Faber version that last wrote the managed files. |
 | `project.docs_lang` | Language of living documentation. |
-| `project.specs_lang` | Language of initiative records. |
+| `project.specs_lang` | Language of the records in `specs/`. |
 | `managed_files` | Each managed path with the `sha256:` digest of the installed content. |
 
 Commit `.faber.json`, and leave the editing to the commands. `faber init` and `faber update` write `managed_files`. [`faber config set`](cli.md#faber-config) changes the two languages and nothing else.
@@ -62,6 +62,8 @@ flowchart TB
 
 Faber writes only its managed files, the manifest and, at adoption, one `.gitignore` line that protects `.work/`. Everything else is yours, and no update touches it.
 
+The manifest itself cannot widen that boundary. `managed_files` accepts a file of a `faber-*` skill or `specs/README.md`, and nothing else. Faber refuses a manifest that lists any other path, so an edit to `.faber.json` cannot point an update at your code.
+
 ## How an update decides
 
 For each managed file, `faber update` compares three versions: the digest in the manifest, the file on disk and the file shipped in the binary.
@@ -73,11 +75,13 @@ For each managed file, `faber update` compares three versions: the digest in the
 | Already equals the new version | Left as it is. |
 | Differs from both | **Conflict.** The update stops before writing anything. |
 
+A file that the manifest records and the binary no longer ships is retired. The update [removes it](../guides/upgrades.md#when-a-release-retires-a-file) under the same rule: untouched, it goes, and a local edit is a conflict.
+
 Preview with `faber update --dry-run`. [Resolve a conflict](../guides/upgrades.md#resolve-a-conflict) shows the two ways out.
 
 ## Managed files
 
-Eight skills, two preview resources and the guide to initiative records.
+Eight skills, two preview resources and the guide to the records in `specs/`.
 
 | Path | Role |
 |---|---|
@@ -90,7 +94,7 @@ Eight skills, two preview resources and the guide to initiative records.
 | `.agents/skills/faber-preview/scripts/check-preview.sh` | Executable (`+x`): guard for a preview's location, marker, source record and offline-only content |
 | `.agents/skills/faber-research/SKILL.md` | Core skill: write `research.md` from external references |
 | `.agents/skills/faber-review/SKILL.md` | Core skill: audit the diff into `review.md` |
-| `.agents/skills/faber-specify/SKILL.md` | Core skill: write `spec.md` |
-| `specs/README.md` | Where initiative records live and the rules they follow |
+| `.agents/skills/faber-requirements/SKILL.md` | Core skill: write `requirements.md` |
+| `specs/README.md` | Where specs live and the rules their records follow |
 
 Next: [Repository checks](checks.md)

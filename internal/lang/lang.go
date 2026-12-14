@@ -1,5 +1,5 @@
-// Package spec validates the languages used for project records.
-package spec
+// Package lang validates the languages used for project records.
+package lang
 
 import (
 	"fmt"
@@ -9,14 +9,14 @@ import (
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-// DefaultLang selects English when a repository omits its language.
-const DefaultLang = "en"
+// Default selects English when a repository omits its language.
+const Default = "en"
 
 var langTagRe = regexp.MustCompile(`^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$`)
 
-// NormalizeLang trims whitespace and canonicalizes BCP-47 tag casing
+// Normalize trims whitespace and canonicalizes BCP-47 tag casing
 // (lowercase primary language subtag, title-case 4-letter script, uppercase 2-letter region).
-func NormalizeLang(s string) string {
+func Normalize(s string) string {
 	trimmed := strings.TrimSpace(s)
 	if trimmed == "" {
 		return ""
@@ -37,8 +37,8 @@ func NormalizeLang(s string) string {
 	return strings.Join(parts, "-")
 }
 
-// ValidateLang verifies that s is a valid BCP-47 language tag (e.g. en, pt-BR, es).
-func ValidateLang(s string) error {
+// Validate verifies that s is a valid BCP-47 language tag (e.g. en, pt-BR, es).
+func Validate(s string) error {
 	if s == "" {
 		return fmt.Errorf("%w: language tag is required (expected BCP-47, e.g. en, pt-BR)", faber.ErrUsage)
 	}
@@ -58,10 +58,10 @@ func isASCIIAlpha(s string) bool {
 	return len(s) > 0
 }
 
-// TemplateLanguage identifies the actual headings supplied by the bundled templates.
-func TemplateLanguage(language string) string {
+// Template identifies the actual headings supplied by the bundled templates.
+func Template(language string) string {
 	if language == "pt-BR" {
 		return language
 	}
-	return DefaultLang
+	return Default
 }

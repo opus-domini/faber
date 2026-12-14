@@ -1,11 +1,12 @@
 <!-- faber:plan v1 -->
 # Implementation plan — Consistent artifact commands
 
-> Reference spec: `specs/2026-12/12-consistent-artifact-commands/spec.md`
+> Requirements: `specs/2026-12/12-consistent-artifact-commands/requirements.md`
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Executive Summary and Target State
 
-Apply the approved resource-first grammar to every record command. Leave the records of other initiatives untouched.
+Apply the approved resource-first grammar to every record command. Leave the records of other specs untouched.
 
 ## 2. Architectural Decisions and Boundaries
 
@@ -57,7 +58,7 @@ Start with failing CLI examples, then run the repository checks and verify the i
 
 - 2026-12-13 · Reopened M02.TASK01, M02.VAL01, M02.VAL02, M02.CLOSE01 · local · Consistency diff A independent review · REV-002 to REV-004. Numeric ADR slugs shadow IDs. Duplicated sections and contradictory metadata need regression tests.
 
-- 2026-12-13 · Completed M01.TASK01, M01.VAL01, M01.CLOSE01 · local · Consistency diff B · REV-001. Lookup now precedes validation for a new name. The failing cases with existing names passed in both directions and with conflicting dates. make ci-fast and the non-empty TestExistingInitiativeNames run passed.
+- 2026-12-13 · Completed M01.TASK01, M01.VAL01, M01.CLOSE01 · local · Consistency diff B · REV-001. Lookup now precedes validation for a new name. The failing cases with existing names passed in both directions and with conflicting dates. make ci-fast and the non-empty TestExistingSpecNames run passed.
 
 - 2026-12-13 · Completed M02.TASK01, M02.VAL01, M02.VAL02, M02.CLOSE01 · local · Consistency diff B · REV-002 through REV-004. make ci-fast passed at 88.9%. Six focused CLI tests passed. Verified every repository ADR plus a catalog with a numeric slug, correct diagnostic lines, ordered metadata and duplicate sections after appendices. git diff --check passed.
 

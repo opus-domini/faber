@@ -1,8 +1,9 @@
-<!-- faber:spec v1 -->
-# Specification — Verified harness adoption
+<!-- faber:requirements v1 -->
+# Requirements — Verified harness adoption
 
 > Track: architectural
-> Destination: `specs/2026-12/12-verified-harness-adoption/spec.md`
+> Destination: `specs/2026-12/12-verified-harness-adoption/requirements.md`
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Summary and Problem
 

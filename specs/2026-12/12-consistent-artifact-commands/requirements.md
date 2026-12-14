@@ -1,8 +1,9 @@
-<!-- faber:spec v1 -->
-# Specification — Consistent artifact commands
+<!-- faber:requirements v1 -->
+# Requirements — Consistent artifact commands
 
-> Destination: `specs/2026-12/12-consistent-artifact-commands/spec.md`
+> Destination: `specs/2026-12/12-consistent-artifact-commands/requirements.md`
 > Track: architectural
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Summary and Problem
 
@@ -10,7 +11,7 @@ An engineer who learns one kind of record should be able to create, find, read a
 
 ## 2. Current Context (Repository Evidence)
 
-The CLI already creates, reads and checks records, but six of the twenty kind-and-action combinations are missing. Repeating a research slug on a later date creates a second initiative. ADR creation prints a path and wraps its JSON under `decision`.
+The CLI already creates, reads and checks records, but six of the twenty kind-and-action combinations are missing. Repeating a research slug on a later date creates a second spec. ADR creation prints a path and wraps its JSON under `decision`.
 
 ## 3. Goals
 
@@ -22,8 +23,8 @@ No automatic approvals, command aliases, new workflow engine, rewriting of exist
 
 ## 5. Functional Requirements
 
-- FR-01: Resolve shared initiative identity before selecting a record. Preserve an explicit date as a deliberate choice.
-- FR-02: Offer new, list, show and check for spec, research, plan, review and adr with a common JSON contract.
+- FR-01: Resolve shared spec identity before selecting a record. Preserve an explicit date as a deliberate choice.
+- FR-02: Offer new, list, show and check for requirements, research, plan, review and adr with a common JSON contract.
 - FR-03: Keep domain-specific operations and teach the grammar through help, skills and living documentation.
 
 ## 6. Non-Functional Requirements and Invariants
@@ -33,7 +34,7 @@ No automatic approvals, command aliases, new workflow engine, rewriting of exist
 
 ## 7. Acceptance Criteria
 
-- AC-01: Given one dated initiative, creating another record by slug reuses it across days. Ambiguous slugs fail before writing. Explicit dates and IDs disambiguate.
+- AC-01: Given one dated spec, creating another record by slug reuses it across days. Ambiguous slugs fail before writing. Explicit dates and IDs disambiguate.
 - AC-02: Given any of the five resources, creation returns a usable ID, listing filters by kind and showing returns the original bytes. JSON exposes the same identifying fields.
 - AC-03: Given incomplete or contradictory research and ADR records, checks fail with actionable diagnostics. Completed English and Portuguese documents pass without implicit approval.
 - AC-04: Given an adopted repository, an update brings help, skills and docs in line with the command tree and leaves unrelated files intact.

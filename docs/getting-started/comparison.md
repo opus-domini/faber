@@ -8,19 +8,19 @@ Select your current tool to see only the differences with Faber, from planning t
 
 | Feature | Faber | GitHub Spec Kit | OpenSpec | Superpowers | Kiro Specs |
 |---|:---:|:---:|:---:|:---:|:---:|
-| Write specs and tasks in Markdown | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Write requirements and tasks in Markdown | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Use coding agents from different vendors | ✓ | ✓ | ✓ | ✓ | — |
 | Check plans against a project constitution | — | ✓ | — | — | — |
 | Generate checklists to assess requirements | — | Optional | — | — | — |
 | Merge requirement deltas into a living spec | — | — | ✓ | — | — |
-| Validate spec structure via CLI | ✓ | — | ✓ | — | — |
+| Validate document structure via CLI | ✓ | — | ✓ | — | — |
 | Match criteria to plan checks via CLI | ✓ | — | — | — | — |
 | Prescribe test-first development | — | On request | — | ✓ | — |
 | Generate property tests from requirements | — | — | — | — | IDE only |
 | Auto-schedule parallel tasks by dependency | — | — | — | — | ✓ |
 | Gate task completion on a test command | — | — | — | Native mode | — |
 | Assign a separate reviewer per task | — | — | — | Subagent mode | — |
-| Review the code against the spec | ✓ | ✓ | Optional | ✓ | On request |
+| Review the code against the requirements | ✓ | ✓ | Optional | ✓ | On request |
 | Resume unfinished tasks in a new session | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Query saved progress as JSON via CLI | ✓ | Workflow runs | ✓ | — | — |
 | Reject stale edits when recording evidence | ✓ | — | — | — | — |
@@ -40,6 +40,20 @@ Select your current tool to see only the differences with Faber, from planning t
 - **Kiro Specs** · [Run all Tasks](https://kiro.dev/docs/specs/) schedules independent tasks together. With Faber, [read the plan and open findings](../reference/cli.md#faber-status) and choose which agent runs the next task.
 
 </div>
+
+## One change, other names
+
+Each tool has its own word for one change. If you come from one of them, this is what a Faber [spec](../project/specs.md) corresponds to.
+
+| Tool | One change is called | What must be true is written in |
+|---|---|---|
+| Faber | A spec | `requirements.md` |
+| GitHub Spec Kit | A feature | `spec.md` |
+| OpenSpec | A change | Spec deltas inside the change |
+| Superpowers | A design doc and a plan | The design doc |
+| Kiro Specs | A spec | `requirements.md` |
+
+Names as documented on 2026-12-14 by [Spec Kit](https://github.github.io/spec-kit/quickstart.html), [OpenSpec](https://openspec.dev/docs/quickstart), [Superpowers](https://github.com/obra/superpowers/blob/main/skills/brainstorming/SKILL.md) and [Kiro](https://kiro.dev/docs/specs/).
 
 ## Scope and sources
 

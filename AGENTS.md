@@ -6,7 +6,7 @@
 
 - **Code, comments, CLI, Makefile, commits:** `en`
 - **Living documentation (`docs/`):** `en`
-- **Specifications & plans (`specs/`):** `en`
+- **Specs (`specs/`):** `en`
 - **Canonical Faber skills (`.agents/skills/`):** single-source English instructions; generated artifacts follow the configured `docs/` and `specs/` languages above (also persisted in `.faber.json`).
 
 ## Architecture & Enforced Boundaries
@@ -16,7 +16,7 @@
 - `cmd/faber/`: minimal entrypoint; delegates directly to `internal/cli.Execute(ctx)`.
 - `pkg/faber/`: public contract (version, commit, and sentinel errors). **Never imports `internal/`.**
 - `internal/safefs/`: confined file I/O using `os.OpenRoot`, ancestor and leaf symlink rejection, and atomic writes. **Stdlib leaf package.**
-- `internal/spec/` validates language tags without depending on CLI or execution packages.
+- `internal/lang/` validates language tags without depending on CLI or execution packages.
 - `internal/manifest/` stores schema 3, content languages, release precedence and SHA-256 baselines.
 - `internal/templates/` embeds the shared workflow and optional portal. Keep it independent of CLI and execution packages.
 - `internal/audit/` verifies the installed harness and workspace without running project code.
@@ -24,7 +24,7 @@
 - `internal/workspace/` prepares and protects the checkout, verifies Git policy and confines cleanup to declared temporary material.
 - `internal/cli/` owns commands, the single layout of text reports (`report.go`: title, aligned rows, result, hints), ANSI styling, exit codes (0, 1, 64) and machine-readable output.
 - `internal/markdown/` identifies top-level source lines and validates shared record structure.
-- `internal/initiative/` creates and inspects dated Markdown records, checks structural traceability and guards evidence edits.
+- `internal/spec/` creates a spec and inspects its dated Markdown records, checks structural traceability and guards evidence edits.
 - `internal/portal/` creates the optional site, checks navigation, manages ADR catalogs, checks disposable previews and serves local docs.
 - `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`); Faber sidebar section paths, links, images, and heading anchors in `docs/` and the root Markdown files, backticked `Test*`/`Fuzz*` names, and the managed-file table in `docs/reference/manifest.md` (`TestDocsReferences`); byte-for-byte sync between `faber`'s own managed harness files and the embedded harness templates (`TestSkillsCanonicalSync`); byte-for-byte sync between `docs/assets/` CSS/JS and `internal/templates/assets/base/docs/assets/` (`TestDocsAssetsSync`); and a deny-list scan of the shipped harness templates for `faber`-only or vendor-only text and for text that sends an agent to `.faber.json` instead of the CLI (`TestHarnessPortableText`).
 
@@ -54,20 +54,20 @@ Always use `Makefile` targets so local runs match CI identically:
 
 Canonical skills live in `.agents/skills/`:
 
-1. `faber-specify`: discovery and specification (`specs/.../spec.md`, full or 4-section compact format), read-only.
+1. `faber-requirements`: discovery and requirements (`specs/.../requirements.md`, full or 4-section compact format), read-only.
 2. `faber-research`: comparative analysis of external references in `.work/refs/` (`specs/.../research.md`), read-only.
 3. `faber-plan`: technical design and milestone plan (`specs/.../plan.md`), read-only.
 4. `faber-implement`: incremental milestone execution on a feature branch with verified evidence, post-review `fix(review):` remediation, and local commits only with explicit user authorization.
-5. `faber-review`: independent adversarial audit of the diff against spec, plan, architecture and test quality (writes only `specs/.../review.md`, supporting `## Re-evaluation`).
+5. `faber-review`: independent adversarial audit of the diff against requirements, plan, architecture and test quality (writes only `specs/.../review.md`, supporting `## Re-evaluation`).
 6. `faber-docs`: living documentation sync in `docs/` (Mermaid first, durable images in `docs/assets/<topic>/`) and `docs/internals/adr/`.
-7. `faber-preview` *(optional, read-only)*: builds a disposable offline single-file HTML preview in `.work/tmp/previews/` from `spec.md`/`plan.md` before a scope or design approval (accepted decisions are written back to Markdown; `faber preview check` guards the file).
+7. `faber-preview` *(optional, read-only)*: builds a disposable offline single-file HTML preview in `.work/tmp/previews/` from `requirements.md`/`plan.md` before a scope or design approval (accepted decisions are written back to Markdown; `faber preview check` guards the file).
 8. `faber-challenge` *(optional, read-only)*: bounded adversarial review of a hard-to-reverse decision before implementation, summarized in the existing `specs/` record or ADR.
 
 ### Proportionality Tracks
 
 - **Fast track** (simple bugfix or small localized adjustment): issue/context -> branch implementation + `make ci-fast` -> PR.
-- **Standard track** (feature or significant change): `faber-specify` -> *(human gate)* -> `faber-plan` -> *(human gate)* -> `faber-implement` -> `faber-review` -> `faber-docs` -> PR.
-- **Architectural track** (new cross-cutting capability or migration): standard track with the Full Format `spec.md` plus an ADR under `docs/internals/adr/`; `faber-research` (using `.work/refs/`) is optional.
+- **Standard track** (feature or significant change): `faber-requirements` -> *(human gate)* -> `faber-plan` -> *(human gate)* -> `faber-implement` -> `faber-review` -> `faber-docs` -> PR.
+- **Architectural track** (new cross-cutting capability or migration): standard track with the Full Format `requirements.md` plus an ADR under `docs/internals/adr/`; `faber-research` (using `.work/refs/`) is optional.
 
 ## Non-Negotiable Quality, Zone, and Evidence Rules
 

@@ -199,6 +199,9 @@ release-snapshot: check-goreleaser ## Build a local snapshot release (no publish
 .PHONY: skills-link
 skills-link: ## Link canonical .agents/skills/* into .claude/skills/ for Claude Code
 	@mkdir -p .claude/skills
+	@for link in .claude/skills/*; do \
+	  if [ -L "$$link" ] && [ ! -e "$$link" ]; then rm "$$link"; fi; \
+	done
 	@for dir in .agents/skills/*/; do \
 	  [ -d "$$dir" ] || continue; \
 	  name=$$(basename "$$dir"); \

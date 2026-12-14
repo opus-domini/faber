@@ -1,7 +1,8 @@
 <!-- faber:plan v1 -->
 # Implementation plan — Verified harness adoption
 
-> Reference spec: `specs/2026-12/12-verified-harness-adoption/spec.md`
+> Requirements: `specs/2026-12/12-verified-harness-adoption/requirements.md`
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Executive Summary and Target State
 
@@ -9,7 +10,7 @@ Deliver the seven approved milestones on a dedicated branch. One command adopts 
 
 ## 2. Architectural Decisions and Boundaries
 
-Cobra selects the directory and renders typed results. The updater plans from one confined root and verifies with the audit package. Workspace policy owns ignore coverage and disposal. The portal and initiative services keep their independent scope. No compatibility shims.
+Cobra selects the directory and renders typed results. The updater plans from one confined root and verifies with the audit package. Workspace policy owns ignore coverage and disposal. The portal and spec services keep their independent scope. No compatibility shims.
 
 ## 3. Impact on docs and ADRs
 
@@ -72,7 +73,7 @@ Guard destructive paths first, then share planning and verification, then protec
 
 - 2026-12-12 · M01 to M05 · local · working diff · `make ci-fast` passed, including `TestWorkClean`, `TestMachineErrors`, `TestInterruptedBatch`, `TestReadOnlyDestination`, `TestAdoptionGitPolicy`, `TestGitMaterial`, `TestConcurrentPolicyEdit`, `TestIndependentAdoption`, `TestInstallerWalkthrough` and `TestUnifiedProjectSelection`.
 
-- 2026-12-12 · M06 · local · working diff · `TestInitiativeFlow`, `TestOperationReports`, `TestExistingSite` and `TestPortalRecovery` passed. Verified the optional portal with `bin/faber docs check`.
+- 2026-12-12 · M06 · local · working diff · `TestSpecFlow`, `TestOperationReports`, `TestExistingSite` and `TestPortalRecovery` passed. Verified the optional portal with `bin/faber docs check`.
 
 - 2026-12-12 · M07 · local · working diff · The documentation contracts and `make test-adr test-mermaid` passed. Inspected the adoption and architecture pages on desktop. A conflicting specs guide and a root coverage file each stopped adoption with exit 1. After moving the files elsewhere, both retries passed.
 

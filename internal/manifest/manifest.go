@@ -15,8 +15,8 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/safefs"
-	"github.com/opus-domini/faber/internal/spec"
 )
 
 // FileName is the canonical repository manifest filename at repo root.
@@ -57,10 +57,10 @@ func HashContent(content []byte) string {
 // Marshal serializes m into deterministic, 2-space-indented JSON with a trailing newline.
 func Marshal(m Manifest) ([]byte, error) {
 	if m.Project.DocsLang == "" {
-		m.Project.DocsLang = spec.DefaultLang
+		m.Project.DocsLang = lang.Default
 	}
 	if m.Project.SpecsLang == "" {
-		m.Project.SpecsLang = spec.DefaultLang
+		m.Project.SpecsLang = lang.Default
 	}
 	if m.ManagedFiles == nil {
 		m.ManagedFiles = map[string]string{}
@@ -141,11 +141,11 @@ func validateManifest(m *Manifest) error {
 
 func normalizeAndValidateManifestLang(field string, val *string) error {
 	if *val == "" {
-		*val = spec.DefaultLang
+		*val = lang.Default
 		return nil
 	}
-	norm := spec.NormalizeLang(*val)
-	if err := spec.ValidateLang(norm); err != nil {
+	norm := lang.Normalize(*val)
+	if err := lang.Validate(norm); err != nil {
 		return fmt.Errorf("invalid %s: project.%s must be a valid language tag", FileName, field)
 	}
 	*val = norm

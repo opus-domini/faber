@@ -1,7 +1,8 @@
 <!-- faber:plan v1 -->
 # Implementation plan — Executable engineering workflow
 
-> Reference spec: `specs/2026-12/12-executable-engineering-workflow/spec.md`
+> Requirements: `specs/2026-12/12-executable-engineering-workflow/requirements.md`
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Executive Summary and Target State
 Deliver the five approved stages. Implement, test and review locally. The existing conversation authorizes the scope and execution of this design.
@@ -22,10 +23,10 @@ Use the existing CLI boundary and confined writes. Inspect the Markdown syntax t
 
 ## 5. Implementation Milestones
 
-### M01: Initiative records
-- [x] M01.TASK01: Discover all four records and generate localized research and specification drafts.
+### M01: Spec records
+- [x] M01.TASK01: Discover all four records and generate localized research and requirements drafts.
 - [x] M01.VAL01 (AC-01): Run `make ci-fast` and exercise reuse, invalid paths and exclusivity.
-- [x] M01.CLOSE01: Check scope and diff. Document initiative IDs in M05.
+- [x] M01.CLOSE01: Check scope and diff. Document spec IDs in M05.
 
 ### M02: Planning and session recovery
 - [x] M02.TASK01: Generate plans and expose shared diagnostics and status.
@@ -57,13 +58,13 @@ Use the existing CLI boundary and confined writes. Inspect the Markdown syntax t
 
 - 2026-12-12 · M01 · local · M01 working diff · `make ci-fast` passed at 86.6% coverage. Verified research-first IDs, localization, symlinks, duplicate drafts and the revised usage error for invalid IDs. `git diff --check` passed.
 
-- 2026-12-12 · M02 · local · M02 working diff · `make ci-fast` passed at 87.3%. Inspected this initiative and a free-form record, which reports an unrecognized format. Negative checks cover missing criteria, repeated IDs, ignored examples and diagnostics shared by status and checks. `git diff --check` passed.
+- 2026-12-12 · M02 · local · M02 working diff · `make ci-fast` passed at 87.3%. Inspected this spec and a free-form record, which reports an unrecognized format. Negative checks cover missing criteria, repeated IDs, ignored examples and diagnostics shared by status and checks. `git diff --check` passed.
 
 - 2026-12-12 · M03 · local · M03 working diff · `make ci-fast` passed at 87.4%. Tested two same-day re-evaluations, CRLF prefix preservation, distinct snapshots, stale digests, unresolved blockers and pending verdicts. `git diff --check` passed.
 
 - 2026-12-12 · Completed M04.TASK01, M04.VAL01, M04.CLOSE01 · local · M04 working diff · make ci-fast passed at 87.8%. Pilot in two plan copies: 1 batch for 3 ticks and a note vs 4 manual targets. Matched expected bytes (3 of 4427 changed plus append), one winner in 2 writers, exact preview, reopen and refusal on an unrecognized plan verified. Retain optional batches. No time or token claims.
 
-- 2026-12-12 · Completed M05.TASK01, M05.TASK02, M05.VAL01 · local · M05 working diff A · make ci-fast, make ci-full, make fuzz, make test-adr test-mermaid passed. Checked rendered record and initiative guides at 1440px. Updated the handoff assertion to match the status command. Independent review pending.
+- 2026-12-12 · Completed M05.TASK01, M05.TASK02, M05.VAL01 · local · M05 working diff A · make ci-fast, make ci-full, make fuzz, make test-adr test-mermaid passed. Checked rendered record and spec guides at 1440px. Updated the handoff assertion to match the status command. Independent review pending.
 
 - 2026-12-12 · Reopened M05.TASK01, M05.VAL01 · local · Diff A independent review · REV-001 through REV-005 require corrections before completion.
 
@@ -73,4 +74,4 @@ Use the existing CLI boundary and confined writes. Inspect the Markdown syntax t
 
 - 2026-12-12 · Completed M05.TASK01, M05.VAL01 · local · M05 working diff C · Both regression tests failed before remediation. make ci-fast passed at 88.4% after the fixes. Reproduced both cases on local record copies. Malformed task rejected, requirement references preserved.
 
-- 2026-12-12 · Completed M05.VAL02, M05.CLOSE01 · local · M05 working diff C · make ci-full passed at 88.4%, make fuzz passed, make test-adr test-mermaid passed. Confirmed ten rendered desktop pages, a Portuguese Python demo, concurrent writers, an update and read-only discovery of the initiatives in other adopted repositories. Independent local review approved all six criteria with no unresolved findings. git diff --check passed, local server HTTP 200, changes unstaged.
+- 2026-12-12 · Completed M05.VAL02, M05.CLOSE01 · local · M05 working diff C · make ci-full passed at 88.4%, make fuzz passed, make test-adr test-mermaid passed. Confirmed ten rendered desktop pages, a Portuguese Python demo, concurrent writers, an update and read-only discovery of the specs in other adopted repositories. Independent local review approved all six criteria with no unresolved findings. git diff --check passed, local server HTTP 200, changes unstaged.

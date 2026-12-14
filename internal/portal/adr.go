@@ -14,8 +14,8 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/safefs"
-	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
@@ -189,7 +189,7 @@ func NewDecision(root *os.Root, slug, title, language string, preview bool) (Dec
 	if preview {
 		return d, nil
 	}
-	body := decisionText(d, spec.TemplateLanguage(language) == "pt-BR")
+	body := decisionText(d, lang.Template(language) == "pt-BR")
 	if err := safefs.CreateFile(root, file, []byte(body)); err != nil {
 		return Decision{}, err
 	}

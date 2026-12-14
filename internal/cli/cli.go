@@ -16,6 +16,7 @@ import (
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/portal"
+	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/internal/updater"
 	"github.com/opus-domini/faber/pkg/faber"
 )
@@ -290,7 +291,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 
 	root.AddGroup(
 		&cobra.Group{ID: groupSetup, Title: "SETUP COMMANDS"},
-		&cobra.Group{ID: groupWorkflow, Title: "INITIATIVE COMMANDS"},
+		&cobra.Group{ID: groupWorkflow, Title: "SPEC COMMANDS"},
 		&cobra.Group{ID: groupTools, Title: "DOCUMENTATION AND WORKSPACE COMMANDS"},
 		&cobra.Group{ID: groupAdditional, Title: "ADDITIONAL COMMANDS"},
 	)
@@ -299,7 +300,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 	applyHelpStyle(root)
 
 	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd(), newConfigCmd())
-	addGrouped(root, groupWorkflow, newStatusCmd(), newRecordCmd("spec"), newRecordCmd("research"), newRecordCmd("plan"), newRecordCmd("review"))
+	addGrouped(root, groupWorkflow, newStatusCmd(), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Review))
 	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newDocsCmd(), newWorkCmd())
 	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())
 	for _, group := range append(root.Commands(), root) {

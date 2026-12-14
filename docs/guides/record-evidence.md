@@ -1,6 +1,6 @@
 # Test and record evidence
 
-> **Tutorial** · [1 Start](../getting-started/quickstart.md) · [2 Specify](first-feature.md) · [3 Plan](plan-a-feature.md) · **4 Test and record** · [5 Hand off](../workflow/sessions.md#resume-without-guessing)
+> **Tutorial** · [1 Start](../getting-started/quickstart.md) · [2 Requirements](first-feature.md) · [3 Plan](plan-a-feature.md) · **4 Test and record** · [5 Hand off](../workflow/sessions.md#resume-without-guessing)
 
 **Which part of the change can we honestly mark complete?** The lab can test the deadline rule. Only a project with both consumers can show that checkout and the API enforce it. The plan must say exactly that.
 
@@ -53,7 +53,7 @@ faber status expire-stale-reservations
 ```
 
 ```text
-  plan.md      recognized  sha256:e827b375…
+  plan.md          recognized  sha256:e827b375…
 ```
 
 Then preview the edit. Use the full digest printed by your own `status`.
@@ -92,15 +92,15 @@ faber status expire-stale-reservations
 
 ```text
 Faber status · 2026-12/13-expire-stale-reservations
-  research.md  absent
-  spec.md      recognized  sha256:db7c9433…
-  plan.md      recognized  sha256:f2d59a9b…
+  research.md      absent
+  requirements.md  recognized  sha256:db7c9433…
+  plan.md          recognized  sha256:f2d59a9b…
     L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
     L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
     L33  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
     L37  [ ]               Verify both criteria on the integrated revision.
     L38  [ ]               Check published guidance against the observed cutoff.
-  review.md    absent
+  review.md        absent
 ```
 
 This is what the next session finds, with no chat history: the rule is tested, both callers are not, and nothing has been reviewed. `faber plan show expire-stale-reservations` prints the plan with the evidence line at the end.
