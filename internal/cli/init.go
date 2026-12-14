@@ -92,10 +92,10 @@ func newUpdateCmd() *cobra.Command {
 			"portal, the files under docs/assets/faber/. Files the team owns are never\n" +
 			"touched.\n\n" +
 			"A managed file that was edited locally is a conflict and stops the whole\n" +
-			"update before any write. Keep the edit in a file of your own, then use\n" +
-			"--force to take the shipped version: a separate skill or the team's\n" +
-			"instructions, and for the portal a style sheet or a script that\n" +
-			"docs/index.html loads.",
+			"update before any write. Keep the edit in a file of your own: a separate\n" +
+			"skill or the team's instructions, and for the portal a style sheet or a\n" +
+			"script that docs/index.html loads. Then use --force to take the shipped\n" +
+			"version.",
 		Example: "  faber update --dry-run\n  faber update\n  faber update --force",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			r, err := updater.Update(projectDir(cmd), opts)

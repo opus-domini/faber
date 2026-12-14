@@ -128,8 +128,8 @@ func TestExistingSite(t *testing.T) {
 	putFile(t, "docs/index.html", "custom site")
 	for _, args := range [][]string{{"docs", "init"}, {"docs", "init", "--dry-run"}} {
 		told := cliError(t, args...)
-		if !strings.Contains(told, "Error: docs/index.html is not the page Faber writes, and .faber.json records no portal\n") ||
-			!strings.Contains(told, "Hint: To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new page\n") {
+		if !strings.Contains(told, "Error: docs/index.html is not the file faber docs init creates, and .faber.json records no portal\n") ||
+			!strings.Contains(told, "Hint: To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new file\n") {
 			t.Fatalf("%v: %s", args, told)
 		}
 		assertMissing(t, "docs/assets")

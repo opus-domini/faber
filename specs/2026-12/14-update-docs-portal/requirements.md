@@ -64,6 +64,7 @@ No `faber docs update` command. No code that adopts or converts a portal created
 
 - NFR-01: Under `docs/`, `faber update` writes and removes portal files only. It never writes a starter file or a Markdown page.
 - NFR-02: The manifest accepts a fixed list of portal paths, the ones the binary ships. A manifest that records any other path under `docs/` is refused, so an update can never take a team page.
+  - Note of 2026-12-14: the plan replaced the fixed list with one directory. The manifest accepts a file directly inside `docs/assets/faber/` and no other path under `docs/`. Section 2 of `plan.md` gives the two reasons, and ADR 0009 lists the fixed list among the alternatives. The guard of the first risk in section 9 reads the same way: the manifest refuses any path under `docs/` outside that directory. The review of this spec (REV-004) names what the directory rule gives up: a manifest edited by hand can name a team's file inside that directory.
 - NFR-03: A portal file has the same bytes in every repository on the same release and docs language. Nothing in it comes from the directory name.
 - NFR-04: The title, description, icon and social preview are static HTML. A client that runs no JavaScript reads them.
 - NFR-05: Every check runs before the first write. File access stays inside the repository, a symlinked destination is refused, each file is written whole or not at all, and the manifest is written last.

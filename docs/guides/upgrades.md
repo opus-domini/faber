@@ -70,7 +70,7 @@ Stopped before writing. No files changed.
 Hint: Keep local edits to the portal in a style sheet or a script of your own that docs/index.html loads, then run `faber update --force`
 ```
 
-The three steps are the same, and the edit has [a place in your part of the site](../project/documentation.md#know-which-part-is-yours): a color goes to a style sheet linked after the theme, a behavior to a script the page lists. A team that wants to change the theme itself [takes the portal back](../project/documentation.md#take-the-portal-back) and leaves these updates.
+The three steps are the same, and the edit has [a place in your part of the site](../project/documentation.md#know-which-part-is-yours): a color goes to a style sheet linked after the theme, a behavior to a script that `docs/index.html` lists. A team that wants to change the theme itself [takes the portal back](../project/documentation.md#take-the-portal-back) and leaves these updates.
 
 ## When a release retires a file
 
@@ -123,23 +123,23 @@ The plan and the review return to the state they had. The rest of the text can s
 
 Releases up to 0.2.0 created the portal once and left every file to the team, with the theme in `docs/assets/css/` and the scripts in `docs/assets/js/`. An update never touches that site. It keeps working as it is, and a later fix to the theme does not reach it.
 
-`faber docs init` tells such a site apart by its page, and stops.
+`faber docs init` tells such a site apart by its `docs/index.html`, and stops.
 
 ```console
 $ faber docs init
-Error: docs/index.html is not the page Faber writes, and .faber.json records no portal
-Hint: To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new page
+Error: docs/index.html is not the file faber docs init creates, and .faber.json records no portal
+Hint: To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new file
 ```
 
 To receive the portal files from now on, hand the site over. Your Markdown, your sidebar and your decision catalog are not part of this.
 
 ```bash
 mv docs/index.html docs/index.old.html
-faber docs init       # writes the new page and records docs/assets/faber/
+faber docs init       # writes a new docs/index.html and records docs/assets/faber/
 ```
 
-1. **Carry your choices into the new page.** Copy the title, the description, the logo and the repository link from `docs/index.old.html` into `docs/index.html`. [Know which part is yours](../project/documentation.md#know-which-part-is-yours) shows where each one goes.
-2. **Move your edits out of the earlier files.** If you changed `docs/assets/css/theme.css` or a script in `docs/assets/js/`, keep that change in a style sheet or a script of your own and load it from the page.
+1. **Carry your choices into the new file.** Copy the title, the description, the logo and the repository link from `docs/index.old.html` into `docs/index.html`. [Know which part is yours](../project/documentation.md#know-which-part-is-yours) shows where each one goes.
+2. **Move your edits out of the earlier files.** If you changed `docs/assets/css/theme.css` or a script in `docs/assets/js/`, keep that change in a style sheet or a script of your own and load it from `docs/index.html`.
 3. **Remove what the earlier release wrote.** Nothing loads these files any more.
 
 ```bash

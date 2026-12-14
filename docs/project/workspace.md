@@ -24,7 +24,7 @@ your-project/
 | A to-do list or a private thought | `.work/notes/` |
 | A diagram of a design under discussion | Mermaid, inside `requirements.md` or `plan.md` |
 | The result of a verification | One evidence line in `plan.md`, through [`faber plan record`](../reference/cli.md#faber-plan-record) |
-| A screenshot the user guide needs | `docs/assets/<topic>/` |
+| A screenshot the user guide needs | `docs/assets/<topic>/`, with any topic but `faber`: [that directory is Faber's](documentation.md#know-which-part-is-yours) |
 
 `specs/` accepts text only. [`faber check`](../reference/checks.md) fails when an image, a PDF or an HTML file lands there, or when a test artifact sits at the repository root.
 

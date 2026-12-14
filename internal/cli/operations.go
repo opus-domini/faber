@@ -78,15 +78,16 @@ func newDocsCmd() *cobra.Command {
 	group := &cobra.Command{Use: "docs", Short: "Set up, check and serve the documentation portal",
 		Long: "The documentation portal is an optional Docsify site under docs/.\n" +
 			"It has no build step: the Markdown files are the site.\n\n" +
-			"The page, the sidebar and the Markdown are yours. The theme and the scripts\n" +
-			"under docs/assets/faber/ are Faber's: faber update keeps them current.",
+			"docs/index.html, the sidebar and the Markdown pages are yours. The theme and\n" +
+			"the scripts under docs/assets/faber/ are Faber's: faber update keeps them\n" +
+			"current.",
 		Example: "  faber docs init\n  faber docs check\n  faber docs serve"}
 	initSite := &cobra.Command{Use: "init", Short: "Add a Docsify portal around the existing Markdown",
 		Long: "Create the documentation portal under docs/ in two parts.\n\n" +
-			"Your part is the page docs/index.html, the sidebar, the home page and an\n" +
-			"empty decision catalog. Set the title, the logo and the repository link in\n" +
-			"the page. A file that exists is never replaced, and a missing one returns\n" +
-			"with its defaults.\n\n" +
+			"Your part is docs/index.html, the sidebar, the home page and an empty\n" +
+			"decision catalog. Set the title, the logo and the repository link in\n" +
+			"docs/index.html. A file that exists is never replaced, and a missing one\n" +
+			"returns with its defaults.\n\n" +
 			"Faber's part is docs/assets/faber/: the theme and the scripts. They are\n" +
 			"recorded in .faber.json, so faber update keeps them current and faber check\n" +
 			"verifies them.\n\n" +

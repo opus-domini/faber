@@ -23,7 +23,7 @@ var unsafeTitle = regexp.MustCompile(`[^\p{L}\p{N} ._-]+`)
 
 // ErrOwnPage reports a docs/index.html that Faber did not write, in a project whose
 // manifest records no portal. The site belongs to someone, and Init leaves it alone.
-var ErrOwnPage = errors.New("docs/index.html is not the page Faber writes, and .faber.json records no portal")
+var ErrOwnPage = errors.New("docs/index.html is not the file faber docs init creates, and .faber.json records no portal")
 
 const (
 	sitePage    = "docs/index.html"
