@@ -2,6 +2,7 @@ package versions
 
 import (
 	"io/fs"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -264,6 +265,77 @@ func TestEveryShippedAddressNamesAnExactVersion(t *testing.T) {
 			files[file] = c.line + "\n"
 			fsys := tree(files)
 			problems, err := Inexact(fsys, mustRead(t, fsys, portalInventory()), portalScope())
+			if err != nil {
+				t.Fatal(err)
+			}
+			expect(t, problems, c.want...)
+		})
+	}
+}
+
+func TestDocsNameNoPinnedVersion(t *testing.T) {
+	t.Run("in this repository", func(t *testing.T) {
+		problems, err := Cited(repository(), mustRead(t, repository(), Inventory()), "docs", "docs/internals/adr")
+		if err != nil {
+			t.Fatal(err)
+		}
+		expect(t, problems)
+	})
+
+	const docsify = ": the version Docsify is pinned at, which a page of the documentation never names"
+	const lint = ": the version lint is pinned at, which a page of the documentation never names"
+	cases := []struct {
+		name string
+		file string
+		line string
+		// more is a file and the entry that reads it, beside the small repository.
+		more map[string]string
+		also []Entry
+		want []string
+	}{
+		{name: "a version in a sentence", line: "The portal loads Docsify 4.13.1.",
+			want: []string{"docs/guide.md:2: 4.13.1." + docsify}},
+		{name: "a version in an address", line: "See <https://cdn.example/npm/docsify@4.13.1/lib/docsify.min.js>.",
+			want: []string{"docs/guide.md:2: https://cdn.example/npm/docsify@4.13.1/lib/docsify.min.js" + docsify}},
+		{name: "a version written without its v", line: "Install lint 2.15.0 first.",
+			want: []string{"docs/guide.md:2: 2.15.0" + lint}},
+		{name: "a version written with a v it lacks", line: "`docsify` v4.13.1 and `lint` v2.15.0 together.",
+			want: []string{"docs/guide.md:2: v4.13.1" + docsify, "docs/guide.md:2: v2.15.0" + lint}},
+		{name: "a version in a page further down", file: "docs/guides/deep/page.md", line: "Docsify 4.13.1",
+			want: []string{"docs/guides/deep/page.md:2: 4.13.1" + docsify}},
+		{name: "the repository of an action", line: "Workflows check out with `actions/checkout` v7.0.1.",
+			want: []string{"docs/guide.md:2: v7.0.1." + ": the version actions/checkout is pinned at, which a page of the documentation never names"}},
+		{name: "the last part of the path of an action", line: "Each job runs checkout v7.0.1 first.",
+			want: []string{"docs/guide.md:2: v7.0.1" + ": the version actions/checkout is pinned at, which a page of the documentation never names"}},
+		{name: "a module of a later major version, by the name before its suffix", line: "The parser 2.1.0 reads every page.",
+			more: map[string]string{"go.mod": "module example.org/site\n\ngo 1.27.5\n\nrequire example.org/parser/v2 v2.1.0\n"},
+			also: []Entry{{Name: "Go modules", Kind: GoModule, Modules: "go.mod"}},
+			want: []string{"docs/guide.md:2: 2.1.0" + ": the version example.org/parser/v2 is pinned at, which a page of the documentation never names"}},
+		{name: "the first word of a longer name", line: "Prism 1.30.0 colors the code.",
+			more: map[string]string{"shipped/prism.js": "load('https://cdn.example/npm/prismjs@1.30.0/prism.min.js');\n"},
+			also: []Entry{{Name: "Prism components", Kind: NPM, Package: "prismjs", Places: []Place{{File: "shipped/prism.js", Before: "/npm/prismjs@"}}}},
+			want: []string{"docs/guide.md:2: 1.30.0" + ": the version Prism components is pinned at, which a page of the documentation never names"}},
+		{name: "another project at the same version", line: "Compared with Superpowers 7.0.1 and Lint-plus 2.15.0."},
+		{name: "a version on a line that does not name its library", line: "Release 4.13.1 of the guide."},
+		{name: "a version that only starts like one", line: "Docsify 4.13.10 and 14.13.1"},
+		{name: "a version inside an address of a machine", line: "Reach 10.4.13.1 from the office."},
+		{name: "the major version alone", line: "The portal runs on Docsify 4."},
+		{name: "a version of nothing the inventory lists", line: "Faber 0.3.1 moved the portal."},
+		{name: "a decision record of its day", file: "docs/internals/adr/0001-pin.md", line: "On that day the portal loaded Docsify 4.13.1."},
+		{name: "a file that is not a page", file: "docs/assets/site.css", line: "/* docsify@4.13.1 */"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			files := portal()
+			file := c.file
+			if file == "" {
+				file = "docs/guide.md"
+			}
+			files[file] = "# Guide\n" + c.line + "\n"
+			maps.Copy(files, c.more)
+			fsys := tree(files)
+			inventory := append(portalInventory(), c.also...)
+			problems, err := Cited(fsys, mustRead(t, fsys, inventory), "docs", "docs/internals/adr")
 			if err != nil {
 				t.Fatal(err)
 			}
