@@ -483,6 +483,113 @@ func TestUpdateIgnoresTheDirectoryName(t *testing.T) {
 	}
 }
 
+// eject hands the portal back: the manifest stops recording it and no file moves. From
+// then on the check does not read the portal and an update writes nothing under docs/.
+func TestEjectHandsThePortalBack(t *testing.T) {
+	const (
+		theme = "docs/assets/faber/theme.css"
+		skill = ".agents/skills/faber-plan/SKILL.md"
+	)
+	t.Chdir(t.TempDir())
+	project, err := filepath.EvalSymlinks(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if project, err = filepath.Abs(project); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 0, "init")
+	const nothing = "Error: nothing to eject: .faber.json records no portal\n"
+	if told := cliError(t, "docs", "eject"); told != nothing {
+		t.Fatal(told)
+	}
+	cliResult(t, 0, "docs", "init")
+	site, recorded := siteFiles(t), readFile(t, ".faber.json")
+	var portal []string
+	for name := range managedFiles(t) {
+		if strings.HasPrefix(name, "docs/") {
+			portal = append(portal, name)
+		}
+	}
+	slices.Sort(portal)
+	if len(portal) == 0 {
+		t.Fatal("docs init recorded no portal file")
+	}
+
+	// The preview names every file the manifest would stop recording, and writes nothing.
+	rows := ""
+	for _, name := range portal {
+		rows += "  Would stop recording  " + name + "\n"
+	}
+	want := "Faber docs eject · " + project + "\n" + rows + "  Would write           .faber.json\nDry run. No files written.\nHint: Run `faber docs eject` to apply\n"
+	if out := cliResult(t, 0, "docs", "eject", "--dry-run"); out != want {
+		t.Fatalf("%s\nwant:\n%s", out, want)
+	}
+	var preview struct {
+		Ejected []string
+		DryRun  bool `json:"dry_run"`
+	}
+	if err := json.Unmarshal([]byte(cliResult(t, 0, "docs", "eject", "--dry-run", "--json")), &preview); err != nil || !preview.DryRun || !slices.Equal(preview.Ejected, portal) {
+		t.Fatalf("%+v %v", preview, err)
+	}
+	assertFile(t, ".faber.json", recorded)
+
+	want = fmt.Sprintf("Faber docs eject · %s\nStopped recording %d portal files in .faber.json. Every file under docs/ is still in place.\n", project, len(portal))
+	if out := cliResult(t, 0, "docs", "eject"); out != want {
+		t.Fatalf("%s\nwant:\n%s", out, want)
+	}
+	managed := managedFiles(t)
+	for name := range managed {
+		if strings.HasPrefix(name, "docs/") {
+			t.Errorf("the manifest still records %s", name)
+		}
+	}
+	if len(managed) != 11 || !maps.Equal(siteFiles(t), site) {
+		t.Fatalf("%d managed files, or a file under docs/ changed", len(managed))
+	}
+	if out := cliResult(t, 0, "check"); !strings.Contains(out, "11 managed files verified") {
+		t.Fatal(out)
+	}
+	if told := cliError(t, "docs", "eject"); told != nothing {
+		t.Fatal(told)
+	}
+
+	// The files are the team's now: an edit passes the check, and an update across a
+	// release leaves docs/ alone while it still moves the skill.
+	putFile(t, theme, "ours now\n")
+	cliResult(t, 0, "check")
+	shipped := readFile(t, skill)
+	earlier := shipped + "\nAs an earlier release wrote it.\n"
+	putFile(t, skill, earlier)
+	var m map[string]any
+	if err := json.Unmarshal([]byte(readFile(t, ".faber.json")), &m); err != nil {
+		t.Fatal(err)
+	}
+	m["managed_files"].(map[string]any)[skill] = manifest.HashContent([]byte(earlier))
+	raw, err := json.MarshalIndent(m, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	putFile(t, ".faber.json", string(raw)+"\n")
+	ours := siteFiles(t)
+	if out := cliResult(t, 0, "update", "--dry-run"); !strings.Contains(out, "\nHarness dev\n") || !strings.Contains(out, "Would update  "+skill) || strings.Contains(out, "docs/") {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "update")
+	assertFile(t, skill, shipped)
+	cliResult(t, 0, "update", "--force")
+	if !maps.Equal(siteFiles(t), ours) {
+		t.Fatal("an update wrote under docs/ after the eject")
+	}
+
+	// Handing the portal back to Faber goes through docs init, which never takes over
+	// the file the team edited in the meantime.
+	if told := cliError(t, "docs", "init"); !strings.Contains(told, "does not record them: "+theme+"\n") {
+		t.Fatal(told)
+	}
+	assertFile(t, theme, "ours now\n")
+}
+
 func TestWorkClean(t *testing.T) {
 	t.Chdir(t.TempDir())
 	putFile(t, ".gitignore", "/.work/\n")

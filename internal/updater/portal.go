@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"slices"
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/templates"
@@ -115,4 +116,42 @@ func planPortal(root *os.Root, before manifest.Manifest) (batch, PortalReport, e
 		b.after.ManagedFiles[file.Path] = op.nextHash
 	}
 	return b, planned, nil
+}
+
+// ErrPortalNotRecorded reports that there is no portal to hand back.
+var ErrPortalNotRecorded = errors.New("nothing to eject: .faber.json records no portal")
+
+// EjectPortal hands the portal back to the team, for a caller that holds the project
+// lock. The manifest stops recording the portal files, and no file is touched: from then
+// on an update writes nothing under docs/ and the check does not read the portal. It
+// returns the paths the manifest no longer records. With preview nothing is written.
+func EjectPortal(root *os.Root, preview bool) ([]string, error) {
+	before, found, err := manifest.ReadFromRoot(root)
+	if err != nil {
+		return nil, err
+	}
+	if !found {
+		return nil, manifest.ErrMissing
+	}
+	if !before.RecordsPortal() {
+		return nil, ErrPortalNotRecorded
+	}
+	b := batch{before: before, after: before}
+	b.report.ManifestUpdated = true
+	b.after.ManagedFiles = map[string]string{}
+	var ejected []string
+	for _, name := range slices.Sorted(maps.Keys(before.ManagedFiles)) {
+		if manifest.PortalFile(name) {
+			ejected = append(ejected, name)
+		} else {
+			b.after.ManagedFiles[name] = before.ManagedFiles[name]
+		}
+	}
+	if err := b.checkParents(root); err != nil {
+		return nil, err
+	}
+	if preview {
+		return ejected, nil
+	}
+	return ejected, b.apply(root)
 }
