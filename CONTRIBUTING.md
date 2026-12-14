@@ -44,7 +44,7 @@ Faber asks for process in proportion to risk. So does this repository.
 | `make docs-check` | Navigation, links, anchors, cited tests and the worked example. |
 | `make docs-serve` | Serve the documentation at `http://127.0.0.1:3000`. |
 | `make ci-full` | `ci-fast` plus the upgrade exercises and the vulnerability scan. Needs Bash and Python 3. |
-| `make versions-check` | Compare every pinned version with its source. Reaches the network. |
+| `make versions-check` | Compare every pinned version and its advisories with their sources. Reaches the network. |
 | `make test-portal` | Create a portal in a temporary repository and use it in a browser, with [`agent-browser`](https://github.com/vercel-labs/agent-browser). |
 
 `make help` lists every target. Disposable output goes under `.work/tmp/`, never at the repository root.
@@ -67,7 +67,7 @@ Faber ships the latest stable version of every third-party thing it pins, and a 
 3. For Docsify, Prism or Mermaid, change the address in the shipped template under `internal/templates/assets/`, and its integrity hash where the loader writes one, run `make build` and `bin/faber update`, and read the release notes of the library. Run `make test-portal`, then `make test-mermaid`, `make test-adr` and `make test-comparison` against `make docs-serve`.
 4. Run `make ci-fast` and `make versions-check` again.
 
-A version that cannot move yet gets a hold in `internal/versions/inventory.go`, with the reason and the day to look at it again. A file that ships or builds Faber cannot name a version the inventory does not list: `TestEveryWrittenVersionIsListed` fails and names it.
+A version that cannot move yet gets a hold in `internal/versions/inventory.go`, with the reason and the day to look at it again. A file that ships or builds Faber cannot name a version the inventory does not list, nor fetch a package by a tag such as `@latest`, a range or a short version: `TestEveryWrittenVersionIsListed` fails and names it.
 
 ## Pull requests
 

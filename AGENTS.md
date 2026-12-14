@@ -50,7 +50,7 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make ci-fast`: fast Pull Request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build`, `self-check`).
 - `make test-upgrade` exercises versioned updates and conflicts with locally built binaries, without downloading a release.
 - `make ci-full` runs `ci-fast`, `test-upgrade` and `vuln`.
-- `make versions-check` compares every pinned version with its source (network): exit 0 when every entry is current, held or floating, 1 when one is behind, 2 when a source gave no answer. A release pull request runs it in `Fast CI Gate (PR)`, and `.github/workflows/versions.yml` runs it every week and keeps one issue.
+- `make versions-check` compares every pinned version and its advisories with their sources (network) and fails when an entry is behind or a source gave no answer; its last line says which. Built on its own, the command exits 1 for the first and 2 for the second. A release pull request runs it in `Fast CI Gate (PR)`, and `.github/workflows/versions.yml` builds it every week and keeps one issue.
 - `make clean`: remove `bin/`, `dist/`, `.work/tmp/`, and stray root coverage/test files (preserving `.work/refs/` and `.work/notes/`).
 
 ## SDLC Workflow & Proportionality
