@@ -125,8 +125,10 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A recording that stops halfway records nothing, and the next run finishes it | `TestInterruptedPortalRecordsNothing` (`internal/updater`) |
 | Whether a write could start is read from the closest directory that exists | `TestCheckWritableReadsTheClosestExistingParent` (`internal/safefs`) |
 | Every third-party version that a file shipping or building Faber writes is in the inventory, and its copies agree | `TestEveryWrittenVersionIsListed` and `TestCopiesOfAVersionAgree` (`internal/versions`) |
+| No such file fetches a package by a tag, a range or a short version, or runs one through a runner such as `npx` without an exact version | `TestEveryWrittenVersionIsListed` (`internal/versions`) |
 | The portal loads each library from an address with an exact version | `TestEveryShippedAddressNamesAnExactVersion` (`internal/versions`) |
 | A release counts seven days after its publication, or at once when it fixes an advisory that affects the written version | `TestAReleaseCountsSevenDaysAfterItsPublication` and `TestAnAdvisoryFailsAtOnce` (`internal/versions`) |
+| Every pin is looked up where its advisories are published: the database of GitHub, reviewed ones and malware, the advisories its repository published and GitHub has not reviewed, and the Go vulnerability database for Go | `TestAnAdvisoryFailsAtOnce`, `TestRepositoryAdvisorySource`, `TestARangeOfVersionsAsARepositoryWritesIt` and `TestGoAdvisorySource` (`internal/versions`) |
 | A hold keeps an entry behind until its date, ends when the version moves and never covers an advisory | `TestAHoldKeepsAnEntryBehindUntilItsDate` (`internal/versions`) |
 | A source that gives no answer never makes an entry current, and an entry behind decides the exit code first | `TestASourceThatGivesNoAnswerIsNeverCurrent` and `TestExitSaysBehindBeforeIncomplete` (`internal/versions`) |
 | The hash an action is pinned by is the commit of its version | `TestTheCommitOfAnActionIsTheOneOfItsVersion` (`internal/versions`) |
