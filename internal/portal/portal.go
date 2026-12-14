@@ -65,8 +65,7 @@ func Init(root *os.Root, lang string, preview bool) (files, unlinked []string, e
 }
 
 func planSite(root *os.Root, lang string) ([]templates.File, error) {
-	name := unsafeTitle.ReplaceAllString(filepath.Base(root.Name()), "-")
-	files, err := templates.PortalFiles(name, lang)
+	files, err := siteFiles(unsafeTitle.ReplaceAllString(filepath.Base(root.Name()), "-"), lang)
 	if err != nil {
 		return nil, err
 	}
@@ -109,6 +108,19 @@ func planSite(root *os.Root, lang string) ([]templates.File, error) {
 		pending = append(pending, *navigation)
 	}
 	return pending, nil
+}
+
+// siteFiles lists the team's starter files, then the portal files.
+func siteFiles(name, lang string) ([]templates.File, error) {
+	files, err := templates.StarterFiles(name, lang)
+	if err != nil {
+		return nil, err
+	}
+	shipped, err := templates.PortalFiles()
+	if err != nil {
+		return nil, err
+	}
+	return append(files, shipped...), nil
 }
 
 // Serve exposes only docs/ on loopback until cancellation.

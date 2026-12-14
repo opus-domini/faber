@@ -1,7 +1,8 @@
 /* Faber Docs Dark Theme (zero-build pure CSS for Docsify) */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap");
 
 :root {
-  /* Core palette (customize --accent per project if desired) */
+  /* Core palette. A site overrides a value in its own style sheet, loaded after this one. */
   --bg: #0b0f17;
   --bg-sidebar: #0e131e;
   --surface: #131b2b;
