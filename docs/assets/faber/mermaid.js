@@ -1,4 +1,4 @@
-/* Faber Docsify Mermaid v11 renderer, inline pan and zoom, fullscreen lightbox & anchor re-scroll */
+/* Faber Docsify Mermaid renderer, inline pan and zoom, fullscreen lightbox & anchor re-scroll */
 (function () {
   // Wait (at most 3s) for Inter so Mermaid measures labels with the final font. The page requests
   // Inter as one variable face, so this load covers every weight a diagram draws with.
@@ -11,7 +11,7 @@
   // Configure Mermaid as soon as it loads, before the fonts: its own start on window load would
   // otherwise draw the waiting blocks with its default theme.
   window.mermaidReady = import(
-    'https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.esm.min.mjs'
+    'https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs'
   ).then(({ default: mermaid }) => {
     mermaid.initialize({
       startOnLoad: false,
@@ -21,6 +21,11 @@
       suppressErrorRendering: true,
       // Sequence diagrams size their text from this value, not from the theme's fontSize.
       fontSize: 14,
+      // No layout is named, so Mermaid chooses: ELK for a flowchart or a state diagram, and
+      // dagre for the one whose frontmatter asks for it. ELK has its own spacing and its own
+      // routes, so nodeSpacing, rankSpacing and curve reach a dagre diagram alone. A node is
+      // as wide as its text under both: minNodeWidth 0 turns off the common width Mermaid
+      // would give every short label.
       flowchart: {
         useMaxWidth: false,
         subGraphTitleMargin: {
@@ -32,7 +37,11 @@
         curve: 'basis',
         padding: 10,
         nodeSpacing: 24,
-        rankSpacing: 36
+        rankSpacing: 36,
+        minNodeWidth: 0
+      },
+      state: {
+        minNodeWidth: 0
       },
       sequence: {
         useMaxWidth: false,
@@ -82,6 +91,9 @@
     });
     return fontsReady.then(() => mermaid);
   });
+  // The module can fail before Docsify renders the first page, so its failure is handled at
+  // once and is no uncaught error. A page with a diagram reports it below and shows the source.
+  window.mermaidReady.catch(() => undefined);
 
   function renderMermaid(hook) {
     // Mermaid empties a block before drawing in it, so keep each source for a failed drawing.

@@ -36,6 +36,7 @@ printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8
 	printf '# Guia\n\nComo um pedido anda.\n\n## Primeira parte\n\n'
 	printf '```go\npackage main\n\nfunc main() { println("pedido") }\n```\n\n'
 	printf '```mermaid\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
+	printf '```mermaid\n---\nconfig:\n  layout: dagre\n---\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
 	printf "![Marca](assets/images/marca.svg ':size=120')\n\n"
 	for _ in $(seq 1 25); do printf 'Um pedido entra, é separado e sai para entrega.\n\n'; done
 	printf '## Custos & prazos\n\nA palavra sinalizador aparece só nesta parte.\n\n'
@@ -95,7 +96,8 @@ navigation() {
 	}"
 }
 
-# What a reader does on a site, at the width of a desk and then of a phone.
+# What a reader does on a site, at the width of a desk and then of a phone. Called with
+# "source", it expects each diagram as the text of its source: Mermaid did not load.
 reader() {
 	browser open about:blank
 	browser set viewport 1440 900
@@ -161,31 +163,18 @@ reader() {
 	browser click 'pre[data-lang="go"] .code-copy-btn'
 	browser wait --fn 'document.querySelector("pre[data-lang=\"go\"] .code-copy-btn").getAttribute("aria-label") === "Copiado"'
 
-	# A diagram follows the pointer, grows and opens in full screen.
-	browser wait --fn 'document.querySelector("#main .mermaid-frame .mermaid > svg") !== null'
-	browser eval '
-		window.diagram = document.querySelector("#main .mermaid-frame .mermaid");
-		diagram.scrollIntoView({block: "center", behavior: "instant"});
-		window.drawing = () => diagram.querySelector("svg").getBoundingClientRect();
-		window.start = drawing();
-	'
-	local x y
-	x="$(browser eval 'Math.round(start.x + start.width/2)')"
-	y="$(browser eval 'Math.round(start.y + start.height/2)')"
-	browser mouse move "$x" "$y"
-	browser mouse down left
-	browser mouse move "$((x + 40))" "$((y + 24))" --steps 8
-	browser mouse up left
-	browser eval '
-		if (Math.abs(drawing().x - start.x - 40) > 1 || Math.abs(drawing().y - start.y - 24) > 1) throw Error("the diagram did not follow the pointer");
-		window.moved = drawing();
-	'
-	browser find role button click --name "Aumentar zoom"
-	browser eval 'if (!(drawing().width > moved.width)) throw Error("the diagram did not grow")'
-	browser find role button click --name "Abrir em tela cheia com zoom"
-	browser wait --fn 'document.querySelector(".mermaid-lightbox:not([hidden])") !== null'
-	browser press Escape
-	browser wait --fn 'document.querySelector(".mermaid-lightbox:not([hidden])") === null'
+	# A diagram is drawn, or stays as the text of its source when Mermaid did not load.
+	if [ "${1:-drawn}" = source ]; then
+		browser wait --fn 'document.querySelectorAll("#main pre.mermaid.is-failed").length === 2'
+		browser eval '{
+			const flow = "flowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]";
+			const shown = [...document.querySelectorAll("#main pre.mermaid")].map(source => source.querySelector("svg") || !source.getBoundingClientRect().height ? "nothing" : source.textContent.trim());
+			if (shown.join("|") !== flow + "|---\nconfig:\n  layout: dagre\n---\n" + flow) throw Error("without Mermaid the diagrams show " + shown.join("|"));
+			if (document.querySelector("#main .mermaid-frame")) throw Error("a diagram got its controls without a drawing");
+		}'
+	else
+		diagrams
+	fi
 
 	# An image opens enlarged and Escape closes it.
 	browser click '#main img.zoomable-img'
@@ -193,7 +182,8 @@ reader() {
 	browser press Escape
 	browser wait --fn 'document.querySelector(".image-lightbox:not([hidden])") === null'
 
-	# The catalog of decisions lists both and its filter leaves one.
+	# The catalog of decisions lists both and its filter leaves one. The filter is kept
+	# while the tab stays open, and its own control clears it.
 	browser click '.sidebar-nav a[data-adr-index]'
 	browser wait --fn 'document.querySelectorAll(".adr-catalog-table tbody tr").length === 2'
 	browser fill '.adr-filter-input' 'fila'
@@ -202,6 +192,8 @@ reader() {
 		const left = document.querySelector(".adr-catalog-table tbody tr").textContent;
 		if (!left.includes("Usar uma fila única")) throw Error("the filter left " + left);
 	}'
+	browser click '.adr-filter-clear'
+	browser wait --fn 'document.querySelectorAll(".adr-catalog-table tbody tr").length === 2 && document.querySelector(".adr-filter-input").value === ""'
 
 	# The control of the navigation hides it and brings it back, and says which in words.
 	# Its hint names the key that does the same outside a field.
@@ -266,6 +258,45 @@ reader() {
 	browser mouse up left
 	navigation 'side.right <= 0' 'Mostrar navegação, false, false'
 	browser set viewport 1440 900
+}
+
+# Mermaid chooses the layout of a diagram. ELK draws the first one in straight runs. The
+# second one asks for dagre in its frontmatter and gets its curves. Then a diagram follows
+# the pointer, grows and opens in full screen.
+diagrams() {
+	browser wait --fn 'document.querySelectorAll("#main .mermaid-frame .mermaid > svg").length === 2'
+	browser eval '(async () => {
+		const curved = [...document.querySelectorAll("#main .mermaid-frame .mermaid > svg")].map(svg => {
+			const edges = [...svg.querySelectorAll(".edgePaths path")];
+			return edges.filter(edge => /C/.test(edge.getAttribute("d"))).length + " of " + edges.length;
+		});
+		if (curved.join(", ") !== "0 of 2, 2 of 2") throw Error("curved edges of the two diagrams: " + curved.join(", "));
+		const layout = (await window.mermaidReady).mermaidAPI.getSiteConfig().layout;
+		if (layout !== "elk") throw Error("the layout of a diagram that names none: " + layout);
+	})()'
+	browser eval '
+		window.diagram = document.querySelector("#main .mermaid-frame .mermaid");
+		diagram.scrollIntoView({block: "center", behavior: "instant"});
+		window.drawing = () => diagram.querySelector("svg").getBoundingClientRect();
+		window.start = drawing();
+	'
+	local x y
+	x="$(browser eval 'Math.round(start.x + start.width/2)')"
+	y="$(browser eval 'Math.round(start.y + start.height/2)')"
+	browser mouse move "$x" "$y"
+	browser mouse down left
+	browser mouse move "$((x + 40))" "$((y + 24))" --steps 8
+	browser mouse up left
+	browser eval '
+		if (Math.abs(drawing().x - start.x - 40) > 1 || Math.abs(drawing().y - start.y - 24) > 1) throw Error("the diagram did not follow the pointer");
+		window.moved = drawing();
+	'
+	browser find role button click --name "Aumentar zoom"
+	browser eval 'if (!(drawing().width > moved.width)) throw Error("the diagram did not grow")'
+	browser find role button click --name "Abrir em tela cheia com zoom"
+	browser wait --fn 'document.querySelector(".mermaid-lightbox:not([hidden])") !== null'
+	browser press Escape
+	browser wait --fn 'document.querySelector(".mermaid-lightbox:not([hidden])") === null'
 }
 
 # A refused request for the web fonts ends the loader's wait at once. This comes first,
@@ -466,6 +497,9 @@ browser eval '
 	const shipped = prism(asked.find(name => prism(name)?.[2] === "go"))[1];
 	const others = asked.filter(name => prism(name) && prism(name)[1] !== shipped).map(name => prism(name)[2]);
 	if (others.join() !== "c") throw Error("languages from another version of Prism: " + others.join());
+	// Mermaid comes in several files, all of one version, and none of them is Mermaid 11.
+	const mermaid = [...new Set(asked.map(name => name.match(/\/mermaid@([^/]+)\//)?.[1]).filter(Boolean))];
+	if (mermaid.length !== 1 || mermaid[0].startsWith("11.")) throw Error("versions of Mermaid requested: " + mermaid.join(", "));
 '
 clean_console
 
@@ -538,6 +572,15 @@ browser eval '
 '
 clean_console
 
+# Without Mermaid a diagram stays as the text of its source and the site says why in the
+# console. Everything else a reader does still works.
+browser open about:blank
+browser network route '**/mermaid@*' --abort
+reader source
+clean_console
+browser console | grep 'failed to load Mermaid' >/dev/null
+browser network unroute
+
 # Without Docsify there is no page to show. The reader is told why, in the language of
 # the site, where a blank screen would say nothing.
 browser open about:blank
@@ -551,4 +594,4 @@ browser eval '
 '
 browser network unroute
 
-printf 'Verified the default portal, a customized one, what a reader does on both, the cases of the contract tests, the wait for a late script, the web fonts with their switch and the message without Docsify.\n'
+printf 'Verified the default portal, a customized one, what a reader does on both and without Mermaid, the cases of the contract tests, the wait for a late script, the web fonts with their switch and the message without Docsify.\n'
