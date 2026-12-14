@@ -59,6 +59,7 @@ func portal() map[string]string {
 		"Makefile":          "LINT_VERSION ?= v2.15.0\nDOCS_HOST ?= 127.0.0.1\n",
 		"mise.toml":         "[tools]\nlint = \"2.15.0\"\n",
 		"flows/ci.yml":      "jobs:\n  ci:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@" + sha1 + " # v7.0.1\n",
+		"scripts/check.sh":  "#!/usr/bin/env bash\n",
 	}
 }
 
@@ -76,7 +77,7 @@ func portalInventory() []Entry {
 
 func portalScope() Scope {
 	return Scope{
-		Files:     []string{"shipped", "flows", "Makefile", "mise.toml"},
+		Files:     []string{"shipped", "flows", "scripts", "Makefile", "mise.toml"},
 		Shipped:   "shipped",
 		Names:     []string{"http://www.w3.org/2000/svg"},
 		Workflows: "flows",
@@ -113,6 +114,57 @@ func TestEveryWrittenVersionIsListed(t *testing.T) {
 				files["flows/ci.yml"] += "      - run: go install example.org/lint/cmd/lint@v2.15.0\n"
 			},
 			want: []string{"flows/ci.yml:6: example.org/lint/cmd/lint@v2.15.0: a version that the inventory does not list"},
+		},
+		{
+			name: "a tool installed at its latest tag",
+			change: func(files map[string]string, _ *Scope) {
+				files["Makefile"] += "\tgo install golang.org/x/tools/cmd/goimports@latest\n"
+			},
+			want: []string{"Makefile:3: golang.org/x/tools/cmd/goimports@latest: a reference with no exact version, so what it fetches can change without an edit"},
+		},
+		{
+			name: "a tool installed at a version of two parts",
+			change: func(files map[string]string, _ *Scope) {
+				files["flows/ci.yml"] += "      - run: go install example.org/lint/v2/cmd/lint@v2.16\n"
+			},
+			want: []string{"flows/ci.yml:6: example.org/lint/v2/cmd/lint@v2.16: a reference with no exact version, so what it fetches can change without an edit"},
+		},
+		{
+			name: "a library loaded at its major version or a range",
+			change: func(files map[string]string, _ *Scope) {
+				files["scripts/check.sh"] = "curl -fsS https://cdn.example/npm/chart@4/dist/chart.mjs\nnpm install chart@^4.5.1 left@next\n"
+			},
+			want: []string{
+				"scripts/check.sh:1: https://cdn.example/npm/chart@4: a reference with no exact version, so what it fetches can change without an edit",
+				"scripts/check.sh:2: chart@^4.5.1: a version that the inventory does not list",
+				"scripts/check.sh:2: chart@^4.5.1: a reference with no exact version, so what it fetches can change without an edit",
+				"scripts/check.sh:2: left@next: a reference with no exact version, so what it fetches can change without an edit",
+			},
+		},
+		{
+			name: "a package that a runner fetches with no version",
+			change: func(files map[string]string, _ *Scope) {
+				files["scripts/check.sh"] = "npx --yes prettier --check docs\ncd docs && pnpm dlx markdownlint-cli2 '**/*.md'\nuvx ruff check\n"
+			},
+			want: []string{
+				"scripts/check.sh:1: npx --yes prettier: a reference with no exact version, so what it fetches can change without an edit",
+				"scripts/check.sh:2: pnpm dlx markdownlint-cli2: a reference with no exact version, so what it fetches can change without an edit",
+				"scripts/check.sh:3: uvx ruff: a reference with no exact version, so what it fetches can change without an edit",
+			},
+		},
+		{
+			name: "a runner with an exact version is a version like any other",
+			change: func(files map[string]string, _ *Scope) {
+				files["scripts/check.sh"] = "npx --yes prettier@3.3.3 --check docs\n"
+			},
+			want: []string{"scripts/check.sh:1: prettier@3.3.3: a version that the inventory does not list"},
+		},
+		{
+			name: "an at sign that names no version",
+			change: func(files map[string]string, _ *Scope) {
+				files["shipped/theme.css"] = "@media (min-width: 768px) { .logo { background: url(logo@2x.png); } }\n/* questions to team@example.org */\n"
+				files["scripts/check.sh"] = "git log @{u}..HEAD\necho \"$@\"\nbrowser network route '**/chart@*' --abort\n"
+			},
 		},
 		{
 			name: "the listed version repeated on another line",
@@ -322,6 +374,14 @@ func TestDocsNameNoPinnedVersion(t *testing.T) {
 		{name: "the major version alone", line: "The portal runs on Docsify 4."},
 		{name: "a version of nothing the inventory lists", line: "Faber 0.3.1 moved the portal."},
 		{name: "a decision record of its day", file: "docs/internals/adr/0001-pin.md", line: "On that day the portal loaded Docsify 4.13.1."},
+		{name: "the catalog beside the decision records", file: "docs/internals/adr/README.md", line: "The portal loads Docsify 4.13.1.",
+			want: []string{"docs/internals/adr/README.md:2: 4.13.1." + docsify}},
+		{name: "a page in a directory below the decision records", file: "docs/internals/adr/notes/0002-pin.md", line: "The portal loads Docsify 4.13.1.",
+			want: []string{"docs/internals/adr/notes/0002-pin.md:2: 4.13.1." + docsify}},
+		{name: "a version run into its name", line: "Build with GOTOOLCHAIN=go1.27.5 set.",
+			more: map[string]string{"go.mod": "module example.org/site\n\ngo 1.27.5\n"},
+			also: []Entry{{Name: "Go", Kind: GoToolchain, Places: []Place{{File: "go.mod", Before: "\ngo "}}}},
+			want: []string{"docs/guide.md:2: GOTOOLCHAIN=go1.27.5: the version Go is pinned at, which a page of the documentation never names"}},
 		{name: "a file that is not a page", file: "docs/assets/site.css", line: "/* docsify@4.13.1 */"},
 	}
 	for _, c := range cases {
