@@ -1,0 +1,113 @@
+<!-- faber:requirements v1 -->
+# Requirements — portal diagram palette
+
+> Draft · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
+> Track: standard
+
+## 1. Summary and Problem
+
+A team gives its site a color by setting `--accent` in a style sheet of its own. The sidebar, the links, the notes, the search and the decision catalog follow. The diagrams do not. A node keeps the blue border of the shipped accent on a site whose accent is green or amber, because the script that draws the diagrams holds its own palette and reads no variable of the theme.
+
+The documentation says so: "A diagram keeps the palette of the portal, which these variables do not reach." The statement is true and it is a limit, not a design. A team has no supported way to change one color of a diagram. Its only moves are to edit a file Faber owns, which `faber check` reports and the next `faber update` stops on, or to leave the portal with `faber docs eject`.
+
+The review of the spec `2026-12/14-update-docs-portal` measured the limit as REV-014 and left its second part for a later spec. This is that spec.
+
+## 2. Current Context (Repository Evidence)
+
+Read on 2026-12-14 at `391f499`. Paths are under `internal/templates/assets/base/docs/`.
+
+- `assets/faber/mermaid.js:54-85` gives Mermaid 32 colors as literals, 19 distinct ones. No other line of the script holds a color.
+- Five of the 32 belong to the accent. The border of a node is the shipped accent itself, `#38bdf8`, written twice (lines 56 and 66). The border of a sequence actor is a shade of it (`#51bded`, line 72), and the fill of an actor and of a label box is a dark wash of it (`#123650`, lines 71 and 80).
+- Four belong to a second hue, an indigo: the secondary fill and border (lines 57 and 59) and the activation bar of a sequence (lines 84 and 85).
+- The other 23 are the slate neutrals of the theme: fills, text, lines, notes and the borders of a cluster.
+- `assets/faber/theme.css:3-25` declares the variables a team sets, among them `--accent`, `--accent-hover`, `--warn-accent`, `--surface`, `--text` and `--border`. `TestThemeMixesEveryTintFromItsVariable` proves that no rule of the theme writes the accent or the warning color as a literal. Nothing of the kind covers the script.
+- The review measured it: on a site with `--accent: #f59e0b` a node kept a border of `rgb(56, 189, 248)` (REV-014 in `specs/2026-12/14-update-docs-portal/review.md`).
+- `docs/project/documentation.md:67` tells a team to link a style sheet after `assets/faber/theme.css` and to set the variables the theme declares, and it ends with the sentence quoted above.
+- The starter page links the theme at `index.html.tmpl:20` and loads `assets/faber/portal.js` at line 32, which loads the diagram script. A team links its own sheet between the two.
+- Mermaid's `base` theme computes shades from the colors it receives. Its documentation says that the theming engine recognizes a color written in hex and not one written as a name, and it reads no CSS variable. A variable of the theme can hold any color a browser accepts, and since 0.3.0 the theme itself declares two with `color-mix()`.
+- An author colors a node by meaning with a `classDef` of literal colors in the Markdown. The `faber-docs` skill asks for it, so the diagram also reads in the preview of GitHub, which knows no style sheet of the site. Fifteen pages of this repository do it.
+- `scripts/test-portal.sh` already builds a customized site with `--accent: #f59e0b` and `--warn-accent: #22c55e` and reads the tint of a note and the wash of a warning in a browser. It reads no diagram. `scripts/test-mermaid.sh` reads pan, zoom and the full-screen view of this repository's own diagrams.
+- The theme is dark by design. The frame of a diagram and 14 washes of the dark surfaces are literals in `theme.css`, and a printed page keeps the dark panel of a diagram "because their colors are drawn for it".
+
+## 3. Goals
+
+A team that sets `--accent` gets a site of one color, diagrams included, with no second setting.
+
+A team can change any color the portal gives a diagram, in the style sheet where it already sets the others, by a name that says what the color is for.
+
+A site that sets nothing draws every diagram as it does today.
+
+## 4. Out of Scope (Non-Goals)
+
+No light theme, and no change to the frame of a diagram or to the dark surfaces of the theme.
+
+No second place for colors: no setting in `window.$docsify` for the palette of a diagram.
+
+No change to how an author colors a node. A `classDef` stays literal in the Markdown, and it keeps winning over the palette for the nodes that use it.
+
+No change to the layout, the fonts or the sizes of a diagram, and none to what a printed page shows.
+
+No reading of the palette by the `faber` binary: `faber check` verifies the files, not the colors.
+
+## 5. Functional Requirements
+
+- FR-01: Every color the portal gives Mermaid comes from a variable of the theme. The script that draws the diagrams holds no color literal.
+- FR-02: The colors that belong to the accent today follow `--accent`: the border of a node, the border of a sequence actor, and the fill of an actor and of a label box.
+- FR-03: The theme declares one variable for each other role of the palette, named for what it colors. A team sets it in its own style sheet, as it sets `--accent`.
+- FR-04: A variable of the palette accepts any color a browser accepts: hex, `rgb()`, `hsl()`, a named color and `color-mix()`.
+- FR-05: The value a team's sheet sets wins over the theme's on the first drawing of the first page, after a navigation, and in the full-screen view.
+- FR-06: With no variable set by the team, every diagram is drawn with the colors of today.
+- FR-07: A node that carries a `classDef` keeps the colors of its `classDef`, whatever the palette.
+- FR-08: The documentation page lists the variables of the palette with what each one colors, and loses the sentence that says the variables do not reach a diagram.
+- FR-09: When a variable of the palette holds a value that is not a color, the diagram is drawn with the shipped color for that role and the console names the variable.
+
+## 6. Non-Functional Requirements and Invariants
+
+- NFR-01: A test of `make ci-fast` fails when the diagram script writes a color as a literal, in hex digits of any case or as `rgb()` channels, and when a role of the palette has no variable in the theme.
+- NFR-02: The palette adds no request to the network and no script to the page.
+- NFR-03: The team's part of the portal stays one style sheet. No file of the team has to change for a site to keep working after `faber update`.
+- NFR-04: Reading the palette does not delay the first drawing by a measurable amount: the checks of `scripts/test-portal.sh` on the time of the first script keep their limits.
+
+## 7. Acceptance Criteria
+
+- AC-01: Given a site whose sheet sets `--accent: #f59e0b` and nothing else, when a flowchart and a sequence diagram are drawn, then the border of a node and the border of an actor are that amber or its shade, and no element of either diagram has the shipped `#38bdf8` or `#51bded`. A diagram that follows the accent in the flowchart and not in the sequence is wrong.
+- AC-02: Given this repository's own site, which sets no variable of the palette, when its pages with diagrams are captured before and after the change, then they differ by no more than two captures of one revision differ on the same day, counted in pixels.
+- AC-03: Given a sheet that sets the variable of one neutral role, such as the line of an edge, to `#22c55e`, when a diagram is drawn, then its edges have that color and every other role keeps its shipped color.
+- AC-04: Given a sheet that sets `--accent` once as `hsl(160 64% 52%)`, once as `rebeccapurple` and once as `color-mix(in srgb, #f59e0b 60%, white)`, when a diagram is drawn, then the border of a node has the color the browser computes for that value each time. A script that hands the text of the variable to Mermaid passes with hex and fails these three.
+- AC-05: Given the site of AC-01, when the reader opens a second page with a diagram and then the full-screen view, then both show the team's color. A palette read once from the theme before the team's sheet applies is wrong.
+- AC-06: Given a diagram whose node carries `classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc` on the site of AC-01, when it is drawn, then that node has exactly those three colors and a node without a class has the amber border.
+- AC-07: Given a sheet that sets one variable of the palette to `not-a-color`, when a diagram is drawn, then that role has its shipped color, the diagram is complete and the console names the variable once.
+- AC-08: Given the diagram script with one color written back as a literal, as hex, as uppercase hex and as `rgb()` channels in turn, when `make ci-fast` runs, then the test of NFR-01 fails each time and names the line.
+- AC-09: Given the theme with the variable of one role removed, when `make ci-fast` runs, then the same test fails and names the role.
+- AC-10: Given a repository on the last published release with a recorded portal and a sheet that sets `--accent`, when `faber update` of the new binary runs, then it changes portal files and `.faber.json` alone, and the diagrams of the site follow the accent with no edit by the team.
+- AC-11: Given the documentation page after the change, when `make docs-check` runs, then it exits 0, the page lists each variable the theme declares for the palette, and a test fails when the page and the theme disagree on the list.
+- AC-12: Given the change complete, when `make test-portal`, `make test-mermaid`, `make test-adr` and `make test-comparison` run, then each exits 0.
+
+## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
+
+`assets/faber/mermaid.js` and `assets/faber/theme.css` change, in the shipped templates and in this repository's copy. The starter files do not change, the `faber` CLI gains nothing and `.faber.json` keeps its schema.
+
+The theme gains variables, which become part of what a team may rely on: a later release that renames or removes one breaks a team's sheet. The documentation page lists them, and the test of AC-11 keeps the list true.
+
+A site that already sets `--accent` sees its diagrams change color on the update. That is the purpose, and it is visible, so the change is a feature and the release notes say it.
+
+`internal/templates/portal_test.go` gains the test of NFR-01 beside `TestThemeMixesEveryTintFromItsVariable`. `scripts/test-portal.sh` reads diagrams on its customized site. `docs/project/documentation.md` gains the list and `docs/internals/architecture.md` gains a row of proof.
+
+The `faber-docs` skill keeps its advice on `classDef`. No ADR: the rule that Faber owns the portal files and a team customizes through its own sheet is ADR 0009, and this spec applies it.
+
+## 9. Risks and Mitigations
+
+- The colors Mermaid derives from a base color can shift when the base arrives in another notation. AC-02 compares the drawing of this repository's site, and AC-04 covers the notations.
+- The script can read the palette before the team's sheet applies, and then show the shipped colors on the first page alone. AC-05 reads the first page, a second one and the full-screen view.
+- A team can pick a color that makes a label unreadable. The theme stays dark by design, the documentation says which roles sit under text, and the choice is the team's.
+- The list of variables can grow into an interface that no release can change. FR-03 asks for one variable per role of today's palette and no more, and the plan justifies each name.
+- The accent of a team now reaches a sequence actor whose fill was tuned for the shipped blue. AC-01 reads both kinds of diagram, and the plan checks the contrast of the text of an actor against a light and a dark accent.
+- The spec `2026-12/14-latest-stable-versions` changes the same script, moves Mermaid to a new major version and makes ELK the layout engine. It is implemented first, so this spec is planned and verified on the script it leaves.
+
+## 10. Open Questions and Suggested Defaults
+
+No question of scope is open. The owner decided each point on 2026-12-14 and approved this scope for planning.
+
+- The diagrams follow `--accent` by default (FR-02). A team that set one color expects one color, and the rule of the theme, one value moves them all, then has no exception. A site that already sets its accent sees its diagrams change color on the update.
+- The palette exposes one variable per role of today's palette that is not derived from another, about a dozen, the indigo of the secondary hue among them (FR-03). The plan justifies each name.
+- This spec is implemented after `2026-12/14-latest-stable-versions`, on Mermaid 12, in a pull request of its own. The comparison of AC-02 is then taken once, against the drawing a team will have. Its plan is written when that change is merged, so that it names the script as it will be. Both can go out in one release if both are ready.
