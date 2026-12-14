@@ -3,6 +3,7 @@ package versions
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -316,30 +317,44 @@ func TestGoToolchainSource(t *testing.T) {
 
 func TestAdvisorySource(t *testing.T) {
 	ctx := context.Background()
-	uri := advisoriesURI("lib", "2.1.0")
+	reviewed, malware := advisoriesURI("npm", "reviewed", "lib", "2.1.0"), advisoriesURI("npm", "malware", "lib", "2.1.0")
 
-	t.Run("every page, without the withdrawn ones, in a stable order", func(t *testing.T) {
+	t.Run("every page of both kinds, without the withdrawn ones, in a stable order", func(t *testing.T) {
 		w := newWorld(t)
-		w.say(uri, reply{status: http.StatusOK,
+		w.say(reviewed, reply{status: http.StatusOK,
 			body:   `[{"ghsa_id":"GHSA-cccc","severity":"low","summary":"c","withdrawn_at":null},{"ghsa_id":"GHSA-wwww","severity":"high","summary":"w","withdrawn_at":"2026-11-01T00:00:00Z"}]`,
 			header: map[string]string{"Link": `<{github}/advisories?after=abc>; rel="next"`}})
 		w.text("/github/advisories?after=abc", `[{"ghsa_id":"GHSA-aaaa","severity":"medium","summary":"a"}]`)
-		got, err := w.sources("").Advisories(ctx, "lib", "2.1.0")
+		w.text(malware, `[{"ghsa_id":"GHSA-bbbb","severity":"critical","summary":"Malware in lib","withdrawn_at":null}]`)
+		got, err := w.sources("").Advisories(ctx, "npm", "lib", "2.1.0")
 		if err != nil {
 			t.Fatal(err)
 		}
-		want := []Advisory{{ID: "GHSA-aaaa", Severity: "medium", Summary: "a"}, {ID: "GHSA-cccc", Severity: "low", Summary: "c"}}
+		want := []Advisory{{ID: "GHSA-aaaa", Severity: "medium", Summary: "a"}, {ID: "GHSA-bbbb", Severity: "critical", Summary: "Malware in lib"}, {ID: "GHSA-cccc", Severity: "low", Summary: "c"}}
 		if !slices.Equal(got, want) {
 			t.Errorf("got %v, want %v", got, want)
 		}
 	})
-	t.Run("the name of a package with a scope is escaped", func(t *testing.T) {
+	t.Run("the ecosystem and the name of the package are the ones of the database", func(t *testing.T) {
 		w := newWorld(t)
-		w.advisories("@scope/lib", "1.0.0")
-		if _, err := w.sources("").Advisories(ctx, "@scope/lib", "1.0.0"); err != nil {
-			t.Fatal(err)
+		w.advisories("npm", "@scope/lib", "1.0.0")
+		w.advisories("go", "github.com/owner/tool/v2", "2.15.0")
+		w.advisories("actions", "owner/action", "7.0.1")
+		sources := w.sources("")
+		for _, q := range [][3]string{{"npm", "@scope/lib", "1.0.0"}, {"go", "github.com/owner/tool/v2", "2.15.0"}, {"actions", "owner/action", "7.0.1"}} {
+			if _, err := sources.Advisories(ctx, q[0], q[1], q[2]); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if asked := w.requests(); !slices.Equal(asked, []string{"/github/advisories?ecosystem=npm&per_page=100&affects=%40scope%2Flib%401.0.0"}) {
+		want := []string{
+			"/github/advisories?ecosystem=npm&type=reviewed&per_page=100&affects=%40scope%2Flib%401.0.0",
+			"/github/advisories?ecosystem=npm&type=malware&per_page=100&affects=%40scope%2Flib%401.0.0",
+			"/github/advisories?ecosystem=go&type=reviewed&per_page=100&affects=github.com%2Fowner%2Ftool%2Fv2%402.15.0",
+			"/github/advisories?ecosystem=go&type=malware&per_page=100&affects=github.com%2Fowner%2Ftool%2Fv2%402.15.0",
+			"/github/advisories?ecosystem=actions&type=reviewed&per_page=100&affects=owner%2Faction%407.0.1",
+			"/github/advisories?ecosystem=actions&type=malware&per_page=100&affects=owner%2Faction%407.0.1",
+		}
+		if asked := w.requests(); !slices.Equal(asked, want) {
 			t.Errorf("asked %q", asked)
 		}
 	})
@@ -348,10 +363,196 @@ func TestAdvisorySource(t *testing.T) {
 		`[{"severity":"medium"}]`: "one that has no identifier",
 	}
 	for body, want := range refused {
+		for _, uri := range []string{reviewed, malware} {
+			w := newWorld(t)
+			w.advisories("npm", "lib", "2.1.0")
+			w.text(uri, body)
+			_, err := w.sources("").Advisories(ctx, "npm", "lib", "2.1.0")
+			expectNoAnswer(t, err, want)
+		}
+	}
+}
+
+func TestGoAdvisorySource(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("the standard library and the toolchain, every page, without the withdrawn ones", func(t *testing.T) {
+		w := newWorld(t)
+		w.text(osvQuery("stdlib", "1.27.4"), `{"vulns":[{"id":"GO-2026-0003","summary":"c"},{"id":"GO-2026-0009","summary":"w","withdrawn":"2026-11-01T00:00:00Z"}],"next_page_token":"p2"}`)
+		w.text(`/osv/v1/query {"version":"1.27.4","package":{"name":"stdlib","ecosystem":"Go"},"page_token":"p2"}`, `{"vulns":[{"id":"GO-2026-0001","summary":"a"}]}`)
+		w.text(osvQuery("toolchain", "1.27.4"), `{"vulns":[{"id":"GO-2026-0002","summary":"b"}]}`)
+		got, err := w.sources("").GoAdvisories(ctx, "1.27.4")
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []Advisory{{ID: "GO-2026-0001", Summary: "a"}, {ID: "GO-2026-0002", Summary: "b"}, {ID: "GO-2026-0003", Summary: "c"}}
+		if !slices.Equal(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	})
+	t.Run("no advisory is an empty answer", func(t *testing.T) {
+		w := newWorld(t)
+		w.goAdvisories("1.27.5")
+		w.text(osvQuery("stdlib", "1.27.5"), "{}")
+		got, err := w.sources("").GoAdvisories(ctx, "1.27.5")
+		if err != nil || len(got) != 0 {
+			t.Errorf("got %v, %v", got, err)
+		}
+	})
+	t.Run("no token goes to OSV", func(t *testing.T) {
+		w := newWorld(t)
+		w.goAdvisories("1.27.5")
+		if _, err := w.sources("secret").GoAdvisories(ctx, "1.27.5"); err != nil {
+			t.Fatal(err)
+		}
+		for _, asked := range w.requests() {
+			if strings.Contains(asked, "secret") {
+				t.Errorf("asked %q", asked)
+			}
+		}
+	})
+	refused := []struct {
+		name  string
+		reply reply
+		want  string
+	}{
+		{"an error", reply{status: http.StatusBadRequest, body: `{"code":3,"message":"invalid cursor"}`}, "answered 400"},
+		{"a page instead of data", reply{status: http.StatusOK, body: "<html>maintenance</html>"}, "something that is not a list"},
+		{"an empty body", reply{status: http.StatusOK}, "something that is not a list"},
+		{"an advisory without an identifier", reply{status: http.StatusOK, body: `{"vulns":[{"summary":"a"}]}`}, "one that has no identifier"},
+	}
+	for _, c := range refused {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.goAdvisories("1.27.5")
+			w.say(osvQuery("toolchain", "1.27.5"), c.reply)
+			_, err := w.sources("").GoAdvisories(ctx, "1.27.5")
+			expectNoAnswer(t, err, c.want)
+		})
+	}
+}
+
+func TestRepositoryAdvisorySource(t *testing.T) {
+	ctx := context.Background()
+	uri := repositoryURI("owner/tool")
+
+	t.Run("every page, of the ecosystem asked for or of none, without the withdrawn ones", func(t *testing.T) {
+		w := newWorld(t)
+		w.say(uri, reply{status: http.StatusOK,
+			body: `[{"ghsa_id":"GHSA-aaaa","severity":"medium","summary":"a","vulnerabilities":[{"package":{"ecosystem":"go","name":"github.com/owner/tool/v2"},"vulnerable_version_range":">= 2.14.0, <= 2.20.5"},{"package":{"ecosystem":"go","name":"github.com/owner/tool"},"vulnerable_version_range":"<= 1.26.0"}]},` +
+				`{"ghsa_id":"GHSA-shel","severity":"low","summary":"s","vulnerabilities":[{"package":{"ecosystem":"shell","name":"run"},"vulnerable_version_range":"97db97d"}]},` +
+				`{"ghsa_id":"GHSA-wwww","severity":"high","summary":"w","withdrawn_at":"2026-11-01T00:00:00Z","vulnerabilities":[{"package":{"ecosystem":"go"},"vulnerable_version_range":"<= 9.0.0"}]}]`,
+			header: map[string]string{"Link": `<{github}/repos/owner/tool/security-advisories?after=abc>; rel="next"`}})
+		w.text("/github/repos/owner/tool/security-advisories?after=abc", `[{"ghsa_id":"GHSA-bbbb","severity":"low","summary":"b","vulnerabilities":[{"package":{"ecosystem":"","name":"tool"},"vulnerable_version_range":"2.19"}]}]`)
+		got, err := w.sources("").RepositoryAdvisories(ctx, "owner/tool", "go")
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := []Published{
+			{Advisory: Advisory{ID: "GHSA-aaaa", Severity: "medium", Summary: "a"}, Ranges: []string{">= 2.14.0, <= 2.20.5", "<= 1.26.0"}},
+			{Advisory: Advisory{ID: "GHSA-bbbb", Severity: "low", Summary: "b"}, Ranges: []string{"2.19"}},
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+	})
+	refused := map[string]string{
+		`{"message":"nope"}`: "something that is not a list",
+		`[{"severity":"low","vulnerabilities":[{"package":{"ecosystem":"go"},"vulnerable_version_range":"<= 1.0.0"}]}]`: "one that has no identifier",
+	}
+	for body, want := range refused {
 		w := newWorld(t)
 		w.text(uri, body)
-		_, err := w.sources("").Advisories(ctx, "lib", "2.1.0")
+		_, err := w.sources("").RepositoryAdvisories(ctx, "owner/tool", "go")
 		expectNoAnswer(t, err, want)
+	}
+}
+
+func TestReviewedAdvisory(t *testing.T) {
+	ctx := context.Background()
+	const uri = "/github/advisories/GHSA-aaaa-bbbb-cccc"
+	cases := []struct {
+		name  string
+		reply reply
+		want  bool
+		err   string
+	}{
+		{"reviewed", reply{status: http.StatusOK, body: `{"type":"reviewed"}`}, true, ""},
+		{"malware", reply{status: http.StatusOK, body: `{"type":"malware"}`}, true, ""},
+		{"filed and not reviewed", reply{status: http.StatusOK, body: `{"type":"unreviewed"}`}, false, ""},
+		{"not in the database", reply{status: http.StatusNotFound, body: `{"message":"Not Found"}`}, false, ""},
+		{"an error", reply{status: http.StatusBadGateway}, false, "answered 502"},
+		{"a page instead of data", reply{status: http.StatusOK, body: "<html>"}, false, "something that is not an advisory"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.say(uri, c.reply)
+			got, err := w.sources("").Reviewed(ctx, "GHSA-aaaa-bbbb-cccc")
+			if c.err != "" {
+				expectNoAnswer(t, err, c.err)
+				return
+			}
+			if err != nil || got != c.want {
+				t.Errorf("got %v, %v, want %v", got, err, c.want)
+			}
+		})
+	}
+}
+
+// The ranges repositories write for their own advisories, as found on
+// GitHub on 2026-12-14.
+func TestARangeOfVersionsAsARepositoryWritesIt(t *testing.T) {
+	cases := []struct {
+		ranges, version string
+		in, ok          bool
+	}{
+		{">= 2.14.0, <= 2.20.5", "2.20.5", true, true},
+		{">= 2.14.0, <= 2.20.5", "2.20.6", false, true},
+		{">= 2.14.0, <= 2.20.5", "2.13.9", false, true},
+		{"<= 2.20.0", "2.20.0", true, true},
+		{">= 2.15.0, < 2.20.1", "2.20.1", false, true},
+		{"<1.24", "1.23.9", true, true},
+		{"<1.24", "1.24.0", false, true},
+		{">=1.1.0 <1.21.0", "1.20.0", true, true},
+		{">=1.1.0 <1.21.0", "1.21.0", false, true},
+		{">= v0.69.0 && < v0.70.0", "0.69.5", true, true},
+		{">= v0.69.0 && < v0.70.0", "0.70.0", false, true},
+		{"< v1.52.0", "1.51.0", true, true},
+		{"<=3.1.5", "3.1.6", false, true},
+		{"> 3.1.5", "3.1.5", false, true},
+		{"> 3.1.5", "3.1.6", true, true},
+		{">= 11.0.0-alpha.1, <= 11.16.0", "11.12.0", true, true},
+		{">= 11.0.0-alpha.1, <= 11.16.0", "12.4.1", false, true},
+		{"8+", "12.4.1", true, true},
+		{"8+", "7.9.0", false, true},
+		{"1.26.0", "1.26.0", true, true},
+		{"v1.23.0", "1.23.1", false, true},
+		{"2.19", "2.19.0", true, true},
+		{"= 2.19", "2.20.5", false, true},
+		{"97db97df8763931bbe0760d28b54dbfc539927c1", "1.0.0", false, false},
+		{"", "1.0.0", false, false},
+		{"all versions", "1.0.0", false, false},
+		{"<= 2.20.5 or so", "1.0.0", false, false},
+		{">8+", "9.0.0", false, false},
+		{"<= 01.2.3", "1.0.0", false, false},
+		{">= 1.0.0-rc..1", "1.0.0", false, false},
+	}
+	for _, c := range cases {
+		in, ok := inRange(c.version, c.ranges)
+		if in != c.in || ok != c.ok {
+			t.Errorf("%q at %s: got in %v ok %v, want in %v ok %v", c.ranges, c.version, in, ok, c.in, c.ok)
+		}
+	}
+	unread := Published{Ranges: []string{"97db97d"}}
+	if !unread.Affects("1.0.0") {
+		t.Error("an advisory whose range cannot be read must count for every version")
+	}
+	read := Published{Ranges: []string{"<= 1.0.0", ">= 3.0.0, < 3.1.0"}}
+	for version, want := range map[string]bool{"1.0.0": true, "2.0.0": false, "3.0.9": true, "3.1.0": false} {
+		if got := read.Affects(version); got != want {
+			t.Errorf("%s: got %v, want %v", version, got, want)
+		}
 	}
 }
 
@@ -374,7 +575,10 @@ func TestEveryPinnedEntryOfThisRepositoryNamesItsSource(t *testing.T) {
 			t.Errorf("%s: the inventory does not say which source publishes it", e.Name)
 		}
 		if e.Browser != (e.Kind == NPM) {
-			t.Errorf("%s: advisories are looked up for npm packages, which are what the portal loads", e.Name)
+			t.Errorf("%s: an advisory fails what the portal loads, and the portal loads npm packages alone", e.Name)
+		}
+		if e.Kind == NPM && e.Repository == "" {
+			t.Errorf("%s: the inventory does not name the repository where its maintainers publish advisories", e.Name)
 		}
 	}
 }

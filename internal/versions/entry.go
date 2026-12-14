@@ -29,6 +29,13 @@ type Entry struct {
 	// module path.
 	Kind    Kind
 	Package string
+	// Repository is the GitHub repository of an npm package, where its
+	// maintainers publish advisories before GitHub reviews them.
+	Repository string
+	// Module is the Go module a tool published on GitHub is built from,
+	// without the suffix of its major version. The advisories about the
+	// tool are published under it.
+	Module string
 	// Places are where the version is written. The first is the one a
 	// person edits. The others are copies that a tool forces, and they must
 	// agree with it.
@@ -38,8 +45,9 @@ type Entry struct {
 	// Workflows names a directory of GitHub workflows whose actions are one
 	// entry each.
 	Workflows string
-	// Browser is true for what the portal loads in a reader's browser.
-	// Published advisories are looked up for these.
+	// Browser is true for what the portal loads in a reader's browser. An
+	// advisory that affects its written version fails the comparison, held
+	// or not.
 	Browser bool
 	// Holds keep the entry behind for a reason, until a date. An entry that
 	// reads a go.mod or the workflows can hold several of its members.

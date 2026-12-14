@@ -1,6 +1,7 @@
 package versions
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -37,7 +38,8 @@ type Answer struct {
 	Releases []Release
 }
 
-// Advisory is a published security advisory.
+// Advisory is a published security advisory, or a report that a release is
+// malware.
 type Advisory struct {
 	ID       string
 	Severity string
@@ -51,6 +53,7 @@ type Sources struct {
 	GitHub  string
 	GoDev   string
 	GoProxy string
+	OSV     string
 	// Token is sent to GitHub alone.
 	Token  string
 	Client *http.Client
@@ -63,6 +66,7 @@ func Public(token string) Sources {
 		GitHub:  "https://api.github.com",
 		GoDev:   "https://go.dev",
 		GoProxy: "https://proxy.golang.org",
+		OSV:     "https://api.osv.dev",
 		Token:   token,
 		Client:  &http.Client{Timeout: 30 * time.Second},
 	}
@@ -76,6 +80,10 @@ var (
 	majorPath  = regexp.MustCompile(`^(.+)/v(\d+)$`)
 	nextLink   = regexp.MustCompile(`<([^>]+)>;\s*rel="next"`)
 	commitHash = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	// bound is one bound of a range of versions an advisory writes, and glue
+	// what may stand between two bounds.
+	bound = regexp.MustCompile(`(>=|<=|>|<|=)?\s*v?(\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.]+)?)(\+)?`)
+	glue  = regexp.MustCompile(`^[\s,&]*$`)
 )
 
 // Releases asks the source of an entry for its stable releases. ripe is the
@@ -330,37 +338,239 @@ func (s Sources) dated(ctx context.Context, versions []string, ripe time.Time, i
 	return releases, nil
 }
 
-// Advisories asks GitHub for the published advisories that affect one
-// version of an npm package. A withdrawn advisory is left out.
-func (s Sources) Advisories(ctx context.Context, pkg, version string) ([]Advisory, error) {
+// Advisories asks the advisory database of GitHub for the advisories that
+// affect one version of a package: the reviewed ones and the reports of
+// malware. ecosystem is npm, go or actions, as the database names them. A
+// withdrawn advisory is left out.
+func (s Sources) Advisories(ctx context.Context, ecosystem, pkg, version string) ([]Advisory, error) {
 	var out []Advisory
-	next := s.GitHub + "/advisories?ecosystem=npm&per_page=100&affects=" + url.QueryEscape(pkg+"@"+version)
+	for _, kind := range []string{"reviewed", "malware"} {
+		next := s.GitHub + "/advisories?ecosystem=" + ecosystem + "&type=" + kind + "&per_page=100&affects=" + url.QueryEscape(pkg+"@"+version)
+		for next != "" {
+			body, header, err := s.get(ctx, next, "")
+			if err != nil {
+				return nil, err
+			}
+			var page []struct {
+				ID        string  `json:"ghsa_id"`
+				Severity  string  `json:"severity"`
+				Summary   string  `json:"summary"`
+				Withdrawn *string `json:"withdrawn_at"`
+			}
+			if err := json.Unmarshal(body, &page); err != nil {
+				return nil, fmt.Errorf("GitHub answered for the advisories of %s with something that is not a list: %w", pkg, err)
+			}
+			for _, a := range page {
+				if a.ID == "" {
+					return nil, fmt.Errorf("GitHub answered for the advisories of %s with one that has no identifier", pkg)
+				}
+				if a.Withdrawn == nil {
+					out = append(out, Advisory{ID: a.ID, Severity: a.Severity, Summary: a.Summary})
+				}
+			}
+			next = s.sameHost(header.Get("Link"))
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
+// GoAdvisories asks OSV for the advisories of the Go vulnerability database
+// that affect one version of Go: its standard library and its toolchain. The
+// advisory database of GitHub has neither. A withdrawn advisory is left out.
+func (s Sources) GoAdvisories(ctx context.Context, version string) ([]Advisory, error) {
+	type query struct {
+		Version string `json:"version"`
+		Package struct {
+			Name      string `json:"name"`
+			Ecosystem string `json:"ecosystem"`
+		} `json:"package"`
+		PageToken string `json:"page_token,omitempty"`
+	}
+	var out []Advisory
+	for _, name := range []string{"stdlib", "toolchain"} {
+		q := query{Version: version}
+		q.Package.Name, q.Package.Ecosystem = name, "Go"
+		for {
+			payload, err := json.Marshal(q)
+			if err != nil {
+				return nil, err
+			}
+			body, err := s.post(ctx, s.OSV+"/v1/query", payload)
+			if err != nil {
+				return nil, err
+			}
+			var page struct {
+				Vulns []struct {
+					ID        string  `json:"id"`
+					Summary   string  `json:"summary"`
+					Withdrawn *string `json:"withdrawn"`
+				} `json:"vulns"`
+				Next string `json:"next_page_token"`
+			}
+			if err := json.Unmarshal(body, &page); err != nil {
+				return nil, fmt.Errorf("OSV answered for the advisories of Go %s with something that is not a list: %w", version, err)
+			}
+			for _, v := range page.Vulns {
+				if v.ID == "" {
+					return nil, fmt.Errorf("OSV answered for the advisories of Go %s with one that has no identifier", version)
+				}
+				if v.Withdrawn == nil {
+					out = append(out, Advisory{ID: v.ID, Summary: v.Summary})
+				}
+			}
+			if page.Next == "" {
+				break
+			}
+			q.PageToken = page.Next
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil
+}
+
+// Published is an advisory a repository published itself, with the range of
+// versions it writes for each affected package of the ecosystem asked for.
+type Published struct {
+	Advisory
+	Ranges []string
+}
+
+// RepositoryAdvisories asks GitHub for the advisories a repository published
+// itself about packages of one ecosystem, or of none named. GitHub reviews
+// only some of them into its advisory database. A withdrawn advisory is left
+// out.
+func (s Sources) RepositoryAdvisories(ctx context.Context, repo, ecosystem string) ([]Published, error) {
+	var out []Published
+	next := s.GitHub + "/repos/" + repo + "/security-advisories?state=published&per_page=100"
 	for next != "" {
 		body, header, err := s.get(ctx, next, "")
 		if err != nil {
 			return nil, err
 		}
 		var page []struct {
-			ID        string  `json:"ghsa_id"`
-			Severity  string  `json:"severity"`
-			Summary   string  `json:"summary"`
-			Withdrawn *string `json:"withdrawn_at"`
+			ID              string  `json:"ghsa_id"`
+			Severity        string  `json:"severity"`
+			Summary         string  `json:"summary"`
+			Withdrawn       *string `json:"withdrawn_at"`
+			Vulnerabilities []struct {
+				Package struct {
+					Ecosystem string `json:"ecosystem"`
+				} `json:"package"`
+				Range string `json:"vulnerable_version_range"`
+			} `json:"vulnerabilities"`
 		}
 		if err := json.Unmarshal(body, &page); err != nil {
-			return nil, fmt.Errorf("GitHub answered for the advisories of %s with something that is not a list: %w", pkg, err)
+			return nil, fmt.Errorf("GitHub answered for the advisories of %s with something that is not a list: %w", repo, err)
 		}
 		for _, a := range page {
 			if a.ID == "" {
-				return nil, fmt.Errorf("GitHub answered for the advisories of %s with one that has no identifier", pkg)
+				return nil, fmt.Errorf("GitHub answered for the advisories of %s with one that has no identifier", repo)
 			}
-			if a.Withdrawn == nil {
-				out = append(out, Advisory{ID: a.ID, Severity: a.Severity, Summary: a.Summary})
+			p := Published{Advisory: Advisory{ID: a.ID, Severity: a.Severity, Summary: a.Summary}}
+			for _, v := range a.Vulnerabilities {
+				if e := strings.TrimSpace(v.Package.Ecosystem); e == "" || strings.EqualFold(e, ecosystem) {
+					p.Ranges = append(p.Ranges, v.Range)
+				}
+			}
+			if a.Withdrawn == nil && len(p.Ranges) > 0 {
+				out = append(out, p)
 			}
 		}
 		next = s.sameHost(header.Get("Link"))
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
+}
+
+// Affects reports whether an advisory a repository published affects a
+// version. A range that cannot be read counts as every version, so no
+// advisory is dropped for the way it is written.
+func (p Published) Affects(version string) bool {
+	for _, r := range p.Ranges {
+		if in, ok := inRange(version, r); in || !ok {
+			return true
+		}
+	}
+	return false
+}
+
+// Reviewed asks whether the advisory database of GitHub holds an advisory as
+// reviewed or as malware. Its ranges are then the ones that count, and the
+// lookup by version already answered for it.
+func (s Sources) Reviewed(ctx context.Context, id string) (bool, error) {
+	body, _, err := s.get(ctx, s.GitHub+"/advisories/"+url.PathEscape(id), "")
+	if errors.Is(err, errGone) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	var doc struct {
+		Type string `json:"type"`
+	}
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return false, fmt.Errorf("GitHub answered for the advisory %s with something that is not an advisory: %w", id, err)
+	}
+	return doc.Type == "reviewed" || doc.Type == "malware", nil
+}
+
+// inRange reports whether a version is in a range of versions as a repository
+// writes it for an advisory: bounds such as >= 2.14.0, <1.24, = 1.26.0,
+// v1.23.0 or 8+, which all hold, apart or joined by commas or &&. ok is false
+// when the range cannot be read.
+func inRange(version, ranges string) (in, ok bool) {
+	matches := bound.FindAllStringSubmatchIndex(ranges, -1)
+	if len(matches) == 0 {
+		return false, false
+	}
+	in, last := true, 0
+	for _, m := range matches {
+		if !glue.MatchString(ranges[last:m[0]]) {
+			return false, false
+		}
+		last = m[1]
+		op, limit, read := boundAt(ranges, m)
+		if !read {
+			return false, false
+		}
+		in = in && holds(op, semver.Compare("v"+version, limit))
+	}
+	if !glue.MatchString(ranges[last:]) {
+		return false, false
+	}
+	return in, true
+}
+
+// boundAt reads the operator and the version of one bound that bound
+// matched. A version alone means that version, and 8+ means >= 8.
+func boundAt(ranges string, m []int) (op, limit string, ok bool) {
+	limit = "v" + ranges[m[4]:m[5]]
+	if m[2] >= 0 {
+		op = ranges[m[2]:m[3]]
+	}
+	if m[6] >= 0 {
+		if op != "" {
+			return "", "", false
+		}
+		op = ">="
+	}
+	return op, limit, semver.IsValid(limit)
+}
+
+// holds reports whether a comparison of a version with a bound satisfies
+// the operator of the bound.
+func holds(op string, c int) bool {
+	switch op {
+	case ">=":
+		return c >= 0
+	case ">":
+		return c > 0
+	case "<=":
+		return c <= 0
+	case "<":
+		return c < 0
+	}
+	return c == 0
 }
 
 // Commit asks GitHub which commit a tag of a repository names.
@@ -379,22 +589,40 @@ func (s Sources) Commit(ctx context.Context, repo, tag string) (string, error) {
 // get reads one address. It asks a second time after a failure of the
 // network or of the server, and never after an answer that says no.
 func (s Sources) get(ctx context.Context, address, accept string) ([]byte, http.Header, error) {
-	body, header, retry, err := s.once(ctx, address, accept)
+	body, header, retry, err := s.once(ctx, address, accept, nil)
 	if err != nil && retry {
-		body, header, _, err = s.once(ctx, address, accept)
+		body, header, _, err = s.once(ctx, address, accept, nil)
 	}
 	return body, header, err
 }
 
-func (s Sources) once(ctx context.Context, address, accept string) (body []byte, header http.Header, retry bool, err error) {
+// post sends a query in JSON to one address and reads the answer, with the
+// same second attempt as get.
+func (s Sources) post(ctx context.Context, address string, payload []byte) ([]byte, error) {
+	body, _, retry, err := s.once(ctx, address, "", payload)
+	if err != nil && retry {
+		body, _, _, err = s.once(ctx, address, "", payload)
+	}
+	return body, err
+}
+
+// once asks one address once: a GET, or a POST of payload when there is one.
+func (s Sources) once(ctx context.Context, address, accept string, payload []byte) (body []byte, header http.Header, retry bool, err error) {
 	where := strings.SplitN(address, "?", 2)[0]
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, http.NoBody)
+	method, content := http.MethodGet, io.Reader(http.NoBody)
+	if payload != nil {
+		method, content = http.MethodPost, bytes.NewReader(payload)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, address, content)
 	if err != nil {
 		return nil, nil, false, fmt.Errorf("%s: %w", where, err)
 	}
 	req.Header.Set("User-Agent", "versions-check")
 	if accept != "" {
 		req.Header.Set("Accept", accept)
+	}
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	if s.Token != "" && strings.HasPrefix(address, s.GitHub+"/") {
 		req.Header.Set("Authorization", "Bearer "+s.Token)

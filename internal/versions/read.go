@@ -36,6 +36,9 @@ func Read(fsys fs.FS, inventory []Entry) ([]Listed, error) {
 		if shapes != 1 {
 			return nil, fmt.Errorf("inventory: %s must have places, a go.mod, a directory of workflows or a reason to float, and only one of them", e.Name)
 		}
+		if e.Kind == GitHubRelease && len(e.Places) > 0 && e.Module == "" {
+			return nil, fmt.Errorf("inventory: %s is published on GitHub and names no Go module, which is where the advisories about it are published", e.Name)
+		}
 		var (
 			read []Listed
 			err  error
