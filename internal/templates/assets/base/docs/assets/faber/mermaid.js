@@ -11,7 +11,7 @@
   // Configure Mermaid as soon as it loads, before the fonts: its own start on window load would
   // otherwise draw the waiting blocks with its default theme.
   window.mermaidReady = import(
-    'https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.esm.min.mjs'
+    'https://cdn.jsdelivr.net/npm/mermaid@12.4.0/dist/mermaid.esm.min.mjs'
   ).then(({ default: mermaid }) => {
     mermaid.initialize({
       startOnLoad: false,
