@@ -83,7 +83,7 @@ linters:
             - "**/internal/markdown/**"
           allow:
             - $gostd
-            - github.com/yuin/goldmark
+            - github.com/yuin/goldmark/v2
             - github.com/opus-domini/faber/internal/markdown
         # internal/lang validates language tags and reports usage errors.
         lang:

@@ -1,7 +1,9 @@
 package markdown_test
 
 import (
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/opus-domini/faber/internal/markdown"
@@ -88,6 +90,70 @@ func TestNestedAndOpaqueLines(t *testing.T) {
 			t.Errorf("line %d: offset %d, want %d", i, l.Offset, start)
 		}
 	}
+}
+
+// kinds names what Parse says about each line it returns.
+func kinds(source string) string {
+	var out []string
+	for _, l := range markdown.Parse([]byte(source)) {
+		kind := "text"
+		switch {
+		case l.Opaque:
+			kind = "opaque"
+		case l.Nested:
+			kind = "nested"
+		case l.Level > 0:
+			kind = "heading"
+		case l.List:
+			kind = "item"
+		case l.Quote:
+			kind = "quote"
+		}
+		out = append(out, strconv.Itoa(l.Number)+":"+kind)
+	}
+	return strings.Join(out, " ")
+}
+
+// These are the places where the CommonMark rules decide what a record line
+// is. The first version of the parser read the first two another way: the
+// list as items of the document, and the declaration as text.
+func TestLinesAtTheEdgesOfCommonMark(t *testing.T) {
+	for _, c := range []struct{ name, source, want string }{
+		{"a list with another marker under an item that starts empty is nested", "*\n  - [ ] M01.TASK01: hidden\n- [ ] M01.TASK02: shown\n", "2:nested 3:item"},
+		{"a declaration in lowercase is an HTML block", "<!doctype html>\n\ntext\n", "1:opaque 3:text"},
+		{"a list with the same marker under an item that starts empty is nested", "-\n  - [ ] M01.TASK01: hidden\n- [ ] M01.TASK02: shown\n", "2:nested 3:item"},
+		{"a declaration in uppercase is an HTML block", "<!DOCTYPE html>\n\ntext\n", "1:opaque 3:text"},
+		{"a comment is no content", "<!-- note -->\n\ntext\n", "3:text"},
+		{"a block tag opens an HTML block", "<details>\n- [ ] M01.TASK01: markup\n</details>\n", "1:opaque"},
+		{"a block tag with other characters after its name is text", "<details-of-the-run> are below\n", "1:text"},
+		{"a tag that is no block tag cannot interrupt a paragraph", "text\n<span>\nmore\n", "1:text 2:text 3:text"},
+		{"a link definition is no content", "[ref]: https://example.org\n\ntext\n", "3:text"},
+		{"a heading of two lines", "Title\nsecond\n===\n", "1:heading 2:heading"},
+		{"the text of an item goes on without its marker", "- first\n  second\n", "1:item 2:item"},
+		{"an item after a blank line is still an item", "- a\n\n- b\n\n  more\n", "1:item 3:item 5:nested"},
+		{"an ordered list", "1. a\n2) b\n", "1:item 2:item"},
+	} {
+		if got := kinds(c.source); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func TestParseFromManyGoroutines(t *testing.T) {
+	const source = "# Plan\n\n- [ ] M01.TASK01: a\n  - nested\n\n> quote\n\n```\ncode\n```\n\n<div>\nx\n</div>\n"
+	want := kinds(source)
+	var wg sync.WaitGroup
+	for range 16 {
+		wg.Go(func() {
+			for range 100 {
+				if got := kinds(source); got != want {
+					t.Errorf("got %q, want %q", got, want)
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
 }
 
 func TestSortKeepsReportingOrderWithinALine(t *testing.T) {
