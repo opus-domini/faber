@@ -2,20 +2,40 @@
 
 ## [0.2.0](https://github.com/opus-domini/faber/compare/v0.1.0...v0.2.0) (2026-12-14)
 
+This release gives every thing one word. The unit of work is a spec, and each of its records carries one word in its skill, its command and its file: requirements, research, plan and review.
 
-### ⚠ BREAKING CHANGES
+### Breaking Changes
 
-* **cli:** faber spec list, show and check are now faber requirements list, show and check, and the skill faber-specify is faber-requirements. The requirements of a spec live in requirements.md with the marker faber:requirements, and a spec.md is no longer read until it is renamed by hand, as the upgrade guide shows. new on research, plan and review refuses a slug that no spec uses. The JSON of faber status names the record requirements, where it said spec. After installing this release run faber update, link the skills again and rename each spec.md.
+- The unit of work is a spec: one dated directory under `specs/`. `faber spec new` creates it once, with the draft of its requirements. A slug already in use is refused with the ID of the spec that has it.
+- `faber spec list`, `faber spec show` and `faber spec check` are now `faber requirements list`, `show` and `check`. The record is `requirements.md`, its first line is `<!-- faber:requirements v1 -->`, and the skill `faber-specify` is `faber-requirements`.
+- `new` on research, plan and review adds the record to a spec that exists. A slug that matches no spec is refused, where it used to start a second directory.
+- The JSON of `faber status` names the record `requirements`, where it said `spec`.
 
 ### Features
 
-* **cli:** call the unit a spec and give each record one word ([7ed47a0](https://github.com/opus-domini/faber/commit/7ed47a0ebf3093c6c12b6fff96688a64b3727761))
-* **update:** remove the managed files a release retires ([220a8b9](https://github.com/opus-domini/faber/commit/220a8b9cf4bfa0c049c6920a84327708c1167f10))
-
+- `faber requirements new` writes the requirements draft for a spec that has none yet, such as one that began with research. See [Start a spec](https://opus-domini.github.io/faber/#/reference/cli?id=start-a-spec).
+- `faber update` removes a managed file that the release no longer ships and names it in the preview and in the report. A file edited since Faber installed it is a conflict that stops the update. See [When a release retires a file](https://opus-domini.github.io/faber/#/guides/upgrades?id=when-a-release-retires-a-file).
+- `.faber.json` accepts only the files Faber installs: a file of a `faber-*` skill or `specs/README.md`. Every command refuses a manifest that lists another path. See [Who owns what](https://opus-domini.github.io/faber/#/reference/manifest?id=who-owns-what).
 
 ### Bug Fixes
 
-* **check:** hold a harness to the release its manifest names ([3748ca2](https://github.com/opus-domini/faber/commit/3748ca25b1c5fc82c3f1f3f1cb88148eea3e399e))
+- `faber check` passes on an intact harness from an earlier release when the new binary ships a skill that release never had. It reports how many files the update will change and hints at `faber update --dry-run`.
+- `faber check` fails when `.faber.json` names the release of the binary and no longer records what that release installed, for example after a skill was deleted together with its entry.
+
+### Upgrading
+
+- Run `faber update` in each repository. It installs `faber-requirements` and removes `faber-specify`.
+- Where an agent reads the skills through links, such as `.claude/skills/`, run the link block of [Connect your agent](https://opus-domini.github.io/faber/#/workflow/harness?id=connect-your-agent) again. It drops the link to the retired skill and creates the new one.
+- Rename each `spec.md` to `requirements.md` and change its first line to `<!-- faber:requirements v1 -->`. Until then `faber status` shows the requirements of that spec as absent and its plan and review as invalid. Do it before running `faber spec new` or `faber requirements new` for that spec. See [When a release renames a record](https://opus-domini.github.io/faber/#/guides/upgrades?id=when-a-release-renames-a-record).
+- In scripts and team notes, `faber spec list`, `show` and `check` become `faber requirements list`, `show` and `check`, and `faber-specify` becomes `faber-requirements`.
+
+### Documentation
+
+- [ADR 0008](https://opus-domini.github.io/faber/#/internals/adr/0008-one-word-per-record) records the vocabulary and amends ADR 0006 and ADR 0007.
+- [Specs](https://opus-domini.github.io/faber/#/project/specs) replaces the page about initiatives and shows one criterion across three records.
+- The comparison page maps the words other tools use for the same change in [One change, other names](https://opus-domini.github.io/faber/#/getting-started/comparison?id=one-change-other-names).
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 
 ## [0.1.0](https://github.com/opus-domini/faber/compare/v0.0.3...v0.1.0) (2026-12-14)
 
