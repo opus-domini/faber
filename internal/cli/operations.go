@@ -77,7 +77,9 @@ func newDocsCmd() *cobra.Command {
 	var port int
 	group := &cobra.Command{Use: "docs", Short: "Set up, check and serve the documentation portal",
 		Long: "The documentation portal is an optional Docsify site under docs/.\n" +
-			"It has no build step: the Markdown files are the site.",
+			"It has no build step: the Markdown files are the site.\n\n" +
+			"The page, the sidebar and the Markdown are yours. The theme and the scripts\n" +
+			"under docs/assets/faber/ are Faber's: faber update keeps them current.",
 		Example: "  faber docs init\n  faber docs check\n  faber docs serve"}
 	initSite := &cobra.Command{Use: "init", Short: "Add a Docsify portal around the existing Markdown",
 		Long: "Create the documentation portal under docs/ in two parts.\n\n" +
@@ -143,8 +145,48 @@ func newDocsCmd() *cobra.Command {
 			return portal.Serve(cmd.Context(), root, port, cmd.OutOrStdout())
 		}}
 	serve.Flags().IntVar(&port, "port", 3000, "Loopback port (0 picks a free port)")
-	group.AddCommand(initSite, check, serve)
+	group.AddCommand(initSite, check, serve, newDocsEjectCmd())
 	return group
+}
+
+func newDocsEjectCmd() *cobra.Command {
+	var preview bool
+	eject := &cobra.Command{Use: "eject", Short: "Hand the portal back: Faber stops updating it",
+		Long: "Stop recording the files under docs/assets/faber/ in .faber.json. No file\n" +
+			"is deleted or changed.\n\n" +
+			"From then on the whole site is yours: faber update writes nothing under\n" +
+			"docs/, faber check does not read the portal, and a fix that a later release\n" +
+			"brings to the theme or the scripts no longer reaches this project.\n\n" +
+			"To return, run faber docs init: it records the portal again, or names the\n" +
+			"files that stand in the way.",
+		Example: "  faber docs eject --dry-run\n  faber docs eject",
+		Args:    noArgs, RunE: func(cmd *cobra.Command, args []string) error {
+			return withWriter(cmd, preview, func(root *os.Root) error {
+				ejected, err := updater.EjectPortal(root, preview)
+				if err != nil {
+					return err
+				}
+				if asJSON(cmd) {
+					return writeJSON(cmd.OutOrStdout(), map[string]any{"ok": true, "ejected": ejected, dryRunField: preview})
+				}
+				out := cmd.OutOrStdout()
+				printTitle(out, commandName(cmd), root.Name())
+				if !preview {
+					_, _ = fmt.Fprintf(out, "Stopped recording %s in %s. Every file under docs/ is still in place.\n", counted(len(ejected), "portal file"), manifest.FileName)
+					return nil
+				}
+				rows := make([][]string, 0, len(ejected)+1)
+				for _, name := range ejected {
+					rows = append(rows, []string{"Would stop recording", name})
+				}
+				printRows(out, rowIndent, append(rows, []string{"Would write", manifest.FileName}))
+				_, _ = fmt.Fprintln(out, dryRunResult)
+				printHint(out, stylerOf(cmd), "Run `"+invocation(root.Name())+" "+applyCommand(cmd)+"` to apply")
+				return nil
+			})
+		}}
+	eject.Flags().BoolVar(&preview, "dry-run", false, "Show what the manifest would stop recording without writing")
+	return eject
 }
 
 func newWorkCmd() *cobra.Command {
