@@ -54,6 +54,7 @@ No `faber docs update` command. No code that adopts or converts a portal created
 - FR-06: The customization lives in starter files, which the manifest never records. `faber docs init` writes them with the defaults a new portal has today: a site name, a title and a description taken from the directory name.
 - FR-07: `faber docs init` restores a missing starter file and never replaces an existing one. No other command creates the customization.
 - FR-08: The customization holds every choice listed in section 1, and `faber update` leaves it byte for byte as it found it, with and without `--force`.
+  - Note of 2026-12-14: the owner added one choice after the independent review (REV-008). The loader requests the two web fonts, and `portal.fonts: false` in `docs/index.html` turns the request off. The plan had put the request inside the managed theme, where a team could only remove it by ejecting the portal.
 - FR-09: `faber docs eject` hands the portal back to the team. It stops recording the portal files and leaves every file in place. From then on `faber update` and `faber check` ignore the portal.
 - FR-10: When `faber docs init` stops on a file that differs and that the manifest does not record, its message says how to hand the portal to Faber.
 - FR-11: The upgrade guide gives the steps for a portal created by 0.0.1 through 0.2.0: remove its old portal files, run `faber docs init` and move the customization.

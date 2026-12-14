@@ -8,6 +8,7 @@
     integrity: 'sha384-KaHhgnx/OTLoJ4J33SSJsF4x1pk4I7q3s5ZOfIDHJYl6IG7Oyn2vNDsHiWJe46fD'
   };
   const PRISM = 'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-';
+  const FONTS = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..700&display=swap';
   const LANGUAGES = {
     bash: 'sha384-9WmlN8ABpoFSSHvBGGjhvB3E/D8UkNB9HpLJjBQFC2VSQsM1odiQDv4NbEo+7l15',
     diff: 'sha384-5MjMyjeLq48jKCQkz3wbIdVG8+jWbG3Dlh9oy9LkluQL7zDQghWEa+UYZiYi5qRJ',
@@ -175,8 +176,8 @@
   skipLink.textContent = skip;
   document.body.prepend(skipLink);
 
-  // The team lists its own scripts in window.$docsify.portal: plugins load before Docsify,
-  // languages after it. An entry is a path, or an object with src and integrity. One
+  // The team's choices about the portal are in window.$docsify.portal. It lists its own
+  // scripts there: plugins load before Docsify, languages after it. An entry is a path, or an object with src and integrity. One
   // entry outside a list counts as a list of one and an empty entry is skipped, so a slip
   // does not take the site down.
   const here = document.currentScript.src;
@@ -193,6 +194,28 @@
     ...Object.entries(LANGUAGES).map(([name, integrity]) => ({ src: PRISM + name + '.min.js', integrity })),
     ...listed(site.languages).map(own)
   ];
+
+  // The theme names two web fonts and falls back to the fonts of the system. The loader
+  // asks Google Fonts for them unless the team sets portal.fonts to false. The style sheet
+  // that declares them settles before the first script runs, as a style sheet in the head
+  // would, so the diagram renderer measures its labels with the font the reader will see.
+  // A host that does not answer holds the site for three seconds and no longer.
+  function fonts() {
+    if (site.fonts === false) return Promise.resolve();
+    const files = document.createElement('link');
+    files.rel = 'preconnect';
+    files.href = 'https://fonts.gstatic.com';
+    files.crossOrigin = 'anonymous';
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = FONTS;
+    return new Promise(settle => {
+      sheet.addEventListener('load', settle);
+      sheet.addEventListener('error', settle);
+      setTimeout(settle, 3000);
+      document.head.append(files, sheet);
+    });
+  }
 
   function load(item) {
     return new Promise(settle => {
@@ -218,7 +241,7 @@
     ...listed(team.plugins)
   ];
   window.$docsify = settings;
-  loaded = Promise.all(queue.map(load));
+  loaded = fonts().then(() => Promise.all(queue.map(load)));
 
   // Docsify renders every page. When it could not load there is nothing to show, so the
   // reader is told why and where the pages are.

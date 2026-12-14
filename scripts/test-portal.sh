@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create a portal, check its defaults, then customize docs/index.html and check that the
-# served site shows every choice, waits for a script that arrives late and says so when
-# Docsify cannot load.
+# served site shows every choice, waits for a script that arrives late, requests the web
+# fonts first unless the team turned them off, and says so when Docsify cannot load.
 set -euo pipefail
 
 mkdir -p .work/tmp
@@ -54,6 +54,10 @@ browser eval '
 	expect("skip link", document.body.firstElementChild.textContent, "Pular para o conteúdo");
 	expect("search label", document.querySelector(".search input").placeholder, "Buscar nos docs");
 	if (!document.title.includes("orders")) throw Error("title: " + document.title);
+	const fonts = document.querySelector("link[rel=stylesheet][href^=\"https://fonts.googleapis.com/css2\"]");
+	if (!fonts || !fonts.sheet) throw Error("the style sheet of the web fonts did not load");
+	if (!document.querySelector("link[rel=preconnect][href=\"https://fonts.gstatic.com\"]")) throw Error("no early connection to the host of the font files");
+	if (![...document.fonts].some(face => face.family.includes("Inter"))) throw Error("Inter is not declared");
 '
 clean_console
 
@@ -131,6 +135,20 @@ cat >"$project/docs/index.html" <<'EOF'
 <body>
   <div id="app"></div>
   <script>
+    // Which came first: the answer about the web fonts, or the first script the loader adds.
+    let fontsAnswered = false;
+    for (const type of ['load', 'error']) {
+      document.addEventListener(type, event => {
+        if (event.target.tagName === 'LINK' && event.target.href.startsWith('https://fonts.googleapis.com/')) fontsAnswered = true;
+      }, true);
+    }
+    new MutationObserver((records, observer) => {
+      const added = records.flatMap(record => [...record.addedNodes]);
+      if (!added.some(node => node.tagName === 'SCRIPT' && !node.src.endsWith('/assets/faber/portal.js'))) return;
+      document.documentElement.dataset.fontsAnsweredFirst = String(fontsAnswered);
+      observer.disconnect();
+    }).observe(document.body, { childList: true });
+
     window.$docsify = {
       name: 'Pedidos',
       logo: './assets/images/logo.svg',
@@ -169,9 +187,26 @@ browser eval '
 	expect("shipped label beside it", window.$docsify.search.noData, "Nenhum resultado encontrado");
 	expect("team plugin, named outside a list", document.documentElement.dataset.teamPlugin, "ran");
 	expect("page rendered before the late language", document.documentElement.dataset.renderedEarly, "false");
+	expect("web fonts answered before the first script", document.documentElement.dataset.fontsAnsweredFirst, "true");
 	if (!tokens("pedido")) throw Error("the late language of the team is not highlighted");
 	if (!tokens("c")) throw Error("the language with an integrity hash is not highlighted");
 	if (!document.title.includes("Pedidos")) throw Error("title: " + document.title);
+'
+clean_console
+
+# A team that may not call Google Fonts turns them off with one setting. Nothing is
+# requested from there, and the theme falls back to the fonts of the system.
+sed -i 's/^      portal: {$/      portal: {\n        fonts: false,/' "$project/docs/index.html"
+grep -q '^        fonts: false,$' "$project/docs/index.html"
+browser open about:blank
+browser open "$site/#/exemplo"
+browser wait --fn 'document.querySelector(".markdown-section h1") !== null'
+browser eval '
+	if (document.querySelector("link[href*=\"//fonts.g\"]")) throw Error("a link to the web fonts is in the page");
+	const asked = performance.getEntriesByType("resource").map(entry => entry.name).filter(name => /\/\/fonts\.(googleapis|gstatic)\.com\//.test(name));
+	if (asked.length) throw Error("requested " + asked.join(", "));
+	if (document.fonts.size) throw Error(document.fonts.size + " web font faces are declared");
+	if (!document.querySelectorAll("pre[data-lang=\"pedido\"] code .token").length) throw Error("the page lost its highlighting");
 '
 clean_console
 
@@ -188,4 +223,4 @@ browser eval '
 '
 browser network unroute
 
-printf 'Verified the default portal, a customized one, the wait for a late script and the message without Docsify.\n'
+printf 'Verified the default portal, a customized one, the wait for a late script, the web fonts with their switch and the message without Docsify.\n'

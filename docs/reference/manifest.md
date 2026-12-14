@@ -103,7 +103,7 @@ Every adopted repository has the first eleven: eight skills, two preview resourc
 | `docs/assets/faber/adr.js` | Portal script: the filter of the decision catalog, with status badges and paging between records |
 | `docs/assets/faber/copy-code.js` | Portal script: the copy button of a code block |
 | `docs/assets/faber/mermaid.js` | Portal script: Mermaid diagrams with zoom, and the Mermaid version |
-| `docs/assets/faber/portal.js` | Portal loader: the Docsify and Prism versions with their integrity hashes, the script order, the labels and the settings a page can override |
+| `docs/assets/faber/portal.js` | Portal loader: the Docsify and Prism versions with their integrity hashes, the request for the web fonts, the script order, the labels and the settings a page can override |
 | `docs/assets/faber/search.js` | Portal script: search across every page |
 | `docs/assets/faber/sidebar.js` | Portal script: directory indexes and the active entry of the sidebar |
 | `docs/assets/faber/theme.css` | Portal theme: palette, fonts and layout, as variables a site can override |

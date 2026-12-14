@@ -47,7 +47,7 @@ Open `http://127.0.0.1:3000`. To see the file list first, run `faber docs init -
 
 - **Nothing is overwritten.** Existing Markdown stays as it is, and `docs init` lists the pages the new sidebar does not link yet. A `docs/index.html` of your own stops the setup before any write.
 - **No build step.** The portal is static files, so any static host can publish `docs/`.
-- **It loads from the network.** Pages fetch Docsify, Prism and Mermaid from jsDelivr and two fonts from Google Fonts. When Docsify cannot load, the site says so and points the reader at the Markdown files.
+- **It loads from the network.** Pages fetch Docsify, Prism and Mermaid from jsDelivr and two fonts from Google Fonts. [One setting](#know-which-part-is-yours) turns the fonts off. When Docsify cannot load, the site says so and points the reader at the Markdown files.
 
 ## Know which part is yours
 
@@ -68,6 +68,7 @@ Leave the files in `docs/assets/faber/` as Faber wrote them. An edit there is a 
 | Any other Docsify setting, or a label of the portal | Set it in `window.$docsify`. Your value wins over the shipped one. |
 | A plugin of your own | Add its path to `portal.plugins`. |
 | Syntax highlighting for another language | Add its Prism component to `portal.languages`. The portal ships fourteen common languages. |
+| No request to Google Fonts | Set `portal.fonts` to `false`. The site then shows the next font of each list in the theme, a font of the reader's system. |
 
 Both places are in `docs/index.html`:
 
