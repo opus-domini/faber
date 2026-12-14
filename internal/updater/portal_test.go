@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -365,46 +366,115 @@ func names(t *testing.T, dir, version string) []byte {
 	return raw
 }
 
-// The two commands that change what the manifest records about the portal follow the
-// version rule of an update. This binary is a dev build, which never writes over a
-// harness that a release installed.
+// The two commands that change what the manifest records about the portal each follow a
+// version rule. docs init adds files, so it runs only as the release the harness is on:
+// a newer binary is sent to faber update first. docs eject removes entries, so it
+// follows the rule of an update: a newer binary may eject, because a team that edited a
+// portal file must be able to leave before the update that would stop on it. An older
+// binary and a dev build never write over a harness that a release installed.
 func TestPortalCommandsFollowTheVersionRule(t *testing.T) {
-	for name, project := range map[string]func(*testing.T) string{
-		"a recorded portal": withPortal,
-		"no portal yet": func(t *testing.T) string {
+	const harness = "0.3.0"
+	binaries := []struct {
+		version       string
+		record, eject error
+	}{
+		{"0.2.0", manifest.ErrDowngrade, manifest.ErrDowngrade},
+		{harness, nil, nil},
+		{"0.4.0", manifest.ErrOtherRelease, nil},
+		{"dev", manifest.ErrDevelopmentBuild, manifest.ErrDevelopmentBuild},
+	}
+	open := func(t *testing.T, dir string) *os.Root {
+		t.Helper()
+		root, err := os.OpenRoot(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = root.Close() })
+		return root
+	}
+	portalFiles := func(t *testing.T, dir string) []string {
+		t.Helper()
+		var files []string
+		for name := range recordedFiles(t, dir) {
+			if manifest.PortalFile(name) {
+				files = append(files, name)
+			}
+		}
+		slices.Sort(files)
+		return files
+	}
+	for _, binary := range binaries {
+		t.Run("record as "+binary.version, func(t *testing.T) {
 			dir := t.TempDir()
 			if _, err := updater.Init(dir, updater.InitOptions{}); err != nil {
 				t.Fatal(err)
 			}
-			return dir
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			dir := project(t)
-			released := names(t, dir, "0.3.0")
-			// A recorded portal lost the team's page, which docs init would write back.
-			_ = os.Remove(filepath.Join(dir, "docs", "index.html"))
+			released := names(t, dir, harness)
 			before := snapshot(t, dir)
-			root, err := os.OpenRoot(dir)
-			if err != nil {
-				t.Fatal(err)
+			root := open(t, dir)
+
+			planned, err := updater.RecordPortalAs(root, binary.version, true)
+			if !errors.Is(err, binary.record) || !maps.Equal(before, snapshot(t, dir)) {
+				t.Fatalf("dry run: %+v %v", planned, err)
 			}
-			defer func() { _ = root.Close() }()
+			if _, err := updater.EjectPortalAs(root, binary.version, false); !errors.Is(err, updater.ErrPortalNotRecorded) {
+				t.Fatalf("eject without a portal: %v", err)
+			}
+			recorded, err := updater.RecordPortalAs(root, binary.version, false)
+			if !errors.Is(err, binary.record) {
+				t.Fatalf("record: %+v %v", recorded, err)
+			}
+			if binary.record != nil {
+				if len(planned.Created)+len(planned.Recorded)+len(recorded.Created)+len(recorded.Recorded) != 0 {
+					t.Fatalf("a refused run reports files: %+v %+v", planned, recorded)
+				}
+				if !maps.Equal(before, snapshot(t, dir)) || content(t, dir, manifest.FileName) != string(released) {
+					t.Fatal("a refused run wrote a file")
+				}
+				return
+			}
+			if len(recorded.Recorded) == 0 || !slices.Equal(planned.Recorded, recorded.Recorded) || !slices.Equal(portalFiles(t, dir), recorded.Recorded) {
+				t.Fatalf("planned %v, recorded %v, manifest %v", planned.Recorded, recorded.Recorded, portalFiles(t, dir))
+			}
+		})
+		t.Run("with a recorded portal, as "+binary.version, func(t *testing.T) {
+			dir := withPortal(t)
+			released := names(t, dir, harness)
+			shipped := portalFiles(t, dir)
+			before := snapshot(t, dir)
+			root := open(t, dir)
+
+			// docs init on a recorded portal has nothing to record, and still asks first.
 			for _, preview := range []bool{true, false} {
-				if recorded, err := updater.RecordPortal(root, preview); !errors.Is(err, manifest.ErrDevelopmentBuild) || len(recorded.Created)+len(recorded.Recorded) != 0 {
-					t.Fatalf("preview=%v: record: %+v %v", preview, recorded, err)
-				}
-				ejected, err := updater.EjectPortal(root, preview)
-				if name == "a recorded portal" {
-					if !errors.Is(err, manifest.ErrDevelopmentBuild) || len(ejected) != 0 {
-						t.Fatalf("preview=%v: eject: %v %v", preview, ejected, err)
-					}
-				} else if !errors.Is(err, updater.ErrPortalNotRecorded) {
-					t.Fatalf("preview=%v: eject without a portal: %v", preview, err)
+				again, err := updater.RecordPortalAs(root, binary.version, preview)
+				if !errors.Is(err, binary.record) || len(again.Created)+len(again.Recorded)+len(again.Conflicts) != 0 {
+					t.Fatalf("preview=%v: record again: %+v %v", preview, again, err)
 				}
 			}
-			if !maps.Equal(before, snapshot(t, dir)) || content(t, dir, manifest.FileName) != string(released) {
-				t.Fatal("a refused command wrote a file")
+			planned, err := updater.EjectPortalAs(root, binary.version, true)
+			if !errors.Is(err, binary.eject) || !maps.Equal(before, snapshot(t, dir)) {
+				t.Fatalf("dry run: %v %v", planned, err)
+			}
+			ejected, err := updater.EjectPortalAs(root, binary.version, false)
+			if !errors.Is(err, binary.eject) {
+				t.Fatalf("eject: %v %v", ejected, err)
+			}
+			if binary.eject != nil {
+				if len(planned)+len(ejected) != 0 || !maps.Equal(before, snapshot(t, dir)) || content(t, dir, manifest.FileName) != string(released) {
+					t.Fatalf("a refused eject: %v %v", planned, ejected)
+				}
+				return
+			}
+			if !slices.Equal(planned, shipped) || !slices.Equal(ejected, shipped) || len(portalFiles(t, dir)) != 0 {
+				t.Fatalf("planned %v, ejected %v, still recorded %v", planned, ejected, portalFiles(t, dir))
+			}
+			// The files stay, and the manifest still names the release that installed the rest.
+			after := snapshot(t, dir)
+			delete(before, filepath.Join(dir, manifest.FileName))
+			delete(after, filepath.Join(dir, manifest.FileName))
+			m, found, err := manifest.ReadFromRoot(root)
+			if !maps.Equal(before, after) || err != nil || !found || m.FaberVersion != harness {
+				t.Fatalf("after the eject: found=%v version=%q %v", found, m.FaberVersion, err)
 			}
 		})
 	}

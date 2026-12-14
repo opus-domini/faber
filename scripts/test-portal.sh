@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Create a portal, check its defaults, then customize the team's page and check that the
+# Create a portal, check its defaults, then customize docs/index.html and check that the
 # served site shows every choice, waits for a script that arrives late and says so when
 # Docsify cannot load.
 set -euo pipefail
@@ -57,7 +57,9 @@ browser eval '
 '
 clean_console
 
-# The team makes the page its own. Every choice lives in docs/index.html or in a file it names.
+# The team makes the site its own. Every choice lives in docs/index.html or in a file it
+# names. Two slips are in the settings on purpose and must not take the site down: one
+# plugin named outside a list, and an empty entry in the list of languages.
 mkdir -p "$project/docs/assets/css" "$project/docs/assets/js" "$project/docs/assets/images"
 printf ':root {\n  --accent: #f59e0b;\n}\n' >"$project/docs/assets/css/site.css"
 printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>\n' >"$project/docs/assets/images/logo.svg"
@@ -137,6 +139,7 @@ cat >"$project/docs/index.html" <<'EOF'
       portal: {
         plugins: 'assets/js/team.js',
         languages: [
+          null,
           'http://127.0.0.1:LATE_PORT/pedido.js',
           {
             src: 'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-c.min.js',

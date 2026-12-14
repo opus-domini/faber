@@ -30,7 +30,7 @@ const (
 	siteSidebar = "docs/_sidebar.md"
 )
 
-// Init writes the starter files of the site: the team's page and the pages a team goes
+// Init writes the starter files of the site: docs/index.html and the pages a team goes
 // on to edit. A file that exists is the team's and is never replaced. Init checks the
 // resulting navigation before it writes, and a dry run and a real run report the same
 // files and the same pages that still need a sidebar link.

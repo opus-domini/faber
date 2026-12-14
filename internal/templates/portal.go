@@ -33,8 +33,8 @@ func PortalFiles() ([]File, error) {
 	return walkPortal(func(rel string) bool { return strings.HasPrefix("docs/"+rel, portalDir) }, nil)
 }
 
-// StarterFiles renders the files a team owns from the first day: its page, which holds
-// the name and the docs language, and the pages it goes on to edit.
+// StarterFiles renders the files a team owns from the first day: docs/index.html, which
+// holds the name and the docs language, and the pages it goes on to edit.
 func StarterFiles(name, lang string) ([]File, error) {
 	data := struct {
 		Name, DocsLang string

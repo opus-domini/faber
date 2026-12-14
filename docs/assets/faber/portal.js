@@ -177,9 +177,10 @@
 
   // The team lists its own scripts in window.$docsify.portal: plugins load before Docsify,
   // languages after it. An entry is a path, or an object with src and integrity. One
-  // entry outside a list counts as a list of one, so a slip does not take the site down.
+  // entry outside a list counts as a list of one and an empty entry is skipped, so a slip
+  // does not take the site down.
   const here = document.currentScript.src;
-  const listed = entries => [].concat(entries || []);
+  const listed = entries => [].concat(entries || []).filter(Boolean);
   const own = entry => {
     const item = typeof entry === 'string' ? { src: entry } : entry;
     return { src: new URL(item.src, document.baseURI).href, integrity: item.integrity };

@@ -122,7 +122,7 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A portal file behind a link is never written through | `TestUpdateRefusesASymlinkedPortalFile` (`internal/updater`) |
 | `faber check` holds a recorded portal to its digests | `TestCheckHoldsThePortalToItsBaseline` (`internal/audit`) |
 | Ejecting stops the record and moves no file | `TestEjectHandsThePortalBack` (`internal/cli`) |
-| The portal commands follow the version rule of an update, and a newer binary may still eject | `TestPortalCommandsFollowTheVersionRule` (`internal/updater`) |
+| `docs init` records a portal only as the release the harness is on, and `docs eject` follows the version rule of an update, so a newer binary may still eject | `TestPortalCommandsFollowTheVersionRule` (`internal/updater`) |
 | The portal commands check every destination before the first write | `TestPortalCommandsCheckEveryDestinationFirst` (`internal/updater`) |
 | `docs init` checks the directories of the team's files before it records the portal | `TestDocsInitChecksEveryDestinationFirst` (`internal/cli`) |
 | A recording that stops halfway records nothing, and the next run finishes it | `TestInterruptedPortalRecordsNothing` (`internal/updater`) |
@@ -140,6 +140,6 @@ These tests prove the mechanics. They cannot prove that a handoff works between 
 
 ## Reproduce an upgrade
 
-Run `make test-upgrade`. The exercise builds two versioned binaries, changes a managed file in an isolated repository and tests conflict detection, safe replacement, the removal of a retired file, repeat updates and downgrade refusal.
+Run `make test-upgrade`. The exercise builds binaries of three releases and a development build, changes managed files in isolated repositories and tests conflict detection, safe replacement, the removal of a retired file, repeat updates and downgrade refusal. It moves a recorded portal in one batch with the skills, runs the portal commands as an older and as a newer binary, and leaves alone a site the manifest does not record.
 
 Next: [Releasing and verification](releasing.md)
