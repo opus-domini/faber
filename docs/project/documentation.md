@@ -64,7 +64,7 @@ Leave the files in `docs/assets/faber/` as Faber wrote them. An edit there is a 
 |---|---|
 | The title, the description, the icon and the link preview | Edit the tags in the `<head>` of `docs/index.html`. They are static HTML, so a chat or a search engine reads them without running a script. |
 | The name, the logo and the repository link | Set `name`, `logo` and `repo` in `window.$docsify`. |
-| Colors, fonts and spacing | Link a style sheet of your own after `assets/faber/theme.css` and set the variables the theme declares, such as `--accent` and `--font-sans`. |
+| Colors, fonts and spacing | Link a style sheet of your own after `assets/faber/theme.css` and set the variables the theme declares, such as `--accent` and `--font-sans`. Every tint of the accent follows `--accent`, and `--accent-hover` is its lighter shade. |
 | Any other Docsify setting, or a label of the portal | Set it in `window.$docsify`. Your value wins over the shipped one. |
 | A plugin of your own | Add its path to `portal.plugins`. |
 | Syntax highlighting for another language | Add its Prism component to `portal.languages`. The portal ships fourteen common languages. |
