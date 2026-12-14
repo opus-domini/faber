@@ -20,7 +20,7 @@ The portal has two owners, divided by path.
 | The team | `docs/index.html`, the sidebar, the home page, the decision catalog, every Markdown page and every asset of its own | Once, by `faber docs init`, when the file is missing. Never rewritten. |
 | Faber | The files directly inside `docs/assets/faber/`: the theme, the loader and the scripts | By `faber docs init`, then by every `faber update`. |
 
-`docs/index.html` loads one script, `docs/assets/faber/portal.js`. That loader carries the versions, the integrity hashes and the list of scripts, and it reads the team's settings from `docs/index.html`. A setting of the team wins over the shipped one. A team changes the site in `docs/index.html` and in files it loads from there, never in a portal file.
+`docs/index.html` loads one script, `docs/assets/faber/portal.js`. That loader carries the versions, the integrity hashes, the list of scripts and the request for the two web fonts, and it reads the team's settings from `docs/index.html`. A setting of the team wins over the shipped one. A team changes the site in `docs/index.html` and in files it loads from there, never in a portal file.
 
 The portal files are [managed files](../../reference/manifest.md#managed-files), the same bytes in every repository. `faber docs init` records them in `.faber.json`. From then on the rules of [ADR 0002](0002-file-ownership.md) apply to them in the same batch as the skills: an untouched file is replaced, an edited one is a conflict that stops the whole update, and `faber check` holds each one to its digest.
 
@@ -53,6 +53,8 @@ A repository with a recorded portal has nineteen managed files where it had elev
 A portal created before this decision stays the team's until the team [hands it over](../../guides/upgrades.md#hand-an-earlier-portal-to-faber). The steps are manual on purpose: they are the moment a team says which of its files Faber may replace.
 
 `docs/assets/faber/` is a reserved name. A team keeps its own files anywhere else under `docs/assets/`, because a later release may ship a file of any name in that directory.
+
+The loader requests the web fonts, so the theme itself asks the network for nothing. A team that may not call Google Fonts sets `portal.fonts` to `false` in `docs/index.html` and keeps a portal that Faber updates. With the request inside the theme, the way out would be to eject the whole portal.
 
 The first page a reader opens waits for the loader to finish its queue of scripts, because a script added by another script does not hold the renderer back. The site still needs JavaScript to show a page. The title, the description, the icon and the social preview stay static HTML in `docs/index.html`.
 
