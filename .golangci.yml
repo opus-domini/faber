@@ -44,6 +44,14 @@ linters:
           allow:
             - $gostd
             - github.com/opus-domini/faber/internal/cli
+        # cmd/versions only hands control to internal/versions.
+        versions-entrypoint:
+          list-mode: strict
+          files:
+            - "**/cmd/versions/**"
+          allow:
+            - $gostd
+            - github.com/opus-domini/faber/internal/versions
         # pkg/faber is the public contract: standard library only.
         public-contract:
           list-mode: strict

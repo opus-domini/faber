@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -21,7 +22,7 @@ var (
 
 // Check runs every offline check and returns what they found.
 func Check(fsys fs.FS, listed []Listed, scope Scope) ([]Problem, error) {
-	problems := Disagreements(listed)
+	problems := append(Disagreements(listed), Holds(listed)...)
 	for _, check := range []func(fs.FS, []Listed, Scope) ([]Problem, error){Unlisted, Inexact, Runners} {
 		found, err := check(fsys, listed, scope)
 		if err != nil {
@@ -49,6 +50,32 @@ func Disagreements(listed []Listed) []Problem {
 				File: w.File, Line: w.Line, Text: w.describe(),
 				Why: fmt.Sprintf("%s is %s in %s:%d", l.Entry.Name, first.describe(), first.File, first.Line),
 			})
+		}
+	}
+	return problems
+}
+
+// Holds names every hold that no longer keeps the version the repository
+// writes, has no reason or has no day to be looked at again.
+func Holds(listed []Listed) []Problem {
+	var problems []Problem
+	for _, l := range listed {
+		h := l.Hold
+		if h == nil {
+			continue
+		}
+		w := l.Written[0]
+		say := func(why string) {
+			problems = append(problems, Problem{File: w.File, Line: w.Line, Text: "the hold of " + l.Entry.Name, Why: why})
+		}
+		if bare(h.Version) != bare(w.Version) {
+			say(fmt.Sprintf("it keeps %s and the file has %s, so it has ended: remove it from the inventory", h.Version, w.Version))
+		}
+		if strings.TrimSpace(h.Reason) == "" {
+			say("it gives no reason")
+		}
+		if _, err := time.Parse(time.DateOnly, h.Until); err != nil {
+			say(fmt.Sprintf("its review date %q is not a day written as YYYY-MM-DD", h.Until))
 		}
 	}
 	return problems
