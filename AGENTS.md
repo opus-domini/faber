@@ -17,7 +17,7 @@
 - `pkg/faber/`: public contract (version, commit, and sentinel errors). **Never imports `internal/`.**
 - `internal/safefs/`: confined file I/O using `os.OpenRoot`, ancestor and leaf symlink rejection, and atomic writes. **Stdlib leaf package.**
 - `internal/lang/` validates language tags without depending on CLI or execution packages.
-- `internal/manifest/` stores schema 3, content languages, release precedence and SHA-256 baselines.
+- `internal/manifest/` stores schema 4 (and reads schema 3), content languages, release precedence, SHA-256 baselines and the rule for which paths Faber may own.
 - `internal/templates/` embeds the shared workflow and optional portal. Keep it independent of CLI and execution packages.
 - `internal/audit/` verifies the installed harness and workspace without running project code.
 - `internal/updater/` preflights the one-time adoption and later updates, preserving team files and refusing conflicts before writes.

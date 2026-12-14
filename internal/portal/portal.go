@@ -21,11 +21,24 @@ import (
 
 var unsafeTitle = regexp.MustCompile(`[^\p{L}\p{N} ._-]+`)
 
-// Init preserves team Markdown and checks the resulting navigation before it
-// writes. A dry run and a real run report the same files and the same pages
-// that still need a sidebar link.
-func Init(root *os.Root, lang string, preview bool) (files, unlinked []string, err error) {
-	pending, err := planSite(root, lang)
+// ErrOwnPage reports a docs/index.html that Faber did not write, in a project whose
+// manifest records no portal. The site belongs to someone, and Init leaves it alone.
+var ErrOwnPage = errors.New("docs/index.html is not the page Faber writes, and .faber.json records no portal")
+
+const (
+	sitePage    = "docs/index.html"
+	siteSidebar = "docs/_sidebar.md"
+)
+
+// Init writes the starter files of the site: the team's page and the pages a team goes
+// on to edit. A file that exists is the team's and is never replaced. Init checks the
+// resulting navigation before it writes, and a dry run and a real run report the same
+// files and the same pages that still need a sidebar link.
+//
+// recorded says whether the manifest records the portal. Until it does, a page that
+// differs from the one Faber writes belongs to another site and stops the run.
+func Init(root *os.Root, lang string, recorded, preview bool) (files, unlinked []string, err error) {
+	pending, err := planSite(root, lang, recorded)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -64,23 +77,16 @@ func Init(root *os.Root, lang string, preview bool) (files, unlinked []string, e
 	return files, unlinked, nil
 }
 
-func planSite(root *os.Root, lang string) ([]templates.File, error) {
-	files, err := siteFiles(unsafeTitle.ReplaceAllString(filepath.Base(root.Name()), "-"), lang)
+// planSite lists the starter files that are missing, the sidebar last.
+func planSite(root *os.Root, lang string, recorded bool) ([]templates.File, error) {
+	files, err := templates.StarterFiles(unsafeTitle.ReplaceAllString(filepath.Base(root.Name()), "-"), lang)
 	if err != nil {
 		return nil, err
 	}
-	const sidebar = "docs/_sidebar.md"
-	current, err := safefs.ReadRegularNoSymlink(root, sidebar)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
-	}
 	// Recreate a missing catalog only when the sidebar is absent or is the shipped one.
-	custom := false
-	for _, f := range files {
-		if f.Path == sidebar {
-			custom = err == nil && !bytes.Equal(current, f.Content)
-			break
-		}
+	custom, err := customSidebar(root, files)
+	if err != nil {
+		return nil, err
 	}
 	var pending []templates.File
 	var navigation *templates.File
@@ -91,17 +97,15 @@ func planSite(root *os.Root, lang string) ([]templates.File, error) {
 		old, err := safefs.ReadRegularNoSymlink(root, file.Path)
 		switch {
 		case errors.Is(err, fs.ErrNotExist):
-			if file.Path == sidebar {
+			if file.Path == siteSidebar {
 				navigation = &file
 			} else {
 				pending = append(pending, file)
 			}
 		case err != nil:
 			return nil, err
-		case filepath.Ext(file.Path) == ".md", bytes.Equal(old, file.Content):
-			continue
-		default:
-			return nil, fmt.Errorf("refusing to replace existing site file %s", file.Path)
+		case file.Path == sitePage && !recorded && !bytes.Equal(old, file.Content):
+			return nil, ErrOwnPage
 		}
 	}
 	if navigation != nil {
@@ -110,25 +114,29 @@ func planSite(root *os.Root, lang string) ([]templates.File, error) {
 	return pending, nil
 }
 
-// siteFiles lists the team's starter files, then the portal files.
-func siteFiles(name, lang string) ([]templates.File, error) {
-	files, err := templates.StarterFiles(name, lang)
-	if err != nil {
-		return nil, err
+// customSidebar reports whether the team already keeps a sidebar of its own.
+func customSidebar(root *os.Root, starters []templates.File) (bool, error) {
+	current, err := safefs.ReadRegularNoSymlink(root, siteSidebar)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
 	}
-	shipped, err := templates.PortalFiles()
 	if err != nil {
-		return nil, err
+		return false, err
 	}
-	return append(files, shipped...), nil
+	for _, f := range starters {
+		if f.Path == siteSidebar {
+			return !bytes.Equal(current, f.Content), nil
+		}
+	}
+	return false, nil
 }
 
 // Serve exposes only docs/ on loopback until cancellation.
 func Serve(ctx context.Context, root *os.Root, port int, out io.Writer) error {
-	if _, err := safefs.StatRegularNoSymlink(root, "docs/index.html"); errors.Is(err, fs.ErrNotExist) {
-		return noPortal("docs/index.html")
+	if _, err := safefs.StatRegularNoSymlink(root, sitePage); errors.Is(err, fs.ErrNotExist) {
+		return noPortal(sitePage)
 	} else if err != nil {
-		return fmt.Errorf("expected docs/index.html: %w", err)
+		return fmt.Errorf("expected %s: %w", sitePage, err)
 	}
 	site, err := root.OpenRoot("docs")
 	if err != nil {

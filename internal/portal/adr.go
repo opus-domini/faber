@@ -45,9 +45,9 @@ type catalog struct {
 }
 
 func adrIndex(root *os.Root) (string, error) {
-	sidebar, err := safefs.ReadRegularNoSymlink(root, "docs/_sidebar.md")
+	sidebar, err := safefs.ReadRegularNoSymlink(root, siteSidebar)
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", noPortal("docs/_sidebar.md")
+		return "", noPortal(siteSidebar)
 	}
 	if err != nil {
 		return "", fmt.Errorf("read docs/_sidebar.md: %w", err)

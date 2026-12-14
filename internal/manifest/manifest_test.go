@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -49,9 +50,25 @@ func TestManifestRoundTrip(t *testing.T) {
 }
 
 // The manifest names what Faber owns in a project, and an update may replace or remove
-// exactly that. Only a file of one of Faber's own skills, or the records guide, fits.
+// exactly that. Only a file of one of Faber's own skills, the records guide, or a file
+// directly inside the portal directory fits. Every other path under docs/ is the team's.
 func TestManagedNamespace(t *testing.T) {
 	for name, want := range map[string]bool{
+		"docs/assets/faber/theme.css":                true,
+		"docs/assets/faber/portal.js":                true,
+		"docs/assets/faber/retired-plugin.js":        true,
+		"docs/assets/faber":                          false,
+		"docs/assets/faber/":                         false,
+		"docs/assets/faber/vendor/lib.js":            false,
+		"docs/assets/faberge/theme.css":              false,
+		"docs/assets/faber.css":                      false,
+		"docs/assets/css/theme.css":                  false,
+		"docs/assets/images/logo.png":                false,
+		"docs/index.html":                            false,
+		"docs/_sidebar.md":                           false,
+		"docs/README.md":                             false,
+		"docs/internals/adr/README.md":               false,
+		"docs/.nojekyll":                             false,
 		"specs/README.md":                            true,
 		".agents/skills/faber-plan/SKILL.md":         true,
 		".agents/skills/faber-preview/assets/a.html": true,
@@ -71,8 +88,34 @@ func TestManagedNamespace(t *testing.T) {
 			t.Errorf("Managed(%q) = %v, want %v", name, got, want)
 		}
 		claimed := strings.Replace(valid, `"managed_files":{}`, `"managed_files":{"`+name+`":"`+manifest.HashContent(nil)+`"}`, 1)
-		if _, err := manifest.Parse([]byte(claimed)); (err == nil) != want {
+		m, err := manifest.Parse([]byte(claimed))
+		if (err == nil) != want {
 			t.Errorf("Parse with %q: %v, want accepted = %v", name, err, want)
+		}
+		if portal := strings.HasPrefix(name, "docs/") && want; m.RecordsPortal() != portal || manifest.PortalFile(name) != portal {
+			t.Errorf("%q: RecordsPortal = %v, PortalFile = %v, want %v", name, m.RecordsPortal(), manifest.PortalFile(name), portal)
+		}
+	}
+}
+
+// A release that changes the schema still reads the one before it, so faber update works
+// from the earlier release. Anything newer asks for an upgrade, never for a repair.
+func TestManifestReadsThePreviousSchema(t *testing.T) {
+	for schema, problem := range map[string]string{
+		"3": "", "4": "",
+		"2": "this build reads schema 3 to 4",
+		"0": "this build reads schema 3 to 4",
+		"5": "this faber supports up to 4, upgrade faber first",
+	} {
+		m, err := manifest.Parse([]byte(strings.Replace(valid, `"schema_version":3`, `"schema_version":`+schema, 1)))
+		switch {
+		case problem == "" && (err != nil || strconv.Itoa(m.SchemaVersion) != schema):
+			t.Errorf("schema %s: read as %d, %v", schema, m.SchemaVersion, err)
+		case problem != "" && (err == nil || !strings.Contains(err.Error(), problem)):
+			t.Errorf("schema %s: %v, want %q", schema, err, problem)
+		}
+		if newer := schema == "5"; errors.Is(err, manifest.ErrUnsupportedSchema) != newer {
+			t.Errorf("schema %s: asks for an upgrade = %v, want %v", schema, !newer, newer)
 		}
 	}
 }
@@ -82,6 +125,9 @@ func FuzzParse(f *testing.F) {
 		valid, "", "[]", `{"schema_version":999}`, valid + valid,
 		strings.Replace(valid, `{}}`, `{"specs/README.md":"`+manifest.HashContent(nil)+`"}}`, 1),
 		strings.Replace(valid, `{}}`, `{"src/main.go":"`+manifest.HashContent(nil)+`"}}`, 1),
+		strings.Replace(valid, `{}}`, `{"docs/assets/faber/theme.css":"`+manifest.HashContent(nil)+`"}}`, 1),
+		strings.Replace(valid, `{}}`, `{"docs/assets/faber/vendor/lib.js":"`+manifest.HashContent(nil)+`"}}`, 1),
+		strings.Replace(valid, `"schema_version":3`, `"schema_version":4`, 1),
 	}
 	for _, s := range seeds {
 		f.Add([]byte(s))
@@ -91,7 +137,7 @@ func FuzzParse(f *testing.F) {
 		if err != nil {
 			return
 		}
-		if m.SchemaVersion != manifest.CurrentSchemaVersion {
+		if m.SchemaVersion < 3 || m.SchemaVersion > manifest.CurrentSchemaVersion {
 			t.Fatalf("parsed unsupported schema_version %d", m.SchemaVersion)
 		}
 		if strings.TrimSpace(m.FaberVersion) == "" {

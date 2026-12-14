@@ -87,7 +87,7 @@ func (s site) pages() ([]string, error) {
 func (s site) navigation() (broken, orphans []string, err error) {
 	sidebar, err := s.read("_sidebar.md")
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, nil, noPortal("docs/_sidebar.md")
+		return nil, nil, noPortal(siteSidebar)
 	}
 	if err != nil {
 		return nil, nil, fmt.Errorf("read docs/_sidebar.md: %w", err)

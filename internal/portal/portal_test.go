@@ -2,7 +2,6 @@ package portal_test
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -26,7 +25,7 @@ func TestPreviewServesOnlyDocumentation(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = root.Close() }()
-	if _, _, err := portal.Init(root, "en", false); err != nil {
+	if _, _, err := portal.Init(root, "en", false, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := root.WriteFile("private.txt", []byte("private"), 0o600); err != nil {
@@ -103,7 +102,7 @@ func newPortal(t *testing.T, name, lang string) *os.Root {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = root.Close() })
-	if _, _, err := portal.Init(root, lang, false); err != nil {
+	if _, _, err := portal.Init(root, lang, false, false); err != nil {
 		t.Fatal(err)
 	}
 	return root
@@ -141,7 +140,7 @@ func TestInitReportsUnlinkedPages(t *testing.T) {
 	put(t, root, "docs/assets/notes.md", "not a page\n")
 	before := tree(t, root)
 
-	planned, unlinked, err := portal.Init(root, "en", true)
+	planned, unlinked, err := portal.Init(root, "en", false, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +152,7 @@ func TestInitReportsUnlinkedPages(t *testing.T) {
 		t.Fatalf("dry run wrote files: %v", after)
 	}
 
-	created, unlinked, err := portal.Init(root, "en", false)
+	created, unlinked, err := portal.Init(root, "en", false, false)
 	if err != nil {
 		t.Fatalf("existing pages failed the run after it wrote: %v", err)
 	}
@@ -173,52 +172,101 @@ func TestInitReportsUnlinkedPages(t *testing.T) {
 	if issues, err := portal.CheckSidebar(filepath.Join(root.Name(), "docs")); err != nil || len(issues) != 0 {
 		t.Fatalf("linked pages still fail: %v %v", issues, err)
 	}
-	if files, unlinked, err := portal.Init(root, "en", false); err != nil || len(files) != 0 || len(unlinked) != 0 || files == nil || unlinked == nil {
+	if files, unlinked, err := portal.Init(root, "en", false, false); err != nil || len(files) != 0 || len(unlinked) != 0 || files == nil || unlinked == nil {
 		t.Fatalf("complete portal: files %v, unlinked %v, %v", files, unlinked, err)
 	}
 }
 
-func TestPortalFilesAreTheSameEverywhere(t *testing.T) {
-	orders, pedidos := newPortal(t, "orders", "en"), newPortal(t, "pedidos", "pt-BR")
-	names := tree(t, orders)
-	if !slices.Equal(names, tree(t, pedidos)) {
-		t.Fatalf("the two portals hold different files: %v", names)
+// The starter files are the team's from the first day. Init creates the ones that are
+// missing and never replaces one that exists, so a deleted page returns with its
+// defaults and everything else keeps its bytes.
+func TestStarterFilesBelongToTheTeam(t *testing.T) {
+	root := newPortal(t, "orders", "en")
+	defaults := map[string]string{}
+	for _, name := range tree(t, root) {
+		raw, err := root.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defaults[name] = string(raw)
+		if strings.HasPrefix(name, "docs/assets/faber/") {
+			t.Fatalf("Init wrote %s, which is not a starter file", name)
+		}
 	}
-	shipped := 0
-	for _, name := range names {
-		if !strings.HasPrefix(name, "docs/assets/faber/") {
+	for _, name := range []string{"docs/index.html", "docs/README.md", "docs/_sidebar.md", "docs/_404.md", "docs/internals/adr/README.md", "docs/.nojekyll"} {
+		if _, ok := defaults[name]; !ok {
+			t.Fatalf("no starter file %s among %v", name, tree(t, root))
+		}
+	}
+
+	// The team makes every starter file its own, and adds a page of its own.
+	edited := map[string]string{
+		"docs/index.html":  "<title>Order Service</title>\n",
+		"docs/README.md":   "# Order Service\n",
+		"docs/_sidebar.md": "- [Home](/)\n- [Missing page](/_404.md)\n- [Decisions](/internals/adr/) <!-- adr -->\n- [Setup](/guides/setup.md)\n",
+		"docs/.nojekyll":   "kept\n",
+	}
+	for name, body := range edited {
+		put(t, root, name, body)
+	}
+	put(t, root, "docs/guides/setup.md", "# Setup\n")
+	before := tree(t, root)
+	// Once the manifest records the portal, a page that differs is simply the team's.
+	for _, preview := range []bool{true, false} {
+		files, unlinked, err := portal.Init(root, "en", true, preview)
+		if err != nil || len(files) != 0 || len(unlinked) != 0 {
+			t.Fatalf("preview=%v: complete site: %v %v %v", preview, files, unlinked, err)
+		}
+	}
+	for name, body := range edited {
+		if raw, err := root.ReadFile(name); err != nil || string(raw) != body {
+			t.Fatalf("%s was replaced: %q %v", name, raw, err)
+		}
+	}
+
+	// A deleted page returns as Faber writes it, and nothing else changes.
+	if err := root.Remove("docs/index.html"); err != nil {
+		t.Fatal(err)
+	}
+	for _, preview := range []bool{true, false} {
+		files, _, err := portal.Init(root, "en", true, preview)
+		if err != nil || !slices.Equal(files, []string{"docs/index.html"}) {
+			t.Fatalf("preview=%v: deleted page: %v %v", preview, files, err)
+		}
+	}
+	if raw, err := root.ReadFile("docs/index.html"); err != nil || string(raw) != defaults["docs/index.html"] {
+		t.Fatalf("the page did not return with its defaults: %v", err)
+	}
+	if !slices.Equal(tree(t, root), before) {
+		t.Fatalf("restoring the page changed the file list: %v", tree(t, root))
+	}
+	for name, body := range edited {
+		if name == "docs/index.html" {
 			continue
 		}
-		shipped++
-		one, err := orders.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		other, err := pedidos.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !bytes.Equal(one, other) {
-			t.Errorf("%s depends on the directory name or the docs language", name)
+		if raw, err := root.ReadFile(name); err != nil || string(raw) != body {
+			t.Fatalf("%s changed while the page was restored: %q %v", name, raw, err)
 		}
 	}
-	if shipped == 0 {
-		t.Fatalf("no portal file among %v", names)
+
+	// Without a recorded portal the same edited page is somebody's own site.
+	put(t, root, "docs/index.html", edited["docs/index.html"])
+	if err := root.Remove("docs/_404.md"); err != nil {
+		t.Fatal(err)
 	}
-	// The name and the language live in the team's page and nowhere else.
-	for root, want := range map[*os.Root][]string{
-		orders:  {`<html lang="en">`, `name: "orders"`},
-		pedidos: {`<html lang="pt-BR">`, `name: "pedidos"`},
-	} {
-		page, err := root.ReadFile("docs/index.html")
-		if err != nil {
-			t.Fatal(err)
+	for _, preview := range []bool{true, false} {
+		files, unlinked, err := portal.Init(root, "en", false, preview)
+		if !errors.Is(err, portal.ErrOwnPage) || len(files) != 0 || len(unlinked) != 0 {
+			t.Fatalf("preview=%v: own page: %v %v %v", preview, files, unlinked, err)
 		}
-		for _, text := range want {
-			if !strings.Contains(string(page), text) {
-				t.Errorf("%s: the page lacks %s", root.Name(), text)
-			}
+		if _, err := root.Stat("docs/_404.md"); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("preview=%v: a refused run restored a file: %v", preview, err)
 		}
+	}
+	// The page Faber writes is nobody's customization yet, so the run goes on.
+	put(t, root, "docs/index.html", defaults["docs/index.html"])
+	if files, _, err := portal.Init(root, "en", false, false); err != nil || !slices.Equal(files, []string{"docs/_404.md"}) {
+		t.Fatalf("default page without a record: %v %v", files, err)
 	}
 }
 
@@ -274,7 +322,7 @@ func TestInitNeverWritesBeforeFailing(t *testing.T) {
 			put(t, root, "docs/_sidebar.md", sidebar)
 			before := tree(t, root)
 			for _, preview := range []bool{true, false} {
-				files, unlinked, err := portal.Init(root, "en", preview)
+				files, unlinked, err := portal.Init(root, "en", false, preview)
 				if err == nil || len(files) != 0 || len(unlinked) != 0 {
 					t.Fatalf("preview=%v: expected a refusal, got %v %v %v", preview, files, unlinked, err)
 				}
@@ -287,7 +335,7 @@ func TestInitNeverWritesBeforeFailing(t *testing.T) {
 	// A sidebar link may point at a page the same run creates.
 	root := openProject(t)
 	put(t, root, "docs/_sidebar.md", "- [Home](/README.md)\n- [Missing page](/_404.md)\n")
-	files, unlinked, err := portal.Init(root, "en", false)
+	files, unlinked, err := portal.Init(root, "en", false, false)
 	if err != nil || !slices.Contains(files, "docs/README.md") || len(unlinked) != 0 {
 		t.Fatalf("planned target: %v %v %v", files, unlinked, err)
 	}
@@ -336,7 +384,7 @@ func TestMissingPortal(t *testing.T) {
 
 func TestCatalogToleratesTextAfterTheTable(t *testing.T) {
 	root := openProject(t)
-	if _, _, err := portal.Init(root, "en", false); err != nil {
+	if _, _, err := portal.Init(root, "en", false, false); err != nil {
 		t.Fatal(err)
 	}
 	const index = "docs/internals/adr/README.md"
@@ -389,7 +437,7 @@ func TestCatalogToleratesTextAfterTheTable(t *testing.T) {
 
 func TestCatalogKeepsWindowsLineEndings(t *testing.T) {
 	root := openProject(t)
-	if _, _, err := portal.Init(root, "en", false); err != nil {
+	if _, _, err := portal.Init(root, "en", false, false); err != nil {
 		t.Fatal(err)
 	}
 	const index = "docs/internals/adr/README.md"

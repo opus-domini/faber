@@ -22,8 +22,17 @@ import (
 // FileName is the canonical repository manifest filename at repo root.
 const FileName = ".faber.json"
 
-// CurrentSchemaVersion is the only .faber.json schema understood by this faber build.
-const CurrentSchemaVersion = 3
+// CurrentSchemaVersion is the .faber.json schema this faber build writes. Schema 4 has
+// the fields of schema 3 and may record the documentation portal. The number rose so
+// that a binary from before the portal asks for an upgrade instead of a repair.
+const CurrentSchemaVersion = 4
+
+// oldestSchemaVersion is the earliest schema this build reads, so that an update from a
+// release that wrote it still works.
+const oldestSchemaVersion = 3
+
+// portalDir holds the files of the documentation portal that Faber owns.
+const portalDir = "docs/assets/faber/"
 
 // ErrMissing identifies an operation requiring an adopted project.
 var ErrMissing = errors.New("missing .faber.json")
@@ -84,7 +93,7 @@ func Parse(data []byte) (Manifest, error) {
 	return m, nil
 }
 
-// decode reads the fields of a schema 3 manifest and leaves their values unchecked.
+// decode reads the fields of a manifest and leaves their values unchecked.
 func decode(data []byte) (Manifest, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 || trimmed[0] != '{' {
@@ -103,8 +112,8 @@ func decode(data []byte) (Manifest, error) {
 		return Manifest{}, fmt.Errorf("%w %d (this faber supports up to %d, upgrade faber first)", ErrUnsupportedSchema, header.Schema, CurrentSchemaVersion)
 	}
 
-	if header.Schema != CurrentSchemaVersion {
-		return Manifest{}, fmt.Errorf("unsupported %s schema_version %d: this build expects schema %d", FileName, header.Schema, CurrentSchemaVersion)
+	if header.Schema < oldestSchemaVersion {
+		return Manifest{}, fmt.Errorf("unsupported %s schema_version %d: this build reads schema %d to %d", FileName, header.Schema, oldestSchemaVersion, CurrentSchemaVersion)
 	}
 	var m Manifest
 	dec := json.NewDecoder(bytes.NewReader(trimmed))
@@ -166,15 +175,34 @@ func validateManagedKey(k string) error {
 	return nil
 }
 
-// Managed reports whether Faber may own a path: a file of one of its own skills, or the
-// records guide. The manifest can record nothing else, so an update can never replace
-// or remove a file of the project.
+// Managed reports whether Faber may own a path: a file of one of its own skills, the
+// records guide, or a portal file. The manifest can record nothing else, so an update
+// can never replace or remove a file of the project.
 func Managed(name string) bool {
-	if name == "specs/README.md" {
+	if name == "specs/README.md" || PortalFile(name) {
 		return true
 	}
 	skill, file, inside := strings.Cut(strings.TrimPrefix(name, ".agents/skills/faber-"), "/")
 	return strings.HasPrefix(name, ".agents/skills/faber-") && inside && skill != "" && file != ""
+}
+
+// PortalFile reports whether a path is a file of the documentation portal that Faber
+// owns: one directly inside docs/assets/faber/. Every other path under docs/ belongs to
+// the team, a directory below that one included.
+func PortalFile(name string) bool {
+	file, inside := strings.CutPrefix(name, portalDir)
+	return inside && file != "" && !strings.Contains(file, "/")
+}
+
+// RecordsPortal reports whether the project handed its documentation portal to Faber.
+// faber docs init records the portal files and faber docs eject stops recording them.
+func (m Manifest) RecordsPortal() bool {
+	for name := range m.ManagedFiles {
+		if PortalFile(name) {
+			return true
+		}
+	}
+	return false
 }
 
 // ReadFromRoot reads and validates .faber.json inside a confined os.Root.
