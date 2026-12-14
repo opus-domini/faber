@@ -14,12 +14,12 @@ Thank you for considering a contribution. Faber is a Go CLI and eight Markdown s
 ```bash
 git clone https://github.com/opus-domini/faber.git
 cd faber
-mise install     # Go and golangci-lint at the versions pinned in mise.toml
+mise install     # Go, golangci-lint and govulncheck at the pinned versions
 make build       # builds bin/faber
 make ci-fast     # the gate every pull request runs
 ```
 
-Without [mise](https://mise.jdx.dev/), install the versions listed in `mise.toml` yourself. Nothing else is required.
+Without [mise](https://mise.jdx.dev/), install the Go that `go.mod` names, then `make install-golangci-lint` and `make install-govulncheck`. `make lint` and `make vuln` refuse a tool of another version and name both. Nothing else is required.
 
 ## Choose a track
 
@@ -44,6 +44,8 @@ Faber asks for process in proportion to risk. So does this repository.
 | `make docs-check` | Navigation, links, anchors, cited tests and the worked example. |
 | `make docs-serve` | Serve the documentation at `http://127.0.0.1:3000`. |
 | `make ci-full` | `ci-fast` plus the upgrade exercises and the vulnerability scan. Needs Bash and Python 3. |
+| `make versions-check` | Compare every pinned version with its source. Reaches the network. |
+| `make test-portal` | Create a portal in a temporary repository and use it in a browser, with [`agent-browser`](https://github.com/vercel-labs/agent-browser). |
 
 `make help` lists every target. Disposable output goes under `.work/tmp/`, never at the repository root.
 
@@ -55,6 +57,17 @@ Faber asks for process in proportion to risk. So does this repository.
 - **Documentation with the change.** Update the page that describes the behavior you changed, then look at it with `make docs-serve`. Quote real output only.
 - **Conventional Commits.** `feat:`, `fix:`, `docs:` and the others. The changelog and the version number are generated from them.
 - **English.** Code, comments, documentation and records in this repository are in English.
+
+## Move a version
+
+Faber ships the latest stable version of every third-party thing it pins, and a release pull request fails while one is behind ([ADR 0010](docs/internals/adr/0010-latest-stable-versions.md)). A scheduled workflow keeps an issue open with what is behind.
+
+1. Run `make versions-check`. Each row names the file and the line where a version is written, the written version and the one that counts. A release counts seven days after its publication, or at once when it fixes an advisory that affects the written one.
+2. Change the version there. A tool's version in the `Makefile` has a copy in `mise.toml`, and `TestCopiesOfAVersionAgree` names both when they differ. An action is pinned by the commit of its release, with the version in a comment.
+3. For Docsify, Prism or Mermaid, change the address in the shipped template under `internal/templates/assets/`, and its integrity hash where the loader writes one, run `make build` and `bin/faber update`, and read the release notes of the library. Run `make test-portal`, then `make test-mermaid`, `make test-adr` and `make test-comparison` against `make docs-serve`.
+4. Run `make ci-fast` and `make versions-check` again.
+
+A version that cannot move yet gets a hold in `internal/versions/inventory.go`, with the reason and the day to look at it again. A file that ships or builds Faber cannot name a version the inventory does not list: `TestEveryWrittenVersionIsListed` fails and names it.
 
 ## Pull requests
 

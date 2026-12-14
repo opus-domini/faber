@@ -13,3 +13,4 @@ Each record explains a choice that constrains how Faber works across repositorie
 | 0007 | [Skill names and CLI commands](0007-skill-namespace.md) | Accepted | 2026-12-13 | Extends [0006](0006-consistent-artifact-commands.md) |
 | 0008 | [One word for each record](0008-one-word-per-record.md) | Accepted | 2026-12-14 | Amends [0006](0006-consistent-artifact-commands.md) and [0007](0007-skill-namespace.md) |
 | 0009 | [The portal has two owners](0009-portal-ownership.md) | Accepted | 2026-12-14 | Extends [0002](0002-file-ownership.md) |
+| 0010 | [Faber ships the latest stable version of everything](0010-latest-stable-versions.md) | Accepted | 2026-12-14 | Extends [0009](0009-portal-ownership.md) |

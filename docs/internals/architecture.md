@@ -38,12 +38,9 @@ sequenceDiagram
 | `internal/portal` | The team's starter files, navigation, decision catalogs, preview checks and local server |
 | `internal/safefs` | Confined paths, symlink checks and atomic file replacement |
 
+`cmd/versions` and `internal/versions` are tooling of this repository, outside the product. They hold the inventory of every third-party version Faber ships or builds with and compare it with the sources, through `make versions-check` ([ADR 0010](adr/0010-latest-stable-versions.md)). GoReleaser builds `./cmd/faber` alone, so no release carries them, and no package of the product imports them.
+
 ```mermaid
----
-config:
-  flowchart:
-    rankSpacing: 24
----
 flowchart TB
   accTitle: Imports point down
   accDescr: Four layers of packages. The entrypoint and the command layer sit on top. Below them are the operations, then the formats they read and write, then the file system and the public contract. Outside its tests, a package imports only from layers below it, or along an arrow inside its own layer.
@@ -127,6 +124,15 @@ Every claim this documentation makes about the mechanics has a test that would f
 | `docs init` checks the directories of the team's files before it records the portal | `TestDocsInitChecksEveryDestinationFirst` (`internal/cli`) |
 | A recording that stops halfway records nothing, and the next run finishes it | `TestInterruptedPortalRecordsNothing` (`internal/updater`) |
 | Whether a write could start is read from the closest directory that exists | `TestCheckWritableReadsTheClosestExistingParent` (`internal/safefs`) |
+| Every third-party version that a file shipping or building Faber writes is in the inventory, and its copies agree | `TestEveryWrittenVersionIsListed` and `TestCopiesOfAVersionAgree` (`internal/versions`) |
+| The portal loads each library from an address with an exact version | `TestEveryShippedAddressNamesAnExactVersion` (`internal/versions`) |
+| A release counts seven days after its publication, or at once when it fixes an advisory that affects the written version | `TestAReleaseCountsSevenDaysAfterItsPublication` and `TestAnAdvisoryFailsAtOnce` (`internal/versions`) |
+| A hold keeps an entry behind until its date, ends when the version moves and never covers an advisory | `TestAHoldKeepsAnEntryBehindUntilItsDate` (`internal/versions`) |
+| A source that gives no answer never makes an entry current, and an entry behind decides the exit code first | `TestASourceThatGivesNoAnswerIsNeverCurrent` and `TestExitSaysBehindBeforeIncomplete` (`internal/versions`) |
+| The hash an action is pinned by is the commit of its version | `TestTheCommitOfAnActionIsTheOneOfItsVersion` (`internal/versions`) |
+| The comparison sends a token to GitHub alone | `TestTheTokenGoesToGitHubAlone` (`internal/versions`) |
+| The anchors and links of `docs/` follow the Docsify the portal loads, and `make test-portal` compiles the same cases with it | `TestDocsReferencesHeadingIDs` and `TestDocsReferencesLinkTargets` (`internal/contract`) |
+| No page of `docs/` names the exact version of a pinned library beside its name | `TestDocsNameNoPinnedVersion` (`internal/versions`) |
 | No rule of the theme writes the accent or the warning color as a literal, in hex digits or as `rgb()` channels, so one variable moves every tint | `TestThemeMixesEveryTintFromItsVariable` (`internal/templates`) |
 | A portal file holds nothing of the repository it is in | `TestPortalFilesAreTheSameEverywhere` and `TestUpdateIgnoresTheDirectoryName` (`internal/cli`) |
 | A manifest of the previous schema is still read | `TestManifestReadsThePreviousSchema` (`internal/manifest`) |
