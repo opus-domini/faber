@@ -10,9 +10,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/yuin/goldmark"
-	"github.com/yuin/goldmark/ast"
-	"github.com/yuin/goldmark/text"
+	"github.com/yuin/goldmark/v2/ast"
+	"github.com/yuin/goldmark/v2/parser"
+	"github.com/yuin/goldmark/v2/text"
 )
 
 // Report holds structural diagnostics for one Markdown snapshot.
@@ -82,10 +82,14 @@ type reader struct {
 	out    []Line
 }
 
+// commonMark reads Markdown by the CommonMark rules alone. It keeps no state
+// between calls, so every caller shares it.
+var commonMark = parser.New()
+
 // Parse returns source locations for headings, lists, quotations, paragraphs
 // and the blocks nested under them. HTML comments are ignored.
 func Parse(data []byte) []Line {
-	doc := goldmark.DefaultParser().Parse(text.NewReader(data))
+	doc := commonMark.Parse(data)
 	r := reader{data: data, starts: []int{0}}
 	for i, b := range data {
 		if b == '\n' {
@@ -95,14 +99,14 @@ func Parse(data []byte) []Line {
 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
 		switch b := n.(type) {
 		case *ast.Heading:
-			r.text(n, Line{Level: b.Level})
+			r.text(b, Line{Level: b.Level})
 		case *ast.Paragraph:
-			r.text(n, Line{})
+			r.text(b, Line{})
 		case *ast.List:
 			for item := n.FirstChild(); item != nil; item = item.NextSibling() {
 				rest := item.FirstChild()
-				if rest != nil && (rest.Kind() == ast.KindTextBlock || rest.Kind() == ast.KindParagraph) {
-					r.text(rest, Line{List: true})
+				if first, ok := rest.(*ast.Paragraph); ok {
+					r.text(first, Line{List: true})
 					rest = rest.NextSibling()
 				}
 				for ; rest != nil; rest = rest.NextSibling() {
@@ -111,8 +115,8 @@ func Parse(data []byte) []Line {
 			}
 		case *ast.Blockquote:
 			for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-				if child.Kind() == ast.KindParagraph {
-					r.text(child, Line{Quote: true})
+				if quoted, ok := child.(*ast.Paragraph); ok {
+					r.text(quoted, Line{Quote: true})
 				} else {
 					r.nested(child)
 				}
@@ -125,9 +129,9 @@ func Parse(data []byte) []Line {
 }
 
 // text emits every source line of one heading or paragraph.
-func (r *reader) text(n ast.Node, kind Line) {
-	for i := range n.Lines().Len() {
-		r.emit(n.Lines().At(i).Start, kind, true)
+func (r *reader) text(n ast.BlockNode, kind Line) {
+	for _, line := range n.Source() {
+		r.emit(line.Start, kind, true)
 	}
 }
 
@@ -144,27 +148,28 @@ func (r *reader) emit(at int, l Line, raw bool) {
 // nested emits content that carries no record syntax.
 func (r *reader) nested(n ast.Node) {
 	switch b := n.(type) {
-	case *ast.FencedCodeBlock, *ast.CodeBlock:
-		r.opaque(n)
+	case *ast.CodeBlock:
+		r.opaque(b.Value)
 	case *ast.HTMLBlock:
-		if b.HTMLBlockType != ast.HTMLBlockType2 {
-			r.opaque(n)
+		// The second kind of HTML block is a comment.
+		if b.HTMLBlockKind != ast.HTMLBlockKind2 {
+			r.opaque(b.Value)
 		}
-	case *ast.Paragraph, *ast.TextBlock, *ast.Heading:
-		r.text(n, Line{Nested: true})
+	case *ast.Paragraph:
+		r.text(b, Line{Nested: true})
+	case *ast.Heading:
+		r.text(b, Line{Nested: true})
 	default:
 		for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-			if child.Type() == ast.TypeBlock {
-				r.nested(child)
-			}
+			r.nested(child)
 		}
 	}
 }
 
 // opaque emits one line for a block that contains text.
-func (r *reader) opaque(n ast.Node) {
-	for i := range n.Lines().Len() {
-		if line := n.Lines().At(i); len(bytes.TrimSpace(line.Value(r.data))) > 0 {
+func (r *reader) opaque(lines text.Lines) {
+	for _, line := range lines.Segments() {
+		if len(bytes.TrimSpace(r.data[line.Start:line.Stop])) > 0 {
 			r.emit(line.Start, Line{Opaque: true}, false)
 			return
 		}
