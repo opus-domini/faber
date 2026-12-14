@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"regexp"
 	"sort"
 	"strings"
@@ -18,8 +19,18 @@ var (
 	address = regexp.MustCompile("https?://[^\\s\"'`<>)\\\\]+")
 	// majorSuffix is the last part of the path of a module of major version 2 or later.
 	majorSuffix = regexp.MustCompile(`^v\d+$`)
+	// decisionRecord is the file name of a numbered decision record.
+	decisionRecord = regexp.MustCompile(`^\d{4}-[^/]+\.md$`)
 	// runsOn is the runner a job asks for.
 	runsOn = regexp.MustCompile(`^\s*runs-on:\s*(.*?)\s*$`)
+	// tagged is a package or a module asked for by a tag, a range or a
+	// version of one or two parts, as in tool@latest, lib@^2.1.0 or lint@v2.16.
+	tagged = regexp.MustCompile("([\\w./:-]+@(?:latest|next|[\\^~<>=][^\\s\"'`]*|v?\\d+(?:\\.\\d+)?))(?:[^\\w.]|$)")
+	// runner is a command that fetches a package and runs it, and the
+	// package it names after its options.
+	runner = regexp.MustCompile(`(?:^|[\s;&|(])(?:npx|bunx|uvx|pnpm\s+dlx|yarn\s+dlx|pipx\s+run)((?:\s+-[\w-]+(?:=\S+)?)*)\s+([^\s-]\S*)`)
+	// exact is a package named with three numeric parts.
+	exact = regexp.MustCompile(`(?:@|==)v?\d+\.\d+\.\d+`)
 )
 
 // Check runs every offline check and returns what they found.
@@ -84,8 +95,9 @@ func Holds(listed []Listed) []Problem {
 }
 
 // Unlisted names every version in the files of the scope that the inventory
-// does not list, every path of the scope that is gone and every exception
-// that no longer matches anything.
+// does not list, every reference there that names no exact version, every
+// path of the scope that is gone and every exception that no longer matches
+// anything.
 func Unlisted(fsys fs.FS, listed []Listed, scope Scope) ([]Problem, error) {
 	written := map[string][]string{}
 	for _, l := range listed {
@@ -110,16 +122,7 @@ func Unlisted(fsys fs.FS, listed []Listed, scope Scope) ([]Problem, error) {
 				return nil, err
 			}
 			for i, line := range lines {
-				for _, n := range numbers(line) {
-					if isWritten(written[place(file, i+1)], n.version) {
-						continue
-					}
-					if e := exceptionFor(scope.Exceptions, file, n.version); e >= 0 {
-						used[e] = true
-						continue
-					}
-					problems = append(problems, Problem{File: file, Line: i + 1, Text: n.word, Why: "a version that the inventory does not list"})
-				}
+				problems = append(problems, lineProblems(file, i+1, line, written[place(file, i+1)], scope, used)...)
 			}
 		}
 	}
@@ -129,6 +132,31 @@ func Unlisted(fsys fs.FS, listed []Listed, scope Scope) ([]Problem, error) {
 		}
 	}
 	return problems, nil
+}
+
+// lineProblems names the versions of one line that are neither read there
+// nor excepted, and the references of the line with no exact version. used
+// marks the exceptions that matched.
+func lineProblems(file string, n int, line string, read []string, scope Scope, used []bool) []Problem {
+	var problems []Problem
+	for _, found := range numbers(line) {
+		if isWritten(read, found.version) {
+			continue
+		}
+		if e := exceptionFor(scope.Exceptions, file, found.version); e >= 0 {
+			used[e] = true
+			continue
+		}
+		problems = append(problems, Problem{File: file, Line: n, Text: found.word, Why: "a version that the inventory does not list"})
+	}
+	for _, ref := range loose(line) {
+		// Inexact names every address of a shipped file that has no exact version.
+		if isUnder([]string{scope.Shipped}, file) && strings.Contains(ref, "://") {
+			continue
+		}
+		problems = append(problems, Problem{File: file, Line: n, Text: ref, Why: "a reference with no exact version, so what it fetches can change without an edit"})
+	}
+	return problems
 }
 
 // Inexact names every address in the shipped files that carries no exact
@@ -165,8 +193,10 @@ func Inexact(fsys fs.FS, listed []Listed, scope Scope) ([]Problem, error) {
 // writes the exact version of an entry next to the name of that entry. The
 // documentation states the policy and where a version is written, so it never
 // goes stale when a version moves. Another project can share a version
-// number, so a number counts only on a line that names the entry. A decision
-// record under records may name the versions of its day.
+// number, so a number counts only on a line that names the entry, apart or
+// run into the number as in go1.27.5. A numbered decision record in the
+// directory records may name the versions of its day; the catalog beside it
+// may not.
 func Cited(fsys fs.FS, listed []Listed, docs, records string) ([]Problem, error) {
 	type pin struct {
 		name  string
@@ -174,7 +204,7 @@ func Cited(fsys fs.FS, listed []Listed, docs, records string) ([]Problem, error)
 	}
 	pins := map[string][]pin{}
 	for _, l := range listed {
-		named := regexp.MustCompile(`(?i)(?:^|[^\w-])(?:` + strings.Join(namesOf(l.Entry), "|") + `)(?:[^\w-]|$)`)
+		named := regexp.MustCompile(`(?i)(?:^|[^\w-])(?:` + strings.Join(namesOf(l.Entry), "|") + `)(?:[^\w-]|$|v?\d)`)
 		for _, w := range l.Written {
 			pins[bare(w.Version)] = append(pins[bare(w.Version)], pin{name: l.Entry.Name, named: named})
 		}
@@ -185,7 +215,7 @@ func Cited(fsys fs.FS, listed []Listed, docs, records string) ([]Problem, error)
 	}
 	var problems []Problem
 	for _, file := range files {
-		if !strings.HasSuffix(file, ".md") || isUnder([]string{records}, file) {
+		if !strings.HasSuffix(file, ".md") || (path.Dir(file) == records && decisionRecord.MatchString(path.Base(file))) {
 			continue
 		}
 		lines, err := readLines(fsys, file)
@@ -250,6 +280,22 @@ func Runners(fsys fs.FS, _ []Listed, scope Scope) ([]Problem, error) {
 		}
 	}
 	return problems, nil
+}
+
+// loose returns the references of a line that fetch something without an
+// exact version: a tag, a range or a short version after @, and a package that
+// a runner such as npx fetches with no version of three parts.
+func loose(line string) []string {
+	var out []string
+	for _, m := range tagged.FindAllStringSubmatch(line, -1) {
+		out = append(out, m[1])
+	}
+	for _, m := range runner.FindAllStringSubmatch(line, -1) {
+		if pkg := m[2]; !exact.MatchString(pkg) {
+			out = append(out, strings.TrimSpace(m[0]))
+		}
+	}
+	return out
 }
 
 type numbered struct {
