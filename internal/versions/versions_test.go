@@ -297,12 +297,15 @@ func TestCheckRunsEveryOfflineCheck(t *testing.T) {
 	files["shipped/extra.js"] = "import a from 'https://cdn.example/npm/a@1.2.3/a.mjs';\nimport b from 'https://cdn.example/npm/b@2/b.mjs';\n"
 	files["flows/ci.yml"] = strings.Replace(files["flows/ci.yml"], "ubuntu-latest", "ubuntu-24.04", 1)
 	fsys := tree(files)
-	problems, err := Check(fsys, mustRead(t, fsys, portalInventory()), portalScope())
+	inventory := portalInventory()
+	inventory[0].Holds = []Hold{{Version: "4.12.0", Reason: "the theme is not ported", Until: "2027-01-31"}}
+	problems, err := Check(fsys, mustRead(t, fsys, inventory), portalScope())
 	if err != nil {
 		t.Fatal(err)
 	}
 	expect(t, problems,
 		"mise.toml:2: 2.14.0: lint is v2.15.0 in Makefile:1",
+		"shipped/portal.js:1: the hold of Docsify: it keeps 4.12.0 and the file has 4.13.1, so it has ended: remove it from the inventory",
 		"shipped/extra.js:1: https://cdn.example/npm/a@1.2.3/a.mjs: a version that the inventory does not list",
 		"shipped/extra.js:2: https://cdn.example/npm/b@2/b.mjs: an address with no exact version, which the inventory does not list as floating",
 		"flows/ci.yml:3: ubuntu-24.04: the inventory lists the runner image as floating on ubuntu-latest",
@@ -430,6 +433,31 @@ func TestReadGivesEachHoldToWhatItKeeps(t *testing.T) {
 			if err == nil || err.Error() != c.want {
 				t.Errorf("Read: got %v, want %q", err, c.want)
 			}
+		})
+	}
+}
+
+func TestEveryHoldKeepsTheWrittenVersion(t *testing.T) {
+	t.Run("in this repository", func(t *testing.T) {
+		expect(t, Holds(mustRead(t, repository(), Inventory())))
+	})
+	cases := []struct {
+		name string
+		hold Hold
+		want []string
+	}{
+		{"a hold of the written version", Hold{Version: "4.13.1", Reason: "the theme is not ported", Until: "2027-01-31"}, nil},
+		{"a hold written with a v", Hold{Version: "v4.13.1", Reason: "the theme is not ported", Until: "2027-01-31"}, nil},
+		{"a hold the version has moved past", Hold{Version: "4.12.0", Reason: "the theme is not ported", Until: "2027-01-31"},
+			[]string{"shipped/portal.js:1: the hold of Docsify: it keeps 4.12.0 and the file has 4.13.1, so it has ended: remove it from the inventory"}},
+		{"a hold without a reason or a day", Hold{Version: "4.13.1", Reason: " ", Until: "31/01/2027"},
+			[]string{"shipped/portal.js:1: the hold of Docsify: it gives no reason", `shipped/portal.js:1: the hold of Docsify: its review date "31/01/2027" is not a day written as YYYY-MM-DD`}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			inventory := portalInventory()
+			inventory[0].Holds = []Hold{c.hold}
+			expect(t, Holds(mustRead(t, tree(portal()), inventory)), c.want...)
 		})
 	}
 }

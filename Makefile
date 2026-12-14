@@ -167,6 +167,10 @@ docs-check: check-go ## Validate navigation, references, managed files and the w
 vuln: check-go check-govulncheck ## Run vulnerability scanner
 	$(GOVULNCHECK) -db "$(GOVULNCHECK_DB)" $(PKG_LIST)
 
+.PHONY: versions-check
+versions-check: check-go ## Compare every pinned version with its source [network]
+	$(GOCMD) run ./cmd/versions
+
 .PHONY: self-check
 self-check: build ## Audit this repository with the freshly built faber binary
 	"$(BIN)" check
