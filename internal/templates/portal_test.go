@@ -12,8 +12,8 @@ import (
 // A team changes a color of its site with one variable of the theme. A tint written as a
 // literal color would stay behind in the shipped one, so the theme mixes every tint of
 // the accent from --accent and every wash of a warning from --warn-accent. No rule may
-// write either color in any spelling. The palette at the top declares its colors, and the
-// colors of highlighted code are a palette of their own.
+// write either color in any spelling. The palette declares its colors in the rules named
+// :root, and the colors of highlighted code are a palette of their own.
 func TestThemeMixesEveryTintFromItsVariable(t *testing.T) {
 	files, err := templates.PortalFiles()
 	if err != nil {
@@ -52,7 +52,8 @@ func TestThemeMixesEveryTintFromItsVariable(t *testing.T) {
 			case text == "}":
 				rule, pending = "", ""
 			}
-			if !literal.MatchString(text) || strings.HasPrefix(text, "--") || strings.HasPrefix(rule, ".token.") {
+			palette := strings.HasPrefix(rule, ":root") && strings.HasPrefix(text, "--")
+			if !literal.MatchString(text) || palette || strings.HasPrefix(rule, ".token.") {
 				continue
 			}
 			t.Errorf("theme.css:%d writes the color of %s as a literal: %s", number+1, name, text)
