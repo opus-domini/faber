@@ -1,0 +1,74 @@
+<!-- faber:requirements v1 -->
+# Requirements — one word per record
+
+> Draft · en · `specs/2026-12/14-one-word-per-record/requirements.md`
+> Track: architectural
+
+## 1. Summary and Problem
+
+An engineer says "I will write a spec for this screen" and means the whole piece of work. Faber gave that word to three other things: the `specs/` directory, the file `spec.md` and the command `faber spec`. The unit itself was an "initiative", a word nobody says aloud. A newcomer could not tell whether the skill `faber-specify`, which wrote `spec.md` through `faber spec new`, created the unit or one file inside it.
+
+Give every thing one word, and let the word people already say name the unit.
+
+## 2. Current Context (Repository Evidence)
+
+At release 0.1.0 the record commands are `faber spec`, `faber research`, `faber plan` and `faber review`, each with `new`, `list`, `show` and `check` (`internal/cli/records.go`). Any `new` opens a dated directory when the slug is unused (`NewDraft` in `internal/initiative/initiative.go`). `faber research new expire-stale-reservation`, one letter short of an existing slug, starts a second unit without a word.
+
+The package that reads records is `internal/initiative`, and `internal/spec` validates language tags. `faber update` replaces and restores managed files and cannot remove one (`internal/updater/updater.go`), so a renamed skill would leave the old one installed beside the new one.
+
+Release 0.1.0 was published on 2026-12-14 and no public adopter is known. A break costs least now.
+
+## 3. Goals
+
+One word for each thing in speech, commands, skills and files. A spec that is created once, on purpose. An upgrade from 0.1.0 that leaves no retired skill behind and tells the adopter what to do with existing records.
+
+## 4. Out of Scope (Non-Goals)
+
+No alias for a retired name. No code that migrates existing records. No rename of the `specs/` directory. No new record such as an overview file. No change to a record format beyond the marker of the renamed one.
+
+## 5. Functional Requirements
+
+- FR-01: Call the unit of work a spec: one dated directory under `specs/`. `faber spec new` creates it once, with the draft of its requirements, and answers a slug in use by naming the spec that has it.
+- FR-02: Give each record one word, shared by its skill, its command and its file: requirements, research, plan and review.
+- FR-03: Make `new` on a record add it to a spec that exists and never start one. A spec without requirements gets the draft from `faber requirements new`.
+- FR-04: Make `faber update` remove a managed file that the release no longer ships, under the conflict rule of a replacement.
+- FR-05: Keep `faber check` passing on an intact harness of an earlier release, and failing on a damaged harness of the binary's own release.
+- FR-06: Teach the vocabulary in help, skills, living documentation and a decision record, and tell an adopter of 0.1.0 how to upgrade.
+
+## 6. Non-Functional Requirements and Invariants
+
+- NFR-01: An update writes and deletes only files that Faber installs, whatever the manifest lists.
+- NFR-02: No command keeps a path for a retired name: no alias, no fallback and no migration code.
+- NFR-03: The words "initiative", `faber-specify` and `spec.md` appear in code, skills and living documentation only where the upgrade from 0.1.0 is explained.
+- NFR-04: The four specs this repository held before the change carry the new names, each under a dated note in the header of every record. Their decisions, results, verdicts and dates stay as first written.
+
+## 7. Acceptance Criteria
+
+- AC-01: Given a slug in use, when `faber spec new` runs with no date or with the date of that spec, then it exits 1, names the existing ID and writes nothing. With another date it starts a second spec.
+- AC-02: Given a slug that no spec uses, when `new` runs for requirements, research, plan or review, then it exits 1 with "no spec matches" and `faber status` prints what it printed before. A slug one letter short must not open a directory.
+- AC-03: Given a spec that holds only research, when `faber plan new` runs, then the refusal names `faber requirements new` with the ID, and that command writes the draft with the chosen template exactly once.
+- AC-04: For each of the four records, the shipped skill, the command group with `new`, `list`, `show` and `check`, and the file carry the same word. No shipped skill names a command the binary lacks.
+- AC-05: Given a manifest that records a file the binary no longer ships, when `faber update` runs, then an untouched file is removed and named in the report, an edited one is a conflict that writes nothing, and `--force` removes it.
+- AC-06: Given a manifest that lists a path outside the skills Faber ships and `specs/README.md`, when any command reads it, then the manifest is refused and no file changes, with or without `--force`.
+- AC-07: Given an intact harness installed by release 0.1.0, when the new release runs `faber check`, then it exits 0 and hints at the update. Given a harness on the binary's own release with a skill deleted together with its manifest entry, it exits 1.
+- AC-08: Given a repository adopted with the published 0.1.0 binary, when the documented upgrade runs (update, link block, record rename), then `faber check` passes and the renamed requirements, the plan and the review are recognized.
+
+## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
+
+Rename `internal/initiative` to `internal/spec` and the language package to `internal/lang`. Change the command tree, the record keys in the JSON of `faber status`, the marker of the requirements record, the skill catalog and the validation of the manifest. Record the decision in ADR 0008 and amend ADR 0006 and ADR 0007. Rewrite the guides, the CLI reference, the page about specs and the upgrade guide. Carry the new names through the twelve records of the four earlier specs, and let rule 7 of `specs/README.md` say what such an update may change. The release is breaking: 0.2.0.
+
+## 9. Risks and Mitigations
+
+A removal is the first destructive act of `faber update`. Confine it to the paths Faber owns and refuse a manifest that names anything else.
+
+An adopter of 0.1.0 stops seeing records named `spec.md`. Document the rename and what `faber status` shows until it is done.
+
+Leniency toward an earlier harness could hide damage. Require an exact match once the manifest names the release of the binary.
+
+A skill and a command now share a word. State the difference where the skills are listed.
+
+## 10. Open Questions and Suggested Defaults
+
+None is open. The owner approved the vocabulary and the break on 2026-12-14. This record was written the same day, after the code, from that agreement.
+
+Three decisions came later and the owner confirmed each before the release. `faber requirements new` was added when the independent review found the dead end that AC-03 describes. Records named `spec.md` get documentation and no migration code. The earlier specs of this repository take the new names (NFR-04): the owner chose one vocabulary across the repository over records that keep the words of their day, and the fourth evaluation of the review objected (REV-019). The dated note and the new wording of rule 7 answer that objection.

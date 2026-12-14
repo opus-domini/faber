@@ -6,7 +6,7 @@ A checkout bug resurfaces a week after a change. The diff shows a comparison. Wh
 
 | Question | What to leave for the next session |
 |---|---|
-| Why reject at noon? | A specification with the exact boundary and a reference to the owner's decision. |
+| Why reject at noon? | Requirements with the exact boundary and a reference to the owner's decision. |
 | Can checkout ship? | A plan that separates the tested rule from the untested client paths. |
 | What failed in review? | A finding with a reproducible failure and a later assessment of the fix. |
 | What should users rely on today? | A maintained guide that describes the current behavior. |
@@ -18,7 +18,7 @@ sequenceDiagram
   participant A as Earlier sessions
   participant R as Repository
   participant B as Next session
-  A->>R: spec.md · the boundary and who decided it
+  A->>R: requirements.md · the boundary and who decided it
   A->>R: plan.md · the tested rule, the untested clients
   A->>R: review.md · the finding and its repair
   Note over A: The conversation ends

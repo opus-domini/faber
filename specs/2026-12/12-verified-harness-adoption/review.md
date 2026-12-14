@@ -1,10 +1,11 @@
 <!-- faber:review v1 -->
 # Independent review — verified harness adoption
 
-> Reference spec: `specs/2026-12/12-verified-harness-adoption/spec.md`
+> Requirements: `specs/2026-12/12-verified-harness-adoption/requirements.md`
 > Phase: local
 > Revision: Working diff A
 > Verdict: BLOCKED
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Executive Summary
 
@@ -16,7 +17,7 @@ This review covers local behavior only. Remote CI, installation, publication and
 
 ## 2. Verification by Axis
 
-- **Specification.** FR-01 and FR-05 worked in the tested flows. FR-02 through FR-04, FR-06, NFR-01 and NFR-03 have open findings. NFR-02 passed the independent adoption and Git checks.
+- **Requirements.** FR-01 and FR-05 worked in the tested flows. FR-02 through FR-04, FR-06, NFR-01 and NFR-03 have open findings. NFR-02 passed the independent adoption and Git checks.
 - **Architecture and boundaries.** The shared updater calls the audit on the confined root. Workspace policy is separate from Cobra. Depguard passed.
 - **Correctness and edge cases.** Interrupted adoption, repeat adoption, conflict refusal and portal repair passed. Physical root resolution and writer serialization failed.
 - **Security.** REV-001 and REV-002 changed data or permissions outside the intended target. REV-003 and REV-005 concern Git ownership and visibility.
@@ -33,7 +34,7 @@ This review covers local behavior only. Remote CI, installation, publication and
 
 - AC-04: FAIL — `TestMachineErrors` and `TestUnifiedProjectSelection` passed. Root version output and invalid draft input before adoption fail in REV-001, REV-006 and REV-007.
 
-- AC-05: PASS — `TestInitiativeFlow`, `TestPortalRecovery` and `TestExistingSite` passed. `docs init`, `docs check`, `spec new test-my-draft --compact` and `spec show` on the returned ID confirmed composition, language, preservation and recovery, with Portuguese headings for pt-BR and English headings for Spanish.
+- AC-05: PASS — `TestSpecFlow`, `TestPortalRecovery` and `TestExistingSite` passed. `docs init`, `docs check`, `spec new test-my-draft --compact` and `requirements show` on the returned ID confirmed composition, language, preservation and recovery, with Portuguese headings for pt-BR and English headings for Spanish.
 
 - AC-06: PASS — `TestInstallerWalkthrough` ran the published command in a blank directory. Adoption repeated with no change.
 
@@ -62,7 +63,7 @@ This review covers local behavior only. Remote CI, installation, publication and
 
 ### REV-004: Draft creation bypasses the project lock [BLOCKER]
 
-- **Location:** `internal/cli/operations.go:46-56,118-128`, `internal/initiative/initiative.go:36`
+- **Location:** `internal/cli/operations.go:46-56,118-128`, `internal/spec/spec.go:36`
 - **Evidence:** With an adopted directory under an exclusive `flock`, `spec new my-good-slug` returned 0 and created the draft. Exclusive file creation protects one filename. It leaves concurrent project changes unsynchronized. The portal also reads the project language before acquiring its writer lock.
 - **Impact:** NFR-01 requires serialized Faber writers. A change to the recorded language can overlap template selection.
 - **Recommended action:** Acquire the shared writer lock before reading project settings and retain it through creation. Keep previews read-only. Test both operations under a held directory lock.

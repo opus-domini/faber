@@ -1,16 +1,17 @@
-<!-- faber:spec v1 -->
-# Specification — Teach a portable engineering workflow
+<!-- faber:requirements v1 -->
+# Requirements — Teach a portable engineering workflow
 
 > Track: standard (compact)
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Problem and Scope (Including Out of Scope)
 
-The current portal describes a deadline but leaves the specification blank. The handoff refers to a checkout test that the example plan never identifies. Teach a complete decision, a reproducible check and a cold handoff. The owner requested an adversarial pass, implementation of the consensus and local commits. Publication, binary installation and changes to the CLI contract are outside scope.
+The current portal describes a deadline but leaves the requirements blank. The handoff refers to a checkout test that the example plan never identifies. Teach a complete decision, a reproducible check and a cold handoff. The owner requested an adversarial pass, implementation of the consensus and local commits. Publication, binary installation and changes to the CLI contract are outside scope.
 
 ## 2. Requirements (FR / NFR)
 
 - FR-01: Teach a human and any capable agent how to discover the installed commands, share Markdown, confirm authority and verify the work.
-- FR-02: Show a two-criterion specification, a traceable plan, a counterexample, partial evidence, and a separate illustrated review.
+- FR-02: Show requirements with two criteria, a traceable plan, a counterexample, partial evidence, and a separate illustrated review.
 - FR-03: Distinguish repository, record and behavior checks as well as local, CI and operational evidence.
 - NFR-01: Retain a short adoption path, a readable desktop layout, keyboard navigation, and equivalent English and Portuguese controls in the shared portal.
 

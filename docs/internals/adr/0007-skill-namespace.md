@@ -5,13 +5,15 @@
 
 ## 1. Context
 
-A project can use several sets of agent skills. A generic name like `review` gives the engineer little help choosing between the team's own review process and the one that records evidence for a Faber initiative.
+A project can use several sets of agent skills. A generic name like `review` gives the engineer little help choosing between the team's own review process and the one that records evidence for a Faber spec.
 
 ## 2. Decision
 
 Use `faber-<activity>` for the [shared skills](../../reference/skills.md). The directory name and the `name` in `SKILL.md` must match. Keep the [CLI grammar](0006-consistent-artifact-commands.md) for operations on files.
 
-For example, `faber-specify` guides an agent through scope and acceptance criteria. The agent runs `faber spec new` to create the draft.
+For example, `faber-implement` guides an agent through one milestone. The agent runs `faber plan record` to record the evidence.
+
+**Amended by [ADR 0008](0008-one-word-per-record.md).** A skill that writes a record takes the word of that record, as `faber-requirements` does. The other skills keep the name of their activity.
 
 ## 3. Alternatives considered
 

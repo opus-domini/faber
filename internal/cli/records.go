@@ -8,13 +8,16 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/opus-domini/faber/internal/initiative"
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/portal"
 	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-const adrKind = "adr"
+const (
+	adrKind  = "adr"
+	specKind = "spec"
+)
 
 // artifact is the common identity shared by every resource and operation.
 type artifact struct {
@@ -26,7 +29,7 @@ type artifact struct {
 	Date   string `json:"date,omitempty"`
 }
 
-func datedArtifact(r initiative.Record) artifact {
+func datedArtifact(r spec.Record) artifact {
 	return artifact{Kind: r.Kind, ID: r.ID, Path: r.Path()}
 }
 
@@ -36,29 +39,41 @@ func decisionArtifact(d portal.Decision) artifact {
 
 // recordHelp is the group-level help for one resource.
 var recordHelp = map[string]struct{ short, long, example string }{
-	initiative.Spec: {
-		short: "Define requirements and acceptance criteria",
-		long: "A spec states what must be true when the work is done: requirements (FR, NFR)\n" +
-			"and the acceptance criteria (AC) that the plan and the review trace back to.\n\n" +
-			"new creates specs/YYYY-MM/DD-slug/spec.md and prints the initiative ID.\n" +
-			"check reports structure only. Approving the content is a human decision.",
+	specKind: {
+		short: "Start a spec: one change, from requirements to review",
+		long: "A spec is one change, from the first question to the last review. It has a\n" +
+			"dated ID, and its records sit together in specs/YYYY-MM/DD-slug/.\n\n" +
+			"new creates the spec with the draft of its requirements. The other records\n" +
+			"join it later: faber research new, faber plan new and faber review new.\n" +
+			"faber status lists every spec and shows where one stands.",
 		example: "  faber spec new expire-stale-reservations --compact\n" +
-			"  faber spec check expire-stale-reservations\n" +
-			"  faber spec show expire-stale-reservations\n" +
-			"  faber spec list --json",
+			"  faber spec new move-billing-to-events --track architectural\n" +
+			"  faber spec new expire-stale-reservations --date 2026-12-13 --dry-run",
 	},
-	initiative.Research: {
+	spec.Requirements: {
+		short: "State what must be true, and how to tell",
+		long: "The requirements say what must be true when the work is done (FR, NFR) and how\n" +
+			"to tell (AC). The plan and the review trace back to these acceptance criteria.\n\n" +
+			"faber spec new writes the draft together with the spec. new adds it to a spec\n" +
+			"that has none yet.\n" +
+			"check reports structure only. Approving the content is a human decision.",
+		example: "  faber requirements new expire-stale-reservations --compact\n" +
+			"  faber requirements check expire-stale-reservations\n" +
+			"  faber requirements show expire-stale-reservations\n" +
+			"  faber requirements list --json",
+	},
+	spec.Research: {
 		short: "Compare options before committing to one",
 		long: "A research record compares external references and alternatives with their\n" +
-			"sources. It can start an initiative or join an existing one.",
+			"sources. It joins a spec at any point, usually before the requirements settle.",
 		example: "  faber research new expire-stale-reservations\n" +
 			"  faber research check expire-stale-reservations\n" +
 			"  faber research show expire-stale-reservations\n" +
 			"  faber research list --json",
 	},
-	initiative.Plan: {
-		short: "Break a spec into verifiable milestones and record evidence",
-		long: "A plan turns an approved spec into milestones. Each task and validation is a\n" +
+	spec.Plan: {
+		short: "Break the requirements into verifiable milestones and record evidence",
+		long: "A plan turns approved requirements into milestones. Each task and validation is a\n" +
 			"checkbox with an ID, and every acceptance criterion needs a validation.\n\n" +
 			"record checks items off together with the evidence that verified them.",
 		example: "  faber plan new expire-stale-reservations\n" +
@@ -69,7 +84,7 @@ var recordHelp = map[string]struct{ short, long, example string }{
 			"    --expect sha256:8f2c... --phase local --revision working-diff \\\n" +
 			"    --evidence \"sh expiry-check.sh: 3 passed\"",
 	},
-	initiative.Review: {
+	spec.Review: {
 		short: "Record findings and a verdict for each revision",
 		long: "A review traces every acceptance criterion to a result, lists findings\n" +
 			"(REV-001, ...) and ends in a verdict for one phase and revision.\n\n" +
@@ -100,13 +115,21 @@ func newRecordCmd(kind string) *cobra.Command {
 	switch kind {
 	case adrKind:
 		group.AddCommand(newDecisionDraftCmd())
-	case initiative.Plan:
+	case spec.Plan:
 		group.AddCommand(newDraftCmd(kind), newPlanRecordCmd())
-	case initiative.Review:
+	case spec.Review:
 		group.AddCommand(newDraftCmd(kind), newReviewReassessCmd())
 	default:
 		group.AddCommand(newDraftCmd(kind))
 	}
+	return group
+}
+
+// newSpecCmd groups what acts on a spec as a whole. Reading one is faber status.
+func newSpecCmd() *cobra.Command {
+	help := recordHelp[specKind]
+	group := &cobra.Command{Use: specKind, Short: help.short, Long: help.long, Example: help.example}
+	group.AddCommand(newSpecDraftCmd())
 	return group
 }
 
@@ -121,7 +144,7 @@ func listArtifacts(root *os.Root, kind string) ([]artifact, error) {
 			rows = append(rows, decisionArtifact(d))
 		}
 	} else {
-		entries, err := initiative.List(root, kind)
+		entries, err := spec.List(root, kind)
 		if err != nil {
 			return nil, err
 		}
@@ -167,8 +190,8 @@ func readArtifact(root *os.Root, kind, query string) (artifact, []byte, error) {
 		d, b, err := portal.ReadDecision(root, query)
 		return decisionArtifact(d), b, err
 	}
-	id, b, err := initiative.Show(root, kind, query)
-	return datedArtifact(initiative.Record{Kind: kind, ID: id}), b, err
+	id, b, err := spec.Show(root, kind, query)
+	return datedArtifact(spec.Record{Kind: kind, ID: id}), b, err
 }
 
 func newShowCmd(kind string) *cobra.Command {
@@ -198,7 +221,7 @@ func createdArtifact(cmd *cobra.Command, file artifact, language string, preview
 			Language         string `json:"language"`
 			TemplateLanguage string `json:"template_language"`
 			Compact          bool   `json:"compact,omitempty"`
-		}{file, preview, language, spec.TemplateLanguage(language), compact})
+		}{file, preview, language, lang.Template(language), compact})
 	}
 	describeTemplate(cmd, language)
 	out := cmd.OutOrStdout()
@@ -213,56 +236,93 @@ func createdArtifact(cmd *cobra.Command, file artifact, language string, preview
 	return nil
 }
 
-func newDraftCmd(kind string) *cobra.Command {
-	var opts initiative.Options
+// newSpecDraftCmd creates a spec, once, with the record every spec starts from.
+func newSpecDraftCmd() *cobra.Command {
+	opts := spec.Options{}
 	var date string
 	var preview bool
-	start := kind == initiative.Spec || kind == initiative.Research
-	cmd := &cobra.Command{Use: "new <id-or-slug>", Short: "Create the draft for an existing initiative",
-		Long: "Create " + kind + ".md from the template and print the initiative ID.\n" +
-			"Name the initiative by its ID or by a slug that matches only one.\n" +
-			"An existing file is never replaced.",
-		Example: "  faber " + kind + " new expire-stale-reservations\n  faber " + kind + " new 2026-12/13-expire-stale-reservations --dry-run",
+	cmd := &cobra.Command{Use: "new <slug>", Short: "Create a spec with its requirements draft",
+		Long: "Create specs/YYYY-MM/DD-slug/requirements.md from the template and print the\n" +
+			"spec ID. A spec is created once: a slug already in use is refused.\n\n" +
+			"The slug is 3 to 6 lowercase words joined by hyphens, and the spec is dated\n" +
+			"today. Use --date to choose another day, or to start a second spec under a\n" +
+			"slug that an earlier one uses.",
+		Example: recordHelp[specKind].example,
 		Args:    oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("date") && date == "" {
 				return fmt.Errorf("%w: expected a valid date YYYY-MM-DD", faber.ErrUsage)
 			}
 			return withWriter(cmd, preview, func(root *os.Root) error {
-				draft, err := initiative.ResolveDraft(root, kind, args[0], date, opts)
-				if err != nil {
-					return err
-				}
-				project, err := projectInfo(root)
-				if err != nil {
-					return err
-				}
-				opts.Language = project.SpecsLang
-				err = draft.Create(root, opts, preview)
-				if errors.Is(err, fs.ErrExist) {
-					return fmt.Errorf("%s already exists. Read it with `%s %s show %s`", draft.Path(), invocation(root.Name()), kind, draft.ID)
+				draft, err := spec.New(root, args[0], date, opts)
+				if errors.Is(err, spec.ErrExists) {
+					return fmt.Errorf("spec %s already exists. See where it stands with `%s status %s`", draft.ID, invocation(root.Name()), draft.ID)
 				}
 				if err != nil {
 					return err
 				}
-				return createdArtifact(cmd, datedArtifact(draft), opts.Language, preview, opts.Compact)
+				return createDraft(cmd, root, draft, opts, preview)
 			})
 		}}
-	if start {
-		cmd.Short = "Start an initiative, or add this record to an existing one"
-		cmd.Long = "Create " + kind + ".md from the template and print the initiative ID.\n" +
-			"An existing file is never replaced.\n\n" +
-			"A new slug starts an initiative dated today: 3 to 6 lowercase words joined\n" +
-			"by hyphens. A slug that already exists reuses its initiative. Use the full ID\n" +
-			"when several dates share the slug, or --date to pick the date yourself."
-		cmd.Example = "  faber " + kind + " new expire-stale-reservations\n  faber " + kind + " new expire-stale-reservations --date 2026-12-13 --dry-run"
-		cmd.Flags().StringVar(&date, "date", "", "Date of the initiative (YYYY-MM-DD) instead of today or automatic reuse")
-	}
-	if kind == initiative.Spec {
-		cmd.Example = "  faber spec new expire-stale-reservations --compact\n  faber spec new move-billing-to-events --track architectural\n  faber spec new expire-stale-reservations --date 2026-12-13 --dry-run"
-		cmd.Flags().StringVar(&opts.Track, "track", "standard", "Template to use: standard or architectural")
-		cmd.Flags().BoolVar(&opts.Compact, "compact", false, "Use the four-section template instead of the full one")
+	addTemplateFlags(cmd, &opts)
+	cmd.Flags().StringVar(&date, "date", "", "Date of the spec (YYYY-MM-DD) instead of today")
+	cmd.Flags().BoolVar(&preview, "dry-run", false, "Show the path without writing")
+	return cmd
+}
+
+// newDraftCmd adds one more record to a spec that already exists.
+func newDraftCmd(kind string) *cobra.Command {
+	opts := spec.Options{}
+	var preview bool
+	cmd := &cobra.Command{Use: "new <id-or-slug>", Short: "Add this record to an existing spec",
+		Long: "Create " + kind + ".md from the template and print the spec ID.\n" +
+			"Name the spec by its ID or by a slug that matches only one.\n" +
+			"An existing file is never replaced.",
+		Example: "  faber " + kind + " new expire-stale-reservations\n  faber " + kind + " new 2026-12/13-expire-stale-reservations --dry-run",
+		Args:    oneArg,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return withWriter(cmd, preview, func(root *os.Root) error {
+				draft, err := spec.ResolveDraft(root, kind, args[0])
+				if err != nil {
+					return err
+				}
+				return createDraft(cmd, root, draft, opts, preview)
+			})
+		}}
+	if kind == spec.Requirements {
+		// faber spec new writes this draft with the spec. This command serves a spec that
+		// has none: one that started from another record, or lost the file.
+		cmd.Long = "Create requirements.md from the template and print the spec ID. faber spec new\n" +
+			"already writes this draft with a new spec: use this command for a spec that has\n" +
+			"no requirements yet.\n" +
+			"Name the spec by its ID or by a slug that matches only one.\n" +
+			"An existing file is never replaced."
+		cmd.Example = "  faber requirements new expire-stale-reservations --compact\n  faber requirements new 2026-12/13-expire-stale-reservations --dry-run"
+		addTemplateFlags(cmd, &opts)
 	}
 	cmd.Flags().BoolVar(&preview, "dry-run", false, "Show the path without writing")
 	return cmd
+}
+
+// addTemplateFlags offers the choices of the requirements template.
+func addTemplateFlags(cmd *cobra.Command, opts *spec.Options) {
+	cmd.Flags().StringVar(&opts.Track, "track", "standard", "Template to use: standard or architectural")
+	cmd.Flags().BoolVar(&opts.Compact, "compact", false, "Use the four-section template instead of the full one")
+}
+
+// createDraft writes the record in the language the project chose for its specs.
+func createDraft(cmd *cobra.Command, root *os.Root, draft spec.Record, opts spec.Options, preview bool) error {
+	project, err := projectInfo(root)
+	if err != nil {
+		return err
+	}
+	opts.Language = project.SpecsLang
+	err = draft.Create(root, opts, preview)
+	if errors.Is(err, fs.ErrExist) {
+		return fmt.Errorf("%s already exists. Read it with `%s %s show %s`", draft.Path(), invocation(root.Name()), draft.Kind, draft.ID)
+	}
+	if err != nil {
+		return err
+	}
+	return createdArtifact(cmd, datedArtifact(draft), opts.Language, preview, opts.Compact)
 }

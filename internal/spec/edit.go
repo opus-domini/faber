@@ -1,4 +1,4 @@
-package initiative
+package spec
 
 import (
 	"bytes"
@@ -56,14 +56,14 @@ func (r Report) Reassess(root *os.Root, c Change) (Edit, error) {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s## Re-evaluation (%s)\n\n> Phase: %s\n> Revision: %s\n> Verdict: PENDING\n", gap(d.source), time.Now().Format(time.DateOnly), literal(c.Phase), literal(c.Revision))
-	writeTrace(&b, r.Records[Spec].Criteria)
+	writeTrace(&b, r.Records[Requirements].Criteria)
 	for _, id := range d.Evaluations[len(d.Evaluations)-1].Open {
 		fmt.Fprintf(&b, "\n- %s: OPEN — ...\n", id)
 	}
 	appended := ending(d.source, b.String())
 	data := append(bytes.Clone(d.source), appended...)
 	candidate := Document{source: data}
-	candidate.analyze(Review, r.Records[Spec])
+	candidate.analyze(Review, r.Records[Requirements])
 	if len(candidate.Evaluations) != len(d.Evaluations)+1 || candidate.State != markdown.Partial {
 		return Edit{}, errors.New("cannot append a distinct evaluation. Check the phase, revision and Markdown structure")
 	}
@@ -95,7 +95,7 @@ func (r Report) publish(root *os.Root, d *Document, data []byte, appended string
 	if err != nil {
 		return Edit{}, err
 	}
-	for _, doc := range []*Document{r.Records[Spec], d} {
+	for _, doc := range []*Document{r.Records[Requirements], d} {
 		body, err := safefs.ReadRegularNoSymlink(root, doc.Path)
 		if err != nil {
 			return Edit{}, err

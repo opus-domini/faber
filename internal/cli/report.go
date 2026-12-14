@@ -32,7 +32,7 @@ func stylerOf(cmd *cobra.Command) styler {
 	return s
 }
 
-// commandName is the command as typed after the program name, such as "spec check".
+// commandName is the command as typed after the program name, such as "plan check".
 func commandName(cmd *cobra.Command) string {
 	return strings.TrimPrefix(cmd.CommandPath(), cmd.Root().Name()+" ")
 }

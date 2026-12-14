@@ -1,6 +1,6 @@
 # Living documentation
 
-A reader who arrives after a release needs to know what works today. That belongs in the documentation. How the team got there belongs in the [initiative](initiatives.md).
+A reader who arrives after a release needs to know what works today. That belongs in the documentation. How the team got there belongs in the [spec](specs.md).
 
 ## Decide what to keep
 
@@ -10,23 +10,23 @@ Take the reservation change from the tutorial. Three kinds of knowledge come out
 |---|---|
 | Customers must finish checkout before noon, even when cleanup runs late. | The user guide. It describes today's behavior. |
 | Why every caller enforces the deadline on read. | An ADR, when the choice constrains future designs. |
-| Which revision failed at noon and how it was repaired. | The initiative's plan and review. |
+| Which revision failed at noon and how it was repaired. | The plan and the review of the spec. |
 
 ```mermaid
 flowchart LR
   accTitle: One change, three homes
-  accDescr: A finished change leaves three kinds of knowledge. Today's behavior goes to the guides in docs. A choice that constrains future designs goes to an ADR. The story of how the team got there stays in the initiative under specs.
+  accDescr: A finished change leaves three kinds of knowledge. Today's behavior goes to the guides in docs. A choice that constrains future designs goes to an ADR. The story of how the team got there stays in the spec.
   C("<b>A finished change</b><br/>Reservations expire at noon"):::entry
   C --> D("<b>Guide in docs/</b><br/>What works today"):::core
   C --> A("<b>ADR</b><br/>A choice that constrains the future"):::action
-  C --> I("<b>Initiative in specs/</b><br/>How the team got there"):::data
+  C --> I("<b>Spec in specs/</b><br/>How the team got there"):::data
   classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
   classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
   classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
   classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
 ```
 
-Documentation never links into `specs/`. A record is frozen at the moment it was written, and the documentation has to stay true. The `faber-docs` skill reads the code as the source of truth and updates the pages a change affects.
+Documentation never links into `specs/`. A record keeps the decisions and the results of its day, and the documentation has to stay true. The `faber-docs` skill reads the code as the source of truth and updates the pages a change affects.
 
 ## Use your own site, or add the portal
 

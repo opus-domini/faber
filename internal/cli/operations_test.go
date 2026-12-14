@@ -38,7 +38,7 @@ func assertMissing(t *testing.T, path string) {
 	}
 }
 
-func TestInitiativeFlow(t *testing.T) {
+func TestSpecFlow(t *testing.T) {
 	t.Chdir(t.TempDir())
 	const slug = "expire-stale-reservations"
 	const id = "2026-01/24-" + slug
@@ -53,25 +53,25 @@ func TestInitiativeFlow(t *testing.T) {
 	}
 	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-24", "--dry-run", "--json")
 	assertMissing(t, dir)
-	putFile(t, dir+"/research.md", "research")
 	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-24", "--compact")
-	assertFile(t, dir+"/research.md", "research")
-	if out := cliResult(t, 0, "spec", "list"); out != id+"\n" {
+	if out := cliResult(t, 0, "requirements", "list"); out != id+"\n" {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "spec", "show", slug); strings.Count(out, "\n## ") != 4 || !strings.Contains(out, "Rascunho · pt-BR") {
+	if out := cliResult(t, 0, "requirements", "show", slug); strings.Count(out, "\n## ") != 4 || !strings.Contains(out, "Rascunho · pt-BR") {
 		t.Fatal(out)
 	}
-	putFile(t, dir+"/spec.md", "my approved scope")
+	putFile(t, dir+"/requirements.md", "my approved scope")
+	// A spec is created once: the same day, or no day at all, finds the one that exists.
 	cliResult(t, 1, "spec", "new", slug, "--date", "2026-01-24")
+	cliResult(t, 1, "spec", "new", slug)
 	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-25", "--json")
-	cliResult(t, 0, "spec", "list", "--json")
-	cliResult(t, 1, "spec", "show", slug, "--json")
-	cliResult(t, 64, "spec", "show", "../../.faber.json", "--json")
-	if out := cliResult(t, 0, "spec", "show", id, "--json"); !strings.Contains(out, "my approved scope") {
+	cliResult(t, 0, "requirements", "list", "--json")
+	cliResult(t, 1, "requirements", "show", slug, "--json")
+	cliResult(t, 64, "requirements", "show", "../../.faber.json", "--json")
+	if out := cliResult(t, 0, "requirements", "show", id, "--json"); !strings.Contains(out, "my approved scope") {
 		t.Fatal(out)
 	}
-	assertFile(t, dir+"/spec.md", "my approved scope")
+	assertFile(t, dir+"/requirements.md", "my approved scope")
 }
 
 func TestOptionalPortal(t *testing.T) {
@@ -286,9 +286,9 @@ func TestUnifiedProjectSelection(t *testing.T) {
 	if id != "2026-01/02-make-target-reusable" {
 		t.Fatal(id)
 	}
-	cliResult(t, 0, "-C", dir, "spec", "show", id)
-	cliResult(t, 0, "--dir", dir, "spec", "list", "--json")
-	ambiguous := cliResult(t, 1, "spec", "show", "make-target-reusable", "--dir", dir, "--json")
+	cliResult(t, 0, "-C", dir, "requirements", "show", id)
+	cliResult(t, 0, "--dir", dir, "requirements", "list", "--json")
+	ambiguous := cliResult(t, 1, "requirements", "show", "make-target-reusable", "--dir", dir, "--json")
 	if !strings.Contains(ambiguous, id) || !strings.Contains(ambiguous, "01-make-target-reusable") {
 		t.Fatal(ambiguous)
 	}
@@ -372,7 +372,7 @@ func TestNearestProjectSelection(t *testing.T) {
 	// A suggested command stays short when the plain one reaches the same project.
 	var diag bytes.Buffer
 	if code := execute(t.Context(), strings.NewReader(""), io.Discard, &diag, []string{"spec", "new", slug}, defaultDeps()); code != 1 ||
-		!strings.Contains(diag.String(), "Read it with `faber spec show "+id+"`") {
+		!strings.Contains(diag.String(), "See where it stands with `faber status "+id+"`") {
 		t.Fatalf("exit=%d %s", code, diag.String())
 	}
 	// init adopts exactly the directory it is given, never an ancestor.
@@ -608,7 +608,7 @@ func TestWriterLock(t *testing.T) {
 	if out := cliResult(t, 0, "config", "show"); out != "docs-lang   en\nspecs-lang  en\n" {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "spec", "list"); out != "" {
+	if out := cliResult(t, 0, "requirements", "list"); out != "" {
 		t.Fatal(out)
 	}
 }
@@ -665,7 +665,7 @@ func TestTargetedHints(t *testing.T) {
 		t.Fatal(out)
 	}
 	cliResult(t, 0, "-C", dir, "spec", "new", "show-previous-draft")
-	if out := cliResult(t, 1, "-C", dir, "spec", "new", "show-previous-draft", "--json"); !strings.Contains(out, "/other project' spec show ") {
+	if out := cliResult(t, 1, "-C", dir, "spec", "new", "show-previous-draft", "--json"); !strings.Contains(out, "/other project' status ") {
 		t.Fatal(out)
 	}
 	putFile(t, dir+"/specs/README.md", "team")

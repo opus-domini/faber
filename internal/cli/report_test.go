@@ -22,16 +22,16 @@ func TestAlignRows(t *testing.T) {
 			[]string{"  L7   incomplete  Complete the empty section", "  L11  duplicate   Use AC-01 once"},
 		},
 		"a column that is empty in every row is left out": {
-			[][]string{{"2026-11/02-a", "", "spec.md"}, {"2026-12/13-bb", "", "spec.md"}},
-			[]string{"  2026-11/02-a   spec.md", "  2026-12/13-bb  spec.md"},
+			[][]string{{"2026-11/02-a", "", "requirements.md"}, {"2026-12/13-bb", "", "requirements.md"}},
+			[]string{"  2026-11/02-a   requirements.md", "  2026-12/13-bb  requirements.md"},
 		},
 		"a gap keeps the later cells in their column": {
-			[][]string{{"a", "research.md", ""}, {"b", "", "spec.md"}},
-			[]string{"  a  research.md", "  b               spec.md"},
+			[][]string{{"a", "research.md", ""}, {"b", "", "requirements.md"}},
+			[]string{"  a  research.md", "  b               requirements.md"},
 		},
 		"a short row does not end in spaces": {
-			[][]string{{"research.md", "absent"}, {"spec.md", "recognized", "sha256:0a"}},
-			[]string{"  research.md  absent", "  spec.md      recognized  sha256:0a"},
+			[][]string{{"research.md", "absent"}, {"requirements.md", "recognized", "sha256:0a"}},
+			[]string{"  research.md      absent", "  requirements.md  recognized  sha256:0a"},
 		},
 		"color codes take no room": {
 			[][]string{{green, "work-gitignored", "ok"}, {"FAIL", "faber-manifest", "missing"}},
@@ -90,21 +90,21 @@ func TestReportLayout(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"one initiative", 0, []string{"status"}, `Faber status · <project>
-  2026-01/05-compare-expiry-clocks  spec.md  plan.md
-1 initiative
+		{"one spec", 0, []string{"status"}, `Faber status · <project>
+  2026-01/05-compare-expiry-clocks  requirements.md  plan.md
+1 spec
 `},
 		{"records, then the open items under their plan", 0, []string{"status", workflowSlug}, `Faber status · 2026-01/05-compare-expiry-clocks
-  research.md  absent
-  spec.md      recognized  sha256:<digest>
-  plan.md      recognized  sha256:<digest>
+  research.md      absent
+  requirements.md  recognized  sha256:<digest>
+  plan.md          recognized  sha256:<digest>
     L34  [ ]  M01.TASK01   Confirm timeouts
     L35  [ ]  M01.VAL01    Confirm timeouts
     L36  [ ]  M01.VAL02    Confirm timeouts
     L37  [ ]  M01.CLOSE01  Confirm timeouts
     L44  [ ]               Verify all criteria against the final revision.
     L45  [ ]               Recheck documentation and outstanding work for this phase.
-  review.md    absent
+  review.md        absent
 `},
 		{"an edit preview reads like a diff", 0, append(slices.Clone(record), "--dry-run"), `Faber plan record · 2026-01/05-compare-expiry-clocks
   Would update  plan.md
@@ -119,18 +119,19 @@ Dry run. No files written.
   Updated  plan.md  sha256:<digest>
 `},
 		{"a draft preview", 0, []string{"spec", "new", "move-billing-to-events", "--date", "2026-11-02", "--dry-run"}, `Faber spec new · 2026-11/02-move-billing-to-events
-  Would create  specs/2026-11/02-move-billing-to-events/spec.md
+  Would create  specs/2026-11/02-move-billing-to-events/requirements.md
 Dry run. No files written.
 `},
-		{"a new record prints only its ID", 0, []string{"spec", "new", "move-billing-to-events", "--date", "2026-11-02"}, "2026-11/02-move-billing-to-events\n"},
-		{"another one", 0, []string{"research", "new", "compare-queue-libraries-first", "--date", "2026-12-13"}, "2026-12/13-compare-queue-libraries-first\n"},
+		{"a new spec prints only its ID", 0, []string{"spec", "new", "move-billing-to-events", "--date", "2026-11-02"}, "2026-11/02-move-billing-to-events\n"},
+		{"another one", 0, []string{"spec", "new", "compare-queue-libraries-first", "--date", "2026-12-13"}, "2026-12/13-compare-queue-libraries-first\n"},
+		{"a record that joins it prints the same ID", 0, []string{"research", "new", "compare-queue-libraries-first"}, "2026-12/13-compare-queue-libraries-first\n"},
 		{"each kind of record has its own column", 0, []string{"status"}, `Faber status · <project>
-  2026-01/05-compare-expiry-clocks                       spec.md  plan.md
-  2026-11/02-move-billing-to-events                      spec.md
-  2026-12/13-compare-queue-libraries-first  research.md
-3 initiatives
+  2026-01/05-compare-expiry-clocks                       requirements.md  plan.md
+  2026-11/02-move-billing-to-events                      requirements.md
+  2026-12/13-compare-queue-libraries-first  research.md  requirements.md
+3 specs
 `},
-		{"a listing is only its rows", 0, []string{"spec", "list"}, "2026-01/05-compare-expiry-clocks\n2026-11/02-move-billing-to-events\n"},
+		{"a listing is only its rows", 0, []string{"research", "list"}, "2026-12/13-compare-queue-libraries-first\n"},
 		{"a removal preview", 0, []string{"work", "clean", "--dry-run"}, `Faber work clean · <project>
   Would remove  .work/tmp
 Dry run. No files removed.

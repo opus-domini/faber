@@ -34,7 +34,7 @@ sequenceDiagram
 | `internal/updater` and `internal/manifest` | Adoption, hash comparison and version ordering |
 | `internal/workspace` and `internal/audit` | Workspace protection, cleanup and shared verification |
 | `internal/markdown` | Top-level source lines, numbered sections and structural diagnostics |
-| `internal/initiative` | Dated identity, traceability and guarded edits |
+| `internal/spec` | Dated identity, traceability and guarded edits |
 | `internal/portal` | Site creation, navigation, decision catalogs, preview checks and local server |
 | `internal/safefs` | Confined paths, symlink checks and atomic file replacement |
 
@@ -55,12 +55,12 @@ flowchart TB
     direction LR
     UPD("<b>updater</b><br/>Adopt and update"):::action --> AUD("<b>audit</b><br/>The six checks"):::action --> WS("<b>workspace</b><br/>.work/ and Git policy"):::action
     UPD --> WS
-    WS ~~~ INI("<b>initiative</b><br/>Dated records"):::action ~~~ POR("<b>portal</b><br/>Site, ADRs, previews"):::action
+    WS ~~~ SPEC("<b>spec</b><br/>Dated records"):::action ~~~ POR("<b>portal</b><br/>Site, ADRs, previews"):::action
   end
   subgraph FORMATS["Formats"]
     direction LR
-    MAN("<b>manifest</b><br/>.faber.json"):::core --> SPC("<b>spec</b><br/>Language tags"):::core
-    SPC ~~~ MD("<b>markdown</b><br/>Record structure"):::core ~~~ TPL("<b>templates</b><br/>Embedded files"):::core
+    MAN("<b>manifest</b><br/>.faber.json"):::core --> LANG("<b>lang</b><br/>Language tags"):::core
+    LANG ~~~ MD("<b>markdown</b><br/>Record structure"):::core ~~~ TPL("<b>templates</b><br/>Embedded files"):::core
   end
   subgraph BASE["Foundation"]
     direction LR
@@ -97,14 +97,23 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A project is adopted once: a second `init` writes nothing | `TestInitRunsOnce` (`internal/cli`) |
 | `faber config` shows and changes the languages from any directory, and `faber check` carries no settings | `TestConfig` and `TestNearestProjectSelection` (`internal/cli`) |
 | A new clone is prepared without taking over files Faber did not write | `TestPrepareMakesACloneReady` and `TestCloneWithForeignTemporaries` (`internal/workspace`) |
-| A harness older than the binary passes with a hint to update | `TestCheckPointsOutdatedHarnessAtUpdate` (`internal/audit`) |
+| A harness older than the binary passes with a hint to update, even when the binary ships a skill it lacks | `TestCheckPointsOutdatedHarnessAtUpdate` and `TestCheckAcceptsAHarnessFromAnEarlierRelease` (`internal/audit`) |
+| A harness on the binary's own release must be exactly what it ships | `TestCheckHoldsAReleaseToItsOwnManifest` (`internal/audit`) |
 | A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestEmbeddedPreview` (`internal/cli`) |
 | Adoption does not require an application toolchain | `TestIndependentAdoption` (`internal/updater`) |
 | Conflicting edits block the batch | `TestUpdateProtectsLocalModificationAndRespectsForce` (`internal/updater`) |
+| A file that changes between the plan and the write is left as it is | `TestFileChangedAfterPlanning` (`internal/updater`) |
+| An update removes a file the harness no longer ships, unless the team edited it | `TestUpdateRemovesWhatTheHarnessNoLongerShips` (`internal/updater`) |
+| The manifest can name only files Faber installs, so no update replaces or removes a file of the project | `TestUpdateNeverRemovesAFileOfTheProject` (`internal/updater`) |
+| An update names every file it removes, before and after | `TestUpdateNamesWhatItRemoves` (`internal/cli`) |
 | A blocked plan leaves files intact | `TestOperationReports` (`internal/cli`) |
 | Git policy protects prior work | `TestAdoptionGitPolicy` (`internal/workspace`) |
 | Managed content matches embedded assets | `TestSkillsCanonicalSync` (`internal/contract`) |
-| Concurrent writers cannot replace the same draft | `TestConcurrentCreation` (`internal/initiative`) |
+| Concurrent writers cannot replace the same draft | `TestConcurrentCreation` (`internal/spec`) |
+| A spec is created once | `TestSpecIsCreatedOnce` (`internal/spec`) |
+| A record never starts a spec, so a mistyped slug is an error | `TestRecordsNeedAnExistingSpec` (`internal/cli`) |
+| A spec without requirements gets them from one command, and every refusal names it | `TestRequirementsJoinASpecThatHasNone` (`internal/cli`) |
+| A record, its skill and its command share one word | `TestOneWordPerRecord` (`internal/cli`) |
 | Existing site content survives portal setup | `TestExistingSite` (`internal/cli`) |
 | Cleaning spares private notes and references | `TestWorkClean` (`internal/cli`) |
 | CLI reports failures in JSON | `TestHarnessCLI` (`internal/cli`) |
@@ -116,6 +125,6 @@ These tests prove the mechanics. They cannot prove that a handoff works between 
 
 ## Reproduce an upgrade
 
-Run `make test-upgrade`. The exercise builds two versioned binaries, changes a managed file in an isolated repository and tests conflict detection, safe replacement, repeat updates and downgrade refusal.
+Run `make test-upgrade`. The exercise builds two versioned binaries, changes a managed file in an isolated repository and tests conflict detection, safe replacement, the removal of a retired file, repeat updates and downgrade refusal.
 
 Next: [Releasing and verification](releasing.md)

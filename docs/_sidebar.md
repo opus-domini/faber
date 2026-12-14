@@ -11,7 +11,7 @@
   - [Working across sessions](/workflow/sessions.md)
   - [Adversarial review](/workflow/review.md)
 - Practical guides
-  - [Specify a feature](/guides/first-feature.md)
+  - [Write the requirements](/guides/first-feature.md)
   - [Plan the work](/guides/plan-a-feature.md)
   - [Test and record evidence](/guides/record-evidence.md)
   - [Prove a check works](/guides/verification.md)
@@ -19,7 +19,7 @@
   - [Troubleshooting](/guides/troubleshooting.md)
 - Project structure
   - [Workspace and records](/project/workspace.md)
-  - [Initiatives](/project/initiatives.md)
+  - [Specs](/project/specs.md)
   - [Living documentation](/project/documentation.md)
 - Reference
   - [CLI reference](/reference/cli.md)

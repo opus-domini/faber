@@ -22,7 +22,7 @@ type configChange struct {
 func newConfigCmd() *cobra.Command {
 	group := &cobra.Command{Use: "config", Short: "Show or change the project's settings",
 		Long: "A project has two settings: the language of its living documentation and\n" +
-			"the language of its initiative records. Both are chosen at faber init and\n" +
+			"the language of its specs. Both are chosen at faber init and\n" +
 			"stored in .faber.json, which nobody needs to open or edit.",
 		Example: "  faber config show\n  faber config set --docs-lang pt-BR"}
 	show := &cobra.Command{Use: "show", Short: "Print the languages of docs/ and specs/",
@@ -42,7 +42,7 @@ func newConfigCmd() *cobra.Command {
 				return nil
 			})
 		}}
-	var lang, docs, specs string
+	var both, docs, specs string
 	var preview bool
 	set := &cobra.Command{Use: "set", Short: "Change the language of docs/ or specs/",
 		Long: "Store a new language for what Faber writes from now on. Faber translates\n" +
@@ -53,7 +53,7 @@ func newConfigCmd() *cobra.Command {
 			if err := validateLanguageFlags(cmd); err != nil {
 				return err
 			}
-			docs, specs := chosenLanguages(lang, docs, specs)
+			docs, specs := chosenLanguages(both, docs, specs)
 			if docs == "" && specs == "" {
 				return fmt.Errorf("%w: name a language with --lang, --docs-lang or --specs-lang", faber.ErrUsage)
 			}
@@ -70,7 +70,7 @@ func newConfigCmd() *cobra.Command {
 				return nil
 			})
 		}}
-	addLanguageFlags(set, &lang, &docs, &specs)
+	addLanguageFlags(set, &both, &docs, &specs)
 	set.Flags().BoolVar(&preview, "dry-run", false, "Show the change without writing")
 	group.AddCommand(show, set)
 	return group

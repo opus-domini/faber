@@ -1,14 +1,15 @@
-package initiative
+package spec
 
 import (
 	"fmt"
 	"os"
 	"strings"
 
-	"github.com/opus-domini/faber/internal/spec"
+	"github.com/opus-domini/faber/internal/lang"
+	"github.com/opus-domini/faber/internal/markdown"
 )
 
-// Options controls only the new artifact. Never inherit the current day for a resumed initiative.
+// Options controls only the new record. Its language comes from the project, its shape from the flags.
 type Options struct {
 	Language string
 	Track    string
@@ -22,17 +23,17 @@ type layout struct {
 
 func form(kind string, compact, pt bool) layout {
 	switch kind {
-	case Spec:
+	case Requirements:
 		if compact && pt {
-			return layout{"Especificação", []string{"Problema e escopo (incluindo fora de escopo)", "Requisitos (FR / NFR)", "Critérios de aceitação", "Consequências, riscos e questões em aberto"}}
+			return layout{"Requisitos", []string{"Problema e escopo (incluindo fora de escopo)", "Requisitos (FR / NFR)", "Critérios de aceitação", "Consequências, riscos e questões em aberto"}}
 		}
 		if compact {
-			return layout{"Specification", []string{"Problem and Scope (Including Out of Scope)", "Requirements (FR / NFR)", "Acceptance Criteria", "Impacts and Risks (Code, Docs, and Open Questions)"}}
+			return layout{"Requirements", []string{"Problem and Scope (Including Out of Scope)", "Requirements (FR / NFR)", "Acceptance Criteria", "Impacts and Risks (Code, Docs, and Open Questions)"}}
 		}
 		if pt {
-			return layout{"Especificação", []string{"Resumo e problema", "Contexto atual e evidências", "Objetivos", "Fora de escopo", "Requisitos funcionais", "Requisitos não funcionais e invariantes", "Critérios de aceitação", "Consequências esperadas", "Riscos e mitigação", "Questões em aberto e sugestões"}}
+			return layout{"Requisitos", []string{"Resumo e problema", "Contexto atual e evidências", "Objetivos", "Fora de escopo", "Requisitos funcionais", "Requisitos não funcionais e invariantes", "Critérios de aceitação", "Consequências esperadas", "Riscos e mitigação", "Questões em aberto e sugestões"}}
 		}
-		return layout{"Specification", []string{"Summary and Problem", "Current Context (Repository Evidence)", "Goals", "Out of Scope (Non-Goals)", "Functional Requirements", "Non-Functional Requirements and Invariants", "Acceptance Criteria", "Expected Impacts (Architecture, Contracts, CLI/API, Docs)", "Risks and Mitigations", "Open Questions and Suggested Defaults"}}
+		return layout{"Requirements", []string{"Summary and Problem", "Current Context (Repository Evidence)", "Goals", "Out of Scope (Non-Goals)", "Functional Requirements", "Non-Functional Requirements and Invariants", "Acceptance Criteria", "Expected Impacts (Architecture, Contracts, CLI/API, Docs)", "Risks and Mitigations", "Open Questions and Suggested Defaults"}}
 	case Review:
 		if pt {
 			return layout{"Revisão técnica", []string{"Resumo", "Verificação por dimensão", "Rastreabilidade", "Achados", "Próximos passos"}}
@@ -55,7 +56,7 @@ func form(kind string, compact, pt bool) layout {
 func marker(kind string) string { return "<!-- faber:" + kind + " v1 -->" }
 
 func (r Record) render(root *os.Root, opts Options) ([]byte, error) {
-	pt := spec.TemplateLanguage(opts.Language) == "pt-BR"
+	pt := lang.Template(opts.Language) == "pt-BR"
 	f := form(r.Kind, opts.Compact, pt)
 	if len(f.sections) == 0 {
 		return nil, fmt.Errorf("no template for %s", r.Kind)
@@ -74,7 +75,7 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, error) {
 	}
 	var body strings.Builder
 	fmt.Fprintf(&body, "%s\n# %s — %s\n\n> %s · %s · `%s`\n", marker(r.Kind), f.title, strings.ReplaceAll(r.ID[11:], "-", " "), draft, opts.Language, r.Path())
-	if r.Kind == Spec {
+	if r.Kind == Requirements {
 		track := opts.Track
 		if opts.Compact {
 			track = "standard (compact)"
@@ -82,7 +83,7 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, error) {
 		fmt.Fprintf(&body, "> Track: %s\n", track)
 	}
 	if scope != nil {
-		fmt.Fprintf(&body, "> Reference spec: `%s`\n", scope.Path)
+		fmt.Fprintf(&body, "> Requirements: `%s`\n", scope.Path)
 	}
 	if r.Kind == Review {
 		body.WriteString("> Phase: ...\n> Revision: ...\n> Verdict: PENDING\n")
@@ -93,7 +94,7 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, error) {
 func (r Record) writeSections(body *strings.Builder, f layout, opts Options, scope *Document, pt bool) {
 	for i, h := range f.sections {
 		fmt.Fprintf(body, "\n## %d. %s\n", i+1, h)
-		if r.Kind == Spec {
+		if r.Kind == Requirements {
 			writeRequirements(body, i, opts.Compact)
 		}
 		if r.Kind == Plan {
@@ -129,9 +130,12 @@ func (r Record) scope(root *os.Root) (*Document, error) {
 	if err != nil {
 		return nil, err
 	}
-	scope := report.Records[Spec]
+	scope := report.Records[Requirements]
+	if scope.State == markdown.Absent {
+		return nil, fmt.Errorf("%s has no requirements yet. Draft them with `faber requirements new %s`", r.ID, r.ID)
+	}
 	if !scope.Valid() {
-		return nil, fmt.Errorf("a recognized specification is required. Run `faber spec check %s`", r.ID)
+		return nil, fmt.Errorf("the requirements of %s are not complete yet. See what is missing with `faber requirements check %s`", r.ID, r.ID)
 	}
 	return scope, nil
 }

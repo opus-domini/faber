@@ -4,7 +4,7 @@ Faber gives every file a place, so nobody has to ask whether something should be
 
 ```text
 your-project/
-├── specs/         Committed. The dated records of each initiative.
+├── specs/         Committed. One dated spec per change, with its records.
 ├── docs/          Committed. What is true today.
 └── .work/         Never committed. Local to each developer.
     ├── tmp/       Disposable: logs, coverage, previews, scratch scripts.
@@ -22,7 +22,7 @@ your-project/
 | An HTML mockup to look at before approving | `.work/tmp/previews/` |
 | A repository cloned to compare approaches | `.work/refs/` |
 | A to-do list or a private thought | `.work/notes/` |
-| A diagram of a design under discussion | Mermaid, inside `spec.md` or `plan.md` |
+| A diagram of a design under discussion | Mermaid, inside `requirements.md` or `plan.md` |
 | The result of a verification | One evidence line in `plan.md`, through [`faber plan record`](../reference/cli.md#faber-plan-record) |
 | A screenshot the user guide needs | `docs/assets/<topic>/` |
 
@@ -78,7 +78,7 @@ A worktree inside the repository would show up in searches, test discovery and l
 
 ## Languages
 
-A team can keep its documentation in English and its initiative records in Portuguese. Choose both when adopting:
+A team can keep its documentation in English and its specs in Portuguese. Choose both when adopting:
 
 ```bash
 faber init --docs-lang en --specs-lang pt-BR
@@ -88,4 +88,4 @@ Afterwards `faber config show` prints them and [`faber config set`](../reference
 
 The skill files themselves stay in English in every repository. See [Languages](../reference/cli.md#languages).
 
-Next: [Initiatives](initiatives.md)
+Next: [Specs](specs.md)

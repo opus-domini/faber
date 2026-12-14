@@ -1,27 +1,28 @@
 <!-- faber:review v1 -->
 # Independent review — consistent artifact commands
 
-> Reference spec: `specs/2026-12/12-consistent-artifact-commands/spec.md`
+> Requirements: `specs/2026-12/12-consistent-artifact-commands/requirements.md`
 > Phase: local
 > Revision: Consistency diff A
 > Verdict: BLOCKED
+> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Executive Summary
 
 Three blockers and one major finding remain open. Two selectors fail on names that already exist, and the structural checks accept contradictory records.
 
-I reproduced the unstaged working diff in a detached sibling, comparing the binary diff, status, contents and modes. The file inventory hashes matched. The records of the other initiatives were unchanged.
+I reproduced the unstaged working diff in a detached sibling, comparing the binary diff, status, contents and modes. The file inventory hashes matched. The records of the other specs were unchanged.
 
 ## 2. Verification by Axis
 
-- **Specification and correctness.** The command matrix is complete. The cases below expose gaps in identity reuse, ID selection and structural checks.
+- **Requirements and correctness.** The command matrix is complete. The cases below expose gaps in identity reuse, ID selection and structural checks.
 - **Architecture and security.** The CLI owns presentation, the domains select records and the Markdown package shares source locations. Writes retain confinement and locking. Read and preview tests preserve existing files.
 - **Test quality.** Isolated `make ci-fast` passed with 88.9% coverage and zero lint issues. Seven named CLI tests below passed through the non-empty runner. Additional cases used disposable projects.
 - **Documentation and operation.** Both desktop captures show twenty commands. I inspected the reported local `make ci-full`, `make fuzz` and the ADR and Mermaid browser checks. Remote CI, installation and publication are outside scope.
 
 ## 3. AC Traceability
 
-- AC-01: FAIL — `TestCrossDayArtifactIdentity` and `TestAmbiguousCreationRequiresDateOrID` cover current names. REV-001 breaks reuse of an existing short slug.
+- AC-01: FAIL — `TestRecordsJoinTheSpecAcrossDays` and `TestSharedSlugNeedsTheFullID` cover current names. REV-001 breaks reuse of an existing short slug.
 - AC-02: FAIL — `TestArtifactRoundTrip` passed on fresh catalogs. REV-002 makes a newly returned ID unusable in a catalog that holds a numeric slug.
 - AC-03: FAIL — `TestResearchSources` and `TestDecisionCatalogCheck` passed. Every repository decision passed. REV-003 and REV-004 expose missed contradictions and incorrect source lines.
 - AC-04: PASS — `TestArtifactGrammar` and `TestShippedSkillOperations` passed. Updating an adopted pt-BR project changed six managed files and the manifest, then nothing. Hashes of team content, research and its existing ADR remained identical.
@@ -30,7 +31,7 @@ I reproduced the unstaged working diff in a detached sibling, comparing the bina
 
 ### REV-001: Existing short slugs fail before lookup [BLOCKER]
 
-At `internal/initiative/initiative.go:167-175`, new-name validation runs before checking established identities. With `specs/2024-01/01-short/research.md`, `research show short` worked and `spec new 2024-01/01-short --dry-run` selected the correct path. `spec new short --dry-run` exited 64. Resolve existing identities before applying fresh-slug rules. Test both directions, ambiguity and explicit dates.
+At `internal/spec/spec.go:167-175`, new-name validation runs before checking established identities. With `specs/2024-01/01-short/research.md`, `research show short` worked and `spec new 2024-01/01-short --dry-run` selected the correct path. `spec new short --dry-run` exited 64. Resolve existing identities before applying fresh-slug rules. Test both directions, ambiguity and explicit dates.
 
 ### REV-002: A numeric slug shadows a new ADR ID [BLOCKER]
 
@@ -56,7 +57,7 @@ Add regression controls, repair the selectors and diagnostics, and repeat the lo
 
 No open or new findings for local integration. The isolated copy matched the whole working diff. Isolated `make ci-fast` passed at 88.9% coverage. Eleven focused CLI tests passed through the non-empty runner. I repeated the four cases and their controls in 40 CLI calls. The supplied logs show successful local `make ci-full`, `make fuzz`, ADR and Mermaid checks and desktop inspection. Remote CI, installation and publication remain outside scope.
 
-- AC-01: PASS — `TestExistingInitiativeNames` and direct checks verified reuse in both directions, explicit date selection and refusal without writes on ambiguity.
+- AC-01: PASS — `TestExistingSpecNames` and direct checks verified reuse in both directions, explicit date selection and refusal without writes on ambiguity.
 
 - AC-02: PASS — `TestArtifactRoundTrip` passed for all five resources. The catalog with a numeric slug returned the correct content by ID.
 

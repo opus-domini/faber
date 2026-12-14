@@ -1,4 +1,4 @@
-package initiative
+package spec
 
 import (
 	"fmt"
@@ -22,7 +22,7 @@ var (
 	looksTask        = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s*(?:\[[^]]{0,1}\](?:\s|$)|\[[^]]*\]\s*M[0-9]+\.|M[0-9]+\.)`)
 )
 
-func (d *Document) inspectSpec(lines []markdown.Line) {
+func (d *Document) inspectRequirements(lines []markdown.Line) {
 	var compact bool
 	var tracks int
 	for _, l := range lines {
@@ -41,7 +41,7 @@ func (d *Document) inspectSpec(lines []markdown.Line) {
 	if tracks != 1 {
 		d.Problem(1, "track", "Declare exactly one track")
 	}
-	d.CheckSections(lines, len(form(Spec, compact, false).sections))
+	d.CheckSections(lines, len(form(Requirements, compact, false).sections))
 
 	sections := map[string]int{"FR": 5, "NFR": 6, "AC": 7}
 	if compact {
@@ -181,7 +181,7 @@ func (d *Document) addItem(l markdown.Line, current string, section int, seen ma
 
 func (d *Document) coverage(scope *Document) {
 	if !scope.Valid() {
-		d.Problem(1, "spec", "Check the associated specification before tracing criteria")
+		d.Problem(1, "requirements", "Check the requirements before tracing criteria")
 		return
 	}
 	if len(d.Items) == 0 {

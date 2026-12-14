@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/safefs"
-	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/internal/templates"
 )
 
@@ -44,11 +44,11 @@ func configuredProject(opts InitOptions) (manifest.ProjectInfo, error) {
 func language(values ...string) (string, error) {
 	for _, value := range values {
 		if value != "" {
-			lang := spec.NormalizeLang(value)
-			return lang, spec.ValidateLang(lang)
+			tag := lang.Normalize(value)
+			return tag, lang.Validate(tag)
 		}
 	}
-	return spec.DefaultLang, nil
+	return lang.Default, nil
 }
 
 func detectCustomSkills(rootFS *os.Root) ([]string, error) {

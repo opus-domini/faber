@@ -28,7 +28,7 @@ Faber asks for process in proportion to risk. So does this repository.
 | Change | What to do |
 |---|---|
 | Small, local fix | Branch, change, `make ci-fast`, pull request. |
-| Feature or behavior change | Specification, plan, implementation and review, each recorded under `specs/`. Use the `faber-*` skills or write the records by hand. |
+| Feature or behavior change | Requirements, plan, implementation and review, each recorded in a spec under `specs/`. Use the `faber-*` skills or write the records by hand. |
 | Cross-cutting or hard to reverse | The same, plus a decision record under `docs/internals/adr/`. |
 
 [Tracks and approvals](docs/workflow/lifecycle.md#proportionality-tracks) explains how to choose.

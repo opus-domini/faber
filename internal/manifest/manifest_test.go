@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/manifest"
-	"github.com/opus-domini/faber/internal/spec"
 )
 
 const valid = `{"schema_version":3,"faber_version":"0.1.0","project":{"docs_lang":"pt-br","specs_lang":"en"},"managed_files":{}}`
@@ -97,10 +97,10 @@ func FuzzParse(f *testing.F) {
 		if strings.TrimSpace(m.FaberVersion) == "" {
 			t.Fatalf("parsed manifest missing required metadata: %+v", m)
 		}
-		if err := spec.ValidateLang(m.Project.DocsLang); err != nil {
+		if err := lang.Validate(m.Project.DocsLang); err != nil {
 			t.Fatalf("parsed invalid docs_lang %q: %v", m.Project.DocsLang, err)
 		}
-		if err := spec.ValidateLang(m.Project.SpecsLang); err != nil {
+		if err := lang.Validate(m.Project.SpecsLang); err != nil {
 			t.Fatalf("parsed invalid specs_lang %q: %v", m.Project.SpecsLang, err)
 		}
 		for k, v := range m.ManagedFiles {

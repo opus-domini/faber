@@ -7,10 +7,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/portal"
 	"github.com/opus-domini/faber/internal/safefs"
-	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/internal/workspace"
 	"github.com/opus-domini/faber/pkg/faber"
 )
@@ -80,7 +80,7 @@ func newDocsCmd() *cobra.Command {
 		Example: "  faber docs init --dry-run\n  faber docs init",
 		Args:    noArgs, RunE: func(cmd *cobra.Command, args []string) error {
 			return withProject(cmd, preview, func(root *os.Root, project manifest.ProjectInfo) error {
-				files, unlinked, err := portal.Init(root, spec.TemplateLanguage(project.DocsLang), preview)
+				files, unlinked, err := portal.Init(root, lang.Template(project.DocsLang), preview)
 				return finishSite(cmd, root.Name(), project.DocsLang, preview, files, unlinked, err)
 			})
 		}}
@@ -244,18 +244,18 @@ func newWorkPrepareCmd() *cobra.Command {
 }
 
 // Keep the draft ID on stdout for command substitution.
-func describeTemplate(cmd *cobra.Command, lang string) {
-	if language := spec.TemplateLanguage(lang); language != lang {
-		cmd.PrintErrf("Using %s template headings for %s content.\n", language, lang)
+func describeTemplate(cmd *cobra.Command, language string) {
+	if template := lang.Template(language); template != language {
+		cmd.PrintErrf("Using %s template headings for %s content.\n", template, language)
 	}
 }
 
-func finishSite(cmd *cobra.Command, dir, lang string, preview bool, files, unlinked []string, err error) error {
+func finishSite(cmd *cobra.Command, dir, language string, preview bool, files, unlinked []string, err error) error {
 	if err != nil && len(files) == 0 {
 		return err
 	}
 	if asJSON(cmd) {
-		result := map[string]any{"ok": err == nil, "files": files, "unlinked": unlinked, dryRunField: preview, "language": lang, "template_language": spec.TemplateLanguage(lang)}
+		result := map[string]any{"ok": err == nil, "files": files, "unlinked": unlinked, dryRunField: preview, "language": language, "template_language": lang.Template(language)}
 		if err != nil {
 			result["failure"] = err.Error()
 		}
@@ -267,7 +267,7 @@ func finishSite(cmd *cobra.Command, dir, lang string, preview bool, files, unlin
 		}
 		return nil
 	}
-	describeTemplate(cmd, lang)
+	describeTemplate(cmd, language)
 	printSite(cmd, dir, preview, err != nil, files, unlinked)
 	return err
 }

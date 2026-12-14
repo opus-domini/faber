@@ -1,4 +1,4 @@
-package initiative
+package spec
 
 import (
 	"bytes"
@@ -91,7 +91,7 @@ func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
 	appended := ending(data, entry)
 	data = append(data, appended...)
 	candidate := Document{source: data}
-	candidate.analyze(Plan, r.Records[Spec])
+	candidate.analyze(Plan, r.Records[Requirements])
 	if !candidate.Valid() {
 		return Edit{}, fmt.Errorf("refusing invalid result: %s", candidate.Issues[0].Message)
 	}

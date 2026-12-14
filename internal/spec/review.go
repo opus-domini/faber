@@ -1,4 +1,4 @@
-package initiative
+package spec
 
 import (
 	"fmt"
@@ -46,7 +46,7 @@ func writeTrace(b *strings.Builder, criteria []string) {
 
 func (d *Document) inspectReview(lines []markdown.Line, scope *Document) {
 	if !scope.Valid() {
-		d.Problem(1, "spec", "Check the associated specification before reviewing")
+		d.Problem(1, "requirements", "Check the requirements before reviewing")
 		return
 	}
 	groups := d.evaluationGroups(lines)

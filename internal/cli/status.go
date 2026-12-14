@@ -9,14 +9,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/opus-domini/faber/internal/initiative"
 	"github.com/opus-domini/faber/internal/portal"
+	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
 func newStatusCmd() *cobra.Command {
-	return &cobra.Command{Use: "status [id-or-slug]", Short: "List initiatives, or show where one stands",
-		Long: "Without an argument, list every initiative under specs/ with its files.\n\n" +
+	return &cobra.Command{Use: "status [id-or-slug]", Short: "List specs, or show where one stands",
+		Long: "Without an argument, list every spec under specs/ with its records.\n\n" +
 			"With an ID or a unique slug, show each record's state and digest, the issues\n" +
 			"its check reports, the review verdicts and the plan items still open.\n\n" +
 			"Start every session here. The digest printed for a record is the --expect\n" +
@@ -30,7 +30,7 @@ func newStatusCmd() *cobra.Command {
 		}, RunE: func(cmd *cobra.Command, args []string) error {
 			return readProject(cmd, func(root *os.Root) error {
 				if len(args) == 0 {
-					entries, err := initiative.Discover(root)
+					entries, err := spec.Discover(root)
 					if err != nil {
 						return err
 					}
@@ -46,12 +46,12 @@ func newStatusCmd() *cobra.Command {
 					out := cmd.OutOrStdout()
 					printTitle(out, commandName(cmd), root.Name())
 					if len(entries) == 0 {
-						_, _ = fmt.Fprintln(out, "No initiatives yet.")
+						_, _ = fmt.Fprintln(out, "No specs yet.")
 						printHint(out, stylerOf(cmd), "Start one with `"+invocation(root.Name())+" spec new <slug>`")
 						return nil
 					}
-					printRows(out, rowIndent, initiativeRows(entries))
-					_, _ = fmt.Fprintln(out, counted(len(entries), "initiative"))
+					printRows(out, rowIndent, specRows(entries))
+					_, _ = fmt.Fprintln(out, counted(len(entries), "spec"))
 					return nil
 				}
 				r, err := inspect(root, args[0])
@@ -61,7 +61,7 @@ func newStatusCmd() *cobra.Command {
 				if asJSON(cmd) {
 					return writeJSON(cmd.OutOrStdout(), r)
 				}
-				records := make([]*initiative.Document, len(recordKinds))
+				records := make([]*spec.Document, len(recordKinds))
 				for i, kind := range recordKinds {
 					records[i] = r.Records[kind]
 				}
@@ -71,25 +71,25 @@ func newStatusCmd() *cobra.Command {
 		}}
 }
 
-func inspect(root *os.Root, query string) (initiative.Report, error) {
-	entry, err := initiative.Resolve(root, query, "")
+func inspect(root *os.Root, query string) (spec.Report, error) {
+	entry, err := spec.Resolve(root, query, "")
 	if err != nil {
-		return initiative.Report{}, err
+		return spec.Report{}, err
 	}
-	return initiative.Inspect(root, entry)
+	return spec.Inspect(root, entry)
 }
 
-// recordKinds is the order in which an initiative's records are shown.
-var recordKinds = []string{initiative.Research, initiative.Spec, initiative.Plan, initiative.Review}
+// recordKinds is the order in which a spec's records are shown.
+var recordKinds = []string{spec.Research, spec.Requirements, spec.Plan, spec.Review}
 
-// initiativeRows gives each kind of record its own column, so a missing one leaves a gap.
-func initiativeRows(entries []initiative.Entry) [][]string {
+// specRows gives each kind of record its own column, so a missing one leaves a gap.
+func specRows(entries []spec.Entry) [][]string {
 	rows := make([][]string, len(entries))
 	for i, e := range entries {
 		rows[i] = []string{e.ID}
 		for _, kind := range recordKinds {
 			file := ""
-			if slices.Contains(e.Files, (initiative.Record{ID: e.ID, Kind: kind}).Path()) {
+			if slices.Contains(e.Files, (spec.Record{ID: e.ID, Kind: kind}).Path()) {
 				file = kind + ".md"
 			}
 			rows[i] = append(rows[i], file)
@@ -100,8 +100,8 @@ func initiativeRows(entries []initiative.Entry) [][]string {
 
 // printRecords reports one record per row: its file, state and digest. Under each row come
 // the lines that need attention: structural issues, review evaluations and open plan items.
-// A record that belongs to an initiative is named by its file, any other by its path.
-func printRecords(cmd *cobra.Command, subject string, records []*initiative.Document) {
+// A record that belongs to a spec is named by its file, any other by its path.
+func printRecords(cmd *cobra.Command, subject string, records []*spec.Document) {
 	out := cmd.OutOrStdout()
 	printTitle(out, commandName(cmd), subject)
 	rows := make([][]string, len(records))
@@ -115,8 +115,8 @@ func printRecords(cmd *cobra.Command, subject string, records []*initiative.Docu
 	}
 }
 
-func printDetails(w io.Writer, d *initiative.Document) {
-	var open []initiative.Item
+func printDetails(w io.Writer, d *spec.Document) {
+	var open []spec.Item
 	if d.Valid() {
 		for _, item := range slices.Concat(d.Items, d.Final) {
 			if !item.Checked {
@@ -173,7 +173,7 @@ func newRecordCheck(kind string) *cobra.Command {
 					}
 					report := entry.Check(body)
 					if !asJSON(cmd) {
-						printRecords(cmd, entry.ID, []*initiative.Document{{Report: report}})
+						printRecords(cmd, entry.ID, []*spec.Document{{Report: report}})
 					}
 					return finishCheck(cmd, decisionArtifact(entry), report)
 				}
@@ -183,7 +183,7 @@ func newRecordCheck(kind string) *cobra.Command {
 				}
 				d := r.Records[kind]
 				if !asJSON(cmd) {
-					printRecords(cmd, r.ID, []*initiative.Document{d})
+					printRecords(cmd, r.ID, []*spec.Document{d})
 				}
 				return finishCheck(cmd, artifact{Kind: kind, ID: r.ID, Path: d.Path}, d)
 			})
