@@ -16,7 +16,7 @@ const (
 func Inventory() []Entry {
 	return []Entry{
 		{
-			Name: "Docsify", Kind: NPM, Package: "docsify", Browser: true,
+			Name: "Docsify", Kind: NPM, Package: "docsify", Repository: "docsifyjs/docsify", Browser: true,
 			Places: []Place{
 				{File: portalLoader, Before: "cdn.jsdelivr.net/npm/docsify@"},
 				// The Go port of Docsify's link and anchor rules names the
@@ -25,11 +25,11 @@ func Inventory() []Entry {
 			},
 		},
 		{
-			Name: "Prism components", Kind: NPM, Package: "prismjs", Browser: true,
+			Name: "Prism components", Kind: NPM, Package: "prismjs", Repository: "PrismJS/prism", Browser: true,
 			Places: []Place{{File: portalLoader, Before: "cdn.jsdelivr.net/npm/prismjs@"}},
 		},
 		{
-			Name: "Mermaid", Kind: NPM, Package: "mermaid", Browser: true,
+			Name: "Mermaid", Kind: NPM, Package: "mermaid", Repository: "mermaid-js/mermaid", Browser: true,
 			Places: []Place{{File: portalMermaid, Before: "cdn.jsdelivr.net/npm/mermaid@"}},
 		},
 		{
@@ -41,7 +41,7 @@ func Inventory() []Entry {
 		},
 		{Name: "Go modules", Kind: GoModule, Modules: goMod},
 		{
-			Name: "golangci-lint", Kind: GitHubRelease, Package: "golangci/golangci-lint",
+			Name: "golangci-lint", Kind: GitHubRelease, Package: "golangci/golangci-lint", Module: "github.com/golangci/golangci-lint",
 			Places: []Place{
 				{File: makefile, Before: "GOLANGCI_LINT_VERSION ?= "},
 				{File: miseFile, Before: `golangci-lint = "`},
@@ -55,15 +55,15 @@ func Inventory() []Entry {
 			},
 		},
 		{
-			Name: "GoReleaser", Kind: GitHubRelease, Package: "goreleaser/goreleaser",
+			Name: "GoReleaser", Kind: GitHubRelease, Package: "goreleaser/goreleaser", Module: "github.com/goreleaser/goreleaser",
 			Places: []Place{{File: releaseFlow, Before: "distribution: goreleaser\n          version: "}},
 		},
 		{
-			Name: "Syft", Kind: GitHubRelease, Package: "anchore/syft",
+			Name: "Syft", Kind: GitHubRelease, Package: "anchore/syft", Module: "github.com/anchore/syft",
 			Places: []Place{{File: releaseFlow, Before: "syft-version: "}},
 		},
 		{
-			Name: "Cosign", Kind: GitHubRelease, Package: "sigstore/cosign",
+			Name: "Cosign", Kind: GitHubRelease, Package: "sigstore/cosign", Module: "github.com/sigstore/cosign",
 			Places: []Place{{File: releaseFlow, Before: "cosign-release: "}},
 		},
 		{Name: "GitHub Actions", Kind: GitHubRelease, Workflows: workflows},

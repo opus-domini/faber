@@ -65,7 +65,7 @@ func portal() map[string]string {
 func portalInventory() []Entry {
 	return []Entry{
 		{Name: "Docsify", Kind: NPM, Package: "docsify", Browser: true, Places: []Place{{File: "shipped/portal.js", Before: "/npm/docsify@"}}},
-		{Name: "lint", Kind: GitHubRelease, Package: "example/lint", Places: []Place{
+		{Name: "lint", Kind: GitHubRelease, Package: "example/lint", Module: "example.org/lint", Places: []Place{
 			{File: "Makefile", Before: "LINT_VERSION ?= "},
 			{File: "mise.toml", Before: `lint = "`},
 		}},
@@ -453,6 +453,9 @@ func TestReadRefusesWhatItCannotPlace(t *testing.T) {
 		{"a directory without a workflow", map[string]string{"flows/readme.txt": "x"}, actions, "flows: no workflow to read"},
 		{"a go.mod that does not parse", map[string]string{"go.mod": "module\nrequire (\n"}, []Entry{{Name: "Go modules", Modules: "go.mod"}}, "go.mod:"},
 		{"an entry with nothing to read", loader, []Entry{{Name: "Nothing"}}, "inventory: Nothing must have places, a go.mod, a directory of workflows or a reason to float, and only one of them"},
+		{"a tool published on GitHub that names no module", map[string]string{"Makefile": "TOOL_VERSION ?= v3.4.0\n"},
+			[]Entry{{Name: "Tool", Kind: GitHubRelease, Package: "example/tool", Places: []Place{{File: "Makefile", Before: "TOOL_VERSION ?= "}}}},
+			"inventory: Tool is published on GitHub and names no Go module, which is where the advisories about it are published"},
 		{"an entry that floats and has a place", loader, []Entry{{Name: "Both", Floats: "why", Places: []Place{{File: "portal.js", Before: "prism@"}}}}, "inventory: Both must have places"},
 	}
 	for _, c := range cases {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,7 +16,7 @@ const (
 	// ExitCurrent: every entry is current, held or floating.
 	ExitCurrent = 0
 	// ExitBehind: an entry is behind, a hold has ended, an advisory affects
-	// a written version or a commit is not the one of its version.
+	// what the browser loads or a commit is not the one of its version.
 	ExitBehind = 1
 	// ExitIncomplete: nothing is behind, and the comparison is not whole: a
 	// source gave no answer or the inventory could not be read.
@@ -71,7 +72,8 @@ func Report(out io.Writer, rows []Row, now time.Time) {
 		_, _ = fmt.Fprintln(out, line)
 		for _, a := range r.Advisories {
 			affected++
-			_, _ = fmt.Fprintf(out, "    %s  %s  %s\n", a.ID, a.Severity, a.Summary)
+			// The Go vulnerability database rates no advisory.
+			_, _ = fmt.Fprintf(out, "    %s\n", strings.Join(slices.DeleteFunc([]string{a.ID, a.Severity, a.Summary}, func(s string) bool { return s == "" }), "  "))
 		}
 		for _, note := range r.Notes {
 			_, _ = fmt.Fprintf(out, "    %s\n", note)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -40,7 +41,8 @@ type reply struct {
 }
 
 // world answers in the place of every source. An address nobody set answers
-// 404, and the last reply set for an address stays.
+// 404, and the last reply set for an address stays. A query sent by POST is
+// known by its address and its body.
 type world struct {
 	t       *testing.T
 	server  *httptest.Server
@@ -54,6 +56,10 @@ func newWorld(t *testing.T) *world {
 	w := &world{t: t, replies: map[string][]reply{}}
 	w.server = httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
 		uri := r.URL.RequestURI()
+		if r.Method == http.MethodPost {
+			body, _ := io.ReadAll(r.Body)
+			uri += " " + string(body)
+		}
 		w.mu.Lock()
 		asked := uri
 		if auth := r.Header.Get("Authorization"); auth != "" {
@@ -84,6 +90,7 @@ func (w *world) sources(token string) Sources {
 		GitHub:  w.server.URL + "/github",
 		GoDev:   w.server.URL + "/godev",
 		GoProxy: w.server.URL + "/proxy",
+		OSV:     w.server.URL + "/osv",
 		Token:   token,
 		Client:  &http.Client{Timeout: 5 * time.Second},
 	}
@@ -185,17 +192,64 @@ func (w *world) golang(current []string, published map[string]string) {
 	w.text("/proxy/golang.org/toolchain/@v/list", strings.Join(lines, "\n")+"\n")
 }
 
-func advisoriesURI(pkg, version string) string {
-	return "/github/advisories?ecosystem=npm&per_page=100&affects=" + url.QueryEscape(pkg+"@"+version)
+func advisoriesURI(ecosystem, kind, pkg, version string) string {
+	return "/github/advisories?ecosystem=" + ecosystem + "&type=" + kind + "&per_page=100&affects=" + url.QueryEscape(pkg+"@"+version)
 }
 
-// advisories publishes the advisories that affect one version of a package.
-func (w *world) advisories(pkg, version string, ids ...string) {
+func ghsa(ids []string) []map[string]any {
 	list := make([]map[string]any, 0, len(ids))
 	for _, id := range ids {
 		list = append(list, map[string]any{"ghsa_id": id, "severity": "medium", "summary": "summary of " + id, "withdrawn_at": nil})
 	}
-	w.json(advisoriesURI(pkg, version), list)
+	return list
+}
+
+// advisories publishes the reviewed advisories that affect one version of a
+// package in GitHub's database, and no report of malware.
+func (w *world) advisories(ecosystem, pkg, version string, ids ...string) {
+	w.json(advisoriesURI(ecosystem, "reviewed", pkg, version), ghsa(ids))
+	w.json(advisoriesURI(ecosystem, "malware", pkg, version), ghsa(nil))
+}
+
+// malware publishes reports of malware about one version of a package.
+func (w *world) malware(ecosystem, pkg, version string, ids ...string) {
+	w.json(advisoriesURI(ecosystem, "malware", pkg, version), ghsa(ids))
+}
+
+func repositoryURI(repo string) string {
+	return "/github/repos/" + repo + "/security-advisories?state=published&per_page=100"
+}
+
+// repositoryAdvisory is the advisory GHSA-rrrr-rrrr-rrrr, which a repository
+// published itself about one package of an ecosystem.
+func repositoryAdvisory(ecosystem, ranges string) map[string]any {
+	const id = "GHSA-rrrr-rrrr-rrrr"
+	return map[string]any{"ghsa_id": id, "severity": "medium", "summary": "summary of " + id, "withdrawn_at": nil,
+		"vulnerabilities": []map[string]any{{"package": map[string]string{"ecosystem": ecosystem, "name": "pkg"}, "vulnerable_version_range": ranges}}}
+}
+
+// published sets the advisories a repository published itself.
+func (w *world) published(repo string, advisories ...map[string]any) {
+	if advisories == nil {
+		advisories = []map[string]any{}
+	}
+	w.json(repositoryURI(repo), advisories)
+}
+
+func osvQuery(name, version string) string {
+	return `/osv/v1/query {"version":"` + version + `","package":{"name":"` + name + `","ecosystem":"Go"}}`
+}
+
+// goAdvisories publishes the advisories of the Go vulnerability database that
+// affect the standard library of one version of Go, and none about its
+// toolchain.
+func (w *world) goAdvisories(version string, ids ...string) {
+	vulns := make([]map[string]any, 0, len(ids))
+	for _, id := range ids {
+		vulns = append(vulns, map[string]any{"id": id, "summary": "summary of " + id})
+	}
+	w.json(osvQuery("stdlib", version), map[string]any{"vulns": vulns})
+	w.text(osvQuery("toolchain", version), "{}")
 }
 
 func (w *world) commit(repo, tag, hash string) {

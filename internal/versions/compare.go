@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"sort"
 	"strings"
 	"time"
+
+	"golang.org/x/mod/semver"
 )
 
 // State is what the comparison says about one entry.
@@ -48,12 +51,15 @@ type Row struct {
 	// empty when the source gave none.
 	Counts string
 	// Advisories are the published ones that affect the written version.
+	// They fail an entry the browser loads, and they are named for every
+	// entry.
 	Advisories []Advisory
 	// Notes say what a reader needs beyond the state: the release that is
 	// waiting, the hold, the answer that is missing.
 	Notes []string
 	// Wrong is true when the entry fails for a reason the state does not
-	// show: an advisory, or a commit that is not the one of its version.
+	// show: an advisory that affects what the browser loads, or a commit
+	// that is not the one of its version.
 	Wrong bool
 }
 
@@ -80,16 +86,10 @@ func (s Sources) compare(ctx context.Context, l Listed, now time.Time) Row {
 	if err != nil {
 		return Row{Listed: l, State: NoAnswer, Notes: []string{err.Error()}}
 	}
-	var (
-		advisories []Advisory
-		fixed      string
-		unknown    []string
-	)
-	if l.Entry.Browser {
-		advisories, fixed, err = s.advisories(ctx, l.Entry.Package, written, answer, now)
-		if err != nil {
-			unknown = append(unknown, "the advisories of this version are not known: "+err.Error())
-		}
+	var unknown []string
+	advisories, fixed, err := s.advisories(ctx, l.Entry, written, answer, now)
+	if err != nil {
+		unknown = append(unknown, "the advisories of this version are not known: "+err.Error())
 	}
 	row := decide(l, answer, advisories, fixed, now)
 	// The hash of an action is what runs, and its comment is what this
@@ -117,33 +117,121 @@ func (s Sources) compare(ctx context.Context, l Listed, now time.Time) Row {
 // advisories returns the published advisories that affect the written
 // version and, when there are some, the newest release still waiting that at
 // least one of them no longer affects.
-func (s Sources) advisories(ctx context.Context, pkg, written string, answer Answer, now time.Time) ([]Advisory, string, error) {
-	affecting, err := s.Advisories(ctx, pkg, written)
-	if err != nil || len(affecting) == 0 {
+func (s Sources) advisories(ctx context.Context, e Entry, written string, answer Answer, now time.Time) ([]Advisory, string, error) {
+	affecting := s.lookup(ctx, e)
+	found, err := affecting(written)
+	if err != nil || len(found) == 0 {
 		return nil, "", err
 	}
 	for _, r := range answer.Releases {
 		if compare(r.Version, written) <= 0 || !now.Before(r.Published.Add(Wait)) {
 			break
 		}
-		still, err := s.Advisories(ctx, pkg, r.Version)
+		still, err := affecting(r.Version)
 		if err != nil {
-			return affecting, "", err
+			return found, "", err
 		}
-		for _, a := range affecting {
+		for _, a := range found {
 			if !slices.ContainsFunc(still, func(b Advisory) bool { return b.ID == a.ID }) {
-				return affecting, r.Version, nil
+				return found, r.Version, nil
 			}
 		}
 	}
-	return affecting, "", nil
+	return found, "", nil
+}
+
+// lookup returns what tells which advisories affect a version of an entry.
+// The database that publishes them answers first: the Go vulnerability
+// database for Go, and the advisory database of GitHub for the rest. Then
+// come the advisories the repository of the entry published itself and
+// GitHub has not reviewed, read with the ranges the repository writes. The
+// repository is asked once, and GitHub once for each of its advisories.
+func (s Sources) lookup(ctx context.Context, e Entry) func(version string) ([]Advisory, error) {
+	var (
+		published []Published
+		asked     bool
+		reviewed  = map[string]bool{}
+	)
+	repo, ecosystem := repositoryOf(e)
+	return func(version string) ([]Advisory, error) {
+		found, err := s.affecting(ctx, e, ecosystem, version)
+		if err != nil || repo == "" {
+			return found, err
+		}
+		if !asked {
+			if published, err = s.RepositoryAdvisories(ctx, repo, ecosystem); err != nil {
+				return nil, err
+			}
+			asked = true
+		}
+		for _, p := range published {
+			if !p.Affects(version) || slices.ContainsFunc(found, func(a Advisory) bool { return a.ID == p.ID }) {
+				continue
+			}
+			known, ok := reviewed[p.ID]
+			if !ok {
+				if known, err = s.Reviewed(ctx, p.ID); err != nil {
+					return nil, err
+				}
+				reviewed[p.ID] = known
+			}
+			if !known {
+				found = append(found, p.Advisory)
+			}
+		}
+		sort.Slice(found, func(i, j int) bool { return found[i].ID < found[j].ID })
+		return found, nil
+	}
+}
+
+// repositoryOf names the GitHub repository that publishes the advisories of
+// an entry, when there is one, and the ecosystem the databases file the entry
+// under: npm, go or actions.
+func repositoryOf(e Entry) (repo, ecosystem string) {
+	switch {
+	case e.Kind == GoToolchain:
+		return "", "Go"
+	case e.Kind == NPM:
+		return e.Repository, "npm"
+	case e.Kind == GoModule:
+		if parts := strings.Split(e.Package, "/"); len(parts) >= 3 && parts[0] == "github.com" {
+			return parts[1] + "/" + parts[2], "go"
+		}
+		return "", "go"
+	case e.Module != "":
+		return e.Package, "go"
+	}
+	return e.Package, "actions"
+}
+
+// affecting asks the database that publishes the advisories of an entry
+// which of them affect one version. A tool is known there by the module it is
+// built from, whose path ends in the major version from 2 on, and an action
+// by its repository.
+func (s Sources) affecting(ctx context.Context, e Entry, ecosystem, version string) ([]Advisory, error) {
+	switch {
+	case e.Kind == GoToolchain:
+		return s.GoAdvisories(ctx, version)
+	case e.Module != "":
+		return s.Advisories(ctx, ecosystem, withMajor(e.Module, version), version)
+	}
+	return s.Advisories(ctx, ecosystem, e.Package, version)
+}
+
+// withMajor is the path of a module at a version: from version 2 on, the path
+// ends in its major version.
+func withMajor(module, version string) string {
+	if major := semver.Major("v" + version); major != "v0" && major != "v1" {
+		return module + "/" + major
+	}
+	return module
 }
 
 // decide gives an entry its state from what its source answered. fixed is a
 // release still waiting that fixes an advisory of the written version: it
 // counts at once.
 func decide(l Listed, answer Answer, advisories []Advisory, fixed string, now time.Time) Row {
-	row := Row{Listed: l, State: Current, Advisories: advisories, Wrong: len(advisories) > 0}
+	row := Row{Listed: l, State: Current, Advisories: advisories, Wrong: l.Entry.Browser && len(advisories) > 0}
 	written := bare(l.Version())
 	like := func(version string) string { return strings.TrimSuffix(l.Version(), written) + version }
 
