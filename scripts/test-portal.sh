@@ -83,7 +83,7 @@ clean_console
 # names. Two slips are in the settings on purpose and must not take the site down: one
 # plugin named outside a list, and an empty entry in the list of languages.
 mkdir -p "$project/docs/assets/css" "$project/docs/assets/js" "$project/docs/assets/images"
-printf ':root {\n  --accent: #f59e0b;\n}\n' >"$project/docs/assets/css/site.css"
+printf ':root {\n  --accent: #f59e0b;\n  --warn-accent: #22c55e;\n}\n' >"$project/docs/assets/css/site.css"
 printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>\n' >"$project/docs/assets/images/logo.svg"
 cat >"$project/docs/assets/js/team.js" <<'EOF'
 window.$docsify.plugins = (window.$docsify.plugins || []).concat(hook => {
@@ -135,7 +135,7 @@ if [ ! -s "$work/late.port" ]; then
 	printf 'The server of the late language did not start.\n' >&2
 	exit 1
 fi
-printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n\n?> Uma nota do time.\n' >"$project/docs/exemplo.md"
+printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n\n?> Uma nota do time.\n\n!> Um aviso do time.\n' >"$project/docs/exemplo.md"
 cat >"$project/docs/index.html" <<'EOF'
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -207,10 +207,12 @@ browser eval '
 	expect("logo", new URL(document.querySelector(".app-name-link img").src).pathname, "/assets/images/logo.svg");
 	expect("repository link", document.querySelector("a.github-corner").href, "https://github.com/acme/pedidos");
 	expect("accent", getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), "#f59e0b");
-	// One value moves every tint: a note is drawn over the color of the team.
+	// One value moves every tint: a note and a warning are drawn over the colors of the team.
 	const probe = document.body.appendChild(document.createElement("span"));
-	probe.style.background = "color-mix(in srgb, #f59e0b 6%, transparent)";
-	expect("tint of a note", getComputedStyle(document.querySelector(".markdown-section p.warn")).backgroundColor, getComputedStyle(probe).backgroundColor);
+	for (const [what, selector, mix] of [["tint of a note", "p.warn", "#f59e0b 6%"], ["wash of a warning", "p.tip", "#22c55e 8%"]]) {
+		probe.style.background = "color-mix(in srgb, " + mix + ", transparent)";
+		expect(what, getComputedStyle(document.querySelector(".markdown-section " + selector)).backgroundColor, getComputedStyle(probe).backgroundColor);
+	}
 	probe.remove();
 	for (const tint of ["--accent-soft", "--accent-ring"]) {
 		const value = getComputedStyle(document.documentElement).getPropertyValue(tint);

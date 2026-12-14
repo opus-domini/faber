@@ -127,7 +127,7 @@ Every claim this documentation makes about the mechanics has a test that would f
 | `docs init` checks the directories of the team's files before it records the portal | `TestDocsInitChecksEveryDestinationFirst` (`internal/cli`) |
 | A recording that stops halfway records nothing, and the next run finishes it | `TestInterruptedPortalRecordsNothing` (`internal/updater`) |
 | Whether a write could start is read from the closest directory that exists | `TestCheckWritableReadsTheClosestExistingParent` (`internal/safefs`) |
-| One variable moves every tint of the accent in the theme | `TestThemeMixesItsTintsFromTheAccent` (`internal/templates`) |
+| No rule of the theme writes the accent or the warning color as a literal, in hex digits or as `rgb()` channels, so one variable moves every tint | `TestThemeMixesEveryTintFromItsVariable` (`internal/templates`) |
 | A portal file holds nothing of the repository it is in | `TestPortalFilesAreTheSameEverywhere` and `TestUpdateIgnoresTheDirectoryName` (`internal/cli`) |
 | A manifest of the previous schema is still read | `TestManifestReadsThePreviousSchema` (`internal/manifest`) |
 | The next update raises a manifest of the previous schema | `TestUpdateRaisesThePreviousSchema` (`internal/updater`) |

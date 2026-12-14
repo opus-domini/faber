@@ -1,7 +1,6 @@
 package templates_test
 
 import (
-	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -10,10 +9,12 @@ import (
 	"github.com/opus-domini/faber/internal/templates"
 )
 
-// A team changes the accent color of its site with one variable. A tint written as a
-// literal color would stay behind in the shipped one, so the theme mixes every tint from
-// --accent. The status colors of the decision catalog are colors of their own.
-func TestThemeMixesItsTintsFromTheAccent(t *testing.T) {
+// A team changes a color of its site with one variable of the theme. A tint written as a
+// literal color would stay behind in the shipped one, so the theme mixes every tint of
+// the accent from --accent and every wash of a warning from --warn-accent. No rule may
+// write either color in any spelling. The palette at the top declares its colors, and the
+// colors of highlighted code are a palette of their own.
+func TestThemeMixesEveryTintFromItsVariable(t *testing.T) {
 	files, err := templates.PortalFiles()
 	if err != nil {
 		t.Fatal(err)
@@ -24,22 +25,37 @@ func TestThemeMixesItsTintsFromTheAccent(t *testing.T) {
 			theme = string(file.Content)
 		}
 	}
-	accent := regexp.MustCompile(`(?m)^\s*--accent:\s*#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2});$`).FindStringSubmatch(theme)
-	if accent == nil {
-		t.Fatal("the theme declares no --accent as a six-digit color")
-	}
-	var channels []string
-	for _, hex := range accent[1:] {
-		value, err := strconv.ParseUint(hex, 16, 8)
-		if err != nil {
-			t.Fatal(err)
+	lines := strings.Split(theme, "\n")
+	for _, name := range []string{"--accent", "--warn-accent"} {
+		declared := regexp.MustCompile(`(?m)^\s*` + name + `:\s*#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2});$`).FindStringSubmatch(theme)
+		if declared == nil {
+			t.Fatalf("the theme declares no %s as a six-digit color", name)
 		}
-		channels = append(channels, strconv.FormatUint(value, 10))
-	}
-	literal := fmt.Sprintf("rgba(%s,", strings.Join(channels, ", "))
-	for number, line := range strings.Split(theme, "\n") {
-		if strings.Contains(line, literal) && !strings.HasPrefix(strings.TrimSpace(line), "--status-") {
-			t.Errorf("theme.css:%d writes a tint of the accent as a literal color: %s", number+1, strings.TrimSpace(line))
+		var channels []string
+		for _, hex := range declared[1:] {
+			value, err := strconv.ParseUint(hex, 16, 8)
+			if err != nil {
+				t.Fatal(err)
+			}
+			channels = append(channels, strconv.FormatUint(value, 10))
+		}
+		// The color as hex digits, with or without an alpha, or as the channels of rgb().
+		literal := regexp.MustCompile(`(?i)#` + strings.Join(declared[1:], "") + `|rgba?\(\s*` + strings.Join(channels, `\s*[, ]\s*`) + `\b`)
+		rule, pending := "", ""
+		for number, line := range lines {
+			text := strings.TrimSpace(line)
+			switch {
+			case strings.HasSuffix(text, "{"):
+				rule, pending = pending+text, ""
+			case strings.HasSuffix(text, ","):
+				pending += text
+			case text == "}":
+				rule, pending = "", ""
+			}
+			if !literal.MatchString(text) || strings.HasPrefix(text, "--") || strings.HasPrefix(rule, ".token.") {
+				continue
+			}
+			t.Errorf("theme.css:%d writes the color of %s as a literal: %s", number+1, name, text)
 		}
 	}
 	for _, name := range []string{"--accent-soft", "--accent-ring"} {
