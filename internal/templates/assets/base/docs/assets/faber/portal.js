@@ -177,9 +177,9 @@
   document.body.prepend(skipLink);
 
   // The team's choices about the portal are in window.$docsify.portal. It lists its own
-  // scripts there: plugins load before Docsify, languages after it. An entry is a path, or an object with src and integrity. One
-  // entry outside a list counts as a list of one and an empty entry is skipped, so a slip
-  // does not take the site down.
+  // scripts there: plugins load before Docsify, languages after it. An entry is a path, or
+  // an object with src and integrity. One entry outside a list counts as a list of one and
+  // an empty entry is skipped, so a slip does not take the site down.
   const here = document.currentScript.src;
   const listed = entries => [].concat(entries || []).filter(Boolean);
   const own = entry => {
