@@ -1,0 +1,56 @@
+# ADR 0009 — The portal has two owners
+
+- **Status:** Accepted
+- **Date:** 2026-12-14
+
+## 1. Context
+
+`faber docs init` created the portal once and left every file to the team. `faber update` never wrote under `docs/`, so a fix to the theme or to a script reached only the portals created after it. Each repository kept the generation of the portal it started with.
+
+One file made a shared rule impossible. `docs/index.html` held what only a team can decide, such as the title, the logo and the repository link, next to what only Faber can keep right: the Docsify and Prism versions, their integrity hashes and the list of scripts. Updating the second part meant rewriting the first.
+
+Faber's own site already treated the theme and the scripts as shipped files. A contract test held them equal to the embedded ones, a guarantee no other repository had.
+
+## 2. Decision
+
+The portal has two owners, divided by path.
+
+| Owner | Files | Written |
+|---|---|---|
+| The team | `docs/index.html`, the sidebar, the home page, the decision catalog, every Markdown page and every asset of its own | Once, by `faber docs init`, when the file is missing. Never rewritten. |
+| Faber | The files directly inside `docs/assets/faber/`: the theme, the loader and the scripts | By `faber docs init`, then by every `faber update`. |
+
+The page loads one script, `docs/assets/faber/portal.js`. That loader carries the versions, the integrity hashes and the list of scripts, and it reads the team's settings from the page. A setting in the page wins over the shipped one. A team changes the site in its page and in files the page loads, never in a portal file.
+
+The portal files are [managed files](../../reference/manifest.md#managed-files), the same bytes in every repository. `faber docs init` records them in `.faber.json`. From then on the rules of [ADR 0002](0002-file-ownership.md) apply to them in the same batch as the skills: an untouched file is replaced, an edited one is a conflict that stops the whole update, and `faber check` holds each one to its digest.
+
+Faber owns a portal only where the manifest says so.
+
+- A site the manifest does not record is never written, whatever it keeps at those paths.
+- `faber docs init` refuses a `docs/index.html` that is not the page it writes while the manifest records no portal. It compares bytes and never reads a page to guess where it came from.
+- `faber docs eject` stops recording the portal and touches no file.
+
+The manifest schema becomes 4 with the same fields. A release that knows only schema 3 then refuses the file and names the upgrade. Left at 3, it would report the portal paths as damage to repair.
+
+## 3. Alternatives considered
+
+| Alternative | Why not |
+|---|---|
+| Keep the portal as files written once | Every fix stops at the portals that exist. The repositories drift apart, and nobody can say which generation a site runs. |
+| A separate `faber docs update` | One job split across two commands. Someone who runs `faber update` expects everything Faber installed to be current. |
+| Manage `docs/index.html` too, with a marked region for the team | A merge inside one file. A title or a logo would sit beside text Faber rewrites, and one misplaced edit would be a conflict. |
+| Generate the page from settings in `.faber.json` | The manifest would turn into the configuration of a site, and a team would lose plain HTML for what HTML already does. |
+| Recognize a portal of an earlier release and convert it | It guesses ownership from content. A page that a team edited could be taken for one Faber wrote. |
+| Ship a style sheet for the team's overrides | A file that exists only to be edited comes back each time someone deletes it. A team links its own. |
+
+## 4. Consequences
+
+A fix to the theme or to a script reaches every recorded portal with the next `faber update`, and `faber check` in CI shows when someone edited a portal file.
+
+A repository with a recorded portal has nineteen managed files where it had eleven. An edit to one of the eight is a conflict: the team moves it to a file of its own, or [takes the portal back](../../project/documentation.md#take-the-portal-back) and maintains the site alone.
+
+A portal created before this decision stays the team's until the team [hands it over](../../guides/upgrades.md#hand-an-earlier-portal-to-faber). The steps are manual on purpose: they are the moment a team says which of its files Faber may replace.
+
+The first page waits for the loader to finish its queue of scripts, because a script added by another script does not hold the renderer back. The site still needs JavaScript to show a page. The title, the description, the icon and the social preview stay static HTML in the team's page.
+
+[ADR Index](./)

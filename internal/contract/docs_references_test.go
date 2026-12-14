@@ -127,9 +127,9 @@ type docsChecker struct {
 // TestDocsReferences checks sidebar sections, links, assets, anchors, cited
 // tests and packages, and the managed-file table against the repository.
 func TestDocsReferences(t *testing.T) {
-	harness, err := templates.CanonicalHarnessFiles()
+	managed, err := templates.InstalledFiles(true)
 	if err != nil {
-		t.Fatalf("CanonicalHarnessFiles: %v", err)
+		t.Fatalf("InstalledFiles: %v", err)
 	}
 	root, err := os.OpenRoot(filepath.Join("..", ".."))
 	if err != nil {
@@ -137,7 +137,7 @@ func TestDocsReferences(t *testing.T) {
 	}
 	defer func() { _ = root.Close() }()
 
-	report, err := checkDocsReferences(root.FS(), harness)
+	report, err := checkDocsReferences(root.FS(), managed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func TestDocsReferences(t *testing.T) {
 
 // checkDocsReferences scans docs/**/*.md and the root Markdown files of the
 // repository in repo and returns every reference it cannot resolve.
-func checkDocsReferences(repo fs.FS, harness []templates.File) (docsReferenceReport, error) {
+func checkDocsReferences(repo fs.FS, managed []templates.File) (docsReferenceReport, error) {
 	c := &docsChecker{repo: repo, docs: map[string]*mdDoc{}}
 
 	var docsFiles []string
@@ -209,7 +209,7 @@ func checkDocsReferences(repo fs.FS, harness []templates.File) (docsReferenceRep
 		c.checkCitedTests(doc)
 	}
 	c.checkClaimsTable()
-	c.checkManagedFilesTable(harness)
+	c.checkManagedFilesTable(managed)
 	return c.report, nil
 }
 
@@ -640,10 +640,10 @@ func (c *docsChecker) checkClaimsTable() {
 }
 
 // checkManagedFilesTable requires the Managed files table to list exactly the
-// managed harness files, marking executable ones with a Role cell that starts
-// with "Executable (`+x`)". .faber.json is not a managed file, so it must not
-// appear as a row.
-func (c *docsChecker) checkManagedFilesTable(harness []templates.File) {
+// files a manifest may record, the harness and the portal, marking executable
+// ones with a Role cell that starts with "Executable (`+x`)". .faber.json is
+// not a managed file, so it must not appear as a row.
+func (c *docsChecker) checkManagedFilesTable(managed []templates.File) {
 	doc, rows, ok := c.sectionTable(manifestPage, managedHeading)
 	if !ok {
 		return
@@ -653,7 +653,7 @@ func (c *docsChecker) checkManagedFilesTable(harness []templates.File) {
 		return
 	}
 	executable := map[string]bool{}
-	for _, f := range harness {
+	for _, f := range managed {
 		executable[f.Path] = f.Executable
 	}
 	seen := map[string]bool{}
@@ -669,9 +669,9 @@ func (c *docsChecker) checkManagedFilesTable(harness []templates.File) {
 			continue
 		}
 		seen[p] = true
-		wantExec, managed := executable[p]
-		if !managed {
-			c.problemf("%s:%d: `%s` is not a managed harness file (templates.CanonicalHarnessFiles)", doc.path, row.line, p)
+		wantExec, shipped := executable[p]
+		if !shipped {
+			c.problemf("%s:%d: `%s` is not a managed file (templates.InstalledFiles)", doc.path, row.line, p)
 			continue
 		}
 		switch gotExec := strings.HasPrefix(row.cells[1], executableLabel); {
@@ -681,9 +681,9 @@ func (c *docsChecker) checkManagedFilesTable(harness []templates.File) {
 			c.problemf("%s:%d: `%s` is not executable (File.Executable), so its Role cell must not start with %q", doc.path, row.line, p, executableLabel)
 		}
 	}
-	for _, f := range harness {
+	for _, f := range managed {
 		if !seen[f.Path] {
-			c.problemf("%s: %q table is missing the managed harness file `%s`", doc.path, managedHeading, f.Path)
+			c.problemf("%s: %q table is missing the managed file `%s`", doc.path, managedHeading, f.Path)
 		}
 	}
 }

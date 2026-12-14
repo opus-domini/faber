@@ -378,7 +378,7 @@ func TestDocsReferencesDetectsBreakage(t *testing.T) {
 		{
 			name:  "managed file missing from the table",
 			drift: []templates.File{{Path: "scripts/run.sh", Executable: true}, {Path: "specs/README.md"}, {Path: "internal/contract/docs_test.go"}},
-			want:  []string{"table is missing the managed harness file `internal/contract/docs_test.go`"},
+			want:  []string{"table is missing the managed file `internal/contract/docs_test.go`"},
 		},
 		{
 			name: "extra row and wrong executable marker",
@@ -388,7 +388,7 @@ func TestDocsReferencesDetectsBreakage(t *testing.T) {
 				return strings.Replace(s, "| `scripts/run.sh` | Executable (`+x`): runs things |", "| `scripts/run.sh` | Runs things |", 1)
 			},
 			want: []string{
-				"`.faber.json` is not a managed harness file",
+				"`.faber.json` is not a managed file",
 				"`specs/README.md` is not executable (File.Executable)",
 				"`scripts/run.sh` is executable (File.Executable)",
 			},

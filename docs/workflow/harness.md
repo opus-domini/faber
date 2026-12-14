@@ -70,4 +70,4 @@ The harness works if a different agent can continue the work. Close the old conv
 
 A good answer cites a specific record, names a condition nobody verified and identifies the next action someone authorized. An agent that cannot recover a decision should ask before acting on it.
 
-[Pick a track](lifecycle.md#proportionality-tracks) · [See the eleven managed files](../reference/manifest.md#managed-files) · [Prove a check works](../guides/verification.md)
+[Pick a track](lifecycle.md#proportionality-tracks) · [See the managed files](../reference/manifest.md#managed-files) · [Prove a check works](../guides/verification.md)
