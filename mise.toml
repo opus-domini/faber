@@ -1,6 +1,6 @@
 [tools]
+# Copies for mise. go.mod names the Go version and the Makefile the two tools,
+# and TestCopiesOfAVersionAgree fails when a copy differs.
 go = "1.27.5"
-
-# Keep in sync with the Makefile defaults.
 golangci-lint = "2.15.0"                          # GOLANGCI_LINT_VERSION
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0" # GOVULNCHECK_VERSION
