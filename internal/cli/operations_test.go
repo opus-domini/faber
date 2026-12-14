@@ -3,14 +3,20 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
+	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/safefs"
+	"github.com/opus-domini/faber/internal/templates"
 )
 
 func putFile(t *testing.T, name, content string) {
@@ -109,20 +115,55 @@ func TestOptionalPortal(t *testing.T) {
 	cliResult(t, 64, "docs", "serve", "--port", "65536")
 }
 
+// A site Faber did not write stays as it is: docs init refuses it before any write and
+// names the way to hand it over. The steps it names then work.
 func TestExistingSite(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cliResult(t, 0, "init")
+	recorded := readFile(t, ".faber.json")
 	putFile(t, "docs/index.html", "custom site")
+	for _, args := range [][]string{{"docs", "init"}, {"docs", "init", "--dry-run"}} {
+		told := cliError(t, args...)
+		if !strings.Contains(told, "Error: docs/index.html is not the page Faber writes, and .faber.json records no portal\n") ||
+			!strings.Contains(told, "Hint: To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new page\n") {
+			t.Fatalf("%v: %s", args, told)
+		}
+		assertMissing(t, "docs/assets")
+		assertFile(t, "docs/index.html", "custom site")
+		assertFile(t, ".faber.json", recorded)
+	}
 	cliResult(t, 1, "docs", "init", "--json")
-	assertMissing(t, "docs/assets")
-	assertFile(t, "docs/index.html", "custom site")
+
+	// A file inside Faber's directory that Faber did not install is never taken over.
 	if err := os.Remove("docs/index.html"); err != nil {
+		t.Fatal(err)
+	}
+	putFile(t, "docs/assets/faber/theme.css", "the team's theme")
+	for _, args := range [][]string{{"docs", "init"}, {"docs", "init", "--dry-run"}} {
+		told := cliError(t, args...)
+		if !strings.Contains(told, "Error: docs/assets/faber/ holds files that differ from the ones Faber ships, and .faber.json does not record them: docs/assets/faber/theme.css\n") ||
+			!strings.Contains(told, "Hint: Move the named files out of that directory, which belongs to Faber, then run `faber docs init` again\n") {
+			t.Fatalf("%v: %s", args, told)
+		}
+		assertMissing(t, "docs/index.html")
+		assertMissing(t, "docs/assets/faber/portal.js")
+		assertFile(t, "docs/assets/faber/theme.css", "the team's theme")
+		assertFile(t, ".faber.json", recorded)
+	}
+
+	// Following both hints hands the site over, around the Markdown the team already has.
+	if err := os.Rename("docs/assets/faber/theme.css", "docs/assets/theme.css"); err != nil {
 		t.Fatal(err)
 	}
 	putFile(t, "docs/_sidebar.md", "- [Intro](/intro.md)")
 	putFile(t, "docs/intro.md", "intro")
 	cliResult(t, 0, "docs", "init")
 	assertMissing(t, "docs/internals")
+	assertFile(t, "docs/assets/theme.css", "the team's theme")
+	if !strings.Contains(readFile(t, ".faber.json"), `"docs/assets/faber/theme.css"`) {
+		t.Fatal("the portal was not recorded")
+	}
+	cliResult(t, 0, "check")
 	assertFile(t, "docs/_sidebar.md", "- [Intro](/intro.md)")
 	cliResult(t, 0, "docs", "check", "--json")
 	// A page the sidebar does not link never fails docs init. A dry run and a
@@ -153,6 +194,255 @@ func TestExistingSite(t *testing.T) {
 		t.Fatal(out)
 	}
 	cliResult(t, 0, "docs", "check")
+}
+
+func readFile(t *testing.T, name string) string {
+	t.Helper()
+	raw, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(raw)
+}
+
+// siteOutcome is what docs init reports with --json.
+type siteOutcome struct {
+	Files, Recorded, Unlinked []string
+}
+
+func docsInit(t *testing.T, args ...string) siteOutcome {
+	t.Helper()
+	var outcome siteOutcome
+	if err := json.Unmarshal([]byte(cliResult(t, 0, append([]string{"docs", "init", "--json"}, args...)...)), &outcome); err != nil {
+		t.Fatal(err)
+	}
+	return outcome
+}
+
+// managedFiles returns the digests the manifest of the working directory records.
+func managedFiles(t *testing.T) map[string]string {
+	t.Helper()
+	var m struct {
+		ManagedFiles map[string]string `json:"managed_files"`
+	}
+	if err := json.Unmarshal([]byte(readFile(t, ".faber.json")), &m); err != nil {
+		t.Fatal(err)
+	}
+	return m.ManagedFiles
+}
+
+// siteFiles returns the bytes of every file below docs/, keyed by slash path.
+func siteFiles(t *testing.T) map[string]string {
+	t.Helper()
+	files := map[string]string{}
+	err := filepath.WalkDir("docs", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		files[filepath.ToSlash(name)] = readFile(t, name)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return files
+}
+
+// docs init creates the portal in two parts and records only Faber's: every portal file
+// with its digest, and no file of the team.
+func TestDocsInitRecordsThePortal(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	adopted := readFile(t, ".faber.json")
+	if out := cliResult(t, 0, "check"); !strings.Contains(out, "11 managed files verified") {
+		t.Fatal(out)
+	}
+	shipped, err := templates.PortalFiles()
+	if err != nil || len(shipped) < 2 {
+		t.Fatalf("portal files: %d %v", len(shipped), err)
+	}
+	// A portal file that is already there with the shipped bytes is recorded, not created.
+	present := shipped[0]
+	putFile(t, present.Path, string(present.Content))
+
+	preview := docsInit(t, "--dry-run")
+	if len(preview.Recorded) != len(shipped) || slices.Contains(preview.Files, present.Path) || !slices.Contains(preview.Files, "docs/index.html") {
+		t.Fatalf("dry run: %+v", preview)
+	}
+	if text := cliResult(t, 0, "docs", "init", "--dry-run"); !strings.Contains(text, "\n  Would create  "+shipped[1].Path+"\n") ||
+		strings.Contains(text, present.Path) || !strings.HasSuffix(text, "\n  Would write   .faber.json\nDry run. No files written.\n") {
+		t.Fatal(text)
+	}
+	assertMissing(t, "docs/index.html")
+	assertMissing(t, shipped[1].Path)
+	assertFile(t, ".faber.json", adopted)
+
+	created := docsInit(t)
+	if !slices.Equal(created.Files, preview.Files) || !slices.Equal(created.Recorded, preview.Recorded) {
+		t.Fatalf("the real run differs from the dry run:\n%+v\n%+v", created, preview)
+	}
+	managed, site := managedFiles(t), siteFiles(t)
+	if len(managed) != 11+len(shipped) || len(site) != len(created.Files)+1 {
+		t.Fatalf("%d managed files, %d site files", len(managed), len(site))
+	}
+	for _, file := range shipped {
+		if managed[file.Path] != manifest.HashContent([]byte(site[file.Path])) || site[file.Path] != string(file.Content) || !slices.Contains(created.Recorded, file.Path) {
+			t.Errorf("%s is not recorded with the digest of the shipped file", file.Path)
+		}
+		delete(site, file.Path)
+	}
+	if len(site) == 0 {
+		t.Fatal("docs init wrote no file of the team")
+	}
+	for name := range site {
+		if _, recorded := managed[name]; recorded {
+			t.Errorf("the manifest records %s, which belongs to the team", name)
+		}
+	}
+	if out := cliResult(t, 0, "check"); !strings.Contains(out, fmt.Sprintf("%d managed files verified", len(managed))) {
+		t.Fatal(out)
+	}
+
+	// A second run finds nothing to create and nothing to record.
+	recorded := readFile(t, ".faber.json")
+	if again := docsInit(t); len(again.Files) != 0 || len(again.Recorded) != 0 || again.Files == nil || again.Recorded == nil {
+		t.Fatalf("second run: %+v", again)
+	}
+	if text := cliResult(t, 0, "docs", "init"); !strings.HasSuffix(text, "\nNothing to create. Navigation verified.\n") || strings.Contains(text, "Recorded") {
+		t.Fatal(text)
+	}
+	if text := cliResult(t, 0, "docs", "init", "--dry-run"); !strings.HasSuffix(text, "\nDry run. Nothing to create.\n") {
+		t.Fatal(text)
+	}
+	assertFile(t, ".faber.json", recorded)
+
+	// The report of a first run names both parts.
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	want := fmt.Sprintf("Created %d documentation files. Navigation verified.\nRecorded %d portal files in .faber.json.\n", len(created.Files)+1, len(shipped)) +
+		"Hint: Set the title, the logo and the repository link in docs/index.html, then run `faber docs serve`\n"
+	if text := cliResult(t, 0, "docs", "init"); !strings.HasPrefix(text, "Faber docs init · ") || !strings.HasSuffix(text, "\n"+want) || strings.Count(text, "\n") != 4 {
+		t.Fatalf("%s\nwant the report to end with:\n%s", text, want)
+	}
+}
+
+// What a team loses, it gets back from the command that owns it: docs init returns a
+// missing starter file with its defaults, and update returns a missing portal file.
+func TestPortalRecovery(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	first := docsInit(t)
+	defaults := siteFiles(t)
+	putFile(t, "docs/index.html", "<title>Order Service</title>\n")
+	putFile(t, "docs/README.md", "# Order Service\n")
+
+	// The page held the customization. It returns as Faber writes it, and nothing else moves.
+	if err := os.Remove("docs/index.html"); err != nil {
+		t.Fatal(err)
+	}
+	before, recorded := siteFiles(t), readFile(t, ".faber.json")
+	if restored := docsInit(t); !slices.Equal(restored.Files, []string{"docs/index.html"}) || len(restored.Recorded) != 0 {
+		t.Fatalf("deleted page: %+v", restored)
+	}
+	assertFile(t, "docs/index.html", defaults["docs/index.html"])
+	assertFile(t, ".faber.json", recorded)
+	before["docs/index.html"] = defaults["docs/index.html"]
+	if after := siteFiles(t); !maps.Equal(after, before) {
+		t.Fatal("restoring the page changed another file")
+	}
+
+	// A first run that stopped after it recorded the portal left no starter file. The
+	// next run writes them all and records nothing twice.
+	for name := range before {
+		if !strings.HasPrefix(name, "docs/assets/faber/") {
+			if err := os.Remove(name); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if resumed := docsInit(t); len(resumed.Recorded) != 0 || len(resumed.Files) != len(first.Files)-len(first.Recorded) {
+		t.Fatalf("resumed run: %+v", resumed)
+	}
+	assertFile(t, ".faber.json", recorded)
+	if after := siteFiles(t); !maps.Equal(after, defaults) {
+		t.Fatal("the resumed run did not return the site to its defaults")
+	}
+	cliResult(t, 0, "check")
+
+	// A portal file is Faber's to restore. docs init leaves it to update.
+	const lost = "docs/assets/faber/sidebar.js"
+	if err := os.Remove(lost); err != nil {
+		t.Fatal(err)
+	}
+	if untouched := docsInit(t); len(untouched.Files) != 0 || len(untouched.Recorded) != 0 {
+		t.Fatalf("docs init took over a recorded portal file: %+v", untouched)
+	}
+	assertMissing(t, lost)
+	if out := cliResult(t, 1, "check"); !strings.Contains(out, "managed files missing on disk: "+lost) {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "update", "--dry-run"); !strings.Contains(out, "\n  Would create  "+lost+"\n") {
+		t.Fatal(out)
+	}
+	cliResult(t, 0, "update")
+	assertFile(t, lost, defaults[lost])
+	cliResult(t, 0, "check")
+
+	// A deleted catalog breaks the navigation until docs init returns it.
+	const catalog = "docs/internals/adr/README.md"
+	if err := os.Remove(catalog); err != nil {
+		t.Fatal(err)
+	}
+	cliResult(t, 1, "docs", "check")
+	if restored := docsInit(t); !slices.Equal(restored.Files, []string{catalog}) {
+		t.Fatalf("deleted catalog: %+v", restored)
+	}
+	cliResult(t, 0, "docs", "check")
+	// A sidebar the team broke is the team's to fix: the run stops and keeps it.
+	putFile(t, "docs/_sidebar.md", "- [Missing](/missing.md)")
+	cliResult(t, 1, "docs", "init", "--json")
+	assertFile(t, "docs/_sidebar.md", "- [Missing](/missing.md)")
+}
+
+// The portal files carry nothing of the project. The directory name and the docs
+// language reach the team's page and nothing else.
+func TestPortalFilesAreTheSameEverywhere(t *testing.T) {
+	base := t.TempDir()
+	sites := map[string]map[string]string{}
+	for name, language := range map[string]string{"orders": "en", "pedidos": "pt-BR"} {
+		dir := filepath.Join(base, name)
+		if err := os.Mkdir(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+		t.Chdir(dir)
+		cliResult(t, 0, "init", "--docs-lang", language)
+		cliResult(t, 0, "docs", "init")
+		sites[name] = siteFiles(t)
+		for path, digest := range managedFiles(t) {
+			sites[name]["recorded:"+path] = digest
+		}
+		page := sites[name]["docs/index.html"]
+		if !strings.Contains(page, `<html lang="`+language+`">`) || !strings.Contains(page, `name: "`+name+`"`) {
+			t.Fatalf("%s: the page lacks its name or language:\n%s", name, page)
+		}
+	}
+	orders, pedidos := sites["orders"], sites["pedidos"]
+	shipped := 0
+	for path, content := range orders {
+		if !strings.Contains(path, "docs/assets/faber/") {
+			continue
+		}
+		shipped++
+		if other, ok := pedidos[path]; !ok || other != content {
+			t.Errorf("%s depends on the directory name or the docs language", path)
+		}
+	}
+	if shipped == 0 || len(orders) != len(pedidos) {
+		t.Fatalf("%d portal entries compared, %d and %d files", shipped, len(orders), len(pedidos))
+	}
+	if orders["docs/index.html"] == pedidos["docs/index.html"] || orders["docs/README.md"] == pedidos["docs/README.md"] {
+		t.Fatal("the team's files do not carry the name of each project")
+	}
 }
 
 func TestWorkClean(t *testing.T) {
@@ -456,7 +746,7 @@ func TestUpdateNamesWhatItRemoves(t *testing.T) {
 		t.Fatal(out)
 	}
 	preview := cliResult(t, 0, "update", "--dry-run")
-	if !strings.Contains(preview, "\n  Would remove  "+retired+"  no longer part of the harness\n  Would write   .faber.json\nDry run. No files written.\nHint: Run `faber update` to apply\n") {
+	if !strings.Contains(preview, "\n  Would remove  "+retired+"  no longer shipped\n  Would write   .faber.json\nDry run. No files written.\nHint: Run `faber update` to apply\n") {
 		t.Fatal(preview)
 	}
 	assertFile(t, retired, content)
@@ -468,25 +758,6 @@ func TestUpdateNamesWhatItRemoves(t *testing.T) {
 	if out := cliResult(t, 0, "update"); !strings.Contains(out, "Already verified. No changes required.") {
 		t.Fatal(out)
 	}
-}
-
-func TestPortalRecovery(t *testing.T) {
-	t.Chdir(t.TempDir())
-	cliResult(t, 0, "init")
-	cliResult(t, 0, "docs", "init")
-	const catalog = "docs/internals/adr/README.md"
-	if err := os.Remove(catalog); err != nil {
-		t.Fatal(err)
-	}
-	cliResult(t, 1, "docs", "check")
-	out := cliResult(t, 0, "docs", "init", "--json")
-	if !strings.Contains(out, catalog) {
-		t.Fatal(out)
-	}
-	cliResult(t, 0, "docs", "check")
-	putFile(t, "docs/_sidebar.md", "- [Missing](/missing.md)")
-	cliResult(t, 1, "docs", "init", "--json")
-	assertFile(t, "docs/_sidebar.md", "- [Missing](/missing.md)")
 }
 
 func TestOperationReports(t *testing.T) {
@@ -630,7 +901,7 @@ func TestUsageWithoutAdoption(t *testing.T) {
 
 func TestVersionFormats(t *testing.T) {
 	want := cliResult(t, 0, "version", "--json")
-	if !strings.Contains(want, `"schema_version": 3`) {
+	if !strings.Contains(want, `"schema_version": 4`) {
 		t.Fatal(want)
 	}
 	for _, args := range [][]string{{"--json", "--version"}, {"--version", "--json"}, {"-v", "--json"}} {

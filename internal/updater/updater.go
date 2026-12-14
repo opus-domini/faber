@@ -130,7 +130,7 @@ func planFile(root *os.Root, f templates.File, baseHash string, manifestFound, f
 		return plannedOp{
 			rel:      rel,
 			file:     f,
-			change:   Change{Path: f.Path, Action: ActionCreated, Reason: "new managed harness file"},
+			change:   Change{Path: f.Path, Action: ActionCreated, Reason: "new managed file"},
 			nextHash: targetHash,
 			perm:     wantPerm,
 		}, nil
@@ -228,11 +228,11 @@ func planRetired(root *os.Root, name, baseHash string, force bool) (plannedOp, b
 	op := plannedOp{rel: rel, file: templates.File{Path: name}, previousHash: manifest.HashContent(existing)}
 	switch {
 	case op.previousHash == baseHash:
-		op.change = Change{Path: name, Action: ActionRemoved, Reason: "no longer part of the harness"}
+		op.change = Change{Path: name, Action: ActionRemoved, Reason: "no longer shipped"}
 	case force:
 		op.change = Change{Path: name, Action: ActionRemoved, Reason: "removed with --force"}
 	default:
-		op.change = Change{Path: name, Action: ActionConflict, Reason: "locally modified, and no longer part of the harness"}
+		op.change = Change{Path: name, Action: ActionConflict, Reason: "locally modified, and no longer shipped"}
 		op.nextHash = baseHash
 	}
 	return op, true, nil

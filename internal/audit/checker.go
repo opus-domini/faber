@@ -95,9 +95,10 @@ func installed(rootFS *os.Root, version string) (Report, error) {
 	var manifestFinding Finding
 	var recorded map[string]string
 	if found && readErr == nil {
-		canonical, loadErr := templates.CanonicalHarnessFiles()
+		// A project that handed its portal to Faber is held to the portal files too.
+		canonical, loadErr := templates.InstalledFiles(m.RecordsPortal())
 		if loadErr != nil {
-			return Report{}, fmt.Errorf("load canonical harness: %w", loadErr)
+			return Report{}, fmt.Errorf("load the files this binary ships: %w", loadErr)
 		}
 		transitionErr = manifest.CheckTransition(m.FaberVersion, version)
 		exact := manifest.SameRelease(m.FaberVersion, version)

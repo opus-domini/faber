@@ -275,7 +275,7 @@ Faber check · /home/you/faber-lab
   PASS  specs-no-binaries            no binary files or HTML previews under specs/
   PASS  faber-skills                 all 8 canonical faber-* skills valid
   PASS  specs-contract               found specs/README.md
-  PASS  faber-manifest               schema v3 (faber X.Y.Z, 11 managed files verified)
+  PASS  faber-manifest               schema v4 (faber X.Y.Z, 11 managed files verified)
 5 passed, 1 failed
 Hint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outputs after adoption
 ```

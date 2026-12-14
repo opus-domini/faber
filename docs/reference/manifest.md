@@ -4,7 +4,7 @@
 
 ```json
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "faber_version": "X.Y.Z",
   "project": {
     "docs_lang": "en",
@@ -19,7 +19,7 @@
 
 | Field | Meaning |
 |---|---|
-| `schema_version` | `3`. A binary that does not support the schema refuses to write. |
+| `schema_version` | `4`. This release also reads `3`, which the releases before the portal wrote, and writes `4` on the next update. A binary that does not support the schema refuses to write. |
 | `faber_version` | The Faber version that last wrote the managed files. |
 | `project.docs_lang` | Language of living documentation. |
 | `project.specs_lang` | Language of the records in `specs/`. |

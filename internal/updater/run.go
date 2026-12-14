@@ -173,7 +173,8 @@ func (b *batch) rejectFailures(findings []audit.Finding) {
 }
 
 func (b *batch) planFiles(root *os.Root, prev manifest.Manifest, found, force bool) error {
-	files, err := templates.CanonicalHarnessFiles()
+	// A project that handed its portal to Faber gets the portal files in the same batch.
+	files, err := templates.InstalledFiles(prev.RecordsPortal())
 	if err != nil {
 		return err
 	}

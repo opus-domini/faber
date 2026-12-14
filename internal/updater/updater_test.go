@@ -1,12 +1,14 @@
 package updater_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -283,12 +285,48 @@ func TestUpdateRestoresExecutableBitAndRejectsAncestorSymlinkTwoPhase(t *testing
 	}
 }
 
+// An update from the release before the portal reads its schema 3 manifest and writes
+// schema 4, so the earlier binary can no longer mistake the new manifest for its own.
+func TestUpdateRaisesThePreviousSchema(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := updater.Init(dir, updater.InitOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	name := filepath.Join(dir, manifest.FileName)
+	current, err := os.ReadFile(name)
+	if err != nil || !bytes.Contains(current, []byte(`"schema_version": 4`)) {
+		t.Fatalf("this build does not write schema 4: %s %v", current, err)
+	}
+	previous := bytes.Replace(current, []byte(`"schema_version": 4`), []byte(`"schema_version": 3`), 1)
+	if err := os.WriteFile(name, previous, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	before := snapshot(t, dir)
+	preview, err := updater.Update(dir, updater.Options{DryRun: true})
+	if err != nil || !preview.OK || !preview.ManifestUpdated || preview.Created+preview.Updated+preview.Removed+preview.Conflicts != 0 {
+		t.Fatalf("dry run over schema 3: %+v %v", preview.Plan, err)
+	}
+	if !maps.Equal(before, snapshot(t, dir)) {
+		t.Fatal("a dry run rewrote the manifest")
+	}
+	applied, err := updater.Update(dir, updater.Options{})
+	if err != nil || !applied.OK || !slices.Equal(applied.Applied, []string{manifest.FileName}) {
+		t.Fatalf("update over schema 3: %+v %v", applied, err)
+	}
+	if raw, err := os.ReadFile(name); err != nil || !bytes.Equal(raw, current) {
+		t.Fatalf("the update did not write schema 4 and nothing else:\n%s %v", raw, err)
+	}
+	if again, err := updater.Update(dir, updater.Options{}); err != nil || len(again.Applied) != 0 {
+		t.Fatalf("second run: %+v %v", again.Applied, err)
+	}
+}
+
 func TestManifestWriteGuards(t *testing.T) {
 	const base = `{"schema_version":3,"faber_version":"dev","project":{"docs_lang":"en","specs_lang":"en"}}`
 	for _, tc := range []struct {
 		name, raw, want string
 	}{
-		{"future", `{"extra":true,"schema_version":4,"project":{"new_key":true}}`, "schema_version 4"},
+		{"future", `{"extra":true,"schema_version":5,"project":{"new_key":true}}`, "schema_version 5"},
 		{"bad version", strings.Replace(base, "dev", "broken", 1), "faber_version"},
 		{"dev over release", strings.Replace(base, "dev", "1.0.0", 1), "dev build"},
 	} {
@@ -736,7 +774,11 @@ func TestUpdateRemovesWhatTheHarnessNoLongerShips(t *testing.T) {
 // can therefore only name files of Faber's own skills and the records guide: an entry
 // for anything else makes the manifest invalid, and nothing is planned from it.
 func TestUpdateNeverRemovesAFileOfTheProject(t *testing.T) {
-	for _, foreign := range []string{"src/main.go", ".github/workflows/ci.yml", ".agents/skills/team/SKILL.md", "specs/2026-12/13-expire-stale-reservations/plan.md"} {
+	for _, foreign := range []string{
+		"src/main.go", ".github/workflows/ci.yml", ".agents/skills/team/SKILL.md", "specs/2026-12/13-expire-stale-reservations/plan.md",
+		// Under docs/ only a file directly inside the portal directory is Faber's.
+		"docs/index.html", "docs/_sidebar.md", "docs/guides/setup.md", "docs/assets/site.css", "docs/assets/faber/vendor/lib.js",
+	} {
 		t.Run(foreign, func(t *testing.T) {
 			dir := t.TempDir()
 			if _, err := updater.Init(dir, updater.InitOptions{}); err != nil {

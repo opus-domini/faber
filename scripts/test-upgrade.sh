@@ -65,6 +65,10 @@ grep -Eq "Would remove +$retired" "$work/preview"
 grep -Eq "Would create +$added" "$work/preview"
 "$work/local/faber" -C "$project" update --dry-run
 expect_refusal 'dev build' "$work/local/faber" -C "$project" update --force
+# The portal is recorded beside a harness of the same release. On an earlier one, docs
+# init points at the update and writes nothing.
+expect_refusal 'another faber release: \.faber\.json names 0\.0\.1 and this binary is 0\.0\.2' "$current" -C "$project" docs init
+grep -Fq 'update` to bring the harness to this binary' "$work/refusal"
 diff -r "$work/before" "$project"
 
 # A later conflict must also prevent the first planned update.

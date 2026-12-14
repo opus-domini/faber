@@ -71,15 +71,15 @@ The browser checks need a local docs server and `agent-browser`, and stay outsid
 
 ### M02: Record the portal
 
-- [ ] M02.TASK01: Raise the manifest to schema 4, read schema 3, and let `Managed` accept a file directly inside `docs/assets/faber/`.
-- [ ] M02.TASK02: Make `faber docs init` plan both parts, record the portal files through `internal/updater` and write the starter files last. Refuse another release, and refuse an unrecorded page that differs, with the steps to hand the portal over.
-- [ ] M02.TASK03: Let `internal/audit` add the portal files to what it expects when the manifest records a portal path.
-- [ ] M02.VAL01 (AC-01): Run `TestDocsInitRecordsThePortal`: every portal file is recorded, no starter file is, and `faber check` counts them. A dry run and a real run name the same files.
-- [ ] M02.VAL02 (AC-05): Run `TestCheckHoldsThePortalToItsBaseline`: an edited portal file and a deleted one each fail and are named, and a repository without a portal passes with its eleven files.
-- [ ] M02.VAL03 (AC-10): Run `TestStarterFilesBelongToTheTeam` and `TestPortalRecovery`: a deleted page returns with its defaults and no existing file changes.
-- [ ] M02.VAL04 (AC-14): Run the published 0.2.0 binary against a manifest written by this build, for `update` and for `check`: no file changes and the message asks for an upgrade. Run `TestManifestReadsThePreviousSchema`: this build reads schema 3, writes it back as 4 and asks for an upgrade on 5.
-- [ ] M02.VAL05 (AC-08): Run `TestManagedNamespace`: a path in a directory below `docs/assets/faber/` or beside it is refused by every command that reads the manifest, with and without `--force`.
-- [ ] M02.CLOSE01: Run `make ci-fast`, create a portal in an empty repository and read the report of `faber docs init` as a newcomer would.
+- [x] M02.TASK01: Raise the manifest to schema 4, read schema 3, and let `Managed` accept a file directly inside `docs/assets/faber/`.
+- [x] M02.TASK02: Make `faber docs init` plan both parts, record the portal files through `internal/updater` and write the starter files last. Refuse another release, and refuse an unrecorded page that differs, with the steps to hand the portal over.
+- [x] M02.TASK03: Let `internal/audit` add the portal files to what it expects when the manifest records a portal path.
+- [x] M02.VAL01 (AC-01): Run `TestDocsInitRecordsThePortal`: every portal file is recorded, no starter file is, and `faber check` counts them. A dry run and a real run name the same files.
+- [x] M02.VAL02 (AC-05): Run `TestCheckHoldsThePortalToItsBaseline`: an edited portal file and a deleted one each fail and are named, and a repository without a portal passes with its eleven files.
+- [x] M02.VAL03 (AC-10): Run `TestStarterFilesBelongToTheTeam` and `TestPortalRecovery`: a deleted page returns with its defaults and no existing file changes.
+- [x] M02.VAL04 (AC-14): Run the published 0.2.0 binary against a manifest written by this build, for `update` and for `check`: no file changes and the message asks for an upgrade. Run `TestManifestReadsThePreviousSchema`: this build reads schema 3, writes it back as 4 and asks for an upgrade on 5.
+- [x] M02.VAL05 (AC-08): Run `TestManagedNamespace`: a path in a directory below `docs/assets/faber/` or beside it is refused by every command that reads the manifest, with and without `--force`.
+- [x] M02.CLOSE01: Run `make ci-fast`, create a portal in an empty repository and read the report of `faber docs init` as a newcomer would.
 
 ### M03: Let the update reach the portal
 
@@ -116,3 +116,5 @@ The browser checks need a local docs server and `agent-browser`, and stay outsid
 ## Evidence
 
 - 2026-12-14 · Completed M01.TASK01, M01.TASK02, M01.TASK03, M01.VAL01, M01.VAL02, M01.VAL03, M01.VAL04, M01.CLOSE01 · local · working-diff · make test-portal: exit 0, default and customized portal verified; with the wait removed from the loader it exits 2 on &#39;the language with an integrity hash is not highlighted&#39;. scripts/go-test-nonempty.sh for TestTeamPageCarriesStaticMetadata and TestPortalFilesAreTheSameEverywhere: 1 passed each. make test-mermaid, test-adr and test-comparison DOCS&#95;PORT=3115: exit 0. Five pages at 1440 px against the published site: cli, comparison and adr 0 differing pixels, home and harness 2 to 3 (diagram anti-aliasing, the same noise the current site shows against itself). make ci-fast: exit 0, coverage 91.2%, 6 checks passed. New page read line by line in en and pt-BR.
+
+- 2026-12-14 · Completed M02.TASK01, M02.TASK02, M02.TASK03, M02.VAL01, M02.VAL02, M02.VAL03, M02.VAL04, M02.VAL05, M02.CLOSE01 · local · working-diff · scripts/go-test-nonempty.sh, 1 passed each: TestDocsInitRecordsThePortal, TestCheckHoldsThePortalToItsBaseline, TestStarterFilesBelongToTheTeam, TestPortalRecovery, TestExistingSite, TestManifestReadsThePreviousSchema, TestUpdateRaisesThePreviousSchema, TestManagedNamespace, TestUpdateNeverRemovesAFileOfTheProject. Published faber 0.2.0 (commit 55974b5) against a manifest this build wrote: update, update --force and check exit 1 with &#39;this faber supports up to 3, upgrade faber first&#39;, no file changed. make test-upgrade: exit 0, docs init refuses a harness of another release; with that refusal removed it exits 2. Seven single mutations of the new code each fail their test. make test-portal: exit 0. make ci-fast: exit 0, 0 lint issues, coverage 91.1%, 6 checks passed. Report of docs init read in a new repository: 14 files created, 8 portal files recorded, one hint. Sequence note: the update batch and the audit share one rule for what a project has installed, so the batch already includes a recorded portal here; otherwise an update would remove it as retired. M03 keeps its tests and its script. TestPortalFilesAreTheSameEverywhere (M01.VAL03) moved to internal/cli, where docs init now writes both parts, and passes.

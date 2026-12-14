@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -323,6 +324,84 @@ func TestCheckHoldsAReleaseToItsOwnManifest(t *testing.T) {
 			t.Fatalf("a later release: %+v", rep.Findings)
 		}
 	})
+}
+
+// A project that handed its portal to Faber is held to the portal files as it is to the
+// skills. One that did not is never asked for a portal, whatever it keeps under docs/.
+func TestCheckHoldsThePortalToItsBaseline(t *testing.T) {
+	const (
+		theme   = "docs/assets/faber/theme.css"
+		sidebar = "docs/assets/faber/sidebar.js"
+		mine    = "0.3.0"
+	)
+	manifestOf := func(t *testing.T, dir, version string) audit.Finding {
+		t.Helper()
+		return findByID(t, checkAs(t, dir, version), "faber-manifest")
+	}
+	dir := filepath.Join(t.TempDir(), "project")
+	if _, err := adopt(t, dir); err != nil {
+		t.Fatal(err)
+	}
+	// Without a recorded portal the check counts the harness alone, even beside a site.
+	put(t, dir, "docs/index.html", "the team's own site\n")
+	put(t, dir, theme, "the team's own theme\n")
+	if f := manifestOf(t, dir, "dev"); !f.Passed || !strings.Contains(f.Message, "11 managed files verified") {
+		t.Fatalf("no portal recorded: %+v", f)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "docs")); err != nil {
+		t.Fatal(err)
+	}
+
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = root.Close() }()
+	recorded, err := updater.RecordPortal(root, false)
+	if err != nil || len(recorded.Recorded) == 0 {
+		t.Fatalf("record the portal: %+v %v", recorded, err)
+	}
+	shipped, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(theme)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := fmt.Sprintf("%d managed files verified", 11+len(recorded.Recorded))
+	if f := manifestOf(t, dir, "dev"); !f.Passed || !strings.Contains(f.Message, want) {
+		t.Fatalf("recorded portal, want %q: %+v", want, f)
+	}
+
+	// One appended byte is an edit, and the finding names the file.
+	put(t, dir, theme, string(shipped)+"\n")
+	if f := manifestOf(t, dir, "dev"); f.Passed || f.Message != "managed files differ from the recorded baseline: "+theme {
+		t.Fatalf("edited portal file: %+v", f)
+	}
+	put(t, dir, theme, string(shipped))
+	if err := os.Remove(filepath.Join(dir, filepath.FromSlash(sidebar))); err != nil {
+		t.Fatal(err)
+	}
+	if f := manifestOf(t, dir, "dev"); f.Passed || f.Message != "managed files missing on disk: "+sidebar {
+		t.Fatalf("deleted portal file: %+v", f)
+	}
+
+	// The release that wrote the manifest must find every portal file recorded: a file
+	// deleted together with its entry is still missing.
+	writtenBy(t, dir, mine)
+	recordManagedFiles(t, dir, func(files map[string]any) { delete(files, sidebar) })
+	if f := manifestOf(t, dir, mine); f.Passed || f.Message != ".faber.json no longer records what faber 0.3.0 installed: "+sidebar {
+		t.Fatalf("a portal file dropped from the manifest: %+v", f)
+	}
+	// With no portal entry left the portal is the team's again, edits and all.
+	recordManagedFiles(t, dir, func(files map[string]any) {
+		for name := range files {
+			if strings.HasPrefix(name, "docs/") {
+				delete(files, name)
+			}
+		}
+	})
+	put(t, dir, theme, "the team's own theme\n")
+	if f := manifestOf(t, dir, mine); !f.Passed || !strings.Contains(f.Message, "11 managed files verified") {
+		t.Fatalf("a portal nobody records: %+v", f)
+	}
 }
 
 // The manifest may only claim the files Faber installs. An entry for a file of the

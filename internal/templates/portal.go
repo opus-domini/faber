@@ -11,15 +11,26 @@ import (
 
 const (
 	portalRoot = "assets/base/docs"
-	// PortalDir holds the files of the portal that Faber owns. Everything else under
+	// portalDir holds the files of the portal that Faber owns. Everything else under
 	// docs/ belongs to the team.
-	PortalDir = "docs/assets/faber/"
+	portalDir = "docs/assets/faber/"
 )
+
+// InstalledFiles returns what this binary keeps current in a project: the harness, and
+// the portal files when the project's manifest records the portal.
+func InstalledFiles(portal bool) ([]File, error) {
+	files, err := CanonicalHarnessFiles()
+	if err != nil || !portal {
+		return files, err
+	}
+	shipped, err := PortalFiles()
+	return append(files, shipped...), err
+}
 
 // PortalFiles returns the files of the portal that the updater keeps current. They are
 // the same bytes in every repository.
 func PortalFiles() ([]File, error) {
-	return walkPortal(func(rel string) bool { return strings.HasPrefix("docs/"+rel, PortalDir) }, nil)
+	return walkPortal(func(rel string) bool { return strings.HasPrefix("docs/"+rel, portalDir) }, nil)
 }
 
 // StarterFiles renders the files a team owns from the first day: its page, which holds
@@ -41,7 +52,7 @@ func StarterFiles(name, lang string) ([]File, error) {
 		}
 		return out.Bytes(), nil
 	}
-	return walkPortal(func(rel string) bool { return !strings.HasPrefix("docs/"+rel, PortalDir) }, render)
+	return walkPortal(func(rel string) bool { return !strings.HasPrefix("docs/"+rel, portalDir) }, render)
 }
 
 func walkPortal(keep func(rel string) bool, render func(rel string, body []byte) ([]byte, error)) ([]File, error) {

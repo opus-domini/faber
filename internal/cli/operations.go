@@ -1,9 +1,11 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -11,9 +13,13 @@ import (
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/portal"
 	"github.com/opus-domini/faber/internal/safefs"
+	"github.com/opus-domini/faber/internal/updater"
 	"github.com/opus-domini/faber/internal/workspace"
 	"github.com/opus-domini/faber/pkg/faber"
 )
+
+// errPortalConflict reports files inside docs/assets/faber/ that Faber did not install.
+var errPortalConflict = errors.New("docs/assets/faber/ holds files that differ from the ones Faber ships, and .faber.json does not record them")
 
 func readProject(cmd *cobra.Command, run func(*os.Root) error) error {
 	_, root, err := safefs.OpenDir(projectDir(cmd))
@@ -74,15 +80,18 @@ func newDocsCmd() *cobra.Command {
 			"It has no build step: the Markdown files are the site.",
 		Example: "  faber docs init\n  faber docs check\n  faber docs serve"}
 	initSite := &cobra.Command{Use: "init", Short: "Add a Docsify portal around the existing Markdown",
-		Long: "Create the site shell, the sidebar, the theme and an empty decision catalog\n" +
-			"under docs/. Existing files are never replaced. Pages the sidebar does not\n" +
-			"link yet are listed so they can be added.",
+		Long: "Create the documentation portal under docs/ in two parts.\n\n" +
+			"Your part is the page docs/index.html, the sidebar, the home page and an\n" +
+			"empty decision catalog. Set the title, the logo and the repository link in\n" +
+			"the page. A file that exists is never replaced, and a missing one returns\n" +
+			"with its defaults.\n\n" +
+			"Faber's part is docs/assets/faber/: the theme and the scripts. They are\n" +
+			"recorded in .faber.json, so faber update keeps them current and faber check\n" +
+			"verifies them.\n\n" +
+			"Pages the sidebar does not link yet are listed so they can be added.",
 		Example: "  faber docs init --dry-run\n  faber docs init",
 		Args:    noArgs, RunE: func(cmd *cobra.Command, args []string) error {
-			return withProject(cmd, preview, func(root *os.Root, project manifest.ProjectInfo) error {
-				files, unlinked, err := portal.Init(root, lang.Template(project.DocsLang), preview)
-				return finishSite(cmd, root.Name(), project.DocsLang, preview, files, unlinked, err)
-			})
+			return withWriter(cmd, preview, func(root *os.Root) error { return initSite(cmd, root, preview) })
 		}}
 	initSite.Flags().BoolVar(&preview, "dry-run", false, "Show the files without writing")
 	check := &cobra.Command{Use: "check", Short: "Verify sidebar links and find pages nothing links to",
@@ -250,12 +259,49 @@ func describeTemplate(cmd *cobra.Command, language string) {
 	}
 }
 
-func finishSite(cmd *cobra.Command, dir, language string, preview bool, files, unlinked []string, err error) error {
-	if err != nil && len(files) == 0 {
+// initSite creates the portal. Both parts are planned before the first write: the files
+// Faber owns, which the manifest records, and the starter files of the team. The team's
+// page goes last, so a run that stops halfway never leaves a page without its scripts.
+func initSite(cmd *cobra.Command, root *os.Root, preview bool) error {
+	m, found, err := manifest.ReadFromRoot(root)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return manifest.ErrMissing
+	}
+	language, recorded := m.Project.DocsLang, m.RecordsPortal()
+	starters, unlinked, err := portal.Init(root, lang.Template(language), recorded, true)
+	if err != nil {
+		return err
+	}
+	shipped, err := updater.RecordPortal(root, preview)
+	if len(shipped.Conflicts) > 0 {
+		return fmt.Errorf("%w: %s", errPortalConflict, strings.Join(shipped.Conflicts, ", "))
+	}
+	if err != nil {
+		// A run that stopped while writing reports what it wrote. The team's files were not reached.
+		return finishSite(cmd, root.Name(), language, preview, siteReport{files: shipped.Created}, err)
+	}
+	if !preview {
+		starters, unlinked, err = portal.Init(root, lang.Template(language), recorded, false)
+	}
+	site := siteReport{files: append(shipped.Created, starters...), unlinked: unlinked, recorded: shipped.Recorded}
+	return finishSite(cmd, root.Name(), language, preview, site, err)
+}
+
+// siteReport names what docs init created, what the manifest now records and the pages
+// the sidebar does not link yet.
+type siteReport struct {
+	files, unlinked, recorded []string
+}
+
+func finishSite(cmd *cobra.Command, dir, language string, preview bool, site siteReport, err error) error {
+	if err != nil && len(site.files) == 0 {
 		return err
 	}
 	if asJSON(cmd) {
-		result := map[string]any{"ok": err == nil, "files": files, "unlinked": unlinked, dryRunField: preview, "language": language, "template_language": lang.Template(language)}
+		result := map[string]any{"ok": err == nil, "files": site.files, "unlinked": site.unlinked, "recorded": site.recorded, dryRunField: preview, "language": language, "template_language": lang.Template(language)}
 		if err != nil {
 			result["failure"] = err.Error()
 		}
@@ -268,13 +314,13 @@ func finishSite(cmd *cobra.Command, dir, language string, preview bool, files, u
 		return nil
 	}
 	describeTemplate(cmd, language)
-	printSite(cmd, dir, preview, err != nil, files, unlinked)
+	printSite(cmd, dir, preview, err != nil, site)
 	return err
 }
 
-// printSite reports the portal files and the pages the sidebar does not link yet. A run
-// that failed halfway lists what it wrote and leaves the result to the error.
-func printSite(cmd *cobra.Command, dir string, preview, failed bool, files, unlinked []string) {
+// printSite reports the files of the site and the pages the sidebar does not link yet. A
+// run that failed halfway lists what it wrote and leaves the result to the error.
+func printSite(cmd *cobra.Command, dir string, preview, failed bool, site siteReport) {
 	out := cmd.OutOrStdout()
 	printTitle(out, commandName(cmd), dir)
 	var rows [][]string
@@ -283,26 +329,38 @@ func printSite(cmd *cobra.Command, dir string, preview, failed bool, files, unli
 		if failed {
 			action = "Applied"
 		}
-		for _, f := range files {
+		for _, f := range site.files {
 			rows = append(rows, []string{action, f})
 		}
 	}
-	for _, page := range unlinked {
+	if preview && len(site.recorded) > 0 {
+		rows = append(rows, []string{"Would write", manifest.FileName})
+	}
+	for _, page := range site.unlinked {
 		rows = append(rows, []string{"Not linked", page})
 	}
 	printRows(out, rowIndent, rows)
 	if failed {
 		return
 	}
-	_, _ = fmt.Fprintln(out, siteResult(preview, len(files), len(unlinked) == 0))
-	if len(unlinked) > 0 {
+	files, unlinked := site.files, site.unlinked
+	_, _ = fmt.Fprintln(out, siteResult(preview, len(files)+len(site.recorded), len(files), len(unlinked) == 0))
+	if !preview && len(site.recorded) > 0 {
+		_, _ = fmt.Fprintf(out, "Recorded %s in %s.\n", counted(len(site.recorded), "portal file"), manifest.FileName)
+	}
+	switch {
+	case len(unlinked) > 0:
 		printHint(out, stylerOf(cmd), "Link the pages marked Not linked in docs/_sidebar.md, then run `"+invocation(projectDir(cmd))+" docs check`")
+	case !preview && len(site.recorded) > 0:
+		printHint(out, stylerOf(cmd), "Set the title, the logo and the repository link in docs/index.html, then run `"+invocation(projectDir(cmd))+" docs serve`")
 	}
 }
 
-func siteResult(preview bool, files int, linked bool) string {
+// siteResult closes the report. writes counts what a preview would write, the manifest
+// included, and files what a real run created.
+func siteResult(preview bool, writes, files int, linked bool) string {
 	switch {
-	case preview && files == 0:
+	case preview && writes == 0:
 		return "Dry run. Nothing to create."
 	case preview:
 		return dryRunResult
