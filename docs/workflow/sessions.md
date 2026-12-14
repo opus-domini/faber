@@ -21,7 +21,7 @@ Coming from the tutorial? Go straight to [Resume without guessing](#resume-witho
 >
 > Trace reservation checks at checkout and in the API. Which decisions need a person? Leave the code unchanged.
 
-<p class="tip"><strong>Human gate 1 · Example</strong> · Plan only<br>The owner approves the first revision of the requirements. Reject reservations at noon in both clients. Leave scheduled cleanup unchanged.</p>
+<p class="callout important"><strong>Human gate 1 · Example</strong> · Plan only<br>The owner approves the first revision of the requirements. Reject reservations at noon in both clients. Leave scheduled cleanup unchanged.</p>
 
 Review the [two acceptance criteria](../guides/first-feature.md#fill-in-the-requirements). “Support expiry” would let the clients disagree.
 
@@ -51,7 +51,7 @@ flowchart TB
 
 Look for a [plan with separate checks](../guides/plan-a-feature.md#write-the-milestones) for the isolated rule and both clients.
 
-<p class="tip"><strong>Human gate 2 · Example</strong> · Implement and verify locally<br>The technical owner approves plan v1 with a shared rule and an injected clock. Commit and publication remain pending.</p>
+<p class="callout important"><strong>Human gate 2 · Example</strong> · Implement and verify locally<br>The technical owner approves plan v1 with a shared rule and an injected clock. Commit and publication remain pending.</p>
 
 A new persistence engine or incompatible public contract changes the risk. Revisit the affected decision and the [architectural track](lifecycle.md#proportionality-tracks).
 
@@ -83,7 +83,7 @@ faber status
 faber status expire-stale-reservations
 ```
 
-<p class="tip"><strong>Decision to recover</strong> · Is client work authorized for this revision? Neither a green check nor a checked box supplies permission.</p>
+<p class="callout important"><strong>Decision to recover</strong> · Is client work authorized for this revision? Neither a green check nor a checked box supplies permission.</p>
 
 </div>
 

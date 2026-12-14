@@ -105,7 +105,7 @@ browser eval '
 	};
 	const first = document.querySelector("#main .guide-pair");
 	first.scrollIntoView({block: "center", behavior: "instant"});
-	checkPair(first, "p.tip");
+	checkPair(first, "p.callout.important");
 '
 # Reach the link with the keyboard, so the focus ring is the one a keyboard reader gets.
 browser focus '#main a[href$="?id=resume-without-guessing"]'
@@ -117,7 +117,9 @@ browser eval '
 		throw Error("The resume link needs visible keyboard focus");
 '
 browser press Enter
-browser wait --fn 'location.hash.endsWith("?id=resume-without-guessing") && document.querySelector("#resume-without-guessing")?.getBoundingClientRect().top < 100'
+# The page scrolls to the heading and slows down before it stops. The pair is measured at rest,
+# with the heading on the line its scroll margin names.
+browser wait --fn '(heading => location.hash.endsWith("?id=resume-without-guessing") && heading && Math.abs(heading.getBoundingClientRect().top - parseFloat(getComputedStyle(heading).scrollMarginTop)) < 1)(document.querySelector("#resume-without-guessing"))'
 browser eval '
 	const pair = document.querySelectorAll("#main .guide-pair")[1];
 	checkPair(pair, "pre");
@@ -151,20 +153,27 @@ browser eval '
 	const outcomes = [...document.querySelectorAll(".time-ruler dd strong")];
 	if (outcomes.map(e => e.textContent).join() !== "Accept,Reject,Reject")
 		throw Error("The lab must show the deadline and both neighbors");
-	for (const element of [document.querySelector("#main h1"), ...outcomes, document.querySelector("#main p.tip")]) {
+	const decision = document.querySelector("#main p.callout.important");
+	for (const element of [document.querySelector("#main h1"), ...outcomes, decision]) {
 		const box = element.getBoundingClientRect();
 		if (!box.width || box.top < 0 || box.bottom > innerHeight)
 			throw Error("The question and the decision should fit a laptop viewport");
 	}
+	if (getComputedStyle(decision).borderLeftStyle !== "solid")
+		throw Error("The decision should stand out as a notice");
 '
 browser press Tab
 browser eval '
 	const skip = document.activeElement;
-	if (!skip.matches(".skip-content") || skip.getBoundingClientRect().top < 0)
+	if (!skip.matches("#skip-to-content") || skip.getBoundingClientRect().top < 0)
 		throw Error("The first keyboard action should bypass navigation");
+	// This site is in English, and so are the two controls the portal names itself.
+	const control = document.querySelector(".sidebar-toggle-button");
+	if (skip.textContent !== "Skip to content" || control.getAttribute("aria-label") !== "Hide navigation")
+		throw Error(`The controls should speak English: "${skip.textContent}", "${control.getAttribute("aria-label")}"`);
 '
 browser press Enter
-browser eval 'if (!document.activeElement.matches("#main h1 a")) throw Error("Content should receive focus")'
+browser eval 'if (!document.activeElement.matches("#main h1")) throw Error("Content should receive focus")'
 # Follow the tutorial to the plan and open its complete example, all from the keyboard.
 browser focus '#main a[href$="/guides/plan-a-feature"]'
 browser press Enter
