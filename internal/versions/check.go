@@ -16,6 +16,8 @@ var (
 	number = regexp.MustCompile(`v?\d+\.\d+\.\d+`)
 	// address is anything a browser or a tool could fetch.
 	address = regexp.MustCompile("https?://[^\\s\"'`<>)\\\\]+")
+	// majorSuffix is the last part of the path of a module of major version 2 or later.
+	majorSuffix = regexp.MustCompile(`^v\d+$`)
 	// runsOn is the runner a job asks for.
 	runsOn = regexp.MustCompile(`^\s*runs-on:\s*(.*?)\s*$`)
 )
@@ -157,6 +159,73 @@ func Inexact(fsys fs.FS, listed []Listed, scope Scope) ([]Problem, error) {
 		}
 	}
 	return problems, nil
+}
+
+// Cited names every line of a page of the documentation under docs that
+// writes the exact version of an entry next to the name of that entry. The
+// documentation states the policy and where a version is written, so it never
+// goes stale when a version moves. Another project can share a version
+// number, so a number counts only on a line that names the entry. A decision
+// record under records may name the versions of its day.
+func Cited(fsys fs.FS, listed []Listed, docs, records string) ([]Problem, error) {
+	type pin struct {
+		name  string
+		named *regexp.Regexp
+	}
+	pins := map[string][]pin{}
+	for _, l := range listed {
+		named := regexp.MustCompile(`(?i)(?:^|[^\w-])(?:` + strings.Join(namesOf(l.Entry), "|") + `)(?:[^\w-]|$)`)
+		for _, w := range l.Written {
+			pins[bare(w.Version)] = append(pins[bare(w.Version)], pin{name: l.Entry.Name, named: named})
+		}
+	}
+	files, err := filesUnder(fsys, docs)
+	if err != nil {
+		return nil, err
+	}
+	var problems []Problem
+	for _, file := range files {
+		if !strings.HasSuffix(file, ".md") || isUnder([]string{records}, file) {
+			continue
+		}
+		lines, err := readLines(fsys, file)
+		if err != nil {
+			return nil, err
+		}
+		for i, line := range lines {
+			for _, found := range numbers(line) {
+				for _, p := range pins[bare(found.version)] {
+					if p.named.MatchString(line) {
+						problems = append(problems, Problem{File: file, Line: i + 1, Text: found.word, Why: "the version " + p.name + " is pinned at, which a page of the documentation never names"})
+						break
+					}
+				}
+			}
+		}
+	}
+	return problems, nil
+}
+
+// namesOf gives the words a page uses for an entry, quoted for a pattern: its
+// name and the first word of a longer one, its package, and the last part of
+// the path of the package without the suffix of a major version.
+func namesOf(e Entry) []string {
+	names := []string{e.Name}
+	if first, _, ok := strings.Cut(e.Name, " "); ok {
+		names = append(names, first)
+	}
+	if e.Package != "" {
+		parts := strings.Split(e.Package, "/")
+		last := parts[len(parts)-1]
+		if len(parts) > 1 && majorSuffix.MatchString(last) {
+			last = parts[len(parts)-2]
+		}
+		names = append(names, e.Package, last)
+	}
+	for i, n := range names {
+		names[i] = regexp.QuoteMeta(n)
+	}
+	return names
 }
 
 // Runners names every job that asks for another runner than the one label
