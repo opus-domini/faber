@@ -32,7 +32,7 @@ Commit `.faber.json`, and leave the editing to the commands. `faber init` and `f
 ```mermaid
 flowchart TB
   accTitle: Who writes what
-  accDescr: Faber writes its managed files, the manifest and one ignore rule. The managed files are the skills, the records guide and, when the manifest records a portal, the theme and scripts of the site. The team writes everything else that is committed, the page of the site included. Each developer keeps a local workspace that is never committed.
+  accDescr: Faber writes its managed files, the manifest and one ignore rule. The managed files are the skills, the records guide and, when the manifest records a portal, the theme and scripts of the site. The team writes everything else that is committed, the HTML file of the site included. Each developer keeps a local workspace that is never committed.
   subgraph DEV["Each developer keeps"]
     direction TB
     L1("<b>.work/</b><br/>Never committed"):::open
@@ -43,7 +43,7 @@ flowchart TB
     T2("<b>AGENTS.md</b><br/>And your own team skills"):::core
     T3("<b>specs/</b><br/>The records of each change"):::core
     T4("<b>docs/</b><br/>Guides and decisions"):::core
-    T5("<b>docs/index.html</b><br/>The page of your site"):::core
+    T5("<b>docs/index.html</b><br/>The HTML file of your site"):::core
     T1 ~~~ T2 ~~~ T3 ~~~ T4 ~~~ T5
   end
   subgraph FABER["Faber writes"]
@@ -66,7 +66,7 @@ Faber writes only its managed files, the manifest and, at adoption, one `.gitign
 
 The manifest itself cannot widen that boundary. `managed_files` accepts a file of a `faber-*` skill, `specs/README.md` or a file directly inside `docs/assets/faber/`, and nothing else. Faber refuses a manifest that lists any other path, so an edit to `.faber.json` cannot point an update at your code or at a page of your site.
 
-Under `docs/` the boundary is one directory. [The portal has two parts](../project/documentation.md#know-which-part-is-yours): the page, the sidebar and every Markdown file are yours, and the files in `docs/assets/faber/` are Faber's once `faber docs init` records them. A site the manifest does not record is yours as a whole.
+Under `docs/` the boundary is one directory. [The portal has two parts](../project/documentation.md#know-which-part-is-yours): `docs/index.html`, the sidebar and every Markdown page are yours, and the files in `docs/assets/faber/` are Faber's once `faber docs init` records them. A site the manifest does not record is yours as a whole.
 
 ## How an update decides
 

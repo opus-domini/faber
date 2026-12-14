@@ -249,7 +249,7 @@ func errorCodeAndHint(err error, cmd *cobra.Command) (code, hint string) {
 	case errors.Is(err, portal.ErrNoPortal):
 		return errCodeOperational, "Run `" + invocation(projectDir(cmd)) + " docs init` to create the documentation portal"
 	case errors.Is(err, portal.ErrOwnPage):
-		return errCodeOperational, projectHint(selectedDir(cmd), "To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new page")
+		return errCodeOperational, projectHint(selectedDir(cmd), "To hand the site to Faber, rename docs/index.html, run `faber docs init` again and move your title, logo and links into the new file")
 	case errors.Is(err, errPortalConflict):
 		return errCodeOperational, projectHint(selectedDir(cmd), "Move the named files out of that directory, which belongs to Faber, then run `faber docs init` again")
 	case errors.Is(err, manifest.ErrOtherRelease):

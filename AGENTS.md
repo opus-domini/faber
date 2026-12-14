@@ -15,12 +15,12 @@
 
 - `cmd/faber/`: minimal entrypoint; delegates directly to `internal/cli.Execute(ctx)`.
 - `pkg/faber/`: public contract (version, commit, and sentinel errors). **Never imports `internal/`.**
-- `internal/safefs/`: confined file I/O using `os.OpenRoot`, ancestor and leaf symlink rejection, and atomic writes. **Stdlib leaf package.**
+- `internal/safefs/`: confined file I/O using `os.OpenRoot`, ancestor and leaf symlink rejection, the check that a planned write could start, and atomic writes. **Stdlib leaf package.**
 - `internal/lang/` validates language tags without depending on CLI or execution packages.
-- `internal/manifest/` stores schema 4 (and reads schema 3), content languages, release precedence, SHA-256 baselines and the rule for which paths Faber may own.
+- `internal/manifest/` stores schema 4 (and reads schema 3), content languages, release precedence with the same-release rule of the portal, SHA-256 baselines and the rule for which paths Faber may own.
 - `internal/templates/` embeds the shared workflow and the optional portal: the files Faber keeps under `docs/assets/faber/` and the starter files a team owns. Keep it independent of CLI and execution packages.
 - `internal/audit/` verifies the installed harness and workspace without running project code.
-- `internal/updater/` owns every write of the manifest: it preflights the one-time adoption and later updates, records and ejects the portal, preserves team files and refuses conflicts before writes.
+- `internal/updater/` owns every write of `managed_files` in the manifest: it preflights the one-time adoption and later updates, records and ejects the portal, preserves team files and refuses conflicts before writes.
 - `internal/workspace/` prepares and protects the checkout, verifies Git policy and confines cleanup to declared temporary material.
 - `internal/cli/` owns commands, the single layout of text reports (`report.go`: title, aligned rows, result, hints), ANSI styling, exit codes (0, 1, 64) and machine-readable output.
 - `internal/markdown/` identifies top-level source lines and validates shared record structure.

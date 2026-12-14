@@ -263,7 +263,7 @@ func TestStarterFilesBelongToTheTeam(t *testing.T) {
 			t.Fatalf("preview=%v: a refused run restored a file: %v", preview, err)
 		}
 	}
-	// The page Faber writes is nobody's customization yet, so the run goes on.
+	// The file as docs init creates it is nobody's customization yet, so the run goes on.
 	put(t, root, "docs/index.html", defaults["docs/index.html"])
 	if files, _, err := portal.Init(root, "en", false, false); err != nil || !slices.Equal(files, []string{"docs/_404.md"}) {
 		t.Fatalf("default page without a record: %v %v", files, err)

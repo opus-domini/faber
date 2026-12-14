@@ -114,7 +114,7 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A record never starts a spec, so a mistyped slug is an error | `TestRecordsNeedAnExistingSpec` (`internal/cli`) |
 | A spec without requirements gets them from one command, and every refusal names it | `TestRequirementsJoinASpecThatHasNone` (`internal/cli`) |
 | A record, its skill and its command share one word | `TestOneWordPerRecord` (`internal/cli`) |
-| Existing site content survives portal setup, and a page Faber did not write is never taken | `TestExistingSite` (`internal/cli`) |
+| Existing site content survives portal setup, and a `docs/index.html` that Faber did not write is never taken | `TestExistingSite` (`internal/cli`) |
 | `docs init` records the portal files in the manifest, or writes nothing | `TestDocsInitRecordsThePortal` (`internal/cli`) |
 | The team's files of a portal are written once and never replaced | `TestStarterFilesBelongToTheTeam` (`internal/portal`) |
 | An update keeps a recorded portal current, in one batch with the skills | `TestUpdateKeepsARecordedPortalCurrent` and `TestPortalConflictStopsTheWholeUpdate` (`internal/updater`) |
@@ -122,6 +122,11 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A portal file behind a link is never written through | `TestUpdateRefusesASymlinkedPortalFile` (`internal/updater`) |
 | `faber check` holds a recorded portal to its digests | `TestCheckHoldsThePortalToItsBaseline` (`internal/audit`) |
 | Ejecting stops the record and moves no file | `TestEjectHandsThePortalBack` (`internal/cli`) |
+| The portal commands follow the version rule of an update, and a newer binary may still eject | `TestPortalCommandsFollowTheVersionRule` (`internal/updater`) |
+| The portal commands check every destination before the first write | `TestPortalCommandsCheckEveryDestinationFirst` (`internal/updater`) |
+| `docs init` checks the directories of the team's files before it records the portal | `TestDocsInitChecksEveryDestinationFirst` (`internal/cli`) |
+| A recording that stops halfway records nothing, and the next run finishes it | `TestInterruptedPortalRecordsNothing` (`internal/updater`) |
+| Whether a write could start is read from the closest directory that exists | `TestCheckWritableReadsTheClosestExistingParent` (`internal/safefs`) |
 | A portal file holds nothing of the repository it is in | `TestPortalFilesAreTheSameEverywhere` and `TestUpdateIgnoresTheDirectoryName` (`internal/cli`) |
 | A manifest of the previous schema is still read | `TestManifestReadsThePreviousSchema` (`internal/manifest`) |
 | The next update raises a manifest of the previous schema | `TestUpdateRaisesThePreviousSchema` (`internal/updater`) |

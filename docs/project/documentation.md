@@ -47,18 +47,18 @@ Open `http://127.0.0.1:3000`. To see the file list first, run `faber docs init -
 
 - **Nothing is overwritten.** Existing Markdown stays as it is, and `docs init` lists the pages the new sidebar does not link yet. A `docs/index.html` of your own stops the setup before any write.
 - **No build step.** The portal is static files, so any static host can publish `docs/`.
-- **It loads from the network.** Pages fetch Docsify, Prism and Mermaid from jsDelivr and two fonts from Google Fonts.
+- **It loads from the network.** Pages fetch Docsify, Prism and Mermaid from jsDelivr and two fonts from Google Fonts. When Docsify cannot load, the site says so and points the reader at the Markdown files.
 
 ## Know which part is yours
 
-The portal is divided by path, so a fix to the theme reaches your site without touching your page.
+The portal is divided by path, so a fix to the theme reaches your site without touching `docs/index.html`, the one HTML file of the site.
 
 | Part | Files | Who writes them |
 |---|---|---|
 | Yours | `docs/index.html`, `docs/_sidebar.md`, the home page, the decision catalog, every page and every asset you add | You. `faber docs init` creates one that is missing and never replaces one that exists. |
 | Faber's | The eight files in `docs/assets/faber/`: the theme, the loader and the scripts | [`faber update`](../guides/upgrades.md), in the same run as the skills. `faber check` holds them to the shipped version. |
 
-Leave the files in `docs/assets/faber/` as Faber wrote them. An edit there is a [conflict](../guides/upgrades.md#resolve-a-conflict) that stops the next update, and `faber check` fails until it is gone. Everything a site needs to change has a place in your part.
+Leave the files in `docs/assets/faber/` as Faber wrote them. An edit there is a [conflict](../guides/upgrades.md#resolve-a-conflict) that stops the next update, and `faber check` fails until it is gone. Keep your own files out of that directory as well: the name is reserved, and a later release may ship a file of any name there. Everything a site needs to change has a place in your part.
 
 | To change | Do this |
 |---|---|
