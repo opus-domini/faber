@@ -107,6 +107,31 @@ func TestVersionPrecedence(t *testing.T) {
 	}
 }
 
+// One release has more than one spelling: a published binary is 0.2.0 and a build from
+// the tag is v0.2.0. A dev build names no release, so it equals nothing, itself included.
+func TestSameRelease(t *testing.T) {
+	for _, tc := range []struct {
+		a, b string
+		want bool
+	}{
+		{"0.2.0", "0.2.0", true},
+		{"0.2.0", "v0.2.0", true},
+		{"0.2.0+local", "v0.2.0", true},
+		{"0.2.0", "0.2.1", false},
+		{"0.2.0", "0.2.0-rc.1", false},
+		{"dev", "dev", false},
+		{"dev", "0.2.0", false},
+		{"0.2.0", "not-a-version", false},
+	} {
+		if got := manifest.SameRelease(tc.a, tc.b); got != tc.want {
+			t.Errorf("SameRelease(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
+		}
+		if got := manifest.SameRelease(tc.b, tc.a); got != tc.want {
+			t.Errorf("SameRelease(%q, %q) = %v, want %v", tc.b, tc.a, got, tc.want)
+		}
+	}
+}
+
 // Changing a language touches the two settings and nothing else, and only when asked to
 // write. A project nobody adopted has no settings to change.
 func TestSetLanguages(t *testing.T) {

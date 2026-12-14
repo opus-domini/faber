@@ -115,6 +115,215 @@ func TestCheckPointsOutdatedHarnessAtUpdate(t *testing.T) {
 	}
 }
 
+// recordManagedFiles edits the baseline of an adopted project, as a different release
+// of Faber would have written it.
+func recordManagedFiles(t *testing.T, dir string, edit func(files map[string]any)) {
+	t.Helper()
+	editManifest(t, dir, func(m map[string]any) { edit(m["managed_files"].(map[string]any)) })
+}
+
+// writtenBy stamps the manifest with the release that wrote it. A test adopts with a
+// dev build, and what a release accepts depends on which one the manifest names.
+func writtenBy(t *testing.T, dir, version string) {
+	t.Helper()
+	editManifest(t, dir, func(m map[string]any) { m["faber_version"] = version })
+}
+
+func editManifest(t *testing.T, dir string, edit func(m map[string]any)) {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(dir, ".faber.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	edit(m)
+	updated, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, ".faber.json", string(updated))
+}
+
+// checkAs audits as a released binary would.
+func checkAs(t *testing.T, dir, version string) audit.Report {
+	t.Helper()
+	rep, err := audit.CheckAs(dir, version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rep
+}
+
+func digestOf(content string) string {
+	sum := sha256.Sum256([]byte(content))
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
+// A release can add a skill and retire another. A project still on the earlier release
+// is intact: it has what that release installed. Upgrading the binary must not turn its
+// check red before anyone runs faber update.
+func TestCheckAcceptsAHarnessFromAnEarlierRelease(t *testing.T) {
+	const (
+		added   = ".agents/skills/faber-plan/SKILL.md"
+		retired = ".agents/skills/faber-retired/SKILL.md"
+		earlier = "---\nname: faber-retired\ndescription: Shipped by an earlier release.\n---\n"
+	)
+	dir := filepath.Join(t.TempDir(), "project")
+	if _, err := adopt(t, dir); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, ".agents", "skills", "faber-plan")); err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, retired, earlier)
+	recordManagedFiles(t, dir, func(files map[string]any) {
+		delete(files, added)
+		files[retired] = digestOf(earlier)
+	})
+	writtenBy(t, dir, "0.1.0")
+	check := func(t *testing.T, dir string) audit.Report { return checkAs(t, dir, "0.2.0") }
+
+	rep := check(t, dir)
+	if !rep.Passed {
+		t.Fatalf("an intact earlier harness must pass: %+v", rep.Findings)
+	}
+	if f := findByID(t, rep, "faber-skills"); !strings.Contains(f.Message, "all 7 canonical") {
+		t.Fatalf("skills: %+v", f)
+	}
+	f := findByID(t, rep, "faber-manifest")
+	if !strings.Contains(f.Message, "managed files to update: 2") || f.Hint != "Run `faber update --dry-run` to see what this version changes" {
+		t.Fatalf("manifest: %+v", f)
+	}
+
+	// What the earlier release installed is still held to its baseline.
+	put(t, dir, retired, earlier+"A local note.\n")
+	if f := findByID(t, check(t, dir), "faber-manifest"); f.Passed || !strings.Contains(f.Message, retired) || !strings.Contains(f.Hint, "Preserve local edits first") {
+		t.Fatalf("an edited retired file must fail with the hint that protects the edit: %+v", f)
+	}
+	put(t, dir, retired, earlier)
+
+	// A skill the baseline records is missing when it is gone, whatever the release.
+	if err := os.RemoveAll(filepath.Join(dir, ".agents", "skills", "faber-review")); err != nil {
+		t.Fatal(err)
+	}
+	rep = check(t, dir)
+	if f := findByID(t, rep, "faber-skills"); f.Passed || !strings.Contains(f.Message, "faber-review (missing)") || strings.Contains(f.Message, "faber-plan") {
+		t.Fatalf("skills: %+v", f)
+	}
+	if f := findByID(t, rep, "faber-manifest"); f.Passed || !strings.Contains(f.Message, "missing on disk") {
+		t.Fatalf("manifest: %+v", f)
+	}
+}
+
+// An earlier release explains a manifest that lacks what the binary ships. The same
+// release explains nothing: there, a skill deleted together with its entry, an edit
+// recorded as the baseline and an entry nobody shipped are all damage. The version in
+// the manifest is the only thing that tells the two apart.
+func TestCheckHoldsAReleaseToItsOwnManifest(t *testing.T) {
+	const (
+		review  = ".agents/skills/faber-review/SKILL.md"
+		retired = ".agents/skills/faber-retired/SKILL.md"
+		skill   = "---\nname: faber-retired\ndescription: Shipped by no release.\n---\n"
+		mine    = "0.2.0"
+		later   = "0.3.0"
+	)
+	intact := func(t *testing.T) string {
+		t.Helper()
+		dir := filepath.Join(t.TempDir(), "project")
+		if _, err := adopt(t, dir); err != nil {
+			t.Fatal(err)
+		}
+		writtenBy(t, dir, mine)
+		if rep := checkAs(t, dir, mine); !rep.Passed {
+			t.Fatalf("an intact harness passes its own release: %+v", rep.Findings)
+		}
+		f := findByID(t, checkAs(t, dir, mine), "faber-manifest")
+		if !strings.Contains(f.Message, "(faber 0.2.0, 11 managed files verified)") || f.Hint != "" {
+			t.Fatalf("manifest: %+v", f)
+		}
+		return dir
+	}
+	refused := func(t *testing.T, dir string, paths ...string) {
+		t.Helper()
+		rep := checkAs(t, dir, mine)
+		f := findByID(t, rep, "faber-manifest")
+		want := ".faber.json no longer records what faber 0.2.0 installed: " + strings.Join(paths, ", ")
+		if rep.Passed || f.Passed || f.Message != want || !strings.Contains(f.Hint, "faber update --dry-run") {
+			t.Fatalf("the same release must refuse it: %+v", f)
+		}
+	}
+
+	t.Run("a skill deleted with its entry", func(t *testing.T) {
+		dir := intact(t)
+		if err := os.RemoveAll(filepath.Join(dir, ".agents", "skills", "faber-review")); err != nil {
+			t.Fatal(err)
+		}
+		recordManagedFiles(t, dir, func(files map[string]any) { delete(files, review) })
+		refused(t, dir, review)
+		if f := findByID(t, checkAs(t, dir, mine), "faber-skills"); f.Passed || !strings.Contains(f.Message, "faber-review (missing)") {
+			t.Fatalf("skills: %+v", f)
+		}
+		// A later release reads the very same files as an earlier, intact harness.
+		rep := checkAs(t, dir, later)
+		if f := findByID(t, rep, "faber-manifest"); !rep.Passed || !strings.Contains(f.Message, "managed files to update: 1") {
+			t.Fatalf("a later release: %+v", rep.Findings)
+		}
+		// A dev build can only preview, and counts what it really verified.
+		rep = checkAs(t, dir, "dev")
+		if f := findByID(t, rep, "faber-manifest"); !rep.Passed || !strings.Contains(f.Message, "(faber 0.2.0, 10 managed files verified, 1 differ from this dev build") {
+			t.Fatalf("a dev build: %+v", rep.Findings)
+		}
+		// A build from the tag and a published binary spell one release in two ways.
+		for _, spelling := range []string{"v0.2.0", "0.2.0+local"} {
+			if rep := checkAs(t, dir, spelling); rep.Passed {
+				t.Fatalf("%s is the release that wrote the manifest: %+v", spelling, rep.Findings)
+			}
+		}
+	})
+	t.Run("an edited skill whose entry was dropped", func(t *testing.T) {
+		dir := intact(t)
+		put(t, dir, review, "---\nname: faber-review\ndescription: Edited by the team.\n---\n")
+		recordManagedFiles(t, dir, func(files map[string]any) { delete(files, review) })
+		refused(t, dir, review)
+	})
+	t.Run("an edit recorded as the baseline", func(t *testing.T) {
+		dir := intact(t)
+		const edited = "---\nname: faber-review\ndescription: Edited by the team.\n---\n"
+		put(t, dir, review, edited)
+		recordManagedFiles(t, dir, func(files map[string]any) { files[review] = digestOf(edited) })
+		refused(t, dir, review)
+	})
+	t.Run("an entry no release shipped", func(t *testing.T) {
+		dir := intact(t)
+		put(t, dir, retired, skill)
+		recordManagedFiles(t, dir, func(files map[string]any) { files[retired] = digestOf(skill) })
+		refused(t, dir, retired)
+	})
+	t.Run("no skill at all", func(t *testing.T) {
+		dir := intact(t)
+		if err := os.RemoveAll(filepath.Join(dir, ".agents")); err != nil {
+			t.Fatal(err)
+		}
+		recordManagedFiles(t, dir, func(files map[string]any) {
+			for name := range files {
+				if name != "specs/README.md" {
+					delete(files, name)
+				}
+			}
+		})
+		if rep := checkAs(t, dir, mine); rep.Passed {
+			t.Fatalf("its own release: %+v", rep.Findings)
+		}
+		// No release ever installed a harness without skills, whatever the manifest says.
+		rep := checkAs(t, dir, later)
+		if f := findByID(t, rep, "faber-skills"); rep.Passed || f.Passed || f.Message != "no canonical skills installed" {
+			t.Fatalf("a later release: %+v", rep.Findings)
+		}
+	})
+}
 func check(t *testing.T, dir string) audit.Report {
 	t.Helper()
 	rep, err := audit.Check(dir)
