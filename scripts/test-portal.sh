@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Create a portal, check its defaults, then customize docs/index.html and check that the
 # served site shows every choice, waits for a script that arrives late, requests the web
-# fonts first unless the team turned them off, and says so when Docsify cannot load.
+# fonts first unless the team turned them off, never waits for them more than three
+# seconds, and says so when Docsify cannot load.
 set -euo pipefail
 
 mkdir -p .work/tmp
@@ -43,10 +44,27 @@ clean_console() {
 	fi
 }
 
+# A refused request for the web fonts ends the loader's wait at once. This comes first,
+# while the browser holds no copy of the style sheet to answer with.
+browser open about:blank
+browser set viewport 1440 900
+browser network route 'https://fonts.googleapis.com/**' --abort
+browser open "$site/#/"
+browser wait --fn 'document.querySelector(".markdown-section h1") !== null'
+browser eval '
+	const fonts = document.querySelector("link[rel=stylesheet][href^=\"https://fonts.googleapis.com/css2\"]");
+	if (!fonts || document.fonts.size) throw Error("the request for the fonts was not refused: " + document.fonts.size + " faces");
+	const started = performance.getEntriesByType("resource")
+		.filter(entry => entry.name.includes("/assets/faber/") && entry.name.endsWith(".js") && !entry.name.endsWith("/portal.js"))
+		.map(entry => Math.round(entry.startTime));
+	if (!started.length || !(Math.min(...started) < 1000)) throw Error("after a refused request the first script started at " + Math.min(...started) + " ms");
+'
+browser network unroute
+
 # The page as faber docs init writes it: the directory names the site and the docs
 # language picks the labels.
+browser open about:blank
 browser open "$site/#/"
-browser set viewport 1440 900
 browser wait --fn 'document.querySelector(".markdown-section h1") !== null'
 browser eval '
 	const expect = (what, got, want) => { if (got !== want) throw Error(what + ": " + got); };
@@ -135,17 +153,23 @@ cat >"$project/docs/index.html" <<'EOF'
 <body>
   <div id="app"></div>
   <script>
-    // Which came first: the answer about the web fonts, or the first script the loader adds.
+    // Which came first, the answer about the web fonts or the first script the loader adds,
+    // and when that script came. With ?silent in the address the answer never reaches the
+    // loader, as from a host that takes the connection and says nothing.
+    const silent = new URLSearchParams(location.search).has('silent');
     let fontsAnswered = false;
     for (const type of ['load', 'error']) {
       document.addEventListener(type, event => {
-        if (event.target.tagName === 'LINK' && event.target.href.startsWith('https://fonts.googleapis.com/')) fontsAnswered = true;
+        if (event.target.tagName !== 'LINK' || !event.target.href.startsWith('https://fonts.googleapis.com/')) return;
+        if (silent) event.stopPropagation();
+        else fontsAnswered = true;
       }, true);
     }
     new MutationObserver((records, observer) => {
       const added = records.flatMap(record => [...record.addedNodes]);
       if (!added.some(node => node.tagName === 'SCRIPT' && !node.src.endsWith('/assets/faber/portal.js'))) return;
       document.documentElement.dataset.fontsAnsweredFirst = String(fontsAnswered);
+      document.documentElement.dataset.firstScriptAt = String(Math.round(performance.now()));
       observer.disconnect();
     }).observe(document.body, { childList: true });
 
@@ -188,11 +212,25 @@ browser eval '
 	expect("team plugin, named outside a list", document.documentElement.dataset.teamPlugin, "ran");
 	expect("page rendered before the late language", document.documentElement.dataset.renderedEarly, "false");
 	expect("web fonts answered before the first script", document.documentElement.dataset.fontsAnsweredFirst, "true");
+	const at = Number(document.documentElement.dataset.firstScriptAt);
+	if (!(at < 1500)) throw Error("the fonts had loaded and the first script still came at " + at + " ms");
 	if (!tokens("pedido")) throw Error("the late language of the team is not highlighted");
 	if (!tokens("c")) throw Error("the language with an integrity hash is not highlighted");
 	if (!document.title.includes("Pedidos")) throw Error("title: " + document.title);
 '
 clean_console
+
+# The wait for the fonts ends in three ways. A refused request ended it at the start of
+# this script and the style sheet that loaded ended it above. A host that says nothing
+# holds the site for three seconds and no longer.
+browser open about:blank
+browser open "$site/?silent#/exemplo"
+browser wait --fn 'document.querySelector(".markdown-section h1") !== null'
+browser eval '
+	const at = Number(document.documentElement.dataset.firstScriptAt);
+	if (!(at >= 3000 && at < 4000)) throw Error("without an answer about the fonts the first script came at " + at + " ms");
+	if (!document.querySelectorAll("pre[data-lang=\"pedido\"] code .token").length) throw Error("the page lost its highlighting");
+'
 
 # A team that may not call Google Fonts turns them off with one setting. Nothing is
 # requested from there, and the theme falls back to the fonts of the system.
