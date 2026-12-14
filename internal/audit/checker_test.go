@@ -324,6 +324,22 @@ func TestCheckHoldsAReleaseToItsOwnManifest(t *testing.T) {
 		}
 	})
 }
+
+// The manifest may only claim the files Faber installs. An entry for a file of the
+// project is refused as a whole, so no command acts on it.
+func TestCheckRefusesAManifestThatClaimsProjectFiles(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "project")
+	if _, err := adopt(t, dir); err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, "src/main.go", "package main\n")
+	recordManagedFiles(t, dir, func(files map[string]any) { files["src/main.go"] = digestOf("package main\n") })
+	f := findByID(t, check(t, dir), "faber-manifest")
+	if f.Passed || !strings.Contains(f.Message, `"src/main.go" is outside the files Faber installs`) || !strings.Contains(f.Hint, "restore a known good .faber.json") {
+		t.Fatalf("manifest: %+v", f)
+	}
+}
+
 func check(t *testing.T, dir string) audit.Report {
 	t.Helper()
 	rep, err := audit.Check(dir)

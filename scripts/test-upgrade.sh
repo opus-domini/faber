@@ -31,21 +31,38 @@ printf '# Existing site\n' >"$project/docs/README.md"
 "$baseline" -C "$project" init --docs-lang en --specs-lang pt-BR
 "$baseline" -C "$project" check
 
-# Simulate a previous distribution with one genuinely different managed file.
+# Simulate a previous distribution: one managed file with other content, one that the
+# current distribution no longer ships, and one skill it did not have yet.
 skill=.agents/skills/faber-plan/SKILL.md
-python3 - "$project" "$skill" <<'PYTHON'
+retired=.agents/skills/faber-retired/SKILL.md
+added=.agents/skills/faber-docs/SKILL.md
+python3 - "$project" "$skill" "$retired" "$added" <<'PYTHON'
 import hashlib, json, pathlib, sys
-root, name = pathlib.Path(sys.argv[1]), sys.argv[2]
+root, name, retired, added = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
 skill = root / name
 manifest = root / ".faber.json"
 data = json.loads(manifest.read_bytes())
 skill.write_bytes(skill.read_bytes() + b"\nPrevious distribution.\n")
-data["managed_files"][name] = "sha256:" + hashlib.sha256(skill.read_bytes()).hexdigest()
+(root / retired).parent.mkdir()
+(root / retired).write_bytes(b"---\nname: faber-retired\ndescription: Shipped by a previous distribution.\n---\n")
+for path in (name, retired):
+    data["managed_files"][path] = "sha256:" + hashlib.sha256((root / path).read_bytes()).hexdigest()
+(root / added).unlink()
+(root / added).parent.rmdir()
+del data["managed_files"][added]
 manifest.write_text(json.dumps(data, indent=2) + "\n")
 PYTHON
 
+# A newer binary accepts the earlier harness as it stands and points at the update.
+"$current" -C "$project" check >"$work/earlier"
+grep -Eq 'managed files to update: 3' "$work/earlier"
+grep -Fq 'update --dry-run' "$work/earlier"
+
 cp -a "$project" "$work/before"
-"$current" -C "$project" update --dry-run
+"$current" -C "$project" update --dry-run >"$work/preview"
+cat "$work/preview"
+grep -Eq "Would remove +$retired" "$work/preview"
+grep -Eq "Would create +$added" "$work/preview"
 "$work/local/faber" -C "$project" update --dry-run
 expect_refusal 'dev build' "$work/local/faber" -C "$project" update --force
 diff -r "$work/before" "$project"
@@ -60,6 +77,12 @@ cp "$work/before/specs/README.md" "$project/specs/README.md"
 "$current" -C "$project" update
 "$current" -C "$project" check
 cmp "$skill" "$project/$skill"
+cmp "$added" "$project/$added"
+test ! -e "$project/$(dirname "$retired")"
+if grep -Fq "$retired" "$project/.faber.json"; then
+	printf 'The manifest still records %s\n' "$retired" >&2
+	exit 1
+fi
 for path in AGENTS.md .gitignore docs .agents/skills/team; do
 	diff -r "$work/before/$path" "$project/$path"
 done
@@ -74,10 +97,38 @@ expect_refusal 'already uses Faber' "$baseline" -C "$project" init
 expect_refusal 'downgrade' "$baseline" -C "$project" check
 diff -r "$work/applied" "$project"
 
+# On its own release a harness must be whole: a skill removed together with its manifest
+# entry is still missing, and the update puts it back.
+rm -r "$project/$(dirname "$added")"
+python3 - "$project/.faber.json" "$added" <<'PYTHON'
+import json, pathlib, sys
+manifest = pathlib.Path(sys.argv[1])
+data = json.loads(manifest.read_bytes())
+del data["managed_files"][sys.argv[2]]
+manifest.write_text(json.dumps(data, indent=2) + "\n")
+PYTHON
+expect_refusal 'no longer records what faber 0\.0\.2 installed' "$current" -C "$project" check
+"$current" -C "$project" update
+"$current" -C "$project" check
+diff -r "$work/applied" "$project"
+
 # Invalid metadata must not be replaced even with --force.
 printf '{"schema_version":999}\n' >"$project/.faber.json"
 cp -a "$project" "$work/unsupported"
 expect_refusal 'schema_version' "$current" -C "$project" update --force
 expect_refusal 'schema_version' "$current" -C "$project" init
 diff -r "$work/unsupported" "$project"
-printf 'Verified managed updates, ownership, idempotence and release ordering.\n'
+
+# A manifest cannot hand a file of the project to an update, even with --force.
+python3 - "$work/applied/.faber.json" "$project" <<'PYTHON'
+import hashlib, json, pathlib, sys
+data = json.loads(pathlib.Path(sys.argv[1]).read_bytes())
+root = pathlib.Path(sys.argv[2])
+data["managed_files"]["AGENTS.md"] = "sha256:" + hashlib.sha256((root / "AGENTS.md").read_bytes()).hexdigest()
+(root / ".faber.json").write_text(json.dumps(data, indent=2) + "\n")
+PYTHON
+cp -a "$project" "$work/claimed"
+expect_refusal 'outside the files Faber installs' "$current" -C "$project" update --force
+expect_refusal 'outside the files Faber installs' "$current" -C "$project" check
+diff -r "$work/claimed" "$project"
+printf 'Verified managed updates, retired files, ownership, idempotence and release ordering.\n'
