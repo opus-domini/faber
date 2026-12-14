@@ -234,7 +234,7 @@ Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- ad
 | `faber docs init` | Add a [Docsify portal](../project/documentation.md) under `docs/` in [two parts](../project/documentation.md#know-which-part-is-yours). Your part is `docs/index.html`, the sidebar, the home page and an empty decision catalog: a file that exists is never replaced, and a missing one returns with its defaults. Faber's part is `docs/assets/faber/`, which it records in `.faber.json`. Lists existing pages the sidebar does not link yet. Accepts `--dry-run`. |
 | `faber docs check` | Check sidebar links, linked directory indexes and pages nothing links to. |
 | `faber docs serve` | Serve `docs/` on `127.0.0.1`. `--port <n>` changes the port from 3000, and `--port 0` picks a free one. Stop with Ctrl+C. |
-| `faber docs eject` | [Take the portal back](../project/documentation.md#take-the-portal-back): `.faber.json` stops recording the files in `docs/assets/faber/`, and no file is deleted or changed. A binary newer than the harness may eject. An older one is refused, as for `faber update`. Accepts `--dry-run`. |
+| `faber docs eject` | [Take the portal back](../project/documentation.md#take-the-portal-back): `.faber.json` stops recording the files in `docs/assets/faber/`, and no file is deleted or changed. A binary newer than the harness may eject. An older one and a development build over a release are refused, in a dry run as well. Accepts `--dry-run`. |
 
 `docs init` checks everything before it writes. It stops, and changes nothing, when it finds one of these.
 
@@ -242,7 +242,7 @@ Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- ad
 |---|---|
 | A `docs/index.html` that is not the file `docs init` creates, in a repository whose manifest records no portal | [Hand the site over](../guides/upgrades.md#hand-an-earlier-portal-to-faber), or keep it as your own. |
 | A file in `docs/assets/faber/` that differs from the shipped one and that the manifest does not record | Move it out of that directory, which belongs to Faber. |
-| A harness on another release than the binary | Run `faber update` first. An older binary and a development build over a release are refused as `faber update` refuses them. |
+| A harness on another release than the binary | Run `faber update` first. An older binary and a development build over a release are refused, in a dry run as well: `docs init` shows no plan that the binary could not apply. |
 | A sidebar link that leads nowhere | Fix the link. `faber docs check` lists every one. |
 | A directory it may not write to | Make the named directory writable. |
 

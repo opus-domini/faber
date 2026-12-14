@@ -159,7 +159,7 @@ func TestInterruptedPortalRecordsNothing(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	before, recorded, err := portalBaseline(root)
+	before, recorded, err := portalBaseline(root, faber.Version())
 	if err != nil || recorded {
 		t.Fatal(recorded, err)
 	}

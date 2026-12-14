@@ -304,7 +304,8 @@ func describeTemplate(cmd *cobra.Command, language string) {
 
 // initSite creates the portal. Both parts are planned before the first write: the files
 // Faber owns, which the manifest records, and the starter files of the team. The team's
-// page goes last, so a run that stops halfway never leaves a page without its scripts.
+// files go last, so a run that stops halfway never leaves docs/index.html without the
+// scripts it loads.
 func initSite(cmd *cobra.Command, root *os.Root, preview bool) error {
 	m, found, err := manifest.ReadFromRoot(root)
 	if err != nil {

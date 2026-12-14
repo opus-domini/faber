@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Exercise two releases and a local build without fetching history or running project code.
+# Exercise three releases and a local build without fetching history or running project code.
 set -euo pipefail
 
 mkdir -p .work/tmp
@@ -116,7 +116,8 @@ expect_refusal 'no longer records what faber 0\.0\.2 installed' "$current" -C "$
 "$current" -C "$project" check
 diff -r "$work/applied" "$project"
 
-# A recorded portal moves with the skills, in one batch. The team's page stays as it is.
+# A recorded portal moves with the skills, in one batch. The team's docs/index.html stays
+# as it is.
 next="$work/next/faber"
 make build BIN_DIR="$work/next" VERSION=0.0.3
 site="$work/site"
