@@ -135,13 +135,30 @@ func (b *batch) conflictAdvice(req request) string {
 	if req.init != nil {
 		return "Move or rename the listed files, then run `faber init` again"
 	}
+	var harness, portal bool
 	for _, op := range b.ops {
+		if op.change.Action != ActionConflict {
+			continue
+		}
 		// --force never replaces a file that the manifest does not record.
-		if op.change.Action == ActionConflict && op.nextHash == "" {
+		if op.nextHash == "" {
 			return "Move or rename the listed files, then run `faber update` again"
 		}
+		if manifest.PortalFile(op.file.Path) {
+			portal = true
+		} else {
+			harness = true
+		}
 	}
-	return "Keep local edits in a team skill or the team's instructions, then run `faber update --force`"
+	// The edit survives in a file of the team's own, and each part has its place for one.
+	const skills, site = "a team skill or the team's instructions", "a style sheet or a script of your own that docs/index.html loads"
+	switch {
+	case harness && portal:
+		return "Keep local edits in " + skills + ", and edits to the portal in " + site + ". Then run `faber update --force`"
+	case portal:
+		return "Keep local edits to the portal in " + site + ", then run `faber update --force`"
+	}
+	return "Keep local edits in " + skills + ", then run `faber update --force`"
 }
 
 // planWorkspace prepares the checkout that adopts the project. An update writes nothing
@@ -174,11 +191,12 @@ func (b *batch) rejectFailures(findings []audit.Finding) {
 
 func (b *batch) planFiles(root *os.Root, prev manifest.Manifest, found, force bool) error {
 	// A project that handed its portal to Faber gets the portal files in the same batch.
-	files, err := templates.InstalledFiles(prev.RecordsPortal())
+	r := &b.report
+	r.Portal = prev.RecordsPortal()
+	files, err := templates.InstalledFiles(r.Portal)
 	if err != nil {
 		return err
 	}
-	r := &b.report
 	shipped := map[string]bool{}
 	for _, file := range files {
 		op, err := planFile(root, file, prev.ManagedFiles[file.Path], found, force)

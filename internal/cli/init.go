@@ -87,11 +87,15 @@ func newUpdateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "update", Args: noArgs, Short: "Bring managed files to this binary's version and verify them",
 		Long: "Replace the files Faber manages with the versions shipped in this binary,\n" +
-			"remove the ones it no longer ships, then verify the result. Files the team\n" +
-			"owns are never touched.\n\n" +
+			"remove the ones it no longer ships, then verify the result. Faber manages\n" +
+			"the skills, the records guide and, once faber docs init has recorded the\n" +
+			"portal, the files under docs/assets/faber/. Files the team owns are never\n" +
+			"touched.\n\n" +
 			"A managed file that was edited locally is a conflict and stops the whole\n" +
-			"update before any write. Keep the edit in a separate skill or in the team's\n" +
-			"instructions, then use --force to take the shipped version.",
+			"update before any write. Keep the edit in a file of your own, then use\n" +
+			"--force to take the shipped version: a separate skill or the team's\n" +
+			"instructions, and for the portal a style sheet or a script that\n" +
+			"docs/index.html loads.",
 		Example: "  faber update --dry-run\n  faber update\n  faber update --force",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			r, err := updater.Update(projectDir(cmd), opts)
@@ -198,16 +202,25 @@ func appliedRows(files []string) [][]string {
 	return rows
 }
 
+// planContext names what a run would bring to which version: the harness, with the
+// portal when the manifest records it, and for an adoption the languages it would store.
+func planContext(r updater.Report) string {
+	context := "Harness " + r.TargetVersion
+	if r.Portal {
+		context = "Harness and portal " + r.TargetVersion
+	}
+	if r.Project != nil {
+		context += " · Docs " + r.Project.DocsLang + " · Specs " + r.Project.SpecsLang
+	}
+	return context
+}
+
 // printPlan names the version a run would install, and for an adoption the languages it
 // would store. It lists the writes and returns the hint that applies them. A run that
 // stops on a conflict or blocker prints the same plan, because nothing was written
 // either way.
 func printPlan(w io.Writer, apply string, r updater.Report) (hint string) {
-	context := "Harness " + r.TargetVersion
-	if r.Project != nil {
-		context += " · Docs " + r.Project.DocsLang + " · Specs " + r.Project.SpecsLang
-	}
-	_, _ = fmt.Fprintln(w, context)
+	_, _ = fmt.Fprintln(w, planContext(r))
 	var rows [][]string
 	for _, file := range r.Workspace {
 		rows = append(rows, []string{"Would prepare", file})

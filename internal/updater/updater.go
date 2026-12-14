@@ -64,12 +64,15 @@ type Report struct {
 	TargetVersion   string                `json:"target_version"`
 	Project         *manifest.ProjectInfo `json:"project,omitempty"`
 	CustomSkills    []string              `json:"custom_skills,omitempty"`
-	Plan            `json:"planned"`
-	Blockers        []string      `json:"blockers"`
-	Applied         []string      `json:"applied"`
-	Verification    *audit.Report `json:"verification"`
-	Failure         string        `json:"failure,omitempty"`
-	NextAction      string        `json:"next_action,omitempty"`
+	// Portal says that the manifest records the documentation portal, so the batch holds
+	// the portal files beside the harness.
+	Portal       bool `json:"portal"`
+	Plan         `json:"planned"`
+	Blockers     []string      `json:"blockers"`
+	Applied      []string      `json:"applied"`
+	Verification *audit.Report `json:"verification"`
+	Failure      string        `json:"failure,omitempty"`
+	NextAction   string        `json:"next_action,omitempty"`
 }
 
 type plannedOp struct {

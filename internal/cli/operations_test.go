@@ -445,6 +445,44 @@ func TestPortalFilesAreTheSameEverywhere(t *testing.T) {
 	}
 }
 
+// A recorded portal holds nothing of the directory it was created in, so a clone under
+// another name has nothing to update. The report names the portal beside the harness.
+func TestUpdateIgnoresTheDirectoryName(t *testing.T) {
+	base := t.TempDir()
+	orders, pedidos := filepath.Join(base, "orders"), filepath.Join(base, "pedidos")
+	if err := os.Mkdir(orders, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(orders)
+	cliResult(t, 0, "init")
+	cliResult(t, 0, "docs", "init")
+	if err := os.CopyFS(pedidos, os.DirFS(orders)); err != nil {
+		t.Fatal(err)
+	}
+	for _, clone := range []string{orders, pedidos} {
+		t.Chdir(clone)
+		out := cliResult(t, 0, "update", "--dry-run")
+		if !strings.Contains(out, "\nHarness and portal dev\n") || !strings.HasSuffix(out, "\nDry run. Nothing to change.\n") || strings.Contains(out, "Would") {
+			t.Fatalf("%s:\n%s", clone, out)
+		}
+		if out := cliResult(t, 0, "update", "--dry-run", "--json"); !strings.Contains(out, `"portal": true`) || !strings.Contains(out, `"manifest_updated": false`) {
+			t.Fatalf("%s:\n%s", clone, out)
+		}
+		if out := cliResult(t, 0, "update"); !strings.HasSuffix(out, "\nAlready verified. No changes required.\nAll 6 checks passed. Faber is ready.\n") {
+			t.Fatalf("%s:\n%s", clone, out)
+		}
+	}
+	// Without a recorded portal the report names the harness alone.
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init")
+	if out := cliResult(t, 0, "update", "--dry-run"); !strings.Contains(out, "\nHarness dev\n") || strings.Contains(out, "portal") {
+		t.Fatal(out)
+	}
+	if out := cliResult(t, 0, "update", "--json"); !strings.Contains(out, `"portal": false`) {
+		t.Fatal(out)
+	}
+}
+
 func TestWorkClean(t *testing.T) {
 	t.Chdir(t.TempDir())
 	putFile(t, ".gitignore", "/.work/\n")

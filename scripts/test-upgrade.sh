@@ -116,6 +116,86 @@ expect_refusal 'no longer records what faber 0\.0\.2 installed' "$current" -C "$
 "$current" -C "$project" check
 diff -r "$work/applied" "$project"
 
+# A recorded portal moves with the skills, in one batch. The team's page stays as it is.
+next="$work/next/faber"
+make build BIN_DIR="$work/next" VERSION=0.0.3
+site="$work/site"
+mkdir -p "$site"
+git -C "$site" init -q
+"$current" -C "$site" init
+"$current" -C "$site" docs init
+printf '<title>Order Service</title>\n' >"$site/docs/index.html"
+theme=docs/assets/faber/theme.css
+sidebar=docs/assets/faber/sidebar.js
+# Simulate the release before: a theme and a skill with other content, both recorded.
+python3 - "$site" "$theme" "$skill" <<'PYTHON'
+import hashlib, json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+manifest = root / ".faber.json"
+data = json.loads(manifest.read_bytes())
+for name in sys.argv[2:]:
+    path = root / name
+    path.write_bytes(path.read_bytes() + b"\nPrevious distribution.\n")
+    data["managed_files"][name] = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+manifest.write_text(json.dumps(data, indent=2) + "\n")
+PYTHON
+"$next" -C "$site" check >"$work/earlier-portal"
+grep -Eq 'managed files to update: 2' "$work/earlier-portal"
+cp -a "$site" "$work/site-before"
+"$next" -C "$site" update --dry-run >"$work/preview-portal"
+cat "$work/preview-portal"
+grep -Fxq 'Harness and portal 0.0.3' "$work/preview-portal"
+grep -Eq "Would update +$theme" "$work/preview-portal"
+grep -Eq "Would update +$skill" "$work/preview-portal"
+diff -r "$work/site-before" "$site"
+
+# One byte appended to another portal file stops the skill and the theme too.
+printf '\n' >>"$site/$sidebar"
+cp -a "$site" "$work/site-conflict"
+expect_refusal "Conflict +$sidebar +locally modified" "$next" -C "$site" update
+grep -Fq 'a style sheet or a script of your own that docs/index.html loads' "$work/refusal"
+expect_refusal "managed files differ from the recorded baseline: $sidebar" "$next" -C "$site" check
+diff -r "$work/site-conflict" "$site"
+
+"$next" -C "$site" update --force
+"$next" -C "$site" check
+# This repository holds the shipped files: its own managed files are the canonical ones.
+for path in "$theme" "$sidebar" "$skill"; do
+	cmp "$path" "$site/$path"
+done
+cmp "$work/site-before/docs/index.html" "$site/docs/index.html"
+grep -Fq '"faber_version": "0.0.3"' "$site/.faber.json"
+"$next" -C "$site" update --json >"$work/repeat-portal.json"
+grep -Fq '"manifest_updated": false' "$work/repeat-portal.json"
+grep -Fq '"unchanged": 19' "$work/repeat-portal.json"
+grep -Fq '"portal": true' "$work/repeat-portal.json"
+expect_refusal 'downgrade' "$current" -C "$site" update --force
+
+# A site the manifest does not record is never touched, whatever it keeps where the
+# portal files would go.
+own="$work/own"
+cp -a "$work/applied" "$own"
+mkdir -p "$own/docs/assets/faber" "$own/docs/assets/css"
+printf '<title>Our own site</title>\n' >"$own/docs/index.html"
+printf '/* our own theme */\n' >"$own/$theme"
+printf '/* written by an earlier Faber */\n' >"$own/docs/assets/css/theme.css"
+cp -a "$own/docs" "$work/own-docs"
+"$next" -C "$own" update --dry-run >"$work/preview-own"
+grep -Fxq 'Harness 0.0.3' "$work/preview-own"
+if grep -Fq 'docs/' "$work/preview-own"; then
+	cat "$work/preview-own" >&2
+	exit 1
+fi
+"$next" -C "$own" update
+"$next" -C "$own" update --force
+"$next" -C "$own" check
+diff -r "$work/own-docs" "$own/docs"
+grep -Fq '"faber_version": "0.0.3"' "$own/.faber.json"
+if grep -Fq '"docs/' "$own/.faber.json"; then
+	printf 'The manifest records a file under docs/\n' >&2
+	exit 1
+fi
+
 # Invalid metadata must not be replaced even with --force.
 printf '{"schema_version":999}\n' >"$project/.faber.json"
 cp -a "$project" "$work/unsupported"
@@ -135,4 +215,4 @@ cp -a "$project" "$work/claimed"
 expect_refusal 'outside the files Faber installs' "$current" -C "$project" update --force
 expect_refusal 'outside the files Faber installs' "$current" -C "$project" check
 diff -r "$work/claimed" "$project"
-printf 'Verified managed updates, retired files, ownership, idempotence and release ordering.\n'
+printf 'Verified managed updates, retired files, the portal, ownership, idempotence and release ordering.\n'
