@@ -2,6 +2,7 @@ package portal_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -90,6 +91,24 @@ func openProject(t *testing.T) *os.Root {
 	return root
 }
 
+// newPortal creates a portal in a directory with the given name, which becomes the site name.
+func newPortal(t *testing.T, name, lang string) *os.Root {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), name)
+	if err := os.Mkdir(dir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = root.Close() })
+	if _, _, err := portal.Init(root, lang, false); err != nil {
+		t.Fatal(err)
+	}
+	return root
+}
+
 func put(t *testing.T, root *os.Root, name, body string) {
 	t.Helper()
 	if err := root.MkdirAll(path.Dir(name), 0o750); err != nil {
@@ -156,6 +175,91 @@ func TestInitReportsUnlinkedPages(t *testing.T) {
 	}
 	if files, unlinked, err := portal.Init(root, "en", false); err != nil || len(files) != 0 || len(unlinked) != 0 || files == nil || unlinked == nil {
 		t.Fatalf("complete portal: files %v, unlinked %v, %v", files, unlinked, err)
+	}
+}
+
+func TestPortalFilesAreTheSameEverywhere(t *testing.T) {
+	orders, pedidos := newPortal(t, "orders", "en"), newPortal(t, "pedidos", "pt-BR")
+	names := tree(t, orders)
+	if !slices.Equal(names, tree(t, pedidos)) {
+		t.Fatalf("the two portals hold different files: %v", names)
+	}
+	shipped := 0
+	for _, name := range names {
+		if !strings.HasPrefix(name, "docs/assets/faber/") {
+			continue
+		}
+		shipped++
+		one, err := orders.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		other, err := pedidos.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(one, other) {
+			t.Errorf("%s depends on the directory name or the docs language", name)
+		}
+	}
+	if shipped == 0 {
+		t.Fatalf("no portal file among %v", names)
+	}
+	// The name and the language live in the team's page and nowhere else.
+	for root, want := range map[*os.Root][]string{
+		orders:  {`<html lang="en">`, `name: "orders"`},
+		pedidos: {`<html lang="pt-BR">`, `name: "pedidos"`},
+	} {
+		page, err := root.ReadFile("docs/index.html")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, text := range want {
+			if !strings.Contains(string(page), text) {
+				t.Errorf("%s: the page lacks %s", root.Name(), text)
+			}
+		}
+	}
+}
+
+func TestTeamPageCarriesStaticMetadata(t *testing.T) {
+	raw, err := newPortal(t, "pedidos", "pt-BR").ReadFile("docs/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(raw)
+	// A crawler or a link preview reads these without running a script.
+	for _, text := range []string{
+		`<html lang="pt-BR">`,
+		`<title>pedidos Docs</title>`,
+		`<meta name="description" content="Documentação de pedidos">`,
+		`<meta property="og:title" content="pedidos Docs">`,
+		`<meta property="og:description" content="Documentação de pedidos">`,
+		`<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,`,
+		`<link rel="stylesheet" href="assets/faber/theme.css">`,
+		`<script src="assets/faber/portal.js"></script>`,
+	} {
+		if !strings.Contains(page, text) {
+			t.Errorf("the page lacks %s", text)
+		}
+	}
+	// Whatever Faber may change in a release stays out of the team's page.
+	for _, shipped := range []string{"cdn.jsdelivr.net", "integrity", "loadSidebar", "relativePath", "search", "I18n", "copyCode", "fonts.googleapis.com", "[["} {
+		if strings.Contains(page, shipped) {
+			t.Errorf("the page holds the shipped setting %q", shipped)
+		}
+	}
+	if scripts := strings.Count(page, "<script src="); scripts != 1 {
+		t.Errorf("the page loads %d scripts, want the loader alone", scripts)
+	}
+
+	// The directory names the site, so its name never reaches the page as markup.
+	raw, err = newPortal(t, `x"><img src=y>`, "en").ReadFile("docs/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hostile := string(raw); strings.Contains(hostile, "<img") || !strings.Contains(hostile, `<title>x-img src-y- Docs</title>`) {
+		t.Fatalf("hostile directory name:\n%s", hostile)
 	}
 }
 

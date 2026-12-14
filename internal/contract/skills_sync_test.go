@@ -74,14 +74,9 @@ func TestSkillsCanonicalSync(t *testing.T) {
 }
 
 func TestDocsAssetsSync(t *testing.T) {
-	pairs := [][2]string{
-		{"docs/assets/css/theme.css", "internal/templates/assets/base/docs/assets/css/theme.css"},
-		{"docs/assets/js/mermaid.js", "internal/templates/assets/base/docs/assets/js/mermaid.js"},
-		{"docs/assets/js/sidebar.js", "internal/templates/assets/base/docs/assets/js/sidebar.js"},
-		{"docs/assets/js/copy-code.js", "internal/templates/assets/base/docs/assets/js/copy-code.js"},
-		{"docs/assets/js/zoom-image.js", "internal/templates/assets/base/docs/assets/js/zoom-image.js"},
-		{"docs/assets/js/search.js", "internal/templates/assets/base/docs/assets/js/search.js"},
-		{"docs/assets/js/adr.js", "internal/templates/assets/base/docs/assets/js/adr.js"},
+	pairs := [][2]string{}
+	for _, name := range []string{"theme.css", "portal.js", "mermaid.js", "sidebar.js", "copy-code.js", "zoom-image.js", "search.js", "adr.js"} {
+		pairs = append(pairs, [2]string{"docs/assets/faber/" + name, "internal/templates/assets/base/docs/assets/faber/" + name})
 	}
 
 	root, err := os.OpenRoot("../..")

@@ -1,0 +1,125 @@
+<!-- faber:requirements v1 -->
+# Requirements — update docs portal
+
+> Draft · en · `specs/2026-12/14-update-docs-portal/requirements.md`
+> Track: architectural
+
+## 1. Summary and Problem
+
+A team adds the documentation portal with `faber docs init` and later installs a newer Faber. It runs `faber update` and expects the repository to be on the new release. The skills are, and the portal is not: the new release ships a better theme and fixed scripts, and the portal keeps the old ones. `faber update` never touches `docs/`, and `faber docs init` refuses to replace a site file that differs. The team copies files by hand or keeps an old portal.
+
+A second problem sits under the first. The documentation sends the team to edit the same files a release changes: the title and the repository link go into `docs/index.html`, and an accent color goes into the theme. An update of those files would discard the team's choices, or stop on them at every release.
+
+Let `faber update` keep the portal current, under the rule it already applies to the skills, and give the team's choices a place that no update writes.
+
+Three terms are used below. A **portal file** is a file of the portal that Faber owns: the manifest records it and `faber update` keeps it current. A **starter file** is written once by `faber docs init` and belongs to the team from then on. The **customization** is what a team chooses for its own portal: the site name, title, description, icon, social preview, repository link and logo, style overrides, extra style sheets, extra scripts and extra highlighted languages.
+
+## 2. Current Context (Repository Evidence)
+
+`faber docs init` writes thirteen files (`PortalFiles` in `internal/templates/portal.go`): `docs/index.html`, seven files under `docs/assets/` and five pages and markers that the team edits. On a later run, `planSite` in `internal/portal/portal.go` skips a file that is Markdown or equal to the shipped one, and stops with `refusing to replace existing site file` on any other. `TestExistingSite` pins that refusal.
+
+Releases changed those files three times in five releases.
+
+| File | Versions shipped from 0.0.1 to 0.2.0 |
+|---|---|
+| `docs/assets/css/theme.css` | Two. Changed in 0.1.0. |
+| `docs/assets/js/sidebar.js` | Two. Changed in 0.1.0. |
+| `docs/assets/js/mermaid.js` | Two. Changed in 0.0.2. |
+| The other four scripts | One each. |
+| `docs/index.html` template | One. |
+
+`faber update` already has the rule this needs. For each file the manifest records it restores a missing one, replaces an untouched one, stops the whole batch on an edited one, and removes one that the release retires (`planFile` and `planRetired` in `internal/updater/updater.go`). `--force` replaces an edited file and never takes over a file the manifest does not record. `faber check` fails when a recorded file is edited or missing. The manifest may record only the skills Faber ships and `specs/README.md` (`Managed` in `internal/manifest/manifest.go`), so no portal file can enter it today.
+
+`docs/index.html` is rendered from two values, the directory name and the docs language tag. Every other part of the customization is a hand edit, and `docs/project/documentation.md` says so: "The files become yours. Edit them freely." Its table sends the reader to `docs/index.html` for another highlighted language, and the theme invites a change of `--accent` in a comment. One file therefore holds what the team chooses and what a release changes.
+
+Faber's own portal shows the cost. `TestDocsAssetsSync` keeps its style sheet and scripts equal to the shipped ones, and nothing keeps `docs/index.html`. That file differs from a new portal's in 74 lines. Most carry the customization: title, description, icon, social preview, logo, repository link, one extra style sheet and one extra script. The rest is drift: three search labels, the label blocks for diagrams and for the decision catalog, and eight of the fourteen highlighted languages are missing.
+
+Eight portals in the maintainer's other repositories were inspected on 2026-12-14. All eight changed the title and added a repository link in `docs/index.html`, two added a logo, and the sets of highlighted languages differ. Two changed the theme: one its accent color, one its layout. One loads other major versions of the libraries. Seven hold files that differ from the current ones.
+
+## 3. Goals
+
+One command, `faber update`, that leaves the whole repository on the release of the installed binary, portal included. One ownership rule for every file Faber installs. A customization that survives every update with no merge. A repository with its own site under `docs/` that Faber never touches. A way out for a team that takes the portal and makes it its own. Faber's own portal kept by the same rule as any adopter's.
+
+## 4. Out of Scope (Non-Goals)
+
+No `faber docs update` command. No code that adopts or converts a portal created by 0.0.1 through 0.2.0: the upgrade guide gives the steps. No merge of an edited portal file with the shipped one, and no code that reads a customization out of an edited `docs/index.html`. No choice file by file: Git restores one file after `--force`. No change to the look of the portal or to the versions of Docsify, Prism and Mermaid. No build step and no bundled copy of those libraries. No management of a Markdown page. No update of the maintainer's other repositories inside this spec.
+
+## 5. Functional Requirements
+
+- FR-01: `faber docs init` creates the portal and records each portal file in the manifest with its digest. It records a file that already equals the shipped one.
+- FR-02: `faber update` treats a recorded portal file as any managed file, in the same batch and the same report as the skills. It restores a missing one, replaces an untouched one, removes one the release retires and adds one the release brings to a recorded portal.
+- FR-03: One edited portal file is a conflict that stops the whole update before any write, skills included. `--force` replaces it.
+- FR-04: `faber update` writes nothing under `docs/` in a repository whose manifest records no portal file, with or without `--force`.
+- FR-05: `faber check` fails on an edited or missing portal file as it does for a skill. A repository with no recorded portal passes as today.
+- FR-06: The customization lives in starter files, which the manifest never records. `faber docs init` writes them with the defaults a new portal has today: a site name, a title and a description taken from the directory name.
+- FR-07: `faber docs init` restores a missing starter file and never replaces an existing one. No other command creates the customization.
+- FR-08: The customization holds every choice listed in section 1, and `faber update` leaves it byte for byte as it found it, with and without `--force`.
+- FR-09: `faber docs eject` hands the portal back to the team. It stops recording the portal files and leaves every file in place. From then on `faber update` and `faber check` ignore the portal.
+- FR-10: When `faber docs init` stops on a file that differs and that the manifest does not record, its message says how to hand the portal to Faber.
+- FR-11: The upgrade guide gives the steps for a portal created by 0.0.1 through 0.2.0: remove its old portal files, run `faber docs init` and move the customization.
+- FR-12: This repository records its own portal in its manifest. The contract test that holds its managed files to the shipped ones covers the portal files.
+- FR-13: The living documentation teaches which part of the portal is the team's, lists the portal files in the manifest reference, describes the commands in the CLI reference and records the ownership rule in a decision record.
+
+## 6. Non-Functional Requirements and Invariants
+
+- NFR-01: Under `docs/`, `faber update` writes and removes portal files only. It never writes a starter file or a Markdown page.
+- NFR-02: The manifest accepts a fixed list of portal paths, the ones the binary ships. A manifest that records any other path under `docs/` is refused, so an update can never take a team page.
+- NFR-03: A portal file has the same bytes in every repository on the same release and docs language. Nothing in it comes from the directory name.
+- NFR-04: The title, description, icon and social preview are static HTML. A client that runs no JavaScript reads them.
+- NFR-05: Every check runs before the first write. File access stays inside the repository, a symlinked destination is refused, each file is written whole or not at all, and the manifest is written last.
+- NFR-06: A dry run and a real run name the same files. A second run after a successful one reports nothing to update.
+- NFR-07: The portal stays static files with no build step. No command here uses the network, a new dependency or an application toolchain.
+- NFR-08: One portal layout ships. No flag creates or keeps the layout of an earlier release, and a binary of an earlier release never rewrites a manifest that the new release wrote.
+
+## 7. Acceptance Criteria
+
+- AC-01: Given a repository with Faber and no portal, when `faber docs init` runs, then the manifest records every portal file and no starter file, and `faber check` passes and counts them among the managed files.
+- AC-02: Given a recorded portal and a binary whose release changes one portal file, when `faber update --dry-run` runs, then it lists that file and changes nothing. When `faber update` runs, then the file equals the shipped one, `faber check` passes and a second run reports nothing to update.
+- AC-03: Given a recorded portal with one byte appended to a portal file, and a skill that the new release changes, when `faber update` runs, then it exits 1, names the portal file as a conflict and changes no file. An update that replaces the skill first is wrong.
+- AC-04: Given the repository of AC-03, when `faber update --force` runs, then it exits 0 and both files equal the shipped ones.
+- AC-05: Given a recorded portal, when a portal file is edited, then `faber check` exits 1 and names it. When a portal file is deleted, then `faber check` exits 1 and `faber update` restores it.
+- AC-06: Given a customization that sets the title, description, icon, social preview, repository link and logo, overrides the accent color and adds one style sheet, one script and one highlighted language, when a later release changes a portal file and `faber update` runs with and without `--force`, then every one of those choices is byte for byte the same, and the served page shows the title and loads the three additions.
+- AC-07: Given the customization of AC-06, when `docs/index.html` is read as text with no JavaScript, then it contains that title, description, icon and social preview.
+- AC-08: Given a repository with Faber and its own site, whose `docs/index.html` the manifest does not record, when `faber update` and `faber update --force` run across a release, then no file under `docs/` changes and `faber check` passes.
+- AC-09: Given a portal created by the published 0.2.0 binary with a changed title, when the new `faber update` runs, then the skills are updated and no file under `docs/` changes. When `faber docs init` runs, then it exits 1, changes nothing and names the way to hand the portal to Faber. After the steps of the upgrade guide, `faber check` passes, a dry run reports nothing to update and the page shows the title.
+- AC-10: Given edited starter files and a page the sidebar does not link, when `faber update --force` runs, then their bytes do not change. Given a deleted starter file that holds customization, when `faber docs init` runs, then the file returns with its defaults and no existing file changes.
+- AC-11: Given a recorded portal whose `docs/assets/js/sidebar.js` is a symlink, when `faber update` runs with or without `--force`, then it exits 1, writes nothing and leaves the link's target as it was.
+- AC-12: Given one repository with a recorded portal, cloned into two directories of different names, when `faber update --dry-run` runs in each, then both report nothing to update.
+- AC-13: Given a recorded portal, when `faber docs eject` runs, then the manifest records no portal file and every file under `docs/` keeps its bytes. Afterwards an edit to a former portal file leaves `faber check` passing, and `faber update` across a release writes nothing under `docs/`.
+- AC-14: Given a manifest written by the new release, when the published 0.2.0 binary runs `faber update` or `faber check`, then it changes no file and tells the reader to upgrade Faber. A message that tells the reader to repair the manifest is wrong.
+- AC-15: In this repository the manifest records the portal, `make self-check` passes, and the contract test fails when a portal file differs from the shipped one. The published site keeps its title, description, icon, social preview, logo, repository link, comparison style sheet and comparison script, and `make test-mermaid`, `make test-adr` and `make test-comparison` pass.
+- AC-16: `make docs-check` passes, the managed-file table of the manifest reference lists the portal files, and the output shown for these commands in the living documentation is what they print.
+
+## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
+
+`faber update` reports portal files beside the skills, and its promise never to touch `docs/` ends for a recorded portal. `faber docs init` records what it creates and writes a new layout, so its file count and its documented output change. `faber docs eject` is new. `faber check` counts more managed files in a repository with a portal.
+
+`Managed` in `internal/manifest` accepts the portal paths, and the manifest schema number rises: the 0.2.0 binary reads a portal path in a schema 3 manifest as damage to repair, and a newer schema as a reason to upgrade. `internal/updater` plans the portal files when the manifest records them, with the code that plans the skills. `internal/portal` or `internal/cli` records the portal at creation, and any new import between packages is an edit to `.golangci.yml`. A new decision record states who owns which part of the portal. It applies the rule of ADR 0002 to the portal and replaces the sentence "The files become yours".
+
+`TestDocsAssetsSync` gives way to the test of FR-12. `TestExistingSite` and `TestPortalRecovery` keep their meaning. `make test-upgrade` gains a repository with a portal. The documentation page, the manifest reference, the CLI reference, the upgrade guide and `AGENTS.md` change.
+
+The change is a feature and the next release is 0.3.0. A portal created by an earlier release is not recorded, so nothing changes for it until its team follows the upgrade guide.
+
+## 9. Risks and Mitigations
+
+- Faber could take a site that is the team's own. Three guards stand in the way: only a recorded portal is updated, `--force` never takes over an unrecorded file, and the manifest refuses any other path under `docs/`. AC-08 tests them.
+- A conflict in the portal now blocks the update of the skills. The customization keeps a team out of the portal files, the report names the file, and `--force` or a restore from Git resolves it.
+- `faber check` becomes stricter for a team that edits a portal file. That is the rule for every managed file. The documentation page says where a change belongs, and `faber docs eject` is the way out.
+- Dividing `docs/index.html` between the team and Faber changes how the page loads its scripts. AC-15 runs the three browser checks on this repository, and NFR-04 keeps the metadata static.
+- A starter file can need a change in a later release, and no update reaches it. The team's page stays as small as it can be, and the release notes name such a change.
+- A portal of an earlier release stays behind until its team follows the guide. `faber docs init` names the steps, and the release notes repeat them.
+- A team that wants other versions of the libraries cannot stay on a recorded portal. It ejects and owns the site. One such portal exists.
+- Moving this repository's own portal could change the public site. AC-15 compares the customization before and after.
+
+## 10. Open Questions and Suggested Defaults
+
+No question of scope is open. The owner decided each point on 2026-12-14 and approved this scope for planning.
+
+- The portal is updated by `faber update`, and no `faber docs update` exists. A first version of this record had the separate command. The owner asked why one update should leave half of the repository behind, and the reason for the split had gone once the customization had its own place.
+- `faber check` verifies the portal files as it verifies the skills.
+- The customization gets its own place. The alternative stops on every customized portal at every release that changes those files.
+- A conflict is resolved for the whole batch with `--force`. No choice file by file.
+- A team leaves a recorded portal with `faber docs eject` (FR-09). Dropping the record when `docs/index.html` is deleted would also hide an accidental deletion, and no way out would leave a hand edit of the manifest as the only exit.
+- `faber docs init` creates the customization, and no other command does (FR-06, FR-07). The portal needs those files from its first page, and a second run already restores a missing starter file.
+
+The plan and its decision record decide which of today's files are portal files and which are starter files, and how `docs/index.html` is divided.

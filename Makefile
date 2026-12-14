@@ -71,6 +71,10 @@ test-adr: ## Check ADR navigation and search against make docs-serve with agent-
 test-comparison: ## Check workflow comparisons against make docs-serve with agent-browser
 	./scripts/test-comparison.sh "http://$(DOCS_HOST):$(DOCS_PORT)"
 
+.PHONY: test-portal
+test-portal: check-go ## Check a new portal and a customized one with agent-browser
+	./scripts/test-portal.sh
+
 .PHONY: test-upgrade
 test-upgrade: check-go ## Verify version transitions, conflicts and team ownership
 	./scripts/test-upgrade.sh

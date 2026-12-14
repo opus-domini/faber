@@ -51,7 +51,7 @@ Open `http://127.0.0.1:3000`. To see the file list first, run `faber docs init -
 |---|---|
 | The Docsify or Prism version | The `<script>` lines in `docs/index.html`. Each carries an `integrity` hash, so recalculate it with the version. |
 | Syntax highlighting for another language | Add one Prism line to `docs/index.html`. The portal ships fourteen common languages. |
-| The Mermaid version | The import at the top of `docs/assets/js/mermaid.js`. |
+| The Mermaid version | The import at the top of `docs/assets/faber/mermaid.js`. |
 | The fonts | The Google Fonts `<link>` in `docs/index.html`. |
 
 After editing, check the navigation:

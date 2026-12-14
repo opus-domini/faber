@@ -94,7 +94,7 @@ func TestOptionalPortal(t *testing.T) {
 	cliResult(t, 0, "docs", "init")
 	cliResult(t, 0, "docs", "check")
 	page, err := os.ReadFile("docs/index.html")
-	if err != nil || !strings.Contains(string(page), "Buscar nos docs") || strings.Contains(string(page), "[[") {
+	if err != nil || !strings.Contains(string(page), `<html lang="pt-BR">`) || !strings.Contains(string(page), "Documentação de ") || strings.Contains(string(page), "[[") {
 		t.Fatalf("site language: %v", err)
 	}
 	putFile(t, "docs/README.md", "team")
