@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.2.0](https://github.com/opus-domini/faber/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** faber spec list, show and check are now faber requirements list, show and check, and the skill faber-specify is faber-requirements. The requirements of a spec live in requirements.md with the marker faber:requirements, and a spec.md is no longer read until it is renamed by hand, as the upgrade guide shows. new on research, plan and review refuses a slug that no spec uses. The JSON of faber status names the record requirements, where it said spec. After installing this release run faber update, link the skills again and rename each spec.md.
+
+### Features
+
+* **cli:** call the unit a spec and give each record one word ([7ed47a0](https://github.com/opus-domini/faber/commit/7ed47a0ebf3093c6c12b6fff96688a64b3727761))
+* **update:** remove the managed files a release retires ([220a8b9](https://github.com/opus-domini/faber/commit/220a8b9cf4bfa0c049c6920a84327708c1167f10))
+
+
+### Bug Fixes
+
+* **check:** hold a harness to the release its manifest names ([3748ca2](https://github.com/opus-domini/faber/commit/3748ca25b1c5fc82c3f1f3f1cb88148eea3e399e))
+
 ## [0.1.0](https://github.com/opus-domini/faber/compare/v0.0.3...v0.1.0) (2026-12-14)
 
 This release gives each setup command one job. `faber init` adopts a project once, `faber config` holds its settings, `faber work prepare` readies a clone and `faber check` verifies integrity.
