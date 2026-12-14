@@ -151,6 +151,21 @@ faber docs serve      # read the site before you commit
 
 `faber check` now verifies nineteen managed files, and the next `faber update` brings the portal with the skills.
 
+## When a release moves the libraries of the portal
+
+Faber keeps Docsify, Prism and Mermaid on their latest stable releases ([ADR 0010](../internals/adr/0010-latest-stable-versions.md)). `faber update` moves them in a recorded portal together with the other managed files. Three things stay yours to check:
+
+- **Links to headings.** When the release notes name a change to anchors, follow the links of your pages that point at a heading.
+- **Your own Prism components and plugins.** An entry of `portal.languages` keeps the version written in its address until you move it to the Prism that `docs/assets/faber/portal.js` names, with its new integrity hash. A plugin of `portal.plugins` is yours to try against the new Docsify.
+- **Your diagrams.** Read the pages that have one after the update.
+
+The release 0.4.0 moved the portal to Docsify 5 and Mermaid 12. A reader of a site sees this:
+
+- A flowchart, a state diagram and a class diagram are laid out by ELK, the layout Mermaid now chooses, with straight edges and each edge label on a row or a column of its own. A diagram drawn for the earlier layout can get wider or taller. One line of frontmatter keeps the earlier layout for one diagram, as [Write notices and diagrams](../project/documentation.md#write-notices-and-diagrams) shows. Mermaid now needs a browser that runs ES2024, such as Safari 17.4 or later.
+- The anchor of a heading is made from the heading as written, and a sign taken out between two spaces, such as an em dash or an ampersand, leaves two hyphens: `A — B` was `#a-b` and is `#a--b`. A link to such a heading must be written again.
+- A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` becomes a notice with its kind written above it. A paragraph of raw HTML with the class of an earlier notice loses its look: `tip` becomes `callout important`, and `warn` becomes `callout tip`.
+- A link to a section scrolls smoothly and moves the focus to the heading. The `\` key hides and shows the navigation when the focus is outside a field, and on a phone the page behind the open navigation waits until it closes.
+
 ## Version rules
 
 | Situation | Result |

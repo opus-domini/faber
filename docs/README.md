@@ -13,11 +13,6 @@ Faber gives engineers and AI agents a shared way to define requirements, plan, t
 ## The workflow at a glance
 
 ```mermaid
----
-config:
-  flowchart:
-    rankSpacing: 24
----
 flowchart LR
   accTitle: The workflow at a glance
   accDescr: The requirements say what must be true, and a person approves the scope. A plan lists milestones and checks, and a person approves the design. Then the work is implemented with recorded evidence, an independent review audits it and sends findings back, and the living documentation is updated last.

@@ -64,7 +64,7 @@ Leave the files in `docs/assets/faber/` as Faber wrote them. An edit there is a 
 |---|---|
 | The title, the description, the icon and the link preview | Edit the tags in the `<head>` of `docs/index.html`. They are static HTML, so a chat or a search engine reads them without running a script. |
 | The name, the logo and the repository link | Set `name`, `logo` and `repo` in `window.$docsify`. |
-| Colors, fonts and spacing | Link a style sheet of your own after `assets/faber/theme.css` and set the variables the theme declares, such as `--accent` and `--font-sans`. Every tint of the accent follows `--accent`, and `--accent-hover` is its lighter shade. The wash of a warning follows `--warn-accent`. A diagram keeps the palette of the portal, which these variables do not reach. |
+| Colors, fonts and spacing | Link a style sheet of your own after `assets/faber/theme.css` and set the variables the theme declares, such as `--accent` and `--font-sans`. Every tint of the accent follows `--accent`, and `--accent-hover` is its lighter shade. The wash of a warning follows `--warn-accent`, and a caution takes `--danger-accent`. A diagram keeps the palette of the portal, which these variables do not reach. |
 | Any other Docsify setting, or a label of the portal | Set it in `window.$docsify`. Your value wins over the shipped one. |
 | A plugin of your own | Add its path to `portal.plugins`. |
 | Syntax highlighting for another language | Add its Prism component to `portal.languages`. The portal ships fourteen common languages. |
@@ -94,7 +94,27 @@ Both places are in `docs/index.html`:
 
 An entry of `portal.plugins` or `portal.languages` is a path in your site, or an object with `src` and `integrity` for a file on a CDN. Take a Prism component from the Prism version that `docs/assets/faber/portal.js` names.
 
-The Docsify, Prism and Mermaid versions are Faber's part. A release moves them, with their integrity hashes, in every recorded portal at once.
+The Docsify, Prism and Mermaid versions are Faber's part. Faber keeps each on its latest stable release, as it does every version it pins ([ADR 0010](../internals/adr/0010-latest-stable-versions.md)), and a release moves them, with their integrity hashes, in every recorded portal at once. A Prism component of your own keeps the version written in its address until you move it, with a new address and a new hash, to the Prism that `docs/assets/faber/portal.js` names. A plugin of your own is yours to check against a new Docsify.
+
+### Write notices and diagrams
+
+A quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` becomes a notice of that kind, as on GitHub, with the kind written above it in the language of the site. A line that starts with `!>` is an important notice, and one that starts with `?>` is a tip.
+
+```markdown
+> [!WARNING]
+> The import replaces every row of the table.
+```
+
+A code block marked `mermaid` becomes a diagram the reader can pan, zoom and open in full screen. The portal keeps the defaults of Mermaid, so ELK lays out a flowchart, a state diagram and a class diagram. The preview of GitHub can lay out the same diagram differently. To keep the layout of earlier Mermaid releases for one diagram, start its block with this frontmatter:
+
+```yaml
+---
+config:
+  layout: dagre
+---
+```
+
+Mermaid needs a browser that runs ES2024, such as Safari 17.4 or later. When Mermaid cannot load, each diagram stays on the page as the text of its source.
 
 ### Take the portal back
 

@@ -73,7 +73,7 @@ The checksums manifest lists every archive and SBOM, so this step verifies the d
 
 ## What to review before a release
 
-Run `make ci-full` in a full checkout. The [lifecycle tests](architecture.md#reproduce-an-upgrade) exercise updates, conflict detection and downgrade protection on disposable repositories.
+Run `make ci-full` in a full checkout. The [lifecycle tests](architecture.md#reproduce-an-upgrade) exercise updates, conflict detection and downgrade protection on disposable repositories. Run `make versions-check` as well: the release PR refuses an entry behind, and the comparison tells you first.
 
 A successful local run establishes the behavior of the tested checkout. Check the remote run for the exact release SHA separately, including `lifecycle`, `ci-fast` and the mainline vulnerability scan.
 
@@ -150,6 +150,23 @@ gh run watch "$RUN_ID" --exit-status
 ```
 
 Merge with `gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"`. If the bot updates the branch, review the new diff and check the new run before merging. The `Main Restrictions` ruleset requires a passing `Fast CI Gate (PR)`. The release itself waits for CI on the resulting merge commit.
+
+#### A version behind holds the release
+
+Faber ships the latest stable version of every third-party thing it pins ([ADR 0010](adr/0010-latest-stable-versions.md)). On a release PR, `Fast CI Gate (PR)` runs `make versions-check` after `make ci-fast`, so a release with an entry behind cannot merge and no tag exists. The failed step names the entry, the file and line, the written version and the one that counts.
+
+- **Move the version.** Open a pull request that moves it, merge it, and let Release Please update the release PR. A library of the portal is a port: read its release notes and run the browser checks that [CONTRIBUTING.md](https://github.com/opus-domini/faber/blob/main/CONTRIBUTING.md#move-a-version) names.
+- **Hold it.** When the new version cannot ship yet, add a `Hold` to its entry in `internal/versions/inventory.go`, with the version it keeps, the reason and the day to look at it again. The comparison passes until that day. It still fails for a library of the portal that a published advisory affects.
+- **A source gave no answer.** The step is the only one of a release PR that reaches the network. Rerun it once the source answers.
+
+A pass can go stale: a release can come out after the check ran. When the last run of `Fast CI Gate (PR)` on the release PR is more than a day old, run it again before merging:
+
+```bash
+gh run rerun "$RUN_ID"
+gh run watch "$RUN_ID" --exit-status
+```
+
+The same comparison runs every Monday in `.github/workflows/versions.yml`, and by hand from the Actions tab. It keeps one issue, "Versions behind the latest stable", open while an entry is behind and closes it when every entry is current again.
 
 ### Stage 2: Publish release
 
