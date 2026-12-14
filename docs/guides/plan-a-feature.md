@@ -107,7 +107,7 @@ See it fail once. Change `(AC-02)` to `(AC-03)` and run the check again. It repo
 
 ## Approve the design
 
-<p class="tip"><strong>Design decision</strong> · For this exercise, authorize only the isolated rule and its test. Integration, commits and publication stay outside the approval.</p>
+<p class="callout important"><strong>Design decision</strong> · For this exercise, authorize only the isolated rule and its test. Integration, commits and publication stay outside the approval.</p>
 
 The second human gate covers the plan as reviewed. Work that the approval does not name stays unauthorized, however reasonable it looks.
 

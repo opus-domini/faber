@@ -14,7 +14,7 @@
   <p>Only the middle case distinguishes <code>now &lt; expiry</code> from <code>now &lt;= expiry</code>.</p>
 </figure>
 
-<p class="tip"><strong>Owner’s decision</strong> · Reject at the deadline. Leave the cleanup schedule alone.</p>
+<p class="callout important"><strong>Owner’s decision</strong> · Reject at the deadline. Leave the cleanup schedule alone.</p>
 
 The requirements turn that decision into text a test can be held against.
 

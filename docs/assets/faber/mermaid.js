@@ -1,10 +1,5 @@
 /* Faber Docsify Mermaid v11 renderer, inline pan and zoom, fullscreen lightbox & anchor re-scroll */
 (function () {
-  // Anchor jumps land $docsify.topMargin px below the viewport top; share that offset with
-  // the CSS scroll-margin and the post-render re-scroll so all three agree.
-  const ANCHOR_OFFSET = (window.$docsify && window.$docsify.topMargin) || 24;
-  document.documentElement.style.setProperty('--faber-anchor-offset', ANCHOR_OFFSET + 'px');
-
   // Wait (at most 3s) for Inter so Mermaid measures labels with the final font. The page requests
   // Inter as one variable face, so this load covers every weight a diagram draws with.
   const fontsReady = document.fonts
@@ -660,7 +655,9 @@
         if (generation !== renderGeneration) return;
         const target = getHashAnchorTarget();
         if (!target) return;
-        if (Math.abs(target.getBoundingClientRect().top - ANCHOR_OFFSET) > 8) {
+        // A heading lands as far below the top as its scroll margin says.
+        const landing = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+        if (Math.abs(target.getBoundingClientRect().top - landing) > 8) {
           target.scrollIntoView({ behavior: 'auto', block: 'start' });
         }
       }, anchorSettleMs);
