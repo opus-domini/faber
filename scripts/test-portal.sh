@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Create a portal, check its defaults, then customize the team's page and check that the
-# served site shows every choice.
+# served site shows every choice, waits for a script that arrives late and says so when
+# Docsify cannot load.
 set -euo pipefail
 
 mkdir -p .work/tmp
@@ -10,7 +11,8 @@ browser() {
 	agent-browser --session "$session" "$@"
 }
 server=""
-trap 'browser close >/dev/null 2>&1 || true; [ -z "$server" ] || kill "$server" 2>/dev/null || true; rm -rf "$work"' EXIT
+late=""
+trap 'browser close >/dev/null 2>&1 || true; for job in $server $late; do kill "$job" 2>/dev/null || true; done; rm -rf "$work"' EXIT
 
 make build BIN_DIR="$work/bin"
 faber="$work/bin/faber"
@@ -65,10 +67,50 @@ window.$docsify.plugins = (window.$docsify.plugins || []).concat(hook => {
 });
 EOF
 # A language of the team loads after Docsify. It notes whether the page was already there.
-cat >"$project/docs/assets/js/pedido.js" <<'EOF'
+cat >"$work/pedido.js" <<'EOF'
 document.documentElement.dataset.renderedEarly = String(document.querySelector('.markdown-section h1') !== null);
 Prism.languages.pedido = { keyword: /\b(?:pedido|item)\b/ };
 EOF
+# That language arrives late on purpose. Docsify fetches a page of this site in a few
+# milliseconds, so a loader that does not hold the first page renders the code block
+# before its language, every time. A file from a CDN proves nothing here: how late it
+# arrives depends on the network and on the browser's cache.
+python3 - "$work/pedido.js" "$work/late.port" <<'PYTHON' &
+import http.server
+import pathlib
+import sys
+import time
+
+body = pathlib.Path(sys.argv[1]).read_bytes()
+
+
+class Late(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        time.sleep(1.5)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/javascript")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.HTTPServer(("127.0.0.1", 0), Late)
+pathlib.Path(sys.argv[2]).write_text(str(server.server_port))
+server.serve_forever()
+PYTHON
+late=$!
+for _ in $(seq 1 50); do
+	[ -s "$work/late.port" ] && break
+	sleep 0.1
+done
+if [ ! -s "$work/late.port" ]; then
+	printf 'The server of the late language did not start.\n' >&2
+	exit 1
+fi
 printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n' >"$project/docs/exemplo.md"
 cat >"$project/docs/index.html" <<'EOF'
 <!DOCTYPE html>
@@ -93,9 +135,9 @@ cat >"$project/docs/index.html" <<'EOF'
       repo: 'https://github.com/acme/pedidos',
       search: { placeholder: 'Procurar' },
       portal: {
-        plugins: ['assets/js/team.js'],
+        plugins: 'assets/js/team.js',
         languages: [
-          'assets/js/pedido.js',
+          'http://127.0.0.1:LATE_PORT/pedido.js',
           {
             src: 'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-c.min.js',
             integrity: 'sha384-gaD4ncierlmWk42Z3BmTp37/z+Dqt8V4Wf74UjTvFeo+M+SgnEI6Ysd98pWhksQv'
@@ -108,6 +150,7 @@ cat >"$project/docs/index.html" <<'EOF'
 </body>
 </html>
 EOF
+sed -i "s/LATE_PORT/$(cat "$work/late.port")/" "$project/docs/index.html"
 
 browser open about:blank
 browser open "$site/#/exemplo"
@@ -121,12 +164,25 @@ browser eval '
 	expect("accent", getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(), "#f59e0b");
 	expect("team label", document.querySelector(".search input").placeholder, "Procurar");
 	expect("shipped label beside it", window.$docsify.search.noData, "Nenhum resultado encontrado");
-	expect("team plugin", document.documentElement.dataset.teamPlugin, "ran");
-	expect("page rendered before the languages", document.documentElement.dataset.renderedEarly, "false");
-	if (!tokens("pedido")) throw Error("the language of the team is not highlighted");
+	expect("team plugin, named outside a list", document.documentElement.dataset.teamPlugin, "ran");
+	expect("page rendered before the late language", document.documentElement.dataset.renderedEarly, "false");
+	if (!tokens("pedido")) throw Error("the late language of the team is not highlighted");
 	if (!tokens("c")) throw Error("the language with an integrity hash is not highlighted");
 	if (!document.title.includes("Pedidos")) throw Error("title: " + document.title);
 '
 clean_console
 
-printf 'Verified the default portal and a customized one.\n'
+# Without Docsify there is no page to show. The reader is told why, in the language of
+# the site, where a blank screen would say nothing.
+browser open about:blank
+browser network route '**/docsify@*' --abort
+browser open "$site/#/exemplo"
+browser wait --fn 'document.querySelector("#app .noscript-message") !== null'
+browser eval '
+	const told = document.querySelector("#app .noscript-message").textContent;
+	if (!told.startsWith("Este site não conseguiu carregar o Docsify")) throw Error("message: " + told);
+	if (document.querySelector(".markdown-section")) throw Error("a page rendered without Docsify");
+'
+browser network unroute
+
+printf 'Verified the default portal, a customized one, the wait for a late script and the message without Docsify.\n'

@@ -1,5 +1,5 @@
 /* Faber portal loader: the settings, labels, library versions and script order of the site.
-   The page that loads this file belongs to the team and sets window.$docsify before it. */
+   The HTML file that loads this one belongs to the team and sets window.$docsify before it. */
 (function () {
   'use strict';
 
@@ -28,6 +28,7 @@
 
   const ENGLISH = {
     skip: 'Skip to content',
+    unavailable: 'This site could not load Docsify, which renders its pages. The same pages are Markdown files in the docs/ folder of the repository.',
     search: {
       placeholder: 'Search documentation',
       noData: 'No results found',
@@ -84,6 +85,7 @@
 
   const PORTUGUESE = {
     skip: 'Pular para o conteúdo',
+    unavailable: 'Este site não conseguiu carregar o Docsify, que monta as páginas. As mesmas páginas são arquivos Markdown na pasta docs/ do repositório.',
     search: {
       placeholder: 'Buscar nos docs',
       noData: 'Nenhum resultado encontrado',
@@ -150,7 +152,7 @@
   }
 
   const portuguese = document.documentElement.lang.toLowerCase() === 'pt-br';
-  const { skip, ...labels } = portuguese ? PORTUGUESE : ENGLISH;
+  const { skip, unavailable, ...labels } = portuguese ? PORTUGUESE : ENGLISH;
   const team = window.$docsify || {};
   const settings = over({
     homepage: 'README.md',
@@ -174,8 +176,10 @@
   document.body.prepend(skipLink);
 
   // The team lists its own scripts in window.$docsify.portal: plugins load before Docsify,
-  // languages after it. An entry is a path, or an object with src and integrity.
+  // languages after it. An entry is a path, or an object with src and integrity. One
+  // entry outside a list counts as a list of one, so a slip does not take the site down.
   const here = document.currentScript.src;
+  const listed = entries => [].concat(entries || []);
   const own = entry => {
     const item = typeof entry === 'string' ? { src: entry } : entry;
     return { src: new URL(item.src, document.baseURI).href, integrity: item.integrity };
@@ -183,10 +187,10 @@
   const site = isGroup(team.portal) ? team.portal : {};
   const queue = [
     ...PLUGINS.map(name => ({ src: new URL(name, here).href })),
-    ...(site.plugins || []).map(own),
+    ...listed(site.plugins).map(own),
     DOCSIFY,
     ...Object.entries(LANGUAGES).map(([name, integrity]) => ({ src: PRISM + name + '.min.js', integrity })),
-    ...(site.languages || []).map(own)
+    ...listed(site.languages).map(own)
   ];
 
   function load(item) {
@@ -210,8 +214,20 @@
   let loaded;
   settings.plugins = [
     hook => hook.beforeEach((content, next) => { loaded.then(() => next(content)); }),
-    ...(team.plugins || [])
+    ...listed(team.plugins)
   ];
   window.$docsify = settings;
   loaded = Promise.all(queue.map(load));
+
+  // Docsify renders every page. When it could not load there is nothing to show, so the
+  // reader is told why and where the pages are.
+  loaded.then(() => {
+    if (window.Docsify) return;
+    const note = document.createElement('p');
+    note.className = 'noscript-message';
+    note.textContent = unavailable;
+    const app = document.querySelector(settings.el || '#app');
+    if (app) app.replaceChildren(note);
+    else document.body.append(note);
+  });
 })();
