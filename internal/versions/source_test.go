@@ -99,6 +99,8 @@ func TestGitHubSource(t *testing.T) {
 			released{tag: "v4.0.0", on: "2026-12-12"},
 			released{tag: "v3.5.1", on: "2026-12-12", draft: true},
 			released{tag: "v3.5.0", on: threeDays},
+			released{tag: "v3.4.2", on: "2026-12-02", draft: true},
+			released{tag: "v3.4.1", on: "2026-12-01", pre: true},
 			released{tag: "v3.5.0-rc.1", on: "2026-12-05"},
 			released{tag: "nightly", on: "2026-12-05"},
 			released{tag: "v2.9.9", on: "2026-12-10"},
