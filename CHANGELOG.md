@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.3.0](https://github.com/opus-domini/faber/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* **portal:** .faber.json is written with schema_version 4. A binary of 0.2.0 or earlier refuses it and asks for an upgrade, so everyone who works on the repository needs the new release once one of them has run faber update. faber docs init no longer accepts a docs/index.html it did not write: a site created by 0.0.1 through 0.2.0 is handed over by the steps in the upgrade guide. In faber update --json, the reason "no longer part of the harness" is now "no longer shipped" and "new managed harness file" is "new managed file". faber docs init --json gains the field recorded.
+
+### Features
+
+* **portal:** add faber docs eject to hand the portal back ([b76af76](https://github.com/opus-domini/faber/commit/b76af76c8558f8329059ef9617651920e557052f))
+* **portal:** divide the site between the team's page and Faber's files ([4efc347](https://github.com/opus-domini/faber/commit/4efc347ee890b71dac40c9afc72501d564baf1fa))
+* **portal:** record the portal in the manifest ([1bbbc7c](https://github.com/opus-domini/faber/commit/1bbbc7c723584c0691e06897482210ae5b12d0ea))
+* **portal:** request the web fonts from the loader and let a team turn them off (REV-008) ([c40abec](https://github.com/opus-domini/faber/commit/c40abec2f73989dce61ceafae585c9a93500ae3f))
+* **update:** keep a recorded portal current ([a2d22da](https://github.com/opus-domini/faber/commit/a2d22da9744efde009de404daeff9e3bf4ec1ab0))
+
+
+### Bug Fixes
+
+* **portal:** mix every tint of the accent from the one variable a team sets ([f775dcb](https://github.com/opus-domini/faber/commit/f775dcbfc43d4efe07ab9f54c27d4e6a56f6459e))
+* **review:** allow a literal of the palette only where the palette is declared (REV-015) ([b2515ac](https://github.com/opus-domini/faber/commit/b2515ac70581d6c2686d8a76b10f762eb7d6338e))
+* **review:** hold every spelling of a tint to its variable and mix the warning color too (REV-013, REV-014) ([f995076](https://github.com/opus-domini/faber/commit/f995076640656c69c06dbd942753fa83832a21a7))
+* **review:** hold the portal commands to the version rule and check every destination first (REV-002, REV-003, REV-005) ([be79c78](https://github.com/opus-domini/faber/commit/be79c78c0d805dab00c9734cd4654b845c043f12))
+* **review:** name docs/index.html, reserve the portal directory and reconcile the records (REV-004, REV-006, REV-007) ([4001f9b](https://github.com/opus-domini/faber/commit/4001f9b364a571ffe5227a2b27c70582b2ce29a2))
+* **review:** prove the loader's wait with a script that arrives late (REV-001, REV-008) ([a7a7eae](https://github.com/opus-domini/faber/commit/a7a7eae24704df9dc9d0e54677fc1f1eb5563f02))
+* **review:** prove the three ways out of the wait for the fonts (REV-011) ([50ce535](https://github.com/opus-domini/faber/commit/50ce53536db83c894624087ceaafdad0d3edfb40))
+* **review:** prove the version rule of each portal command with a binary of every release (REV-009, REV-010) ([651e43b](https://github.com/opus-domini/faber/commit/651e43bb3495d242ff27e11ebbb80e93302a73c6))
+
+
+### Documentation
+
+* **portal:** teach the two owners and record this repository's portal ([430d28c](https://github.com/opus-domini/faber/commit/430d28c6b1cf6b713864a1641f494a39baeb5d07))
+* **spec:** close the portal plan and keep the independent review ([443641d](https://github.com/opus-domini/faber/commit/443641d84c93b59350e89cf5c4f551836dd8ff25))
+* **spec:** record the last revisions of the portal plan and their re-evaluations ([64fbf41](https://github.com/opus-domini/faber/commit/64fbf4186cb3a96dbf0200e3d794c9a3b0b75614))
+* **spec:** record the published site of the portal ([ca9fc7c](https://github.com/opus-domini/faber/commit/ca9fc7c731e0353b09ebee0e2bc4a547d9d71a47))
+
 ## [0.2.0](https://github.com/opus-domini/faber/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 This release gives every thing one word. The unit of work is a spec, and each of its records carries one word in its skill, its command and its file: requirements, research, plan and review.
