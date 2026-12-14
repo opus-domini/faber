@@ -2,10 +2,17 @@
 
 ## [0.3.1](https://github.com/opus-domini/faber/compare/v0.3.0...v0.3.1) (2026-12-14)
 
+This release corrects one sentence of the `faber-docs` skill.
 
 ### Bug Fixes
 
-* **skills:** say what draws a diagram without naming a file that does not ([189a73a](https://github.com/opus-domini/faber/commit/189a73ad2b858ef399b5610a81b379a9a304a485))
+- The `faber-docs` skill said that the portal sets `theme: 'base'` in `docs/index.html`. The script of the portal that draws the diagrams sets it, and since 0.3.0 `docs/index.html` holds your choices alone. The skill now says that the portal draws every diagram with Mermaid's `base` theme, and keeps its advice: leave `theme: dark` out of a diagram.
+
+### Upgrading
+
+- Run `faber update` in each repository. It replaces `.agents/skills/faber-docs/SKILL.md` and writes the new digest to `.faber.json`.
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 
 ## [0.3.0](https://github.com/opus-domini/faber/compare/v0.2.0...v0.3.0) (2026-12-14)
 
