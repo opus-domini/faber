@@ -1,4 +1,5 @@
-export GOTOOLCHAIN := go1.27.5
+# go.mod names the Go version, and the toolchain follows it.
+export GOTOOLCHAIN := go$(shell sed -n 's/^go //p' go.mod)
 GOCMD         ?= go
 GOLANGCI_LINT ?= golangci-lint
 GOVULNCHECK   ?= govulncheck
@@ -27,7 +28,8 @@ COVERAGE_PKGS    ?=
 COVERAGE_MIN     ?= 75
 FUZZ_TIME        ?= 15s
 
-# Pinned local tool versions. Keep in sync with mise.toml.
+# The versions of the tools are written here. mise.toml repeats them for mise,
+# and TestCopiesOfAVersionAgree fails when the two differ.
 GOLANGCI_LINT_VERSION ?= v2.15.0
 GOVULNCHECK_VERSION   ?= v1.10.0
 GOVULNCHECK_DB        ?= https://vuln.go.dev
@@ -135,6 +137,14 @@ vet: check-go ## Run go vet
 .PHONY: lint
 lint: check-go check-lint ## Run golangci-lint (including depguard boundaries)
 	$(GOLANGCI_LINT) run $(PKG_LIST)
+
+.PHONY: install-golangci-lint
+install-golangci-lint: check-go ## Install golangci-lint at the pinned version
+	$(GOCMD) install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)
+
+.PHONY: install-govulncheck
+install-govulncheck: check-go ## Install govulncheck at the pinned version
+	$(GOCMD) install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
 
 .PHONY: tidy
 tidy: check-go ## Tidy go.mod and go.sum
@@ -244,10 +254,20 @@ check-go:
 	@command -v $(GOCMD) >/dev/null 2>&1 || { echo "error: go is not installed"; exit 1; }
 
 check-lint:
-	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || { echo "error: golangci-lint $(GOLANGCI_LINT_VERSION) is not installed (see mise.toml)"; exit 1; }
+	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || { echo "error: golangci-lint $(GOLANGCI_LINT_VERSION) is not installed (run 'make install-golangci-lint' or 'mise install')"; exit 1; }
+	@installed="v$$($(GOLANGCI_LINT) version --short 2>/dev/null)"; \
+	if [ "$$installed" != "$(GOLANGCI_LINT_VERSION)" ]; then \
+	  echo "error: golangci-lint is $$installed and this repository pins $(GOLANGCI_LINT_VERSION) (run 'make install-golangci-lint' or 'mise install')"; \
+	  exit 1; \
+	fi
 
 check-govulncheck:
-	@command -v $(GOVULNCHECK) >/dev/null 2>&1 || { echo "error: govulncheck $(GOVULNCHECK_VERSION) is not installed (see mise.toml)"; exit 1; }
+	@command -v $(GOVULNCHECK) >/dev/null 2>&1 || { echo "error: govulncheck $(GOVULNCHECK_VERSION) is not installed (run 'make install-govulncheck' or 'mise install')"; exit 1; }
+	@installed="$$($(GOVULNCHECK) -db "$(GOVULNCHECK_DB)" -version 2>/dev/null | sed -n 's/^Scanner: govulncheck@//p')"; \
+	if [ "$$installed" != "$(GOVULNCHECK_VERSION)" ]; then \
+	  echo "error: govulncheck is $${installed:-of a version that could not be read} and this repository pins $(GOVULNCHECK_VERSION) (run 'make install-govulncheck' or 'mise install')"; \
+	  exit 1; \
+	fi
 
 check-goreleaser:
 	@command -v $(GORELEASER) >/dev/null 2>&1 || { echo "error: goreleaser is not installed (https://goreleaser.com/install)"; exit 1; }

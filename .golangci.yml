@@ -204,6 +204,15 @@ linters:
             - github.com/opus-domini/faber/internal/manifest
             - github.com/opus-domini/faber/internal/portal
             - github.com/opus-domini/faber/internal/templates
+        # internal/versions is tooling of the repository: it reads files and go.mod, and no product package imports it.
+        versions:
+          list-mode: strict
+          files:
+            - "**/internal/versions/**"
+          allow:
+            - $gostd
+            - golang.org/x/mod
+            - github.com/opus-domini/faber/internal/versions
     gocyclo:
       min-complexity: 15
     goconst:

@@ -99,11 +99,11 @@ The browser checks need a local docs server on a port of its own and `agent-brow
 
 Requirements: FR-09, FR-10, FR-11, NFR-03.
 
-- [ ] M01.TASK01: Add `internal/versions` with the entry, the reader of a place, the two group readers and the inventory of every pin and every floating thing. Add its rule to `.golangci.yml`.
-- [ ] M01.TASK02: Write each version once. Derive `GOTOOLCHAIN` from `go.mod`, add `make install-golangci-lint` and `make install-govulncheck` and use them in `ci.yml`, make `check-lint` and `check-govulncheck` compare the installed version with the pinned one, and state `syft-version` and `cosign-release` in `release.yml` at the versions their actions install today.
-- [ ] M01.TASK03: Add the test that every written version is listed, the test that the copies of a version agree, and the test that every address of a CDN in a shipped file names an exact version, each over the real tree and over temporary trees. The address of the web fonts is the one listed exception.
-- [ ] M01.VAL01 (AC-05): Run the three tests by name. Then, each in turn on the real tree, add an address with a version to a portal file, change golangci-lint in `mise.toml` alone, and cut the Mermaid address down to its major version: `make ci-fast` fails and names the file and the address, then the two places that disagree, then the address without an exact version. Restore each file from its copy.
-- [ ] M01.CLOSE01: Run `make ci-fast` and read the inventory against the table of section 1.
+- [x] M01.TASK01: Add `internal/versions` with the entry, the reader of a place, the two group readers and the inventory of every pin and every floating thing. Add its rule to `.golangci.yml`.
+- [x] M01.TASK02: Write each version once. Derive `GOTOOLCHAIN` from `go.mod`, add `make install-golangci-lint` and `make install-govulncheck` and use them in `ci.yml`, make `check-lint` and `check-govulncheck` compare the installed version with the pinned one, and state `syft-version` and `cosign-release` in `release.yml` at the versions their actions install today.
+- [x] M01.TASK03: Add the test that every written version is listed, the test that the copies of a version agree, and the test that every address of a CDN in a shipped file names an exact version, each over the real tree and over temporary trees. The address of the web fonts is the one listed exception.
+- [x] M01.VAL01 (AC-05): Run the three tests by name. Then, each in turn on the real tree, add an address with a version to a portal file, change golangci-lint in `mise.toml` alone, and cut the Mermaid address down to its major version: `make ci-fast` fails and names the file and the address, then the two places that disagree, then the address without an exact version. Restore each file from its copy.
+- [x] M01.CLOSE01: Run `make ci-fast` and read the inventory against the table of section 1.
 
 ### M02: Compare every entry with its source
 
@@ -189,3 +189,7 @@ Requirements: FR-18, NFR-07.
 - [ ] After the merge, push a branch with one entry behind, start the weekly workflow on it twice and then on `main`: one issue opens, stays one, and closes (AC-15).
 - [ ] On the release pull request of 0.4.0, confirm that `Fast CI Gate (PR)` ran the comparison and passed with every entry current (AC-16).
 - [ ] Confirm that the notes of 0.4.0 carry the items of FR-18.
+
+## Evidence
+
+- 2026-12-14 · Completed M01.TASK01, M01.TASK02, M01.TASK03, M01.VAL01, M01.CLOSE01 · local · working-diff · scripts/go-test-nonempty.sh for TestEveryWrittenVersionIsListed, TestCopiesOfAVersionAgree and TestEveryShippedAddressNamesAnExactVersion in ./internal/versions: 1 passed each, over this repository and over in-memory trees. Four mutations of the real tree, each restored from its copy and compared with cmp: a chart.js address added to portal.js, golangci-lint changed in mise.toml alone, the Mermaid address cut to mermaid@11, and a go install of golangci-lint@v2.16.0 added to ci.yml. make ci-fast exited 2 each time and named portal.js:10 with the address, mise.toml:5 against Makefile:33, mermaid.js:19 with no version after the address, and ci.yml:33 with the reference. After the last restore make ci-fast exited 0 with 0 lint issues. The inventory reads 21 pinned entries and 3 floating ones, the rows of section 1. FuzzNumbers ran 15s without a failure.
