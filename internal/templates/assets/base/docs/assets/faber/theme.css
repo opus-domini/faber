@@ -2,7 +2,8 @@
 
 :root {
   /* Core palette. A site overrides a value in its own style sheet, loaded after this one.
-     Every tint of the accent is mixed from --accent, so one value moves them all. */
+     Every tint of the accent is mixed from --accent and every wash of a warning from
+     --warn-accent, so one value moves them all. */
   --bg: #0b0f17;
   --bg-sidebar: #0e131e;
   --surface: #131b2b;
@@ -873,7 +874,7 @@ body.close .sidebar-toggle {
 
 .markdown-section p.tip {
   border-left-color: var(--warn-accent);
-  background: rgba(245, 158, 11, 0.08);
+  background: color-mix(in srgb, var(--warn-accent) 8%, transparent);
 }
 
 .markdown-section kbd {
@@ -889,7 +890,7 @@ body.close .sidebar-toggle {
 }
 
 .markdown-section mark {
-  background: rgba(245, 158, 11, 0.25);
+  background: color-mix(in srgb, var(--warn-accent) 25%, transparent);
   color: var(--text-strong);
   padding: 0.05em 0.3em;
   border-radius: 3px;
@@ -2156,7 +2157,11 @@ body.close .sidebar-toggle {
 
 .adr-meta-card.is-warn {
   border-left: 3px solid var(--warn-accent);
-  background: linear-gradient(90deg, rgba(245, 158, 11, 0.09), var(--surface) 34%);
+  /* The fade to the surface is a layer over the wash. As a stop of the gradient, a mixed
+     color would move its interpolation from sRGB to Oklab and change the drawing. */
+  background:
+    linear-gradient(90deg, transparent, var(--surface) 34%),
+    color-mix(in srgb, var(--warn-accent) 9%, transparent);
 }
 
 .adr-meta-primary {
