@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"slices"
@@ -50,6 +51,7 @@ const (
 	ephemeralArtifactsCheckName = "No test or coverage artifacts at repo root"
 	hintRunFaberUpdate          = "Run `faber update --dry-run` to review repairs before applying them"
 	hintUpdateHarness           = "Run `faber update --dry-run` to see what this version changes"
+	hintRestoreHarness          = "Run `faber update --dry-run` to see what it would change, or restore .faber.json from Git"
 	hintPreserveChanges         = "Preserve local edits first. Run `faber update --dry-run` to inspect changes"
 	hintRunFaberInit            = "Run `faber init` to adopt this repository and create .faber.json"
 	hintProtectWork             = "Run `faber work prepare` to protect .work/ before storing local material"
@@ -69,8 +71,11 @@ func Check(root string) (Report, error) {
 }
 
 // CheckRoot checks the same confined root used for a write.
-func CheckRoot(rootFS *os.Root) (Report, error) {
-	harness, err := installed(rootFS)
+func CheckRoot(rootFS *os.Root) (Report, error) { return checkRoot(rootFS, faber.Version()) }
+
+// checkRoot audits as the binary of one version would.
+func checkRoot(rootFS *os.Root, version string) (Report, error) {
+	harness, err := installed(rootFS, version)
 	if err != nil {
 		return Report{}, err
 	}
@@ -78,23 +83,34 @@ func CheckRoot(rootFS *os.Root) (Report, error) {
 }
 
 // installed verifies the managed files against the baseline the manifest records.
-func installed(rootFS *os.Root) (Report, error) {
+//
+// A manifest written by another version is held to its own baseline: what this binary
+// adds, changes or retires is outdated, for faber update to bring forward. A manifest
+// written by this same release has no such excuse. It must record exactly what the
+// binary ships, so a skill deleted together with its entry is still missing. A dev
+// build names no release, and its baseline is taken as another version's.
+func installed(rootFS *os.Root, version string) (Report, error) {
 	m, found, readErr := manifest.ReadFromRoot(rootFS)
 	var transitionErr error
 	var manifestFinding Finding
+	var recorded map[string]string
 	if found && readErr == nil {
 		canonical, loadErr := templates.CanonicalHarnessFiles()
 		if loadErr != nil {
 			return Report{}, fmt.Errorf("load canonical harness: %w", loadErr)
 		}
-		transitionErr = manifest.CheckTransition(m.FaberVersion, faber.Version())
-		manifestFinding = verifyManifestIntegrity(rootFS, m, canonical, transitionErr)
+		transitionErr = manifest.CheckTransition(m.FaberVersion, version)
+		exact := manifest.SameRelease(m.FaberVersion, version)
+		if !exact {
+			recorded = m.ManagedFiles
+		}
+		manifestFinding = verifyManifestIntegrity(rootFS, m, canonical, transitionErr, exact)
 	} else {
 		manifestFinding = manifestError(readErr)
 	}
 
 	harness := []Finding{
-		checkFaberSkills(rootFS),
+		checkFaberSkills(rootFS, recorded),
 		checkFileExists(rootFS, "specs-contract", "Versioned specs contract (specs/README.md)", categoryHarness, "specs/README.md"),
 	}
 	// Align every managed-file hint with the operations permitted by the manifest.
@@ -169,23 +185,30 @@ func manifestError(err error) Finding {
 }
 
 type manifestScan struct {
-	missingTracked []string
 	missingOnDisk  []string
 	locallyDrifted []string
 	missingExec    []string
-	outdated       int
+	// differs lists where the manifest and the binary disagree: a file one has and the
+	// other lacks, or one both have with other content.
+	differs  []string
+	verified int
 }
 
+// scanManagedFiles holds the files on disk to the baseline the manifest records, and
+// lists where that baseline differs from what this binary ships: a file with other
+// content, one the baseline never had, and one the binary no longer ships.
 func scanManagedFiles(rootFS *os.Root, m manifest.Manifest, canonical []templates.File) manifestScan {
 	var scan manifestScan
+	shipped := make(map[string]bool, len(canonical))
 	for _, f := range canonical {
+		shipped[f.Path] = true
 		recorded, ok := m.ManagedFiles[f.Path]
 		if !ok {
-			scan.missingTracked = append(scan.missingTracked, f.Path)
+			scan.differs = append(scan.differs, f.Path)
 			continue
 		}
 		if recorded != manifest.HashContent(f.Content) {
-			scan.outdated++
+			scan.differs = append(scan.differs, f.Path)
 		}
 		data, readErr := safefs.ReadRegularNoSymlink(rootFS, f.Path)
 		if readErr != nil {
@@ -204,13 +227,33 @@ func scanManagedFiles(rootFS *os.Root, m manifest.Manifest, canonical []template
 			info, statErr := safefs.StatRegularNoSymlink(rootFS, f.Path)
 			if statErr != nil || info.Mode().Perm()&0o111 == 0 {
 				scan.missingExec = append(scan.missingExec, f.Path)
+				continue
 			}
 		}
+		scan.verified++
 	}
+	for _, name := range slices.Sorted(maps.Keys(m.ManagedFiles)) {
+		if shipped[name] {
+			continue
+		}
+		scan.differs = append(scan.differs, name)
+		data, readErr := safefs.ReadRegularNoSymlink(rootFS, name)
+		if errors.Is(readErr, fs.ErrNotExist) {
+			continue
+		}
+		if readErr != nil || manifest.HashContent(data) != m.ManagedFiles[name] {
+			scan.locallyDrifted = append(scan.locallyDrifted, name)
+			continue
+		}
+		scan.verified++
+	}
+	slices.Sort(scan.differs)
 	return scan
 }
 
-func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest, canonical []templates.File, transitionErr error) Finding {
+// verifyManifestIntegrity reports the baseline. With exact, the manifest carries the
+// release of this binary and any difference between the two is a failure.
+func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest, canonical []templates.File, transitionErr error, exact bool) Finding {
 	preview := errors.Is(transitionErr, manifest.ErrDevelopmentBuild)
 	if transitionErr != nil && !preview {
 		return Finding{
@@ -220,13 +263,14 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest, canonical []t
 	}
 	scan := scanManagedFiles(rootFS, m, canonical)
 
-	if len(scan.missingTracked) > 0 {
+	if exact && len(scan.differs) > 0 {
 		return Finding{
 			ID:       manifestCheckID,
 			Name:     manifestCheckName,
 			Category: categoryHarness,
 			Passed:   false,
-			Message:  fmt.Sprintf(".faber.json is missing managed_files entries: %s", strings.Join(scan.missingTracked, ", ")),
+			Message:  fmt.Sprintf(".faber.json no longer records what faber %s installed: %s", m.FaberVersion, strings.Join(scan.differs, ", ")),
+			Hint:     hintRestoreHarness,
 		}
 	}
 	if len(scan.locallyDrifted) > 0 {
@@ -263,14 +307,14 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest, canonical []t
 		Name:     manifestCheckName,
 		Category: categoryHarness,
 		Passed:   true,
-		Message:  fmt.Sprintf("schema v%d (faber %s, %d managed files verified)", m.SchemaVersion, m.FaberVersion, len(canonical)),
+		Message:  fmt.Sprintf("schema v%d (faber %s, %d managed files verified)", m.SchemaVersion, m.FaberVersion, scan.verified),
 	}
 	if preview {
-		f.Message = fmt.Sprintf("schema v%d (faber %s, %d managed files verified, %d differ from this dev build, which can only preview changes)", m.SchemaVersion, m.FaberVersion, len(canonical), scan.outdated)
-	} else if scan.outdated > 0 {
+		f.Message = fmt.Sprintf("schema v%d (faber %s, %d managed files verified, %d differ from this dev build, which can only preview changes)", m.SchemaVersion, m.FaberVersion, scan.verified, len(scan.differs))
+	} else if len(scan.differs) > 0 {
 		// The harness is intact but older than this binary: its skills may name commands
 		// that changed since, so the report says how to catch up.
-		f.Message = fmt.Sprintf("schema v%d (faber %s, managed files to update: %d)", m.SchemaVersion, m.FaberVersion, scan.outdated)
+		f.Message = fmt.Sprintf("schema v%d (faber %s, managed files to update: %d)", m.SchemaVersion, m.FaberVersion, len(scan.differs))
 		f.Hint = hintUpdateHarness
 	}
 	return f
@@ -468,14 +512,21 @@ func hasBinaryContent(rootFS *os.Root, rel string) (bool, error) {
 	return bytes.IndexByte(sample, 0) >= 0 || !utf8.Valid(sample), nil
 }
 
-func checkFaberSkills(rootFS *os.Root) Finding {
+// checkFaberSkills validates the skills this binary ships. With the baseline of another
+// version, a skill it never recorded and the project does not have yet is not missing:
+// a later release added it, and faber update installs it. A harness with no skill at
+// all is never intact.
+func checkFaberSkills(rootFS *os.Root, recorded map[string]string) Finding {
 	skills := templates.CanonicalSkillNames()
 	var problems []string
-	missing := 0
+	missing, valid := 0, 0
 	for _, skill := range skills {
 		rel := ".agents/skills/" + skill + "/SKILL.md"
 		data, err := safefs.ReadRegularNoSymlink(rootFS, rel)
 		if errors.Is(err, fs.ErrNotExist) {
+			if _, installed := recorded[rel]; recorded != nil && !installed {
+				continue
+			}
 			missing++
 			problems = append(problems, skill+" (missing)")
 			continue
@@ -486,11 +537,13 @@ func checkFaberSkills(rootFS *os.Root) Finding {
 		}
 		if !hasValidSkillFrontmatter(string(data), skill) {
 			problems = append(problems, skill+" (invalid frontmatter)")
+			continue
 		}
+		valid++
 	}
-	if len(problems) > 0 {
+	if len(problems) > 0 || valid == 0 {
 		message := "missing or invalid skills: " + strings.Join(problems, ", ")
-		if missing == len(skills) {
+		if missing == len(skills) || len(problems) == 0 {
 			message = "no canonical skills installed"
 		}
 		return Finding{
@@ -506,7 +559,7 @@ func checkFaberSkills(rootFS *os.Root) Finding {
 		Name:     "Canonical Faber skills (.agents/skills/faber-*)",
 		Category: categoryHarness,
 		Passed:   true,
-		Message:  fmt.Sprintf("all %d canonical faber-* skills valid", len(skills)),
+		Message:  fmt.Sprintf("all %d canonical faber-* skills valid", valid),
 	}
 }
 
