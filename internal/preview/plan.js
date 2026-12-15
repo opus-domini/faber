@@ -26,7 +26,10 @@ function eventFor(list, line) {
   return list.find((e) => e.line === line) || list.findLast((e) => e.action === "Reopened") || list.at(-1);
 }
 function choose(m) {
-  if (dialog.open) dialog.close();
+  if (dialog.open) {
+    state.pickerTop = $("picker-list").scrollTop;
+    dialog.close();
+  }
   change({ m, group: "", item: "", ev: 0 }, "choose-" + m);
   if (!$("choose-" + m)?.offsetWidth) $("index-open")?.focus();
 }
@@ -58,6 +61,7 @@ function indexList(prefix) {
   search.value = state.search;
   const empty = div("empty", t("No matching milestones", "Nenhum marco encontrado"));
   function filter() {
+    if (state.search !== search.value) state.pickerTop = 0;
     state.search = search.value;
     let n = 0;
     for (const row of list.children) {
@@ -127,6 +131,12 @@ function planView() {
       () => {
         modal(t("Milestones", "Marcos"), indexList("picker-"));
         $("picker-search").focus();
+        const list = $("picker-list");
+        list.scrollTop = state.pickerTop;
+        list.querySelector('[aria-pressed="true"]:not([hidden])')?.scrollIntoView({ block: "nearest" });
+        list.onscroll = () => {
+          if (dialog.open) state.pickerTop = list.scrollTop;
+        };
       },
       "index-open",
     ),
@@ -316,6 +326,11 @@ function eventButton(e, on, action, id) {
     id,
   );
 }
+function eventMetadata(e) {
+  return e.phase
+    ? [e.date, e.phase, e.revision].join(" · ")
+    : e.date + t(" · Ambiguous fields shown together", " · Campos ambíguos exibidos juntos");
+}
 function eventDetail(e) {
   const reopened = e.action === "Reopened";
   return div(
@@ -334,6 +349,6 @@ function eventDetail(e) {
       src("plan", e.line, "event-line"),
     ),
     excerpt(e.text, 6, "event-body"),
-    div("meta", e.date + " · " + e.phase + " · " + e.revision),
+    div("meta", eventMetadata(e)),
   );
 }

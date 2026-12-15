@@ -10,8 +10,24 @@ function modal(title, content) {
   );
   if (!dialog.open) dialog.showModal();
 }
+function encodingNotice(k) {
+  if (!records[k].invalid_utf8) return null;
+  return el(
+    "details",
+    "notice encoding",
+    el(
+      "summary",
+      "",
+      t(
+        "Invalid UTF-8. Some characters were replaced for display. View original bytes (Base64).",
+        "UTF-8 inválido. Alguns caracteres foram substituídos na exibição. Ver bytes originais (Base64).",
+      ),
+    ),
+    el("code", "", records[k].source_bytes),
+  );
+}
 function source(k, line = 1) {
-  const pane = div("raw");
+  const pane = div("raw", encodingNotice(k));
   records[k].source.split("\n").forEach((s, j) => {
     const row = div("line" + (j + 1 === line ? " highlight" : ""), s);
     row.dataset.line = j + 1;
@@ -51,6 +67,7 @@ function sources() {
           present(k) && button("link", "Markdown ↗", () => source(k)),
         ),
         r.digest && div("mono", r.digest),
+        encodingNotice(k),
         diagnostics(k),
       ),
     );
@@ -77,7 +94,7 @@ function unavailable(k) {
             ),
           ),
           button("link", t("Read record →", "Ler registro →"), () => read(k), "go-read"),
-          diagnostics(k),
+          ...diagnostics(k),
         ]
       : el(
           "p",
@@ -139,10 +156,11 @@ function readView() {
   const body = article(k);
   const sections = [...body.querySelectorAll(":scope > h2,:scope > h3")];
   const toc = div(
-    "toc panel",
+    "toc scroll panel",
     div("pad", el("h3", "", labels[k]), span("meta", labels[records[k].state])),
     button("link", "Markdown ↗", () => source(k), "markdown"),
   );
+  toc.id = "chapters-" + k;
   const link = (text, num, sub = false) =>
     toggle(
       "chapter" + (sub ? " sub" : ""),
@@ -150,7 +168,10 @@ function readView() {
       state.chapter === num,
       () => {
         change({ chapter: num });
-        window.scrollTo(0, 0);
+        const heading = main.querySelector("article :is(h1,h2,h3)") || main.querySelector("article");
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: "start" });
       },
       "chapter-" + num,
     );
@@ -165,17 +186,11 @@ function readView() {
       if (!keep) n.remove();
     }
   }
-  if (k === "requirements") {
-    for (const li of body.querySelectorAll(":scope > ul > li")) {
-      const ac = criteria.find((c) => li.textContent.startsWith(c.id + ":"));
-      if (ac)
-        li.append(
-          " ",
-          button("link", labels.trace + " " + ac.id + " →", () => trace(ac.id), "read-" + ac.id),
-        );
-    }
+  for (const li of body.querySelectorAll("li[data-criterion]")) {
+    const ac = li.dataset.criterion;
+    li.append(" ", button("link", labels.trace + " " + ac + " →", () => trace(ac), "read-" + ac));
   }
-  return div("", files, div("reading", toc, div("panel pad", diagnostics(k), body)));
+  return div("", files, div("reading", toc, div("panel pad", encodingNotice(k), diagnostics(k), body)));
 }
 function evidenceView() {
   if (!present("plan")) return unavailable("plan");
@@ -227,24 +242,30 @@ function evidenceView() {
             ),
           ),
           el("p", "", e.text),
-          div("row meta", e.date + " · " + e.phase + " · " + e.revision, span("spacer"), src("plan", l)),
+          div("row meta", eventMetadata(e), span("spacer"), src("plan", l)),
         ),
         "log-" + l,
       );
       row.open = l === state.ev;
-      if (row.open) requestAnimationFrame(() => row.scrollIntoView({ block: "nearest" }));
       output.append(row);
     }
   });
   return output;
 }
-function shortRevision(r) {
-  return r.revision.match(/\b[a-f0-9]{7,40}\b/i)?.[0].slice(0, 9) || r.revision.slice(0, 24);
+function revisionLabel(r) {
+  const label = span("mono clamp scope", r.revision || t("Missing revision", "Versão ausente"));
+  label.title = label.textContent;
+  return label;
 }
 function tone(status) {
   return ["APPROVED", "PASS"].includes(status) ? "green" : "amber";
 }
+function verdictBadge(r, cls = "mono") {
+  const token = r.complete || r.verdict === "PENDING" ? r.verdict : labels.partial;
+  return span(cls + " " + tone(token), token);
+}
 function verdict(r) {
+  if (!r.complete && r.verdict !== "PENDING") return labels.partial;
   return (
     {
       APPROVED: t("Approved", "Aprovada"),
@@ -255,7 +276,7 @@ function verdict(r) {
   );
 }
 function findings(r) {
-  if (r.verdict === "PENDING") return span("muted", t("Draft", "Rascunho"));
+  if (!r.complete) return span("muted", t("Draft", "Rascunho"));
   const n = r.open_findings.length;
   return span(
     n ? "amber" : "muted",
@@ -278,8 +299,8 @@ function reviewView() {
       toggle(
         "revision",
         [
-          div("row", span("mono", shortRevision(r)), span("spacer"), r.phase),
-          span("mono " + tone(r.verdict), r.verdict),
+          div("row", revisionLabel(r), r.phase),
+          verdictBadge(r),
           findings(r),
         ],
         r === selected,
@@ -292,22 +313,27 @@ function reviewView() {
     "panel pad review",
     div(
       "row",
-      el("h2", "", selected.phase + " · " + verdict(selected)),
+      el("h2", "", [selected.phase, verdict(selected)].filter(Boolean).join(" · ")),
       span("spacer"),
       src("review", selected.line, "review-line"),
     ),
-    el("p", "", selected.revision),
-    div("row", span("badge " + tone(selected.verdict), selected.verdict), findings(selected)),
+    el("p", "", selected.revision || t("Missing revision", "Versão ausente")),
+    div("row", verdictBadge(selected, "badge"), findings(selected)),
     el(
       "p",
       "meta",
-      t(
-        "This verdict applies to the recorded revision as a whole.",
-        "O veredito vale para a versão revisada como um todo.",
-      ),
+      selected.complete
+        ? t(
+            "This verdict applies to the recorded revision as a whole.",
+            "O veredito vale para a versão revisada como um todo.",
+          )
+        : t(
+            "Incomplete evaluation. Read the full review for the recorded text.",
+            "Avaliação incompleta. Leia a revisão inteira para consultar o texto registrado.",
+          ),
     ),
   );
-  if (selected.verdict !== "PENDING" && selected.open_findings.length)
+  if (selected.complete && selected.open_findings.length)
     body.append(el("p", "amber", selected.open_findings.join(" · ")));
   const results = selected.results || [];
   for (const r of results) {

@@ -76,13 +76,10 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 summary:focus-visible,
-[tabindex="0"]:focus-visible {
+[tabindex]:focus-visible {
   outline: 3px solid var(--blue);
   outline-offset: -3px;
   border-radius: 6px;
-}
-.view:focus {
-  outline: none;
 }
 h1,
 h2,
@@ -386,6 +383,10 @@ header {
 .metric .muted {
   font-weight: 600;
 }
+.metric > .row.muted {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
 #summary-requirements svg {
   color: var(--violet);
 }
@@ -433,6 +434,17 @@ header {
   border-radius: 8px;
   margin-top: 10px;
   flex-wrap: wrap;
+}
+.encoding {
+  display: block;
+  margin-block: 10px;
+}
+.scope {
+  flex: 1;
+  --lines: 1;
+}
+.revision .scope {
+  --lines: 2;
 }
 nav.row {
   border-bottom: 1px solid var(--line);
@@ -1322,6 +1334,11 @@ dialog .index input {
   .metric .meter {
     flex-basis: 100%;
     max-width: 100%;
+  }
+  .metric .scope,
+  .notice .scope {
+    flex-basis: 100%;
+    --lines: 3;
   }
   .tabs {
     gap: 0;

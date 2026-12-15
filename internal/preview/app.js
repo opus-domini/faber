@@ -3,9 +3,12 @@ const $ = (id) => document.getElementById(id);
 const main = document.querySelector("main"),
   dialog = document.querySelector("dialog");
 const { id, time } = document.body.dataset;
-const records = JSON.parse(
-  new TextDecoder().decode(Uint8Array.from(atob($("records").content.textContent), (ch) => ch.charCodeAt(0))),
-);
+const utf8 = new TextDecoder("utf-8", { ignoreBOM: true });
+function decode(encoded) {
+  return utf8.decode(Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0)));
+}
+const records = JSON.parse(decode($("records").content.textContent));
+for (const record of Object.values(records)) record.source = decode(record.source_bytes);
 const { requirements, plan, research, review } = records;
 const kinds = ["requirements", "research", "plan", "review"];
 const criteria = requirements.criteria || [],
@@ -120,6 +123,7 @@ function initial() {
     focus: false,
     text: false,
     search: "",
+    pickerTop: 0,
   };
 }
 const purpose = article(first).querySelector(":scope > p")?.textContent;
@@ -142,9 +146,11 @@ function address() {
 function position() {
   const panels = {};
   for (const n of main.querySelectorAll(".scroll[id]")) panels[n.id] = n.scrollTop;
-  return { panels, focus: document.activeElement?.id, top: window.scrollY };
+  const expanded = new Set([...main.querySelectorAll("details.entry[open]")].map((row) => row.id));
+  return { panels, expanded, focus: document.activeElement?.id, top: window.scrollY };
 }
 function restore(pos, focus) {
+  for (const row of main.querySelectorAll("details.entry")) row.open = pos.expanded.has(row.id);
   for (const [id, top] of Object.entries(pos.panels)) if ($(id)) $(id).scrollTop = top;
   window.scrollTo(0, pos.top);
   const target = $(focus || pos.focus);
@@ -167,9 +173,13 @@ function visit(view, patch = {}, remember = false) {
   Object.assign(state, { view }, patch);
   draw();
   address();
-  window.scrollTo(0, 0);
   $("view-title").focus({ preventScroll: true });
-  if (matchMedia("(max-width: 760px)").matches) main.querySelector("nav").scrollIntoView();
+  showView(true);
+}
+function showView(navigating = false) {
+  window.scrollTo(0, 0);
+  if (state.view === "evidence" && state.ev) $("log-" + state.ev)?.scrollIntoView({ block: "nearest" });
+  else if (navigating && matchMedia("(max-width: 760px)").matches) main.querySelector("nav").scrollIntoView();
 }
 function back() {
   const { state: old, position: pos } = origin;
@@ -239,7 +249,14 @@ function metric(kind, headline, sub, ico = kind) {
   return button(
     "metric",
     [
-      div("row muted", icon(ico), labels[kind], span("spacer"), "↗"),
+      div(
+        "row muted",
+        icon(ico),
+        labels[kind],
+        kind === "review" && latest && findings(latest),
+        span("spacer"),
+        "↗",
+      ),
       el("strong", "", headline),
       div("row meta", sub),
     ],
@@ -298,7 +315,7 @@ function overview() {
     metric(
       "review",
       latest ? verdict(latest) : labels[review.state],
-      latest ? [latest.phase, " · ", findings(latest)] : t("Review record", "Registro de revisão"),
+      latest ? [latest.phase, revisionLabel(latest)] : t("Review record", "Registro de revisão"),
     ),
   );
   const note = kinds.filter((k) => records[k].diagnostics?.length);
@@ -330,19 +347,15 @@ function overview() {
           "issues",
         )
       : null,
-    latest?.verdict !== "PENDING" &&
-      latest?.open_findings.length > 0 &&
+    latest?.complete &&
+      latest.open_findings.length > 0 &&
       button(
         "notice",
         [
           icon("warning"),
           findings(latest),
-          span(
-            "muted",
-            t("The verdict applies only to revision ", "O veredito vale apenas para a versão ") +
-              shortRevision(latest),
-          ),
-          span("spacer"),
+          span("muted", t("Reviewed revision", "Versão revisada")),
+          revisionLabel(latest),
           t("Read review ↗", "Ler revisão ↗"),
         ],
         () => jump("review"),
@@ -391,7 +404,8 @@ window.addEventListener("hashchange", () => {
   origin = null;
   state = initial();
   draw();
-  window.scrollTo(0, 0);
+  showView();
 });
 header();
 draw();
+showView();
