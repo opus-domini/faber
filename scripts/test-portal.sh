@@ -143,7 +143,7 @@ palette_drawn() {
 # when a site sets none of them.
 palette_js='
 	const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-	const rgb = color => { pixel.clearRect(0, 0, 1, 1); pixel.fillStyle = color; pixel.fillRect(0, 0, 1, 1); return [...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(", "); };
+	const rgb = color => { if (!CSS.supports("color", color)) throw Error("not a color: " + color); pixel.clearRect(0, 0, 1, 1); pixel.fillStyle = color; pixel.fillRect(0, 0, 1, 1); return [...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(", "); };
 	const computed = css => { const probe = document.body.appendChild(document.createElement("span")); probe.style.color = css; const value = getComputedStyle(probe).color; probe.remove(); return rgb(value); };
 	const [flow, sequence, classes] = document.querySelectorAll("#main .mermaid-frame .mermaid > svg");
 	const paint = (root, selector, property) => { const element = root.querySelector(selector); if (!element) throw Error("no " + selector); return rgb(getComputedStyle(element)[property]); };
@@ -409,7 +409,6 @@ browser eval "(async () => {$palette_js"'
 clean_console
 reader
 clean_console
-
 
 # The team makes the site its own. Every choice lives in docs/index.html or in a file it
 # names. Two slips are in the settings on purpose and must not take the site down: one
