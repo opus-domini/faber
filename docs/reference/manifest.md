@@ -93,8 +93,8 @@ Every adopted repository has the first eleven: eight skills, two preview resourc
 | `.agents/skills/faber-docs/SKILL.md` | Core skill: sync `docs/` and ADRs with the code |
 | `.agents/skills/faber-implement/SKILL.md` | Core skill: execute `plan.md` milestone by milestone |
 | `.agents/skills/faber-plan/SKILL.md` | Core skill: write `plan.md` |
-| `.agents/skills/faber-preview/SKILL.md` | Optional skill: build a disposable offline HTML preview |
-| `.agents/skills/faber-preview/assets/preview-shell.html` | HTML template that `faber-preview` fills in |
+| `.agents/skills/faber-preview/SKILL.md` | Read a spec offline or compare hypothetical designs |
+| `.agents/skills/faber-preview/assets/preview-shell.html` | HTML shell for custom mockups |
 | `.agents/skills/faber-preview/scripts/check-preview.sh` | Executable (`+x`): guard for a preview's location, marker, source record and offline-only content |
 | `.agents/skills/faber-research/SKILL.md` | Core skill: write `research.md` from external references |
 | `.agents/skills/faber-review/SKILL.md` | Core skill: audit the diff into `review.md` |

@@ -72,6 +72,12 @@ A local test says nothing about CI, and CI says nothing about production. Record
 
 Each acceptance criterion is tied to a check in the plan, such as `M01.VAL01 (AC-01)`. Record the outcome after the last edit and name the revision it ran on. [The tutorial shows the command](../guides/record-evidence.md#record-the-result).
 
+## Follow work in a browser
+
+Run [`faber preview render <id-or-slug>`](../reference/cli.md#faber-preview-render) and open the printed URL. **Plan** separates milestone items from the final checks. Choose **Open only** to see the remaining work. The totals still include marked items.
+
+Select a validation to see its history. If it was reopened and marked again, you can still read the reason and jump to the source line. **Trace** follows a criterion to every linked validation. A criterion can pass while the reviewer requests changes to that revision. Run the command again and reload after further edits.
+
 ## When a review finds a problem
 
 1. `faber-review` writes the findings and the acceptance evidence in `review.md`. It leaves the reviewed code as it is.

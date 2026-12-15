@@ -5,11 +5,13 @@ A skill is a Markdown file of instructions that an agent reads before doing one 
 ```mermaid
 flowchart LR
   accTitle: The eight skills, in working order
-  accDescr: Five core skills run in order, which is requirements, plan, implement, review and docs. Three optional skills support them. Research comes before the requirements. Challenge and preview come before a plan is approved.
+  accDescr: Five core skills run in order, which is requirements, plan, implement, review and docs. Three optional skills support them. Research comes before the requirements. Challenge can inform a plan. Preview can show a proposal or read existing records at any stage.
   C("faber-challenge"):::open -.-> P
   S("<b>faber-requirements</b>"):::action --> P("<b>faber-plan</b>"):::action --> I("<b>faber-implement</b>"):::action --> R("<b>faber-review</b>"):::action --> D("<b>faber-docs</b>"):::action
   Q("faber-research"):::open -.-> S
   V("faber-preview"):::open -.-> P
+  V -.-> I
+  V -.-> R
   classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
   classDef open fill:#1a2436,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px,stroke-dasharray:5 4
 ```
@@ -24,12 +26,18 @@ flowchart LR
 | `faber-implement` | Build one milestone at a time and record the evidence. | Code, tests and `plan.md` |
 | `faber-review` | Have the diff audited independently and get a verdict. | `review.md` |
 | `faber-docs` | Bring documentation and decision records in line with what was built. | `docs/` and `README.md` |
-| `faber-preview` | See a UI flow, CLI output or architecture before you approve. Optional. | Disposable HTML |
+| `faber-preview` | Read existing work offline or compare proposed designs. Optional. | Disposable HTML |
 | `faber-challenge` | Have a hard-to-reverse decision attacked before it is made. Optional. | Nothing |
 
 **One word per record.** A skill that writes a record shares its word with the command that acts on it and with the file: `faber-plan`, `faber plan` and `plan.md`. [Specs](../project/specs.md#one-word-per-record) lists all four.
 
 **The skill carries the judgment. The command acts on the file.** Ask `faber-review` to challenge an implementation. Run `faber review check <id>` to check the structure of its report. A well-formed report can still [block the change](../workflow/review.md#record-a-verdict). ADRs [0007](../internals/adr/0007-skill-namespace.md) and [0008](../internals/adr/0008-one-word-per-record.md) explain the naming.
+
+## Ask for a preview
+
+“Show me the plan” sends the agent to [`faber preview render`](cli.md#faber-preview-render). It returns the printed URL with `#plan`. The file still includes the other records. Ask for a fresh snapshot after changes.
+
+“Compare two possible checkout screens” calls for a custom mockup with clearly labeled sample data. The agent keeps it separate from the snapshot and runs [`faber preview check`](cli.md#faber-preview-check). Record the choice in Markdown before approval.
 
 ## What each skill may edit
 
@@ -92,6 +100,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 | Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
 | Build a record's path | `faber spec new` and `faber <record> new` create the file and print the spec ID. |
 | Edit a checkbox of a recognized plan | [`faber plan record`](cli.md#faber-plan-record) changes it and appends the evidence. |
+| Compute milestone counts or create an evidence graph | `faber preview render` uses the same inspection as `faber status`. |
 | Decide whether `.work/` is safe | The `work-gitignored` rule of `faber check` does, and `faber preview check` refuses when it fails. |
 | Repeat how a command works | `faber <command> --help` is the reference. |
 
