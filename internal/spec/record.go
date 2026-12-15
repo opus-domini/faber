@@ -83,7 +83,7 @@ func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
 		changes = append(changes, Update{item.ID, item.Line, mark == 'x'})
 		ids = append(ids, item.ID)
 	}
-	line := fmt.Sprintf("- %s · %s %s · %s · %s · %s", time.Now().Format(time.DateOnly), verb, strings.Join(ids, ", "), literal(c.Phase), literal(c.Revision), literal(b.Evidence))
+	line := fmt.Sprintf("- %s · %s %s · %s · %s · %s", time.Now().Format(time.DateOnly), verb, strings.Join(ids, ", "), evidenceField(c.Phase), evidenceField(c.Revision), evidenceField(b.Evidence))
 	entry := "\n" + line + "\n"
 	if !endsWithEvidence(markdown.Parse(data)) {
 		entry = gap(data) + evidenceHeading + "\n" + entry
@@ -106,6 +106,11 @@ func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
 
 // evidenceHeading is a stable token, like the review's ## Re-evaluation.
 const evidenceHeading = "## Evidence"
+
+// Reserve literal middle dots for the field boundaries in a plan record.
+func evidenceField(s string) string {
+	return strings.ReplaceAll(literal(s), "·", "&#183;")
+}
 
 // endsWithEvidence reports whether the last heading opens the evidence list.
 func endsWithEvidence(lines []markdown.Line) bool {

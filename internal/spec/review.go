@@ -18,6 +18,7 @@ type Evaluation struct {
 	Verdict  string   `json:"verdict"`
 	Open     []string `json:"open_findings"`
 	Results  []Result `json:"-"`
+	Complete bool     `json:"-"`
 	trace    map[string]string
 	// declared holds the line of each metadata field the evaluation states.
 	declared map[string]int
@@ -51,9 +52,12 @@ func (d *Document) inspectReview(lines []markdown.Line, scope *Document) {
 		return
 	}
 	groups := d.evaluationGroups(lines)
-	d.CheckSections(groups[0], len(form(Review, false, false).sections))
 	findings := map[string]string{}
-	for _, group := range groups {
+	for i, group := range groups {
+		before := len(d.Issues)
+		if i == 0 {
+			d.CheckSections(group, len(form(Review, false, false).sections))
+		}
 		e := Evaluation{Line: 1, trace: map[string]string{}, declared: map[string]int{}, Open: []string{}}
 		if len(group) > 0 {
 			e.Line = group[0].Number
@@ -78,6 +82,7 @@ func (d *Document) inspectReview(lines []markdown.Line, scope *Document) {
 			}
 		}
 		d.finishEvaluation(&e, findings, scope.Criteria)
+		e.Complete = len(d.Issues) == before
 		d.Evaluations = append(d.Evaluations, e)
 	}
 }

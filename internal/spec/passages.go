@@ -87,5 +87,14 @@ func parseEvent(l markdown.Line, known map[string]bool) (Event, bool) {
 		}
 		seen[id] = true
 	}
-	return Event{l.Number, fields[0], action, ids, html.UnescapeString(fields[2]), html.UnescapeString(fields[3]), html.UnescapeString(fields[4])}, true
+	event := Event{Line: l.Number, Date: fields[0], Action: action, IDs: ids}
+	if strings.Contains(fields[4], " · ") {
+		// Only the batch is unambiguous. Keep the rest together as recorded.
+		event.Text = html.UnescapeString(strings.Join(fields[2:], " · "))
+		return event, true
+	}
+	event.Phase = html.UnescapeString(fields[2])
+	event.Revision = html.UnescapeString(fields[3])
+	event.Text = html.UnescapeString(fields[4])
+	return event, true
 }
