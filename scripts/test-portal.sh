@@ -105,17 +105,18 @@ clean_console() {
 	fi
 }
 
-# A heading reached by a link rests on its landing line, with nothing over it.
+# A heading reached by a link rests on its landing line, with nothing over it. A drawer that
+# closes on the tap slides away over the page for 0.22 s, so the heading has a second to clear.
 landed() {
 	browser wait --fn "(heading => location.hash.endsWith('?id=$1') && heading && Math.abs(heading.getBoundingClientRect().top - parseFloat(getComputedStyle(heading).scrollMarginTop)) < 2)(document.getElementById('$1'))"
-	browser eval "{
+	browser eval "(async () => {
 		const heading = document.getElementById('$1');
-		const box = heading.getBoundingClientRect();
-		const over = document.elementFromPoint(box.left + 4, box.top + 4);
-		if (!heading.contains(over)) throw Error('the heading $1 landed under ' + over.tagName + '.' + over.className);
+		const over = () => { const box = heading.getBoundingClientRect(); return document.elementFromPoint(box.left + 4, box.top + 4); };
+		for (const start = performance.now(); !heading.contains(over()) && performance.now() - start < 1000;) await new Promise(next => setTimeout(next, 50));
+		if (!heading.contains(over())) throw Error('the heading $1 landed under ' + over().tagName + '.' + over().className);
 		const marked = [...document.querySelectorAll('.sidebar-nav .app-sub-sidebar li.active > a')].map(link => decodeURIComponent(link.getAttribute('href')));
 		if (marked.length !== 1 || !marked[0].endsWith('?id=$1')) throw Error('the sidebar marks ' + JSON.stringify(marked) + ' with the reader at $1');
-	}"
+	})()"
 }
 
 # Where the navigation is: open at the left edge, or away past it.
