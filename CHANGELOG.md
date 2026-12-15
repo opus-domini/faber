@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.1](https://github.com/opus-domini/faber/compare/v0.4.0...v0.4.1) (2026-12-15)
+
+This release gives the diagrams of the portal the colors of the site.
+
+### Features
+
+- A diagram takes its colors from the theme. `--accent` gives the border of a node, and the fill and border of a sequence actor and the fill of the box that names a loop are mixed from it, so a site that sets its accent gets diagrams of the same color. Twelve variables color the other roles, from `--diagram-node-fill` to `--diagram-secondary`, in any notation CSS reads, such as `hsl()`, `oklch()` or `color-mix()`. The text of a class diagram, a state transition and a chart follows `--diagram-text` in a softer shade. A value that is no color leaves its role with the shipped color, and the console names the variable once. [Color the diagrams](https://opus-domini.github.io/faber/#/project/documentation?id=color-the-diagrams) lists them.
+- A site that keeps the shipped accent and sets none of the new variables draws its diagrams as before.
+
+### Bug Fixes
+
+- A heading that opens a quote or a notice, or that follows the label of a notice, no longer keeps the space it has above it on the page.
+
+### Upgrading
+
+- Install 0.4.1 on every machine and in every CI job that runs `faber`, then run `faber update` in each repository. In a repository whose portal Faber records, it replaces `docs/assets/faber/theme.css` and `docs/assets/faber/mermaid.js` and writes their digests to `.faber.json`; the skills and your files are not touched. A repository without the portal gets nothing new.
+- A site that sets `--accent` sees its diagrams take that color. Read each page that has a diagram. The text of a diagram stays light on dark fills: give a fill of your own a dark color. A light accent keeps the text of an actor readable, and a node that carries a `classDef` keeps the colors its diagram gives it.
+
+### Documentation
+
+- [Color the diagrams](https://opus-domini.github.io/faber/#/project/documentation?id=color-the-diagrams) lists each variable, what it colors and its shipped value. `TestDocsNameEveryDiagramVariable` holds that table to the shipped theme.
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
+
 ## [0.4.0](https://github.com/opus-domini/faber/compare/v0.3.1...v0.4.0) (2026-12-15)
 
 This release moves the portal to the latest stable Docsify, Prism and Mermaid, and makes Faber stay on the latest stable version of everything it ships and builds with.
