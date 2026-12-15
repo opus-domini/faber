@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/opus-domini/faber/internal/safefs"
 )
@@ -282,4 +283,51 @@ func TestCheckWritableReadsTheClosestExistingParent(t *testing.T) {
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 2 {
 		t.Fatalf("the check left something behind: %v %v", entries, err)
 	}
+}
+
+func TestLockWaitsForAnotherWriter(t *testing.T) {
+	root, err := os.OpenRoot(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	held, err := safefs.Lock(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A writer that finishes within the wait lets the next one in.
+	const busy = 60 * time.Millisecond
+	time.AfterFunc(busy, func() { _ = held.Close() })
+	start := time.Now()
+	next, err := safefs.Lock(root)
+	if err != nil {
+		t.Fatalf("a writer that took %v was not waited for: %v", busy, err)
+	}
+	defer next.Close()
+	if waited := time.Since(start); waited < busy/2 {
+		t.Fatalf("two writers held the project after %v", waited)
+	}
+	// A writer that outlasts the wait is named, with what to do next.
+	start = time.Now()
+	late, err := safefs.Lock(root)
+	if err == nil {
+		_ = late.Close()
+		t.Fatal("locked a project that another writer holds")
+	}
+	if waited := time.Since(start); waited < safefs.LockWait || waited > 10*safefs.LockWait {
+		t.Fatalf("waited %v, want about %v", waited, safefs.LockWait)
+	}
+	for _, want := range []string{"cannot lock project for writing", "another faber command", "Run this command again"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("%q does not say %q", err, want)
+		}
+	}
+	if err = next.Close(); err != nil {
+		t.Fatal(err)
+	}
+	free, err := safefs.Lock(root)
+	if err != nil {
+		t.Fatalf("a released project stayed locked: %v", err)
+	}
+	_ = free.Close()
 }

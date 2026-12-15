@@ -21,6 +21,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // OpenDir resolves dir to an absolute directory path and opens a confined os.Root on it.
@@ -57,6 +58,11 @@ func OpenDir(dir string) (string, *os.Root, error) {
 	return absRoot, rootFS, nil
 }
 
+// LockWait is how long a writer waits for another one. A Faber command holds
+// the lock for milliseconds, so the wait covers a person and an agent that
+// write at the same moment and still fails soon when a command hangs.
+const LockWait = 500 * time.Millisecond
+
 // Lock serializes Faber writers without creating a lock file in the project.
 // The kernel releases the advisory lock when the caller closes the directory.
 func Lock(root *os.Root) (*os.File, error) {
@@ -64,11 +70,22 @@ func Lock(root *os.Root) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err = syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		_ = dir.Close()
-		return nil, fmt.Errorf("cannot lock project for writing: %w", err)
+	deadline := time.Now().Add(LockWait)
+	for {
+		err = syscall.Flock(int(dir.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		if err == nil {
+			return dir, nil
+		}
+		if !errors.Is(err, syscall.EWOULDBLOCK) {
+			_ = dir.Close()
+			return nil, fmt.Errorf("cannot lock project for writing: %w", err)
+		}
+		if !time.Now().Before(deadline) {
+			_ = dir.Close()
+			return nil, errors.New("cannot lock project for writing: another faber command is writing to it. Run this command again")
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
-	return dir, nil
 }
 
 // Cause returns a file error without the system call and path that the
