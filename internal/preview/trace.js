@@ -11,8 +11,9 @@ function traceView() {
   }
   function inspect(node, ev) {
     change({ node, ev });
+    // A clamped passage gains its control one frame after it is drawn, and the scroll waits for it.
     if (matchMedia("(max-width: 760px)").matches)
-      main.querySelector(".inspector > .row").scrollIntoView({ block: "nearest" });
+      requestAnimationFrame(() => main.querySelector(".inspector > .row")?.scrollIntoView({ block: "nearest" }));
   }
   const arrow = (dir) => {
     const b = button("", dir === 1 ? "›" : "‹", () => pick(criteria[at + dir].id));

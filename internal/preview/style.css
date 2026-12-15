@@ -83,6 +83,12 @@ summary:focus-visible,
   outline-offset: -3px;
   border-radius: 6px;
 }
+/* A line of text that takes the focus by script gets room at both ends, so the ring stays off its letters. */
+#item-head:focus-visible,
+article :is(h1, h2, h3):focus-visible {
+  padding-inline: 6px;
+  margin-inline: -6px;
+}
 h1,
 h2,
 h3,
