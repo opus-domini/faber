@@ -21,6 +21,15 @@ press() {
 	browser eval "document.getElementById('$1').focus()"
 	browser press Enter
 }
+visible_focus() {
+	check "document.activeElement.matches('$1:focus-visible') && document.activeElement.getBoundingClientRect().top >= 0 && document.activeElement.getBoundingClientRect().bottom <= innerHeight" "Visible focus on $1"
+}
+return_from_view() {
+	browser press Shift+Tab
+	browser press Shift+Tab
+	visible_focus '#back'
+	browser press Enter
+}
 browser set offline on
 browser set viewport 1440 900
 cat >"$dir/research.md" <<'MD'
@@ -42,6 +51,8 @@ cat >"$dir/requirements.md" <<'MD'
 
 ## 1. Purpose
 Reduce wait time while retaining the original language.
+
+- **AC-01**: Example only.
 
 > A quotation about an order.
 
@@ -68,6 +79,14 @@ graph LR
 
 ## 4. Impact
 Orders only.
+
+### Staffing
+### Budget
+### Payments
+### Dates
+### Support
+### Follow-up
+Check the last chapter.
 MD
 cat >"$dir/review.md" <<'MD'
 <!-- faber:review v1 -->
@@ -182,6 +201,17 @@ for width in 1440 360; do
 	browser set viewport "$width" 900
 	browser open "$copy#requirements"
 	check 'document.querySelector("article table") && document.querySelector("article blockquote") && document.querySelector(".language-mermaid") && !window.compromised && !document.querySelector("article a,article img, article script") && !performance.getEntriesByType("resource").length' 'Inert reader'
+	check 'document.querySelectorAll("#read-AC-01").length===1 && document.getElementById("read-AC-01").parentElement.textContent.includes("One batch.")' 'Trace only the inspected declaration'
+	press read-AC-01
+	check 'document.querySelectorAll(".branch").length===2' 'Both declared validations'
+	return_from_view
+	visible_focus '#read-AC-01'
+	browser focus '#chapter-9'
+	browser press Tab
+	visible_focus '#chapter-10'
+	browser press Enter
+	visible_focus 'article h3'
+	check 'document.activeElement.textContent==="Follow-up" && document.querySelector("article").textContent.includes("Check the last chapter.")' 'Last chapter'
 	press chapter-1
 	check '!document.querySelector("article").textContent.includes("Orders only")' 'Chapter isolation'
 	press tab-plan
@@ -197,7 +227,14 @@ for width in 1440 360; do
 	if [[ $width == 360 ]]; then press index-open; fi
 	browser fill "#$prefix-search" ""
 	check 'document.getElementById("'$prefix'-list").children.length===19' 'All milestones'
-	press "$prefix-M19"
+	if [[ $width == 360 ]]; then
+		for n in {1..19}; do browser press Tab; done
+		visible_focus '#picker-M19'
+		picker_top="$(browser eval 'document.getElementById("picker-list").scrollTop')"
+		browser press Enter
+	else
+		press "$prefix-M19"
+	fi
 	check '["8 / 9","4 / 6","0 / 4"].every((v,i)=>document.querySelectorAll(".group")[i].textContent.includes(v)) && document.querySelectorAll(".checklist-row").length===1' 'Dense groups'
 	press group-CLOSE
 	check 'document.querySelector(".waiting") && document.querySelectorAll(".checklist-row").length===4' 'Waiting on tasks'
@@ -220,6 +257,12 @@ for width in 1440 360; do
 	press back
 	press back
 	check 'document.activeElement.id==="trace-AC-01" && document.querySelector(".detail").textContent.includes("M19.VAL06") && document.querySelectorAll(".checklist-row").length===2' 'Restored selection and focus'
+	if [[ $width == 360 ]]; then
+		press index-open
+		check "document.getElementById('picker-list').scrollTop === $picker_top && $picker_top > 0" 'Picker position after trace'
+		check '((list,row)=>row.ariaPressed==="true" && row.getBoundingClientRect().bottom<=list.getBoundingClientRect().bottom && row.getBoundingClientRect().top>=list.getBoundingClientRect().top)(document.getElementById("picker-list"),document.getElementById("picker-M19"))' 'Active milestone inside picker'
+		browser press Escape
+	fi
 	browser set media dark
 	check 'getComputedStyle(document.body).backgroundColor==="rgb(12, 18, 29)"' 'System theme'
 	browser focus '#theme'
@@ -232,6 +275,15 @@ for width in 1440 360; do
 	browser select '#theme' system
 	press tab-evidence
 	check 'document.querySelector(".log").textContent.includes("Unstructured evidence") && !document.querySelector(".log").textContent.includes("Unrelated text.") && document.querySelectorAll(".log h2").length===2' 'Evidence order'
+	browser eval 'document.querySelector(".entry summary").focus()'
+	browser press Enter
+	browser press Tab
+	browser press Tab
+	visible_focus '.entry[open] button[id$="M01.VAL01"]'
+	browser press Enter
+	check 'document.querySelector(".detail").textContent.includes("M01.VAL01") && document.querySelector(".reason").textContent.includes("Mention M01.CLOSE01")' 'Batched completion in the plan'
+	return_from_view
+	visible_focus '.entry[open] button[id$="M01.VAL01"]'
 	press tab-review
 	check 'Array.from(document.querySelectorAll(".revision")).map(x=>x.innerText).every((s,i)=>s.includes(["APPROVED","CHANGES_REQUESTED","PENDING"][i])) && document.querySelectorAll(".revision").length===3' 'Same-day evaluations'
 	press review-0
@@ -265,17 +317,71 @@ cp "$dir/plan.md" "$work/original.md"
 for state in partial invalid unrecognized; do
 	case "$state" in
 		partial) sed 's/M19.TASK09: New sample./M19.TASK09: .../' "$work/original.md" ;;
-		invalid) sed 's/M19.TASK09:/M19.TASK08:/' "$work/original.md" ;;
+		invalid) sed 's/M19.TASK09:/M19.TASK08:/;s/M19.CLOSE04:/M19.CLOSE03:/' "$work/original.md" ;;
 		unrecognized) tail -n +2 "$work/original.md" ;;
 	esac >"$dir/plan.md"
 	render
 	browser reload
 	check "document.querySelector('#summary-plan').textContent.toLowerCase().includes('$state') && !document.querySelector('.checklist,.meter') && document.querySelector('#summary-requirements').textContent.includes('2 criteria')" 'Unreliable plan'
+	issues="$(cli status "$id" --json | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["records"]["plan"]["diagnostics"]))')"
+	check "((issues,buttons)=>issues.length>0 && issues.length===buttons.length && issues.every((d,i)=>buttons[i].textContent==='L'+d.line+d.message))($issues,document.querySelectorAll('.view .diagnostic'))" 'Diagnostic links agree with status'
+	browser focus '#go-read'
+	browser press Tab
+	browser press Enter
+	check "document.querySelector('.highlight').dataset.line===String(${issues}[0].line)" 'Diagnostic opens the exact source line'
+	browser press Escape
 	press go-read
 	check 'document.querySelector("article").textContent.includes("Collect sample 1.")' 'Retained source'
 	press tab-plan
 done
 cp "$work/original.md" "$dir/plan.md"
+
+# A review has a free-form scope. An unfinished evaluation cannot complete itself
+# by including an approval token, or change the earlier evaluation's decision.
+browser set viewport 1440 900
+sed '/^## Re-evaluation/,$d; s/^> Revision: first$/> Revision: base 1111111 to head 2222222/' "$dir/review.md" >"$work/approved.md"
+cp "$work/approved.md" "$dir/review.md"
+render
+browser open "file://$project/$path#trace?ac=AC-01"
+browser reload
+check 'document.querySelector("#summary-review").innerText.includes("base 1111111 to head 2222222") && document.querySelector("#summary-review").innerText.includes("0 open at review")' 'Clean approval still names the revision'
+sed 's/^None\.$/### REV-001: Naming [MINOR]\n\nClarify the batch name./' "$work/approved.md" >"$dir/review.md"
+cli review check "$id"
+render
+browser reload
+check '["#summary-review","#open-findings","#revision-0"].every(s=>document.querySelector(s).innerText.includes("base 1111111 to head 2222222") && document.querySelector(s).innerText.includes("REV-001"))' 'Keep both ends of the range'
+cp "$work/approved.md" "$dir/review.md"
+cat >>"$dir/review.md" <<'MD'
+## Re-evaluation (2026-01-05)
+> Phase: local
+> Verdict: APPROVED
+
+- AC-01: PASS — first batch
+- AC-02: PENDING — ...
+MD
+render
+browser reload
+check 'document.querySelector("#revision-0").innerText.includes("APPROVED") && ["#summary-review","#revision-1"].every(s=>document.querySelector(s).innerText.includes("Partial") && !/approved|open at review/i.test(document.querySelector(s).innerText))' 'Only complete evaluations show verdicts'
+press tab-review
+check 'document.querySelector(".review").innerText.includes("Incomplete evaluation") && document.querySelector(".review").innerText.includes("Missing revision") && !/approved|open at review/i.test(document.querySelector(".review").innerText)' 'Explain missing scope in the review'
+press review-read
+check 'document.querySelector("article").innerText.includes("AC-02: PENDING") && document.querySelector("article").innerText.match(/APPROVED/g).length===2' 'Preserve both original tokens in Markdown'
+
+# Use the real writer through to the visible passage. The separator can appear
+# in any field and should never change the metadata or truncate the reason.
+cli plan record "$id" --done M19.VAL06 --expect "sha256:$digest" --phase 'local · integration' --revision 'base · head' --evidence 'repeat · only' >/dev/null
+printf 'Old plan, caf\351\n' >"$dir/research.md"
+original="$(cli research show "$id" | base64)"
+render
+browser open "file://$project/$path#plan?item=M19.VAL06"
+browser reload
+press next-event
+check 'document.querySelector(".reason .meta").textContent.endsWith("local · integration · base · head") && document.querySelector(".reason p").textContent==="repeat · only"' 'Round trip evidence boundaries'
+browser open "file://$project/$path#research"
+check "document.querySelector('.view .encoding summary').innerText.includes('Invalid UTF-8') && document.querySelector('.view .encoding code').textContent==='$original'" 'Show the original bytes alongside the decoding warning'
+press markdown
+check "document.querySelector('.raw .encoding code').textContent==='$original' && document.querySelector('.line').textContent.includes('caf')" 'Raw passage retains original bytes'
+browser press Escape
 cli config set --specs-lang pt-BR >/dev/null
 render
 browser open "file://$project/$path#requirements"

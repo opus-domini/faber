@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/markdown"
@@ -78,42 +79,46 @@ var recordViews string
 
 type record struct {
 	markdown.Report
-	Source     string         `json:"source"`
-	HTML       string         `json:"html"`
-	Criteria   []spec.Passage `json:"criteria,omitempty"`
-	Milestones []spec.Passage `json:"milestones,omitempty"`
-	Items      []spec.Item    `json:"items,omitempty"`
-	Final      []spec.Item    `json:"final,omitempty"`
-	Events     []spec.Event   `json:"events,omitempty"`
-	Sections   []spec.Section `json:"sections,omitempty"`
-	Reviews    []evaluation   `json:"reviews,omitempty"`
+	// JSON encodes bytes as base64, preserving even malformed Markdown verbatim.
+	Source      []byte         `json:"source_bytes"`
+	InvalidUTF8 bool           `json:"invalid_utf8,omitempty"`
+	HTML        string         `json:"html"`
+	Criteria    []spec.Passage `json:"criteria,omitempty"`
+	Milestones  []spec.Passage `json:"milestones,omitempty"`
+	Items       []spec.Item    `json:"items,omitempty"`
+	Final       []spec.Item    `json:"final,omitempty"`
+	Events      []spec.Event   `json:"events,omitempty"`
+	Sections    []spec.Section `json:"sections,omitempty"`
+	Reviews     []evaluation   `json:"reviews,omitempty"`
 }
 
 type evaluation struct {
 	spec.Evaluation
-	Results []spec.Result `json:"results"`
+	Results  []spec.Result `json:"results"`
+	Complete bool          `json:"complete"`
 }
 
 func describe(d *spec.Document) (record, error) {
-	r := record{Report: d.Report, Source: d.Source()}
+	r := record{Report: d.Report, Source: []byte(d.Source())}
 	if d.State == markdown.Absent {
 		return r, nil
 	}
-	body, err := formatRecord([]byte(r.Source))
+	if d.Valid() {
+		r.Criteria, r.Milestones, r.Items, r.Final, r.Events = d.Declarations, d.Milestones, d.Items, d.Final, d.Evidence
+	}
+	r.InvalidUTF8 = !utf8.Valid(r.Source)
+	body, err := formatRecord(r.Source, r.Criteria)
 	if err != nil {
 		return record{}, err
 	}
 	r.HTML = body
-	if d.Valid() {
-		r.Criteria, r.Milestones, r.Items, r.Final, r.Events = d.Declarations, d.Milestones, d.Items, d.Final, d.Evidence
-	}
 	r.Sections = d.EvidenceSections
 	// A draft at the end of a review leaves previous evaluations readable.
 	if d.Valid() || d.State == markdown.Partial {
 		for _, ev := range d.Evaluations {
 			ev.Phase = html.UnescapeString(ev.Phase)
 			ev.Revision = html.UnescapeString(ev.Revision)
-			r.Reviews = append(r.Reviews, evaluation{ev, ev.Results})
+			r.Reviews = append(r.Reviews, evaluation{ev, ev.Results, ev.Complete})
 		}
 	}
 	return r, nil

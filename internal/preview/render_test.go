@@ -33,6 +33,8 @@ func TestSnapshot(t *testing.T) {
 
 ## 1. Scope
 
+- **AC-01**: This is an example.
+
 > Read this
 
 | First | Second |
@@ -64,7 +66,8 @@ Read only.
 	if err = root.WriteFile(folder+"requirements.md", []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err = root.WriteFile(folder+"research.md", []byte("old format\r\n"), 0o600); err != nil {
+	const legacy = "Old plan, caf\xe9\r\n"
+	if err = root.WriteFile(folder+"research.md", []byte(legacy), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	entry, err := spec.Resolve(root, id, "")
@@ -101,11 +104,15 @@ Read only.
 		t.Fatal(err)
 	}
 	req := data[spec.Requirements]
-	if req.Source != body || req.Digest != fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(body))) || req.Path != folder+"requirements.md" || len(req.Criteria) != 1 {
+	if string(req.Source) != body || req.Digest != fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(body))) || req.Path != folder+"requirements.md" || len(req.Criteria) != 1 {
 		t.Fatalf("mismatched inspection: %v", req.Report)
 	}
-	if data[spec.Plan].State != markdown.Absent || data[spec.Research].Source != "old format\r\n" || len(data[spec.Research].Issues) != 1 {
-		t.Fatal("lost missing or unrecognized record")
+	old := data[spec.Research]
+	if data[spec.Plan].State != markdown.Absent || string(old.Source) != legacy || len(old.Issues) != 1 || !old.InvalidUTF8 || req.InvalidUTF8 || old.Digest != fmt.Sprintf("sha256:%x", sha256.Sum256(old.Source)) {
+		t.Errorf("lost missing or unrecognized record: %q, %s", old.Source, old.Digest)
+	}
+	if strings.Count(req.HTML, "data-criterion=") != 1 || !strings.Contains(req.HTML, `<li data-criterion="AC-01">AC-01: Read this offline.`) {
+		t.Errorf("trace target does not match the declaration: %s", req.HTML)
 	}
 	for _, token := range []string{"<table>", "<blockquote>", "language-mermaid", "&lt;script&gt;", "&lt;b&gt;", "https://example.invalid/image", "file:///tmp/test"} {
 		if !strings.Contains(req.HTML, token) {

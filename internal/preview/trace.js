@@ -145,9 +145,9 @@ function traceView() {
     const b = button(
       "revision",
       [
-        div("row", span("mono bright", shortRevision(r)), span("spacer"), r.phase, " ↗"),
+        div("row", revisionLabel(r), r.phase, " ↗"),
         div("row", ac.id, span("spacer"), span("mono " + tone(result?.status), result?.status || "—")),
-        div("row", t("Verdict", "Veredito"), span("spacer"), span("mono " + tone(r.verdict), r.verdict)),
+        div("row", t("Verdict", "Veredito"), span("spacer"), verdictBadge(r)),
         findings(r),
       ],
       () => visit("review", { rv: r.line, ac: ac.id }, true),
