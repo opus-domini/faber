@@ -221,6 +221,7 @@ for width in 1440 360; do
 	visible_focus '#chapter-10'
 	browser press Enter
 	visible_focus 'article h3'
+	check '(h=>{const text=document.createRange(); text.selectNodeContents(h); return text.getBoundingClientRect().left-h.getBoundingClientRect().left>3})(document.activeElement)' 'The ring of the focus, 3 px wide, stays off the first letter of a chapter'
 	check 'document.activeElement.textContent==="Follow-up" && document.querySelector("article").textContent.includes("Check the last chapter.")' 'Last chapter'
 	press chapter-1
 	check '!document.querySelector("article").textContent.includes("Orders only")' 'Chapter isolation'
@@ -327,9 +328,21 @@ for width in 1440 360; do
 		press row-M19.TASK01
 		visible_focus '#item-head'
 		check 'document.activeElement.textContent.includes("M19.TASK01") && document.documentElement.scrollWidth<=innerWidth' 'One column: the focus goes to the chosen item'
+		check '(h=>h.firstElementChild.getBoundingClientRect().left-h.getBoundingClientRect().left>3 && h.getBoundingClientRect().right-h.lastElementChild.getBoundingClientRect().right>3)(document.activeElement)' 'One column: the ring of the focus, 3 px wide, stays off the item'
 		browser press Tab
 		visible_focus '#item-line'
 		browser set viewport 360 900
+		# A long criterion gains its Read more control one frame after it is drawn, with the criterion still on the screen.
+		# The browser scrolls by whole pixels, so the passage may end a fraction of one under the edge.
+		cp "$dir/requirements.md" "$work/requirements.md"
+		sed -i 's/^- AC-01: One batch\.$/& Every order of a busy hour leaves in one batch, and the batch closes when the hour ends, however many orders the hour brought and whatever the kitchen still has to cook./' "$dir/requirements.md"
+		render
+		browser open "file://$project/$path#trace?ac=AC-01"
+		check 'document.getElementById("criterion-text") && document.querySelector(".inspector > .row").getBoundingClientRect().top>innerHeight' 'One column: a long criterion is clamped and its inspector starts below the screen'
+		press node-M01.VAL01
+		check 'document.activeElement.id==="node-M01.VAL01" && document.querySelector(".ac .excerpt p").getBoundingClientRect().bottom>0 && (r=>r.top>=0 && r.bottom<innerHeight+1)(document.querySelector(".inspector > .row").getBoundingClientRect())' 'One column: the inspected passage stays in view under a long criterion'
+		cp "$work/requirements.md" "$dir/requirements.md"
+		render
 	fi
 done
 
