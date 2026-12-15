@@ -1,5 +1,55 @@
 # Changelog
 
+## [0.4.0](https://github.com/opus-domini/faber/compare/v0.3.1...v0.4.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* **portal:** a flowchart, state or class diagram that names no layout is drawn again by ELK, with straight edges and an edge label on a row or a column of its own. One line of frontmatter keeps dagre for a diagram:
+* **portal:** the anchor of a heading follows Docsify 5. It is made from the heading as written and a run of hyphens is no longer joined, so a sign that is taken out between two spaces, such as an em dash or an ampersand, leaves two hyphens: "A — B" was a-b and is a--b. A link to such a heading must be written again. A paragraph of raw HTML with the class tip or warn must take "callout important" or "callout tip" to keep its look.
+
+### Features
+
+* **portal:** move the portal to Docsify 5 ([183a5fb](https://github.com/opus-domini/faber/commit/183a5fb9e0d3646c228f568ba88f054a81497f1d))
+* **portal:** move the portal to Mermaid 12 ([b57d864](https://github.com/opus-domini/faber/commit/b57d864a59c9d4a14309599ebbc1c5f14b45f817))
+
+
+### Bug Fixes
+
+* **review:** keep an advisory that GitHub reviewed under another name (REV-010) ([4d77d07](https://github.com/opus-domini/faber/commit/4d77d07be3a9e0a749f91f20bd4f46e35919c62c))
+* **review:** keep the hold of a pin outside the portal through an advisory (REV-009) ([9db813f](https://github.com/opus-domini/faber/commit/9db813f1d1999d45756dfda0ae9d2226ea92ea57))
+* **review:** keep the weekly comparison read-only and find its issue by title (REV-007) ([0b73cb1](https://github.com/opus-domini/faber/commit/0b73cb12fab883f564231c9075e811acc2ac0b05))
+* **review:** look up the advisories of every pin where they are published (REV-001, REV-004) ([9b79136](https://github.com/opus-domini/faber/commit/9b791360f2a6bcb39200a70f17da53ec3ce77580))
+* **review:** move GoReleaser to v2.20.6, which fixes an advisory of v2.20.5 (REV-001) ([9f28149](https://github.com/opus-domini/faber/commit/9f2814977c9b533bc624d87d9d61a1636f666432))
+* **review:** name the token when GitHub's anonymous limit runs out (REV-011) ([0aa66ac](https://github.com/opus-domini/faber/commit/0aa66ace5efdf904089ab7694110ede1abd15304))
+* **review:** record the evidence of the re-evaluation fixes (REV-009, REV-010, REV-011) ([c8f0f7c](https://github.com/opus-domini/faber/commit/c8f0f7c7dd0a8a4a20be6353f129aeeb3e4073fb))
+* **review:** record the review notes and the evidence of AC-08 again (REV-001, REV-006) ([4485536](https://github.com/opus-domini/faber/commit/44855367447b5e2966668de78e19489aea09f52e))
+* **review:** refuse a floating reference and a version run into its name (REV-003, REV-008) ([297db60](https://github.com/opus-domini/faber/commit/297db60a2fb2f7d8337d6c79ee3cf8398aee080d))
+* **review:** say where advisories come from and what the comparison exits with (REV-001, REV-002, REV-003) ([522e8bb](https://github.com/opus-domini/faber/commit/522e8bbe0f83932dccd7bf1dc7f15e77af1a0e54))
+* **review:** test a version on the lower bound of a range (REV-012) ([60ec672](https://github.com/opus-domini/faber/commit/60ec6722fa8183936c3eb78df370ff0c14187365))
+* **review:** test that a draft and a prerelease are never the latest (REV-005) ([0cb746e](https://github.com/opus-domini/faber/commit/0cb746ed2e887b6486501bb3996df1af80530e09))
+
+
+### Build
+
+* **deps:** move goldmark to v2, GoReleaser to v2.20.5 and Cosign to v3.1.6 ([b72a0c3](https://github.com/opus-domini/faber/commit/b72a0c3cc05a77b48399c352a79749cde3ef83a9))
+* **versions:** compare every pinned version with its source ([fc41f35](https://github.com/opus-domini/faber/commit/fc41f35f728a1f8dbe67339b0c933938aed35d84))
+* **versions:** name every third-party version in one inventory ([582d179](https://github.com/opus-domini/faber/commit/582d17960427ebf85d6eea8deb04094982afd271))
+
+
+### CI
+
+* **versions:** compare the pins every week and before a release ([3a9db9b](https://github.com/opus-domini/faber/commit/3a9db9b63f9b08e9357e1c50b0397bf76040bcf8))
+
+
+### Documentation
+
+* record the policy of the latest stable versions ([657bbdc](https://github.com/opus-domini/faber/commit/657bbdc21fe722b7efa40fdae8b0866d8ea5d55e))
+* **spec:** record the notes of 0.4.0 in the pull request ([ba0e274](https://github.com/opus-domini/faber/commit/ba0e274f80fc21c739bf5428a1de2b3e7f2a3169))
+* **spec:** record the requirements and the plan of the latest stable versions ([d4136b4](https://github.com/opus-domini/faber/commit/d4136b4ebe72525c0e92facdbd21a768d6624512))
+* **spec:** record the requirements of the portal diagram palette ([410c40c](https://github.com/opus-domini/faber/commit/410c40cb5bedd8e2706c2d3c73870e9b5acb0a4c))
+* **spec:** review of latest stable versions ([ca8c6e0](https://github.com/opus-domini/faber/commit/ca8c6e0ec871021b9affbf710676a0cbafb35693))
+
 ## [0.3.1](https://github.com/opus-domini/faber/compare/v0.3.0...v0.3.1) (2026-12-14)
 
 This release corrects one sentence of the `faber-docs` skill.
