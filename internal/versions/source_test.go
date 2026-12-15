@@ -587,8 +587,9 @@ func TestEveryPinnedEntryOfThisRepositoryNamesItsSource(t *testing.T) {
 		if e.Kind == 0 || (e.Kind != GoToolchain && e.Package == "") {
 			t.Errorf("%s: the inventory does not say which source publishes it", e.Name)
 		}
-		if e.Browser != (e.Kind == NPM) {
-			t.Errorf("%s: an advisory fails what the portal loads, and the portal loads npm packages alone", e.Name)
+		loaded := slices.ContainsFunc(e.Places, func(p Place) bool { return strings.HasPrefix(p.File, shipped+"/") })
+		if e.Browser != loaded {
+			t.Errorf("%s: an advisory fails what the portal loads, and the portal loads what is written under %s alone", e.Name, shipped)
 		}
 		if e.Kind == NPM && e.Repository == "" {
 			t.Errorf("%s: the inventory does not name the repository where its maintainers publish advisories", e.Name)
