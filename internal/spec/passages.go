@@ -1,0 +1,91 @@
+package spec
+
+import (
+	"html"
+	"strings"
+	"time"
+
+	"github.com/opus-domini/faber/internal/markdown"
+)
+
+// Source returns the exact revision used for inspection and hashing.
+func (d *Document) Source() string { return string(d.source) }
+
+// Passage locates a declared criterion or a milestone in its original record.
+type Passage struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
+	Line int    `json:"line"`
+}
+
+// Result locates a reviewer's explanation of one criterion.
+type Result struct {
+	Passage
+	Status string `json:"status"`
+}
+
+// Section begins at a top-level heading. End is exclusive, or zero at EOF.
+type Section struct {
+	Start int `json:"start"`
+	End   int `json:"end"`
+}
+
+// Event links only the explicit batch at the start of a plan record entry.
+type Event struct {
+	Line     int      `json:"line"`
+	Date     string   `json:"date"`
+	Action   string   `json:"action"`
+	IDs      []string `json:"ids"`
+	Phase    string   `json:"phase"`
+	Revision string   `json:"revision"`
+	Text     string   `json:"text"`
+}
+
+func (d *Document) readEvidence(lines []markdown.Line) {
+	known := make(map[string]bool, len(d.Items))
+	for _, item := range d.Items {
+		known[item.ID] = true
+	}
+	inside := false
+	for _, l := range lines {
+		if l.Level > 0 && l.Level <= 2 {
+			if inside {
+				d.EvidenceSections[len(d.EvidenceSections)-1].End = l.Number
+			}
+			inside = l.Level == 2 && l.Raw == evidenceHeading
+			if inside {
+				d.EvidenceSections = append(d.EvidenceSections, Section{Start: l.Number})
+			}
+			continue
+		}
+		if !inside || !d.Valid() || !l.List || l.Nested || !strings.HasPrefix(l.Raw, "- ") {
+			continue
+		}
+		if event, ok := parseEvent(l, known); ok {
+			d.Evidence = append(d.Evidence, event)
+		}
+	}
+}
+
+func parseEvent(l markdown.Line, known map[string]bool) (Event, bool) {
+	fields := strings.SplitN(l.Raw[2:], " · ", 5)
+	if len(fields) != 5 || fields[2] == "" || fields[3] == "" || fields[4] == "" {
+		return Event{}, false
+	}
+	if _, err := time.Parse(time.DateOnly, fields[0]); err != nil {
+		return Event{}, false
+	}
+	action, list, _ := strings.Cut(fields[1], " ")
+	if action != "Completed" && action != "Reopened" {
+		return Event{}, false
+	}
+	ids := strings.Split(list, ", ")
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if !known[id] || seen[id] || milestoneOf(id) != milestoneOf(ids[0]) {
+			return Event{}, false
+		}
+		seen[id] = true
+	}
+	return Event{l.Number, fields[0], action, ids, html.UnescapeString(fields[2]), html.UnescapeString(fields[3]), html.UnescapeString(fields[4])}, true
+}

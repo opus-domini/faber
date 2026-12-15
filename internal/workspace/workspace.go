@@ -309,6 +309,22 @@ func RequireProtection(root *os.Root) error {
 	return nil
 }
 
+// RequirePrepared checks the ignore policy and ownership before publishing disposable files.
+func RequirePrepared(root *os.Root) error {
+	if err := RequireProtection(root); err != nil {
+		return err
+	}
+	return requireMarker(root)
+}
+
+func requireMarker(root *os.Root) error {
+	data, err := safefs.ReadRegularNoSymlink(root, marker)
+	if err != nil || string(data) != ownership {
+		return errors.New("unrecognized .work/tmp/; preserve its contents and run `faber work prepare` with an empty temporary directory")
+	}
+	return nil
+}
+
 // Prepare makes one checkout ready for local material: it restores the ignore rule when
 // the root .gitignore lost it, creates the local directories and writes the marker that
 // lets Clean remove .work/tmp/. A new clone needs it once, because Git never carries
@@ -356,9 +372,8 @@ func Clean(root *os.Root, preview bool) (bool, error) {
 	} else if err != nil {
 		return false, err
 	}
-	data, err := safefs.ReadRegularNoSymlink(root, marker)
-	if err != nil || string(data) != ownership {
-		return false, errors.New("unrecognized .work/tmp/; preserve its contents and run `faber work prepare` with an empty temporary directory")
+	if err := requireMarker(root); err != nil {
+		return false, err
 	}
 	if preview {
 		return true, nil
