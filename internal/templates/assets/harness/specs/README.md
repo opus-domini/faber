@@ -4,6 +4,8 @@ Each directory here is a spec: one change, from the first question to the last r
 
 They live beside the code, so decisions, acceptance criteria and verification evidence are reviewed in pull requests instead of vanishing in chat transcripts.
 
+To read the whole spec offline, run `faber preview render <id-or-slug>`. Open the printed URL or append `#plan` to follow the milestones. Every view contains the full Markdown. Run the command again and reload for a fresh snapshot.
+
 ## Structure
 
 ```text
@@ -51,5 +53,5 @@ This `README.md` defines **where records live and how they are organized**. The 
 
 - [`faber-implement`](../.agents/skills/faber-implement/SKILL.md) -> milestone execution and `plan.md` updates
 - [`faber-docs`](../.agents/skills/faber-docs/SKILL.md) -> living documentation and the project’s architecture decision catalog
-- [`faber-preview`](../.agents/skills/faber-preview/SKILL.md) -> *(optional)* disposable HTML preview in `.work/tmp/previews/`
+- [`faber-preview`](../.agents/skills/faber-preview/SKILL.md) -> *(optional)* read an offline snapshot or compare separate design mockups in `.work/tmp/previews/`
 - [`faber-challenge`](../.agents/skills/faber-challenge/SKILL.md) -> *(optional)* adversarial review of a decision, summarized in its record

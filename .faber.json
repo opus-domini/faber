@@ -10,7 +10,7 @@
     ".agents/skills/faber-docs/SKILL.md": "sha256:39b7a857561e927c1b632364043c712bff5a95cdca1080dfbeb434734602e1c5",
     ".agents/skills/faber-implement/SKILL.md": "sha256:71b5bd9fe0421e9f739efa923f4ce4025c877681ac629738380bca1c6dd464d3",
     ".agents/skills/faber-plan/SKILL.md": "sha256:181a172155b1cf08d0df68ea2a8a409f55f6fa34cdc84ff07cd310d44fd4a833",
-    ".agents/skills/faber-preview/SKILL.md": "sha256:5ba50b517bd3138204368e6f96f82f199a08b581a00256ea68a388e9d1b306a3",
+    ".agents/skills/faber-preview/SKILL.md": "sha256:062001ae29caa19d4f90e81c04fca0d9b190a633f9e935d86b24176fd15ed9e7",
     ".agents/skills/faber-preview/assets/preview-shell.html": "sha256:2207aec404004c467a7dc626e60478956da71e02c41e96dffc1dc134eb57ac84",
     ".agents/skills/faber-preview/scripts/check-preview.sh": "sha256:b7dc1171c9e67ab9f1de6fc1764e91d987dfc607005fb761369813cbdec03eac",
     ".agents/skills/faber-requirements/SKILL.md": "sha256:4294abf4f32739f6955420a0cf6e52c65c4cafe843abf22833ff9a66a607fdfd",
@@ -24,6 +24,6 @@
     "docs/assets/faber/sidebar.js": "sha256:2a9581cc17fbeac3382144ffeb7fbc56ed05212644d332b335c3d2d8b70dd003",
     "docs/assets/faber/theme.css": "sha256:081d159ccd527ab3a35e1554ae9e3da1a4993bf30013354e51b0ed3bf5d0b72e",
     "docs/assets/faber/zoom-image.js": "sha256:0f65f6f736fe3820c43847a5bf5b86230965bf5efb6795934158ffc74b91ff21",
-    "specs/README.md": "sha256:5ea6a0567bc8108402aeaac9b88211e2da99df3a247bd995fca5c39965a47298"
+    "specs/README.md": "sha256:01307e43b3bf58415183ebbaa2f4a5533e613082659f525a8f54c999f4bc1eb6"
   }
 }

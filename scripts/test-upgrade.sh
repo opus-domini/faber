@@ -33,7 +33,9 @@ printf '# Existing site\n' >"$project/docs/README.md"
 
 # Simulate a previous distribution: one managed file with other content, one that the
 # current distribution no longer ships, and one skill it did not have yet.
-skill=.agents/skills/faber-plan/SKILL.md
+skill=.agents/skills/faber-preview/SKILL.md
+grep -Fq 'faber preview render <id-or-slug>' "$project/$skill"
+grep -Fq '#plan' "$project/$skill"
 retired=.agents/skills/faber-retired/SKILL.md
 added=.agents/skills/faber-docs/SKILL.md
 python3 - "$project" "$skill" "$retired" "$added" <<'PYTHON'
@@ -103,7 +105,7 @@ diff -r "$work/applied" "$project"
 
 # On its own release a harness must be whole: a skill removed together with its manifest
 # entry is still missing, and the update puts it back.
-rm -r "$project/$(dirname "$added")"
+rm -r "${project:?}/$(dirname "$added")"
 python3 - "$project/.faber.json" "$added" <<'PYTHON'
 import json, pathlib, sys
 manifest = pathlib.Path(sys.argv[1])
