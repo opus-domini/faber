@@ -104,6 +104,23 @@ func TestDiagramsTakeEveryColorFromTheTheme(t *testing.T) {
 			t.Errorf("theme.css declares %s, which no diagram reads", name)
 		}
 	}
+	// A rule of the theme that styles what Mermaid draws takes its color from a variable too.
+	css := regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(theme, "")
+	inside := regexp.MustCompile(`(^|,)\s*\.mermaid(-lightbox)?\s+[^\s,{]`)
+	drawing := 0
+	for _, rule := range regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`).FindAllStringSubmatch(css, -1) {
+		if !inside.MatchString(rule[1]) {
+			continue
+		}
+		drawing++
+		if found := literal.FindString(rule[2]); found != "" {
+			t.Errorf("theme.css colors a drawing with a literal (%s): %s", found, strings.Join(strings.Fields(rule[1]), " "))
+		}
+	}
+	if drawing == 0 {
+		t.Error("theme.css has no rule for what Mermaid draws")
+	}
+
 	mix := regexp.MustCompile(`^color-mix\(in srgb, var\((--[a-z-]+)\) \d+%, #[0-9a-f]{6}\)$`)
 	for name, value := range declared {
 		if !strings.HasPrefix(name, "--_diagram-") {

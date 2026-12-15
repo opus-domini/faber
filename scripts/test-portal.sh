@@ -47,8 +47,8 @@ printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8
 sed -i 's|^- \[Visão geral\](/)$|&\n- [Guia](/guia.md)|' "$project/docs/_sidebar.md"
 grep -q '^- \[Guia\](/guia.md)$' "$project/docs/_sidebar.md"
 # A page with a diagram of each kind the palette colors: a flowchart with a group, an edge
-# label and a node that carries a classDef, and a sequence with a note, a loop and an
-# activation. The guide is a second page with diagrams.
+# label and a node that carries a classDef, a sequence with a note, a loop and an
+# activation, and a class diagram. The guide is a second page with diagrams.
 cat >"$project/docs/paleta.md" <<'EOF'
 # Paleta
 
@@ -70,6 +70,12 @@ sequenceDiagram
     E-->>P: confirma
   end
   deactivate E
+```
+
+```mermaid
+classDiagram
+  class Pedido { +id }
+  Pedido --> Item
 ```
 EOF
 cp internal/contract/testdata/docsify.json "$project/docs/assets/docsify.json"
@@ -122,13 +128,13 @@ navigation() {
 	}"
 }
 
-# The palette page once its pass ended, with both of its diagrams drawn.
+# The palette page once its pass ended, with its three diagrams drawn.
 palette_drawn() {
-	browser wait --fn 'document.querySelectorAll("#main pre.mermaid").length === 2 && !document.querySelector("#main pre.mermaid.is-pending")'
+	browser wait --fn 'document.querySelectorAll("#main pre.mermaid").length === 3 && !document.querySelector("#main pre.mermaid.is-pending")'
 	browser eval '(() => {
 		const failed = document.querySelectorAll("#main pre.mermaid.is-failed").length;
 		if (failed) throw Error(failed + " diagrams of the palette page were not drawn");
-		if (document.querySelectorAll("#main .mermaid-frame .mermaid > svg").length !== 2) throw Error("the palette page does not show its two diagrams");
+		if (document.querySelectorAll("#main .mermaid-frame .mermaid > svg").length !== 3) throw Error("the palette page does not show its three diagrams");
 	})()'
 }
 
@@ -139,7 +145,7 @@ palette_js='
 	const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
 	const rgb = color => { pixel.clearRect(0, 0, 1, 1); pixel.fillStyle = color; pixel.fillRect(0, 0, 1, 1); return [...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(", "); };
 	const computed = css => { const probe = document.body.appendChild(document.createElement("span")); probe.style.color = css; const value = getComputedStyle(probe).color; probe.remove(); return rgb(value); };
-	const [flow, sequence] = document.querySelectorAll("#main .mermaid-frame .mermaid > svg");
+	const [flow, sequence, classes] = document.querySelectorAll("#main .mermaid-frame .mermaid > svg");
 	const paint = (root, selector, property) => { const element = root.querySelector(selector); if (!element) throw Error("no " + selector); return rgb(getComputedStyle(element)[property]); };
 	const shipped = { primaryColor: "#1e293b", primaryTextColor: "#f8fafc", primaryBorderColor: "#38bdf8", secondaryColor: "#1e1b4b", secondaryTextColor: "#f8fafc", secondaryBorderColor: "#818cf8", tertiaryColor: "#0f172a", tertiaryTextColor: "#cbd5e1", tertiaryBorderColor: "#475569", lineColor: "#94a3b8", textColor: "#e2e8f0", mainBkg: "#1e293b", nodeBorder: "#38bdf8", clusterBkg: "#0f172a", clusterBorder: "#334155", titleColor: "#f8fafc", edgeLabelBackground: "#0d1422", actorBkg: "#123650", actorBorder: "#51bded", actorTextColor: "#f8fafc", actorLineColor: "#475569", signalColor: "#94a3b8", signalTextColor: "#f8fafc", noteBkgColor: "#243448", noteTextColor: "#f8fafc", noteBorderColor: "#9baec7", labelBoxBkgColor: "#123650", labelBoxBorderColor: "#64748b", labelTextColor: "#f8fafc", loopTextColor: "#cbd5e1", activationBkgColor: "#302d60", activationBorderColor: "#a6a1ff" };
 	const held = async () => (await window.mermaidReady).mermaidAPI.getSiteConfig().themeVariables;
@@ -639,7 +645,7 @@ browser eval "(async () => {$palette_js"'
 	expect("fill of an actor", paint(sequence, "rect.actor", "fill"), computed("color-mix(in srgb, #f59e0b 25%, #050918)"));
 	expect("fill of a label box", paint(sequence, ".labelBox", "fill"), computed("color-mix(in srgb, #f59e0b 25%, #050918)"));
 	for (const blue of [rgb("#38bdf8"), rgb("#51bded")]) {
-		for (const element of [...flow.querySelectorAll("*"), ...sequence.querySelectorAll("*")]) {
+		for (const element of [...flow.querySelectorAll("*"), ...sequence.querySelectorAll("*"), ...classes.querySelectorAll("*")]) {
 			const style = getComputedStyle(element);
 			for (const property of ["fill", "stroke", "color", "backgroundColor"]) {
 				if (/^rgb/.test(style[property]) && rgb(style[property]) === blue) throw Error(element.tagName + "." + element.getAttribute("class") + " keeps the shipped " + property + " " + blue);
@@ -679,6 +685,25 @@ browser eval "(async () => {$palette_js"'
 	if (wrong.length) throw Error("one variable moved more than its role: " + wrong.join("; "));
 	if (paint(flow, ".flowchart-link", "stroke") !== rgb("#22c55e")) throw Error("an edge is not green");
 	if (paint(sequence, ".messageLine0", "stroke") !== rgb("#22c55e")) throw Error("a message is not green");
+})()'
+clean_console
+
+# Light diagrams, as the guide to the portal says: every fill under text made light and the
+# text darkened. The title of a group sits on a box of the group's fill, and the text of a
+# class diagram follows the text in its softer shade, so both stay readable.
+team_sheet '  --diagram-node-fill: #f1f5f9;\n  --diagram-group-fill: #e2e8f0;\n  --diagram-edge-label-fill: #f8fafc;\n  --diagram-text: #0f172a;'
+browser eval "(async () => {$palette_js"'
+	const expect = (what, got, want) => { if (got !== want) throw Error(what + ": " + got + " instead of " + want); };
+	expect("fill of a group", paint(flow, ".cluster rect", "fill"), rgb("#e2e8f0"));
+	expect("box behind the title of a group", paint(flow, ".cluster-label span", "backgroundColor"), rgb("#e2e8f0"));
+	expect("title of a group", paint(flow, ".cluster-label .nodeLabel", "color"), rgb("#0f172a"));
+	expect("text of a node", paint(flow, ".node:not(.entry) .nodeLabel", "color"), rgb("#0f172a"));
+	expect("text of a class", paint(classes, ".node .nodeLabel", "color"), computed("color-mix(in srgb, #0f172a 85%, #6582ac)"));
+	const luminance = channels => { const [r, g, b] = channels.split(", ").map(value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+	const text = luminance(paint(classes, ".node .nodeLabel", "color"));
+	const back = luminance(paint(classes, ".node path", "fill"));
+	const ratio = (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
+	if (!(ratio >= 4.5)) throw Error("the text of a class has a contrast of " + ratio.toFixed(2));
 })()'
 clean_console
 
