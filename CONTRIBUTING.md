@@ -14,12 +14,14 @@ Thank you for considering a contribution. Faber is a Go CLI and eight Markdown s
 ```bash
 git clone https://github.com/opus-domini/faber.git
 cd faber
-mise install     # Go, golangci-lint and govulncheck at the pinned versions
+mise install     # Go, golangci-lint, govulncheck and agent-browser at the pinned versions
 make build       # builds bin/faber
 make ci-fast     # the gate every pull request runs
 ```
 
-Without [mise](https://mise.jdx.dev/), install the Go that `go.mod` names, then `make install-golangci-lint` and `make install-govulncheck`. `make lint` and `make vuln` refuse a tool of another version and name both. Nothing else is required.
+Without [mise](https://mise.jdx.dev/), install the Go that `go.mod` names, then `make install-golangci-lint` and `make install-govulncheck`. `make lint` and `make vuln` refuse a tool of another version and name both. Nothing else is required for `make ci-fast`.
+
+The browser checks drive Chrome with [`agent-browser`](https://github.com/vercel-labs/agent-browser), which comes from npm and so needs Node: `mise install` or `make install-agent-browser` installs the pinned version, and the checks refuse another one. Run `agent-browser install` once to download its Chrome, or name a Chrome you have in `AGENT_BROWSER_EXECUTABLE_PATH`.
 
 ## Choose a track
 
@@ -45,8 +47,8 @@ Faber asks for process in proportion to risk. So does this repository.
 | `make docs-serve` | Serve the documentation at `http://127.0.0.1:3000`. |
 | `make ci-full` | `ci-fast` plus the upgrade exercises and the vulnerability scan. Needs Bash and Python 3. |
 | `make versions-check` | Compare every pinned version and its advisories with their sources. Reaches the network. |
-| `make test-preview` | Open an isolated copy of a snapshot with `agent-browser`. Exercise a dense checklist, keyboard navigation, language settings and regeneration. |
-| `make test-portal` | Create a portal in a temporary repository and use it in a browser, with [`agent-browser`](https://github.com/vercel-labs/agent-browser). |
+| `make test-preview` | Open an isolated copy of a snapshot with `agent-browser`. Exercise a dense checklist, keyboard navigation, language settings and regeneration. Every pull request runs it as `Snapshot in a browser`. |
+| `make test-portal` | Create a portal in a temporary repository and use it in a browser, with `agent-browser`. |
 
 `make help` lists every target. Disposable output goes under `.work/tmp/`, never at the repository root.
 

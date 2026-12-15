@@ -37,7 +37,7 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make docs-serve`: serve Docsify documentation locally on loopback (`127.0.0.1:3000`) `[blocking]`.
 - `make test-comparison`: check the workflow matrix and product filters against a running docs server.
 - `make test-adr`: check catalog navigation and search against a running docs server with `agent-browser`.
-- `make test-preview` exercises the generated snapshot offline with `agent-browser` at phone and desktop widths.
+- `make test-preview` exercises the generated snapshot offline with `agent-browser` at phone and desktop widths. CI runs it on every pull request as `Snapshot in a browser`. The browser checks refuse an `agent-browser` other than the one the `Makefile` pins (`make install-agent-browser` or `mise install`).
 - `make test-portal`: build the binary, create a portal in a temporary repository and check the default site and a customized one with `agent-browser`.
 - `make build`: build the binary into `bin/faber`.
 - `make test`: run Go tests with `-race -shuffle=on`.

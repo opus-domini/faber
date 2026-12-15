@@ -75,7 +75,7 @@ The checksums manifest lists every archive and SBOM, so this step verifies the d
 
 Run `make ci-full` in a full checkout. The [lifecycle tests](architecture.md#reproduce-an-upgrade) exercise updates, conflict detection and downgrade protection on disposable repositories. Run `make versions-check` as well: the release PR refuses an entry behind, and the comparison tells you first.
 
-A successful local run establishes the behavior of the tested checkout. Check the remote run for the exact release SHA separately, including `lifecycle`, `ci-fast` and the mainline vulnerability scan.
+A successful local run establishes the behavior of the tested checkout. Check the remote run for the exact release SHA separately, including `lifecycle`, `snapshot`, `ci-fast` and the mainline vulnerability scan.
 
 ## Maintainer release pipeline
 
@@ -142,7 +142,7 @@ HEAD_SHA="$(gh pr view "$PR" --json headRefOid --jq .headRefOid)"
 gh run list --workflow ci.yml --event pull_request --commit "$HEAD_SHA"
 ```
 
-Set `RUN_ID` to the matching `action_required` run ID. Approve it and wait for both `Fast CI Gate (PR)` and `Harness upgrades` to pass.
+Set `RUN_ID` to the matching `action_required` run ID. Approve it and wait for `Fast CI Gate (PR)`, `Harness upgrades` and `Snapshot in a browser` to pass.
 
 ```bash
 gh api --method POST "repos/{owner}/{repo}/actions/runs/$RUN_ID/approve"

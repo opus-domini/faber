@@ -23,9 +23,10 @@ Faber ships and builds with the latest stable version of every third-party thing
 | Go | `go.mod` | the newest stable Go |
 | Go modules | `go.mod` | the newest version on the Go proxy that is neither a prerelease nor retracted, also at the path of the next major version |
 | golangci-lint, govulncheck | the `Makefile` | the latest release of the repository |
+| agent-browser, the driver of the browser checks | the `Makefile` | the `latest` tag on npm |
 | GoReleaser, Syft, Cosign | `release.yml` | the latest release of the repository |
 | Actions | the `uses:` lines, by commit hash | the latest release of the repository, and the hash must be the commit of that release |
-| Runner image, web fonts, browser driver | nothing | they float, and the inventory says why |
+| Runner image, web fonts | nothing | they float, and the inventory says why |
 
 A release that is a draft or a prerelease never counts, and neither does the highest number a source lists: a backport of an older line can carry it.
 

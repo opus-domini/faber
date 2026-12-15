@@ -77,8 +77,12 @@ func Inventory() []Entry {
 			Addresses: []string{"https://fonts.googleapis.com", "https://fonts.gstatic.com"},
 		},
 		{
-			Name:   "agent-browser",
-			Floats: "the browser checks run outside CI, with the driver a contributor has installed",
+			// The driver of the browser checks. No release carries it and no reader loads it.
+			Name: "agent-browser", Kind: NPM, Package: "agent-browser", Repository: "vercel-labs/agent-browser",
+			Places: []Place{
+				{File: makefile, Before: "AGENT_BROWSER_VERSION ?= "},
+				{File: miseFile, Before: `"npm:agent-browser" = "`},
+			},
 		},
 	}
 }

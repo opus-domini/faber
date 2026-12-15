@@ -4,6 +4,7 @@ GOCMD         ?= go
 GOLANGCI_LINT ?= golangci-lint
 GOVULNCHECK   ?= govulncheck
 GORELEASER    ?= goreleaser
+AGENT_BROWSER ?= agent-browser
 
 APP      := faber
 BIN_DIR  := bin
@@ -32,6 +33,7 @@ FUZZ_TIME        ?= 15s
 # and TestCopiesOfAVersionAgree fails when the two differ.
 GOLANGCI_LINT_VERSION ?= v2.16.0
 GOVULNCHECK_VERSION   ?= v1.11.0
+AGENT_BROWSER_VERSION ?= 0.45.1
 GOVULNCHECK_DB        ?= https://vuln.go.dev
 
 .DEFAULT_GOAL := help
@@ -62,23 +64,23 @@ test-short: check-go ## Run fast Go tests (-short) with race detection and shuff
 	$(GOCMD) test -short -race -shuffle=on $(PKG_LIST)
 
 .PHONY: test-mermaid
-test-mermaid: ## Check diagram gestures against make docs-serve with agent-browser
+test-mermaid: check-agent-browser ## Check diagram gestures against make docs-serve with agent-browser
 	./scripts/test-mermaid.sh "http://$(DOCS_HOST):$(DOCS_PORT)"
 
 .PHONY: test-adr
-test-adr: ## Check ADR navigation and search against make docs-serve with agent-browser
+test-adr: check-agent-browser ## Check ADR navigation and search against make docs-serve with agent-browser
 	./scripts/test-adr.sh "http://$(DOCS_HOST):$(DOCS_PORT)"
 
 .PHONY: test-comparison
-test-comparison: ## Check workflow comparisons against make docs-serve with agent-browser
+test-comparison: check-agent-browser ## Check workflow comparisons against make docs-serve with agent-browser
 	./scripts/test-comparison.sh "http://$(DOCS_HOST):$(DOCS_PORT)"
 
 .PHONY: test-portal
-test-portal: check-go ## Check a new portal and a customized one with agent-browser
+test-portal: check-go check-agent-browser ## Check a new portal and a customized one with agent-browser
 	./scripts/test-portal.sh
 
 .PHONY: test-preview
-test-preview: build ## Exercise the snapshot of a spec offline with agent-browser
+test-preview: build check-agent-browser ## Exercise the snapshot of a spec offline with agent-browser
 	./scripts/test-preview.sh
 
 .PHONY: test-upgrade
@@ -149,6 +151,11 @@ install-golangci-lint: check-go ## Install golangci-lint at the pinned version
 .PHONY: install-govulncheck
 install-govulncheck: check-go ## Install govulncheck at the pinned version
 	$(GOCMD) install golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION)
+
+.PHONY: install-agent-browser
+install-agent-browser: ## Install agent-browser at the pinned version (needs npm)
+	@command -v npm >/dev/null 2>&1 || { echo "error: npm is not installed (required for make install-agent-browser)"; exit 1; }
+	npm install --global agent-browser@$(AGENT_BROWSER_VERSION)
 
 .PHONY: tidy
 tidy: check-go ## Tidy go.mod and go.sum
@@ -258,7 +265,7 @@ help: ## Show available targets
 	@echo
 
 # Internal dependency checks
-.PHONY: check-go check-lint check-govulncheck check-goreleaser
+.PHONY: check-go check-lint check-govulncheck check-agent-browser check-goreleaser
 
 check-go:
 	@command -v $(GOCMD) >/dev/null 2>&1 || { echo "error: go is not installed"; exit 1; }
@@ -276,6 +283,14 @@ check-govulncheck:
 	@installed="$$($(GOVULNCHECK) -db "$(GOVULNCHECK_DB)" -version 2>/dev/null | sed -n 's/^Scanner: govulncheck@//p')"; \
 	if [ "$$installed" != "$(GOVULNCHECK_VERSION)" ]; then \
 	  echo "error: govulncheck is $${installed:-of a version that could not be read} and this repository pins $(GOVULNCHECK_VERSION) (run 'make install-govulncheck' or 'mise install')"; \
+	  exit 1; \
+	fi
+
+check-agent-browser:
+	@command -v $(AGENT_BROWSER) >/dev/null 2>&1 || { echo "error: agent-browser $(AGENT_BROWSER_VERSION) is not installed (run 'make install-agent-browser' or 'mise install')"; exit 1; }
+	@installed="$$($(AGENT_BROWSER) --version 2>/dev/null | sed -n 's/^agent-browser //p')"; \
+	if [ "$$installed" != "$(AGENT_BROWSER_VERSION)" ]; then \
+	  echo "error: agent-browser is $${installed:-of a version that could not be read} and this repository pins $(AGENT_BROWSER_VERSION) (run 'make install-agent-browser' or 'mise install')"; \
 	  exit 1; \
 	fi
 
