@@ -17,6 +17,7 @@ type Evaluation struct {
 	Revision string   `json:"revision"`
 	Verdict  string   `json:"verdict"`
 	Open     []string `json:"open_findings"`
+	Results  []Result `json:"-"`
 	trace    map[string]string
 	// declared holds the line of each metadata field the evaluation states.
 	declared map[string]int
@@ -130,6 +131,7 @@ func (d *Document) trace(e *Evaluation, l markdown.Line, criteria []string) {
 		d.Problem(l.Number, "trace", "Unknown or repeated "+id)
 	}
 	e.trace[id] = parts[2]
+	e.Results = append(e.Results, Result{Passage{id, parts[3], l.Number}, parts[2]})
 }
 
 func (d *Document) readFinding(l markdown.Line, findings map[string]string, resolved map[string]bool) {

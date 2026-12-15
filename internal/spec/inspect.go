@@ -19,11 +19,15 @@ type Report struct {
 // Document is a read-only interpretation of one revision.
 type Document struct {
 	markdown.Report
-	Criteria    []string     `json:"criteria,omitempty"`
-	Items       []Item       `json:"items,omitempty"`
-	Final       []Item       `json:"final_checks,omitempty"`
-	Evaluations []Evaluation `json:"evaluations,omitempty"`
-	source      []byte
+	Criteria         []string     `json:"criteria,omitempty"`
+	Items            []Item       `json:"items,omitempty"`
+	Final            []Item       `json:"final_checks,omitempty"`
+	Evaluations      []Evaluation `json:"evaluations,omitempty"`
+	Declarations     []Passage    `json:"-"`
+	Milestones       []Passage    `json:"-"`
+	EvidenceSections []Section    `json:"-"`
+	Evidence         []Event      `json:"-"`
+	source           []byte
 }
 
 // Inspect uses the same interpretation for checks, session recovery and guarded edits.

@@ -82,6 +82,7 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 		seen[id], seen[kind] = true, true
 		if kind == "AC" {
 			d.Criteria = append(d.Criteria, id)
+			d.Declarations = append(d.Declarations, Passage{id, parts[3], l.Number})
 		}
 	}
 	for _, kind := range slices.Sorted(maps.Keys(sections)) {
@@ -118,6 +119,7 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 				continue
 			}
 			current = parts[1]
+			d.Milestones = append(d.Milestones, Passage{current, parts[2], l.Number})
 			if markdown.Empty(parts[2]) {
 				d.Incomplete(l.Number, current)
 			}
@@ -132,6 +134,7 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 	}
 	d.checkMilestones(lines)
 	d.coverage(scope)
+	d.readEvidence(lines)
 	if len(d.Final) == 0 {
 		d.Incomplete(1, "final integration checks")
 	}
