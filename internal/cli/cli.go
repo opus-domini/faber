@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -17,6 +18,7 @@ import (
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/portal"
 	"github.com/opus-domini/faber/internal/spec"
+	"github.com/opus-domini/faber/internal/ui"
 	"github.com/opus-domini/faber/internal/updater"
 	"github.com/opus-domini/faber/pkg/faber"
 )
@@ -38,11 +40,14 @@ const (
 
 type runtimeDeps struct {
 	stdoutIsTTY func() bool
+	// bundle is the interface faber ui serves, or nil in a binary built without it.
+	bundle fs.FS
 }
 
 func defaultDeps() runtimeDeps {
 	return runtimeDeps{
 		stdoutIsTTY: func() bool { return isCharDevice(os.Stdout) },
+		bundle:      ui.Bundle(),
 	}
 }
 
@@ -280,7 +285,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 			if strings.TrimSpace(selectedDir(cmd)) == "" {
 				return fmt.Errorf("%w: -C requires a non-empty directory", faber.ErrUsage)
 			}
-			if asJSON(cmd) && (cmd.Name() == "serve" || cmd.Name() == "completion") {
+			if asJSON(cmd) && cmd.Annotations[nativeOutput] != "" {
 				return fmt.Errorf("%w: %s produces native output only", faber.ErrUsage, cmd.CommandPath())
 			}
 			return nil
@@ -306,7 +311,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 	applyHelpStyle(root)
 
 	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd(), newConfigCmd())
-	addGrouped(root, groupWorkflow, newStatusCmd(), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Review))
+	addGrouped(root, groupWorkflow, newStatusCmd(), newUICmd(deps), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Review))
 	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newDocsCmd(), newWorkCmd())
 	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())
 	for _, group := range append(root.Commands(), root) {

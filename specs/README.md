@@ -4,7 +4,7 @@ Each directory here is a spec: one change, from the first question to the last r
 
 They live beside the code, so decisions, acceptance criteria and verification evidence are reviewed in pull requests instead of vanishing in chat transcripts.
 
-To read the whole spec offline, run `faber preview render <id-or-slug>`. Open the printed URL or append `#plan` to follow the milestones. Every view contains the full Markdown. Run the command again and reload for a fresh snapshot.
+To read a spec in a browser, run `faber ui <id-or-slug>` and open the printed address. Append `/plan` to follow the milestones. Every page reads the records as they are on disk, and the server stops with Ctrl+C.
 
 ## Structure
 

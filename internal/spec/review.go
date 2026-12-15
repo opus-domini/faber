@@ -18,8 +18,10 @@ type Evaluation struct {
 	Verdict  string   `json:"verdict"`
 	Open     []string `json:"open_findings"`
 	Results  []Result `json:"-"`
-	Complete bool     `json:"-"`
-	trace    map[string]string
+	// Decisions holds, in file order, each decision the inspection accepted.
+	Decisions []Decision `json:"-"`
+	Complete  bool       `json:"-"`
+	trace     map[string]string
 	// declared holds the line of each metadata field the evaluation states.
 	declared map[string]int
 }
@@ -72,7 +74,7 @@ func (d *Document) inspectReview(lines []markdown.Line, scope *Document) {
 				d.trace(&e, l, scope.Criteria)
 				continue
 			}
-			d.readFinding(l, findings, resolved)
+			d.readFinding(&e, l, findings, resolved)
 		}
 		if len(d.Evaluations) > 0 {
 			for _, id := range d.Evaluations[len(d.Evaluations)-1].Open {
@@ -85,6 +87,7 @@ func (d *Document) inspectReview(lines []markdown.Line, scope *Document) {
 		e.Complete = len(d.Issues) == before
 		d.Evaluations = append(d.Evaluations, e)
 	}
+	d.endFindings(lines)
 }
 
 func (d *Document) evaluationGroups(lines []markdown.Line) [][]markdown.Line {
@@ -139,7 +142,7 @@ func (d *Document) trace(e *Evaluation, l markdown.Line, criteria []string) {
 	e.Results = append(e.Results, Result{Passage{id, parts[3], l.Number}, parts[2]})
 }
 
-func (d *Document) readFinding(l markdown.Line, findings map[string]string, resolved map[string]bool) {
+func (d *Document) readFinding(e *Evaluation, l markdown.Line, findings map[string]string, resolved map[string]bool) {
 	if l.Level > 0 && findingStart.MatchString(l.Raw) {
 		parts := finding.FindStringSubmatch(l.Raw)
 		if parts == nil || markdown.Empty(parts[2]) {
@@ -152,7 +155,7 @@ func (d *Document) readFinding(l markdown.Line, findings map[string]string, reso
 		}
 		findings[id] = parts[3]
 		resolved[id] = true
-		d.Findings = append(d.Findings, Finding{Passage{id, parts[2], l.Number}, parts[3]})
+		d.Findings = append(d.Findings, Finding{Passage: Passage{id, parts[2], l.Number}, Severity: parts[3]})
 	}
 	if !l.List || !decisionStart.MatchString(l.Raw) {
 		return
@@ -168,6 +171,7 @@ func (d *Document) readFinding(l markdown.Line, findings map[string]string, reso
 		return
 	}
 	resolved[id] = true
+	e.Decisions = append(e.Decisions, Decision{Passage{id, parts[3], l.Number}, parts[2]})
 	if parts[2] == "RESOLVED" {
 		findings[id] = ""
 	}

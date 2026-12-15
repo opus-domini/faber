@@ -2,6 +2,9 @@ module github.com/opus-domini/faber
 
 go 1.27.5
 
+// web/ holds the source of the interface and its node_modules, never Go code.
+ignore ./web
+
 require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0

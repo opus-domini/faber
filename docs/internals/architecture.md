@@ -100,9 +100,10 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A harness older than the binary passes with a hint to update, even when the binary ships a skill it lacks | `TestCheckPointsOutdatedHarnessAtUpdate` and `TestCheckAcceptsAHarnessFromAnEarlierRelease` (`internal/audit`) |
 | A harness on the binary's own release must be exactly what it ships | `TestCheckHoldsAReleaseToItsOwnManifest` (`internal/audit`) |
 | The original bytes, digest and explicit evidence links survive a later edit | `TestPreviewFacts` (`internal/spec`) |
-| The snapshot preserves the source and keeps embedded markup and commands inert | `TestSnapshot` (`internal/preview`) |
+| The interface keeps record content inert, with no style the policy refuses | `TestRecordsStayInert` and `TestRenderedRecordsCarryNoStyle` (`internal/ui`) |
 | Temporary output requires a prepared workspace | `TestPreparedWorkspace` (`internal/workspace`) |
-| The snapshot has a stable URL and a dry run leaves it untouched | `TestPreviewRender` (`internal/cli`) |
+| The interface answers loopback alone and reads without writing | `TestServerAnswersLoopbackHostsAlone` and `TestServingWritesNothing` (`internal/ui`) |
+| `faber ui` refuses before it listens, and a binary without the interface runs every other command | `TestUIRefusesBeforeListening` and `TestUIRefusesWithoutInterface` (`internal/cli`) |
 | A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestEmbeddedPreview` (`internal/cli`) |
 | Adoption does not require an application toolchain | `TestIndependentAdoption` (`internal/updater`) |
 | Conflicting edits block the batch | `TestUpdateProtectsLocalModificationAndRespectsForce` (`internal/updater`) |

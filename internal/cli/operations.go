@@ -132,9 +132,10 @@ func newDocsCmd() *cobra.Command {
 			return nil
 		}}
 	serve := &cobra.Command{Use: "serve", Short: "Serve docs/ on 127.0.0.1 until interrupted",
-		Long:    "Serve docs/ on the loopback interface and print the address. Stop with Ctrl+C.",
-		Example: "  faber docs serve\n  faber docs serve --port 0",
-		Args:    noArgs, RunE: func(cmd *cobra.Command, args []string) error {
+		Long:        "Serve docs/ on the loopback interface and print the address. Stop with Ctrl+C.",
+		Example:     "  faber docs serve\n  faber docs serve --port 0",
+		Annotations: map[string]string{nativeOutput: "true"},
+		Args:        noArgs, RunE: func(cmd *cobra.Command, args []string) error {
 			if port < 0 || port > 65535 {
 				return fmt.Errorf("%w: port must be between 0 and 65535", faber.ErrUsage)
 			}

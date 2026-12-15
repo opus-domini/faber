@@ -1,0 +1,347 @@
+package ui
+
+import (
+	"bytes"
+	"html"
+	"path/filepath"
+	"unicode/utf8"
+
+	"github.com/opus-domini/faber/internal/markdown"
+	"github.com/opus-domini/faber/internal/spec"
+)
+
+// The answers of the API are these structs and nothing else. Each field is
+// written in every answer, and no list is ever null, so the interface reads one
+// shape. TestAPIContract writes web/src/api.gen.ts from them.
+
+// Project answers /api/project.
+type Project struct {
+	Name     string `json:"name"`
+	Language string `json:"language"`
+}
+
+// SpecList answers /api/specs, newest first.
+type SpecList struct {
+	Specs []SpecRow `json:"specs"`
+}
+
+// SpecRow is what the list shows of one spec.
+type SpecRow struct {
+	ID      string        `json:"id"`
+	Title   string        `json:"title"`
+	Records []RecordState `json:"records"`
+	Summary Summary       `json:"summary"`
+}
+
+// RecordState is the state of one record of a spec.
+type RecordState struct {
+	Kind  string `json:"kind"`
+	State string `json:"state"`
+}
+
+// Summary holds the counts of a whole spec, computed once by the inspection.
+type Summary struct {
+	// Plan is false when the plan is absent or not recognized: then no count holds.
+	Plan       bool       `json:"plan"`
+	Items      Progress   `json:"items"`
+	Milestones []Progress `json:"milestones"`
+	Final      Progress   `json:"final"`
+	// Reopenings counts, per item, the entries that reopened it.
+	Reopenings map[string]int `json:"reopenings"`
+	// Latest is the index of the latest completed evaluation, or -1.
+	Latest int `json:"latest"`
+	// Verdict and Revision are those of the latest completed evaluation, or empty.
+	Verdict  string `json:"verdict"`
+	Revision string `json:"revision"`
+	// Pending reports that the last evaluation of the review is not complete.
+	Pending bool `json:"pending"`
+}
+
+// Progress counts the marked items of a milestone, of the final checks or of a plan.
+type Progress struct {
+	ID         string `json:"id"`
+	Marked     int    `json:"marked"`
+	Total      int    `json:"total"`
+	Reopenings int    `json:"reopenings"`
+}
+
+// Spec answers /api/specs/{month}/{day}.
+type Spec struct {
+	ID      string  `json:"id"`
+	Title   string  `json:"title"`
+	Summary Summary `json:"summary"`
+	// Purpose is the first paragraph of the summary of the requirements, rendered.
+	// Its line is zero when the requirements have none.
+	Purpose Fragment `json:"purpose"`
+	Records Records  `json:"records"`
+}
+
+// Fragment is a part of a record, rendered as inert HTML, and the line it starts at.
+type Fragment struct {
+	Line int    `json:"line"`
+	HTML string `json:"html"`
+}
+
+// Records holds the four records of a spec, present or not.
+type Records struct {
+	Requirements Document `json:"requirements"`
+	Research     Document `json:"research"`
+	Plan         Document `json:"plan"`
+	Review       Document `json:"review"`
+}
+
+// Document is one record as the inspection reads it. What the inspection could not
+// read with confidence is left empty, so the interface never draws a guess.
+type Document struct {
+	Kind        string       `json:"kind"`
+	Path        string       `json:"path"`
+	State       string       `json:"state"`
+	Digest      string       `json:"digest"`
+	Diagnostics []Diagnostic `json:"diagnostics"`
+	Title       string       `json:"title"`
+	Lines       int          `json:"lines"`
+	// Source is the text of the file. Bytes that are not UTF-8 read as U+FFFD,
+	// and InvalidUTF8 says so; the digest is always that of the bytes.
+	Source      string       `json:"source"`
+	InvalidUTF8 bool         `json:"invalid_utf8"`
+	HTML        string       `json:"html"`
+	Criteria    []Passage    `json:"criteria"`
+	Milestones  []Passage    `json:"milestones"`
+	Items       []Item       `json:"items"`
+	Final       []Item       `json:"final"`
+	Sections    []Section    `json:"sections"`
+	Events      []Event      `json:"events"`
+	Evaluations []Evaluation `json:"evaluations"`
+	Findings    []Finding    `json:"findings"`
+}
+
+// Diagnostic is one problem the inspection found, at its line.
+type Diagnostic struct {
+	Line    int    `json:"line"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// Passage is a declared criterion or a milestone, at its line.
+type Passage struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
+	Line int    `json:"line"`
+}
+
+// Item is one item of a milestone, or a final check, whose ID is empty.
+type Item struct {
+	ID       string   `json:"id"`
+	Text     string   `json:"text"`
+	Line     int      `json:"line"`
+	Checked  bool     `json:"checked"`
+	Criteria []string `json:"criteria"`
+}
+
+// Section is a part of the plan that holds evidence. End is exclusive, or zero at the end of the file.
+type Section struct {
+	Start int `json:"start"`
+	End   int `json:"end"`
+}
+
+// Event is one evidence entry. An entry outside the form faber plan record
+// writes keeps its whole text and has no phase and no revision.
+type Event struct {
+	Line     int      `json:"line"`
+	Date     string   `json:"date"`
+	Action   string   `json:"action"`
+	IDs      []string `json:"ids"`
+	Phase    string   `json:"phase"`
+	Revision string   `json:"revision"`
+	Text     string   `json:"text"`
+}
+
+// Evaluation is one evaluation of the review, in record order.
+type Evaluation struct {
+	Line      int        `json:"line"`
+	Phase     string     `json:"phase"`
+	Revision  string     `json:"revision"`
+	Verdict   string     `json:"verdict"`
+	Complete  bool       `json:"complete"`
+	Open      []string   `json:"open"`
+	Results   []Result   `json:"results"`
+	Decisions []Decision `json:"decisions"`
+}
+
+// Result is what an evaluation gave one criterion.
+type Result struct {
+	ID     string `json:"id"`
+	Status string `json:"status"`
+	Text   string `json:"text"`
+	Line   int    `json:"line"`
+}
+
+// Decision is what an evaluation decided for a finding raised earlier.
+type Decision struct {
+	ID     string `json:"id"`
+	Status string `json:"status"`
+	Text   string `json:"text"`
+	Line   int    `json:"line"`
+}
+
+// Finding is what a reviewer raised, with its passage rendered.
+type Finding struct {
+	ID       string   `json:"id"`
+	Title    string   `json:"title"`
+	Severity string   `json:"severity"`
+	Line     int      `json:"line"`
+	End      int      `json:"end"`
+	Passage  Fragment `json:"passage"`
+}
+
+// row describes one spec for the list.
+func row(r spec.Report) SpecRow {
+	out := SpecRow{ID: r.ID, Title: title(r), Records: []RecordState{}, Summary: summary(r)}
+	for _, kind := range []string{spec.Research, spec.Requirements, spec.Plan, spec.Review} {
+		out.Records = append(out.Records, RecordState{Kind: kind, State: r.Records[kind].State})
+	}
+	return out
+}
+
+// describe gives the whole answer for one spec.
+func describe(r spec.Report) (Spec, error) {
+	out := Spec{ID: r.ID, Title: title(r), Summary: summary(r)}
+	req := r.Records[spec.Requirements]
+	if req.Purpose.Start > 0 {
+		body, err := fragment([]byte(req.Source()), req.Purpose.Start, req.Purpose.End)
+		if err != nil {
+			return Spec{}, err
+		}
+		out.Purpose = Fragment{Line: req.Purpose.Start, HTML: body}
+	}
+	for kind, target := range map[string]*Document{
+		spec.Requirements: &out.Records.Requirements, spec.Research: &out.Records.Research,
+		spec.Plan: &out.Records.Plan, spec.Review: &out.Records.Review,
+	} {
+		record, err := describeRecord(kind, r.Records[kind])
+		if err != nil {
+			return Spec{}, err
+		}
+		*target = record
+	}
+	return out, nil
+}
+
+// title is that of the requirements, or of the first other record that has one,
+// or the slug of the ID.
+func title(r spec.Report) string {
+	for _, kind := range []string{spec.Requirements, spec.Research, spec.Plan, spec.Review} {
+		if t := r.Records[kind].Title(); t != "" {
+			return t
+		}
+	}
+	return filepath.Base(r.ID)[3:]
+}
+
+func summary(r spec.Report) Summary {
+	s := spec.Summarize(r)
+	out := Summary{
+		Plan: s.Plan, Items: progress(s.Items), Final: progress(s.Final), Milestones: []Progress{},
+		Reopenings: s.Reopenings, Latest: s.Latest, Pending: s.Pending,
+	}
+	for _, m := range s.Milestones {
+		out.Milestones = append(out.Milestones, progress(m))
+	}
+	if s.Latest >= 0 {
+		e := r.Records[spec.Review].Evaluations[s.Latest]
+		out.Verdict, out.Revision = e.Verdict, html.UnescapeString(e.Revision)
+	}
+	return out
+}
+
+func progress(p spec.Progress) Progress {
+	return Progress{ID: p.ID, Marked: p.Marked, Total: p.Total, Reopenings: p.Reopenings}
+}
+
+func describeRecord(kind string, d *spec.Document) (Document, error) {
+	source := []byte(d.Source())
+	r := Document{
+		Kind: kind, Path: d.Path, State: d.State, Digest: d.Digest, Diagnostics: []Diagnostic{},
+		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
+		Criteria: []Passage{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{}, Sections: []Section{},
+		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
+	}
+	for _, issue := range d.Issues {
+		r.Diagnostics = append(r.Diagnostics, Diagnostic{Line: issue.Line, Code: issue.Code, Message: issue.Message})
+	}
+	if d.State == markdown.Absent {
+		return r, nil
+	}
+	if d.Valid() {
+		r.Criteria = passages(d.Declarations)
+		r.Milestones = passages(d.Milestones)
+		r.Items = items(d.Items)
+		r.Final = items(d.Final)
+		for _, e := range d.Evidence {
+			r.Events = append(r.Events, Event{Line: e.Line, Date: e.Date, Action: e.Action, IDs: append([]string{}, e.IDs...), Phase: e.Phase, Revision: e.Revision, Text: e.Text})
+		}
+	}
+	for _, s := range d.EvidenceSections {
+		r.Sections = append(r.Sections, Section{Start: s.Start, End: s.End})
+	}
+	// A draft at the end of a review leaves the earlier evaluations readable.
+	if d.Valid() || d.State == markdown.Partial {
+		for _, e := range d.Evaluations {
+			r.Evaluations = append(r.Evaluations, evaluation(e))
+		}
+		for _, f := range d.Findings {
+			passage, err := fragment(source, f.Line+1, f.End)
+			if err != nil {
+				return Document{}, err
+			}
+			r.Findings = append(r.Findings, Finding{ID: f.ID, Title: f.Text, Severity: f.Severity, Line: f.Line, End: f.End, Passage: Fragment{Line: f.Line + 1, HTML: passage}})
+		}
+	}
+	body, err := formatRecord(source, 1, r.Criteria)
+	if err != nil {
+		return Document{}, err
+	}
+	r.HTML = body
+	return r, nil
+}
+
+func lineCount(source []byte) int {
+	if len(source) == 0 {
+		return 0
+	}
+	n := bytes.Count(source, []byte("\n"))
+	if source[len(source)-1] != '\n' {
+		n++
+	}
+	return n
+}
+
+func passages(in []spec.Passage) []Passage {
+	out := []Passage{}
+	for _, p := range in {
+		out = append(out, Passage{ID: p.ID, Text: p.Text, Line: p.Line})
+	}
+	return out
+}
+
+func items(in []spec.Item) []Item {
+	out := []Item{}
+	for _, i := range in {
+		out = append(out, Item{ID: i.ID, Text: i.Text, Line: i.Line, Checked: i.Checked, Criteria: append([]string{}, i.Criteria...)})
+	}
+	return out
+}
+
+func evaluation(e spec.Evaluation) Evaluation {
+	out := Evaluation{
+		Line: e.Line, Phase: html.UnescapeString(e.Phase), Revision: html.UnescapeString(e.Revision), Verdict: e.Verdict,
+		Complete: e.Complete, Open: append([]string{}, e.Open...), Results: []Result{}, Decisions: []Decision{},
+	}
+	for _, r := range e.Results {
+		out.Results = append(out.Results, Result{ID: r.ID, Status: r.Status, Text: r.Text, Line: r.Line})
+	}
+	for _, d := range e.Decisions {
+		out.Decisions = append(out.Decisions, Decision{ID: d.ID, Status: d.Status, Text: d.Text, Line: d.Line})
+	}
+	return out
+}

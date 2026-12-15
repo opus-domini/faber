@@ -14,8 +14,9 @@ func newCompletionCmd() *cobra.Command {
 		Short: "Print a shell completion script",
 		Long: "Print a completion script for bash, zsh or fish.\n" +
 			"The release installer already sets completion up. Use this for a manual install.",
-		Example:   "  faber completion bash\n  faber completion zsh\n  faber completion fish",
-		ValidArgs: []string{"bash", "zsh", "fish"},
+		Example:     "  faber completion bash\n  faber completion zsh\n  faber completion fish",
+		ValidArgs:   []string{"bash", "zsh", "fish"},
+		Annotations: map[string]string{nativeOutput: "true"},
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
 				return fmt.Errorf("%w: %s requires exactly 1 shell argument (bash, zsh, or fish)", faber.ErrUsage, cmd.CommandPath())

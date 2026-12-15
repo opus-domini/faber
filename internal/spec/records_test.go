@@ -212,16 +212,16 @@ func TestMissingSpecWording(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	const missing = "no spec matches \"retire-legacy-queue\". Run `faber status` to list IDs"
-	if _, err := spec.Resolve(p.root, "retire-legacy-queue", ""); err == nil || err.Error() != missing {
+	if _, err := spec.Resolve(p.root, "retire-legacy-queue", ""); err == nil || err.Error() != missing || !errors.Is(err, spec.ErrNoSpec) {
 		t.Fatalf("Resolve: %v", err)
 	}
-	if _, _, err := spec.Show(p.root, spec.Requirements, "retire-legacy-queue"); err == nil || err.Error() != missing {
+	if _, _, err := spec.Show(p.root, spec.Requirements, "retire-legacy-queue"); err == nil || err.Error() != missing || !errors.Is(err, spec.ErrNoSpec) {
 		t.Fatalf("Show: %v", err)
 	}
 	// A record never starts a spec: a mistyped slug is an error for every kind, and the
 	// answer names the command that does start one.
 	for _, kind := range []string{spec.Requirements, spec.Research, spec.Plan, spec.Review} {
-		if _, err := spec.ResolveDraft(p.root, kind, "retire-legacy-queue"); err == nil || err.Error() != missing+", or start one with `faber spec new`" {
+		if _, err := spec.ResolveDraft(p.root, kind, "retire-legacy-queue"); err == nil || err.Error() != missing+", or start one with `faber spec new`" || !errors.Is(err, spec.ErrNoSpec) {
 			t.Fatalf("ResolveDraft %s: %v", kind, err)
 		}
 	}
@@ -232,6 +232,24 @@ func TestMissingSpecWording(t *testing.T) {
 	}
 	if record, err := spec.ResolveDraft(p.root, spec.Plan, slug); err != nil || record.ID != id {
 		t.Fatalf("existing spec: %+v %v", record, err)
+	}
+}
+
+// A reader tells a name that matches nothing from a project it cannot read.
+// Only the first is ErrNoSpec: the others keep their own error.
+func TestNoSpecIsNotABrokenProject(t *testing.T) {
+	p := newProject(t)
+	p.draft(spec.Requirements)
+	if _, err := spec.Resolve(p.root, "2026-01/05-other/x", ""); !errors.Is(err, faber.ErrUsage) || errors.Is(err, spec.ErrNoSpec) {
+		t.Fatalf("malformed ID: %v", err)
+	}
+	outside := t.TempDir()
+	if err := os.Symlink(outside, filepath.Join(p.root.Name(), "specs/2026-01/06-linked-spec-directory")); err != nil {
+		t.Fatal(err)
+	}
+	_, err := spec.Resolve(p.root, "retire-legacy-queue", "")
+	if err == nil || errors.Is(err, spec.ErrNoSpec) || !strings.Contains(err.Error(), "specs/2026-01/06-linked-spec-directory") {
+		t.Fatalf("a linked directory is a broken project, not a missing spec: %v", err)
 	}
 }
 

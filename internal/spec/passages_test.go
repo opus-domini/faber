@@ -176,6 +176,88 @@ Later.
 	}
 }
 
+// The page shows what each evaluation decided for a finding. The inspection
+// reads every decision already, and keeps the ones it accepts.
+func TestReviewKeepsEachDecision(t *testing.T) {
+	p := newProject(t)
+	p.draft(spec.Requirements)
+	p.draft(spec.Plan)
+	first := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
+		"## 5.", "### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n### REV-002: Rename `held` [MINOR]\n\nSmall.\n\n## 5.").Replace(p.draft(spec.Review))
+	second := `
+## Re-evaluation (2026-12-15)
+
+> Phase: local
+> Revision: second
+> Verdict: APPROVED
+
+- REV-001: RESOLVED — released after the write
+- REV-002: PARTIAL — renamed in ` + "`a.go`" + ` &amp; nowhere else
+
+- AC-01: PASS — repeated
+`
+	third := `
+## Re-evaluation (2026-12-16)
+
+> Phase: local
+> Revision: third
+> Verdict: APPROVED
+
+- REV-002: OPEN — rename deferred
+
+- AC-01: PASS — once more
+`
+	review := first + second + third
+	p.write(spec.Review, review)
+	d := p.document(spec.Review)
+	if !d.Valid() {
+		t.Fatal(issues(d))
+	}
+	lines := strings.Split(review, "\n")
+	want := [][]struct{ id, status, text string }{
+		nil,
+		{{"REV-001", "RESOLVED", "released after the write"}, {"REV-002", "PARTIAL", "renamed in `a.go` &amp; nowhere else"}},
+		{{"REV-002", "OPEN", "rename deferred"}},
+	}
+	for i, ev := range d.Evaluations {
+		if len(ev.Decisions) != len(want[i]) {
+			t.Fatalf("evaluation %d: decisions %+v", i+1, ev.Decisions)
+		}
+		for j, w := range want[i] {
+			got := ev.Decisions[j]
+			if got.ID != w.id || got.Status != w.status || got.Text != w.text || lines[got.Line-1] != "- "+w.id+": "+w.status+" — "+w.text {
+				t.Errorf("evaluation %d, decision %d: %+v at %q", i+1, j+1, got, lines[got.Line-1])
+			}
+		}
+	}
+	// The status contract stays as it was: the page reads the decisions, the JSON does not carry them.
+	public, err := json.Marshal(d)
+	if err != nil || strings.Contains(strings.ToLower(string(public)), "decision") || strings.Contains(string(public), "rename deferred") {
+		t.Fatalf("status JSON changed: %s %v", public, err)
+	}
+	// A decision the inspection refuses is no decision of the evaluation, and keeps its diagnostic.
+	for name, c := range map[string]struct{ line, code string }{
+		"an unknown finding":          {"- REV-009: RESOLVED — never raised", "resolution"},
+		"a second decision":           {"- REV-002: RESOLVED — renamed everywhere", "resolution"},
+		"a decision without its text": {"- REV-001: OPEN — ...", "incomplete"},
+	} {
+		changed := first + strings.Replace(second, "- AC-01: PASS — repeated", c.line+"\n\n- AC-01: PASS — repeated", 1)
+		if name == "a decision without its text" {
+			changed = first + strings.Replace(second, "- REV-001: RESOLVED — released after the write", c.line, 1)
+		}
+		p.write(spec.Review, changed)
+		bad := p.document(spec.Review)
+		refused := false
+		for _, issue := range bad.Issues {
+			refused = refused || issue.Code == c.code
+		}
+		kept := bad.Evaluations[1].Decisions
+		if !refused || slices.ContainsFunc(kept, func(k spec.Decision) bool { return strings.HasPrefix(c.line, "- "+k.ID+": "+k.Status+" ") }) {
+			t.Errorf("%s: decisions %+v, diagnostics %v", name, kept, issues(bad))
+		}
+	}
+}
+
 func TestRecordTitle(t *testing.T) {
 	for _, tc := range []struct{ kind, body, want string }{
 		{spec.Requirements, "<!-- faber:requirements v1 -->\n# Requirements — latest stable versions\n", "latest stable versions"},

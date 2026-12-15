@@ -78,24 +78,6 @@ jobs:
           go-version-file: go.mod
       - run: make test-upgrade
 
-  snapshot:
-    name: Snapshot in a browser
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      # Node and Chrome come with the image of the runner and float with it.
-      # The driver is the only thing this job installs, at the version the Makefile pins.
-      - run: make install-agent-browser
-      - name: Read a snapshot offline in the Chrome of the runner
-        run: |
-          chrome="$(command -v google-chrome)"
-          AGENT_BROWSER_EXECUTABLE_PATH="$chrome" make test-preview
-
   ci-full:
     name: Full CI Gate (Mainline)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

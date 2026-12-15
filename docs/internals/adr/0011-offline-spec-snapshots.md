@@ -1,6 +1,6 @@
 # ADR 0011 — Render a spec as one offline snapshot
 
-- **Status:** Accepted
+- **Status:** Superseded by 0012
 - **Date:** 2026-12-15
 
 ## 1. Context
