@@ -130,10 +130,9 @@ A diagram takes its colors from the theme. `--accent` gives the border of a node
 | Variable | What it colors | Shipped value |
 |---|---|---|
 | `--diagram-node-fill` | The fill of a node, under its text | `#1e293b` |
-| `--diagram-text` | The text of a node, an edge label, an actor, a message, a note and a title | `var(--text-strong)` |
-| `--diagram-group-fill` | The fill of a group (a subgraph), under its title | `#0f172a` |
+| `--diagram-text` | The text of a node, the title of a group, an edge label, an actor, a message, a note and the name of a loop. The text of a class diagram, of a state transition and of a chart is a softer shade of it. | `var(--text-strong)` |
+| `--diagram-group-fill` | The fill of a group (a subgraph) and of the box behind its title | `#0f172a` |
 | `--diagram-group-border` | The border of a group | `#334155` |
-| `--diagram-group-text` | The title of a group and text drawn on the background of the diagram | `#e2e8f0` |
 | `--diagram-edge` | An edge, its arrowhead and the line of a message | `#94a3b8` |
 | `--diagram-edge-label-fill` | The box behind the label of an edge, under its text | `var(--code-bg)` |
 | `--diagram-lifeline` | The lifeline of an actor | `#475569` |
@@ -143,7 +142,7 @@ A diagram takes its colors from the theme. `--accent` gives the border of a node
 | `--diagram-activation` | The border of an activation bar. Its fill is a dark wash of this color. | `#a6a1ff` |
 | `--diagram-secondary` | The second color Mermaid derives the shapes of other kinds of diagram from. Its fill is a dark wash of it. | `#818cf8` |
 
-The theme is dark, and so are the fills under text: a node, a group, the box of an edge label, a note and an actor. A light value there leaves light text on a light fill, so change `--diagram-text` with it. Any color CSS reads works, such as `hsl()`, `oklch()` or `color-mix()`. A value that is no color leaves its role with the shipped color, and the console names the variable once. A node that carries a `classDef` keeps the colors the diagram gives it.
+The theme is dark, and so are the fills under the text of a diagram: a node, a group, the box of an edge label, a note and an actor. To make them light, make them all light and darken `--diagram-text`. Any color CSS reads works, such as `hsl()`, `oklch()` or `color-mix()`. A value that is no color leaves its role with the shipped color, and the console names the variable once. A node that carries a `classDef` keeps the colors the diagram gives it.
 
 ### Take the portal back
 

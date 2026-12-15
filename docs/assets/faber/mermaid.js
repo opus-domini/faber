@@ -22,7 +22,7 @@
     tertiaryTextColor: '--diagram-loop-text',
     tertiaryBorderColor: '--diagram-lifeline',
     lineColor: '--diagram-edge',
-    textColor: '--diagram-group-text',
+    textColor: '--_diagram-soft-text',
     mainBkg: '--diagram-node-fill',
     nodeBorder: '--accent',
     clusterBkg: '--diagram-group-fill',
