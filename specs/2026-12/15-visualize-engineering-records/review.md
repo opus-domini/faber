@@ -402,3 +402,93 @@ Say in the plan which commit the digest belongs to, or record that `14086a0` cha
 - AC-21: PASS — `make test-preview` passed.
 - AC-22: PASS — At both desktop sizes the seven events of M02.TASK03 from L139 to L175 were inside the viewport with the reason at L173, and Enter on the first and on the last kept each in view.
 - AC-23: PASS — AC-12 kept one event for M02.VAL03 and five for M04.VAL03. L151 and L165 opened their own reasons, the text mode kept L165 selected, and the plan opened M04.VAL03 at L165 with the way back to Trace. Three `PASS` results stood beside two `CHANGES_REQUESTED` and one `APPROVED`.
+
+## Re-evaluation (2026-12-15)
+
+> Phase: local
+> Revision: 8fc6872 on codex/visualize-engineering-records, four commits over 69a869e
+> Verdict: APPROVED
+
+### Independent verification
+
+A fourth reader, who wrote none of these changes, evaluated the tip. The three findings of the last evaluation are resolved and the two suggestions stay open. No criterion fails. Four small findings are new: a sentence of the reference, the ring of the focus on the head of the detail, three conditions without a test, and a scroll of the Trace view that predates these commits.
+
+The checkout was clean at `8fc6872`, the tip of `origin/codex/visualize-engineering-records`, before the checks and held this report alone after them. I read `git diff 69a869e..HEAD` in full: 8 files, 176 additions and 24 deletions, of which 89 lines are the last evaluation. `bd76f32` changes the page, the title and the suite. `08ef336` changes `docs/reference/cli.md` alone and `8fc6872` changes `plan.md` alone, so `bd76f32`, `08ef336` and `8fc6872` build the same code.
+
+`mise exec -- make ci-fast` exited 0 with 0 lint issues, 92.4% coverage and 6 of 6 repository checks. `mise exec -- make test-preview` exited 0 at 1440 and 360 px. `mise exec -- make test-upgrade` exited 0. `git diff --check 69a869e..HEAD` exited 0. Six focused Go tests each passed once through `scripts/go-test-nonempty.sh`: `TestRecordTitle`, `TestPreviewFacts` and `TestReviewFindingsKeepTheirPassage` in `./internal/spec`, `TestPreviewRender` in `./internal/cli`, `TestSnapshot` in `./internal/preview` and `TestPreparedWorkspace` in `./internal/workspace`.
+
+To learn whether the new checks can fail, I built `69a869e` from `git archive` outside the repository and ran the browser script of the tip against it with a `check` that reports and goes on. 5 of the 80 checks failed there, in 6 of 144 runs: the title letter for letter, the visible focus on `#item-head`, the focus on the chosen item, the visible focus on `#item-line`, and the Portuguese title at both widths. The same harness passed 144 of 144 on the tip. Nine mutations of `Title` and `heading` in a copy outside the repository gave six failures of `TestRecordTitle` and three survivors, which REV-030 describes.
+
+I rendered specs in scratch projects outside the repository, one configured for `en` and one for `pt-BR`, and read them offline with `agent-browser` between 360 × 640 and 1440 × 900: three dated specs of this repository, the fixture of the suite and twelve specs whose headings test the title.
+
+Every figure in the evidence lines of `8fc6872` was reproduced, with two notes. The plan ran its negative control against `14086a0` and I ran mine against `69a869e`, which builds the same code. The plan says that `14086a0` replaced the retired word in ten lines and changed nothing else: `git diff --numstat` counts ten lines, and two of them also turn "initiative overview" into "overview of the spec".
+
+The reference was checked against the code and by running the commands. While another process held the lock of a scratch project, the 16 writing commands each exited 1 after 509 to 518 ms with the message that asks to run the command again, and `faber preview render --json` printed one error document. The same 16 with `--dry-run` returned in 5 to 24 ms and 16 reading commands in 4 to 23 ms, none with that message. `internal/cli/operations.go:35`, `internal/updater/run.go:37` and `internal/workspace/workspace.go:334` and `:360` skip the lock for a dry run, and no reading command calls it. `faber plan record` stored two spaces in a row, a tag, a link, emphasis, a backtick, a backslash and a middle dot word for word, with character references for the marks, and refused a second line and outer spaces with exit 64. The two notes that the last evaluation wrote under REV-010 and REV-021 are answered: the wait is stated once, for every command, and the paragraph on stored fields no longer contradicts itself. REV-028 covers the new sentence on the title.
+
+This verdict covers the local tip. Remote CI, publication and installation were outside this evaluation. The palettes of AC-18 were verified by the suite and not by eye, and Chromium was the only browser used.
+
+### Previous findings
+
+- REV-023: OPEN — `.github/workflows/` holds `ci.yml`, `release-pr.yml`, `release.yml` and `versions.yml`, and none names `agent-browser` or `test-preview`. The suggestion stands and blocks nothing.
+- REV-024: OPEN — None of the four commits touches `internal/preview/style.css`. At 1366 × 768 the view still starts 293 px down the page. It waits for the redesign and blocks nothing.
+- REV-025: RESOLVED — On a page built from `69a869e`, Enter on `VAL01` of `#plan?m=M02&group=VAL` in `2026-12/14-latest-stable-versions` leaves the focused row between y = -93 and y = 0 at 360 × 900 and between y = -353 and y = -260 at 360 × 640. On the tip the focus goes to `#item-head`, which names the item and shows the ring, between y = 287 and y = 318 and between y = 27 and y = 58. Tab then reaches `#item-line`, and Shift+Tab reaches the last row of the group, which the browser brings into view. Enter on the row of each of the 52 items and of the 5 final checks left the head focused, inside the screen and uncovered in 57 of 57 cases at 360 × 900 and at 360 × 640, in English and in Portuguese. The page of `69a869e` left 4 and 33 of the 52 focused rows outside. At 760 × 900 the focus goes to the head in 57 of 57 cases, and at 761 × 900, 1366 × 768 and 1440 × 900 it stays on the row, visible, in 57 of 57. A mouse click at 360 px moves the focus to the head without a ring and brings the detail to the screen. The filter of open items, a marked item outside that filter, a stale item, the milestone picker, the pressed Focus control, a resize to 1440 px and the way to Trace and back each kept a visible focus. REV-029 covers the ring.
+- REV-026: RESOLVED — `TestRecordTitle` passed its twenty cases. Fifty-four headings read through `Title` in a copy outside the repository and twelve rendered pages follow the CommonMark rules for the opening sign, the closing run, tabs, CRLF endings, three spaces of indentation, an empty heading and a heading underlined with equals signs. `# Requirements — macOS runners ##` is titled `macOS runners`, `# npm cache for CI` keeps its lower case, and a record without a first-level heading is titled `No heading here` from its folder. Three cases stay as typed or short, and the finding asked for none of them: `# Notes on C\#` keeps its backslash, emphasis and link marks are printed, and a heading of two lines above its underline gives its first line alone.
+- REV-027: RESOLVED — `git show a55d3f2:specs/2026-12/15-visualize-engineering-records/requirements.md | sha256sum` prints `8da2b58b4c17…`. The same command for `14086a0`, `69a869e` and `8fc6872` prints `cab5ec683895…`, which `sha256sum` of the file and `faber status` repeat. `plan.md:13` names each digest with its commit, and `git log --follow` lists `14086a0` as the only commit that changed the file after its first one.
+
+### REV-028: The reference says the title is the heading as written, and the page drops the form name [MINOR]
+
+`docs/reference/cli.md:274` says that the title of the page is the first heading of the first record, as written. `internal/spec/passages.go:22-28` removes the form name in front of it. The page of this spec is titled `visualize engineering records`, and its record is headed `# Requirements — visualize engineering records`. The nine specs of this repository all open with the form name, so the page of none is titled as written.
+
+The sentence also leaves out what the code does in two other cases. Only a first-level heading counts, and a record without one leaves the folder name with a capital letter. The tab of the browser shows the ID, as `<title>` holds `2026-12/14-latest-stable-versions · Faber`, and a reader may take that for the title of the page.
+
+Say that the title is the first first-level heading of the first record without the form name, and that the folder name stands in for a record without one.
+
+### REV-029: The ring of the focus covers the first letter of the item it marks [MINOR]
+
+`internal/preview/style.css:77-85` draws the ring of every `[tabindex]` target 3 px inside its box. `internal/preview/plan.js:203-205` gives the focus to `#item-head`, a row without padding whose ID starts at its left edge. At 360 px the ring is painted over 3 of the 7.6 px of the first character, so `M02.VAL01` shows half of its `M`, and the arrow of the source link touches the ring on the right.
+
+The headings that the chapter list of the reader focuses, at `internal/preview/records.js:176-177`, lose the edge of their first letter in the same way. That predates these commits.
+
+Draw the ring of a text target outside its box, or give the target room for it.
+
+### REV-030: Three conditions of the heading have no test that needs them [MINOR]
+
+`internal/spec/passages.go:45-47` returns an empty title for a heading made of number signs alone. `markdown.Parse` emits no line for an empty heading, so `Title` never reaches the branch. The coverage profile of `go test ./...` counts 0 for it, and the case `"# #\n\nText.\n"` at `internal/spec/passages_test.go:198` still passes when the branch returns the text.
+
+`TestRecordTitle` also passes when the tab is removed from the test of the opening sign at `passages.go:39`, and when it is removed from the test of the closing run at `passages.go:48`. Both conditions behave correctly: `#\tTabbed title\t##\t` is titled `Tabbed title`.
+
+Remove the branch that no input reaches, and add a heading written with tabs to the cases.
+
+### REV-031: At 360 × 900 the Trace view scrolls short of the passage it follows [MINOR]
+
+`internal/preview/trace.js:12-16` scrolls the head of the inspector into view when a node is chosen in one column. `internal/preview/records.js:121` adds the `Read more` control of a clamped passage one frame later, and the control of the criterion text moves everything below it 29 px down.
+
+Enter on the first node of each of the 21 criteria of `2026-12/14-latest-stable-versions` at 360 × 900 leaves the head of the inspector between y = 882 and y = 929, under the edge of the screen. Of the 62 nodes and events, 41 end with the head inside. At 360 × 640 all 62 do. The focus stays on the chosen node, inside the screen, in 62 of 62 cases at both sizes, so AC-13 holds. Neither file changed in these four commits.
+
+Scroll after the clamped passages have measured themselves, or keep the height of the control from the start.
+
+### Acceptance criteria
+
+- AC-01: PASS — `TestPreviewRender` passed. The slug `latest-stable-versions` from a subdirectory and the dated ID with a relative `-C` each exited 0 and printed the same URL, and `--json` carried the same ID and path.
+- AC-02: PASS — `TestPreviewRender` passed. An unknown slug exited 1, and a traversal and a missing selector exited 64.
+- AC-03: PASS — `TestPreviewRender` passed. `--dry-run --json` reported `dry_run: true` with no `url` and created no directory, and a dry run without `.work/` was refused like a real run.
+- AC-04: PASS — `make test-preview` passed.
+- AC-05: PASS — `make test-preview` passed, and its 80 checks passed 144 of 144 runs under a harness that does not stop at the first failure.
+- AC-06: PASS — `TestPreviewFacts` and `make test-preview` passed.
+- AC-07: PASS — `make test-preview` passed. The page of a scratch copy of this spec listed its four evaluations with their own revisions and verdicts, and the five findings that the last one left open.
+- AC-08: PASS — At 1117 × 1279 and 1366 × 768 the palette page showed 25 of 25 marked, 4 of 4 marked, `Approved`, `REV-009 open at review` and revision 8456290.
+- AC-09: PASS — `make test-preview` passed for the partial plan, the plan with duplicate IDs and the plan without a format marker.
+- AC-10: PASS — `TestSnapshot` passed. Two renders one second apart differed in `data-time` alone, the three digests of `faber status` equalled `sha256sum` of the records, and the checks of the suite for a frozen and a refreshed digest passed.
+- AC-11: PASS — `faber preview check` accepted 16 generated pages and a mockup with its banner, and refused the same mockup with a remote script, exit 1. A heading that holds an image, a script and a link left `window.pwned` undefined and listed no resource entry.
+- AC-12: PASS — `TestPreparedWorkspace` and `TestPreviewRender` passed. A copy without `.work/` refused a render and a dry run with a diagnostic that names `faber work prepare`, and rendered after it. A linked destination file exited 1 and stayed as it was.
+- AC-13: PASS — The suite passed at 1440 and 360 px and in both languages. At 360 × 900 and 360 × 640, choosing a row with the keyboard left the focus visible on the head of the detail in 57 of 57 cases in each language. See REV-025.
+- AC-14: PASS — `make test-upgrade` passed. The skill that `faber init` installs equals the shipped file and names `faber preview render`, `#plan` and `faber preview check`. `faber version --json` lists `preview render`, and `faber status --json` of `69a869e` and of the tip was byte-identical on two queries.
+- AC-15: PASS — At five widths from 1440 to 360 px the overview of this spec named the purpose, the records, the open counts and the revision of the last review.
+- AC-16: PASS — `make test-preview` passed at 1440 × 900 and 360 × 900, and it now chooses the first of nine rows at 360 × 640.
+- AC-17: PASS — At 1366 × 768 AC-08 of the first example showed one event for M04.VAL03 and three for M05.VAL03, in the diagram and in text, and `PASS` beside `CHANGES_REQUESTED` at f0254f2.
+- AC-18: PASS — `make test-preview` passed.
+- AC-19: PASS — `make test-preview` passed.
+- AC-20: PASS — At 1117 × 1279 and 1366 × 768 the mark, the three events of M05.VAL03 and the reason at L263 were inside the viewport with the page at the top. The source opened at line 263 and Escape returned the focus to its link. The return from the AC-08 diagram restored the item and the focus.
+- AC-21: PASS — `make test-preview` passed. At 360 × 640 a marked item reached from Trace under the filter of open items showed its notice above the focused head.
+- AC-22: PASS — At both desktop sizes the seven events of M02.TASK03 from L139 to L175 were inside the viewport with the reason at L173. Enter on the first and on the last kept each in view, and the last stayed selected through a resize to 900 px.
+- AC-23: PASS — AC-12 kept one event for M02.VAL03 and five for M04.VAL03. L151 and L165 opened their own reasons, the text mode kept L165 selected, and the plan opened M04.VAL03 at L165 with the way back to Trace. Three `PASS` results stood beside two `CHANGES_REQUESTED` and one `APPROVED`.
