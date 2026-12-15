@@ -470,33 +470,37 @@ func TestRepositoryAdvisorySource(t *testing.T) {
 	}
 }
 
-func TestReviewedAdvisory(t *testing.T) {
+func TestReviewOfAnAdvisory(t *testing.T) {
 	ctx := context.Background()
 	const uri = "/github/advisories/GHSA-aaaa-bbbb-cccc"
+	two := `"vulnerabilities":[{"package":{"ecosystem":"go","name":"github.com/owner/tool"},"vulnerable_version_range":"<= 3.0.4"},` +
+		`{"package":{"ecosystem":"npm","name":"tool"},"vulnerable_version_range":"< 1.0.0"},` +
+		`{"package":{"ecosystem":"go","name":"github.com/owner/tool/v4"},"vulnerable_version_range":">= 4.0.0, < 4.1.0"}]`
+	named := Review{Reviewed: true, Packages: []string{"github.com/owner/tool", "github.com/owner/tool/v4"}, Published: Published{Ranges: []string{"<= 3.0.4", ">= 4.0.0, < 4.1.0"}}}
 	cases := []struct {
 		name  string
 		reply reply
-		want  bool
+		want  Review
 		err   string
 	}{
-		{"reviewed", reply{status: http.StatusOK, body: `{"type":"reviewed"}`}, true, ""},
-		{"malware", reply{status: http.StatusOK, body: `{"type":"malware"}`}, true, ""},
-		{"filed and not reviewed", reply{status: http.StatusOK, body: `{"type":"unreviewed"}`}, false, ""},
-		{"not in the database", reply{status: http.StatusNotFound, body: `{"message":"Not Found"}`}, false, ""},
-		{"an error", reply{status: http.StatusBadGateway}, false, "answered 502"},
-		{"a page instead of data", reply{status: http.StatusOK, body: "<html>"}, false, "something that is not an advisory"},
+		{"reviewed, with the packages of the ecosystem asked for", reply{status: http.StatusOK, body: `{"type":"reviewed",` + two + `}`}, named, ""},
+		{"malware", reply{status: http.StatusOK, body: `{"type":"malware","vulnerabilities":[]}`}, Review{Reviewed: true}, ""},
+		{"filed and not reviewed", reply{status: http.StatusOK, body: `{"type":"unreviewed",` + two + `}`}, Review{Packages: named.Packages, Published: named.Published}, ""},
+		{"not in the database", reply{status: http.StatusNotFound, body: `{"message":"Not Found"}`}, Review{}, ""},
+		{"an error", reply{status: http.StatusBadGateway}, Review{}, "answered 502"},
+		{"a page instead of data", reply{status: http.StatusOK, body: "<html>"}, Review{}, "something that is not an advisory"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			w := newWorld(t)
 			w.say(uri, c.reply)
-			got, err := w.sources("").Reviewed(ctx, "GHSA-aaaa-bbbb-cccc")
+			got, err := w.sources("").Review(ctx, "GHSA-aaaa-bbbb-cccc", "go")
 			if c.err != "" {
 				expectNoAnswer(t, err, c.err)
 				return
 			}
-			if err != nil || got != c.want {
-				t.Errorf("got %v, %v, want %v", got, err, c.want)
+			if err != nil || !reflect.DeepEqual(got, c.want) {
+				t.Errorf("got %+v, %v, want %+v", got, err, c.want)
 			}
 		})
 	}

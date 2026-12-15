@@ -368,9 +368,17 @@ func TestAnAdvisoryFailsAtOnce(t *testing.T) {
 		{"an advisory a repository published and GitHub has not reviewed", "Tool", func(w *world) {
 			w.published("example/tool", repositoryAdvisory("go", ">= 3.0.0, <= 3.4.0"))
 		}, "Tool Makefile:1 v3.4.0 v3.5.0 behind\nGHSA-rrrr-rrrr-rrrr medium summary of GHSA-rrrr-rrrr-rrrr\nv3.5.0 counts at once: it fixes an advisory that affects v3.4.0", ExitBehind},
-		{"an advisory a repository published and GitHub reviewed counts by the reviewed range", "Tool", func(w *world) {
+		{"an advisory a repository published and GitHub reviewed under the package asked for", "Tool", func(w *world) {
 			w.published("example/tool", repositoryAdvisory("go", "3+"))
-			w.text("/github/advisories/GHSA-rrrr-rrrr-rrrr", `{"ghsa_id":"GHSA-rrrr-rrrr-rrrr","type":"reviewed"}`)
+			w.text("/github/advisories/GHSA-rrrr-rrrr-rrrr", reviewedAs("example.org/tool/v3", ">= 3.0.0, < 3.4.0"))
+		}, "Tool Makefile:1 v3.4.0 v3.4.0 current\nv3.5.0 was published on 2026-12-11 and counts from 2026-12-18", ExitCurrent},
+		{"an advisory GitHub reviewed under the module without its major version", "Tool", func(w *world) {
+			w.published("example/tool", repositoryAdvisory("go", "3+"))
+			w.text("/github/advisories/GHSA-rrrr-rrrr-rrrr", reviewedAs("example.org/tool", "<= 3.4.0"))
+		}, "Tool Makefile:1 v3.4.0 v3.5.0 behind\nGHSA-rrrr-rrrr-rrrr medium summary of GHSA-rrrr-rrrr-rrrr\nv3.5.0 counts at once: it fixes an advisory that affects v3.4.0", ExitBehind},
+		{"an advisory GitHub reviewed under another name for older versions", "Tool", func(w *world) {
+			w.published("example/tool", repositoryAdvisory("go", "3+"))
+			w.text("/github/advisories/GHSA-rrrr-rrrr-rrrr", reviewedAs("example.org/tool", "< 3.0.0"))
 		}, "Tool Makefile:1 v3.4.0 v3.4.0 current\nv3.5.0 was published on 2026-12-11 and counts from 2026-12-18", ExitCurrent},
 		{"a range a repository writes that cannot be read counts as every version", "Tool", func(w *world) {
 			w.published("example/tool", repositoryAdvisory("go", "97db97df8763931bbe0760d28b54dbfc539927c1"))

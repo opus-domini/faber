@@ -143,18 +143,22 @@ func (s Sources) advisories(ctx context.Context, e Entry, written string, answer
 // lookup returns what tells which advisories affect a version of an entry.
 // The database that publishes them answers first: the Go vulnerability
 // database for Go, and the advisory database of GitHub for the rest. Then
-// come the advisories the repository of the entry published itself and
-// GitHub has not reviewed, read with the ranges the repository writes. The
-// repository is asked once, and GitHub once for each of its advisories.
+// come the advisories the repository of the entry published itself. One that
+// GitHub has not reviewed is read with the ranges the repository writes. One
+// it reviewed under the package asked for was answered by the database; under
+// another name, such as the path of a module without its major version, it
+// is read with the reviewed ranges. The repository is asked once, and GitHub
+// once for each of its advisories.
 func (s Sources) lookup(ctx context.Context, e Entry) func(version string) ([]Advisory, error) {
 	var (
 		published []Published
 		asked     bool
-		reviewed  = map[string]bool{}
+		reviews   = map[string]Review{}
 	)
 	repo, ecosystem := repositoryOf(e)
 	return func(version string) ([]Advisory, error) {
-		found, err := s.affecting(ctx, e, ecosystem, version)
+		pkg := packageOf(e, version)
+		found, err := s.affecting(ctx, e, ecosystem, pkg, version)
 		if err != nil || repo == "" {
 			return found, err
 		}
@@ -168,14 +172,14 @@ func (s Sources) lookup(ctx context.Context, e Entry) func(version string) ([]Ad
 			if !p.Affects(version) || slices.ContainsFunc(found, func(a Advisory) bool { return a.ID == p.ID }) {
 				continue
 			}
-			known, ok := reviewed[p.ID]
+			r, ok := reviews[p.ID]
 			if !ok {
-				if known, err = s.Reviewed(ctx, p.ID); err != nil {
+				if r, err = s.Review(ctx, p.ID, ecosystem); err != nil {
 					return nil, err
 				}
-				reviewed[p.ID] = known
+				reviews[p.ID] = r
 			}
-			if !known {
+			if !r.Reviewed || (!slices.Contains(r.Packages, pkg) && r.Affects(version)) {
 				found = append(found, p.Advisory)
 			}
 		}
@@ -205,17 +209,22 @@ func repositoryOf(e Entry) (repo, ecosystem string) {
 }
 
 // affecting asks the database that publishes the advisories of an entry
-// which of them affect one version. A tool is known there by the module it is
-// built from, whose path ends in the major version from 2 on, and an action
-// by its repository.
-func (s Sources) affecting(ctx context.Context, e Entry, ecosystem, version string) ([]Advisory, error) {
-	switch {
-	case e.Kind == GoToolchain:
+// which of them affect one version of its package.
+func (s Sources) affecting(ctx context.Context, e Entry, ecosystem, pkg, version string) ([]Advisory, error) {
+	if e.Kind == GoToolchain {
 		return s.GoAdvisories(ctx, version)
-	case e.Module != "":
-		return s.Advisories(ctx, ecosystem, withMajor(e.Module, version), version)
 	}
-	return s.Advisories(ctx, ecosystem, e.Package, version)
+	return s.Advisories(ctx, ecosystem, pkg, version)
+}
+
+// packageOf is the name the advisory database of GitHub knows an entry by at
+// one version. A tool is known by the module it is built from, whose path
+// ends in the major version from 2 on, and an action by its repository.
+func packageOf(e Entry, version string) string {
+	if e.Module != "" {
+		return withMajor(e.Module, version)
+	}
+	return e.Package
 }
 
 // withMajor is the path of a module at a version: from version 2 on, the path
