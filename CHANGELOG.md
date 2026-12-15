@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.2](https://github.com/opus-domini/faber/compare/v0.4.1...v0.4.2) (2026-12-15)
+
+
+### Bug Fixes
+
+* **portal:** give an option with a hyphen in its name the color of an option ([7e4632c](https://github.com/opus-domini/faber/commit/7e4632c1302a68b8ddfa3c1d12f88fe3a6d34255))
+* **portal:** highlight console blocks as shell sessions ([3965f2b](https://github.com/opus-domini/faber/commit/3965f2b580327de8ff298489a2ce4449c2016362))
+
+
+### Build
+
+* **deps:** move goldmark to v2.2.0 ([9a011ba](https://github.com/opus-domini/faber/commit/9a011babfada3551d8f4b431fbeacf6d08f1df9a))
+
+
+### Documentation
+
+* **spec:** record the owner's confirmation of AC-04 (REV-003) ([b1a43d5](https://github.com/opus-domini/faber/commit/b1a43d5ee74ddc088c4b2ffd160d846791fe3c7c))
+* **spec:** record the publication of the diagram palette ([aa8ee9f](https://github.com/opus-domini/faber/commit/aa8ee9f0c6bfd6b7119ecdcf9bbf6f724c141e27))
+
 ## [0.4.1](https://github.com/opus-domini/faber/compare/v0.4.0...v0.4.1) (2026-12-15)
 
 This release gives the diagrams of the portal the colors of the site.
