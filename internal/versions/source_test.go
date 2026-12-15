@@ -522,6 +522,7 @@ func TestARangeOfVersionsAsARepositoryWritesIt(t *testing.T) {
 		{">= 2.14.0, <= 2.20.5", "2.20.5", true, true},
 		{">= 2.14.0, <= 2.20.5", "2.20.6", false, true},
 		{">= 2.14.0, <= 2.20.5", "2.13.9", false, true},
+		{">= 2.14.0, <= 2.20.5", "2.14.0", true, true},
 		{"<= 2.20.0", "2.20.0", true, true},
 		{">= 2.15.0, < 2.20.1", "2.20.1", false, true},
 		{"<1.24", "1.23.9", true, true},
