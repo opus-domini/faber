@@ -494,24 +494,46 @@ func (p Published) Affects(version string) bool {
 	return false
 }
 
-// Reviewed asks whether the advisory database of GitHub holds an advisory as
-// reviewed or as malware. Its ranges are then the ones that count, and the
-// lookup by version already answered for it.
-func (s Sources) Reviewed(ctx context.Context, id string) (bool, error) {
+// Review is what the advisory database of GitHub holds for an advisory:
+// whether it reviewed it, as an advisory or as malware, and the packages of
+// one ecosystem it names, each with its range.
+type Review struct {
+	Reviewed bool
+	Packages []string
+	Published
+}
+
+// Review asks the advisory database of GitHub for an advisory. One it does
+// not hold is not reviewed.
+func (s Sources) Review(ctx context.Context, id, ecosystem string) (Review, error) {
 	body, _, err := s.get(ctx, s.GitHub+"/advisories/"+url.PathEscape(id), "")
 	if errors.Is(err, errGone) {
-		return false, nil
+		return Review{}, nil
 	}
 	if err != nil {
-		return false, err
+		return Review{}, err
 	}
 	var doc struct {
-		Type string `json:"type"`
+		Type            string `json:"type"`
+		Vulnerabilities []struct {
+			Package struct {
+				Ecosystem string `json:"ecosystem"`
+				Name      string `json:"name"`
+			} `json:"package"`
+			Range string `json:"vulnerable_version_range"`
+		} `json:"vulnerabilities"`
 	}
 	if err := json.Unmarshal(body, &doc); err != nil {
-		return false, fmt.Errorf("GitHub answered for the advisory %s with something that is not an advisory: %w", id, err)
+		return Review{}, fmt.Errorf("GitHub answered for the advisory %s with something that is not an advisory: %w", id, err)
 	}
-	return doc.Type == "reviewed" || doc.Type == "malware", nil
+	r := Review{Reviewed: doc.Type == "reviewed" || doc.Type == "malware"}
+	for _, v := range doc.Vulnerabilities {
+		if strings.EqualFold(v.Package.Ecosystem, ecosystem) {
+			r.Packages = append(r.Packages, v.Package.Name)
+			r.Ranges = append(r.Ranges, v.Range)
+		}
+	}
+	return r, nil
 }
 
 // inRange reports whether a version is in a range of versions as a repository

@@ -228,6 +228,12 @@ func repositoryAdvisory(ecosystem, ranges string) map[string]any {
 		"vulnerabilities": []map[string]any{{"package": map[string]string{"ecosystem": ecosystem, "name": "pkg"}, "vulnerable_version_range": ranges}}}
 }
 
+// reviewedAs is the record of the advisory database of GitHub for
+// GHSA-rrrr-rrrr-rrrr, reviewed under one Go package and one range.
+func reviewedAs(pkg, ranges string) string {
+	return `{"ghsa_id":"GHSA-rrrr-rrrr-rrrr","type":"reviewed","vulnerabilities":[{"package":{"ecosystem":"go","name":"` + pkg + `"},"vulnerable_version_range":"` + ranges + `"}]}`
+}
+
 // published sets the advisories a repository published itself.
 func (w *world) published(repo string, advisories ...map[string]any) {
 	if advisories == nil {
