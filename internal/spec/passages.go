@@ -11,6 +11,26 @@ import (
 // Source returns the exact revision used for inspection and hashing.
 func (d *Document) Source() string { return string(d.source) }
 
+// Title returns the first heading of the record, without the name of the form
+// that faber spec new puts in front of it. A record has none before its heading.
+func (d *Document) Title() string {
+	for _, l := range markdown.Parse(d.source) {
+		if l.Level != 1 {
+			continue
+		}
+		title := strings.TrimSpace(strings.TrimPrefix(l.Raw, "#"))
+		for _, kind := range kinds {
+			for _, pt := range []bool{false, true} {
+				if rest, ok := strings.CutPrefix(title, form(kind, false, pt).title+" — "); ok {
+					return rest
+				}
+			}
+		}
+		return title
+	}
+	return ""
+}
+
 // Passage locates a declared criterion or a milestone in its original record.
 type Passage struct {
 	ID   string `json:"id"`
@@ -22,6 +42,12 @@ type Passage struct {
 type Result struct {
 	Passage
 	Status string `json:"status"`
+}
+
+// Finding locates what a reviewer raised. Text is the title of its heading.
+type Finding struct {
+	Passage
+	Severity string `json:"severity"`
 }
 
 // Section begins at a top-level heading. End is exclusive, or zero at EOF.
