@@ -62,7 +62,7 @@ Faber asks for process in proportion to risk. So does this repository.
 
 Faber ships the latest stable version of every third-party thing it pins, and a release pull request fails while one is behind ([ADR 0010](docs/internals/adr/0010-latest-stable-versions.md)). A scheduled workflow keeps an issue open with what is behind.
 
-1. Run `make versions-check`. Each row names the file and the line where a version is written, the written version and the one that counts. A release counts seven days after its publication, or at once when it fixes an advisory that affects the written one.
+1. Run `make versions-check` with a GitHub token, as in `GH_TOKEN="$(gh auth token)" make versions-check`: without one, GitHub answers 60 requests an hour, fewer than a comparison makes. Each row names the file and the line where a version is written, the written version and the one that counts. A release counts seven days after its publication, or at once when it fixes an advisory that affects the written one.
 2. Change the version there. A tool's version in the `Makefile` has a copy in `mise.toml`, and `TestCopiesOfAVersionAgree` names both when they differ. An action is pinned by the commit of its release, with the version in a comment.
 3. For Docsify, Prism or Mermaid, change the address in the shipped template under `internal/templates/assets/`, and its integrity hash where the loader writes one, run `make build` and `bin/faber update`, and read the release notes of the library. Run `make test-portal`, then `make test-mermaid`, `make test-adr` and `make test-comparison` against `make docs-serve`.
 4. Run `make ci-fast` and `make versions-check` again.

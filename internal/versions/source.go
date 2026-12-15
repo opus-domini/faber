@@ -658,17 +658,28 @@ func (s Sources) once(ctx context.Context, address, accept string, payload []byt
 	if err != nil {
 		return nil, nil, true, fmt.Errorf("%s stopped in the middle of its answer: %w", where, err)
 	}
-	switch {
-	case resp.StatusCode == http.StatusOK:
+	if resp.StatusCode == http.StatusOK {
 		return body, resp.Header, false, nil
-	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
-		return nil, nil, false, fmt.Errorf("%s answered %d: %w", where, resp.StatusCode, errGone)
-	case resp.Header.Get("X-RateLimit-Remaining") == "0":
-		return nil, nil, false, fmt.Errorf("%s answered %d: the rate limit of the API is used up", where, resp.StatusCode)
-	case resp.StatusCode == http.StatusUnauthorized && s.Token != "":
-		return nil, nil, false, fmt.Errorf("%s answered %d: it rejected the token of GH_TOKEN or GITHUB_TOKEN", where, resp.StatusCode)
 	}
-	return nil, nil, resp.StatusCode >= 500, fmt.Errorf("%s answered %d", where, resp.StatusCode)
+	retry, err = s.refusal(where, resp)
+	return nil, nil, retry, err
+}
+
+// refusal says why a source answered with something else than its data, and
+// whether a second request could get it: only a server error can.
+func (s Sources) refusal(where string, resp *http.Response) (retry bool, err error) {
+	spent := resp.Header.Get("X-RateLimit-Remaining") == "0"
+	switch {
+	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone:
+		return false, fmt.Errorf("%s answered %d: %w", where, resp.StatusCode, errGone)
+	case spent && s.Token == "":
+		return false, fmt.Errorf("%s answered %d: the rate limit of the API is used up. Without a token GitHub answers 60 requests an hour, fewer than a comparison makes, so set GH_TOKEN", where, resp.StatusCode)
+	case spent:
+		return false, fmt.Errorf("%s answered %d: the rate limit of the API is used up", where, resp.StatusCode)
+	case resp.StatusCode == http.StatusUnauthorized && s.Token != "":
+		return false, fmt.Errorf("%s answered %d: it rejected the token of GH_TOKEN or GITHUB_TOKEN", where, resp.StatusCode)
+	}
+	return resp.StatusCode >= 500, fmt.Errorf("%s answered %d", where, resp.StatusCode)
 }
 
 // sameHost returns the next page a Link header names, when GitHub serves it.

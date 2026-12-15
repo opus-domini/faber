@@ -137,6 +137,12 @@ func TestGitHubSource(t *testing.T) {
 			}
 		}
 	})
+	t.Run("a rate limit used up without a token", func(t *testing.T) {
+		w := newWorld(t)
+		w.say(latest, reply{status: http.StatusForbidden, header: map[string]string{"X-RateLimit-Remaining": "0"}})
+		_, err := w.sources("").Releases(ctx, tool, ripe)
+		expectNoAnswer(t, err, "answered 403: the rate limit of the API is used up. Without a token GitHub answers 60 requests an hour, fewer than a comparison makes, so set GH_TOKEN")
+	})
 	refused := []struct {
 		name  string
 		reply reply
