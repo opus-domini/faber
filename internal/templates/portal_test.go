@@ -2,6 +2,7 @@ package templates_test
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -78,11 +79,31 @@ func TestDiagramsTakeEveryColorFromTheTheme(t *testing.T) {
 		t.Fatal("mermaid.js has no PALETTE table")
 	}
 	keys := map[string][]string{}
+	var given []string
 	for _, entry := range regexp.MustCompile(`(?m)^\s*(\w+): '(--[a-z_-]+)',?$`).FindAllStringSubmatch(table[1], -1) {
 		keys[entry[2]] = append(keys[entry[2]], entry[1])
+		given = append(given, entry[1])
 	}
-	if len(keys) == 0 {
-		t.Fatal("the PALETTE table of mermaid.js names no variable")
+	// Every color Mermaid would otherwise derive on its own is given, so none escapes the theme.
+	want := []string{
+		"primaryColor", "primaryTextColor", "primaryBorderColor",
+		"secondaryColor", "secondaryTextColor", "secondaryBorderColor",
+		"tertiaryColor", "tertiaryTextColor", "tertiaryBorderColor",
+		"lineColor", "textColor", "mainBkg", "nodeBorder", "clusterBkg", "clusterBorder",
+		"titleColor", "edgeLabelBackground", "actorBkg", "actorBorder", "actorTextColor",
+		"actorLineColor", "signalColor", "signalTextColor", "noteBkgColor", "noteTextColor",
+		"noteBorderColor", "labelBoxBkgColor", "labelBoxBorderColor", "labelTextColor",
+		"loopTextColor", "activationBkgColor", "activationBorderColor",
+	}
+	for _, key := range want {
+		if !slices.Contains(given, key) {
+			t.Errorf("the PALETTE table of mermaid.js gives no %s, which Mermaid then derives itself", key)
+		}
+	}
+	for _, key := range given {
+		if !slices.Contains(want, key) {
+			t.Errorf("the PALETTE table of mermaid.js gives %s, which this test does not know", key)
+		}
 	}
 
 	root := regexp.MustCompile(`(?s)\n:root \{\n(.*?)\n\}`).FindStringSubmatch(theme)
