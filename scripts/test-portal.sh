@@ -26,9 +26,10 @@ git -C "$project" init -q
 "$faber" -C "$project" docs init
 
 # The pages a reader acts on. The guide has three long sections, a code block in a shipped
-# language, a shell session, a diagram and an image, and the catalog has two decisions. Two
-# headings carry a sign that Docsify takes out of the anchor and leaves two hyphens for. The
-# session prints a word in angle brackets, which the grammar of HTML would take for a tag.
+# language, a shell session, a shell command, a diagram and an image, and the catalog has two
+# decisions. Two headings carry a sign that Docsify takes out of the anchor and leaves two
+# hyphens for. The session prints a word in angle brackets, which the grammar of HTML would
+# take for a tag, and the command has an option with a hyphen in its name.
 "$faber" -C "$project" adr new prazo-rigido --title "Recusar reservas no prazo"
 "$faber" -C "$project" adr new fila-unica --title "Usar uma fila única"
 mkdir -p "$project/docs/assets/images"
@@ -37,6 +38,7 @@ printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8
 	printf '# Guia\n\nComo um pedido anda.\n\n## Primeira parte\n\n'
 	printf '```go\npackage main\n\nfunc main() { println("pedido") }\n```\n\n'
 	printf '```console\n$ git log --oneline -1\n<id> pedido criado\n```\n\n'
+	printf '```bash\nfaber update --force --dry-run\n```\n\n'
 	printf '```mermaid\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
 	printf '```mermaid\n---\nconfig:\n  layout: dagre\n---\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
 	printf "![Marca](assets/images/marca.svg ':size=120')\n\n"
@@ -404,6 +406,7 @@ browser eval '
 '
 # A block fenced as console is a shell session: the prompt, the command after it and the
 # output under it, which stays text. The customized site below loads a console of its own.
+# A shell command colors its options.
 browser open about:blank
 browser open "$site/#/guia"
 browser wait --fn 'document.querySelector("pre[data-lang=\"console\"] code") !== null'
@@ -412,6 +415,9 @@ browser eval '
 	const read = kind => [...session.querySelectorAll(".token." + kind)].map(token => token.textContent.trim()).join("|");
 	const got = [read("shell-symbol"), read("command"), read("output"), read("tag")].join(" / ");
 	if (got !== "$ / $ git log --oneline -1 / <id> pedido criado / ") throw Error("the console block is not a shell session: " + got);
+	// Every option of a shell command has the color of an option, a hyphen in its name or not.
+	const options = [...document.querySelectorAll("pre[data-lang=\"bash\"] .token.parameter")].map(token => token.textContent).join(" ");
+	if (options !== "--force --dry-run") throw Error("the options of a shell command: " + options);
 '
 # A site that sets no color of a diagram gives Mermaid the colors the portal always gave it.
 browser open about:blank
