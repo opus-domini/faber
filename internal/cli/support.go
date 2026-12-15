@@ -32,10 +32,9 @@ func newDecisionDraftCmd() *cobra.Command {
 }
 
 func newPreviewCmd() *cobra.Command {
-	group := &cobra.Command{Use: "preview", Short: "Check disposable HTML previews of requirements or a plan",
-		Long: "A preview is a single HTML file that shows the requirements or the plan of a\n" +
-			"spec visually before a human decision. It is disposable: the Markdown record\n" +
-			"stays the source."}
+	group := &cobra.Command{Use: "preview", Short: "Render a spec or check an offline HTML preview",
+		Long: "Read an entire spec as a disposable offline snapshot or check a custom HTML mockup.\nThe Markdown records remain the source."}
+	group.AddCommand(newRenderCmd())
 	group.AddCommand(&cobra.Command{Use: "check <path>", Short: "Check that a preview is disposable and works offline",
 		Long: "Check one file under .work/tmp/previews/: it must carry the disposable\n" +
 			"banner, name the record it comes from and load nothing from the network.\n" +

@@ -77,6 +77,10 @@ test-comparison: ## Check workflow comparisons against make docs-serve with agen
 test-portal: check-go ## Check a new portal and a customized one with agent-browser
 	./scripts/test-portal.sh
 
+.PHONY: test-preview
+test-preview: build ## Exercise an offline spec snapshot with agent-browser
+	./scripts/test-preview.sh
+
 .PHONY: test-upgrade
 test-upgrade: check-go ## Verify version transitions, conflicts and team ownership
 	./scripts/test-upgrade.sh
