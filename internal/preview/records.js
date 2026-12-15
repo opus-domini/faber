@@ -1,0 +1,332 @@
+function modal(title, content) {
+  dialog.replaceChildren(
+    div(
+      "row dialog-head",
+      key(el("h2", "", title), "dialog-title"),
+      span("spacer"),
+      button("outline", t("Close", "Fechar") + " ×", () => dialog.close(), "close-dialog"),
+    ),
+    content,
+  );
+  if (!dialog.open) dialog.showModal();
+}
+function source(k, line = 1) {
+  const pane = div("raw");
+  records[k].source.split("\n").forEach((s, j) => {
+    const row = div("line" + (j + 1 === line ? " highlight" : ""), s);
+    row.dataset.line = j + 1;
+    pane.append(row);
+  });
+  pane.tabIndex = 0;
+  modal(records[k].path + " · L" + line, pane);
+  pane.querySelector(".highlight")?.scrollIntoView({ block: "center" });
+}
+function src(k, line, id) {
+  return button("link src", k + ".md · L" + line + " ↗", () => source(k, line), id);
+}
+function sources() {
+  const body = div(
+    "source-box",
+    el(
+      "p",
+      "",
+      t(
+        "Disposable offline snapshot of the full spec. Every included file contains the original Markdown. Reload after running",
+        "Cópia offline temporária da especificação inteira, com o Markdown original de cada arquivo. Recarregue após executar",
+      ),
+    ),
+    el("code", "command", "faber preview render " + id),
+    el("p", "meta", time),
+  );
+  kinds.forEach((k) => {
+    const r = records[k];
+    body.append(
+      div(
+        "source-file",
+        div(
+          "row",
+          el("b", "", r.path),
+          span("badge", labels[r.state]),
+          span("spacer"),
+          present(k) && button("link", "Markdown ↗", () => source(k)),
+        ),
+        r.digest && div("mono", r.digest),
+        diagnostics(k),
+      ),
+    );
+  });
+  modal(t("Snapshot sources", "Fontes da cópia"), body);
+}
+function diagnostics(k) {
+  return (records[k].diagnostics || []).map((d) =>
+    button("diagnostic", [span("amber mono", "L" + d.line), span("", d.message)], () => source(k, d.line)),
+  );
+}
+function unavailable(k) {
+  return div(
+    "panel pad",
+    el("h2", "", labels[k] + " · " + labels[records[k].state]),
+    present(k)
+      ? [
+          el(
+            "p",
+            "muted",
+            t(
+              "Read the source to inspect this record. Derived totals and links are unavailable.",
+              "Leia o registro original. Totais e vínculos indisponíveis.",
+            ),
+          ),
+          button("link", t("Read record →", "Ler registro →"), () => read(k), "go-read"),
+          diagnostics(k),
+        ]
+      : el(
+          "p",
+          "muted",
+          t("This record is absent from the snapshot.", "Este registro está ausente nesta cópia."),
+        ),
+  );
+}
+function missing(value) {
+  return div(
+    "notice",
+    icon("warning"),
+    t("Target missing in this snapshot", "Destino ausente nesta cópia") + " · " + value,
+  );
+}
+function excerpt(text, lines, id) {
+  const p = el("p", "clamp", text);
+  p.style.setProperty("--lines", lines);
+  const wrap = div("excerpt", p);
+  requestAnimationFrame(() => {
+    if (!p.isConnected || p.scrollHeight <= p.clientHeight + 2) return;
+    const b = button(
+      "link",
+      t("Read more", "Ler mais"),
+      () => {
+        const closed = p.classList.toggle("clamp");
+        b.textContent = closed ? t("Read more", "Ler mais") : t("Show less", "Mostrar menos");
+        b.setAttribute("aria-expanded", String(!closed));
+      },
+      id,
+    );
+    wrap.append(b);
+  });
+  return wrap;
+}
+function article(k) {
+  const body = el("article", "");
+  // The HTML here comes exclusively from formatRecord. All other strings are text nodes.
+  body.innerHTML = records[k].html;
+  const marker = body.firstElementChild;
+  if (marker?.tagName === "PRE" && /^<!-- faber:\w+ v1 -->\s*$/.test(marker.textContent)) marker.remove();
+  return body;
+}
+function readView() {
+  const k = state.book;
+  const files = div(
+    "switch files",
+    kinds.map((kind) =>
+      toggle(
+        "",
+        [labels[kind], !present(kind) && span("muted", labels.absent)],
+        kind === k,
+        () => change({ book: kind, chapter: 0 }),
+        "book-" + kind,
+      ),
+    ),
+  );
+  if (!present(k)) return div("", files, unavailable(k));
+  const body = article(k);
+  const sections = [...body.querySelectorAll(":scope > h2,:scope > h3")];
+  const toc = div(
+    "toc panel",
+    div("pad", el("h3", "", labels[k]), span("meta", labels[records[k].state])),
+    button("link", "Markdown ↗", () => source(k), "markdown"),
+  );
+  const link = (text, num, sub = false) =>
+    toggle(
+      "chapter" + (sub ? " sub" : ""),
+      text,
+      state.chapter === num,
+      () => {
+        change({ chapter: num });
+        window.scrollTo(0, 0);
+      },
+      "chapter-" + num,
+    );
+  toc.append(link(t("Full record", "Registro inteiro"), 0));
+  sections.forEach((s, i) => toc.append(link(s.textContent, i + 1, s.tagName === "H3")));
+  if (state.chapter && sections[state.chapter - 1]) {
+    const start = sections[state.chapter - 1];
+    let keep = false;
+    for (const n of [...body.children]) {
+      if (n === start) keep = true;
+      else if (n.tagName === "H2" || (n.tagName === "H3" && start.tagName === "H3")) keep = false;
+      if (!keep) n.remove();
+    }
+  }
+  if (k === "requirements") {
+    for (const li of body.querySelectorAll(":scope > ul > li")) {
+      const ac = criteria.find((c) => li.textContent.startsWith(c.id + ":"));
+      if (ac)
+        li.append(
+          " ",
+          button("link", labels.trace + " " + ac.id + " →", () => trace(ac.id), "read-" + ac.id),
+        );
+    }
+  }
+  return div("", files, div("reading", toc, div("panel pad", diagnostics(k), body)));
+}
+function evidenceView() {
+  if (!present("plan")) return unavailable("plan");
+  const output = div("panel log");
+  if (!plan.sections?.length)
+    return div(
+      "panel pad",
+      el("h2", "", labels.evidence),
+      el("p", "muted", t("No evidence sections recorded.", "Nenhuma seção de evidências registrada.")),
+      button("link", labels.plan + " →", () => read("plan")),
+    );
+  const lines = plan.source.split("\n");
+  plan.sections.forEach(({ start: n, end }, index) => {
+    output.append(
+      div("row pad", el("h2", "", labels.evidence + " · " + (index + 1)), span("spacer"), src("plan", n)),
+    );
+
+    for (let l = n + 1; l < (end || lines.length + 1); l++) {
+      const text = lines[l - 1];
+      if (!text.trim()) continue;
+      const e = events.find((entry) => entry.line === l);
+      if (!e) {
+        output.append(div("note", src("plan", l), el("p", "", text)));
+        continue;
+      }
+      const row = key(
+        el(
+          "details",
+          "entry",
+          el(
+            "summary",
+            "",
+            span(e.action === "Completed" ? "green" : "amber", labels[e.action]),
+            " · L" + l + " · " + e.ids.join(", "),
+          ),
+          div(
+            "row",
+            e.ids.map((code) =>
+              button(
+                "link",
+                code + " →",
+                () =>
+                  openPlan(
+                    items.find((i) => i.id === code),
+                    l,
+                  ),
+                "log-" + l + "-" + code,
+              ),
+            ),
+          ),
+          el("p", "", e.text),
+          div("row meta", e.date + " · " + e.phase + " · " + e.revision, span("spacer"), src("plan", l)),
+        ),
+        "log-" + l,
+      );
+      row.open = l === state.ev;
+      if (row.open) requestAnimationFrame(() => row.scrollIntoView({ block: "nearest" }));
+      output.append(row);
+    }
+  });
+  return output;
+}
+function shortRevision(r) {
+  return r.revision.match(/\b[a-f0-9]{7,40}\b/i)?.[0].slice(0, 9) || r.revision.slice(0, 24);
+}
+function tone(status) {
+  return ["APPROVED", "PASS"].includes(status) ? "green" : "amber";
+}
+function verdict(r) {
+  return (
+    {
+      APPROVED: t("Approved", "Aprovada"),
+      PENDING: t("Pending", "Pendente"),
+      BLOCKED: t("Blocked", "Bloqueada"),
+      CHANGES_REQUESTED: t("Changes requested", "Alterações solicitadas"),
+    }[r.verdict] || t("Draft", "Rascunho")
+  );
+}
+function findings(r) {
+  if (r.verdict === "PENDING") return span("muted", t("Draft", "Rascunho"));
+  const n = r.open_findings.length;
+  return span(
+    n ? "amber" : "muted",
+    (n === 1 ? r.open_findings[0] : n) + t(" open at review", " em aberto na revisão"),
+  );
+}
+function reviewView() {
+  if (!reviews.length) return unavailable("review");
+  const selected = reviews.find((r) => r.line === state.rv) || latest;
+  const index = div(
+    "panel revisions",
+    div(
+      "pad",
+      el("h3", "", t("Reviews in file order", "Revisões na ordem do arquivo")),
+      button("link", t("Read full review →", "Ler revisão completa →"), () => read("review"), "review-read"),
+    ),
+  );
+  reviews.forEach((r, i) =>
+    index.append(
+      toggle(
+        "revision",
+        [
+          div("row", span("mono", shortRevision(r)), span("spacer"), r.phase),
+          span("mono " + tone(r.verdict), r.verdict),
+          findings(r),
+        ],
+        r === selected,
+        () => change({ rv: r.line }),
+        "review-" + i,
+      ),
+    ),
+  );
+  const body = div(
+    "panel pad review",
+    div(
+      "row",
+      el("h2", "", selected.phase + " · " + verdict(selected)),
+      span("spacer"),
+      src("review", selected.line, "review-line"),
+    ),
+    el("p", "", selected.revision),
+    div("row", span("badge " + tone(selected.verdict), selected.verdict), findings(selected)),
+    el(
+      "p",
+      "meta",
+      t(
+        "This verdict applies to the recorded revision as a whole.",
+        "O veredito vale para a versão revisada como um todo.",
+      ),
+    ),
+  );
+  if (selected.verdict !== "PENDING" && selected.open_findings.length)
+    body.append(el("p", "amber", selected.open_findings.join(" · ")));
+  const results = selected.results || [];
+  for (const r of results) {
+    body.append(
+      div(
+        "result",
+        div(
+          "row",
+          button("link", [icon("trace"), r.id], () => trace(r.id), "result-" + r.id),
+          span("mono " + tone(r.status), r.status),
+          span("spacer"),
+          src("review", r.line, "result-line-" + r.id),
+        ),
+        el("p", "", r.text),
+      ),
+    );
+  }
+  if (origin?.state.view === "trace" && state.ac) {
+    requestAnimationFrame(() => $("result-" + state.ac)?.scrollIntoView({ block: "nearest" }));
+  }
+  return div("reading", index, body);
+}
