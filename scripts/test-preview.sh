@@ -45,7 +45,7 @@ MD
 render
 browser reload
 check 'document.querySelector("article").textContent.includes("Research only.")' 'Research alone'
-check '(h=>h.textContent==="The queue study" && h.querySelector("code").textContent==="queue")(document.querySelector("h1"))' 'The heading of the first record names the spec'
+check '(h=>h.textContent==="the queue study" && h.querySelector("code").textContent==="queue")(document.querySelector("h1"))' 'The heading of the first record names the spec, letter for letter'
 browser open "file://$project/$path#plan"
 check 'document.querySelector(".view").textContent.includes("Absent")' 'Missing plan'
 cat >"$dir/requirements.md" <<'MD'
@@ -319,6 +319,18 @@ for width in 1440 360; do
 	check 'document.querySelector(".view .notice").textContent.includes("M19.VAL99") && document.querySelector(".checklist")' 'Stale item'
 	browser open "$copy#plan?item=M01.TASK01"
 	check '(row=>row.querySelector("code").textContent==="sample" && row.textContent.endsWith("Collect sample 1.") && document.querySelector(".detail .excerpt code").textContent==="sample")(document.getElementById("row-M01.TASK01"))' 'Code span in a plan passage'
+	if [[ $width == 360 ]]; then
+		# A phone is shorter than nine rows and their detail.
+		browser set viewport 360 640
+		browser open "$copy#plan?item=M19.TASK09"
+		check 'document.querySelectorAll(".checklist-row").length===9 && document.querySelector(".detail").getBoundingClientRect().top>innerHeight' 'One column: the detail of a long group starts below the screen'
+		press row-M19.TASK01
+		visible_focus '#item-head'
+		check 'document.activeElement.textContent.includes("M19.TASK01") && document.documentElement.scrollWidth<=innerWidth' 'One column: the focus goes to the chosen item'
+		browser press Tab
+		visible_focus '#item-line'
+		browser set viewport 360 900
+	fi
 done
 
 # An edit is invisible until publication, even if the browser reloads.
@@ -424,13 +436,13 @@ check 'document.documentElement.lang==="pt-BR" && document.getElementById("tab-p
 # A spec that predates the format is a reader of Markdown. The page says so once.
 old=2026-01/06-fila-de-pedidos
 mkdir -p "$project/specs/$old"
-printf '# Fila de pedidos\n\nReduzir a espera.\n\n- AC-01: Um lote.\n' >"$project/specs/$old/requirements.md"
+printf '# eBPF na fila de pedidos ##\n\nReduzir a espera.\n\n- AC-01: Um lote.\n' >"$project/specs/$old/requirements.md"
 printf '# Plano da fila\n\n- [ ] Medir.\n' >"$project/specs/$old/plan.md"
 cli preview render "$old" >/dev/null
 for width in 1440 360; do
 	browser set viewport "$width" 900
 	browser open "file://$project/.work/tmp/previews/$old/index.html"
-	check 'document.querySelector("h1").textContent==="Fila de pedidos" && !document.querySelector(".metric") && (document.querySelector(".intro").innerText.match(/reconhec/gi)||[]).length===1 && document.documentElement.scrollWidth<=innerWidth' 'An unrecognized spec states its condition once'
+	check 'document.querySelector("h1").textContent==="eBPF na fila de pedidos" && !document.querySelector(".metric") && (document.querySelector(".intro").innerText.match(/reconhec/gi)||[]).length===1 && document.documentElement.scrollWidth<=innerWidth' 'An unrecognized spec states its condition once'
 	check 'document.getElementById("book-plan").textContent==="plan.md" && document.querySelector(".toc .meta").textContent==="Não reconhecido"' 'State in Portuguese'
 	check '(d=>d.lang==="en" && d.closest(".panel").querySelector("p.meta").textContent.includes("em inglês"))(document.querySelector(".view .diagnostic span[lang]"))' 'Diagnostics are marked as English'
 	press tab-plan

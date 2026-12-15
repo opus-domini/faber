@@ -18,7 +18,7 @@ func (d *Document) Title() string {
 		if l.Level != 1 {
 			continue
 		}
-		title := strings.TrimSpace(strings.TrimPrefix(l.Raw, "#"))
+		title := heading(l.Raw)
 		for _, kind := range kinds {
 			for _, pt := range []bool{false, true} {
 				if rest, ok := strings.CutPrefix(title, form(kind, false, pt).title+" — "); ok {
@@ -29,6 +29,26 @@ func (d *Document) Title() string {
 		return title
 	}
 	return ""
+}
+
+// heading returns the text of a first-level heading line, without the number
+// sign that opens it and the run of number signs that may close it.
+func heading(raw string) string {
+	text := strings.TrimSpace(raw)
+	rest, marked := strings.CutPrefix(text, "#")
+	if !marked || (rest != "" && rest[0] != ' ' && rest[0] != '\t') {
+		// The text of a heading underlined with equals signs.
+		return text
+	}
+	text = strings.TrimSpace(rest)
+	closed := strings.TrimRight(text, "#")
+	if closed == "" {
+		return ""
+	}
+	if closed != text && (strings.HasSuffix(closed, " ") || strings.HasSuffix(closed, "\t")) {
+		return strings.TrimSpace(closed)
+	}
+	return text
 }
 
 // Passage locates a declared criterion or a milestone in its original record.
