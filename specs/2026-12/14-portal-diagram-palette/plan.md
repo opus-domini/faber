@@ -129,8 +129,8 @@ Each milestone ends with `make ci-fast` and, when authorized, one local commit. 
 
 - [x] Verify all twelve criteria against the final revision.
 - [x] Recheck documentation and outstanding work for this phase.
-- [ ] On the pull request, `Fast CI Gate (PR)` passes on the head that is merged.
-- [ ] After the release, read a diagram on the published site and confirm the notes say that diagrams follow `--accent`.
+- [x] On the pull request, `Fast CI Gate (PR)` passes on the head that is merged.
+- [x] After the release, read a diagram on the published site and confirm the notes say that diagrams follow `--accent`.
 
 ## Evidence
 
@@ -175,3 +175,7 @@ Each milestone ends with `make ci-fast` and, when authorized, one local commit. 
 - 2026-12-14 · Completed M02.TASK03, M02.CLOSE01 · local · 8456290 · Corrected evidence of 2a5ad7e (REV-009): with #0f172a for the text the case fails with &#39;text below 4.5:1&#39; naming the eight roles that take --diagram-text or its shade, the actor at 1.42, the note at 1.41, the name of a loop at 1.42 and the message at 1.03; the condition of a loop takes --diagram-loop-text and stays above 4.5:1. make test-portal and make ci-fast exit 0 on 8456290, as the second re-evaluation reran.
 
 - 2026-12-14 · Final validation · local · 8456290 · The twelve criteria are verified on this revision: AC-01 to AC-12 by the checks of M01 to M04 and by the second re-evaluation of the review, which reran them and approved 8456290 with REV-001 to REV-008 resolved and REV-009, a count in this record, corrected here. The guide, the architecture page, AGENTS.md and CONTRIBUTING.md name the twelve variables and the two tests; no other page of docs/ advises a light fill. Open for later phases: Fast CI Gate on the pull request, the owner's reading of the change of AC-04 on it, and the published site after the release.
+
+- 2026-12-15 · Pull request · remote CI · acdb946 · Pull request #28 ran `Fast CI Gate (PR)` and `Harness upgrades` on its head acdb946, and both passed. It was merged by rebase as 7e5182d, pinned to that head, and the push run of `ci.yml` on 7e5182d passed.
+
+- 2026-12-15 · Publication · publication · v0.4.1 · Release pull request #26 passed `Fast CI Gate (PR)` on c8318ff, whose CHANGELOG.md and body carry the hand-written notes. It was squash-merged as 056698b, and `release.yml` on c8318ff passed. Release v0.4.1 publishes eight archives and SBOMs; `cosign verify-blob` verifies its checksums file, and every file matches it. Its notes say that `--accent` gives the border of a node, the fill and border of an actor and the box that names a loop, and that twelve variables color the other roles. The site deployed from 056698b (Last-Modified 2026-12-15 03:01:04 GMT) serves the eight files of `docs/assets/faber/` byte for byte, and scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against https://opus-domini.github.io/faber exit 0. On that site an actor's border is rgb(81, 189, 237), the mix of the shipped accent; with `--accent: #f59e0b` set on the page, the next diagram draws it rgb(232, 164, 47), the mix of the new accent. The site of a repository that sets `--accent: #34d399` and was updated to 0.4.1 draws its actor border rgb(78, 207, 161), the mix of its own accent.
