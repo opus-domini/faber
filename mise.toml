@@ -3,4 +3,4 @@
 # and TestCopiesOfAVersionAgree fails when a copy differs.
 go = "1.27.5"
 golangci-lint = "2.16.0"                          # GOLANGCI_LINT_VERSION
-"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0" # GOVULNCHECK_VERSION
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.11.0" # GOVULNCHECK_VERSION
