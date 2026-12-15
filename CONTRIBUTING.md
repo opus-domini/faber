@@ -41,7 +41,7 @@ Faber asks for process in proportion to risk. So does this repository.
 | `make test` | Go tests with the race detector, in random order. |
 | `make lint` | `golangci-lint`, including the import rules between packages. |
 | `make fix` | Format the code and tidy `go.mod`. |
-| `make docs-check` | Navigation, links, anchors, cited tests and the worked example. |
+| `make docs-check` | Navigation, links, anchors, cited tests, the diagram variables, the worked example and pinned versions. |
 | `make docs-serve` | Serve the documentation at `http://127.0.0.1:3000`. |
 | `make ci-full` | `ci-fast` plus the upgrade exercises and the vulnerability scan. Needs Bash and Python 3. |
 | `make versions-check` | Compare every pinned version and its advisories with their sources. Reaches the network. |

@@ -136,6 +136,8 @@ Every claim this documentation makes about the mechanics has a test that would f
 | The anchors and links of `docs/` follow the Docsify the portal loads, and `make test-portal` compiles the same cases with it | `TestDocsReferencesHeadingIDs` and `TestDocsReferencesLinkTargets` (`internal/contract`) |
 | No page of `docs/` names the exact version of a pinned library beside its name | `TestDocsNameNoPinnedVersion` (`internal/versions`) |
 | No rule of the theme writes the accent or the warning color as a literal, in hex digits or as `rgb()` channels, so one variable moves every tint | `TestThemeMixesEveryTintFromItsVariable` (`internal/templates`) |
+| `mermaid.js` writes no color: every color a diagram gets comes from a variable the theme declares, every diagram variable of the theme is read, and each private fill is a mix of a hue of the theme | `TestDiagramsTakeEveryColorFromTheTheme` (`internal/templates`) |
+| The guide to the portal lists every public `--diagram-*` variable of the shipped theme, and no other | `TestDocsNameEveryDiagramVariable` (`internal/contract`) |
 | A portal file holds nothing of the repository it is in | `TestPortalFilesAreTheSameEverywhere` and `TestUpdateIgnoresTheDirectoryName` (`internal/cli`) |
 | A manifest of the previous schema is still read | `TestManifestReadsThePreviousSchema` (`internal/manifest`) |
 | The next update raises a manifest of the previous schema | `TestUpdateRaisesThePreviousSchema` (`internal/updater`) |

@@ -158,9 +158,10 @@ tidy-check: check-go ## Verify go.mod and go.sum are tidy
 fix: fmt tidy ## Auto-format Go code and tidy module dependencies
 
 .PHONY: docs-check
-docs-check: check-go ## Validate navigation, references, managed files, the worked example and pinned versions
+docs-check: check-go ## Validate navigation, references, managed files, diagram variables, the worked example and pinned versions
 	GOCMD="$(GOCMD)" ./scripts/go-test-nonempty.sh TestDocsSidebar -count=1 -run '^TestDocsSidebar$$' ./internal/contract
 	GOCMD="$(GOCMD)" ./scripts/go-test-nonempty.sh TestDocsReferences -count=1 -run '^TestDocsReferences$$' ./internal/contract
+	GOCMD="$(GOCMD)" ./scripts/go-test-nonempty.sh TestDocsNameEveryDiagramVariable -count=1 -run '^TestDocsNameEveryDiagramVariable$$' ./internal/contract
 	GOCMD="$(GOCMD)" ./scripts/go-test-nonempty.sh TestDocumentedWorkflow -count=1 -run '^TestDocumentedWorkflow$$' ./internal/cli
 	GOCMD="$(GOCMD)" ./scripts/go-test-nonempty.sh TestDocsNameNoPinnedVersion -count=1 -run '^TestDocsNameNoPinnedVersion$$' ./internal/versions
 
