@@ -27,6 +27,7 @@ type Document struct {
 	Milestones       []Passage    `json:"-"`
 	EvidenceSections []Section    `json:"-"`
 	Evidence         []Event      `json:"-"`
+	Findings         []Finding    `json:"-"`
 	source           []byte
 }
 

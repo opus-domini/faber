@@ -2,6 +2,7 @@ package spec_test
 
 import (
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -114,6 +115,91 @@ func TestEvidenceFieldBoundaries(t *testing.T) {
 		events := p.document(spec.Plan).Evidence
 		if len(events) != 1 || events[0].Phase != tc.phase || events[0].Revision != tc.revision || events[0].Text != tc.text {
 			t.Errorf("recorded %+v, read %+v", tc, events)
+		}
+	}
+}
+
+func TestReviewFindingsKeepTheirPassage(t *testing.T) {
+	p := newProject(t)
+	p.draft(spec.Requirements)
+	p.draft(spec.Plan)
+	review := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
+		"## 5.", "### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n~~~\n### REV-009: Only an example [BLOCKER]\n~~~\n\n### REV-002: Rename `held` & its test [MINOR]\n\nSmall.\n\n## 5.").Replace(p.draft(spec.Review))
+	review += `
+## Re-evaluation (2026-12-15)
+
+> Phase: local
+> Revision: second
+> Verdict: APPROVED
+
+- REV-001: RESOLVED — released after the write
+- REV-002: OPEN — rename deferred
+
+### REV-003: Late note [SUGGESTION]
+
+Later.
+
+- AC-01: PASS — repeated
+`
+	p.write(spec.Review, review)
+	d := p.document(spec.Review)
+	if !d.Valid() {
+		t.Fatal(issues(d))
+	}
+	want := []struct{ id, title, severity string }{
+		{"REV-001", "Mutex released early", "MAJOR"},
+		{"REV-002", "Rename `held` & its test", "MINOR"},
+		{"REV-003", "Late note", "SUGGESTION"},
+	}
+	if len(d.Findings) != len(want) {
+		t.Fatalf("findings: %+v", d.Findings)
+	}
+	lines := strings.Split(review, "\n")
+	for i, w := range want {
+		f := d.Findings[i]
+		if f.ID != w.id || f.Text != w.title || f.Severity != w.severity || lines[f.Line-1] != "### "+w.id+": "+w.title+" ["+w.severity+"]" {
+			t.Errorf("finding %d: %+v at %q", i, f, lines[f.Line-1])
+		}
+	}
+	// Each evaluation names what it left open. The passage explains each name.
+	if ev := d.Evaluations; !slices.Equal(ev[0].Open, []string{"REV-001", "REV-002"}) || !slices.Equal(ev[1].Open, []string{"REV-002", "REV-003"}) {
+		t.Fatalf("open findings: %+v", ev)
+	}
+	// The status contract stays as it was: the page reads the passages, the JSON does not carry them.
+	public, err := json.Marshal(d)
+	if err != nil || strings.Contains(string(public), "Mutex released early") || strings.Contains(strings.ToLower(string(public)), `"findings"`) {
+		t.Fatalf("status JSON changed: %s %v", public, err)
+	}
+	p.write(spec.Review, strings.Replace(review, "### REV-003: Late note [SUGGESTION]", "### REV-003: Late note [LATER]", 1))
+	if bad := p.document(spec.Review); bad.Valid() || len(bad.Findings) != 2 {
+		t.Fatalf("a malformed heading became a finding: %+v", bad.Findings)
+	}
+}
+
+func TestRecordTitle(t *testing.T) {
+	for _, tc := range []struct{ kind, body, want string }{
+		{spec.Requirements, "<!-- faber:requirements v1 -->\n# Requirements — latest stable versions\n", "latest stable versions"},
+		{spec.Requirements, "# Requisitos — CI da main sob carga\n", "CI da main sob carga"},
+		{spec.Research, "# Pesquisa — fila de builds\n", "fila de builds"},
+		{spec.Plan, "# Implementation plan — Teach a portable workflow\n", "Teach a portable workflow"},
+		{spec.Plan, "# Plano de implementação — fila\n", "fila"},
+		{spec.Review, "# Independent review — one word per record\n", "one word per record"},
+		{spec.Review, "# Revisão técnica — fila\n", "fila"},
+		// A heading the team wrote is the title as it stands.
+		{spec.Requirements, "# CI da main sob carga\n\n## Contexto\n", "CI da main sob carga"},
+		{spec.Requirements, "# Notes — not a form name\n", "Notes — not a form name"},
+		{spec.Requirements, "# Requirements: no separator\n", "Requirements: no separator"},
+		// Only a first-level heading of the record itself counts.
+		{spec.Requirements, "~~~\n# In an example\n~~~\n\n## Second level\n\n# Real title\n", "Real title"},
+		{spec.Requirements, "Text without a heading.\n\n## Second level only\n", ""},
+	} {
+		p := newProject(t)
+		if err := p.root.MkdirAll("specs/"+id, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		p.write(tc.kind, tc.body)
+		if got := p.document(tc.kind).Title(); got != tc.want {
+			t.Errorf("%q: title %q, want %q", tc.body, got, tc.want)
 		}
 	}
 }

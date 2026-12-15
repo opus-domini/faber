@@ -152,6 +152,7 @@ func (d *Document) readFinding(l markdown.Line, findings map[string]string, reso
 		}
 		findings[id] = parts[3]
 		resolved[id] = true
+		d.Findings = append(d.Findings, Finding{Passage{id, parts[2], l.Number}, parts[3]})
 	}
 	if !l.List || !decisionStart.MatchString(l.Raw) {
 		return
