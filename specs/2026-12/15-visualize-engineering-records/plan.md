@@ -6,7 +6,7 @@
 
 ## 1. Executive Summary and Target State
 
-Implement the approved first version of the offline initiative view. One invocation of `faber preview render <id-or-slug>` replaces one disposable page. A browser opens it directly. No portal, server, agent, live updates or separate exports are required.
+Implement the approved first version of the snapshot of a spec. One invocation of `faber preview render <id-or-slug>` replaces one disposable page. A browser opens it directly. No portal, server, agent, live updates or separate exports are required.
 
 ## 2. Architectural Decisions and Boundaries
 
@@ -34,7 +34,7 @@ Work locally on `codex/visualize-engineering-records` from main. The original ch
 - [x] M01.VAL02 (AC-12): Run TestPreparedWorkspace in ./internal/workspace. A missing or changed marker must fail and cleanup must remain possible after preparation.
 - [x] M01.CLOSE01: Review the source boundaries and run make ci-fast before recording M01.
 
-### M02: Publish one offline initiative page
+### M02: Publish the snapshot of one spec
 
 - [x] M02.TASK01: Build the independent renderer, inert record reader and localized interactive views in internal/preview. Register the package boundary in depguard.
 - [x] M02.TASK02: Wire the command, JSON, help, dry run and stable dated destination into internal/cli.
