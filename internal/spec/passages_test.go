@@ -195,6 +195,8 @@ func TestRecordTitle(t *testing.T) {
 		{spec.Requirements, "   # npm cache for CI\n", "npm cache for CI"},
 		{spec.Requirements, "# Notes on F# ##\n", "Notes on F#"},
 		{spec.Requirements, "# Notes on C#\n", "Notes on C#"},
+		{spec.Requirements, "#\tTabbed title\n", "Tabbed title"},
+		{spec.Requirements, "# Closed after a tab\t##\n", "Closed after a tab"},
 		{spec.Requirements, "# #\n\nText.\n", ""},
 		{spec.Requirements, "Fila de pedidos\n===\n", "Fila de pedidos"},
 		{spec.Requirements, "#1 priority\n===\n", "#1 priority"},

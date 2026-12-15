@@ -42,9 +42,6 @@ func heading(raw string) string {
 	}
 	text = strings.TrimSpace(rest)
 	closed := strings.TrimRight(text, "#")
-	if closed == "" {
-		return ""
-	}
 	if closed != text && (strings.HasSuffix(closed, " ") || strings.HasSuffix(closed, "\t")) {
 		return strings.TrimSpace(closed)
 	}
