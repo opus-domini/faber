@@ -189,6 +189,15 @@ func TestRecordTitle(t *testing.T) {
 		{spec.Requirements, "# CI da main sob carga\n\n## Contexto\n", "CI da main sob carga"},
 		{spec.Requirements, "# Notes — not a form name\n", "Notes — not a form name"},
 		{spec.Requirements, "# Requirements: no separator\n", "Requirements: no separator"},
+		// The marks of a heading are no part of its text, and its letters stay as written.
+		{spec.Requirements, "# Requirements — macOS runners ##\n", "macOS runners"},
+		{spec.Requirements, "# Requisitos — eBPF nos nós #\n", "eBPF nos nós"},
+		{spec.Requirements, "   # npm cache for CI\n", "npm cache for CI"},
+		{spec.Requirements, "# Notes on F# ##\n", "Notes on F#"},
+		{spec.Requirements, "# Notes on C#\n", "Notes on C#"},
+		{spec.Requirements, "# #\n\nText.\n", ""},
+		{spec.Requirements, "Fila de pedidos\n===\n", "Fila de pedidos"},
+		{spec.Requirements, "#1 priority\n===\n", "#1 priority"},
 		// Only a first-level heading of the record itself counts.
 		{spec.Requirements, "~~~\n# In an example\n~~~\n\n## Second level\n\n# Real title\n", "Real title"},
 		{spec.Requirements, "Text without a heading.\n\n## Second level only\n", ""},

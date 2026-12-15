@@ -198,9 +198,13 @@ function planView() {
       i === current,
       () => {
         change({ item: i.id, ev: 0 }, "row-" + i.id);
-        // In one column the detail sits below the whole list.
-        if (matchMedia("(max-width: 760px)").matches)
-          main.querySelector(".detail").scrollIntoView({ block: "nearest" });
+        // In one column the detail sits below the whole list, so the focus goes there with the reader.
+        if (matchMedia("(max-width: 760px)").matches) {
+          const head = $("item-head");
+          head.tabIndex = -1;
+          head.focus({ preventScroll: true });
+          main.querySelector(".detail").scrollIntoView({ block: "start" });
+        }
       },
       "row-" + i.id,
     );
@@ -242,6 +246,14 @@ function itemDetail(i) {
   const cls = i.checked && state.only;
   const list = historyOf(i),
     selected = eventFor(list, state.ev);
+  const name = div(
+    "row",
+    span("mono bright", i.id.startsWith("final.") ? labels.final : i.id),
+    mark(i),
+    span("spacer"),
+    src("plan", i.line, "item-line"),
+  );
+  name.id = "item-head";
   const section = div(
     "detail",
     cls &&
@@ -252,13 +264,7 @@ function itemDetail(i) {
           "Este item vinculado está marcado e fora do filtro de abertos.",
         ),
       ),
-    div(
-      "row",
-      span("mono bright", i.id.startsWith("final.") ? labels.final : i.id),
-      mark(i),
-      span("spacer"),
-      src("plan", i.line, "item-line"),
-    ),
+    name,
     excerpt(rich(i.text), 2, "item-description"),
   );
   if (i.id.startsWith("final.")) return section;

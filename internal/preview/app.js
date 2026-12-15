@@ -295,10 +295,13 @@ function progress(list, segments = false) {
   return bar;
 }
 function overview() {
-  // The first record names the spec. The folder name stands in for a record without a heading.
-  const title = (records[first].title || id.slice(11).replaceAll("-", " ")).replace(/^./, (c) =>
-    c.toUpperCase(),
-  );
+  // The first record names the spec as its heading wrote it. The folder name stands in for a record without one.
+  const title =
+    records[first].title ||
+    id
+      .slice(11)
+      .replaceAll("-", " ")
+      .replace(/^./, (c) => c.toUpperCase());
   const heading = div(
     "row",
     el("h1", "", rich(title)),
