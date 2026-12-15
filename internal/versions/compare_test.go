@@ -247,6 +247,22 @@ func TestAHoldKeepsAnEntryBehindUntilItsDate(t *testing.T) {
 			}
 		})
 	}
+
+	// An advisory fails only what the browser loads, so it leaves the hold of
+	// any other entry to its date and is named on the row.
+	t.Run("an advisory on a held tool", func(t *testing.T) {
+		w := newWorld(t)
+		settled(w)
+		w.github("example/tool", "v3.5.0", released{tag: "v3.5.0", on: "2026-12-01"}, released{tag: "v3.4.0", on: "2026-11-01"})
+		w.advisories("go", "example.org/tool/v3", "3.4.0", "GHSA-aaaa-bbbb-cccc")
+		files, inventory := shelf()
+		inventory[1].Holds = []Hold{{Version: "v3.4.0", Reason: "the release script is not ported", Until: "2027-01-31"}}
+		out, code := w.run(files, inventory, noon)
+		check(t, "row", rowOf(out, "Tool"), "Tool Makefile:1 v3.4.0 v3.5.0 held\nGHSA-aaaa-bbbb-cccc medium summary of GHSA-aaaa-bbbb-cccc\nheld until 2027-01-31: the release script is not ported")
+		if code != ExitCurrent {
+			t.Errorf("exit: got %d, want %d\n%s", code, ExitCurrent, out)
+		}
+	})
 }
 
 // AC-20: a release counts seven days after its publication, to the second,
