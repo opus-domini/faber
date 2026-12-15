@@ -142,7 +142,7 @@ A diagram takes its colors from the theme. `--accent` gives the border of a node
 | `--diagram-activation` | The border of an activation bar. Its fill is a dark wash of this color. | `#a6a1ff` |
 | `--diagram-secondary` | The second color Mermaid derives the shapes of other kinds of diagram from. Its fill is a dark wash of it. | `#818cf8` |
 
-The theme is dark, and so are the fills under the text of a diagram: a node, a group, the box of an edge label, a note and an actor. To make them light, make them all light and darken `--diagram-text`. Any color CSS reads works, such as `hsl()`, `oklch()` or `color-mix()`. A value that is no color leaves its role with the shipped color, and the console names the variable once. A node that carries a `classDef` keeps the colors the diagram gives it.
+The theme is dark, and the text of a diagram stays light. The frame keeps its dark background, and the fill of a note, an actor and the box that names a loop are dark shades of their hue, so a dark `--diagram-text` would vanish on them. Give a fill of your own a dark color, such as a node, a group or the box of an edge label, and `--diagram-text` a light one. Any color CSS reads works, such as `hsl()`, `oklch()` or `color-mix()`. A value that is no color leaves its role with the shipped color, and the console names the variable once. A node that carries a `classDef` keeps the colors the diagram gives it.
 
 ### Take the portal back
 
