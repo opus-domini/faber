@@ -261,13 +261,19 @@
     ...listed(team.plugins)
   ];
   window.$docsify = settings;
-  loaded = fonts().then(() => Promise.all(queue.map(load))).then(sessions);
+  loaded = fonts().then(() => Promise.all(queue.map(load))).then(grammars);
 
-  // GitHub and most guides fence a command and its output as console, a name Prism does not
-  // know. Such a block reads as a shell session, unless the team loaded a console of its own.
-  function sessions() {
+  // Two changes to the grammars, once every script has loaded.
+  function grammars() {
     const languages = window.Prism && window.Prism.languages;
-    if (languages) languages.console ??= languages['shell-session'];
+    if (!languages) return;
+    // GitHub and most guides fence a command and its output as console, a name Prism does not
+    // know. Such a block reads as a shell session, unless the team loaded a console of its own.
+    languages.console ??= languages['shell-session'];
+    // Prism 1 leaves an option with a hyphen in its name, such as --dry-run, without its color.
+    // This is the rule of Prism's branch v2, which fixed it: it goes when the portal moves there.
+    const option = languages.bash && languages.bash.parameter;
+    if (option) option.pattern = /(^|\s)-{1,2}(?:\w+:[+-]?)?\w+(?:[.-]\w+)*(?=[=\s]|$)/;
   }
 
   // Docsify renders every page. When it could not load there is nothing to show, so the
