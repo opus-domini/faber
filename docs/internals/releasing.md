@@ -149,7 +149,7 @@ gh api --method POST "repos/{owner}/{repo}/actions/runs/$RUN_ID/approve"
 gh run watch "$RUN_ID" --exit-status
 ```
 
-Merge with `gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"`. If the bot updates the branch, review the new diff and check the new run before merging. The `Main Restrictions` ruleset requires a passing `Fast CI Gate (PR)`. The release itself waits for CI on the resulting merge commit.
+Merge with `gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA"`. If the bot updates the branch, review the new diff and check the new run before merging. The `Main Restrictions` ruleset requires a passing `Fast CI Gate (PR)` and a passing `Snapshot in a browser`. The release itself waits for CI on the resulting merge commit.
 
 #### A version behind holds the release
 
