@@ -15,16 +15,7 @@ import (
 // write either color in any spelling. The palette declares its colors in the rules named
 // :root, and the colors of highlighted code are a palette of their own.
 func TestThemeMixesEveryTintFromItsVariable(t *testing.T) {
-	files, err := templates.PortalFiles()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var theme string
-	for _, file := range files {
-		if file.Path == "docs/assets/faber/theme.css" {
-			theme = string(file.Content)
-		}
-	}
+	theme := portalFile(t, "docs/assets/faber/theme.css")
 	lines := strings.Split(theme, "\n")
 	for _, name := range []string{"--accent", "--warn-accent"} {
 		declared := regexp.MustCompile(`(?m)^\s*` + name + `:\s*#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2});$`).FindStringSubmatch(theme)
@@ -64,4 +55,78 @@ func TestThemeMixesEveryTintFromItsVariable(t *testing.T) {
 			t.Errorf("%s does not follow --accent", name)
 		}
 	}
+}
+
+// A diagram takes every color from a variable of the theme, so a team that sets one in its
+// own sheet changes every diagram. The script that draws them holds a table from each key
+// of Mermaid to a variable and no color of its own. Each variable it names is declared in
+// the theme's :root, each public --diagram-* variable there is read by a diagram, and each
+// private mix is a color-mix() of its hue, so one value moves the hue and its wash.
+func TestDiagramsTakeEveryColorFromTheTheme(t *testing.T) {
+	script := portalFile(t, "docs/assets/faber/mermaid.js")
+	theme := portalFile(t, "docs/assets/faber/theme.css")
+
+	literal := regexp.MustCompile(`(?i)#[0-9a-f]{3,8}\b|\b(rgba?|hsla?)\(\s*[0-9.][^)]*\)`)
+	for number, line := range strings.Split(script, "\n") {
+		if found := literal.FindString(line); found != "" {
+			t.Errorf("mermaid.js:%d writes a color as a literal (%s): %s", number+1, found, strings.TrimSpace(line))
+		}
+	}
+
+	table := regexp.MustCompile(`(?s)const PALETTE = \{(.*?)\n  \};`).FindStringSubmatch(script)
+	if table == nil {
+		t.Fatal("mermaid.js has no PALETTE table")
+	}
+	keys := map[string][]string{}
+	for _, entry := range regexp.MustCompile(`(?m)^\s*(\w+): '(--[a-z_-]+)',?$`).FindAllStringSubmatch(table[1], -1) {
+		keys[entry[2]] = append(keys[entry[2]], entry[1])
+	}
+	if len(keys) == 0 {
+		t.Fatal("the PALETTE table of mermaid.js names no variable")
+	}
+
+	root := regexp.MustCompile(`(?s)\n:root \{\n(.*?)\n\}`).FindStringSubmatch(theme)
+	if root == nil {
+		t.Fatal("theme.css has no :root rule")
+	}
+	declared := map[string]string{}
+	for _, declaration := range regexp.MustCompile(`(?m)^\s*(--[a-z_-]+):\s*(.+);$`).FindAllStringSubmatch(root[1], -1) {
+		declared[declaration[1]] = declaration[2]
+	}
+
+	for name, fed := range keys {
+		if _, ok := declared[name]; !ok {
+			t.Errorf("theme.css declares no %s, which mermaid.js gives %s", name, strings.Join(fed, ", "))
+		}
+	}
+	for name := range declared {
+		if (strings.HasPrefix(name, "--diagram-") || strings.HasPrefix(name, "--_diagram-")) && keys[name] == nil {
+			t.Errorf("theme.css declares %s, which no diagram reads", name)
+		}
+	}
+	mix := regexp.MustCompile(`^color-mix\(in srgb, var\((--[a-z-]+)\) \d+%, #[0-9a-f]{6}\)$`)
+	for name, value := range declared {
+		if !strings.HasPrefix(name, "--_diagram-") {
+			continue
+		}
+		hue := mix.FindStringSubmatch(value)
+		if hue == nil || (hue[1] != "--accent" && !strings.HasPrefix(hue[1], "--diagram-")) {
+			t.Errorf("%s is not a mix of a hue of the theme: %s", name, value)
+		}
+	}
+}
+
+func portalFile(t *testing.T, path string) string {
+	t.Helper()
+	files, err := templates.PortalFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range files {
+		if file.Path == path {
+			return string(file.Content)
+		}
+	}
+	t.Fatalf("the portal ships no %s", path)
+	return ""
 }
