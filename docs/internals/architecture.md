@@ -35,7 +35,7 @@ sequenceDiagram
 | `internal/workspace` and `internal/audit` | Workspace protection, cleanup and shared verification |
 | `internal/markdown` | Top-level source lines, numbered sections and structural diagnostics |
 | `internal/spec` | Dated identity, traceability and guarded edits |
-| `internal/preview` | [Offline spec snapshots](adr/0011-offline-spec-snapshots.md) from inspected records, with the reader embedded in the binary |
+| `internal/preview` | [Snapshots of a spec](adr/0011-offline-spec-snapshots.md) from inspected records, with the reader embedded in the binary |
 | `internal/portal` | The team's starter files, navigation, decision catalogs, preview checks and local server |
 | `internal/safefs` | Confined paths, symlink checks and atomic file replacement |
 
