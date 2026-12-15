@@ -177,3 +177,139 @@ The domain inspector owns evaluation completeness and evidence boundaries. The r
 - AC-21: PASS — A marked validation outside Open only was identified and the filter restored. M01.CLOSE01 had neither inferred evidence nor a stale criterion diagram.
 - AC-22: PASS — Both desktop sizes fit all seven events of M02.TASK03. L173 remained the initial reason and keyboard selection of L139 and L175 survived the tested resize.
 - AC-23: PASS — AC-12 retained separate one-event and five-event branches and three evaluation scopes. The highlight stopped at the selected branch. L151 and L165 remained distinct, and L165 reopened in the plan after the text toggle.
+
+## Re-evaluation (2026-12-15)
+
+> Phase: local
+> Revision: a55d3f2 on codex/visualize-engineering-records, eight commits over main at 1d8e565
+> Verdict: CHANGES_REQUESTED
+
+### Independent verification
+
+A second reader evaluated the committed tip. The approval above names a working diff, and three commits followed it. No criterion fails and nothing blocks the delivery. One finding hides what a reviewer left open, fourteen are small defects of wording, layout and records, and two are suggestions that need a decision of their own.
+
+`make ci-fast` exited 0 with 0 lint issues and 6 repository checks. `make test-preview` passed offline at 1440 and 360 px. `make test-upgrade` passed. Three dated specs of this repository were rendered in a prepared copy and read in a browser at 1440 × 900, 1366 × 768, 1117 × 1279 and 390 × 844, in both themes. A spec with fourteen attempts to run markup, links and scripts, and with 400-character tokens, executed nothing, requested nothing and did not overflow, and `faber preview check` accepted its page. A Portuguese spec of another local project was rendered in that project.
+
+Outside this change: the nine specs of this repository hold 27 recognized records, and the 44 records of the five other local projects that keep specs predate the format, so their pages are readers of Markdown. The page degrades as FR-09 asks.
+
+### REV-009: The review view names open findings by ID alone [MAJOR]
+
+`internal/preview/records.js:336-337` prints `selected.open_findings.join(" · ")`. The first evaluation of `2026-12/14-latest-stable-versions` shows `REV-001 · REV-002 · … · REV-008` with no title, no severity and no source link. FR-08 keeps the findings with their evaluation, and Goal 3 asks which findings remained open. A reader has to open the whole Markdown and search for each ID.
+
+Expose the inspected title, severity and line of every finding. List the open ones under their evaluation, each leading to its passage.
+
+### REV-010: A snapshot fails while another Faber command writes [MINOR]
+
+`internal/safefs/safefs.go:62-72` takes an exclusive lock without waiting, and `faber preview render` is a writer. Two loops of forty renders against one project lost 67 of 80 with `cannot lock project for writing: resource temporarily unavailable`. One render holds the lock for about 22 ms, so a person and an agent rarely meet, but that is the reading Section 1 describes, and the message names no next step.
+
+Wait briefly for a writer that holds the lock for milliseconds, and say what happened when the wait ends.
+
+### REV-011: Inline code shows its backticks outside the reader [MINOR]
+
+The reader formats `make ci-fast` as code. Plan rows, item detail, evidence, criteria and review results print the backticks, as in M01.TASK01 of `2026-12/14-latest-stable-versions`.
+
+Format a balanced pair of backticks as code wherever the page prints a passage as text.
+
+### REV-012: The page title comes from the slug [MINOR]
+
+`internal/preview/app.js:280-283` rebuilds the title from the ID. A record headed `CI da main sob carga` is titled `Ci sob carga`, and a slug without accents yields a title without them.
+
+Take the title from the first heading of the first record present, and keep the slug as the fallback.
+
+### REV-013: An unrecognized spec repeats its state, and the Portuguese word misleads [MINOR]
+
+With four unrecognized records the overview prints the state eight times above the tabs. In Portuguese the state reads `Desconhecido`, which a reader takes for an unknown plan. The diagnostic lines stay in English because they are the lines of `faber status`, but the page does not mark their language.
+
+Say once what the reader can do with such a spec, name the state `Não reconhecido`, and mark the diagnostic text as English.
+
+### REV-014: The reader repeats the labels of two views [MINOR]
+
+Under Read, the record switch shows `Plan` and `Review` a few pixels below the tabs `Plan` and `Review`. One pair opens the structured view and the other the Markdown.
+
+Name the records in the switch by their files.
+
+### REV-015: The Focus control changes its name when pressed [MINOR]
+
+`internal/preview/app.js:377-383` shows `Focus` when off and a pressed `Overview` when on. A pressed control named Overview reads as the current state and as the action at once.
+
+Keep one name and let the pressed state say whether it is on.
+
+### REV-016: Evidence and review passages run the full width [MINOR]
+
+At 1440 px an evidence entry is 1,340 px wide, about 190 characters a line. The reader holds a record to about 630 px.
+
+Give long passages outside the reader a measure.
+
+### REV-017: At phone width a label breaks inside a word and the checklist cuts rows [MINOR]
+
+At 390 px the summary card prints `Revie` and `w` on two lines. The checklist becomes an inner scroll about 220 px tall that cuts the first visible row.
+
+Keep the label whole and let the checklist grow with the page at that width.
+
+### REV-018: The page asks for a typeface it does not carry and steps off its own scale [MINOR]
+
+`internal/preview/style.css:36` starts the stack with Inter, which the offline file cannot load, so each system shows another face. The sheet uses nine sizes between 12 and 18 px, among them 12.5 and 14.5, and corner radii of 8 and 9 px side by side. The evidence heading of an item carries the Trace icon.
+
+Name the system typeface the page really uses, bring the odd sizes and radii to the neighbouring step, and give the heading its own icon.
+
+### REV-019: The shipped text gives the output four names [MINOR]
+
+Help, guides and the skill call the output an offline snapshot, an offline page, an offline HTML file and an offline view. `preview` names the snapshot of existing records and the mockup of a proposal without saying how the three words relate.
+
+Define the three words once and use one name for each thing.
+
+### REV-020: ADR 0011 is still proposed [MINOR]
+
+`docs/internals/adr/0011-offline-spec-snapshots.md` and its catalog row say `Proposed`, while the change implements the decision. The ten other records are accepted.
+
+The owner accepted the decision on 2026-12-15. Record it.
+
+### REV-021: The escape of the field separator is undocumented [MINOR]
+
+`internal/spec/record.go:110-113` now writes a middle dot of a phase, a revision or an evidence text as `&#183;`. No guide or reference says so, and a reader of the raw Markdown meets the entity unexplained.
+
+Describe the escape where `faber plan record` is documented.
+
+### REV-022: The records use a retired word [MINOR]
+
+`requirements.md` says "initiative" ten times and `plan.md` twice, and `internal/preview/style.css:291` once. The project retired the word on 2026-12-14 in favour of "spec".
+
+Use "spec" in the records and the comment.
+
+### REV-023: The browser suite runs on no pull request [SUGGESTION]
+
+`make test-preview` needs `agent-browser`, which no workflow installs. About 1,300 lines of script and 1,450 of style are verified on a developer's machine alone. The same holds for the portal checks, so the answer belongs to the repository and not to this change.
+
+Decide in a spec of its own whether a workflow runs the browser suites.
+
+### REV-024: Three layout choices deserve a design round [SUGGESTION]
+
+The overview holds about 300 px of every view until Focus is pressed, which leaves less than half of a 1366 × 768 screen for the work. The Diagram and Text modes of Trace differ by a connector and by the labels the Diagram drops. Selection has four different looks across the index, the group cards, the rows and the events.
+
+The owner ordered a redesign to review before choosing a direction. Leave these three to it.
+
+### Acceptance criteria
+
+- AC-01: PASS — `TestPreviewRender` passed within `make ci-fast`. By hand, a relative `-C`, a subdirectory, a slug and a dated ID printed one absolute URL.
+- AC-02: PASS — `TestPreviewRender` passed within `make ci-fast`.
+- AC-03: PASS — `TestPreviewRender` passed within `make ci-fast`, and a dry run printed the project-relative path alone.
+- AC-04: PASS — `make test-preview` passed. A draft written by `faber spec new` opened on the reader with the three other records named absent.
+- AC-05: PASS — `make test-preview` passed.
+- AC-06: PASS — `TestPreviewFacts` and `make test-preview` passed.
+- AC-07: PASS — `make test-preview` passed. The three evaluations of `2026-12/14-latest-stable-versions` kept their own revisions and results.
+- AC-08: PASS — The palette example showed 25 of 25, 4 of 4, the local approval at 8456290 and REV-009 open at that review.
+- AC-09: PASS — `make test-preview` passed for the partial, invalid and unrecognized plans.
+- AC-10: PASS — `TestSnapshot` and `make test-preview` passed. The digests on the three real pages equalled those of `faber status`.
+- AC-11: PASS — `make test-preview` passed. The hostile spec left `window.pwned` undefined, created no link, image or frame, and listed no resource entry.
+- AC-12: PASS — `TestPreparedWorkspace` and `TestPreviewRender` passed. A checkout that never ran `faber work prepare` refused with the diagnostic that names the command.
+- AC-13: PASS — `make test-preview` passed. Every view of three real pages stayed inside 1440 and 360 px. See REV-017 for two defects at phone width that overflow nothing.
+- AC-14: PASS — `make test-upgrade` passed. `faber version --json` lists `preview render`.
+- AC-15: PASS — The overview of each real page named the purpose, the records, the open counts and the scope of the last review.
+- AC-16: PASS — `make test-preview` passed.
+- AC-17: PASS — AC-08 showed M04.VAL03 with one event and M05.VAL03 with a reopening, and PASS beside CHANGES&#95;REQUESTED at f0254f2.
+- AC-18: PASS — `make test-preview` passed. The dark palette was read at 1440 and 390 px.
+- AC-19: PASS — `make test-preview` passed.
+- AC-20: PASS — At 1117 × 1279 and 1366 × 768 the three events of M05.VAL03 and the reason at L263 were visible without scrolling the page.
+- AC-21: PASS — `make test-preview` passed.
+- AC-22: PASS — At both desktop sizes the seven events of M02.TASK03 from L139 to L175 were visible in order with the reason at L173.
+- AC-23: PASS — AC-12 kept one event for M02.VAL03 and five for M04.VAL03, the reopenings at L151 and L165, and three results beside three verdicts.
