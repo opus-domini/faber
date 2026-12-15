@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.4.1](https://github.com/opus-domini/faber/compare/v0.4.0...v0.4.1) (2026-12-15)
+
+
+### Features
+
+* **portal:** take every color of a diagram from the theme ([ea4f48f](https://github.com/opus-domini/faber/commit/ea4f48fbc169681c1c58e5fd90a199db88c69fb2))
+
+
+### Bug Fixes
+
+* **portal:** start a quote at its first line ([722d1b5](https://github.com/opus-domini/faber/commit/722d1b5cfd6d7b8711444da242f1183ae1de7fbf))
+* **review:** hold the keys of the palette and the values of its table (REV-004, REV-006, REV-007) ([52822ae](https://github.com/opus-domini/faber/commit/52822ae9c0748ca7dcb8372fba5a62bbf0c514d1))
+* **review:** keep the text of a diagram light, as its dark fills ask (REV-008) ([294a5c0](https://github.com/opus-domini/faber/commit/294a5c086757fe3eee624d6d9618b0f55a97c1cb))
+* **review:** keep the title of a group and the text of a diagram on the theme (REV-001, REV-002) ([0048a97](https://github.com/opus-domini/faber/commit/0048a97c9e677db5c8cbc939ee61ab27a518b3b9))
+* **review:** read a color as text, not from a canvas (REV-005) ([c4c6a21](https://github.com/opus-domini/faber/commit/c4c6a2105d854c00a1e4298049027e220d795fb1))
+* **review:** record the change of AC-04 and the evidence of the fixes (REV-003) ([96f1103](https://github.com/opus-domini/faber/commit/96f11032657cbfe2251d9b8177da2aa55bb02925))
+
+
+### Documentation
+
+* **portal:** list the variables that color a diagram ([2ec4cb9](https://github.com/opus-domini/faber/commit/2ec4cb9e66e661f6712a5798e5ac578a9f49a612))
+* **spec:** plan the portal diagram palette ([5070a66](https://github.com/opus-domini/faber/commit/5070a663b4319f8b07587993a9f02f36b1ff8195))
+* **spec:** record the approval of the diagram palette and correct a count (REV-009) ([7e5182d](https://github.com/opus-domini/faber/commit/7e5182dc8b1654a11444dc365208c2bfa69b739e))
+* **spec:** record the checks of the diagram palette ([bb7e52c](https://github.com/opus-domini/faber/commit/bb7e52cee3c2213e0d8db989b8eb2b9af7cd8f5b))
+* **spec:** record the publication of latest stable versions ([5074e05](https://github.com/opus-domini/faber/commit/5074e0563b6d51994c57deea7b1e0bb10c8acbfb))
+* **spec:** record the re-evaluation and the fix of REV-008 ([ce54779](https://github.com/opus-domini/faber/commit/ce54779fc2a0c71f8ae66d5ed3e7500eb604d95f))
+* **spec:** review of the diagram palette ([cd3b405](https://github.com/opus-domini/faber/commit/cd3b4054f6f66ea233494aaedf20df9f8261a2bc))
+
 ## [0.4.0](https://github.com/opus-domini/faber/compare/v0.3.1...v0.4.0) (2026-12-15)
 
 This release moves the portal to the latest stable Docsify, Prism and Mermaid, and makes Faber stay on the latest stable version of everything it ships and builds with.
