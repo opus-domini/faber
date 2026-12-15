@@ -1,0 +1,117 @@
+{
+  "id": "2026-11/03-legacy-notes",
+  "title": "Notes from before",
+  "summary": {
+    "plan": false,
+    "items": {
+      "id": "",
+      "marked": 0,
+      "total": 0,
+      "reopenings": 0
+    },
+    "milestones": [],
+    "final": {
+      "id": "",
+      "marked": 0,
+      "total": 0,
+      "reopenings": 0
+    },
+    "reopenings": {},
+    "latest": -1,
+    "verdict": "",
+    "revision": "",
+    "pending": false
+  },
+  "purpose": {
+    "line": 0,
+    "html": ""
+  },
+  "records": {
+    "requirements": {
+      "kind": "requirements",
+      "path": "specs/2026-11/03-legacy-notes/requirements.md",
+      "state": "unrecognized",
+      "digest": "sha256:cb59931003b797829def551a09a78df43cfb7a7756e96c6420e08ba4809288a1",
+      "diagnostics": [
+        {
+          "line": 1,
+          "code": "format",
+          "message": "Unknown format. Read the original Markdown before proceeding."
+        }
+      ],
+      "title": "Notes from before",
+      "lines": 5,
+      "source": "# Notes from before\n\nThese notes predate the format.\n\n- AC-01: not a declaration here\n",
+      "invalid_utf8": false,
+      "html": "\u003ch1 data-line=\"1\"\u003eNotes from before\u003c/h1\u003e\n\u003cp data-line=\"3\"\u003eThese notes predate the format.\u003c/p\u003e\n\u003cul data-line=\"5\"\u003e\n\u003cli data-line=\"5\"\u003eAC-01: not a declaration here\u003c/li\u003e\n\u003c/ul\u003e\n",
+      "criteria": [],
+      "milestones": [],
+      "items": [],
+      "final": [],
+      "sections": [],
+      "events": [],
+      "evaluations": [],
+      "findings": []
+    },
+    "research": {
+      "kind": "research",
+      "path": "specs/2026-11/03-legacy-notes/research.md",
+      "state": "absent",
+      "digest": "",
+      "diagnostics": [],
+      "title": "",
+      "lines": 0,
+      "source": "",
+      "invalid_utf8": false,
+      "html": "",
+      "criteria": [],
+      "milestones": [],
+      "items": [],
+      "final": [],
+      "sections": [],
+      "events": [],
+      "evaluations": [],
+      "findings": []
+    },
+    "plan": {
+      "kind": "plan",
+      "path": "specs/2026-11/03-legacy-notes/plan.md",
+      "state": "absent",
+      "digest": "",
+      "diagnostics": [],
+      "title": "",
+      "lines": 0,
+      "source": "",
+      "invalid_utf8": false,
+      "html": "",
+      "criteria": [],
+      "milestones": [],
+      "items": [],
+      "final": [],
+      "sections": [],
+      "events": [],
+      "evaluations": [],
+      "findings": []
+    },
+    "review": {
+      "kind": "review",
+      "path": "specs/2026-11/03-legacy-notes/review.md",
+      "state": "absent",
+      "digest": "",
+      "diagnostics": [],
+      "title": "",
+      "lines": 0,
+      "source": "",
+      "invalid_utf8": false,
+      "html": "",
+      "criteria": [],
+      "milestones": [],
+      "items": [],
+      "final": [],
+      "sections": [],
+      "events": [],
+      "evaluations": [],
+      "findings": []
+    }
+  }
+}

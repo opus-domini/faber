@@ -79,10 +79,6 @@ test-comparison: check-agent-browser ## Check workflow comparisons against make 
 test-portal: check-go check-agent-browser ## Check a new portal and a customized one with agent-browser
 	./scripts/test-portal.sh
 
-.PHONY: test-preview
-test-preview: build check-agent-browser ## Exercise the snapshot of a spec offline with agent-browser
-	./scripts/test-preview.sh
-
 .PHONY: test-upgrade
 test-upgrade: check-go ## Verify version transitions, conflicts and team ownership
 	./scripts/test-upgrade.sh

@@ -1,6 +1,9 @@
 # Build, test, and coverage artifacts
 /bin/
 /dist/
+# The interface the build embeds, and the packages that build it
+/internal/ui/dist/app/
+/web/node_modules/
 test-results/
 coverage.*
 *.out

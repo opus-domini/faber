@@ -28,7 +28,9 @@ type Document struct {
 	EvidenceSections []Section    `json:"-"`
 	Evidence         []Event      `json:"-"`
 	Findings         []Finding    `json:"-"`
-	source           []byte
+	// Purpose is the first paragraph of the summary of the requirements.
+	Purpose Section `json:"-"`
+	source  []byte
 }
 
 // Inspect uses the same interpretation for checks, session recovery and guarded edits.

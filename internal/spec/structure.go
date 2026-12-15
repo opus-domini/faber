@@ -42,6 +42,7 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 		d.Problem(1, "track", "Declare exactly one track")
 	}
 	d.CheckSections(lines, len(form(Requirements, compact, false).sections))
+	d.findPurpose(lines)
 
 	sections := map[string]int{"FR": 5, "NFR": 6, "AC": 7}
 	if compact {

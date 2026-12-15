@@ -89,6 +89,9 @@ func (o Options) template() error {
 // A spec is created once.
 var ErrExists = errors.New("spec already exists")
 
+// ErrNoSpec marks a name that matches no spec, apart from a project that cannot be read.
+var ErrNoSpec = errors.New("no spec matches")
+
 func datedID(date, slug string) (string, error) {
 	day, err := time.Parse(time.DateOnly, date)
 	if err != nil {
@@ -193,7 +196,7 @@ func ResolveDraft(root *os.Root, kind, query string) (Record, error) {
 		return Record{}, err
 	}
 	if e.ID == "" {
-		return Record{}, fmt.Errorf("no spec matches %q. Run `faber status` to list IDs, or start one with `faber spec new`", query)
+		return Record{}, fmt.Errorf("%w %q. Run `faber status` to list IDs, or start one with `faber spec new`", ErrNoSpec, query)
 	}
 	return Record{ID: e.ID, Kind: kind}, nil
 }
@@ -214,7 +217,7 @@ func Resolve(root *os.Root, query, kind string) (Entry, error) {
 }
 
 func notFound(query string) error {
-	return fmt.Errorf("no spec matches %q. Run `faber status` to list IDs", query)
+	return fmt.Errorf("%w %q. Run `faber status` to list IDs", ErrNoSpec, query)
 }
 
 // lookup returns an empty entry for an unused name. Resolve ambiguity across

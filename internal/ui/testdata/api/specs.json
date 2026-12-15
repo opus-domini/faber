@@ -1,0 +1,148 @@
+{
+  "specs": [
+    {
+      "id": "2026-12/15-expire-stale-reservations",
+      "title": "expire stale reservations",
+      "records": [
+        {
+          "kind": "research",
+          "state": "absent"
+        },
+        {
+          "kind": "requirements",
+          "state": "recognized"
+        },
+        {
+          "kind": "plan",
+          "state": "recognized"
+        },
+        {
+          "kind": "review",
+          "state": "partial"
+        }
+      ],
+      "summary": {
+        "plan": true,
+        "items": {
+          "id": "",
+          "marked": 4,
+          "total": 6,
+          "reopenings": 1
+        },
+        "milestones": [
+          {
+            "id": "M01",
+            "marked": 3,
+            "total": 3,
+            "reopenings": 1
+          },
+          {
+            "id": "M02",
+            "marked": 1,
+            "total": 3,
+            "reopenings": 0
+          }
+        ],
+        "final": {
+          "id": "",
+          "marked": 0,
+          "total": 2,
+          "reopenings": 0
+        },
+        "reopenings": {
+          "M01.VAL01": 1
+        },
+        "latest": 1,
+        "verdict": "APPROVED",
+        "revision": "d4e5f6a",
+        "pending": true
+      }
+    },
+    {
+      "id": "2026-12/14-rotate-signing-keys",
+      "title": "rotate signing keys",
+      "records": [
+        {
+          "kind": "research",
+          "state": "absent"
+        },
+        {
+          "kind": "requirements",
+          "state": "recognized"
+        },
+        {
+          "kind": "plan",
+          "state": "absent"
+        },
+        {
+          "kind": "review",
+          "state": "absent"
+        }
+      ],
+      "summary": {
+        "plan": false,
+        "items": {
+          "id": "",
+          "marked": 0,
+          "total": 0,
+          "reopenings": 0
+        },
+        "milestones": [],
+        "final": {
+          "id": "",
+          "marked": 0,
+          "total": 0,
+          "reopenings": 0
+        },
+        "reopenings": {},
+        "latest": -1,
+        "verdict": "",
+        "revision": "",
+        "pending": false
+      }
+    },
+    {
+      "id": "2026-11/03-legacy-notes",
+      "title": "Notes from before",
+      "records": [
+        {
+          "kind": "research",
+          "state": "absent"
+        },
+        {
+          "kind": "requirements",
+          "state": "unrecognized"
+        },
+        {
+          "kind": "plan",
+          "state": "absent"
+        },
+        {
+          "kind": "review",
+          "state": "absent"
+        }
+      ],
+      "summary": {
+        "plan": false,
+        "items": {
+          "id": "",
+          "marked": 0,
+          "total": 0,
+          "reopenings": 0
+        },
+        "milestones": [],
+        "final": {
+          "id": "",
+          "marked": 0,
+          "total": 0,
+          "reopenings": 0
+        },
+        "reopenings": {},
+        "latest": -1,
+        "verdict": "",
+        "revision": "",
+        "pending": false
+      }
+    }
+  ]
+}

@@ -32,12 +32,10 @@ func newDecisionDraftCmd() *cobra.Command {
 }
 
 func newPreviewCmd() *cobra.Command {
-	group := &cobra.Command{Use: "preview", Short: "Render the snapshot of a spec or check a preview",
-		Long: "A preview is disposable HTML under .work/tmp/previews/. A snapshot is the\n" +
-			"preview that render writes from the records of a spec. A mockup is a preview\n" +
-			"written by hand to show a proposal. check verifies either one.\n" +
-			"The Markdown records remain the source."}
-	group.AddCommand(newRenderCmd())
+	group := &cobra.Command{Use: "preview", Short: "Check a preview",
+		Long: "A preview is disposable HTML under .work/tmp/previews/: a mockup written by\n" +
+			"hand to show a proposal. check verifies one. The Markdown records remain the\n" +
+			"source. To read a spec in a browser, run faber ui."}
 	group.AddCommand(&cobra.Command{Use: "check <path>", Short: "Check that a preview is disposable and works offline",
 		Long: "Check one file under .work/tmp/previews/: it must carry the disposable\n" +
 			"banner, name the record it comes from and load nothing from the network.\n" +

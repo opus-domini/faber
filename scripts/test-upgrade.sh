@@ -34,8 +34,8 @@ printf '# Existing site\n' >"$project/docs/README.md"
 # Simulate a previous distribution: one managed file with other content, one that the
 # current distribution no longer ships, and one skill it did not have yet.
 skill=.agents/skills/faber-preview/SKILL.md
-grep -Fq 'faber preview render <id-or-slug>' "$project/$skill"
-grep -Fq '#plan' "$project/$skill"
+grep -Fq 'faber ui <id-or-slug> --port 0' "$project/$skill"
+grep -Fq '`/plan`' "$project/$skill"
 retired=.agents/skills/faber-retired/SKILL.md
 added=.agents/skills/faber-docs/SKILL.md
 python3 - "$project" "$skill" "$retired" "$added" <<'PYTHON'
