@@ -1,5 +1,47 @@
 # Changelog
 
+## [0.4.0](https://github.com/opus-domini/faber/compare/v0.3.1...v0.4.0) (2026-12-15)
+
+This release moves the portal to the latest stable Docsify, Prism and Mermaid, and makes Faber stay on the latest stable version of everything it ships and builds with.
+
+### Breaking Changes
+
+- The portal loads Docsify 5.1.0, where it loaded 4.13.1. The anchor of a heading is now made from the heading as written: a sign taken out between two spaces, such as an em dash or an ampersand, leaves two hyphens. `A — B` was `#a-b` and is `#a--b`, so a link to such a heading must be written again. A paragraph of raw HTML with the class `tip` becomes `callout important`, and `warn` becomes `callout tip`. A plugin of `portal.plugins` is yours to try against Docsify 5.
+- The portal loads Mermaid 12.4.1, where it loaded 11.12.0. A flowchart, a state diagram and a class diagram are laid out by ELK, the layout Mermaid 12 chooses: straight edges, and each edge label on a row or a column of its own. A diagram drawn for the earlier layout can get wider or taller. To keep the earlier layout for one diagram, start its block with frontmatter that sets `layout: dagre`, as [Write notices and diagrams](https://opus-domini.github.io/faber/#/project/documentation?id=write-notices-and-diagrams) shows.
+- Mermaid 12 needs a browser that runs ES2024, such as Safari 17.4 or later. When Mermaid cannot load, each diagram stays on the page as the text of its source.
+
+### Features
+
+- The portal loads Prism 1.30.0, where it loaded 1.29.0.
+- A quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` becomes a notice of that kind, as on GitHub, with the kind written above it in the language of the site. A caution takes `--danger-accent`, which a style sheet of your own can set.
+- A link to a section scrolls smoothly and moves the focus to the heading. The `\` key hides and shows the navigation outside a field, and on a phone the page behind the open navigation waits until it closes.
+- A page that does not exist shows the page `_404.md` of the site when it has one.
+- The `faber-docs` skill tells an agent that the portal lays out diagrams with ELK while GitHub's preview can place them differently, how to keep dagre for one diagram, and to read each diagram it changes at the width of a laptop.
+
+### Bug Fixes
+
+- A search result opens the heading it names when the heading holds a sign that Docsify takes out of its anchor.
+
+### Upgrading
+
+- Install 0.4.0 on every machine and in every CI job that runs `faber`, then run `faber update` in each repository. It moves the recorded portal files, the `faber-docs` skill and `.faber.json`; your files are not touched.
+- Read each page that has a diagram, and follow each link of your pages that points at a heading with a dash or an ampersand in it.
+- An entry of `portal.languages` keeps the version written in its address until you move it to Prism 1.30.0, with its new integrity hash.
+- [When a release moves the libraries of the portal](https://opus-domini.github.io/faber/#/guides/upgrades?id=when-a-release-moves-the-libraries-of-the-portal) lists what a team checks.
+
+### Documentation
+
+- [ADR 0010](https://opus-domini.github.io/faber/#/internals/adr/0010-latest-stable-versions) records that Faber ships and builds with the latest stable version of every third-party thing it pins, what counts as the latest stable version, the hold, and the cost of ELK measured on this site.
+- [Releasing](https://opus-domini.github.io/faber/#/internals/releasing?id=a-version-behind-holds-the-release) says what a maintainer does when a version holds a release.
+
+### Build
+
+- goldmark moves to v2, GoReleaser to v2.20.6 and Cosign to v3.1.6, the two last with fixes of advisories of their own.
+- The workflows install golangci-lint and govulncheck through the Makefile, which refuses a binary of another version than the one it pins.
+- `make versions-check` compares every pinned version and its advisories with their sources. A release counts seven days after its publication, or at once when it fixes an advisory. It runs every week, where it keeps one issue open while a version is behind, and on every release pull request, where a version behind stops the merge.
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
+
 ## [0.3.1](https://github.com/opus-domini/faber/compare/v0.3.0...v0.3.1) (2026-12-14)
 
 This release corrects one sentence of the `faber-docs` skill.
