@@ -900,6 +900,14 @@ main.hidden {
   color: var(--text);
 }
 
+/* A quote and a callout start at their first line and end at their last one. A heading
+   that opens one, or that follows the label of a callout, keeps none of the space it has
+   above it on the page. */
+.markdown-section :is(blockquote, .callout) > :first-child,
+.markdown-section .callout > .callout-label + * {
+  margin-top: 0;
+}
+
 .markdown-section :is(blockquote, .callout) > :last-child {
   margin-bottom: 0;
 }
