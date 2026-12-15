@@ -67,7 +67,7 @@ Leave the files in `docs/assets/faber/` as Faber wrote them. An edit there is a 
 | Colors, fonts and spacing | Link a style sheet of your own after `assets/faber/theme.css` and set the variables the theme declares, such as `--accent` and `--font-sans`. Every tint of the accent follows `--accent`, and `--accent-hover` is its lighter shade. The wash of a warning follows `--warn-accent`, and a caution takes `--danger-accent`. A diagram follows `--accent` too, and its other colors have [variables of their own](#color-the-diagrams). |
 | Any other Docsify setting, or a label of the portal | Set it in `window.$docsify`. Your value wins over the shipped one. |
 | A plugin of your own | Add its path to `portal.plugins`. |
-| Syntax highlighting for another language | Add its Prism component to `portal.languages`. The portal ships fourteen common languages. |
+| Syntax highlighting for another language | Add its Prism component to `portal.languages`. The portal ships fourteen common languages, and highlights a block fenced as `console` as a shell session: the prompt, the command and what it prints. |
 | No request to Google Fonts | Set `portal.fonts` to `false`. The site then shows the next font of each list in the theme, a font of the reader's system. |
 
 Both places are in `docs/index.html`:

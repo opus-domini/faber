@@ -26,8 +26,9 @@ git -C "$project" init -q
 "$faber" -C "$project" docs init
 
 # The pages a reader acts on. The guide has three long sections, a code block in a shipped
-# language, a diagram and an image, and the catalog has two decisions. Two headings carry
-# a sign that Docsify takes out of the anchor and leaves two hyphens for.
+# language, a shell session, a diagram and an image, and the catalog has two decisions. Two
+# headings carry a sign that Docsify takes out of the anchor and leaves two hyphens for. The
+# session prints a word in angle brackets, which the grammar of HTML would take for a tag.
 "$faber" -C "$project" adr new prazo-rigido --title "Recusar reservas no prazo"
 "$faber" -C "$project" adr new fila-unica --title "Usar uma fila única"
 mkdir -p "$project/docs/assets/images"
@@ -35,6 +36,7 @@ printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8
 {
 	printf '# Guia\n\nComo um pedido anda.\n\n## Primeira parte\n\n'
 	printf '```go\npackage main\n\nfunc main() { println("pedido") }\n```\n\n'
+	printf '```console\n$ git log --oneline -1\n<id> pedido criado\n```\n\n'
 	printf '```mermaid\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
 	printf '```mermaid\n---\nconfig:\n  layout: dagre\n---\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
 	printf "![Marca](assets/images/marca.svg ':size=120')\n\n"
@@ -400,6 +402,17 @@ browser eval '
 	if (!document.querySelector("link[rel=preconnect][href=\"https://fonts.gstatic.com\"]")) throw Error("no early connection to the host of the font files");
 	if (![...document.fonts].some(face => face.family.includes("Inter"))) throw Error("Inter is not declared");
 '
+# A block fenced as console is a shell session: the prompt, the command after it and the
+# output under it, which stays text. The customized site below loads a console of its own.
+browser open about:blank
+browser open "$site/#/guia"
+browser wait --fn 'document.querySelector("pre[data-lang=\"console\"] code") !== null'
+browser eval '
+	const session = document.querySelector("pre[data-lang=\"console\"] code");
+	const read = kind => [...session.querySelectorAll(".token." + kind)].map(token => token.textContent.trim()).join("|");
+	const got = [read("shell-symbol"), read("command"), read("output"), read("tag")].join(" / ");
+	if (got !== "$ / $ git log --oneline -1 / <id> pedido criado / ") throw Error("the console block is not a shell session: " + got);
+'
 # A site that sets no color of a diagram gives Mermaid the colors the portal always gave it.
 browser open about:blank
 browser open "$site/#/paleta"
@@ -426,9 +439,11 @@ window.$docsify.plugins = (window.$docsify.plugins || []).concat((hook, docsify)
 });
 EOF
 # A language of the team loads after Docsify. It notes whether the page was already there.
+# The file also brings a console of its own, which wins over the shipped shell session.
 cat >"$work/pedido.js" <<'EOF'
 document.documentElement.dataset.renderedEarly = String(document.querySelector('.markdown-section h1') !== null);
 Prism.languages.pedido = { keyword: /\b(?:pedido|item)\b/ };
+Prism.languages.console = { keyword: /\bpedido\b/ };
 EOF
 # That language arrives late on purpose. Docsify fetches a page of this site in a few
 # milliseconds, so a loader that does not hold the first page renders the code block
@@ -470,7 +485,7 @@ if [ ! -s "$work/late.port" ]; then
 	printf 'The server of the late language did not start.\n' >&2
 	exit 1
 fi
-printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n\n?> Uma nota do time.\n\n!> Um aviso do time.\n\n> [!WARNING]\n> Um alerta do time.\n\n> ### Um título que abre a citação\n> O texto da citação.\n\n> [!NOTE]\n> ### Um título depois do rótulo\n> O texto da nota.\n\n```\nsem linguagem\n```\n' >"$project/docs/exemplo.md"
+printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n\n```console\n$ pedido 42\n```\n\n?> Uma nota do time.\n\n!> Um aviso do time.\n\n> [!WARNING]\n> Um alerta do time.\n\n> ### Um título que abre a citação\n> O texto da citação.\n\n> [!NOTE]\n> ### Um título depois do rótulo\n> O texto da nota.\n\n```\nsem linguagem\n```\n' >"$project/docs/exemplo.md"
 cat >"$project/docs/index.html" <<'EOF'
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -577,6 +592,8 @@ browser eval '
 	if (!(at < 1500)) throw Error("the fonts had loaded and the first script still came at " + at + " ms");
 	if (!tokens("pedido")) throw Error("the late language of the team is not highlighted");
 	if (!tokens("c")) throw Error("the language with an integrity hash is not highlighted");
+	const session = document.querySelector("pre[data-lang=\"console\"] code");
+	if (!session.querySelector(".token.keyword") || session.querySelector(".token.shell-symbol")) throw Error("the console of the team did not win over the shipped session");
 	if (!document.title.includes("Pedidos")) throw Error("title: " + document.title);
 	// The site asked for one Docsify, and the only language from another version of Prism
 	// is the one the team wrote that way.
