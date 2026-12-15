@@ -236,3 +236,74 @@ The browser case introduces itself as "Light diagrams, as the guide to the porta
 Impact: a team that follows the page loses every sequence diagram of its site. Requirements §4 rules out a light theme. §9 accepts that a team may pick an unreadable color, provided "the documentation says which roles sit under text". This paragraph instead promises a light setup the theme cannot deliver, and a test presents itself as proof of it.
 
 Remedy: say what holds. Notes, actors, the box of a loop and the frame stay dark whatever a team sets, and `--diagram-text` colors the text on them, so it has to stay light. The fills under that same text (a node, a group, an edge label) therefore have to stay dark too. Drop the light recipe, or plan light diagrams as a spec of their own that splits the text by surface. Then make the browser case agree with the page: either read every text role it draws, or drop it along with the recipe. Rerun `make ci-fast` and `make test-portal` and request another re-evaluation.
+
+## Re-evaluation (2026-12-14)
+
+> Phase: local
+> Revision: 8456290 on feat/portal-diagram-palette, the fix 2a5ad7e over c2fbb54 beside the plan and review records of 8456290, read as git diff c2fbb54..8456290
+> Verdict: APPROVED
+
+REV-008 is resolved, and nothing is left open at major or above. The fix `2a5ad7e` changes two files:
+- One paragraph of `docs/project/documentation.md`.
+- One browser case of `scripts/test-portal.sh`, whose contrast arithmetic now sits in `palette_js` for both cases that use it.
+
+`8456290` adds only plan records and the previous re-evaluation, unchanged. `git diff --stat c2fbb54..8456290` lists nothing under `internal/` or `docs/assets/`, and nothing in `.faber.json`. `mermaid.js`, `theme.css` and `portal.js` of `8456290` are byte for byte those I measured in the previous round. So every criterion whose proof rests on the product, rather than on the case or the page that changed, holds by that identity, and I say so where it applies.
+
+One new minor finding, REV-009: a plan record overstates by one what a mutation named.
+
+What I ran on `8456290`, in a detached worktree at `../.worktrees/faber/review-portal-diagram-palette` that I removed afterwards:
+- `make ci-fast` exited 0: 0 lint issues, coverage 92.4%, `TestDocsNameEveryDiagramVariable` passed, and `self-check` passed 6 of 6.
+- `make test-portal` exited 0 in 1 min 28 s.
+- `make test-mermaid`, `make test-adr` and `make test-comparison` each exited 0 against `make docs-serve DOCS_PORT=3176`.
+- `make test-upgrade` and `make vuln` exited 0, so every part of `make ci-full` passes.
+- `git diff --check c2fbb54..8456290` was clean. `faber requirements check` and `faber plan check` exited 0.
+
+I ran one mutation of the new case in the worktree, undone from a byte copy and checked with `cmp` against `git show 8456290:scripts/test-portal.sh`. The browser experiment ran on a scratch site under `.work/tmp/review-palette/re2/` on port 3175. No tracked file of the checkout other than this record changed.
+
+This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and they are not approved here. The owner's reading of the AC-04 change on the pull request is still a condition of that phase. The two local items of section 6 of the plan (`plan.md:130-131`) are the implementer's to close on this revision.
+
+- AC-01: PASS — `make test-portal` exited 0. Its check of the actor under a light and a dark accent (`scripts/test-portal.sh:761-766`) now calls the shared `contrast` (`scripts/test-portal.sh:154`), with the same arithmetic as before. `mermaid.js` and `theme.css` are unchanged since my drawing with a distinct color per variable.
+
+- AC-02: PASS — The product files are byte for byte those of `c2fbb54`. In the previous round I compared their SVG markup with `main` on the 17 pages that draw a diagram, and they hold the same 32 values. The default sheet is untouched by the fix.
+
+- AC-03: PASS — `make test-portal` exited 0, and the case of `--diagram-edge: #22c55e` is unchanged.
+
+- AC-04: PASS — `make test-portal` exited 0 for the four notations. The conversion in `mermaid.js` is unchanged since the edge values I drew in the previous round.
+
+- AC-05: PASS — `make test-portal` exited 0, and the accent changed after the first drawing still reaches the guide and its full-screen view.
+
+- AC-06: PASS — `make test-portal` exited 0, and the `classDef` node keeps its three colors.
+
+- AC-07: PASS — `make test-portal` exited 0, and the note keeps its shipped colors with one warning that names `--diagram-note`.
+
+- AC-08: PASS — `TestDiagramsTakeEveryColorFromTheTheme` passed in `make ci-fast`. It and `mermaid.js` are unchanged since the three literals I wrote back each failed it.
+
+- AC-09: PASS — The same test passed, unchanged since a deleted `--diagram-edge` and a private mix written as a literal each failed it.
+
+- AC-10: PASS — `make test-upgrade` exited 0. The embedded assets an update writes are byte for byte those my 0.4.0 lab updated to. There, only `.faber.json`, `mermaid.js` and `theme.css` changed, and the amber border and the green group reached the page.
+
+- AC-11: PASS — `make docs-check` passed inside `make ci-fast`. The fix rewrote only the paragraph under the table. The table still lists twelve variables with their shipped values, and `TestDocsNameEveryDiagramVariable` passed.
+
+- AC-12: PASS — `make test-portal` exited 0. `make test-mermaid`, `make test-adr` and `make test-comparison` exited 0 against `make docs-serve DOCS_PORT=3176` in the worktree.
+
+- REV-008: RESOLVED — The guide no longer promises light fills, and the browser case now reads every text the page draws.
+  - The page: `docs/project/documentation.md:145` now says that the text stays light, and that the frame and the fills of a note, an actor and the box that names a loop are dark shades. It tells a team to give its own fills a dark color and `--diagram-text` a light one.
+    - Each claim matches the code. `noteBkgColor` and `labelBoxBkgColor` come from the private washes (`mermaid.js:38,41`), and line 121 says the box of a loop is mixed from `--accent`.
+    - The frame takes `--code-bg` (`theme.css:1508`), a dark surface of the theme that no diagram variable changes. In print it takes a dark literal (`theme.css:2793`).
+    - Nothing else in `docs/` still advises light fills.
+  - The case: `scripts/test-portal.sh:692-717` sets `--diagram-group-fill: #14532d` and `--diagram-text: #fde68a`. It checks the same five colors as before, then requires 4.5:1 for nine roles against what each sits on (lines 704-716): the group title, a node, an edge label, an actor, a note, the name of a loop, the condition of a loop, a message and a class.
+    - The palette page draws a flowchart, a sequence diagram and a class diagram and nothing else (`scripts/test-portal.sh:52-80`), so the nine cover it.
+    - `paint` throws when a selector finds nothing (line 149), so a role that disappears fails rather than passes.
+  - Mutation: the same case with `--diagram-text: #0f172a`, and its five expected colors made to match, failed `make test-portal` (exit 2) with `text below 4.5:1: title of a group 1.96; text of a node 1.22; label of an edge 1.03; text of an actor 1.42; text of a note 1.41; name of a loop 1.42; text of a message 1.03; text of a class 1.02`. The sequence texts are exactly those of REV-008. After the mutation was undone, `cmp` matched the file to `8456290`.
+  - My own measurement: I used my scratch site, which also draws a state diagram and a pie chart, with the test's sheet. All 13 text roles I measured read at 7.32:1 or more. That covers the nine roles of the test plus a state's name, a transition label, and the title and legend of a pie chart. The lowest is the group title, `#fde68a` on `#14532d`.
+  - Removing the light case lost no assertion: it set `--diagram-node-fill` and `--diagram-edge-label-fill` but never read either, and the notation case still reads the node fill.
+
+### REV-009: A plan record says a mutation named nine roles; it named eight [MINOR]
+
+The evidence for M02.TASK03 at `plan.md:167` says that the case with `#0f172a` for the text "fails with 'text below 4.5:1' naming all nine roles".
+
+It cannot. The condition of a loop takes `loopTextColor` from `--diagram-loop-text` (`mermaid.js:44`), not from `--diagram-text`, so it stays at 12.4:1 on the frame however dark the team's text is. The same mutation in my run named eight roles, without the condition of a loop. The ratios it gave for the actor, the note, the loop and the message match those the record quotes. So the check works as claimed, and only the count is wrong.
+
+Impact: a record presented as evidence says the check proved more than it did. No behavior depends on it.
+
+Remedy: correct the record, for example "naming eight of the nine roles; the condition of a loop follows `--diagram-loop-text`". Leave the check as it is: the role guards `--diagram-loop-text` against the frame.

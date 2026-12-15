@@ -127,8 +127,8 @@ Each milestone ends with `make ci-fast` and, when authorized, one local commit. 
 
 ## 6. Final Integrated Validation
 
-- [ ] Verify all twelve criteria against the final revision.
-- [ ] Recheck documentation and outstanding work for this phase.
+- [x] Verify all twelve criteria against the final revision.
+- [x] Recheck documentation and outstanding work for this phase.
 - [ ] On the pull request, `Fast CI Gate (PR)` passes on the head that is merged.
 - [ ] After the release, read a diagram on the published site and confirm the notes say that diagrams follow `--accent`.
 
@@ -169,3 +169,9 @@ Each milestone ends with `make ci-fast` and, when authorized, one local commit. 
 - 2026-12-14 · Completed M03.TASK01, M03.CLOSE01 · local · 2a5ad7e · Fix of REV-008 in 2a5ad7e: the guide says the text of a diagram stays light, that the frame and the fills of a note, an actor and the loop box are dark, and that a team gives a fill of its own a dark color and --diagram-text a light one. make docs-check and make ci-fast: exit 0 on 2a5ad7e.
 
 - 2026-12-14 · Completed M04.VAL03, M04.CLOSE01 · local · 2a5ad7e · On 2a5ad7e: make test-portal exit 0; make test-mermaid, test-adr and test-comparison exit 0 against make docs-serve DOCS&#95;PORT=3162; make ci-full exit 0 (0 lint issues, coverage 92.4%, test-upgrade verified, no vulnerabilities). The baseline worktree is removed. The review of 333ac70 asked for changes (REV-001 to REV-007), fixed in 318e430, 7e603dc, 3ccb136 and c2fbb54; its re-evaluation of c2fbb54 resolved them and opened REV-008, fixed in 2a5ad7e, and a second re-evaluation is asked for.
+
+- 2026-12-14 · Reopened M02.TASK03, M02.CLOSE01 · local · 8456290 · REV-009: the evidence of 2a5ad7e says the dark-text mutation names all nine roles; it names eight, since the condition of a loop takes --diagram-loop-text and stays at 12.4:1.
+
+- 2026-12-14 · Completed M02.TASK03, M02.CLOSE01 · local · 8456290 · Corrected evidence of 2a5ad7e (REV-009): with #0f172a for the text the case fails with &#39;text below 4.5:1&#39; naming the eight roles that take --diagram-text or its shade, the actor at 1.42, the note at 1.41, the name of a loop at 1.42 and the message at 1.03; the condition of a loop takes --diagram-loop-text and stays above 4.5:1. make test-portal and make ci-fast exit 0 on 8456290, as the second re-evaluation reran.
+
+- 2026-12-14 · Final validation · local · 8456290 · The twelve criteria are verified on this revision: AC-01 to AC-12 by the checks of M01 to M04 and by the second re-evaluation of the review, which reran them and approved 8456290 with REV-001 to REV-008 resolved and REV-009, a count in this record, corrected here. The guide, the architecture page, AGENTS.md and CONTRIBUTING.md name the twelve variables and the two tests; no other page of docs/ advises a light fill. Open for later phases: Fast CI Gate on the pull request, the owner's reading of the change of AC-04 on it, and the published site after the release.
