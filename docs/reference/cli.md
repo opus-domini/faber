@@ -12,7 +12,8 @@ Every command prints its own help with `--help`. This page lists all of them, th
 |---|---|
 | Project | Commands work on the nearest directory, from the current one upwards, that holds `.faber.json`. `-C <dir>` (or `--dir`) names another project. `faber init` adopts exactly the directory it is given. |
 | Output | Text by default, in [one layout](#text-output). `--json` prints one JSON document on stdout, also for errors. |
-| Preview | Every command that writes accepts `--dry-run` and then writes nothing. |
+| Dry run | Every command that writes accepts `--dry-run` and then writes nothing. |
+| Writes | One command writes to a project at a time. A command that writes waits up to half a second for another one, then fails and asks to be run again. A dry run and a command that only reads never wait. |
 | Specs | `<id-or-slug>` is the full spec ID, or the slug alone while only one spec uses it. |
 
 | Exit code | Meaning |
@@ -202,7 +203,7 @@ Checks or unchecks plan items and appends one line under `## Evidence`, at the e
 | `--revision <text>` | Yes | What was verified: a commit, or `working-diff` for uncommitted work. |
 | `--dry-run` | No | Show the edit without writing. |
 
-The phase, the revision and the evidence are stored as typed. `record` writes Markdown and HTML markup as character references, such as `&#95;` for an underscore, so the text cannot become a link, a tag or a second item. A middle dot (`·`) separates the fields of the line, so one inside a field is written as `&#183;`. Rendered Markdown and [`faber preview render`](#faber-preview-render) show the characters that were typed.
+`record` keeps every word of the phase, the revision and the evidence. It writes the characters that Markdown or HTML would read as markup as character references, such as `&#95;` for an underscore, so the text cannot become a link, a tag or a second item. A middle dot (`·`) separates the fields of the line, so one inside a field is written as `&#183;`. Rendered Markdown and [`faber preview render`](#faber-preview-render) show the characters that were typed.
 
 The final checks in the last section of a plan have no ID. Tick them by hand after the integrated verification.
 
@@ -270,11 +271,9 @@ The selector follows [`faber status`](#faber-status). If a slug matches several 
 | `#evidence` | The plan's evidence sections in source order |
 | `#review` | The evaluations, including pending drafts and findings at each revision |
 
-**Every view contains the entire spec.** Check the contents before sharing the file. Open **Sources** to inspect the included paths, SHA-256 digests, diagnostics and generation time. An incomplete record stays readable even when Faber cannot establish a total or a relationship. The navigation uses the specs template language. Record text stays in its original language. Links, images and HTML inside a record are inert. Mermaid appears as code.
+**Every view contains the entire spec.** Check the contents before sharing the file. Open **Sources** to inspect the included paths, SHA-256 digests, diagnostics and generation time. An incomplete record stays readable even when Faber cannot establish a total or a relationship. The navigation uses the specs template language. Record text stays in its original language. The title of the page is the first heading of the first record, as written. Links, images and HTML inside a record are inert. Mermaid appears as code.
 
 To refresh, run the same command again and reload. Faber replaces the dated file atomically. Reloading alone shows the earlier snapshot. [Workspace cleanup](../project/workspace.md) removes it.
-
-A writing command of Faber that runs at the same moment makes this one wait, for up to half a second. If the other command is still writing after that, this one fails and asks to be run again.
 
 ### faber preview check
 
