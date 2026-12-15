@@ -155,7 +155,8 @@ install-govulncheck: check-go ## Install govulncheck at the pinned version
 .PHONY: install-agent-browser
 install-agent-browser: ## Install agent-browser at the pinned version (needs npm)
 	@command -v npm >/dev/null 2>&1 || { echo "error: npm is not installed (required for make install-agent-browser)"; exit 1; }
-	npm install --global agent-browser@$(AGENT_BROWSER_VERSION)
+	@# The package needs no install script: its launcher finds the native binary on the first run.
+	npm install --global --ignore-scripts agent-browser@$(AGENT_BROWSER_VERSION)
 
 .PHONY: tidy
 tidy: check-go ## Tidy go.mod and go.sum
