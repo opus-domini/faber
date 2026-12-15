@@ -22,7 +22,7 @@ Each record of a spec has one word. The skill that writes it, the command that a
 | Plan | `faber-plan` | `faber plan` | `plan.md` |
 | Review | `faber-review` | `faber review` | `review.md` |
 
-Every record keeps the four actions of [ADR 0006](0006-consistent-artifact-commands.md). Its `new` adds the record to a spec that exists and never starts one. `faber spec new` already writes the draft of the requirements, so `faber requirements new` serves a spec that has none. `faber status` reads a spec as a whole for terminal and JSON output. [ADR 0011](0011-offline-spec-snapshots.md) describes the additional offline view of the same inspection.
+Every record keeps the four actions of [ADR 0006](0006-consistent-artifact-commands.md). Its `new` adds the record to a spec that exists and never starts one. `faber spec new` already writes the draft of the requirements, so `faber requirements new` serves a spec that has none. `faber status` reads a spec as a whole for terminal and JSON output. [ADR 0011](0011-offline-spec-snapshots.md) describes the snapshot, a second reading of the same inspection.
 
 A skill that writes no record keeps the name of its activity: `faber-implement`, `faber-docs`, `faber-preview` and `faber-challenge`.
 

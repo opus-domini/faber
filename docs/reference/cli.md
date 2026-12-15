@@ -36,7 +36,7 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | [`faber review reassess`](#faber-review-reassess) | Append a new evaluation to a review. |
 | [`faber adr`](#faber-adr) | Create, list, read and check architecture decisions. |
 | [`faber docs`](#faber-docs) | Set up, check and serve the documentation portal. |
-| [`faber preview render`](#faber-preview-render) | Read the records of a spec in one offline HTML file. |
+| [`faber preview render`](#faber-preview-render) | Write the snapshot of a spec: its records in one HTML file that works offline. |
 | [`faber preview check`](#faber-preview-check) | Check a disposable HTML preview. |
 | [`faber work`](#faber-work) | Prepare `.work/` in a new clone, or remove `.work/tmp/`. |
 | `faber version` · `faber completion <shell>` | Print the version, or a completion script for bash, zsh or fish. |
@@ -202,6 +202,8 @@ Checks or unchecks plan items and appends one line under `## Evidence`, at the e
 | `--revision <text>` | Yes | What was verified: a commit, or `working-diff` for uncommitted work. |
 | `--dry-run` | No | Show the edit without writing. |
 
+The phase, the revision and the evidence are stored as typed. `record` writes Markdown and HTML markup as character references, such as `&#95;` for an underscore, so the text cannot become a link, a tag or a second item. A middle dot (`·`) separates the fields of the line, so one inside a field is written as `&#183;`. Rendered Markdown and [`faber preview render`](#faber-preview-render) show the characters that were typed.
+
 The final checks in the last section of a plan have no ID. Tick them by hand after the integrated verification.
 
 ### faber review reassess
@@ -254,7 +256,9 @@ faber preview render <id-or-slug> [--dry-run]
 faber preview render expire-stale-reservations
 ```
 
-Open the printed `file://` URL in a browser. Faber writes one offline page under `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html`. It starts no server or browser and needs no documentation portal. In a fresh clone, run [`faber work prepare`](#faber-work) once. Use `--dry-run` to check the selection, workspace and destination and print only the project-relative path.
+A **preview** is disposable HTML under `.work/tmp/previews/`, and there are two. A **snapshot** is the preview this command writes from the records of a spec. A **mockup** is a preview that a person or an agent writes to show a proposal the records do not hold. [`faber preview check`](#faber-preview-check) verifies either one.
+
+Open the printed `file://` URL in a browser. Faber writes the snapshot, one HTML file that needs no network, to `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html`. It starts no server or browser and needs no documentation portal. In a fresh clone, run [`faber work prepare`](#faber-work) once. Use `--dry-run` to check the selection, workspace and destination and print only the project-relative path.
 
 The selector follows [`faber status`](#faber-status). If a slug matches several dates, supply the full ID. To start in a specific view, append a fragment to the URL.
 
@@ -268,7 +272,9 @@ The selector follows [`faber status`](#faber-status). If a slug matches several 
 
 **Every view contains the entire spec.** Check the contents before sharing the file. Open **Sources** to inspect the included paths, SHA-256 digests, diagnostics and generation time. An incomplete record stays readable even when Faber cannot establish a total or a relationship. The navigation uses the specs template language. Record text stays in its original language. Links, images and HTML inside a record are inert. Mermaid appears as code.
 
-To refresh, run the same command again and reload. Faber replaces the dated file atomically. Reloading alone shows the earlier snapshot. [Workspace cleanup](../project/workspace.md) removes the page.
+To refresh, run the same command again and reload. Faber replaces the dated file atomically. Reloading alone shows the earlier snapshot. [Workspace cleanup](../project/workspace.md) removes it.
+
+A writing command of Faber that runs at the same moment makes this one wait, for up to half a second. If the other command is still writing after that, this one fails and asks to be run again.
 
 ### faber preview check
 

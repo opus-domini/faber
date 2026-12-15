@@ -12,7 +12,7 @@ import (
 func newRenderCmd() *cobra.Command {
 	var dryRun bool
 	cmd := &cobra.Command{
-		Use: "render <id-or-slug>", Short: "Write one offline snapshot of a spec and print its file URL",
+		Use: "render <id-or-slug>", Short: "Write the snapshot of a spec and print its file URL",
 		Long: "Render every available record of a spec into one local HTML file.\n" +
 			"Rerun and reload the same URL to see changes. The file includes the full\n" +
 			"Markdown even when opened at #plan or #review. No browser or server starts.",

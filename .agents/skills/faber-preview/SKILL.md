@@ -1,15 +1,17 @@
 ---
 name: faber-preview
-description: Shows existing specs, plan progress, evidence and review history with faber preview render. Builds a separate offline HTML mockup when a person wants to compare proposed designs or interactions. Leaves code, specs and docs untouched.
+description: Shows an existing spec, with plan progress, evidence and review history, as the snapshot faber preview render writes. Builds a separate mockup when a person wants to compare proposed designs or interactions. Leaves code, specs and docs untouched.
 ---
 
 # Faber Preview
+
+A preview is disposable HTML under `.work/tmp/previews/`. A snapshot is the preview the CLI writes from the records of a spec. A mockup is the preview you write to show a proposal the records do not hold.
 
 Read the project instructions. Use `faber status` to find a dated ID if needed. Keep previews disposable and local to this checkout. Never read or write `.work/notes/`. Leave product code, tests, `specs/`, `docs/`, branches and commits untouched. Do not start a server.
 
 ## Read existing work
 
-When asked to read a spec, follow a plan, inspect evidence or see a review, use the built-in view.
+When asked to read a spec, follow a plan, inspect evidence or see a review, render the snapshot.
 
 ```sh
 faber preview render <id-or-slug>
@@ -46,4 +48,4 @@ For proposed screens, alternative flows, CLI examples or architecture diagrams, 
 
 ## Keep Markdown authoritative
 
-Never promote preview HTML to `specs/` or `docs/`. Implementation must use the recorded decisions and never copy prototype code or read preview files as requirements. Workspace cleanup removes the previews.
+Never promote preview HTML to `specs/` or `docs/`. Implementation must use the recorded decisions and never copy code from a preview or read one as requirements. Workspace cleanup removes the previews.

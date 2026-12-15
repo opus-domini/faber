@@ -78,7 +78,7 @@ test-portal: check-go ## Check a new portal and a customized one with agent-brow
 	./scripts/test-portal.sh
 
 .PHONY: test-preview
-test-preview: build ## Exercise an offline spec snapshot with agent-browser
+test-preview: build ## Exercise the snapshot of a spec offline with agent-browser
 	./scripts/test-preview.sh
 
 .PHONY: test-upgrade

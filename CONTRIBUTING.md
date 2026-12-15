@@ -45,7 +45,7 @@ Faber asks for process in proportion to risk. So does this repository.
 | `make docs-serve` | Serve the documentation at `http://127.0.0.1:3000`. |
 | `make ci-full` | `ci-fast` plus the upgrade exercises and the vulnerability scan. Needs Bash and Python 3. |
 | `make versions-check` | Compare every pinned version and its advisories with their sources. Reaches the network. |
-| `make test-preview` | Open an isolated copy of an offline spec with `agent-browser`. Exercise a dense checklist, keyboard navigation, language settings and regeneration. |
+| `make test-preview` | Open an isolated copy of a snapshot with `agent-browser`. Exercise a dense checklist, keyboard navigation, language settings and regeneration. |
 | `make test-portal` | Create a portal in a temporary repository and use it in a browser, with [`agent-browser`](https://github.com/vercel-labs/agent-browser). |
 
 `make help` lists every target. Disposable output goes under `.work/tmp/`, never at the repository root.

@@ -19,8 +19,8 @@ your-project/
 | You have… | Put it in… |
 |---|---|
 | A test log, a coverage profile, a benchmark result | `.work/tmp/` |
-| An [offline spec snapshot](../reference/cli.md#faber-preview-render) | `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html` |
-| An HTML mockup to look at before approving | `.work/tmp/previews/` |
+| The [snapshot of a spec](../reference/cli.md#faber-preview-render) | `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html` |
+| A mockup to look at before approving | `.work/tmp/previews/` |
 | A repository cloned to compare approaches | `.work/refs/` |
 | A to-do list or a private thought | `.work/notes/` |
 | A diagram of a design under discussion | Mermaid, inside `requirements.md` or `plan.md` |
