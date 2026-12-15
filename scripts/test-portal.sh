@@ -391,7 +391,7 @@ if [ ! -s "$work/late.port" ]; then
 	printf 'The server of the late language did not start.\n' >&2
 	exit 1
 fi
-printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n\n?> Uma nota do time.\n\n!> Um aviso do time.\n\n> [!WARNING]\n> Um alerta do time.\n\n```\nsem linguagem\n```\n' >"$project/docs/exemplo.md"
+printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n\n?> Uma nota do time.\n\n!> Um aviso do time.\n\n> [!WARNING]\n> Um alerta do time.\n\n> ### Um título que abre a citação\n> O texto da citação.\n\n> [!NOTE]\n> ### Um título depois do rótulo\n> O texto da nota.\n\n```\nsem linguagem\n```\n' >"$project/docs/exemplo.md"
 cat >"$project/docs/index.html" <<'EOF'
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -477,6 +477,17 @@ browser eval '
 	// A callout written as on GitHub says its kind in the language of the site, and a block
 	// that names no language has no label.
 	expect("label of a callout", document.querySelector(".markdown-section div.callout.warning > .callout-label").textContent, "Aviso");
+	// A quote starts at its first line. A heading that opens it, or that follows the label of
+	// a callout, keeps none of the space it has above it on the page.
+	const opening = document.querySelector(".markdown-section blockquote > h3:first-child");
+	const quote = opening.parentElement;
+	const inside = opening.getBoundingClientRect().top - quote.getBoundingClientRect().top - parseFloat(getComputedStyle(quote).paddingTop) - parseFloat(getComputedStyle(quote).borderTopWidth);
+	if (Math.abs(inside) > 0.5) throw Error("a heading that opens a quote sits " + inside + " px below its first line");
+	const label = document.querySelector(".markdown-section div.callout.note > .callout-label");
+	const after = label.nextElementSibling;
+	expect("what follows the label of a note", after.tagName, "H3");
+	const gap = after.getBoundingClientRect().top - label.getBoundingClientRect().bottom - parseFloat(getComputedStyle(label).marginBottom);
+	if (Math.abs(gap) > 0.5) throw Error("a heading after the label of a callout sits " + gap + " px below it");
 	expect("label of a block without a language", document.querySelector("pre[data-lang=\"markup\"] .code-block-lang").textContent, "");
 	expect("team label", document.querySelector(".search input").placeholder, "Procurar");
 	expect("shipped label beside it", window.$docsify.search.noData, "Nenhum resultado encontrado");
