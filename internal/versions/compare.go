@@ -265,7 +265,7 @@ func decide(l Listed, answer Answer, advisories []Advisory, fixed string, now ti
 	}
 	row.Notes = append(row.Notes, waitingNotes(l.Version(), like, counts, fixed, waiting)...)
 	if h := l.Hold; h != nil && row.State == Behind && bare(h.Version) == written {
-		held, note := h.at(now, len(advisories) > 0)
+		held, note := h.at(now, l.Entry.Browser && len(advisories) > 0)
 		if held {
 			row.State = Held
 		}
@@ -309,7 +309,8 @@ func counting(answer Answer, written, fixed string, now time.Time) (counts strin
 }
 
 // at says whether a hold still keeps its entry at one moment, and the note
-// that goes with the answer. A hold never covers an advisory.
+// that goes with the answer. A hold never covers an advisory that affects
+// what the browser loads.
 func (h Hold) at(now time.Time, advisory bool) (held bool, note string) {
 	until, err := time.Parse(time.DateOnly, h.Until)
 	switch {
