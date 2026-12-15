@@ -107,6 +107,9 @@ Read only.
 	if string(req.Source) != body || req.Digest != fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(body))) || req.Path != folder+"requirements.md" || len(req.Criteria) != 1 {
 		t.Fatalf("mismatched inspection: %v", req.Report)
 	}
+	if req.Title != "Example" || data[spec.Research].Title != "" || data[spec.Plan].Title != "" {
+		t.Errorf("titles: %q, %q, %q", req.Title, data[spec.Research].Title, data[spec.Plan].Title)
+	}
 	old := data[spec.Research]
 	if data[spec.Plan].State != markdown.Absent || string(old.Source) != legacy || len(old.Issues) != 1 || !old.InvalidUTF8 || req.InvalidUTF8 || old.Digest != fmt.Sprintf("sha256:%x", sha256.Sum256(old.Source)) {
 		t.Errorf("lost missing or unrecognized record: %q, %s", old.Source, old.Digest)
@@ -128,10 +131,15 @@ Read only.
 
 func TestUnreliableSnapshotLinks(t *testing.T) {
 	for _, state := range []string{markdown.Invalid, markdown.Partial, markdown.Unrecognized} {
-		doc := &spec.Document{Report: markdown.Report{State: state}, Items: []spec.Item{{ID: "M01.VAL01"}}, Milestones: []spec.Passage{{ID: "M01"}}, Evidence: []spec.Event{{Line: 10}}}
+		doc := &spec.Document{Report: markdown.Report{State: state}, Items: []spec.Item{{ID: "M01.VAL01"}}, Milestones: []spec.Passage{{ID: "M01"}}, Evidence: []spec.Event{{Line: 10}},
+			Evaluations: []spec.Evaluation{{Line: 2, Open: []string{"REV-001"}}}, Findings: []spec.Finding{{Passage: spec.Passage{ID: "REV-001", Line: 9}, Severity: "MAJOR"}}}
 		got, err := describe(doc)
 		if err != nil || len(got.Items)+len(got.Milestones)+len(got.Events) > 0 || got.State != state {
 			t.Fatalf("ambiguous plan: %+v %v", got, err)
+		}
+		// A draft at the end of a review keeps the earlier evaluations, so it keeps what they left open.
+		if kept := state == markdown.Partial; (len(got.Reviews) == 1) != kept || (len(got.Findings) == 1) != kept {
+			t.Fatalf("%s review: %d evaluations, %d findings", state, len(got.Reviews), len(got.Findings))
 		}
 	}
 }

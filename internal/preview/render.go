@@ -82,6 +82,7 @@ type record struct {
 	// JSON encodes bytes as base64, preserving even malformed Markdown verbatim.
 	Source      []byte         `json:"source_bytes"`
 	InvalidUTF8 bool           `json:"invalid_utf8,omitempty"`
+	Title       string         `json:"title,omitempty"`
 	HTML        string         `json:"html"`
 	Criteria    []spec.Passage `json:"criteria,omitempty"`
 	Milestones  []spec.Passage `json:"milestones,omitempty"`
@@ -90,6 +91,7 @@ type record struct {
 	Events      []spec.Event   `json:"events,omitempty"`
 	Sections    []spec.Section `json:"sections,omitempty"`
 	Reviews     []evaluation   `json:"reviews,omitempty"`
+	Findings    []spec.Finding `json:"findings,omitempty"`
 }
 
 type evaluation struct {
@@ -107,6 +109,7 @@ func describe(d *spec.Document) (record, error) {
 		r.Criteria, r.Milestones, r.Items, r.Final, r.Events = d.Declarations, d.Milestones, d.Items, d.Final, d.Evidence
 	}
 	r.InvalidUTF8 = !utf8.Valid(r.Source)
+	r.Title = d.Title()
 	body, err := formatRecord(r.Source, r.Criteria)
 	if err != nil {
 		return record{}, err
@@ -120,6 +123,7 @@ func describe(d *spec.Document) (record, error) {
 			ev.Revision = html.UnescapeString(ev.Revision)
 			r.Reviews = append(r.Reviews, evaluation{ev, ev.Results, ev.Complete})
 		}
+		r.Findings = d.Findings
 	}
 	return r, nil
 }

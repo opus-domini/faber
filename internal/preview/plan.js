@@ -43,7 +43,7 @@ function indexList(prefix) {
           "milestone",
           [
             span("mono", m.id),
-            span("clamp", m.text),
+            span("clamp", rich(m.text)),
             div("mini", marked(rows) + " / " + rows.length, progress(rows)),
           ],
           state.m === m.id,
@@ -142,7 +142,7 @@ function planView() {
     ),
     div(
       "grow",
-      el("h2", "row", m && span("badge blue mono", m.id), m?.text || labels.final),
+      el("h2", "row", m && span("badge blue mono", m.id), m ? span("", rich(m.text)) : labels.final),
       div("meta", ratio(list) + " · " + openCount(list)),
     ),
     button(
@@ -192,11 +192,16 @@ function planView() {
             reopen && span("badge amber", t("Reopened earlier", "Já reaberto")),
             held && span("badge amber", t("Waiting", "Aguardando")),
           ),
-          span("clamp", i.text),
+          span("clamp", rich(i.text)),
         ),
       ],
       i === current,
-      () => change({ item: i.id, ev: 0 }, "row-" + i.id),
+      () => {
+        change({ item: i.id, ev: 0 }, "row-" + i.id);
+        // In one column the detail sits below the whole list.
+        if (matchMedia("(max-width: 760px)").matches)
+          main.querySelector(".detail").scrollIntoView({ block: "nearest" });
+      },
       "row-" + i.id,
     );
   });
@@ -254,11 +259,11 @@ function itemDetail(i) {
       span("spacer"),
       src("plan", i.line, "item-line"),
     ),
-    excerpt(i.text, 2, "item-description"),
+    excerpt(rich(i.text), 2, "item-description"),
   );
   if (i.id.startsWith("final.")) return section;
   const acs = i.criteria || [];
-  const head = div("row trail-title", icon("trace"), el("strong", "", labels.evidence), span("spacer"));
+  const head = div("row trail-title", icon("evidence"), el("strong", "", labels.evidence), span("spacer"));
   for (const ac of acs) {
     head.append(
       button(
