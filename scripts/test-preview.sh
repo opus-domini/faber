@@ -32,15 +32,20 @@ return_from_view() {
 }
 browser set offline on
 browser set viewport 1440 900
+printf '<!-- faber:research v1 -->\n## 1. Summary\nResearch only.\n' >"$dir/research.md"
+render
+browser open "file://$project/$path"
+check 'document.querySelector("h1").textContent==="Check busy orders"' 'A record without a heading leaves the folder name as the title'
 cat >"$dir/research.md" <<'MD'
 <!-- faber:research v1 -->
-# Study
+# Research — the `queue` study
 ## 1. Summary
 Research only.
 MD
 render
-browser open "file://$project/$path"
+browser reload
 check 'document.querySelector("article").textContent.includes("Research only.")' 'Research alone'
+check '(h=>h.textContent==="The queue study" && h.querySelector("code").textContent==="queue")(document.querySelector("h1"))' 'The heading of the first record names the spec'
 browser open "file://$project/$path#plan"
 check 'document.querySelector(".view").textContent.includes("Absent")' 'Missing plan'
 cat >"$dir/requirements.md" <<'MD'
@@ -75,7 +80,7 @@ graph LR
 
 ## 3. Criteria
 - AC-01: One batch.
-- AC-02: Two batches.
+- AC-02: Two `batches` &amp; no &#95;gap&#95;.
 
 ## 4. Impact
 Orders only.
@@ -155,7 +160,9 @@ MD
 		for ((n=1;n<=tasks;n++)); do
 			mark=x
 			if [[ $i == 19 && $n == 9 ]]; then mark=" "; fi
-			printf -- '- [%s] M%s.TASK%02d: Collect sample %s.\n' "$mark" "$i" "$n" "$n"
+			text="Collect sample $n."
+			if [[ $i == 01 ]]; then text='Collect `sample` 1.'; fi
+			printf -- '- [%s] M%s.TASK%02d: %s\n' "$mark" "$i" "$n" "$text"
 		done
 		for ((n=1;n<=validations;n++)); do
 			mark=x ac=AC-02
@@ -202,6 +209,9 @@ for width in 1440 360; do
 	browser open "$copy#requirements"
 	check 'document.querySelector("article table") && document.querySelector("article blockquote") && document.querySelector(".language-mermaid") && !window.compromised && !document.querySelector("article a,article img, article script") && !performance.getEntriesByType("resource").length' 'Inert reader'
 	check 'document.querySelectorAll("#read-AC-01").length===1 && document.getElementById("read-AC-01").parentElement.textContent.includes("One batch.")' 'Trace only the inspected declaration'
+	check 'document.querySelector("h1").textContent==="Orders" && document.getElementById("book-plan").textContent==="plan.md" && document.getElementById("tab-plan").textContent==="Plan"' 'The record names the spec, and the reader names files'
+	check '(l=>l.scrollWidth<=l.clientWidth+1 && l.offsetHeight<30)(document.querySelector("#summary-review .label")) && !/Inter/.test(getComputedStyle(document.body).fontFamily)' 'Whole label in a typeface the system has'
+	check 'document.querySelector("li[data-criterion=AC-02]").textContent.startsWith("AC-02: Two batches & no _gap_.")' 'Criterion in the reader'
 	press read-AC-01
 	check 'document.querySelectorAll(".branch").length===2' 'Both declared validations'
 	return_from_view
@@ -216,7 +226,9 @@ for width in 1440 360; do
 	check '!document.querySelector("article").textContent.includes("Orders only")' 'Chapter isolation'
 	press tab-plan
 	check 'document.getElementById("summary-final").textContent.includes("2 open") && document.getElementById("summary-plan").textContent.includes("11 open")' 'Separate totals'
+	check '(b=>b.textContent==="Focus" && b.getAttribute("aria-pressed")==="false" && document.querySelector(".intro"))(document.getElementById("focus"))' 'Focus off'
 	press focus
+	check '(b=>b.textContent==="Focus" && b.getAttribute("aria-pressed")==="true" && !document.querySelector(".intro"))(document.getElementById("focus"))' 'Focus keeps its name when pressed'
 	press filter-true
 	prefix=choose
 	if [[ $width == 360 ]]; then prefix=picker; press index-open; fi
@@ -242,9 +254,13 @@ for width in 1440 360; do
 		press "row-M19.CLOSE0$n"
 		check 'document.querySelector(".detail").textContent.includes("Close sample '"$n"'.") && !document.querySelector(".steps")' 'Each closure opens independently'
 	done
+	if [[ $width == 360 ]]; then
+		check '(b=>b.scrollHeight<=b.clientHeight+1)(document.querySelector(".checklist .scroll")) && (r=>r.top<innerHeight-40 && r.bottom>0)(document.querySelector(".detail").getBoundingClientRect())' 'One column: the list scrolls with the page and the detail follows the selection'
+	fi
 	press group-VAL
 	press row-M19.VAL06
 	check 'document.querySelector(".reason").textContent.includes("Try the last validation") && document.documentElement.scrollWidth<=innerWidth' 'Independent detail'
+	check 'document.querySelector(".trail-title path").getAttribute("d")===document.querySelector("#tab-evidence path").getAttribute("d") && [...document.querySelectorAll("main *")].every(n=>Number.isInteger(parseFloat(getComputedStyle(n).fontSize)))' 'Evidence icon and whole type sizes'
 	press event-line
 	check 'document.querySelector(".highlight").textContent.includes("Reopened M19.VAL06")' 'Source line'
 	browser press Escape
@@ -284,6 +300,9 @@ for width in 1440 360; do
 	check 'document.querySelector(".detail").textContent.includes("M01.VAL01") && document.querySelector(".reason").textContent.includes("Mention M01.CLOSE01")' 'Batched completion in the plan'
 	return_from_view
 	visible_focus '.entry[open] button[id$="M01.VAL01"]'
+	if [[ $width == 1440 ]]; then
+		check '[".entry[open] p",".note p"].every(s=>(w=>w>300 && w<800)(document.querySelector(".log "+s).getBoundingClientRect().width))' 'Evidence keeps the measure of the reader'
+	fi
 	press tab-review
 	check 'Array.from(document.querySelectorAll(".revision")).map(x=>x.innerText).every((s,i)=>s.includes(["APPROVED","CHANGES_REQUESTED","PENDING"][i])) && document.querySelectorAll(".revision").length===3' 'Same-day evaluations'
 	press review-0
@@ -293,10 +312,13 @@ for width in 1440 360; do
 	press review-read
 	check 'document.querySelector("article").textContent.includes("Last paragraph") && document.documentElement.scrollWidth<=innerWidth' 'Complete review'
 	browser open "$copy#trace?ac=AC-02"
+	check '(p=>p.textContent==="Two batches & no _gap_." && p.querySelectorAll("code").length===1 && p.querySelector("code").textContent==="batches")(document.querySelector(".ac .excerpt p"))' 'A passage reads as it does in the reader'
 	press node-M19.VAL06
 	check 'document.querySelector(".inspector").innerText.includes("M19.VAL06") && document.querySelector(".inspector > .row").getBoundingClientRect().top>=0 && document.querySelector(".inspector > .row").getBoundingClientRect().bottom<=innerHeight' 'Selected passage must stay visible at the end of a large tree'
 	browser open "$copy#plan?item=M19.VAL99"
 	check 'document.querySelector(".view .notice").textContent.includes("M19.VAL99") && document.querySelector(".checklist")' 'Stale item'
+	browser open "$copy#plan?item=M01.TASK01"
+	check '(row=>row.querySelector("code").textContent==="sample" && row.textContent.endsWith("Collect sample 1.") && document.querySelector(".detail .excerpt code").textContent==="sample")(document.getElementById("row-M01.TASK01"))' 'Code span in a plan passage'
 done
 
 # An edit is invisible until publication, even if the browser reloads.
@@ -345,11 +367,22 @@ render
 browser open "file://$project/$path#trace?ac=AC-01"
 browser reload
 check 'document.querySelector("#summary-review").innerText.includes("base 1111111 to head 2222222") && document.querySelector("#summary-review").innerText.includes("0 open at review")' 'Clean approval still names the revision'
-sed 's/^None\.$/### REV-001: Naming [MINOR]\n\nClarify the batch name./' "$work/approved.md" >"$dir/review.md"
+sed 's/^None\.$/### REV-001: Rename `batch` [MINOR]\n\nClarify the batch name./' "$work/approved.md" >"$dir/review.md"
 cli review check "$id"
 render
 browser reload
 check '["#summary-review","#open-findings","#revision-0"].every(s=>document.querySelector(s).innerText.includes("base 1111111 to head 2222222") && document.querySelector(s).innerText.includes("REV-001"))' 'Keep both ends of the range'
+# An open finding is named, graded and one step from its passage.
+press tab-review
+check '(f=>["REV-001","MINOR","Rename batch"].every(s=>f.innerText.includes(s)) && f.querySelector("code").textContent==="batch")(document.querySelector(".review .finding"))' 'An open finding shows its severity and title'
+press finding-line-REV-001
+check 'document.querySelector(".highlight").textContent==="### REV-001: Rename `batch` [MINOR]"' 'Finding source line'
+browser press Escape
+press finding-REV-001
+check '(a=>a.includes("Clarify the batch name.") && !a.includes("All orders."))(document.querySelector("article").textContent)' 'A finding opens as a chapter of the review'
+press back
+check 'document.activeElement.id==="finding-REV-001"' 'Return to the finding'
+browser open "file://$project/$path#trace?ac=AC-01"
 cp "$work/approved.md" "$dir/review.md"
 cat >>"$dir/review.md" <<'MD'
 ## Re-evaluation (2026-01-05)
@@ -369,14 +402,14 @@ check 'document.querySelector("article").innerText.includes("AC-02: PENDING") &&
 
 # Use the real writer through to the visible passage. The separator can appear
 # in any field and should never change the metadata or truncate the reason.
-cli plan record "$id" --done M19.VAL06 --expect "sha256:$digest" --phase 'local · integration' --revision 'base · head' --evidence 'repeat · only' >/dev/null
+cli plan record "$id" --done M19.VAL06 --expect "sha256:$digest" --phase 'local · integration' --revision 'base · head' --evidence 'repeat · `only`' >/dev/null
 printf 'Old plan, caf\351\n' >"$dir/research.md"
 original="$(cli research show "$id" | base64)"
 render
 browser open "file://$project/$path#plan?item=M19.VAL06"
 browser reload
 press next-event
-check 'document.querySelector(".reason .meta").textContent.endsWith("local · integration · base · head") && document.querySelector(".reason p").textContent==="repeat · only"' 'Round trip evidence boundaries'
+check 'document.querySelector(".reason .meta").textContent.endsWith("local · integration · base · head") && document.querySelector(".reason p").textContent==="repeat · `only`" && !document.querySelector(".reason code")' 'Round trip evidence boundaries, with the text as it was typed'
 browser open "file://$project/$path#research"
 check "document.querySelector('.view .encoding summary').innerText.includes('Invalid UTF-8') && document.querySelector('.view .encoding code').textContent==='$original'" 'Show the original bytes alongside the decoding warning'
 press markdown
@@ -387,4 +420,20 @@ render
 browser open "file://$project/$path#requirements"
 browser reload
 check 'document.documentElement.lang==="pt-BR" && document.getElementById("tab-plan").textContent==="Plano" && document.querySelector("article").textContent.includes("Reduce wait time")' 'Language'
+
+# A spec that predates the format is a reader of Markdown. The page says so once.
+old=2026-01/06-fila-de-pedidos
+mkdir -p "$project/specs/$old"
+printf '# Fila de pedidos\n\nReduzir a espera.\n\n- AC-01: Um lote.\n' >"$project/specs/$old/requirements.md"
+printf '# Plano da fila\n\n- [ ] Medir.\n' >"$project/specs/$old/plan.md"
+cli preview render "$old" >/dev/null
+for width in 1440 360; do
+	browser set viewport "$width" 900
+	browser open "file://$project/.work/tmp/previews/$old/index.html"
+	check 'document.querySelector("h1").textContent==="Fila de pedidos" && !document.querySelector(".metric") && (document.querySelector(".intro").innerText.match(/reconhec/gi)||[]).length===1 && document.documentElement.scrollWidth<=innerWidth' 'An unrecognized spec states its condition once'
+	check 'document.getElementById("book-plan").textContent==="plan.md" && document.querySelector(".toc .meta").textContent==="Não reconhecido"' 'State in Portuguese'
+	check '(d=>d.lang==="en" && d.closest(".panel").querySelector("p.meta").textContent.includes("em inglês"))(document.querySelector(".view .diagnostic span[lang]"))' 'Diagnostics are marked as English'
+	press tab-plan
+	check 'document.querySelector(".view").innerText.includes("Não reconhecido") && document.getElementById("go-read")' 'The plan tab leads to the record'
+done
 printf 'Offline preview verified at both widths.\n'

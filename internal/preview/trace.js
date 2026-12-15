@@ -59,7 +59,7 @@ function traceView() {
       span("spacer"),
       mode,
     ),
-    excerpt(ac.text, 3, "criterion-text"),
+    excerpt(rich(ac.text), 3, "criterion-text"),
   );
   const tree = div(
     "tree" + (state.text ? " textual" : ""),
@@ -82,7 +82,7 @@ function traceView() {
         "node",
         [
           div("row", span("mono violet", i.id), span("spacer"), mark(i)),
-          span("", milestones.find((m) => i.id.startsWith(m.id + ".")).text),
+          span("", rich(milestones.find((m) => i.id.startsWith(m.id + ".")).text)),
         ],
         active && !event,
         chooseNode,
@@ -118,7 +118,7 @@ function traceView() {
             span("spacer"),
             src("plan", selected.line, "validation-line"),
           ),
-          el("p", "", selected.text),
+          el("p", "", rich(selected.text)),
         );
     inspector.append(
       div("row pad", span("mono violet", selected.id), event && span("meta", "· L" + event.line)),

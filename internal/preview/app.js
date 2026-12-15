@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const main = document.querySelector("main"),
   dialog = document.querySelector("dialog");
 const { id, time } = document.body.dataset;
+const stamp = time.replace("T", " · ").replace(/(:\d\d)([+-]|Z)/, " $2");
 const utf8 = new TextDecoder("utf-8", { ignoreBOM: true });
 function decode(encoded) {
   return utf8.decode(Uint8Array.from(atob(encoded), (ch) => ch.charCodeAt(0)));
@@ -15,7 +16,8 @@ const criteria = requirements.criteria || [],
   milestones = plan.milestones || [],
   items = plan.items || [],
   events = plan.events || [],
-  reviews = review.reviews || [];
+  reviews = review.reviews || [],
+  raised = review.findings || [];
 const final = (plan.final || []).map((item, i) => ({ ...item, id: "final." + (i + 1) }));
 const latest = reviews.at(-1);
 const pt = document.documentElement.lang === "pt-BR";
@@ -38,7 +40,7 @@ const labels = {
   absent: t("Absent", "Ausente"),
   partial: t("Partial", "Parcial"),
   invalid: t("Invalid", "Inválido"),
-  unrecognized: t("Unrecognized", "Desconhecido"),
+  unrecognized: t("Unrecognized", "Não reconhecido"),
 };
 const icons = {
   read: "M12 5Q7 2 2 4v16q5-2 10 0 5-2 10 0V4q-5-2-10 1v15",
@@ -73,6 +75,30 @@ function el(tag, cls, ...parts) {
   return node;
 }
 const div = (cls, ...children) => el("div", cls, ...children);
+// A passage of a record is Markdown. Outside the reader it is text, so the two
+// things a reader meets in every plan are handled here: code spans, and the
+// character references that Markdown resolves everywhere else.
+const reference = /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|(amp|lt|gt|quot|apos));/gi;
+const named = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+function resolve(text) {
+  return text.replace(reference, (whole, decimal, hex, name) => {
+    if (name) return named[name.toLowerCase()];
+    const code = decimal ? Number(decimal) : parseInt(hex, 16);
+    return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : whole;
+  });
+}
+// resolved marks a field whose references the inspection already resolved.
+function rich(text, resolved = false) {
+  const plain = resolved ? (s) => s : resolve;
+  const parts = [];
+  let at = 0;
+  for (const span of text.matchAll(/(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)/g)) {
+    parts.push(plain(text.slice(at, span.index)), el("code", "", span[2]));
+    at = span.index + span[0].length;
+  }
+  parts.push(plain(text.slice(at)));
+  return parts;
+}
 const span = (cls, ...children) => el("span", cls, ...children);
 function key(node, id) {
   node.id = id;
@@ -217,7 +243,6 @@ function header() {
     (v) => (document.documentElement.dataset.theme = v),
     "theme",
   );
-  const stamp = time.replace("T", " · ").replace(/(:\d\d)([+-]|Z)/, " $2");
   const brand = button("brand", [span("anvil"), "FABER"], () => visit(home, { focus: false }), "brand");
   document
     .querySelector("header")
@@ -249,14 +274,7 @@ function metric(kind, headline, sub, ico = kind) {
   return button(
     "metric",
     [
-      div(
-        "row muted",
-        icon(ico),
-        labels[kind],
-        kind === "review" && latest && findings(latest),
-        span("spacer"),
-        "↗",
-      ),
+      div("row muted", icon(ico), span("label", labels[kind]), span("spacer"), "↗"),
       el("strong", "", headline),
       div("row meta", sub),
     ],
@@ -277,11 +295,44 @@ function progress(list, segments = false) {
   return bar;
 }
 function overview() {
-  const title = id
-    .slice(11)
-    .replaceAll("-", " ")
-    .replace(/^./, (c) => c.toUpperCase());
-
+  // The first record names the spec. The folder name stands in for a record without a heading.
+  const title = (records[first].title || id.slice(11).replaceAll("-", " ")).replace(/^./, (c) =>
+    c.toUpperCase(),
+  );
+  const heading = div(
+    "row",
+    el("h1", "", rich(title)),
+    span("spacer"),
+    button(
+      "link",
+      [icon("read"), t("Read", "Ler") + " " + labels[present("plan") ? "plan" : first].toLowerCase()],
+      () => read(present("plan") ? "plan" : first),
+      "read-plan",
+    ),
+  );
+  // A spec with no recognized record has nothing to count. Say so once.
+  if (kinds.filter(present).every((k) => records[k].state === "unrecognized"))
+    return div(
+      "intro",
+      heading,
+      purpose && el("p", "purpose", purpose),
+      button(
+        "notice",
+        [
+          icon("warning"),
+          span(
+            "grow",
+            t(
+              "Faber does not recognize the format of these records, so this page shows each one as written. Progress, trace and review links need the current format.",
+              "O Faber não reconhece o formato destes registros, então esta página mostra cada um como foi escrito. Progresso, rastreio e vínculos de revisão dependem do formato atual.",
+            ),
+          ),
+          t("Show diagnostics ↗", "Ver diagnósticos ↗"),
+        ],
+        sources,
+        "issues",
+      ),
+    );
   const summary = div(
     "summary panel",
     metric(
@@ -315,23 +366,15 @@ function overview() {
     metric(
       "review",
       latest ? verdict(latest) : labels[review.state],
-      latest ? [latest.phase, revisionLabel(latest)] : t("Review record", "Registro de revisão"),
+      latest
+        ? [findings(latest), latest.phase, revisionLabel(latest)]
+        : t("Review record", "Registro de revisão"),
     ),
   );
   const note = kinds.filter((k) => records[k].diagnostics?.length);
   return div(
     "intro",
-    div(
-      "row",
-      el("h1", "", title),
-      span("spacer"),
-      button(
-        "link",
-        [icon("read"), t("Read", "Ler") + " " + labels[present("plan") ? "plan" : first].toLowerCase()],
-        () => read(present("plan") ? "plan" : first),
-        "read-plan",
-      ),
-    ),
+    heading,
     purpose && el("p", "purpose", purpose),
     summary,
     note.length > 0
@@ -368,19 +411,22 @@ function draw() {
     "tabs",
     tabs.map((k) => toggle("tab", [icon(k), labels[k]], k === state.view, () => jump(k), "tab-" + k)),
   );
+  // The name stays. The pressed state says whether the overview is hidden.
+  const focus = toggle(
+    "link",
+    [icon("focus"), t("Focus", "Foco")],
+    state.focus,
+    () => change({ focus: !state.focus }),
+    "focus",
+  );
+  focus.title = t("Hide the overview above the tabs", "Ocultar o resumo acima das abas");
   const nav = el(
     "nav",
     "row",
     tabsBar,
     span("spacer"),
     origin && button("link", "← " + labels[origin.state.view], back, "back"),
-    toggle(
-      "link",
-      [icon("focus"), state.focus ? t("Overview", "Visão geral") : t("Focus", "Foco")],
-      state.focus,
-      () => change({ focus: !state.focus }),
-      "focus",
-    ),
+    focus,
   );
   const view = {
     plan: planView,

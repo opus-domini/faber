@@ -52,7 +52,7 @@ function sources() {
       ),
     ),
     el("code", "command", "faber preview render " + id),
-    el("p", "meta", time),
+    el("p", "meta", stamp),
   );
   kinds.forEach((k) => {
     const r = records[k];
@@ -74,10 +74,14 @@ function sources() {
   });
   modal(t("Snapshot sources", "Fontes da cópia"), body);
 }
+// A diagnostic is the line faber status prints, so it stays in English.
 function diagnostics(k) {
-  return (records[k].diagnostics || []).map((d) =>
-    button("diagnostic", [span("amber mono", "L" + d.line), span("", d.message)], () => source(k, d.line)),
-  );
+  const rows = (records[k].diagnostics || []).map((d) => {
+    const message = span("", d.message);
+    message.lang = "en";
+    return button("diagnostic", [span("amber mono", "L" + d.line), message], () => source(k, d.line));
+  });
+  return pt && rows.length ? [el("p", "meta", "Diagnósticos do faber status, em inglês:"), ...rows] : rows;
 }
 function unavailable(k) {
   return div(
@@ -145,7 +149,7 @@ function readView() {
     kinds.map((kind) =>
       toggle(
         "",
-        [labels[kind], !present(kind) && span("muted", labels.absent)],
+        [kind + ".md", !present(kind) && span("muted", labels.absent)],
         kind === k,
         () => change({ book: kind, chapter: 0 }),
         "book-" + kind,
@@ -213,7 +217,7 @@ function evidenceView() {
       if (!text.trim()) continue;
       const e = events.find((entry) => entry.line === l);
       if (!e) {
-        output.append(div("note", src("plan", l), el("p", "", text)));
+        output.append(div("note", src("plan", l), el("p", "", rich(text))));
         continue;
       }
       const row = key(
@@ -253,7 +257,10 @@ function evidenceView() {
   return output;
 }
 function revisionLabel(r) {
-  const label = span("mono clamp scope", r.revision || t("Missing revision", "Versão ausente"));
+  const label = span(
+    "mono clamp scope",
+    r.revision ? rich(r.revision, true) : t("Missing revision", "Versão ausente"),
+  );
   label.title = label.textContent;
   return label;
 }
@@ -282,6 +289,44 @@ function findings(r) {
     n ? "amber" : "muted",
     (n === 1 ? r.open_findings[0] : n) + t(" open at review", " em aberto na revisão"),
   );
+}
+function severity(f) {
+  return span("mono " + (["BLOCKER", "MAJOR"].includes(f.severity) ? "amber" : "muted"), f.severity);
+}
+// A finding is a chapter of the review. Read it there, with the way back.
+function readFinding(f) {
+  const chapters = [...article("review").querySelectorAll(":scope > h2,:scope > h3")];
+  const chapter = chapters.findIndex((h) => h.textContent.startsWith(f.id + ":")) + 1;
+  visit("read", { book: "review", chapter }, true);
+}
+function openFindings(r) {
+  const list = div(
+    "findings",
+    div(
+      "row",
+      el("h3", "", t("Open at this review", "Em aberto nesta revisão")),
+      span("count", r.open_findings.length),
+    ),
+  );
+  for (const code of r.open_findings) {
+    const f = raised.find((x) => x.id === code);
+    list.append(
+      f
+        ? div(
+            "finding",
+            div(
+              "row",
+              button("link", [icon("read"), f.id], () => readFinding(f), "finding-" + f.id),
+              severity(f),
+              span("spacer"),
+              src("review", f.line, "finding-line-" + f.id),
+            ),
+            el("p", "", rich(f.text)),
+          )
+        : div("finding", span("mono amber", code)),
+    );
+  }
+  return list;
 }
 function reviewView() {
   if (!reviews.length) return unavailable("review");
@@ -317,7 +362,7 @@ function reviewView() {
       span("spacer"),
       src("review", selected.line, "review-line"),
     ),
-    el("p", "", selected.revision || t("Missing revision", "Versão ausente")),
+    el("p", "", selected.revision ? rich(selected.revision, true) : t("Missing revision", "Versão ausente")),
     div("row", verdictBadge(selected, "badge"), findings(selected)),
     el(
       "p",
@@ -333,8 +378,7 @@ function reviewView() {
           ),
     ),
   );
-  if (selected.complete && selected.open_findings.length)
-    body.append(el("p", "amber", selected.open_findings.join(" · ")));
+  if (selected.complete && selected.open_findings.length) body.append(openFindings(selected));
   const results = selected.results || [];
   for (const r of results) {
     body.append(
@@ -347,7 +391,7 @@ function reviewView() {
           span("spacer"),
           src("review", r.line, "result-line-" + r.id),
         ),
-        el("p", "", r.text),
+        el("p", "", rich(r.text)),
       ),
     );
   }
