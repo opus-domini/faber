@@ -1,0 +1,179 @@
+<!-- faber:review v1 -->
+# Independent review — visualize engineering records
+
+> Draft · en · `specs/2026-12/15-visualize-engineering-records/review.md`
+> Requirements: `specs/2026-12/15-visualize-engineering-records/requirements.md`
+> Phase: local
+> Revision: 0c84b18ae18411276fb6deb4142f975715f6778e on codex/visualize-engineering-records, five commits over main at 1d8e565ad690eabfca191901933849dd2a960f90
+> Verdict: BLOCKED
+
+## 1. Executive Summary
+
+Five blockers and three major findings remain open. A reader can see an approval attached to the base of a change, an approval with no recorded revision, or the wrong revision for evidence written by Faber itself. These are sufficient reasons to withhold integration. The other findings concern missing diagnostics, lost navigation context and the fidelity of the embedded records.
+
+The two historical desktop examples worked at both requested sizes. The long history remained legible, each reopening opened its own passage, and selecting the lower branch stopped the highlight there. The findings below can be addressed within this design.
+
+## 2. Verification by Axis
+
+**Scope and method.** Reviewed `git diff 1d8e565...0c84b18`, 42 files, 4,144 additions and 112 deletions. The branch was clean and matched the pushed ref before the audit. The same HEAD, clean index, clean working tree and diff size were confirmed again before creating this report. I inspected the Make targets and scripts, ran `make ci-fast test-preview test-upgrade` on that checkout and exercised the built binary in a disposable project under `.work/tmp/`. Only copies of historical records and synthetic records were edited in that project. This is a local verification of the pushed commit. Remote CI, a release and an installation on the user's machine were outside this evaluation.
+
+**Requirements.** FR-01 through FR-04, FR-06, FR-10 and FR-13 through FR-15 worked in the exercised scenarios. FR-05 and FR-09 lose diagnostics, FR-07 can misstate evidence metadata, FR-08 and FR-11 lose review scope, and FR-11, FR-12 and FR-16 have navigation gaps. NFR-01, NFR-04 and NFR-05 held in the checks below. NFR-02, NFR-03 and NFR-06 need fixes. No catalog, server, automatic refresh or record editing was introduced by the renderer.
+
+**Architecture.** The CLI owns selection and output. The renderer consumes the inspected documents and uses the existing workspace and atomic write paths. The dependency rules pass. Reconstructing a revision from a free-form string and locating declarations by rendered list text both bypass information already available in the records.
+
+**Correctness.** Slug resolution, refusal paths, prediction, refresh, separate final checks and the ordinary same-day review sequence passed. The findings exercise values accepted by the real writer, incomplete input and browser interactions outside the scripted path.
+
+**Security and supply chain.** The patch uses the existing Markdown library and embeds the assets. I checked the inert node renderer, script hash, confined paths, symlink refusals, prepared workspace and mode `0600` for the output file. The copied snapshot worked offline. Hostile examples stayed readable and inert. No new external runtime, dependency pin, credential or binary in specs was found.
+
+**Tests.** Fast checks passed with zero lint issues, 92.3% Go statement coverage under the race detector and 6/6 repository checks. The browser and upgrade suites passed. Additional checks used `agent-browser` over `file://` and compared decoded records with `show` and SHA-256. The script at `scripts/test-preview.sh:20-23` focuses elements directly before pressing Enter. This tests activation but can hide missing focus and lost scroll position. The malformed-plan test at lines 265–277 checks the tile and reader without using the diagnostic buttons.
+
+**Documentation and operation.** Help, advertised capabilities, the managed skill, records guide, workspace guide, CLI reference, workflow and ADRs describe a complete, disposable file. The managed files matched their embedded copies. ADR 0011 remains Proposed. The promises about revision scope, original bytes and malformed inputs are stronger than the behavior observed below.
+
+## 3. AC Traceability
+
+- AC-01: PASS — `TestPreviewRender` selected the same dated file by slug from a subdirectory and by ID with `-C`, with consistent JSON and an encoded space and hash in the URL.
+- AC-02: PASS — `TestPreviewRender` checked ambiguous and unknown selectors, usage errors, error documents, preserved output and separate dated paths.
+- AC-03: PASS — `TestPreviewRender` checked dry runs before and after publication, missing URL, unchanged output and blocked destinations in both modes.
+- AC-04: PASS — `TestSnapshot`, `make test-preview` and the offline draft and four-record runs covered absent stages, research alone, all five fragments, reader formatting and the review ending. All four UTF-8 sources matched `show` byte for byte.
+- AC-05: PASS — The two-milestone browser case showed 4/6 marked, two open and two other open final checks. The fenced item was ignored. Open only showed M02.VAL01 in its group and the source opened line 28.
+- AC-06: FAIL — `TestPreviewFacts` and the browser kept the normal batch at lines 158, 159 and 169, both AC links and the prose-only exclusion. A legal phase shifted the recorded revision into the explanation and an example gained a duplicate trace target. See REV-003 and REV-008.
+- AC-07: PASS — `TestPreviewFacts` and `make test-preview` kept first, second and third in order with APPROVED, CHANGES_REQUESTED and PENDING. Both completed results opened their own explanations. REV-002 covers a different partial state.
+- AC-08: PASS — The palette snapshot showed 25/25, 4/4, local approval at 8456290 and REV-009 open at review. The correction at plan line 175 remained separate.
+- AC-09: FAIL — The browser agreed with `status` on partial, invalid and unrecognized plans and withheld totals. The plan panel replaced the diagnostic at line 140 or 1 with object text. See REV-004.
+- AC-10: FAIL — `TestSnapshot`, `TestPreviewFacts` and the browser refresh test passed for UTF-8. The embedded source of an unrecognized record failed to reproduce the advertised digest in REV-007.
+- AC-11: PASS — `TestSnapshot`, `TestEmbeddedPreview` and `make test-preview` covered inert examples, rejected remote prototypes, isolated file navigation offline and zero additional resource entries.
+- AC-12: PASS — `TestPreviewRender`, `TestPreparedWorkspace` and the safe filesystem tests covered preparation, policy, tracking, linked input and output, preserved previous output and unchanged status after cleanup. Publication uses a closed temporary file and atomic replacement.
+- AC-13: FAIL — Both widths and both languages ran. A keyboard user lost focus on return from the plan at both widths, and chapter selection moved focus outside the desktop viewport. See REV-005.
+- AC-14: PASS — `make test-upgrade` and contract checks verified the installed skill and update. The skill separates `#plan` from checked mockups. Help, capabilities and the existing workflow checks passed.
+- AC-15: FAIL — A four-record overview gave the base as the reviewed revision. A clean approval omitted the revision and a partial evaluation could claim approval without one. See REV-001 and REV-002.
+- AC-16: FAIL — Title search, all 19 choices, filtering, the selected validation and stale-target handling worked. The compact selector reset to the beginning after the return trip in REV-006.
+- AC-17: PASS — In latest-stable-versions, diagram and text showed M04.VAL03 and M05.VAL03. Only the latter reopened. At f0254f2 the AC-08 result was PASS and the verdict was CHANGES_REQUESTED.
+- AC-18: PASS — Keyboard selection of System, Light, Dark and System again with both device preferences changed the palette only in System. M19.VAL06, Open only, the diagram, source and return focus survived.
+- AC-19: PASS — `make test-preview` checked 8/9, 4/6 and 0/4, waiting closures, all four closure passages, the last validation and the separate 2/4 closure case at M17.
+- AC-20: PASS — At 1117 × 1279 and 1366 × 768, M05.VAL03 showed its history and reason at line 263. The source and AC-08 round trip restored focus. Repeated with filtered M19.VAL06 at line 171 and AC-01.
+- AC-21: PASS — `make test-preview` followed a marked item outside Open only and returned to the filtered rows. M01.CLOSE01 displayed both absences and no validation diagram.
+- AC-22: PASS — At both desktop sizes all seven M02.TASK03 events fit, the initial reason was line 173, and lines 139 and 175 were individually selectable. The last selection survived resizing.
+- AC-23: PASS — Both desktop sizes kept AC-12's one-event and five-event branches distinct. Lines 151 and 165 led to separate reasons. Text mode and the plan retained line 165. Three PASS results appeared alongside two change requests and one approval.
+
+## 4. Findings
+
+### REV-001: The overview can attribute approval to the base commit [BLOCKER]
+
+`internal/preview/records.js:241-243` takes the first hexadecimal word from the free-form revision. `internal/preview/app.js:297-303,333-350` uses it as the exclusive scope of the verdict when findings remain. `internal/preview/trace.js:143-155` repeats the shortened value.
+
+A four-record case with a recognized review, `Revision: base 1111111 to head 2222222`, APPROVED and one open MINOR showed “The verdict applies only to revision 1111111”. Trace also labeled the approval `1111111`. The full review correctly retained the range. With no open findings, the actual latest-stable-versions overview showed Approved and local without `69872f5`. A person presenting the summary can cite the wrong revision.
+
+Show the declared revision with the phase on every overview. Abbreviate only an unambiguous standalone identifier. Preserve the meaning of a range and make the whole description available. Assert the overview and Trace with a range and a clean approval.
+
+### REV-002: An unfinished evaluation appears approved without a revision [BLOCKER]
+
+`internal/preview/render.go:111-117` includes every evaluation in a partial review. `internal/preview/records.js:247-264,291-309` and `internal/preview/app.js:297-303` treat the verdict token as sufficient to show a completed decision.
+
+In a review with an APPROVED token, no Revision line and AC-02 still PENDING, `review check` reported a partial record with missing revision and result at lines 2 and 12. The overview and review detail said Approved and 0 open at review. Trace showed APPROVED with a blank revision. A separate partial-record notice did not identify which evaluation was incomplete.
+
+Carry completeness per evaluation from inspection. Keep the original tokens readable, label the incomplete evaluation as such and withhold its derived summary. Test a missing revision and an unfinished result alongside an earlier complete decision. Preserve the ordinary pending re-evaluation case.
+
+### REV-003: Writer-accepted metadata changes the meaning of evidence [BLOCKER]
+
+`internal/spec/edit.go:34-41` accepts a single-line phase or revision containing ` · `. `internal/spec/record.go:86,121-123` writes that separator literally. The new parser at `internal/spec/passages.go:70-90` splits at the first four separators.
+
+On the dense fixture, `plan record` accepted `--done M19.VAL06 --phase 'local · integration' --revision abc1234 --evidence 'repeat only'` with the current digest. In the rendered event at line 173, phase was `local`, revision was `integration` and the explanation was `abc1234 · repeat only`. The association survived but a developer reading the evidence lost the actual revision.
+
+Encode the separator in metadata when writing, using the existing literal encoding, and decode after splitting. Keep separators in the explanation intact. Add a round-trip test from the actual writer through the renderer for each field and their combination. Avoid assigning guessed metadata to ambiguous historical text.
+
+### REV-004: Unavailable views replace diagnostic links with object text [BLOCKER]
+
+`internal/preview/records.js:60-81` nests an array of diagnostic buttons inside a second array. `internal/preview/app.js:66-70` flattens one level, then the browser converts the remaining array to text.
+
+Open `#plan` for the dense fixture after replacing TASK09's text with a placeholder, duplicating M19.TASK08, or dropping the format marker. The three cases showed `[object HTMLButtonElement]` after Read record and zero diagnostic buttons inside the view. The expected lines were 140, 140 and 1. Sources retained the diagnostics, so the failure is specific to the unavailable view.
+
+Spread the diagnostic nodes into the list of children. In each malformed case, compare the panel text and line with `status`, activate the button and check the highlighted source. Include a record with several diagnostics.
+
+### REV-005: Keyboard return loses the active passage [BLOCKER]
+
+`internal/preview/records.js:204-235` rebuilds disclosure state from `state.ev` alone. A manually opened entry is absent from the state saved by `internal/preview/app.js:142-180`. The chapter handler at `internal/preview/records.js:151-154` also scrolls to the top after focus restoration.
+
+At both 360 and 1440 pixels in the palette example, open Evidence, expand line 139, Tab to M02.TASK03, press Enter and use the page's return control. The disclosure closed, focus landed on BODY and the next Tab went to Read plan. At 1440 × 900 in Requirements, Tab from chapter 9 to 10 and press Enter. The focused control moved from y=577 to y=983, outside the viewport.
+
+Restore expanded entries before focusing their links. Keep the selected chapter visible or focus its visible heading. Test actual Tab and Enter sequences, active element and bounding rectangles after the return, without re-focusing the expected destination in the test.
+
+### REV-006: Reopening the compact milestone selector loses its position [MAJOR]
+
+`internal/preview/plan.js:28-33,125-130` rebuilds the picker on every open. `internal/preview/app.js:142-149` tracks scroll positions only inside the main element. The modal list is outside it.
+
+At 360 × 900, use Open only and Tab from the search field to M19. The list scrolled to 781 px. Select M19, inspect VAL06, follow AC-01, return and reopen the index. M19 was still selected, but the list was back at 0 and its selected row started at y=1461, below the list bottom at y=749. Resuming near the end requires searching again.
+
+Retain picker position while the query is unchanged and bring the current milestone into view on first open. Extend `scripts/test-preview.sh:191-201` to reopen the selector after the trace round trip and check the selected row against the visible list bounds.
+
+### REV-007: Invalid UTF-8 silently breaks the source digest [MAJOR]
+
+`internal/spec/passages.go:11-12` returns the inspected bytes as a Go string. `internal/preview/render.go:97-102,131` serializes the string through JSON, which replaces invalid UTF-8 before the outer base64 encoding.
+
+For a legacy requirements file containing `Old plan, caf` followed by bytes `e9 0a`, `requirements show` and the advertised digest agreed on `934ce16d75cd192f61600c97fa7ddc896fa2afae97fb6348207d98e1212bfd1d`. The successfully rendered source ended in `ef bf bd 0a` and hashed to `3f5414a7e7b66aa9c01f04cca63ab6995c60b0aa4e0e5c8386f68c12dd95ee72`. The snapshot cannot supply the original bytes it claims to contain.
+
+Preserve source bytes losslessly through serialization, make decoding problems explicit in the reader and test the decoded source against `show` for malformed input. Keep independent records accessible.
+
+### REV-008: Example prose can steal the return link of a declared criterion [MAJOR]
+
+`internal/preview/records.js:168-176` matches rendered list text and ignores the declaration location known to `internal/spec/structure.go:63-89`.
+
+Add `- **AC-01**: Example only.` under Purpose, keeping `- AC-01: One batch.` under Criteria. The requirements and plan were both recognized. The reader produced two `read-AC-01` IDs. Opening Trace from the actual criterion and returning focused the example under Purpose.
+
+Use the inspected declaration's source location to identify the rendered item. Only that item should receive a trace button. Assert one unique target and keyboard return to the declaration in the presence of formatted examples.
+
+## 5. Recommended Next Steps
+
+Correct review scope and the writer-to-reader round trip first. Cover malformed records and navigation with failing cases that exercise the visible controls. Then rerun the fast gate, browser and upgrade suites and the two historical desktop checks. Reassess a distinct revision against all eight findings before integration.
+
+## Re-evaluation (2026-12-15)
+
+> Phase: local
+> Revision: Working diff b5868b25a5ad over 0c84b18
+> Verdict: APPROVED
+
+### Local verification
+
+All eight findings are resolved. All 23 criteria passed. No new findings were identified in the reviewed changes.
+
+The starting point was `0c84b18` on `codex/visualize-engineering-records`. I reviewed the uncommitted fixes, tests and plan evidence in `git diff --no-ext-diff --binary HEAD` with SHA-256 `b5868b25a5ad88d41f2c7f2b2e08e0c115d0e4a129933c27a9d474e026e8218d`. The product and test portion under `internal/` and `scripts/` had digest `e04f97eaacebf01e2decb2cf3e7d54aa5d8640e88fc8640bbd695a702376cb8f`. The only untracked file was this report. Its original digest was `64f8dda9cd53ea343095592e7f478a9bd1a61461dac9629a27dfb0655bee19de`. The starting status, diff and original report were unchanged when verification finished.
+
+`make ci-fast test-preview test-upgrade fuzz FUZZ_TIME=2s` passed. The race-enabled Go suite measured 92.4% coverage. Lint reported zero issues, all six repository checks passed and all seven fuzz targets ran. I also checked the changed shell script with ShellCheck and the embedded JavaScript with `node --check`. I replayed the historical cases and additional synthetic cases in an offline browser against freshly generated files.
+
+The domain inspector owns evaluation completeness and evidence boundaries. The renderer uses inspected locations, preserves the original bytes and keeps the public status fields unchanged. The offline, confined output path and inert reader still passed their checks. Help and documentation agree with the exercised workflow. This verdict covers the local working diff. Remote CI, publishing and installation were outside this review.
+
+### Previous findings
+
+- REV-001: RESOLVED — The summary, notice and Trace kept both ends of `base 1111111 to head 2222222` visible at 360, 1117, 1366 and 1440 px. The clean historical approval still showed 69872f5.
+- REV-002: RESOLVED — `TestPreviewFacts` isolated incomplete evaluations by missing revision, pending result and empty evidence. The browser retained the earlier approval, marked the unfinished evaluation Partial and withheld its verdict and totals. Both original tokens remained readable.
+- REV-003: RESOLVED — `TestEvidenceFieldBoundaries` and the real CLI round trip preserved literal separators. The decoded event retained phase `local · integration`, revision `abc1234` and text `repeat only`. The old ambiguous line kept its whole passage with no inferred revision.
+- REV-004: RESOLVED — `make test-preview` compared all diagnostic buttons against `status --json` for partial, duplicate and unknown formats, including multiple errors. Tab and Enter opened the highlighted line.
+- REV-005: RESOLVED — At 360 and 1440 px the palette example returned to the focused M02.TASK03 link in the expanded L139 entry. Tabbing from chapter 9 to 10 and pressing Enter focused a visible heading.
+- REV-006: RESOLVED — After 19 Tab presses in the compact list, M19 retained the same scroll offset and stayed inside the picker on return from Trace. A direct M19.VAL06 URL also placed the active milestone in view on first open.
+- REV-007: RESOLVED — The legacy sample ending in `e9 0a` reproduced digest `934ce16d75cd192f61600c97fa7ddc896fa2afae97fb6348207d98e1212bfd1d` from the embedded bytes. The reader and source view explained invalid UTF-8 and exposed the original bytes. Other records remained usable.
+- REV-008: RESOLVED — `TestSnapshot` verified the marker on the inspected declaration. With a formatted example in Purpose the browser found exactly one AC-01 target and restored keyboard focus there after Trace.
+
+### Acceptance criteria
+
+- AC-01: PASS — `TestPreviewRender` checked a subdirectory, `-C`, slug, dated ID, JSON and the encoded file URL with spaces and a hash.
+- AC-02: PASS — `TestPreviewRender` exercised ambiguous, unknown, missing and unsafe selectors, distinct outputs and failure documents.
+- AC-03: PASS — `TestPreviewRender` checked both dry-run states and refused blocked destinations without changing prior output.
+- AC-04: PASS — The draft, research-only and four-record cases covered absent stages and all five fragments. The four embedded sources matched `show`. The table, quotation, Mermaid source and final review paragraph remained readable.
+- AC-05: PASS — The two-milestone run showed 4/6 marked and two separate open final checks. Open only isolated M02.VAL01 in its group. Its source opened at L28. The fenced checkbox was excluded.
+- AC-06: PASS — `TestPreviewFacts` and browser navigation covered a shared validation, two branches, three ordered events in two sections and the prose-only exclusion. REV-003 and REV-008 now pass.
+- AC-07: PASS — The same-day approval, request for changes and draft retained their own scope, results and explanations. REV-002 also covers premature approval.
+- AC-08: PASS — The palette example kept 25/25, 4/4 and approval at 8456290 with REV-009 open. The L175 correction remained a plan event.
+- AC-09: PASS — All three unreliable plan states kept source text, omitted derived totals and provided the diagnostic links verified in REV-004.
+- AC-10: PASS — `TestSnapshot` and `TestPreviewFacts` checked time-only differences and replacement after inspection. Browser reload and regeneration preserved the expected revision. All four byte streams matched disk, `show` and `status` digests, including REV-007.
+- AC-11: PASS — `TestEmbeddedPreview` refused remote prototypes. The copied snapshot passed the guard and ran offline with inert markup and no extra resource entries.
+- AC-12: PASS — `TestPreparedWorkspace`, `TestPreviewRender` and filesystem tests passed preparation, Git policy, symlink, atomic output and cleanup checks.
+- AC-13: PASS — The keyboard and viewport regressions in REV-005 passed alongside the 360 and 1440 px browser suite. English and Brazilian Portuguese navigation preserved the original record language.
+- AC-14: PASS — `make test-upgrade`, managed file checks, command help, version capabilities and the documented workflow verified the installed guidance and CLI contracts.
+- AC-15: PASS — The four-record summary exposed purpose, stages, separate outstanding counts and the scope in REV-001. The chapter, focused plan and absent-stage cases passed.
+- AC-16: PASS — The 19-milestone case covered M17 title search, keyboard access to M19, filtering, focus, return position and a removed item. REV-006 verified the compact list.
+- AC-17: PASS — AC-08 had two branches, only M05.VAL03 reopened, and the text view agreed. The first evaluation kept PASS separate from CHANGES_REQUESTED at f0254f2.
+- AC-18: PASS — At both widths the keyboard cycled through the three themes under both device preferences. Only System followed changes. The diagram, source, filtered item and focus remained accessible.
+- AC-19: PASS — The dense milestone preserved 8/9, 4/6 and 0/4 under filtering, identified waiting closures and opened each passage. M17 retained its independent 2/4 closure state.
+- AC-20: PASS — At 1117 × 1279 and 1366 × 768 the M05.VAL03 reason and source at L263 were visible. The diagram returned to the original selection. The filtered M19.VAL06 round trip also passed.
+- AC-21: PASS — A marked validation outside Open only was identified and the filter restored. M01.CLOSE01 had neither inferred evidence nor a stale criterion diagram.
+- AC-22: PASS — Both desktop sizes fit all seven events of M02.TASK03. L173 remained the initial reason and keyboard selection of L139 and L175 survived the tested resize.
+- AC-23: PASS — AC-12 retained separate one-event and five-event branches and three evaluation scopes. The highlight stopped at the selected branch. L151 and L165 remained distinct, and L165 reopened in the plan after the text toggle.
