@@ -150,6 +150,8 @@ palette_js='
 	const shipped = { primaryColor: "#1e293b", primaryTextColor: "#f8fafc", primaryBorderColor: "#38bdf8", secondaryColor: "#1e1b4b", secondaryTextColor: "#f8fafc", secondaryBorderColor: "#818cf8", tertiaryColor: "#0f172a", tertiaryTextColor: "#cbd5e1", tertiaryBorderColor: "#475569", lineColor: "#94a3b8", textColor: "#e2e8f0", mainBkg: "#1e293b", nodeBorder: "#38bdf8", clusterBkg: "#0f172a", clusterBorder: "#334155", titleColor: "#f8fafc", edgeLabelBackground: "#0d1422", actorBkg: "#123650", actorBorder: "#51bded", actorTextColor: "#f8fafc", actorLineColor: "#475569", signalColor: "#94a3b8", signalTextColor: "#f8fafc", noteBkgColor: "#243448", noteTextColor: "#f8fafc", noteBorderColor: "#9baec7", labelBoxBkgColor: "#123650", labelBoxBorderColor: "#64748b", labelTextColor: "#f8fafc", loopTextColor: "#cbd5e1", activationBkgColor: "#302d60", activationBorderColor: "#a6a1ff" };
 	const held = async () => (await window.mermaidReady).mermaidAPI.getSiteConfig().themeVariables;
 	const differences = (got, want) => Object.keys(want).filter(key => got[key] !== want[key]).map(key => key + " " + got[key] + " instead of " + want[key]);
+	const luminance = channels => { const [r, g, b] = channels.split(", ").map(value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+	const contrast = (text, back) => { const [high, low] = [luminance(text), luminance(back)].sort((a, b) => b - a); return (high + 0.05) / (low + 0.05); };
 '
 
 # A sheet of the team, then the palette page drawn with it. The server dates a file to the
@@ -687,22 +689,31 @@ browser eval "(async () => {$palette_js"'
 })()'
 clean_console
 
-# Light diagrams, as the guide to the portal says: every fill under text made light and the
-# text darkened. The title of a group sits on a box of the group's fill, and the text of a
-# class diagram follows the text in its softer shade, so both stay readable.
-team_sheet '  --diagram-node-fill: #f1f5f9;\n  --diagram-group-fill: #e2e8f0;\n  --diagram-edge-label-fill: #f8fafc;\n  --diagram-text: #0f172a;'
+# A team's own colors on the dark theme: a green group and amber text. The title of a group
+# sits on a box of the group's fill, the text of a class diagram follows the text in its
+# softer shade, and every text the page draws keeps 4.5:1 against what it sits on.
+team_sheet '  --diagram-group-fill: #14532d;\n  --diagram-text: #fde68a;'
 browser eval "(async () => {$palette_js"'
 	const expect = (what, got, want) => { if (got !== want) throw Error(what + ": " + got + " instead of " + want); };
-	expect("fill of a group", paint(flow, ".cluster rect", "fill"), rgb("#e2e8f0"));
-	expect("box behind the title of a group", paint(flow, ".cluster-label span", "backgroundColor"), rgb("#e2e8f0"));
-	expect("title of a group", paint(flow, ".cluster-label .nodeLabel", "color"), rgb("#0f172a"));
-	expect("text of a node", paint(flow, ".node:not(.entry) .nodeLabel", "color"), rgb("#0f172a"));
-	expect("text of a class", paint(classes, ".node .nodeLabel", "color"), computed("color-mix(in srgb, #0f172a 85%, #6582ac)"));
-	const luminance = channels => { const [r, g, b] = channels.split(", ").map(value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-	const text = luminance(paint(classes, ".node .nodeLabel", "color"));
-	const back = luminance(paint(classes, ".node path", "fill"));
-	const ratio = (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
-	if (!(ratio >= 4.5)) throw Error("the text of a class has a contrast of " + ratio.toFixed(2));
+	expect("fill of a group", paint(flow, ".cluster rect", "fill"), rgb("#14532d"));
+	expect("box behind the title of a group", paint(flow, ".cluster-label span", "backgroundColor"), rgb("#14532d"));
+	expect("title of a group", paint(flow, ".cluster-label .nodeLabel", "color"), rgb("#fde68a"));
+	expect("text of a node", paint(flow, ".node:not(.entry) .nodeLabel", "color"), rgb("#fde68a"));
+	expect("text of a class", paint(classes, ".node .nodeLabel", "color"), computed("color-mix(in srgb, #fde68a 85%, #6582ac)"));
+	const frame = rgb(getComputedStyle(flow.closest(".mermaid-frame")).backgroundColor);
+	const roles = [
+		["title of a group", paint(flow, ".cluster-label .nodeLabel", "color"), paint(flow, ".cluster-label span", "backgroundColor")],
+		["text of a node", paint(flow, ".node:not(.entry) .nodeLabel", "color"), paint(flow, ".node:not(.entry) .label-container", "fill")],
+		["label of an edge", paint(flow, ".edgeLabel p", "color"), paint(flow, ".edgeLabel p", "backgroundColor")],
+		["text of an actor", paint(sequence, "text.actor > tspan", "fill"), paint(sequence, "rect.actor", "fill")],
+		["text of a note", paint(sequence, ".noteText", "fill"), paint(sequence, "rect.note", "fill")],
+		["name of a loop", paint(sequence, ".labelText", "fill"), paint(sequence, ".labelBox", "fill")],
+		["condition of a loop", paint(sequence, ".loopText", "fill"), frame],
+		["text of a message", paint(sequence, ".messageText", "fill"), frame],
+		["text of a class", paint(classes, ".node .nodeLabel", "color"), paint(classes, ".node path", "fill")],
+	];
+	const low = roles.filter(([, text, back]) => contrast(text, back) < 4.5).map(([what, text, back]) => what + " " + contrast(text, back).toFixed(2));
+	if (low.length) throw Error("text below 4.5:1: " + low.join("; "));
 })()'
 clean_console
 
@@ -750,10 +761,7 @@ clean_console
 for accent in '#fde68a' '#1e3a8a'; do
 	team_sheet "  --accent: $accent;"
 	browser eval "(async () => {$palette_js"'
-		const luminance = channels => { const [r, g, b] = channels.split(", ").map(value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-		const text = luminance(paint(sequence, "text.actor > tspan", "fill"));
-		const back = luminance(paint(sequence, "rect.actor", "fill"));
-		const ratio = (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
+		const ratio = contrast(paint(sequence, "text.actor > tspan", "fill"), paint(sequence, "rect.actor", "fill"));
 		if (!(ratio >= 4.5)) throw Error("with --accent: '"$accent"' the text of an actor has a contrast of " + ratio.toFixed(2));
 	})()'
 	clean_console
