@@ -46,9 +46,6 @@
     activationBorderColor: '--diagram-activation'
   };
   const warned = new Set();
-  const pixel = document.createElement('canvas');
-  pixel.width = pixel.height = 1;
-  const paint = pixel.getContext('2d', { willReadFrequently: true });
 
   // What the theme itself declares in its :root rule, which a team's sheet does not change.
   function themeDeclarations() {
@@ -63,14 +60,21 @@
     return null;
   }
 
-  // Mermaid reads hex digits, rgb() and hsl(), and no variable. The browser computes any color
-  // a team writes, and one painted pixel gives its channels.
+  // Mermaid reads hex digits, rgb() and hsl(), and no variable. Mixed in sRGB with nothing, any
+  // color the browser computes comes back as color(srgb r g b / a), whose channels give hex
+  // digits. Reading the text, not a painted pixel, keeps the colors in a browser that hides
+  // what a canvas holds from scripts.
   function channels(color) {
-    paint.clearRect(0, 0, 1, 1);
-    paint.fillStyle = color;
-    paint.fillRect(0, 0, 1, 1);
-    const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
-    if (a < 255) return `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 1000) / 1000})`;
+    const srgb = color.match(/^color\(srgb (\S+) (\S+) (\S+)(?: \/ (\S+))?\)$/);
+    const legacy = color.match(/^rgba?\((\S+), (\S+), (\S+)(?:, (\S+))?\)$/);
+    const match = srgb || legacy;
+    if (!match) return color;
+    const scale = srgb ? 255 : 1;
+    const [r, g, b] = match
+      .slice(1, 4)
+      .map((value) => Math.min(255, Math.max(0, Math.round(Number(value) * scale))));
+    const alpha = match[4] === undefined ? 1 : Number(match[4]);
+    if (alpha < 1) return `rgba(${r}, ${g}, ${b}, ${Math.round(alpha * 1000) / 1000})`;
     return '#' + [r, g, b].map((value) => value.toString(16).padStart(2, '0')).join('');
   }
 
@@ -97,7 +101,7 @@
     const colors = {};
     for (const name of names) {
       const declared = name.startsWith('--_') && theme ? theme.getPropertyValue(name).trim() : '';
-      probe.style.color = declared || `var(${name})`;
+      probe.style.color = `color-mix(in srgb, ${declared || `var(${name})`} 100%, transparent)`;
       colors[name] = channels(getComputedStyle(probe).color);
     }
     probe.remove();
