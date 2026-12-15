@@ -6,11 +6,11 @@
 
 ## 1. Summary and Problem
 
-An engineer has an agent working through a long plan. Halfway through, the engineer wants to see what remains, why a check was reopened and which revision a reviewer examined. A teammate joining tomorrow needs the same answers without the conversation. A delivery lead needs to understand the initiative, outstanding work and review reservations at a glance.
+An engineer has an agent working through a long plan. Halfway through, the engineer wants to see what remains, why a check was reopened and which revision a reviewer examined. A teammate joining tomorrow needs the same answers without the conversation. A delivery lead needs to understand the spec, outstanding work and review reservations at a glance.
 
 Today the reader follows IDs across several Markdown files or asks an agent to compose a page. In the latter case the agent decides which facts to show and how to present them on every run.
 
-Give these readers one command, `faber preview render <id-or-slug>`. It produces a local HTML snapshot of one initiative. A reader can start with open work, follow a criterion to its evidence and read the passage behind each claim. Markdown remains the only record of the work.
+Give these readers one command, `faber preview render <id-or-slug>`. It produces a local HTML snapshot of one spec. A reader can start with open work, follow a criterion to its evidence and read the passage behind each claim. Markdown remains the only record of the work.
 
 ## 2. Current Context (Repository Evidence)
 
@@ -37,17 +37,17 @@ From one browser tab, let a reader answer three questions.
 
 Use the same presentation whether a person or an agent invokes the CLI. A reader needs only a browser from the first draft through the last review. Deleting the page must cost no decision, evidence or ability to resume work.
 
-The owner chose a single initiative view for daily use. Keep requirements, planning, execution and review in context while inspecting one detail at a time. Developers are the primary readers. Make the first screen understandable to someone who does not know the record IDs. Reading, progress and tracing are complementary activities within this view.
+The owner chose a single view of the spec for daily use. Keep requirements, planning, execution and review in context while inspecting one detail at a time. Developers are the primary readers. Make the first screen understandable to someone who does not know the record IDs. Reading, progress and tracing are complementary activities within this view.
 
 Design for desktop work first. Keep the summary of requirements, plan, final checks and review at the top. An engineer sharing the screen with a product colleague should be able to point to the selected milestone, the remaining work and the reason for revisiting a validation without searching below its checklist.
 
-Test the remaining layout choices **before technical planning**. Compare the same initiative at the same revision, with identical theme, selected item and filters. Clearly distinguish simulated scale tests from historical records.
+Test the remaining layout choices **before technical planning**. Compare the same spec at the same revision, with identical theme, selected item and filters. Clearly distinguish simulated scale tests from historical records.
 
 ## 4. Out of Scope (Non-Goals)
 
 Defer the repository catalog, HTTP server, automatic refresh and monitoring of agent sessions. Leave `docs serve` and the published portal independent.
 
-No editing, approvals, task management, command execution, AI summaries, progress database or new record format. Exclude project-defined templates, configurable palettes, PDF and separate file exports per record. Consider a plan-only export after evaluating the common view. A focused plan inside the snapshot still includes the whole initiative. Mermaid source stays readable as code in this delivery.
+No editing, approvals, task management, command execution, AI summaries, progress database or new record format. Exclude project-defined templates, configurable palettes, PDF and separate file exports per record. Consider a plan-only export after evaluating the common view. A focused plan inside the snapshot still includes the whole spec. Mermaid source stays readable as code in this delivery.
 
 ## 5. Functional Requirements
 
@@ -61,7 +61,7 @@ No editing, approvals, task management, command execution, AI summaries, progres
 - FR-08: Show evaluations in file order, including same-day re-evaluations. Keep each verdict with its phase, revision, criterion results and findings open at that evaluation. Link results to their criteria and original explanations. Show pending re-evaluations alongside earlier decisions.
 - FR-09: Show the same record states and diagnostics as `status`. Preserve the text of partial, invalid and unrecognized records. Suppress counts and links that depend on incomplete or ambiguous data. A problem in one record must leave independent records readable.
 - FR-10: Have `faber-preview` delegate requests to read existing work to `preview render` and return the URL with the requested fragment. Reserve agent-authored HTML for hypothetical designs, comparisons and mockups. Keep those separate from the snapshot and subject to `preview check`.
-- FR-11: Start with a single overview of the initiative. Show its purpose from the available source, access to requirements and research, the plan, execution progress, separate final checks and the latest review with any open findings at that revision. Use plain language alongside IDs. Let a reader focus on one record, chapter or milestone and return without losing context.
+- FR-11: Start with a single overview of the spec. Show its purpose from the available source, access to requirements and research, the plan, execution progress, separate final checks and the latest review with any open findings at that revision. Use plain language alongside IDs. Let a reader focus on one record, chapter or milestone and return without losing context.
 - FR-12: Pair visual progress with marked and open counts. Let a reader locate a milestone by title or identifier, show only outstanding work and inspect a selected item without scrolling through other milestones. Keep final checks outside the milestone sequence.
 - FR-13: Offer an interactive diagram for one selected criterion. Show all declared validations with their milestone and evidence in record order. Show review results separately, with the verdict for the reviewed revision. Each branch leads to the corresponding passage. Provide equivalent text navigation. Never imply that a review confirmed a particular evidence entry by proximity or sequence.
 - FR-14: Provide one appearance control with System, Light and Dark. Start in System and follow changes to the device preference in that mode. An explicit choice applies across the open snapshot without changing location, selection or filters. Theme changes leave project files untouched.
@@ -93,7 +93,7 @@ No editing, approvals, task management, command execution, AI summaries, progres
 - AC-12: Try an unprepared clone, an unprotected or tracked `.work/`, a linked record, a linked output directory and a linked destination file. Each refusal leaves sources and prior output untouched. On a fresh clone the diagnostic names `faber work prepare`, after which rendering succeeds. A failed replacement never exposes a partial page. After `faber work clean`, record digests and `status` output are unchanged.
 - AC-13: At 360 and 1440 CSS pixels, reach each view, open a milestone and follow a criterion with the keyboard. Focus stays visible and the page has no horizontal overflow. Wide tables and code may scroll within their own bounds. In projects configured for `en` and `pt-BR`, navigation follows the specs setting and original record text stays in its own language.
 - AC-14: In a newly initialized project and one brought current by `faber update`, the installed skill directs a request to read the plan to the CLI and `#plan`. Comparing hypothetical screens still leads to a separate checked mockup. The command appears in help and advertised capabilities. Existing `status`, `show` and record `check` outputs retain their contracts.
-- AC-15: On a spec with all records, identify the purpose, available records, outstanding milestone work, outstanding final checks and review scope from the initial overview. Open one requirements chapter and then the focused plan. Return to the same initiative without traversing a concatenation of every record or selecting another template. A draft shows the missing stages explicitly.
+- AC-15: On a spec with all records, identify the purpose, available records, outstanding milestone work, outstanding final checks and review scope from the initial overview. Open one requirements chapter and then the focused plan. Return to the same spec without traversing a concatenation of every record or selecting another template. A draft shows the missing stages explicitly.
 - AC-16: At 360 and 1440 CSS pixels, exercise a plan with 19 milestones, long titles, open items near the beginning and end, and separate final checks. Find M17 by title, isolate open work, reach M19 by keyboard, inspect a validation and return. The filter, selection, focus and position survive. All 19 remain reachable without horizontal page scrolling. A link to a removed item identifies the missing target and keeps its section usable.
 - AC-17: Trace `AC-08` from the first example in section 2. Both validations are reachable, and only `M05.VAL03` shows a reopening. At `f0254f2`, the criterion result reads `PASS` and the review verdict reads `CHANGES_REQUESTED`. The diagram and text navigation agree. The reader can follow each link back to its source.
 - AC-18: With a milestone filtered and selected, cycle through System, Light and Dark using the keyboard. Change the device preference in each mode. Only System tracks it. Verify readable text, focus, progress, diagram and source passages in both palettes. Return to the filtered selection without a reload or a file write.
@@ -124,17 +124,17 @@ A reader sharing just the plan could send the whole history by mistake. List the
 - **Rejected Alternatives** — Adding `--html` to several read commands obscures a file write. Generating each reading view with an agent makes its contents variable. Extending the documentation portal couples private work to a site a team may publish.
 - **Accepted Trade-offs and Mitigations** — A file ages between runs. A stable address, visible generation time, source digests and a repeatable command make refreshing explicit.
 
-### Initiative view challenge
+### Spec view challenge
 
 - **Isolation Tier** — Tier 1. Four independent perspectives covered interaction design, architecture, delivery management and a skeptical case for the smallest useful view. Each examined the synthesis once.
-- **Decision** — Combine a short initiative overview, progress by milestone, reading by section and tracing by criterion in one interface. Compare the way a reader finds a milestone while holding the records and the rest of the design constant.
+- **Decision** — Combine a short overview of the spec, progress by milestone, reading by section and tracing by criterion in one interface. Compare the way a reader finds a milestone while holding the records and the rest of the design constant.
 - **Rejected Alternatives** — Separate layouts for each audience force the reader to choose a mode before seeing the work. One continuous document buries late milestones. A grid that pairs evidence events with review results by column implies a relationship the records do not establish.
 - **Accepted Trade-offs and Mitigations** — Showing one detail at a time adds navigation. Restore the reader's selection and filter on return. Offer a direct link to the selected item and keep the section usable when a later snapshot drops it. A review finding and a subsequent correction remain independent statements.
 
 ### Desktop milestone challenge
 
 - **Isolation Tier** — Tier 1. Interaction design, a developer running the plan, a delivery lead and a developer presenting to product examined the same screen independently, then challenged a shared proposal once.
-- **Decision** — The owner accepted the single initiative overview. Test a persistent item detail next to a grouped checklist. Keep the milestone's title and counts in view. When space is tight, collapse the milestone index into a searchable selector before sacrificing the evidence. Show the reason for a reopening beside the current state and keep the review scoped to its own revision.
+- **Decision** — The owner accepted the single overview of the spec. Test a persistent item detail next to a grouped checklist. Keep the milestone's title and counts in view. When space is tight, collapse the milestone index into a searchable selector before sacrificing the evidence. Show the reason for a reopening beside the current state and keep the review scoped to its own revision.
 - **Rejected Alternatives** — A trace below all rows makes its position depend on the number of items. A fixed footer covers the work. Replacing the entire checklist with one item adds a return trip for every comparison.
 - **Accepted Trade-offs and Mitigations** — A compact index saves reading width at the cost of one action to change milestones. Keep the current title, progress and number of milestones with open work visible. Preserve keyboard access and list position. A count of open closures alone can exaggerate the number of independent issues. Show what must be checked first.
 
