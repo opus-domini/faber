@@ -46,6 +46,32 @@ printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8
 } >"$project/docs/guia.md"
 sed -i 's|^- \[Visão geral\](/)$|&\n- [Guia](/guia.md)|' "$project/docs/_sidebar.md"
 grep -q '^- \[Guia\](/guia.md)$' "$project/docs/_sidebar.md"
+# A page with a diagram of each kind the palette colors: a flowchart with a group, an edge
+# label and a node that carries a classDef, and a sequence with a note, a loop and an
+# activation. The guide is a second page with diagrams.
+cat >"$project/docs/paleta.md" <<'EOF'
+# Paleta
+
+```mermaid
+flowchart LR
+  subgraph G[Grupo]
+    A[Entrada]:::entry -->|segue| B[Saída]
+  end
+  classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc
+```
+
+```mermaid
+sequenceDiagram
+  participant P as Pedido
+  participant E as Estoque
+  P->>+E: reserva
+  Note over P,E: uma nota
+  loop cada item
+    E-->>P: confirma
+  end
+  deactivate E
+```
+EOF
 cp internal/contract/testdata/docsify.json "$project/docs/assets/docsify.json"
 
 "$faber" -C "$project" docs serve --port 0 >"$work/serve.log" 2>&1 &
@@ -94,6 +120,40 @@ navigation() {
 		const state = [control.getAttribute('aria-label'), control.getAttribute('aria-expanded'), control.parentElement.getAttribute('aria-expanded')].join(', ');
 		if (state !== '$2') throw Error('the control of the navigation says ' + state);
 	}"
+}
+
+# The palette page once its pass ended, with both of its diagrams drawn.
+palette_drawn() {
+	browser wait --fn 'document.querySelectorAll("#main pre.mermaid").length === 2 && !document.querySelector("#main pre.mermaid.is-pending")'
+	browser eval '(() => {
+		const failed = document.querySelectorAll("#main pre.mermaid.is-failed").length;
+		if (failed) throw Error(failed + " diagrams of the palette page were not drawn");
+		if (document.querySelectorAll("#main .mermaid-frame .mermaid > svg").length !== 2) throw Error("the palette page does not show its two diagrams");
+	})()'
+}
+
+# The colors a diagram shows, as the channels of one painted pixel, so that any notation of
+# a color compares with any other. "shipped" holds the 32 colors the portal gives Mermaid
+# when a site sets none of them.
+palette_js='
+	const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+	const rgb = color => { pixel.clearRect(0, 0, 1, 1); pixel.fillStyle = color; pixel.fillRect(0, 0, 1, 1); return [...pixel.getImageData(0, 0, 1, 1).data.slice(0, 3)].join(", "); };
+	const computed = css => { const probe = document.body.appendChild(document.createElement("span")); probe.style.color = css; const value = getComputedStyle(probe).color; probe.remove(); return rgb(value); };
+	const [flow, sequence] = document.querySelectorAll("#main .mermaid-frame .mermaid > svg");
+	const paint = (root, selector, property) => { const element = root.querySelector(selector); if (!element) throw Error("no " + selector); return rgb(getComputedStyle(element)[property]); };
+	const shipped = { primaryColor: "#1e293b", primaryTextColor: "#f8fafc", primaryBorderColor: "#38bdf8", secondaryColor: "#1e1b4b", secondaryTextColor: "#f8fafc", secondaryBorderColor: "#818cf8", tertiaryColor: "#0f172a", tertiaryTextColor: "#cbd5e1", tertiaryBorderColor: "#475569", lineColor: "#94a3b8", textColor: "#e2e8f0", mainBkg: "#1e293b", nodeBorder: "#38bdf8", clusterBkg: "#0f172a", clusterBorder: "#334155", titleColor: "#f8fafc", edgeLabelBackground: "#0d1422", actorBkg: "#123650", actorBorder: "#51bded", actorTextColor: "#f8fafc", actorLineColor: "#475569", signalColor: "#94a3b8", signalTextColor: "#f8fafc", noteBkgColor: "#243448", noteTextColor: "#f8fafc", noteBorderColor: "#9baec7", labelBoxBkgColor: "#123650", labelBoxBorderColor: "#64748b", labelTextColor: "#f8fafc", loopTextColor: "#cbd5e1", activationBkgColor: "#302d60", activationBorderColor: "#a6a1ff" };
+	const held = async () => (await window.mermaidReady).mermaidAPI.getSiteConfig().themeVariables;
+	const differences = (got, want) => Object.keys(want).filter(key => got[key] !== want[key]).map(key => key + " " + got[key] + " instead of " + want[key]);
+'
+
+# A sheet of the team, then the palette page drawn with it. The server dates a file to the
+# second, so the sheet is written a second after the last one and the browser asks again.
+team_sheet() {
+	sleep 1.1
+	printf ':root {\n%b\n}\n' "$1" >"$project/docs/assets/css/site.css"
+	browser open about:blank
+	browser open "$site/#/paleta"
+	palette_drawn
 }
 
 # What a reader does on a site, at the width of a desk and then of a phone. Called with
@@ -331,8 +391,19 @@ browser eval '
 	if (!document.querySelector("link[rel=preconnect][href=\"https://fonts.gstatic.com\"]")) throw Error("no early connection to the host of the font files");
 	if (![...document.fonts].some(face => face.family.includes("Inter"))) throw Error("Inter is not declared");
 '
+# A site that sets no color of a diagram gives Mermaid the colors the portal always gave it.
+browser open about:blank
+browser open "$site/#/paleta"
+palette_drawn
+browser eval "(async () => {$palette_js"'
+	const wrong = differences(await held(), shipped);
+	if (wrong.length) throw Error("the shipped palette changed: " + wrong.join("; "));
+	if (paint(flow, ".node:not(.entry) .label-container", "stroke") !== rgb("#38bdf8")) throw Error("the border of a node is not the shipped accent");
+})()'
+clean_console
 reader
 clean_console
+
 
 # The team makes the site its own. Every choice lives in docs/index.html or in a file it
 # names. Two slips are in the settings on purpose and must not take the site down: one
@@ -555,6 +626,117 @@ browser eval '(async () => {
 reader
 clean_console
 
+# One value of the team colors its diagrams. The border of a node is the accent and an
+# actor is mixed from it, in a flowchart and in a sequence, and nothing keeps the shipped
+# blue. A node that carries a classDef keeps the colors the author wrote.
+browser open about:blank
+browser open "$site/#/paleta"
+palette_drawn
+browser eval "(async () => {$palette_js"'
+	const expect = (what, got, want) => { if (got !== want) throw Error(what + ": " + got + " instead of " + want); };
+	expect("border of a node", paint(flow, ".node:not(.entry) .label-container", "stroke"), computed("#f59e0b"));
+	expect("border of an actor", paint(sequence, "rect.actor", "stroke"), computed("color-mix(in srgb, #f59e0b 80%, #b5bdc1)"));
+	expect("fill of an actor", paint(sequence, "rect.actor", "fill"), computed("color-mix(in srgb, #f59e0b 25%, #050918)"));
+	expect("fill of a label box", paint(sequence, ".labelBox", "fill"), computed("color-mix(in srgb, #f59e0b 25%, #050918)"));
+	for (const blue of [rgb("#38bdf8"), rgb("#51bded")]) {
+		for (const element of [...flow.querySelectorAll("*"), ...sequence.querySelectorAll("*")]) {
+			const style = getComputedStyle(element);
+			for (const property of ["fill", "stroke", "color", "backgroundColor"]) {
+				if (/^rgb/.test(style[property]) && rgb(style[property]) === blue) throw Error(element.tagName + "." + element.getAttribute("class") + " keeps the shipped " + property + " " + blue);
+			}
+		}
+	}
+	expect("fill of the classDef node", paint(flow, ".node.entry .label-container", "fill"), rgb("#123650"));
+	expect("border of the classDef node", paint(flow, ".node.entry .label-container", "stroke"), rgb("#58bff2"));
+	expect("text of the classDef node", paint(flow, ".node.entry .nodeLabel", "color"), rgb("#f8fafc"));
+})()'
+
+# The palette is read before each page. A color that changes after the first drawing reaches
+# the next page and its full-screen view.
+browser eval 'document.documentElement.style.setProperty("--accent", "#22c55e")'
+browser click '.sidebar-nav a[href="#/guia"]'
+browser wait --fn 'document.querySelector(".markdown-section h1")?.textContent.trim() === "Guia" && document.querySelectorAll("#main .mermaid-frame .mermaid > svg").length === 2'
+browser eval "(async () => {$palette_js"'
+	if (paint(flow, ".node .label-container", "stroke") !== rgb("#22c55e")) throw Error("the second page kept the earlier accent: " + paint(flow, ".node .label-container", "stroke"));
+	flow.closest(".mermaid-frame").scrollIntoView({block: "center", behavior: "instant"});
+})()'
+browser find role button click --name "Abrir em tela cheia com zoom"
+browser wait --fn 'document.querySelector(".mermaid-lightbox:not([hidden]) .mermaid-lightbox-canvas svg") !== null'
+browser eval "(async () => {$palette_js"'
+	const view = document.querySelector(".mermaid-lightbox-canvas svg");
+	if (paint(view, ".node .label-container", "stroke") !== rgb("#22c55e")) throw Error("the full-screen view kept another accent");
+})()'
+browser press Escape
+browser wait --fn 'document.querySelector(".mermaid-lightbox:not([hidden])") === null'
+browser eval 'document.documentElement.style.removeProperty("--accent")'
+clean_console
+
+# One neutral role of the team: the edges turn green and every other color stays shipped.
+team_sheet '  --diagram-edge: #22c55e;'
+browser eval "(async () => {$palette_js"'
+	if (getComputedStyle(document.documentElement).getPropertyValue("--diagram-edge").trim() !== "#22c55e") throw Error("the sheet of the team did not load");
+	const wrong = differences(await held(), { ...shipped, lineColor: "#22c55e", signalColor: "#22c55e" });
+	if (wrong.length) throw Error("one variable moved more than its role: " + wrong.join("; "));
+	if (paint(flow, ".flowchart-link", "stroke") !== rgb("#22c55e")) throw Error("an edge is not green");
+	if (paint(sequence, ".messageLine0", "stroke") !== rgb("#22c55e")) throw Error("a message is not green");
+})()'
+clean_console
+
+# The accent and the fill of a node in any notation a browser reads. Mermaid reads hsl() and a
+# named color, and computes other colors from the fill of a node, so a color-mix() or an
+# oklch() that reaches it as written stops every diagram.
+while IFS='|' read -r accent fill; do
+	team_sheet "  --accent: $accent;\n  --diagram-node-fill: $fill;"
+	browser eval "(async () => {$palette_js"'
+		const accent = "'"$accent"'", fill = "'"$fill"'";
+		const style = getComputedStyle(document.documentElement);
+		if (style.getPropertyValue("--accent").trim() !== accent) throw Error("the sheet of the team did not load: " + style.getPropertyValue("--accent"));
+		const node = ".node:not(.entry) .label-container";
+		if (paint(flow, node, "stroke") !== computed(accent)) throw Error("with --accent: " + accent + " the border of a node is " + paint(flow, node, "stroke") + " instead of " + computed(accent));
+		if (paint(flow, node, "fill") !== computed(fill)) throw Error("with --diagram-node-fill: " + fill + " the fill of a node is " + paint(flow, node, "fill") + " instead of " + computed(fill));
+	})()'
+	clean_console
+done <<'EOF'
+hsl(160 64% 52%)|hsl(217 33% 17%)
+rebeccapurple|midnightblue
+color-mix(in srgb, #f59e0b 60%, white)|color-mix(in srgb, #1e293b 85%, white)
+oklch(70% 0.15 200)|oklch(30% 0.04 260)
+EOF
+
+# A value that is no color leaves its role with the shipped color, every diagram drawn, and
+# one warning that names the variable, however many pages follow.
+browser console --clear >/dev/null
+team_sheet '  --diagram-note: not-a-color;'
+browser eval "(async () => {$palette_js"'
+	if (paint(sequence, "rect.note", "fill") !== rgb("#243448") || paint(sequence, "rect.note", "stroke") !== rgb("#9baec7")) throw Error("a note lost its shipped colors");
+})()'
+browser click '.sidebar-nav a[href="#/guia"]'
+browser wait --fn 'document.querySelectorAll("#main .mermaid-frame .mermaid > svg").length === 2'
+browser eval 'location.hash = "#/paleta"'
+palette_drawn
+warnings="$(browser console | grep -c -- '--diagram-note' || true)"
+if [ "$warnings" != 1 ]; then
+	printf '%s warnings name --diagram-note, instead of one\n' "$warnings" >&2
+	exit 1
+fi
+clean_console
+
+# An actor is a wash of the accent, so its text stays readable with a light accent and with
+# a dark one.
+for accent in '#fde68a' '#1e3a8a'; do
+	team_sheet "  --accent: $accent;"
+	browser eval "(async () => {$palette_js"'
+		const luminance = channels => { const [r, g, b] = channels.split(", ").map(value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+		const text = luminance(paint(sequence, "text.actor > tspan", "fill"));
+		const back = luminance(paint(sequence, "rect.actor", "fill"));
+		const ratio = (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
+		if (!(ratio >= 4.5)) throw Error("with --accent: '"$accent"' the text of an actor has a contrast of " + ratio.toFixed(2));
+	})()'
+	clean_console
+done
+sleep 1.1
+printf ':root {\n  --accent: #f59e0b;\n  --warn-accent: #22c55e;\n}\n' >"$project/docs/assets/css/site.css"
+
 # The wait for the fonts ends in three ways. A refused request ended it at the start of
 # this script and the style sheet that loaded ended it above. A host that says nothing
 # holds the site for three seconds and no longer.
@@ -605,4 +787,4 @@ browser eval '
 '
 browser network unroute
 
-printf 'Verified the default portal, a customized one, what a reader does on both and without Mermaid, the cases of the contract tests, the wait for a late script, the web fonts with their switch and the message without Docsify.\n'
+printf 'Verified the default portal, a customized one, the colors of their diagrams, what a reader does on both and without Mermaid, the cases of the contract tests, the wait for a late script, the web fonts with their switch and the message without Docsify.\n'
