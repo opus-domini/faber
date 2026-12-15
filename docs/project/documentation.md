@@ -64,7 +64,7 @@ Leave the files in `docs/assets/faber/` as Faber wrote them. An edit there is a 
 |---|---|
 | The title, the description, the icon and the link preview | Edit the tags in the `<head>` of `docs/index.html`. They are static HTML, so a chat or a search engine reads them without running a script. |
 | The name, the logo and the repository link | Set `name`, `logo` and `repo` in `window.$docsify`. |
-| Colors, fonts and spacing | Link a style sheet of your own after `assets/faber/theme.css` and set the variables the theme declares, such as `--accent` and `--font-sans`. Every tint of the accent follows `--accent`, and `--accent-hover` is its lighter shade. The wash of a warning follows `--warn-accent`, and a caution takes `--danger-accent`. A diagram keeps the palette of the portal, which these variables do not reach. |
+| Colors, fonts and spacing | Link a style sheet of your own after `assets/faber/theme.css` and set the variables the theme declares, such as `--accent` and `--font-sans`. Every tint of the accent follows `--accent`, and `--accent-hover` is its lighter shade. The wash of a warning follows `--warn-accent`, and a caution takes `--danger-accent`. A diagram follows `--accent` too, and its other colors have [variables of their own](#color-the-diagrams). |
 | Any other Docsify setting, or a label of the portal | Set it in `window.$docsify`. Your value wins over the shipped one. |
 | A plugin of your own | Add its path to `portal.plugins`. |
 | Syntax highlighting for another language | Add its Prism component to `portal.languages`. The portal ships fourteen common languages. |
@@ -115,6 +115,35 @@ config:
 ```
 
 Mermaid needs a browser that runs ES2024, such as Safari 17.4 or later. When Mermaid cannot load, each diagram stays on the page as the text of its source.
+
+### Color the diagrams
+
+A diagram takes its colors from the theme. `--accent` gives the border of a node, and the fill and border of a sequence actor and the fill of the box that names a loop are mixed from it, so a site that sets its accent gets diagrams of the same color. Every other role has a variable of its own, which your style sheet sets like any other:
+
+```css
+:root {
+  --accent: #f59e0b;
+  --diagram-edge: #22c55e;
+}
+```
+
+| Variable | What it colors | Shipped value |
+|---|---|---|
+| `--diagram-node-fill` | The fill of a node, under its text | `#1e293b` |
+| `--diagram-text` | The text of a node, an edge label, an actor, a message, a note and a title | `var(--text-strong)` |
+| `--diagram-group-fill` | The fill of a group (a subgraph), under its title | `#0f172a` |
+| `--diagram-group-border` | The border of a group | `#334155` |
+| `--diagram-group-text` | The title of a group and text drawn on the background of the diagram | `#e2e8f0` |
+| `--diagram-edge` | An edge, its arrowhead and the line of a message | `#94a3b8` |
+| `--diagram-edge-label-fill` | The box behind the label of an edge, under its text | `var(--code-bg)` |
+| `--diagram-lifeline` | The lifeline of an actor | `#475569` |
+| `--diagram-note` | The border of a note. Its fill, under the text of the note, is a dark wash of this color. | `#9baec7` |
+| `--diagram-loop` | The line and the label box of a loop or an alternative | `#64748b` |
+| `--diagram-loop-text` | The condition of a loop or an alternative | `#cbd5e1` |
+| `--diagram-activation` | The border of an activation bar. Its fill is a dark wash of this color. | `#a6a1ff` |
+| `--diagram-secondary` | The second color Mermaid derives the shapes of other kinds of diagram from. Its fill is a dark wash of it. | `#818cf8` |
+
+The theme is dark, and so are the fills under text: a node, a group, the box of an edge label, a note and an actor. A light value there leaves light text on a light fill, so change `--diagram-text` with it. Any color CSS reads works, such as `hsl()`, `oklch()` or `color-mix()`. A value that is no color leaves its role with the shipped color, and the console names the variable once. A node that carries a `classDef` keeps the colors the diagram gives it.
 
 ### Take the portal back
 
