@@ -4,6 +4,7 @@
 > Draft · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
 > Track: standard
 > Changed on 2026-12-14, during implementation: AC-04 now writes the fill of a node beside the accent, adds `oklch()`, and says which notations Mermaid reads as text. Mermaid copies a border into its CSS, so the approved case passed even without the conversion it was meant to prove. The behavior it asks for is the same; the change is reported to the owner with the pull request (REV-003).
+> Confirmed by the owner on 2026-12-15, after the release of 0.4.1: the changed AC-04 stands.
 
 ## 1. Summary and Problem
 
