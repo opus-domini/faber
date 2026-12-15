@@ -271,7 +271,7 @@ The selector follows [`faber status`](#faber-status). If a slug matches several 
 | `#evidence` | The plan's evidence sections in source order |
 | `#review` | The evaluations, including pending drafts and findings at each revision |
 
-**Every view contains the entire spec.** Check the contents before sharing the file. Open **Sources** to inspect the included paths, SHA-256 digests, diagnostics and generation time. An incomplete record stays readable even when Faber cannot establish a total or a relationship. The navigation uses the specs template language. Record text stays in its original language. The title of the page is the first heading of the first record, as written. Links, images and HTML inside a record are inert. Mermaid appears as code.
+**Every view contains the entire spec.** Check the contents before sharing the file. Open **Sources** to inspect the included paths, SHA-256 digests, diagnostics and generation time. An incomplete record stays readable even when Faber cannot establish a total or a relationship. The navigation uses the specs template language. Record text stays in its original language. The title of the page is the first first-level heading of the first record, letter for letter, without the form name that `faber spec new` puts in front of it. The folder name stands in for a record without such a heading. Links, images and HTML inside a record are inert. Mermaid appears as code.
 
 To refresh, run the same command again and reload. Faber replaces the dated file atomically. Reloading alone shows the earlier snapshot. [Workspace cleanup](../project/workspace.md) removes it.
 
