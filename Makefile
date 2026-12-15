@@ -30,7 +30,7 @@ FUZZ_TIME        ?= 15s
 
 # The versions of the tools are written here. mise.toml repeats them for mise,
 # and TestCopiesOfAVersionAgree fails when the two differ.
-GOLANGCI_LINT_VERSION ?= v2.15.0
+GOLANGCI_LINT_VERSION ?= v2.16.0
 GOVULNCHECK_VERSION   ?= v1.10.0
 GOVULNCHECK_DB        ?= https://vuln.go.dev
 
