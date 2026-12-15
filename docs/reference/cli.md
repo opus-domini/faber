@@ -36,6 +36,7 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | [`faber review reassess`](#faber-review-reassess) | Append a new evaluation to a review. |
 | [`faber adr`](#faber-adr) | Create, list, read and check architecture decisions. |
 | [`faber docs`](#faber-docs) | Set up, check and serve the documentation portal. |
+| [`faber preview render`](#faber-preview-render) | Read the records of a spec in one offline HTML file. |
 | [`faber preview check`](#faber-preview-check) | Check a disposable HTML preview. |
 | [`faber work`](#faber-work) | Prepare `.work/` in a new clone, or remove `.work/tmp/`. |
 | `faber version` · `faber completion <shell>` | Print the version, or a completion script for bash, zsh or fish. |
@@ -246,6 +247,29 @@ Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- ad
 | A sidebar link that leads nowhere | Fix the link. `faber docs check` lists every one. |
 | A directory it may not write to | Make the named directory writable. |
 
+### faber preview render
+
+```bash
+faber preview render <id-or-slug> [--dry-run]
+faber preview render expire-stale-reservations
+```
+
+Open the printed `file://` URL in a browser. Faber writes one offline page under `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html`. It starts no server or browser and needs no documentation portal. In a fresh clone, run [`faber work prepare`](#faber-work) once. Use `--dry-run` to check the selection, workspace and destination and print only the project-relative path.
+
+The selector follows [`faber status`](#faber-status). If a slug matches several dates, supply the full ID. To start in a specific view, append a fragment to the URL.
+
+| Fragment | What opens |
+|---|---|
+| `#requirements` or `#research` | The record reader, with a list of chapters and the original Markdown |
+| `#plan` | Milestones, open work, closure checks and separate final checks |
+| `#trace` | A criterion, its declared validations and their evidence, with review results by revision |
+| `#evidence` | The plan's evidence sections in source order |
+| `#review` | The evaluations, including pending drafts and findings at each revision |
+
+**Every view contains the entire spec.** Check the contents before sharing the file. Open **Sources** to inspect the included paths, SHA-256 digests, diagnostics and generation time. An incomplete record stays readable even when Faber cannot establish a total or a relationship. The navigation uses the specs template language. Record text stays in its original language. Links, images and HTML inside a record are inert. Mermaid appears as code.
+
+To refresh, run the same command again and reload. Faber replaces the dated file atomically. Reloading alone shows the earlier snapshot. [Workspace cleanup](../project/workspace.md) removes the page.
+
 ### faber preview check
 
 ```bash
@@ -381,6 +405,7 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 | `docs init` | `ok`, `dry_run`, `files`, `recorded`, `language`, `template_language` and `unlinked`. `files` are the ones created, `recorded` the portal files the manifest now records, and `unlinked` the existing pages the sidebar does not link yet. |
 | `docs eject` | `ok`, `dry_run` and `ejected`: the portal files the manifest stops recording. |
 | `docs check` | `ok` and `issues`. |
+| `preview render` | `id`, project-relative `path`, `dry_run` and the `file://` `url`. A dry run omits `url`. |
 | `preview check` | `ok`, `path` and the `file://` `url` to open. |
 | `work prepare` | `path`, `dry_run` and `prepared`: the paths written, or the ones a dry run would write. A run that stops halfway keeps the paths it wrote in `prepared` and adds `failure`. |
 | `work clean` | `path`, `exists_before` and `dry_run`. |

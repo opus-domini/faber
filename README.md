@@ -133,6 +133,8 @@ Faber status · 2026-12/13-expire-stale-reservations
   review.md        absent
 ```
 
+To follow the same work in a browser, run `faber preview render expire-stale-reservations` and open the printed `file://` URL. Pick a milestone, inspect a reopened validation or trace a criterion to its evidence. The [offline snapshot](https://opus-domini.github.io/faber/#/reference/cli?id=faber-preview-render) contains every available record. Run the command again and reload to see changes.
+
 The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart) takes this example from an empty directory to recorded evidence in about fifteen minutes.
 
 ## Skills
@@ -147,7 +149,7 @@ The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 | `faber-implement` | Build one milestone at a time and record what was verified. | Code, tests, `plan.md` |
 | `faber-review` | Audit the diff against the requirements and the plan, looking for what would break. | `review.md` |
 | `faber-docs` | Bring the living documentation and decision records up to date. | `docs/` |
-| `faber-preview` | Show the requirements or the plan as a disposable HTML page before a decision. Optional. | `.work/tmp/previews/` |
+| `faber-preview` | Read a spec offline or compare proposed designs in a separate mockup. Optional. | `.work/tmp/previews/` |
 | `faber-challenge` | Stress-test a choice that is expensive to reverse. Optional. | A recommendation |
 
 ## Use it with your agent

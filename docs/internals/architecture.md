@@ -35,6 +35,7 @@ sequenceDiagram
 | `internal/workspace` and `internal/audit` | Workspace protection, cleanup and shared verification |
 | `internal/markdown` | Top-level source lines, numbered sections and structural diagnostics |
 | `internal/spec` | Dated identity, traceability and guarded edits |
+| `internal/preview` | [Offline spec snapshots](adr/0011-offline-spec-snapshots.md) from inspected records, with the reader embedded in the binary |
 | `internal/portal` | The team's starter files, navigation, decision catalogs, preview checks and local server |
 | `internal/safefs` | Confined paths, symlink checks and atomic file replacement |
 
@@ -52,7 +53,9 @@ flowchart TB
     direction LR
     UPD("<b>updater</b><br/>Adopt and update"):::action --> AUD("<b>audit</b><br/>The six checks"):::action --> WS("<b>workspace</b><br/>.work/ and Git policy"):::action
     UPD --> WS
-    WS ~~~ SPEC("<b>spec</b><br/>Dated records"):::action ~~~ POR("<b>portal</b><br/>Site, ADRs, previews"):::action
+    PRE("<b>preview</b><br/>Offline snapshots"):::action --> SPEC("<b>spec</b><br/>Dated records"):::action
+    PRE --> WS
+    SPEC ~~~ POR("<b>portal</b><br/>Site, ADRs, preview checks"):::action
   end
   subgraph FORMATS["Formats"]
     direction LR
@@ -96,6 +99,10 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A new clone is prepared without taking over files Faber did not write | `TestPrepareMakesACloneReady` and `TestCloneWithForeignTemporaries` (`internal/workspace`) |
 | A harness older than the binary passes with a hint to update, even when the binary ships a skill it lacks | `TestCheckPointsOutdatedHarnessAtUpdate` and `TestCheckAcceptsAHarnessFromAnEarlierRelease` (`internal/audit`) |
 | A harness on the binary's own release must be exactly what it ships | `TestCheckHoldsAReleaseToItsOwnManifest` (`internal/audit`) |
+| The original bytes, digest and explicit evidence links survive a later edit | `TestPreviewFacts` (`internal/spec`) |
+| The snapshot preserves the source and keeps embedded markup and commands inert | `TestSnapshot` (`internal/preview`) |
+| Temporary output requires a prepared workspace | `TestPreparedWorkspace` (`internal/workspace`) |
+| The snapshot has a stable URL and a dry run leaves it untouched | `TestPreviewRender` (`internal/cli`) |
 | A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestEmbeddedPreview` (`internal/cli`) |
 | Adoption does not require an application toolchain | `TestIndependentAdoption` (`internal/updater`) |
 | Conflicting edits block the batch | `TestUpdateProtectsLocalModificationAndRespectsForce` (`internal/updater`) |

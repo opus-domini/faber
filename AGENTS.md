@@ -25,6 +25,7 @@
 - `internal/cli/` owns commands, the single layout of text reports (`report.go`: title, aligned rows, result, hints), ANSI styling, exit codes (0, 1, 64) and machine-readable output.
 - `internal/markdown/` identifies top-level source lines and validates shared record structure.
 - `internal/spec/` creates a spec and inspects its dated Markdown records, checks structural traceability and guards evidence edits.
+- `internal/preview/` renders a single offline page from inspected records and publishes it in a prepared workspace. The renderer is independent of the portal.
 - `internal/portal/` creates the team's starter files of the optional site, checks navigation, manages ADR catalogs, checks disposable previews and serves local docs.
 - `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`); Faber sidebar section paths, links, images, and heading anchors in `docs/` and the root Markdown files, ported from the Docsify the portal loads and verified case by case against it in `make test-portal` (`TestDocsReferencesHeadingIDs`, `TestDocsReferencesLinkTargets`), backticked `Test*`/`Fuzz*` names, and the managed-file table in `docs/reference/manifest.md` (`TestDocsReferences`); the table of diagram variables in `docs/project/documentation.md` against the shipped theme (`TestDocsNameEveryDiagramVariable`); byte-for-byte sync between every managed file of this repository, the skills and its own portal under `docs/assets/faber/`, and the embedded assets, with the digests in `.faber.json` (`TestOwnManagedFilesAreTheShippedOnes`); and a deny-list scan of the shipped harness templates for `faber`-only or vendor-only text and for text that sends an agent to `.faber.json` instead of the CLI (`TestHarnessPortableText`).
 - `cmd/versions/` and `internal/versions/`: tooling of this repository, outside the product. The inventory of every third-party version Faber ships or builds with, the offline checks of `make ci-fast` (every written version is listed, copies agree, the portal loads exact versions) and the comparison with the sources behind `make versions-check`. No product package imports them, and no release carries them.
@@ -36,6 +37,7 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make docs-serve`: serve Docsify documentation locally on loopback (`127.0.0.1:3000`) `[blocking]`.
 - `make test-comparison`: check the workflow matrix and product filters against a running docs server.
 - `make test-adr`: check catalog navigation and search against a running docs server with `agent-browser`.
+- `make test-preview` exercises the generated snapshot offline with `agent-browser` at phone and desktop widths.
 - `make test-portal`: build the binary, create a portal in a temporary repository and check the default site and a customized one with `agent-browser`.
 - `make build`: build the binary into `bin/faber`.
 - `make test`: run Go tests with `-race -shuffle=on`.
@@ -63,7 +65,7 @@ Canonical skills live in `.agents/skills/`:
 4. `faber-implement`: incremental milestone execution on a feature branch with verified evidence, post-review `fix(review):` remediation, and local commits only with explicit user authorization.
 5. `faber-review`: independent adversarial audit of the diff against requirements, plan, architecture and test quality (writes only `specs/.../review.md`, supporting `## Re-evaluation`).
 6. `faber-docs`: living documentation sync in `docs/` (Mermaid first, durable images in `docs/assets/<topic>/`) and `docs/internals/adr/`.
-7. `faber-preview` *(optional, read-only)*: builds a disposable offline single-file HTML preview in `.work/tmp/previews/` from `requirements.md`/`plan.md` before a scope or design approval (accepted decisions are written back to Markdown; `faber preview check` guards the file).
+7. `faber-preview` *(optional, read-only)*: uses `faber preview render` to read a whole spec offline. Hypothetical designs stay in separate mockups under `.work/tmp/previews/` and must pass `faber preview check`. Record accepted decisions in Markdown.
 8. `faber-challenge` *(optional, read-only)*: bounded adversarial review of a hard-to-reverse decision before implementation, summarized in the existing `specs/` record or ADR.
 
 ### Proportionality Tracks
