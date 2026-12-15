@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.2](https://github.com/opus-domini/faber/compare/v0.4.1...v0.4.2) (2026-12-15)
+
+This release highlights shell sessions and every option of a shell command in the portal, and moves goldmark to v2.2.0.
+
+### Bug Fixes
+
+- A code block fenced as `console`, the name GitHub gives a shell session, is highlighted as one: the prompt stays quiet, the command after it stands out, and what it prints keeps the color of code. The portal read such a block with the grammar of HTML, so a word of the output in angle brackets could be colored as a tag. A `console` grammar of your own in `portal.languages` keeps its rules.
+- An option with a hyphen in its name, such as `--dry-run`, has the color of an option, as `--force` has. The portal takes the rule Prism fixed on its branch v2, which has no release yet, and drops it when it moves to Prism 2.
+
+### Build
+
+- goldmark moves to v2.2.0, which fixes [yuin/goldmark#654](https://github.com/yuin/goldmark/issues/654), reported by Faber: a block tag name with one character after it at the end of a file started an HTML block. Faber reads every record as before.
+
+### Upgrading
+
+- Install 0.4.2 on every machine and in every CI job that runs `faber`, then run `faber update` in each repository. In a repository whose portal Faber records, it replaces `docs/assets/faber/portal.js` and `docs/assets/faber/theme.css` and writes their digests to `.faber.json`; the skills and your files are not touched. A repository without the portal gets nothing new.
+- The portal asks jsDelivr for one more Prism component, `prism-shell-session.min.js` of Prism 1.30.0, with its integrity hash.
+
+### Documentation
+
+- [Know which part is yours](https://opus-domini.github.io/faber/#/project/documentation?id=know-which-part-is-yours) says that a `console` block is highlighted as a shell session.
+
+[Installation guide](https://opus-domini.github.io/faber/#/getting-started/installation) · [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
+
 ## [0.4.1](https://github.com/opus-domini/faber/compare/v0.4.0...v0.4.1) (2026-12-15)
 
 This release gives the diagrams of the portal the colors of the site.
