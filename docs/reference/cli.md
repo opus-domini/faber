@@ -230,7 +230,7 @@ faber ui --port 0                     # a free port
 
 | Address | What it shows |
 |---|---|
-| `/` | The specs, newest first, with the state of each record, the count of a plan and the latest verdict. A spec whose format Faber does not recognize says so once. `?q=` filters them by ID or title. |
+| `/` | The table of specs, newest first. Sort by title, spec date, number of milestones, plan progress or latest review. Expand a row for the full ID, record states and reviewed revision. Select the title to open the spec. |
 | `/specs/<YYYY-MM>/<DD-slug>` | **Overview**: the purpose, the criteria, the milestones and the final checks, the records, the evaluations and the latest evidence. |
 | `…/read/<record>` | **Read**: one record with its outline. `?line=<n>` opens it at a line, and `?source=true` shows its Markdown. |
 | `…/plan` | **Plan**: the milestones, the checklist of one, and the chosen item with its criteria and its history. `?m=M02`, `?item=M02.VAL02`, and `?filter=open` or `?filter=reopened`. |
@@ -238,6 +238,10 @@ faber ui --port 0                     # a free port
 | `…/evidence` | **Evidence**: the entries in record order under a filter of phase and one of action, with the chosen entry beside them. `?phase=`, `?action=` and `?entry=<line>`. An entry outside the form that `faber plan record` writes is kept whole, under no phase and no action. |
 | `…/review` | **Review**: one evaluation at a time, the findings open at it and those it resolved, and the criteria that do not pass. Only `RESOLVED` closes a finding. `?rv=<line>` and `?finding=REV-007`. |
 | `/licenses.txt` | The license notices of the code the interface carries: each package of the bundle, and the icons copied into it. |
+
+The table searches for every word of `q` in the title or ID, ignoring case and accents. Combine the search with a month, plan progress and review result, as in `/?q=orders&month=2026-12&plan=in-progress&review=changes`. The date comes from the spec ID. `?dir=asc` starts with the oldest spec. `?sort=progress&dir=desc&page=2&size=25` shows the second page by share of plan items marked. Choose 10, 25 or 50 rows per page. Filtering and sorting happen before pagination. The Faber logo returns to the table with the same selection.
+
+**Approved** uses the last completed evaluation. **Not approved** includes specs that have no approval, even those without a review. A pending re-evaluation leaves the previous verdict visible, so a spec can match both **Approved** and **Pending review**.
 
 Every choice is part of the address, so a copied address opens what was on the screen, and Back undoes the choice. On a screen wider than 760 px, a view whose address chooses nothing opens its first row beside the list, in sight: the first open item of the milestone, the first criterion that does not pass, the latest entry. An address that names a spec, a view or a choice that does not exist opens the nearest view that does, with one notice that names what was not found. A view whose record Faber does not recognize is locked and says which record it needs. **Sources** lists the path, state, SHA-256 digest, lines and diagnostics of each record. The labels follow the specs language, and the text of a record stays as written: links, images and HTML inside it are inert, a comment such as the marker of its format shows only in its source, and Mermaid appears as code.
 
