@@ -289,6 +289,20 @@
   .source [data-line] {
     scroll-margin-top: 1rem;
   }
+  /* On a desk the head of a record stays under the tabs while the record
+     scrolls, so the reader sees which record and which form the page shows,
+     and can switch from anywhere; a line brought to the top lands under it. */
+  @media (width >= 761px) {
+    [data-record-head] {
+      position: sticky;
+      top: 3.5rem;
+      z-index: 1;
+    }
+    .record [data-line],
+    .source [data-line] {
+      scroll-margin-top: 3.75rem;
+    }
+  }
   /* The chosen block reaches past its text, and a chosen row of a table
      marks its cells, which a heading cell would cover. */
   .record [data-chosen]:not(tr) {
