@@ -7,6 +7,7 @@ import { recordKinds, shortRevision } from "../facts";
 import { formatTime } from "../frame";
 import { Icon } from "../icons";
 import { fill, useLabels, useLanguage } from "../labels";
+import { recordWord } from "../marks";
 import {
   Bar,
   FailureNotice,
@@ -255,9 +256,10 @@ function Row({ spec }: { spec: SpecRow }) {
   );
 }
 
-// RecordChip names a record with the icon of its state, and the state as the
-// inspection writes it unless the record is recognized.
+// RecordChip names a record with the icon of its state, and the word of the
+// state unless the record is recognized.
 function RecordChip({ kind, state }: { kind: string; state: string }) {
+  const l = useLabels();
   const look = lookOf(state);
   return (
     <span
@@ -269,9 +271,7 @@ function RecordChip({ kind, state }: { kind: string; state: string }) {
       <Icon name={look.icon} />
       <span translate="no">{kind}</span>
       {/* A recognized record, the usual case, says so to a reader that does not see its icon. */}
-      <span translate="no" className={state === "recognized" ? "sr-only" : ""}>
-        {state}
-      </span>
+      <span className={state === "recognized" ? "sr-only" : ""}>{recordWord(l, state)}</span>
     </span>
   );
 }

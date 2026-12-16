@@ -5,7 +5,8 @@ import { locks, recordKinds, type RecordKind } from "../facts";
 import { LockNotice, useSpec } from "../frame";
 import { Icon } from "../icons";
 import { count, fill, useLabels } from "../labels";
-import { Mark, Notice, Phrase, Segments, pinned, segment, useTitle } from "../parts";
+import { RecordState } from "../marks";
+import { Notice, Phrase, Segments, pinned, segment, useTitle } from "../parts";
 import { revealInColumn, revealLater } from "../place";
 
 function isRecordKind(name: string): name is RecordKind {
@@ -157,7 +158,7 @@ export function Read() {
                       </code>
                       <span className="ml-auto pl-2 text-xs whitespace-nowrap text-grey-ink">
                         {other.state === "absent" ? (
-                          <Mark token={other.state} ground={false} />
+                          <RecordState state={other.state} ground={false} />
                         ) : (
                           count(l, "lines", other.lines)
                         )}
@@ -291,7 +292,7 @@ function RecordBody({
         <h3 className="mr-auto font-mono text-sm font-semibold" id="read-record" translate="no">
           {kind}.md
         </h3>
-        {document.state !== "recognized" && <Mark token={document.state} />}
+        {document.state !== "recognized" && <RecordState state={document.state} />}
         {document.state !== "absent" && (
           <Segments labelledBy="read-record">
             <Link
