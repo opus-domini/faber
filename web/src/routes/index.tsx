@@ -5,7 +5,15 @@ import { projectQuery, specsQuery } from "../api";
 import type { SpecRow } from "../api.gen";
 import { Icon } from "../icons";
 import { fill, useLabels } from "../labels";
-import { Bar, Mark, Notice, ReadingFailed, keepListSearch, openedSpec } from "../parts";
+import {
+  Bar,
+  FailureNotice,
+  Mark,
+  Notice,
+  ReadingFailed,
+  keepListSearch,
+  openedSpec,
+} from "../parts";
 import { inkClass, lookOf } from "../states";
 
 interface ListSearch {
@@ -36,7 +44,8 @@ function Specs() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   const { data: project } = useSuspenseQuery(projectQuery);
-  const { data } = useSuspenseQuery(specsQuery);
+  // A reading that fails keeps the rows it read last, under its notice.
+  const { data, error } = useSuspenseQuery(specsQuery);
   const missing = useRouterState({ select: (s) => s.location.state.missing });
   useEffect(() => {
     keepListSearch(search);
@@ -52,6 +61,7 @@ function Specs() {
       </Bar>
       <main className="mx-auto max-w-5xl space-y-3 p-3 desk:p-4">
         {missing && <Notice data="missing">{fill(l.missingSpec, { id: missing })}</Notice>}
+        {error && <FailureNotice error={error} />}
         <div className="flex flex-wrap items-center gap-3">
           <h1 id="view-title" tabIndex={-1} className="text-xl font-semibold">
             {l.specs}

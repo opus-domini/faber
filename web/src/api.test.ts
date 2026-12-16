@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { Failed, read } from "./api";
+import { Failed, read, serveCommand } from "./api";
 import { serve } from "./test-serve";
 
 async function failure(path: string): Promise<Failed> {
@@ -48,5 +48,14 @@ describe("a reading of the API", () => {
     });
     const failed = await failure("/api/specs");
     expect([failed.unreachable, failed.status]).toEqual([true, 0]);
+  });
+});
+
+describe("the command that serves a page again", () => {
+  it("is faber ui on its own port, and names any other port the page came from", () => {
+    expect(serveCommand("3100")).toBe("faber ui");
+    expect(serveCommand("40123")).toBe("faber ui --port 40123");
+    // A page on port 80 has no port in its address.
+    expect(serveCommand("")).toBe("faber ui --port 80");
   });
 });

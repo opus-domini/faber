@@ -6,7 +6,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Failed, projectQuery } from "../api";
+import { Failed, projectQuery, serveCommand } from "../api";
 import { en, fill } from "../labels";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -32,7 +32,7 @@ function Root() {
 function Unread({ error }: ErrorComponentProps) {
   const text =
     error instanceof Failed && error.unreachable
-      ? en.unreachable
+      ? fill(en.unreachable, { command: serveCommand(location.port) })
       : fill(en.failed, { message: error instanceof Error ? error.message : String(error) });
   return (
     <main className="mx-auto max-w-3xl p-4">

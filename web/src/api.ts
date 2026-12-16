@@ -16,6 +16,14 @@ export class Failed extends Error {
 
 // read fetches one answer of the API. Any answer other than 200 gives the
 // message the server wrote, or its status when it wrote none.
+// serveCommand is the command that serves this page again: faber ui listens
+// on 3100 unless --port names another port, and a page reads again only from
+// the port it came from.
+export function serveCommand(port: string): string {
+  const listening = port || "80";
+  return listening === "3100" ? "faber ui" : `faber ui --port ${listening}`;
+}
+
 export async function read<T>(path: string): Promise<T> {
   let answer: Response;
   try {

@@ -31,7 +31,7 @@ It serves until it is interrupted. Start it in the background when you can, wait
 
 For example, “show me the plan” means serving the spec and returning its address followed by `/plan`. A `faber ui` you started that still runs serves every spec of the project: reuse it instead of starting another.
 
-Explain that each page reads the records as they are on disk, and that its control reads them again after a change. A checkbox reports a mark and a verdict applies only to its recorded revision. Neither authorizes work. Stop the server when the person is done with it.
+Explain that each page reads the records as they are on disk, and that its control reads them again after a change. A checkbox reports a mark and a verdict applies only to its recorded revision. Neither authorizes work. Stop the server when the person is done with it. An open page reads only from the port of its address, so serve it again on that port.
 
 If the command fails, report the diagnostic. Use a full ID for an ambiguous slug once the intended spec is clear. Never substitute a mockup for the interface.
 

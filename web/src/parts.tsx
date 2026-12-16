@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Fragment, useEffect, type ReactNode } from "react";
-import { Failed } from "./api";
+import { Failed, serveCommand } from "./api";
 import { Icon, type IconName } from "./icons";
 import { spans } from "./inline";
 import { useLabels } from "./labels";
@@ -77,7 +77,16 @@ export function FailureNotice({
   return (
     <Notice tone="red" icon="circle-x" data="failure">
       {error instanceof Failed && error.unreachable ? (
-        l.unreachable
+        <Phrase
+          label={l.unreachable}
+          values={{
+            command: (
+              <code translate="no" data-command="">
+                {serveCommand(location.port)}
+              </code>
+            ),
+          }}
+        />
       ) : (
         <Phrase
           label={l[label]}
