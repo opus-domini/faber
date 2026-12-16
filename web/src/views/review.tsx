@@ -178,7 +178,7 @@ function Evaluations({ chosen }: { chosen: Chosen }) {
                 <Mark token={evaluation.verdict} />
                 <span className="text-xs text-grey-ink">
                   {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
-                  {fill(l.resolved, { n: resolutions(evaluation) })}
+                  {count(l, "resolved", resolutions(evaluation))}
                 </span>
               </span>
             </Link>

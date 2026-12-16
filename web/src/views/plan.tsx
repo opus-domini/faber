@@ -18,7 +18,7 @@ import {
 import { locks, milestoneOf, shortRevision } from "../facts";
 import { Locked, useSpec, type SpecParams } from "../frame";
 import { Icon } from "../icons";
-import { fill, useLabels, type Labels } from "../labels";
+import { count, fill, useLabels, type Labels } from "../labels";
 import { CriterionChip, ReopenedChip, StateChip, StateIcon, reopened } from "../marks";
 import { nestedLists, type Nested } from "../nested";
 import {
@@ -317,7 +317,7 @@ function Selector({ chosen }: { chosen: Chosen }) {
         )}
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-grey-ink">
           <span className="whitespace-nowrap">
-            {fill(l.markedOf, { marked: current.marked, total: current.total })}
+            {fill(count(l, "markedOf", current.total), { marked: current.marked })}
           </span>
           {current.reopenings > 0 && (
             <span className={`flex items-center gap-1 whitespace-nowrap ${inkClass.amber}`}>
@@ -410,7 +410,7 @@ function Checklist({
       subject={milestone === final ? undefined : text}
       id="plan-checklist"
       head="hidden @min-[69.5rem]:flex"
-      aside={fill(l.markedOf, { marked, total: rows.length })}
+      aside={fill(count(l, "markedOf", rows.length), { marked })}
     >
       <div className={filterBar}>
         <Segments label={l.filterItems}>
@@ -452,13 +452,14 @@ function Checklist({
                 title={l[groupWords[group.kind]]}
                 aside={
                   <span data-group-count="">
-                    {search.filter
-                      ? fill(l.shownMarked, {
-                          n: group.items.length,
-                          marked: group.marked,
-                          total: group.total,
-                        })
-                      : fill(l.itemsMarked, { marked: group.marked, total: group.total })}
+                    {search.filter ? (
+                      <>
+                        {count(l, "shownRows", group.items.length)} ·{" "}
+                        {fill(count(l, "markedOf", group.total), { marked: group.marked })}
+                      </>
+                    ) : (
+                      fill(l.itemsMarked, { marked: group.marked, total: group.total })
+                    )}
                   </span>
                 }
               />

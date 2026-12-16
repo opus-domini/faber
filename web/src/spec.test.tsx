@@ -1185,6 +1185,21 @@ describe("the language", () => {
     expect(document.title).toBe("Resumo · expire stale reservations · Faber");
   });
 
+  it("writes a count of one in the singular in Portuguese", async () => {
+    const pt = { "/api/project": { name: "reservas", language: "pt-BR" } };
+    open(at(goldens.expire, "/plan?m=M02&filter=open"), goldens.expire, pt);
+    await drawn();
+    expect([...document.querySelectorAll("[data-group-count]")].map((c) => c.textContent)).toEqual([
+      "1 exibido · 0 de 1 marcado",
+      "1 exibido · 0 de 1 marcado",
+    ]);
+    cleanup();
+    open(at(goldens.expire), goldens.expire, pt);
+    await drawn();
+    expect(text('[data-evaluation="1"] b')).toBe("2 em aberto · 0 resolvidos");
+    expect(text('[data-evaluation="2"] b')).toBe("1 em aberto · 1 resolvido");
+  });
+
   it("writes the state of each record in Portuguese, which no record writes", async () => {
     const spec = copy(goldens.expire);
     spec.records.research = { ...spec.records.research, state: "absent" };
