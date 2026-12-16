@@ -21,6 +21,10 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: App["router"];
   }
+  interface HistoryState {
+    // The ID of a spec that the address named and the project does not have.
+    missing?: string;
+  }
 }
 
 export function Interface({ app }: { app: App }) {

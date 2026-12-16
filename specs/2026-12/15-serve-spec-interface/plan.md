@@ -171,7 +171,7 @@ The neutral colors are the page (`#f3f6fa`, `#0c121d`), the panel (`#ffffff`, `#
    - Golden JSON files under `internal/ui/testdata/api/` hold the values of the answers for a fixture project, for the Go tests.
 
 8. **Every choice is an address.**
-   - **Choosing.** A selection or a filter is written to the query with `navigate`, which adds an entry to the history. Back and Forward then undo and redo it.
+   - **Choosing.** A selection or a filter is written to the query with `navigate`, which adds an entry to the history. Back and Forward then undo and redo it. The text filter of the list is the exception: it replaces the entry as it is typed, so Back leaves the list instead of undoing one letter at a time, and the brand of a spec still leads back with the filter as it was. (Read in M03.)
    - **Previous and Next** on the screen of an item on a phone replace the entry instead, so Back leads to the list, as AC-24 asks.
    - **Scroll and focus.** The router restores the scroll of the page and of each column that has a `data-scroll-restoration-id`. The interface keeps, per entry of the history, the ID of the element that had the focus, and gives the focus back after the view is drawn. When nothing was kept, the title of the view gets it. `document.title` names the view, the spec and Faber.
    - **What does not exist.** A spec that does not exist sends the first reading to `/` with a notice. An item, a criterion, an entry, an evaluation or a finding that does not exist opens its view with a notice that names it.
@@ -430,20 +430,20 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 
 ### M03: The list of specs
 
-- [ ] M03.TASK01: Build the list of specs (FR-09), Theme and the language of the labels, with their unit tests.
-- [ ] M03.TASK02: Write `scripts/test-ui.sh` as section 4 says, with its project, its server, `CHECK`, the assertion of the policy after every check, and the first checks:
+- [x] M03.TASK01: Build the list of specs (FR-09), Theme and the language of the labels, with their unit tests.
+- [x] M03.TASK02: Write `scripts/test-ui.sh` as section 4 says, with its project, its server, `CHECK`, the assertion of the policy after every check, and the first checks:
   - the list, its filter and its order;
   - the empty project;
   - Theme kept after a reload.
-- [ ] M03.TASK03: Measure the time of `/api/specs` on a synthetic project of 200 specs, and record it.
-- [ ] M03.VAL01 (AC-11): `make test-ui` passes the checks of the list. Three specs appear, newest first:
+- [x] M03.TASK03: Measure the time of `/api/specs` on a synthetic project of 200 specs, and record it.
+- [x] M03.VAL01 (AC-11): `make test-ui` passes the checks of the list. Three specs appear, newest first:
   - the first shows `9 of 12` and an amber `CHANGES_REQUESTED`;
   - the second shows no count of a plan;
   - the third shows `unrecognized` with no zero.
 
   The filter leaves the matching row. Each row opens its spec, and the brand leads back with the filter as it was. The empty project names `faber spec new`. With the list sorted oldest first, the check of the order fails.
-- [ ] M03.VAL02 (AC-10): `make test-ui` passes, with no breach of the policy and no request to another host after any check. With an image of another host added to the list, the assertion fails after the first check. With a `<style>` element added by the shell, it fails too.
-- [ ] M03.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+- [x] M03.VAL02 (AC-10): `make test-ui` passes, with no breach of the policy and no request to another host after any check. With an image of another host added to the list, the assertion fails after the first check. With a `<style>` element added by the shell, it fails too.
+- [x] M03.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M04: One spec: the frame, the states, the Overview, Read and Sources
 
@@ -641,3 +641,5 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 - 2026-12-15 · Reopened M02.VAL03, M02.CLOSE01 · local · working-diff · The previous line miscounts the packages carried in the bundle: make versions-check lists 11, not 9. M02.CLOSE01 reopens with it.
 
 - 2026-12-15 · Completed M02.VAL03, M02.CLOSE01 · local · working-diff · make versions-check exit 0 (.work/tmp/m02-versions-check.log): Node and the 17 rows of web/package.json, three following vite-plus 1.10.0, 11 packages carried in the bundle (@tanstack/history, query-core, react-store, router-core, store, cookie-es, isbot, scheduler, seroval, seroval-plugins, use-sync-external-store), 53 current, 0 advisories. The four mutations and the checks of CLOSE01 in the line before the previous one stand: no file changed since.
+
+- 2026-12-15 · Completed M03.TASK01, M03.TASK02, M03.TASK03, M03.VAL01, M03.VAL02, M03.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.5%; web: 69 tests, coverage 95.48/89.1/92.59/95.38); make test-ui exit 0, 5 checks (served, list, filter, empty&#95;project, theme) with the policy asserted after each: nothing refused, every resource from the origin of the page, no error; no faber server left listening after a full run or a refused CHECK name. The list reads the specs newest first as the server gives them, with 9 of 12 and an amber CHANGES&#95;REQUESTED, no count for requirements alone, unrecognized and no zero for the legacy spec; Theme keeps Dark after a reload; labels in en and pt-BR (labels.test.ts: same keys, every Portuguese label translated). Mutations, each run with CHECK and restored byte for byte (.work/tmp/m03-mutations&#42;.log): the list reversed failed list (newest first); CHANGES&#95;REQUESTED grey failed list (amber); a count without a recognized plan failed list (no count); the filter reading the ID alone failed filter (matching row); the brand without the filter failed filter (filter as it was); the empty project without faber spec new failed empty&#95;project; Theme not stored failed theme (kept after a reload); an image of example.com in the list and a &lt;style&gt; element in the shell each failed served with The policy refused part of the page. TASK03: /api/specs on 200 synthetic specs (112,503 bytes) answers in 0.040 s median over 11 readings (min 0.037, max 0.042), one spec in 0.007 s (.work/tmp/m03-measure.log). git diff --check clean.

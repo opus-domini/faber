@@ -10,33 +10,51 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SpecsMonthDayRouteRouteImport } from './routes/specs/$month/$day/route'
+import { Route as SpecsMonthDayIndexRouteImport } from './routes/specs/$month/$day/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpecsMonthDayRouteRoute = SpecsMonthDayRouteRouteImport.update({
+  id: '/specs/$month/$day',
+  path: '/specs/$month/$day',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SpecsMonthDayIndexRoute = SpecsMonthDayIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SpecsMonthDayRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/specs/$month/$day': typeof SpecsMonthDayRouteRouteWithChildren
+  '/specs/$month/$day/': typeof SpecsMonthDayIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/specs/$month/$day': typeof SpecsMonthDayIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/specs/$month/$day': typeof SpecsMonthDayRouteRouteWithChildren
+  '/specs/$month/$day/': typeof SpecsMonthDayIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/specs/$month/$day' | '/specs/$month/$day/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/specs/$month/$day'
+  id: '__root__' | '/' | '/specs/$month/$day' | '/specs/$month/$day/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SpecsMonthDayRouteRoute: typeof SpecsMonthDayRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +66,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/specs/$month/$day': {
+      id: '/specs/$month/$day'
+      path: '/specs/$month/$day'
+      fullPath: '/specs/$month/$day'
+      preLoaderRoute: typeof SpecsMonthDayRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/specs/$month/$day/': {
+      id: '/specs/$month/$day/'
+      path: '/'
+      fullPath: '/specs/$month/$day/'
+      preLoaderRoute: typeof SpecsMonthDayIndexRouteImport
+      parentRoute: typeof SpecsMonthDayRouteRoute
+    }
   }
 }
 
+interface SpecsMonthDayRouteRouteChildren {
+  SpecsMonthDayIndexRoute: typeof SpecsMonthDayIndexRoute
+}
+
+const SpecsMonthDayRouteRouteChildren: SpecsMonthDayRouteRouteChildren = {
+  SpecsMonthDayIndexRoute: SpecsMonthDayIndexRoute,
+}
+
+const SpecsMonthDayRouteRouteWithChildren =
+  SpecsMonthDayRouteRoute._addFileChildren(SpecsMonthDayRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SpecsMonthDayRouteRoute: SpecsMonthDayRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

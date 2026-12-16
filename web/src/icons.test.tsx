@@ -20,6 +20,13 @@ const names: IconName[] = [
   "monitor",
   "file-text",
   "chevron-left",
+  "chevron-right",
+  "x",
+  "layout-dashboard",
+  "list-checks",
+  "waypoints",
+  "scroll-text",
+  "clipboard-check",
 ];
 
 describe("an icon", () => {

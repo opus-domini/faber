@@ -31,4 +31,57 @@
   --color-grey-ground: light-dark(#e9eef5, #1c2a3e);
   --color-blue-ink: light-dark(#0a5cad, #8cc4ff);
   --color-blue-ground: light-dark(#e3effc, #1b3a5c);
+
+  /* Over 760 px the page is laid out for a desk; at 760 px and under, for a
+     phone. The Plan sets three columns from 1160 px. */
+  --breakpoint-desk: 761px;
+  --breakpoint-trio: 1160px;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+  }
+
+  /* One ring of focus, in the blue of links, for every control. */
+  :focus-visible {
+    outline: 2px solid var(--color-blue-ink);
+    outline-offset: 2px;
+  }
+
+  a {
+    color: var(--color-blue-ink);
+  }
+}
+
+@layer components {
+  /* One mark for every selection: a row, an entry, a node, an evaluation and
+     a segment of a filter. A tab is marked by its underline instead. */
+  [data-chosen] {
+    background-color: var(--color-blue-ground);
+    color: var(--color-blue-ink);
+  }
+
+  /* The menu of Theme opens under its button. */
+  .theme-anchor {
+    anchor-name: --theme;
+  }
+  #theme-menu {
+    position-anchor: --theme;
+    inset: auto;
+    top: anchor(bottom);
+    right: anchor(right);
+    margin-top: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }
