@@ -54,6 +54,6 @@ cd faber
 make install
 ```
 
-`make install` builds the interface, then `bin/faber` with the interface inside it, and copies the binary to `~/.local/bin`. A binary built by `go build` or `go install` lacks the interface: it refuses `faber ui` and runs every other command.
+`make install` builds the interface, then `bin/faber` with the interface inside it, and copies the binary to `~/.local/bin`. A binary built by `go install`, or by `go build` where `make build` never ran, lacks the interface: it refuses `faber ui` and runs every other command.
 
 **Next:** [Adopt a repository](adoption.md) or [try the tutorial](quickstart.md) in an empty directory.
