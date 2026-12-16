@@ -5,7 +5,7 @@ import { projectQuery, specsQuery } from "../api";
 import type { SpecRow } from "../api.gen";
 import { Icon } from "../icons";
 import { fill, useLabels } from "../labels";
-import { Bar, Mark, Notice, ReadingFailed, keepListSearch } from "../parts";
+import { Bar, Mark, Notice, ReadingFailed, keepListSearch, openedSpec } from "../parts";
 import { inkClass, lookOf } from "../states";
 
 interface ListSearch {
@@ -111,6 +111,7 @@ function Row({ spec }: { spec: SpecRow }) {
       id={`spec-${spec.id}`}
       className="flex flex-col gap-1 px-3 py-2 text-ink hover:bg-sunk desk:flex-row desk:items-center desk:gap-4"
       data-spec={spec.id}
+      data-chosen={spec.id === openedSpec() ? "" : undefined}
     >
       <span className="min-w-0 flex-1">
         <span className="block font-medium" data-written="">
@@ -148,11 +149,15 @@ function RecordChip({ kind, state }: { kind: string; state: string }) {
     <span
       className={`inline-flex items-center gap-1 text-sm ${inkClass[look.tone]}`}
       data-record={kind}
+      data-record-state={state}
       data-tone={look.tone}
     >
       <Icon name={look.icon} />
       <span translate="no">{kind}</span>
-      {state !== "recognized" && <span translate="no">{state}</span>}
+      {/* A recognized record, the usual case, says so to a reader that does not see its icon. */}
+      <span translate="no" className={state === "recognized" ? "sr-only" : ""}>
+        {state}
+      </span>
     </span>
   );
 }

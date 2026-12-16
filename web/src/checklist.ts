@@ -3,7 +3,7 @@ import { milestoneOf } from "./facts";
 
 // The three kinds of item of a milestone, in the order of the checklist. The
 // inspection gives no other: an ID is M<nn>.TASK<nn>, .VAL<nn> or .CLOSE<nn>.
-export const kinds = ["TASK", "VAL", "CLOSE"] as const;
+const kinds = ["TASK", "VAL", "CLOSE"] as const;
 export type Kind = (typeof kinds)[number];
 
 export const planFilters = ["open", "reopened"] as const;

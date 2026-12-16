@@ -197,7 +197,6 @@ export const en = {
   // The Review.
   evaluations: "Evaluations",
   evaluationPlace: "Evaluation {n} of {total}",
-  chooseEvaluation: "Choose an evaluation",
   previousEvaluation: "Previous evaluation",
   nextEvaluation: "Next evaluation",
   notTheLatest: "This is not the latest completed evaluation.",
@@ -423,7 +422,6 @@ export const ptBR: Record<keyof Labels, string> = {
   backToEvidence: "Voltar à evidência",
   evaluations: "Avaliações",
   evaluationPlace: "Avaliação {n} de {total}",
-  chooseEvaluation: "Escolher uma avaliação",
   previousEvaluation: "Avaliação anterior",
   nextEvaluation: "Próxima avaliação",
   notTheLatest: "Esta não é a última avaliação concluída.",

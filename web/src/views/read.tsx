@@ -7,7 +7,7 @@ import { Icon } from "../icons";
 import { count, fill, useLabels } from "../labels";
 import { Mark, Notice, Phrase, useTitle } from "../parts";
 
-export function isRecordKind(name: string): name is RecordKind {
+function isRecordKind(name: string): name is RecordKind {
   return (recordKinds as readonly string[]).includes(name);
 }
 
@@ -19,7 +19,7 @@ export interface Heading {
 
 // outlineOf gives the headings of a rendered record, sections and their parts,
 // each with the line it starts at. The HTML is parsed, never run.
-export function outlineOf(html: string): Heading[] {
+function outlineOf(html: string): Heading[] {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   return [...parsed.querySelectorAll("h2, h3")].map((heading) => ({
     level: Number(heading.tagName.slice(1)),
@@ -30,13 +30,13 @@ export function outlineOf(html: string): Heading[] {
 
 // sourceLines splits a source into its lines, each with its own end, so that
 // the lines put together are the source byte for byte.
-export function sourceLines(source: string): string[] {
+function sourceLines(source: string): string[] {
   return source.split(/(?<=\n)/).filter((line) => line !== "");
 }
 
 // lineTarget is the block of a record that holds a line: the last element, in
 // the order of the page, that starts at or before it.
-export function lineTarget(root: Element, line: number): Element | undefined {
+function lineTarget(root: Element, line: number): Element | undefined {
   let target: Element | undefined;
   for (const element of root.querySelectorAll("[data-line]")) {
     if (Number(element.getAttribute("data-line")) <= line) {

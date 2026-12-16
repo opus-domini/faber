@@ -50,8 +50,27 @@
     outline-offset: 2px;
   }
 
+  /* In the bars along the top and the bottom of the screen the ring is drawn
+     inside its control, where the edge of the screen cannot cut it. */
+  header :focus-visible,
+  [data-view]:focus-visible {
+    outline-offset: -2px;
+  }
+
   a {
     color: var(--color-blue-ink);
+  }
+
+  /* A control the focus scrolls to keeps its ring clear of the edges of the
+     screen, and at 760 px and under clear of the bar of the views. */
+  html {
+    scroll-padding-block: 0.5rem;
+  }
+
+  @media (width < 761px) {
+    html {
+      scroll-padding-bottom: 4.5rem;
+    }
   }
 }
 
@@ -221,16 +240,21 @@
     margin-top: 4px;
   }
 
-  /* The list of the milestones opens under the selector, as wide as it. */
+  /* The list of the milestones opens under the selector, from its left edge,
+     and stays on the screen: it moves left where the selector is near the
+     right edge, and scrolls where the space below is shorter than the list. */
   .milestone-anchor {
     anchor-name: --milestone;
   }
   #milestone-menu {
     position-anchor: --milestone;
     inset: auto;
-    top: anchor(bottom);
-    left: anchor(left);
-    margin-top: 4px;
+    position-area: block-end span-inline-end;
+    align-self: start;
+    justify-self: start;
+    width: min(28rem, 100vw - 1rem);
+    max-height: calc(100% - 4px - 0.5rem);
+    margin: 4px 0.5rem 0.5rem 0;
   }
 }
 

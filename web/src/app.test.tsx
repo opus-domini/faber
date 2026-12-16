@@ -57,6 +57,11 @@ describe("the list of specs", () => {
     expect(third?.textContent).toContain("unrecognized");
     expect(third?.textContent).not.toMatch(/\b0\b/);
     expect(third?.querySelector('[data-record="research"]')).toBeNull();
+    const plan = first?.querySelector('[data-record="plan"]');
+    expect([plan?.textContent, plan?.querySelector(".sr-only")?.textContent]).toEqual([
+      "planrecognized",
+      "recognized",
+    ]);
   });
 
   it("narrows the list by ID or title and writes the filter in the address", async () => {

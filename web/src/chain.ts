@@ -50,9 +50,6 @@ export function chainOf(spec: Spec, id: string): Chain {
   };
 }
 
-export const traceFilters = ["failing"] as const;
-export type TraceFilter = (typeof traceFilters)[number];
-
 // passes is true when the latest completed evaluation gave the criterion a
 // pass. A criterion that no completed evaluation judged does not pass.
 export function passes(spec: Spec, id: string): boolean {
@@ -61,7 +58,7 @@ export function passes(spec: Spec, id: string): boolean {
 
 // criteriaShown are the criteria the filter keeps, in the order the
 // requirements declare them.
-export function criteriaShown(spec: Spec, filter: TraceFilter | undefined): Passage[] {
+export function criteriaShown(spec: Spec, filter: "failing" | undefined): Passage[] {
   const criteria = spec.records.requirements.criteria;
   return filter === "failing" ? criteria.filter((c) => !passes(spec, c.id)) : criteria;
 }

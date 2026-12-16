@@ -94,15 +94,25 @@ export function FailureNotice({
   );
 }
 
-// The list remembers its filter for the brand.
+// The list remembers its filter for the brand, and the spec the reader opened
+// last, whose row it marks as chosen when the reader comes back to it.
 let listSearch: { q?: string } = {};
+let opened = "";
 
 export function keepListSearch(search: { q?: string }) {
   listSearch = search;
 }
 
+export function keepOpened(id: string) {
+  opened = id;
+}
+
+export function openedSpec(): string {
+  return opened;
+}
+
 // Logo is the mark of Faber, the shape of the icon of the page.
-export function Logo() {
+function Logo() {
   return (
     <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true" focusable="false">
       <path d="M8 6 32 30 56 6" fill="none" stroke="#eea318" strokeWidth="9" />

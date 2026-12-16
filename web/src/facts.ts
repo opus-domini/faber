@@ -8,10 +8,6 @@ export type View = (typeof views)[number];
 export const recordKinds = ["requirements", "research", "plan", "review"] as const;
 export type RecordKind = (typeof recordKinds)[number];
 
-export function recordOf(spec: Spec, kind: RecordKind): Document {
-  return spec.records[kind];
-}
-
 // Why a view is locked: the record it needs is not readable, or the review
 // is readable and has no evaluation.
 export type Lock = { record: RecordKind; state: string } | { evaluations: 0 };

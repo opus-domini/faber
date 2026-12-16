@@ -287,7 +287,7 @@ function Selector({ chosen }: { chosen: Chosen }) {
       <div
         id="milestone-menu"
         popover="auto"
-        className="max-h-[70dvh] w-[min(28rem,calc(100vw-1rem))] overflow-y-auto rounded-md border border-line bg-panel p-1.5 text-ink shadow-lg"
+        className="overflow-y-auto rounded-md border border-line bg-panel p-1.5 text-ink shadow-lg"
       >
         <input
           type="search"
