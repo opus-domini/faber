@@ -69,10 +69,57 @@ func TestRecordsStayInert(t *testing.T) {
 	if strings.Count(body, "data-criterion=") != 1 || !strings.Contains(body, `<li data-line="32" data-criterion="AC-01">AC-01: Read this offline.`) {
 		t.Errorf("the criterion is not the declaration: %s", body)
 	}
+	// A comment shows nowhere, the marker of the format among them, and a raw block
+	// is text at its own line.
+	if strings.Contains(body, "faber:requirements") || !strings.Contains(body, `<pre data-line="16">&lt;div style=`) {
+		t.Errorf("the marker or the raw block: %s", body)
+	}
 	// The purpose and a passage go through the same renderer.
 	purpose, err := fragment([]byte(hostile), 8, 9)
 	if err != nil || !strings.Contains(purpose, "&lt;script&gt;") || strings.Contains(purpose, "<script") || strings.Contains(purpose, "<img") || !strings.Contains(purpose, `<p data-line="8">`) {
 		t.Fatalf("purpose: %s %v", purpose, err)
+	}
+}
+
+// A block that is one comment shows nowhere, as in any reader of Markdown, and a
+// block with anything beside its comment stays text.
+func TestRenderedRecordsLeaveOutComments(t *testing.T) {
+	for _, c := range []struct {
+		source, shown, hidden string
+	}{
+		{"<!-- faber:plan v1 -->\n# Title\n", `<h1 data-line="2">Title</h1>`, "faber:plan"},
+		{"<!--\na note\nover lines\n-->\n\nText\n", `<p data-line="6">Text</p>`, "a note"},
+		{"<!-- a --> beside it\n", `<pre data-line="1">&lt;!-- a --&gt; beside it`, "<!--"},
+	} {
+		body, err := formatRecord([]byte(c.source), 1, nil)
+		if err != nil || !strings.Contains(body, c.shown) || strings.Contains(body, c.hidden) {
+			t.Errorf("%q gave %q %v", c.source, body, err)
+		}
+	}
+}
+
+// A code span may wrap at a space or after a slash that ends a part of a path,
+// and nowhere else: a name, a flag or a slug stays whole, a leading or a
+// trailing slash never stands alone, and the text of the span is the record's.
+func TestRenderedCodeBreaksOnlyAfterASlashOrAtASpace(t *testing.T) {
+	for _, c := range []struct{ source, code string }{
+		{"See `internal/ui/render.go`.", "<code><span>internal/</span><wbr><span>ui/</span><wbr><span>render.go</span></code>"},
+		{"| `web/vite.config.ts` | `TestAPIRefusesPathsOutsideSpecs` |\n| - | - |", "<code><span>web/</span><wbr><span>vite.config.ts</span></code>"},
+		{"A trailing slash: `docs/`, and none: `go.mod`.", "<code><span>docs/</span></code>"},
+		{"Escaped: `a/<b>&c`.", "<code><span>a/</span><wbr><span>&lt;b&gt;&amp;c</span></code>"},
+		{"Run `go test -count=1 ./internal/ui`.", "<code><span>go</span> <span>test</span> <span>-count=1</span> <span>./</span><wbr><span>internal/</span><wbr><span>ui</span></code>"},
+		{"From `/specs/2026-12/15-serve-spec-interface`.", "<code><span>/specs/</span><wbr><span>2026-12/</span><wbr><span>15-serve-spec-interface</span></code>"},
+		{"Twice: `a//b` and `two  spaces`.", "<code><span>a//</span><wbr><span>b</span></code>"},
+		{"Twice: `a//b` and `two  spaces`.", "<code><span>two</span>  <span>spaces</span></code>"},
+	} {
+		body, err := formatRecord([]byte(c.source), 1, nil)
+		if err != nil || !strings.Contains(body, c.code) {
+			t.Errorf("%q gave %q %v", c.source, body, err)
+		}
+	}
+	body, _ := formatRecord([]byte("`go.mod` and `TestAPIRefusesPathsOutsideSpecs` and `--diagram-loop-text`"), 1, nil)
+	if strings.Contains(body, "<wbr>") || !strings.Contains(body, "<code><span>--diagram-loop-text</span></code>") {
+		t.Errorf("a name without a slash took a break: %s", body)
 	}
 }
 
@@ -83,8 +130,8 @@ func TestRenderedBlocksCarryTheirLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Split(hostile, "\n")
-	marks := regexp.MustCompile(`<(h[1-6]|p|li|ul|ol|blockquote|table) data-line="(\d+)"`).FindAllStringSubmatch(body, -1)
-	if len(marks) < 12 {
+	marks := regexp.MustCompile(`<(h[1-6]|p|li|ul|ol|blockquote|table|pre) data-line="(\d+)"`).FindAllStringSubmatch(body, -1)
+	if len(marks) < 13 || !strings.Contains(body, `<pre data-line="18"><code class="language-mermaid">graph LR`) {
 		t.Fatalf("only %d marked blocks: %s", len(marks), body)
 	}
 	for _, m := range marks {
@@ -92,6 +139,15 @@ func TestRenderedBlocksCarryTheirLine(t *testing.T) {
 		line := strings.TrimSpace(lines[n-1])
 		if line == "" {
 			t.Errorf("<%s> marked at blank line %d", m[1], n)
+		}
+	}
+	// A block of code carries its line, fenced or indented, and keeps its language.
+	for _, c := range []struct{ source, block string }{
+		{"Text\n\n```go\nx := 1\n```\n", "<pre data-line=\"3\"><code class=\"language-go\">x := 1\n</code></pre>"},
+		{"Text\n\n    indented <b>\n", "<pre data-line=\"3\"><code>indented &lt;b&gt;\n</code></pre>"},
+	} {
+		if block, err := formatRecord([]byte(c.source), 1, nil); err != nil || !strings.Contains(block, c.block) {
+			t.Errorf("%q gave %q %v", c.source, block, err)
 		}
 	}
 	// A fragment keeps the lines of the record.
@@ -106,6 +162,30 @@ func TestRenderedBlocksCarryTheirLine(t *testing.T) {
 	}
 	if part, _ := fragment([]byte(hostile), 36, 0); !strings.Contains(part, "Read only.") {
 		t.Errorf("to the end of the file: %q", part)
+	}
+}
+
+// An item of a checklist shows a box marked or not, which no reader can change,
+// in place of the brackets of its source, tight or loose, and only at the start
+// of an item.
+func TestRenderedChecklistShowsItsBoxes(t *testing.T) {
+	source := "- [x] M01.TASK01: Done.\n- [ ] M01.TASK02: Open, see [x] here.\n\nNot an item: [x].\n\n- [ ] Loose.\n\n  More.\n"
+	body, err := formatRecord([]byte(source), 1, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, shown := range []string{
+		`<li data-line="1"><input checked="" disabled="" type="checkbox"> M01.TASK01: Done.</li>`,
+		`<li data-line="2"><input disabled="" type="checkbox"> M01.TASK02: Open, see [x] here.</li>`,
+		`<p data-line="4">Not an item: [x].</p>`,
+		"<li data-line=\"6\">\n<p data-line=\"6\"><input disabled=\"\" type=\"checkbox\"> Loose.</p>",
+	} {
+		if !strings.Contains(body, shown) {
+			t.Errorf("missing %q in %s", shown, body)
+		}
+	}
+	if strings.Count(body, "<input") != strings.Count(body, `<input disabled="" type="checkbox">`)+strings.Count(body, `<input checked="" disabled="" type="checkbox">`) || strings.Count(body, "<input") != 3 {
+		t.Errorf("a box a reader could change: %s", body)
 	}
 }
 

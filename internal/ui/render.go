@@ -2,6 +2,7 @@ package ui
 
 import (
 	"bytes"
+	"errors"
 	"html"
 	"io"
 	"strconv"
@@ -13,18 +14,25 @@ import (
 	"github.com/yuin/goldmark/v2/renderer"
 	web "github.com/yuin/goldmark/v2/renderer/html"
 	"github.com/yuin/goldmark/v2/text"
+	"github.com/yuin/goldmark/v2/util"
 )
 
 var (
-	commonMark = parser.New(parser.WithExtensions(extension.NewTableParser()))
+	commonMark = parser.New(parser.WithExtensions(extension.NewTableParser(), extension.NewTaskListItemParser()))
 	inert      = web.NodeRendererFunc(renderLiteral)
 	// Tables align through the align attribute: a style attribute would need
 	// 'unsafe-inline' in the policy of the page. No heading gets an automatic ID,
-	// so the text of a record never names an element of the page.
+	// so the text of a record never names an element of the page. An item of a
+	// checklist shows its box, which no reader can change.
 	view = web.New(
-		web.WithExtensions(extension.NewTableHTMLRenderer(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute))),
+		web.WithExtensions(
+			extension.NewTableHTMLRenderer(extension.WithTableCellAlignMethod(extension.TableCellAlignAttribute)),
+			extension.NewTaskListItemHTMLRenderer(),
+		),
 		web.WithNodeRenderers(map[ast.NodeKind]web.NodeRenderer{
 			ast.KindLink: inert, ast.KindImage: inert, ast.KindAutoLink: inert, ast.KindHTMLBlock: inert, ast.KindRawHTML: inert,
+			ast.KindCodeSpan:  web.NodeRendererFunc(renderCode),
+			ast.KindCodeBlock: web.NodeRendererFunc(renderCodeBlock),
 		}))
 )
 
@@ -105,10 +113,147 @@ func renderLiteral(w io.Writer, src []byte, node ast.Node, enter bool, _ rendere
 			if _, err := n.Value.WriteTo(&block, src); err != nil {
 				return ast.WalkStop, err
 			}
-			_, err := io.WriteString(w, "<pre>"+html.EscapeString(block.String())+"</pre>\n")
+			if comment(block.String()) {
+				return ast.WalkContinue, nil
+			}
+			open := "<pre>"
+			if line, ok := n.Attribute("data-line"); ok {
+				open = `<pre data-line="` + html.EscapeString(line.Value(src)) + `">`
+			}
+			_, err := io.WriteString(w, open+html.EscapeString(block.String())+"</pre>\n")
 			return ast.WalkContinue, err
 		}
 	}
 	_, err := io.WriteString(w, html.EscapeString(literal))
 	return ast.WalkContinue, err
+}
+
+// comment tells whether a block of raw HTML is one comment and nothing else, such
+// as the marker of a record's format. No reader of Markdown shows a comment, so
+// the rendered record leaves it out; its source keeps it.
+func comment(block string) bool {
+	block = strings.TrimSpace(block)
+	return strings.HasPrefix(block, "<!--") && strings.Index(block, "-->") == len(block)-len("-->")
+}
+
+// renderCodeBlock writes a block of code with the line it starts at, which the
+// renderer of CommonMark leaves out, so a reference to a line inside it finds
+// the block.
+func renderCodeBlock(writer io.Writer, src []byte, node ast.Node, enter bool, rc renderer.Context) (ast.WalkStatus, error) {
+	w, ok := writer.(util.BufWriter)
+	if !ok {
+		return ast.WalkStop, errors.New("render: the writer of a record buffers")
+	}
+	if !enter {
+		_, err := w.WriteString("</code></pre>\n")
+		return ast.WalkContinue, err
+	}
+	n := node.(*ast.CodeBlock)
+	text := web.ContextTextWriter(rc)
+	open := "<pre>"
+	if line, ok := n.Attribute("data-line"); ok {
+		open = `<pre data-line="` + html.EscapeString(line.Value(src)) + `">`
+	}
+	if _, err := w.WriteString(open + "<code"); err != nil {
+		return ast.WalkStop, err
+	}
+	if language, ok := n.Language(src); ok {
+		if _, err := w.WriteString(` class="language-`); err != nil {
+			return ast.WalkStop, err
+		}
+		if _, err := text.WriteString(language); err != nil {
+			return ast.WalkStop, err
+		}
+		if err := w.WriteByte('"'); err != nil {
+			return ast.WalkStop, err
+		}
+	}
+	if err := w.WriteByte('>'); err != nil {
+		return ast.WalkStop, err
+	}
+	_, err := n.Value.WriteTo(text, src)
+	return ast.WalkContinue, err
+}
+
+// renderCode writes a code span as pieces that hold no break of their own: a
+// line breaks at a space or after a slash that ends a part of a path, never at
+// a hyphen, so a flag, a name or a slug stays whole, and a table that holds a
+// path keeps its other columns in view. Only a piece wider than its line breaks
+// inside, by the style of the page.
+func renderCode(writer io.Writer, src []byte, node ast.Node, enter bool, rc renderer.Context) (ast.WalkStatus, error) {
+	w, ok := writer.(util.BufWriter)
+	if !ok {
+		return ast.WalkStop, errors.New("render: the writer of a record buffers")
+	}
+	if !enter {
+		_, err := w.WriteString("</code>")
+		return ast.WalkContinue, err
+	}
+	var code bytes.Buffer
+	if _, err := node.(*ast.CodeSpan).Value.WriteTo(&code, src); err != nil {
+		return ast.WalkStop, err
+	}
+	text := web.ContextTextWriter(rc)
+	if _, err := w.WriteString("<code>"); err != nil {
+		return ast.WalkStop, err
+	}
+	joined := false
+	for _, piece := range pieces(code.Bytes()) {
+		if piece[0] == ' ' {
+			if _, err := text.Write(piece); err != nil {
+				return ast.WalkStop, err
+			}
+			joined = false
+			continue
+		}
+		open := "<span>"
+		if joined {
+			open = "<wbr><span>"
+		}
+		if _, err := w.WriteString(open); err != nil {
+			return ast.WalkStop, err
+		}
+		if _, err := text.Write(piece); err != nil {
+			return ast.WalkStop, err
+		}
+		if _, err := w.WriteString("</span>"); err != nil {
+			return ast.WalkStop, err
+		}
+		joined = true
+	}
+	return ast.WalkSkipChildren, nil
+}
+
+// pieces splits a code span where a line may break: each run of spaces is a
+// piece of its own, and a word ends a piece after a slash that closes a part of
+// a path, so a leading slash or a trailing one never stands alone.
+func pieces(code []byte) [][]byte {
+	var out [][]byte
+	for i := 0; i < len(code); {
+		j := i
+		for j < len(code) && (code[j] == ' ') == (code[i] == ' ') {
+			j++
+		}
+		if code[i] == ' ' {
+			out = append(out, code[i:j])
+		} else {
+			out = append(out, parts(code[i:j])...)
+		}
+		i = j
+	}
+	return out
+}
+
+// parts splits a word after each slash that follows a part of a path and comes
+// before another.
+func parts(word []byte) [][]byte {
+	var out [][]byte
+	start := 0
+	for i := range len(word) - 1 {
+		if word[i] == '/' && word[i+1] != '/' && len(bytes.Trim(word[start:i], "/")) > 0 {
+			out = append(out, word[start:i+1])
+			start = i + 1
+		}
+	}
+	return append(out, word[start:])
 }
