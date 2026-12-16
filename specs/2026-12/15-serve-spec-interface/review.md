@@ -995,3 +995,113 @@ This approval is for integration after the pull request checks. It authorizes no
 - AC-31: PASS — Built by `make build`, `724d38c` gives 12,402,848 bytes. `164d559` gave 11,911,328 bytes in the first re-evaluation, so the binary is +491,520 bytes, under 2,000,000.
 - AC-32: DEFERRED — The suite passes locally at 1440 and 360 px. The range adds no behavior that AC-08 to AC-27 name. Deferred to the pull request phase. It is complete when `Interface in a browser` passes on the pull request and the ruleset of `main` requires it, a change of settings that needs the owner.
 - AC-33: PASS — `outage` passes in `make test-ui`: a focus with the server stopped keeps the view, the item, the facts and the time under one notice, and the control gives the message of the inspection, then takes the notice away. In the lab the failed page and the list kept the focus on their control, with the server stopped and running.
+
+## Re-evaluation (2026-12-16)
+
+> Phase: local
+> Revision: 594aa17
+> Verdict: APPROVED
+
+### Independent verification
+
+A reviewer who wrote none of these changes evaluated `594aa17`. REV-018 is resolved: the test of REV-017 now gives the focus of the window twice while the new facts lock the view, as the finding asked. It fails, every time, under the mutation that the finding named. REV-014 stays open: fixing it rewrites local history, which the owner has not authorized. No criterion fails. AC-32 stays deferred to the pull request. No new finding.
+
+**Scope.**
+
+- The range is `git diff 724d38c..594aa17`: two commits, 2 files, +170 and −0 lines.
+  - 0a13e77 appends the fourth re-evaluation to this record: +156 and −0, so no earlier line changed.
+  - 594aa17 changes `web/src/spec.test.tsx` alone: +14 and −0, inside the test "reading again › keeps the view and its address when the new facts lock it, and says so in place, as the attention of the window does" (L744-778).
+- No product file, Go file, script, `Makefile`, manifest, lockfile, skill or document changed. `git diff --check 724d38c..594aa17` exited 0.
+- I read the new lines against the text of REV-018 and against FR-07, FR-22, AC-08 and AC-29.
+- The four final checks of the plan (L630 to L633) are still open.
+
+**The test.**
+
+- After the two presses of `#read-again`, it serves the locked facts again and marks the queries stale with `invalidateQueries({ refetchType: "none" })`, as the other tests of the focus do. Then it dispatches a `focus` and waits for the notice "plan.md does not exist." in place.
+- It dispatches a second `focus` with those facts already read, waits 100 ms in `act`, and asserts that the path is still the Plan and the search still `{ item: "M01.VAL01" }`.
+- `listenForAttention` (`web/src/app.tsx:17-27`) calls `attend()` with no argument, so Query notifies its subscribers on every focus, the second one included. Under the mutation, the second focus therefore reaches the subscription of `ReadAgain` and runs `guard` (`web/src/frame.tsx:41-57`) on the locked facts.
+- The second focus is what pins the parity. With it removed and the mutation in place, the test passed 5 times out of 5. On the first focus, `guard` still reads the earlier facts from the cache.
+- The name of the test now holds: it presses the control and gives the focus.
+
+**Determinism.** Every answer comes from the stubbed `fetch` of `test-serve.ts`, and the suite uses real timers. At `594aa17` the test passed 20 runs out of 20 on its own and in two runs of the whole suite. Under the mutation it failed 10 runs out of 10 with the wait of 100 ms, and 10 out of 10 with the wait cut to 0 ms. So the redirect it detects comes well inside the 100 ms, which leaves a wide margin on a slower machine. The logs carry no warning about `act`.
+
+**Isolation.** The checkout was clean at `594aa17` before the checks. Every command ran in a detached sibling worktree at `../.worktrees/faber/reeval5-594aa17`. Each mutation was restored from a saved copy and compared byte for byte, and `git status --porcelain` in the worktree was empty after the mutations and at the end. I removed the worktree. The only file this evaluation changed in the checkout is this record.
+
+| Command (worktree unless stated) | Exit | Observed |
+|---|---|---|
+| `mise exec -- make web-check` | 0 | `npm ci` first. `vp check`: 62 files formatted, 58 linted, no warning or type error. Web tests: 16 files, 186 tests. Web coverage 97.01 / 90.38 / 95.85 / 96.9, as at `724d38c`. |
+| `cd web && mise exec -- npm exec --silent -- vp test run` | 0 | 16 files, 186 tests passed. |
+| `vp test run src/spec.test.tsx -t "keeps the view and its address when the new facts lock it"`, 20 times | 0 | 1 passed and 49 skipped in each run. |
+| `mise exec -- make build-web` | 0 | One script, `index-CqVxn7M9.js` of 448,558 bytes, and one sheet. That is the content-hashed name and size of the bundle that `make test-ui` passed at `724d38c`. |
+| `git ls-tree <commit> scripts/test-ui.sh`, in the checkout | 0 | 100644 at 34a02a6 and 61b962c. 100755 at 724d38c and 594aa17 (REV-014). |
+
+Mutations, each restored byte for byte:
+
+| Mutation | Command | Result |
+|---|---|---|
+| every page runs its routes again on the focus of the window (`failed || true` at `web/src/parts.tsx:255`) | `vp test run src/spec.test.tsx src/app.test.tsx`, 10 times | Exit 1 in all 10 runs. 1 of 65 tests fails, the test of REV-018, at L776: the path is `/specs/2026-12/15-expire-stale-reservations`, the entry, not its Plan. |
+| the same, with the wait after the second focus cut to 0 ms | the test alone, 10 times | Exit 1 in all 10 runs, at L776. |
+| the same, with the second focus taken out of the test | the test alone, 5 times | Exit 0 in all 5 runs. The second focus is load-bearing. |
+| the window no longer listens to `focus` (`web/src/app.tsx:20`) | `vp test run src/spec.test.tsx src/app.test.tsx` | Exit 1. 4 of 65 tests fail, the test of REV-018 among them at L770: no notice comes after the focus. |
+
+**The browser suite was not run.** No product code changed in the range, and `make build-web` gave the same bundle, byte for byte by its content hash, that `make test-ui` passed in the fourth re-evaluation ("The interface passed 29 checks in a browser."). I did not rebuild `bin/faber` or run `make ci-full`: no Go file, embedded asset or build file changed, so the results of `make ci-full` at `724d38c` still describe this revision. No version moved, so I did not run `make versions-check` or `npm audit`.
+
+This verdict covers `594aa17`, verified locally. Remote CI, the ruleset, the merge and release 0.4.3 were outside it.
+
+### Previous findings
+
+- REV-014: OPEN — `git ls-tree` still gives `scripts/test-ui.sh` the mode 100644 at 34a02a6 and 61b962c, so `make test-ui` cannot run at either commit. The tip has 100755. The commits are still local, and no remote branch contains them. The owner has not authorized rewriting history.
+  - Rewriting from 34a02a6 would also orphan the revisions that the last four evaluations cite: dc145db, 96a5fc4, 724d38c and `594aa17`. Their mutations and lab work could then no longer be reproduced by revision.
+  - Squashing the branch on merge settles the mode on `main` without that cost, because the pull request keeps the commits.
+  - It does not block approval.
+- REV-018: RESOLVED — The test now gives the focus of the window twice while the new facts lock the Plan.
+  - The first focus draws the notice in place.
+  - The second, with those facts already read, keeps the path and the search.
+  - It fails 10 runs out of 10 when every page runs its routes on the focus, even with no wait. It passes 20 runs out of 20 at `594aa17`.
+  - Its name now matches what it does.
+
+No new finding. The range adds 14 lines to one test, and I found no defect, gap or drift in them.
+
+### Recommended next steps
+
+1. Decide REV-014 before the push: rewrite the two local commits, which orphans the revisions cited here, or squash the branch on merge.
+2. Open the pull request. AC-32 is complete when `Interface in a browser` passes on it and the ruleset of `main` requires that check, a change of settings that needs the owner.
+3. Run `faber-docs` after the merge. Write the notes of release 0.4.3 with the owner's word.
+
+This approval is for integration after the pull request checks. It authorizes no merge and no publication.
+
+### Acceptance criteria
+
+- AC-01: PASS — The range changes no Go file. `TestUIServesUntilInterrupted` passed in `make ci-full` at `724d38c`, and nothing it reads has changed since.
+- AC-02: PASS — `TestUIRefusesBeforeListening` passed in `make ci-full` at `724d38c`. The range does not touch the command.
+- AC-03: PASS — The tests of the guard, the methods, the origins and the paths passed in `make ci-full` at `724d38c`. The range does not touch the server.
+- AC-04: PASS — `TestServingWritesNothing` passed at `724d38c`. `git status --porcelain` of the worktree stayed empty after every check and mutation of this evaluation.
+- AC-05: PASS — `TestUIRefusesWithoutInterface` passed at `724d38c`. The range changes neither the embedding nor the `Makefile`.
+- AC-06: PASS — The range touches neither the command tree nor any document.
+- AC-07: PASS — `TestAPIAgreesWithStatus` passed at `724d38c`. The range changes no answer of the API.
+- AC-08: PASS — `read_again` passed in `make test-ui` on the bundle that `594aa17` builds unchanged. The test of REV-018 now pins the focus side of the reading in place as well: the address and the item stay on both focuses.
+- AC-09: PASS — `hostile` and `TestRecordsStayInert` passed at `724d38c`, and the bundle is the same.
+- AC-10: PASS — `served` and the assertion of the policy after every check passed on the same bundle.
+- AC-11: PASS — `list`, `filter` and `empty_project` passed on the same bundle.
+- AC-12: PASS — `start`, `plan_start` and `views_start` passed on the same bundle.
+- AC-13: PASS — `overview` passed on the same bundle.
+- AC-14: PASS — `standing` passed on the same bundle.
+- AC-15: PASS — `addresses` passed on the same bundle.
+- AC-16: PASS — `read_record` passed on the same bundle.
+- AC-17: PASS — `dense` and `detail_screens` passed on the same bundle.
+- AC-18: PASS — `trace_chain` passed on the same bundle.
+- AC-19: PASS — `evidence_filters` passed on the same bundle.
+- AC-20: PASS — `review_groups` passed on the same bundle.
+- AC-21: PASS — The unit test of contrast passes in `make web-check` at `594aa17`, and `every_state_marks` passed in both themes on the same bundle.
+- AC-22: PASS — `one_selection` passed on the same bundle.
+- AC-23: PASS — `locks` passed on the same bundle. The unit test of the locks passes in `make web-check` at `594aa17`.
+- AC-24: PASS — `phone_item` and `detail_screens` passed on the same bundle.
+- AC-25: PASS — `sources` and `theme` passed on the same bundle.
+- AC-26: PASS — `language` passed on the same bundle, and `labels.test` passes in `make web-check` at `594aa17`.
+- AC-27: PASS — `keyboard_path` passed at 1366 × 768 and 360 × 640 on the same bundle.
+- AC-28: PASS — `make build-web` gave exit 0 in the fresh worktree at `594aa17`, after `npm ci`. `make build` passed inside `make ci-full` at `724d38c`, and the range does not touch the build.
+- AC-29: PASS — `make web-check` exits 0 at `594aa17`. Both product mutations of this evaluation fail a unit test under `vp test run`, the command that `web-check` runs, the one that REV-018 named among them.
+- AC-30: PASS — No dependency moved. `TestEveryWrittenVersionIsListed` and `TestEveryPinnedEntryOfThisRepositoryNamesItsSource` passed in `make ci-full` at `724d38c`.
+- AC-31: PASS — The range changes no Go file and gives the same bundle, so the binary measured at `724d38c` stands: 12,402,848 bytes against 11,911,328 at `164d559`, +491,520 bytes, under 2,000,000.
+- AC-32: DEFERRED — The suite passes locally at 1440 and 360 px on the same bundle. The range adds no behavior that AC-08 to AC-27 name. Deferred to the pull request phase. It is complete when `Interface in a browser` passes on the pull request and the ruleset of `main` requires it, a change of settings that needs the owner.
+- AC-33: PASS — `outage` passed in `make test-ui` on the same bundle. The unit tests of a failed reading and of the focus pass in `make web-check` at `594aa17`.
