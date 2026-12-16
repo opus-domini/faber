@@ -550,7 +550,8 @@ hostile() {
 # naming the command that serves the page again on its port; a reading that succeeds takes
 # the notice away. With the server stopped, a view not opened yet draws from the facts read,
 # the list keeps its rows under the notice, and a spec never read says why in place, all
-# without leaving the page.
+# without leaving the page; that spec draws when the window gets the attention back with
+# the server running again.
 outage() {
 	local id=2026-12/15-check-busy-orders other=2026-12/14-rotate-keys address port pid read_at facts message
 	new_project outage en
@@ -599,7 +600,11 @@ outage() {
 	check "window.kept === true && document.querySelectorAll('[data-spec]').length === 2" 'The list keeps its rows under the notice'
 	browser click "[id=\"spec-$other\"]" >/dev/null
 	until_true "location.pathname === '/specs/$other' && document.querySelector('[data-notice=failure]')?.textContent.includes('Run faber ui --port $port again')" 'A spec never read says in place that the server does not answer'
-	check 'window.kept === true' 'The page never reloads'
+	check 'window.kept === true && document.querySelector("#read-again") !== null' 'The page never reloads, and it can read again'
+	serve address "$port"
+	browser eval 'window.dispatchEvent(new Event("focus"))' >/dev/null
+	until_true "location.pathname === '/specs/$other' && document.querySelector('#view-title') !== null && document.querySelector('[data-notice=failure]') === null" 'A spec never read draws once the server answers again'
+	check 'window.kept === true' 'The page still never reloads'
 }
 
 # --- The Plan --------------------------------------------------------------------------

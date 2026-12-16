@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Failed, projectQuery, serveCommand } from "../api";
+import { ReadAgain } from "../parts";
 import { en, fill } from "../labels";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -28,17 +29,23 @@ function Root() {
 }
 
 // Unread is the page when the project itself could not be read: there is no
-// language to write in yet, so it is written in English.
+// language to write in yet, so it is written in English. It reads again like
+// any page whose first reading failed.
 function Unread({ error }: ErrorComponentProps) {
   const text =
     error instanceof Failed && error.unreachable
       ? fill(en.unreachable, { command: serveCommand(location.port) })
       : fill(en.failed, { message: error instanceof Error ? error.message : String(error) });
   return (
-    <main className="mx-auto max-w-3xl p-4">
-      <p role="status" className="rounded-md bg-red-ground px-3 py-2 text-red-ink" data-notice="">
+    <main className="mx-auto flex max-w-3xl items-start gap-2 p-4">
+      <p
+        role="status"
+        className="flex-1 rounded-md bg-red-ground px-3 py-2 text-red-ink"
+        data-notice=""
+      >
         {text}
       </p>
+      <ReadAgain label={en.readAgain} />
     </main>
   );
 }

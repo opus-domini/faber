@@ -1,4 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { focusManager } from "@tanstack/react-query";
+import { Link, useRouter } from "@tanstack/react-router";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { Failed, serveCommand } from "./api";
 import { Icon, type IconName } from "./icons";
@@ -238,11 +239,41 @@ export function Bar({ children, controls }: { children?: ReactNode; controls?: R
   );
 }
 
-// ReadingFailed is a page whose first reading failed: its bar, and why.
+// ReadAgain reads the page again, when the reader presses it and when the
+// window gets the attention back: a page whose first reading failed has no
+// query to read again on its own.
+export function ReadAgain({ label }: { label: string }) {
+  const router = useRouter();
+  useEffect(
+    () =>
+      focusManager.subscribe((focused) => {
+        if (focused) {
+          void router.invalidate();
+        }
+      }),
+    [router],
+  );
+  return (
+    <button
+      type="button"
+      onClick={() => void router.invalidate()}
+      aria-label={label}
+      title={label}
+      className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-sunk"
+      id="read-again"
+    >
+      <Icon name="refresh-cw" />
+    </button>
+  );
+}
+
+// ReadingFailed is a page whose first reading failed: its bar, why, and the
+// control to read again.
 export function ReadingFailed({ error }: { error: unknown }) {
+  const l = useLabels();
   return (
     <>
-      <Bar />
+      <Bar controls={<ReadAgain label={l.readAgain} />} />
       <main className="mx-auto max-w-5xl p-3 desk:p-4">
         <FailureNotice error={error instanceof Error ? error : new Error(String(error))} />
       </main>
