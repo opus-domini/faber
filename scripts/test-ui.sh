@@ -66,6 +66,7 @@ hostile_markup
 dense_plan
 evening_waitlist
 every_state
+long_evening
 legacy_notes
 expect_state 2026-12/15-check-busy-orders plan.md recognized
 expect_state 2026-12/15-check-busy-orders review.md partial
@@ -79,6 +80,9 @@ expect_state 2026-12/10-evening-waitlist plan.md recognized
 expect_state 2026-12/10-evening-waitlist review.md recognized
 expect_state 2026-12/09-every-state plan.md recognized
 expect_state 2026-12/09-every-state review.md partial
+expect_state 2026-12/08-long-evening requirements.md recognized
+expect_state 2026-12/08-long-evening plan.md recognized
+expect_state 2026-12/08-long-evening review.md recognized
 expect_state 2026-11/03-legacy-notes requirements.md unrecognized
 serve orders
 new_project reservas pt-BR
@@ -93,6 +97,8 @@ dense=/specs/2026-12/11-dense-plan
 waitlist=/specs/2026-12/10-evening-waitlist
 waitlist_dir="$orders_dir/specs/2026-12/10-evening-waitlist"
 every=/specs/2026-12/09-every-state
+long=/specs/2026-12/08-long-evening
+long_dir="$orders_dir$long"
 
 # --- Checking --------------------------------------------------------------------------
 
@@ -181,10 +187,10 @@ served() {
 list() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders/"
-	check '(ids => ids.length === 8 && ids.every((id, i) => i === 0 || ids[i - 1] > id))([...document.querySelectorAll("[data-spec]")].map(a => a.dataset.spec))' 'The specs are listed newest first'
+	check '(ids => ids.length === 9 && ids.every((id, i) => i === 0 || ids[i - 1] > id))([...document.querySelectorAll("[data-spec]")].map(a => a.dataset.spec))' 'The specs are listed newest first'
 	check '(row => row.querySelector("[data-count]")?.textContent === "9 of 12" && row.querySelector("[data-verdict] [data-tone]")?.dataset.tone === "amber" && row.querySelector("[data-verdict] [data-tone]")?.textContent === "CHANGES_REQUESTED")(document.querySelector("[data-spec=\"2026-12/15-check-busy-orders\"]"))' 'The busy spec shows 9 of 12 and an amber CHANGES_REQUESTED'
 	check '(row => row.textContent.includes("Rotate keys") && row.querySelector("[data-count]") === null && row.querySelector("[data-verdict]") === null)(document.querySelector("[data-spec=\"2026-12/14-rotate-keys\"]"))' 'The spec with requirements alone shows no count'
-	check '(row => row.textContent.includes("unrecognized") && !/\b0\b/.test(row.textContent))(document.querySelector("[data-spec=\"2026-11/03-legacy-notes\"]"))' 'The spec with no recognized record shows unrecognized and no zero'
+	check '(row => row.querySelector("[data-unread]")?.textContent === "Format not recognized" && row.querySelector("[data-record]") === null && !/\b0\b/.test(row.textContent))(document.querySelector("[data-spec=\"2026-11/03-legacy-notes\"]"))' 'The spec with no recognized record says once that its format is not recognized, and no zero'
 }
 
 # The filter of AC-11 leaves the matching row, and the brand of a spec leads back to it.
@@ -629,6 +635,136 @@ outage() {
 	check 'window.kept === true' 'The page never reloads at all'
 }
 
+# --- The desk ---------------------------------------------------------------------------
+
+cat >"$work/cut.js" <<'JS'
+(() => {
+  const shown = (e) => e.getClientRects().length > 0;
+  // A text an ellipsis cuts offers itself whole in a title.
+  const cut = [...document.querySelectorAll("body *")].filter(
+    (e) => shown(e) && getComputedStyle(e).textOverflow === "ellipsis" && e.scrollWidth > e.clientWidth + 1 && e.closest("[title]") === null,
+  );
+  // No two panels of a view overlap.
+  const panels = [...document.querySelectorAll("[data-panel]")].filter(shown);
+  const over = [];
+  for (const a of panels) {
+    for (const b of panels) {
+      if (a === b || a.contains(b) || b.contains(a)) continue;
+      const r = a.getBoundingClientRect(), s = b.getBoundingClientRect();
+      if (Math.min(r.right, s.right) - Math.max(r.left, s.left) > 1 && Math.min(r.bottom, s.bottom) - Math.max(r.top, s.top) > 1) over.push(a.dataset.panel + "/" + b.dataset.panel);
+    }
+  }
+  // A piece of code breaks only where it is wider than its line: a path after a slash, a
+  // command at a space, and never a name at its hyphen.
+  const split = [...document.querySelectorAll("code > span")].filter((e) => e.getClientRects().length > 1);
+  return [
+    ...cut.map((e) => "cut " + e.textContent.trim().slice(0, 40)),
+    ...over.map((p) => "over " + p),
+    ...split.map((e) => "split " + e.textContent),
+  ].join(" | ");
+})()
+JS
+
+cat >"$work/cells.js" <<'JS'
+(() => {
+  // A word of a cell of a record table stays on one line, and every table keeps to its box.
+  const broken = [];
+  for (const cell of document.querySelectorAll("[data-rendered-of] :is(td, th)")) {
+    const walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+    for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+      for (const word of node.textContent.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) broken.push(word[0]);
+      }
+    }
+  }
+  const wide = [...document.querySelectorAll("[data-rendered-of] table")].filter((t) => t.scrollWidth > t.clientWidth + 1);
+  return [...broken, ...wide.map((t) => "a table wider than its box at L" + t.dataset.line)].join(" | ");
+})()
+JS
+
+# on_a_desk <address>: the page draws with nothing that scrolls sideways, no text cut with no
+# way to read it whole, no panel over another and no piece of code split across lines.
+on_a_desk() {
+	local left
+	open_page "$1"
+	check 'document.documentElement.scrollWidth === innerWidth' "Nothing scrolls sideways on $1"
+	left="$(browser eval "$(cat "$work/cut.js")")"
+	if [ "$left" != '""' ]; then
+		printf 'On %s at %s: %s\n' "$1" "$(browser eval 'innerWidth')" "$left" >&2
+		exit 1
+	fi
+}
+
+# inside <selector>: the element is shown whole between the tabs and the bottom of the window.
+inside() {
+	printf '(e => e !== null && (r => r.top >= 40 && r.bottom <= innerHeight)(e.getBoundingClientRect()))(document.querySelector(%s))' "$1"
+}
+
+# The desk at 1024, 1280, 1440 and 1920 px, with a spec at the length of a real one: every
+# view keeps to the window, a view whose address chooses no row opens its first beside the
+# list and in sight, a table of a record keeps its words whole, the line of the spec keeps its title in a
+# narrower window, a reference to a line shows the line, and the detail of a new choice
+# starts at its top.
+desk() {
+	local size path left row item first
+	row="$(line_of "$long_dir/requirements.md" '| Terrace |')"
+	first="$(line_of "$long_dir/review.md" '# Independent review')"
+	item="$(line_of "$long_dir/plan.md" '- [ ] M01.VAL01 ')"
+	for size in "1024 768" "1280 800" "1440 900" "1920 1080"; do
+		# shellcheck disable=SC2086
+		browser set viewport $size >/dev/null
+		for path in / "$long" "$long/read/requirements" "$long/plan?m=M01&item=M01.TASK02" "$long/plan?m=final" "$long/plan?m=M01&item=M01.CLOSE01" "$long/trace?ac=AC-01" "$long/review?finding=REV-001"; do
+			on_a_desk "$orders$path"
+		done
+		on_a_desk "$orders$long/read/requirements"
+		left="$(browser eval "$(cat "$work/cells.js")")"
+		if [ "$left" != '""' ]; then
+			printf 'At %s, the table of the requirements breaks: %s\n' "$size" "$left" >&2
+			exit 1
+		fi
+		on_a_desk "$orders$long/plan?m=M01"
+		check '(r => r?.id === "plan-item-M01.VAL01" && document.querySelector("[data-detail=\"M01.VAL01\"]")?.getClientRects().length > 0)(document.querySelector("[data-chosen=first]"))' "At $size the Plan opens the first open item beside the list"
+		check 'location.search === "?m=M01"' 'The address stays as it was'
+		on_a_desk "$orders$long/trace"
+		check 'document.querySelector("[data-chosen=first]")?.id === "trace-ac-AC-06" && document.querySelector("[data-detail-column] [data-steps]") !== null' "At $size the Trace opens the first criterion that does not pass"
+		on_a_desk "$orders$long/evidence"
+		check 'document.querySelector("[data-chosen=first]")?.id === "evidence-entry-'"$(line_of "$long_dir/plan.md" '- 2026-12-08 · Completed M02.VAL01')"'"' "At $size the Evidence opens the latest entry"
+		on_a_desk "$orders$long/review?rv=$first"
+		heights_by review-open 3
+	done
+	# In a window narrower than the line of the spec, its indicators go under its title.
+	browser set viewport 800 900 >/dev/null
+	on_a_desk "$orders$long/plan"
+	check '(h => h.getBoundingClientRect().width >= 240 && document.querySelector("[data-indicators=line]").getBoundingClientRect().top >= h.getBoundingClientRect().bottom)([...document.querySelectorAll("h1")].find(h => h.getClientRects().length > 0 && h.closest("[data-indicators]") === null && h.parentElement.querySelector("[data-indicators=line]") !== null))' 'At 800 px the indicators of the spec go under its title, which keeps 15rem or more'
+	# A reference to a line, followed from a view or opened cold, shows the block that holds it.
+	browser set viewport 1280 800 >/dev/null
+	open_page "$orders$long/read/requirements?line=$row"
+	until_true "$(inside '"[data-rendered-of] [data-chosen]"') && document.querySelector('[data-rendered-of] [data-chosen]').tagName === 'TR'" "A line of a table, opened cold, shows its row"
+	open_page "$orders$long/plan?m=M01&item=M01.VAL01"
+	browser click '#plan-detail-read' >/dev/null
+	until_true "location.pathname === '$long/read/plan' && location.search === '?line=$item' && $(inside '"[data-rendered-of] [data-chosen]"')" "The line of an item, followed from the Plan, is on the screen in Read"
+	# The detail of a new choice starts at its top, though both are taller than their column.
+	browser set viewport 1024 600 >/dev/null
+	open_page "$orders$long/plan?m=M01&item=M01.TASK02"
+	check '(c => c.scrollHeight > c.clientHeight + 100)(document.querySelector("[data-detail-column]"))' 'The list of fifteen tests is taller than its column'
+	browser eval '(c => { c.scrollTop = c.scrollHeight; })(document.querySelector("[data-detail-column]"))' >/dev/null
+	browser click '[id="plan-item-M01.TASK01"]' >/dev/null
+	until_true '(c => document.querySelector("[data-detail=\"M01.TASK01\"]") !== null && c.scrollHeight > c.clientHeight + 100 && c.scrollTop === 0)(document.querySelector("[data-detail-column]"))' 'The detail of the next choice starts at its top'
+	# A first row the view opens by itself below the fold is brought into sight, and the address
+	# stays as it was.
+	open_page "$orders$dense/plan?m=M07"
+	until_true "$(inside '"[data-chosen=first]"') && document.querySelector('[data-chosen=first]').id === 'plan-item-M07.TASK05'" 'The first open item, below the fold, comes into sight'
+	check 'location.search === "?m=M07"' 'The address stays as it was'
+	# A finding opens under its row, which stays on the screen with the start of the finding.
+	open_page "$orders$long/review?rv=$first"
+	browser eval 'document.querySelector("[id=\"review-finding-REV-003\"]").scrollIntoView({ block: "end" })' >/dev/null
+	browser click '[id="review-finding-REV-003"]' >/dev/null
+	until_true "$(inside '"[id=\"review-finding-REV-003\"]"') && (d => d !== null && d.getBoundingClientRect().top < innerHeight - 40)(document.querySelector('[data-finding-detail=\"REV-003\"]'))" 'The opened finding stays on the screen with the start of its passage'
+}
+
 # --- The Plan --------------------------------------------------------------------------
 
 # side_by_side <reason> <selector>...: each part is shown, left of the next, their tops level.
@@ -669,10 +805,11 @@ dense() {
 	browser click '[id="plan-item-M07.CLOSE04"]' >/dev/null
 	detail_on_screen M07.CLOSE04
 	# At 1366 × 768 an item shows its mark, its criterion with its latest result and its
-	# three entries in order, the reopening whole, without scrolling the page.
+	# three entries in order, the reopening whole, with no scroll of the reader: the page
+	# brings the row of the item into view, and the detail stays beside it.
 	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$dense/plan?m=M07&item=M07.VAL02"
-	check '(inside => (entries => scrollY === 0 && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("[data-proves=AC-02] [data-result=PASS]")) && entries.length === 3 && entries.every((e, i) => i === 0 || Number(entries[i - 1].dataset.itemEntry) < Number(e.dataset.itemEntry)) && entries.every(inside) && (t => t.scrollHeight <= t.clientHeight && !t.className.includes("line-clamp"))(entries[1].querySelector("[data-entry-text]")))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, the result of AC-02 and the three entries in order, the reopening whole, are on the screen'
+	check '(inside => (entries => inside(document.querySelector("[id=\"plan-item-M07.VAL02\"]")) && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("[data-proves=AC-02] [data-result=PASS]")) && entries.length === 3 && entries.every((e, i) => i === 0 || Number(entries[i - 1].dataset.itemEntry) < Number(e.dataset.itemEntry)) && entries.every(inside) && (t => t.scrollHeight <= t.clientHeight && !t.className.includes("line-clamp"))(entries[1].querySelector("[data-entry-text]")))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, the result of AC-02 and the three entries in order, the reopening whole, are on the screen'
 	check '[...document.querySelectorAll("[data-item-entry]")].map(e => e.querySelector("button") === null).join() === "false,true,false"' 'The longer entries offer their whole text, and the reopening is whole already'
 	browser click '#plan-trace-AC-02' >/dev/null
 	until_true 'location.pathname.endsWith("/trace") && location.search === "?ac=AC-02"' 'One action opens the trace of AC-02'
@@ -845,7 +982,7 @@ rows_are() {
 
 # sums <filter>: the counts of the filter add up to the rows, and All holds them all.
 sums() {
-	check "(counts => counts[0] === document.querySelectorAll('[data-log] [data-entry]').length && counts.slice(1).reduce((a, b) => a + b, 0) === counts[0])([...document.querySelectorAll('[data-log-filter=$1] a [data-filter-count]')].map(c => Number(c.textContent)))" "The counts of the $1 filter add up to the rows"
+	check "(counts => counts[0] === document.querySelectorAll('[data-log] [data-entry]').length && counts.slice(1).reduce((a, b) => a + b, 0) === counts[0])([...document.querySelectorAll('[data-segments=$1] a [data-filter-count]')].map(c => Number(c.textContent)))" "The counts of the $1 filter add up to the rows"
 }
 
 # AC-19: the filters of the evidence, their counts and their intersection, and the chosen
@@ -863,14 +1000,14 @@ evidence_filters() {
 		rows_are "$all" 'Every entry is a row, in record order'
 		sums phase
 		sums action
-		check 'document.querySelector("[data-log-filter=action] [data-action=\"\"] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-log-filter=phase] [data-phase=\"\"] [data-filter-count]")?.textContent === "1"' 'The entry outside the form counts under no action and no phase'
-		browser click '[data-log-filter=action] [data-action=Reopened]' >/dev/null
+		check 'document.querySelector("[data-segments=action] [data-action=\"\"] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-segments=phase] [data-phase=\"\"] [data-filter-count]")?.textContent === "1"' 'The entry outside the form counts under no action and no phase'
+		browser click '[data-segments=action] [data-action=Reopened]' >/dev/null
 		rows_are "$reopenings" 'Reopened leaves the reopenings alone'
 		sums phase
-		browser click '[data-log-filter=phase] [data-phase=ci]' >/dev/null
+		browser click '[data-segments=phase] [data-phase=ci]' >/dev/null
 		rows_are "$reopened" 'A phase as well leaves their intersection'
-		browser click '[data-log-filter=phase] [data-phase=all]' >/dev/null
-		browser click '[data-log-filter=action] [data-action=all]' >/dev/null
+		browser click '[data-segments=phase] [data-phase=all]' >/dev/null
+		browser click '[data-segments=action] [data-action=all]' >/dev/null
 		rows_are "$all" 'Clearing both restores every row in record order'
 		check 'location.search === ""' 'Clearing both leaves the address with no filter'
 		browser eval "document.getElementById('evidence-entry-$reopened').scrollIntoView({ block: 'center' })" >/dev/null
@@ -891,14 +1028,15 @@ evidence_filters() {
 	done
 }
 
-# heights_by <group> <n>: the group holds n findings, each in a row of 48 px or less.
+# heights_by <group> <n>: the group holds n findings, each in a row of three lines or less
+# that shows its title whole, every title starting at one edge.
 heights_by() {
-	check "(rows => rows.length === $2 && rows.every(r => r.getBoundingClientRect().height <= 48))([...document.querySelectorAll('[data-group=$1] [data-finding]')])" "The group $1 holds $2 findings, each in a row of 48 px or less"
+	check "(rows => rows.length === $2 && rows.every(r => r.getBoundingClientRect().height <= 80 && (t => t.scrollHeight <= t.clientHeight + 1)(r.querySelector('[data-written]'))) && new Set(rows.map(r => Math.round(r.querySelector('[data-written]').getBoundingClientRect().left))).size <= 1)([...document.querySelectorAll('[data-group=$1] [data-finding]')])" "The group $1 holds $2 findings, each in a row of three lines or less with its title whole, at one edge"
 }
 
-# AC-20: the findings of the third and fourth evaluations in rows of one line, in their two
-# groups, the result that fails with its explanation and the passes behind their count, and
-# the passage of a finding as the record wrote it.
+# AC-20: the findings of the third and fourth evaluations in rows that share their columns,
+# in their two groups, the result that fails with its explanation and the passes behind their
+# count, and the passage of a finding as the record wrote it.
 review_groups() {
 	local review="$waitlist_dir/review.md" third fourth failing passage
 	third="$(line_of "$review" '## Re-evaluation (2026-12-12)')"
@@ -1253,8 +1391,9 @@ keyboard_path() {
 }
 
 # AC-24: each of the six views at both phone sizes and in a narrow window: the bar of the
-# views and the time of the last reading on the screen, every control of 44 by 44 px, and
-# nothing that scrolls sideways.
+# views and the time of the last reading on the screen, every control of 44 by 44 px,
+# nothing that scrolls sideways, the heading of every panel whole, and every fact of an
+# entry of the evidence whole inside its row.
 six_views() {
 	local size path
 	for size in "360 640" "390 844" "720 900"; do
@@ -1265,6 +1404,8 @@ six_views() {
 			check '(bar => [...bar.querySelectorAll("[data-view]")].length === 6 && (r => r.top >= 0 && r.bottom <= innerHeight)(bar.getBoundingClientRect()))(document.querySelector("nav:has(#tab-overview)"))' "The bar of the six views is on the screen of $path"
 			check '(t => t !== null && t.getClientRects().length > 0 && (r => r.top >= 0 && r.bottom <= innerHeight)(t.getBoundingClientRect()))(document.querySelector("[data-read-at]"))' "The time of the last reading is visible on $path"
 			on_a_phone_screen
+			check '[...document.querySelectorAll("[data-head] h3 > span:first-child")].every(s => s.getClientRects().length === 0 || s.scrollWidth <= s.clientWidth + 1)' "The heading of every panel is whole on $path"
+			check '[...document.querySelectorAll("[data-log] [data-entry]")].every(row => (box => [...row.children].every(c => c.getClientRects().length === 0 || (r => r.left >= box.left && r.right <= box.right && c.scrollWidth <= c.clientWidth + 1)(c.getBoundingClientRect())))(row.getBoundingClientRect()))' "Every fact of an entry is whole inside its row on $path"
 		done
 	done
 }
@@ -1316,6 +1457,7 @@ run one_selection
 run keyboard_path
 run six_views
 run still
+run desk
 
 if [ "$ran" -eq 0 ]; then
 	printf 'No check is named %s.\n' "${CHECK:-}" >&2
