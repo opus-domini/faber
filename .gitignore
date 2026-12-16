@@ -1,19 +1,67 @@
-# Build, test, and coverage artifacts
-/bin/
-/dist/
-# The interface the build embeds, and the packages that build it
+# Allowlist: Git ignores everything that is not allowed below, so a new
+# top-level file or directory is never committed by accident. A path the
+# repository is meant to track is added here first.
+
+# Ignore everything
+*
+
+# Top-level files
+!/.gitignore
+!/.editorconfig
+!/.faber.json
+!/.golangci.yml
+!/.goreleaser.yaml
+!/AGENTS.md
+!/CHANGELOG.md
+!/CONTRIBUTING.md
+!/LICENSE
+!/Makefile
+!/README.md
+!/SECURITY.md
+!/go.mod
+!/go.sum
+!/install.sh
+!/mise.toml
+
+# Go sources
+!/cmd
+!/cmd/**/*
+!/internal
+!/internal/**/*
+!/pkg
+!/pkg/**/*
+
+# The interface the build embeds is generated. Only the placeholder that keeps
+# the Go package compiling in a clone that never built it stays tracked.
 /internal/ui/dist/app/
-/web/node_modules/
-test-results/
-coverage.*
-*.out
+
+# The source of the interface (web/ carries its own .gitignore)
+!/web
+
+# Docs, specs, scripts and CI
+!/docs
+!/docs/**/*
+!/specs
+!/specs/**/*
+!/scripts
+!/scripts/**/*
+!/.github
+!/.github/**/*
+
+# The shared skills, and the links that show them to Claude Code
+!/.agents
+!/.agents/skills
+!/.agents/skills/**/*
+!/.claude
+!/.claude/skills
+!/.claude/skills/faber-*
+
+# Never tracked, even inside an allowed tree: the local workspace of the
+# checkout, Go test binaries, coverage profiles and editor leftovers.
+/.work/
 *.test
-
-# Local checkout workspace (never committed: tmp/, refs/, notes/)
-.work/
-
-# OS / Editor
+*.out
+coverage.*
+test-results/
 .DS_Store
-.idea/
-.vscode/
 *.swp
