@@ -336,3 +336,189 @@ Drift: three documents say that `make build-go` gives a binary without the inter
    - the notes of release 0.4.3.
 
    This review authorizes no merge and no publication.
+
+## Re-evaluation (2026-12-16)
+
+> Phase: local
+> Revision: 13b00cb
+> Verdict: APPROVED
+
+### Independent verification
+
+A reviewer who wrote none of these changes evaluated `13b00cb`. The nine findings of the first evaluation are resolved, and each fix has a check that fails when the fix is taken away. No criterion fails. AC-32 stays deferred to the pull request.
+
+Four new MINOR findings are open:
+
+- an address that names no view loses its notice when the Overview of the spec is locked (REV-010);
+- the page of a spec whose first reading failed never reads again, and the fix of REV-001 makes that page the usual landing during an outage (REV-011);
+- the comment of `read` heads `serveCommand` (REV-012);
+- the mark of a selection has no blue ink, although FR-21 and the palette of the plan name one (REV-013).
+
+None of them blocks approval for integration.
+
+**Scope.**
+
+- The range is `git diff 2f3db50..13b00cb`: nine commits, 25 files, +299 and −43 lines.
+- I read every diff and checked each against the text of its finding and against FR-13, FR-21, FR-28, AC-03 and AC-33.
+- No manifest, lockfile, `go.mod` or `go.sum` changed. `git diff --check 2f3db50..13b00cb` exited 0.
+- The four final checks of the plan (L630 to L633) are still open.
+
+**Isolation.** The checkout was clean at `13b00cb` before the checks. Every command ran in a detached sibling worktree at `../.worktrees/faber/reeval-13b00cb`. Each mutation was restored from a saved copy, and `git status --porcelain` in the worktree was empty after each one and at the end. I removed the worktree afterwards. The only file this evaluation changed in the checkout is this record.
+
+| Command (worktree) | Exit | Observed |
+|---|---|---|
+| `mise exec -- make ci-full` | 0 | Go coverage 92.6% (minimum 75). `vp check`: 62 files formatted, 58 linted, no warning or type error. Web tests: 16 files, 181 tests. Web coverage 96.54 / 90.16 / 95.51 / 96.38. `docs-check`, `self-check`, `test-upgrade` and `govulncheck` ("No vulnerabilities found") passed. |
+| `mise exec -- make test-ui` | 0 | "The interface passed 29 checks in a browser." |
+| `scripts/go-test-nonempty.sh` with `-race -count=1`, one test at a time | 0 each | `TestAPIRefusesPathsOutsideSpecs`, `TestUIServesUntilInterrupted`, `TestUIRefusesBeforeListening`, `TestUIRefusesWithoutInterface`, `TestServingWritesNothing`, `TestAPIAgreesWithStatus`, `TestHarnessPortableText`, `TestOwnManagedFilesAreTheShippedOnes` |
+| `go test -run '^$' -fuzz '^FuzzAPIRequest$' -fuzztime 30s ./internal/ui` | 0 | 5.58 M executions, 430 interesting inputs, no failure |
+| `make build` | 0 | One script (`assets/index-*.js`, 448,056 bytes), one sheet and `licenses.txt` (15,705 bytes). `bin/faber` is 12,402,848 bytes. |
+| `make build` of `164d559`, from `git archive` | 0 | 11,911,328 bytes |
+| `make clean`, `go build ./...`, then `go build ./cmd/faber` | 0 / 0 / 0 | The plain binary's `faber ui --port 0` exits 1 with "this faber was built without the interface". Its `faber status` and `faber check` exit 0. `internal/ui/dist/.gitkeep` is kept. |
+
+Mutations, each restored byte for byte:
+
+| Mutation | Check | Exit | Observed |
+|---|---|---|---|
+| `autoCodeSplitting: true` in `web/vite.config.ts` | `CHECK=outage make test-ui` | 2 | "Waited in vain: A view not opened yet draws from the facts read" |
+| the list without its `FailureNotice` | `vp test run src/app.test.tsx`, then `CHECK=outage make test-ui` | 1, 2 | The new list test fails, then "Waited in vain: The list says that the server does not answer". |
+| `serveCommand` always `faber ui` | `vp test run src/api.test.ts`, then `CHECK=outage make test-ui` | 1, 2 | "expected 'faber ui' to be 'faber ui --port 40123'", then "Waited in vain: A notice says that the server does not answer and names faber ui on the port of the page". |
+| no `defaultNotFoundComponent` | `vp test run src/app.test.tsx src/spec.test.tsx`, then `CHECK=addresses make test-ui` | 1, 2 | Both new unit tests fail, then "Waited in vain: The page of …/nothing/here draws its title". |
+| `guard(port, mux)`, without `exact` | `TestAPIRefusesPathsOutsideSpecs` | 1 | Four addresses answer 307, one of them to `/api/outside.txt`. |
+| listen on every interface while printing `127.0.0.1` | `TestUIServesUntilInterrupted` | 1 | "the server answers on …, an address that is not loopback" |
+| `color: var(--color-blue-ink)` back on `[data-chosen]` | `CHECK=one_selection make test-ui` | 2 | "The chosen theme has the ground and ink rgb(227, 239, 252) ; rgb(10, 92, 173), not rgb(227, 239, 252) ; rgb(20, 35, 58)." |
+| `iconNotices()` taken out of the plugins | `CHECK=served make test-ui` | 2 | "/licenses.txt lacks Copyright (c) 2026 Lucide Icons and Contributors" |
+
+Lab work, with the binary of the worktree:
+
+- **Server.** I probed `faber ui --port 0`, serving the worktree, with `curl --path-as-is`.
+  - These paths answer 404 JSON with the policy: `/api/specs/../../go.mod`, `/api/specs/2026-12/../14-latest-stable-versions`, `/api/specs/2026-12/14-latest-stable-versions/..`, `/api/specs/./…`, `/api/specs//…`, `/api/specs/`, `/api/`, `..%2F..%2Fgo.mod`, `%2e%2e/go.mod` and `2026-12%2F14-latest-stable-versions`.
+  - The spec itself and the list answer 200.
+  - A `HEAD` of a dot path answers 404. A `POST` answers 405, and `Host: example.com` gets 403, so the guard still runs first.
+  - `/licenses.txt` answers 200 as `text/plain; charset=utf-8`, with the policy and `no-cache`.
+  - Outside `/api/`, `/specs/../../go.mod` is still redirected by the mux to `/go.mod`, which answers 404. The bundle holds no file of the project.
+- **Refusals.**
+  - `faber ui no-such-spec` exits 1 with the message of `faber status no-such-spec`, which also exits 1.
+  - `--port 70000` and `--json` exit 64.
+  - A port held by another process gives exit 1 and names its address.
+- **Outage, in a browser.** I used `agent-browser` at 1440 × 900. I opened the Plan of `2026-12/14-latest-stable-versions` through the list, so the Review, Trace, Evidence and Read views had never been shown. Then I stopped the server.
+  - Each of those four tabs drew its view from the facts already read, under one notice: "The server does not answer. Run faber ui --port <P> again, then read again."
+  - `window.kept`, set before the stop, survived every step. The page had loaded two scripts, `theme.js` and the one bundle.
+  - The brand then showed the list, with its 10 rows under the same notice.
+  - A row of a spec never read opened its address with the notice, and the page did not reload.
+  - With `faber ui --port <P>` running again, that last page kept its notice after `focus` and `visibilitychange` (REV-011). Back, then Forward, drew the Overview.
+- **Not found, in a browser.**
+  - `/nothing/here` opens the list with "No page at /nothing/here. Here are the specs of this project." `/specs/2026-12` does the same.
+  - `/specs/2026-12/15-serve-spec-interface/bogus` opens the Overview with "No view at /specs/2026-12/15-serve-spec-interface/bogus. Here is the overview of this spec.", and the Overview tab is the only current one.
+  - `/specs/2026-12/01-no-such/bogus` opens the list with the notice of a missing spec.
+  - In a scratch project configured for `pt-BR`, `/nada/aqui` gives "Não há página em /nada/aqui. Estas são as specs deste projeto." For a spec with requirements alone, `…/bogus` gives "Não há visão em …" beside the notice of the locks.
+  - A spec with no recognized record behaves differently: `…/bogus` opens Read with the notice of the locks alone (REV-010).
+
+This verdict covers the local tip. Remote CI, the ruleset, the merge and release 0.4.3 were outside it. No version moved, so I did not re-run `make versions-check` or `npm audit`. Chromium was the only browser.
+
+### Previous findings
+
+- REV-001: RESOLVED — 82347bb drops `autoCodeSplitting`. The default of `@tanstack/router-plugin` leaves it off, and the build emits one script. In the lab, four tabs never shown before drew their views after the server stopped, and the page did not reload. The extended `outage` check opens the Review after the stop and asserts `window.kept`, and it fails when code splitting is turned back on. The unit tests now build as the bundle does.
+- REV-002: RESOLVED — `web/src/routes/index.tsx` draws `FailureNotice` when the query holds an error beside its rows. Both of these fail when the notice is removed: the new unit test in `app.test.tsx`, and the `outage` steps "The list says that the server does not answer" and "The list keeps its rows under the notice". In the lab the 10 rows stayed under the notice.
+- REV-003: RESOLVED — `serveCommand` names `faber ui` on port 3100 and `faber ui --port <P>` on any other port. It does so in the notice of a view, of the list and of the root error page, in both languages. `api.test.ts` fails when the port is dropped, and so does `outage`, which serves on a free port. The shipped skill and its copy now say to serve a page again on its own port. `.faber.json` carries the new digest, and `TestOwnManagedFilesAreTheShippedOnes` passes.
+- REV-004: RESOLVED — `AGENTS.md`, `CONTRIBUTING.md` and `docs/reference/cli.md` now say that `make build-go` and a plain `go build` embed whatever bundle `internal/ui/dist/app/` holds. They refuse `faber ui` only in a fresh clone or after `make clean`. The installation guide and the architecture page now say the same. I confirmed both halves: after `make build` the bundle is embedded, and after `make clean` the plain binary refuses.
+- REV-005: RESOLVED — `defaultNotFoundComponent` leads an address that names nothing to the list, or to the Overview of the spec it names, with a translated notice. Two unit tests and two steps of `addresses` fail without it. No page shows the router's "Not Found" any more. REV-010 covers one case the fix misses.
+- REV-006: RESOLVED — `exact` in `internal/ui/server.go` answers 404 JSON to any path under `/api/` that `path.Clean` would change, before the mux can redirect it. `TestAPIRefusesPathsOutsideSpecs` now asserts exactly 404 for plain dot segments, `./`, `//` and the encoded forms, and asserts that the spec itself answers 200. Without `exact` the test fails on four 307 answers.
+- REV-007: RESOLVED — `licenses.txt` now ships with the bundle.
+  - `build.license` writes the name, version, license and text of the 11 packages the bundle holds: the four direct dependencies and seven transitive ones.
+  - `iconNotices` appends the ISC notice of Lucide and the MIT notice of Feather from the head of `icons.tsx`. The build fails when either part is missing.
+  - The release job packs the whole directory, so the binary of every archive carries the file, and `faber ui` serves it at `/licenses.txt`.
+  - `served` asserts each direct dependency, the content type and both icon notices.
+
+  The notices of the Go modules in the binary still do not ship. That gap predates this spec, and the first evaluation already set it apart from this one.
+- REV-008: RESOLVED — The rule `[data-chosen]` now sets the ground alone, and `one_selection` compares the chosen theme with the seven other selections. The check fails when the blue ink comes back. The ink that remains is the neutral one; REV-013 compares it with FR-21.
+- REV-009: RESOLVED — `TestUIServesUntilInterrupted` dials the port on every address of the machine that is neither loopback nor link-local. A server that listens on every interface and still prints `127.0.0.1` fails it. On a machine with loopback alone, the test logs that it dialed nothing, so the clause goes unchecked on such a machine only.
+
+### REV-010: An address that names no view loses its notice when the Overview of the spec is locked [MINOR]
+
+- **Source.**
+  - `Nowhere` in `web/src/app.tsx:49-58` navigates to `/specs/$month/$day` with `state: { nowhere }`.
+  - The `beforeLoad` of the Overview calls `guard` (`web/src/frame.tsx:45-59`). When the Overview is locked, `guard` throws a `redirect` to Read that carries no state.
+- **Proof.** In the `pt-BR` scratch project:
+  - `/specs/2026-11/03-legacy-notes/bogus`, a spec with no recognized record, opened `/specs/2026-11/03-legacy-notes/read/requirements` with the notice of the locks alone. Nothing said that `/bogus` names no view.
+  - `/specs/2026-12/14-rotate-keys/bogus`, a spec with requirements alone, showed both notices.
+- **Impact.**
+  - `docs/reference/cli.md:242`, a sentence added by a536c04, says that such an address opens the nearest view "with one notice that names what was not found".
+  - The reader of a spec in the oldest format, where a stale address is most likely, is not told.
+  - Carrying the state as it stands would not be enough, because the notice says "Here is the overview of this spec" and the page shown would be Read.
+- **Remedy.** Carry `nowhere` through the redirect of `guard` and word the notice by the view it lands on, or send `Nowhere` to the entry view of the spec. Add a unit test on a spec whose Overview is locked.
+
+### REV-011: The page of a spec whose first reading failed never reads again [MINOR]
+
+- **Source.** `ReadingFailed` (`web/src/parts.tsx:242-251`) is the `errorComponent` of `/specs/$month/$day` (`route.tsx:23`). It draws the bar without the control to read again. No query observes the spec, so the focus reads nothing either.
+- **Proof.** In the lab, with the server stopped, choosing a row of the list whose spec was never read gave this page with "The server does not answer. Run faber ui --port <P> again, then read again." With `faber ui --port <P>` running again, the window got `focus` and `visibilitychange`, and the notice stayed with no view under it. Back, then Forward, drew the Overview.
+- **Impact.**
+  - Before the fixes, this page appeared only when the inspection failed on a first reading. The fix of REV-001 makes it the usual landing for a row chosen during an outage, and the `outage` check now ends on it.
+  - The notice asks the reader to read again, and FR-07 reads again when the window gets the attention back. Yet nothing on this page reads. Only a reload or a navigation does.
+  - FR-28 says that the notice goes when a reading succeeds. No facts are lost, because there were none.
+- **Remedy.** Give that page the control to read again and let it react to the focus, for example with `router.invalidate()`. Extend `outage` to restart the server on that page and to assert that the notice goes and the Overview draws.
+
+### REV-012: The comment of `read` heads `serveCommand` [MINOR]
+
+- **Source.** `web/src/api.ts:17-25`. 82347bb inserted `serveCommand` and its comment between `read` and the comment that describes it.
+- **Impact.** `read` has lost its comment. `serveCommand` sits under two, and the first describes another function.
+- **Remedy.** Move the two lines that describe `read` back above it.
+
+### REV-013: The mark of a selection has no blue ink, although FR-21 and the palette of the plan name one [MINOR]
+
+- **Source.**
+  - FR-21 asks for "a tinted ground with blue ink".
+  - The palette of the plan (`plan.md:80`) gives Blue, for "selection and links", as `#0a5cad` on `#e3effc` in light and `#8cc4ff` on `#1b3a5c` in dark.
+  - 8e1c88b removes `color: var(--color-blue-ink)` from `[data-chosen]` (`web/src/styles.css:77-83`), and the comment of the rule now says that a selection keeps the ink of its text.
+- **Proof.**
+  - At e1c6050 the seven selections already had the neutral ink, rgb(20, 35, 58). The theme option was the one element with the blue ink.
+  - `one_selection` checks that the selections are alike. It passes with the neutral ink on all eight and would also pass with the blue ink on all eight.
+- **Impact.**
+  - AC-22 holds, and the neutral ink has more contrast. The drawn mark differs from FR-21 and from the palette in its ink alone.
+  - The first evaluation offered two remedies for REV-008. The one chosen settles the code against the wording of the requirement, and no record says that this departure is accepted.
+- **Remedy.** Choose one of the two:
+  - give every chosen element the blue ink, by dropping their ink utilities and putting the color back in the one rule;
+  - have the owner accept a mark of ground alone, and say so in the next record that describes the selection.
+
+### Recommended next steps
+
+1. Fix REV-010 to REV-013 on this branch, or have the owner accept them, before the pull request is merged. None of them blocks this approval.
+2. Open the pull request. AC-32 is complete when `Interface in a browser` passes on it and the ruleset of `main` requires that check, a change of settings that needs the owner.
+3. Run `faber-docs` after the merge. Write the notes of release 0.4.3 with the owner's word.
+
+This approval is for integration after the pull request checks. It authorizes no merge and no publication.
+
+### Acceptance criteria
+
+- AC-01: PASS — `TestUIServesUntilInterrupted` passed in `make ci-full` and alone. It asserts the printed address, 200 for `/`, both IDs with the newer first, exit 0 on interruption, a refused port afterwards and `/specs/<id>` for a slug.
+- AC-02: PASS — In the lab, `faber ui no-such-spec` exits 1 with the message of `faber status no-such-spec`. `--port 70000` and `--json` exit 64. A held port gives exit 1 and names its address. `TestUIRefusesBeforeListening` passes.
+- AC-03: PASS — Plain and encoded `..` now answer 404 JSON (REV-006), and no answer carried a file outside `specs/`. `Host: example.com` gets 403 and `POST` gets 405. `TestServerAnswersLoopbackHostsAlone`, `TestServerRefusesEveryOtherMethod` and `TestServerGrantsNoOtherOrigin` pass in `make ci-full`. A server bound to every interface now fails `TestUIServesUntilInterrupted` (REV-009).
+- AC-04: PASS — `TestServingWritesNothing` passes. `git status --porcelain` of the worktree stayed empty after the suite, the lab and every mutation.
+- AC-05: PASS — After `make clean`, a plain `go build ./cmd/faber` gives a binary whose `faber ui` exits 1 and names how to get the interface. Its `faber status` and `faber check` exit 0. `TestUIRefusesWithoutInterface` passes.
+- AC-06: PASS — No commit of the range touches the command tree. `git grep 'preview render'` over `docs/`, the templates, `.agents/`, `AGENTS.md`, `CONTRIBUTING.md`, `README.md`, `CHANGELOG.md` and `specs/README.md` still finds ADR 0011 and ADR 0012 alone, as in the first evaluation.
+- AC-07: PASS — `TestAPIAgreesWithStatus` passes. The range changes no answer of the API, only the refusal of paths that are not clean.
+- AC-08: PASS — The suite check `read_again` passes in `make test-ui` (exit 0).
+- AC-09: PASS — `hostile` passes, and so does `TestRecordsStayInert` in `make ci-full`.
+- AC-10: PASS — `served` and the assertion of the policy after every check pass. `/licenses.txt` carries the policy. The page in the lab loaded `theme.js` and one script, both from its own origin.
+- AC-11: PASS — `list`, `filter` and `empty_project` pass.
+- AC-12: PASS — `start`, `plan_start` and `views_start` pass.
+- AC-13: PASS — `overview` passes.
+- AC-14: PASS — `standing` passes.
+- AC-15: PASS — `addresses` passes, with its two new steps for an address that names no page and one that names no view. Both steps fail without the not-found component.
+- AC-16: PASS — `read_record` passes.
+- AC-17: PASS — `dense` and `detail_screens` pass.
+- AC-18: PASS — `trace_chain` passes.
+- AC-19: PASS — `evidence_filters` passes.
+- AC-20: PASS — `review_groups` passes.
+- AC-21: PASS — The unit test of contrast passes in `make ci-full`, and `every_state_marks` passes in both themes.
+- AC-22: PASS — `one_selection` passes on eight selections and fails when the theme takes another ink. REV-013 compares the ink with FR-21.
+- AC-23: PASS — `locks` passes.
+- AC-24: PASS — `phone_item` and `detail_screens` pass.
+- AC-25: PASS — `sources` and `theme` pass.
+- AC-26: PASS — `language` passes, and `labels.test` keeps every key translated. In the lab the two new notices read in Portuguese in a `pt-BR` project.
+- AC-27: PASS — `keyboard_path` passes.
+- AC-28: PASS — `make build` in the clean worktree gave 0 and an empty `git status --porcelain`. `make clean` keeps `internal/ui/dist/.gitkeep`, and `go build ./...` gives 0 afterwards.
+- AC-29: PASS — `make web-check` passes inside `make ci-full`. The range changes the gate only by the address of the test page. The three unit tests I broke failed under `vp test run`, the command that `web-check` runs. The four mutations of the gate in the first evaluation still stand.
+- AC-30: PASS — No dependency moved. `TestEveryWrittenVersionIsListed` and `TestEveryPinnedEntryOfThisRepositoryNamesItsSource` passed in the `test-coverage` step of `make ci-full`. I did not re-run `make versions-check`.
+- AC-31: PASS — Built by `make build`, `13b00cb` gives 12,402,848 bytes and `164d559` gives 11,911,328 bytes: +491,520, under 2,000,000.
+- AC-32: DEFERRED — The suite passes locally at 1440 and 360 px, and each of the eight mutations above failed the check it names. Deferred to the pull request phase. It is complete when `Interface in a browser` passes on the pull request and the ruleset of `main` requires it, a change of settings that needs the owner.
+- AC-33: PASS — `outage` passes, and now stops the server a second time. After that stop, a view never opened draws from the facts read, the list keeps its rows under the notice, and a spec never read says why in place, all without a reload. The notice names `faber ui --port <P>`. REV-011 covers that last page once the server is back.
