@@ -20,7 +20,7 @@ export function chosenTheme(): Choice {
 }
 
 // applyTheme sets a theme on the page and keeps it for the next visit.
-export function applyTheme(choice: Choice) {
+function applyTheme(choice: Choice) {
   const root = document.documentElement;
   if (choice === "system") {
     delete root.dataset.theme;

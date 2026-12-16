@@ -1,0 +1,34 @@
+import { createMemoryHistory } from "@tanstack/react-router";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { Interface, createApp } from "./app";
+import { copy, goldens } from "./test-goldens";
+import { listed } from "./test-specs";
+import { serve } from "./test-serve";
+
+afterEach(cleanup);
+
+// Each test file has modules of its own, so this list starts with no spec
+// opened before it.
+describe("the row of the list", () => {
+  it("is chosen for the spec the reader opened last, once the reader comes back", async () => {
+    const id = "2026-12/14-rotate-keys";
+    serve({
+      "/api/project": { name: "orders", language: "en" },
+      "/api/specs": { specs: listed },
+      [`/api/specs/${id}`]: { ...copy(goldens.rotate), id, title: "Rotate keys" },
+    });
+    render(<Interface app={createApp(createMemoryHistory({ initialEntries: ["/"] }))} />);
+    await screen.findByRole("heading", { level: 1, name: "Specs" });
+    expect(document.querySelectorAll("[data-spec][data-chosen]")).toHaveLength(0);
+    fireEvent.click(screen.getByText("Rotate keys"));
+    await screen.findAllByRole("heading", { level: 1, name: "Rotate keys" });
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: "Faber" }));
+    await screen.findByRole("heading", { level: 1, name: "Specs" });
+    expect(
+      [...document.querySelectorAll("[data-spec][data-chosen]")].map((row) =>
+        row.getAttribute("data-spec"),
+      ),
+    ).toEqual([id]);
+  });
+});

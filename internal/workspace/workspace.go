@@ -309,14 +309,6 @@ func RequireProtection(root *os.Root) error {
 	return nil
 }
 
-// RequirePrepared checks the ignore policy and ownership before publishing disposable files.
-func RequirePrepared(root *os.Root) error {
-	if err := RequireProtection(root); err != nil {
-		return err
-	}
-	return requireMarker(root)
-}
-
 func requireMarker(root *os.Root) error {
 	data, err := safefs.ReadRegularNoSymlink(root, marker)
 	if err != nil || string(data) != ownership {

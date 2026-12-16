@@ -1,7 +1,8 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Failed, specQuery } from "../../../../api";
 import { SpecBar, SpecLine, Sources, Tabs, idOf, useSpec } from "../../../../frame";
-import { FailureNotice, ReadingFailed } from "../../../../parts";
+import { FailureNotice, ReadingFailed, keepOpened } from "../../../../parts";
 
 export const Route = createFileRoute("/specs/$month/$day")({
   // The spec is read before any view of it, so that each view finds it.
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/specs/$month/$day")({
 // reading that fails keeps all of it, and its notice stands above the view.
 function Frame() {
   const { data: spec, error, dataUpdatedAt } = useSpec();
+  useEffect(() => keepOpened(spec.id), [spec.id]);
   return (
     <>
       <SpecBar spec={spec} readAt={dataUpdatedAt} />

@@ -353,6 +353,145 @@ MD
 	} >"$project/specs/$id/review.md"
 }
 
+# The spec of AC-21, which uses every state: in the plan a marked, a reopened, an open and a
+# waiting item, and in the review the four results, the four verdicts, the four severities
+# and the three decisions.
+every_state() {
+	local id=2026-12/09-every-state
+	requirements "$id" "Mark every state" 4
+	{
+		plan_head "$id" "Mark every state"
+		cat <<'MD'
+### M01: Draw every state
+
+- [x] M01.TASK01: Draw the marked item.
+- [ ] M01.TASK02: Draw the reopened item.
+- [ ] M01.TASK03: Draw the open item.
+- [x] M01.VAL01 (AC-01, AC-02): Run `TestMarks`.
+- [x] M01.VAL02 (AC-03, AC-04): Run `TestStates`.
+- [ ] M01.CLOSE01: Run the fast checks.
+
+## 6. Final Integrated Validation
+
+- [ ] Verify all criteria against the final revision.
+
+## Evidence
+
+- 2026-12-08 · Completed M01.TASK01, M01.TASK02, M01.VAL01, M01.VAL02 · local · a1b2c3d · TestMarks and TestStates passed.
+
+- 2026-12-09 · Reopened M01.TASK02 · ci · b2c3d4e · The reopened item lost its mark on CI.
+MD
+	} >"$project/specs/$id/plan.md"
+	cat >"$project/specs/$id/review.md" <<MD
+<!-- faber:review v1 -->
+# Independent review — Mark every state
+
+> Draft · en · \`specs/$id/review.md\`
+> Requirements: \`specs/$id/requirements.md\`
+> Phase: local
+> Revision: a1b2c3d
+> Verdict: BLOCKED
+
+## 1. Executive Summary
+
+Every state is drawn, and a blocker stops the work.
+
+## 2. Verification by Axis
+
+Tests.
+
+## 3. AC Traceability
+
+- AC-01: PASS — \`TestMarks\` passed.
+
+- AC-02: FAIL — The reopened item has no mark.
+
+- AC-03: MISSING — No test reads the open item.
+
+- AC-04: DEFERRED — The waiting item waits for the next release.
+
+## 4. Findings
+
+### REV-001: The marks are not drawn at all [BLOCKER]
+
+No mark is drawn.
+
+### REV-002: The reopened item has no mark [MAJOR]
+
+The reopened item is drawn as open.
+
+### REV-003: Name the waiting state [MINOR]
+
+A clearer word.
+
+### REV-004: Draw the icons a little larger [SUGGESTION]
+
+They read better.
+
+## 5. Recommended Next Steps
+
+Draw the marks.
+
+## Re-evaluation (2026-12-09)
+
+> Phase: ci
+> Revision: b2c3d4e
+> Verdict: CHANGES_REQUESTED
+
+- AC-01: PASS — \`TestMarks\` passed on CI.
+
+- AC-02: FAIL — The reopened item still has no mark on CI.
+
+- AC-03: MISSING — Still no test reads the open item.
+
+- AC-04: DEFERRED — Still for the next release.
+
+- REV-001: RESOLVED — The marks are drawn.
+
+- REV-002: PARTIAL — The mark is drawn on the laptop alone.
+
+- REV-003: OPEN — The word is not chosen yet.
+
+- REV-004: OPEN — Not yet.
+
+## Re-evaluation (2026-12-10)
+
+> Phase: ci
+> Revision: c3d4e5f
+> Verdict: APPROVED
+
+- AC-01: PASS — \`TestMarks\` passed on CI.
+
+- AC-02: PASS — \`TestReopened\` passed on CI.
+
+- AC-03: PASS — \`TestOpen\` passed on CI.
+
+- AC-04: DEFERRED — For the next release.
+
+- REV-002: RESOLVED — The mark is drawn on CI too.
+
+- REV-003: RESOLVED — The state is named Waiting.
+
+- REV-004: OPEN — Kept for later.
+
+## Re-evaluation (2026-12-11)
+
+> Phase: ci
+> Revision: d4e5f6a
+> Verdict: PENDING
+
+- AC-01: PENDING — ...
+
+- AC-02: PENDING — ...
+
+- AC-03: PENDING — ...
+
+- AC-04: PENDING — ...
+
+- REV-004: OPEN — ...
+MD
+}
+
 # A spec with requirements alone.
 rotate_keys() {
 	requirements 2026-12/14-rotate-keys "Rotate keys" 2

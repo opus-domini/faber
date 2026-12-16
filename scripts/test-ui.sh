@@ -65,6 +65,7 @@ unmarked_plan
 hostile_markup
 dense_plan
 evening_waitlist
+every_state
 legacy_notes
 expect_state 2026-12/15-check-busy-orders plan.md recognized
 expect_state 2026-12/15-check-busy-orders review.md partial
@@ -76,6 +77,8 @@ expect_state 2026-12/11-dense-plan plan.md recognized
 expect_state 2026-12/11-dense-plan review.md recognized
 expect_state 2026-12/10-evening-waitlist plan.md recognized
 expect_state 2026-12/10-evening-waitlist review.md recognized
+expect_state 2026-12/09-every-state plan.md recognized
+expect_state 2026-12/09-every-state review.md partial
 expect_state 2026-11/03-legacy-notes requirements.md unrecognized
 serve orders
 new_project reservas pt-BR
@@ -89,6 +92,7 @@ busy=/specs/2026-12/15-check-busy-orders
 dense=/specs/2026-12/11-dense-plan
 waitlist=/specs/2026-12/10-evening-waitlist
 waitlist_dir="$orders_dir/specs/2026-12/10-evening-waitlist"
+every=/specs/2026-12/09-every-state
 
 # --- Checking --------------------------------------------------------------------------
 
@@ -109,12 +113,21 @@ until_true() {
 		exit 1
 	fi
 }
+# open_page <address>: leave the page in view under the policy, then open the address and
+# wait for its title.
 open_page() {
+	kept
 	browser open "$1" >/dev/null
 	until_true 'document.querySelector("#view-title") !== null' "The page of $1 draws its title"
 }
 
-# policy: no error, nothing refused, and no request left the address of the page.
+# kept: the page in view refused nothing and made no request away from its address.
+kept() {
+	check '(window.refusals ?? []).length === 0' "The policy refused part of $(browser eval 'location.pathname + location.search')"
+	check 'performance.getEntriesByType("resource").every(e => e.name.startsWith(location.origin + "/"))' 'A request left the server'
+}
+
+# policy: no error, and the page in view kept to the policy.
 policy() {
 	local errors
 	errors="$(browser errors)"
@@ -122,8 +135,7 @@ policy() {
 		printf '%s\n' "$errors" >&2
 		exit 1
 	fi
-	check 'window.refusals.length === 0' 'The policy refused part of the page'
-	check 'performance.getEntriesByType("resource").every(e => e.name.startsWith(location.origin + "/"))' 'A request left the server'
+	kept
 }
 
 ran=0
@@ -156,7 +168,7 @@ served() {
 list() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders/"
-	check '(ids => ids.length === 7 && ids.every((id, i) => i === 0 || ids[i - 1] > id))([...document.querySelectorAll("[data-spec]")].map(a => a.dataset.spec))' 'The specs are listed newest first'
+	check '(ids => ids.length === 8 && ids.every((id, i) => i === 0 || ids[i - 1] > id))([...document.querySelectorAll("[data-spec]")].map(a => a.dataset.spec))' 'The specs are listed newest first'
 	check '(row => row.querySelector("[data-count]")?.textContent === "9 of 12" && row.querySelector("[data-verdict] [data-tone]")?.dataset.tone === "amber" && row.querySelector("[data-verdict] [data-tone]")?.textContent === "CHANGES_REQUESTED")(document.querySelector("[data-spec=\"2026-12/15-check-busy-orders\"]"))' 'The busy spec shows 9 of 12 and an amber CHANGES_REQUESTED'
 	check '(row => row.textContent.includes("Rotate keys") && row.querySelector("[data-count]") === null && row.querySelector("[data-verdict]") === null)(document.querySelector("[data-spec=\"2026-12/14-rotate-keys\"]"))' 'The spec with requirements alone shows no count'
 	check '(row => row.textContent.includes("unrecognized") && !/\b0\b/.test(row.textContent))(document.querySelector("[data-spec=\"2026-11/03-legacy-notes\"]"))' 'The spec with no recognized record shows unrecognized and no zero'
@@ -846,9 +858,10 @@ review_groups() {
 	until_true "(d => d !== null && d.querySelector('[data-tone]').textContent === 'RESOLVED' && d.textContent.includes('Party 3 is called at once.'))(document.querySelector('[data-finding-detail=\"REV-003\"] [data-decision]'))" 'A resolved finding shows the text of its decision'
 }
 
-# two_screens <by> <address> <row> <detail> <list> <place> <text> <back>: on a phone the
-# row opens its detail in place of the list, saying its place in it, and Back returns to the
-# list at the place it was left, with the focus on the row. <by> is "button" for the way back
+# two_screens <by> <address> <row> <detail> <list> <place> <text> <back>: at 760 px and
+# under the row opens its detail in place of the list, saying its place in it, with the focus
+# on the way back, and Back returns to the list at the place it was left, with the focus on
+# the row. <by> is "button" for the way back
 # of the screen, whose ID is <back>, or "browser" for Back of the browser.
 two_screens() {
 	local by="$1"
@@ -861,6 +874,7 @@ two_screens() {
 	browser click "[id=\"$2\"]" >/dev/null
 	until_true "document.querySelector('$3')?.getClientRects().length > 0 && document.querySelector('$4').getClientRects().length === 0 && document.querySelector('[data-place]')?.dataset.place === '$5'" "The detail of $2 replaces the list and says its place $5"
 	check "document.querySelector('[data-place]').textContent === '$6'" "The detail says $6"
+	check "document.activeElement?.id === '$7' && scrollY === 0" "The detail opens from its top with the focus on $7"
 	on_a_phone_screen acted
 	if [ "$by" = browser ]; then
 		browser back >/dev/null
@@ -871,16 +885,18 @@ two_screens() {
 	on_a_phone_screen acted
 }
 
-# AC-24: the two screens of the Trace, the Evidence and the Review at both phone sizes.
-views_on_a_phone() {
+# AC-24: the two screens of the Plan, the Trace, the Evidence and the Review at both phone
+# sizes and in a narrow window.
+detail_screens() {
 	local size by fifth third
 	fifth="$(awk '/^## Evidence$/ { on = 1; next } on && /^- / { print NR }' "$waitlist_dir/plan.md" | sed -n 5p)"
 	third="$(line_of "$waitlist_dir/review.md" '## Re-evaluation (2026-12-12)')"
-	for size in "360 640 browser" "390 844 button"; do
+	for size in "360 640 browser" "390 844 button" "720 900 browser"; do
 		# shellcheck disable=SC2086
 		set -- $size
 		by="$3"
 		browser set viewport "$1" "$2" >/dev/null
+		two_screens "$by" "$waitlist/plan?m=M02" plan-item-M02.VAL02 '[data-detail="M02.VAL02"]' '[data-panel=plan-checklist]' 3 'Item 3 of 4' plan-back
 		two_screens "$by" "$waitlist/trace" trace-ac-AC-05 '[data-chain="AC-05"]' '[data-panel=trace-criteria]' 5 'Criterion 5 of 23' trace-back
 		two_screens "$by" "$waitlist/evidence" "evidence-entry-$fifth" "[data-entry-detail=\"$fifth\"]" '[data-panel=evidence-log]' 5 'Entry 5 of 8' evidence-back
 		two_screens "$by" "$waitlist/review?rv=$third" review-finding-REV-007 '[data-finding-detail="REV-007"]' '[id="review-finding-REV-006"]' 5 'Finding 5 of 16' review-back
@@ -905,6 +921,290 @@ views_start() {
 	done
 }
 
+# --- The interface as a whole ----------------------------------------------------------
+
+# The marks of the states on a page: each mark with the tone of the ink it draws, read from
+# the color itself, its icon, its word and the contrast of its ink on its ground. A mark
+# whose word is no state of FR-20, or whose tone or icon is another, is a problem. Read again
+# under a sheet of the test that takes every color away, each mark must still draw its icon
+# and carry its word.
+cat >"$work/marks.js" <<'JS'
+() => {
+  const look = {
+    Completed: ["green", "circle-check"], PASS: ["green", "circle-check"], APPROVED: ["green", "circle-check"],
+    RESOLVED: ["green", "circle-check"], recognized: ["green", "circle-check"], marked: ["green", "circle-check"],
+    Reopened: ["amber", "rotate-ccw"], CHANGES_REQUESTED: ["amber", "rotate-ccw"], reopened: ["amber", "rotate-ccw"],
+    DEFERRED: ["amber", "clock"], PARTIAL: ["amber", "clock"], partial: ["amber", "clock"], waiting: ["amber", "clock"],
+    FAIL: ["red", "circle-x"], invalid: ["red", "circle-x"], MISSING: ["red", "triangle-alert"], BLOCKED: ["red", "ban"],
+    PENDING: ["grey", "circle"], OPEN: ["grey", "circle"], absent: ["grey", "circle"], unrecognized: ["grey", "circle"],
+    open: ["grey", "circle"],
+    BLOCKER: ["red", "flag"], MAJOR: ["amber", "flag"], MINOR: ["grey", "flag"], SUGGESTION: ["grey", "flag"],
+  };
+  const probe = (value) => {
+    const span = document.createElement("span");
+    span.style.color = value;
+    document.body.append(span);
+    const color = getComputedStyle(span).color;
+    span.remove();
+    return color;
+  };
+  const inks = Object.fromEntries(["green", "amber", "red", "grey"].map((tone) => [probe(`var(--color-${tone}-ink)`), tone]));
+  const rgb = (color) => (color.match(/[\d.]+/g) ?? []).map(Number);
+  const opaque = (color) => (c => c.length === 3 || (c.length === 4 && c[3] > 0))(rgb(color));
+  const ground = (el) => {
+    for (let e = el; e; e = e.parentElement) {
+      const color = getComputedStyle(e).backgroundColor;
+      if (opaque(color)) return color;
+    }
+    return getComputedStyle(document.body).backgroundColor;
+  };
+  const luminance = (color) => {
+    const [r, g, b] = rgb(color).map((v) => (v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => (l => (Math.max(...l) + 0.05) / (Math.min(...l) + 0.05))([luminance(a), luminance(b)]);
+  const read = () => {
+    const marks = [];
+    const add = (el, word, inkOf) => {
+      if (el.getClientRects().length === 0) return;
+      const ink = getComputedStyle(inkOf).color;
+      const icon = el.querySelector("svg[data-icon]");
+      const drawn = icon !== null && icon.getClientRects().length > 0 && contrast(getComputedStyle(icon).color, ground(icon)) >= 3;
+      marks.push({ word, tone: inks[ink] ?? ink, icon: icon?.dataset.icon ?? "", drawn, text: el.textContent.trim(), contrast: contrast(ink, ground(inkOf)) });
+    };
+    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-no-action], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, el.textContent.trim(), el);
+    for (const el of document.querySelectorAll("[data-record]")) add(el, el.dataset.recordState, el);
+    for (const el of document.querySelectorAll("[data-state], [data-item-state]")) add(el, el.dataset.state ?? el.dataset.itemState, el);
+    for (const el of document.querySelectorAll("[data-reopened]")) add(el, "Reopened", el);
+    for (const el of document.querySelectorAll("[data-item-entry]")) add(el, el.querySelector("b").textContent.trim(), el.querySelector("b"));
+    return marks;
+  };
+  const marks = read();
+  // A notice, the standing of the spec and an entry with no action tell no state, but their
+  // ink stands on their ground as clearly.
+  const faint = [...document.querySelectorAll("[data-notice], [data-standing], [data-no-action]")].filter((el) => el.getClientRects().length > 0 && contrast(getComputedStyle(el).color, ground(el)) < 4.5);
+  const plain = new CSSStyleSheet();
+  plain.replaceSync("*, *::before, *::after { color: CanvasText !important; background: Canvas !important; border-color: CanvasText !important; }");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, plain];
+  const colorless = read();
+  document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== plain);
+  const problems = marks.filter((m) => !look[m.word] || look[m.word][0] !== m.tone || look[m.word][1] !== m.icon || m.contrast < 4.5)
+    .map((m) => `${m.word} is ${m.tone} with ${m.icon || "no icon"} at ${m.contrast.toFixed(2)} to 1`)
+    .concat(faint.map((el) => `${el.textContent.trim().slice(0, 40)} stands at ${contrast(getComputedStyle(el).color, ground(el)).toFixed(2)} to 1`))
+    .concat(colorless.length !== marks.length ? [`${marks.length} marks with their colors, ${colorless.length} without`] : [])
+    .concat(colorless.filter((m) => !look[m.word] || look[m.word][1] !== m.icon || !m.drawn || m.text === "").map((m) => `${m.word} without its colors draws ${m.drawn ? m.icon : "no icon"} and says "${m.text}"`));
+  return JSON.stringify({ problems: [...new Set(problems)], seen: [...new Set(marks.map((m) => m.word + " " + m.tone))] });
+}
+JS
+
+# AC-21: every state of the spec that uses them all, in each view and in both themes, has
+# the tone and the icon of FR-20 and its word, with its ink at 4.5 to 1 on its ground at
+# least, and keeps its icon and its word with the colors taken away. FAIL and DEFERRED never
+# share a tone.
+every_state_marks() {
+	local plan="$orders_dir$every/plan.md" review="$orders_dir$every/review.md" theme path read seen="" second third fourth reopened all
+	second="$(line_of "$review" '## Re-evaluation (2026-12-09)')"
+	third="$(line_of "$review" '## Re-evaluation (2026-12-10)')"
+	fourth="$(line_of "$review" '## Re-evaluation (2026-12-11)')"
+	reopened="$(line_of "$plan" '- 2026-12-09 · Reopened M01.TASK02')"
+	browser set viewport 1440 900 >/dev/null
+	for theme in light dark; do
+		browser set media "$theme" >/dev/null
+		for path in "/" "$every" "$every/read/review" "$every/plan?m=M01&item=M01.TASK02" "$every/plan?m=M01&item=M01.CLOSE01" "$every/trace?ac=AC-02" "$every/trace?ac=AC-03" "$every/trace?ac=AC-04" "$every/evidence?entry=$reopened" "$every/review?rv=2" "$every/review?rv=$second&finding=REV-002" "$every/review?rv=$second&finding=REV-003" "$every/review?rv=$third" "$every/review?rv=$fourth"; do
+			open_page "$orders$path"
+			check "document.documentElement.dataset.theme === undefined && matchMedia('(prefers-color-scheme: dark)').matches === ('$theme' === 'dark')" "The page follows the $theme theme of the system"
+			read="$(browser eval "($(cat "$work/marks.js"))()" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read()))')"
+			if [ "$(python3 -c 'import json, sys; print(len(json.loads(sys.argv[1])["problems"]))' "$read")" != 0 ]; then
+				printf 'In the %s theme, on %s: %s\n' "$theme" "$path" "$(python3 -c 'import json, sys; print(" | ".join(json.loads(sys.argv[1])["problems"]))' "$read")" >&2
+				exit 1
+			fi
+			seen+="$(python3 -c 'import json, sys; print("\n".join(json.loads(sys.argv[1])["seen"]))' "$read")"$'\n'
+		done
+	done
+	browser set media light >/dev/null
+	all="$(sort -u <<<"$seen" | sed '/^$/d')"
+	for state in PASS FAIL MISSING DEFERRED APPROVED CHANGES_REQUESTED BLOCKED PENDING BLOCKER MAJOR MINOR SUGGESTION RESOLVED PARTIAL OPEN Completed Reopened marked open reopened waiting; do
+		if ! grep -q "^$state " <<<"$all"; then
+			printf 'No view showed the state %s.\n' "$state" >&2
+			exit 1
+		fi
+	done
+	if [ "$(grep -E '^(FAIL|DEFERRED) ' <<<"$all" | cut -d' ' -f2 | sort -u | wc -l)" != 2 ]; then
+		printf 'FAIL and DEFERRED share a tone: %s\n' "$(grep -E '^(FAIL|DEFERRED) ' <<<"$all" | paste -sd,)" >&2
+		exit 1
+	fi
+}
+
+# The look of the chosen element, its ground and its ink, and every element of the page
+# that has a colored border on some edges and not the others, the current tab aside.
+cat >"$work/look.js" <<'JS'
+(selector) => {
+  const chosen = document.querySelector(selector);
+  if (chosen === null || !chosen.hasAttribute("data-chosen")) return "not chosen: " + selector;
+  const probe = (value) => {
+    const span = document.createElement("span");
+    span.style.color = value;
+    document.body.append(span);
+    const color = getComputedStyle(span).color;
+    span.remove();
+    return color;
+  };
+  const line = probe("var(--color-line)");
+  const clear = (color) => /^rgba\(.*, 0\)$/.test(color);
+  const edges = [];
+  for (const el of document.querySelectorAll("body *")) {
+    if (el.getClientRects().length === 0 || el.matches("nav:has(#tab-overview) [aria-current=page]")) continue;
+    const s = getComputedStyle(el);
+    const colored = ["Top", "Right", "Bottom", "Left"].filter((e) => parseFloat(s[`border${e}Width`]) > 0 && s[`border${e}Style`] !== "none" && !clear(s[`border${e}Color`]) && s[`border${e}Color`] !== line);
+    if (colored.length > 0 && colored.length < 4) edges.push((el.id || el.tagName.toLowerCase()) + " " + colored.join("+"));
+  }
+  const tabs = document.querySelectorAll("nav:has(#tab-overview) [aria-current=page]");
+  const t = tabs.length === 1 && getComputedStyle(tabs[0]);
+  const underlined = document.querySelector("#tab-overview") === null || (t !== false && clear(t.backgroundColor) && parseFloat(t.borderBottomWidth) >= 2 && t.borderBottomColor === probe("var(--color-blue-ink)"));
+  const c = getComputedStyle(chosen);
+  return [c.backgroundColor, c.color, underlined ? "underlined" : "not one current tab with an underline and no ground", edges.join(" | ") || "no edge"].join(" ; ");
+}
+JS
+
+# AC-22: the seven chosen elements at 1440 px have one ground and one ink, the current tab an
+# underline and no ground, and no element a colored border on one edge alone.
+one_selection() {
+	local entry rv first="" selection page look
+	entry="$(line_of "$orders_dir$busy/plan.md" '- 2026-12-15 · Completed M01.')"
+	rv="$(line_of "$orders_dir$busy/review.md" '# Independent review')"
+	browser set viewport 1440 900 >/dev/null
+	open_page "$orders$busy"
+	browser click 'header a[href^="/"]' >/dev/null
+	until_true 'location.pathname === "/" && document.querySelector("[data-spec][data-chosen]") !== null' 'The list marks the spec the reader comes back from'
+	for selection in \
+		"|[data-spec=\"2026-12/15-check-busy-orders\"]" \
+		"$busy/plan?m=M02|#plan-m-M02" \
+		"$busy/plan?m=M02&item=M02.VAL02|[id=\"plan-item-M02.VAL02\"]" \
+		"$busy/evidence?entry=$entry|#evidence-entry-$entry" \
+		"$busy/trace?ac=AC-02|#trace-ac-AC-02" \
+		"$busy/review?rv=$rv|#review-rv-$rv" \
+		"$busy/plan?m=M02&filter=open|[data-filter=open]"; do
+		page="${selection%%|*}"
+		[ -n "$page" ] && open_page "$orders$page"
+		look="$(browser eval "($(cat "$work/look.js"))($(python3 -c 'import json, sys; print(json.dumps(sys.argv[1]))' "${selection#*|}"))" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read()))')"
+		if [ "${look##*; }" != "no edge" ] || [[ "$look" != *"; underlined ; "* ]]; then
+			printf 'On %s: %s\n' "${page:-the list}" "$look" >&2
+			exit 1
+		fi
+		first="${first:-${look%% ; underlined*}}"
+		if [ "${look%% ; underlined*}" != "$first" ]; then
+			printf 'The chosen %s has the ground and ink %s, not %s.\n' "${selection#*|}" "${look%% ; underlined*}" "$first" >&2
+			exit 1
+		fi
+	done
+}
+
+# focus_shown: the focus is on a control, drawn with its ring, and the whole ring is inside
+# the screen and clear of the bar of the views when that bar is fixed below.
+focus_shown() {
+	check '(a => (bar => (s => a !== document.body && a.matches(":focus-visible") && s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2 && (ring => (r => r.top - ring >= 0 && r.left - ring >= 0 && r.right + ring <= innerWidth && r.bottom + ring <= 0.5 + (bar.contains(a) || getComputedStyle(bar).position !== "fixed" ? innerHeight : bar.getBoundingClientRect().top))(a.getBoundingClientRect()))(parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset)))(getComputedStyle(a)))(document.querySelector("nav:has(#tab-overview)") ?? document.body))(document.activeElement)' "The focus and its ring are inside the screen at $(browser eval 'document.activeElement.id || document.activeElement.tagName')"
+}
+
+# tab_to <id> <most> [key]: Tab, or the key given, moves the focus, visible at every step,
+# until it reaches the id.
+tab_to() {
+	local _
+	for _ in $(seq 1 "$2"); do
+		browser press "${3:-Tab}" >/dev/null
+		focus_shown
+		[ "$(browser eval 'document.activeElement.id')" = "\"$1\"" ] && return 0
+	done
+	printf '%s did not reach %s in %s steps.\n' "${3:-Tab}" "$1" "$2" >&2
+	exit 1
+}
+
+# AC-27: with the keyboard alone, open a spec from the list, move through the six tabs in
+# their order, choose a milestone and an item, open the trace of its criterion and return,
+# with the focus visible at every step. A view that opens gives the focus to its title, just
+# under the tabs, so Shift+Tab reaches them. Back is the one of the browser, a key the
+# browser keeps for itself.
+keyboard_path() {
+	local size view
+	for size in "1366 768" "360 640"; do
+		# shellcheck disable=SC2086
+		browser set viewport $size >/dev/null
+		open_page "$orders/"
+		tab_to "spec-2026-12/15-check-busy-orders" 20
+		browser press Enter >/dev/null
+		until_true "location.pathname === '$busy' && document.activeElement.id === 'view-title'" 'Enter opens the spec with the focus on its title'
+		tab_to tab-overview 10 Shift+Tab
+		for view in read plan trace evidence review; do
+			browser press Tab >/dev/null
+			focus_shown
+			check "document.activeElement.id === 'tab-$view'" "Tab moves to the tab of $view next"
+		done
+		for view in evidence trace plan; do
+			browser press Shift+Tab >/dev/null
+			focus_shown
+			check "document.activeElement.id === 'tab-$view'" "Shift+Tab moves back to the tab of $view"
+		done
+		browser press Enter >/dev/null
+		until_true "location.pathname === '$busy/plan'" 'Enter opens the Plan'
+		if [ "$size" = "1366 768" ]; then
+			tab_to plan-m-M02 30
+		else
+			tab_to plan-m-selector 30
+			browser press Enter >/dev/null
+			until_true 'document.querySelector("#milestone-menu").matches(":popover-open")' 'Enter opens the milestones'
+			check '(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight)(document.querySelector("#milestone-menu").getBoundingClientRect())' 'The milestones open inside the screen'
+			tab_to plan-pick-M02 5
+		fi
+		browser press Enter >/dev/null
+		until_true "location.search === '?m=M02'" 'Enter chooses the milestone'
+		tab_to plan-item-M02.VAL02 30
+		browser press Enter >/dev/null
+		until_true "location.search === '?m=M02&item=M02.VAL02'" 'Enter chooses the item'
+		tab_to plan-trace-AC-02 30
+		browser press Enter >/dev/null
+		until_true "location.pathname === '$busy/trace' && location.search === '?ac=AC-02'" 'Enter opens the trace of AC-02'
+		browser press Tab >/dev/null
+		focus_shown
+		browser back >/dev/null
+		until_true "location.search === '?m=M02&item=M02.VAL02' && document.activeElement.id === 'plan-trace-AC-02'" 'Back returns to the item with the focus on the way to the trace'
+		focus_shown
+	done
+}
+
+# AC-24: each of the six views at both phone sizes and in a narrow window: the bar of the
+# views and the time of the last reading on the screen, every control of 44 by 44 px, and
+# nothing that scrolls sideways.
+six_views() {
+	local size path
+	for size in "360 640" "390 844" "720 900"; do
+		# shellcheck disable=SC2086
+		browser set viewport $size >/dev/null
+		for path in "" "/read/requirements" "/plan?m=M02" "/plan?m=M02&item=M02.VAL02" "/trace" "/trace?ac=AC-02" "/evidence" "/review" "/review?finding=REV-001"; do
+			open_page "$orders$busy$path"
+			check '(bar => [...bar.querySelectorAll("[data-view]")].length === 6 && (r => r.top >= 0 && r.bottom <= innerHeight)(bar.getBoundingClientRect()))(document.querySelector("nav:has(#tab-overview)"))' "The bar of the six views is on the screen of $path"
+			check '(t => t !== null && t.getClientRects().length > 0 && (r => r.top >= 0 && r.bottom <= innerHeight)(t.getBoundingClientRect()))(document.querySelector("[data-read-at]"))' "The time of the last reading is visible on $path"
+			on_a_phone_screen
+		done
+	done
+}
+
+# NFR-09: nothing on a page moves on its own, and under reduced motion no transition or
+# animation is left.
+still() {
+	local motion path
+	browser set viewport 1440 900 >/dev/null
+	for motion in "" reduced-motion; do
+		# shellcheck disable=SC2086
+		browser set media light $motion >/dev/null
+		for path in "/" "$busy" "$busy/read/requirements" "$busy/plan?m=M02&item=M02.VAL02" "$busy/trace?ac=AC-02" "$busy/evidence" "$busy/review"; do
+			open_page "$orders$path"
+			check 'document.getAnimations().length === 0' "Nothing on $path moves on its own"
+			[ -z "$motion" ] && continue
+			check '[...document.querySelectorAll("*")].every(e => (s => s.transitionDuration.split(",").every(d => parseFloat(d) === 0) && s.animationName === "none")(getComputedStyle(e)))' "Under reduced motion no transition or animation is left on $path"
+		done
+	done
+	browser set media light >/dev/null
+}
+
 run served
 run list
 run filter
@@ -927,8 +1227,13 @@ run plan_start
 run trace_chain
 run evidence_filters
 run review_groups
-run views_on_a_phone
+run detail_screens
 run views_start
+run every_state_marks
+run one_selection
+run keyboard_path
+run six_views
+run still
 
 if [ "$ran" -eq 0 ]; then
 	printf 'No check is named %s.\n' "${CHECK:-}" >&2

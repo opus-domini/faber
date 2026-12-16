@@ -101,7 +101,7 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A harness on the binary's own release must be exactly what it ships | `TestCheckHoldsAReleaseToItsOwnManifest` (`internal/audit`) |
 | The original bytes, digest and explicit evidence links survive a later edit | `TestPreviewFacts` (`internal/spec`) |
 | The interface keeps record content inert, with no style the policy refuses | `TestRecordsStayInert` and `TestRenderedRecordsCarryNoStyle` (`internal/ui`) |
-| Temporary output requires a prepared workspace | `TestPreparedWorkspace` (`internal/workspace`) |
+| Cleaning removes only a `.work/tmp/` that Faber prepared and Git ignores | `TestCleanGuardsOnlyTheDeletion` (`internal/workspace`) |
 | The interface answers loopback alone and reads without writing | `TestServerAnswersLoopbackHostsAlone` and `TestServingWritesNothing` (`internal/ui`) |
 | `faber ui` refuses before it listens, and a binary without the interface runs every other command | `TestUIRefusesBeforeListening` and `TestUIRefusesWithoutInterface` (`internal/cli`) |
 | A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestEmbeddedPreview` (`internal/cli`) |

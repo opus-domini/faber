@@ -615,6 +615,19 @@ describe("the Review", () => {
   });
 });
 
+describe("the tabs", () => {
+  it.each(["", "/read/requirements", "/plan", "/trace", "/evidence", "/review"])(
+    "make the tab of %s alone the current page",
+    async (rest) => {
+      open(at(goldens.expire, rest), goldens.expire);
+      await drawn();
+      const tabs = one("#tab-overview").closest("nav")!;
+      const current = [...tabs.querySelectorAll("[aria-current=page]")].map((tab) => tab.id);
+      expect(current).toEqual([`tab-${rest.split("/")[1] || "overview"}`]);
+    },
+  );
+});
+
 describe("the open findings of the Review", () => {
   it("keep the decision that left a finding open, shown when the row opens", async () => {
     open(at(goldens.expire, "/review?rv=43&finding=REV-002"), goldens.expire);

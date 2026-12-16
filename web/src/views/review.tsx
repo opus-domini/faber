@@ -609,7 +609,7 @@ function ResultRow({
         to="/specs/$month/$day/read/$record"
         params={{ ...params, record: "review" }}
         search={{ line: result.line }}
-        className="inline-flex min-h-11 items-center font-mono text-xs text-blue-ink desk:min-h-0"
+        className="inline-flex min-h-11 min-w-11 items-center justify-end font-mono text-xs text-blue-ink desk:min-h-0 desk:min-w-0"
         translate="no"
       >
         L{result.line}

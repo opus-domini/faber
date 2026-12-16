@@ -30,7 +30,7 @@ export function useSpec() {
 }
 
 // viewOf gives the view an address shows: the segment after the ID.
-export function viewOf(pathname: string): View {
+function viewOf(pathname: string): View {
   const segment = pathname.split("/")[4];
   return views.find((view) => view !== "overview" && view === segment) ?? "overview";
 }
@@ -59,7 +59,7 @@ export function guard(client: QueryClient, params: SpecParams, view: View) {
 }
 
 // reasonOf says in words why a view is locked.
-export function reasonOf(lock: Lock, l: Labels): { label: string; record: string } {
+function reasonOf(lock: Lock, l: Labels): { label: string; record: string } {
   if ("evaluations" in lock) {
     return { label: l.lockNoEvaluation, record: "review.md" };
   }
@@ -82,7 +82,7 @@ export function formatTime(ms: number, language: string): string {
   }).format(ms);
 }
 
-export function openSources() {
+function openSources() {
   const dialog = document.getElementById("sources");
   if (dialog instanceof HTMLDialogElement && !dialog.open) {
     dialog.showModal();
@@ -359,7 +359,14 @@ export function Tabs({ spec }: { spec: Spec }) {
           return (
             <li key={view}>
               {view === "overview" ? (
-                <Link to="/specs/$month/$day" params={{ month, day }} {...props}>
+                // The Overview is the parent of the other views: only its own
+                // address makes it the current tab.
+                <Link
+                  to="/specs/$month/$day"
+                  params={{ month, day }}
+                  activeOptions={{ exact: true }}
+                  {...props}
+                >
                   {inner}
                 </Link>
               ) : view === "read" ? (
