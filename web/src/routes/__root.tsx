@@ -45,7 +45,7 @@ function Unread({ error }: ErrorComponentProps) {
       >
         {text}
       </p>
-      <ReadAgain label={en.readAgain} />
+      <ReadAgain label={en.readAgain} attend />
     </main>
   );
 }

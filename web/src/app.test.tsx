@@ -131,11 +131,9 @@ describe("the list of specs", () => {
     );
     expect(rows()).toEqual(listed.map((spec) => spec.id));
     expect(document.querySelectorAll("[data-notice]")).toHaveLength(1);
+    // The notice says to read again, and the bar has the control for it.
     serve({ "/api/project": project, "/api/specs": { specs: listed } });
-    await act(() => app.queryClient.invalidateQueries({ refetchType: "none" }));
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Read again" }));
     await waitFor(() => expect(document.querySelector("[data-notice]")).toBeNull());
     expect(app.router.state.location.pathname).toBe("/");
   });

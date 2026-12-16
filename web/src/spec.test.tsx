@@ -741,6 +741,22 @@ describe("the addresses", () => {
 });
 
 describe("a reading that fails", () => {
+  it("keeps the focus on the control to read again of a spec whose first reading failed", async () => {
+    const spec = goldens.expire;
+    open(at(spec), spec, { [`/api/specs/${spec.id}`]: down });
+    await waitFor(() => expect(document.querySelector('[data-notice="failure"]')).not.toBeNull());
+    const pressed = one("#read-again");
+    pressed.focus();
+    fireEvent.click(pressed);
+    // The page draws again, failing again: the focus is on its new control.
+    await waitFor(() => expect(document.activeElement?.id).toBe("read-again"));
+    serve({ "/api/project": english, [`/api/specs/${spec.id}`]: spec });
+    fireEvent.click(one("#read-again"));
+    await drawn();
+    await waitFor(() => expect(document.activeElement?.id).toBe("read-again"));
+    expect(document.querySelector('[data-notice="failure"]')).toBeNull();
+  });
+
   it("reads a spec whose first reading failed again when the window gets the attention back", async () => {
     const spec = goldens.expire;
     const { app } = open(at(spec), spec, { [`/api/specs/${spec.id}`]: down });
