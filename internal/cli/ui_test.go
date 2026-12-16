@@ -95,6 +95,12 @@ func TestUIServesUntilInterrupted(t *testing.T) {
 		t.Fatalf("page: %v", page)
 	}
 	_ = page.Body.Close()
+	// The server listens on loopback alone: every other address of the machine refuses its port.
+	listening := strings.TrimSuffix(strings.TrimPrefix(address, "http://"), "/")
+	dialer := net.Dialer{Timeout: time.Second}
+	if others := dialElsewhere(t, &dialer, listening); others == 0 {
+		t.Log("this machine has no address but loopback, so no other address was dialed")
+	}
 	answer := fetch(t, address+"api/specs")
 	var list struct {
 		Specs []struct{ ID string } `json:"specs"`
@@ -112,8 +118,7 @@ func TestUIServesUntilInterrupted(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the server did not stop when interrupted")
 	}
-	dialer := net.Dialer{Timeout: time.Second}
-	if conn, err := dialer.DialContext(t.Context(), "tcp", strings.TrimSuffix(strings.TrimPrefix(address, "http://"), "/")); err == nil {
+	if conn, err := dialer.DialContext(t.Context(), "tcp", listening); err == nil {
 		_ = conn.Close()
 		t.Fatal("the port still answers after the interruption")
 	}
@@ -127,6 +132,34 @@ func TestUIServesUntilInterrupted(t *testing.T) {
 	}
 	cancel()
 	<-done
+}
+
+// dialElsewhere dials the port of a server on every address of the machine that
+// is not loopback, fails the test when one answers, and counts the addresses.
+func dialElsewhere(t *testing.T, dialer *net.Dialer, listening string) int {
+	t.Helper()
+	_, port, err := net.SplitHostPort(listening)
+	if err != nil {
+		t.Fatal(err)
+	}
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	others := 0
+	for _, a := range addrs {
+		ip, ok := a.(*net.IPNet)
+		// A link-local address needs the zone of its interface, which InterfaceAddrs omits.
+		if !ok || ip.IP.IsLoopback() || ip.IP.IsLinkLocalUnicast() {
+			continue
+		}
+		others++
+		if conn, err := dialer.DialContext(t.Context(), "tcp", net.JoinHostPort(ip.IP.String(), port)); err == nil {
+			_ = conn.Close()
+			t.Fatalf("the server answers on %s, an address that is not loopback", ip.IP)
+		}
+	}
+	return others
 }
 
 // takenPort holds a loopback port for the test. A refusal that reached the
