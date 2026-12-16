@@ -37,6 +37,9 @@
   --container-page: 1440px;
   --container-measure: 72ch;
 
+  --text-page-title: 1.75rem;
+  --text-table-status: 0.8125rem;
+  --text-table-title: 0.9375rem;
   --text-tab: 11px;
   --leading-title: 18px;
   --leading-record: 1.65;

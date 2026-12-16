@@ -1,14 +1,13 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useEffect } from "react";
-import type { SpecRow } from "../../api.gen";
+import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
+import { useEffect, useMemo } from "react";
 import { useProject } from "../../api/project";
 import { specsQuery } from "../../api/queries";
 import { Bar } from "../../app/bar";
 import { ReadAgain } from "../../app/read-again";
 import { FailureNotice } from "../../app/reading-failed";
 import { Icon } from "../../components/icons";
-import { page, subgridRow } from "../../components/layout";
+import { page } from "../../components/layout";
 import { Notice } from "../../components/notice";
 import { fill, useLabels, useLanguage } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
@@ -16,26 +15,11 @@ import { formatTime } from "../../i18n/time";
 import { useArrivalNotice } from "../../navigation/arrival";
 import { useListMemory } from "../../navigation/list-memory";
 import { useTitle } from "../../navigation/title";
-import { SpecRowLink } from "./spec-row";
-
-// matches tells whether a spec answers the filter, by its ID or its title.
-function matches(spec: SpecRow, q: string | undefined): boolean {
-  if (!q) {
-    return true;
-  }
-  const wanted = q.toLocaleLowerCase();
-  return (
-    spec.id.toLocaleLowerCase().includes(wanted) || spec.title.toLocaleLowerCase().includes(wanted)
-  );
-}
-
-// The columns of the list on a desk: the spec, one for each record in the
-// order of Read, the plan, the latest verdict and, from 1160 px, its revision,
-// as wide as the longest one up to 16rem. Every row lays its cells on these
-// columns, so each one reads down the list. The records share one gutter, so a
-// record no spec has leaves no gap.
-const columns =
-  "desk:grid desk:grid-cols-[minmax(16rem,1fr)_repeat(4,max-content)_max-content_max-content] desk:gap-x-3 trio:grid-cols-[minmax(16rem,1fr)_repeat(4,max-content)_max-content_max-content_fit-content(16rem)] trio:gap-x-4";
+import { listSearch, type ListSearch } from "../../navigation/search";
+import { Filters } from "./filters";
+import { SpecTable } from "./spec-table";
+import { Pagination } from "./pagination";
+import { useSpecTable } from "./use-spec-table";
 
 export function Specs() {
   const l = useLabels();
@@ -46,10 +30,40 @@ export function Specs() {
   // A reading that fails keeps the rows it read last, under its notice.
   const { data, error, dataUpdatedAt } = useSuspenseQuery(specsQuery);
   const { missing, nowhere } = useArrivalNotice();
-  const { rememberFilter, opened } = useListMemory();
-  useEffect(() => rememberFilter(search.q), [rememberFilter, search.q]);
+  const { rememberSearch, opened } = useListMemory();
+  useEffect(() => rememberSearch(search), [rememberSearch, search]);
   useTitle(l.specs, project.name);
-  const shown = data.specs.filter((spec) => matches(spec, search.q));
+  const table = useSpecTable(data.specs, search, language);
+  const { page: current, pages, total, rows, desc, sort, size } = table;
+  const filtered = Boolean(search.q || search.plan || search.month || search.review);
+  const months = useMemo(() => {
+    const all = new Set(data.specs.map((spec) => spec.id.slice(0, 7)));
+    if (search.month) all.add(search.month);
+    return Array.from(all).sort().reverse();
+  }, [data.specs, search.month]);
+  const dateFormat = useMemo(
+    () =>
+      new Intl.DateTimeFormat(language, {
+        day: "numeric",
+        month: language === "pt-BR" ? "2-digit" : "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }),
+    [language],
+  );
+  const monthFormat = useMemo(
+    () => new Intl.DateTimeFormat(language, { month: "long", year: "numeric", timeZone: "UTC" }),
+    [language],
+  );
+  const change = (next: ListSearch) =>
+    void navigate({
+      search: next,
+      resetScroll: next.page !== search.page || next.size !== search.size,
+    });
+  const cleared = listSearch({ sort: search.sort, dir: search.dir, size: search.size });
+  if (current > pages)
+    return <Navigate to="/" search={listSearch({ ...search, page: pages })} replace />;
+
   return (
     <>
       <Bar
@@ -70,7 +84,7 @@ export function Specs() {
           {project.name}
         </span>
       </Bar>
-      <main className={`${page} space-y-3 px-3 py-3 desk:py-4`}>
+      <main className={`${page} space-y-4 px-3 py-4 desk:space-y-4 desk:py-6`}>
         {missing && (
           <Notice data="missing">
             <Phrase label={l.missingSpec} values={{ id: <code translate="no">{missing}</code> }} />
@@ -82,29 +96,31 @@ export function Specs() {
           </Notice>
         )}
         {error && <FailureNotice error={error} />}
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 id="view-title" tabIndex={-1} className="text-xl font-semibold">
-            {l.specs}
+
+        <div className="flex min-h-9 flex-wrap items-center gap-3">
+          <h1
+            id="view-title"
+            tabIndex={-1}
+            className="text-2xl font-semibold tracking-tight desk:text-page-title"
+          >
+            {l.specifications}
           </h1>
-          {data.specs.length > 0 && (
-            <>
-              <input
-                type="search"
-                value={search.q ?? ""}
-                onChange={(event) =>
-                  void navigate({
-                    search: event.target.value ? { q: event.target.value } : {},
-                    replace: true,
-                  })
-                }
-                placeholder={l.filterSpecs}
-                aria-label={l.filterSpecs}
-                className="min-h-target w-full min-w-0 rounded-control border border-line bg-panel px-3 desk:w-auto desk:max-w-xl desk:flex-1"
-              />
-              <span className="text-sm text-muted" aria-live="polite">
-                {fill(l.shown, { n: shown.length, total: data.specs.length })}
-              </span>
-            </>
+          <span
+            className="rounded-control bg-muted-ground px-2 py-0.5 text-sm font-medium text-muted tabular-nums"
+            aria-live="polite"
+          >
+            {filtered ? fill(l.shown, { n: total, total: data.specs.length }) : data.specs.length}
+          </span>
+          {filtered && total > 0 && (
+            <Link
+              to="/"
+              search={cleared}
+              replace
+              className="ml-auto inline-flex min-h-9 items-center gap-1 text-sm text-accent hover:underline"
+            >
+              <Icon name="x" />
+              {l.resetFilters}
+            </Link>
           )}
         </div>
         {data.specs.length === 0 ? (
@@ -117,32 +133,50 @@ export function Specs() {
               />
             </p>
           </div>
-        ) : shown.length === 0 ? (
-          <div
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-panel border border-line bg-panel px-4 py-3"
-            data-none=""
-          >
-            <p className="text-muted">{fill(l.noMatch, { q: search.q ?? "" })}</p>
-            <Link
-              to="/"
-              search={{}}
-              replace
-              className="inline-flex min-h-target items-center font-medium text-accent hover:underline desk:min-h-0"
-              id="clear-filter"
-            >
-              {l.clearFilter}
-            </Link>
-          </div>
         ) : (
-          <ul
-            className={`flex flex-col gap-y-0.5 rounded-panel border border-line bg-panel p-1.5 ${columns}`}
-          >
-            {shown.map((spec) => (
-              <li key={spec.id} className={subgridRow}>
-                <SpecRowLink spec={spec} selected={spec.id === opened} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <Filters search={search} months={months} monthFormat={monthFormat} />
+            <div className="rounded-panel border border-line bg-panel">
+              {total === 0 ? (
+                <div className="flex flex-col items-center gap-2 px-4 py-14" data-none="">
+                  <p className="text-muted [overflow-wrap:anywhere]">
+                    {search.q && !search.plan && !search.month && !search.review
+                      ? fill(l.noMatch, { q: search.q })
+                      : l.noFilterMatch}
+                  </p>
+                  <Link
+                    to="/"
+                    search={cleared}
+                    replace
+                    className="inline-flex min-h-target items-center font-medium text-accent hover:underline"
+                    id="clear-filter"
+                  >
+                    {l.resetFilters}
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <SpecTable
+                    search={search}
+                    rows={rows}
+                    sort={sort}
+                    desc={desc}
+                    opened={opened}
+                    dateFormat={dateFormat}
+                    onChange={change}
+                  />
+                  <Pagination
+                    search={search}
+                    page={current}
+                    size={size}
+                    pages={pages}
+                    total={total}
+                    onChange={change}
+                  />
+                </>
+              )}
+            </div>
+          </>
         )}
       </main>
     </>

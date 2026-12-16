@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import type { ListSearch } from "./search";
 
 interface ListState {
-  filter: string | undefined;
-  rememberFilter: (filter: string | undefined) => void;
+  search: ListSearch;
+  rememberSearch: (search: ListSearch) => void;
   opened: string | undefined;
   rememberSpec: (id: string) => void;
 }
@@ -12,10 +13,10 @@ const ListContext = createContext<ListState | null>(null);
 // The URL owns the current selection. Keep only what a different page needs
 // to link back to the list and highlight the last spec in this session.
 export function ListMemory({ children }: { children: ReactNode }) {
-  const [filter, rememberFilter] = useState<string>();
+  const [search, rememberSearch] = useState<ListSearch>({});
   const [opened, rememberSpec] = useState<string>();
   return (
-    <ListContext value={{ filter, rememberFilter, opened, rememberSpec }}>{children}</ListContext>
+    <ListContext value={{ search, rememberSearch, opened, rememberSpec }}>{children}</ListContext>
   );
 }
 

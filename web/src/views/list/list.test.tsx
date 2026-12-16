@@ -17,12 +17,12 @@ describe("the row of the list", () => {
       [`/api/specs/${id}`]: { ...copy(goldens.rotate), id, title: "Rotate keys" },
     });
     render(<Interface app={createApp(createMemoryHistory({ initialEntries: ["/?q=rotate"] }))} />);
-    await screen.findByRole("heading", { level: 1, name: "Specs" });
+    await screen.findByRole("heading", { level: 1, name: "Specifications" });
     expect(document.querySelectorAll("[data-spec][data-chosen]")).toHaveLength(0);
     fireEvent.click(screen.getByText("Rotate keys"));
     await screen.findAllByRole("heading", { level: 1, name: "Rotate keys" });
     fireEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: "Faber" }));
-    await screen.findByRole("heading", { level: 1, name: "Specs" });
+    await screen.findByRole("heading", { level: 1, name: "Specifications" });
     expect(
       [...document.querySelectorAll("[data-spec][data-chosen]")].map((row) =>
         row.getAttribute("data-spec"),
@@ -32,9 +32,9 @@ describe("the row of the list", () => {
 
     // A fresh router has neither the last highlighted row nor its filter.
     render(<Interface app={createApp(createMemoryHistory({ initialEntries: ["/"] }))} />);
-    await screen.findByRole("heading", { level: 1, name: "Specs" });
+    await screen.findByRole("heading", { level: 1, name: "Specifications" });
     expect(document.querySelector("[data-spec][data-chosen]")).toBeNull();
     expect(screen.getByRole("link", { name: "Faber" }).getAttribute("href")).toBe("/");
-    expect(screen.getAllByRole("listitem")).toHaveLength(listed.length);
+    expect(screen.getAllByRole("rowheader")).toHaveLength(listed.length);
   });
 });

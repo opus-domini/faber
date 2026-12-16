@@ -188,7 +188,7 @@ list() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders/"
 	check '(ids => ids.length === 9 && ids.every((id, i) => i === 0 || ids[i - 1] > id))([...document.querySelectorAll("[data-spec]")].map(a => a.dataset.spec))' 'The specs are listed newest first'
-	check '(row => row.querySelector("[data-count]")?.textContent === "9 of 12" && row.querySelector("[data-verdict] [data-tone]")?.dataset.tone === "amber" && row.querySelector("[data-verdict] [data-tone]")?.textContent === "CHANGES_REQUESTED")(document.querySelector("[data-spec=\"2026-12/15-check-busy-orders\"]"))' 'The busy spec shows 9 of 12 and an amber CHANGES_REQUESTED'
+	check '(row => row.querySelector("[data-count]")?.textContent === "9 of 12" && row.querySelector("[data-verdict] [data-tone]")?.dataset.tone === "amber" && row.querySelector("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED" && row.querySelector("[data-verdict] [data-tone]")?.textContent === "Changes requested")(document.querySelector("[data-spec=\"2026-12/15-check-busy-orders\"]"))' 'The busy spec shows 9 of 12 and an amber CHANGES_REQUESTED'
 	check '(row => row.textContent.includes("Rotate keys") && row.querySelector("[data-count]") === null && row.querySelector("[data-verdict]") === null)(document.querySelector("[data-spec=\"2026-12/14-rotate-keys\"]"))' 'The spec with requirements alone shows no count'
 	check '(row => row.querySelector("[data-unread]")?.textContent === "Format not recognized" && row.querySelector("[data-record]") === null && !/\b0\b/.test(row.textContent))(document.querySelector("[data-spec=\"2026-11/03-legacy-notes\"]"))' 'The spec with no recognized record says once that its format is not recognized, and no zero'
 }
@@ -206,6 +206,31 @@ filter() {
 	browser click 'header a[href^="/"]' >/dev/null
 	until_true 'location.pathname === "/" && document.querySelectorAll("[data-spec]").length === 1' 'The brand leads back with the filter as it was'
 	check 'document.querySelector("input[type=search]").value === "Busy Ord"' 'The brand leads back with the filter as it was'
+}
+
+# Sort and filter the whole catalog. Its technical fields stay available
+# without making the revision a permanent, unlabeled column.
+spec_table() {
+	browser set viewport 1260 900 >/dev/null
+	open_page "$orders/"
+	check 'document.querySelector("table th[aria-sort=descending] button")?.id === "sort-date"' 'Date starts with newest first'
+	browser click '#sort-date' >/dev/null
+	until_true 'document.querySelector("tbody [data-spec]")?.dataset.spec === "2026-11/03-legacy-notes"' 'Date toggles to oldest first'
+	browser select '#filter-review' changes >/dev/null
+	until_true 'document.querySelectorAll("[data-spec]").length > 0 && [...document.querySelectorAll("[data-spec]")].every(row => row.querySelector("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED")' 'Every remaining row has changes requested'
+	browser fill '#search-specs' 'busy orders' >/dev/null
+	until_true 'document.querySelectorAll("[data-spec]").length === 1' 'The title search combines with the verdict filter'
+	check '!document.querySelector("tbody").textContent.includes("f0254f2")' 'The reviewed revision stays out of the main table'
+	browser click 'tbody button[aria-expanded=false]' >/dev/null
+	check 'document.querySelector(".spec-details")?.textContent.includes("Reviewed revisionf0254f2") && document.querySelector(".spec-details [data-record=review]")?.dataset.recordState === "partial"' 'The details name the revision and the state of the review'
+	browser click 'tbody button[aria-expanded=true]' >/dev/null
+	browser click 'tbody tr[data-spec]' >/dev/null
+	until_true 'location.pathname === "/specs/2026-12/15-check-busy-orders"' 'The row opens the spec'
+	browser click 'header a[href^="/"]' >/dev/null
+	until_true 'location.pathname === "/" && document.querySelector("#filter-review")?.value === "changes" && document.querySelector("th[aria-sort=ascending] button")?.id === "sort-date" && document.querySelectorAll("[data-spec]").length === 1' 'The brand returns to the search, review filter and order'
+	browser set viewport 360 740 >/dev/null
+	browser select '#filter-sort' title >/dev/null
+	until_true 'new URLSearchParams(location.search).get("sort") === "title" && document.documentElement.scrollWidth <= innerWidth' 'A phone can change the order without scrolling sideways'
 }
 
 # A project with no spec names faber spec new.
@@ -1219,7 +1244,7 @@ cat >"$work/marks.js" <<'JS'
       const drawn = icon !== null && icon.getClientRects().length > 0 && contrast(getComputedStyle(icon).color, ground(icon)) >= 3;
       marks.push({ word, tone: inks[ink] ?? ink, icon: icon?.dataset.icon ?? "", drawn, text: el.textContent.trim(), contrast: contrast(ink, ground(inkOf)) });
     };
-    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-no-action], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, el.textContent.trim(), el);
+    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-no-action], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, el.closest("[data-review-token]")?.dataset.reviewToken ?? el.textContent.trim(), el);
     for (const el of document.querySelectorAll("[data-record]")) add(el, el.dataset.recordState, el);
     for (const el of document.querySelectorAll("[data-state], [data-item-state]")) add(el, el.dataset.state ?? el.dataset.itemState, el);
     for (const el of document.querySelectorAll("[data-reopened]")) add(el, "Reopened", el);
@@ -1508,6 +1533,7 @@ still() {
 run served
 run list
 run filter
+run spec_table
 run empty_project
 run theme
 run start

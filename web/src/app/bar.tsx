@@ -16,15 +16,15 @@ function Logo() {
   );
 }
 
-// Brand leads to the list, with the filter it had. At 760 px and under its
+// Brand leads to the list, with its previous filters, order and page. At 760 px and under its
 // name gives way to the logo alone.
 export function Brand() {
-  const { filter } = useListMemory();
+  const { search } = useListMemory();
   const l = useLabels();
   return (
     <Link
       to="/"
-      search={filter ? { q: filter } : {}}
+      search={search}
       aria-label={l.brand}
       className="flex min-h-target min-w-target shrink-0 items-center justify-center gap-2 px-1 font-semibold tracking-wide text-ink uppercase"
     >

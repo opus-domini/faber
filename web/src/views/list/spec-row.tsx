@@ -1,92 +1,176 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import type { SpecRow } from "../../api.gen";
 import { Icon } from "../../components/icons";
-import { rowText, subgridRow } from "../../components/layout";
 import { Mark } from "../../components/mark";
 import { Meter } from "../../components/meter";
 import { inkClass, lookOf } from "../../components/states";
-import { recordKinds, shortRevision } from "../../domain/facts";
-import { count, fill, useLabels } from "../../i18n/labels";
+import { recordKinds } from "../../domain/facts";
+import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { recordWord } from "../../spec/marks";
 
-export function SpecRowLink({ spec, selected }: { spec: SpecRow; selected: boolean }) {
+const reviewLabels: Record<string, keyof Labels> = {
+  APPROVED: "reviewApproved",
+  CHANGES_REQUESTED: "reviewChanges",
+  BLOCKED: "reviewBlocked",
+  PENDING: "reviewWaiting",
+};
+
+function ReviewMark({ verdict }: { verdict: string }) {
   const l = useLabels();
-  const [month = "", day = ""] = spec.id.split("/");
-  const { summary } = spec;
-  const states = new Map(spec.records.map((record) => [record.kind, record.state]));
-  const present = spec.records.filter((record) => record.state !== "absent");
-  const unread = present.length > 0 && present.every((record) => record.state === "unrecognized");
+  const label = reviewLabels[verdict];
   return (
-    <Link
-      to="/specs/$month/$day"
-      params={{ month, day }}
-      id={`spec-${spec.id}`}
-      className={`flex flex-col gap-1.5 rounded-control px-2.5 py-2.5 text-ink hover:bg-hover desk:items-center desk:gap-y-0 desk:[column-gap:normal] ${subgridRow}`}
-      data-spec={spec.id}
-      data-chosen={selected ? "" : undefined}
+    <span
+      className="inline-flex min-w-0"
+      data-review-token={verdict}
+      title={fill(l.recordedVerdict, { verdict })}
     >
-      <span className="min-w-0">
-        <span className={`font-medium ${rowText}`} data-written="">
-          {spec.title}
-        </span>
-        <code className="block truncate text-sm text-muted" title={spec.id}>
-          {spec.id}
-        </code>
-      </span>
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 desk:col-span-4 desk:grid desk:grid-cols-subgrid desk:gap-x-0">
-        <span className="sr-only">{l.records}:</span>
-        {unread ? (
-          <span
-            className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-muted desk:col-span-4"
-            data-unread=""
+      <Mark token={label ? l[label] : verdict} word={Boolean(label)} look={lookOf(verdict)} />
+    </span>
+  );
+}
+
+export function SpecificationRow({
+  spec,
+  selected,
+  dateFormat,
+}: {
+  spec: SpecRow;
+  selected: boolean;
+  dateFormat: Intl.DateTimeFormat;
+}) {
+  const l = useLabels();
+  const [expanded, setExpanded] = useState(false);
+  const [month = "", day = ""] = spec.id.split("/");
+  const date = spec.id.slice(0, 10).replace("/", "-");
+  const { summary } = spec;
+  const { marked, total } = summary.items;
+  const records = spec.records.filter((r) => r.state !== "absent");
+  const unread = records.length > 0 && records.every((r) => r.state === "unrecognized");
+  const details = fill(l.specDetails, { title: spec.title });
+  return (
+    <>
+      <tr
+        className="spec-row relative text-ink hover:bg-hover"
+        data-spec={spec.id}
+        data-chosen={selected ? "" : undefined}
+      >
+        <th scope="row" className="spec-name text-left font-medium">
+          <Link
+            to="/specs/$month/$day"
+            params={{ month, day }}
+            id={`spec-${spec.id}`}
+            title={spec.id}
+            data-written=""
+            className="flex min-h-target items-center gap-3 text-ink after:absolute after:inset-0 hover:text-accent"
           >
-            <Icon name="lock" />
-            {l.notRecognized}
-          </span>
-        ) : (
-          recordKinds.map((kind) => {
-            const state = states.get(kind) ?? "absent";
-            return state === "absent" ? (
-              <span key={kind} className="hidden desk:block" />
-            ) : (
-              <RecordChip key={kind} kind={kind} state={state} />
-            );
-          })
-        )}
-      </span>
-      {summary.plan ? (
-        <span
-          className="flex items-center gap-2 text-sm whitespace-nowrap tabular-nums desk:justify-between"
-          title={fill(count(l, "itemsMarkedOf", summary.items.total), {
-            marked: summary.items.marked,
-          })}
-        >
-          <Meter className="w-10" marked={summary.items.marked} total={summary.items.total} />
-          <span data-count="">
-            {fill(l.itemsMarked, { marked: summary.items.marked, total: summary.items.total })}
-          </span>
-        </span>
-      ) : (
-        <span className="hidden desk:block" />
-      )}
-      {summary.latest >= 0 ? (
-        <span
-          className="flex min-w-0 items-center gap-2 trio:contents"
-          title={fill(l.latestVerdict, { revision: summary.revision })}
-          data-verdict=""
-        >
-          <Mark token={summary.verdict} />
-          <code
-            className="min-w-0 truncate text-sm text-muted desk:hidden trio:block"
-            title={summary.revision}
+            <span className="hidden shrink-0 text-accent trio:block">
+              <Icon name="file-text" />
+            </span>
+            <span className="line-clamp-2 [overflow-wrap:anywhere]">{spec.title}</span>
+          </Link>
+          {unread && (
+            <span
+              data-unread=""
+              className="mb-2 flex items-center gap-1 text-xs font-normal text-muted trio:ml-7"
+            >
+              <Icon name="lock" />
+              {l.notRecognized}
+            </span>
+          )}
+        </th>
+        <td className="spec-date text-muted">
+          <time dateTime={date} data-written="">
+            {dateFormat.format(new Date(date))}
+          </time>
+        </td>
+        <td className="spec-milestones tabular-nums">
+          {summary.plan ? (
+            <>
+              <span className="desk:hidden">{l.milestones} </span>
+              {summary.milestones.length}
+            </>
+          ) : (
+            "—"
+          )}
+        </td>
+        <td className="spec-progress">
+          {summary.plan ? (
+            <span
+              className="flex items-center gap-2 tabular-nums trio:gap-3"
+              title={fill(count(l, "itemsMarkedOf", total), { marked })}
+            >
+              <Meter className="w-2/5 min-w-4 shrink" marked={marked} total={total} />
+              <span className="whitespace-nowrap" data-count="">
+                {fill(l.itemsMarked, { marked, total })}
+              </span>
+            </span>
+          ) : (
+            <span className="text-muted">{l.planMissing}</span>
+          )}
+        </td>
+        <td className="spec-review">
+          <div className="flex flex-wrap items-center gap-1">
+            {summary.latest >= 0 && (
+              <span className="inline-flex min-w-0" data-verdict={summary.verdict}>
+                <ReviewMark verdict={summary.verdict} />
+              </span>
+            )}
+            {summary.pending && <ReviewMark verdict="PENDING" />}
+            {summary.latest < 0 && !summary.pending && (
+              <span className="text-muted">{l.reviewMissing}</span>
+            )}
+          </div>
+        </td>
+        <td className="spec-more">
+          <button
+            type="button"
+            id={`details-toggle-${spec.id}`}
+            aria-label={details}
+            title={details}
+            aria-expanded={expanded}
+            aria-controls={expanded ? `details-${spec.id}` : undefined}
+            className="relative flex size-target items-center justify-center rounded-control text-muted hover:bg-selected hover:text-accent aria-expanded:rotate-180"
+            onClick={() => setExpanded(!expanded)}
           >
-            {shortRevision(summary.revision)}
-          </code>
-        </span>
-      ) : (
-        <span className="hidden desk:block" />
+            <Icon name="chevron-down" />
+          </button>
+        </td>
+      </tr>
+      {expanded && (
+        <tr id={`details-${spec.id}`} className="spec-details bg-sunk">
+          <td colSpan={6}>
+            <dl className="flex flex-wrap gap-x-10 gap-y-3 px-4 py-4 text-sm desk:pl-12">
+              <div className="min-w-0">
+                <dt className="mb-1 text-xs text-muted">{l.specID}</dt>
+                <dd className="break-all">
+                  <code>{spec.id}</code>
+                </dd>
+              </div>
+              {!unread && records.length > 0 && (
+                <div>
+                  <dt className="mb-1 text-xs text-muted">{l.records}</dt>
+                  <dd className="flex flex-wrap gap-3">
+                    {recordKinds.map((kind) => {
+                      const record = records.find((r) => r.kind === kind);
+                      return record && <RecordChip key={kind} kind={kind} state={record.state} />;
+                    })}
+                  </dd>
+                </div>
+              )}
+              {summary.latest >= 0 && summary.revision && (
+                <div className="min-w-0">
+                  <dt className="mb-1 text-xs text-muted">{l.reviewedRevision}</dt>
+                  <dd className="[overflow-wrap:anywhere]">
+                    <code>{summary.revision}</code>
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </td>
+        </tr>
       )}
-    </Link>
+    </>
   );
 }
 
@@ -97,7 +181,7 @@ function RecordChip({ kind, state }: { kind: string; state: string }) {
   const look = lookOf(state);
   return (
     <span
-      className={`inline-flex items-center gap-1 text-sm whitespace-nowrap desk:pr-3 ${inkClass[look.tone]}`}
+      className={`inline-flex items-center gap-1 text-sm whitespace-nowrap ${inkClass[look.tone]}`}
       data-record={kind}
       data-record-state={state}
       data-tone={look.tone}
