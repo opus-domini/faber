@@ -15,10 +15,14 @@ export function Mark({
   token,
   look = lookOf(token),
   ground = true,
+  word = false,
 }: {
   token: string;
   look?: Look;
   ground?: boolean;
+  // A word of the interface follows the language of the labels; a token is
+  // printed as the record writes it, and never translated.
+  word?: boolean;
 }) {
   return (
     <span
@@ -30,7 +34,7 @@ export function Mark({
       <span className="flex self-center">
         <Icon name={look.icon} />
       </span>
-      <span translate="no">{token}</span>
+      <span translate={word ? undefined : "no"}>{token}</span>
     </span>
   );
 }

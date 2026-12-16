@@ -5,7 +5,7 @@ import { Indicators, LockNotice, formatTime, useSpec } from "../frame";
 import { Icon } from "../icons";
 import { count, fill, useLabels, useLanguage, type Labels } from "../labels";
 import { Inline, LineLink, Mark, Panel, Phrase, Severity, rowText, useTitle } from "../parts";
-import { Action, Phase, ReopenedChip } from "../marks";
+import { Action, Phase, RecordState, ReopenedChip } from "../marks";
 import { resolutions, resultsOf } from "../verdicts";
 import { lookOf, toneClass } from "../states";
 
@@ -415,7 +415,7 @@ function Records({ spec, params, readAt }: Part & { readAt: number }) {
                 >
                   <Icon name="file-text" />
                   <code className="font-semibold">{kind}.md</code>
-                  {record.state !== "recognized" && <Mark token={record.state} />}
+                  {record.state !== "recognized" && <RecordState state={record.state} />}
                   <span className="min-w-0 flex-1 text-sm text-grey-ink" data-counted="">
                     {countKeys
                       .filter((key) => what[key] !== undefined)

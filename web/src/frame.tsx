@@ -6,6 +6,7 @@ import type { Document, Spec } from "./api.gen";
 import { entryOf, locks, recordKinds, views, type Lock, type RecordKind, type View } from "./facts";
 import { Icon, type IconName } from "./icons";
 import { fill, useLabels, useLanguage, type Labels } from "./labels";
+import { RecordState } from "./marks";
 import { Brand, Mark, Notice, Phrase, ReadAgain, page } from "./parts";
 import { Theme } from "./theme";
 
@@ -281,7 +282,7 @@ function Unread({
       id={id}
       className={wide ? `${chip} col-span-2` : chip}
     >
-      {label} <Mark token={record.state} ground={false} />
+      {label} <RecordState state={record.state} ground={false} />
     </Link>
   );
 }
@@ -478,7 +479,7 @@ export function Sources({ spec }: { spec: Spec }) {
               <h3 className="flex flex-wrap items-center gap-2">
                 <Icon name="file-text" />
                 <code className="font-semibold">{kind}.md</code>
-                <Mark token={record.state} />
+                <RecordState state={record.state} />
               </h3>
               <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                 <dt className="text-grey-ink">{l.path}</dt>

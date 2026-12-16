@@ -1184,4 +1184,22 @@ describe("the language", () => {
     expect(text('[data-evaluation="2"] [data-tone]')).toBe("CHANGES_REQUESTED");
     expect(document.title).toBe("Resumo · expire stale reservations · Faber");
   });
+
+  it("writes the state of each record in Portuguese, which no record writes", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.research = { ...spec.records.research, state: "absent" };
+    spec.records.plan = { ...spec.records.plan, state: "partial" };
+    open(at(spec, "/read/research"), spec, {
+      "/api/project": { name: "reservas", language: "pt-BR" },
+    });
+    await drawn();
+    expect(text('[data-read-record="research"] [data-tone]')).toBe("ausente");
+    expect(text("[data-record-head] [data-tone]")).toBe("ausente");
+    fireEvent.click(one("#sources-button"));
+    expect(
+      [...document.querySelectorAll("[data-source] h3 [data-tone]")].map(
+        (mark) => mark.textContent,
+      ),
+    ).toEqual(["reconhecido", "ausente", "parcial", "parcial"]);
+  });
 });

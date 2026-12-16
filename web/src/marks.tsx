@@ -2,7 +2,7 @@ import type { ItemState } from "./checklist";
 import { Icon } from "./icons";
 import { fill, useLabels, type Labels } from "./labels";
 import { Mark } from "./parts";
-import { inkClass, item, toneClass, type Look } from "./states";
+import { inkClass, item, lookOf, toneClass, type Look } from "./states";
 
 // The marks an item of a plan, a criterion and an evidence entry carry in
 // every view that shows them.
@@ -20,6 +20,28 @@ const stateWords: Record<ItemState, keyof Labels> = {
   waiting: "stateWaiting",
   reopened: "stateReopened",
 };
+
+const recordWords: Record<string, keyof Labels> = {
+  recognized: "recordRecognized",
+  partial: "recordPartial",
+  invalid: "recordInvalid",
+  absent: "recordAbsent",
+  unrecognized: "recordUnrecognized",
+};
+
+// recordWord is the word of the state the inspection gives a record, in the
+// language of the labels: no record writes it, as it writes a verdict or a
+// result, which stay as written.
+export function recordWord(l: Labels, state: string): string {
+  const word = recordWords[state];
+  return word ? l[word] : state;
+}
+
+// RecordState marks the state of a record with its tone, its icon and its word.
+export function RecordState({ state, ground = true }: { state: string; ground?: boolean }) {
+  const l = useLabels();
+  return <Mark token={recordWord(l, state)} look={lookOf(state)} ground={ground} word />;
+}
 
 // StateIcon is the state of an item as its icon, with its word for a reader
 // that does not see it.

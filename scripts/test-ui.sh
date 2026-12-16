@@ -521,8 +521,9 @@ speaks() {
 	done
 }
 
-# AC-26: the labels of the list, the frame, the Overview, Read, Sources and the locks are in
-# the language of the project, and the tokens of the records as written.
+# AC-26: the labels of the list, the frame, the Overview, Read, Sources and the locks, and the
+# states Faber gives the records, are in the language of the project, and the tokens of the
+# records as written.
 language() {
 	local size pair entry first
 	entry="$(line_of "$orders_dir$busy/plan.md" '- 2026-12-15 · Completed M01.')"
@@ -538,7 +539,8 @@ language() {
 	done
 	open_page "$reservas$busy"
 	check 'document.querySelector("#tab-overview").textContent === "Resumo" && document.documentElement.lang === "pt-BR"' 'The project in pt-BR is read in Portuguese'
-	check '[...document.querySelectorAll("[data-evaluation] [data-tone]")].map(m => m.textContent).join() === "APPROVED,CHANGES_REQUESTED,PENDING" && document.querySelector("[data-source=plan] h3 [data-tone]").textContent === "recognized"' 'The tokens of the records stay as written'
+	check '[...document.querySelectorAll("[data-evaluation] [data-tone]")].map(m => m.textContent).join() === "APPROVED,CHANGES_REQUESTED,PENDING"' 'The tokens of the records stay as written'
+	check '["plan reconhecido", "research ausente"].every(pair => (([kind, word]) => document.querySelector(`[data-source=${kind}] h3 [data-tone]`).textContent === word)(pair.split(" ")))' 'The state Faber gives each record is a word of the interface'
 }
 
 # AC-09: the hostile record is shown as written in Read, on the Overview and in Sources, and
