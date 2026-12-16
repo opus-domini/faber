@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { Failed } from "./api";
 import { Icon, type IconName } from "./icons";
+import { spans } from "./inline";
 import { useLabels } from "./labels";
 import { inkClass, lookOf, severityOf, toneClass, type Look, type Tone } from "./states";
 import { Theme } from "./theme";
@@ -136,6 +137,24 @@ export function useTitle(...parts: string[]) {
   }, [title]);
 }
 
+// Inline draws a text of a record with its code spans as code, and the rest
+// as text.
+export function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {spans(text).map((span, i) =>
+        span.code ? (
+          <code key={i} className="rounded bg-sunk px-1 text-[0.9em]">
+            {span.text}
+          </code>
+        ) : (
+          <Fragment key={i}>{span.text}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
 // Phrase writes a label with an element in the place of each {name}, so that
 // an ID or a revision keeps its own element inside a sentence of the language.
 export function Phrase({ label, values }: { label: string; values: Record<string, ReactNode> }) {
@@ -159,11 +178,15 @@ export function Panel({
   aside,
   children,
   id,
+  head = "flex",
 }: {
   title: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
   id?: string;
+  // The display of the head, for a panel whose head another part repeats at
+  // some widths.
+  head?: string;
 }) {
   return (
     <section
@@ -171,7 +194,9 @@ export function Panel({
       aria-labelledby={id}
       data-panel={id}
     >
-      <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2">
+      <div
+        className={`${head} min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2`}
+      >
         <h3 id={id} className="text-xs font-semibold tracking-wider text-grey-ink uppercase">
           {title}
         </h3>

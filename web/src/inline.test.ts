@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vite-plus/test";
+import { spans } from "./inline";
+
+describe("the code spans of a text", () => {
+  it("draw each span between backticks as code and keep the rest as text", () => {
+    expect(spans("Run `make ci-fast` and `make test-ui`.")).toEqual([
+      { code: false, text: "Run " },
+      { code: true, text: "make ci-fast" },
+      { code: false, text: " and " },
+      { code: true, text: "make test-ui" },
+      { code: false, text: "." },
+    ]);
+  });
+
+  it("close a run only with a run of the same length", () => {
+    expect(spans("A ``code with ` inside`` here")).toEqual([
+      { code: false, text: "A " },
+      { code: true, text: "code with ` inside" },
+      { code: false, text: " here" },
+    ]);
+  });
+
+  it("strip one space on each side when both sides have one, as CommonMark does", () => {
+    expect(spans("`` `x` ``")).toEqual([{ code: true, text: "`x`" }]);
+    expect(spans("`  `")).toEqual([{ code: true, text: "  " }]);
+    expect(spans("` a`")).toEqual([{ code: true, text: " a" }]);
+  });
+
+  it("leave a run that nothing closes as text", () => {
+    expect(spans("an `open run")).toEqual([{ code: false, text: "an `open run" }]);
+    expect(spans("``a`")).toEqual([{ code: false, text: "``a`" }]);
+    expect(spans("")).toEqual([]);
+  });
+
+  it("keep markup as text, inside a span and out of one", () => {
+    expect(spans("<b>x</b> `<script>`")).toEqual([
+      { code: false, text: "<b>x</b> " },
+      { code: true, text: "<script>" },
+    ]);
+  });
+
+  it("read a line end inside a span as a space", () => {
+    expect(spans("`a\nb`")).toEqual([{ code: true, text: "a b" }]);
+  });
+});

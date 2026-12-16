@@ -35,6 +35,14 @@ export interface PlanSearch {
   filter?: "open" | "reopened";
 }
 
+// planAt writes the query of a choice in the Plan, without the names it gives
+// no value.
+export function planAt(search: {
+  [K in keyof PlanSearch]-?: PlanSearch[K] | undefined;
+}): PlanSearch {
+  return kept<PlanSearch>(search);
+}
+
 export function planSearch(search: Record<string, unknown>): PlanSearch {
   return kept<PlanSearch>({
     m: word(search.m),
