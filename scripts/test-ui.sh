@@ -150,14 +150,25 @@ run() {
 	ran=$((ran + 1))
 }
 
-# The page comes with its policy, and its own sheet is applied.
+# The page comes with its policy, and its own sheet is applied. The bundle carries the
+# notices of the code it holds: every package the interface depends on, and the icons.
 served() {
-	local headers
+	local headers notices wanted
 	headers="$(curl -fsS -D - -o /dev/null "$orders/")"
 	if ! grep -qi "^content-security-policy: default-src 'self'; script-src 'self'; style-src 'self';" <<<"$headers"; then
 		printf 'The page is served without its policy:\n%s\n' "$headers" >&2
 		exit 1
 	fi
+	notices="$(curl -fsS -D - "$orders/licenses.txt")"
+	while IFS= read -r wanted; do
+		if ! grep -qiF -- "$wanted" <<<"$notices"; then
+			printf '/licenses.txt lacks %s\n' "$wanted" >&2
+			exit 1
+		fi
+	done < <(
+		python3 -c 'import json; [print(f"## {name} - ") for name in json.load(open("web/package.json"))["dependencies"]]'
+		printf '%s\n' 'content-type: text/plain; charset=utf-8' 'Copyright (c) 2026 Lucide Icons and Contributors' 'Copyright (c) 2013-present Cole Bemis'
+	)
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders/"
 	check '[...document.styleSheets].some(s => s.href?.startsWith(location.origin + "/assets/")) && document.querySelector("header").getBoundingClientRect().height === 48' 'The sheet of the interface is applied'

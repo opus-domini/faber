@@ -237,6 +237,7 @@ faber ui --port 0                     # a free port
 | `…/trace` | **Trace**: a criterion, the validations that declare it, their entries, and the result each evaluation gave it. `?ac=AC-02` and `?filter=failing`. |
 | `…/evidence` | **Evidence**: the entries in record order under a filter of phase and one of action, with the chosen entry beside them. `?phase=`, `?action=` and `?entry=<line>`. An entry outside the form that `faber plan record` writes is kept whole, under no phase and no action. |
 | `…/review` | **Review**: one evaluation at a time, the findings open at it and those it resolved, and the criteria that do not pass. Only `RESOLVED` closes a finding. `?rv=<line>` and `?finding=REV-007`. |
+| `/licenses.txt` | The license notices of the code the interface carries: each package of the bundle, and the icons copied into it. |
 
 Every choice is part of the address, so a copied address opens what was on the screen, and Back undoes the choice. An address that names a spec, a view or a choice that does not exist opens the nearest view that does, with one notice that names what was not found. A view whose record Faber does not recognize is locked and says which record it needs. **Sources** lists the path, state, SHA-256 digest, lines and diagnostics of each record. The labels follow the specs language, and the text of a record stays as written: links, images and HTML inside it are inert, and Mermaid appears as code.
 
