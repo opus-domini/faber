@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Event } from "./api.gen";
+import type { Event } from "../api.gen";
 import { choicesOf, earlierOn, logShown } from "./log";
-import { goldens } from "./test-goldens";
+import { goldens } from "../testing/test-goldens";
 
 const events = goldens.expire.records.plan.events;
 const lines = (shown: Event[]) => shown.map((event) => event.line);

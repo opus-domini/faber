@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { pieces, spans } from "./inline";
+import { pieces, spans } from "./code-spans";
 
 describe("the code spans of a text", () => {
   it("draw each span between backticks as code and keep the rest as text", () => {

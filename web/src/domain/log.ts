@@ -1,4 +1,4 @@
-import type { Event } from "./api.gen";
+import type { Event } from "../api.gen";
 
 // The evidence is narrowed by two filters, the phase and the action. An entry
 // outside the form faber plan record writes has neither, and the empty value

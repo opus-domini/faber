@@ -1,13 +1,13 @@
 import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Passage, Spec } from "../api.gen";
-import { chainOf, criteriaShown, type Check, type Judgement } from "../chain";
-import { latestResult, stateOf } from "../checklist";
-import { locks, milestoneOf, shortRevision } from "../facts";
+import { chainOf, criteriaShown, type Check, type Judgement } from "../domain/chain";
+import { latestResult, stateOf } from "../domain/checklist";
+import { locks, milestoneOf, shortRevision } from "../domain/facts";
 import { Locked, useSpec, type SpecParams } from "../frame";
-import { Icon } from "../icons";
-import { count, fill, useLabels } from "../labels";
-import { StateChip } from "../marks";
+import { Icon } from "../components/icons";
+import { count, fill, useLabels } from "../i18n/labels";
+import { StateChip } from "../spec/marks";
 import {
   DetailColumn,
   Heading,
@@ -26,12 +26,12 @@ import {
   useClamp,
   useTitle,
 } from "../parts";
-import { nestedLists, type Nested } from "../nested";
-import { useReveal } from "../place";
-import { BackRow, useScreen } from "../screen";
-import type { TraceSearch } from "../search";
-import { inkClass, lookOf } from "../states";
-import { Timeline } from "../timeline";
+import { nestedLists, type Nested } from "../spec/nested";
+import { useReveal } from "../navigation/place";
+import { BackRow, useScreen } from "../navigation/screen";
+import type { TraceSearch } from "../navigation/search";
+import { inkClass, lookOf } from "../components/states";
+import { Timeline } from "../spec/timeline";
 
 interface Chosen {
   spec: Spec;

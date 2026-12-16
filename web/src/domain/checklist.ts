@@ -1,4 +1,4 @@
-import type { Event, Item, Spec } from "./api.gen";
+import type { Event, Item, Spec } from "../api.gen";
 import { milestoneOf } from "./facts";
 
 // The three kinds of item of a milestone, in the order of the checklist. The

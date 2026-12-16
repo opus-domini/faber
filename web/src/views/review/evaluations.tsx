@@ -1,12 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { Evaluation } from "../../api.gen";
-import { shortRevision } from "../../facts";
-import { Icon } from "../../icons";
-import { count, fill, useLabels } from "../../labels";
+import { shortRevision } from "../../domain/facts";
+import { Icon } from "../../components/icons";
+import { count, fill, useLabels } from "../../i18n/labels";
 import { Mark, Panel } from "../../parts";
-import { useNavigation } from "../../place";
-import { resolutions } from "../../verdicts";
+import { useNavigation } from "../../navigation/place";
+import { resolutions } from "../../domain/verdicts";
 import type { Chosen } from "./selection";
 
 // Evaluations is the list of the evaluations, oldest first.

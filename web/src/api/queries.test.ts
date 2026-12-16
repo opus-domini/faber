@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { Failed, read, serveCommand } from "./api";
-import { serve } from "./test-serve";
+import { Failed, read, serveCommand } from "./queries";
+import { serve } from "../testing/test-serve";
 
 async function failure(path: string): Promise<Failed> {
   try {

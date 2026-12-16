@@ -9,7 +9,7 @@ import {
   shortRevision,
   standing,
 } from "./facts";
-import { copy, goldens } from "./test-goldens";
+import { copy, goldens } from "../testing/test-goldens";
 
 describe("the locks", () => {
   it("lock nothing in a spec whose records are all there", () => {

@@ -6,10 +6,10 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { Failed, projectQuery, serveCommand } from "../api";
+import { Failed, projectQuery, serveCommand } from "../api/queries";
 import { ProjectContext } from "../api/project";
 import { ReadAgain } from "../parts";
-import { en, fill } from "../labels";
+import { en, fill } from "../i18n/labels";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: ({ context }) => context.queryClient.ensureQueryData(projectQuery),

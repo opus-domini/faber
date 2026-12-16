@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { Document } from "../../api.gen";
-import type { RecordKind } from "../../facts";
-import { fill, useLabels } from "../../labels";
-import { RecordState } from "../../marks";
+import type { RecordKind } from "../../domain/facts";
+import { fill, useLabels } from "../../i18n/labels";
+import { RecordState } from "../../spec/marks";
 import { Notice, Phrase, Segments, segment } from "../../parts";
 import { useRecordPosition } from "./use-record-position";
 

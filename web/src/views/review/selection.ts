@@ -1,7 +1,7 @@
 import type { Spec } from "../../api.gen";
 import type { SpecParams } from "../../frame";
-import type { ReviewSearch } from "../../search";
-import { openAt, resolvedAt } from "../../verdicts";
+import type { ReviewSearch } from "../../navigation/search";
+import { openAt, resolvedAt } from "../../domain/verdicts";
 
 // Review is unlocked when it has at least one evaluation. An unknown line
 // uses the same choice as an address with no line, with a notice about it.

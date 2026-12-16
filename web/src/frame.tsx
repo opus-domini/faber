@@ -1,14 +1,22 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { Link, redirect, useLocation, useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { specQuery } from "./api";
+import { specQuery } from "./api/queries";
 import type { Document, Spec } from "./api.gen";
-import { entryOf, locks, recordKinds, views, type Lock, type RecordKind, type View } from "./facts";
-import { Icon, type IconName } from "./icons";
-import { fill, useLabels, useLanguage, type Labels } from "./labels";
-import { RecordState } from "./marks";
+import {
+  entryOf,
+  locks,
+  recordKinds,
+  views,
+  type Lock,
+  type RecordKind,
+  type View,
+} from "./domain/facts";
+import { Icon, type IconName } from "./components/icons";
+import { fill, useLabels, useLanguage, type Labels } from "./i18n/labels";
+import { RecordState } from "./spec/marks";
 import { Brand, Mark, Notice, Phrase, ReadAgain, page } from "./parts";
-import { Theme } from "./theme";
+import { Theme } from "./app/theme";
 
 import { idOf, useSpec, type SpecParams } from "./spec/context";
 

@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { Interface, createApp } from "./app";
+import { Interface, createApp } from "./app/interface";
 import "./styles/index.css";
 
 const root = document.getElementById("root");

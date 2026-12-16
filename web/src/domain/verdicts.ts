@@ -1,4 +1,4 @@
-import type { Decision, Evaluation, Finding, Result, Spec } from "./api.gen";
+import type { Decision, Evaluation, Finding, Result, Spec } from "../api.gen";
 
 // An evaluation of the review lists its findings in two groups, those open at
 // it and those it resolved, and its results with the passes apart. Only a

@@ -18,7 +18,7 @@ function iconNotices(): Plugin {
     transform: {
       order: "pre",
       handler(code, id) {
-        if (id.endsWith("/src/icons.tsx")) {
+        if (id.endsWith("/src/components/icons.tsx")) {
           notice = /^\/\*\n([\s\S]*?)\n \*\/\n/.exec(code)?.[1]?.replace(/^ \* ?/gm, "");
         }
       },
@@ -28,9 +28,11 @@ function iconNotices(): Plugin {
       handler(_, bundle) {
         const licenses = bundle["licenses.txt"];
         if (licenses?.type !== "asset" || notice === undefined) {
-          this.error("licenses.txt, or the notice at the head of src/icons.tsx, is missing");
+          this.error(
+            "licenses.txt, or the notice at the head of src/components/icons.tsx, is missing",
+          );
         }
-        licenses.source += `\n## The icons of src/icons.tsx\n\n${notice}\n`;
+        licenses.source += `\n## The icons of src/components/icons.tsx\n\n${notice}\n`;
       },
     },
   };
@@ -70,7 +72,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
-    setupFiles: ["src/test-setup.ts"],
+    setupFiles: ["src/testing/test-setup.ts"],
     // The test of contrast reads the palette from the sheet as written. Any
     // other sheet is empty in the tests, as Vitest makes it.
     css: { include: [/\/src\/styles\/tokens\.css/] },
@@ -79,7 +81,7 @@ export default defineConfig({
       reportsDirectory: "../.work/tmp/web-coverage",
       include: ["src/**/*.{ts,tsx}"],
       // main.tsx mounts the page in a browser, where the browser suite reads it.
-      exclude: [...generated, "src/**/*.test.{ts,tsx}", "src/test-*.ts", "src/main.tsx"],
+      exclude: [...generated, "src/**/*.test.{ts,tsx}", "src/testing/test-*.ts", "src/main.tsx"],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
     // The page of the tests stands where faber ui listens by default.

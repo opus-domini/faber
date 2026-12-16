@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { Failure, Project, Spec, SpecList } from "./api.gen";
+import type { Failure, Project, Spec, SpecList } from "../api.gen";
 
 // Failed is a reading that gave no answer. Unreachable means that no server
 // answered; otherwise the server answered with status and wrote message.

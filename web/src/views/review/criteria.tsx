@@ -1,12 +1,12 @@
 import { useState } from "react";
 import type { Result } from "../../api.gen";
 import type { SpecParams } from "../../frame";
-import { Icon } from "../../icons";
-import { count, fill, useLabels } from "../../labels";
-import { CriterionChip } from "../../marks";
+import { Icon } from "../../components/icons";
+import { count, fill, useLabels } from "../../i18n/labels";
+import { CriterionChip } from "../../spec/marks";
 import { Heading, Inline, LineLink, Mark } from "../../parts";
-import { lookOf, toneClass } from "../../states";
-import { resultsOf } from "../../verdicts";
+import { lookOf, toneClass } from "../../components/states";
+import { resultsOf } from "../../domain/verdicts";
 import type { Chosen } from "./selection";
 
 // Criteria shows the results of the evaluation: a count of each status, the

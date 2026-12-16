@@ -510,7 +510,7 @@ JS
 speaks() {
 	local language="$1" words address left
 	shift
-	words="$(node -e 'import("./web/src/words.ts").then(m => console.log(JSON.stringify(process.argv[1] === "pt-BR" ? m.ptBR : m.en)))' "$language")"
+	words="$(node -e 'import("./web/src/i18n/words.ts").then(m => console.log(JSON.stringify(process.argv[1] === "pt-BR" ? m.ptBR : m.en)))' "$language")"
 	for address in "$@"; do
 		open_page "$address"
 		left="$(browser eval "($(cat "$work/untranslated.js"))($words)")"

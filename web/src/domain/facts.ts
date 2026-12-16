@@ -1,4 +1,4 @@
-import type { Document, Evaluation, Finding, Result, Spec } from "./api.gen";
+import type { Document, Evaluation, Finding, Result, Spec } from "../api.gen";
 
 // The six views of a spec, in the order of their tabs.
 export const views = ["overview", "read", "plan", "trace", "evidence", "review"] as const;

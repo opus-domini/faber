@@ -1,7 +1,7 @@
 import { Link, useSearch } from "@tanstack/react-router";
-import { locks } from "../../facts";
+import { locks } from "../../domain/facts";
 import { Locked, useSpec } from "../../frame";
-import { fill, useLabels } from "../../labels";
+import { fill, useLabels } from "../../i18n/labels";
 import { Notice, Phrase, pinned, useTitle } from "../../parts";
 import { EvaluationView } from "./evaluation";
 import { Evaluations, Selector } from "./evaluations";
