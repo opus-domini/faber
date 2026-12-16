@@ -81,7 +81,12 @@ export default defineConfig({
       reportsDirectory: "../.work/tmp/web-coverage",
       include: ["src/**/*.{ts,tsx}"],
       // main.tsx mounts the page in a browser, where the browser suite reads it.
-      exclude: [...generated, "src/**/*.test.{ts,tsx}", "src/testing/test-*.ts", "src/main.tsx"],
+      exclude: [
+        ...generated,
+        "src/**/*.test.{ts,tsx}",
+        "src/testing/test-*.{ts,tsx}",
+        "src/main.tsx",
+      ],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
     // The page of the tests stands where faber ui listens by default.

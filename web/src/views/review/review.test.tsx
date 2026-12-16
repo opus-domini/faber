@@ -1,0 +1,178 @@
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { copy, goldens } from "../../testing/test-goldens";
+import { at, drawn, ids, one, openSpec, parsed, text } from "../../testing/test-view";
+
+afterEach(cleanup);
+
+describe("the Review", () => {
+  const rows = (group: string) => ids(`[data-group=${group}] [data-finding]`, "data-finding");
+
+  it("opens on the latest completed evaluation, with the findings open at it and those it resolved", async () => {
+    openSpec(at(goldens.expire, "/review"), goldens.expire);
+    await drawn();
+    expect(one('[data-evaluation-line="43"]').hasAttribute("data-chosen")).toBe(true);
+    expect(rows("review-open")).toEqual(["REV-002"]);
+    expect(rows("review-resolved")).toEqual(["REV-001"]);
+    expect(text('[data-group=review-open] [data-finding="REV-002"]')).toContain(
+      "No later decision",
+    );
+    expect(document.querySelector("[data-not-latest]")).toBeNull();
+  });
+
+  it("says of each finding an earlier evaluation left open what a later one decided of it", async () => {
+    openSpec(at(goldens.expire, "/review?rv=2"), goldens.expire);
+    await drawn();
+    expect(rows("review-open")).toEqual(["REV-001", "REV-002"]);
+    expect(
+      [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
+        (row) => row.lastElementChild?.textContent,
+      ),
+    ).toEqual(["RESOLVED in evaluation 2", "PARTIAL in evaluation 2"]);
+    // The decision a later evaluation wrote is the same mark as everywhere.
+    expect(
+      ids("[data-group=review-open] [data-finding] > :last-child [data-tone]", "data-tone"),
+    ).toEqual(["green", "amber"]);
+    expect(text("[data-group=review-resolved] p")).toBe("This evaluation resolved no finding.");
+    expect(one("#review-latest").getAttribute("href")).toBe(
+      `${at(goldens.expire, "/review")}?rv=43`,
+    );
+  });
+
+  it("lists the results that do not pass with their explanation, and the passes behind their count", async () => {
+    openSpec(at(goldens.expire, "/review?rv=2"), goldens.expire);
+    await drawn();
+    expect(ids("[data-tally]", "data-tally")).toEqual(["PASS", "FAIL"]);
+    expect(ids("[data-not-passing] [data-criterion-result]", "data-criterion-result")).toEqual([
+      "AC-02",
+    ]);
+    expect(document.querySelector("[data-passes]")).toBeNull();
+    const toggle = one("#review-passes");
+    expect(toggle.textContent).toBe("Show the 1 that pass");
+    fireEvent.click(toggle);
+    expect(ids("[data-passes] [data-criterion-result]", "data-criterion-result")).toEqual([
+      "AC-01",
+    ]);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    // A pass the reader asked to see is whole, as the others are.
+    expect(document.querySelector("[data-criterion-result] .truncate")).toBeNull();
+  });
+
+  it("opens a finding with its passage as written and the decision of the evaluation", async () => {
+    openSpec(at(goldens.expire, "/review?rv=43&finding=REV-001"), goldens.expire);
+    await drawn();
+    const detail = one('[data-finding-detail="REV-001"]');
+    expect(detail.querySelector("[data-passage]")!.innerHTML).toBe(
+      parsed(goldens.expire.records.review.findings[0]!.passage.html),
+    );
+    expect(detail.querySelector("[data-decision]")?.textContent).toContain("RESOLVED");
+    expect(
+      one('[data-group=review-resolved] [data-finding="REV-001"]').getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
+});
+
+describe("the open findings of the Review", () => {
+  it("keep the decision that left a finding open, shown when the row opens", async () => {
+    openSpec(at(goldens.expire, "/review?rv=43&finding=REV-002"), goldens.expire);
+    await drawn();
+    const detail = one('[data-finding-detail="REV-002"]');
+    expect(detail.closest("[data-group]")?.getAttribute("data-group")).toBe("review-open");
+    expect(detail.querySelector("[data-decision] [data-tone]")?.textContent).toBe("PARTIAL");
+  });
+
+  it("give at the last evaluation the decision that kept each one open", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations.pop();
+    openSpec(at(spec, "/review"), spec);
+    await drawn();
+    expect(
+      [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
+        (row) => row.lastElementChild?.textContent,
+      ),
+    ).toEqual(["PARTIAL"]);
+  });
+
+  it("say at the last evaluation which one it raised, and nothing of one an earlier one left open", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations.at(-1)!.open.push("REV-003");
+    openSpec(at(spec, "/review?rv=57"), spec);
+    await drawn();
+    expect(
+      [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
+        (row) => row.lastElementChild?.textContent,
+      ),
+    ).toEqual(["", "New at this evaluation"]);
+  });
+
+  it("show in an earlier evaluation what a later one decided of the finding, beside its own decision", async () => {
+    openSpec(at(goldens.expire, "/review?rv=2&finding=REV-002"), goldens.expire);
+    await drawn();
+    const detail = one('[data-finding-detail="REV-002"]');
+    // The first evaluation wrote no decision of REV-002; the second kept it open.
+    expect(detail.querySelector('[data-decision="here"]')).toBeNull();
+    const after = one('[data-finding-detail="REV-002"] [data-decision="after"]');
+    expect(after.querySelector("h5")?.textContent).toBe("Decision in evaluation 2");
+    expect(after.querySelector("[data-tone]")?.textContent).toBe("PARTIAL");
+  });
+});
+
+describe("a finding the address names", () => {
+  it("outside its evaluation says so, and leads to the evaluation that raised it", async () => {
+    const { app } = openSpec(at(goldens.expire, "/review?rv=57&finding=REV-001"), goldens.expire);
+    await drawn();
+    expect(text('[data-notice="elsewhere"]')).toBe(
+      "REV-001 is neither open nor resolved at evaluation 3.Open it at evaluation 1",
+    );
+    fireEvent.click(one("#review-raised"));
+    await waitFor(() =>
+      expect(app.router.state.location.search).toEqual({ rv: 2, finding: "REV-001" }),
+    );
+    expect(document.querySelector('[data-notice="elsewhere"]')).toBeNull();
+    expect(one('[data-finding-detail="REV-001"]')).toBeDefined();
+  });
+
+  it("at the evaluation that resolved it opens with no notice", async () => {
+    openSpec(at(goldens.expire, "/review?rv=43&finding=REV-001"), goldens.expire);
+    await drawn();
+    expect(document.querySelector('[data-notice="elsewhere"]')).toBeNull();
+  });
+});
+
+describe("the evaluations of the Review", () => {
+  it("lead from the head of one to the one before and after, and the last has no next", async () => {
+    openSpec(at(goldens.expire, "/review?rv=43"), goldens.expire);
+    await drawn();
+    const base = at(goldens.expire, "/review");
+    expect(one("#review-head-previous").getAttribute("href")).toBe(`${base}?rv=2`);
+    expect(one("#review-head-next").getAttribute("href")).toBe(`${base}?rv=57`);
+    cleanup();
+    openSpec(at(goldens.expire, "/review?rv=57"), goldens.expire);
+    await drawn();
+    expect(document.querySelector("#review-head-next")).toBeNull();
+    expect(one("[data-head-arrows] > :last-child").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("have no arrows when the review holds one", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations = spec.records.review.evaluations.slice(0, 1);
+    spec.summary.latest = 0;
+    openSpec(at(spec, "/review"), spec);
+    await drawn();
+    expect(document.querySelector("[data-head-arrows]")).toBeNull();
+    expect(one("[data-selector]").querySelectorAll("a, [aria-disabled]")).toHaveLength(0);
+  });
+
+  it("write the commit of a revision as code and the words after it as the review writes them", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations[1]!.revision = "d4e5f6a0b1 on the branch `fix/expire`";
+    openSpec(at(spec, "/review?rv=43"), spec);
+    await drawn();
+    const revision = one("[data-evaluation] dd[data-written]");
+    expect([...revision.querySelectorAll("code")].map((code) => code.textContent)).toEqual([
+      "d4e5f6a0b1",
+      "fix/expire",
+    ]);
+    expect(revision.textContent).toBe("d4e5f6a0b1 on the branch fix/expire");
+  });
+});
