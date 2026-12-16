@@ -772,7 +772,7 @@ desk() {
 	# of the reader and chooses nothing.
 	open_page "$orders$long/read/plan"
 	browser eval 'scrollTo(0, document.documentElement.scrollHeight / 2)' >/dev/null
-	check "$(inside '"#read-source"')" 'Down a record, its head stays under the tabs with the switch to its source'
+	check "$(inside '"#read-source"') && Math.abs(document.querySelector('[data-record-head]').getBoundingClientRect().top - document.querySelector('#tab-overview').closest('nav').getBoundingClientRect().bottom) < 1" 'Down a record, its head stays right under the tabs, with the switch to its source'
 	top="$(browser eval "$(at_top '[data-rendered-of]')" | tr -d '"')"
 	browser click '#read-source' >/dev/null
 	until_true "location.search === '?source=true' && $(lands "document.querySelector('[data-source-of] [data-line=\"$top\"]')") && document.querySelector('[data-source-of] [data-chosen]') === null" "The source opens at line $top, where the rendered record was"
