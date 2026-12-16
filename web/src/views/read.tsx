@@ -5,7 +5,8 @@ import { locks, recordKinds, type RecordKind } from "../facts";
 import { LockNotice, useSpec } from "../frame";
 import { Icon } from "../icons";
 import { count, fill, useLabels } from "../labels";
-import { Mark, Notice, Phrase, useTitle } from "../parts";
+import { Mark, Notice, Phrase, Segments, pinned, segment, useTitle } from "../parts";
+import { revealInColumn, revealLater } from "../place";
 
 function isRecordKind(name: string): name is RecordKind {
   return (recordKinds as readonly string[]).includes(name);
@@ -35,10 +36,11 @@ function sourceLines(source: string): string[] {
 }
 
 // lineTarget is the block of a record that holds a line: the last element, in
-// the order of the page, that starts at or before it.
+// the order of the page, that starts at or before it. A line of a table is its
+// row, or the table itself, never one of its cells.
 function lineTarget(root: Element, line: number): Element | undefined {
   let target: Element | undefined;
-  for (const element of root.querySelectorAll("[data-line]")) {
+  for (const element of root.querySelectorAll("[data-line]:not(thead, tbody, th, td)")) {
     if (Number(element.getAttribute("data-line")) <= line) {
       target = element;
     }
@@ -57,10 +59,20 @@ export function Read() {
   const document = spec.records[kind];
   useTitle(`${kind}.md`, l.read, spec.title);
   const outline = useMemo(() => outlineOf(document.html), [document.html]);
-  const current = search.line
-    ? outline.filter((heading) => heading.line <= search.line!).at(-1)
-    : undefined;
   const missingLine = search.line !== undefined && search.line > document.lines;
+  // A line past the end of the record chooses nothing: the notice says so,
+  // and no block stands for it.
+  const line = missingLine ? undefined : search.line;
+  const current = line ? outline.filter((heading) => heading.line <= line).at(-1) : undefined;
+  // The entry of the chosen section stays in sight in the column of the
+  // outline, which scrolls on its own beside a long record.
+  useEffect(
+    () =>
+      current
+        ? revealInColumn(() => globalThis.document.getElementById(`outline-desk-${current.line}`))
+        : undefined,
+    [current],
+  );
   return (
     <main className="space-y-4">
       <h2 id="view-title" tabIndex={-1} className="sr-only">
@@ -80,8 +92,8 @@ export function Read() {
           />
         </Notice>
       )}
-      <div className="grid grid-cols-1 gap-4 desk:grid-cols-[17rem_minmax(0,1fr)] trio:grid-cols-[20rem_minmax(0,1fr)]">
-        <aside className="space-y-4">
+      <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[15rem_minmax(0,1fr)] trio:grid-cols-[17rem_minmax(0,1fr)]">
+        <aside className={`min-w-0 space-y-4 ${pinned}`}>
           <nav
             aria-label={l.records}
             className="overflow-x-auto rounded-lg border border-line bg-panel p-1.5"
@@ -95,13 +107,15 @@ export function Read() {
                       to="/specs/$month/$day/read/$record"
                       params={{ ...params, record: each }}
                       id={`read-record-${each}`}
-                      className="flex min-h-11 items-center gap-2 rounded-md px-2.5 text-sm text-ink hover:bg-sunk"
+                      className="flex min-h-11 items-center gap-2 rounded-md px-2.5 text-sm text-ink hover:bg-hover desk:min-h-9"
                       data-chosen={each === kind ? "" : undefined}
                       aria-current={each === kind ? "page" : undefined}
                       data-read-record={each}
                     >
                       <Icon name="file-text" />
-                      <code className="font-semibold">{each}.md</code>
+                      <code className="min-w-0 truncate font-semibold" title={`${each}.md`}>
+                        {each}.md
+                      </code>
                       <span className="ml-auto pl-2 text-xs whitespace-nowrap text-grey-ink">
                         {other.state === "absent" ? (
                           <Mark token={other.state} ground={false} />
@@ -125,9 +139,12 @@ export function Read() {
               </details>
               <nav
                 aria-label={l.sections}
-                className="hidden rounded-lg border border-line bg-panel desk:block"
+                className="hidden overflow-clip rounded-lg border border-line bg-panel desk:block"
               >
-                <h3 className="flex min-h-11 items-center justify-between border-b border-line px-4 text-xs font-semibold tracking-wider text-grey-ink uppercase">
+                <h3
+                  className="flex min-h-11 items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-grey-ink uppercase"
+                  data-head=""
+                >
                   {l.sections}
                   <span>{outline.length}</span>
                 </h3>
@@ -136,12 +153,7 @@ export function Read() {
             </>
           )}
         </aside>
-        <RecordBody
-          document={document}
-          kind={kind}
-          line={search.line}
-          source={search.source === true}
-        />
+        <RecordBody document={document} kind={kind} line={line} source={search.source === true} />
       </div>
     </main>
   );
@@ -165,7 +177,7 @@ function Outline({
             search={(previous) => ({ ...previous, line: heading.line })}
             resetScroll={false}
             id={`outline-${place}-${heading.line}`}
-            className={`flex min-h-11 items-center gap-2 rounded-md px-2.5 text-sm text-ink hover:bg-sunk desk:min-h-9 ${heading.level === 3 ? "pl-6 text-grey-ink" : ""}`}
+            className={`flex min-h-11 items-baseline gap-2 rounded-md px-2.5 py-1.5 text-sm text-ink hover:bg-hover desk:min-h-9 ${heading.level === 3 ? "pl-6 text-grey-ink" : ""}`}
             data-chosen={heading === current ? "" : undefined}
             data-outline-level={heading.level}
             data-outline-line={heading.line}
@@ -173,7 +185,7 @@ function Outline({
             <span className="min-w-0 flex-1" data-written="">
               {heading.text}
             </span>
-            <code className="text-xs text-grey-ink">L{heading.line}</code>
+            <code className="shrink-0 text-xs text-grey-ink">L{heading.line}</code>
           </Link>
         </li>
       ))}
@@ -208,16 +220,24 @@ function RecordBody({
       return;
     }
     const target = lineTarget(root, line);
-    if (target) {
-      target.setAttribute("data-chosen", "");
-      target.scrollIntoView({ block: "start" });
+    if (!target) {
+      return;
     }
+    target.setAttribute("data-chosen", "");
+    // The router places the page once the view is drawn; the line comes after.
+    // A row of a table near its top brings the table, so its heads are seen.
+    return revealLater(() => {
+      const table = target.tagName === "TR" ? target.closest("table") : null;
+      return table &&
+        target.getBoundingClientRect().bottom - table.getBoundingClientRect().top <
+          window.innerHeight * 0.6
+        ? table
+        : target;
+    }, "start");
   }, [line, source, kind, document.html]);
-  const toggle =
-    "flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium desk:min-h-8 aria-[current=true]:bg-blue-ground aria-[current=true]:text-blue-ink";
   return (
     <section
-      className="min-w-0 overflow-hidden rounded-lg border border-line bg-panel"
+      className="min-w-0 overflow-clip rounded-lg border border-line bg-panel"
       data-body={kind}
     >
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-1.5">
@@ -226,14 +246,15 @@ function RecordBody({
         </h3>
         {document.state !== "recognized" && <Mark token={document.state} />}
         {document.state !== "absent" && (
-          <div className="flex gap-1" role="group" aria-labelledby="read-record">
+          <Segments labelledBy="read-record">
             <Link
               from="/specs/$month/$day/read/$record"
               search={(previous) => (previous.line ? { line: previous.line } : {})}
               resetScroll={false}
+              activeOptions={{ exact: true }}
               id="read-rendered"
-              className={toggle}
-              aria-current={!source}
+              className={segment}
+              data-chosen={source ? undefined : ""}
             >
               {l.rendered}
             </Link>
@@ -241,13 +262,14 @@ function RecordBody({
               from="/specs/$month/$day/read/$record"
               search={(previous) => ({ ...previous, source: true as const })}
               resetScroll={false}
+              activeOptions={{ exact: true }}
               id="read-source"
-              className={toggle}
-              aria-current={source}
+              className={segment}
+              data-chosen={source ? "" : undefined}
             >
               {l.source}
             </Link>
-          </div>
+          </Segments>
         )}
       </div>
       {document.state === "absent" ? (
@@ -276,7 +298,7 @@ function RecordBody({
                       search={(previous) => ({ ...previous, line: diagnostic.line })}
                       resetScroll={false}
                       id={`read-diagnostic-${i}`}
-                      className="flex min-h-11 items-baseline gap-2 rounded-md py-1 text-sm text-ink hover:bg-sunk desk:min-h-8"
+                      className="-mx-2 flex min-h-11 items-baseline gap-2 rounded-md px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
                       data-diagnostic={diagnostic.line}
                     >
                       <code className="text-blue-ink">L{diagnostic.line}</code>

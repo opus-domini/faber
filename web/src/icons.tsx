@@ -228,6 +228,7 @@ export function Icon({ name }: { name: IconName }) {
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
+      className="shrink-0"
       data-icon={name}
     >
       {shapes[name]}

@@ -59,3 +59,13 @@ export function spans(text: string): Span[] {
   }
   return out;
 }
+
+// pieces splits a code span where a line may break, as the server does in a
+// record: each run of spaces is a piece of its own, and a word ends a piece
+// after a slash that closes a part of a path, so a leading or a trailing slash
+// never stands alone and a hyphen never ends a piece.
+export function pieces(code: string): string[] {
+  return code
+    .split(/( +)|(?<=[^/ ]\/+)(?=[^ /])/)
+    .filter((piece) => piece !== undefined && piece !== "");
+}

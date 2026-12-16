@@ -1,9 +1,17 @@
-import { Outlet, createFileRoute, redirect, useRouterState } from "@tanstack/react-router";
+import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Failed, specQuery } from "../../../../api";
 import { SpecBar, SpecLine, Sources, Tabs, idOf, useSpec } from "../../../../frame";
-import { fill, useLabels } from "../../../../labels";
-import { FailureNotice, Notice, ReadingFailed, keepOpened } from "../../../../parts";
+import { useLabels } from "../../../../labels";
+import {
+  FailureNotice,
+  Notice,
+  Phrase,
+  ReadingFailed,
+  keepOpened,
+  page,
+  useArrivalNotice,
+} from "../../../../parts";
 
 export const Route = createFileRoute("/specs/$month/$day")({
   // The spec is read before any view of it, so that each view finds it.
@@ -28,16 +36,20 @@ export const Route = createFileRoute("/specs/$month/$day")({
 function Frame() {
   const l = useLabels();
   const { data: spec, error, dataUpdatedAt } = useSpec();
-  const nowhere = useRouterState({ select: (s) => s.location.state.nowhere });
+  const { nowhere } = useArrivalNotice();
   useEffect(() => keepOpened(spec.id), [spec.id]);
   return (
     <>
       <SpecBar spec={spec} readAt={dataUpdatedAt} />
-      <div className="mx-auto max-w-[1440px] px-3 pb-20 desk:px-8 desk:pb-10">
+      <div className={`${page} px-3 pb-20 desk:pb-10`}>
         <SpecLine spec={spec} />
         <Tabs spec={spec} />
         <div className="space-y-4 pt-4">
-          {nowhere && <Notice data="missing">{fill(l.noView, { path: nowhere })}</Notice>}
+          {nowhere && (
+            <Notice data="missing">
+              <Phrase label={l.noView} values={{ path: <code translate="no">{nowhere}</code> }} />
+            </Notice>
+          )}
           {error && <FailureNotice error={error} label="specFailed" />}
           <Outlet />
         </div>

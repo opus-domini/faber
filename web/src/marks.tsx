@@ -55,8 +55,25 @@ export function StateChip({ state }: { state: ItemState }) {
 
 export function CriterionChip({ id }: { id: string }) {
   return (
-    <code className="rounded bg-blue-ground px-1.5 py-0.5 text-xs text-blue-ink" translate="no">
+    <code
+      className="shrink-0 rounded bg-blue-ground px-1.5 py-0.5 text-xs whitespace-nowrap text-blue-ink"
+      translate="no"
+      data-criterion-chip=""
+    >
       {id}
+    </code>
+  );
+}
+
+// Phase is the phase an evidence entry or an evaluation names, as written.
+export function Phase({ phase }: { phase: string }) {
+  return (
+    <code
+      className="shrink-0 rounded bg-code px-1.5 py-0.5 text-xs whitespace-nowrap"
+      translate="no"
+      data-phase-chip=""
+    >
+      {phase}
     </code>
   );
 }

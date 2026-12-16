@@ -1,19 +1,25 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, createFileRoute, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { projectQuery, specsQuery } from "../api";
 import type { SpecRow } from "../api.gen";
+import { recordKinds, shortRevision } from "../facts";
+import { formatTime } from "../frame";
 import { Icon } from "../icons";
-import { fill, useLabels } from "../labels";
+import { fill, useLabels, useLanguage } from "../labels";
 import {
   Bar,
   FailureNotice,
   Mark,
   Notice,
+  Phrase,
   ReadAgain,
   ReadingFailed,
   keepListSearch,
   openedSpec,
+  page,
+  rowText,
+  useArrivalNotice,
 } from "../parts";
 import { inkClass, lookOf } from "../states";
 
@@ -40,14 +46,24 @@ export function matches(spec: SpecRow, q: string | undefined): boolean {
   );
 }
 
+// The columns of the list on a desk: the spec, one for each record in the
+// order of Read, the plan, the latest verdict and, from 1160 px, its revision,
+// as wide as the longest one up to 16rem. Every row lays its cells on these
+// columns, so each one reads down the list. The records share one gutter, so a
+// record no spec has leaves no gap.
+const columns =
+  "desk:grid desk:grid-cols-[minmax(16rem,1fr)_repeat(4,max-content)_max-content_max-content] desk:gap-x-3 trio:grid-cols-[minmax(16rem,1fr)_repeat(4,max-content)_max-content_max-content_fit-content(16rem)] trio:gap-x-4";
+const shared = "desk:col-span-full desk:grid desk:grid-cols-subgrid";
+
 function Specs() {
   const l = useLabels();
+  const language = useLanguage();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   const { data: project } = useSuspenseQuery(projectQuery);
   // A reading that fails keeps the rows it read last, under its notice.
-  const { data, error } = useSuspenseQuery(specsQuery);
-  const { missing, nowhere } = useRouterState({ select: (s) => s.location.state });
+  const { data, error, dataUpdatedAt } = useSuspenseQuery(specsQuery);
+  const { missing, nowhere } = useArrivalNotice();
   useEffect(() => {
     keepListSearch(search);
     document.title = `${l.specs} · ${project.name} · ${l.brand}`;
@@ -55,14 +71,35 @@ function Specs() {
   const shown = data.specs.filter((spec) => matches(spec, search.q));
   return (
     <>
-      <Bar controls={<ReadAgain label={l.readAgain} />}>
+      <Bar
+        controls={
+          <>
+            <p
+              className="hidden items-center gap-1 text-sm text-grey-ink desk:flex"
+              data-read-at={dataUpdatedAt}
+            >
+              <Icon name="clock" />
+              {fill(l.readAt, { time: formatTime(dataUpdatedAt, language) })}
+            </p>
+            <ReadAgain label={l.readAgain} />
+          </>
+        }
+      >
         <span className="text-sm text-grey-ink" data-written="">
           {project.name}
         </span>
       </Bar>
-      <main className="mx-auto max-w-5xl space-y-3 p-3 desk:p-4">
-        {missing && <Notice data="missing">{fill(l.missingSpec, { id: missing })}</Notice>}
-        {nowhere && <Notice data="missing">{fill(l.noPage, { path: nowhere })}</Notice>}
+      <main className={`${page} space-y-3 px-3 py-3 desk:py-4`}>
+        {missing && (
+          <Notice data="missing">
+            <Phrase label={l.missingSpec} values={{ id: <code translate="no">{missing}</code> }} />
+          </Notice>
+        )}
+        {nowhere && (
+          <Notice data="missing">
+            <Phrase label={l.noPage} values={{ path: <code translate="no">{nowhere}</code> }} />
+          </Notice>
+        )}
         {error && <FailureNotice error={error} />}
         <div className="flex flex-wrap items-center gap-3">
           <h1 id="view-title" tabIndex={-1} className="text-xl font-semibold">
@@ -81,7 +118,7 @@ function Specs() {
                 }
                 placeholder={l.filterSpecs}
                 aria-label={l.filterSpecs}
-                className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-panel px-3"
+                className="min-h-11 w-full min-w-0 rounded-md border border-line bg-panel px-3 desk:w-auto desk:max-w-xl desk:flex-1"
               />
               <span className="text-sm text-grey-ink" aria-live="polite">
                 {fill(l.shown, { n: shown.length, total: data.specs.length })}
@@ -90,18 +127,37 @@ function Specs() {
           )}
         </div>
         {data.specs.length === 0 ? (
-          <div className="rounded-md border border-line bg-panel p-4" data-empty="">
+          <div className="rounded-lg border border-line bg-panel px-4 py-3" data-empty="">
             <p>{l.noSpecs}</p>
             <p className="mt-1 text-grey-ink">
-              <code>{l.noSpecsHint}</code>
+              <Phrase
+                label={l.noSpecsHint}
+                values={{ command: <code translate="no">faber spec new &lt;slug&gt;</code> }}
+              />
             </p>
           </div>
         ) : shown.length === 0 ? (
-          <p className="text-grey-ink">{fill(l.noMatch, { q: search.q ?? "" })}</p>
+          <div
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-panel px-4 py-3"
+            data-none=""
+          >
+            <p className="text-grey-ink">{fill(l.noMatch, { q: search.q ?? "" })}</p>
+            <Link
+              to="/"
+              search={{}}
+              replace
+              className="inline-flex min-h-11 items-center font-medium text-blue-ink hover:underline desk:min-h-0"
+              id="clear-filter"
+            >
+              {l.clearFilter}
+            </Link>
+          </div>
         ) : (
-          <ul className="divide-y divide-line overflow-hidden rounded-md border border-line bg-panel">
+          <ul
+            className={`divide-y divide-line overflow-clip rounded-lg border border-line bg-panel ${columns}`}
+          >
             {shown.map((spec) => (
-              <li key={spec.id}>
+              <li key={spec.id} className={shared}>
                 <Row spec={spec} />
               </li>
             ))}
@@ -116,38 +172,84 @@ function Row({ spec }: { spec: SpecRow }) {
   const l = useLabels();
   const [month = "", day = ""] = spec.id.split("/");
   const { summary } = spec;
+  const states = new Map(spec.records.map((record) => [record.kind, record.state]));
+  const present = spec.records.filter((record) => record.state !== "absent");
+  const unread = present.length > 0 && present.every((record) => record.state === "unrecognized");
   return (
     <Link
       to="/specs/$month/$day"
       params={{ month, day }}
       id={`spec-${spec.id}`}
-      className="flex flex-col gap-1 px-3 py-2 text-ink hover:bg-sunk desk:flex-row desk:items-center desk:gap-4"
+      className={`flex flex-col gap-1.5 px-4 py-2.5 text-ink hover:bg-hover desk:items-center desk:gap-y-0 desk:[column-gap:normal] ${shared}`}
       data-spec={spec.id}
       data-chosen={spec.id === openedSpec() ? "" : undefined}
     >
-      <span className="min-w-0 flex-1">
-        <span className="block font-medium" data-written="">
+      <span className="min-w-0">
+        <span className={`font-medium ${rowText}`} data-written="">
           {spec.title}
         </span>
-        <code className="block text-sm text-grey-ink">{spec.id}</code>
+        <code className="block truncate text-sm text-grey-ink" title={spec.id}>
+          {spec.id}
+        </code>
       </span>
-      <span className="flex flex-wrap items-center gap-2" aria-label={l.records}>
-        {spec.records
-          .filter((record) => record.state !== "absent")
-          .map((record) => (
-            <RecordChip key={record.kind} kind={record.kind} state={record.state} />
-          ))}
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 desk:col-span-4 desk:grid desk:grid-cols-subgrid desk:gap-x-0">
+        <span className="sr-only">{l.records}:</span>
+        {unread ? (
+          <span
+            className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-grey-ink desk:col-span-4"
+            data-unread=""
+          >
+            <Icon name="lock" />
+            {l.notRecognized}
+          </span>
+        ) : (
+          recordKinds.map((kind) => {
+            const state = states.get(kind) ?? "absent";
+            return state === "absent" ? (
+              <span key={kind} className="hidden desk:block" />
+            ) : (
+              <RecordChip key={kind} kind={kind} state={state} />
+            );
+          })
+        )}
       </span>
-      {summary.plan && (
-        <span className="text-sm whitespace-nowrap" data-count="">
-          {fill(l.itemsMarked, { marked: summary.items.marked, total: summary.items.total })}
+      {summary.plan ? (
+        <span
+          className="flex items-center gap-2 text-sm whitespace-nowrap tabular-nums desk:justify-between"
+          title={fill(l.itemsMarkedOfTotal, {
+            marked: summary.items.marked,
+            total: summary.items.total,
+          })}
+        >
+          <progress
+            className="meter w-10"
+            max={summary.items.total || 1}
+            value={summary.items.marked}
+            aria-hidden="true"
+          />
+          <span data-count="">
+            {fill(l.itemsMarked, { marked: summary.items.marked, total: summary.items.total })}
+          </span>
         </span>
+      ) : (
+        <span className="hidden desk:block" />
       )}
-      {summary.latest >= 0 && (
-        <span className="flex items-center gap-1" title={l.latestVerdict} data-verdict="">
+      {summary.latest >= 0 ? (
+        <span
+          className="flex min-w-0 items-center gap-2 trio:contents"
+          title={fill(l.latestVerdict, { revision: summary.revision })}
+          data-verdict=""
+        >
           <Mark token={summary.verdict} />
-          <code className="text-sm text-grey-ink">{summary.revision}</code>
+          <code
+            className="min-w-0 truncate text-sm text-grey-ink desk:hidden trio:block"
+            title={summary.revision}
+          >
+            {shortRevision(summary.revision)}
+          </code>
         </span>
+      ) : (
+        <span className="hidden desk:block" />
       )}
     </Link>
   );
@@ -159,7 +261,7 @@ function RecordChip({ kind, state }: { kind: string; state: string }) {
   const look = lookOf(state);
   return (
     <span
-      className={`inline-flex items-center gap-1 text-sm ${inkClass[look.tone]}`}
+      className={`inline-flex items-center gap-1 text-sm whitespace-nowrap desk:pr-3 ${inkClass[look.tone]}`}
       data-record={kind}
       data-record-state={state}
       data-tone={look.tone}

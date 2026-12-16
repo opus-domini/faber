@@ -54,7 +54,9 @@ describe("the list of specs", () => {
     expect(second?.querySelector("[data-count]")).toBeNull();
     expect(second?.querySelector("[data-verdict]")).toBeNull();
     expect(third?.querySelector("[data-count]")).toBeNull();
-    expect(third?.textContent).toContain("unrecognized");
+    // A spec whose format Faber does not know says so once, not once a record.
+    expect(third?.querySelector("[data-unread]")?.textContent).toBe("Format not recognized");
+    expect(third?.querySelector("[data-record]")).toBeNull();
     expect(third?.textContent).not.toMatch(/\b0\b/);
     expect(third?.querySelector('[data-record="research"]')).toBeNull();
     const plan = first?.querySelector('[data-record="plan"]');
@@ -62,6 +64,28 @@ describe("the list of specs", () => {
       "planrecognized",
       "recognized",
     ]);
+  });
+
+  it("says that a format is not recognized only of a spec whose every record is unrecognized", async () => {
+    const partial = { ...listed[1]!, id: "2026-12/13-partial", title: "Partial" };
+    partial.records = partial.records.map((record) =>
+      record.kind === "requirements" ? { ...record, state: "partial" } : record,
+    );
+    const mixed = { ...listed[2]!, id: "2026-11/02-mixed", title: "Mixed" };
+    mixed.records = mixed.records.map((record) =>
+      record.kind === "plan" ? { ...record, state: "partial" } : record,
+    );
+    open("/", { "/api/specs": { specs: [partial, mixed] } });
+    const [first, second] = await screen.findAllByRole("listitem");
+    for (const row of [first, second]) {
+      expect(row?.querySelector("[data-unread]")).toBeNull();
+    }
+    expect(first?.querySelector('[data-record="requirements"]')?.textContent).toBe(
+      "requirementspartial",
+    );
+    expect(
+      [...(second?.querySelectorAll("[data-record]") ?? [])].map((chip) => chip.textContent),
+    ).toEqual(["requirementsunrecognized", "planpartial"]);
   });
 
   it("narrows the list by ID or title and writes the filter in the address", async () => {
@@ -78,6 +102,13 @@ describe("the list of specs", () => {
     expect(await screen.findByText("No spec matches “nothing like it”.")).toBeDefined();
   });
 
+  it("clears a filter that keeps no spec by the control that says so", async () => {
+    const { app } = open("/?q=nothing like it");
+    fireEvent.click(await screen.findByRole("link", { name: "Clear the filter" }));
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(app.router.state.location.search).toEqual({});
+  });
+
   it("opens with the filter its address names", async () => {
     open("/?q=busy");
     expect(await screen.findByText("1 of 3")).toBeDefined();
@@ -87,7 +118,9 @@ describe("the list of specs", () => {
   it("names faber spec new in a project with no spec", async () => {
     open("/", { "/api/specs": { specs: [] } });
     expect(await screen.findByText("This project has no spec yet.")).toBeDefined();
-    expect(screen.getByText("Run faber spec new <slug> to start one.")).toBeDefined();
+    expect(
+      screen.getByText("faber spec new <slug>", { selector: "code" }).parentElement?.textContent,
+    ).toBe("Run faber spec new <slug> to start one.");
     expect(screen.queryByRole("searchbox")).toBeNull();
   });
 
@@ -108,12 +141,23 @@ describe("the list of specs", () => {
 
   it("sends the first reading of a spec that does not exist to the list, with a notice that names it", async () => {
     const { app } = open("/specs/2026-12/01-no-such-spec");
-    expect(
-      await screen.findByText(
-        "No spec 2026-12/01-no-such-spec in this project. Here are the specs it has.",
-      ),
-    ).toBeDefined();
+    const id = await screen.findByText("2026-12/01-no-such-spec", { selector: "code" });
+    expect(id.closest("[data-notice]")?.textContent).toBe(
+      "No spec 2026-12/01-no-such-spec in this project. Here are the specs it has.",
+    );
     expect(app.router.state.location.pathname).toBe("/");
+    // The notice is taken from the entry of the history, so a reload of the
+    // list, which names nothing missing, shows none.
+    await waitFor(() => expect(app.router.state.location.state.missing).toBeUndefined());
+    expect(screen.getByText("2026-12/01-no-such-spec", { selector: "code" })).toBeDefined();
+    // Once the list leaves the address, the notice is gone, and a way back to
+    // the same address does not bring it back.
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "keys" } });
+    await waitFor(() => expect(document.querySelector("[data-notice]")).toBeNull());
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    await waitFor(() => expect(app.router.state.location.search).toEqual({}));
+    expect(rows()).toEqual(listed.map((spec) => spec.id));
+    expect(document.querySelector("[data-notice]")).toBeNull();
   });
 
   it("keeps its rows under one notice when a later reading fails, and drops the notice when one succeeds", async () => {

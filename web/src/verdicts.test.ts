@@ -66,11 +66,11 @@ describe("the findings of an evaluation", () => {
 describe("the results of an evaluation", () => {
   const result = (id: string, status: string): Result => ({ id, status, text: "", line: 1 });
 
-  it("count the passes first, then each other status in the order it comes", () => {
+  it("count the passes, the failures and the deferrals in that order, whatever order they come in", () => {
     const results = [
-      result("AC-01", "FAIL"),
+      result("AC-01", "DEFERRED"),
       result("AC-02", "PASS"),
-      result("AC-03", "DEFERRED"),
+      result("AC-03", "FAIL"),
       result("AC-04", "FAIL"),
       result("AC-05", "PASS"),
     ];
@@ -81,6 +81,15 @@ describe("the results of an evaluation", () => {
       { status: "DEFERRED", count: 1 },
     ]);
     expect(shown.notPassing.map((r) => r.id)).toEqual(["AC-01", "AC-03", "AC-04"]);
+    // A status of no known rank comes last, in the order it comes.
+    expect(
+      resultsOf([result("AC-01", "PENDING"), result("AC-02", "FAIL"), result("AC-03", "BLOCKED")])
+        .tallies,
+    ).toEqual([
+      { status: "FAIL", count: 1 },
+      { status: "PENDING", count: 1 },
+      { status: "BLOCKED", count: 1 },
+    ]);
     expect(shown.passes.map((r) => r.id)).toEqual(["AC-02", "AC-05"]);
   });
 

@@ -244,6 +244,33 @@ describe("Read", () => {
     open(at(goldens.expire, "/read/plan?line=999"), goldens.expire);
     await drawn();
     expect(text('[data-notice="missing"]')).toBe("plan.md has no line 999.");
+    // A line past the end chooses no block and no section: the notice alone
+    // speaks of it.
+    expect(
+      document.querySelectorAll("[data-rendered-of] [data-chosen], [data-outline] [data-chosen]"),
+    ).toHaveLength(0);
+  });
+});
+
+describe("Read, at a line and in a mode", () => {
+  it("marks the row of a table at its line, never one of its cells", async () => {
+    open(at(goldens.expire, "/read/requirements?line=14"), goldens.expire);
+    await drawn();
+    const chosen = [...document.querySelectorAll("[data-rendered-of] [data-chosen]")];
+    expect(chosen.map((e) => [e.tagName, e.getAttribute("data-line")])).toEqual([["TR", "14"]]);
+    expect(chosen[0]?.textContent?.trim().split(/\s+/).join(" ")).toBe("fifteen minutes released");
+  });
+
+  it("marks the mode it shows, and that one alone", async () => {
+    const chosen = () =>
+      ["#read-rendered", "#read-source"].filter((id) => one(id).hasAttribute("data-chosen"));
+    open(at(goldens.expire, "/read/plan?line=27"), goldens.expire);
+    await drawn();
+    expect(chosen()).toEqual(["#read-rendered"]);
+    fireEvent.click(one("#read-source"));
+    await waitFor(() => expect(chosen()).toEqual(["#read-source"]));
+    expect(one("#read-rendered").getAttribute("aria-current")).toBeNull();
+    expect(one("#read-source").getAttribute("aria-current")).toBe("page");
   });
 });
 
@@ -332,15 +359,15 @@ describe("the Plan", () => {
     );
   });
 
-  it("offers the whole of an entry only when its two lines do not hold it, and never clamps a reopening", async () => {
+  it("offers the whole of an entry only when its three lines do not hold it, and never clamps a reopening", async () => {
     // jsdom draws nothing: the text of every entry here needs more than the
-    // two lines it is given.
+    // three lines it is given.
     const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(120);
     open(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
     await drawn();
     const completed = one('[data-item-entry="44"]');
     const toggle = completed.querySelector("button")!;
-    expect(completed.querySelector("[data-entry-text]")!.className).toContain("line-clamp-2");
+    expect(completed.querySelector("[data-entry-text]")!.className).toContain("line-clamp-3");
     expect(toggle.textContent).toBe("Show the whole entry");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
@@ -413,6 +440,108 @@ function parsed(html: string): string {
 const ids = (selector: string, attribute: string) =>
   [...document.querySelectorAll(selector)].map((e) => e.getAttribute(attribute));
 
+describe("a view whose address chooses no row", () => {
+  const first = () => [...document.querySelectorAll('[data-chosen="first"]')].map((row) => row.id);
+
+  it("opens the first open item of the milestone in the Plan, and leaves the address as it is", async () => {
+    const { app } = open(at(goldens.expire, "/plan?m=M02"), goldens.expire);
+    await drawn();
+    expect(first()).toEqual(["plan-item-M02.VAL01"]);
+    expect(text("[data-detail-column] #plan-detail-read")).toBe("plan.md L34");
+    expect(app.router.state.location.search).toEqual({ m: "M02" });
+    cleanup();
+    open(at(goldens.expire, "/plan?m=M01"), goldens.expire);
+    await drawn();
+    // Every item of M01 is marked, so the first item opens.
+    expect(first()).toEqual(["plan-item-M01.TASK01"]);
+  });
+
+  it("opens the first criterion that does not pass in the Trace, else the first", async () => {
+    const earlier = copy(goldens.expire);
+    earlier.summary.latest = 0;
+    open(at(earlier, "/trace"), earlier);
+    await drawn();
+    expect(first()).toEqual(["trace-ac-AC-02"]);
+    cleanup();
+    open(at(goldens.expire, "/trace"), goldens.expire);
+    await drawn();
+    expect(first()).toEqual(["trace-ac-AC-01"]);
+    expect(document.querySelector("[data-detail-column] [data-steps]")).not.toBeNull();
+  });
+
+  it("opens the latest entry the filters keep in the Evidence", async () => {
+    open(at(goldens.expire, "/evidence"), goldens.expire);
+    await drawn();
+    expect(first()).toEqual(["evidence-entry-51"]);
+    cleanup();
+    open(at(goldens.expire, "/evidence?phase=local"), goldens.expire);
+    await drawn();
+    expect(first()).toEqual(["evidence-entry-50"]);
+    expect(text("[data-detail-column] [data-entry-whole]")).toBe("Confirmed reservations skipped");
+  });
+
+  it("marks a row the reader chose as a choice of the reader's", async () => {
+    open(at(goldens.expire, "/plan?m=M02&item=M02.TASK01"), goldens.expire);
+    await drawn();
+    expect(first()).toEqual([]);
+    expect(one("#plan-item-M02\\.TASK01").getAttribute("data-chosen")).toBe("");
+  });
+});
+
+describe("the lists under an item of the plan", () => {
+  // nesting gives the plan lists under two items, as a record that writes
+  // them would: three under M02.VAL01, one holding a list of its own, and two
+  // under the first final check.
+  function nesting(): Spec {
+    const spec = copy(goldens.expire);
+    const plan = spec.records.plan;
+    const under = (item: string, lists: string) => {
+      const at = plan.html.indexOf(`${item}</li>`);
+      expect(at).toBeGreaterThan(0);
+      plan.html = `${plan.html.slice(0, at)}${item}${lists}</li>${plan.html.slice(at + item.length + 5)}`;
+    };
+    under(
+      '<input disabled="" type="checkbox"> M02.VAL01 (AC-02): Run <code><span>TestSweepKeepsConfirmed</span></code>.',
+      "<ul><li>a confirmed seat</li><li>a paid seat<ul><li>by card</li></ul></li><li>a held seat</li></ul>",
+    );
+    under(
+      '<input disabled="" type="checkbox"> Verify all criteria against the final revision.',
+      "<ol><li>at the tag</li><li>on CI</li></ol>",
+    );
+    return spec;
+  }
+
+  it("count in the row and show whole in the detail", async () => {
+    open(at(nesting(), "/plan?m=M02&item=M02.VAL01"), nesting());
+    await drawn();
+    expect(text("#plan-item-M02\\.VAL01 [data-nested-count]")).toBe("+3 in its lists");
+    const lists = one("[data-detail-column] [data-nested]");
+    expect(
+      [...lists.querySelectorAll(":scope > ul > li")].map((li) => li.firstChild?.textContent),
+    ).toEqual(["a confirmed seat", "a paid seat", "a held seat"]);
+    expect(lists.querySelector("ul ul li")?.textContent).toBe("by card");
+  });
+
+  it("show whole under a final check, which has no detail", async () => {
+    open(at(nesting(), "/plan?m=final"), nesting());
+    await drawn();
+    expect(document.querySelectorAll("[data-nested-count]")).toHaveLength(0);
+    expect([...document.querySelectorAll("[data-nested] li")].map((li) => li.textContent)).toEqual([
+      "at the tag",
+      "on CI",
+    ]);
+  });
+
+  it("show whole in the card of the Trace that checks the criterion", async () => {
+    open(at(nesting(), "/trace?ac=AC-02"), nesting());
+    await drawn();
+    const card = one('[data-check="M02.VAL01"]');
+    expect(
+      [...card.querySelectorAll("[data-nested] > ul > li")].map((li) => li.firstChild?.textContent),
+    ).toEqual(["a confirmed seat", "a paid seat", "a held seat"]);
+  });
+});
+
 describe("the Trace", () => {
   it("draws the chain of a criterion: its items with their entries, then each result apart", async () => {
     open(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
@@ -429,10 +558,13 @@ describe("the Trace", () => {
       "APPROVED",
     ]);
     expect(one('[data-judgement="2"]').querySelector("[data-latest]")).not.toBeNull();
+    // The latest judgement is whole; an earlier one starts at three lines.
+    expect(one('[data-judgement="1"] .line-clamp-3 [data-written]')).toBeDefined();
+    expect(one('[data-judgement="2"]').querySelector(".line-clamp-3")).toBeNull();
     expect(document.querySelectorAll("[data-step=reviews] [data-item-entry]")).toHaveLength(0);
     expect(document.querySelectorAll("[data-step=plan] [data-judgement]")).toHaveLength(0);
     expect([...document.querySelectorAll("[data-steps] li")].map((s) => s.textContent)).toEqual([
-      "CriterionAC-01requirements.md",
+      "CriterionAC-01requirements.md L25",
       "Checked by the plan1 itemM01.VAL01",
       "Evidence3 evidence entries1 reopening",
       "Judged by the reviewPASSin 2 of 3 evaluations",
@@ -504,7 +636,7 @@ describe("the Trace", () => {
 
 describe("the Evidence", () => {
   const counts = (by: string) =>
-    [...document.querySelectorAll(`[data-log-filter=${by}] a`)].map((a) => a.textContent);
+    [...document.querySelectorAll(`[data-segments=${by}] a`)].map((a) => a.textContent);
 
   it("counts every entry in each filter, the one outside the form under no phase and no action", async () => {
     open(at(goldens.expire, "/evidence"), goldens.expire);
@@ -527,6 +659,36 @@ describe("the Evidence", () => {
       expect(ids("[data-log] [data-entry]", "data-entry")).toEqual(["44", "46", "48", "50", "51"]),
     );
     expect(app.router.state.location.search).toEqual({});
+  });
+
+  it("keeps the chosen entry under a filter that keeps it, and opens the latest one kept otherwise", async () => {
+    const { app } = open(at(goldens.expire, "/evidence?entry=46"), goldens.expire);
+    await drawn();
+    // L46 is a local reopening: the local phase keeps it, ci leaves it out.
+    expect(one('[data-phase="local"]').getAttribute("href")).toContain("entry=46");
+    expect(one('[data-phase="ci"]').getAttribute("href")).not.toContain("entry=");
+    fireEvent.click(one('[data-phase="ci"]'));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ phase: "ci" }));
+    expect(one("[data-entry-detail]").getAttribute("data-entry-detail")).toBe("48");
+    // An earlier entry the filter leaves out leads to the whole log.
+    expect(one('[data-earlier-entry="46"]').getAttribute("href")).not.toContain("phase=");
+  });
+
+  it("shows a filter only where the entries differ, or where the address chose", async () => {
+    const plain = copy(goldens.expire);
+    plain.records.plan.events = plain.records.plan.events.map((event) => ({
+      ...event,
+      phase: "local",
+      action: "Completed",
+    }));
+    open(at(plain, "/evidence"), plain);
+    await drawn();
+    expect(document.querySelector("[data-log-filters]")).toBeNull();
+    cleanup();
+    open(at(plain, "/evidence?phase=local"), plain);
+    await drawn();
+    expect(counts("phase")).toEqual(["All5", "local5"]);
+    expect(document.querySelector("[data-segments=action]")).toBeNull();
   });
 
   it("chooses the entries with no phase by the empty value of the address", async () => {
@@ -588,6 +750,10 @@ describe("the Review", () => {
         (row) => row.lastElementChild?.textContent,
       ),
     ).toEqual(["RESOLVED in evaluation 2", "PARTIAL in evaluation 2"]);
+    // The decision a later evaluation wrote is the same mark as everywhere.
+    expect(
+      ids("[data-group=review-open] [data-finding] > :last-child [data-tone]", "data-tone"),
+    ).toEqual(["green", "amber"]);
     expect(text("[data-group=review-resolved] p")).toBe("This evaluation resolved no finding.");
     expect(one("#review-latest").getAttribute("href")).toBe(
       `${at(goldens.expire, "/review")}?rv=43`,
@@ -609,6 +775,8 @@ describe("the Review", () => {
       "AC-01",
     ]);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    // A pass the reader asked to see is whole, as the others are.
+    expect(document.querySelector("[data-criterion-result] .truncate")).toBeNull();
   });
 
   it("opens a finding with its passage as written and the decision of the evaluation", async () => {
@@ -672,6 +840,67 @@ describe("the open findings of the Review", () => {
         (row) => row.lastElementChild?.textContent,
       ),
     ).toEqual(["PARTIAL"]);
+  });
+
+  it("say at the last evaluation which one it raised, and nothing of one an earlier one left open", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations.at(-1)!.open.push("REV-003");
+    open(at(spec, "/review?rv=57"), spec);
+    await drawn();
+    expect(
+      [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
+        (row) => row.lastElementChild?.textContent,
+      ),
+    ).toEqual(["", "New at this evaluation"]);
+  });
+
+  it("show in an earlier evaluation what a later one decided of the finding, beside its own decision", async () => {
+    open(at(goldens.expire, "/review?rv=2&finding=REV-002"), goldens.expire);
+    await drawn();
+    const detail = one('[data-finding-detail="REV-002"]');
+    // The first evaluation wrote no decision of REV-002; the second kept it open.
+    expect(detail.querySelector('[data-decision="here"]')).toBeNull();
+    const after = one('[data-finding-detail="REV-002"] [data-decision="after"]');
+    expect(after.querySelector("h5")?.textContent).toBe("Decision in evaluation 2");
+    expect(after.querySelector("[data-tone]")?.textContent).toBe("PARTIAL");
+  });
+});
+
+describe("the evaluations of the Review", () => {
+  it("lead from the head of one to the one before and after, and the last has no next", async () => {
+    open(at(goldens.expire, "/review?rv=43"), goldens.expire);
+    await drawn();
+    const base = at(goldens.expire, "/review");
+    expect(one("#review-head-previous").getAttribute("href")).toBe(`${base}?rv=2`);
+    expect(one("#review-head-next").getAttribute("href")).toBe(`${base}?rv=57`);
+    cleanup();
+    open(at(goldens.expire, "/review?rv=57"), goldens.expire);
+    await drawn();
+    expect(document.querySelector("#review-head-next")).toBeNull();
+    expect(one("[data-head-arrows] > :last-child").getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("have no arrows when the review holds one", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations = spec.records.review.evaluations.slice(0, 1);
+    spec.summary.latest = 0;
+    open(at(spec, "/review"), spec);
+    await drawn();
+    expect(document.querySelector("[data-head-arrows]")).toBeNull();
+    expect(one("[data-selector]").querySelectorAll("a, [aria-disabled]")).toHaveLength(0);
+  });
+
+  it("write the commit of a revision as code and the words after it as the review writes them", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations[1]!.revision = "d4e5f6a0b1 on the branch `fix/expire`";
+    open(at(spec, "/review?rv=43"), spec);
+    await drawn();
+    const revision = one("[data-evaluation] dd[data-written]");
+    expect([...revision.querySelectorAll("code")].map((code) => code.textContent)).toEqual([
+      "d4e5f6a0b1",
+      "fix/expire",
+    ]);
+    expect(revision.textContent).toBe("d4e5f6a0b1 on the branch fix/expire");
   });
 });
 

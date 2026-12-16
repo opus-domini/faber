@@ -123,13 +123,18 @@ describe("what the inspection counted", () => {
     expect(counted(goldens.expire.records.review)).toEqual({ evaluations: 3, findings: 2 });
   });
 
-  it("shortens a revision to its first word, and keeps a short one whole", () => {
+  it("shortens a revision that starts with a commit to the commit, and keeps one written in words whole", () => {
     expect(shortRevision("69872f5 on feat/latest: the fixes over 4a1663d")).toBe("69872f5");
-    expect(shortRevision("working diff b5868b25a5ad")).toBe("working");
+    expect(shortRevision("working diff b5868b25a5ad")).toBe("working diff b5868b25a5ad");
+    expect(shortRevision("working diff A on d96b230")).not.toBe(
+      shortRevision("working diff B on d96b230"),
+    );
+    expect(shortRevision("Guide diff A, final pass")).toBe("Guide diff A, final pass");
     expect(shortRevision("f0254f2")).toBe("f0254f2");
     expect(shortRevision("`f0254f2` on `feat/latest`, ten commits over `main`")).toBe("f0254f2");
     expect(shortRevision("``a1b2c3d``")).toBe("a1b2c3d");
     expect(shortRevision("a`b")).toBe("a`b");
+    expect(shortRevision("`M05` working diff")).toBe("M05 working diff");
     expect(shortRevision("")).toBe("");
     expect(shortRevision("0c84b18ae18411276fb6deb4142f975715f6778e on feat/x, five commits")).toBe(
       "0c84b18",
