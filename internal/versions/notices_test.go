@@ -29,7 +29,10 @@ var licenseFile = regexp.MustCompile(`(?i)^(licen[cs]e|copying|notice)([.-].*)?$
 // license files of the Go standard library and of every module that a release
 // build links, for each platform the release builds, and keeps the file in
 // every archive. The file is written by this test, so that no product code
-// carries its generator.
+// carries its generator. A release builds with the tag release, which asks for
+// the bundle of the interface (internal/ui/release.go) that a test may run
+// without: the listing leaves the tag out, and the test fails when the tag
+// changes what a package imports.
 func TestNoticesCoverWhatTheBinaryLinks(t *testing.T) {
 	root, err := filepath.Abs("../..")
 	if err != nil {
@@ -47,6 +50,9 @@ func TestNoticesCoverWhatTheBinaryLinks(t *testing.T) {
 		t.Fatalf("%s names no platform: goos %q, goarch %q", releaseConfig, systems, arches)
 	}
 
+	if tagged, plain := imports(t, root, "-tags", "release"), imports(t, root); tagged != plain {
+		t.Fatalf("the tag release changes what a package imports, so the modules of a release build are not the ones listed:\nwith it:\n%s\nwithout it:\n%s", tagged, plain)
+	}
 	modules := map[string]string{}
 	for _, goos := range systems {
 		for _, goarch := range arches {
@@ -86,7 +92,7 @@ func TestNoticesCoverWhatTheBinaryLinks(t *testing.T) {
 func linked(t *testing.T, root, goos, goarch string) map[string]string {
 	t.Helper()
 	env := []string{"GOOS=" + goos, "GOARCH=" + goarch, "CGO_ENABLED=0"}
-	out := run(t, root, env, "go", "list", "-deps", "-tags", "release",
+	out := run(t, root, env, "go", "list", "-deps",
 		"-f", "{{with .Module}}{{if not .Main}}{{.Path}}\t{{.Dir}}{{end}}{{end}}", "./cmd/faber")
 	modules := map[string]string{}
 	for line := range strings.Lines(out) {
@@ -95,6 +101,16 @@ func linked(t *testing.T, root, goos, goarch string) map[string]string {
 		}
 	}
 	return modules
+}
+
+// imports gives what each package of this module imports, built with flags.
+// The listing goes on past an error, such as a bundle a release build asks for
+// and a test may run without.
+func imports(t *testing.T, root string, flags ...string) string {
+	t.Helper()
+	args := append([]string{"list", "-e"}, flags...)
+	args = append(args, "-f", `{{.ImportPath}}: {{join .Imports " "}}`, "./...")
+	return run(t, root, nil, "go", args...)
 }
 
 // section writes the license files at the root of dir under the name of the
