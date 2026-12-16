@@ -135,7 +135,20 @@ func Handler(o Options, port int) http.Handler {
 		answer(w, r, http.StatusNotFound, Failure{Error: "no answer at " + r.URL.Path})
 	})
 	mux.Handle("GET /", serveBundle(o.Bundle))
-	return guard(port, mux)
+	return guard(port, exact(mux))
+}
+
+// exact answers 404 to an address under /api/ that is not clean, such as one
+// with a dot segment or a double slash, where the mux would redirect to the
+// cleaned address: an ID with .. in it names no spec.
+func exact(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") && path.Clean(r.URL.Path) != r.URL.Path {
+			answer(w, r, http.StatusNotFound, Failure{Error: "no answer at " + r.URL.Path})
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // Failure is the answer of the API when it has no other.
