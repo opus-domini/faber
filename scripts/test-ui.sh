@@ -540,7 +540,7 @@ language() {
 	open_page "$reservas$busy"
 	check 'document.querySelector("#tab-overview").textContent === "Resumo" && document.documentElement.lang === "pt-BR"' 'The project in pt-BR is read in Portuguese'
 	check '[...document.querySelectorAll("[data-evaluation] [data-tone]")].map(m => m.textContent).join() === "APPROVED,CHANGES_REQUESTED,PENDING"' 'The tokens of the records stay as written'
-	check '["plan reconhecido", "research ausente"].every(pair => (([kind, word]) => document.querySelector(`[data-source=${kind}] h3 [data-tone]`).textContent === word)(pair.split(" ")))' 'The state Faber gives each record is a word of the interface'
+	check 'document.querySelector("[data-source=plan] h3 [data-tone]").textContent === "reconhecido" && document.querySelector("[data-source=research] h3 [data-tone]").textContent === "ausente"' 'The state Faber gives each record is a word of the interface'
 }
 
 # AC-09: the hostile record is shown as written in Read, on the Overview and in Sources, and
@@ -1433,6 +1433,40 @@ keyboard_path() {
 	done
 }
 
+# current_filter <selector>: the choice the reader sees is also the only link marked
+# current in its group, even when All leads to the same path with one less search key.
+current_filter() {
+	check "(link => link.matches('[data-chosen][aria-current]') && link.closest('[role=group]').querySelectorAll('[aria-current]').length === 1)(document.querySelector('$1'))" "Only $1 is current in its filter"
+}
+
+# A selected row and a second filter keep the current choice of each group. Changing
+# width can hide a control that Back would focus. A stale finding in the address must
+# leave an evaluation the reader can still navigate on a phone.
+selection_controls() {
+	local entry third finding
+	entry="$(line_of "$waitlist_dir/plan.md" '- 2026-12-10 · Reopened M02.VAL02')"
+	third="$(line_of "$waitlist_dir/review.md" '## Re-evaluation (2026-12-12)')"
+	browser set viewport 1366 768 >/dev/null
+	open_page "$orders$waitlist/evidence?phase=ci&action=Reopened&entry=$entry"
+	current_filter '[data-segments=phase] [data-phase=ci]'
+	current_filter '[data-segments=action] [data-action=Reopened]'
+	open_page "$orders$busy/trace?ac=AC-02&filter=failing"
+	current_filter '#trace-filter-failing'
+	open_page "$orders$busy/plan?m=M02&item=M02.VAL02&filter=open"
+	current_filter '#plan-filter-open'
+	choose plan-m-M01 0
+	browser set viewport 1024 768 >/dev/null
+	browser back >/dev/null
+	until_true 'document.querySelector("#plan-m-M02").hasAttribute("data-chosen") && document.activeElement.id === "view-title"' 'Back gives focus to the view title when the index is now hidden'
+	check '(button => button.getClientRects().length > 0 && button.ariaDescribedByElements.map(e => e.innerText).join(" ").match(/M02.*Show them.*4 of 7 marked/s))(document.querySelector("#plan-m-selector"))' 'The selector describes the chosen milestone and its progress'
+
+	browser set viewport 390 844 >/dev/null
+	for finding in REV-099 REV-001; do
+		open_page "$orders$waitlist/review?rv=$third&finding=$finding"
+		check "document.querySelector('[data-notice]')?.textContent.includes('$finding') && document.querySelector('[data-selector]').getClientRects().length > 0 && document.querySelector('#review-finding-REV-007').getClientRects().length > 0" "The notice about $finding leaves the evaluation selector and its findings available"
+	done
+}
+
 # AC-24: each of the six views at both phone sizes and in a narrow window: the bar of the
 # views and the time of the last reading on the screen, every control of 44 by 44 px,
 # nothing that scrolls sideways, the heading of every panel whole, and every fact of an
@@ -1498,6 +1532,7 @@ run views_start
 run every_state_marks
 run one_selection
 run keyboard_path
+run selection_controls
 run six_views
 run still
 run desk

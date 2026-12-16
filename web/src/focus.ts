@@ -34,7 +34,12 @@ export function keepFocus(router: AnyRouter): () => void {
     if (traversed) {
       const id = kept.get(current);
       const element = id ? document.getElementById(id) : null;
-      (element ?? title)?.focus({ preventScroll: true });
+      element?.focus({ preventScroll: true });
+      // A resize can leave the old control in the page but hidden, so it
+      // cannot take focus. Give the reader the same start as for a new view.
+      if (!element || document.activeElement !== element) {
+        title?.focus({ preventScroll: true });
+      }
       return;
     }
     const active = document.activeElement;
