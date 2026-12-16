@@ -1,10 +1,40 @@
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite-plus";
+import { defineConfig, type Plugin } from "vite-plus";
 
 // Written by tools, read by people: never formatted or linted.
 const generated = ["src/routeTree.gen.ts", "src/api.gen.ts"];
+
+// The binary carries the bundle, so the bundle carries the notices of the code
+// it holds: build.license writes licenses.txt with the notice of every package,
+// and this adds the notices of Lucide and Feather, at the head of icons.tsx
+// above the shapes copied from them.
+function iconNotices(): Plugin {
+  let notice: string | undefined;
+  return {
+    name: "faber:icon-notices",
+    // The head of icons.tsx is read as written, before the build drops comments.
+    transform: {
+      order: "pre",
+      handler(code, id) {
+        if (id.endsWith("/src/icons.tsx")) {
+          notice = /^\/\*\n([\s\S]*?)\n \*\/\n/.exec(code)?.[1]?.replace(/^ \* ?/gm, "");
+        }
+      },
+    },
+    generateBundle: {
+      order: "post",
+      handler(_, bundle) {
+        const licenses = bundle["licenses.txt"];
+        if (licenses?.type !== "asset" || notice === undefined) {
+          this.error("licenses.txt, or the notice at the head of src/icons.tsx, is missing");
+        }
+        licenses.source += `\n## The icons of src/icons.tsx\n\n${notice}\n`;
+      },
+    },
+  };
+}
 
 export default defineConfig({
   plugins: [
@@ -13,6 +43,7 @@ export default defineConfig({
     tanstackRouter({ target: "react" }),
     tailwindcss(),
     react(),
+    iconNotices(),
   ],
   build: {
     // The binary embeds this directory. Vite empties it alone, and the
@@ -20,6 +51,7 @@ export default defineConfig({
     outDir: "../internal/ui/dist/app",
     emptyOutDir: true,
     target: "es2024",
+    license: { fileName: "licenses.txt" },
   },
   server: {
     host: "127.0.0.1",

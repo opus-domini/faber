@@ -1,5 +1,5 @@
 /*
- * The shapes below are copied from Lucide 1.92.0 (https://lucide.dev).
+ * The shapes of these icons are copied from Lucide 1.92.0 (https://lucide.dev).
  *
  * ISC License
  *
