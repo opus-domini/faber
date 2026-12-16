@@ -8,6 +8,7 @@ import { recordKinds, shortRevision } from "../facts";
 import { formatTime } from "../frame";
 import { Icon } from "../icons";
 import { count, fill, useLabels, useLanguage } from "../labels";
+import { useListMemory } from "../navigation/list-memory";
 import { recordWord } from "../marks";
 import {
   Bar,
@@ -17,11 +18,10 @@ import {
   Phrase,
   ReadAgain,
   ReadingFailed,
-  keepListSearch,
-  openedSpec,
   page,
   rowText,
   useArrivalNotice,
+  useTitle,
 } from "../parts";
 import { inkClass, lookOf } from "../states";
 
@@ -66,10 +66,9 @@ function Specs() {
   // A reading that fails keeps the rows it read last, under its notice.
   const { data, error, dataUpdatedAt } = useSuspenseQuery(specsQuery);
   const { missing, nowhere } = useArrivalNotice();
-  useEffect(() => {
-    keepListSearch(search);
-    document.title = `${l.specs} · ${project.name} · ${l.brand}`;
-  }, [search, l, project.name]);
+  const { rememberFilter, opened } = useListMemory();
+  useEffect(() => rememberFilter(search.q), [rememberFilter, search.q]);
+  useTitle(l.specs, project.name);
   const shown = data.specs.filter((spec) => matches(spec, search.q));
   return (
     <>
@@ -160,7 +159,7 @@ function Specs() {
           >
             {shown.map((spec) => (
               <li key={spec.id} className={shared}>
-                <Row spec={spec} />
+                <Row spec={spec} selected={spec.id === opened} />
               </li>
             ))}
           </ul>
@@ -170,7 +169,7 @@ function Specs() {
   );
 }
 
-function Row({ spec }: { spec: SpecRow }) {
+function Row({ spec, selected }: { spec: SpecRow; selected: boolean }) {
   const l = useLabels();
   const [month = "", day = ""] = spec.id.split("/");
   const { summary } = spec;
@@ -184,7 +183,7 @@ function Row({ spec }: { spec: SpecRow }) {
       id={`spec-${spec.id}`}
       className={`flex flex-col gap-1.5 rounded-control px-2.5 py-2.5 text-ink hover:bg-hover desk:items-center desk:gap-y-0 desk:[column-gap:normal] ${shared}`}
       data-spec={spec.id}
-      data-chosen={spec.id === openedSpec() ? "" : undefined}
+      data-chosen={selected ? "" : undefined}
     >
       <span className="min-w-0">
         <span className={`font-medium ${rowText}`} data-written="">

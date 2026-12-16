@@ -7,9 +7,10 @@ import {
   useRouter,
   type RouterHistory,
 } from "@tanstack/react-router";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { keepFocus } from "./focus";
-import { followHistory } from "./place";
+import { createNavigation, NavigationContext } from "./place";
+import { ListMemory } from "./navigation/list-memory";
 import { routeTree } from "./routeTree.gen";
 
 // The page reads again when the window gets the attention of the reader back.
@@ -40,9 +41,7 @@ export function createApp(history?: RouterHistory) {
     ...(history ? { history } : {}),
   });
   listenForAttention();
-  keepFocus(router);
-  followHistory(router);
-  return { queryClient, router };
+  return { queryClient, router, navigation: createNavigation() };
 }
 
 // Nowhere answers an address that names no view: it opens the nearest one, the
@@ -77,9 +76,14 @@ declare module "@tanstack/react-router" {
 }
 
 export function Interface({ app }: { app: App }) {
+  useLayoutEffect(() => keepFocus(app.router, app.navigation), [app]);
   return (
     <QueryClientProvider client={app.queryClient}>
-      <RouterProvider router={app.router} />
+      <NavigationContext value={app.navigation}>
+        <ListMemory>
+          <RouterProvider router={app.router} />
+        </ListMemory>
+      </NavigationContext>
     </QueryClientProvider>
   );
 }

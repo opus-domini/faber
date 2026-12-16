@@ -7,7 +7,7 @@ import { Icon } from "../../icons";
 import { count, useLabels } from "../../labels";
 import { RecordState } from "../../marks";
 import { pinned } from "../../parts";
-import { revealInColumn } from "../../place";
+import { useNavigation } from "../../place";
 
 interface Heading {
   level: number;
@@ -38,6 +38,7 @@ export function RecordNavigation({
   line: number | undefined;
 }) {
   const l = useLabels();
+  const { revealInColumn } = useNavigation();
   const { html } = records[kind];
   const outline = useMemo(() => outlineOf(html), [html]);
   const current = line ? outline.findLast((heading) => heading.line <= line) : undefined;
@@ -48,7 +49,7 @@ export function RecordNavigation({
       current
         ? revealInColumn(() => document.getElementById(`outline-desk-${current.line}`))
         : undefined,
-    [current],
+    [current, revealInColumn],
   );
   return (
     <aside className={`min-w-0 space-y-4 ${pinned}`}>

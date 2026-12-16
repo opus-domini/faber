@@ -1,5 +1,7 @@
 import type { AnyRouter, RouterHistory } from "@tanstack/react-router";
 
+import type { Navigation } from "./place";
+
 type Change = Parameters<Parameters<RouterHistory["subscribe"]>[0]>[0];
 
 // keepFocus keeps, for each entry of the history, the ID of the element that
@@ -9,11 +11,10 @@ type Change = Parameters<Parameters<RouterHistory["subscribe"]>[0]>[0];
 // unless the element that had it is gone or no longer shown. The first drawing
 // of a page moves nothing. The focus never scrolls: the router restores the
 // place.
-export function keepFocus(router: AnyRouter): () => void {
+export function keepFocus(router: AnyRouter, navigation: Navigation): () => void {
   const kept = new Map<string, string>();
   const keyOf = (state: { __TSR_key?: string; key?: string }) => state.__TSR_key ?? state.key ?? "";
   let current = keyOf(router.history.location.state);
-  let traversed = false;
 
   const stopHistory = router.history.subscribe(({ location, action }: Change) => {
     const active = document.activeElement;
@@ -23,7 +24,8 @@ export function keepFocus(router: AnyRouter): () => void {
       kept.delete(current);
     }
     current = keyOf(location.state);
-    traversed = action.type === "BACK" || action.type === "FORWARD" || action.type === "GO";
+    navigation.traversed =
+      action.type === "BACK" || action.type === "FORWARD" || action.type === "GO";
   });
 
   const stopRendered = router.subscribe("onRendered", (event) => {
@@ -31,7 +33,7 @@ export function keepFocus(router: AnyRouter): () => void {
       return;
     }
     const title = document.getElementById("view-title");
-    if (traversed) {
+    if (navigation.traversed) {
       const id = kept.get(current);
       const element = id ? document.getElementById(id) : null;
       element?.focus({ preventScroll: true });

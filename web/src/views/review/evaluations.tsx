@@ -5,18 +5,19 @@ import { shortRevision } from "../../facts";
 import { Icon } from "../../icons";
 import { count, fill, useLabels } from "../../labels";
 import { Mark, Panel } from "../../parts";
-import { revealInColumn } from "../../place";
+import { useNavigation } from "../../place";
 import { resolutions } from "../../verdicts";
 import type { Chosen } from "./selection";
 
 // Evaluations is the list of the evaluations, oldest first.
 export function Evaluations({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
+  const { revealInColumn } = useNavigation();
   const { evaluations, params, evaluation } = chosen;
   // The chosen evaluation is brought into sight in its column.
   useEffect(
     () => revealInColumn(() => document.getElementById(`review-rv-${evaluation.line}`)),
-    [evaluation.line],
+    [evaluation.line, revealInColumn],
   );
   return (
     <Panel

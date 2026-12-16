@@ -7,6 +7,7 @@ import { pieces, spans } from "./inline";
 import { useLabels } from "./labels";
 import type { Nested } from "./nested";
 import { inkClass, lookOf, severityOf, toneClass, type Look, type Tone } from "./states";
+import { useListMemory } from "./navigation/list-memory";
 import { Theme } from "./theme";
 
 // Mark draws a state: its icon and its word, in its tone. The word is the
@@ -112,23 +113,6 @@ export function FailureNotice({
   );
 }
 
-// The list remembers its filter for the brand, and the spec the reader opened
-// last, whose row it marks as chosen when the reader comes back to it.
-let listSearch: { q?: string } = {};
-let opened = "";
-
-export function keepListSearch(search: { q?: string }) {
-  listSearch = search;
-}
-
-export function keepOpened(id: string) {
-  opened = id;
-}
-
-export function openedSpec(): string {
-  return opened;
-}
-
 interface Arrival {
   // The ID of a spec that the address named and the project does not have.
   missing?: string | undefined;
@@ -185,11 +169,12 @@ function Logo() {
 // Brand leads to the list, with the filter it had. At 760 px and under its
 // name gives way to the logo alone.
 export function Brand() {
+  const { filter } = useListMemory();
   const l = useLabels();
   return (
     <Link
       to="/"
-      search={listSearch}
+      search={filter ? { q: filter } : {}}
       aria-label={l.brand}
       className="flex min-h-target min-w-target shrink-0 items-center justify-center gap-2 px-1 font-semibold tracking-wide text-ink uppercase"
     >

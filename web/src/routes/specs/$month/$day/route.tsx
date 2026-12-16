@@ -4,13 +4,13 @@ import { useEffect, useMemo } from "react";
 import { Failed, specQuery } from "../../../../api";
 import { SpecBar, SpecLine, Sources, Tabs } from "../../../../frame";
 import { SpecContext, idOf } from "../../../../spec/context";
+import { useListMemory } from "../../../../navigation/list-memory";
 import { useLabels } from "../../../../labels";
 import {
   FailureNotice,
   Notice,
   Phrase,
   ReadingFailed,
-  keepOpened,
   page,
   useArrivalNotice,
 } from "../../../../parts";
@@ -44,7 +44,8 @@ function Frame() {
     [spec, params, dataUpdatedAt],
   );
   const { nowhere } = useArrivalNotice();
-  useEffect(() => keepOpened(spec.id), [spec.id]);
+  const { rememberSpec } = useListMemory();
+  useEffect(() => rememberSpec(spec.id), [rememberSpec, spec.id]);
   return (
     <>
       <SpecBar spec={spec} readAt={dataUpdatedAt} />

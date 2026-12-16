@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import type { RecordKind } from "../../facts";
-import { isPlainClick, revealLater } from "../../place";
+import { isPlainClick, useNavigation } from "../../place";
 
 // lineTarget is the block of a record that holds a line: the last element, in
 // the order of the page, that starts at or before it. A line of a table is its
@@ -50,6 +50,7 @@ export function useRecordPosition(
   source: boolean,
   html: string,
 ) {
+  const { revealLater } = useNavigation();
   const switchedAt = useRef<number | undefined>(undefined);
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -83,7 +84,7 @@ export function useRecordPosition(
         ? table
         : target;
     }, "start");
-  }, [line, source, kind, html]);
+  }, [line, source, kind, html, revealLater]);
 
   const switchMode = (event: MouseEvent<HTMLAnchorElement>, toSource: boolean) => {
     switchedAt.current =
