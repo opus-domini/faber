@@ -28,6 +28,7 @@
 - `internal/ui/` serves the interface of `faber ui` on loopback: the bundle the binary embeds and a read-only JSON API over the inspection of the specs, with record content rendered inert. It never writes and is independent of the portal.
 - `internal/portal/` creates the team's starter files of the optional site, checks navigation, manages ADR catalogs, checks disposable previews and serves local docs.
 - `internal/contract/`: contract tests for Docsify `docs/_sidebar.md` and directory-index integrity (`TestDocsSidebar`); Faber sidebar section paths, links, images, and heading anchors in `docs/` and the root Markdown files, ported from the Docsify the portal loads and verified case by case against it in `make test-portal` (`TestDocsReferencesHeadingIDs`, `TestDocsReferencesLinkTargets`), backticked `Test*`/`Fuzz*` names, and the managed-file table in `docs/reference/manifest.md` (`TestDocsReferences`); the table of diagram variables in `docs/project/documentation.md` against the shipped theme (`TestDocsNameEveryDiagramVariable`); byte-for-byte sync between every managed file of this repository, the skills and its own portal under `docs/assets/faber/`, and the embedded assets, with the digests in `.faber.json` (`TestOwnManagedFilesAreTheShippedOnes`); and a deny-list scan of the shipped harness templates for `faber`-only or vendor-only text and for text that sends an agent to `.faber.json` instead of the CLI (`TestHarnessPortableText`).
+- `web/`: the source of the interface that `faber ui` serves (React, TanStack Router and Query, Tailwind), built by Vite+ with the Node the `Makefile` pins. `make build` writes its bundle to `internal/ui/dist/app/`, which is never committed, and Go ignores the directory. A package the source imports is under `dependencies` in `web/package.json`, the section the bundle carries.
 - `cmd/versions/` and `internal/versions/`: tooling of this repository, outside the product. The inventory of every third-party version Faber ships or builds with, the offline checks of `make ci-fast` (every written version is listed, copies agree, the portal loads exact versions) and the comparison with the sources behind `make versions-check`. No product package imports them, and no release carries them.
 
 ## Primary Commands (Single Interface)
@@ -38,21 +39,24 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make test-comparison`: check the workflow matrix and product filters against a running docs server.
 - `make test-adr`: check catalog navigation and search against a running docs server with `agent-browser`.
 - `make test-portal`: build the binary, create a portal in a temporary repository and check the default site and a customized one with `agent-browser`. The browser checks refuse an `agent-browser` other than the one the `Makefile` pins (`make install-agent-browser` or `mise install`).
-- `make build`: build the binary into `bin/faber`.
+- `make build`: build the interface (`build-web`), then the binary into `bin/faber` (`build-go`). `make build-go` alone gives a binary that refuses `faber ui` and runs every other command.
+- `make web-check`: format, lint, types and tests with coverage of `web/`, with Vite+.
+- `make web-dev`: serve the interface from its sources on `127.0.0.1:5173` `[blocking]`, with `/api` sent to `bin/faber ui --port 3100`.
+- `make test-ui`: build, serve the specs of a temporary project with `faber ui` and read them with `agent-browser`, under the policy of the server.
 - `make test`: run Go tests with `-race -shuffle=on`.
 - `make test-short`: run fast Go tests (`-short -race -shuffle=on`).
 - `make test-coverage`: run tests with the minimum coverage gate (`COVERAGE_MIN=75`, profile at `.work/tmp/coverage.out`).
 - `make coverage-html`: generate HTML coverage report at `.work/tmp/coverage.html` and print its `file://` URL.
 - `make fuzz`: run all native Go `Fuzz*` targets (`FUZZ_TIME=15s` per target).
-- `make fix`: run `fmt` (`golangci-lint fmt`) and `tidy`.
+- `make fix`: run `fmt` (`golangci-lint fmt`), `tidy` and `vp check --fix` in `web/`.
 - `make lint`: run `golangci-lint run` (including `depguard`).
 - `make docs-check`: run `TestDocsSidebar` (links and orphan pages across `docs/_sidebar.md` and linked directory indexes such as `docs/internals/adr/README.md`), `TestDocsReferences` (Faber sidebar section paths, body links and anchors in `docs/` and the root Markdown files, cited test names, and the managed-file table), `TestDocsNameEveryDiagramVariable` (the guide to the portal lists every public `--diagram-*` variable of the shipped theme, and no other), `TestDocumentedWorkflow` (the tutorial's example records stay valid, and the output shown in the README and the guides is what the commands print), and `TestDocsNameNoPinnedVersion` (no page of `docs/` outside the ADRs names the exact version of a pinned library beside its name).
 - `make self-check`: run `bin/faber check` against this repository.
-- `make ci-fast`: fast Pull Request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `build`, `self-check`).
+- `make ci-fast`: fast Pull Request gate (`tidy-check`, `fmt-check`, `vet`, `lint`, `test-coverage`, `docs-check`, `web-check`, `build`, `self-check`).
 - `make test-upgrade` exercises versioned updates and conflicts with locally built binaries, without downloading a release.
 - `make ci-full` runs `ci-fast`, `test-upgrade` and `vuln`.
 - `make versions-check` compares every pinned version and its advisories with their sources (network) and fails when an entry is behind or a source gave no answer; its last line says which. Built on its own, the command exits 1 for the first and 2 for the second. A release pull request runs it in `Fast CI Gate (PR)`, and `.github/workflows/versions.yml` builds it every week and keeps one issue.
-- `make clean`: remove `bin/`, `dist/`, `.work/tmp/`, and stray root coverage/test files (preserving `.work/refs/` and `.work/notes/`).
+- `make clean`: remove `bin/`, `dist/`, `.work/tmp/`, the bundle under `internal/ui/dist/app/`, and stray root coverage/test files (preserving `.work/refs/` and `.work/notes/`).
 
 ## SDLC Workflow & Proportionality
 

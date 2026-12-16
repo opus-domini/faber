@@ -17,7 +17,7 @@ server=""
 late=""
 trap 'browser close >/dev/null 2>&1 || true; for job in $server $late; do kill "$job" 2>/dev/null || true; done; rm -rf "$work"' EXIT
 
-make build BIN_DIR="$work/bin"
+make build-go BIN_DIR="$work/bin"
 faber="$work/bin/faber"
 project="$work/orders"
 mkdir -p "$project"

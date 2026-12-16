@@ -1,0 +1,119 @@
+[
+ {
+  "version": "v27.0.0-alpha.0.3.0",
+  "date": "2026-12-09",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "12.2.3",
+  "v8": "15.6.75.60",
+  "lts": false,
+  "security": false
+ },
+ {
+  "version": "v27.0.0-alpha.0.2.0",
+  "date": "2026-11-25",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "12.2.3",
+  "v8": "15.6.75.60",
+  "lts": false,
+  "security": false
+ },
+ {
+  "version": "v27.0.0-alpha.0.1.1",
+  "date": "2026-11-16",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "12.2.2",
+  "v8": "15.6.75.50",
+  "lts": false,
+  "security": false
+ },
+ {
+  "version": "v27.0.0-alpha.0.1.0",
+  "date": "2026-11-12",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "12.2.2",
+  "v8": "15.6.75.50",
+  "lts": false,
+  "security": false
+ },
+ {
+  "version": "v27.0.0-alpha.0.0.0",
+  "date": "2026-10-29",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "12.1.0",
+  "v8": "15.6.75.25",
+  "lts": false,
+  "security": false
+ },
+ {
+  "version": "v26.15.0",
+  "date": "2026-12-07",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "11.21.3",
+  "v8": "14.6.202.34",
+  "lts": "Lithium",
+  "security": true
+ },
+ {
+  "version": "v26.14.0",
+  "date": "2026-11-30",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "11.21.3",
+  "v8": "14.6.202.34",
+  "lts": "Lithium",
+  "security": false
+ },
+ {
+  "version": "v24.13.0",
+  "date": "2026-01-12",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "11.6.2",
+  "v8": "13.6.233.17",
+  "lts": "Krypton",
+  "security": true
+ },
+ {
+  "version": "v22.22.0",
+  "date": "2026-01-12",
+  "files": [
+   "aix-ppc64",
+   "headers",
+   "linux-arm64"
+  ],
+  "npm": "10.9.4",
+  "v8": "12.4.254.21",
+  "lts": "Jod",
+  "security": true
+ }
+]

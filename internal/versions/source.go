@@ -26,6 +26,8 @@ const Wait = 7 * 24 * time.Hour
 type Release struct {
 	Version   string // without the v some sources write before it
 	Published time.Time
+	// Urgent is a security release, which counts at once.
+	Urgent bool
 }
 
 // Answer is what a source says about one package.
@@ -50,6 +52,7 @@ type Advisory struct {
 // replaced, so a test answers in their place.
 type Sources struct {
 	NPM     string
+	Node    string
 	GitHub  string
 	GoDev   string
 	GoProxy string
@@ -63,6 +66,7 @@ type Sources struct {
 func Public(token string) Sources {
 	return Sources{
 		NPM:     "https://registry.npmjs.org",
+		Node:    "https://nodejs.org",
 		GitHub:  "https://api.github.com",
 		GoDev:   "https://go.dev",
 		GoProxy: "https://proxy.golang.org",
@@ -98,6 +102,8 @@ func (s Sources) Releases(ctx context.Context, e Entry, ripe time.Time) (Answer,
 		return s.goToolchain(ctx, ripe)
 	case GoModule:
 		return s.goModule(ctx, e.Package, ripe)
+	case Node:
+		return s.node(ctx)
 	}
 	return Answer{}, fmt.Errorf("the inventory names no source for %s", e.Name)
 }
@@ -132,6 +138,65 @@ func (s Sources) npm(ctx context.Context, pkg string) (Answer, error) {
 		releases = append(releases, Release{Version: version, Published: published})
 	}
 	return answer(latest, releases, "npm", pkg)
+}
+
+// Declared reads the version one version of an npm package declares for one
+// of its dependencies.
+func (s Sources) Declared(ctx context.Context, pkg, version, dependency string) (string, error) {
+	body, _, err := s.get(ctx, s.NPM+"/"+url.PathEscape(pkg)+"/"+url.PathEscape(version), "")
+	if err != nil {
+		return "", err
+	}
+	var doc struct {
+		Dependencies map[string]string `json:"dependencies"`
+	}
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return "", fmt.Errorf("npm answered for %s %s with something that is not its document: %w", pkg, version, err)
+	}
+	declared := declaredVersion(doc.Dependencies[dependency])
+	if !isStable(declared) {
+		return "", fmt.Errorf("npm answered that %s %s declares no exact version of %s", pkg, version, dependency)
+	}
+	return declared, nil
+}
+
+// node reads the index of the releases of Node. The newest version without a
+// prerelease tag is the latest stable one, which may be a Current line rather
+// than an LTS one, and a release the index flags as a security release counts
+// at once.
+func (s Sources) node(ctx context.Context) (Answer, error) {
+	body, _, err := s.get(ctx, s.Node+"/dist/index.json", "")
+	if err != nil {
+		return Answer{}, err
+	}
+	var index []struct {
+		Version  string `json:"version"`
+		Date     string `json:"date"`
+		Security bool   `json:"security"`
+	}
+	if err := json.Unmarshal(body, &index); err != nil {
+		return Answer{}, fmt.Errorf("nodejs.org answered with something that is not its index of releases: %w", err)
+	}
+	latest := ""
+	var releases []Release
+	for _, r := range index {
+		version := bare(r.Version)
+		if !isStable(version) {
+			continue
+		}
+		published, err := time.Parse(time.DateOnly, r.Date)
+		if err != nil {
+			return Answer{}, fmt.Errorf("nodejs.org answered without the date of %s", version)
+		}
+		releases = append(releases, Release{Version: version, Published: published, Urgent: r.Security})
+		if latest == "" || compare(version, latest) > 0 {
+			latest = version
+		}
+	}
+	if latest == "" {
+		return Answer{}, errors.New("nodejs.org answered without a stable release")
+	}
+	return answer(latest, releases, "nodejs.org", "Node")
 }
 
 // github reads the release a repository marks as latest and the stable ones

@@ -17,6 +17,8 @@ const (
 	GoToolchain
 	// GoModule is a module that the Go proxy serves.
 	GoModule
+	// Node is the Node.js runtime, which nodejs.org publishes.
+	Node
 )
 
 // Entry is one third-party thing the repository depends on. It either has a
@@ -45,9 +47,18 @@ type Entry struct {
 	// Workflows names a directory of GitHub workflows whose actions are one
 	// entry each.
 	Workflows string
-	// Browser is true for what the portal loads in a reader's browser. An
-	// advisory that affects its written version fails the comparison, held
-	// or not.
+	// Lockfile names an npm lockfile whose packages that are not for
+	// development are one entry each, except those its manifest names.
+	Lockfile string
+	// Follows says that another package chooses this version: the entry
+	// holds to it instead of to the latest one.
+	Follows *Follow
+	// Carried is true for a package of a lockfile: the packages that need
+	// it choose its version, and only its advisories are looked up.
+	Carried bool
+	// Browser is true for what a reader's browser loads: the portal, and
+	// the packages of the interface. An advisory that affects its written
+	// version fails the comparison, held or not.
 	Browser bool
 	// Holds keep the entry behind for a reason, until a date. An entry that
 	// reads a go.mod or the workflows can hold several of its members.
@@ -56,6 +67,13 @@ type Entry struct {
 	Floats string
 	// Addresses are the addresses a floating entry is loaded from.
 	Addresses []string
+}
+
+// Follow names the package that chooses the version of an entry, and the
+// dependency of that package whose version the entry must be.
+type Follow struct {
+	Package    string
+	Dependency string
 }
 
 // Place is a file and the text that comes right before a version in it. The
@@ -99,6 +117,9 @@ type Scope struct {
 	Runner    string
 	// Exceptions are the numbers that are not third-party versions.
 	Exceptions []Exception
+	// Lockfile is the npm lockfile whose packages must come from the
+	// registry of npm with a sha512 digest.
+	Lockfile string
 }
 
 // Written is a version read from the repository.

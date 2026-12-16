@@ -8,9 +8,9 @@ trap 'rm -rf "$work"' EXIT
 project="$work/project"
 current="$work/current/faber"
 baseline="$work/baseline/faber"
-make build BIN_DIR="$work/current" VERSION=0.0.2
-make build BIN_DIR="$work/baseline" VERSION=0.0.1
-make build BIN_DIR="$work/local" VERSION=dev
+make build-go BIN_DIR="$work/current" VERSION=0.0.2
+make build-go BIN_DIR="$work/baseline" VERSION=0.0.1
+make build-go BIN_DIR="$work/local" VERSION=dev
 
 expect_refusal() {
 	local reason="$1" code=0
@@ -121,7 +121,7 @@ diff -r "$work/applied" "$project"
 # A recorded portal moves with the skills, in one batch. The team's docs/index.html stays
 # as it is.
 next="$work/next/faber"
-make build BIN_DIR="$work/next" VERSION=0.0.3
+make build-go BIN_DIR="$work/next" VERSION=0.0.3
 site="$work/site"
 mkdir -p "$site"
 git -C "$site" init -q

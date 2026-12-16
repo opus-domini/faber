@@ -428,10 +428,16 @@ func TestCheckRunsEveryOfflineCheck(t *testing.T) {
 	files["mise.toml"] = "[tools]\nlint = \"2.14.0\"\n"
 	files["shipped/extra.js"] = "import a from 'https://cdn.example/npm/a@1.2.3/a.mjs';\nimport b from 'https://cdn.example/npm/b@2/b.mjs';\n"
 	files["flows/ci.yml"] = strings.Replace(files["flows/ci.yml"], "ubuntu-latest", "ubuntu-24.04", 1)
+	files["web/package-lock.json"] = lock(t, map[string]map[string]any{
+		"":                   {},
+		"node_modules/react": {"version": "19.3.1", "resolved": "https://mirror.example/react/-/react-19.3.1.tgz", "integrity": "sha512-x"},
+	})
 	fsys := tree(files)
 	inventory := portalInventory()
 	inventory[0].Holds = []Hold{{Version: "4.12.0", Reason: "the theme is not ported", Until: "2027-01-31"}}
-	problems, err := Check(fsys, mustRead(t, fsys, inventory), portalScope())
+	scope := portalScope()
+	scope.Lockfile = "web/package-lock.json"
+	problems, err := Check(fsys, mustRead(t, fsys, inventory), scope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -441,6 +447,7 @@ func TestCheckRunsEveryOfflineCheck(t *testing.T) {
 		"shipped/extra.js:1: https://cdn.example/npm/a@1.2.3/a.mjs: a version that the inventory does not list",
 		"shipped/extra.js:2: https://cdn.example/npm/b@2/b.mjs: an address with no exact version, which the inventory does not list as floating",
 		"flows/ci.yml:3: ubuntu-24.04: the inventory lists the runner image as floating on ubuntu-latest",
+		`web/package-lock.json:6: react@19.3.1: fetched from "https://mirror.example/react/-/react-19.3.1.tgz", and every package comes from https://registry.npmjs.org/`,
 	)
 }
 
@@ -512,7 +519,7 @@ func TestReadRefusesWhatItCannotPlace(t *testing.T) {
 		{"an image instead of an action", uses("docker://alpine:3.20"), actions, "flows/ci.yml:2: docker://alpine:3.20 is not named by a commit hash"},
 		{"a directory without a workflow", map[string]string{"flows/readme.txt": "x"}, actions, "flows: no workflow to read"},
 		{"a go.mod that does not parse", map[string]string{"go.mod": "module\nrequire (\n"}, []Entry{{Name: "Go modules", Modules: "go.mod"}}, "go.mod:"},
-		{"an entry with nothing to read", loader, []Entry{{Name: "Nothing"}}, "inventory: Nothing must have places, a go.mod, a directory of workflows or a reason to float, and only one of them"},
+		{"an entry with nothing to read", loader, []Entry{{Name: "Nothing"}}, "inventory: Nothing must have places, a go.mod, a directory of workflows, a lockfile or a reason to float, and only one of them"},
 		{"a tool published on GitHub that names no module", map[string]string{"Makefile": "TOOL_VERSION ?= v3.4.0\n"},
 			[]Entry{{Name: "Tool", Kind: GitHubRelease, Package: "example/tool", Places: []Place{{File: "Makefile", Before: "TOOL_VERSION ?= "}}}},
 			"inventory: Tool is published on GitHub and names no Go module, which is where the advisories about it are published"},

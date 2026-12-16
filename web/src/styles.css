@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/*
+ * One palette for both themes. light-dark() picks the value of the scheme in
+ * force: the system's, or the one theme.js sets from the reader's choice.
+ */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme {
+  --color-page: light-dark(#f3f6fa, #0c121d);
+  --color-panel: light-dark(#ffffff, #141f30);
+  --color-sunk: light-dark(#eef2f7, #101a29);
+  --color-line: light-dark(#d5dde8, #2b3d55);
+  --color-ink: light-dark(#14233a, #ebf1fb);
+
+  --color-green-ink: light-dark(#0b6e5f, #5fe0c6);
+  --color-green-ground: light-dark(#e2f3ef, #12332f);
+  --color-amber-ink: light-dark(#8a4b00, #ffc06b);
+  --color-amber-ground: light-dark(#fbefdc, #3a2b12);
+  --color-red-ink: light-dark(#a8261d, #ffa095);
+  --color-red-ground: light-dark(#fbe7e4, #3f1d1a);
+  --color-grey-ink: light-dark(#40536b, #b3c2d6);
+  --color-grey-ground: light-dark(#e9eef5, #1c2a3e);
+  --color-blue-ink: light-dark(#0a5cad, #8cc4ff);
+  --color-blue-ground: light-dark(#e3effc, #1b3a5c);
+}
