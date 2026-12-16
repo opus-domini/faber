@@ -451,7 +451,13 @@ function Checklist({
                 title={l[groupWords[group.kind]]}
                 aside={
                   <span data-group-count="">
-                    {fill(l.itemsMarked, { marked: group.marked, total: group.total })}
+                    {search.filter
+                      ? fill(l.shownMarked, {
+                          n: group.items.length,
+                          marked: group.marked,
+                          total: group.total,
+                        })
+                      : fill(l.itemsMarked, { marked: group.marked, total: group.total })}
                   </span>
                 }
               />
