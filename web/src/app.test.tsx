@@ -1,33 +1,124 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Interface, createApp } from "./app";
-import { serve } from "./test-serve";
+import { listed } from "./test-specs";
+import { down, failing, serve } from "./test-serve";
 
 afterEach(cleanup);
 
 const project = { name: "orders", language: "en" };
 
-function open(path: string) {
+function open(path: string, answers: Record<string, unknown> = {}) {
+  const asked = serve({ "/api/project": project, "/api/specs": { specs: listed }, ...answers });
   const app = createApp(createMemoryHistory({ initialEntries: [path] }));
   render(<Interface app={app} />);
-  return app;
+  return { app, asked };
 }
 
-describe("the shell", () => {
-  it("opens the list of specs inside the frame, which names the project", async () => {
-    const asked = serve({ "/api/project": project });
-    open("/");
+function rows() {
+  return screen
+    .getAllByRole("listitem")
+    .map((row) => row.querySelector("[data-spec]")?.getAttribute("data-spec"));
+}
+
+describe("the list of specs", () => {
+  it("lists the specs in the order the server gives, newest first, under a frame that names the project", async () => {
+    const { asked } = open("/");
     expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
-    const brand = screen.getByRole("link", { name: "Faber" });
-    expect(brand.getAttribute("href")).toBe("/");
-    const header = brand.closest("header");
-    expect(header?.textContent).toBe("Faberorders");
-    expect(asked).toEqual(["/api/project"]);
+    expect(rows()).toEqual(listed.map((spec) => spec.id));
+    expect(screen.getByRole("banner").textContent).toContain("orders");
+    expect(asked).toEqual(["/api/project", "/api/specs"]);
   });
 
+  it("shows the count of a plan and the latest verdict where the inspection gives them, and no zero elsewhere", async () => {
+    open("/");
+    const [first, second, third] = await screen.findAllByRole("listitem");
+    expect(first?.querySelector("[data-count]")?.textContent).toBe("9 of 12");
+    const verdict = first?.querySelector("[data-verdict] [data-tone]");
+    expect([verdict?.textContent, verdict?.getAttribute("data-tone")]).toEqual([
+      "CHANGES_REQUESTED",
+      "amber",
+    ]);
+    expect(first?.querySelector("[data-verdict] code")?.textContent).toBe("f0254f2");
+    expect(second?.querySelector("[data-count]")).toBeNull();
+    expect(second?.querySelector("[data-verdict]")).toBeNull();
+    expect(third?.querySelector("[data-count]")).toBeNull();
+    expect(third?.textContent).toContain("unrecognized");
+    expect(third?.textContent).not.toMatch(/\b0\b/);
+    expect(third?.querySelector('[data-record="research"]')).toBeNull();
+  });
+
+  it("narrows the list by ID or title and writes the filter in the address", async () => {
+    const { app } = open("/");
+    const filter = await screen.findByRole("searchbox");
+    fireEvent.change(filter, { target: { value: "ROTATE" } });
+    expect(await screen.findByText("1 of 3")).toBeDefined();
+    expect(rows()).toEqual(["2026-12/14-rotate-keys"]);
+    expect(app.router.state.location.search).toEqual({ q: "ROTATE" });
+    fireEvent.change(filter, { target: { value: "2026-11" } });
+    expect(await screen.findByText("1 of 3")).toBeDefined();
+    expect(rows()).toEqual(["2026-11/03-legacy-notes"]);
+    fireEvent.change(filter, { target: { value: "nothing like it" } });
+    expect(await screen.findByText("No spec matches “nothing like it”.")).toBeDefined();
+  });
+
+  it("opens with the filter its address names", async () => {
+    open("/?q=busy");
+    expect(await screen.findByText("1 of 3")).toBeDefined();
+    expect(rows()).toEqual(["2026-12/15-check-busy-orders"]);
+  });
+
+  it("names faber spec new in a project with no spec", async () => {
+    open("/", { "/api/specs": { specs: [] } });
+    expect(await screen.findByText("This project has no spec yet.")).toBeDefined();
+    expect(screen.getByText("Run faber spec new <slug> to start one.")).toBeDefined();
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("opens a spec from its row, and its brand leads back with the filter as it was", async () => {
+    const id = "2026-12/14-rotate-keys";
+    const { app } = open("/?q=rotate", {
+      [`/api/specs/${id}`]: { id, title: "Rotate keys", summary: listed[1]?.summary, records: {} },
+    });
+    fireEvent.click(await screen.findByText("Rotate keys"));
+    expect(await screen.findByRole("heading", { level: 1, name: "Rotate keys" })).toBeDefined();
+    expect(app.router.state.location.pathname).toBe(`/specs/${id}`);
+    fireEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: "Faber" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
+    expect(app.router.state.location.search).toEqual({ q: "rotate" });
+  });
+
+  it("sends the first reading of a spec that does not exist to the list, with a notice that names it", async () => {
+    const { app } = open("/specs/2026-12/01-no-such-spec");
+    expect(
+      await screen.findByText(
+        "No spec 2026-12/01-no-such-spec in this project. Here are the specs it has.",
+      ),
+    ).toBeDefined();
+    expect(app.router.state.location.pathname).toBe("/");
+  });
+
+  it("says that the server does not answer when it never did, and names faber ui", async () => {
+    open("/", { "/api/project": down });
+    expect(
+      await screen.findByText("The server does not answer. Run faber ui again, then read again."),
+    ).toBeDefined();
+  });
+
+  it("gives the message of the inspection when the project could not be read", async () => {
+    open("/", { "/api/project": failing(500, ".faber.json: unexpected end of JSON input") });
+    expect(
+      await screen.findByText(
+        "The specs could not be read: .faber.json: unexpected end of JSON input",
+      ),
+    ).toBeDefined();
+  });
+});
+
+describe("the shell", () => {
   it("reads the address of the window when it has no history of its own", async () => {
-    serve({ "/api/project": project });
+    serve({ "/api/project": project, "/api/specs": { specs: listed } });
     window.history.replaceState(null, "", "/");
     const app = createApp();
     render(<Interface app={app} />);
@@ -36,10 +127,22 @@ describe("the shell", () => {
   });
 
   it("never reads a query twice after a failure", async () => {
-    const asked = serve({});
-    const app = open("/");
+    const { app, asked } = open("/", { "/api/specs": failing(500, "specs: permission denied") });
     expect(app.queryClient.getDefaultOptions().queries?.retry).toBe(false);
-    expect(await screen.findByText("no answer at /api/project")).toBeDefined();
-    expect(asked).toEqual(["/api/project"]);
+    expect(
+      await screen.findByText("The specs could not be read: specs: permission denied"),
+    ).toBeDefined();
+    expect(screen.getByRole("banner")).toBeDefined();
+    await act(async () => {});
+    expect(asked.filter((path) => path === "/api/specs")).toHaveLength(1);
+  });
+
+  it("writes the page in the language of the project", async () => {
+    open("/", { "/api/project": { name: "pedidos", language: "pt-BR" } });
+    expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
+    expect(screen.getByRole("searchbox").getAttribute("placeholder")).toBe(
+      "Filtrar por ID ou título",
+    );
+    expect(document.documentElement.lang).toBe("pt-BR");
   });
 });

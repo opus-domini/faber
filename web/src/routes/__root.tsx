@@ -1,25 +1,44 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, Outlet, createRootRouteWithContext } from "@tanstack/react-router";
-import { projectQuery } from "../api";
-import { labels } from "../labels";
+import {
+  Outlet,
+  createRootRouteWithContext,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
+import { useEffect } from "react";
+import { Failed, projectQuery } from "../api";
+import { en, fill } from "../labels";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   loader: ({ context }) => context.queryClient.ensureQueryData(projectQuery),
-  component: Frame,
+  component: Root,
+  errorComponent: Unread,
 });
 
-function Frame() {
+function Root() {
   const { data: project } = useSuspenseQuery(projectQuery);
+  useEffect(() => {
+    document.documentElement.lang = project.language;
+  }, [project.language]);
   return (
     <div className="min-h-dvh bg-page text-ink">
-      <header className="flex h-12 items-center gap-3 border-b border-line bg-panel px-4">
-        <Link to="/" className="font-semibold">
-          {labels.brand}
-        </Link>
-        <span className="text-sm text-grey-ink">{project.name}</span>
-      </header>
       <Outlet />
     </div>
+  );
+}
+
+// Unread is the page when the project itself could not be read: there is no
+// language to write in yet, so it is written in English.
+function Unread({ error }: ErrorComponentProps) {
+  const text =
+    error instanceof Failed && error.unreachable
+      ? en.unreachable
+      : fill(en.failed, { message: error instanceof Error ? error.message : String(error) });
+  return (
+    <main className="mx-auto max-w-3xl p-4">
+      <p role="status" className="rounded-md bg-red-ground px-3 py-2 text-red-ink" data-notice="">
+        {text}
+      </p>
+    </main>
   );
 }
