@@ -1,3 +1,4 @@
+import { View } from "../../components/layout";
 import { useParams, useSearch } from "@tanstack/react-router";
 import { Notice } from "../../components/notice";
 import { locks, recordKinds, type RecordKind } from "../../domain/facts";
@@ -28,10 +29,7 @@ export function Read() {
   // A line past the end of the record leaves every block unselected.
   const line = missingLine === undefined ? search.line : undefined;
   return (
-    <main className="space-y-4">
-      <h2 id="view-title" tabIndex={-1} className="sr-only">
-        {l.read}
-      </h2>
+    <View title={l.read}>
       {locks(spec).overview && <LockNotice spec={spec} />}
       {kind !== record && (
         <Notice data="missing">
@@ -47,6 +45,6 @@ export function Read() {
         <RecordNavigation records={spec.records} params={params} kind={kind} line={line} />
         <RecordBody document={document} kind={kind} line={line} source={search.source === true} />
       </div>
-    </main>
+    </View>
   );
 }

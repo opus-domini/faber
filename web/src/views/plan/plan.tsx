@@ -1,5 +1,5 @@
 import { useSearch } from "@tanstack/react-router";
-import { ListDetail, pinned } from "../../components/layout";
+import { View, ListDetail, pinned } from "../../components/layout";
 import { Notice } from "../../components/notice";
 import { locks } from "../../domain/facts";
 import { useLabels } from "../../i18n/labels";
@@ -34,10 +34,7 @@ export function Plan() {
   const chosen: Chosen = { ...selected, params, nested: nestedLists(spec.records.plan.html) };
   const milestones = milestoneRows(spec, l);
   return (
-    <main className="space-y-4">
-      <h2 id="view-title" tabIndex={-1} className="sr-only">
-        {l.plan}
-      </h2>
+    <View title={l.plan}>
       {missingItem && (
         <Notice data="missing">
           <Phrase label={l.noItem} values={{ id: <code>{missingItem}</code> }} />
@@ -63,6 +60,6 @@ export function Plan() {
           </ListDetail>
         </div>
       </div>
-    </main>
+    </View>
   );
 }

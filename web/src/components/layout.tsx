@@ -82,3 +82,15 @@ export function ListDetail({
 
 export const selectableRow =
   "flex min-h-target items-start gap-2.5 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover";
+
+// Each spec view exposes the same focus destination to keyboard navigation.
+export function View({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="space-y-4">
+      <h2 id="view-title" tabIndex={-1} className="sr-only">
+        {title}
+      </h2>
+      {children}
+    </main>
+  );
+}

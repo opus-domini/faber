@@ -16,7 +16,7 @@ export interface Choice {
   count: number;
 }
 
-function keeps(event: Event, filter: LogFilter, except?: LogKey): boolean {
+export function keeps(event: Event, filter: LogFilter, except?: LogKey): boolean {
   return (
     (except === "phase" || filter.phase === undefined || event.phase === filter.phase) &&
     (except === "action" || filter.action === undefined || event.action === filter.action)
@@ -36,15 +36,15 @@ export function choicesOf(
   key: LogKey,
   filter: LogFilter,
 ): { all: number; choices: Choice[] } {
-  const under = events.filter((event) => keeps(event, filter, key));
-  const values = [...new Set(events.map((event) => event[key]))];
-  return {
-    all: under.length,
-    choices: values.map((value) => ({
-      value,
-      count: under.filter((event) => event[key] === value).length,
-    })),
-  };
+  const counts = new Map<string, number>();
+  let all = 0;
+  for (const event of events) {
+    const value = event[key];
+    const matches = keeps(event, filter, key);
+    if (matches) all++;
+    counts.set(value, (counts.get(value) ?? 0) + (matches ? 1 : 0));
+  }
+  return { all, choices: Array.from(counts, ([value, count]) => ({ value, count })) };
 }
 
 // earlierOn are the entries before this one that name one of its items,

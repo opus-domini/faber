@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { traceSearch } from "../../../../navigation/search";
 import { guard } from "../../../../spec/access";
-import { Trace } from "../../../../views/trace";
+import { Trace } from "../../../../views/trace/trace";
 
 export const Route = createFileRoute("/specs/$month/$day/trace")({
   validateSearch: traceSearch,
