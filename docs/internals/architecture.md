@@ -127,6 +127,7 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A harness on the binary's own release must be exactly what it ships | `TestCheckHoldsAReleaseToItsOwnManifest` (`internal/audit`) |
 | The original bytes, digest and explicit evidence links survive a later edit | `TestPreviewFacts` (`internal/spec`) |
 | The interface keeps record content inert, with no style the policy refuses | `TestRecordsStayInert` and `TestRenderedRecordsCarryNoStyle` (`internal/ui`) |
+| A rendered record leaves out its comments, code wraps only at a space or after a slash, and a block of code carries its line | `TestRenderedRecordsLeaveOutComments`, `TestRenderedCodeBreaksOnlyAfterASlashOrAtASpace` and `TestRenderedBlocksCarryTheirLine` (`internal/ui`) |
 | Cleaning removes only a `.work/tmp/` that Faber prepared and Git ignores | `TestCleanGuardsOnlyTheDeletion` (`internal/workspace`) |
 | The interface answers loopback alone and reads without writing | `TestServerAnswersLoopbackHostsAlone` and `TestServingWritesNothing` (`internal/ui`) |
 | The answers of the API and the types the interface reads are one contract | `TestAPIContract` (`internal/ui`) |
