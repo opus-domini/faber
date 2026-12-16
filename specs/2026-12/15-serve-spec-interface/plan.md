@@ -546,40 +546,40 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 
 ### M06: The Trace, the Evidence and the Review at every width
 
-- [ ] M06.TASK01: Build the Trace (FR-17): the list of criteria with its filter, and the chain of the chosen criterion in four steps. Each entry shows its action in words, its line and its phase, and the results stand apart.
-- [ ] M06.TASK02: Build the Evidence (FR-18):
+- [x] M06.TASK01: Build the Trace (FR-17): the list of criteria with its filter, and the chain of the chosen criterion in four steps. Each entry shows its action in words, its line and its phase, and the results stand apart.
+- [x] M06.TASK02: Build the Evidence (FR-18):
   - the table in record order;
   - the two filters with their counts;
   - a choice for the entries outside the recorded form;
   - the chosen entry beside the table, with the items it names.
-- [ ] M06.TASK03: Build the Review (FR-19):
+- [x] M06.TASK03: Build the Review (FR-19):
   - the evaluations in record order, one shown at a time;
   - its findings in two groups, with their decisions;
   - the passage of a finding;
   - the results that are not a pass, and the passes behind their count.
-- [ ] M06.TASK04: At 760 px and under, give the three views their two screens on the parts of M05. Add the unit tests of the chain, of the filters and of the groups of findings, and the checks of the suite for this milestone's criteria, at 720 × 900 as well.
-- [ ] M06.VAL01 (AC-18): In the lab, on `AC-08` of `2026-12/14-latest-stable-versions`, the Trace shows:
+- [x] M06.TASK04: At 760 px and under, give the three views their two screens on the parts of M05. Add the unit tests of the chain, of the filters and of the groups of findings, and the checks of the suite for this milestone's criteria, at 720 × 900 as well.
+- [x] M06.VAL01 (AC-18): In the lab, on `AC-08` of `2026-12/14-latest-stable-versions`, the Trace shows:
   - two validations;
   - the reopening on `M05.VAL03` alone;
   - the action, line and phase of its three entries;
   - `PASS` with `CHANGES_REQUESTED` at `f0254f2`, in the step of the reviews.
 
   `make test-ui` passes the same checks on the synthetic spec, with no element that joins a result to an entry, and with the keyboard reaching each part in order. With the results drawn inside the entries, the check fails.
-- [ ] M06.VAL02 (AC-19): `make test-ui` passes the checks of the filters at 1440 × 900 and 720 × 900:
+- [x] M06.VAL02 (AC-19): `make test-ui` passes the checks of the filters at 1440 × 900 and 720 × 900:
   - the counts of each filter add up to the rows;
   - a choice of each leaves their intersection;
   - clearing both restores the record order;
   - each item of the chosen entry opens in the Plan.
 
   With the entry outside the form left out of the counts, the check of the sums fails.
-- [ ] M06.VAL03 (AC-20): In the lab at 1440 × 900, on `2026-12/15-visualize-engineering-records`:
+- [x] M06.VAL03 (AC-20): In the lab at 1440 × 900, on `2026-12/15-visualize-engineering-records`:
   - the third evaluation lists sixteen findings in rows of 48 px or less;
   - the fourth shows five open and fourteen resolved, `AC-13: FAIL` with its explanation, and 22 passes behind their count;
   - an opened finding shows its passage as written.
 
   `make test-ui` passes the same checks on the synthetic review. With rows of two lines, the check of the height fails.
-- [ ] M06.VAL04 (AC-24, AC-12): `make test-ui` passes the checks of the two screens of the three views at 360 × 640 and 390 × 844, and of the start of each view at both sizes.
-- [ ] M06.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+- [x] M06.VAL04 (AC-24, AC-12): `make test-ui` passes the checks of the two screens of the three views at 360 × 640 and 390 × 844, and of the start of each view at both sizes.
+- [x] M06.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M07: The interface as a whole
 
@@ -647,3 +647,5 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 - 2026-12-15 · Completed M04.TASK01, M04.TASK02, M04.TASK03, M04.TASK04, M04.VAL01, M04.VAL02, M04.VAL03, M04.VAL04, M04.VAL05, M04.VAL06, M04.VAL07, M04.VAL08, M04.VAL09, M04.VAL10, M04.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.5%; web: 110 tests, coverage 95.35/87.54/94.38/95.1, with the unit tests of contrast, of one spec through the router, of the queries, of the facts and of the plural labels); make test-ui exit 0, 15 checks with the policy asserted after each (served, list, filter, empty&#95;project, theme, start, overview, standing, addresses, read&#95;record, locks, sources, language, hostile, outage). The suite reads a project in en with five synthetic specs (the busy spec with a title of two lines on a phone, requirements alone, a plan without its marker beside a recognized review, a hostile record with an aligned table, no recognized record) and one in pt-BR. Each validation failed under its mutation, restored byte for byte (.work/tmp/m04-mutations.log): VAL01, 40 px above the tabs, the start at 206 px, more than 180; VAL02, focus not restored, Back returns without the focus on line-indicator-criteria; VAL03, the latest evaluation taken from the first in Summarize, TestSummarizeCountsAndTheLatestEvaluation and the standing check fail; VAL04, choices that replace the entry, Back does not undo the choice; VAL05, the source without its line ends, not the file; VAL06, the Trace not locked by the plan, facts.test and the locks check fail; VAL07, a pt-BR label removed fails tsc with TS2741, a title written in English fails the language check on pt-BR, Sources without the digest fails; VAL08, raw HTML left to goldmark, the three texts are not on the page; VAL09, the light amber ink at #c98a2b, amber-ink on amber-ground in light 2.58; VAL10, a failed reading sent to the list, no notice in the view. In the lab (.work/tmp/ui-lab): the view starts at 166 px at 1366 x 768 and at 87 px at 360 x 640 with a title of two lines; the Overview of 2026-12/14-latest-stable-versions shows the purpose at requirements.md L9, 21 criteria, seven milestones with their counts and reopenings, the final checks 5 of 5 apart, three records, three evaluations with their own verdict and revision (f0254f2, 4a1663d, 69872f5) and the entries of lines 275, 273, 271 and 269; the requirements of 2026-12/15-visualize-engineering-records show ten sections in the outline. git diff --check clean.
 
 - 2026-12-15 · Completed M05.TASK01, M05.TASK02, M05.TASK03, M05.TASK04, M05.VAL01, M05.VAL02, M05.VAL03, M05.VAL04, M05.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.5%; web: 138 tests, coverage 95.77/87.7/95/95.63, with the unit tests of the checklist (state, waiting of a closure check, filter, groups, entries, latest result, place), of code spans and of the Plan through the router); make test-ui exit 0, 19 checks with the policy asserted after each (the 15 of M04, then dense, phone&#95;item, read&#95;again, plan&#95;start), the language check on two items of the Plan in en and pt-BR. The suite adds a dense plan of 19 milestones whose M07 has 9 tasks, 6 validations and 4 closure checks, with a review. Each validation failed under its mutation, restored byte for byte (.work/tmp/m05-mutations.log, .work/tmp/m05-mutations-filter.log): VAL01, the detail not sticky, the detail of M07.CLOSE04 leaves the screen; the reopening clamped, the check at 1366 x 768 fails; the toggle of an entry by its count of characters, the unit test of the toggle fails; VAL02, Next adding an entry, Back does not return to the list; Previous and Next outside the filter, the place 1 is not said; Next alone outside the filter, Next does not skip M07.TASK06; VAL03, the control reading only the list, the row does not show the mark; the focus listener removed, the focus does not read again; VAL04, the detail under the checklist, the checklist and the detail are not on the screen; TASK04, a closure check that never waits, checklist.test fails; a code span keeping its spaces, inline.test fails. In the lab (.work/tmp/m05-lab-val03.json): at 1366 x 768 and 1117 x 1279, with the page not scrolled, M05.VAL03 of 2026-12/14-latest-stable-versions shows its mark, AC-08 with PASS at 69872f5, its entries of lines 251, 263 and 265 in order on the screen and the reopening whole; one action opens /trace?ac=AC-08. git diff --check clean.
+
+- 2026-12-15 · Completed M06.TASK01, M06.TASK02, M06.TASK03, M06.TASK04, M06.VAL01, M06.VAL02, M06.VAL03, M06.VAL04, M06.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.6%; web: 170 tests, coverage 96.38/89.98/95.17/96.23, with the unit tests of the chain, of the two filters with their faceted counts, of the two groups of findings and of the three views through the router); make test-ui exit 0, 24 checks in 44 s with the policy asserted after each (the 19 of M05, then trace&#95;chain, evidence&#95;filters, review&#95;groups, views&#95;on&#95;a&#95;phone, views&#95;start), and the language check on the three views in en and pt-BR. Drift from the plan: FR-18 keeps an entry outside the form that faber plan record writes, so internal/spec now keeps it whole under no action, phase or revision; and AC-20 counts five open and fourteen resolved, so the Review groups the findings as open and resolved, a PARTIAL or OPEN decision staying with its open finding, and the Overview counts resolutions too. The suite adds 2026-12/10-evening-waitlist after the shapes of the two real specs. Lab at 1440 × 900: AC-08 of 2026-12/14-latest-stable-versions shows M04.VAL03 and M05.VAL03, the reopening on M05.VAL03 alone, its entries 251, 263 and 265 each with its action, line and phase, PASS with CHANGES&#95;REQUESTED at f0254f2 in the step of the reviews, no element joining a result to an entry, and the keyboard going criterion, validations, entries, results; 2026-12/15-visualize-engineering-records shows the 16 findings of evaluation 3 in rows of 44 px, 5 open and 14 resolved at evaluation 4, AC-13: FAIL with its explanation whole, Show the 22 that pass, and the passage of REV-024 as the record wrote it. Each validation failed under its mutation, restored byte for byte (.work/tmp/m06-mutations.log, .work/tmp/m06-mutations-first.log): VAL01, the results drawn inside the entries and a result the keyboard reaches first; VAL02, the entry outside the form left out of the counts, the phase ignored once an action is chosen, and an item opening the wrong milestone; VAL03, rows of two lines, every decision counted as resolved, the explanation cut to one line, and the passes shown before they are asked for; VAL04, the table kept beside an entry on a phone, the other findings kept beside the open one, and the Review starting 326 px down. git diff --check clean.

@@ -1,0 +1,98 @@
+import type { ItemState } from "./checklist";
+import { Icon } from "./icons";
+import { fill, useLabels, type Labels } from "./labels";
+import { Mark } from "./parts";
+import { inkClass, item, toneClass, type Look } from "./states";
+
+// The marks an item of a plan, a criterion and an evidence entry carry in
+// every view that shows them.
+
+const looks: Record<ItemState, Look> = {
+  marked: item.marked,
+  open: item.open,
+  waiting: item.waiting,
+  reopened: item.reopened,
+};
+
+const stateWords: Record<ItemState, keyof Labels> = {
+  marked: "stateMarked",
+  open: "stateOpen",
+  waiting: "stateWaiting",
+  reopened: "stateReopened",
+};
+
+// StateIcon is the state of an item as its icon, with its word for a reader
+// that does not see it.
+export function StateIcon({ state }: { state: ItemState }) {
+  const l = useLabels();
+  const look = looks[state];
+  return (
+    <span
+      className={`flex shrink-0 ${inkClass[look.tone]}`}
+      data-state={state}
+      data-tone={look.tone}
+    >
+      <Icon name={look.icon} />
+      <span className="sr-only">{l[stateWords[state]]}</span>
+    </span>
+  );
+}
+
+// StateChip is the state of an item as its icon and its word on its ground.
+export function StateChip({ state }: { state: ItemState }) {
+  const l = useLabels();
+  const look = looks[state];
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${toneClass[look.tone]}`}
+      data-item-state={state}
+    >
+      <Icon name={look.icon} />
+      {l[stateWords[state]]}
+    </span>
+  );
+}
+
+export function CriterionChip({ id }: { id: string }) {
+  return (
+    <code className="rounded bg-blue-ground px-1.5 py-0.5 text-xs text-blue-ink" translate="no">
+      {id}
+    </code>
+  );
+}
+
+export function reopened(l: Labels, n: number): string {
+  return n === 1 ? l.reopenedOnce : fill(l.reopenedTimes, { n });
+}
+
+export function ReopenedChip({ n }: { n: number }) {
+  const l = useLabels();
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${toneClass.amber}`}
+      data-reopened={n}
+    >
+      <Icon name="rotate-ccw" />
+      {reopened(l, n)}
+    </span>
+  );
+}
+
+// Action is the action of an evidence entry. An entry outside the form that
+// faber plan record writes has none, and says so in words.
+export function Action({ action }: { action: string }) {
+  const l = useLabels();
+  if (action !== "") {
+    return <Mark token={action} />;
+  }
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${toneClass.grey}`}
+      data-tone="grey"
+      data-no-action=""
+    >
+      <Icon name="file-text" />
+      {l.noAction}
+    </span>
+  );
+}

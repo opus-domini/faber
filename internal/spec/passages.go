@@ -81,7 +81,10 @@ type Section struct {
 	End   int `json:"end"`
 }
 
-// Event links only the explicit batch at the start of a plan record entry.
+// Event is one entry of the evidence. An entry in the form faber plan record
+// writes links the explicit batch at its start. Any other entry, such as the
+// final validation a person writes by hand, keeps its whole text as written,
+// with no action, item, phase or revision.
 type Event struct {
 	Line     int      `json:"line"`
 	Date     string   `json:"date"`
@@ -112,9 +115,11 @@ func (d *Document) readEvidence(lines []markdown.Line) {
 		if !inside || !d.Valid() || !l.List || l.Nested || !strings.HasPrefix(l.Raw, "- ") {
 			continue
 		}
-		if event, ok := parseEvent(l, known); ok {
-			d.Evidence = append(d.Evidence, event)
+		event, ok := parseEvent(l, known)
+		if !ok {
+			event = Event{Line: l.Number, Text: l.Raw[2:]}
 		}
+		d.Evidence = append(d.Evidence, event)
 	}
 }
 

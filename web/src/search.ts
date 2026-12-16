@@ -63,17 +63,31 @@ export function traceSearch(search: Record<string, unknown>): TraceSearch {
   });
 }
 
+// A filter of the evidence may choose the empty value: an entry outside the
+// form faber plan record writes has no phase and no action.
 export interface EvidenceSearch {
   entry?: number;
   phase?: string;
   action?: string;
 }
 
+function choice(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+// evidenceAt writes the query of a choice in the Evidence, without the names
+// it gives no value.
+export function evidenceAt(search: {
+  [K in keyof EvidenceSearch]-?: EvidenceSearch[K] | undefined;
+}): EvidenceSearch {
+  return kept<EvidenceSearch>(search);
+}
+
 export function evidenceSearch(search: Record<string, unknown>): EvidenceSearch {
   return kept<EvidenceSearch>({
     entry: line(search.entry),
-    phase: word(search.phase),
-    action: word(search.action),
+    phase: choice(search.phase),
+    action: choice(search.action),
   });
 }
 

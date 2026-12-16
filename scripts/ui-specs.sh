@@ -226,6 +226,133 @@ Count the evening.
 MD
 }
 
+# waitlist_results [failing]: the 23 results of an evaluation, each a pass but the one named.
+waitlist_results() {
+	local n
+	for n in $(seq 1 23); do
+		if [ "$(printf 'AC-%02d' "$n")" = "${1:-}" ]; then
+			printf -- '- AC-%02d: FAIL — The waitlist passed at 1440 and 360 px, but at 360 px choosing a party moves the focus out of the screen, so the reader of a phone loses the place.\n\n' "$n"
+		else
+			printf -- '- AC-%02d: PASS — `TestWaitlist%02d` passed.\n\n' "$n" "$n"
+		fi
+	done
+}
+
+# waitlist_findings <first> <last>: findings with titles of every length, the first major.
+waitlist_findings() {
+	local n severity title
+	for n in $(seq "$1" "$2"); do
+		severity=MINOR
+		[ "$n" = "$1" ] && severity=MAJOR
+		[ $((n % 4)) = 0 ] && severity=SUGGESTION
+		title="The call of party $n waits"
+		[ $((n % 3)) = 0 ] && title="The call of party $n waits for the table to be cleared, then for the waiter to see it, then for the host to read the list again, which takes a minute of the evening"
+		printf '### REV-%03d: %s [%s]\n\nParty %d is called after the table is free. The host reads the list again before calling, so the call waits.\n\n' "$n" "$title" "$severity" "$n"
+	done
+}
+
+# The spec of AC-18, AC-19 and AC-20, after the shapes of two real ones. AC-08 is declared
+# by two validations, and the second alone was reopened, on CI: its three entries are a
+# completion, the reopening and a completion again. The evidence holds two phases, two
+# reopenings and one entry outside the form faber plan record writes. Of five evaluations,
+# the first asks for changes at f0254f2 with AC-08 passing, the third leaves sixteen
+# findings open, and the fourth leaves five open, resolves fourteen and fails AC-13 alone
+# of its 23 results.
+evening_waitlist() {
+	local id=2026-12/10-evening-waitlist i others=""
+	requirements "$id" "Seat the evening waitlist" 23
+	for i in $(seq 3 23); do
+		[ "$i" = 8 ] || others+="$(printf 'AC-%02d, ' "$i")"
+	done
+	{
+		plan_head "$id" "Seat the evening waitlist"
+		cat <<MD
+### M01: Hold the waitlist
+
+- [x] M01.TASK01: Keep the parties of the waitlist in the order they came.
+- [x] M01.VAL01 (AC-01): Run \`TestOrder\`.
+- [x] M01.VAL02 (AC-08): Run \`TestHold\` and read the held parties.
+- [x] M01.CLOSE01: Run the fast checks.
+
+### M02: Call the next party
+
+- [x] M02.TASK01: Call the next party when a table is free.
+- [x] M02.VAL01 (AC-02): Run \`TestCall\`.
+- [x] M02.VAL02 (AC-08): Run \`TestHoldAgain\` on CI.
+- [x] M02.CLOSE01: Run the fast checks.
+
+### M03: Let a party leave
+
+- [x] M03.TASK01: Drop a party that leaves.
+- [x] M03.VAL01 (${others%, }): Run the suite of the waitlist.
+- [x] M03.CLOSE01: Run the fast checks.
+
+## 6. Final Integrated Validation
+
+- [ ] Verify all criteria against the final revision.
+
+## Evidence
+
+- 2026-12-09 · Completed M01.TASK01, M01.VAL01, M01.VAL02, M01.CLOSE01 · local · a1b2c3d · make ci-fast passed and TestHold read the held parties.
+
+- 2026-12-09 · Completed M02.TASK01, M02.VAL01, M02.VAL02, M02.CLOSE01 · local · b2c3d4e · TestCall and TestHoldAgain passed on the laptop.
+
+- 2026-12-10 · Reopened M02.VAL02, M02.CLOSE01 · ci · f0254f2 · TestHoldAgain failed on CI: a party held twice was called twice, once for each hold.
+
+- 2026-12-10 · Completed M02.VAL02, M02.CLOSE01 · ci · c3d4e5f · TestHoldAgain passed on CI once a hold reads the party a single time.
+
+- 2026-12-10 · Completed M03.TASK01, M03.VAL01, M03.CLOSE01 · local · d4e5f6a · The suite of the waitlist passed.
+
+- 2026-12-11 · Reopened M03.TASK01, M03.VAL01, M03.CLOSE01 · local · e5f6a7b · A party that leaves stays on the list until the evening ends.
+
+- 2026-12-11 · Completed M03.TASK01, M03.VAL01, M03.CLOSE01 · local · 6a7b8c9 · A party that leaves is dropped at once, and the suite of the waitlist passed.
+
+- The final validation ran by hand on the floor of the restaurant, with the waitlist of a Friday.
+MD
+	} >"$project/specs/$id/plan.md"
+	{
+		cat <<MD
+<!-- faber:review v1 -->
+# Independent review — Seat the evening waitlist
+
+> Draft · en · \`specs/$id/review.md\`
+> Requirements: \`specs/$id/requirements.md\`
+> Phase: local
+> Revision: f0254f2
+> Verdict: CHANGES_REQUESTED
+
+## 1. Executive Summary
+
+The waitlist holds, and a party held twice is called twice.
+
+## 2. Verification by Axis
+
+Tests.
+
+## 3. AC Traceability
+
+MD
+		waitlist_results
+		printf '## 4. Findings\n\n'
+		waitlist_findings 1 2
+		printf '## 5. Recommended Next Steps\n\nCall each party once.\n\n'
+		printf '## Re-evaluation (2026-12-11)\n\n> Phase: local\n> Revision: 4a1663d\n> Verdict: APPROVED\n\n'
+		waitlist_results
+		printf -- '- REV-001: RESOLVED — A hold reads the party once.\n\n- REV-002: RESOLVED — The call waits no more.\n\n'
+		printf '## Re-evaluation (2026-12-12)\n\n> Phase: local\n> Revision: a55d3f2\n> Verdict: CHANGES_REQUESTED\n\n'
+		waitlist_results
+		waitlist_findings 3 18
+		printf '## Re-evaluation (2026-12-13)\n\n> Phase: local\n> Revision: 69a869e\n> Verdict: CHANGES_REQUESTED\n\n'
+		waitlist_results AC-13
+		for n in $(seq 3 16); do printf -- '- REV-%03d: RESOLVED — Party %d is called at once.\n\n' "$n" "$n"; done
+		printf -- '- REV-017: OPEN — The call still waits for the host.\n\n- REV-018: OPEN — The call still waits for the waiter.\n\n'
+		waitlist_findings 19 21
+		printf '## Re-evaluation (2026-12-14)\n\n> Phase: ci\n> Revision: 8fc6872\n> Verdict: APPROVED\n\n'
+		waitlist_results
+		for n in $(seq 17 21); do printf -- '- REV-%03d: RESOLVED — Party %d is called at once.\n\n' "$n" "$n"; done
+	} >"$project/specs/$id/review.md"
+}
+
 # A spec with requirements alone.
 rotate_keys() {
 	requirements 2026-12/14-rotate-keys "Rotate keys" 2

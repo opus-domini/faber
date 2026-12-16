@@ -179,6 +179,7 @@ export function Panel({
   children,
   id,
   head = "flex",
+  frame = "overflow-hidden rounded-lg border border-line bg-panel",
 }: {
   title: ReactNode;
   aside?: ReactNode;
@@ -187,13 +188,12 @@ export function Panel({
   // The display of the head, for a panel whose head another part repeats at
   // some widths.
   head?: string;
+  // The frame of the panel, for a panel that gives way to a screen of its own
+  // at some widths.
+  frame?: string;
 }) {
   return (
-    <section
-      className="overflow-hidden rounded-lg border border-line bg-panel"
-      aria-labelledby={id}
-      data-panel={id}
-    >
+    <section className={frame} aria-labelledby={id} data-panel={id}>
       <div
         className={`${head} min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2`}
       >

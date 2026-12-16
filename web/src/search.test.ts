@@ -41,4 +41,9 @@ describe("the query of a view", () => {
     expect(reviewSearch({ rv: 43, finding: "REV-002" })).toEqual({ rv: 43, finding: "REV-002" });
     expect(reviewSearch({ rv: "first", finding: 2 })).toEqual({});
   });
+
+  it("keeps the empty phase and action, which choose the entries outside the form", () => {
+    expect(evidenceSearch({ phase: "", action: "" })).toEqual({ phase: "", action: "" });
+    expect(evidenceSearch({ phase: 2, action: null })).toEqual({});
+  });
 });

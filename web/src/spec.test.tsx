@@ -111,7 +111,7 @@ describe("the Overview", () => {
     ).toEqual(["requirements", "plan", "review"]);
     expect(text('[data-overview-record="requirements"] [data-counted]')).toBe("2 criteria");
     expect(text('[data-overview-record="plan"] [data-counted]')).toBe(
-      "2 milestones · 6 items · 4 evidence entries",
+      "2 milestones · 6 items · 5 evidence entries",
     );
     expect(text('[data-overview-record="review"] [data-counted]')).toBe(
       "3 evaluations · 2 findings",
@@ -120,8 +120,9 @@ describe("the Overview", () => {
       [...document.querySelectorAll('[data-panel="overview-evidence"] [data-entry]')].map((e) =>
         e.getAttribute("data-entry"),
       ),
-    ).toEqual(["50", "48", "46", "44"]);
-    expect(text("#overview-all-entries")).toBe("All 4 entries");
+    ).toEqual(["51", "50", "48", "46"]);
+    expect(text('[data-entry="51"] [data-no-action]')).toBe("No action");
+    expect(text("#overview-all-entries")).toBe("All 5 entries");
   });
 
   it("leads each part to the view that holds it, and Back gives the focus back where it was", async () => {
@@ -391,6 +392,251 @@ describe("the Plan", () => {
   });
 });
 
+// parsed is markup as the page holds it once drawn, which writes some
+// characters another way than the server sent them.
+function parsed(html: string): string {
+  const holder = document.createElement("div");
+  holder.innerHTML = html;
+  return holder.innerHTML;
+}
+
+const ids = (selector: string, attribute: string) =>
+  [...document.querySelectorAll(selector)].map((e) => e.getAttribute(attribute));
+
+describe("the Trace", () => {
+  it("draws the chain of a criterion: its items with their entries, then each result apart", async () => {
+    open(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
+    await drawn();
+    expect(ids("[data-check]", "data-check")).toEqual(["M01.VAL01"]);
+    expect(ids('[data-check="M01.VAL01"] [data-item-entry]', "data-item-entry")).toEqual([
+      "44",
+      "46",
+      "48",
+    ]);
+    expect(ids("[data-judgement]", "data-result")).toEqual(["PASS", "PASS"]);
+    expect(ids("[data-judgement] [data-verdict]", "data-verdict")).toEqual([
+      "CHANGES_REQUESTED",
+      "APPROVED",
+    ]);
+    expect(one('[data-judgement="2"]').querySelector("[data-latest]")).not.toBeNull();
+    expect(document.querySelectorAll("[data-step=reviews] [data-item-entry]")).toHaveLength(0);
+    expect(document.querySelectorAll("[data-step=plan] [data-judgement]")).toHaveLength(0);
+    expect([...document.querySelectorAll("[data-steps] li")].map((s) => s.textContent)).toEqual([
+      "CriterionAC-01requirements.md",
+      "Checked by the plan1 itemM01.VAL01",
+      "Evidence3 evidence entries1 reopening",
+      "Judged by the reviewPASSin 2 of 3 evaluations",
+    ]);
+  });
+
+  it("lets the keyboard reach the criterion, each item and its entries, then each result, each leading to its line", async () => {
+    open(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
+    await drawn();
+    const links = [...document.querySelectorAll<HTMLAnchorElement>("[data-chain] a[href]")];
+    const stops = links
+      .map((a) =>
+        a.id === "trace-criterion"
+          ? "criterion"
+          : a.id.startsWith("trace-check-")
+            ? "item"
+            : a.closest("[data-item-entry]")
+              ? `entry ${a.closest("[data-item-entry]")!.getAttribute("data-item-entry")}`
+              : a.id.startsWith("trace-result-")
+                ? "result"
+                : "",
+      )
+      .filter(Boolean);
+    expect(stops).toEqual([
+      "criterion",
+      "item",
+      "entry 44",
+      "entry 46",
+      "entry 48",
+      "result",
+      "result",
+    ]);
+    expect(one("#trace-criterion").getAttribute("href")).toBe(
+      `${at(goldens.expire, "/read/requirements")}?line=${goldens.expire.records.requirements.criteria[0]!.line}`,
+    );
+    expect(one("#trace-result-1").getAttribute("href")).toContain("/read/review?line=");
+  });
+
+  it("keeps the criteria that do not pass, and says when every one passes", async () => {
+    const earlier = copy(goldens.expire);
+    earlier.summary.latest = 0;
+    open(at(earlier, "/trace?filter=failing"), earlier);
+    await drawn();
+    expect(ids("[data-criterion]", "data-criterion")).toEqual(["AC-02"]);
+    expect(ids("[data-filter] [data-filter-count]", "data-filter-count")).toHaveLength(2);
+    expect([...document.querySelectorAll("[data-filter]")].map((f) => f.textContent)).toEqual([
+      "All2",
+      "Not passing1",
+    ]);
+    cleanup();
+    open(at(goldens.expire, "/trace?filter=failing"), goldens.expire);
+    await drawn();
+    expect(text("[data-none]")).toBe("Every criterion passes at the latest completed evaluation.");
+  });
+
+  it("says when no item declares a criterion and no evaluation judged it", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.requirements.criteria.push({
+      id: "AC-03",
+      text: "Given more, then more.",
+      line: 30,
+    });
+    open(at(spec, "/trace?ac=AC-03"), spec);
+    await drawn();
+    expect(text("[data-no-check]")).toBe("No item of the plan declares it.");
+    expect(text("[data-no-judgement]")).toBe("No evaluation judged it.");
+  });
+});
+
+describe("the Evidence", () => {
+  const counts = (by: string) =>
+    [...document.querySelectorAll(`[data-log-filter=${by}] a`)].map((a) => a.textContent);
+
+  it("counts every entry in each filter, the one outside the form under no phase and no action", async () => {
+    open(at(goldens.expire, "/evidence"), goldens.expire);
+    await drawn();
+    expect(counts("phase")).toEqual(["All5", "local3", "ci1", "No phase1"]);
+    expect(counts("action")).toEqual(["All5", "Completed3", "Reopened1", "No action1"]);
+    expect(ids("[data-log] [data-entry]", "data-entry")).toEqual(["44", "46", "48", "50", "51"]);
+  });
+
+  it("keeps the intersection of two choices, and clearing both restores the record order", async () => {
+    const { app } = open(at(goldens.expire, "/evidence"), goldens.expire);
+    await drawn();
+    fireEvent.click(one('[data-action="Reopened"]'));
+    await waitFor(() => expect(ids("[data-log] [data-entry]", "data-entry")).toEqual(["46"]));
+    expect(counts("phase")).toEqual(["All1", "local1", "ci0", "No phase0"]);
+    fireEvent.click(one('[data-phase="ci"]'));
+    await waitFor(() => expect(text("[data-none] p")).toBe("No entry holds both choices."));
+    fireEvent.click(one("[data-none] a"));
+    await waitFor(() =>
+      expect(ids("[data-log] [data-entry]", "data-entry")).toEqual(["44", "46", "48", "50", "51"]),
+    );
+    expect(app.router.state.location.search).toEqual({});
+  });
+
+  it("chooses the entries with no phase by the empty value of the address", async () => {
+    const { app } = open(at(goldens.expire, "/evidence"), goldens.expire);
+    await drawn();
+    fireEvent.click(one('[data-phase=""]'));
+    await waitFor(() => expect(ids("[data-log] [data-entry]", "data-entry")).toEqual(["51"]));
+    expect(app.router.state.location.search).toEqual({ phase: "" });
+    expect(app.router.state.location.href).toContain("phase=");
+  });
+
+  it("opens an entry whole beside the table, with each item it names leading to the Plan", async () => {
+    open(at(goldens.expire, "/evidence?entry=48"), goldens.expire);
+    await drawn();
+    expect(one('[data-entry="48"]').hasAttribute("data-chosen")).toBe(true);
+    expect(
+      [...document.querySelectorAll("[data-entry-items] a")].map((a) => a.getAttribute("href")),
+    ).toEqual([
+      `${at(goldens.expire, "/plan")}?m=M01&item=M01.VAL01`,
+      `${at(goldens.expire, "/plan")}?m=M01&item=M01.CLOSE01`,
+    ]);
+    expect(text("[data-entry-whole]")).toBe("TestSweepReleases passed on CI");
+    expect(ids("[data-earlier] [data-earlier-entry]", "data-earlier-entry")).toEqual(["46", "44"]);
+  });
+
+  it("shows an entry outside the form as written, naming no item", async () => {
+    open(at(goldens.expire, "/evidence?entry=51"), goldens.expire);
+    await drawn();
+    expect(text("[data-entry-detail] [data-no-action]")).toBe("No action");
+    expect(text("[data-no-items]")).toBe("This entry names no item.");
+    expect(text("#evidence-text")).toBe("As written");
+    expect(text("[data-entry-whole]")).toBe(
+      "2026-12-15 · A note written by hand, outside the form",
+    );
+  });
+});
+
+describe("the Review", () => {
+  const rows = (group: string) => ids(`[data-group=${group}] [data-finding]`, "data-finding");
+
+  it("opens on the latest completed evaluation, with the findings open at it and those it resolved", async () => {
+    open(at(goldens.expire, "/review"), goldens.expire);
+    await drawn();
+    expect(one('[data-evaluation-line="43"]').hasAttribute("data-chosen")).toBe(true);
+    expect(rows("review-open")).toEqual(["REV-002"]);
+    expect(rows("review-resolved")).toEqual(["REV-001"]);
+    expect(text('[data-group=review-open] [data-finding="REV-002"]')).toContain(
+      "No later decision",
+    );
+    expect(document.querySelector("[data-not-latest]")).toBeNull();
+  });
+
+  it("says of each finding an earlier evaluation left open what a later one decided of it", async () => {
+    open(at(goldens.expire, "/review?rv=2"), goldens.expire);
+    await drawn();
+    expect(rows("review-open")).toEqual(["REV-001", "REV-002"]);
+    expect(
+      [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
+        (row) => row.lastElementChild?.textContent,
+      ),
+    ).toEqual(["RESOLVED in evaluation 2", "PARTIAL in evaluation 2"]);
+    expect(text("[data-group=review-resolved] p")).toBe("This evaluation resolved no finding.");
+    expect(one("#review-latest").getAttribute("href")).toBe(
+      `${at(goldens.expire, "/review")}?rv=43`,
+    );
+  });
+
+  it("lists the results that do not pass with their explanation, and the passes behind their count", async () => {
+    open(at(goldens.expire, "/review?rv=2"), goldens.expire);
+    await drawn();
+    expect(ids("[data-tally]", "data-tally")).toEqual(["PASS", "FAIL"]);
+    expect(ids("[data-not-passing] [data-criterion-result]", "data-criterion-result")).toEqual([
+      "AC-02",
+    ]);
+    expect(document.querySelector("[data-passes]")).toBeNull();
+    const toggle = one("#review-passes");
+    expect(toggle.textContent).toBe("Show the 1 that pass");
+    fireEvent.click(toggle);
+    expect(ids("[data-passes] [data-criterion-result]", "data-criterion-result")).toEqual([
+      "AC-01",
+    ]);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("opens a finding with its passage as written and the decision of the evaluation", async () => {
+    open(at(goldens.expire, "/review?rv=43&finding=REV-001"), goldens.expire);
+    await drawn();
+    const detail = one('[data-finding-detail="REV-001"]');
+    expect(detail.querySelector("[data-passage]")!.innerHTML).toBe(
+      parsed(goldens.expire.records.review.findings[0]!.passage.html),
+    );
+    expect(detail.querySelector("[data-decision]")?.textContent).toContain("RESOLVED");
+    expect(
+      one('[data-group=review-resolved] [data-finding="REV-001"]').getAttribute("aria-expanded"),
+    ).toBe("true");
+  });
+});
+
+describe("the open findings of the Review", () => {
+  it("keep the decision that left a finding open, shown when the row opens", async () => {
+    open(at(goldens.expire, "/review?rv=43&finding=REV-002"), goldens.expire);
+    await drawn();
+    const detail = one('[data-finding-detail="REV-002"]');
+    expect(detail.closest("[data-group]")?.getAttribute("data-group")).toBe("review-open");
+    expect(detail.querySelector("[data-decision] [data-tone]")?.textContent).toBe("PARTIAL");
+  });
+
+  it("give at the last evaluation the decision that kept each one open", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations.pop();
+    open(at(spec, "/review"), spec);
+    await drawn();
+    expect(
+      [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
+        (row) => row.lastElementChild?.textContent,
+      ),
+    ).toEqual(["PARTIAL"]);
+  });
+});
+
 describe("the addresses", () => {
   it("name an item that does not exist in a notice, and keep the Plan", async () => {
     open(at(goldens.expire, "/plan?item=M99.TASK01"), goldens.expire);
@@ -420,8 +666,11 @@ describe("the addresses", () => {
     await drawn();
     expect(one('[data-evaluation-line="43"]').hasAttribute("data-chosen")).toBe(true);
     expect(
-      one('[data-panel="review-findings"] [data-finding="REV-002"]').hasAttribute("data-chosen"),
+      one('[data-group="review-open"] [data-finding="REV-002"]').hasAttribute("data-chosen"),
     ).toBe(true);
+    expect(one('[data-finding-detail="REV-002"] [data-passage]').innerHTML).toBe(
+      parsed(goldens.expire.records.review.findings[1]!.passage.html),
+    );
     expect(document.querySelector('[data-notice="missing"]')).toBeNull();
   });
 
