@@ -1,6 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
-import { isPlainClick, revealLater } from "../../place";
+import { isPlainClick, useNavigation } from "../../place";
 
 // The room the start of an opened finding takes under its row: its heading and
 // the first lines of its passage.
@@ -9,6 +9,7 @@ const findingStart = 160;
 // A row opens its finding in place. Keep the clicked link at the same
 // height when another finding above it closes.
 export function useFindingPosition(finding: string | undefined) {
+  const { revealLater } = useNavigation();
   const clicked = useRef<{ row: HTMLAnchorElement; top: number } | undefined>(undefined);
   const fromList = useLocation({ select: (location) => location.state.fromList });
   // A finding the address chose is brought to the top with the heading of its
@@ -31,7 +32,7 @@ export function useFindingPosition(finding: string | undefined) {
         row.getBoundingClientRect().bottom + findingStart - group.getBoundingClientRect().top;
       return needs <= room ? group : row;
     }, "start");
-  }, [finding, fromList]);
+  }, [finding, fromList, revealLater]);
   useLayoutEffect(() => {
     const was = clicked.current;
     clicked.current = undefined;

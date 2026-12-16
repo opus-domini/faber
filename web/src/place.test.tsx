@@ -1,7 +1,8 @@
 import { createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { followHistory, revealInColumn, revealLater, useReveal } from "./place";
+import { createNavigation, NavigationContext, useReveal } from "./place";
+import { keepFocus } from "./focus";
 
 const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 
@@ -13,6 +14,8 @@ function element(top: number): HTMLElement {
 }
 
 describe("the place of the reader", () => {
+  const { revealLater, revealInColumn } = createNavigation();
+
   afterEach(() => {
     document.body.innerHTML = "";
     vi.restoreAllMocks();
@@ -46,20 +49,26 @@ describe("the place of the reader", () => {
   it("leaves the page where the router puts it after Back and Forward, and reveals again after a new address", async () => {
     const history = createMemoryHistory({ initialEntries: ["/a"] });
     const router = createRouter({ routeTree: createRootRoute(), history });
-    const stop = followHistory(router);
+    const navigation = createNavigation();
+    const stop = keepFocus(router, navigation);
     const line = element(4000);
     const scroll = vi.spyOn(line, "scrollIntoView");
     history.push("/b");
     history.back();
-    revealLater(() => line, "start");
+    navigation.revealLater(() => line, "start");
     await frame();
     expect(scroll).not.toHaveBeenCalled();
+    const another = element(4000);
+    const otherScroll = vi.spyOn(another, "scrollIntoView");
+    createNavigation().revealLater(() => another, "start");
+    await frame();
+    expect(otherScroll).toHaveBeenCalledOnce();
     history.forward();
-    revealLater(() => line, "start");
+    navigation.revealLater(() => line, "start");
     await frame();
     expect(scroll).not.toHaveBeenCalled();
     history.push("/c");
-    revealLater(() => line, "start");
+    navigation.revealLater(() => line, "start");
     await frame();
     expect(scroll).toHaveBeenCalledOnce();
     stop();
@@ -67,6 +76,13 @@ describe("the place of the reader", () => {
 
   it("brings a row the view opened by itself only where its detail stands beside the list", async () => {
     function List({ opened }: { opened: boolean }) {
+      return (
+        <NavigationContext value={createNavigation()}>
+          <Row opened={opened} />
+        </NavigationContext>
+      );
+    }
+    function Row({ opened }: { opened: boolean }) {
       useReveal("row", "center", opened);
       return null;
     }

@@ -40,7 +40,7 @@ import {
   useClamp,
   useTitle,
 } from "../parts";
-import { revealInColumn, useReveal } from "../place";
+import { useNavigation, useReveal } from "../place";
 import { BackRow, useScreen } from "../screen";
 import { planAt, type PlanSearch } from "../search";
 import { inkClass, lookOf } from "../states";
@@ -216,10 +216,11 @@ function MilestoneLabel({ m }: { m: MilestoneRow }) {
 // The chosen one is brought into sight in its column.
 function Index({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
+  const { revealInColumn } = useNavigation();
   const rows = milestoneRows(chosen.spec, l);
   useEffect(
     () => revealInColumn(() => document.getElementById(`plan-m-${chosen.milestone}`)),
-    [chosen.milestone],
+    [chosen.milestone, revealInColumn],
   );
   return (
     <Panel title={l.milestones} id="plan-milestones" aside={rows.length - 1}>

@@ -8,8 +8,6 @@ import { serve } from "./test-serve";
 
 afterEach(cleanup);
 
-// Each test file has modules of its own, so this list starts with no spec
-// opened before it.
 describe("the row of the list", () => {
   it("is chosen for the spec the reader opened last, once the reader comes back", async () => {
     const id = "2026-12/14-rotate-keys";
@@ -18,7 +16,7 @@ describe("the row of the list", () => {
       "/api/specs": { specs: listed },
       [`/api/specs/${id}`]: { ...copy(goldens.rotate), id, title: "Rotate keys" },
     });
-    render(<Interface app={createApp(createMemoryHistory({ initialEntries: ["/"] }))} />);
+    render(<Interface app={createApp(createMemoryHistory({ initialEntries: ["/?q=rotate"] }))} />);
     await screen.findByRole("heading", { level: 1, name: "Specs" });
     expect(document.querySelectorAll("[data-spec][data-chosen]")).toHaveLength(0);
     fireEvent.click(screen.getByText("Rotate keys"));
@@ -30,5 +28,13 @@ describe("the row of the list", () => {
         row.getAttribute("data-spec"),
       ),
     ).toEqual([id]);
+    cleanup();
+
+    // A fresh router has neither the last highlighted row nor its filter.
+    render(<Interface app={createApp(createMemoryHistory({ initialEntries: ["/"] }))} />);
+    await screen.findByRole("heading", { level: 1, name: "Specs" });
+    expect(document.querySelector("[data-spec][data-chosen]")).toBeNull();
+    expect(screen.getByRole("link", { name: "Faber" }).getAttribute("href")).toBe("/");
+    expect(screen.getAllByRole("listitem")).toHaveLength(listed.length);
   });
 });
