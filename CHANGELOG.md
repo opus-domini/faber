@@ -1,5 +1,100 @@
 # Changelog
 
+## [0.4.3](https://github.com/opus-domini/faber/compare/v0.4.2...v0.4.3) (2026-12-16)
+
+
+### Features
+
+* **preview:** render a spec as one interactive offline page ([f7269d7](https://github.com/opus-domini/faber/commit/f7269d78045917b1b9824a5ab88c264f4b53f40c))
+* **skills:** use preview render for existing engineering records ([1e1e60f](https://github.com/opus-domini/faber/commit/1e1e60f6b5007fe3da9d4a421d96ddb666cf36cf))
+* **ui:** list the specs of a project ([ae6dd65](https://github.com/opus-domini/faber/commit/ae6dd6523c82be1625f82b55c73549bab57fe81d))
+* **ui:** read one spec: the frame, the Overview, Read and Sources ([58d69eb](https://github.com/opus-domini/faber/commit/58d69ebb60050fb45fb2e0b2708ce78ca0c9a7a9))
+* **ui:** serve the specs on loopback in place of the snapshot ([f14c8c9](https://github.com/opus-domini/faber/commit/f14c8c9dbfe9aff6a5a9abef86a47548ad7d2b77))
+* **ui:** the interface as a whole: states, selection, keyboard and phones ([e7fb2e7](https://github.com/opus-domini/faber/commit/e7fb2e7308890c1a281fc24ad21fb1196405b5d5))
+* **ui:** the Plan at every width: the checklist, the item and its history ([b179f35](https://github.com/opus-domini/faber/commit/b179f35265a63183874a3ed65ba20be1a0e36f9d))
+* **ui:** the Trace, the Evidence and the Review at every width ([e9c18c7](https://github.com/opus-domini/faber/commit/e9c18c71988465eb224df25e56825408991b4512))
+
+
+### Bug Fixes
+
+* **portal:** let faber docs serve answer its own host alone and only read ([c5b6f0f](https://github.com/opus-domini/faber/commit/c5b6f0f6e43f81524555955b1b13482cccb64a1d))
+* **release:** carry the license notices of the Go code the binary links ([04b41a6](https://github.com/opus-domini/faber/commit/04b41a6951a89f491311e61b36e598a069194b5e))
+* **release:** list the modules of a release without its bundle ([0e88549](https://github.com/opus-domini/faber/commit/0e88549fa8bffc6f38e830be30a98358bb005f37))
+* **review:** answer 404 to an API address with a dot segment (REV-006) ([38c4262](https://github.com/opus-domini/faber/commit/38c426238759a64b318c26a27f08caead53b927a))
+* **review:** carry the notices of the code the interface holds (REV-007) ([6576b18](https://github.com/opus-domini/faber/commit/6576b187d83b86c3a3628596962613139f2eb807))
+* **review:** drop the title branch no heading reaches and test headings written with tabs (REV-030) ([a410c42](https://github.com/opus-domini/faber/commit/a410c428209b058239b5e91cf525102c2e4bd549))
+* **review:** follow the chosen item with the focus and keep a title as written (REV-025, REV-026) ([d3edd24](https://github.com/opus-domini/faber/commit/d3edd24db289a915f683935c0dc8dea6a2433a97))
+* **review:** give every selection the blue ink of FR-21 (REV-013) ([09cd490](https://github.com/opus-domini/faber/commit/09cd49071321f81a5bfdd5ed5a91d1b1ab98249a))
+* **review:** give the preview, the snapshot and the mockup one name each (REV-019, REV-021) ([924783c](https://github.com/opus-domini/faber/commit/924783c43e1d2eae1d9e7499ff94a43e282e39d3))
+* **review:** keep the focus ring off the text and scroll after a passage is measured (REV-029, REV-031) ([cf73ac7](https://github.com/opus-domini/faber/commit/cf73ac73b1c588638afc684b01fd7ce90bb84929))
+* **review:** keep the notice of an address that names no view through a locked Overview (REV-010) ([0d8601a](https://github.com/opus-domini/faber/commit/0d8601af01cce578b4e7b57440dc975e54fee1e1))
+* **review:** keep the page when the server stops (REV-001, REV-002, REV-003) ([51f53e2](https://github.com/opus-domini/faber/commit/51f53e2aa20f7c190a4ac7a6fab93cf29aec47b2))
+* **review:** keep the passage of each finding and the title of a record (REV-009, REV-012) ([0f97778](https://github.com/opus-domini/faber/commit/0f97778ca2f1091628af57d15a8735160fc26fe6))
+* **review:** let the blue ground alone mark a selection (REV-008) ([635eab3](https://github.com/opus-domini/faber/commit/635eab33dbab4d1b11e16fc4dc46b653beda72fa))
+* **review:** one control to read again, which keeps the focus (REV-015, REV-016) ([7b3da70](https://github.com/opus-domini/faber/commit/7b3da70ad44f446da99bfbc40b342f9bd26e88b2))
+* **review:** open the nearest view for an address that names none (REV-005) ([47341c7](https://github.com/opus-domini/faber/commit/47341c79291248cc0ca60c8baf469d5cdc8ebd50))
+* **review:** preserve evidence fields and track evaluation completeness ([43042fd](https://github.com/opus-domini/faber/commit/43042fd6212b573326fbb1aabd97966bb7fd0cdf))
+* **review:** preserve snapshot fidelity and keyboard navigation ([36e634d](https://github.com/opus-domini/faber/commit/36e634d3e74e9180f998bd1eecd4c20b18d21d0f))
+* **review:** put the comment of read back above it (REV-012) ([bdb4e75](https://github.com/opus-domini/faber/commit/bdb4e75302033f36c7c912ac7fcf691b2d603d24))
+* **review:** read again a page whose first reading failed (REV-011) ([9ce30b7](https://github.com/opus-domini/faber/commit/9ce30b770147a4285f0e1916808f809dc7c68d06))
+* **review:** read the facts alone again on a page that has them, as the window does (REV-017) ([9494c95](https://github.com/opus-domini/faber/commit/9494c951b10c186ba22506f7b5dc8b577093f390))
+* **review:** read the snapshot as its records were written (REV-009, REV-011 to REV-018) ([fe541b5](https://github.com/opus-domini/faber/commit/fe541b5d683e67bbca162bdbf49bdce53e134fa2))
+* **review:** say that make build-go embeds the bundle already built (REV-004) ([5fd61b9](https://github.com/opus-domini/faber/commit/5fd61b9241f6595b7323b4427e03e3c75f19df8c))
+* **review:** wait for another writer before failing a write (REV-010) ([0645395](https://github.com/opus-domini/faber/commit/06453958d781345add21f195c177dd99a8f3d5f0))
+
+
+### Refactors
+
+* **spec:** expose inspected passages and verify workspace ownership ([63c4a45](https://github.com/opus-domini/faber/commit/63c4a45f0e383b555c02f8a9ec7bb99bde3d1dd3))
+
+
+### Build
+
+* **deps:** move golangci-lint to v2.16.0 ([2d799c5](https://github.com/opus-domini/faber/commit/2d799c57ce501a7d1133412566dd900b1df39f6e))
+* **deps:** move govulncheck to v1.11.0 ([3d1ac0f](https://github.com/opus-domini/faber/commit/3d1ac0f3e6c13acd78602edeff00a8200f749a92))
+* **deps:** move release-please-action to v5.0.3 ([1d8e565](https://github.com/opus-domini/faber/commit/1d8e565ad690eabfca191901933849dd2a960f90))
+* **ui:** build the interface with Vite+ and pin its supply chain ([08b839d](https://github.com/opus-domini/faber/commit/08b839d8878f5557ed37aa7b24ff3e2cb90cb501))
+
+
+### CI
+
+* install agent-browser without its install script ([1935604](https://github.com/opus-domini/faber/commit/1935604354694e1f5bad50754639fb4c897aaadc))
+* read the interface in the stable Chrome of the day ([09f4baa](https://github.com/opus-domini/faber/commit/09f4baa571ae366d981ab182fa8e98e5a41ce4ae))
+* read the snapshot in a browser on every pull request ([3bb0c3a](https://github.com/opus-domini/faber/commit/3bb0c3ae6b82c36715344feccb907765bd0def3c))
+
+
+### Documentation
+
+* **adr:** accept ADR 0011 (REV-020) ([04067d4](https://github.com/opus-domini/faber/commit/04067d4498a3ad6b12845e03045fd847c5d7e673))
+* follow a spec in the interface of faber ui ([4b220c9](https://github.com/opus-domini/faber/commit/4b220c9a8df1a0311dff05d24a467932a4d77e6a))
+* **plan:** count the three lines that 14086a0 reworded ([eb46571](https://github.com/opus-domini/faber/commit/eb46571bb969056b5291ac7132eae67cb7bafe6c))
+* **plan:** record the fixes of the fourth review ([276cb78](https://github.com/opus-domini/faber/commit/276cb78a490c0e71dd7acbad6b6771193ad23aa6))
+* **plan:** record the fixes of the second review ([8441524](https://github.com/opus-domini/faber/commit/8441524930197e3495e2ec97113900bb8c7fed24))
+* **plan:** record the fixes of the third review (REV-027) ([f3b014d](https://github.com/opus-domini/faber/commit/f3b014d555b9a75894d3d35cefc6e140bbf1162b))
+* **preview:** explain snapshot scope and record local verification ([29ed59e](https://github.com/opus-domini/faber/commit/29ed59ecefc18dc1fa9d6b9a3fbfe8574e3304fa))
+* **reference:** say what the title of the page leaves out (REV-028) ([4843e38](https://github.com/opus-domini/faber/commit/4843e38f8e8bb23554fd0be527e7c31fe21993b7))
+* **reference:** state the write lock once and what record keeps (REV-010, REV-021, REV-026) ([72dc768](https://github.com/opus-domini/faber/commit/72dc7680715530c40fd959fbcb88f05f24b91980))
+* **releasing:** name the two checks the ruleset requires ([164d559](https://github.com/opus-domini/faber/commit/164d5592e535284fed2424513110aebe2e2bf552))
+* **review:** record preview fixes and approved re-evaluation ([3023c77](https://github.com/opus-domini/faber/commit/3023c771c6f1103cf0fc6913b34d05fdd42a0e4b))
+* **review:** record the independent re-evaluation of 69a869e ([7a22364](https://github.com/opus-domini/faber/commit/7a223642e4b301b28aa6aace629872d54ce0c651))
+* **review:** record the independent re-evaluation of 79781b9 ([0bf53ea](https://github.com/opus-domini/faber/commit/0bf53ea971679193dd261b16253e0acc26d929a1))
+* **review:** record the independent re-evaluation of 8fc6872 ([77e8867](https://github.com/opus-domini/faber/commit/77e8867ec2d2d05957133c52692354f163e61a1e))
+* **review:** record the independent review of a55d3f2 ([00527a0](https://github.com/opus-domini/faber/commit/00527a0d600464c10479689c728364df29b2726b))
+* **review:** say when go build lacks the interface (REV-004) ([1970013](https://github.com/opus-domini/faber/commit/1970013153a1bb536b609bfc9ff2e4f8b0369adc))
+* say how the interface reads again and what a failed reading keeps ([b9eb8b5](https://github.com/opus-domini/faber/commit/b9eb8b57d3b8488d86ce5986dc1874ca4d2ee1b5))
+* **spec:** define the interface that serves a spec ([5706c3a](https://github.com/opus-domini/faber/commit/5706c3a93ff9d99533793f377c9bc3f493fdeec7))
+* **spec:** define the offline view of an engineering initiative ([ac6a2e4](https://github.com/opus-domini/faber/commit/ac6a2e4ec5057f4a631c7cc3edf6adef20b3e85a))
+* **spec:** plan the interface that serves a spec ([5fb5294](https://github.com/opus-domini/faber/commit/5fb5294bace55e9ee78e24aa3e10ffcdcb1823dd))
+* **spec:** re-evaluate the interface after the fix of REV-017 ([df63f06](https://github.com/opus-domini/faber/commit/df63f06c9885d226e34bfba8a2e39789180a7360))
+* **spec:** re-evaluate the interface after the fix of REV-018 ([ea18d60](https://github.com/opus-domini/faber/commit/ea18d60d80208235c7079468efd5eaf498d3f768))
+* **spec:** re-evaluate the interface after the fixes ([d13b416](https://github.com/opus-domini/faber/commit/d13b416913bfc6dd0391c97a7ea96799f5091abb))
+* **spec:** re-evaluate the interface after the second fixes ([8b7f0a2](https://github.com/opus-domini/faber/commit/8b7f0a2c8423ba40b352df035ac92a8d6a48ecfc))
+* **spec:** re-evaluate the interface after the third fixes ([294b103](https://github.com/opus-domini/faber/commit/294b103759ab2cc554dd2be230f4f3d686abcf71))
+* **spec:** record the checks of the pull request and the ruleset ([4983017](https://github.com/opus-domini/faber/commit/49830172f688fa91f3b2af153cf314b6b0a2ab26))
+* **spec:** record the final validation of the interface ([547fced](https://github.com/opus-domini/faber/commit/547fced82ad6318e6b3a6a260aab467d2b19083f))
+* **spec:** review the interface that serves a spec ([8d0093b](https://github.com/opus-domini/faber/commit/8d0093b163853a00c7fd766ace225d701b1f2f91))
+* **spec:** say spec in the records of the snapshot (REV-022) ([c2004b3](https://github.com/opus-domini/faber/commit/c2004b360d7c543d501476ce13ce2e0ad85238d5))
+
 ## [0.4.2](https://github.com/opus-domini/faber/compare/v0.4.1...v0.4.2) (2026-12-15)
 
 This release highlights shell sessions and every option of a shell command in the portal, and moves goldmark to v2.2.0.
