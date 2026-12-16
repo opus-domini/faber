@@ -690,3 +690,152 @@ This approval is for integration after the pull request checks. It authorizes no
 - AC-31: PASS — Built by `make build`, `dc145db` gives 12,402,848 bytes and `164d559` gives 11,911,328 bytes: +491,520, under 2,000,000.
 - AC-32: DEFERRED — The suite passes locally at 1440 and 360 px, and each of the three browser mutations above failed the check it names. Deferred to the pull request phase. It is complete when `Interface in a browser` passes on the pull request and the ruleset of `main` requires it, a change of settings that needs the owner.
 - AC-33: PASS — `outage` passes. It now also restarts the server on the page of a spec never read and asserts that a `focus` draws the Overview without a reload. Taking the focus away from `ReadAgain` fails it.
+
+## Re-evaluation (2026-12-16)
+
+> Phase: local
+> Revision: 96a5fc4
+> Verdict: APPROVED
+
+### Independent verification
+
+A reviewer who wrote none of these changes evaluated `96a5fc4`. REV-015 and REV-016 are resolved, and each fix has a check that fails when the fix is taken away. REV-014 stays open: fixing it rewrites local history, which waits for the owner's decision. No criterion fails. AC-32 stays deferred to the pull request.
+
+One new MINOR finding is open. The bar of a spec now runs the routes again when Read again is pressed. So a reading that locks the view in place leads to the entry of the spec, while the same reading on the focus of the window keeps the view (REV-017). It does not block approval for integration.
+
+**Scope.**
+
+- The range is `git diff dc145db..96a5fc4`: three commits, 9 files, +244 and −44 lines.
+  - 11eb5ed adds two sentences to `docs/reference/cli.md`.
+  - 68327e3 commits the second re-evaluation of this record and nothing else.
+  - 96a5fc4 changes `scripts/test-ui.sh` and six files of `web/src/`.
+- I read every diff and checked each against the text of REV-014 to REV-016, and against FR-07, FR-13, FR-22, FR-25, FR-28, NFR-07, AC-08, AC-24, AC-26, AC-27 and AC-33.
+- No Go file, manifest, lockfile or skill changed. `git diff --check dc145db..96a5fc4` exited 0.
+- The four final checks of the plan (L630 to L633) are still open.
+
+**Isolation.** The checkout was clean at `96a5fc4` before the checks. Every command ran in a detached sibling worktree at `../.worktrees/faber/reeval3-96a5fc4`. Each mutation was restored from a saved copy, and `git status --porcelain` in the worktree was empty after each one and at the end. The `make build` after the mutations gave the same script, `index-CGlLDKgF.js`, as the first build. I stopped the lab servers by their PIDs, closed the browser session and removed the worktree. The only file this evaluation changed in the checkout is this record.
+
+| Command (worktree unless stated) | Exit | Observed |
+|---|---|---|
+| `mise exec -- make ci-full` | 0 | Go coverage 92.6% (minimum 75). `vp check`: 62 files formatted, 58 linted, no warning or type error. Web tests: 16 files, 185 tests. Web coverage 96.69 / 90.25 / 95.58 / 96.55. `docs-check`, `self-check`, `test-upgrade` and `govulncheck` ("No vulnerabilities found") passed. Its `make build` gave one script (448,561 bytes) and one sheet. `bin/faber` is 12,402,848 bytes. |
+| `mise exec -- make test-ui` | 0 | "The interface passed 29 checks in a browser." |
+| `git ls-tree <commit> scripts/test-ui.sh`, in the checkout | 0 | 100644 at 34a02a6 and 61b962c. 100755 at dc145db, 11eb5ed, 68327e3 and 96a5fc4 (REV-014). |
+
+Mutations, each restored byte for byte:
+
+| Mutation | Check | Exit | Observed |
+|---|---|---|---|
+| `ReadAgain` without its `requestAnimationFrame` that gives the focus back | `vp test run src/spec.test.tsx src/app.test.tsx`, then `CHECK=outage make test-ui` | 1, 2 | "keeps the focus on the control to read again of a spec whose first reading failed" fails with "expected '' to be 'read-again'", then "Waited in vain: Read again on a page that fails again keeps the focus on its control". |
+| the bar of the list without `ReadAgain` | `vp test run src/app.test.tsx`, then `CHECK=outage make test-ui` | 1, 2 | "keeps its rows under one notice when a later reading fails…" finds no button "Read again", then "The list keeps its rows under the notice, with the control to read again" fails. |
+| `ReadAgain` without `client.invalidateQueries()` | `CHECK=read_again make test-ui` | 2 | "Waited in vain: The row shows the mark". The routes alone do not read a spec already read again. |
+| `ReadingFailed` without `attend` | `vp test run src/spec.test.tsx src/app.test.tsx` | 1 | "reads a spec whose first reading failed again when the window gets the attention back" fails. |
+
+Lab work. The binary of the worktree served two scratch projects built with `scripts/ui-specs.sh`:
+
+- one in `en`: busy orders, rotate keys, the dense plan, the evening waitlist and a third spec with requirements alone;
+- one in `pt-BR`: busy orders, rotate keys and a third spec.
+
+I used `agent-browser` at 1366 × 768, 1440 × 900 and 360 × 640.
+
+- **AC-08 through the new control.**
+  - I opened `…/15-check-busy-orders/plan?m=M02&item=M02.TASK04` and focused `#read-again`. I marked the item with `faber plan record` and pressed Enter.
+  - The row showed the mark, and the time moved. The address and `history.length` stayed the same, and `window.kept` survived.
+  - The focus stayed on `#read-again` and matched `:focus-visible`. `aria-busy` was back to `false`.
+  - The page asked `/api/specs/<id>` and `/api/project` once each, so the routes run again but read nothing twice.
+  - I scrolled the page by 30 px, chose another item, marked it, and pressed Read again. The page stayed at 30 px, and the focus stayed on the chosen row. Running the routes again did not move the scroll.
+- **The list under its notice (REV-016).**
+  - With the list read and the server stopped, a `focus` brought the notice naming `faber ui --port <P>` above the 5 rows. The bar now holds `#read-again`.
+  - Enter on it kept the notice, the rows and the focus with its ring.
+  - With the server back on the same port, Enter took the notice away. The focus stayed on the control, and the page asked `/api/project` and `/api/specs` once each.
+- **The page of a spec never read (REV-015).**
+  - With the server stopped, a row of the third spec gave its failed page. Enter on `#read-again` kept the notice and left the focus on the one `#read-again` of the page, with its ring.
+  - Two more presses gave the same result. `window.kept` survived throughout.
+  - With the server back, Enter drew the Overview without the notice. The focus was on the control of the bar of the spec, and the page asked `/api/project` and the spec once each.
+  - With the server stopped, one press asked `/api/project` twice and the spec once. The extra request fails like the others and changes nothing on the page.
+- **Portuguese and a phone, at 360 × 640.**
+  - In the `pt-BR` project, the control of the list reads "Ler de novo" as its name and its title. It measures 44 × 44 inside the screen, and the page has a `scrollWidth` of 360.
+  - Tab goes from the brand to Read again, with its ring, then to "Tema".
+  - With the server stopped, the notice reads "O servidor não responde. Rode faber ui --port <P> de novo e leia outra vez." on the list and on the failed page of the third spec. On that page, Enter kept the focus on "Ler de novo", visible and inside the screen.
+  - With the server back, Enter drew the spec with the focus on its "Ler de novo", and the `scrollWidth` stayed 360.
+- **When the focus is not on the control.** A press made while the focus is on the body, as a click does in a browser that does not focus a button on click, also leaves the focus on `#read-again`. The code checks only that the focus fell to the body, not that the control held it. The focus lands on the control just pressed, so I record no finding.
+- **A reading that locks the view in place.** This is REV-017.
+
+This verdict covers `96a5fc4`, verified locally. Remote CI, the ruleset, the merge and release 0.4.3 were outside it. No version moved, so I did not re-run `make versions-check` or `npm audit`. I did not rebuild `164d559`. Chromium was the only browser.
+
+### Previous findings
+
+- REV-014: OPEN — `git ls-tree` still gives `scripts/test-ui.sh` the mode 100644 at 34a02a6 and 61b962c, so `make test-ui` cannot run at either commit. The tip has 100755. The commits are still local. Fixing them rewrites local history, which waits for the owner's decision. Squashing the branch on merge would also settle it. It does not block approval.
+- REV-015: RESOLVED — `ReadAgain` (`web/src/parts.tsx:248`) awaits the queries and the routes. In the next frame it gives the focus to `#read-again` when the focus fell to the body.
+  - The new unit test of `spec.test.tsx` presses the control on a failed page twice, once failing and once succeeding, and asserts the focus each time.
+  - `outage` gains a third spec and presses the control by keyboard, with the server stopped and then running.
+  - Both fail without the refocus. In the lab the focus stayed visible after each press, at 1440 × 900 and at 360 × 640, in both languages.
+  - The condition is broader than the remedy proposed (see the lab), with no harm I could find.
+- REV-016: RESOLVED — The bar of the list draws the same `ReadAgain` (`web/src/routes/index.tsx:58`).
+  - `app.test.tsx` now takes the notice away by that control.
+  - `outage` asserts the control under the notice.
+  - Both fail without it. In the lab it read the list again by keyboard, and in the `pt-BR` project it reads "Ler de novo".
+  - Only failed pages attend to the focus of the window. The list and a spec already read still read again on focus through their queries, and `read_again` and `outage` still pass.
+
+### REV-017: Read again now leaves a view that its reading locks, and a reading on the focus of the window does not [MINOR]
+
+- **Source.**
+  - 96a5fc4 puts `ReadAgain` in the bar of a spec (`web/src/frame.tsx:114`). Its press runs `router.invalidate()` after the queries (`web/src/parts.tsx:263-271`).
+  - That runs the `beforeLoad` of the view again. When the new facts lock the view, `guard` (`web/src/frame.tsx:41-57`) throws a redirect to the entry of the spec, with `replace: true`.
+  - A reading on the focus of the window refetches the queries alone, as the control of the bar did at dc145db (`client.invalidateQueries()`). It runs no `guard`.
+- **Proof.** In the lab at 1366 × 768, on `/specs/2026-12/15-check-busy-orders/plan?m=M02&item=M02.TASK04`:
+  1. I took the format marker out of `plan.md` and pressed Read again by keyboard. The page went to `/specs/2026-12/15-check-busy-orders`, the Overview, with the notice of the locks and the focus on its title. The milestone and the item left the address. The redirect replaces the history entry, so Back cannot return to them.
+  2. With the marker back, I opened the same address again and took the marker out again. Then I gave the window the focus after a second. The address kept `/plan?m=M02&item=M02.TASK04`. The notice of the locks named Plan, Trace and Evidence, and the Plan showed no checklist.
+  3. With the marker back and another focus, the Plan drew with M02 and M02.TASK04 chosen.
+- **Impact.**
+  - FR-07 says that reading again keeps the view, the selection and the filters. `docs/reference/cli.md` and `docs/workflow/lifecycle.md` describe the control and the focus as the same reading.
+  - The two readings now differ when a reading locks the view in place. That happens after a hand edit that drops a marker, or after a `git checkout` to a branch where the record is absent, a case section 9 of the requirements names.
+  - After the control, a reader who restores the file finds the Overview, not the choice they had. After the focus, they find their choice.
+  - FR-22 sends an address that names a locked view to the entry, so the control can be read as right and the focus as wrong. No record decides this case, and no test covers either reading.
+  - AC-08 still holds. A mark that `faber plan record` writes keeps every record recognized.
+- **Remedy.** Choose one behavior for both readings, and cover it with a test. Either:
+  - keep the view in both: the bar of a spec already read reads its queries alone, as at dc145db, and only a page whose first reading failed runs its routes again;
+  - or lead to the entry in both, and say in FR-07 and in the two documents that a reading that locks the view leads to the entry.
+
+### Recommended next steps
+
+1. Fix REV-017 on this branch, or have the owner choose the behavior and record it. Decide REV-014 before the push. Neither blocks this approval.
+2. Open the pull request. AC-32 is complete when `Interface in a browser` passes on it and the ruleset of `main` requires that check, a change of settings that needs the owner.
+3. Run `faber-docs` after the merge. Write the notes of release 0.4.3 with the owner's word.
+
+This approval is for integration after the pull request checks. It authorizes no merge and no publication.
+
+### Acceptance criteria
+
+- AC-01: PASS — The range changes no Go file. `TestUIServesUntilInterrupted` passed in `make ci-full` at `96a5fc4`.
+- AC-02: PASS — `TestUIRefusesBeforeListening` and the tests of the refusals of `faber ui` passed in `make ci-full`. No code of the command changed.
+- AC-03: PASS — `TestAPIRefusesPathsOutsideSpecs`, `TestServerAnswersLoopbackHostsAlone`, `TestServerRefusesEveryOtherMethod`, `TestServerGrantsNoOtherOrigin` and the non-loopback dial of `TestUIServesUntilInterrupted` passed in `make ci-full`. The server is unchanged since the first re-evaluation probed it.
+- AC-04: PASS — `TestServingWritesNothing` passes. `git status --porcelain` of the worktree stayed empty after the suite, the mutations, the builds and the lab, whose projects lay outside it.
+- AC-05: PASS — `TestUIRefusesWithoutInterface` passed in `make ci-full`. The range changes neither the embedding nor the `Makefile`.
+- AC-06: PASS — No commit of the range touches the command tree. The one document it changes, `docs/reference/cli.md`, does not name `faber preview render`.
+- AC-07: PASS — `TestAPIAgreesWithStatus` passes. The range changes no answer of the API.
+- AC-08: PASS — `read_again` passes in `make test-ui` (exit 0) through the new control, and fails when the control skips the queries. In the lab, Enter on the control kept the view, the milestone, the item, the address, the history and the focus with its ring. It read each answer once. REV-017 covers a reading that locks the view, which this criterion does not name.
+- AC-09: PASS — `hostile` passes, and so does `TestRecordsStayInert` in `make ci-full`.
+- AC-10: PASS — `served` and the assertion of the policy after every check pass, `outage` included. The lab pages asked their own origin alone.
+- AC-11: PASS — `list`, `filter` and `empty_project` pass with the control in the bar of the list.
+- AC-12: PASS — `start`, `plan_start` and `views_start` pass.
+- AC-13: PASS — `overview` passes.
+- AC-14: PASS — `standing` passes.
+- AC-15: PASS — `addresses` passes.
+- AC-16: PASS — `read_record` passes.
+- AC-17: PASS — `dense` and `detail_screens` pass.
+- AC-18: PASS — `trace_chain` passes.
+- AC-19: PASS — `evidence_filters` passes.
+- AC-20: PASS — `review_groups` passes.
+- AC-21: PASS — The unit test of contrast passes in `make ci-full`, and `every_state_marks` passes in both themes.
+- AC-22: PASS — `one_selection` passes. The range does not touch the selection.
+- AC-23: PASS — `locks` passes.
+- AC-24: PASS — `phone_item` and `detail_screens` pass. In the lab at 360 × 640, the list and the failed page have a `scrollWidth` of 360, and their control measures 44 × 44 inside the screen.
+- AC-25: PASS — `sources` and `theme` pass.
+- AC-26: PASS — `language` passes, and `labels.test` keeps every key translated. In the lab the new control of the list and the control of the failed page read "Ler de novo" in the `pt-BR` project.
+- AC-27: PASS — `keyboard_path` passes at 1366 × 768 and 360 × 640. In the lab, Tab on the list goes from the brand to Read again, then to Theme, with a visible ring.
+- AC-28: PASS — In the fresh worktree, `make ci-full` compiled and tested every package before any bundle existed. Then `make build` gave 0, and `git status --porcelain` stayed empty. The range does not touch the build.
+- AC-29: PASS — `make web-check` passes inside `make ci-full`. Each of the three mutations I ran under `vp test run`, the command that `web-check` runs, failed a unit test.
+- AC-30: PASS — No dependency moved. `TestEveryWrittenVersionIsListed` and `TestEveryPinnedEntryOfThisRepositoryNamesItsSource` passed in `make ci-full`.
+- AC-31: PASS — Built by `make build`, `96a5fc4` gives 12,402,848 bytes. `164d559` gave 11,911,328 bytes in the first re-evaluation, so the binary is +491,520 bytes, under 2,000,000.
+- AC-32: DEFERRED — The suite passes locally at 1440 and 360 px, and each of the three browser mutations above failed the check it names. Deferred to the pull request phase. It is complete when `Interface in a browser` passes on the pull request and the ruleset of `main` requires it, a change of settings that needs the owner.
+- AC-33: PASS — `outage` passes. It now presses the control by keyboard on the failed page of a third spec, with the server stopped and then running, and asserts the notice, the focus and that the page never reloads. Taking the refocus or the control of the list away fails it. The lab confirmed it in both languages.
