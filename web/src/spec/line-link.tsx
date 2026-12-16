@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import type { RecordKind } from "../domain/facts";
+import type { SpecParams } from "./context";
 
 // LineLink leads to a line of a record in Read: the file and the line, or the
 // line alone where the record goes without saying.
@@ -10,8 +12,8 @@ export function LineLink({
   id,
   data,
 }: {
-  params: { month: string; day: string };
-  record: "requirements" | "research" | "plan" | "review";
+  params: SpecParams;
+  record: RecordKind;
   line: number;
   bare?: boolean;
   id?: string;

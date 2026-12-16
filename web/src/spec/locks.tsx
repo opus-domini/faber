@@ -1,3 +1,4 @@
+import { View } from "../components/layout";
 import type { Spec } from "../api.gen";
 import { Notice } from "../components/notice";
 import { locks, views, type Lock } from "../domain/facts";
@@ -70,11 +71,8 @@ export function LockNotice({ spec }: { spec: Spec }) {
 export function Locked({ title }: { title: string }) {
   const { data: spec } = useSpec();
   return (
-    <main className="space-y-4">
-      <h2 id="view-title" tabIndex={-1} className="sr-only">
-        {title}
-      </h2>
+    <View title={title}>
       <LockNotice spec={spec} />
-    </main>
+    </View>
   );
 }

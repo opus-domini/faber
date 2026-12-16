@@ -1,5 +1,5 @@
 import { Link, useSearch } from "@tanstack/react-router";
-import { pinned } from "../../components/layout";
+import { View, pinned } from "../../components/layout";
 import { Notice } from "../../components/notice";
 import { locks } from "../../domain/facts";
 import { fill, useLabels } from "../../i18n/labels";
@@ -30,10 +30,7 @@ export function Review() {
   );
   const chosen = { ...selected, params };
   return (
-    <main className="space-y-4">
-      <h2 id="view-title" tabIndex={-1} className="sr-only">
-        {l.review}
-      </h2>
+    <View title={l.review}>
       {missingEvaluation !== undefined && (
         <Notice data="missing">
           <Phrase label={l.noEvaluationAt} values={{ line: missingEvaluation }} />
@@ -76,6 +73,6 @@ export function Review() {
           <EvaluationView chosen={chosen} />
         </div>
       </div>
-    </main>
+    </View>
   );
 }
