@@ -1,0 +1,132 @@
+@layer components {
+  .spec-table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .spec-row > * {
+    border-top: 1px solid var(--color-line);
+    padding-block: 0.375rem;
+  }
+  .spec-name {
+    font-size: var(--text-table-title);
+  }
+  .spec-table button {
+    cursor: pointer;
+  }
+  .spec-row:has(a:focus-visible) {
+    background-color: var(--color-hover);
+  }
+  @variant desk {
+    .spec-table {
+      table-layout: fixed;
+    }
+    .spec-table thead {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .spec-table thead th:first-child {
+      border-top-left-radius: var(--radius-panel);
+    }
+    .spec-table thead th:last-child {
+      border-top-right-radius: var(--radius-panel);
+      width: 3.5rem;
+    }
+    .spec-table thead th:nth-child(2) {
+      width: 15%;
+    }
+    .spec-table thead th:nth-child(3) {
+      width: 12%;
+    }
+    .spec-table thead th:nth-child(4) {
+      width: 20%;
+    }
+    .spec-table thead th:nth-child(5) {
+      width: 17%;
+    }
+    .spec-table thead th:first-child,
+    .spec-name {
+      padding-left: 1.25rem;
+    }
+    .spec-row > :not(:last-child),
+    .spec-table thead th:not(:last-child) {
+      padding-right: 0.75rem;
+    }
+    .spec-milestones {
+      padding-left: 0.25rem;
+    }
+  }
+  @variant max-desk {
+    .spec-table,
+    .spec-table tbody,
+    .spec-details,
+    .spec-details td {
+      display: block;
+    }
+    .spec-table thead {
+      display: none;
+    }
+    .spec-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-areas:
+        "name name"
+        "date milestones"
+        "progress review";
+      align-items: center;
+      padding: 0.5rem 0.875rem 1rem;
+      gap: 0.5rem;
+      border-top: 1px solid var(--color-line);
+    }
+    .spec-row:first-child {
+      border-top: 0;
+    }
+    .spec-row > * {
+      border: 0;
+      padding: 0;
+    }
+    .spec-name {
+      grid-area: name;
+      padding-right: var(--spacing-target);
+    }
+    .spec-more {
+      grid-area: name;
+      align-self: start;
+      justify-self: end;
+    }
+    .spec-date {
+      grid-area: date;
+    }
+    .spec-milestones {
+      grid-area: milestones;
+      justify-self: end;
+      color: var(--color-muted);
+    }
+    .spec-progress {
+      grid-area: progress;
+    }
+    .spec-review {
+      grid-area: review;
+      justify-self: end;
+    }
+    .spec-review > div {
+      justify-content: end;
+    }
+    .spec-date,
+    .spec-milestones,
+    .spec-progress {
+      font-size: var(--text-table-status);
+    }
+  }
+}
+
+/* Keep the full status readable even in the narrowest table cells. */
+@layer utilities {
+  .spec-review [data-tone] {
+    font-size: var(--text-table-status);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    align-items: center;
+    padding: 0.25rem 0.5rem;
+  }
+}

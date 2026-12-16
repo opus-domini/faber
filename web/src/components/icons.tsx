@@ -48,6 +48,23 @@
 import type { ReactNode } from "react";
 
 const shapes = {
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="7" />
+      <path d="m16 16 5 5" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M7 3v4m10-4v4M3 10h18" />
+    </>
+  ),
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
+  "arrow-down": <path d="M12 3v18m-7-7 7 7 7-7" />,
+  "arrow-up": <path d="M12 21V3m-7 7 7-7 7 7" />,
+  "arrow-up-down": <path d="M8 20V4m-4 4 4-4 4 4m4-4v16m-4-4 4 4 4-4" />,
+
   "circle-check": (
     <>
       <circle cx="12" cy="12" r="10" />

@@ -19,7 +19,7 @@ async function open() {
   serve({ "/api/project": { name: "orders", language: "en" }, "/api/specs": { specs: listed } });
   const app = createApp(createMemoryHistory({ initialEntries: ["/?q=busy"] }));
   render(<Interface app={app} />);
-  await screen.findByRole("heading", { level: 1, name: "Specs" });
+  await screen.findByRole("heading", { level: 1, name: "Specifications" });
   return app;
 }
 

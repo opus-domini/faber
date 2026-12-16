@@ -27,15 +27,15 @@ async function notice(kind: string): Promise<string> {
 }
 
 function rows() {
-  return screen
-    .getAllByRole("listitem")
-    .map((row) => row.querySelector("[data-spec]")?.getAttribute("data-spec"));
+  return [...document.querySelectorAll("tbody tr[data-spec]")].map((row) =>
+    row.getAttribute("data-spec"),
+  );
 }
 
 describe("the list of specs", () => {
   it("lists the specs in the order the server gives, newest first, under a frame that names the project", async () => {
     const { asked } = open("/");
-    expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: "Specifications" })).toBeDefined();
     expect(rows()).toEqual(listed.map((spec) => spec.id));
     expect(screen.getByRole("banner").textContent).toContain("orders");
     expect(asked).toEqual(["/api/project", "/api/specs"]);
@@ -43,14 +43,21 @@ describe("the list of specs", () => {
 
   it("shows the count of a plan and the latest verdict where the inspection gives them, and no zero elsewhere", async () => {
     open("/");
-    const [first, second, third] = await screen.findAllByRole("listitem");
+    const [first, second, third] = (await screen.findAllByRole("row")).slice(1);
     expect(first?.querySelector("[data-count]")?.textContent).toBe("9 of 12");
     const verdict = first?.querySelector("[data-verdict] [data-tone]");
     expect([verdict?.textContent, verdict?.getAttribute("data-tone")]).toEqual([
-      "CHANGES_REQUESTED",
+      "Changes requested",
       "amber",
     ]);
-    expect(first?.querySelector("[data-verdict] code")?.textContent).toBe("f0254f2");
+    expect(first?.querySelector("[data-verdict]")?.getAttribute("data-verdict")).toBe(
+      "CHANGES_REQUESTED",
+    );
+    expect(screen.queryByText("f0254f2")).toBeNull();
+    fireEvent.click(within(first!).getByRole("button"));
+    const details = first!.nextElementSibling!;
+    expect(details.textContent).toContain("Reviewed revision");
+    expect(details.textContent).toContain("f0254f2");
     expect(second?.querySelector("[data-count]")).toBeNull();
     expect(second?.querySelector("[data-verdict]")).toBeNull();
     expect(third?.querySelector("[data-count]")).toBeNull();
@@ -59,7 +66,7 @@ describe("the list of specs", () => {
     expect(third?.querySelector("[data-record]")).toBeNull();
     expect(third?.textContent).not.toMatch(/\b0\b/);
     expect(third?.querySelector('[data-record="research"]')).toBeNull();
-    const plan = first?.querySelector('[data-record="plan"]');
+    const plan = details.querySelector('[data-record="plan"]');
     expect([plan?.textContent, plan?.querySelector(".sr-only")?.textContent]).toEqual([
       "planrecognized",
       "recognized",
@@ -76,15 +83,19 @@ describe("the list of specs", () => {
       record.kind === "plan" ? { ...record, state: "partial" } : record,
     );
     open("/", { "/api/specs": { specs: [partial, mixed] } });
-    const [first, second] = await screen.findAllByRole("listitem");
+    const [first, second] = (await screen.findAllByRole("row")).slice(1);
     for (const row of [first, second]) {
       expect(row?.querySelector("[data-unread]")).toBeNull();
     }
-    expect(first?.querySelector('[data-record="requirements"]')?.textContent).toBe(
-      "requirementspartial",
-    );
+    fireEvent.click(within(first!).getByRole("button"));
+    fireEvent.click(within(second!).getByRole("button"));
     expect(
-      [...(second?.querySelectorAll("[data-record]") ?? [])].map((chip) => chip.textContent),
+      first?.nextElementSibling?.querySelector('[data-record="requirements"]')?.textContent,
+    ).toBe("requirementspartial");
+    expect(
+      [...(second?.nextElementSibling?.querySelectorAll("[data-record]") ?? [])].map(
+        (chip) => chip.textContent,
+      ),
     ).toEqual(["requirementsunrecognized", "planpartial"]);
   });
 
@@ -104,7 +115,7 @@ describe("the list of specs", () => {
 
   it("clears a filter that keeps no spec by the control that says so", async () => {
     const { app } = open("/?q=nothing like it");
-    fireEvent.click(await screen.findByRole("link", { name: "Clear the filter" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Clear filters" }));
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(app.router.state.location.search).toEqual({});
   });
@@ -135,7 +146,7 @@ describe("the list of specs", () => {
     ).not.toHaveLength(0);
     expect(app.router.state.location.pathname).toBe(`/specs/${id}`);
     fireEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: "Faber" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: "Specifications" })).toBeDefined();
     expect(app.router.state.location.search).toEqual({ q: "rotate" });
   });
 
@@ -162,7 +173,7 @@ describe("the list of specs", () => {
 
   it("keeps its rows under one notice when a later reading fails, and drops the notice when one succeeds", async () => {
     const { app } = open("/");
-    await screen.findByRole("heading", { level: 1, name: "Specs" });
+    await screen.findByRole("heading", { level: 1, name: "Specifications" });
     serve({ "/api/project": project, "/api/specs": down });
     // A suspense query stays fresh for a second after a reading, so the
     // reading is made stale before the window gets the focus back.
@@ -196,7 +207,9 @@ describe("the list of specs", () => {
     expect(await notice("missing")).toContain("/first");
     await waitFor(() => expect(app.router.state.location.state.nowhere).toBeUndefined());
     act(() => app.router.history.push("/second"));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("/second"));
+    await waitFor(() =>
+      expect(document.querySelector('[data-notice="missing"]')?.textContent).toContain("/second"),
+    );
     await waitFor(() => expect(app.router.state.location.state.nowhere).toBeUndefined());
     expect(app.router.state.location.pathname).toBe("/");
     expect(await notice("missing")).not.toContain("/first");
@@ -211,7 +224,7 @@ describe("the list of specs", () => {
     ).toBeDefined();
     serve({ "/api/project": project, "/api/specs": { specs: listed } });
     fireEvent.click(screen.getByRole("button", { name: "Read again" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: "Specifications" })).toBeDefined();
     expect(rows()).toEqual(listed.map((spec) => spec.id));
   });
 
@@ -242,7 +255,7 @@ describe("the shell", () => {
     window.history.replaceState(null, "", "/");
     const app = createApp();
     render(<Interface app={app} />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: "Specifications" })).toBeDefined();
     expect(app.router.state.location.pathname).toBe("/");
   });
 
@@ -257,7 +270,7 @@ describe("the shell", () => {
 
   it("shares a single live project reading and changes the labels on refresh", async () => {
     const { app } = open("/?q=busy");
-    await screen.findByRole("searchbox", { name: "Filter by ID or title" });
+    await screen.findByRole("searchbox", { name: "Search by title or ID" });
     const query = app.queryClient.getQueryCache().find({ queryKey: ["project"] });
     expect(query?.getObserversCount()).toBe(1);
     serve({
@@ -265,7 +278,7 @@ describe("the shell", () => {
       "/api/specs": { specs: listed },
     });
     fireEvent.click(screen.getByRole("button", { name: "Read again" }));
-    const filter = await screen.findByRole("searchbox", { name: "Filtrar por ID ou título" });
+    const filter = await screen.findByRole("searchbox", { name: "Buscar por título ou ID" });
     expect((filter as HTMLInputElement).value).toBe("busy");
     expect(screen.getByRole("banner").textContent).toContain("pedidos");
     expect(document.documentElement.lang).toBe("pt-BR");
@@ -274,9 +287,9 @@ describe("the shell", () => {
 
   it("writes the page in the language of the project", async () => {
     open("/", { "/api/project": { name: "pedidos", language: "pt-BR" } });
-    expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
+    expect(await screen.findByRole("heading", { level: 1, name: "Especificações" })).toBeDefined();
     expect(screen.getByRole("searchbox").getAttribute("placeholder")).toBe(
-      "Filtrar por ID ou título",
+      "Buscar por título ou ID",
     );
     expect(document.documentElement.lang).toBe("pt-BR");
   });
