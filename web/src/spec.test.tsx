@@ -740,6 +740,30 @@ describe("the addresses", () => {
   });
 });
 
+describe("reading again", () => {
+  it("keeps the view and its address when the new facts lock it, and says so in place, as the attention of the window does", async () => {
+    const spec = goldens.expire;
+    const { app } = open(at(spec, "/plan?item=M01.VAL01"), spec);
+    await drawn();
+    const locked = copy(spec);
+    // The plan of a spec with requirements alone: plan.md does not exist.
+    locked.records.plan = copy(goldens.rotate).records.plan;
+    locked.summary.plan = copy(goldens.rotate).summary.plan;
+    serve({ "/api/project": english, [`/api/specs/${spec.id}`]: locked });
+    fireEvent.click(one("#read-again"));
+    await waitFor(() => expect(text('[data-notice="locks"]')).toContain("plan.md does not exist."));
+    expect(document.querySelector("[data-plan-item]")).toBeNull();
+    expect(app.router.state.location.pathname).toBe(at(spec, "/plan"));
+    expect(app.router.state.location.search).toEqual({ item: "M01.VAL01" });
+    serve({ "/api/project": english, [`/api/specs/${spec.id}`]: spec });
+    fireEvent.click(one("#read-again"));
+    await waitFor(() =>
+      expect(document.querySelector('[data-plan-item="M01.VAL01"]')).not.toBeNull(),
+    );
+    expect(document.querySelector('[data-notice="locks"]')).toBeNull();
+  });
+});
+
 describe("a reading that fails", () => {
   it("keeps the focus on the control to read again of a spec whose first reading failed", async () => {
     const spec = goldens.expire;

@@ -239,30 +239,30 @@ export function Bar({ children, controls }: { children?: ReactNode; controls?: R
   );
 }
 
-// ReadAgain is the one control that reads the page again: its queries, then
-// the readings of its routes, which a page whose first reading failed needs.
-// When the page draws again in place of the one pressed, the focus goes to the
-// control of the new page. A page whose first reading failed has no query to
-// read again on its own, so it attends: it reads again when the window gets
-// the attention back.
-export function ReadAgain({ label, attend = false }: { label: string; attend?: boolean }) {
+// ReadAgain is the one control that reads the page again. A page that has its
+// facts reads its queries again, as the window does when it gets the attention
+// back: the view, the selection and the address stay, and a view the new facts
+// lock says so in place. A page whose first reading failed has no query to
+// read again, so it runs the readings of its routes, on the control and when
+// the window gets the attention back. When the page draws again in place of
+// the one pressed, the focus goes to the control of the new page.
+export function ReadAgain({ label, failed = false }: { label: string; failed?: boolean }) {
   const router = useRouter();
   const client = useQueryClient();
   const fetching = useIsFetching() > 0;
   useEffect(
     () =>
-      attend
+      failed
         ? focusManager.subscribe((focused) => {
             if (focused) {
               void router.invalidate();
             }
           })
         : undefined,
-    [attend, router],
+    [failed, router],
   );
   const readAgain = async () => {
-    await client.invalidateQueries();
-    await router.invalidate();
+    await (failed ? router.invalidate() : client.invalidateQueries());
     requestAnimationFrame(() => {
       if (document.activeElement === document.body) {
         document.getElementById("read-again")?.focus({ preventScroll: true });
@@ -290,7 +290,7 @@ export function ReadingFailed({ error }: { error: unknown }) {
   const l = useLabels();
   return (
     <>
-      <Bar controls={<ReadAgain label={l.readAgain} attend />} />
+      <Bar controls={<ReadAgain label={l.readAgain} failed />} />
       <main className="mx-auto max-w-5xl p-3 desk:p-4">
         <FailureNotice error={error instanceof Error ? error : new Error(String(error))} />
       </main>
