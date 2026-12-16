@@ -749,6 +749,14 @@ desk() {
 		on_a_desk "$orders$long/review?rv=$first"
 		heights_by review-open 3
 	done
+	# The Plan shows its index beside the checklist and the detail only while the checklist
+	# keeps 420 px: under that the selector stands in its place.
+	browser set viewport 1150 900 >/dev/null
+	on_a_desk "$orders$long/plan?m=M01"
+	check 'document.querySelector("[data-panel=plan-milestones]").getClientRects().length === 0 && document.querySelector("[data-selector]").getClientRects().length > 0' 'At 1150 px, where the checklist would keep less than 420 px, the selector stands in place of the index'
+	browser set viewport 1180 900 >/dev/null
+	on_a_desk "$orders$long/plan?m=M01"
+	check 'document.querySelector("[data-panel=plan-milestones]").getClientRects().length > 0 && document.querySelector("[data-panel=plan-checklist]").getBoundingClientRect().width >= 420' 'At 1180 px the index stands beside a checklist of 420 px or more'
 	# In a window narrower than the line of the spec, its indicators go under its title.
 	browser set viewport 800 900 >/dev/null
 	on_a_desk "$orders$long/plan"
