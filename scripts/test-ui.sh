@@ -746,8 +746,12 @@ desk() {
 	open_page "$orders$long/plan?m=M01&item=M01.VAL01"
 	browser click '#plan-detail-read' >/dev/null
 	until_true "location.pathname === '$long/read/plan' && location.search === '?line=$item' && $(inside '"[data-rendered-of] [data-chosen]"')" "The line of an item, followed from the Plan, is on the screen in Read"
-	# The detail of a new choice starts at its top, though both are taller than their column.
+	# In a short window, a finding the address opens comes with the heading of its group and
+	# the heads of the columns, which fit with it on the screen.
 	browser set viewport 1024 600 >/dev/null
+	open_page "$orders$long/review?rv=$first&finding=REV-003"
+	until_true "$(inside '"#review-open"') && $(inside '"[id=\"review-finding-REV-003\"]"') && scrollY > 0" 'A finding opened from its address shows the heading of its group'
+	# The detail of a new choice starts at its top, though both are taller than their column.
 	open_page "$orders$long/plan?m=M01&item=M01.TASK02"
 	check '(c => c.scrollHeight > c.clientHeight + 100)(document.querySelector("[data-detail-column]"))' 'The list of fifteen tests is taller than its column'
 	browser eval '(c => { c.scrollTop = c.scrollHeight; })(document.querySelector("[data-detail-column]"))' >/dev/null

@@ -63,9 +63,9 @@ export function revealLater(
 // its column on the screen, when it is out of that part. The column scrolls on
 // its own beside the page, and on arrival its end may reach below the window,
 // until the page brings it under the tabs: an element there that the column
-// cannot bring up moves the page as little as shows it. Like revealLater, it waits for the
-// router to place the page and its columns, and Back or Forward keep the place
-// the reader left. It gives the way to call it off.
+// cannot bring up moves the page as little as shows it. Like revealLater, it
+// waits for the router to place the page and its columns, and Back or Forward
+// keep the place the reader left. It gives the way to call it off.
 export function revealInColumn(find: () => Element | null | undefined): () => void {
   if (traversed) {
     return () => {};

@@ -63,6 +63,8 @@ export const en = {
   noEntry: "No evidence entry at line {line} of the plan.",
   noEvaluationAt: "No evaluation at line {line} of the review.",
   noFinding: "No finding {id} in this review.",
+  notAtEvaluation: "{id} is neither open nor resolved at evaluation {n}.",
+  openAtRaised: "Open it at evaluation {n}",
   specFailed: "The spec could not be read: {message}",
 
   // The Overview.
@@ -303,6 +305,8 @@ export const ptBR: Record<keyof Labels, string> = {
   noEntry: "Não há entrada de evidência na linha {line} do plano.",
   noEvaluationAt: "Não há avaliação na linha {line} da revisão.",
   noFinding: "Não há o achado {id} nesta revisão.",
+  notAtEvaluation: "{id} não está aberto nem foi resolvido na avaliação {n}.",
+  openAtRaised: "Abrir na avaliação {n}",
   specFailed: "Não foi possível ler a spec: {message}",
 
   approves: "A última revisão aprova.",
