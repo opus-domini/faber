@@ -1,18 +1,12 @@
-import { Icon } from "../components/icons";
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "../components/icons";
 import { Mark } from "../components/mark";
-import { inkClass, item, lookOf, toneClass, type Look } from "../components/states";
+import { inkClass, item, lookOf, toneClass, type Tone } from "../components/states";
 import type { ItemState } from "../domain/checklist";
 import { fill, useLabels, type Labels } from "../i18n/labels";
 
 // The marks an item of a plan, a criterion and an evidence entry carry in
 // every view that shows them.
-
-const looks: Record<ItemState, Look> = {
-  marked: item.marked,
-  open: item.open,
-  waiting: item.waiting,
-  reopened: item.reopened,
-};
 
 const stateWords: Record<ItemState, keyof Labels> = {
   marked: "stateMarked",
@@ -47,7 +41,7 @@ export function RecordState({ state, ground = true }: { state: string; ground?: 
 // that does not see it.
 export function StateIcon({ state }: { state: ItemState }) {
   const l = useLabels();
-  const look = looks[state];
+  const look = item[state];
   return (
     <span
       className={`flex shrink-0 ${inkClass[look.tone]}`}
@@ -60,25 +54,48 @@ export function StateIcon({ state }: { state: ItemState }) {
   );
 }
 
-// StateChip is the state of an item as its icon and its word on its ground.
-export function StateChip({ state }: { state: ItemState }) {
-  const l = useLabels();
-  const look = looks[state];
+function StatusChip({
+  icon,
+  tone,
+  small,
+  children,
+  ...data
+}: {
+  icon: IconName;
+  tone: Tone;
+  small?: boolean;
+  children: ReactNode;
+  [name: `data-${string}`]: string | number;
+}) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${toneClass[look.tone]}`}
-      data-item-state={state}
+      className={`inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 font-medium whitespace-nowrap ${small ? "text-xs" : "text-sm"} ${toneClass[tone]}`}
+      data-grounded=""
+      {...data}
     >
-      <Icon name={look.icon} />
-      {l[stateWords[state]]}
+      <Icon name={icon} />
+      {children}
     </span>
   );
 }
 
+// StateChip is the state of an item as its icon and its word on its ground.
+export function StateChip({ state }: { state: ItemState }) {
+  const l = useLabels();
+  return (
+    <StatusChip {...item[state]} data-item-state={state}>
+      {l[stateWords[state]]}
+    </StatusChip>
+  );
+}
+
+const codeChip = "shrink-0 rounded-chip px-1.5 py-0.5 text-xs whitespace-nowrap";
+
 export function CriterionChip({ id }: { id: string }) {
   return (
     <code
-      className="shrink-0 rounded-chip bg-selected px-1.5 py-0.5 text-xs whitespace-nowrap text-accent"
+      className={`${codeChip} bg-selected text-accent`}
+      data-grounded=""
       translate="no"
       data-criterion-chip=""
     >
@@ -90,11 +107,7 @@ export function CriterionChip({ id }: { id: string }) {
 // Phase is the phase an evidence entry or an evaluation names, as written.
 export function Phase({ phase }: { phase: string }) {
   return (
-    <code
-      className="shrink-0 rounded-chip bg-code px-1.5 py-0.5 text-xs whitespace-nowrap"
-      translate="no"
-      data-phase-chip=""
-    >
+    <code className={`${codeChip} bg-code`} data-grounded="" translate="no" data-phase-chip="">
       {phase}
     </code>
   );
@@ -107,13 +120,9 @@ export function reopened(l: Labels, n: number): string {
 export function ReopenedChip({ n }: { n: number }) {
   const l = useLabels();
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${toneClass.amber}`}
-      data-reopened={n}
-    >
-      <Icon name="rotate-ccw" />
+    <StatusChip icon="rotate-ccw" tone="amber" small data-reopened={n}>
       {reopened(l, n)}
-    </span>
+    </StatusChip>
   );
 }
 
@@ -125,13 +134,8 @@ export function Action({ action }: { action: string }) {
     return <Mark token={action} />;
   }
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${toneClass.grey}`}
-      data-tone="grey"
-      data-no-action=""
-    >
-      <Icon name="file-text" />
+    <StatusChip icon="file-text" tone="grey" data-tone="grey" data-no-action="">
       {l.noAction}
-    </span>
+    </StatusChip>
   );
 }

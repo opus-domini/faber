@@ -9,6 +9,7 @@ import { Phrase } from "../../i18n/phrase";
 import { BackRow, useScreen } from "../../navigation/screen";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
+import { RecordContent } from "../../spec/record-content";
 import type { Chosen } from "./selection";
 
 // FindingDetail opens a finding: its passage as the review wrote it, and the
@@ -69,11 +70,11 @@ export function FindingDetail({
                 <LineLink params={params} record="review" line={finding.line} />
               </span>
             </div>
-            <div
-              className="record max-w-measure text-sm/record"
+            <RecordContent
+              content={finding.passage}
+              className="max-w-measure text-sm/record"
               data-written=""
               data-passage=""
-              dangerouslySetInnerHTML={{ __html: finding.passage.html }}
             />
           </section>
         ) : (

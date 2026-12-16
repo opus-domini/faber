@@ -4,7 +4,7 @@ import type { Passage, Spec } from "../api.gen";
 import { ClampToggle, useClamp } from "../components/clamp";
 import { Icon } from "../components/icons";
 import { Inline } from "../components/inline";
-import { DetailColumn, rowText } from "../components/layout";
+import { ListDetail, selectableRow, rowText } from "../components/layout";
 import { Mark } from "../components/mark";
 import { Notice } from "../components/notice";
 import { Heading, Panel } from "../components/panel";
@@ -64,17 +64,13 @@ export function Trace() {
         </Notice>
       )}
       <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div
-          className={`min-w-0 ${opened ? "" : "desk:col-span-2"} ${criterion ? "hidden desk:block" : ""}`}
-          data-list-column=""
+        <ListDetail
+          choice={opened?.id}
+          implicit={!criterion}
+          detail={opened && <ChainView chosen={chosen} criterion={opened} />}
         >
           <Criteria chosen={chosen} current={opened} implicit={!criterion} />
-        </div>
-        {opened && (
-          <DetailColumn choice={opened.id} implicit={!criterion}>
-            <ChainView chosen={chosen} criterion={opened} />
-          </DetailColumn>
-        )}
+        </ListDetail>
       </div>
     </main>
   );
@@ -151,7 +147,7 @@ function Criteria({
                   state={{ fromList: true }}
                   resetScroll={false}
                   id={`trace-ac-${criterion.id}`}
-                  className="flex min-h-target items-start gap-2.5 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
+                  className={selectableRow}
                   data-chosen={criterion === current ? (implicit ? "first" : "") : undefined}
                   data-criterion={criterion.id}
                 >

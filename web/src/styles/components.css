@@ -9,15 +9,7 @@
 
 /* A chip on a ground of its own keeps it on a chosen row: the ground of the
    panel stands between the chip and the blue of the selection. */
-[data-chosen]
-  :is(
-    [data-grounded],
-    [data-item-state],
-    [data-no-action],
-    [data-criterion-chip],
-    [data-reopened],
-    [data-phase-chip]
-  ) {
+[data-chosen] [data-grounded] {
   background-color: var(--color-panel);
 }
 

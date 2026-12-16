@@ -4,6 +4,7 @@ import { Icon } from "../components/icons";
 import { Inline } from "../components/inline";
 import { rowText, subgridRow } from "../components/layout";
 import { Mark, Severity } from "../components/mark";
+import { Meter } from "../components/meter";
 import { Panel } from "../components/panel";
 import { lookOf, toneClass } from "../components/states";
 import {
@@ -24,6 +25,7 @@ import { Indicators } from "../spec/indicators";
 import { LineLink } from "../spec/line-link";
 import { LockNotice } from "../spec/locks";
 import { Action, Phase, RecordState, ReopenedChip } from "../spec/marks";
+import { RecordContent } from "../spec/record-content";
 
 // Overview is the entry of a spec: where its review stands, its purpose, its
 // milestones and final checks, its records, its evaluations and its latest
@@ -285,11 +287,7 @@ function Purpose({ spec, params }: Part) {
       }
     >
       <div className="space-y-3 px-4 py-3">
-        <div
-          className="record"
-          data-written=""
-          dangerouslySetInnerHTML={{ __html: spec.purpose.html }}
-        />
+        <RecordContent content={spec.purpose} data-written="" />
         <Link
           to="/specs/$month/$day/read/$record"
           params={params2}
@@ -307,12 +305,7 @@ function Progress({ marked, total }: { marked: number; total: number }) {
   const l = useLabels();
   return (
     <>
-      <progress
-        className="meter hidden w-20 desk:block"
-        value={marked}
-        max={total || 1}
-        aria-hidden="true"
-      />
+      <Meter className="hidden w-20 desk:block" marked={marked} total={total} />
       <span className="shrink-0 text-right text-sm whitespace-nowrap tabular-nums">
         {fill(l.itemsMarked, { marked, total })}
         {total > marked && (
