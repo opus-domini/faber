@@ -105,11 +105,13 @@ JS
 export AGENT_BROWSER_INIT_SCRIPTS="$work/refusals.js"
 
 check() { browser eval "(() => { if (!($1)) throw Error('$2'); })()" >/dev/null; }
-# until_true <expression> <reason>: wait until the page makes it true, or fail for the reason.
+# until_true <expression> <reason>: wait until the page makes it true, or fail for the reason
+# and what the page showed, since a runner keeps no page to look at afterwards.
 until_true() {
 	if ! browser wait --fn "$1" >/dev/null 2>"$work/wait.log"; then
 		printf 'Waited in vain: %s\n' "$2" >&2
 		cat "$work/wait.log" >&2
+		printf 'The page showed: %s\n' "$(browser eval 'JSON.stringify({ address: location.pathname + location.search, focus: document.activeElement?.id || document.activeElement?.tagName, scrollY, height: document.scrollingElement.scrollHeight, window: [innerWidth, innerHeight], visibility: document.visibilityState })' 2>&1)" >&2
 		exit 1
 	fi
 }
