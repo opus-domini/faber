@@ -9,7 +9,25 @@ const (
 	makefile      = "Makefile"
 	miseFile      = "mise.toml"
 	goMod         = "go.mod"
+	webManifest   = "web/package.json"
+	webLockfile   = "web/package-lock.json"
 )
+
+// webPackage is a package that web/package.json names at an exact version.
+// The browser loads it when it is under dependencies.
+func webPackage(name, repository string, browser bool) Entry {
+	return Entry{
+		Name: name, Kind: NPM, Package: name, Repository: repository, Browser: browser,
+		Places: []Place{{File: webManifest, Before: `"` + name + `": "`}},
+	}
+}
+
+// followsVitePlus is a version that Vite+ chooses: the one its manifest
+// declares for dependency.
+func followsVitePlus(e Entry, dependency string) Entry {
+	e.Follows = &Follow{Package: "vite-plus", Dependency: dependency}
+	return e
+}
 
 // Inventory lists everything third-party this repository pins or lets float.
 // A version is written where its tool reads it, and this list points there.
@@ -77,6 +95,42 @@ func Inventory() []Entry {
 			Addresses: []string{"https://fonts.googleapis.com", "https://fonts.gstatic.com"},
 		},
 		{
+			// Node builds the interface and nothing else.
+			Name: "Node", Kind: Node,
+			Places: []Place{
+				{File: makefile, Before: "NODE_VERSION          ?= "},
+				{File: miseFile, Before: `node = "`},
+				{File: workflows + "/ci.yml", Before: "NODE_VERSION: "},
+				{File: workflows + "/release.yml", Before: "NODE_VERSION: "},
+			},
+		},
+		// The packages of the interface. The four under dependencies are in
+		// the bundle a reader's browser loads.
+		webPackage("react", "react/react", true),
+		webPackage("react-dom", "react/react", true),
+		webPackage("@tanstack/react-router", "TanStack/router", true),
+		webPackage("@tanstack/react-query", "TanStack/query", true),
+		webPackage("vite-plus", "voidzero-dev/vite-plus", false),
+		webPackage("@vitejs/plugin-react", "vitejs/vite-plugin-react", false),
+		webPackage("@tanstack/router-plugin", "TanStack/router", false),
+		webPackage("tailwindcss", "tailwindlabs/tailwindcss", false),
+		webPackage("@tailwindcss/vite", "tailwindlabs/tailwindcss", false),
+		webPackage("jsdom", "jsdom/jsdom", false),
+		webPackage("@testing-library/react", "testing-library/react-testing-library", false),
+		webPackage("@testing-library/dom", "testing-library/dom-testing-library", false),
+		webPackage("@types/react", "DefinitelyTyped/DefinitelyTyped", false),
+		webPackage("@types/react-dom", "DefinitelyTyped/DefinitelyTyped", false),
+		// Vite+ carries its own Vite and Vitest. The overrides point every
+		// plugin at them, and the coverage of Vitest goes with its version.
+		followsVitePlus(Entry{
+			Name: "Vite of Vite+", Kind: NPM, Package: "@voidzero-dev/vite-plus-core", Repository: "voidzero-dev/vite-plus",
+			Places: []Place{{File: webManifest, Before: `"vite": "npm:@voidzero-dev/vite-plus-core@`}},
+		}, "vite"),
+		followsVitePlus(webPackage("vitest", "vitest-dev/vitest", false), "vitest"),
+		followsVitePlus(webPackage("@vitest/coverage-v8", "vitest-dev/vitest", false), "vitest"),
+		// What the bundle carries besides the four: their advisories count.
+		{Name: "Packages of the bundle", Lockfile: webLockfile},
+		{
 			// The driver of the browser checks. No release carries it and no reader loads it.
 			Name: "agent-browser", Kind: NPM, Package: "agent-browser", Repository: "vercel-labs/agent-browser",
 			Places: []Place{
@@ -97,6 +151,7 @@ func Repository() Scope {
 			makefile,
 			miseFile,
 			goMod,
+			webManifest,
 			"install.sh",
 			".goreleaser.yaml",
 		},
@@ -111,5 +166,6 @@ func Repository() Scope {
 			{File: releaseFlow, Version: "0.0.0", Reason: "the version release-please must never publish"},
 			{File: "scripts/test-portal.sh", Version: "1.29.0", Reason: "an entry a team wrote for an earlier release, kept to prove that it still loads"},
 		},
+		Lockfile: webLockfile,
 	}
 }

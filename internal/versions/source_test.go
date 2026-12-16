@@ -2,6 +2,8 @@ package versions
 
 import (
 	"context"
+	"encoding/json"
+	"io/fs"
 	"net/http"
 	"reflect"
 	"slices"
@@ -579,20 +581,42 @@ func TestAnEntryWithoutASourceHasNoAnswer(t *testing.T) {
 }
 
 func TestEveryPinnedEntryOfThisRepositoryNamesItsSource(t *testing.T) {
+	data, err := fs.ReadFile(repository(), webManifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Dependencies map[string]string `json:"dependencies"`
+	}
+	if err := json.Unmarshal(data, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	carried := 0
 	for _, l := range mustRead(t, repository(), Inventory()) {
 		e := l.Entry
 		if e.Floats != "" {
 			continue
 		}
-		if e.Kind == 0 || (e.Kind != GoToolchain && e.Package == "") {
+		if e.Kind == 0 || (e.Kind != GoToolchain && e.Kind != Node && e.Package == "") {
 			t.Errorf("%s: the inventory does not say which source publishes it", e.Name)
 		}
-		loaded := slices.ContainsFunc(e.Places, func(p Place) bool { return strings.HasPrefix(p.File, shipped+"/") })
+		// A reader's browser loads the portal, what web/package.json names
+		// under dependencies, and what the lockfile installs for them.
+		_, bundled := manifest.Dependencies[e.Package]
+		loaded := e.Carried || slices.ContainsFunc(e.Places, func(p Place) bool {
+			return strings.HasPrefix(p.File, shipped+"/") || (p.File == webManifest && bundled)
+		})
 		if e.Browser != loaded {
-			t.Errorf("%s: an advisory fails what the portal loads, and the portal loads what is written under %s alone", e.Name, shipped)
+			t.Errorf("%s: an advisory fails what a browser loads: the portal under %s and the packages of the bundle, and nothing else", e.Name, shipped)
 		}
-		if e.Kind == NPM && e.Repository == "" {
+		if e.Kind == NPM && e.Repository == "" && !e.Carried {
 			t.Errorf("%s: the inventory does not name the repository where its maintainers publish advisories", e.Name)
 		}
+		if e.Carried {
+			carried++
+		}
+	}
+	if carried == 0 {
+		t.Errorf("no package of %s is carried in the bundle, and react-dom needs scheduler", webLockfile)
 	}
 }

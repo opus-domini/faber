@@ -87,6 +87,7 @@ func newWorld(t *testing.T) *world {
 func (w *world) sources(token string) Sources {
 	return Sources{
 		NPM:     w.server.URL + "/npm",
+		Node:    w.server.URL + "/node",
 		GitHub:  w.server.URL + "/github",
 		GoDev:   w.server.URL + "/godev",
 		GoProxy: w.server.URL + "/proxy",

@@ -5,12 +5,23 @@ GOLANGCI_LINT ?= golangci-lint
 GOVULNCHECK   ?= govulncheck
 GORELEASER    ?= goreleaser
 AGENT_BROWSER ?= agent-browser
+NPM           ?= npm
 
 APP      := faber
 BIN_DIR  := bin
 BIN      := $(BIN_DIR)/$(APP)
 ENTRY    := ./cmd/faber
 PKG_LIST := ./...
+
+# The interface: its source in web/, and the bundle the binary embeds. A file
+# target installs the packages and builds the bundle only when their inputs change.
+WEB         := web
+WEB_MODULES := $(WEB)/node_modules/.package-lock.json
+WEB_SOURCES := $(shell find $(WEB)/src $(WEB)/public -type f 2>/dev/null) \
+	$(WEB)/index.html $(WEB)/vite.config.ts $(WEB)/tsconfig.json $(WEB)/package.json $(WEB)/package-lock.json
+BUNDLE      := internal/ui/dist/app/index.html
+# The local vp of web/node_modules, through npm: no global vp is needed.
+VP          := $(NPM) exec --silent -- vp
 
 PREFIX        ?= $(HOME)/.local
 BINDIR         = $(PREFIX)/bin
@@ -29,8 +40,10 @@ COVERAGE_PKGS    ?=
 COVERAGE_MIN     ?= 75
 FUZZ_TIME        ?= 15s
 
-# The versions of the tools are written here. mise.toml repeats them for mise,
-# and TestCopiesOfAVersionAgree fails when the two differ.
+# The versions of the tools and of Node are written here. mise.toml and the
+# workflows repeat them, and TestCopiesOfAVersionAgree fails when a copy differs.
+# Node builds the interface and nothing else.
+NODE_VERSION          ?= 26.15.0
 GOLANGCI_LINT_VERSION ?= v2.16.0
 GOVULNCHECK_VERSION   ?= v1.11.0
 AGENT_BROWSER_VERSION ?= 0.45.1
@@ -40,6 +53,10 @@ GOVULNCHECK_DB        ?= https://vuln.go.dev
 
 # --- Development -----------------------------------------------
 
+.PHONY: web-dev
+web-dev: $(WEB_MODULES) ## Serve the interface with reloading on 127.0.0.1:5173, reading the API of faber ui on 3100 [blocking]
+	cd $(WEB) && $(VP) dev
+
 .PHONY: docs-serve
 docs-serve: ## Serve Docsify docs locally on loopback [blocking]
 	@command -v python3 >/dev/null 2>&1 || { echo "error: python3 is not installed (required for make docs-serve)"; exit 1; }
@@ -48,10 +65,27 @@ docs-serve: ## Serve Docsify docs locally on loopback [blocking]
 
 # --- Build -----------------------------------------------------
 
-.PHONY: build
-build: check-go ## Build the faber binary into $(BIN_DIR)
+define go-build
 	@mkdir -p "$(BIN_DIR)"
 	CGO_ENABLED=0 $(GOCMD) build -trimpath -ldflags="$(LDFLAGS)" -o "$(BIN)" $(ENTRY)
+endef
+
+.PHONY: build
+build: check-go build-web ## Build the interface, then the faber binary into $(BIN_DIR)
+	$(go-build)
+
+.PHONY: build-go
+build-go: check-go ## Build the faber binary alone: it embeds the interface only if it was built
+	$(go-build)
+
+.PHONY: build-web
+build-web: $(BUNDLE) ## Build the interface into internal/ui/dist/app
+
+$(WEB_MODULES): $(WEB)/package.json $(WEB)/package-lock.json | check-node
+	cd $(WEB) && $(NPM) ci --ignore-scripts --no-audit --no-fund
+
+$(BUNDLE): $(WEB_MODULES) $(WEB_SOURCES) | check-node
+	cd $(WEB) && $(VP) build
 
 # --- Quality ---------------------------------------------------
 
@@ -74,6 +108,10 @@ test-adr: check-agent-browser ## Check ADR navigation and search against make do
 .PHONY: test-comparison
 test-comparison: check-agent-browser ## Check workflow comparisons against make docs-serve with agent-browser
 	./scripts/test-comparison.sh "http://$(DOCS_HOST):$(DOCS_PORT)"
+
+.PHONY: test-ui
+test-ui: build check-agent-browser ## Check the interface faber ui serves in a browser with agent-browser
+	./scripts/test-ui.sh
 
 .PHONY: test-portal
 test-portal: check-go check-agent-browser ## Check a new portal and a customized one with agent-browser
@@ -163,7 +201,13 @@ tidy-check: check-go ## Verify go.mod and go.sum are tidy
 	$(GOCMD) mod tidy -diff
 
 .PHONY: fix
-fix: fmt tidy ## Auto-format Go code and tidy module dependencies
+fix: fmt tidy $(WEB_MODULES) ## Auto-format Go code and the interface, and tidy module dependencies
+	cd $(WEB) && $(VP) check --fix
+
+.PHONY: web-check
+web-check: $(WEB_MODULES) ## Format, lint and type-check the interface, then run its tests with coverage
+	cd $(WEB) && $(VP) check
+	cd $(WEB) && $(VP) test run --coverage
 
 .PHONY: docs-check
 docs-check: check-go ## Validate navigation, references, managed files, diagram variables, the worked example and pinned versions
@@ -186,7 +230,7 @@ self-check: build ## Audit this repository with the freshly built faber binary
 	"$(BIN)" check
 
 .PHONY: ci-fast
-ci-fast: tidy-check fmt-check vet lint test-coverage docs-check build self-check ## Fast CI gate for pull requests
+ci-fast: tidy-check fmt-check vet lint test-coverage docs-check web-check build self-check ## Fast CI gate for pull requests
 
 .PHONY: ci-full
 ci-full: ci-fast test-upgrade vuln ## Full CI gate for mainline
@@ -215,11 +259,11 @@ release:
 	@exit 1
 
 .PHONY: release-check
-release-check: check-goreleaser ## Validate the GoReleaser configuration
+release-check: check-goreleaser build-web ## Validate the GoReleaser configuration
 	$(GORELEASER) check
 
 .PHONY: release-snapshot
-release-snapshot: check-goreleaser ## Build a local snapshot release (no publish, no sign)
+release-snapshot: check-goreleaser build-web ## Build a local snapshot release (no publish, no sign)
 	$(GORELEASER) release --snapshot --skip=sign --clean
 
 # --- Maintenance -----------------------------------------------
@@ -239,9 +283,9 @@ skills-link: ## Link canonical .agents/skills/* into .claude/skills/ for Claude 
 	done
 
 .PHONY: clean
-clean: ## Remove build, temp, and coverage artifacts (preserves .work/refs/ and .work/notes/)
+clean: ## Remove build, temp, and coverage artifacts and the built interface (preserves .work/refs/ and .work/notes/)
 	$(GOCMD) clean
-	rm -rf "$(BIN_DIR)" dist .work/tmp coverage.txt cover.out coverage.out coverage.html test-results
+	rm -rf "$(BIN_DIR)" dist internal/ui/dist/app .work/tmp coverage.txt cover.out coverage.out coverage.html test-results
 
 .PHONY: help
 help: ## Show available targets
@@ -262,10 +306,18 @@ help: ## Show available targets
 	@echo
 
 # Internal dependency checks
-.PHONY: check-go check-lint check-govulncheck check-agent-browser check-goreleaser
+.PHONY: check-go check-node check-lint check-govulncheck check-agent-browser check-goreleaser
 
 check-go:
 	@command -v $(GOCMD) >/dev/null 2>&1 || { echo "error: go is not installed"; exit 1; }
+
+check-node:
+	@command -v node >/dev/null 2>&1 || { echo "error: Node $(NODE_VERSION) is not installed (run 'mise install')"; exit 1; }
+	@installed="$$(node --version 2>/dev/null)"; \
+	if [ "$$installed" != "v$(NODE_VERSION)" ]; then \
+	  echo "error: Node is $${installed:-of a version that could not be read} and this repository pins $(NODE_VERSION) (run 'mise install')"; \
+	  exit 1; \
+	fi
 
 check-lint:
 	@command -v $(GOLANGCI_LINT) >/dev/null 2>&1 || { echo "error: golangci-lint $(GOLANGCI_LINT_VERSION) is not installed (run 'make install-golangci-lint' or 'mise install')"; exit 1; }

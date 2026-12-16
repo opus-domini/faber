@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Node builds the interface and nothing else. The Makefile pins it, and
+# TestCopiesOfAVersionAgree keeps this copy equal.
+env:
+  NODE_VERSION: 26.15.0
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -27,6 +32,13 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       - name: Install golangci-lint
         run: |
@@ -77,6 +89,29 @@ jobs:
         with:
           go-version-file: go.mod
       - run: make test-upgrade
+
+  interface:
+    name: Interface in a browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # Chrome comes with the image of the runner and floats with it. The
+      # driver is installed at the version the Makefile pins.
+      - run: make install-agent-browser
+      - name: Read the specs of a project in the Chrome of the runner
+        run: |
+          chrome="$(command -v google-chrome)"
+          AGENT_BROWSER_EXECUTABLE_PATH="$chrome" make test-ui
 
   ci-full:
     name: Full CI Gate (Mainline)

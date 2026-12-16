@@ -70,17 +70,67 @@ func (r Row) Fails() bool {
 
 // Compare asks the source of every entry and decides its state at one moment.
 func (s Sources) Compare(ctx context.Context, listed []Listed, now time.Time) []Row {
+	// The version of each package, for the entries that follow one.
+	versions := map[string]string{}
+	for _, l := range listed {
+		if l.Entry.Kind == NPM && !l.Entry.Carried {
+			versions[l.Entry.Package] = bare(l.Version())
+		}
+	}
 	rows := make([]Row, 0, len(listed))
 	for _, l := range listed {
-		rows = append(rows, s.compare(ctx, l, now))
+		switch {
+		case l.Entry.Floats != "":
+			rows = append(rows, Row{Listed: l, State: Floating, Notes: []string{l.Entry.Floats}})
+		case l.Entry.Follows != nil:
+			rows = append(rows, s.following(ctx, l, versions[l.Entry.Follows.Package], now))
+		case l.Entry.Carried:
+			rows = append(rows, s.carried(ctx, l, now))
+		default:
+			rows = append(rows, s.compare(ctx, l, now))
+		}
 	}
 	return rows
 }
 
-func (s Sources) compare(ctx context.Context, l Listed, now time.Time) Row {
-	if l.Entry.Floats != "" {
-		return Row{Listed: l, State: Floating, Notes: []string{l.Entry.Floats}}
+// following decides an entry whose version another package chooses: it is
+// current when it is the version that package declares at its own version.
+func (s Sources) following(ctx context.Context, l Listed, chooser string, now time.Time) Row {
+	f := l.Entry.Follows
+	declared, err := s.Declared(ctx, f.Package, chooser, f.Dependency)
+	if err != nil {
+		return Row{Listed: l, State: NoAnswer, Notes: []string{err.Error()}}
 	}
+	row := Row{Listed: l, State: Current, Counts: declared,
+		Notes: []string{fmt.Sprintf("follows %s %s, which declares %s %s", f.Package, chooser, f.Dependency, declared)}}
+	if bare(l.Version()) != declared {
+		row.State = Behind
+	}
+	return s.withAdvisories(ctx, row, now)
+}
+
+// carried decides a package the bundle carries: the packages that need it
+// choose its version, so only its advisories count.
+func (s Sources) carried(ctx context.Context, l Listed, now time.Time) Row {
+	row := Row{Listed: l, State: Current, Notes: []string{"carried in the bundle: the packages that need it choose its version"}}
+	return s.withAdvisories(ctx, row, now)
+}
+
+// withAdvisories adds the advisories that affect the written version of a
+// row. One that affects what the browser loads fails it.
+func (s Sources) withAdvisories(ctx context.Context, row Row, now time.Time) Row {
+	advisories, _, err := s.advisories(ctx, row.Listed.Entry, bare(row.Listed.Version()), Answer{}, now)
+	if err != nil {
+		row.Notes = append(row.Notes, "the advisories of this version are not known: "+err.Error())
+		row.State = NoAnswer
+		return row
+	}
+	row.Advisories = advisories
+	row.Wrong = row.Listed.Entry.Browser && len(advisories) > 0
+	return row
+}
+
+func (s Sources) compare(ctx context.Context, l Listed, now time.Time) Row {
 	written := bare(l.Version())
 	answer, err := s.Releases(ctx, l.Entry, now.Add(-Wait))
 	if err != nil {
@@ -195,6 +245,10 @@ func repositoryOf(e Entry) (repo, ecosystem string) {
 	switch {
 	case e.Kind == GoToolchain:
 		return "", "Go"
+	case e.Kind == Node:
+		// Node publishes its security releases in its index, which the
+		// comparison reads.
+		return "", ""
 	case e.Kind == NPM:
 		return e.Repository, "npm"
 	case e.Kind == GoModule:
@@ -213,6 +267,10 @@ func repositoryOf(e Entry) (repo, ecosystem string) {
 func (s Sources) affecting(ctx context.Context, e Entry, ecosystem, pkg, version string) ([]Advisory, error) {
 	if e.Kind == GoToolchain {
 		return s.GoAdvisories(ctx, version)
+	}
+	if e.Kind == Node {
+		// Node publishes its security releases in its index, which counts them at once.
+		return nil, nil
 	}
 	return s.Advisories(ctx, ecosystem, pkg, version)
 }
@@ -264,6 +322,7 @@ func decide(l Listed, answer Answer, advisories []Advisory, fixed string, now ti
 		row.Counts = l.Version()
 	}
 	row.Notes = append(row.Notes, waitingNotes(l.Version(), like, counts, fixed, waiting)...)
+	row.Notes = append(row.Notes, urgentNotes(answer, counts, like, now)...)
 	if h := l.Hold; h != nil && row.State == Behind && bare(h.Version) == written {
 		held, note := h.at(now, l.Entry.Browser && len(advisories) > 0)
 		if held {
@@ -288,6 +347,17 @@ func waitingNotes(written string, like func(string) string, counts, fixed string
 	return notes
 }
 
+// urgentNotes says that the release that counts does so before its wait is
+// over, because its source flags it as a security release.
+func urgentNotes(answer Answer, counts string, like func(string) string, now time.Time) []string {
+	for _, r := range answer.Releases {
+		if r.Version == counts && r.Urgent && now.Before(r.Published.Add(Wait)) {
+			return []string{like(counts) + " counts at once: its source flags it as a security release"}
+		}
+	}
+	return nil
+}
+
 // counting reads the releases of an answer, the newest version first. It
 // returns the version that counts as the latest stable one, the newest
 // release above the written version that is still waiting, and whether the
@@ -299,7 +369,7 @@ func counting(answer Answer, written, fixed string, now time.Time) (counts strin
 			continue
 		}
 		switch {
-		case !now.Before(r.Published.Add(Wait)) || r.Version == fixed:
+		case !now.Before(r.Published.Add(Wait)) || r.Version == fixed || r.Urgent:
 			counts = r.Version
 		case waiting == nil && compare(r.Version, written) > 0:
 			waiting = &answer.Releases[i]

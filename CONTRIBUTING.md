@@ -14,12 +14,14 @@ Thank you for considering a contribution. Faber is a Go CLI and eight Markdown s
 ```bash
 git clone https://github.com/opus-domini/faber.git
 cd faber
-mise install     # Go, golangci-lint, govulncheck and agent-browser at the pinned versions
-make build       # builds bin/faber
+mise install     # Go, Node, golangci-lint, govulncheck and agent-browser at the pinned versions
+make build       # builds the interface, then bin/faber
 make ci-fast     # the gate every pull request runs
 ```
 
-Without [mise](https://mise.jdx.dev/), install the Go that `go.mod` names, then `make install-golangci-lint` and `make install-govulncheck`. `make lint` and `make vuln` refuse a tool of another version and name both. Nothing else is required for `make ci-fast`.
+Without [mise](https://mise.jdx.dev/), install the Go that `go.mod` names and the Node that the `Makefile` names in `NODE_VERSION`, then `make install-golangci-lint` and `make install-govulncheck`. `make lint`, `make vuln` and the targets that use Node refuse another version and name both. Nothing else is required for `make ci-fast`.
+
+Node builds the interface of `faber ui`, in `web/`, and nothing else. `make build` installs its packages from `web/package-lock.json` with their install scripts off and embeds the bundle in the binary. A plain `go build` needs no Node: its binary refuses `faber ui` and runs every other command, and `make build-go` builds that one. A package the source of `web/src` imports is under `dependencies` in `web/package.json`, the section the bundle carries, and every other one is under `devDependencies`. Tests (`*.test.ts`, `*.test.tsx`) and the files that support them (`test-*.ts`) stay out of the bundle, and `TestTheBundleImportsItsDependenciesAlone` names any other file that imports a package of development.
 
 The browser checks drive Chrome with [`agent-browser`](https://github.com/vercel-labs/agent-browser), which comes from npm and so needs Node: `mise install` or `make install-agent-browser` installs the pinned version, and the checks refuse another one. Run `agent-browser install` once to download its Chrome, or name a Chrome you have in `AGENT_BROWSER_EXECUTABLE_PATH`.
 
@@ -39,15 +41,18 @@ Faber asks for process in proportion to risk. So does this repository.
 
 | Command | Use |
 |---|---|
-| `make ci-fast` | Formatting, lint, tests with coverage, documentation checks, build and self-check. Run it before every push. |
+| `make ci-fast` | Formatting, lint, tests with coverage, documentation checks, the checks of the interface, build and self-check. Run it before every push. |
 | `make test` | Go tests with the race detector, in random order. |
 | `make lint` | `golangci-lint`, including the import rules between packages. |
-| `make fix` | Format the code and tidy `go.mod`. |
+| `make fix` | Format the code, the interface included, and tidy `go.mod`. |
+| `make web-check` | Format, lint, types and tests with coverage of the interface in `web/`, with Vite+. |
+| `make web-dev` | Serve the interface from its sources at `http://127.0.0.1:5173`, reloading on each edit, with `/api` sent to `bin/faber ui --port 3100`. |
 | `make docs-check` | Navigation, links, anchors, cited tests, the diagram variables, the worked example and pinned versions. |
 | `make docs-serve` | Serve the documentation at `http://127.0.0.1:3000`. |
 | `make ci-full` | `ci-fast` plus the upgrade exercises and the vulnerability scan. Needs Bash and Python 3. |
 | `make versions-check` | Compare every pinned version and its advisories with their sources. Reaches the network. |
 | `make test-portal` | Create a portal in a temporary repository and use it in a browser, with `agent-browser`. |
+| `make test-ui` | Serve the specs of a temporary project with `faber ui` and read them in a browser, with `agent-browser`. |
 
 `make help` lists every target. Disposable output goes under `.work/tmp/`, never at the repository root.
 
@@ -65,7 +70,7 @@ Faber asks for process in proportion to risk. So does this repository.
 Faber ships the latest stable version of every third-party thing it pins, and a release pull request fails while one is behind ([ADR 0010](docs/internals/adr/0010-latest-stable-versions.md)). A scheduled workflow keeps an issue open with what is behind.
 
 1. Run `make versions-check` with a GitHub token, as in `GH_TOKEN="$(gh auth token)" make versions-check`: without one, GitHub answers 60 requests an hour, fewer than a comparison makes. Each row names the file and the line where a version is written, the written version and the one that counts. A release counts seven days after its publication, or at once when it fixes an advisory that affects the written one.
-2. Change the version there. A tool's version in the `Makefile` has a copy in `mise.toml`, and `TestCopiesOfAVersionAgree` names both when they differ. An action is pinned by the commit of its release, with the version in a comment.
+2. Change the version there. A tool's version in the `Makefile` has a copy in `mise.toml`, and `TestCopiesOfAVersionAgree` names both when they differ. An action is pinned by the commit of its release, with the version in a comment. A package of the interface moves in `web/package.json` and then `npm install` in `web/` writes the lockfile: Vite+ chooses the versions of Vite and Vitest that its `overrides` repeat, and `@vitest/coverage-v8` follows Vitest, so those three move with Vite+.
 3. For Docsify, Prism or Mermaid, change the address in the shipped template under `internal/templates/assets/`, and its integrity hash where the loader writes one, run `make build` and `bin/faber update`, and read the release notes of the library. Run `make test-portal`, then `make test-mermaid`, `make test-adr` and `make test-comparison` against `make docs-serve`.
 4. Run `make ci-fast` and `make versions-check` again.
 

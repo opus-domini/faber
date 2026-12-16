@@ -36,7 +36,7 @@ var (
 // Check runs every offline check and returns what they found.
 func Check(fsys fs.FS, listed []Listed, scope Scope) ([]Problem, error) {
 	problems := append(Disagreements(listed), Holds(listed)...)
-	for _, check := range []func(fs.FS, []Listed, Scope) ([]Problem, error){Unlisted, Inexact, Runners} {
+	for _, check := range []func(fs.FS, []Listed, Scope) ([]Problem, error){Unlisted, Inexact, Runners, Lockfile} {
 		found, err := check(fsys, listed, scope)
 		if err != nil {
 			return nil, err

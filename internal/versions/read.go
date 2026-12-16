@@ -22,19 +22,19 @@ var (
 )
 
 // Read returns each entry of the inventory with the versions the repository
-// writes for it. A go.mod gives one entry per module, and a directory of
-// workflows gives one per action.
+// writes for it. A go.mod gives one entry per module, a directory of
+// workflows one per action, and an npm lockfile one per package it carries.
 func Read(fsys fs.FS, inventory []Entry) ([]Listed, error) {
 	var out []Listed
 	for _, e := range inventory {
 		shapes := 0
-		for _, has := range []bool{len(e.Places) > 0, e.Modules != "", e.Workflows != "", e.Floats != ""} {
+		for _, has := range []bool{len(e.Places) > 0, e.Modules != "", e.Workflows != "", e.Lockfile != "", e.Floats != ""} {
 			if has {
 				shapes++
 			}
 		}
 		if shapes != 1 {
-			return nil, fmt.Errorf("inventory: %s must have places, a go.mod, a directory of workflows or a reason to float, and only one of them", e.Name)
+			return nil, fmt.Errorf("inventory: %s must have places, a go.mod, a directory of workflows, a lockfile or a reason to float, and only one of them", e.Name)
 		}
 		if e.Kind == GitHubRelease && len(e.Places) > 0 && e.Module == "" {
 			return nil, fmt.Errorf("inventory: %s is published on GitHub and names no Go module, which is where the advisories about it are published", e.Name)
@@ -50,6 +50,8 @@ func Read(fsys fs.FS, inventory []Entry) ([]Listed, error) {
 			read, err = readModules(fsys, e)
 		case e.Workflows != "":
 			read, err = readWorkflows(fsys, e)
+		case e.Lockfile != "":
+			read, err = readLockfile(fsys, e)
 		default:
 			read, err = readPlaces(fsys, e)
 		}
@@ -173,7 +175,7 @@ func workflowFiles(fsys fs.FS, dir string) ([]string, error) {
 // withHolds gives each entry its hold. A hold that names nothing the
 // repository writes is an error, so a stale one cannot stay in the inventory.
 func withHolds(e Entry, read []Listed) ([]Listed, error) {
-	group := e.Modules != "" || e.Workflows != ""
+	group := e.Modules != "" || e.Workflows != "" || e.Lockfile != ""
 	for _, h := range e.Holds {
 		hold := h
 		if group == (hold.Package == "") {

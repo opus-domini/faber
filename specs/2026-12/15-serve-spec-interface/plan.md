@@ -182,7 +182,7 @@ The neutral colors are the page (`#f3f6fa`, `#0c121d`), the panel (`#ffffff`, `#
    - **Failing (FR-28).** A query keeps its last data when a reading fails and gives the error, and `retry` is off, so the notice comes at once. A failed `fetch` says that the server does not answer and names `faber ui`. A 500 gives the message of the inspection. Neither leads elsewhere.
 
 10. **Styles and the theme come from one place.**
-    - `web/src/styles.css` imports Tailwind, declares the palette of section 1 as custom properties in `@theme`, overrides them under `[data-theme=dark]`, and adds no other color. The components use the tokens through Tailwind classes.
+    - `web/src/styles.css` imports Tailwind, declares the palette of section 1 as custom properties in `@theme`, each color once with `light-dark()`, and adds no other color. `color-scheme` picks the side: the system's, or the one `[data-theme]` sets. The components use the tokens through Tailwind classes. (Corrected in M02: the plan first said that the colors were overridden under `[data-theme=dark]`, which would leave the dark scheme of the system without its colors.)
     - `web/public/theme.js`, a classic script loaded in `<head>` and served with `no-cache`, sets the theme before the first drawing from `localStorage` (`faber.theme`: `system`, `light` or `dark`). System follows `prefers-color-scheme`.
     - The fonts are those of the system, and the icon of the page is `web/public/favicon.svg`.
     - Every transition is off under `prefers-reduced-motion: reduce`, and nothing moves on its own.
@@ -207,7 +207,7 @@ The neutral colors are the page (`#f3f6fa`, `#0c121d`), the panel (`#ffffff`, `#
     - **Install scripts are off.** Every install runs `npm ci --ignore-scripts`, and `web/.npmrc` holds `ignore-scripts=true`. Vite+ and Tailwind install their native binaries as optional dependencies, one per platform, which need no script.
     - **A separate job builds the bundle.** `release.yml` gains a job `interface` with `contents: read`, no `id-token` and no cache of npm. It builds the bundle with `make build-web` and uploads it as an artifact with its SHA-256.
     - **GoReleaser only checks it.** The job `goreleaser` downloads that artifact into `internal/ui/dist/app/`, checks the SHA-256, and fails without `app/index.html`. `.goreleaser.yaml` runs no hook. Its build refuses to start without `app/index.html`, and `make release-check` and `make release-snapshot` depend on `build-web`, so a local snapshot passes the same check.
-    - **SBOMs.** Each release gains an SBOM of the interface, made by Syft from `web/`, which names the packages the bundle carries. Each SBOM is listed in the checksums.
+    - **SBOMs.** Each release gains an SBOM of the interface, made by Syft from `web/package-lock.json`, which names the packages the lockfile installs outside development: those the bundle carries, and `@types/react` and `csstype`, the type declarations that TanStack Query and Store name as optional peers, which npm marks `devOptional` and Syft cannot tell from the rest. Each SBOM is listed in the checksums. (Corrected in M02, when the first SBOM was read.)
 
 15. **Only what serves the interface builds it.**
     - `make build` runs `build-web` and then `build-go`.
@@ -379,7 +379,7 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 
 ### M02: The toolchain, the supply chain and the release
 
-- [ ] M02.TASK01: Create `web/` with the packages of decision 6 at their latest stable versions, written exactly, the `overrides` of Vite+, the committed lockfile and `.npmrc`. Add:
+- [x] M02.TASK01: Create `web/` with the packages of decision 6 at their latest stable versions, written exactly, the `overrides` of Vite+, the committed lockfile and `.npmrc`. Add:
   - a strict `tsconfig.json` with `noUncheckedIndexedAccess`;
   - `vite.config.ts`, the only configuration (decision 6):
     - the plugins of TanStack Router, Tailwind and React;
@@ -388,7 +388,7 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
     - `lint` with `typeAware` and `typeCheck`, and `fmt`, both ignoring `routeTree.gen.ts` and `api.gen.ts`;
     - `test` with jsdom, and coverage under `.work/tmp/web-coverage/` with a minimum of 80 for statements, branches, functions and lines;
   - an empty shell from `web/src/routes/` and the router with its query client, which renders the frame of the list, with `theme.js`, `favicon.svg`, `labels.ts`, `styles.css`, `icons.tsx` with its notice, and the generated `api.gen.ts` and `routeTree.gen.ts`.
-- [ ] M02.TASK02: In the `Makefile`:
+- [x] M02.TASK02: In the `Makefile`:
   - add `NODE_VERSION` and `check-node`;
   - add `web/node_modules/.package-lock.json`, a file target that runs `npm ci --ignore-scripts` when the manifest or the lockfile changes;
   - add `build-web`, a file target on the sources of `web/`, and `build-go`, and make `build` run both;
@@ -398,29 +398,29 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - make `clean` remove `internal/ui/dist/app`.
 
   Point `scripts/test-upgrade.sh` and `scripts/test-portal.sh` to `build-go`. In `.gitignore`, add the bundle and the modules. In `mise.toml`, add Node. Update `AGENTS.md` and `CONTRIBUTING.md` as section 3 says.
-- [ ] M02.TASK03: In `internal/versions`, add the `Node` kind and its row, and one row per direct dependency (decision 13), with tests on recorded answers, among them an alpha at the top of the index of Node. Add the offline check of the lockfile, and the advisories of its packages that are not development ones. Add `web/package.json` to the scope, and `npm` in `/web` to `.github/dependabot.yml`.
-- [ ] M02.TASK04: In `ci.yml`, set up Node from `NODE_VERSION`, with the cache of npm keyed on the lockfile, in `Fast CI Gate (PR)`. Add the job `Interface in a browser`, which runs `make test-ui` in the Chrome of the runner. In `release.yml`, add the job `interface` and the download and check of its artifact in `goreleaser` (decision 14). In `.goreleaser.yaml`, add the refusal without the bundle and the SBOM of the interface.
-- [ ] M02.VAL01 (AC-28, AC-01): In a clean worktree of the branch with the pinned Go and Node, `make build` builds the interface and then `bin/faber`.
+- [x] M02.TASK03: In `internal/versions`, add the `Node` kind and its row, and one row per direct dependency (decision 13), with tests on recorded answers, among them an alpha at the top of the index of Node. Add the offline check of the lockfile, and the advisories of its packages that are not development ones. Add `web/package.json` to the scope, and `npm` in `/web` to `.github/dependabot.yml`.
+- [x] M02.TASK04: In `ci.yml`, set up Node from `NODE_VERSION`, with the cache of npm keyed on the lockfile, in `Fast CI Gate (PR)`. Add the job `Interface in a browser`, which runs `make test-ui` in the Chrome of the runner. In `release.yml`, add the job `interface` and the download and check of its artifact in `goreleaser` (decision 14). In `.goreleaser.yaml`, add the refusal without the bundle and the SBOM of the interface.
+- [x] M02.VAL01 (AC-28, AC-01): In a clean worktree of the branch with the pinned Go and Node, `make build` builds the interface and then `bin/faber`.
   - `bin/faber ui --port 0` answers 200 with the built `index.html`, and `/theme.js` and `/favicon.svg` with their types.
   - Afterwards, `git status --porcelain` prints nothing and `go list ./...` names no package under `web/`.
   - After `make clean`, `internal/ui/dist/.gitkeep` is there and `go build ./...` passes.
   - `make build` passes with install scripts off, and the plugins of React, TanStack Router and Tailwind load on the Vite of Vite+.
   - With `bin/faber ui` serving on 3100, one request from `make web-dev` to `/api/project` answers 200.
-- [ ] M02.VAL02 (AC-29): `make web-check` passes, and the generated `api.gen.ts` equals what `TestAPIContract` writes. Four mutations each make `make web-check` fail and name the file:
+- [x] M02.VAL02 (AC-29): `make web-check` passes, and the generated `api.gen.ts` equals what `TestAPIContract` writes. Four mutations each make `make web-check` fail and name the file:
   - a type error in a component;
   - a failing assertion;
   - a file of `web/src` out of format;
   - the minimum of coverage raised above the measured value.
 
   A field renamed in a struct of the API makes `TestAPIContract` fail until `api.gen.ts` is written again, and `tsc` then fails where the field is used.
-- [ ] M02.VAL03 (AC-30): `go test ./internal/versions` passes.
+- [x] M02.VAL03 (AC-30): `go test ./internal/versions` passes.
   - With `react` written as `^` plus its version, `make ci-fast` fails and names the package.
   - With the `vitest` override moved off the version `vite-plus` declares, the check of what follows Vite+ fails and names it.
   - With the row of `react` removed, it fails and names its version as unlisted.
   - With one `resolved` address of the lockfile moved to another host, the check of the lockfile fails and names the package.
   - `make versions-check` prints one row per direct dependency and one for Node, and states the advisories of the packages of the bundle.
-- [ ] M02.VAL04 (AC-31): `bin/faber` built by `make build` is at most 2,000,000 bytes larger than the binary of `main` at `164d559` built the same way, which is 11,940,000 bytes. Both sizes are recorded.
-- [ ] M02.CLOSE01: These pass after the last edit:
+- [x] M02.VAL04 (AC-31): `bin/faber` built by `make build` is at most 2,000,000 bytes larger than the binary of `main` at `164d559` built the same way, which is 11,911,328 bytes (measured in M02 from `git archive 164d559`; the plan first rounded it to 11,940,000). Both sizes are recorded.
+- [x] M02.CLOSE01: These pass after the last edit:
   - `make ci-fast` exits 0;
   - `make release-check` passes;
   - `make release-snapshot` writes both SBOMs, and the one of the interface names `react` and no package of development;
@@ -608,7 +608,7 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - every label of the six views is in Portuguese in the `pt-BR` project, and in English in the `en` one;
   - the start of each view is measured at 1366 × 768 and at 360 × 640.
 - [ ] M07.VAL05 (AC-10): `make test-ui` passes with the assertion of the policy after every check of the six views. With a `<style>` element injected by one view, the check that follows that view fails.
-- [ ] M07.VAL06 (AC-31): The size of `bin/faber` is measured again against 11,940,000 bytes, and stays within 2,000,000 more.
+- [ ] M07.VAL06 (AC-31): The size of `bin/faber` is measured again against 11,911,328 bytes, and stays within 2,000,000 more.
 - [ ] M07.VAL07 (AC-32): Every validation of M03 to M07 has recorded its mutation and the check that failed. The list is complete: each of AC-08 to AC-27 names at least one.
 - [ ] M07.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
@@ -635,3 +635,9 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 ## Evidence
 
 - 2026-12-15 · Completed M01.TASK01, M01.TASK02, M01.TASK03, M01.TASK04, M01.TASK05, M01.TASK06, M01.TASK07, M01.VAL01, M01.VAL02, M01.VAL03, M01.VAL04, M01.VAL05, M01.VAL06, M01.VAL07, M01.VAL08, M01.CLOSE01 · local · working-diff · go test ./internal/spec: TestReviewKeepsEachDecision, TestPurposeIsTheFirstParagraphOfTheSummary, TestFindingEndsBeforeTheNextHeading, TestSummarizeCountsAndTheLatestEvaluation and TestNoSpecIsNotABrokenProject pass; six mutations of internal/spec (the claim condition of a finding end, a heading of any level, a quoted purpose, the first evaluation as the latest, a plan counted when not valid, the purpose guard) each failed its test. scripts/go-test-nonempty.sh passed 1 test each for the three TestUI&#42; tests, TestEmbeddedPreview, TestShippedSkillOperations and TestAdvertisedOperations in ./internal/cli, the fifteen server, API and render tests plus TestAPIServesConcurrentReaders under -race in ./internal/ui, and TestHarnessPortableText and TestOwnManagedFilesAreTheShippedOnes in ./internal/contract. FuzzAPIRequest ran 30 s, 4.7 million executions, no failure; its allowed statuses were measured by widening the set one at a time (206 and 416 for a range, 307 for a path the mux cleans, 400 for the target &#42;), and TASK05 now names that set. Twelve mutations, each restored and compared with cmp, failed their test: cancellation ignored (the server did not stop), a Listen before the resolution (an unknown spec named the taken port), the host check off (IPv6 loopback answered 200), the listener on 0.0.0.0 (printed http://&#91;::&#93;:port/), navigation reaching /api/, a write with its error ignored and a write that needs to succeed (serving changed the project), the shipped skill naming faber preview render again, the list in discovery order, script-src with unsafe-inline, the default table alignment (a style attribute) and links rendered (an &lt;a&gt; tag). Two weak spots found by them were fixed first: the printed address comes from the listener, and the no-write test also compares a writable tree. Lab: a binary with a one-page bundle served a committed copy of the fixture, every answer 200, git status --porcelain empty, exit 0 on SIGTERM; for 2026-12/14-latest-stable-versions the API agrees with faber status --json on the state, digest, 21 criteria and 52 + 5 items of each record and gives the purpose at line 9. A binary built by go build from a copy of the files Git would commit refused faber ui with both ways to get the interface, exit 1, and faber status listed 10 specs. bin/faber preview render x exited 64. make ci-fast exited 0 (coverage 92.6%, self-check 6 passed), make test-upgrade exited 0 and compares the updated faber-preview skill with the shipped one, git diff --check is clean, and bin/faber adr check 0012 reports recognized.
+
+- 2026-12-15 · Completed M02.TASK01, M02.TASK02, M02.TASK03, M02.TASK04, M02.VAL01, M02.VAL02, M02.VAL03, M02.VAL04, M02.CLOSE01 · local · working-diff · Go 1.27.5, Node 26.15.0. make ci-fast exit 0 after the last edit (Go coverage 92.5%; web-check: vp check on 18 files, 22 tests, coverage 92/90/90.9/91.66 against 80). VAL01 in a clean worktree holding the exact tree (../.worktrees/faber/m02-clean): make build ran npm ci --ignore-scripts then vp build then go build; bin/faber ui --port 0 answered 200 for / (equal to the built index.html), /theme.js (text/javascript) and /favicon.svg (image/svg+xml), all no-cache; git status --porcelain was the same before and after; go list ./... gave 17 packages, none under web/; after make clean, dist/.gitkeep stayed and go build ./... passed; make web-dev on 5173 answered 200 for /api/project from bin/faber ui --port 3100; npm ls shows every plugin on vite@npm:@voidzero-dev/vite-plus-core@8.4.2000 and vitest 5.1.2. VAL02: TestAPIContract passes; a type error in routes/index.tsx, a failing assertion in app.test.tsx, labels.ts out of format and statements raised to 95 each made make web-check exit 2 and name the file (.work/tmp/m02-web-mutations.log); Project.name renamed to title made TestAPIContract fail, -update rewrote api.gen.ts, then vp check failed with TS2339 at src/routes/&#95;&#95;root.tsx:20 (.work/tmp/m02-rename.log). VAL03: go test ./internal/versions passes (Node index recorded with v27.0.0-alpha.0.3.0 at its top gives 26.15.0, a security release counts at once); react written ^19.3.1 made make ci-fast fail naming web/package.json:8 react; the vitest override at 5.1.1 failed naming vitest follows vite-plus; the row of react removed failed naming web/package.json:8 19.3.1; scheduler resolved from another host failed naming scheduler@0.28.0; make versions-check exit 0: Node and the 17 rows of web/package.json, three following vite-plus 1.10.0, 9 packages carried in the bundle, 53 current, 0 advisories. VAL04: bin/faber 12,247,200 bytes against 11,911,328 for git archive 164d559 built with make build, +335,872. CLOSE01: make release-check exit 0; make release-snapshot exit 0 wrote four archive SBOMs and faber-0.4.3-snapshot-interface.sbom.json, all five in the checksums, the interface one names react and 18 other packages and no development one (it names @types/react and csstype, marked devOptional); the snapshot binary serves / with 200; a build with -tags release fails without dist/app/index.html; make test-ui exit 0, and a wrong sheet, a wrong brand, another project and an inline style each failed it (.work/tmp/m02-ui-mutations.log); make test-upgrade exit 0; git diff --check clean.
+
+- 2026-12-15 · Reopened M02.VAL03, M02.CLOSE01 · local · working-diff · The previous line miscounts the packages carried in the bundle: make versions-check lists 11, not 9. M02.CLOSE01 reopens with it.
+
+- 2026-12-15 · Completed M02.VAL03, M02.CLOSE01 · local · working-diff · make versions-check exit 0 (.work/tmp/m02-versions-check.log): Node and the 17 rows of web/package.json, three following vite-plus 1.10.0, 11 packages carried in the bundle (@tanstack/history, query-core, react-store, router-core, store, cookie-es, isbot, scheduler, seroval, seroval-plugins, use-sync-external-store), 53 current, 0 advisories. The four mutations and the checks of CLOSE01 in the line before the previous one stand: no file changed since.
