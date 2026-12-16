@@ -182,7 +182,7 @@ function Log({
         </div>
       ) : (
         <ol
-          className="divide-y divide-line desk:grid desk:grid-cols-[auto_auto_auto_auto_minmax(0,1fr)]"
+          className="flex flex-col gap-y-0.5 p-1.5 desk:grid desk:grid-cols-[auto_auto_auto_auto_minmax(0,1fr)]"
           data-log=""
         >
           {rows.map((event) => (
@@ -242,7 +242,7 @@ function Row({
       state={{ fromList: true }}
       resetScroll={false}
       id={`evidence-entry-${event.line}`}
-      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm text-ink hover:bg-hover desk:col-span-full desk:grid desk:grid-cols-subgrid desk:gap-x-0"
+      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-hover desk:col-span-full desk:grid desk:grid-cols-subgrid desk:gap-x-0"
       data-chosen={chosenAs}
       data-entry={event.line}
     >
