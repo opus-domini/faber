@@ -54,7 +54,7 @@ export const en = {
 
   // What an address names and the spec does not have.
   noRecord: "No record {name} in a spec. Here are its requirements.",
-  noView: "No view at {path}. Here is the overview of this spec.",
+  noView: "No view at {path} in this spec.",
   noLine: "{record} has no line {line}.",
   noMilestone: "No milestone {id} in this plan.",
   noItem: "No item {id} in this plan.",
@@ -291,7 +291,7 @@ export const ptBR: Record<keyof Labels, string> = {
   seeDiagnostics: "Ver os diagnósticos em Fontes",
 
   noRecord: "Não há o registro {name} numa spec. Estes são os requisitos dela.",
-  noView: "Não há visão em {path}. Este é o resumo desta spec.",
+  noView: "Não há visão em {path} nesta spec.",
   noLine: "{record} não tem a linha {line}.",
   noMilestone: "Não há o marco {id} neste plano.",
   noItem: "Não há o item {id} neste plano.",

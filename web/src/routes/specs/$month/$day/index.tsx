@@ -3,6 +3,8 @@ import { guard } from "../../../../frame";
 import { Overview } from "../../../../views/overview";
 
 export const Route = createFileRoute("/specs/$month/$day/")({
-  beforeLoad: ({ context, params }) => guard(context.queryClient, params, "overview"),
+  // An address that named no view comes here first, and keeps its notice.
+  beforeLoad: ({ context, params, location }) =>
+    guard(context.queryClient, params, "overview", location.state.nowhere),
   component: Overview,
 });
