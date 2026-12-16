@@ -1,5 +1,5 @@
 import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Event, Item, Spec } from "../api.gen";
 import {
   entriesOf,
@@ -40,7 +40,7 @@ import {
   useClamp,
   useTitle,
 } from "../parts";
-import { useReveal } from "../place";
+import { revealInColumn, useReveal } from "../place";
 import { BackRow, useScreen } from "../screen";
 import { planAt, type PlanSearch } from "../search";
 import { inkClass, lookOf } from "../states";
@@ -211,9 +211,14 @@ function MilestoneLabel({ m }: { m: MilestoneRow }) {
 }
 
 // Index lists the milestones with their progress, and the final checks apart.
+// The chosen one is brought into sight in its column.
 function Index({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
   const rows = milestoneRows(chosen.spec, l);
+  useEffect(
+    () => revealInColumn(() => document.getElementById(`plan-m-${chosen.milestone}`)),
+    [chosen.milestone],
+  );
   return (
     <Panel title={l.milestones} id="plan-milestones" aside={rows.length - 1}>
       <ul className="space-y-0.5 p-1.5">

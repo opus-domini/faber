@@ -6,10 +6,10 @@ import { followHistory, revealInColumn, revealLater, useReveal } from "./place";
 const frame = () => new Promise<void>((done) => requestAnimationFrame(() => done()));
 
 function element(top: number): HTMLElement {
-  const it = document.createElement("p");
-  document.body.append(it);
-  it.getBoundingClientRect = () => new DOMRect(0, top, 100, 20);
-  return it;
+  const line = document.createElement("p");
+  document.body.append(line);
+  line.getBoundingClientRect = () => new DOMRect(0, top, 100, 20);
+  return line;
 }
 
 describe("the place of the reader", () => {
@@ -94,24 +94,56 @@ describe("the place of the reader", () => {
     cleanup();
   });
 
-  it("brings an entry out of its column's sight to the middle of the column, and leaves the page", async () => {
-    const column = document.createElement("aside");
-    column.className = "pinned";
-    document.body.append(column);
-    column.getBoundingClientRect = () => new DOMRect(0, 100, 200, 400);
+  // column is a column that scrolls on its own, from top to bottom on the screen, and
+  // holds an entry at 40 px tall whose place follows the scroll of the column. A column at
+  // its end scrolls no further.
+  function column(top: number, bottom: number, at: number, end = Infinity) {
+    const box = document.createElement("aside");
+    box.className = "pinned";
+    document.body.append(box);
+    box.getBoundingClientRect = () => new DOMRect(0, top, 200, bottom - top);
+    let scrolled = 0;
+    Object.defineProperty(box, "scrollTop", {
+      get: () => scrolled,
+      set: (value: number) => {
+        scrolled = Math.min(Math.max(value, 0), end);
+      },
+    });
     const entry = document.createElement("a");
-    column.append(entry);
-    entry.getBoundingClientRect = () => new DOMRect(0, 900, 200, 40);
-    const page = vi.spyOn(entry, "scrollIntoView");
+    box.append(entry);
+    entry.getBoundingClientRect = () => new DOMRect(0, at - scrolled, 200, 40);
+    return { box, entry, page: vi.spyOn(entry, "scrollIntoView") };
+  }
+
+  it("brings an entry out of its column's sight to the middle of the column, and leaves the page", async () => {
+    const { box, entry, page } = column(100, 500, 900);
     revealInColumn(() => entry);
-    expect(column.scrollTop).toBe(0);
+    expect(box.scrollTop).toBe(0);
     await frame();
     // 900 - 100 - (400 - 40) / 2: the entry ends at the middle of the column.
-    expect(column.scrollTop).toBe(620);
+    expect(box.scrollTop).toBe(620);
     expect(page).not.toHaveBeenCalled();
-    entry.getBoundingClientRect = () => new DOMRect(0, 200, 200, 40);
     revealInColumn(() => entry);
     await frame();
-    expect(column.scrollTop).toBe(620);
+    expect(box.scrollTop).toBe(620);
+  });
+
+  it("counts only the part of a column on the screen as in sight", async () => {
+    // The column reaches 300 px below the window.
+    const { box, entry, page } = column(100, innerHeight + 300, innerHeight + 100);
+    revealInColumn(() => entry);
+    await frame();
+    // The entry ends at the middle of what the window shows of the column.
+    expect(box.scrollTop).toBe(innerHeight + 100 - 100 - (innerHeight - 100 - 40) / 2);
+    expect(page).not.toHaveBeenCalled();
+  });
+
+  it("moves the page as little as shows an entry the column cannot bring up", async () => {
+    // The column is at its end, and the entry stays below the window.
+    const { box, entry, page } = column(100, innerHeight + 300, innerHeight + 100, 0);
+    revealInColumn(() => entry);
+    await frame();
+    expect(box.scrollTop).toBe(0);
+    expect(page).toHaveBeenCalledWith({ block: "nearest" });
   });
 });
