@@ -68,7 +68,8 @@ interface Chosen {
 }
 
 // Plan shows the index of the milestones, the checklist of the chosen one and
-// the detail of an item, side by side when the view has 67rem. With less room
+// the detail of an item, side by side when the view has 69.5rem: the index
+// takes 15rem, and the checklist and the detail 420 px each. With less room
 // the index is a selector above the checklist, and at 760 px and under the
 // item is a screen of its own. Each choice is an entry of the history. On a
 // desk, a milestone opens its first open item when the address names none,
@@ -121,8 +122,8 @@ export function Plan() {
         </Notice>
       )}
       <div className="@container">
-        <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 @min-[67rem]:grid-cols-[15rem_minmax(0,1fr)_minmax(0,1fr)]">
-          <div className={`hidden @min-[67rem]:block ${pinned}`}>
+        <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 @min-[69.5rem]:grid-cols-[15rem_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className={`hidden @min-[69.5rem]:block ${pinned}`}>
             <Index chosen={chosen} />
           </div>
           <div
@@ -243,7 +244,7 @@ function Index({ chosen }: { chosen: Chosen }) {
   );
 }
 
-// Selector stands in place of the index under 67rem: the chosen milestone
+// Selector stands in place of the index under 69.5rem: the chosen milestone
 // with its place and progress, the ones before and after it, and the list of
 // all of them with a filter.
 function Selector({ chosen }: { chosen: Chosen }) {
@@ -288,7 +289,7 @@ function Selector({ chosen }: { chosen: Chosen }) {
     );
   return (
     <div
-      className="milestone-anchor flex items-center gap-2 rounded-lg border border-line bg-panel p-2 @min-[67rem]:hidden"
+      className="milestone-anchor flex items-center gap-2 rounded-lg border border-line bg-panel p-2 @min-[69.5rem]:hidden"
       data-selector=""
     >
       {arrow(before, l.previousMilestone, "chevron-left", "plan-m-previous")}
@@ -408,7 +409,7 @@ function Checklist({
       title={milestone === final ? l.finalChecks : <span translate="no">{milestone}</span>}
       subject={milestone === final ? undefined : text}
       id="plan-checklist"
-      head="hidden @min-[67rem]:flex"
+      head="hidden @min-[69.5rem]:flex"
       aside={fill(l.markedOf, { marked, total: rows.length })}
     >
       <div className={filterBar}>
