@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { evidenceSearch, planSearch, readSearch, reviewSearch, traceSearch } from "./search";
+import {
+  evidenceSearch,
+  listSearch,
+  planSearch,
+  readSearch,
+  reviewSearch,
+  traceSearch,
+} from "./search";
 
 describe("the query of a view", () => {
   it("keeps a line that is a whole number from 1, as a number or as text", () => {
@@ -45,5 +52,43 @@ describe("the query of a view", () => {
   it("keeps the empty phase and action, which choose the entries outside the form", () => {
     expect(evidenceSearch({ phase: "", action: "" })).toEqual({ phase: "", action: "" });
     expect(evidenceSearch({ phase: 2, action: null })).toEqual({});
+  });
+});
+
+it("drops unknown table filters, malformed months, invalid pages and default settings", () => {
+  expect(
+    listSearch({
+      month: "2026-13",
+      review: "success",
+      plan: "done",
+      sort: "id",
+      dir: "up",
+      page: -1,
+      size: 700,
+    }),
+  ).toEqual({});
+  expect(listSearch({ month: "2026-1", page: 1, sort: "date", dir: "desc", size: "10" })).toEqual(
+    {},
+  );
+  expect(
+    listSearch({
+      q: "chave",
+      month: "2026-01",
+      review: "pending",
+      plan: "none",
+      sort: "title",
+      dir: "desc",
+      size: "25",
+      page: "2",
+    }),
+  ).toEqual({
+    q: "chave",
+    month: "2026-01",
+    review: "pending",
+    plan: "none",
+    sort: "title",
+    dir: "desc",
+    size: 25,
+    page: 2,
   });
 });

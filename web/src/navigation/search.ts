@@ -1,9 +1,9 @@
 // The query of each view: what the address chooses and filters. A value of
 // the wrong shape is left out, as if the address did not name it.
 
-function line(value: unknown): number | undefined {
+function positiveInteger(value: unknown): number | undefined {
   const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
-  return Number.isInteger(n) && n > 0 ? n : undefined;
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
 }
 
 function word(value: unknown): string | undefined {
@@ -26,7 +26,10 @@ export interface ReadSearch {
 
 export function readSearch(search: Record<string, unknown>): ReadSearch {
   const source = search.source === true || search.source === 1 || search.source === "1";
-  return kept<ReadSearch>({ line: line(search.line), source: source ? true : undefined });
+  return kept<ReadSearch>({
+    line: positiveInteger(search.line),
+    source: source ? true : undefined,
+  });
 }
 
 export interface PlanSearch {
@@ -85,7 +88,7 @@ export function evidenceAt(search: {
 
 export function evidenceSearch(search: Record<string, unknown>): EvidenceSearch {
   return kept<EvidenceSearch>({
-    entry: line(search.entry),
+    entry: positiveInteger(search.entry),
     phase: choice(search.phase),
     action: choice(search.action),
   });
@@ -97,5 +100,49 @@ export interface ReviewSearch {
 }
 
 export function reviewSearch(search: Record<string, unknown>): ReviewSearch {
-  return kept<ReviewSearch>({ rv: line(search.rv), finding: word(search.finding) });
+  return kept<ReviewSearch>({ rv: positiveInteger(search.rv), finding: word(search.finding) });
+}
+
+export const specColumns = ["title", "date", "milestones", "progress", "review"] as const;
+export type SpecColumn = (typeof specColumns)[number];
+export const pageSizes = [10, 25, 50] as const;
+const plans = ["none", "not-started", "in-progress", "complete"] as const;
+const reviews = [
+  "approved",
+  "not-approved",
+  "changes",
+  "blocked",
+  "pending",
+  "unreviewed",
+] as const;
+
+export interface ListSearch {
+  q?: string;
+  month?: string;
+  plan?: (typeof plans)[number];
+  review?: (typeof reviews)[number];
+  sort?: SpecColumn;
+  dir?: "asc" | "desc";
+  page?: number;
+  size?: (typeof pageSizes)[number];
+}
+
+// Dates sort newest first. Other columns start in ascending order.
+export function listSearch(search: Record<string, unknown>): ListSearch {
+  const sort = oneOf(search.sort, specColumns) ?? "date";
+  const month = word(search.month);
+  const page = positiveInteger(search.page);
+  const requestedSize = positiveInteger(search.size);
+  const size = pageSizes.find((n) => n === requestedSize);
+  const dir = oneOf(search.dir, ["asc", "desc"] as const);
+  return kept<ListSearch>({
+    q: word(search.q),
+    month: month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : undefined,
+    plan: oneOf(search.plan, plans),
+    review: oneOf(search.review, reviews),
+    sort: sort === "date" ? undefined : sort,
+    dir: dir === (sort === "date" ? "desc" : "asc") ? undefined : dir,
+    page: page && page > 1 ? page : undefined,
+    size: size === pageSizes[0] ? undefined : size,
+  });
 }

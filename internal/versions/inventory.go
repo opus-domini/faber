@@ -104,12 +104,13 @@ func Inventory() []Entry {
 				{File: workflows + "/release.yml", Before: "NODE_VERSION: "},
 			},
 		},
-		// The packages of the interface. The four under dependencies are in
+		// The packages of the interface. Those under dependencies are in
 		// the bundle a reader's browser loads.
 		webPackage("react", "react/react", true),
 		webPackage("react-dom", "react/react", true),
 		webPackage("@tanstack/react-router", "TanStack/router", true),
 		webPackage("@tanstack/react-query", "TanStack/query", true),
+		webPackage("@tanstack/react-table", "TanStack/table", true),
 		webPackage("vite-plus", "voidzero-dev/vite-plus", false),
 		webPackage("@vitejs/plugin-react", "vitejs/vite-plugin-react", false),
 		webPackage("@tanstack/router-plugin", "TanStack/router", false),
@@ -128,7 +129,7 @@ func Inventory() []Entry {
 		}, "vite"),
 		followsVitePlus(webPackage("vitest", "vitest-dev/vitest", false), "vitest"),
 		followsVitePlus(webPackage("@vitest/coverage-v8", "vitest-dev/vitest", false), "vitest"),
-		// What the bundle carries besides the four: their advisories count.
+		// What the bundle carries besides its direct dependencies: their advisories count.
 		{Name: "Packages of the bundle", Lockfile: webLockfile},
 		{
 			// The driver of the browser checks. No release carries it and no reader loads it.
