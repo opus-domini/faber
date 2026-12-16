@@ -1,4 +1,6 @@
-# The synthetic specs of scripts/test-ui.sh, written into "$project". Sourced, never run.
+# shellcheck shell=bash disable=SC2016,SC2154
+# The synthetic specs of scripts/test-ui.sh, written into "$project", which the caller sets.
+# Sourced, never run. Backticks in single quotes are Markdown.
 
 # requirements <id> <title> <criteria>: compact requirements with that many criteria.
 requirements() {
@@ -25,12 +27,12 @@ plan_head() {
 
 # The spec of AC-11 and AC-14: 9 of 12 items marked, and a review whose first evaluation
 # approves, whose second asks for changes with two findings open and one criterion failing,
-# and whose third is pending.
+# and whose third is pending. Its title takes two lines in the bar of a phone.
 busy_orders() {
-	local id=2026-12/15-check-busy-orders
-	requirements "$id" "Check busy orders" 3
+	local id=2026-12/15-check-busy-orders title="Check busy orders before the evening rush"
+	requirements "$id" "$title" 3
 	{
-		plan_head "$id" "Check busy orders"
+		plan_head "$id" "$title"
 		cat <<'MD'
 ### M01: Count the busy orders
 
@@ -63,7 +65,7 @@ MD
 	} >"$project/specs/$id/plan.md"
 	cat >"$project/specs/$id/review.md" <<MD
 <!-- faber:review v1 -->
-# Independent review — Check busy orders
+# Independent review — Check busy orders before the evening rush
 
 > Draft · en · \`specs/$id/review.md\`
 > Requirements: \`specs/$id/requirements.md\`
@@ -136,6 +138,64 @@ MD
 # A spec with requirements alone.
 rotate_keys() {
 	requirements 2026-12/14-rotate-keys "Rotate keys" 2
+}
+
+# The second spec of AC-23: recognized requirements and review beside a plan that lost its
+# format marker.
+unmarked_plan() {
+	local id=2026-12/13-hold-seats
+	requirements "$id" "Hold seats" 2
+	{
+		plan_head "$id" "Hold seats" | sed 1d
+		printf '### M01: Hold a seat\n\n- [x] M01.TASK01: Hold it.\n'
+	} >"$project/specs/$id/plan.md"
+	cat >"$project/specs/$id/review.md" <<MD
+<!-- faber:review v1 -->
+# Independent review — Hold seats
+
+> Draft · en · \`specs/$id/review.md\`
+> Requirements: \`specs/$id/requirements.md\`
+> Phase: local
+> Revision: 3c4d5e6
+> Verdict: APPROVED
+
+## 1. Executive Summary
+
+The seat holds.
+
+## 2. Verification by Axis
+
+Tests.
+
+## 3. AC Traceability
+
+- AC-01: PASS — \`TestHold\` passed.
+
+- AC-02: PASS — \`TestRelease\` passed.
+
+## 4. Findings
+
+None.
+
+## 5. Recommended Next Steps
+
+Ship it.
+MD
+}
+
+# The record of AC-09: requirements whose purpose holds a script, an image that runs one and
+# a link to one, and an aligned table.
+hostile_markup() {
+	local id=2026-12/12-hostile-markup dir="$project/specs/2026-12/12-hostile-markup"
+	requirements "$id" "Hostile markup" 1
+	python3 - "$dir/requirements.md" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+s = p.read_text()
+s = s.replace("Hostile markup, read in a browser.", 'The purpose holds <script>window.ran = 1</script>, <img src="https://example.com/x.png" onerror="window.ran = 1"> and [a link](<javascript:window.ran = 1>).')
+s = s.replace("## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\nNone.\n", "## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n| Risk | Cost | Answer |\n|:-----|-----:|:------:|\n| A script runs | 9 | inert |\n")
+p.write_text(s)
+PY
 }
 
 # A spec with no recognized record: requirements written before the format.

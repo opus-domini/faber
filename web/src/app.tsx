@@ -1,9 +1,26 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
 import { RouterProvider, createRouter, type RouterHistory } from "@tanstack/react-router";
+import { keepFocus } from "./focus";
 import { routeTree } from "./routeTree.gen";
 
+// The page reads again when the window gets the attention of the reader back.
+// Query listens to visibilitychange alone, and a window behind a terminal
+// stays visible, so the focus of the window counts too.
+function listenForAttention() {
+  focusManager.setEventListener((attend) => {
+    const listener = () => attend();
+    window.addEventListener("focus", listener);
+    document.addEventListener("visibilitychange", listener);
+    return () => {
+      window.removeEventListener("focus", listener);
+      document.removeEventListener("visibilitychange", listener);
+    };
+  });
+}
+
 // createApp makes the router and the client of the queries of one page. A test
-// passes a history of its own.
+// passes a history of its own. A reading that fails is not tried again: its
+// notice comes at once.
 export function createApp(history?: RouterHistory) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const router = createRouter({
@@ -12,6 +29,8 @@ export function createApp(history?: RouterHistory) {
     scrollRestoration: true,
     ...(history ? { history } : {}),
   });
+  listenForAttention();
+  keepFocus(router);
   return { queryClient, router };
 }
 

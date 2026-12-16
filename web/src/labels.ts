@@ -1,50 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { projectQuery } from "./api";
+import { en, ptBR, type Labels } from "./words";
 
-// Every word the interface writes, in one place. A token of a record, the
-// state of a record and the name of a file are printed as written and are not
-// here. {name} marks a value that fill() puts in.
-export const en = {
-  brand: "Faber",
-  specs: "Specs",
-  filterSpecs: "Filter by ID or title",
-  noSpecs: "This project has no spec yet.",
-  noSpecsHint: "Run faber spec new <slug> to start one.",
-  noMatch: "No spec matches “{q}”.",
-  shown: "{n} of {total}",
-  itemsMarked: "{marked} of {total}",
-  latestVerdict: "Latest evaluation",
-  records: "Records",
-  missingSpec: "No spec {id} in this project. Here are the specs it has.",
-  unreachable: "The server does not answer. Run faber ui again, then read again.",
-  failed: "The specs could not be read: {message}",
-  theme: "Theme",
-  system: "System",
-  light: "Light",
-  dark: "Dark",
-};
-
-export type Labels = typeof en;
-
-export const ptBR: Record<keyof Labels, string> = {
-  brand: "Faber",
-  specs: "Specs",
-  filterSpecs: "Filtrar por ID ou título",
-  noSpecs: "Este projeto ainda não tem nenhuma spec.",
-  noSpecsHint: "Rode faber spec new <slug> para começar uma.",
-  noMatch: "Nenhuma spec corresponde a “{q}”.",
-  shown: "{n} de {total}",
-  itemsMarked: "{marked} de {total}",
-  latestVerdict: "Última avaliação",
-  records: "Registros",
-  missingSpec: "Não há a spec {id} neste projeto. Estas são as specs que ele tem.",
-  unreachable: "O servidor não responde. Rode faber ui de novo e leia outra vez.",
-  failed: "Não foi possível ler as specs: {message}",
-  theme: "Tema",
-  system: "Sistema",
-  light: "Claro",
-  dark: "Escuro",
-};
+export { en, ptBR, type Labels };
 
 // labelsFor gives the labels of a language. The project decides it, as it
 // does for the templates of its records: pt-BR, or English for any other.
@@ -57,9 +15,30 @@ export function useLabels(): Labels {
   return labelsFor(data.language);
 }
 
+// useLanguage gives the language the interface writes in, for the dates and
+// times it formats.
+export function useLanguage(): "en" | "pt-BR" {
+  const { data } = useSuspenseQuery(projectQuery);
+  return data.language === "pt-BR" ? "pt-BR" : "en";
+}
+
 // fill puts each value in its place in a label.
 export function fill(label: string, values: Record<string, string | number>): string {
   return label.replace(/\{(\w+)\}/g, (whole, name: string) =>
     name in values ? String(values[name]) : whole,
   );
+}
+
+// A count names its thing in the singular for one and in the plural otherwise,
+// in both languages: the labels ending in One and Other.
+type Counted = {
+  [K in keyof Labels]: K extends `${infer Base}One`
+    ? `${Base}Other` extends keyof Labels
+      ? Base
+      : never
+    : never;
+}[keyof Labels];
+
+export function count(l: Labels, thing: Counted, n: number): string {
+  return n === 1 ? l[`${thing}One`] : fill(l[`${thing}Other`], { n });
 }
