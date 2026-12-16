@@ -1094,7 +1094,7 @@ cat >"$work/look.js" <<'JS'
 }
 JS
 
-# AC-22: the seven chosen elements at 1440 px have one ground and one ink, the current tab an
+# AC-22: the seven chosen elements at 1440 px and the chosen theme have one ground and one ink, the current tab an
 # underline and no ground, and no element a colored border on one edge alone.
 one_selection() {
 	local entry rv first="" selection page look
@@ -1125,6 +1125,15 @@ one_selection() {
 			exit 1
 		fi
 	done
+	# The choice of a theme is a selection too.
+	browser click 'button[popovertarget="theme-menu"]' >/dev/null
+	until_true 'document.querySelector("#theme-menu").matches(":popover-open")' 'Theme opens its menu'
+	look="$(browser eval "($(cat "$work/look.js"))('#theme-menu [data-chosen]')" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read()))')"
+	browser press Escape >/dev/null
+	if [ "${look%% ; underlined*}" != "$first" ]; then
+		printf 'The chosen theme has the ground and ink %s, not %s.\n' "${look%% ; underlined*}" "$first" >&2
+		exit 1
+	fi
 }
 
 # focus_shown: the focus is on a control, drawn with its ring, and the whole ring is inside
