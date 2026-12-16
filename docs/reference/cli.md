@@ -35,10 +35,10 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | [`faber requirements`](#record-commands) · `research` · `plan` · `review` | List, read and check each record of a spec. Add research, a plan or a review. |
 | [`faber plan record`](#faber-plan-record) | Mark plan items done with their evidence, or reopen them. |
 | [`faber review reassess`](#faber-review-reassess) | Append a new evaluation to a review. |
+| [`faber ui`](#faber-ui) | Serve the specs on `127.0.0.1` in an interface that reads them as they are on disk. |
 | [`faber adr`](#faber-adr) | Create, list, read and check architecture decisions. |
 | [`faber docs`](#faber-docs) | Set up, check and serve the documentation portal. |
-| [`faber preview render`](#faber-preview-render) | Write the snapshot of a spec: its records in one HTML file that works offline. |
-| [`faber preview check`](#faber-preview-check) | Check a disposable HTML preview. |
+| [`faber preview check`](#faber-preview-check) | Check a disposable HTML mockup. |
 | [`faber work`](#faber-work) | Prepare `.work/` in a new clone, or remove `.work/tmp/`. |
 | `faber version` · `faber completion <shell>` | Print the version, or a completion script for bash, zsh or fish. |
 
@@ -203,7 +203,7 @@ Checks or unchecks plan items and appends one line under `## Evidence`, at the e
 | `--revision <text>` | Yes | What was verified: a commit, or `working-diff` for uncommitted work. |
 | `--dry-run` | No | Show the edit without writing. |
 
-`record` keeps every word of the phase, the revision and the evidence. It writes the characters that Markdown or HTML would read as markup as character references, such as `&#95;` for an underscore, so the text cannot become a link, a tag or a second item. A middle dot (`·`) separates the fields of the line, so one inside a field is written as `&#183;`. Rendered Markdown and [`faber preview render`](#faber-preview-render) show the characters that were typed.
+`record` keeps every word of the phase, the revision and the evidence. It writes the characters that Markdown or HTML would read as markup as character references, such as `&#95;` for an underscore, so the text cannot become a link, a tag or a second item. A middle dot (`·`) separates the fields of the line, so one inside a field is written as `&#183;`. Rendered Markdown and [`faber ui`](#faber-ui) show the characters that were typed.
 
 The final checks in the last section of a plan have no ID. Tick them by hand after the integrated verification.
 
@@ -217,6 +217,35 @@ Appends a new evaluation with the verdict `PENDING`, the criteria to trace and e
 | `--phase <name>` | Yes | The phase under review. |
 | `--revision <text>` | Yes | The revision under review. It must differ from the previous evaluation. |
 | `--dry-run` | No | Show the edit without writing. |
+
+### faber ui
+
+```bash
+faber ui                              # the list of the specs
+faber ui expire-stale-reservations    # one spec, from its Overview
+faber ui --port 0                     # a free port
+```
+
+`faber ui` serves the **interface** of the specs. Open the printed address. The server listens on `127.0.0.1` alone, on port 3100 unless `--port` names another, and `--port 0` picks a free one. It stops with Ctrl+C. Every page reads the records as they are on disk at that moment, and the server writes nothing, not even under `.work/`. The interface is part of the binary and loads nothing from the network.
+
+| Address | What it shows |
+|---|---|
+| `/` | The specs, newest first, with the state of each record, the count of a plan and the latest verdict. `?q=` filters them by ID or title. |
+| `/specs/<YYYY-MM>/<DD-slug>` | **Overview**: the purpose, the criteria, the milestones and the final checks, the records, the evaluations and the latest evidence. |
+| `…/read/<record>` | **Read**: one record with its outline. `?line=<n>` opens it at a line, and `?source=true` shows its Markdown. |
+| `…/plan` | **Plan**: the milestones, the checklist of one, and the chosen item with its criteria and its history. `?m=M02`, `?item=M02.VAL02`, and `?filter=open` or `?filter=reopened`. |
+| `…/trace` | **Trace**: a criterion, the validations that declare it, their entries, and the result each evaluation gave it. `?ac=AC-02` and `?filter=failing`. |
+| `…/evidence` | **Evidence**: the entries in record order under a filter of phase and one of action, with the chosen entry beside them. `?phase=`, `?action=` and `?entry=<line>`. An entry outside the form that `faber plan record` writes is kept whole, under no phase and no action. |
+| `…/review` | **Review**: one evaluation at a time, the findings open at it and those it resolved, and the criteria that do not pass. Only `RESOLVED` closes a finding. `?rv=<line>` and `?finding=REV-007`. |
+
+Every choice is part of the address, so a copied address opens what was on the screen, and Back undoes the choice. A view whose record Faber does not recognize is locked and says which record it needs. **Sources** lists the path, state, SHA-256 digest, lines and diagnostics of each record. The labels follow the specs language, and the text of a record stays as written: links, images and HTML inside it are inert, and Mermaid appears as code.
+
+| Refusal | When |
+|---|---|
+| Exit `1` before it listens | No spec matches the selector, the port is taken (the message names the address of a server that may already serve the project), or the binary was built without the interface, as `make build-go` builds it. |
+| Exit `64` | More than one selector, a port outside 0 to 65535, or `--json`: the command serves pages and prints one line. |
+| `403` | A request names a host other than `127.0.0.1` or `localhost` on the port of the server, or another site sends it anything but the opening of a page. |
+| `405` | A request that does not read: anything but `GET` and `HEAD`. |
 
 ## Documentation and workspace commands
 
@@ -250,38 +279,15 @@ Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- ad
 | A sidebar link that leads nowhere | Fix the link. `faber docs check` lists every one. |
 | A directory it may not write to | Make the named directory writable. |
 
-### faber preview render
-
-```bash
-faber preview render <id-or-slug> [--dry-run]
-faber preview render expire-stale-reservations
-```
-
-A **preview** is disposable HTML under `.work/tmp/previews/`, and there are two. A **snapshot** is the preview this command writes from the records of a spec. A **mockup** is a preview that a person or an agent writes to show a proposal the records do not hold. [`faber preview check`](#faber-preview-check) verifies either one.
-
-Open the printed `file://` URL in a browser. Faber writes the snapshot, one HTML file that needs no network, to `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html`. It starts no server or browser and needs no documentation portal. In a fresh clone, run [`faber work prepare`](#faber-work) once. Use `--dry-run` to check the selection, workspace and destination and print only the project-relative path.
-
-The selector follows [`faber status`](#faber-status). If a slug matches several dates, supply the full ID. To start in a specific view, append a fragment to the URL.
-
-| Fragment | What opens |
-|---|---|
-| `#requirements` or `#research` | The record reader, with a list of chapters and the original Markdown |
-| `#plan` | Milestones, open work, closure checks and separate final checks |
-| `#trace` | A criterion, its declared validations and their evidence, with review results by revision |
-| `#evidence` | The plan's evidence sections in source order |
-| `#review` | The evaluations, including pending drafts and findings at each revision |
-
-**Every view contains the entire spec.** Check the contents before sharing the file. Open **Sources** to inspect the included paths, SHA-256 digests, diagnostics and generation time. An incomplete record stays readable even when Faber cannot establish a total or a relationship. The navigation uses the specs template language. Record text stays in its original language. The title of the page is the first first-level heading of the first record, letter for letter, without the form name that `faber spec new` puts in front of it. The folder name stands in for a record without such a heading. Links, images and HTML inside a record are inert. Mermaid appears as code.
-
-To refresh, run the same command again and reload. Faber replaces the dated file atomically. Reloading alone shows the earlier snapshot. [Workspace cleanup](../project/workspace.md) removes it.
-
 ### faber preview check
 
 ```bash
 faber preview check .work/tmp/previews/<name>.html
 ```
 
-Checks that a preview lives under `.work/tmp/previews/`, carries the disposable banner, names the record it comes from and loads nothing from the network. It refuses when Git does not ignore `.work/`, so a preview never reaches a commit. It prints the `file://` URL to open. The guard needs `/bin/sh` and standard Unix tools, and it never runs the HTML.
+A **preview** is a disposable HTML mockup under `.work/tmp/previews/`: a person or an agent writes it to show a proposal the records do not hold. To read what the records hold, use [`faber ui`](#faber-ui).
+
+The command checks that a preview lives under `.work/tmp/previews/`, carries the disposable banner, names the record it comes from and loads nothing from the network. It refuses when Git does not ignore `.work/`, so a preview never reaches a commit. It prints the `file://` URL to open. The guard needs `/bin/sh` and standard Unix tools, and it never runs the HTML.
 
 ### faber work
 
@@ -410,7 +416,6 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 | `docs init` | `ok`, `dry_run`, `files`, `recorded`, `language`, `template_language` and `unlinked`. `files` are the ones created, `recorded` the portal files the manifest now records, and `unlinked` the existing pages the sidebar does not link yet. |
 | `docs eject` | `ok`, `dry_run` and `ejected`: the portal files the manifest stops recording. |
 | `docs check` | `ok` and `issues`. |
-| `preview render` | `id`, project-relative `path`, `dry_run` and the `file://` `url`. A dry run omits `url`. |
 | `preview check` | `ok`, `path` and the `file://` `url` to open. |
 | `work prepare` | `path`, `dry_run` and `prepared`: the paths written, or the ones a dry run would write. A run that stops halfway keeps the paths it wrote in `prepared` and adds `failure`. |
 | `work clean` | `path`, `exists_before` and `dry_run`. |

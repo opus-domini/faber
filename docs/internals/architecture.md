@@ -35,7 +35,7 @@ sequenceDiagram
 | `internal/workspace` and `internal/audit` | Workspace protection, cleanup and shared verification |
 | `internal/markdown` | Top-level source lines, numbered sections and structural diagnostics |
 | `internal/spec` | Dated identity, traceability and guarded edits |
-| `internal/preview` | [Snapshots of a spec](adr/0011-offline-spec-snapshots.md) from inspected records, with the reader embedded in the binary |
+| `internal/ui` | [The interface of `faber ui`](adr/0012-serve-specs-on-loopback.md): the embedded bundle, a server on loopback and a read-only JSON API over the inspected records |
 | `internal/portal` | The team's starter files, navigation, decision catalogs, preview checks and local server |
 | `internal/safefs` | Confined paths, symlink checks and atomic file replacement |
 
@@ -53,8 +53,7 @@ flowchart TB
     direction LR
     UPD("<b>updater</b><br/>Adopt and update"):::action --> AUD("<b>audit</b><br/>The six checks"):::action --> WS("<b>workspace</b><br/>.work/ and Git policy"):::action
     UPD --> WS
-    PRE("<b>preview</b><br/>Offline snapshots"):::action --> SPEC("<b>spec</b><br/>Dated records"):::action
-    PRE --> WS
+    UI("<b>ui</b><br/>Interface on loopback"):::action --> SPEC("<b>spec</b><br/>Dated records"):::action
     SPEC ~~~ POR("<b>portal</b><br/>Site, ADRs, preview checks"):::action
   end
   subgraph FORMATS["Formats"]
@@ -77,6 +76,33 @@ flowchart TB
 Outside its tests, a package imports only from layers below it, or along an arrow inside its own layer.
 
 `depguard` holds one strict allow-list per package, so an import that is not listed fails `make lint`. A new dependency between packages is always a visible edit to `.golangci.yml`.
+
+## The interface
+
+`faber ui` serves the interface from a bundle the binary embeds. Every request reads the records again, through the same inspection as `faber status`, and nothing is written.
+
+```mermaid
+sequenceDiagram
+  accTitle: What a page of faber ui reads
+  accDescr: The browser asks for a page, then for the data of a spec. The guard refuses another host, another site and any write before anything reads the project. A page comes from the bundle embedded in the binary. The data of a spec comes from the records on disk, inspected again at every request, with their content rendered inert. Nothing is written.
+  participant B as Browser
+  participant G as Guard
+  participant S as faber ui
+  participant R as Records on disk
+  B->>G: GET a page, or /api/…
+  alt Another host, another site, or a write
+    G--xB: 403 or 405 · nothing is read
+  else A page
+    G->>S: The embedded bundle
+    S-->>B: HTML, script and sheet under the policy
+  else The data of a spec
+    G->>S: /api/specs/<YYYY-MM>/<DD-slug>
+    S->>R: Inspect, as faber status does
+    S-->>B: JSON, with record content inert
+  end
+```
+
+The source of the interface is in `web/`: React, with TanStack Router and Query, and Tailwind, built by Vite+ with the Node the `Makefile` pins. `make build` writes the bundle to `internal/ui/dist/app/` before it compiles. Git never carries that directory, so `go build` and `go install` give a binary that refuses `faber ui` and runs every other command. `TestAPIContract` writes the types the interface reads from the Go structs of the API, and fails when they drift. [ADR 0012](adr/0012-serve-specs-on-loopback.md) explains the choices, and [releases](releasing.md) how the bundle reaches an archive.
 
 Preflight rejects known conflicts across the whole batch before the first write. Each managed file is replaced atomically, and the manifest is written last. The `.gitignore` rule is appended, never rewritten. If an I/O failure interrupts a batch, inspect the working diff and repeat the preview before retrying.
 
@@ -103,6 +129,7 @@ Every claim this documentation makes about the mechanics has a test that would f
 | The interface keeps record content inert, with no style the policy refuses | `TestRecordsStayInert` and `TestRenderedRecordsCarryNoStyle` (`internal/ui`) |
 | Cleaning removes only a `.work/tmp/` that Faber prepared and Git ignores | `TestCleanGuardsOnlyTheDeletion` (`internal/workspace`) |
 | The interface answers loopback alone and reads without writing | `TestServerAnswersLoopbackHostsAlone` and `TestServingWritesNothing` (`internal/ui`) |
+| The answers of the API and the types the interface reads are one contract | `TestAPIContract` (`internal/ui`) |
 | `faber ui` refuses before it listens, and a binary without the interface runs every other command | `TestUIRefusesBeforeListening` and `TestUIRefusesWithoutInterface` (`internal/cli`) |
 | A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestEmbeddedPreview` (`internal/cli`) |
 | Adoption does not require an application toolchain | `TestIndependentAdoption` (`internal/updater`) |

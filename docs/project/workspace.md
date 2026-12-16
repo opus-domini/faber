@@ -19,7 +19,6 @@ your-project/
 | You have… | Put it in… |
 |---|---|
 | A test log, a coverage profile, a benchmark result | `.work/tmp/` |
-| The [snapshot of a spec](../reference/cli.md#faber-preview-render) | `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html` |
 | A mockup to look at before approving | `.work/tmp/previews/` |
 | A repository cloned to compare approaches | `.work/refs/` |
 | A to-do list or a private thought | `.work/notes/` |
