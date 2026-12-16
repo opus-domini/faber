@@ -105,13 +105,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: web/package-lock.json
-      # Chrome comes with the image of the runner and floats with it. The
-      # driver is installed at the version the Makefile pins.
+      # The driver is installed at the version the Makefile pins, and it
+      # installs the stable Chrome for Testing of the day: the Chrome in the
+      # image of the runner can be a release behind.
       - run: make install-agent-browser
-      - name: Read the specs of a project in the Chrome of the runner
-        run: |
-          chrome="$(command -v google-chrome)"
-          AGENT_BROWSER_EXECUTABLE_PATH="$chrome" make test-ui
+      - run: agent-browser install
+      - name: Read the specs of a project in the stable Chrome
+        run: make test-ui
 
   ci-full:
     name: Full CI Gate (Mainline)
