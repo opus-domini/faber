@@ -177,11 +177,11 @@ dense_plan() {
 
 - 2026-12-15 · Reopened M07.TASK05 · local · b2c3d4e · The fifth row counts a seat twice when it is held and released in the same minute, so the count is wrong.
 
-- 2026-12-15 · Completed M07.VAL01, M07.VAL02 · local · c3d4e5f · TestRow1 and TestRow2 passed: the count of row 1 and the count of row 2 match the seats the floor plan lists, held seats included, and a seat released in the same minute counts once. The run took 0.4 s on the laptop of the lab.
+- 2026-12-15 · Completed M07.VAL01, M07.VAL02 · local · c3d4e5f · TestRow1 and TestRow2 passed: the count of row 1 and the count of row 2 match the seats the floor plan lists, held seats included, and a seat released in the same minute counts once. The floor plan of the terrace was read as well, and its three rows match. The run took 0.4 s on the laptop of the lab.
 
 - 2026-12-15 · Reopened M07.VAL02 · ci · d4e5f6a · TestRow2 failed on CI: the runner sits in another time zone, so a seat held at 23:59 counted for the next evening and the count of row 2 was one short.
 
-- 2026-12-16 · Completed M07.VAL02 · ci · e5f6a7b · TestRow2 passed on CI after the count read the time zone of the restaurant: the count of row 2 matches the floor plan on the runner and on the laptop, and a seat held at 23:59 counts for its own evening.
+- 2026-12-16 · Completed M07.VAL02 · ci · e5f6a7b · TestRow2 passed on CI after the count read the time zone of the restaurant: the count of row 2 matches the floor plan on the runner and on the laptop, and a seat held at 23:59 counts for its own evening. The run took 0.5 s on the runner and 0.4 s on the laptop of the lab.
 MD
 	} >"$project/specs/$id/plan.md"
 	cat >"$project/specs/$id/review.md" <<MD
@@ -351,6 +351,190 @@ MD
 		waitlist_results
 		for n in $(seq 17 21); do printf -- '- REV-%03d: RESOLVED — Party %d is called at once.\n\n' "$n" "$n"; done
 	} >"$project/specs/$id/review.md"
+}
+
+# A spec at the length of a real one, for the desk at every width: a title of two lines,
+# criteria of several sentences, a table whose cells hold long paths, items that write
+# long code spans and one that holds a list of fifteen tests, entries of several lines and
+# a revision written in words, findings with long titles, a long passage and a long decision.
+long_evening() {
+	local id=2026-12/08-long-evening n dir
+	dir="$project/specs/$id"
+	mkdir -p "$dir"
+	{
+		printf '<!-- faber:requirements v1 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
+		printf '> Draft · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n\n' "$id"
+		cat <<'MD'
+## 1. Problem and Scope (Including Out of Scope)
+
+The booking of an evening is written in `internal/booking/evening/tables/assign.go:118` and read again by the host at every call, so a party that waits sees its place move when another one leaves. The tables and the place where each one writes its seats:
+
+| Table | Where its seats are written | Seats | Held | Watched by |
+| :--- | :--- | ---: | ---: | :--- |
+| Terrace | `internal/booking/evening/floor/terrace/plan.go:42`, with a `sha384` hash | 12 | 4 | nothing |
+| Window | `internal/booking/evening/floor/window.go:7` | 6 | 2 | the host, every evening |
+| Bar | `internal/booking/evening/floor/bar.go:19` and `internal/booking/evening/floor/bar_test.go:88` | 8 | 0 | nothing |
+
+Out of scope: the menu, the kitchen and the bill itself.
+
+## 2. Requirements (FR / NFR)
+
+- FR-01: Assign each party the first free table that holds it, in the order the parties came, and never move a party that is already seated.
+
+- NFR-01: Answer the host in under one second with forty parties on the list.
+
+## 3. Acceptance Criteria
+
+- AC-01: Given an evening with forty parties on the waitlist and the three tables of the floor plan, when `TestAssignKeepsTheOrderOfTheWaitlistAcrossTheWholeEvening` runs with `-race -shuffle=on`, then every party is seated in the order it came, a party that leaves frees its table at once, and the host reads the same order after every call.
+
+- AC-02: A party already seated is never moved: `TestAssignNeverMovesASeatedParty` seats twelve parties, frees the terrace twice and checks that the twelve keep their tables.
+
+- AC-03: The terrace, the window and the bar each write their seats in one place, `internal/booking/evening/floor/`, and a change of the floor plan changes the count the host reads in the same minute.
+
+- AC-04: With forty parties the host gets an answer in under one second on the laptop of the lab and on the runner of CI.
+
+- AC-05: A party held twice is called once, and its second hold is refused with a message that names the first.
+
+- AC-06: The last bill of the bar closes the evening, and the waitlist starts empty the next day.
+
+## 4. Impacts and Risks (Code, Docs, and Open Questions)
+
+The host reads the waitlist on a tablet, so the order must not move under a finger.
+MD
+	} >"$dir/requirements.md"
+	{
+		plan_head "$id" "Book every table of a long evening"
+		cat <<'MD'
+### M01: Assign every table of the evening, from the terrace to the bar, in the order the parties came
+
+- [x] M01.TASK01: In `internal/booking/evening/tables`, add `AssignInOrder`, `Party.Arrival`, the end line of a booking and `Summarize`: one pass over the waitlist that keeps the order of arrival, never moves a party that is already seated and frees the table of a party that leaves at once. The pass, in order:
+  - read the floor plan once for the evening;
+  - read the waitlist in the order the parties came;
+  - drop each party that left since the last call;
+  - free the table of each party it dropped;
+  - keep each party that is seated at its table;
+  - find, for the next party, the first free table that holds it;
+  - hold that table for the party until the host calls it;
+  - refuse a second hold, naming the first;
+  - count the seats of each table and the held ones;
+  - write the order the host reads;
+  - answer the host;
+  - wait for the next call.
+- [x] M01.TASK02: Write the tests:
+  - `TestAssignKeepsTheOrderOfArrival`, with forty parties;
+  - `TestAssignNeverMovesASeatedParty`, which frees the terrace twice;
+  - `TestAssignFreesTheTableOfAPartyThatLeaves`;
+  - `TestAssignRefusesASecondHold`, whose message names the first;
+  - `TestAssignReadsTheFloorPlanOnce`;
+  - `TestAssignAnswersInUnderOneSecond`, on the laptop and on CI;
+  - `TestSummarizeCountsTheSeatsOfEachTable`;
+  - `TestSummarizeKeepsTheHeldSeats`;
+  - `TestTerraceWritesItsSeatsInOnePlace`;
+  - `TestWindowWritesItsSeatsInOnePlace`;
+  - `TestBarWritesItsSeatsInOnePlace`;
+  - `TestTheLastBillClosesTheEvening`;
+  - `TestTheNextDayStartsEmpty`;
+  - `FuzzWaitlist`, which reads any order of arrivals and leaves;
+  - `FuzzFloorPlan`, which reads any floor plan the host can write.
+- [ ] M01.VAL01 (AC-01, AC-02): Run `TestAssignKeepsTheOrderOfTheWaitlistAcrossTheWholeEvening` and `TestAssignNeverMovesASeatedParty` with `-race -shuffle=on`, and read the order of the forty parties against the waitlist the host wrote by hand.
+- [ ] M01.VAL02 (AC-03): Change the floor plan of the terrace and read the count the host sees in the same minute.
+- [ ] M01.CLOSE01: Run the fast checks.
+
+### M02: Close the evening at the last bill
+
+- [x] M02.TASK01: Close the evening when the bar writes its last bill, and start the next day with an empty waitlist.
+- [x] M02.VAL01 (AC-04, AC-05, AC-06): Run `TestAssignAnswersInUnderOneSecond`, `TestAssignRefusesASecondHold` and `TestTheLastBillClosesTheEvening` on the laptop and on CI.
+- [x] M02.CLOSE01: Run the fast checks.
+
+## 6. Final Integrated Validation
+
+- [ ] Verify all criteria against the final revision:
+  - at the tag of the release;
+  - on CI, under the policy of the server.
+- [ ] Recheck documentation and outstanding work for this phase.
+
+## Evidence
+
+- 2026-12-07 · Completed M01.TASK01, M01.TASK02 · local · working diff A on d96b230 · go test ./internal/booking/...: TestAssignKeepsTheOrderOfArrival, TestAssignNeverMovesASeatedParty, TestAssignFreesTheTableOfAPartyThatLeaves and TestAssignRefusesASecondHold pass, the two fuzz targets ran for a minute each without a failure, and the coverage of internal/booking/evening/tables is 94.6%.
+
+- 2026-12-07 · Completed M02.TASK01, M02.VAL01, M02.CLOSE01 · ci · 3c4d5e6 · make ci-fast exit 0 on the runner: the forty parties are answered in 0.41 s, a second hold is refused with a message that names the first, and the last bill of the bar closes the evening.
+
+- 2026-12-08 · Reopened M02.VAL01 · ci · 4d5e6f7 · TestAssignAnswersInUnderOneSecond took 1.3 s on the runner of CI, whose clock is slower than the laptop of the lab, so the answer to the host was late.
+
+- 2026-12-08 · Completed M02.VAL01 · ci · 5e6f7a8 · TestAssignAnswersInUnderOneSecond takes 0.52 s on the runner once the floor plan is read once per evening instead of once per call, and 0.18 s on the laptop of the lab.
+MD
+	} >"$dir/plan.md"
+	{
+		printf '<!-- faber:review v1 -->\n# Independent review — Book every table of a long evening\n\n'
+		printf '> Draft · en · `specs/%s/review.md`\n> Requirements: `specs/%s/requirements.md`\n> Phase: local\n> Revision: working diff A on d96b230\n> Verdict: CHANGES_REQUESTED\n\n' "$id" "$id"
+		cat <<'MD'
+## 1. Executive Summary
+
+The order holds, and the answer to the host is late on CI.
+
+## 2. Verification by Axis
+
+Tests, the floor plan and the clock of the runner.
+
+## 3. AC Traceability
+
+- AC-01: FAIL — The forty parties keep their order on the laptop, but on the runner of CI a party that leaves frees its table one call late, so the next party waits for a table that is already free and the host reads the order of the previous call.
+
+- AC-02: PASS — `TestAssignNeverMovesASeatedParty` seats twelve parties and frees the terrace twice; the twelve keep their tables at every call of the host.
+
+- AC-03: PASS — The three tables write their seats under `internal/booking/evening/floor/`, and a change of the terrace reaches the host in the same minute.
+
+- AC-04: DEFERRED — The answer takes 0.41 s on the laptop; the runner of CI is measured after the change of its clock.
+
+- AC-05: PASS — A second hold is refused with a message that names the first.
+
+- AC-06: PASS — The last bill of the bar closes the evening.
+
+## 4. Findings
+
+### REV-001: A party that leaves frees its table one call late on the runner of CI, so the next party waits for a table that is already free [MAJOR]
+
+`internal/booking/evening/tables/assign.go:118-131` frees the table of a party that leaves after the next call of the host, not at once. On the runner of CI, whose clock is slower than the laptop of the lab, the next party waits a whole call for a table that is already free, and the host reads the order of the previous call.
+
+Free the table in the same pass that drops the party, and add a check that a table is free before the next call starts.
+
+### REV-002: The summary of the evening counts the held seats of the terrace twice when a hold is renewed in the same minute [MINOR]
+
+`Summarize` adds the held seats of each hold, so a hold renewed in the same minute counts twice.
+
+### REV-003: The message of a second hold names the party but not the table it holds [SUGGESTION]
+
+The host has to look the table up.
+
+## 5. Recommended Next Steps
+
+Free the table at once.
+
+## Re-evaluation (2026-12-08)
+
+> Phase: ci
+> Revision: 5e6f7a8
+> Verdict: CHANGES_REQUESTED
+
+- AC-01: PASS — A party that leaves frees its table in the same pass on the laptop and on the runner of CI.
+
+- AC-02: PASS — `TestAssignNeverMovesASeatedParty` passed.
+
+- AC-03: PASS — `TestTerraceWritesItsSeatsInOnePlace` passed.
+
+- AC-04: PASS — 0.52 s on the runner of CI and 0.18 s on the laptop.
+
+- AC-05: PASS — `TestAssignRefusesASecondHold` passed.
+
+- AC-06: FAIL — The last bill of the bar closes the evening, but the waitlist of the next day starts with the parties that left after the last call of the host.
+
+- REV-001: RESOLVED — At 5e6f7a8 the table of a party that leaves is freed in the same pass that drops the party: `TestAssignFreesTheTableOfAPartyThatLeaves` seats forty parties, lets every fifth one leave between two calls and checks after each call that the next party takes the table the leaver freed, on the laptop of the lab and on the runner of CI, with `-race -shuffle=on` and a clock slowed by half. The order the host reads after every call is the order the parties came, and no party waits for a table that is already free.
+
+- REV-002: OPEN — The held seats of the terrace still count twice when a hold is renewed in the same minute.
+
+- REV-003: RESOLVED — The message names the table.
+MD
+	} >"$dir/review.md"
 }
 
 # The spec of AC-21, which uses every state: in the plan a marked, a reopened, an open and a
