@@ -242,6 +242,23 @@ describe("the shell", () => {
     expect(asked.filter((path) => path === "/api/specs")).toHaveLength(1);
   });
 
+  it("shares a single live project reading and changes the labels on refresh", async () => {
+    const { app } = open("/?q=busy");
+    await screen.findByRole("searchbox", { name: "Filter by ID or title" });
+    const query = app.queryClient.getQueryCache().find({ queryKey: ["project"] });
+    expect(query?.getObserversCount()).toBe(1);
+    serve({
+      "/api/project": { name: "pedidos", language: "pt-BR" },
+      "/api/specs": { specs: listed },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Read again" }));
+    const filter = await screen.findByRole("searchbox", { name: "Filtrar por ID ou título" });
+    expect((filter as HTMLInputElement).value).toBe("busy");
+    expect(screen.getByRole("banner").textContent).toContain("pedidos");
+    expect(document.documentElement.lang).toBe("pt-BR");
+    expect(query?.getObserversCount()).toBe(1);
+  });
+
   it("writes the page in the language of the project", async () => {
     open("/", { "/api/project": { name: "pedidos", language: "pt-BR" } });
     expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();

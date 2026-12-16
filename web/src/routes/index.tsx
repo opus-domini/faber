@@ -1,7 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { projectQuery, specsQuery } from "../api";
+import { specsQuery } from "../api";
+import { useProject } from "../api/project";
 import type { SpecRow } from "../api.gen";
 import { recordKinds, shortRevision } from "../facts";
 import { formatTime } from "../frame";
@@ -61,7 +62,7 @@ function Specs() {
   const language = useLanguage();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
-  const { data: project } = useSuspenseQuery(projectQuery);
+  const project = useProject();
   // A reading that fails keeps the rows it read last, under its notice.
   const { data, error, dataUpdatedAt } = useSuspenseQuery(specsQuery);
   const { missing, nowhere } = useArrivalNotice();

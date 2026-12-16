@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Failed, projectQuery, serveCommand } from "../api";
+import { ProjectContext } from "../api/project";
 import { ReadAgain } from "../parts";
 import { en, fill } from "../labels";
 
@@ -22,9 +23,11 @@ function Root() {
     document.documentElement.lang = project.language;
   }, [project.language]);
   return (
-    <div className="min-h-dvh bg-page text-ink">
-      <Outlet />
-    </div>
+    <ProjectContext value={project}>
+      <div className="min-h-dvh bg-page text-ink">
+        <Outlet />
+      </div>
+    </ProjectContext>
   );
 }
 
