@@ -56,6 +56,8 @@ Faber asks for process in proportion to risk. So does this repository.
 
 `make help` lists every target. Disposable output goes under `.work/tmp/`, never at the repository root.
 
+Both `.gitignore` files are allowlists: the root one ignores every path it does not allow, and `web/.gitignore` does the same inside `web/`. A new top-level file or directory, or a new kind of file in `web/`, does not appear in `git status` until you allow it there.
+
 ## What a good change looks like
 
 - **Tests that can fail.** Assert observable behavior and include an input that must be rejected. A test that cannot fail proves nothing.

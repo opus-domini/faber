@@ -1,0 +1,25 @@
+# Allowlist of the interface: Git ignores everything in web/ that is not
+# allowed below, such as node_modules/ and the caches of the tools, so the root
+# .gitignore allows the directory alone.
+
+# Ignore everything
+*
+
+# This file
+!.gitignore
+
+# The package, its lockfile and the settings of npm
+!package.json
+!package-lock.json
+!.npmrc
+
+# The page, and the settings of TypeScript and Vite+
+!index.html
+!tsconfig.json
+!vite.config.ts
+
+# The sources with their tests, and the files served as they are
+!src/
+!src/**
+!public/
+!public/**
