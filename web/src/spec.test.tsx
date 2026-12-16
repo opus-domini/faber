@@ -329,6 +329,22 @@ describe("Read, at a line and in a mode", () => {
       );
     });
 
+    it("leaves the next record alone when Source is opened in another tab", async () => {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 300 });
+      open(at(goldens.expire, "/read/plan"), goldens.expire);
+      await drawn();
+      one("[data-rendered-of] [data-line]").getBoundingClientRect = () =>
+        new DOMRect(0, 50, 800, 100);
+      const revealed = vi.spyOn(Element.prototype, "scrollIntoView");
+      const source = one("#read-source");
+      source.addEventListener("click", (event) => event.preventDefault(), { once: true });
+      fireEvent.click(source, { ctrlKey: true });
+      fireEvent.click(one("#read-record-requirements"));
+      await waitFor(() => expect(one("[data-body]").dataset.body).toBe("requirements"));
+      await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      expect(revealed).not.toHaveBeenCalled();
+    });
+
     it("opens the source at its top when the page is at its top", async () => {
       const { revealed } = await switched(0, (i) => [30 * i, 30 * i + 28]);
       await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));

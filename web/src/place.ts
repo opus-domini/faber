@@ -108,3 +108,8 @@ export function useReveal(id: string | undefined, block: "start" | "center", ope
 function besideShown(): boolean {
   return (document.querySelector("[data-detail-column]")?.getClientRects().length ?? 0) > 0;
 }
+
+// A click opening a different tab must not move this one.
+export function isPlainClick(event: React.MouseEvent<HTMLAnchorElement>): boolean {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
