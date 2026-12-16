@@ -169,6 +169,16 @@ describe("the locks", () => {
     expect(text('[data-notice="locks"]')).toContain("plan.md does not exist.");
   });
 
+  it("keep the notice of an address that names no view when the Overview is locked", async () => {
+    const { app } = open(at(goldens.legacy, "/nowhere"), goldens.legacy);
+    await drawn();
+    expect(app.router.state.location.pathname).toBe(at(goldens.legacy, "/read/requirements"));
+    expect(text('[data-notice="missing"]')).toBe(
+      `No view at ${at(goldens.legacy, "/nowhere")} in this spec.`,
+    );
+    expect(document.querySelector('[data-notice="locks"]')).not.toBeNull();
+  });
+
   it("open a spec with no recognized record in Read, every other view locked, with one notice", async () => {
     const { app } = open(at(goldens.legacy), goldens.legacy);
     await drawn();
@@ -632,7 +642,7 @@ describe("the tabs", () => {
     await drawn();
     expect(app.router.state.location.pathname).toBe(at(goldens.expire));
     expect(text("[data-notice]")).toBe(
-      `No view at ${at(goldens.expire, "/nowhere")}. Here is the overview of this spec.`,
+      `No view at ${at(goldens.expire, "/nowhere")} in this spec.`,
     );
     expect(document.querySelectorAll("[data-notice]")).toHaveLength(1);
     expect(

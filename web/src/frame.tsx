@@ -41,21 +41,24 @@ export function readable(spec: Spec): RecordKind {
 }
 
 // guard sends an address that names a locked view to the entry of the spec,
-// where the notice of the locks stands. The spec route read the spec before.
-export function guard(client: QueryClient, params: SpecParams, view: View) {
+// where the notice of the locks stands, with the address that named no view
+// when one led there. The spec route read the spec before.
+export function guard(client: QueryClient, params: SpecParams, view: View, nowhere?: string) {
   const spec = client.getQueryData(specQuery(idOf(params)).queryKey);
   if (!spec || !locks(spec)[view]) {
     return;
   }
   const { month, day } = params;
+  const state = nowhere ? { nowhere } : {};
   if (entryOf(spec) === "read") {
     throw redirect({
       to: "/specs/$month/$day/read/$record",
       params: { month, day, record: readable(spec) },
+      state,
       replace: true,
     });
   }
-  throw redirect({ to: "/specs/$month/$day", params: { month, day }, replace: true });
+  throw redirect({ to: "/specs/$month/$day", params: { month, day }, state, replace: true });
 }
 
 // reasonOf says in words why a view is locked.
