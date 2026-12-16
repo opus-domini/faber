@@ -1,5 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { projectQuery } from "./api";
+import { useProject } from "./api/project";
 import { en, ptBR, type Labels } from "./words";
 
 export { en, ptBR, type Labels };
@@ -11,15 +10,13 @@ export function labelsFor(language: string): Labels {
 }
 
 export function useLabels(): Labels {
-  const { data } = useSuspenseQuery(projectQuery);
-  return labelsFor(data.language);
+  return labelsFor(useProject().language);
 }
 
 // useLanguage gives the language the interface writes in, for the dates and
 // times it formats.
 export function useLanguage(): "en" | "pt-BR" {
-  const { data } = useSuspenseQuery(projectQuery);
-  return data.language === "pt-BR" ? "pt-BR" : "en";
+  return useProject().language === "pt-BR" ? "pt-BR" : "en";
 }
 
 // fill puts each value in its place in a label.

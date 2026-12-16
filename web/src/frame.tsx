@@ -1,4 +1,4 @@
-import { useSuspenseQuery, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { Link, redirect, useLocation, useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { specQuery } from "./api";
@@ -10,20 +10,9 @@ import { RecordState } from "./marks";
 import { Brand, Mark, Notice, Phrase, ReadAgain, page } from "./parts";
 import { Theme } from "./theme";
 
-export interface SpecParams {
-  month: string;
-  day: string;
-}
+import { idOf, useSpec, type SpecParams } from "./spec/context";
 
-export function idOf(params: SpecParams): string {
-  return `${params.month}/${params.day}`;
-}
-
-// useSpec gives the spec the address names and the state of its reading.
-export function useSpec() {
-  const params = useParams({ from: "/specs/$month/$day" });
-  return { params, ...useSuspenseQuery(specQuery(idOf(params))) };
-}
+export { useSpec, type SpecParams };
 
 // viewOf gives the view an address shows: the segment after the ID.
 function viewOf(pathname: string): View {

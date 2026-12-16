@@ -1,7 +1,9 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Failed, specQuery } from "../../../../api";
-import { SpecBar, SpecLine, Sources, Tabs, idOf, useSpec } from "../../../../frame";
+import { SpecBar, SpecLine, Sources, Tabs } from "../../../../frame";
+import { SpecContext, idOf } from "../../../../spec/context";
 import { useLabels } from "../../../../labels";
 import {
   FailureNotice,
@@ -35,7 +37,12 @@ export const Route = createFileRoute("/specs/$month/$day")({
 // reading that fails keeps all of it, and its notice stands above the view.
 function Frame() {
   const l = useLabels();
-  const { data: spec, error, dataUpdatedAt } = useSpec();
+  const params = Route.useParams();
+  const { data: spec, error, dataUpdatedAt } = useSuspenseQuery(specQuery(idOf(params)));
+  const reading = useMemo(
+    () => ({ data: spec, params, dataUpdatedAt }),
+    [spec, params, dataUpdatedAt],
+  );
   const { nowhere } = useArrivalNotice();
   useEffect(() => keepOpened(spec.id), [spec.id]);
   return (
@@ -51,7 +58,9 @@ function Frame() {
             </Notice>
           )}
           {error && <FailureNotice error={error} label="specFailed" />}
-          <Outlet />
+          <SpecContext value={reading}>
+            <Outlet />
+          </SpecContext>
         </div>
       </div>
       <Sources spec={spec} />
