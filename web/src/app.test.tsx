@@ -116,6 +116,30 @@ describe("the list of specs", () => {
     expect(app.router.state.location.pathname).toBe("/");
   });
 
+  it("keeps its rows under one notice when a later reading fails, and drops the notice when one succeeds", async () => {
+    const { app } = open("/");
+    await screen.findByRole("heading", { level: 1, name: "Specs" });
+    serve({ "/api/project": project, "/api/specs": down });
+    // A suspense query stays fresh for a second after a reading, so the
+    // reading is made stale before the window gets the focus back.
+    await act(() => app.queryClient.invalidateQueries({ refetchType: "none" }));
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(await notice("failure")).toBe(
+      "The server does not answer. Run faber ui again, then read again.",
+    );
+    expect(rows()).toEqual(listed.map((spec) => spec.id));
+    expect(document.querySelectorAll("[data-notice]")).toHaveLength(1);
+    serve({ "/api/project": project, "/api/specs": { specs: listed } });
+    await act(() => app.queryClient.invalidateQueries({ refetchType: "none" }));
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(document.querySelector("[data-notice]")).toBeNull());
+    expect(app.router.state.location.pathname).toBe("/");
+  });
+
   it("says that the server does not answer when it never did, and names faber ui", async () => {
     open("/", { "/api/project": down });
     expect(

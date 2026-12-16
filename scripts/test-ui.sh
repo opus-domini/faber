@@ -531,12 +531,16 @@ hostile() {
 	check 'window.ran === undefined && document.querySelector("[data-source=requirements] [data-digest]") !== null' 'Sources shows the record, and nothing runs'
 }
 
-# AC-33: a reading that fails keeps the view, the item, the facts and the time, and says why;
-# a reading that succeeds takes the notice away.
+# AC-33: a reading that fails keeps the view, the item, the facts and the time, and says why,
+# naming the command that serves the page again on its port; a reading that succeeds takes
+# the notice away. With the server stopped, a view not opened yet draws from the facts read,
+# the list keeps its rows under the notice, and a spec never read says why in place, all
+# without leaving the page.
 outage() {
-	local id=2026-12/15-check-busy-orders address port pid read_at facts message
+	local id=2026-12/15-check-busy-orders other=2026-12/14-rotate-keys address port pid read_at facts message
 	new_project outage en
 	busy_orders
+	rotate_keys
 	serve address
 	pid="${servers[-1]}"
 	port="${address##*:}"
@@ -549,7 +553,7 @@ outage() {
 	# A reading stays fresh for a second: the window gets the attention back after it.
 	browser wait 1100 >/dev/null
 	browser eval 'window.dispatchEvent(new Event("focus"))' >/dev/null
-	until_true 'document.querySelector("[data-notice=failure]")?.textContent.includes("faber ui")' 'A notice says that the server does not answer and names faber ui'
+	until_true "document.querySelector('[data-notice=failure]')?.textContent.includes('Run faber ui --port $port again')" 'A notice says that the server does not answer and names faber ui on the port of the page'
 	check "location.search === '?m=M02&item=M02.VAL02' && document.querySelector('[data-read-at]').dataset.readAt === $read_at && document.querySelector('[data-checklist]').textContent === $facts && document.querySelectorAll('[data-notice]').length === 1" 'The view, the item, the facts and the time stay, with one notice'
 	serve address "$port"
 	ln -s requirements.md "$project/specs/$id/research.md"
@@ -561,6 +565,26 @@ outage() {
 	browser click '#read-again' >/dev/null
 	until_true "document.querySelector('[data-notice=failure]') === null && Number(document.querySelector('[data-read-at]').dataset.readAt) > Number($read_at)" 'A reading that succeeds takes the notice away'
 	check "document.querySelector('[data-checklist]').textContent === $facts" 'The facts are those of the files'
+	browser click 'header a[href^="/"]' >/dev/null
+	until_true "location.pathname === '/' && document.querySelectorAll('[data-spec]').length === 2" 'The list reads both specs'
+	browser click "[id=\"spec-$id\"]" >/dev/null
+	until_true "location.pathname === '/specs/$id' && document.querySelector('#view-title') !== null" 'The row opens the Overview'
+	pid="${servers[-1]}"
+	kill "$pid"
+	wait "$pid" 2>/dev/null || true
+	browser eval 'window.kept = true' >/dev/null
+	browser wait 1100 >/dev/null
+	browser eval 'window.dispatchEvent(new Event("focus"))' >/dev/null
+	until_true "document.querySelector('[data-notice=failure]')?.textContent.includes('Run faber ui --port $port again')" 'The notice comes back when the server stops again'
+	browser click '#tab-review' >/dev/null
+	until_true "location.pathname === '/specs/$id/review' && document.querySelector('[data-panel=review-evaluation]') !== null" 'A view not opened yet draws from the facts read'
+	check "window.kept === true && document.querySelectorAll('[data-notice]').length === 1" 'The page stays, with its one notice'
+	browser click 'header a[href^="/"]' >/dev/null
+	until_true "location.pathname === '/' && document.querySelector('[data-notice=failure]')?.textContent.includes('Run faber ui --port $port again')" 'The list says that the server does not answer'
+	check "window.kept === true && document.querySelectorAll('[data-spec]').length === 2" 'The list keeps its rows under the notice'
+	browser click "[id=\"spec-$other\"]" >/dev/null
+	until_true "location.pathname === '/specs/$other' && document.querySelector('[data-notice=failure]')?.textContent.includes('Run faber ui --port $port again')" 'A spec never read says in place that the server does not answer'
+	check 'window.kept === true' 'The page never reloads'
 }
 
 # --- The Plan --------------------------------------------------------------------------

@@ -6,10 +6,11 @@ import { defineConfig } from "vite-plus";
 // Written by tools, read by people: never formatted or linted.
 const generated = ["src/routeTree.gen.ts", "src/api.gen.ts"];
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   plugins: [
-    // The build loads each view when it opens. Tests read the routes as written.
-    tanstackRouter({ target: "react", autoCodeSplitting: mode !== "test" }),
+    // Every view is in the one script the first page loads: a view opened
+    // after the server stopped still draws from the facts it read (FR-28).
+    tanstackRouter({ target: "react" }),
     tailwindcss(),
     react(),
   ],
@@ -49,5 +50,7 @@ export default defineConfig(({ mode }) => ({
       exclude: [...generated, "src/**/*.test.{ts,tsx}", "src/test-*.ts", "src/main.tsx"],
       thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
     },
+    // The page of the tests stands where faber ui listens by default.
+    environmentOptions: { jsdom: { url: "http://127.0.0.1:3100/" } },
   },
-}));
+});
