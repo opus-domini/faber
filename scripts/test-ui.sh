@@ -361,7 +361,7 @@ addresses() {
 	open_page "$orders/nothing/here"
 	check 'location.pathname === "/" && document.querySelector("[data-notice=missing]").textContent === "No page at /nothing/here. Here are the specs of this project."' 'An address that names no page opens the list with its notice'
 	open_page "$orders$busy/nowhere"
-	check "location.pathname === '$busy' && document.querySelector('[data-notice=missing]').textContent === 'No view at $busy/nowhere. Here is the overview of this spec.' && document.querySelector('#tab-overview').closest('nav').querySelectorAll('[aria-current=page]').length === 1 && document.querySelector('#tab-overview').getAttribute('aria-current') === 'page'" 'An address that names no view opens the Overview of its spec with its notice'
+	check "location.pathname === '$busy' && document.querySelector('[data-notice=missing]').textContent === 'No view at $busy/nowhere in this spec.' && document.querySelector('#tab-overview').closest('nav').querySelectorAll('[aria-current=page]').length === 1 && document.querySelector('#tab-overview').getAttribute('aria-current') === 'page'" 'An address that names no view opens the Overview of its spec with its notice'
 }
 
 # AC-16: the outline leads to each heading, the source is the file, a diagnostic leads to its
