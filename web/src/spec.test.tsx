@@ -329,6 +329,11 @@ describe("the Plan", () => {
     expect(
       [...document.querySelectorAll("[data-group]")].map((g) => g.getAttribute("data-group")),
     ).toEqual(["VAL", "CLOSE"]);
+    // Under a filter a group says how many rows it shows apart from how many are marked.
+    expect([...document.querySelectorAll("[data-group-count]")].map((c) => c.textContent)).toEqual([
+      "1 shown · 0 of 1 marked",
+      "1 shown · 0 of 1 marked",
+    ]);
     expect(one("[data-filter=open]").hasAttribute("data-chosen")).toBe(true);
     cleanup();
     open(at(goldens.expire, "/plan?m=M02&filter=reopened"), goldens.expire);
