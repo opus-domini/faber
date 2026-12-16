@@ -53,5 +53,5 @@ This `README.md` defines **where records live and how they are organized**. The 
 
 - [`faber-implement`](../.agents/skills/faber-implement/SKILL.md) -> milestone execution and `plan.md` updates
 - [`faber-docs`](../.agents/skills/faber-docs/SKILL.md) -> living documentation and the project’s architecture decision catalog
-- [`faber-preview`](../.agents/skills/faber-preview/SKILL.md) -> *(optional)* read an offline snapshot or compare separate design mockups in `.work/tmp/previews/`
+- [`faber-preview`](../.agents/skills/faber-preview/SKILL.md) -> *(optional)* read a spec in the interface of `faber ui`, or compare separate design mockups in `.work/tmp/previews/`
 - [`faber-challenge`](../.agents/skills/faber-challenge/SKILL.md) -> *(optional)* adversarial review of a decision, summarized in its record

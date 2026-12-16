@@ -46,7 +46,7 @@ Each release publishes checksums signed with Sigstore. The installer checks the 
 
 ## Build from source
 
-Contributors build with Go and Make. The versions are pinned in `mise.toml`.
+Contributors build with Go, Node and Make. The versions are pinned in `mise.toml`. Node builds the interface of [`faber ui`](../reference/cli.md#faber-ui) and nothing else.
 
 ```bash
 git clone https://github.com/opus-domini/faber.git
@@ -54,6 +54,6 @@ cd faber
 make install
 ```
 
-`make install` builds `bin/faber` and copies it to `~/.local/bin`.
+`make install` builds the interface, then `bin/faber` with the interface inside it, and copies the binary to `~/.local/bin`. A binary built by `go build` or `go install` lacks the interface: it refuses `faber ui` and runs every other command.
 
 **Next:** [Adopt a repository](adoption.md) or [try the tutorial](quickstart.md) in an empty directory.

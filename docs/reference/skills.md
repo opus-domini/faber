@@ -26,7 +26,7 @@ flowchart LR
 | `faber-implement` | Build one milestone at a time and record the evidence. | Code, tests and `plan.md` |
 | `faber-review` | Have the diff audited independently and get a verdict. | `review.md` |
 | `faber-docs` | Bring documentation and decision records in line with what was built. | `docs/` and `README.md` |
-| `faber-preview` | Read existing work offline or compare proposed designs. Optional. | Disposable HTML |
+| `faber-preview` | Read existing work in the interface of `faber ui`, or compare proposed designs. Optional. | Disposable HTML mockups |
 | `faber-challenge` | Have a hard-to-reverse decision attacked before it is made. Optional. | Nothing |
 
 **One word per record.** A skill that writes a record shares its word with the command that acts on it and with the file: `faber-plan`, `faber plan` and `plan.md`. [Specs](../project/specs.md#one-word-per-record) lists all four.
@@ -35,9 +35,9 @@ flowchart LR
 
 ## Ask for a preview
 
-“Show me the plan” sends the agent to [`faber preview render`](cli.md#faber-preview-render). It returns the printed URL with `#plan`. The file still includes the other records. Ask for a fresh snapshot after changes.
+“Show me the plan” sends the agent to [`faber ui`](cli.md#faber-ui). It serves the spec and returns the printed address followed by `/plan`. Every page reads the records as they are on disk, so a later change shows without asking again. The agent stops the server when you are done with it.
 
-“Compare two possible checkout screens” calls for a custom mockup with clearly labeled sample data. The agent keeps it separate from the snapshot and runs [`faber preview check`](cli.md#faber-preview-check). Record the choice in Markdown before approval.
+“Compare two possible checkout screens” calls for a custom mockup with clearly labeled sample data. The agent keeps it apart from the interface and runs [`faber preview check`](cli.md#faber-preview-check). Record the choice in Markdown before approval.
 
 ## What each skill may edit
 
@@ -100,7 +100,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 | Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
 | Build a record's path | `faber spec new` and `faber <record> new` create the file and print the spec ID. |
 | Edit a checkbox of a recognized plan | [`faber plan record`](cli.md#faber-plan-record) changes it and appends the evidence. |
-| Compute milestone counts or create an evidence graph | `faber preview render` uses the same inspection as `faber status`. |
+| Compute milestone counts or trace a criterion to its evidence | [`faber ui`](cli.md#faber-ui) shows them from the same inspection as `faber status`. |
 | Decide whether `.work/` is safe | The `work-gitignored` rule of `faber check` does, and `faber preview check` refuses when it fails. |
 | Repeat how a command works | `faber <command> --help` is the reference. |
 
