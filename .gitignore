@@ -18,6 +18,7 @@
 !/Makefile
 !/README.md
 !/SECURITY.md
+!/THIRD_PARTY_NOTICES
 !/go.mod
 !/go.sum
 !/install.sh
