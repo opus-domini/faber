@@ -16,6 +16,7 @@ export const en = {
   latestVerdict: "Latest evaluation",
   records: "Records",
   missingSpec: "No spec {id} in this project. Here are the specs it has.",
+  noPage: "No page at {path}. Here are the specs of this project.",
   unreachable: "The server does not answer. Run {command} again, then read again.",
   failed: "The specs could not be read: {message}",
   theme: "Theme",
@@ -53,6 +54,7 @@ export const en = {
 
   // What an address names and the spec does not have.
   noRecord: "No record {name} in a spec. Here are its requirements.",
+  noView: "No view at {path}. Here is the overview of this spec.",
   noLine: "{record} has no line {line}.",
   noMilestone: "No milestone {id} in this plan.",
   noItem: "No item {id} in this plan.",
@@ -254,6 +256,7 @@ export const ptBR: Record<keyof Labels, string> = {
   latestVerdict: "Última avaliação",
   records: "Registros",
   missingSpec: "Não há a spec {id} neste projeto. Estas são as specs que ele tem.",
+  noPage: "Não há página em {path}. Estas são as specs deste projeto.",
   unreachable: "O servidor não responde. Rode {command} de novo e leia outra vez.",
   failed: "Não foi possível ler as specs: {message}",
   theme: "Tema",
@@ -288,6 +291,7 @@ export const ptBR: Record<keyof Labels, string> = {
   seeDiagnostics: "Ver os diagnósticos em Fontes",
 
   noRecord: "Não há o registro {name} numa spec. Estes são os requisitos dela.",
+  noView: "Não há visão em {path}. Este é o resumo desta spec.",
   noLine: "{record} não tem a linha {line}.",
   noMilestone: "Não há o marco {id} neste plano.",
   noItem: "Não há o item {id} neste plano.",

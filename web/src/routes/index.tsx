@@ -46,7 +46,7 @@ function Specs() {
   const { data: project } = useSuspenseQuery(projectQuery);
   // A reading that fails keeps the rows it read last, under its notice.
   const { data, error } = useSuspenseQuery(specsQuery);
-  const missing = useRouterState({ select: (s) => s.location.state.missing });
+  const { missing, nowhere } = useRouterState({ select: (s) => s.location.state });
   useEffect(() => {
     keepListSearch(search);
     document.title = `${l.specs} · ${project.name} · ${l.brand}`;
@@ -61,6 +61,7 @@ function Specs() {
       </Bar>
       <main className="mx-auto max-w-5xl space-y-3 p-3 desk:p-4">
         {missing && <Notice data="missing">{fill(l.missingSpec, { id: missing })}</Notice>}
+        {nowhere && <Notice data="missing">{fill(l.noPage, { path: nowhere })}</Notice>}
         {error && <FailureNotice error={error} />}
         <div className="flex flex-wrap items-center gap-3">
           <h1 id="view-title" tabIndex={-1} className="text-xl font-semibold">

@@ -140,6 +140,15 @@ describe("the list of specs", () => {
     expect(app.router.state.location.pathname).toBe("/");
   });
 
+  it("leads an address that names no page to the list, with a notice that names the address", async () => {
+    const { app } = open("/nothing/here");
+    expect(await notice("missing")).toBe(
+      "No page at /nothing/here. Here are the specs of this project.",
+    );
+    expect(app.router.state.location.pathname).toBe("/");
+    expect(rows()).toEqual(listed.map((spec) => spec.id));
+  });
+
   it("says that the server does not answer when it never did, and names faber ui", async () => {
     open("/", { "/api/project": down });
     expect(
