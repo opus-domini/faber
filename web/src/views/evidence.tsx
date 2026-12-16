@@ -62,7 +62,7 @@ export function Evidence() {
           <Phrase label={l.noEntry} values={{ line: search.entry }} />
         </Notice>
       )}
-      <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 trio:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div
           className={`min-w-0 ${opened ? "" : "desk:col-span-2"} ${entry ? "hidden desk:block" : ""}`}
           data-list-column=""
@@ -356,7 +356,7 @@ function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
               title={entry.action === "" ? l.asWritten : l.whatWasVerified}
             />
             <p
-              className="text-sm/[1.65] break-words whitespace-pre-line"
+              className="max-w-[72ch] leading-relaxed break-words whitespace-pre-line"
               data-written=""
               data-entry-whole=""
             >
