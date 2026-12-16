@@ -191,6 +191,19 @@ describe("the list of specs", () => {
     expect(rows()).toEqual(listed.map((spec) => spec.id));
   });
 
+  it("replaces a previous notice when another unknown address leads to the same list", async () => {
+    const { app } = open("/first");
+    expect(await notice("missing")).toContain("/first");
+    await waitFor(() => expect(app.router.state.location.state.nowhere).toBeUndefined());
+    act(() => app.router.history.push("/second"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("/second"));
+    await waitFor(() => expect(app.router.state.location.state.nowhere).toBeUndefined());
+    expect(app.router.state.location.pathname).toBe("/");
+    expect(await notice("missing")).not.toContain("/first");
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.querySelector("[data-notice]")).toBeNull());
+  });
+
   it("says that the server does not answer when it never did, names faber ui, and reads again by its control", async () => {
     open("/", { "/api/project": down });
     expect(
