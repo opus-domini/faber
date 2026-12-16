@@ -294,7 +294,13 @@ func decode(t testing.TB, w *httptest.ResponseRecorder, code int, v any) {
 
 func TestAPIRefusesPathsOutsideSpecs(t *testing.T) {
 	h, _ := handler(t)
+	if w := get(h, http.MethodGet, "/api/specs/"+expireID); w.Code != http.StatusOK {
+		t.Fatalf("the spec itself: %d %s", w.Code, w.Body)
+	}
 	for _, target := range []string{
+		"/api/specs/2026-11/../" + expireID,
+		"/api/specs/./" + expireID,
+		"/api/specs//" + expireID,
 		"/api/specs/..%2F..%2Foutside.txt",
 		"/api/specs/%2e%2e/outside.txt",
 		"/api/specs/..%2Fspecs/2026-11",
@@ -311,7 +317,8 @@ func TestAPIRefusesPathsOutsideSpecs(t *testing.T) {
 		if strings.Contains(w.Body.String(), canary) {
 			t.Fatalf("%s carried a file outside specs/: %d", target, w.Code)
 		}
-		if w.Code == http.StatusOK && strings.HasPrefix(target, "/api/") {
+		// An ID with .. in it, plain or encoded, names no spec: no redirect to another address.
+		if w.Code != http.StatusNotFound && strings.HasPrefix(target, "/api/") {
 			t.Errorf("%s: %d %s", target, w.Code, w.Body)
 		}
 	}
