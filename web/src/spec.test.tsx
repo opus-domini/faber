@@ -761,6 +761,20 @@ describe("reading again", () => {
       expect(document.querySelector('[data-plan-item="M01.VAL01"]')).not.toBeNull(),
     );
     expect(document.querySelector('[data-notice="locks"]')).toBeNull();
+    // The window that gets the attention back reads the same way.
+    serve({ "/api/project": english, [`/api/specs/${spec.id}`]: locked });
+    await act(() => app.queryClient.invalidateQueries({ refetchType: "none" }));
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => expect(text('[data-notice="locks"]')).toContain("plan.md does not exist."));
+    // The attention comes back again, with these facts read: the view stays.
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await act(() => new Promise((settled) => setTimeout(settled, 100)));
+    expect(app.router.state.location.pathname).toBe(at(spec, "/plan"));
+    expect(app.router.state.location.search).toEqual({ item: "M01.VAL01" });
   });
 });
 
