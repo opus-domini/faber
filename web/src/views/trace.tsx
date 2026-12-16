@@ -120,6 +120,7 @@ function Criteria({
         search={{ ...kept, ...(filter ? { filter } : {}) }}
         resetScroll={false}
         id={`trace-filter-${filter ?? "all"}`}
+        activeOptions={{ exact: true }}
         aria-current={on ? "true" : undefined}
         className={segment}
         data-chosen={on ? "" : undefined}

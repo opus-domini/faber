@@ -298,12 +298,15 @@ function Selector({ chosen }: { chosen: Chosen }) {
         popoverTarget="milestone-menu"
         className="min-h-11 min-w-0 flex-1 rounded-md px-2 py-1 text-left hover:bg-hover"
         aria-label={l.chooseMilestone}
+        aria-describedby="plan-m-current plan-m-progress"
         id="plan-m-selector"
       >
         {current.id === final ? (
-          <span className="block font-semibold">{l.finalChecks}</span>
+          <span id="plan-m-current" className="block font-semibold">
+            {l.finalChecks}
+          </span>
         ) : (
-          <>
+          <span id="plan-m-current" className="block">
             <span className="block text-xs text-grey-ink">
               {fill(l.milestonePlace, { n: at + 1, total: rows.length - 1 })}
             </span>
@@ -313,9 +316,12 @@ function Selector({ chosen }: { chosen: Chosen }) {
                 <Inline text={current.text} />
               </span>
             </span>
-          </>
+          </span>
         )}
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-grey-ink">
+        <span
+          id="plan-m-progress"
+          className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-grey-ink"
+        >
           <span className="whitespace-nowrap">
             {fill(count(l, "markedOf", current.total), { marked: current.marked })}
           </span>
@@ -428,6 +434,7 @@ function Checklist({
                 })}
                 resetScroll={false}
                 id={`plan-filter-${filter}`}
+                activeOptions={{ exact: true }}
                 aria-current={current ? "true" : undefined}
                 className={segment}
                 data-chosen={current ? "" : undefined}

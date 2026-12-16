@@ -104,6 +104,7 @@ function Filter({ chosen, by }: { chosen: Chosen; by: LogKey }) {
         search={evidenceAt({ entry: kept ? search.entry : undefined, phase, action })}
         resetScroll={false}
         id={id}
+        activeOptions={{ exact: true }}
         aria-current={on ? "true" : undefined}
         className={`${segment} ${n === 0 && !on ? "text-grey-ink" : ""}`}
         data-chosen={on ? "" : undefined}
