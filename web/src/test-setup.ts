@@ -5,6 +5,13 @@ import { afterEach, vi } from "vite-plus/test";
 window.scrollTo = () => {};
 Element.prototype.scrollIntoView = function () {};
 
+// Nor does any element change its size.
+window.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
 // jsdom has the element of a dialog without its methods: these open and close
 // it as the attribute the browser sets.
 HTMLDialogElement.prototype.showModal = function () {

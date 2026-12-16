@@ -63,6 +63,7 @@ busy_orders
 rotate_keys
 unmarked_plan
 hostile_markup
+dense_plan
 legacy_notes
 expect_state 2026-12/15-check-busy-orders plan.md recognized
 expect_state 2026-12/15-check-busy-orders review.md partial
@@ -70,6 +71,8 @@ expect_state 2026-12/14-rotate-keys requirements.md recognized
 expect_state 2026-12/13-hold-seats plan.md unrecognized
 expect_state 2026-12/13-hold-seats review.md recognized
 expect_state 2026-12/12-hostile-markup requirements.md recognized
+expect_state 2026-12/11-dense-plan plan.md recognized
+expect_state 2026-12/11-dense-plan review.md recognized
 expect_state 2026-11/03-legacy-notes requirements.md unrecognized
 serve orders
 new_project reservas pt-BR
@@ -80,6 +83,7 @@ serve reservas
 new_project empty en
 serve empty
 busy=/specs/2026-12/15-check-busy-orders
+dense=/specs/2026-12/11-dense-plan
 
 # --- Checking --------------------------------------------------------------------------
 
@@ -147,7 +151,7 @@ served() {
 list() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders/"
-	check '(ids => ids.length === 5 && ids.every((id, i) => i === 0 || ids[i - 1] > id))([...document.querySelectorAll("[data-spec]")].map(a => a.dataset.spec))' 'The specs are listed newest first'
+	check '(ids => ids.length === 6 && ids.every((id, i) => i === 0 || ids[i - 1] > id))([...document.querySelectorAll("[data-spec]")].map(a => a.dataset.spec))' 'The specs are listed newest first'
 	check '(row => row.querySelector("[data-count]")?.textContent === "9 of 12" && row.querySelector("[data-verdict] [data-tone]")?.dataset.tone === "amber" && row.querySelector("[data-verdict] [data-tone]")?.textContent === "CHANGES_REQUESTED")(document.querySelector("[data-spec=\"2026-12/15-check-busy-orders\"]"))' 'The busy spec shows 9 of 12 and an amber CHANGES_REQUESTED'
 	check '(row => row.textContent.includes("Rotate keys") && row.querySelector("[data-count]") === null && row.querySelector("[data-verdict]") === null)(document.querySelector("[data-spec=\"2026-12/14-rotate-keys\"]"))' 'The spec with requirements alone shows no count'
 	check '(row => row.textContent.includes("unrecognized") && !/\b0\b/.test(row.textContent))(document.querySelector("[data-spec=\"2026-11/03-legacy-notes\"]"))' 'The spec with no recognized record shows unrecognized and no zero'
@@ -281,10 +285,11 @@ chosen() {
 	check "document.querySelector('[data-plan-milestone=\"$1\"]').hasAttribute('data-chosen') && document.querySelector('[data-plan-item=\"$2\"]').hasAttribute('data-chosen')" "The Plan shows $1 and $2 chosen"
 }
 
-# choose <id> <scroll>: scroll the page, then make the choice of the link.
+# choose <id> <scroll>: scroll the page, then make the choice of the link from the keyboard,
+# because a click of the browser first brings the link to the middle of the window.
 choose() {
-	browser eval "scrollTo(0, $2)" >/dev/null
-	browser click "[id=\"$1\"]" >/dev/null
+	browser eval "scrollTo(0, $2); document.getElementById('$1').focus({ preventScroll: true })" >/dev/null
+	browser press Enter >/dev/null
 	until_true "document.querySelector('[id=\"$1\"]').hasAttribute('data-chosen')" "$1 is chosen"
 }
 
@@ -480,8 +485,8 @@ language() {
 	for size in "1440 900" "360 640"; do
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
-		speaks en "$orders/" "$orders$busy" "$orders$busy/read/requirements" "$orders$busy/read/review?source=true" "$orders/specs/2026-12/14-rotate-keys" "$orders/specs/2026-11/03-legacy-notes"
-		speaks pt-BR "$reservas/" "$reservas$busy" "$reservas$busy/read/requirements" "$reservas$busy/read/review?source=true" "$reservas/specs/2026-12/14-rotate-keys" "$reservas/specs/2026-11/03-legacy-notes"
+		speaks en "$orders/" "$orders$busy" "$orders$busy/read/requirements" "$orders$busy/read/review?source=true" "$orders/specs/2026-12/14-rotate-keys" "$orders/specs/2026-11/03-legacy-notes" "$orders$busy/plan?m=M02&item=M02.VAL02" "$orders$busy/plan?m=M01&item=M01.VAL01"
+		speaks pt-BR "$reservas/" "$reservas$busy" "$reservas$busy/read/requirements" "$reservas$busy/read/review?source=true" "$reservas/specs/2026-12/14-rotate-keys" "$reservas/specs/2026-11/03-legacy-notes" "$reservas$busy/plan?m=M02&item=M02.VAL02" "$reservas$busy/plan?m=M01&item=M01.VAL01"
 	done
 	open_page "$reservas$busy"
 	check 'document.querySelector("#tab-overview").textContent === "Resumo" && document.documentElement.lang === "pt-BR"' 'The project in pt-BR is read in Portuguese'
@@ -536,6 +541,166 @@ outage() {
 	check "document.querySelector('[data-checklist]').textContent === $facts" 'The facts are those of the files'
 }
 
+# --- The Plan --------------------------------------------------------------------------
+
+# side_by_side <reason> <selector>...: each part is shown, left of the next, their tops level.
+side_by_side() {
+	local reason="$1" list
+	shift
+	list="$(printf '"%s",' "$@")"
+	check "(parts => parts.every(p => p !== null && p.getClientRects().length > 0) && parts.every((p, i) => i === 0 || p.getBoundingClientRect().left >= parts[i - 1].getBoundingClientRect().right) && parts.every(p => Math.abs(p.getBoundingClientRect().top - parts[0].getBoundingClientRect().top) < 2))([${list%,}].map(s => document.querySelector(s)))" "$reason"
+}
+
+# AC-17: the sections of the dense milestone and the counts of its filter.
+sections_and_filter() {
+	check '[...document.querySelectorAll("[data-group]")].map(g => g.dataset.group + " " + g.querySelector("[data-group-count]").textContent).join() === "TASK 7 of 9,VAL 3 of 6,CLOSE 0 of 4"' 'The three sections show 9, 6 and 4'
+	check '[...document.querySelectorAll("[data-filter]")].map(f => f.dataset.filter + " " + f.querySelector("[data-filter-count]").textContent).join() === "all 19,open 9,reopened 2"' 'The filter shows how many items are open and how many were reopened'
+}
+
+# detail_on_screen <id>: the detail of the item stands on the screen.
+detail_on_screen() {
+	until_true "(d => d !== null && d.getBoundingClientRect().top >= 0 && d.getBoundingClientRect().top < innerHeight - 100)(document.querySelector('[data-detail=\"$1\"]'))" "The detail of $1 stays on the screen"
+}
+
+# AC-17: three columns at 1440 × 900, two with the selector at 1117 × 1279, and the detail
+# of the last closure check on the screen.
+dense() {
+	browser set viewport 1440 900 >/dev/null
+	open_page "$orders$dense/plan?m=M07"
+	side_by_side 'At 1440 × 900 the index, the checklist and the detail stand side by side' '[data-panel=plan-milestones]' '[data-panel=plan-checklist]' '[data-detail-column]'
+	check 'document.querySelector("[data-selector]").getClientRects().length === 0' 'At 1440 × 900 the index stands in place of the selector'
+	sections_and_filter
+	browser click '[id="plan-item-M07.CLOSE04"]' >/dev/null
+	detail_on_screen M07.CLOSE04
+	check 'scrollY > 0' 'The last closure check is down the page'
+	browser set viewport 1117 1279 >/dev/null
+	open_page "$orders$dense/plan?m=M07"
+	side_by_side 'At 1117 × 1279 the checklist and the detail stand side by side' '[data-list-column]' '[data-detail-column]'
+	check 'document.querySelector("[data-panel=plan-milestones]").getClientRects().length === 0 && document.querySelector("[data-selector]").getClientRects().length > 0' 'At 1117 × 1279 the selector stands in place of the index'
+	sections_and_filter
+	browser click '[id="plan-item-M07.CLOSE04"]' >/dev/null
+	detail_on_screen M07.CLOSE04
+	# At 1366 × 768 an item shows its mark, its criterion with its latest result and its
+	# three entries in order, the reopening whole, without scrolling the page.
+	browser set viewport 1366 768 >/dev/null
+	open_page "$orders$dense/plan?m=M07&item=M07.VAL02"
+	check '(inside => (entries => scrollY === 0 && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("[data-proves=AC-02] [data-result=PASS]")) && entries.length === 3 && entries.every((e, i) => i === 0 || Number(entries[i - 1].dataset.itemEntry) < Number(e.dataset.itemEntry)) && entries.every(inside) && (t => t.scrollHeight <= t.clientHeight && !t.className.includes("line-clamp"))(entries[1].querySelector("[data-entry-text]")))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, the result of AC-02 and the three entries in order, the reopening whole, are on the screen'
+	check '[...document.querySelectorAll("[data-item-entry]")].map(e => e.querySelector("button") === null).join() === "false,true,false"' 'The longer entries offer their whole text, and the reopening is whole already'
+	browser click '#plan-trace-AC-02' >/dev/null
+	until_true 'location.pathname.endsWith("/trace") && location.search === "?ac=AC-02"' 'One action opens the trace of AC-02'
+}
+
+# on_a_phone_screen: every control on the screen measures 44 by 44 px or more, and nothing
+# scrolls sideways. After an action, the focus is on an element shown inside the screen.
+on_a_phone_screen() {
+	local small
+	small="$(browser eval '[...document.querySelectorAll("a, button, input, select, summary")].filter(c => c.getClientRects().length > 0 && !c.closest("[popover]:not(:popover-open), dialog:not([open])")).filter(c => (r => r.width < 44 || r.height < 44)(c.getBoundingClientRect())).map(c => (c.id || c.textContent.trim().slice(0, 24)) + " " + Math.round(c.getBoundingClientRect().width) + "x" + Math.round(c.getBoundingClientRect().height)).join(" | ")')"
+	if [ "$small" != '""' ]; then
+		printf 'These controls measure less than 44 by 44 px: %s\n' "$small" >&2
+		exit 1
+	fi
+	check 'document.documentElement.scrollWidth === innerWidth' 'Nothing scrolls sideways'
+	[ "${1:-}" = acted ] || return 0
+	check '(a => a !== document.body && a.getClientRects().length > 0 && (r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth)(a.getBoundingClientRect()))(document.activeElement)' 'The focus is on an element shown inside the screen'
+}
+
+# step <id>: Previous or Next, brought above the bar of the views as a reader scrolls it.
+step() {
+	browser eval "document.getElementById('plan-$1').scrollIntoView({ block: 'center' })" >/dev/null
+	browser click "#plan-$1" >/dev/null
+}
+
+# shows_item <id> <place>: the screen of the item replaces the list and says its place.
+shows_item() {
+	until_true "document.querySelector('[data-detail=\"$1\"]')?.getClientRects().length > 0 && document.querySelector('[data-panel=plan-checklist]').getClientRects().length === 0 && document.querySelector('[data-place]')?.dataset.place === '$2'" "The screen of $1 replaces the list and says its place $2"
+}
+
+# AC-24: the screen of an item on a phone, its place, Previous and Next, and the way back.
+phone_item() {
+	local size left
+	for size in "360 640" "390 844" "720 900"; do
+		# shellcheck disable=SC2086
+		browser set viewport $size >/dev/null
+		open_page "$orders$dense/plan?m=M07"
+		on_a_phone_screen
+		browser eval 'document.querySelector("[id=\"plan-item-M07.TASK05\"]").scrollIntoView({ block: "center" })' >/dev/null
+		left="$(browser eval 'scrollY')"
+		browser click '[id="plan-item-M07.TASK05"]' >/dev/null
+		shows_item M07.TASK05 5
+		check 'document.querySelector("[data-place]").textContent === "Item 5 of 19"' 'The screen says the place of the item'
+		on_a_phone_screen acted
+		step next
+		shows_item M07.TASK06 6
+		on_a_phone_screen acted
+		step previous
+		shows_item M07.TASK05 5
+		if [ "$size" = "390 844" ]; then
+			browser click '#plan-back' >/dev/null
+		else
+			browser back >/dev/null
+		fi
+		until_true "location.search === '?m=M07' && document.querySelector('[data-panel=plan-checklist]').getClientRects().length > 0" 'Back returns to the list'
+		until_true "document.activeElement?.id === 'plan-item-M07.TASK05' && scrollY === $left" "Back returns to the place $left of the list, with the focus on the fifth row"
+		on_a_phone_screen acted
+		open_page "$orders$dense/plan?m=M07&filter=open"
+		browser click '[id="plan-item-M07.TASK05"]' >/dev/null
+		shows_item M07.TASK05 1
+		step next
+		until_true "document.querySelector('[data-detail=\"M07.TASK07\"]') !== null" 'With only open items shown, Next skips the marked M07.TASK06'
+	done
+}
+
+# plan_digest <project> <id>: the digest of the plan, as faber status gives it.
+plan_digest() {
+	bin/faber -C "$1" status "$2" --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["records"]["plan"]["digest"])'
+}
+
+# record <project> <id> <flag> <item> <revision> <evidence>: faber plan record, as a reader
+# in another terminal would run it.
+record() {
+	bin/faber -C "$1" plan record "$2" "$3" "$4" --expect "$(plan_digest "$1" "$2")" --phase local --revision "$5" --evidence "$6" >/dev/null
+}
+
+# AC-08: a mark that faber plan record writes is read again by the control and by the focus,
+# with the view, the choices and the server as they were.
+read_again() {
+	local id=2026-12/15-check-busy-orders address pid read_at
+	new_project marking en
+	busy_orders
+	record "$project" "$id" --done M02.TASK04 a1b2c3d 'The empty list is drawn.'
+	record "$project" "$id" --reopen M02.TASK04 b2c3d4e 'The empty list shows a zero.'
+	serve address
+	pid="${servers[-1]}"
+	browser set viewport 1440 900 >/dev/null
+	open_page "$address/specs/$id/plan?m=M02&item=M02.TASK04&filter=reopened"
+	check 'document.querySelector("[data-plan-item=\"M02.TASK04\"] [data-state]").dataset.state === "reopened" && document.querySelector("#line-indicator-plan b").textContent === "9 of 12" && document.querySelector("[data-plan-milestone=M02]").textContent.includes("4 of 7")' 'The reopened item is open, with 9 of 12 and 4 of 7'
+	read_at="$(browser eval 'document.querySelector("[data-read-at]").dataset.readAt')"
+	record "$project" "$id" --done M02.TASK04 c3d4e5f 'The empty list says that nothing is busy.'
+	browser click '#read-again' >/dev/null
+	until_true 'document.querySelector("[data-plan-item=\"M02.TASK04\"] [data-state]")?.dataset.state === "marked"' 'The row shows the mark'
+	check "document.querySelector('#line-indicator-plan b').textContent === '10 of 12' && document.querySelector('[data-plan-milestone=M02]').textContent.includes('5 of 7') && document.querySelector('[data-item-state]').dataset.itemState === 'marked'" 'The counts of the milestone and of the spec line change'
+	check "document.querySelector('[data-source=plan] [data-digest]').textContent === '$(plan_digest "$project" "$id")'" 'Sources shows the new digest'
+	check "Number(document.querySelector('[data-read-at]').dataset.readAt) > Number($read_at) && location.search === '?m=M02&item=M02.TASK04&filter=reopened'" 'The time moves, and the milestone, the item and the filter stay'
+	kill -0 "$pid"
+	record "$project" "$id" --done M02.VAL02 d4e5f6a 'TestBusyAgain passed.'
+	# A reading stays fresh for a second: the window gets the attention back after it.
+	browser wait 1100 >/dev/null
+	browser eval 'window.dispatchEvent(new Event("focus"))' >/dev/null
+	until_true 'document.querySelector("#line-indicator-plan b").textContent === "11 of 12"' 'A focus of the window reads again'
+	kill -0 "$pid"
+}
+
+# AC-12: the Plan starts at most 180 px from the top at 1366 × 768, with its checklist and
+# its detail on the screen, and at most 200 px at 360 × 640.
+plan_start() {
+	browser set viewport 1366 768 >/dev/null
+	starts_by 180 "$busy/plan?m=M02&item=M02.VAL02"
+	check '["[data-panel=plan-checklist]", "[data-detail=\"M02.VAL02\"]"].every(s => (r => r.top < innerHeight - 120 && r.top >= 0)(document.querySelector(s).getBoundingClientRect()))' 'The checklist and the detail are on the screen without scrolling'
+	browser set viewport 360 640 >/dev/null
+	starts_by 200 "$busy/plan?m=M02"
+	starts_by 200 "$busy/plan?m=M02&item=M02.VAL02"
+}
+
 run served
 run list
 run filter
@@ -551,6 +716,10 @@ run sources
 run language
 run hostile
 run outage
+run dense
+run phone_item
+run read_again
+run plan_start
 
 if [ "$ran" -eq 0 ]; then
 	printf 'No check is named %s.\n' "${CHECK:-}" >&2

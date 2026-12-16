@@ -43,6 +43,9 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     // The ID of a spec that the address named and the project does not have.
     missing?: string;
+    // The screen of an item on a phone was opened from the list, so its way
+    // back is the Back of the history.
+    fromList?: boolean;
   }
 }
 

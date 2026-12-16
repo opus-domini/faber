@@ -6,8 +6,9 @@ type Change = Parameters<Parameters<RouterHistory["subscribe"]>[0]>[0];
 // had the focus when the reader left it, and gives the focus back after the
 // view of that entry is drawn again by Back or Forward. A new view gives the
 // focus to its title. A choice within a view leaves the focus where it is,
-// unless the element that had it is gone. The first drawing of a page moves
-// nothing. The focus never scrolls: the router restores the place.
+// unless the element that had it is gone or no longer shown. The first drawing
+// of a page moves nothing. The focus never scrolls: the router restores the
+// place.
 export function keepFocus(router: AnyRouter): () => void {
   const kept = new Map<string, string>();
   const keyOf = (state: { __TSR_key?: string; key?: string }) => state.__TSR_key ?? state.key ?? "";
@@ -37,7 +38,13 @@ export function keepFocus(router: AnyRouter): () => void {
       return;
     }
     const active = document.activeElement;
-    if (event.pathChanged || !active || active === document.body || !active.isConnected) {
+    if (
+      event.pathChanged ||
+      !active ||
+      active === document.body ||
+      !active.isConnected ||
+      active.getClientRects().length === 0
+    ) {
       title?.focus({ preventScroll: true });
     }
   });

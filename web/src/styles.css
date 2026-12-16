@@ -220,6 +220,18 @@
     right: anchor(right);
     margin-top: 4px;
   }
+
+  /* The list of the milestones opens under the selector, as wide as it. */
+  .milestone-anchor {
+    anchor-name: --milestone;
+  }
+  #milestone-menu {
+    position-anchor: --milestone;
+    inset: auto;
+    top: anchor(bottom);
+    left: anchor(left);
+    margin-top: 4px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

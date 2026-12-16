@@ -135,6 +135,97 @@ A clearer name.
 MD
 }
 
+# The dense plan of AC-17 and AC-24: 19 milestones, and M07 with nine tasks, six
+# validations and four closure checks. In M07 the fifth and the seventh tasks and the last
+# three validations are open, the fifth task and the second validation were reopened, and
+# the closure checks wait for them.
+dense_plan() {
+	local id=2026-12/11-dense-plan i mark t
+	requirements "$id" "Dense plan" 6
+	{
+		plan_head "$id" "Dense plan"
+		for i in $(seq -w 1 19); do
+			if [ "$i" = 07 ]; then
+				printf '### M07: Count every seat of the evening\n\n'
+				for t in 1 2 3 4 5 6 7 8 9; do
+					mark=x
+					case "$t" in 5 | 7) mark=' ' ;; esac
+					printf -- '- [%s] M07.TASK%02d: Count the seats of row %d, then name the ones held for the evening.\n' "$mark" "$t" "$t"
+				done
+				for t in 1 2 3 4 5 6; do
+					mark=x
+					[ "$t" -gt 3 ] && mark=' '
+					printf -- '- [%s] M07.VAL%02d (AC-%02d): Run `TestRow%d` and read the count of row %d.\n' "$mark" "$t" "$t" "$t" "$t"
+				done
+				for t in 1 2 3 4; do
+					printf -- '- [ ] M07.CLOSE%02d: Close check %d of the evening count.\n' "$t" "$t"
+				done
+				printf '\n'
+			else
+				printf '### M%s: Step %s of the dense plan\n\n' "$i" "$i"
+				printf -- '- [x] M%s.TASK01: Do step %s.\n- [x] M%s.VAL01 (AC-01): Check step %s.\n- [x] M%s.CLOSE01: Close step %s.\n\n' "$i" "$i" "$i" "$i" "$i" "$i"
+			fi
+		done
+		cat <<'MD'
+## 6. Final Integrated Validation
+
+- [ ] Verify all criteria against the final revision.
+
+## Evidence
+
+- 2026-12-14 · Completed M07.TASK01, M07.TASK02, M07.TASK03, M07.TASK04, M07.TASK05 · local · a1b2c3d · make check passed
+
+- 2026-12-15 · Reopened M07.TASK05 · local · b2c3d4e · The fifth row counts a seat twice when it is held and released in the same minute, so the count is wrong.
+
+- 2026-12-15 · Completed M07.VAL01, M07.VAL02 · local · c3d4e5f · TestRow1 and TestRow2 passed: the count of row 1 and the count of row 2 match the seats the floor plan lists, held seats included, and a seat released in the same minute counts once. The run took 0.4 s on the laptop of the lab.
+
+- 2026-12-15 · Reopened M07.VAL02 · ci · d4e5f6a · TestRow2 failed on CI: the runner sits in another time zone, so a seat held at 23:59 counted for the next evening and the count of row 2 was one short.
+
+- 2026-12-16 · Completed M07.VAL02 · ci · e5f6a7b · TestRow2 passed on CI after the count read the time zone of the restaurant: the count of row 2 matches the floor plan on the runner and on the laptop, and a seat held at 23:59 counts for its own evening.
+MD
+	} >"$project/specs/$id/plan.md"
+	cat >"$project/specs/$id/review.md" <<MD
+<!-- faber:review v1 -->
+# Independent review — Dense plan
+
+> Draft · en · \`specs/$id/review.md\`
+> Requirements: \`specs/$id/requirements.md\`
+> Phase: ci
+> Revision: e5f6a7b
+> Verdict: APPROVED
+
+## 1. Executive Summary
+
+The rows count.
+
+## 2. Verification by Axis
+
+Tests.
+
+## 3. AC Traceability
+
+- AC-01: PASS — \`TestRow1\` passed.
+
+- AC-02: PASS — \`TestRow2\` passed on CI.
+
+- AC-03: PASS — \`TestRow3\` passed.
+
+- AC-04: PASS — \`TestRow4\` passed.
+
+- AC-05: PASS — \`TestRow5\` passed.
+
+- AC-06: PASS — \`TestRow6\` passed.
+
+## 4. Findings
+
+None.
+
+## 5. Recommended Next Steps
+
+Count the evening.
+MD
+}
+
 # A spec with requirements alone.
 rotate_keys() {
 	requirements 2026-12/14-rotate-keys "Rotate keys" 2

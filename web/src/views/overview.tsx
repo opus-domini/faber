@@ -4,7 +4,7 @@ import { counted, locks, recordKinds, shortRevision, standing, type Counted } fr
 import { Indicators, LockNotice, formatTime, useSpec } from "../frame";
 import { Icon } from "../icons";
 import { count, fill, useLabels, useLanguage, type Labels } from "../labels";
-import { Mark, Panel, Phrase, Severity, useTitle } from "../parts";
+import { Inline, Mark, Panel, Phrase, Severity, useTitle } from "../parts";
 import { lookOf, toneClass } from "../states";
 
 // Overview is the entry of a spec: where its review stands, its purpose, its
@@ -323,7 +323,7 @@ function Milestones({ spec, params }: Part) {
             >
               <code className="w-10 shrink-0 text-sm text-blue-ink">{m.id}</code>
               <span className="min-w-0 flex-1 font-medium" data-written="">
-                {titles.get(m.id)}
+                <Inline text={titles.get(m.id) ?? ""} />
               </span>
               {m.reopenings > 0 && (
                 <span
@@ -505,11 +505,11 @@ function LatestEvidence({ spec, params }: Part) {
                     <span className="rounded bg-grey-ground px-1.5 text-grey-ink" translate="no">
                       {event.phase}
                     </span>
-                    <code>{event.revision}</code>
+                    <code title={event.revision}>{shortRevision(event.revision)}</code>
                     <code className="ml-auto text-blue-ink">L{event.line}</code>
                   </span>
                   <span className="block truncate text-sm text-grey-ink" data-written="">
-                    {event.text}
+                    <Inline text={event.text} />
                   </span>
                 </Link>
               </li>
