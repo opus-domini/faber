@@ -74,14 +74,16 @@
   }
 }
 
-@layer components {
-  /* One mark for every selection: a row, an entry, a node, an evaluation, a
-     segment of a filter and a choice of theme take the blue ground, and keep
-     the ink of their text. A tab is marked by its underline instead. */
-  [data-chosen] {
-    background-color: var(--color-blue-ground);
-  }
+/* One mark for every selection: a row, an entry, a node, an evaluation, a
+   segment of a filter and a choice of theme take the blue ground and the blue
+   ink. A tab is marked by its underline instead. The rule stands outside the
+   layers, so it decides over the ink and the hover each element has. */
+[data-chosen] {
+  background-color: var(--color-blue-ground);
+  color: var(--color-blue-ink);
+}
 
+@layer components {
   /* The title of a view takes the focus when the view opens, for the reader
      of a screen; it is not a control, so it draws no ring. */
   [tabindex="-1"]:focus {

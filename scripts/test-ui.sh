@@ -1111,10 +1111,10 @@ cat >"$work/look.js" <<'JS'
 JS
 
 # AC-22: the seven chosen elements at 1440 px and the chosen theme have one ground and one
-# ink, the current tab an underline and no ground, and no element a colored border on one
-# edge alone.
+# ink, the blue ones of FR-21, the current tab an underline and no ground, and no element a
+# colored border on one edge alone.
 one_selection() {
-	local entry rv first="" selection page look
+	local entry rv first="" selection page look blue
 	entry="$(line_of "$orders_dir$busy/plan.md" '- 2026-12-15 · Completed M01.')"
 	rv="$(line_of "$orders_dir$busy/review.md" '# Independent review')"
 	browser set viewport 1440 900 >/dev/null
@@ -1142,6 +1142,12 @@ one_selection() {
 			exit 1
 		fi
 	done
+	# FR-21: the ground and the ink are the blue of the palette.
+	blue="$(browser eval '(p => { p.style.backgroundColor = "var(--color-blue-ground)"; p.style.color = "var(--color-blue-ink)"; document.body.append(p); const s = getComputedStyle(p), blue = s.backgroundColor + " ; " + s.color; p.remove(); return blue; })(document.createElement("div"))' | python3 -c 'import json, sys; print(json.loads(sys.stdin.read()))')"
+	if [ "$first" != "$blue" ]; then
+		printf 'A selection has the ground and ink %s, not %s, the blue of the palette.\n' "$first" "$blue" >&2
+		exit 1
+	fi
 	# The choice of a theme is a selection too.
 	browser click 'button[popovertarget="theme-menu"]' >/dev/null
 	until_true 'document.querySelector("#theme-menu").matches(":popover-open")' 'Theme opens its menu'
