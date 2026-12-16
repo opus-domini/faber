@@ -866,6 +866,28 @@ describe("the open findings of the Review", () => {
   });
 });
 
+describe("a finding the address names", () => {
+  it("outside its evaluation says so, and leads to the evaluation that raised it", async () => {
+    const { app } = open(at(goldens.expire, "/review?rv=57&finding=REV-001"), goldens.expire);
+    await drawn();
+    expect(text('[data-notice="elsewhere"]')).toBe(
+      "REV-001 is neither open nor resolved at evaluation 3.Open it at evaluation 1",
+    );
+    fireEvent.click(one("#review-raised"));
+    await waitFor(() =>
+      expect(app.router.state.location.search).toEqual({ rv: 2, finding: "REV-001" }),
+    );
+    expect(document.querySelector('[data-notice="elsewhere"]')).toBeNull();
+    expect(one('[data-finding-detail="REV-001"]')).toBeDefined();
+  });
+
+  it("at the evaluation that resolved it opens with no notice", async () => {
+    open(at(goldens.expire, "/review?rv=43&finding=REV-001"), goldens.expire);
+    await drawn();
+    expect(document.querySelector('[data-notice="elsewhere"]')).toBeNull();
+  });
+});
+
 describe("the evaluations of the Review", () => {
   it("lead from the head of one to the one before and after, and the last has no next", async () => {
     open(at(goldens.expire, "/review?rv=43"), goldens.expire);

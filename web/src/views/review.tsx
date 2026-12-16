@@ -19,7 +19,7 @@ import {
   rowText,
   useTitle,
 } from "../parts";
-import { revealInColumn, useReveal } from "../place";
+import { revealInColumn, revealLater } from "../place";
 import { BackRow, useScreen } from "../screen";
 import type { ReviewSearch } from "../search";
 import { lookOf, toneClass } from "../states";
@@ -41,6 +41,10 @@ interface Chosen {
 const columns =
   "desk:grid desk:grid-cols-[auto_auto_minmax(0,1fr)_auto] desk:items-center desk:gap-x-3";
 const shared = "desk:col-span-full desk:grid desk:grid-cols-subgrid";
+
+// The room the start of an opened finding takes under its row: its heading and
+// the first lines of its passage.
+const findingStart = 160;
 
 // The row a reader chose a finding by, and where it stood on the screen: the
 // finding opens under its row and another one closes, and the row stays where
@@ -70,6 +74,17 @@ export function Review() {
   const evaluation = evaluations[index]!;
   const chosen: Chosen = { spec, params, search, evaluation, index };
   const missing = search.finding && !findings.some((f) => f.id === search.finding);
+  // A finding of the review that this evaluation neither holds open nor
+  // resolves leads to the evaluation that raised it.
+  const finding = search.finding;
+  const elsewhere =
+    finding &&
+    !missing &&
+    !evaluation.open.includes(finding) &&
+    !resolvedAt(spec, index).some((row) => row.id === finding)
+      ? finding
+      : undefined;
+  const raised = elsewhere ? evaluations.find((e) => e.open.includes(elsewhere)) : undefined;
   return (
     <main className="space-y-4">
       <h2 id="view-title" tabIndex={-1} className="sr-only">
@@ -83,6 +98,29 @@ export function Review() {
       {missing && (
         <Notice data="missing">
           <Phrase label={l.noFinding} values={{ id: <code>{search.finding}</code> }} />
+        </Notice>
+      )}
+      {elsewhere && (
+        <Notice data="elsewhere">
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span>
+              <Phrase
+                label={l.notAtEvaluation}
+                values={{ id: <code>{elsewhere}</code>, n: index + 1 }}
+              />
+            </span>
+            {raised && (
+              <Link
+                to="/specs/$month/$day/review"
+                params={params}
+                search={{ rv: raised.line, finding: elsewhere }}
+                id="review-raised"
+                className="inline-flex min-h-11 items-center font-medium text-blue-ink underline-offset-4 hover:underline desk:min-h-0"
+              >
+                {fill(l.openAtRaised, { n: evaluations.indexOf(raised) + 1 })}
+              </Link>
+            )}
+          </span>
         </Notice>
       )}
       <div className="grid grid-cols-1 items-start gap-4 trio:grid-cols-[15rem_minmax(0,1fr)]">
@@ -237,7 +275,27 @@ function EvaluationView({ chosen }: { chosen: Chosen }) {
   const screen = Boolean(search.finding);
   const away = screen ? "hidden desk:block" : "";
   const fromList = useLocation({ select: (location) => location.state.fromList });
-  useReveal(search.finding && !fromList ? `review-finding-${search.finding}` : undefined, "start");
+  // A finding the address chose is brought to the top with the heading of its
+  // group and the heads of the columns, when they fit with the row and the
+  // start of the finding; else the row alone.
+  useEffect(() => {
+    if (!search.finding || fromList) {
+      return;
+    }
+    return revealLater(() => {
+      const row = document.getElementById(`review-finding-${search.finding}`);
+      const group = row?.closest("[data-group]");
+      if (!row || !group) {
+        return row;
+      }
+      const room =
+        window.innerHeight -
+        (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+      const needs =
+        row.getBoundingClientRect().bottom + findingStart - group.getBoundingClientRect().top;
+      return needs <= room ? group : row;
+    }, "start");
+  }, [search.finding, fromList]);
   useLayoutEffect(() => {
     const was = clicked;
     clicked = undefined;
