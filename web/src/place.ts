@@ -59,9 +59,11 @@ export function revealLater(
   return () => cancelAnimationFrame(frame);
 }
 
-// revealInColumn brings the element find gives to the middle of the column
-// that scrolls on its own beside the page, when it is out of the column's
-// sight, and leaves the page where it is. Like revealLater, it waits for the
+// revealInColumn brings the element find gives to the middle of the part of
+// its column on the screen, when it is out of that part. The column scrolls on
+// its own beside the page, and on arrival its end may reach below the window,
+// until the page brings it under the tabs: an element there that the column
+// cannot bring up moves the page as little as shows it. Like revealLater, it waits for the
 // router to place the page and its columns, and Back or Forward keep the place
 // the reader left. It gives the way to call it off.
 export function revealInColumn(find: () => Element | null | undefined): () => void {
@@ -75,9 +77,14 @@ export function revealInColumn(find: () => Element | null | undefined): () => vo
       return;
     }
     const box = column.getBoundingClientRect();
+    const top = Math.max(box.top, 0);
+    const bottom = Math.min(box.bottom, window.innerHeight);
     const place = element.getBoundingClientRect();
-    if (place.top < box.top || place.bottom > box.bottom) {
-      column.scrollTop += place.top - box.top - (box.height - place.height) / 2;
+    if (place.top < top || place.bottom > bottom) {
+      column.scrollTop += place.top - top - (bottom - top - place.height) / 2;
+      if (element.getBoundingClientRect().bottom > window.innerHeight) {
+        element.scrollIntoView({ block: "nearest" });
+      }
     }
   });
   return () => cancelAnimationFrame(frame);

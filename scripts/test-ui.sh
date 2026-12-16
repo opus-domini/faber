@@ -758,6 +758,11 @@ desk() {
 	open_page "$orders$dense/plan?m=M07"
 	until_true "$(inside '"[data-chosen=first]"') && document.querySelector('[data-chosen=first]').id === 'plan-item-M07.TASK05'" 'The first open item, below the fold, comes into sight'
 	check 'location.search === "?m=M07"' 'The address stays as it was'
+	# The chosen milestone at the end of a long index comes into sight: its column scrolls,
+	# and the page moves only as far as the column cannot.
+	browser set viewport 1440 900 >/dev/null
+	open_page "$orders$dense/plan?m=final"
+	until_true "$(inside '"[id=\"plan-m-final\"]"') && document.querySelector('[data-panel=plan-milestones]').closest('.pinned').scrollTop > 0" 'The final checks, at the end of a long index, come into sight'
 	# A finding opens under its row, which stays on the screen with the start of the finding.
 	open_page "$orders$long/review?rv=$first"
 	browser eval 'document.querySelector("[id=\"review-finding-REV-003\"]").scrollIntoView({ block: "end" })' >/dev/null
