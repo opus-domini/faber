@@ -20,7 +20,27 @@ import { Locked, useSpec, type SpecParams } from "../frame";
 import { Icon } from "../icons";
 import { fill, useLabels, type Labels } from "../labels";
 import { CriterionChip, ReopenedChip, StateChip, StateIcon, reopened } from "../marks";
-import { Inline, Mark, Notice, Panel, Phrase, useTitle } from "../parts";
+import { nestedLists, type Nested } from "../nested";
+import {
+  ClampToggle,
+  DetailColumn,
+  Heading,
+  Inline,
+  LineLink,
+  Lists,
+  Mark,
+  Notice,
+  Panel,
+  Phrase,
+  Segments,
+  filterBar,
+  pinned,
+  rowText,
+  segment,
+  useClamp,
+  useTitle,
+} from "../parts";
+import { useReveal } from "../place";
 import { BackRow, useScreen } from "../screen";
 import { planAt, type PlanSearch } from "../search";
 import { inkClass, lookOf } from "../states";
@@ -44,12 +64,16 @@ interface Chosen {
   rows: Item[];
   visible: Item[];
   reopenings: Reopenings;
+  nested: Map<number, Nested>;
 }
 
 // Plan shows the index of the milestones, the checklist of the chosen one and
-// the detail of the chosen item, side by side from 1160 px. Under that the
-// index is a selector above the checklist, and at 760 px and under the item is
-// a screen of its own. Each choice is an entry of the history.
+// the detail of an item, side by side when the view has 67rem. With less room
+// the index is a selector above the checklist, and at 760 px and under the
+// item is a screen of its own. Each choice is an entry of the history. On a
+// desk, a milestone opens its first open item when the address names none,
+// or its first item when all are marked; the final checks open none, for
+// they have no detail, and take the whole width.
 export function Plan() {
   const { data: spec, params } = useSpec();
   const l = useLabels();
@@ -68,15 +92,19 @@ export function Plan() {
     milestone === final
       ? plan.final
       : plan.items.filter((each) => milestoneOf(each.id) === milestone);
+  const visible = shown(rows, search.filter, reopenings);
   const chosen: Chosen = {
     spec,
     params,
     search,
     milestone,
     rows,
-    visible: shown(rows, search.filter, reopenings),
+    visible,
     reopenings,
+    nested: nestedLists(plan.html),
   };
+  const lone = milestone === final;
+  const opened = item ?? (lone ? undefined : (visible.find((each) => !each.checked) ?? visible[0]));
   return (
     <main className="space-y-4">
       <h2 id="view-title" tabIndex={-1} className="sr-only">
@@ -92,24 +120,22 @@ export function Plan() {
           <Phrase label={l.noMilestone} values={{ id: <code>{search.m}</code> }} />
         </Notice>
       )}
-      <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 trio:grid-cols-[15rem_minmax(420px,1fr)_minmax(400px,1fr)]">
-        <div className="hidden trio:sticky trio:top-4 trio:block trio:max-h-[calc(100dvh-2rem)] trio:overflow-y-auto">
-          <Index chosen={chosen} />
-        </div>
-        <div className={`min-w-0 space-y-3 ${item ? "hidden desk:block" : ""}`} data-list-column="">
-          <Selector chosen={chosen} />
-          <Checklist chosen={chosen} item={item} />
-        </div>
-        <div
-          className={`min-w-0 desk:sticky desk:top-4 desk:max-h-[calc(100dvh-2rem)] desk:overflow-y-auto ${item ? "" : "hidden desk:block"}`}
-          data-detail-column=""
-        >
-          {item ? (
-            <Detail chosen={chosen} item={item} />
-          ) : (
-            <Panel title={l.item} id="plan-detail">
-              <p className="px-4 py-3 text-grey-ink">{l.chooseItem}</p>
-            </Panel>
+      <div className="@container">
+        <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 @min-[67rem]:grid-cols-[15rem_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className={`hidden @min-[67rem]:block ${pinned}`}>
+            <Index chosen={chosen} />
+          </div>
+          <div
+            className={`min-w-0 space-y-3 ${opened ? "" : "desk:col-span-2"} ${item ? "hidden desk:block" : ""}`}
+            data-list-column=""
+          >
+            <Selector chosen={chosen} />
+            <Checklist chosen={chosen} item={opened} implicit={!item} />
+          </div>
+          {opened && (
+            <DetailColumn choice={opened.id} implicit={!item}>
+              <Detail chosen={chosen} item={opened} />
+            </DetailColumn>
           )}
         </div>
       </div>
@@ -147,6 +173,43 @@ function milestoneRows(spec: Spec, l: Labels): MilestoneRow[] {
   ];
 }
 
+const milestoneLink = "block min-h-11 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-hover";
+
+// MilestoneLabel is a milestone as the index and the menu of the selector
+// show it: its ID, its whole title, its progress and its reopenings.
+function MilestoneLabel({ m }: { m: MilestoneRow }) {
+  const l = useLabels();
+  return (
+    <>
+      <span className="flex items-baseline gap-2">
+        {m.id === final ? (
+          <Icon name="list-checks" />
+        ) : (
+          <code className="text-xs text-blue-ink">{m.id}</code>
+        )}
+        <span
+          className="min-w-0 flex-1 font-medium break-words"
+          data-written={m.id === final ? undefined : ""}
+        >
+          <Inline text={m.text} />
+        </span>
+      </span>
+      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-grey-ink">
+        <progress className="meter w-12" max={m.total || 1} value={m.marked} aria-hidden="true" />
+        <span className="whitespace-nowrap">
+          {fill(l.itemsMarked, { marked: m.marked, total: m.total })}
+        </span>
+        {m.reopenings > 0 && (
+          <span className={`flex items-center gap-1 whitespace-nowrap ${inkClass.amber}`}>
+            <Icon name="rotate-ccw" />
+            {reopened(l, m.reopenings)}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
 // Index lists the milestones with their progress, and the final checks apart.
 function Index({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
@@ -162,35 +225,11 @@ function Index({ chosen }: { chosen: Chosen }) {
               search={planAt({ m: m.id, item: undefined, filter: chosen.search.filter })}
               resetScroll={false}
               id={`plan-m-${m.id}`}
-              className="block min-h-11 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-sunk"
+              className={milestoneLink}
               data-chosen={m.id === chosen.milestone ? "" : undefined}
               data-plan-milestone={m.id}
             >
-              <span className="flex items-baseline gap-2">
-                {m.id === final ? (
-                  <Icon name="list-checks" />
-                ) : (
-                  <code className="text-xs text-blue-ink">{m.id}</code>
-                )}
-                <span
-                  className="min-w-0 flex-1 font-medium"
-                  data-written={m.id === final ? undefined : ""}
-                >
-                  <Inline text={m.text} />
-                </span>
-              </span>
-              <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-grey-ink">
-                <progress className="meter w-12" max={m.total || 1} value={m.marked} />
-                <span className="whitespace-nowrap">
-                  {fill(l.itemsMarked, { marked: m.marked, total: m.total })}
-                </span>
-                {m.reopenings > 0 && (
-                  <span className={`flex items-center gap-1 whitespace-nowrap ${inkClass.amber}`}>
-                    <Icon name="rotate-ccw" />
-                    {reopened(l, m.reopenings)}
-                  </span>
-                )}
-              </span>
+              <MilestoneLabel m={m} />
             </Link>
           </li>
         ))}
@@ -199,7 +238,7 @@ function Index({ chosen }: { chosen: Chosen }) {
   );
 }
 
-// Selector stands in place of the index under 1160 px: the chosen milestone
+// Selector stands in place of the index under 67rem: the chosen milestone
 // with its place and progress, the ones before and after it, and the list of
 // all of them with a filter.
 function Selector({ chosen }: { chosen: Chosen }) {
@@ -230,7 +269,7 @@ function Selector({ chosen }: { chosen: Chosen }) {
         id={id}
         aria-label={label}
         title={label}
-        className="flex size-11 shrink-0 items-center justify-center rounded-md border border-line hover:bg-sunk"
+        className="flex size-11 shrink-0 items-center justify-center rounded-md border border-line hover:bg-hover"
       >
         <Icon name={icon} />
       </Link>
@@ -244,14 +283,14 @@ function Selector({ chosen }: { chosen: Chosen }) {
     );
   return (
     <div
-      className="flex items-center gap-2 rounded-lg border border-line bg-panel p-2 trio:hidden"
+      className="milestone-anchor flex items-center gap-2 rounded-lg border border-line bg-panel p-2 @min-[67rem]:hidden"
       data-selector=""
     >
       {arrow(before, l.previousMilestone, "chevron-left", "plan-m-previous")}
       <button
         type="button"
         popoverTarget="milestone-menu"
-        className="milestone-anchor min-h-11 min-w-0 flex-1 rounded-md px-2 py-1 text-left hover:bg-sunk"
+        className="min-h-11 min-w-0 flex-1 rounded-md px-2 py-1 text-left hover:bg-hover"
         aria-label={l.chooseMilestone}
         id="plan-m-selector"
       >
@@ -264,7 +303,7 @@ function Selector({ chosen }: { chosen: Chosen }) {
             </span>
             <span className="flex items-baseline gap-1.5 font-semibold">
               <code className="text-blue-ink">{current.id}</code>
-              <span className="line-clamp-2" data-written="">
+              <span className="min-w-0 break-words" data-written="">
                 <Inline text={current.text} />
               </span>
             </span>
@@ -281,7 +320,12 @@ function Selector({ chosen }: { chosen: Chosen }) {
             </span>
           )}
         </span>
-        <progress className="meter mt-1 w-full" max={current.total || 1} value={current.marked} />
+        <progress
+          className="meter mt-1 w-full"
+          max={current.total || 1}
+          value={current.marked}
+          aria-hidden="true"
+        />
       </button>
       {arrow(after, l.nextMilestone, "chevron-right", "plan-m-next")}
       <div
@@ -300,9 +344,9 @@ function Selector({ chosen }: { chosen: Chosen }) {
         {matching.length === 0 ? (
           <p className="px-2 py-2 text-sm text-grey-ink">{fill(l.noMilestoneMatch, { q })}</p>
         ) : (
-          <ul>
+          <ul className="space-y-0.5">
             {matching.map((m) => (
-              <li key={m.id}>
+              <li key={m.id} className={m.id === final ? "mt-1 border-t border-line pt-1" : ""}>
                 <Link
                   to="/specs/$month/$day/plan"
                   params={chosen.params}
@@ -310,19 +354,10 @@ function Selector({ chosen }: { chosen: Chosen }) {
                   resetScroll={false}
                   onClick={close}
                   id={`plan-pick-${m.id}`}
-                  className="flex min-h-11 items-center gap-2 rounded-md px-2.5 text-sm hover:bg-sunk"
+                  className={milestoneLink}
                   data-chosen={m.id === chosen.milestone ? "" : undefined}
                 >
-                  {m.id !== final && <code className="text-xs text-blue-ink">{m.id}</code>}
-                  <span
-                    className="min-w-0 flex-1 truncate"
-                    data-written={m.id === final ? undefined : ""}
-                  >
-                    <Inline text={m.text} />
-                  </span>
-                  <span className="text-xs text-grey-ink">
-                    {fill(l.itemsMarked, { marked: m.marked, total: m.total })}
-                  </span>
+                  <MilestoneLabel m={m} />
                 </Link>
               </li>
             ))}
@@ -336,9 +371,21 @@ function Selector({ chosen }: { chosen: Chosen }) {
 // Checklist is the list of the chosen milestone: its filter with the count of
 // each choice, then its tasks, validations and closure checks, each with its
 // count. The final checks use the same rows, in one list.
-function Checklist({ chosen, item }: { chosen: Chosen; item: Item | undefined }) {
+function Checklist({
+  chosen,
+  item,
+  implicit,
+}: {
+  chosen: Chosen;
+  item: Item | undefined;
+  implicit: boolean;
+}) {
   const l = useLabels();
   const { spec, milestone, rows, visible, search, reopenings } = chosen;
+  const fromList = useLocation({ select: (location) => location.state.fromList });
+  // A row chosen by a link of another view, or opened by the view itself, is
+  // brought into sight beside its detail.
+  useReveal(item && !fromList ? `plan-item-${item.id}` : undefined, "center", implicit);
   const counts = filterCounts(rows, reopenings);
   const marked = rows.filter((row) => row.checked).length;
   const text =
@@ -353,25 +400,14 @@ function Checklist({ chosen, item }: { chosen: Chosen; item: Item | undefined })
       : groupsOf(rows, visible).filter((group) => group.items.length > 0);
   return (
     <Panel
-      title={
-        milestone === final ? (
-          l.finalChecks
-        ) : (
-          <>
-            <code translate="no">{milestone}</code> · <span data-written="">{text}</span>
-          </>
-        )
-      }
+      title={milestone === final ? l.finalChecks : <span translate="no">{milestone}</span>}
+      subject={milestone === final ? undefined : text}
       id="plan-checklist"
-      head="hidden trio:flex"
+      head="hidden @min-[67rem]:flex"
       aside={fill(l.markedOf, { marked, total: rows.length })}
     >
-      <div className="border-b border-line px-3 py-2">
-        <div
-          role="group"
-          aria-label={l.filterItems}
-          className="inline-flex flex-wrap gap-1 rounded-md border border-line bg-sunk p-1"
-        >
+      <div className={filterBar}>
+        <Segments label={l.filterItems}>
           {filters.map((filter) => {
             const current = (search.filter ?? "all") === filter;
             return (
@@ -387,7 +423,7 @@ function Checklist({ chosen, item }: { chosen: Chosen; item: Item | undefined })
                 resetScroll={false}
                 id={`plan-filter-${filter}`}
                 aria-current={current ? "true" : undefined}
-                className="flex min-h-11 min-w-11 items-center gap-1.5 rounded px-3 text-sm font-medium text-ink hover:bg-panel desk:min-h-9"
+                className={segment}
                 data-chosen={current ? "" : undefined}
                 data-filter={filter}
               >
@@ -395,7 +431,7 @@ function Checklist({ chosen, item }: { chosen: Chosen; item: Item | undefined })
               </Link>
             );
           })}
-        </div>
+        </Segments>
       </div>
       {visible.length === 0 && (
         <p className="px-4 py-3 text-grey-ink" data-none="">
@@ -405,17 +441,27 @@ function Checklist({ chosen, item }: { chosen: Chosen; item: Item | undefined })
       {groups.map((group) => (
         <section key={group.kind ?? final} data-group={group.kind ?? final}>
           {group.kind && (
-            <h4 className="flex gap-2 px-4 pt-3 pb-1 text-sm font-semibold">
-              {l[groupWords[group.kind]]}
-              <span className="font-normal text-grey-ink" data-group-count="">
-                {fill(l.itemsMarked, { marked: group.marked, total: group.total })}
-              </span>
-            </h4>
+            <div className="px-4 pt-3 pb-1">
+              <Heading
+                title={l[groupWords[group.kind]]}
+                aside={
+                  <span data-group-count="">
+                    {fill(l.itemsMarked, { marked: group.marked, total: group.total })}
+                  </span>
+                }
+              />
+            </div>
           )}
           <ul className="space-y-0.5 px-1.5 pb-1.5" data-checklist={milestone}>
             {group.items.map((row) => (
               <li key={row.line}>
-                <Row chosen={chosen} row={row} current={row.id !== "" && row.id === item?.id} />
+                <Row
+                  chosen={chosen}
+                  row={row}
+                  chosenAs={
+                    row.id !== "" && row.id === item?.id ? (implicit ? "first" : "") : undefined
+                  }
+                />
               </li>
             ))}
           </ul>
@@ -426,11 +472,22 @@ function Checklist({ chosen, item }: { chosen: Chosen; item: Item | undefined })
 }
 
 // Row is an item of the checklist: its mark, its ID, the criteria it declares,
-// how often it was reopened, and its text on one line. A final check has no
-// ID, so it opens no detail.
-function Row({ chosen, row, current }: { chosen: Chosen; row: Item; current: boolean }) {
+// how often it was reopened, and up to three lines of its text, with how many
+// entries the lists under it hold. A final check has no ID and opens no
+// detail, so its row shows its whole text and its lists.
+function Row({
+  chosen,
+  row,
+  chosenAs,
+}: {
+  chosen: Chosen;
+  row: Item;
+  chosenAs: "" | "first" | undefined;
+}) {
+  const l = useLabels();
   const state = stateOf(row, chosen.rows, chosen.reopenings);
   const n = chosen.reopenings[row.id] ?? 0;
+  const nested = chosen.nested.get(row.line);
   const inner = (
     <>
       <span className="pt-0.5">
@@ -444,11 +501,34 @@ function Row({ chosen, row, current }: { chosen: Chosen; row: Item; current: boo
               <CriterionChip key={id} id={id} />
             ))}
             {n > 0 && <ReopenedChip n={n} />}
+            {nested && (
+              <span className="text-xs text-grey-ink" data-nested-count={nested.count}>
+                {fill(l.inItsLists, { n: nested.count })}
+              </span>
+            )}
           </span>
         )}
-        <span className="mt-0.5 block truncate" data-written="">
-          <Inline text={row.text} />
-        </span>
+        {row.id ? (
+          <span className={`mt-0.5 ${rowText}`} data-written="">
+            <Inline text={row.text} />
+          </span>
+        ) : (
+          <>
+            <span className="mt-0.5 flex items-baseline gap-3">
+              <span className="max-w-[72ch] min-w-0 flex-1 break-words" data-written="">
+                <Inline text={row.text} />
+              </span>
+              <LineLink params={chosen.params} record="plan" line={row.line} bare />
+            </span>
+            {nested && (
+              <span
+                className="record mt-1 block"
+                data-nested=""
+                dangerouslySetInnerHTML={{ __html: nested.html }}
+              />
+            )}
+          </>
+        )}
       </span>
     </>
   );
@@ -463,8 +543,8 @@ function Row({ chosen, row, current }: { chosen: Chosen; row: Item; current: boo
       state={{ fromList: true }}
       resetScroll={false}
       id={`plan-item-${row.id}`}
-      className="flex min-h-11 items-start gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-sunk"
-      data-chosen={current ? "" : undefined}
+      className="flex min-h-11 items-start gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-hover"
+      data-chosen={chosenAs}
       data-plan-item={row.id}
     >
       {inner}
@@ -489,6 +569,7 @@ function Detail({ chosen, item }: { chosen: Chosen; item: Item }) {
   const milestone = milestoneOf(item.id);
   const text = spec.records.plan.milestones.find((m) => m.id === milestone)?.text ?? "";
   const entries = entriesOf(item.id, spec.records.plan.events);
+  const nested = chosen.nested.get(item.line);
   useScreen("plan-back", item.id);
   const toList = () =>
     void router.navigate({
@@ -506,7 +587,7 @@ function Detail({ chosen, item }: { chosen: Chosen; item: Item }) {
         replace
         id={`plan-${which}`}
         aria-label={fill(label, { id })}
-        className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md border border-line bg-panel font-mono text-sm hover:bg-sunk"
+        className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-md border border-line bg-panel font-mono text-sm hover:bg-hover"
       >
         {which === "previous" && <Icon name="chevron-left" />}
         <span translate="no">{id}</span>
@@ -544,27 +625,20 @@ function Detail({ chosen, item }: { chosen: Chosen; item: Item }) {
           </>
         }
         id="plan-detail"
-        head="flex flex-wrap"
         aside={
           <span className="flex items-center gap-2 whitespace-nowrap">
             <StateChip state={state} />
-            <Link
-              to="/specs/$month/$day/read/$record"
-              params={{ ...params, record: "plan" }}
-              search={{ line: item.line }}
-              className="inline-flex min-h-11 items-center font-mono text-sm text-blue-ink desk:min-h-0"
-              id="plan-detail-read"
-              translate="no"
-            >
-              plan.md L{item.line}
-            </Link>
+            <LineLink params={params} record="plan" line={item.line} id="plan-detail-read" />
           </span>
         }
       >
-        <div className="space-y-3 px-4 py-3" data-detail={item.id}>
-          <p className="leading-snug font-semibold" data-written="">
-            <Inline text={item.text} />
-          </p>
+        <div className="space-y-4 px-4 py-3" data-detail={item.id}>
+          <div className="space-y-2">
+            <p className="max-w-[72ch] leading-relaxed break-words" data-written="">
+              <Inline text={item.text} />
+            </p>
+            <Lists lists={nested} />
+          </div>
           {item.criteria.length === 0 ? (
             <p className="text-sm text-grey-ink" data-no-criterion="">
               {l.noCriterionDeclared}
@@ -590,6 +664,7 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
   const l = useLabels();
   const passage = spec.records.requirements.criteria.find((criterion) => criterion.id === id);
   const result = latestResult(spec, id);
+  const clamp = useClamp<HTMLParagraphElement>();
   return (
     <div className="space-y-1.5 rounded-md border border-line bg-sunk px-3 py-2.5" data-proves={id}>
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -603,7 +678,7 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
                 label={l.atRevision}
                 values={{
                   revision: (
-                    <code translate="no" title={result.revision}>
+                    <code className="text-xs" translate="no" title={result.revision}>
                       {shortRevision(result.revision)}
                     </code>
                   ),
@@ -619,22 +694,27 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
         </p>
       )}
       {passage ? (
-        <p className="text-sm desk:line-clamp-2" data-written="">
-          <Inline text={passage.text} />
-        </p>
+        <>
+          <p className={`text-sm break-words ${clamp.className}`} data-written="" ref={clamp.ref}>
+            <Inline text={passage.text} />
+          </p>
+        </>
       ) : (
         <p className="text-sm text-grey-ink">{l.notDeclared}</p>
       )}
-      <Link
-        to="/specs/$month/$day/trace"
-        params={params}
-        search={{ ac: id }}
-        id={`plan-trace-${id}`}
-        className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-blue-ink hover:underline desk:min-h-6"
-      >
-        <Phrase label={l.followInTrace} values={{ id: <span translate="no">{id}</span> }} />
-        <Icon name="chevron-right" />
-      </Link>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {passage && clamp.offered && <ClampToggle clamp={clamp} more={l.showWholeCriterion} />}
+        <Link
+          to="/specs/$month/$day/trace"
+          params={params}
+          search={{ ac: id }}
+          id={`plan-trace-${id}`}
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-blue-ink hover:underline desk:min-h-6"
+        >
+          <Phrase label={l.followInTrace} values={{ id: <span translate="no">{id}</span> }} />
+          <Icon name="chevron-right" />
+        </Link>
+      </div>
     </div>
   );
 }
@@ -644,20 +724,18 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
 function History({ item, entries, params }: { item: Item; entries: Event[]; params: SpecParams }) {
   const l = useLabels();
   return (
-    <section aria-labelledby="plan-history" className="pt-1">
-      <div className="flex items-baseline gap-2">
-        <h4
-          id="plan-history"
-          className="text-xs font-semibold tracking-wider text-grey-ink uppercase"
-        >
-          {l.history}
-        </h4>
-        {entries.length > 0 && (
-          <span className="text-xs text-grey-ink">
-            {entries.length === 1 ? l.oneEntry : fill(l.entriesOldestFirst, { n: entries.length })}
-          </span>
-        )}
-      </div>
+    <section aria-labelledby="plan-history">
+      <Heading
+        id="plan-history"
+        title={l.history}
+        aside={
+          entries.length === 0
+            ? undefined
+            : entries.length === 1
+              ? l.oneEntry
+              : fill(l.entriesOldestFirst, { n: entries.length })
+        }
+      />
       {entries.length === 0 ? (
         <p className="pt-1 text-sm text-grey-ink" data-no-entry="">
           {l.noEntryForItem}

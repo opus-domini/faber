@@ -1,10 +1,11 @@
 import { focusManager, useIsFetching, useQueryClient } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
-import { Fragment, useEffect, type ReactNode } from "react";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Failed, serveCommand } from "./api";
 import { Icon, type IconName } from "./icons";
-import { spans } from "./inline";
+import { pieces, spans } from "./inline";
 import { useLabels } from "./labels";
+import type { Nested } from "./nested";
 import { inkClass, lookOf, severityOf, toneClass, type Look, type Tone } from "./states";
 import { Theme } from "./theme";
 
@@ -21,11 +22,14 @@ export function Mark({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${ground ? toneClass[look.tone] : inkClass[look.tone]}`}
+      className={`inline-flex items-baseline gap-1 font-medium whitespace-nowrap ${ground ? `rounded px-1.5 py-0.5 text-sm ${toneClass[look.tone]}` : inkClass[look.tone]}`}
       data-tone={look.tone}
       data-icon-of={look.icon}
+      data-grounded={ground ? "" : undefined}
     >
-      <Icon name={look.icon} />
+      <span className="flex self-center">
+        <Icon name={look.icon} />
+      </span>
       <span translate="no">{token}</span>
     </span>
   );
@@ -121,6 +125,48 @@ export function openedSpec(): string {
   return opened;
 }
 
+interface Arrival {
+  // The ID of a spec that the address named and the project does not have.
+  missing?: string | undefined;
+  // An address that named no view, and led to the nearest one.
+  nowhere?: string | undefined;
+}
+
+// useArrivalNotice gives what an address that led elsewhere left in the state
+// of the history: the spec it named, or the page. The notice stands while the
+// page keeps its address and is gone once the page leaves it, even for a way
+// back. The state is taken from the entry at once, so a reload of the page,
+// which no longer names anything missing, shows none. Only the address a
+// navigation ends at counts: one it passes through on its way, from one guard
+// to the next, keeps the state for the next.
+export function useArrivalNotice(): Arrival {
+  const router = useRouter();
+  const href = useRouterState({ select: (s) => s.resolvedLocation?.href });
+  const missing = useRouterState({ select: (s) => s.resolvedLocation?.state.missing });
+  const nowhere = useRouterState({ select: (s) => s.resolvedLocation?.state.nowhere });
+  const [notice, setNotice] = useState<Arrival & { href?: string | undefined }>({
+    missing,
+    nowhere,
+    href,
+  });
+  useEffect(() => {
+    if (missing === undefined && nowhere === undefined) {
+      setNotice((shown) => (shown.href === href ? shown : {}));
+      return;
+    }
+    setNotice({ missing, nowhere, href });
+    void router.navigate({
+      to: ".",
+      search: true,
+      params: true,
+      state: ({ missing: _missing, nowhere: _nowhere, ...rest }) => rest,
+      replace: true,
+      resetScroll: false,
+    });
+  }, [missing, nowhere, href, router]);
+  return notice.href === href ? notice : {};
+}
+
 // Logo is the mark of Faber, the shape of the icon of the page.
 function Logo() {
   return (
@@ -158,14 +204,28 @@ export function useTitle(...parts: string[]) {
 }
 
 // Inline draws a text of a record with its code spans as code, and the rest
-// as text.
+// as text. A code span is drawn in pieces that hold no break of their own, so
+// a line breaks at a space or after a slash, never at a hyphen, and the clamp
+// of a row drops a piece whole; only a piece wider than its line breaks inside.
 export function Inline({ text }: { text: string }) {
   return (
     <>
       {spans(text).map((span, i) =>
         span.code ? (
-          <code key={i} className="rounded bg-sunk px-1 text-[0.9em]">
-            {span.text}
+          <code
+            key={i}
+            className="rounded bg-code px-1 text-[0.875em] box-decoration-clone [overflow-wrap:anywhere]"
+          >
+            {pieces(span.text).map((piece, j, all) =>
+              piece.startsWith(" ") ? (
+                piece
+              ) : (
+                <Fragment key={j}>
+                  {j > 0 && !all[j - 1]!.startsWith(" ") && <wbr />}
+                  <span className="inline-block max-w-full">{piece}</span>
+                </Fragment>
+              ),
+            )}
           </code>
         ) : (
           <Fragment key={i}>{span.text}</Fragment>
@@ -173,6 +233,24 @@ export function Inline({ text }: { text: string }) {
       )}
     </>
   );
+}
+
+// Lists draws the lists that an item of a record holds under its first line,
+// as the record renders them.
+export function Lists({
+  lists,
+  className = "",
+}: {
+  lists: Nested | undefined;
+  className?: string;
+}) {
+  return lists ? (
+    <div
+      className={`record text-sm ${className}`}
+      data-nested=""
+      dangerouslySetInnerHTML={{ __html: lists.html }}
+    />
+  ) : null;
 }
 
 // Phrase writes a label with an element in the place of each {name}, so that
@@ -192,16 +270,117 @@ export function Phrase({ label, values }: { label: string; values: Record<string
   );
 }
 
-// Panel is one part of a view: a heading, what it says aside, and its body.
+// page is the frame of a page on a desk. The bar and the content of the list
+// and of a spec share one width and one gutter, so the brand and the controls
+// stand in the same place on every page.
+export const page = "mx-auto w-full max-w-[1440px] desk:px-8";
+
+// pinned is a column that stays under the tabs while the page scrolls, and
+// scrolls on its own when it is taller than the room there, its heads at its
+// top. The room ends where the page leaves its margin under the views, so at
+// the end of the page the column never slides under the tabs.
+export const pinned =
+  "pinned desk:sticky desk:top-14 desk:max-h-[calc(100dvh-6rem)] desk:overflow-y-auto";
+
+// DetailColumn holds the detail beside a list on a desk: it stays under the
+// tabs, scrolls on its own, and starts each choice at its top. A detail that
+// the view opened by default shows on a desk alone, for at 760 px and under
+// the list stands alone until the reader chooses. The detail is drawn anew
+// when the reader chooses the row the view had opened, so on a phone it
+// becomes the screen it would be for any other row.
+export function DetailColumn({
+  choice,
+  implicit,
+  children,
+}: {
+  choice: string;
+  implicit: boolean;
+  children: ReactNode;
+}) {
+  const column = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (column.current) {
+      column.current.scrollTop = 0;
+    }
+  }, [choice]);
+  return (
+    <div
+      ref={column}
+      className={`min-w-0 ${pinned} ${implicit ? "hidden desk:block" : ""}`}
+      data-detail-column=""
+    >
+      <Fragment key={implicit ? "opened" : "chosen"}>{children}</Fragment>
+    </div>
+  );
+}
+
+// rowText is the text of a record in a row of a list: up to three lines,
+// whole, and never cut sideways. The detail of the row shows all of it.
+export const rowText = "line-clamp-3 break-words";
+
+// useClamp shows the first three lines of a text that a detail holds beside
+// its main one, an entry of a history or a criterion, and the rest on
+// request: the request is offered only when the text, at the width it has,
+// needs more. A text that is always whole is never clamped.
+export function useClamp<T extends HTMLElement>(always = false) {
+  const [whole, setWhole] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  const ref = useRef<T>(null);
+  const clamped = !always && !whole;
+  useLayoutEffect(() => {
+    const text = ref.current;
+    if (!text || !clamped) return;
+    const measure = () => setOverflows(text.scrollHeight > text.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(text);
+    return () => observer.disconnect();
+  }, [clamped]);
+  return {
+    ref,
+    className: clamped ? "line-clamp-3" : "",
+    offered: whole || (clamped && overflows),
+    whole,
+    toggle: () => setWhole(!whole),
+  };
+}
+
+// ClampToggle asks for the rest of a clamped text, or for less of it again.
+export function ClampToggle({
+  clamp,
+  more,
+}: {
+  clamp: { whole: boolean; toggle: () => void };
+  more: string;
+}) {
+  const l = useLabels();
+  return (
+    <button
+      type="button"
+      onClick={clamp.toggle}
+      aria-expanded={clamp.whole}
+      className="min-h-11 rounded-md border border-line px-2 text-xs font-medium text-blue-ink hover:bg-hover desk:min-h-7"
+    >
+      {clamp.whole ? l.showLess : more}
+    </button>
+  );
+}
+
+// Panel is one part of a view: a heading, what it is about as the record
+// writes it, what it says aside, and its body. What it says aside goes under a
+// heading that does not fit beside it whole, and what the panel is about is cut
+// instead, whole on hover.
 export function Panel({
   title,
+  subject,
   aside,
   children,
   id,
   head = "flex",
-  frame = "overflow-hidden rounded-lg border border-line bg-panel",
+  frame = "overflow-clip rounded-lg border border-line bg-panel",
 }: {
   title: ReactNode;
+  subject?: string | undefined;
   aside?: ReactNode;
   children: ReactNode;
   id?: string;
@@ -215,26 +394,122 @@ export function Panel({
   return (
     <section className={frame} aria-labelledby={id} data-panel={id}>
       <div
-        className={`${head} min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2`}
+        className={`${head} min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-panel px-4 py-2`}
+        data-head=""
       >
-        <h3 id={id} className="text-xs font-semibold tracking-wider text-grey-ink uppercase">
-          {title}
+        <h3
+          id={id}
+          className={`flex min-w-0 items-baseline gap-2 ${subject ? "flex-[1_1_0%]" : "flex-auto"}`}
+        >
+          <span
+            className={`${subject ? "shrink-0" : "min-w-0 break-words"} text-xs font-semibold tracking-wider text-grey-ink uppercase`}
+          >
+            {title}
+          </span>
+          {subject && (
+            <span
+              className="min-w-0 truncate text-sm font-medium"
+              title={subject.replaceAll("`", "")}
+              data-written=""
+            >
+              <Inline text={subject} />
+            </span>
+          )}
         </h3>
-        {aside && <span className="text-xs text-grey-ink">{aside}</span>}
+        {aside && <span className="shrink-0 text-xs text-grey-ink">{aside}</span>}
       </div>
       {children}
     </section>
   );
 }
 
+// Heading names a part of the body of a panel, with what it holds beside it.
+export function Heading({ id, title, aside }: { id?: string; title: string; aside?: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-2">
+      <h4 id={id} className="text-sm font-semibold">
+        {title}
+      </h4>
+      {aside !== undefined && <span className="text-sm text-grey-ink">{aside}</span>}
+    </div>
+  );
+}
+
+// Segments is a filter of a list: one choice of a few, each a link that the
+// address carries, with the count it holds. A bar under the head of the panel
+// holds the filters of a list.
+export const filterBar =
+  "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2";
+
+export const segment =
+  "flex min-h-11 items-center gap-1.5 rounded px-3 text-sm font-medium whitespace-nowrap text-ink hover:bg-panel desk:min-h-8";
+
+export function Segments({
+  label,
+  labelledBy,
+  data,
+  children,
+}: {
+  label?: string;
+  labelledBy?: string;
+  data?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      role="group"
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      className="inline-flex flex-wrap gap-0.5 rounded-md border border-line bg-sunk p-0.5"
+      data-segments={data}
+    >
+      {children}
+    </span>
+  );
+}
+
+// LineLink leads to a line of a record in Read: the file and the line, or the
+// line alone where the record goes without saying.
+export function LineLink({
+  params,
+  record,
+  line,
+  bare = false,
+  id,
+  data,
+}: {
+  params: { month: string; day: string };
+  record: "requirements" | "research" | "plan" | "review";
+  line: number;
+  bare?: boolean;
+  id?: string;
+  data?: Record<`data-${string}`, string | number>;
+}) {
+  return (
+    <Link
+      to="/specs/$month/$day/read/$record"
+      params={{ ...params, record }}
+      search={{ line }}
+      id={id}
+      {...data}
+      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-end font-mono text-xs whitespace-nowrap text-blue-ink hover:underline desk:min-h-0 desk:min-w-0"
+      translate="no"
+    >
+      {bare ? `L${line}` : `${record}.md L${line}`}
+    </Link>
+  );
+}
+
 // Bar is the bar of a page: the brand, what the page shows, and its controls.
 export function Bar({ children, controls }: { children?: ReactNode; controls?: ReactNode }) {
   return (
-    <header className="flex min-h-12 items-center gap-3 border-b border-line bg-panel px-3 desk:h-12">
-      <Brand />
-      <div className="min-w-0 flex-1">{children}</div>
-      {controls}
-      <Theme />
+    <header className="flex min-h-12 border-b border-line bg-panel desk:h-12">
+      <div className={`${page} flex items-center gap-3 px-3`}>
+        <Brand />
+        <div className="min-w-0 flex-1">{children}</div>
+        {controls}
+        <Theme />
+      </div>
     </header>
   );
 }
@@ -276,7 +551,7 @@ export function ReadAgain({ label, failed = false }: { label: string; failed?: b
       aria-label={label}
       title={label}
       aria-busy={fetching}
-      className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-sunk aria-busy:opacity-60"
+      className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-hover aria-busy:opacity-60"
       id="read-again"
     >
       <Icon name="refresh-cw" />
@@ -291,7 +566,7 @@ export function ReadingFailed({ error }: { error: unknown }) {
   return (
     <>
       <Bar controls={<ReadAgain label={l.readAgain} failed />} />
-      <main className="mx-auto max-w-5xl p-3 desk:p-4">
+      <main className={`${page} p-3 desk:py-4`}>
         <FailureNotice error={error instanceof Error ? error : new Error(String(error))} />
       </main>
     </>

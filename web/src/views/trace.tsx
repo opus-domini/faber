@@ -1,4 +1,4 @@
-import { Link, useRouter, useSearch } from "@tanstack/react-router";
+import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Passage, Spec } from "../api.gen";
 import { chainOf, criteriaShown, type Check, type Judgement } from "../chain";
@@ -7,8 +7,27 @@ import { locks, milestoneOf, shortRevision } from "../facts";
 import { Locked, useSpec, type SpecParams } from "../frame";
 import { Icon } from "../icons";
 import { count, fill, useLabels } from "../labels";
-import { CriterionChip, StateChip } from "../marks";
-import { Inline, Mark, Notice, Panel, Phrase, useTitle } from "../parts";
+import { StateChip } from "../marks";
+import {
+  DetailColumn,
+  Heading,
+  ClampToggle,
+  Inline,
+  LineLink,
+  Lists,
+  Mark,
+  Notice,
+  Panel,
+  Phrase,
+  Segments,
+  filterBar,
+  rowText,
+  segment,
+  useClamp,
+  useTitle,
+} from "../parts";
+import { nestedLists, type Nested } from "../nested";
+import { useReveal } from "../place";
 import { BackRow, useScreen } from "../screen";
 import type { TraceSearch } from "../search";
 import { inkClass, lookOf } from "../states";
@@ -25,7 +44,8 @@ interface Chosen {
 // criterion, the items of the plan that declare it, their evidence entries,
 // and the result each evaluation gave it. The results stand apart from the
 // entries: no line joins them. At 760 px and under the chain is a screen of
-// its own.
+// its own. On a desk the view opens the first criterion that does not pass
+// when the address names none, or the first one when all pass.
 export function Trace() {
   const { data: spec, params } = useSpec();
   const l = useLabels();
@@ -37,6 +57,8 @@ export function Trace() {
   const criteria = spec.records.requirements.criteria;
   const criterion = search.ac ? criteria.find((c) => c.id === search.ac) : undefined;
   const chosen: Chosen = { spec, params, search, visible: criteriaShown(spec, search.filter) };
+  const failing = new Set(criteriaShown(spec, "failing").map((c) => c.id));
+  const opened = criterion ?? chosen.visible.find((c) => failing.has(c.id)) ?? chosen.visible[0];
   return (
     <main className="space-y-4">
       <h2 id="view-title" tabIndex={-1} className="sr-only">
@@ -47,45 +69,59 @@ export function Trace() {
           <Phrase label={l.noCriterion} values={{ id: <code>{search.ac}</code> }} />
         </Notice>
       )}
-      <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] trio:grid-cols-[minmax(20rem,28rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div
-          className={`min-w-0 desk:sticky desk:top-4 desk:max-h-[calc(100dvh-2rem)] desk:overflow-y-auto ${criterion ? "hidden desk:block" : ""}`}
+          className={`min-w-0 ${opened ? "" : "desk:col-span-2"} ${criterion ? "hidden desk:block" : ""}`}
           data-list-column=""
         >
-          <Criteria chosen={chosen} current={criterion} />
+          <Criteria chosen={chosen} current={opened} implicit={!criterion} />
         </div>
-        <div className={`min-w-0 ${criterion ? "" : "hidden desk:block"}`} data-detail-column="">
-          {criterion ? (
-            <ChainView chosen={chosen} criterion={criterion} />
-          ) : (
-            <Panel title={l.trace} id="trace-chain">
-              <p className="px-4 py-3 text-grey-ink">{l.chooseCriterion}</p>
-            </Panel>
-          )}
-        </div>
+        {opened && (
+          <DetailColumn choice={opened.id} implicit={!criterion}>
+            <ChainView chosen={chosen} criterion={opened} />
+          </DetailColumn>
+        )}
       </div>
     </main>
   );
 }
 
 // Criteria lists the criteria with the result the latest completed evaluation
-// gave each, under the filter of those that do not pass.
-function Criteria({ chosen, current }: { chosen: Chosen; current: Passage | undefined }) {
+// gave each, under the filter of those that do not pass. A filter that leaves
+// the chosen criterion out leaves it unchosen.
+function Criteria({
+  chosen,
+  current,
+  implicit,
+}: {
+  chosen: Chosen;
+  current: Passage | undefined;
+  implicit: boolean;
+}) {
   const l = useLabels();
   const { spec, params, search, visible } = chosen;
+  const fromList = useLocation({ select: (location) => location.state.fromList });
+  // A criterion chosen by a link of another view or by the steps of the
+  // chain, or opened by the view itself, is brought into sight beside its
+  // chain.
+  useReveal(current && !fromList ? `trace-ac-${current.id}` : undefined, "center", implicit);
   const all = spec.records.requirements.criteria.length;
-  const failing = criteriaShown(spec, "failing").length;
+  const failing = criteriaShown(spec, "failing");
   const choice = (filter: "failing" | undefined, label: string, n: number) => {
     const on = search.filter === filter;
+    const kept =
+      search.ac && (filter === undefined || failing.some((c) => c.id === search.ac))
+        ? { ac: search.ac }
+        : {};
     return (
       <Link
         to="/specs/$month/$day/trace"
         params={params}
-        search={{ ...(search.ac ? { ac: search.ac } : {}), ...(filter ? { filter } : {}) }}
+        search={{ ...kept, ...(filter ? { filter } : {}) }}
         resetScroll={false}
         id={`trace-filter-${filter ?? "all"}`}
         aria-current={on ? "true" : undefined}
-        className="flex min-h-11 items-center gap-1.5 rounded px-3 text-sm font-medium text-ink hover:bg-panel desk:min-h-9"
+        className={segment}
         data-chosen={on ? "" : undefined}
         data-filter={filter ?? "all"}
       >
@@ -95,23 +131,19 @@ function Criteria({ chosen, current }: { chosen: Chosen; current: Passage | unde
     );
   };
   return (
-    <Panel
-      title={l.criteria}
-      id="trace-criteria"
-      head="flex flex-wrap"
-      aside={
-        <span role="group" aria-label={l.filterItems} className="flex rounded-md bg-sunk p-0.5">
+    <Panel title={l.criteria} id="trace-criteria" aside={all}>
+      <div className={filterBar}>
+        <Segments label={l.filterItems}>
           {choice(undefined, l.filterAll, all)}
-          {choice("failing", l.filterFailing, failing)}
-        </span>
-      }
-    >
+          {choice("failing", l.filterFailing, failing.length)}
+        </Segments>
+      </div>
       {visible.length === 0 ? (
         <p className="px-4 py-3 text-sm text-grey-ink" data-none="">
           {l.everyCriterionPasses}
         </p>
       ) : (
-        <ul className="p-1.5" data-criteria="">
+        <ul className="space-y-0.5 p-1.5" data-criteria="">
           {visible.map((criterion) => {
             const result = latestResult(spec, criterion.id);
             const look = lookOf(result?.status ?? "");
@@ -124,12 +156,12 @@ function Criteria({ chosen, current }: { chosen: Chosen; current: Passage | unde
                   state={{ fromList: true }}
                   resetScroll={false}
                   id={`trace-ac-${criterion.id}`}
-                  className="flex min-h-11 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-ink hover:bg-sunk"
-                  data-chosen={criterion === current ? "" : undefined}
+                  className="flex min-h-11 items-start gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-hover"
+                  data-chosen={criterion === current ? (implicit ? "first" : "") : undefined}
                   data-criterion={criterion.id}
                 >
                   <span
-                    className={`flex shrink-0 ${inkClass[look.tone]}`}
+                    className={`flex shrink-0 pt-0.5 ${inkClass[look.tone]}`}
                     data-result={result?.status ?? ""}
                   >
                     <Icon name={look.icon} />
@@ -137,11 +169,11 @@ function Criteria({ chosen, current }: { chosen: Chosen; current: Passage | unde
                       {result?.status}
                     </span>
                   </span>
-                  <code className="shrink-0 text-xs font-semibold">{criterion.id}</code>
-                  <span className="min-w-0 flex-1 truncate" data-written="">
+                  <code className="shrink-0 pt-0.5 text-xs font-semibold">{criterion.id}</code>
+                  <span className={`min-w-0 flex-1 ${rowText}`} data-written="">
                     <Inline text={criterion.text} />
                   </span>
-                  <span className="text-grey-ink desk:hidden">
+                  <span className="self-center text-grey-ink desk:hidden">
                     <Icon name="chevron-right" />
                   </span>
                 </Link>
@@ -167,6 +199,8 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
   const after = visible[at + 1];
   const evaluations = spec.records.review.evaluations.length;
   const latest = chain.judgements.find((j) => j.latest) ?? chain.judgements.at(-1);
+  const planLists = nestedLists(spec.records.plan.html);
+  const reviewLists = nestedLists(spec.records.review.html);
   useScreen("trace-back", criterion.id);
   const toList = () =>
     void router.navigate({
@@ -174,8 +208,10 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
       params,
       search: search.filter ? { filter: search.filter } : {},
     });
+  // The criterion before and after the chosen one in the list, or a faint
+  // arrow where there is none, so neither moves.
   const around = (passage: Passage | undefined, label: string, which: "previous" | "next") =>
-    passage && (
+    passage ? (
       <Link
         to="/specs/$month/$day/trace"
         params={params}
@@ -189,6 +225,12 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
         <span translate="no">{passage.id}</span>
         {which === "next" && <Icon name="chevron-right" />}
       </Link>
+    ) : (
+      visible.length > 1 && (
+        <span aria-disabled="true" className="inline-flex text-grey-ink opacity-50">
+          <Icon name={which === "previous" ? "chevron-left" : "chevron-right"} />
+        </span>
+      )
     );
   return (
     <div className="space-y-3">
@@ -214,46 +256,45 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
           </span>
         }
       >
-        <div className="space-y-4 px-4 py-3" data-chain={criterion.id}>
-          <div className="space-y-2" data-step="criterion">
-            <div className="flex flex-wrap items-center gap-2">
-              <CriterionChip id={criterion.id} />
-              <span className="hidden text-sm text-grey-ink desk:inline">
-                {l.acceptanceCriterion}
-              </span>
-              <Link
-                to="/specs/$month/$day/read/$record"
-                params={{ ...params, record: "requirements" }}
-                search={{ line: criterion.line }}
-                id="trace-criterion"
-                className="ml-auto inline-flex min-h-11 items-center font-mono text-sm text-blue-ink desk:min-h-0"
-                translate="no"
-              >
-                requirements.md L{criterion.line}
-              </Link>
-            </div>
-            <p className="leading-relaxed desk:text-lg" data-written="">
-              <Inline text={criterion.text} />
-            </p>
-          </div>
+        <div className="@container space-y-4 px-4 py-3" data-chain={criterion.id}>
+          <p
+            className="max-w-[72ch] leading-relaxed break-words"
+            data-step="criterion"
+            data-written=""
+          >
+            <Inline text={criterion.text} />
+          </p>
           <ol
-            className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line bg-line desk:grid-cols-4"
+            className="grid grid-cols-2 gap-px overflow-clip rounded-lg border border-line bg-line @2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
             data-steps=""
           >
             <Step title={l.stepCriterion}>
               <b translate="no">{criterion.id}</b>
-              <span className="text-xs text-grey-ink" translate="no">
-                requirements.md
-              </span>
+              <LineLink
+                params={params}
+                record="requirements"
+                line={criterion.line}
+                id="trace-criterion"
+              />
             </Step>
             <Step title={l.stepPlan}>
-              <b>{count(l, "items", chain.checks.length)}</b>
-              <span className="truncate text-xs text-grey-ink" translate="no">
-                {chain.checks.map((check) => check.item.id).join(" · ")}
+              <b className="text-sm">{count(l, "items", chain.checks.length)}</b>
+              <span className="flex flex-wrap gap-x-2 text-xs" translate="no">
+                {chain.checks.map((check) => (
+                  <Link
+                    key={check.item.id}
+                    to="/specs/$month/$day/plan"
+                    params={params}
+                    search={{ m: milestoneOf(check.item.id), item: check.item.id }}
+                    className="inline-flex min-h-11 items-center font-mono text-blue-ink hover:underline desk:min-h-0"
+                  >
+                    {check.item.id}
+                  </Link>
+                ))}
               </span>
             </Step>
             <Step title={l.stepEvidence}>
-              <b className={chain.reopenings > 0 ? inkClass.amber : ""}>
+              <b className={`text-sm ${chain.reopenings > 0 ? inkClass.amber : ""}`}>
                 {count(l, "entries", chain.entries)}
               </b>
               {chain.reopenings > 0 && (
@@ -277,38 +318,44 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
               )}
             </Step>
           </ol>
-          <div className="grid grid-cols-1 items-start gap-4 trio:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <section aria-labelledby="trace-plan" className="space-y-3" data-step="plan">
-              <h4
-                id="trace-plan"
-                className="text-xs font-semibold tracking-wider text-grey-ink uppercase"
-              >
-                {l.checkedWithEvidence}
-              </h4>
+          <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-2">
+            <section aria-labelledby="trace-plan" className="min-w-0 space-y-3" data-step="plan">
+              <Heading id="trace-plan" title={l.checkedWithEvidence} />
               {chain.checks.length === 0 ? (
                 <p className="text-sm text-grey-ink" data-no-check="">
                   {l.noCheck}
                 </p>
               ) : (
                 chain.checks.map((check) => (
-                  <CheckCard key={check.item.id} spec={spec} params={params} check={check} />
+                  <CheckCard
+                    key={check.item.id}
+                    spec={spec}
+                    params={params}
+                    check={check}
+                    lists={planLists.get(check.item.line)}
+                  />
                 ))
               )}
             </section>
-            <section aria-labelledby="trace-reviews" className="space-y-3" data-step="reviews">
-              <h4
-                id="trace-reviews"
-                className="text-xs font-semibold tracking-wider text-grey-ink uppercase"
-              >
-                {l.stepReview}
-              </h4>
+            <section
+              aria-labelledby="trace-reviews"
+              className="min-w-0 space-y-3"
+              data-step="reviews"
+            >
+              <Heading id="trace-reviews" title={l.stepReview} />
               {chain.judgements.length === 0 ? (
                 <p className="text-sm text-grey-ink" data-no-judgement="">
                   {l.noJudgement}
                 </p>
               ) : (
                 chain.judgements.map((judgement) => (
-                  <JudgementCard key={judgement.number} params={params} judgement={judgement} />
+                  <JudgementCard
+                    key={judgement.number}
+                    params={params}
+                    judgement={judgement}
+                    lists={reviewLists.get(judgement.result.line)}
+                    whole={judgement === latest}
+                  />
                 ))
               )}
             </section>
@@ -321,7 +368,7 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
 
 function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <li className="flex min-w-0 flex-col gap-0.5 bg-sunk px-3 py-2">
+    <li className="flex min-w-0 flex-col items-start gap-0.5 bg-sunk px-3 py-2">
       <span className="text-xs text-grey-ink">{title}</span>
       {children}
     </li>
@@ -329,8 +376,19 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
 }
 
 // CheckCard is an item of the plan that declares the criterion: its mark, its
-// milestone, its text and its evidence entries in record order.
-function CheckCard({ spec, params, check }: { spec: Spec; params: SpecParams; check: Check }) {
+// milestone, its text with the lists under it, and its evidence entries in
+// record order.
+function CheckCard({
+  spec,
+  params,
+  check,
+  lists,
+}: {
+  spec: Spec;
+  params: SpecParams;
+  check: Check;
+  lists: Nested | undefined;
+}) {
   const l = useLabels();
   const { item, entries } = check;
   const plan = spec.records.plan;
@@ -340,37 +398,32 @@ function CheckCard({ spec, params, check }: { spec: Spec; params: SpecParams; ch
   return (
     <article className="rounded-md border border-line" data-check={item.id}>
       <div className="space-y-1.5 px-3 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/specs/$month/$day/plan"
-            params={params}
-            search={{ m: milestone, item: item.id }}
-            id={`trace-check-${item.id}`}
-            className="inline-flex min-h-11 items-center font-mono text-sm font-semibold text-blue-ink hover:underline desk:min-h-0"
-            translate="no"
-          >
-            {item.id}
-          </Link>
-          <StateChip state={state} />
-          <Link
-            to="/specs/$month/$day/read/$record"
-            params={{ ...params, record: "plan" }}
-            search={{ line: item.line }}
-            className="ml-auto inline-flex min-h-11 items-center font-mono text-xs text-blue-ink desk:min-h-0"
-            translate="no"
-          >
-            plan.md L{item.line}
-          </Link>
+        <div className="flex items-center gap-2">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <Link
+              to="/specs/$month/$day/plan"
+              params={params}
+              search={{ m: milestone, item: item.id }}
+              id={`trace-check-${item.id}`}
+              className="inline-flex min-h-11 items-center font-mono text-sm font-semibold text-blue-ink hover:underline desk:min-h-0"
+              translate="no"
+            >
+              {item.id}
+            </Link>
+            <StateChip state={state} />
+          </span>
+          <LineLink params={params} record="plan" line={item.line} />
         </div>
-        <p className="truncate text-xs text-grey-ink">
+        <p className="text-xs break-words text-grey-ink">
           <code>{milestone}</code> ·{" "}
           <span data-written="">
             <Inline text={title} />
           </span>
         </p>
-        <p className="text-sm" data-written="">
+        <p className="text-sm break-words" data-written="">
           <Inline text={item.text} />
         </p>
+        <Lists lists={lists} className="mt-1" />
       </div>
       <div className="border-t border-line px-3 py-2.5">
         {entries.length === 0 ? (
@@ -386,9 +439,22 @@ function CheckCard({ spec, params, check }: { spec: Spec; params: SpecParams; ch
 }
 
 // JudgementCard is the result one evaluation gave the criterion, with the
-// verdict and the revision of that evaluation and its explanation.
-function JudgementCard({ params, judgement }: { params: SpecParams; judgement: Judgement }) {
+// verdict and the revision of that evaluation and its explanation with the
+// lists under it. The latest judgement is whole; an earlier one shows its first
+// three lines and the rest on request.
+function JudgementCard({
+  params,
+  judgement,
+  lists,
+  whole,
+}: {
+  params: SpecParams;
+  judgement: Judgement;
+  lists: Nested | undefined;
+  whole: boolean;
+}) {
   const l = useLabels();
+  const clamp = useClamp<HTMLDivElement>(whole);
   const { evaluation, number, result } = judgement;
   return (
     <article
@@ -396,36 +462,44 @@ function JudgementCard({ params, judgement }: { params: SpecParams; judgement: J
       data-judgement={number}
       data-result={result.status}
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <Mark token={result.status} />
-        {judgement.latest && (
-          <span className="text-sm font-semibold text-blue-ink" data-latest="">
-            {l.latest}
-          </span>
-        )}
-        <Link
-          to="/specs/$month/$day/read/$record"
-          params={{ ...params, record: "review" }}
-          search={{ line: result.line }}
+      <div className="flex items-center gap-2">
+        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <Mark token={result.status} />
+          {judgement.latest && (
+            <span className="text-sm font-semibold text-blue-ink" data-latest="">
+              {l.latest}
+            </span>
+          )}
+        </span>
+        <LineLink
+          params={params}
+          record="review"
+          line={result.line}
           id={`trace-result-${number}`}
-          className="ml-auto inline-flex min-h-11 items-center font-mono text-xs text-blue-ink desk:min-h-0"
-          translate="no"
-        >
-          review.md L{result.line}
-        </Link>
+        />
       </div>
       <p className="flex flex-wrap items-center gap-x-2 text-sm text-grey-ink">
-        {fill(l.evaluation, { n: number })}
-        <code title={evaluation.revision}>{shortRevision(evaluation.revision)}</code>
+        <span className="flex min-w-0 items-center gap-x-2">
+          <span className="whitespace-nowrap">{fill(l.evaluation, { n: number })}</span>
+          <code className="min-w-0 truncate" title={evaluation.revision}>
+            {shortRevision(evaluation.revision)}
+          </code>
+        </span>
         <span data-verdict={evaluation.verdict}>
           <Mark token={evaluation.verdict} ground={false} />
         </span>
       </p>
-      {result.text && (
-        <p className="text-sm" data-written="">
-          <Inline text={result.text} />
-        </p>
+      {(result.text || lists) && (
+        <div className={clamp.className} ref={clamp.ref}>
+          {result.text && (
+            <p className="text-sm break-words" data-written="">
+              <Inline text={result.text} />
+            </p>
+          )}
+          <Lists lists={lists} className="mt-1" />
+        </div>
       )}
+      {clamp.offered && <ClampToggle clamp={clamp} more={l.showWholeJudgement} />}
     </article>
   );
 }

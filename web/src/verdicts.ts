@@ -62,26 +62,30 @@ export interface Tally {
 }
 
 export interface Results {
-  // tallies count each status, the passes first, then the others in the order
-  // the evaluation first writes them.
+  // tallies count each status in one order for every evaluation, so a list of
+  // them reads down a column: the passes, the failures, the deferrals, then any
+  // other in the order the evaluation first writes it.
   tallies: Tally[];
   // notPassing keep their record order; the passes stand behind their count.
   notPassing: Result[];
   passes: Result[];
 }
 
+const tallyOrder = ["PASS", "FAIL", "DEFERRED"];
+
 export function resultsOf(results: Result[]): Results {
   const passes = results.filter((result) => result.status === "PASS");
   const notPassing = results.filter((result) => result.status !== "PASS");
-  const statuses = [...new Set(notPassing.map((result) => result.status))];
+  const rank = (status: string) =>
+    tallyOrder.includes(status) ? tallyOrder.indexOf(status) : tallyOrder.length;
+  const statuses = [...new Set(results.map((result) => result.status))].sort(
+    (a, b) => rank(a) - rank(b),
+  );
   return {
-    tallies: [
-      ...(passes.length > 0 ? [{ status: "PASS", count: passes.length }] : []),
-      ...statuses.map((status) => ({
-        status,
-        count: notPassing.filter((result) => result.status === status).length,
-      })),
-    ],
+    tallies: statuses.map((status) => ({
+      status,
+      count: results.filter((result) => result.status === status).length,
+    })),
     notPassing,
     passes,
   };

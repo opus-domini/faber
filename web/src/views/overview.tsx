@@ -4,9 +4,9 @@ import { counted, locks, recordKinds, shortRevision, standing, type Counted } fr
 import { Indicators, LockNotice, formatTime, useSpec } from "../frame";
 import { Icon } from "../icons";
 import { count, fill, useLabels, useLanguage, type Labels } from "../labels";
-import { Inline, Mark, Panel, Phrase, Severity, useTitle } from "../parts";
-import { Action } from "../marks";
-import { resolutions } from "../verdicts";
+import { Inline, LineLink, Mark, Panel, Phrase, Severity, rowText, useTitle } from "../parts";
+import { Action, Phase, ReopenedChip } from "../marks";
+import { resolutions, resultsOf } from "../verdicts";
 import { lookOf, toneClass } from "../states";
 
 // Overview is the entry of a spec: where its review stands, its purpose, its
@@ -27,18 +27,20 @@ export function Overview() {
         <Indicators spec={spec} place="overview" />
       </div>
       <Standing spec={spec} params={params} />
-      <div className="grid grid-cols-1 gap-4 trio:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="space-y-4">
-          <OpenFindings spec={spec} params={params} />
-          <Purpose spec={spec} params={params} />
-          {!lock.plan && <Milestones spec={spec} params={params} />}
-          <Records spec={spec} params={params} readAt={dataUpdatedAt} />
-        </div>
-        <div className="space-y-4">
-          {spec.records.review.evaluations.length > 0 && (
-            <Evaluations spec={spec} params={params} />
-          )}
-          {!lock.plan && <LatestEvidence spec={spec} params={params} />}
+      <div className="@container">
+        <div className="grid grid-cols-1 items-start gap-4 @4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="space-y-4">
+            <OpenFindings spec={spec} params={params} />
+            <Purpose spec={spec} params={params} />
+            {!lock.plan && <Milestones spec={spec} params={params} />}
+            <Records spec={spec} params={params} readAt={dataUpdatedAt} />
+          </div>
+          <div className="space-y-4">
+            {spec.records.review.evaluations.length > 0 && (
+              <Evaluations spec={spec} params={params} />
+            )}
+            {!lock.plan && <LatestEvidence spec={spec} params={params} />}
+          </div>
         </div>
       </div>
     </main>
@@ -50,7 +52,8 @@ interface Part {
   params: { month: string; day: string };
 }
 
-const row = "flex min-h-11 items-center gap-3 px-4 py-2 text-ink hover:bg-sunk";
+const row = "flex min-h-11 items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-hover";
+const shared = "desk:grid desk:grid-cols-subgrid desk:col-span-full";
 
 function lead(l: Labels, verdict: string) {
   switch (verdict) {
@@ -70,6 +73,7 @@ function lead(l: Labels, verdict: string) {
 function Standing({ spec, params }: Part) {
   const l = useLabels();
   const { latest, pending } = standing(spec);
+  const traced = !locks(spec).trace;
   if (!latest && !pending) {
     return (
       <p
@@ -113,16 +117,30 @@ function Standing({ spec, params }: Part) {
                 n: latest.failing.length,
                 total: latest.evaluation.results.length,
               })}{" "}
-              {latest.failing.map((result) => (
-                <span
-                  key={result.id}
-                  className="mr-2 inline-flex items-center gap-1"
-                  data-failing={result.id}
-                >
-                  <code>{result.id}</code>
-                  <span translate="no">{result.status}</span>
-                </span>
-              ))}
+              {latest.failing.map((result) =>
+                traced ? (
+                  <Link
+                    key={result.id}
+                    to="/specs/$month/$day/trace"
+                    params={params}
+                    search={{ ac: result.id }}
+                    className="mr-2 inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline desk:min-h-0"
+                    data-failing={result.id}
+                  >
+                    <code>{result.id}</code>
+                    <span translate="no">{result.status}</span>
+                  </Link>
+                ) : (
+                  <span
+                    key={result.id}
+                    className="mr-2 inline-flex items-center gap-1"
+                    data-failing={result.id}
+                  >
+                    <code>{result.id}</code>
+                    <span translate="no">{result.status}</span>
+                  </span>
+                ),
+              )}
             </>
           )}
         </Sentence>
@@ -217,10 +235,9 @@ function OpenFindings({ spec, params }: Part) {
               >
                 <code className="w-20 shrink-0 text-sm text-blue-ink">{id}</code>
                 {finding && <Severity token={finding.severity} />}
-                <span className="min-w-0 flex-1" data-written="">
-                  {finding?.title}
+                <span className={`min-w-0 flex-1 ${rowText}`} data-written="">
+                  {finding && <Inline text={finding.title} />}
                 </span>
-                <Icon name="chevron-right" />
               </Link>
             </li>
           );
@@ -243,17 +260,13 @@ function Purpose({ spec, params }: Part) {
       title={l.purpose}
       id="overview-purpose"
       aside={
-        <Link
-          to="/specs/$month/$day/read/$record"
-          params={params2}
-          search={{ line: spec.purpose.line }}
+        <LineLink
+          params={params}
+          record="requirements"
+          line={spec.purpose.line}
           id="overview-purpose-line"
-          className="inline-flex min-h-11 items-center gap-1 font-mono text-blue-ink desk:min-h-6"
-          data-purpose-line={spec.purpose.line}
-        >
-          <Icon name="file-text" />
-          <span translate="no">requirements.md L{spec.purpose.line}</span>
-        </Link>
+          data={{ "data-purpose-line": spec.purpose.line }}
+        />
       }
     >
       <div className="space-y-3 px-4 py-3">
@@ -285,7 +298,7 @@ function Progress({ marked, total }: { marked: number; total: number }) {
         max={total || 1}
         aria-hidden="true"
       />
-      <span className="w-24 shrink-0 text-right text-sm whitespace-nowrap">
+      <span className="shrink-0 text-right text-sm whitespace-nowrap tabular-nums">
         {fill(l.itemsMarked, { marked, total })}
         {total > marked && (
           <span className="block text-xs text-grey-ink">
@@ -296,6 +309,11 @@ function Progress({ marked, total }: { marked: number; total: number }) {
     </>
   );
 }
+
+// The columns of the milestones on a desk: the ID, the title, the meter and
+// the count. Each row lays its cells on them, so every title starts at one x
+// and has the same room.
+const milestoneColumns = "desk:grid desk:grid-cols-[auto_minmax(0,1fr)_auto_auto] desk:gap-x-3";
 
 // Milestones gives each milestone its marked and open items and how many times
 // it was reopened, and the final checks apart.
@@ -312,45 +330,45 @@ function Milestones({ spec, params }: Part) {
         total: summary.items.total,
       })}
     >
-      <ul className="divide-y divide-line">
+      <ul className={`divide-y divide-line ${milestoneColumns}`}>
         {summary.milestones.map((m) => (
-          <li key={m.id}>
+          <li key={m.id} className={shared}>
             <Link
               to="/specs/$month/$day/plan"
               params={params}
               search={{ m: m.id }}
               id={`overview-milestone-${m.id}`}
-              className={row}
+              className={`${row} ${shared}`}
               data-milestone={m.id}
             >
-              <code className="w-10 shrink-0 text-sm text-blue-ink">{m.id}</code>
-              <span className="min-w-0 flex-1 font-medium" data-written="">
-                <Inline text={titles.get(m.id) ?? ""} />
-              </span>
-              {m.reopenings > 0 && (
-                <span
-                  className="flex items-center gap-1 text-sm text-amber-ink"
-                  data-reopened={m.reopenings}
-                >
-                  <Icon name="rotate-ccw" />
-                  {m.reopenings === 1 ? l.reopenedOnce : fill(l.reopenedTimes, { n: m.reopenings })}
+              <code className="shrink-0 text-sm text-blue-ink">{m.id}</code>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium break-words" data-written="">
+                  <Inline text={titles.get(m.id) ?? ""} />
                 </span>
-              )}
+                {m.reopenings > 0 && (
+                  <span className="mt-1 block">
+                    <ReopenedChip n={m.reopenings} />
+                  </span>
+                )}
+              </span>
               <Progress marked={m.marked} total={m.total} />
             </Link>
           </li>
         ))}
         {summary.final.total > 0 && (
-          <li>
+          <li className={shared}>
             <Link
               to="/specs/$month/$day/plan"
               params={params}
               search={{ m: "final" }}
               id="overview-final"
-              className={`${row} bg-sunk`}
+              className={`${row} ${shared} bg-grey-ground/60`}
               data-final=""
             >
-              <Icon name="list-checks" />
+              <span className="flex shrink-0 text-grey-ink">
+                <Icon name="list-checks" />
+              </span>
               <span className="min-w-0 flex-1 font-medium">{l.finalChecks}</span>
               <Progress marked={summary.final.marked} total={summary.final.total} />
             </Link>
@@ -407,7 +425,6 @@ function Records({ spec, params, readAt }: Part & { readAt: number }) {
                   <span className="text-xs whitespace-nowrap text-grey-ink">
                     {count(l, "lines", record.lines)}
                   </span>
-                  <Icon name="chevron-right" />
                 </Link>
               </li>
             );
@@ -417,8 +434,10 @@ function Records({ spec, params, readAt }: Part & { readAt: number }) {
   );
 }
 
-// Evaluations lists every evaluation with its own verdict and revision, its
-// findings and its results. Each colors its own row alone.
+// Evaluations lists every evaluation with its own verdict, its revision, its
+// findings and its results. Each colors its own row alone. The verdicts stand
+// in one column; the revision opens the line under them, where the counts leave
+// it room, so a narrow panel never cuts it to a letter.
 function Evaluations({ spec, params }: Part) {
   const l = useLabels();
   const { evaluations } = spec.records.review;
@@ -428,37 +447,36 @@ function Evaluations({ spec, params }: Part) {
       id="overview-evaluations"
       aside={count(l, "evaluations", evaluations.length)}
     >
-      <ul className="divide-y divide-line">
+      <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 divide-y divide-line">
         {evaluations.map((evaluation, i) => {
-          const statuses = new Map<string, number>();
-          for (const result of evaluation.results) {
-            statuses.set(result.status, (statuses.get(result.status) ?? 0) + 1);
-          }
+          const { tallies } = resultsOf(evaluation.results);
           return (
-            <li key={evaluation.line}>
+            <li key={evaluation.line} className="col-span-full grid grid-cols-subgrid">
               <Link
                 to="/specs/$month/$day/review"
                 params={params}
                 search={{ rv: evaluation.line }}
                 id={`overview-evaluation-${evaluation.line}`}
-                className="block space-y-1 px-4 py-2.5 text-ink hover:bg-sunk"
+                className="col-span-full grid grid-cols-subgrid items-center gap-y-1 px-4 py-2.5 text-sm text-ink hover:bg-hover"
                 data-evaluation={i + 1}
               >
-                <span className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="text-grey-ink">{fill(l.evaluation, { n: i + 1 })}</span>
-                  <Mark token={evaluation.verdict} />
-                  <Revision revision={evaluation.revision} />
-                  {i === spec.summary.latest && (
-                    <span className="ml-auto font-medium text-blue-ink">{l.latest}</span>
-                  )}
+                <span className="whitespace-nowrap text-grey-ink">
+                  {fill(l.evaluation, { n: i + 1 })}
                 </span>
-                <span className="flex flex-wrap gap-x-3 text-sm">
+                <span className="flex">
+                  <Mark token={evaluation.verdict} />
+                </span>
+                <span className="font-medium whitespace-nowrap text-blue-ink">
+                  {i === spec.summary.latest ? l.latest : ""}
+                </span>
+                <span className="col-span-full flex min-w-0 flex-wrap gap-x-3">
+                  <Revision revision={evaluation.revision} row />
                   <b>
                     {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
                     {fill(l.resolved, { n: resolutions(evaluation) })}
                   </b>
                   <span className="text-grey-ink">
-                    {[...statuses].map(([status, n], j) => (
+                    {tallies.map(({ status, count: n }, j) => (
                       <span key={status}>
                         {j > 0 && " · "}
                         {n} <span translate="no">{status}</span>
@@ -495,28 +513,28 @@ function LatestEvidence({ spec, params }: Part) {
                   params={params}
                   search={{ entry: event.line }}
                   id={`overview-entry-${event.line}`}
-                  className="block space-y-1 px-4 py-2.5 text-ink hover:bg-sunk"
+                  className="block space-y-1 px-4 py-2.5 text-ink hover:bg-hover"
                   data-entry={event.line}
                 >
-                  <span className="flex flex-wrap items-center gap-2 text-sm">
-                    <Action action={event.action} />
-                    {event.ids.length > 0 && (
-                      <code className="font-semibold">
-                        {event.ids[0]}
-                        {event.ids.length > 1 && ` · ${count(l, "items", event.ids.length)}`}
-                      </code>
-                    )}
-                    {event.phase && (
-                      <span className="rounded bg-grey-ground px-1.5 text-grey-ink" translate="no">
-                        {event.phase}
-                      </span>
-                    )}
-                    {event.revision && (
-                      <code title={event.revision}>{shortRevision(event.revision)}</code>
-                    )}
-                    <code className="ml-auto text-blue-ink">L{event.line}</code>
+                  <span className="flex items-start gap-2 text-sm">
+                    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                      <Action action={event.action} />
+                      {event.ids.length > 0 && (
+                        <code className="font-semibold whitespace-nowrap">
+                          {event.ids[0]}
+                          {event.ids.length > 1 && ` · ${count(l, "items", event.ids.length)}`}
+                        </code>
+                      )}
+                      {event.phase && <Phase phase={event.phase} />}
+                      {event.revision && (
+                        <code className="max-w-full truncate" title={event.revision}>
+                          {shortRevision(event.revision)}
+                        </code>
+                      )}
+                    </span>
+                    <code className="shrink-0 pt-0.5 text-xs text-grey-ink">L{event.line}</code>
                   </span>
-                  <span className="block truncate text-sm text-grey-ink" data-written="">
+                  <span className={`text-sm text-grey-ink ${rowText}`} data-written="">
                     <Inline text={event.text} />
                   </span>
                 </Link>
@@ -537,11 +555,16 @@ function LatestEvidence({ spec, params }: Part) {
   );
 }
 
-// Revision shows the first word of the revision an evaluation names, with the
-// whole of it on hover.
-function Revision({ revision }: { revision: string }) {
+// Revision shows the revision an evaluation names, its commit alone when it
+// starts with one, with the whole of it on hover. In a row, where the room
+// ends, it is cut at its end.
+function Revision({ revision, row = false }: { revision: string; row?: boolean }) {
   return (
-    <code title={revision} data-revision={revision}>
+    <code
+      className={row ? "min-w-0 truncate" : undefined}
+      title={revision}
+      data-revision={revision}
+    >
       {shortRevision(revision)}
     </code>
   );

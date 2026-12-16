@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { useState } from "react";
 import { keepFocus } from "./focus";
+import { followHistory } from "./place";
 import { routeTree } from "./routeTree.gen";
 
 // The page reads again when the window gets the attention of the reader back.
@@ -40,6 +41,7 @@ export function createApp(history?: RouterHistory) {
   });
   listenForAttention();
   keepFocus(router);
+  followHistory(router);
   return { queryClient, router };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { spans } from "./inline";
+import { pieces, spans } from "./inline";
 
 describe("the code spans of a text", () => {
   it("draw each span between backticks as code and keep the rest as text", () => {
@@ -41,5 +41,27 @@ describe("the code spans of a text", () => {
 
   it("read a line end inside a span as a space", () => {
     expect(spans("`a\nb`")).toEqual([{ code: true, text: "a b" }]);
+  });
+});
+
+describe("the pieces of a code span", () => {
+  it("end at a space or after a slash that closes a part of a path, as the server splits them", () => {
+    expect(pieces("internal/ui/render.go")).toEqual(["internal/", "ui/", "render.go"]);
+    expect(pieces("/specs/2026-12/15-serve-spec-interface")).toEqual([
+      "/specs/",
+      "2026-12/",
+      "15-serve-spec-interface",
+    ]);
+    expect(pieces("docs/")).toEqual(["docs/"]);
+    expect(pieces("a//b")).toEqual(["a//", "b"]);
+    expect(pieces("two  spaces / here")).toEqual(["two", "  ", "spaces", " ", "/", " ", "here"]);
+    expect(pieces("--diagram-loop-text")).toEqual(["--diagram-loop-text"]);
+    expect(pieces("")).toEqual([]);
+  });
+
+  it("join back into the code span, whatever it holds", () => {
+    for (const code of ["a/b/c", " lead/ trail ", "//x//", "x y/ /z", "release-please-action"]) {
+      expect(pieces(code).join("")).toBe(code);
+    }
   });
 });

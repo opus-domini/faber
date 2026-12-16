@@ -6,7 +6,7 @@ import type { Document, Spec } from "./api.gen";
 import { entryOf, locks, recordKinds, views, type Lock, type RecordKind, type View } from "./facts";
 import { Icon, type IconName } from "./icons";
 import { fill, useLabels, useLanguage, type Labels } from "./labels";
-import { Brand, Mark, Notice, Phrase, ReadAgain } from "./parts";
+import { Brand, Mark, Notice, Phrase, ReadAgain, page } from "./parts";
 import { Theme } from "./theme";
 
 export interface SpecParams {
@@ -95,7 +95,9 @@ export function SpecBar({ spec, readAt }: { spec: Spec; readAt: number }) {
   const language = useLanguage();
   return (
     <header className="border-b border-line bg-panel">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-1 px-2 desk:h-12 desk:flex-nowrap desk:gap-3 desk:px-8">
+      <div
+        className={`${page} flex flex-wrap items-center gap-1 px-2 desk:h-12 desk:flex-nowrap desk:gap-3`}
+      >
         <Brand />
         <code className="hidden truncate text-xs text-grey-ink desk:block">{spec.id}</code>
         <h1
@@ -117,7 +119,7 @@ export function SpecBar({ spec, readAt }: { spec: Spec; readAt: number }) {
           onClick={openSources}
           aria-label={l.sources}
           aria-haspopup="dialog"
-          className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-ink hover:bg-sunk"
+          className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-ink hover:bg-hover"
           id="sources-button"
         >
           <Icon name="file-text" />
@@ -130,19 +132,28 @@ export function SpecBar({ spec, readAt }: { spec: Spec; readAt: number }) {
 }
 
 // SpecLine is the line of the spec on a desk: its title and four indicators.
+// A title too long for the rest of the line takes a second, and indicators
+// that would leave it less than 15rem go under it, where they wrap if the
+// window is narrower still.
 export function SpecLine({ spec }: { spec: Spec }) {
   return (
-    <div className="hidden min-h-14 items-center gap-4 py-2 desk:flex">
-      <h1 className="min-w-0 truncate text-xl font-semibold" title={spec.title} data-written="">
+    <div className="hidden min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2 desk:flex">
+      <h1
+        className="line-clamp-2 min-w-0 flex-[1_1_15rem] text-xl leading-snug font-semibold"
+        title={spec.title}
+        data-written=""
+      >
         {spec.title}
       </h1>
-      <Indicators spec={spec} place="line" />
+      <div className="max-w-full shrink-0">
+        <Indicators spec={spec} place="line" />
+      </div>
     </div>
   );
 }
 
 const chip =
-  "inline-flex min-h-11 min-w-0 flex-wrap items-center gap-x-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-sm text-ink hover:bg-sunk desk:min-h-9 desk:flex-nowrap";
+  "inline-flex min-h-11 min-w-0 flex-wrap items-center gap-x-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-sm text-ink hover:bg-hover desk:min-h-9 desk:flex-nowrap";
 
 // Indicators show the criteria, the plan, the final checks and the review,
 // each with its count or its verdict, and each leads to its view. A record the
@@ -154,10 +165,17 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
   const id = (name: string) => `${place}-indicator-${name}`;
   if (lock.overview) {
     return (
-      <span className={`${chip} text-grey-ink hover:bg-panel`}>
+      <button
+        type="button"
+        onClick={openSources}
+        aria-haspopup="dialog"
+        title={l.seeDiagnostics}
+        className={`${chip} text-grey-ink`}
+        data-unread-spec=""
+      >
         <Icon name="lock" />
         {l.notRecognized}
-      </span>
+      </button>
     );
   }
   const { requirements, plan, review } = spec.records;
@@ -278,8 +296,9 @@ const icons: Record<View, IconName> = {
 };
 
 // Tabs lead to the six views in their order. On a desk they stand under the
-// line of the spec and the current one is underlined; at 760 px and under they
-// are a bar fixed to the bottom of the screen. A locked view is not a link: it
+// line of the spec, stay at the top of the screen while a view scrolls, and the
+// current one is underlined; at 760 px and under they are a bar fixed to the
+// bottom of the screen. A locked view is not a link: it
 // carries a lock and says why.
 export function Tabs({ spec }: { spec: Spec }) {
   const l = useLabels();
@@ -293,7 +312,7 @@ export function Tabs({ spec }: { spec: Spec }) {
   return (
     <nav
       aria-label={l.views}
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-panel desk:static desk:border-t-0 desk:border-b desk:bg-transparent"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-panel desk:sticky desk:top-0 desk:bottom-auto desk:border-t-0 desk:border-b desk:bg-page"
     >
       <ul className="grid grid-cols-6 desk:flex desk:gap-1">
         {views.map((view) => {
@@ -389,7 +408,7 @@ export function LockNotice({ spec }: { spec: Spec }) {
     <button
       type="button"
       onClick={openSources}
-      className="min-h-11 rounded-md px-2 font-medium text-blue-ink underline-offset-4 hover:underline"
+      className="min-h-11 rounded-md px-2 align-baseline font-medium text-blue-ink underline-offset-4 hover:underline desk:min-h-6 desk:px-0.5"
     >
       {l.seeDiagnostics}
     </button>
@@ -434,6 +453,7 @@ export function Sources({ spec }: { spec: Spec }) {
     <dialog
       id="sources"
       aria-labelledby="sources-title"
+      closedby="any"
       className="m-auto max-h-[85dvh] w-[min(44rem,calc(100vw-1rem))] rounded-lg border border-line bg-panel p-0 text-ink backdrop:bg-page/80"
     >
       <div className="sticky top-0 flex items-center justify-between border-b border-line bg-panel py-1 pr-1 pl-4">
@@ -445,7 +465,7 @@ export function Sources({ spec }: { spec: Spec }) {
           onClick={close}
           aria-label={l.close}
           title={l.close}
-          className="flex size-11 items-center justify-center rounded-md hover:bg-sunk"
+          className="flex size-11 items-center justify-center rounded-md hover:bg-hover"
         >
           <Icon name="x" />
         </button>
@@ -460,7 +480,7 @@ export function Sources({ spec }: { spec: Spec }) {
                 <code className="font-semibold">{kind}.md</code>
                 <Mark token={record.state} />
               </h3>
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+              <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
                 <dt className="text-grey-ink">{l.path}</dt>
                 <dd>
                   <code className="break-all">{record.path}</code>
@@ -469,7 +489,7 @@ export function Sources({ spec }: { spec: Spec }) {
                   <>
                     <dt className="text-grey-ink">{l.digest}</dt>
                     <dd>
-                      <code className="break-all" data-digest="">
+                      <code className="text-xs break-all" data-digest="">
                         {record.digest}
                       </code>
                     </dd>
@@ -490,7 +510,7 @@ export function Sources({ spec }: { spec: Spec }) {
                           params={{ month, day, record: kind }}
                           search={{ line: diagnostic.line }}
                           onClick={close}
-                          className="flex min-h-11 items-baseline gap-2 rounded-md px-2 py-1 text-sm text-ink hover:bg-sunk"
+                          className="-mx-2 flex min-h-11 items-baseline gap-2 rounded-md px-2 py-1 text-sm text-ink hover:bg-hover"
                           data-diagnostic={diagnostic.line}
                         >
                           <code className="text-blue-ink">L{diagnostic.line}</code>
