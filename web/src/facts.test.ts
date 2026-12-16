@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vite-plus/test";
+import {
+  counted,
+  entryOf,
+  failing,
+  locks,
+  milestoneOf,
+  openFindings,
+  shortRevision,
+  standing,
+} from "./facts";
+import { copy, goldens } from "./test-goldens";
+
+describe("the locks", () => {
+  it("lock nothing in a spec whose records are all there", () => {
+    const spec = copy(goldens.expire);
+    expect(locks(spec)).toEqual({});
+    expect(entryOf(spec)).toBe("overview");
+  });
+
+  it("lock Plan, Evidence, Trace and Review for requirements alone, and open the Overview", () => {
+    const spec = goldens.rotate;
+    expect(locks(spec)).toEqual({
+      plan: { record: "plan", state: "absent" },
+      evidence: { record: "plan", state: "absent" },
+      trace: { record: "plan", state: "absent" },
+      review: { record: "review", state: "absent" },
+    });
+    expect(entryOf(spec)).toBe("overview");
+  });
+
+  it("lock Plan, Evidence and Trace for a plan without its marker, and leave the Review", () => {
+    const spec = copy(goldens.expire);
+    spec.records.plan.state = "unrecognized";
+    spec.summary.plan = false;
+    expect(locks(spec)).toEqual({
+      plan: { record: "plan", state: "unrecognized" },
+      evidence: { record: "plan", state: "unrecognized" },
+      trace: { record: "plan", state: "unrecognized" },
+    });
+  });
+
+  it("lock the Trace when the requirements are not recognized, even with a plan", () => {
+    const spec = copy(goldens.expire);
+    spec.records.requirements.state = "invalid";
+    expect(locks(spec).trace).toEqual({ record: "requirements", state: "invalid" });
+    expect(locks(spec).plan).toBeUndefined();
+  });
+
+  it("lock the Review of a readable review that has no evaluation yet", () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations = [];
+    expect(locks(spec).review).toEqual({ evaluations: 0 });
+  });
+
+  it("lock every view but Read when no record is recognized, and open Read", () => {
+    const spec = goldens.legacy;
+    expect(Object.keys(locks(spec)).sort()).toEqual([
+      "evidence",
+      "overview",
+      "plan",
+      "review",
+      "trace",
+    ]);
+    expect(entryOf(spec)).toBe("read");
+  });
+});
+
+describe("the standing of a review", () => {
+  it("names the latest completed evaluation and the pending one after it, apart", () => {
+    const spec = goldens.expire;
+    const { latest, pending } = standing(spec);
+    expect([latest?.number, latest?.evaluation.verdict, latest?.evaluation.revision]).toEqual([
+      2,
+      "APPROVED",
+      "d4e5f6a",
+    ]);
+    expect(latest?.evaluation.open).toEqual(["REV-002"]);
+    expect(latest?.failing).toEqual([]);
+    expect([pending?.number, pending?.evaluation.verdict, pending?.evaluation.revision]).toEqual([
+      3,
+      "PENDING",
+      "e5f6a7b",
+    ]);
+  });
+
+  it("gives the failing results and the open findings of an evaluation that asks for changes", () => {
+    const first = goldens.expire.records.review.evaluations[0];
+    expect(first?.verdict).toBe("CHANGES_REQUESTED");
+    expect(failing(first!).map((result) => `${result.id}: ${result.status}`)).toEqual([
+      "AC-02: FAIL",
+    ]);
+    expect(openFindings(goldens.expire, first!).map((finding) => finding.id)).toEqual([
+      "REV-001",
+      "REV-002",
+    ]);
+  });
+
+  it("says nothing of a spec with no evaluation", () => {
+    expect(standing(goldens.rotate)).toEqual({});
+  });
+});
+
+describe("what the inspection counted", () => {
+  it("counts the criteria, the plan and the review, and nothing in a record it did not recognize", () => {
+    const { records } = goldens.expire;
+    expect(counted(records.requirements)).toEqual({ criteria: 2 });
+    // The plan has five lines under Evidence: four entries and a note written by hand,
+    // which is not an entry.
+    expect(counted(records.plan)).toEqual({ milestones: 2, items: 6, entries: 4 });
+    expect(counted(records.review)).toEqual({ evaluations: 3, findings: 2 });
+    expect(counted(records.research)).toEqual({});
+    expect(counted(goldens.legacy.records.requirements)).toEqual({});
+  });
+
+  it("counts nothing in partial requirements or a partial plan, and the evaluations of a partial review", () => {
+    const spec = copy(goldens.expire);
+    spec.records.requirements.state = "partial";
+    spec.records.plan.state = "partial";
+    expect(counted(spec.records.requirements)).toEqual({});
+    expect(counted(spec.records.plan)).toEqual({});
+    expect(goldens.expire.records.review.state).toBe("partial");
+    expect(counted(goldens.expire.records.review)).toEqual({ evaluations: 3, findings: 2 });
+  });
+
+  it("shortens a revision to its first word, and keeps a short one whole", () => {
+    expect(shortRevision("69872f5 on feat/latest: the fixes over 4a1663d")).toBe("69872f5");
+    expect(shortRevision("working diff b5868b25a5ad")).toBe("working");
+    expect(shortRevision("f0254f2")).toBe("f0254f2");
+    expect(shortRevision("`f0254f2` on `feat/latest`, ten commits over `main`")).toBe("f0254f2");
+    expect(shortRevision("``a1b2c3d``")).toBe("a1b2c3d");
+    expect(shortRevision("a`b")).toBe("a`b");
+    expect(shortRevision("")).toBe("");
+  });
+
+  it("finds the milestone of an item", () => {
+    expect(milestoneOf("M05.VAL03")).toBe("M05");
+    expect(milestoneOf("M12.CLOSE01")).toBe("M12");
+  });
+});

@@ -18,6 +18,7 @@ const names: IconName[] = [
   "sun",
   "moon",
   "monitor",
+  "book-open",
   "file-text",
   "chevron-left",
   "chevron-right",

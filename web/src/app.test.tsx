@@ -1,7 +1,8 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { Interface, createApp } from "./app";
+import { copy, goldens } from "./test-goldens";
 import { listed } from "./test-specs";
 import { down, failing, serve } from "./test-serve";
 
@@ -14,6 +15,15 @@ function open(path: string, answers: Record<string, unknown> = {}) {
   const app = createApp(createMemoryHistory({ initialEntries: [path] }));
   render(<Interface app={app} />);
   return { app, asked };
+}
+
+// notice gives the text of the notice of a kind, once the page shows it.
+async function notice(kind: string): Promise<string> {
+  return waitFor(() => {
+    const found = document.querySelector(`[data-notice="${kind}"]`);
+    expect(found).not.toBeNull();
+    return found?.textContent ?? "";
+  });
 }
 
 function rows() {
@@ -79,10 +89,12 @@ describe("the list of specs", () => {
   it("opens a spec from its row, and its brand leads back with the filter as it was", async () => {
     const id = "2026-12/14-rotate-keys";
     const { app } = open("/?q=rotate", {
-      [`/api/specs/${id}`]: { id, title: "Rotate keys", summary: listed[1]?.summary, records: {} },
+      [`/api/specs/${id}`]: { ...copy(goldens.rotate), id, title: "Rotate keys" },
     });
     fireEvent.click(await screen.findByText("Rotate keys"));
-    expect(await screen.findByRole("heading", { level: 1, name: "Rotate keys" })).toBeDefined();
+    expect(
+      await screen.findAllByRole("heading", { level: 1, name: "Rotate keys" }),
+    ).not.toHaveLength(0);
     expect(app.router.state.location.pathname).toBe(`/specs/${id}`);
     fireEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: "Faber" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
@@ -129,9 +141,7 @@ describe("the shell", () => {
   it("never reads a query twice after a failure", async () => {
     const { app, asked } = open("/", { "/api/specs": failing(500, "specs: permission denied") });
     expect(app.queryClient.getDefaultOptions().queries?.retry).toBe(false);
-    expect(
-      await screen.findByText("The specs could not be read: specs: permission denied"),
-    ).toBeDefined();
+    expect(await notice("failure")).toBe("The specs could not be read: specs: permission denied");
     expect(screen.getByRole("banner")).toBeDefined();
     await act(async () => {});
     expect(asked.filter((path) => path === "/api/specs")).toHaveLength(1);

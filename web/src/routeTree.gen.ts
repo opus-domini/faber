@@ -12,6 +12,11 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SpecsMonthDayRouteRouteImport } from './routes/specs/$month/$day/route'
 import { Route as SpecsMonthDayIndexRouteImport } from './routes/specs/$month/$day/index'
+import { Route as SpecsMonthDayEvidenceRouteImport } from './routes/specs/$month/$day/evidence'
+import { Route as SpecsMonthDayPlanRouteImport } from './routes/specs/$month/$day/plan'
+import { Route as SpecsMonthDayReviewRouteImport } from './routes/specs/$month/$day/review'
+import { Route as SpecsMonthDayTraceRouteImport } from './routes/specs/$month/$day/trace'
+import { Route as SpecsMonthDayReadRecordRouteImport } from './routes/specs/$month/$day/read.$record'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,28 +33,92 @@ const SpecsMonthDayIndexRoute = SpecsMonthDayIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SpecsMonthDayRouteRoute,
 } as any)
+const SpecsMonthDayEvidenceRoute = SpecsMonthDayEvidenceRouteImport.update({
+  id: '/evidence',
+  path: '/evidence',
+  getParentRoute: () => SpecsMonthDayRouteRoute,
+} as any)
+const SpecsMonthDayPlanRoute = SpecsMonthDayPlanRouteImport.update({
+  id: '/plan',
+  path: '/plan',
+  getParentRoute: () => SpecsMonthDayRouteRoute,
+} as any)
+const SpecsMonthDayReviewRoute = SpecsMonthDayReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => SpecsMonthDayRouteRoute,
+} as any)
+const SpecsMonthDayTraceRoute = SpecsMonthDayTraceRouteImport.update({
+  id: '/trace',
+  path: '/trace',
+  getParentRoute: () => SpecsMonthDayRouteRoute,
+} as any)
+const SpecsMonthDayReadRecordRoute = SpecsMonthDayReadRecordRouteImport.update({
+  id: '/read/$record',
+  path: '/read/$record',
+  getParentRoute: () => SpecsMonthDayRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/specs/$month/$day': typeof SpecsMonthDayRouteRouteWithChildren
+  '/specs/$month/$day/evidence': typeof SpecsMonthDayEvidenceRoute
+  '/specs/$month/$day/plan': typeof SpecsMonthDayPlanRoute
+  '/specs/$month/$day/review': typeof SpecsMonthDayReviewRoute
+  '/specs/$month/$day/trace': typeof SpecsMonthDayTraceRoute
   '/specs/$month/$day/': typeof SpecsMonthDayIndexRoute
+  '/specs/$month/$day/read/$record': typeof SpecsMonthDayReadRecordRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/specs/$month/$day/evidence': typeof SpecsMonthDayEvidenceRoute
+  '/specs/$month/$day/plan': typeof SpecsMonthDayPlanRoute
+  '/specs/$month/$day/review': typeof SpecsMonthDayReviewRoute
+  '/specs/$month/$day/trace': typeof SpecsMonthDayTraceRoute
   '/specs/$month/$day': typeof SpecsMonthDayIndexRoute
+  '/specs/$month/$day/read/$record': typeof SpecsMonthDayReadRecordRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/specs/$month/$day': typeof SpecsMonthDayRouteRouteWithChildren
+  '/specs/$month/$day/evidence': typeof SpecsMonthDayEvidenceRoute
+  '/specs/$month/$day/plan': typeof SpecsMonthDayPlanRoute
+  '/specs/$month/$day/review': typeof SpecsMonthDayReviewRoute
+  '/specs/$month/$day/trace': typeof SpecsMonthDayTraceRoute
   '/specs/$month/$day/': typeof SpecsMonthDayIndexRoute
+  '/specs/$month/$day/read/$record': typeof SpecsMonthDayReadRecordRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/specs/$month/$day' | '/specs/$month/$day/'
+  fullPaths:
+    | '/'
+    | '/specs/$month/$day'
+    | '/specs/$month/$day/evidence'
+    | '/specs/$month/$day/plan'
+    | '/specs/$month/$day/review'
+    | '/specs/$month/$day/trace'
+    | '/specs/$month/$day/'
+    | '/specs/$month/$day/read/$record'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/specs/$month/$day'
-  id: '__root__' | '/' | '/specs/$month/$day' | '/specs/$month/$day/'
+  to:
+    | '/'
+    | '/specs/$month/$day/evidence'
+    | '/specs/$month/$day/plan'
+    | '/specs/$month/$day/review'
+    | '/specs/$month/$day/trace'
+    | '/specs/$month/$day'
+    | '/specs/$month/$day/read/$record'
+  id:
+    | '__root__'
+    | '/'
+    | '/specs/$month/$day'
+    | '/specs/$month/$day/evidence'
+    | '/specs/$month/$day/plan'
+    | '/specs/$month/$day/review'
+    | '/specs/$month/$day/trace'
+    | '/specs/$month/$day/'
+    | '/specs/$month/$day/read/$record'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -80,15 +149,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SpecsMonthDayIndexRouteImport
       parentRoute: typeof SpecsMonthDayRouteRoute
     }
+    '/specs/$month/$day/evidence': {
+      id: '/specs/$month/$day/evidence'
+      path: '/evidence'
+      fullPath: '/specs/$month/$day/evidence'
+      preLoaderRoute: typeof SpecsMonthDayEvidenceRouteImport
+      parentRoute: typeof SpecsMonthDayRouteRoute
+    }
+    '/specs/$month/$day/plan': {
+      id: '/specs/$month/$day/plan'
+      path: '/plan'
+      fullPath: '/specs/$month/$day/plan'
+      preLoaderRoute: typeof SpecsMonthDayPlanRouteImport
+      parentRoute: typeof SpecsMonthDayRouteRoute
+    }
+    '/specs/$month/$day/review': {
+      id: '/specs/$month/$day/review'
+      path: '/review'
+      fullPath: '/specs/$month/$day/review'
+      preLoaderRoute: typeof SpecsMonthDayReviewRouteImport
+      parentRoute: typeof SpecsMonthDayRouteRoute
+    }
+    '/specs/$month/$day/trace': {
+      id: '/specs/$month/$day/trace'
+      path: '/trace'
+      fullPath: '/specs/$month/$day/trace'
+      preLoaderRoute: typeof SpecsMonthDayTraceRouteImport
+      parentRoute: typeof SpecsMonthDayRouteRoute
+    }
+    '/specs/$month/$day/read/$record': {
+      id: '/specs/$month/$day/read/$record'
+      path: '/read/$record'
+      fullPath: '/specs/$month/$day/read/$record'
+      preLoaderRoute: typeof SpecsMonthDayReadRecordRouteImport
+      parentRoute: typeof SpecsMonthDayRouteRoute
+    }
   }
 }
 
 interface SpecsMonthDayRouteRouteChildren {
+  SpecsMonthDayEvidenceRoute: typeof SpecsMonthDayEvidenceRoute
+  SpecsMonthDayPlanRoute: typeof SpecsMonthDayPlanRoute
+  SpecsMonthDayReviewRoute: typeof SpecsMonthDayReviewRoute
+  SpecsMonthDayTraceRoute: typeof SpecsMonthDayTraceRoute
   SpecsMonthDayIndexRoute: typeof SpecsMonthDayIndexRoute
+  SpecsMonthDayReadRecordRoute: typeof SpecsMonthDayReadRecordRoute
 }
 
 const SpecsMonthDayRouteRouteChildren: SpecsMonthDayRouteRouteChildren = {
+  SpecsMonthDayEvidenceRoute: SpecsMonthDayEvidenceRoute,
+  SpecsMonthDayPlanRoute: SpecsMonthDayPlanRoute,
+  SpecsMonthDayReviewRoute: SpecsMonthDayReviewRoute,
+  SpecsMonthDayTraceRoute: SpecsMonthDayTraceRoute,
   SpecsMonthDayIndexRoute: SpecsMonthDayIndexRoute,
+  SpecsMonthDayReadRecordRoute: SpecsMonthDayReadRecordRoute,
 }
 
 const SpecsMonthDayRouteRouteWithChildren =

@@ -447,11 +447,11 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 
 ### M04: One spec: the frame, the states, the Overview, Read and Sources
 
-- [ ] M04.TASK01: Add the route files of a spec and the validated query of each view (decision 8), the notices for what does not exist, and the restoring of the focus. Draw the frame of section 1 at both widths, with the tabs as links.
-- [ ] M04.TASK02: Add `states.ts`, the component that draws a state, and the one style of a selection. Add the unit test of contrast, which reads the tokens of `styles.css` and computes, in both themes:
+- [x] M04.TASK01: Add the route files of a spec and the validated query of each view (decision 8), the notices for what does not exist, and the restoring of the focus. Draw the frame of section 1 at both widths, with the tabs as links.
+- [x] M04.TASK02: Add `states.ts`, the component that draws a state, and the one style of a selection. Add the unit test of contrast, which reads the tokens of `styles.css` and computes, in both themes:
   - the contrast of each ink against its own ground, the panel, the sunk ground and the selected ground;
   - the contrast of the ring of the focus against what surrounds it.
-- [ ] M04.TASK03: Build:
+- [x] M04.TASK03: Build:
   - the Overview (FR-11, FR-12);
   - Read, with its outline, its source and the way to a line through `data-line` (FR-14);
   - Sources and Theme (FR-24);
@@ -459,9 +459,9 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - reading again and a failed reading (FR-07, FR-28, decision 9).
 
   Add the unit tests of the sentence of the latest evaluation, of the lock rule, of the parts of the Overview and of the two notices of a failed reading.
-- [ ] M04.TASK04: Give every label of this milestone its Brazilian Portuguese, and add the checks of the suite for this milestone's criteria at the sizes they name.
-- [ ] M04.VAL01 (AC-12): `make test-ui` passes the checks of the start of the Overview and of Read: 180 px at most at 1366 × 768 and 200 px at most at 360 × 640, with a title of two lines. With 40 px added above the tabs, the check at 1366 × 768 fails and names the start.
-- [ ] M04.VAL02 (AC-13): In the lab, on `2026-12/14-latest-stable-versions`, the Overview shows:
+- [x] M04.TASK04: Give every label of this milestone its Brazilian Portuguese, and add the checks of the suite for this milestone's criteria at the sizes they name.
+- [x] M04.VAL01 (AC-12): `make test-ui` passes the checks of the start of the Overview and of Read: 180 px at most at 1366 × 768 and 200 px at most at 360 × 640, with a title of two lines. With 40 px added above the tabs, the check at 1366 × 768 fails and names the start.
+- [x] M04.VAL02 (AC-13): In the lab, on `2026-12/14-latest-stable-versions`, the Overview shows:
   - the purpose with its line;
   - 21 criteria;
   - the counts of each milestone;
@@ -471,47 +471,47 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - four evidence entries.
 
   `make test-ui` passes the checks that each indicator and each part opens its view, and that Back returns to the Overview with the focus where it was. With the focus not restored, the check of the way back fails.
-- [ ] M04.VAL03 (AC-14): `make test-ui` passes on the review of three evaluations:
+- [x] M04.VAL03 (AC-14): `make test-ui` passes on the review of three evaluations:
   - the sentence is amber and names the second evaluation, its revision, two open findings and the failed criterion;
   - the two findings stand above the purpose;
   - the pending evaluation is grey with no verdict;
   - the approval colors only its row.
 
   With the latest completed evaluation taken from the first in `Summarize`, `TestSummarizeCountsAndTheLatestEvaluation` and the check fail.
-- [ ] M04.VAL04 (AC-15): `make test-ui` passes:
+- [x] M04.VAL04 (AC-15): `make test-ui` passes:
   - the address of an item, opened in a new tab and after a reload, shows the same choice;
   - three choices are undone by three Backs and redone by three Forwards, each with the place and the focus of before;
   - an unknown item and an unknown spec each give their notice.
 
   With choices written by replacing the entry, the check of the three Backs fails.
-- [ ] M04.VAL05 (AC-16): `make test-ui` passes the checks of Read:
+- [x] M04.VAL05 (AC-16): `make test-ui` passes the checks of Read:
   - the outline of the requirements leads to each heading;
   - the source equals the file;
   - a diagnostic leads to its line;
   - an absent research says so.
 
   In the lab, the requirements of `2026-12/15-visualize-engineering-records` show ten sections.
-- [ ] M04.VAL06 (AC-23): `make test-ui` passes on the three specs: the locked tabs of each, the view each opens, the notice and the record it names, the address of a locked Plan, and no count of zero. With the lock of the Trace left out of the rule, its unit test and the check fail.
-- [ ] M04.VAL07 (AC-25, AC-26): `make test-ui` passes the checks of Sources in both themes and at both widths, and of Theme with its three choices kept after a reload.
+- [x] M04.VAL06 (AC-23): `make test-ui` passes on the three specs: the locked tabs of each, the view each opens, the notice and the record it names, the address of a locked Plan, and no count of zero. With the lock of the Trace left out of the rule, its unit test and the check fail.
+- [x] M04.VAL07 (AC-25, AC-26): `make test-ui` passes the checks of Sources in both themes and at both widths, and of Theme with its three choices kept after a reload.
   - On the `pt-BR` project, every label of the frame, the Overview, Read and Sources is in Portuguese and every token is as written. On the `en` project, no label is in Portuguese.
   - `tsc` fails when a label is removed from `pt-BR`.
-- [ ] M04.VAL08 (AC-09): `make test-ui` passes on the hostile record in Read, on the Overview and in Sources:
+- [x] M04.VAL08 (AC-09): `make test-ui` passes on the hostile record in Read, on the Overview and in Sources:
   - `window.ran` is undefined;
   - the three texts are shown as written;
   - the aligned table keeps its alignment;
   - no policy is breached.
 
   With the inert rendering of raw HTML removed in Go, the check fails on the text.
-- [ ] M04.VAL09 (AC-21): The unit test of contrast passes, with 4.5 or more for every ink and 3 or more for the ring of the focus.
+- [x] M04.VAL09 (AC-21): The unit test of contrast passes, with 4.5 or more for every ink and 3 or more for the ring of the focus.
   - With the light ink of amber set to `#c98a2b`, it fails and names amber on its ground.
   - The unit test of `states.ts` gives every token of FR-20 its tone, icon and word, and an unknown token its grey.
-- [ ] M04.VAL10 (AC-33): `make test-ui` passes:
+- [x] M04.VAL10 (AC-33): `make test-ui` passes:
   - with the server stopped and the focus given back, the item, the facts and the time stay, with the notice that names `faber ui`;
   - with a symbolic link under `specs/`, the notice gives the message of the inspection;
   - once it is removed, the notice goes.
 
   With the failed reading sent to the list, the check fails.
-- [ ] M04.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+- [x] M04.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M05: The Plan at every width
 
@@ -643,3 +643,5 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 - 2026-12-15 · Completed M02.VAL03, M02.CLOSE01 · local · working-diff · make versions-check exit 0 (.work/tmp/m02-versions-check.log): Node and the 17 rows of web/package.json, three following vite-plus 1.10.0, 11 packages carried in the bundle (@tanstack/history, query-core, react-store, router-core, store, cookie-es, isbot, scheduler, seroval, seroval-plugins, use-sync-external-store), 53 current, 0 advisories. The four mutations and the checks of CLOSE01 in the line before the previous one stand: no file changed since.
 
 - 2026-12-15 · Completed M03.TASK01, M03.TASK02, M03.TASK03, M03.VAL01, M03.VAL02, M03.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.5%; web: 69 tests, coverage 95.48/89.1/92.59/95.38); make test-ui exit 0, 5 checks (served, list, filter, empty&#95;project, theme) with the policy asserted after each: nothing refused, every resource from the origin of the page, no error; no faber server left listening after a full run or a refused CHECK name. The list reads the specs newest first as the server gives them, with 9 of 12 and an amber CHANGES&#95;REQUESTED, no count for requirements alone, unrecognized and no zero for the legacy spec; Theme keeps Dark after a reload; labels in en and pt-BR (labels.test.ts: same keys, every Portuguese label translated). Mutations, each run with CHECK and restored byte for byte (.work/tmp/m03-mutations&#42;.log): the list reversed failed list (newest first); CHANGES&#95;REQUESTED grey failed list (amber); a count without a recognized plan failed list (no count); the filter reading the ID alone failed filter (matching row); the brand without the filter failed filter (filter as it was); the empty project without faber spec new failed empty&#95;project; Theme not stored failed theme (kept after a reload); an image of example.com in the list and a &lt;style&gt; element in the shell each failed served with The policy refused part of the page. TASK03: /api/specs on 200 synthetic specs (112,503 bytes) answers in 0.040 s median over 11 readings (min 0.037, max 0.042), one spec in 0.007 s (.work/tmp/m03-measure.log). git diff --check clean.
+
+- 2026-12-15 · Completed M04.TASK01, M04.TASK02, M04.TASK03, M04.TASK04, M04.VAL01, M04.VAL02, M04.VAL03, M04.VAL04, M04.VAL05, M04.VAL06, M04.VAL07, M04.VAL08, M04.VAL09, M04.VAL10, M04.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.5%; web: 110 tests, coverage 95.35/87.54/94.38/95.1, with the unit tests of contrast, of one spec through the router, of the queries, of the facts and of the plural labels); make test-ui exit 0, 15 checks with the policy asserted after each (served, list, filter, empty&#95;project, theme, start, overview, standing, addresses, read&#95;record, locks, sources, language, hostile, outage). The suite reads a project in en with five synthetic specs (the busy spec with a title of two lines on a phone, requirements alone, a plan without its marker beside a recognized review, a hostile record with an aligned table, no recognized record) and one in pt-BR. Each validation failed under its mutation, restored byte for byte (.work/tmp/m04-mutations.log): VAL01, 40 px above the tabs, the start at 206 px, more than 180; VAL02, focus not restored, Back returns without the focus on line-indicator-criteria; VAL03, the latest evaluation taken from the first in Summarize, TestSummarizeCountsAndTheLatestEvaluation and the standing check fail; VAL04, choices that replace the entry, Back does not undo the choice; VAL05, the source without its line ends, not the file; VAL06, the Trace not locked by the plan, facts.test and the locks check fail; VAL07, a pt-BR label removed fails tsc with TS2741, a title written in English fails the language check on pt-BR, Sources without the digest fails; VAL08, raw HTML left to goldmark, the three texts are not on the page; VAL09, the light amber ink at #c98a2b, amber-ink on amber-ground in light 2.58; VAL10, a failed reading sent to the list, no notice in the view. In the lab (.work/tmp/ui-lab): the view starts at 166 px at 1366 x 768 and at 87 px at 360 x 640 with a title of two lines; the Overview of 2026-12/14-latest-stable-versions shows the purpose at requirements.md L9, 21 criteria, seven milestones with their counts and reopenings, the final checks 5 of 5 apart, three records, three evaluations with their own verdict and revision (f0254f2, 4a1663d, 69872f5) and the entries of lines 275, 273, 271 and 269; the requirements of 2026-12/15-visualize-engineering-records show ten sections in the outline. git diff --check clean.

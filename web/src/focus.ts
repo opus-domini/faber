@@ -1,0 +1,49 @@
+import type { AnyRouter, RouterHistory } from "@tanstack/react-router";
+
+type Change = Parameters<Parameters<RouterHistory["subscribe"]>[0]>[0];
+
+// keepFocus keeps, for each entry of the history, the ID of the element that
+// had the focus when the reader left it, and gives the focus back after the
+// view of that entry is drawn again by Back or Forward. A new view gives the
+// focus to its title. A choice within a view leaves the focus where it is,
+// unless the element that had it is gone. The first drawing of a page moves
+// nothing. The focus never scrolls: the router restores the place.
+export function keepFocus(router: AnyRouter): () => void {
+  const kept = new Map<string, string>();
+  const keyOf = (state: { __TSR_key?: string; key?: string }) => state.__TSR_key ?? state.key ?? "";
+  let current = keyOf(router.history.location.state);
+  let traversed = false;
+
+  const stopHistory = router.history.subscribe(({ location, action }: Change) => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.id) {
+      kept.set(current, active.id);
+    } else {
+      kept.delete(current);
+    }
+    current = keyOf(location.state);
+    traversed = action.type === "BACK" || action.type === "FORWARD" || action.type === "GO";
+  });
+
+  const stopRendered = router.subscribe("onRendered", (event) => {
+    if (!event.fromLocation || !event.hrefChanged) {
+      return;
+    }
+    const title = document.getElementById("view-title");
+    if (traversed) {
+      const id = kept.get(current);
+      const element = id ? document.getElementById(id) : null;
+      (element ?? title)?.focus({ preventScroll: true });
+      return;
+    }
+    const active = document.activeElement;
+    if (event.pathChanged || !active || active === document.body || !active.isConnected) {
+      title?.focus({ preventScroll: true });
+    }
+  });
+
+  return () => {
+    stopHistory();
+    stopRendered();
+  };
+}

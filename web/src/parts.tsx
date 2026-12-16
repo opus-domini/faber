@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { Failed } from "./api";
-import { Icon } from "./icons";
-import { fill, useLabels } from "./labels";
-import { inkClass, lookOf, severityOf, toneClass, type Look } from "./states";
+import { Icon, type IconName } from "./icons";
+import { useLabels } from "./labels";
+import { inkClass, lookOf, severityOf, toneClass, type Look, type Tone } from "./states";
 import { Theme } from "./theme";
 
 // Mark draws a state: its icon and its word, in its tone. The word is the
@@ -24,7 +24,7 @@ export function Mark({
       data-icon-of={look.icon}
     >
       <Icon name={look.icon} />
-      <span>{token}</span>
+      <span translate="no">{token}</span>
     </span>
   );
 }
@@ -34,48 +34,151 @@ export function Severity({ token }: { token: string }) {
 }
 
 // Notice says one thing the reader must know about the page, in a live region.
+// data names what it is about, for the suite.
 export function Notice({
   children,
   tone = "amber",
+  icon,
+  data = "",
 }: {
   children: ReactNode;
-  tone?: "amber" | "red";
+  tone?: Tone;
+  icon?: IconName;
+  data?: string;
 }) {
   return (
-    <div role="status" className={`rounded-md px-3 py-2 ${toneClass[tone]}`} data-notice="">
-      {children}
+    <div
+      role="status"
+      className={`flex items-start gap-2 rounded-lg px-4 py-2.5 ${toneClass[tone]}`}
+      data-notice={data}
+      data-tone={tone}
+    >
+      {icon && (
+        <span className="mt-1">
+          <Icon name={icon} />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
 
-// FailureNotice says why a reading failed: no server, or the message of the
-// inspection.
-export function FailureNotice({ error }: { error: Error }) {
+// FailureNotice says why a reading failed: the server does not answer, and
+// the command that starts it again, or the message of the inspection.
+export function FailureNotice({
+  error,
+  label = "failed",
+}: {
+  error: Error;
+  label?: "failed" | "specFailed";
+}) {
   const l = useLabels();
-  const text =
-    error instanceof Failed && error.unreachable
-      ? l.unreachable
-      : fill(l.failed, { message: error.message });
-  return <Notice tone="red">{text}</Notice>;
+  return (
+    <Notice tone="red" icon="circle-x" data="failure">
+      {error instanceof Failed && error.unreachable ? (
+        l.unreachable
+      ) : (
+        <Phrase
+          label={l[label]}
+          values={{
+            message: (
+              <span translate="no" lang="en">
+                {error.message}
+              </span>
+            ),
+          }}
+        />
+      )}
+    </Notice>
+  );
 }
 
-// The brand leads to the list, with the filter it had.
+// The list remembers its filter for the brand.
 let listSearch: { q?: string } = {};
 
 export function keepListSearch(search: { q?: string }) {
   listSearch = search;
 }
 
+// Logo is the mark of Faber, the shape of the icon of the page.
+export function Logo() {
+  return (
+    <svg viewBox="0 0 64 64" width="22" height="22" aria-hidden="true" focusable="false">
+      <path d="M8 6 32 30 56 6" fill="none" stroke="#eea318" strokeWidth="9" />
+      <path d="M6 38h52v6L40 50H24L6 44z" fill="#27b9e6" />
+      <path d="M28 50h8v6h-8zM18 56h28v6H18z" fill="#27b9e6" />
+    </svg>
+  );
+}
+
+// Brand leads to the list, with the filter it had. At 760 px and under its
+// name gives way to the logo alone.
 export function Brand() {
   const l = useLabels();
   return (
     <Link
       to="/"
       search={listSearch}
-      className="flex min-h-11 items-center px-1 font-semibold text-ink"
+      aria-label={l.brand}
+      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 px-1 font-semibold tracking-wide text-ink uppercase"
     >
-      {l.brand}
+      <Logo />
+      <span className="hidden desk:inline">{l.brand}</span>
     </Link>
+  );
+}
+
+// useTitle names the page: what it shows, then Faber.
+export function useTitle(...parts: string[]) {
+  const title = [...parts, "Faber"].join(" · ");
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+}
+
+// Phrase writes a label with an element in the place of each {name}, so that
+// an ID or a revision keeps its own element inside a sentence of the language.
+export function Phrase({ label, values }: { label: string; values: Record<string, ReactNode> }) {
+  const parts = label.split(/\{(\w+)\}/);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 0 ? (
+          part
+        ) : (
+          <Fragment key={i}>{part in values ? values[part] : `{${part}}`}</Fragment>
+        ),
+      )}
+    </>
+  );
+}
+
+// Panel is one part of a view: a heading, what it says aside, and its body.
+export function Panel({
+  title,
+  aside,
+  children,
+  id,
+}: {
+  title: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+  id?: string;
+}) {
+  return (
+    <section
+      className="overflow-hidden rounded-lg border border-line bg-panel"
+      aria-labelledby={id}
+      data-panel={id}
+    >
+      <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-2">
+        <h3 id={id} className="text-xs font-semibold tracking-wider text-grey-ink uppercase">
+          {title}
+        </h3>
+        {aside && <span className="text-xs text-grey-ink">{aside}</span>}
+      </div>
+      {children}
+    </section>
   );
 }
 

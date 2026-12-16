@@ -1,11 +1,12 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { Failed, specQuery } from "../../../../api";
-import { Bar } from "../../../../parts";
+import { SpecBar, SpecLine, Sources, Tabs, idOf, useSpec } from "../../../../frame";
+import { FailureNotice, ReadingFailed } from "../../../../parts";
 
 export const Route = createFileRoute("/specs/$month/$day")({
-  loader: async ({ context, params }) => {
-    const id = `${params.month}/${params.day}`;
+  // The spec is read before any view of it, so that each view finds it.
+  beforeLoad: async ({ context, params }) => {
+    const id = idOf(params);
     try {
       await context.queryClient.ensureQueryData(specQuery(id));
     } catch (error) {
@@ -17,17 +18,25 @@ export const Route = createFileRoute("/specs/$month/$day")({
     }
   },
   component: Frame,
+  errorComponent: ReadingFailed,
 });
 
+// Frame draws the bar, the line of the spec and the tabs above every view. A
+// reading that fails keeps all of it, and its notice stands above the view.
 function Frame() {
-  const { month, day } = Route.useParams();
-  const { data: spec } = useSuspenseQuery(specQuery(`${month}/${day}`));
+  const { data: spec, error, dataUpdatedAt } = useSpec();
   return (
     <>
-      <Bar>
-        <code className="text-sm text-grey-ink">{spec.id}</code>
-      </Bar>
-      <Outlet />
+      <SpecBar spec={spec} readAt={dataUpdatedAt} />
+      <div className="mx-auto max-w-[1440px] px-3 pb-20 desk:px-8 desk:pb-10">
+        <SpecLine spec={spec} />
+        <Tabs spec={spec} />
+        <div className="space-y-4 pt-4">
+          {error && <FailureNotice error={error} label="specFailed" />}
+          <Outlet />
+        </div>
+      </div>
+      <Sources spec={spec} />
     </>
   );
 }

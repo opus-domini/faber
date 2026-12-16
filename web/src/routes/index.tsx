@@ -46,10 +46,12 @@ function Specs() {
   return (
     <>
       <Bar>
-        <span className="text-sm text-grey-ink">{project.name}</span>
+        <span className="text-sm text-grey-ink" data-written="">
+          {project.name}
+        </span>
       </Bar>
       <main className="mx-auto max-w-5xl space-y-3 p-3 desk:p-4">
-        {missing && <Notice>{fill(l.missingSpec, { id: missing })}</Notice>}
+        {missing && <Notice data="missing">{fill(l.missingSpec, { id: missing })}</Notice>}
         <div className="flex flex-wrap items-center gap-3">
           <h1 id="view-title" tabIndex={-1} className="text-xl font-semibold">
             {l.specs}
@@ -111,7 +113,9 @@ function Row({ spec }: { spec: SpecRow }) {
       data-spec={spec.id}
     >
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">{spec.title}</span>
+        <span className="block font-medium" data-written="">
+          {spec.title}
+        </span>
         <code className="block text-sm text-grey-ink">{spec.id}</code>
       </span>
       <span className="flex flex-wrap items-center gap-2" aria-label={l.records}>
@@ -136,8 +140,8 @@ function Row({ spec }: { spec: SpecRow }) {
   );
 }
 
-// RecordChip names a record with the icon of its state, and the state in words
-// unless the record is recognized.
+// RecordChip names a record with the icon of its state, and the state as the
+// inspection writes it unless the record is recognized.
 function RecordChip({ kind, state }: { kind: string; state: string }) {
   const look = lookOf(state);
   return (
@@ -147,8 +151,8 @@ function RecordChip({ kind, state }: { kind: string; state: string }) {
       data-tone={look.tone}
     >
       <Icon name={look.icon} />
-      <span>{kind}</span>
-      {state !== "recognized" && <span>{state}</span>}
+      <span translate="no">{kind}</span>
+      {state !== "recognized" && <span translate="no">{state}</span>}
     </span>
   );
 }
