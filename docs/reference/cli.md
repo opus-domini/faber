@@ -230,7 +230,7 @@ faber ui --port 0                     # a free port
 
 | Address | What it shows |
 |---|---|
-| `/` | The specs, newest first, with the state of each record, the count of a plan and the latest verdict. `?q=` filters them by ID or title. |
+| `/` | The specs, newest first, with the state of each record, the count of a plan and the latest verdict. A spec whose format Faber does not recognize says so once. `?q=` filters them by ID or title. |
 | `/specs/<YYYY-MM>/<DD-slug>` | **Overview**: the purpose, the criteria, the milestones and the final checks, the records, the evaluations and the latest evidence. |
 | `…/read/<record>` | **Read**: one record with its outline. `?line=<n>` opens it at a line, and `?source=true` shows its Markdown. |
 | `…/plan` | **Plan**: the milestones, the checklist of one, and the chosen item with its criteria and its history. `?m=M02`, `?item=M02.VAL02`, and `?filter=open` or `?filter=reopened`. |
@@ -239,7 +239,7 @@ faber ui --port 0                     # a free port
 | `…/review` | **Review**: one evaluation at a time, the findings open at it and those it resolved, and the criteria that do not pass. Only `RESOLVED` closes a finding. `?rv=<line>` and `?finding=REV-007`. |
 | `/licenses.txt` | The license notices of the code the interface carries: each package of the bundle, and the icons copied into it. |
 
-Every choice is part of the address, so a copied address opens what was on the screen, and Back undoes the choice. An address that names a spec, a view or a choice that does not exist opens the nearest view that does, with one notice that names what was not found. A view whose record Faber does not recognize is locked and says which record it needs. **Sources** lists the path, state, SHA-256 digest, lines and diagnostics of each record. The labels follow the specs language, and the text of a record stays as written: links, images and HTML inside it are inert, and Mermaid appears as code.
+Every choice is part of the address, so a copied address opens what was on the screen, and Back undoes the choice. On a screen wider than 760 px, a view whose address chooses nothing opens its first row beside the list, in sight: the first open item of the milestone, the first criterion that does not pass, the latest entry. An address that names a spec, a view or a choice that does not exist opens the nearest view that does, with one notice that names what was not found. A view whose record Faber does not recognize is locked and says which record it needs. **Sources** lists the path, state, SHA-256 digest, lines and diagnostics of each record. The labels follow the specs language, and the text of a record stays as written: links, images and HTML inside it are inert, a comment such as the marker of its format shows only in its source, and Mermaid appears as code.
 
 | Refusal | When |
 |---|---|
