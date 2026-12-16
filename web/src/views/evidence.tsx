@@ -1,28 +1,23 @@
 import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import type { Event, Spec } from "../api.gen";
+import { Inline } from "../components/inline";
+import { DetailColumn, rowText } from "../components/layout";
+import { Notice } from "../components/notice";
+import { Heading, Panel } from "../components/panel";
+import { Segments, filterBar, segment } from "../components/segments";
 import { kindOf, stateOf } from "../domain/checklist";
 import { locks, milestoneOf, shortRevision } from "../domain/facts";
-import { Locked, useSpec, type SpecParams } from "../frame";
-import { count, fill, useLabels } from "../i18n/labels";
 import { choicesOf, earlierOn, logShown, type LogFilter, type LogKey } from "../domain/log";
-import { Action, Phase, StateIcon } from "../spec/marks";
-import {
-  DetailColumn,
-  Heading,
-  Inline,
-  LineLink,
-  Notice,
-  Panel,
-  Phrase,
-  Segments,
-  filterBar,
-  rowText,
-  segment,
-  useTitle,
-} from "../parts";
+import { count, fill, useLabels } from "../i18n/labels";
+import { Phrase } from "../i18n/phrase";
 import { useReveal } from "../navigation/place";
 import { BackRow, useScreen } from "../navigation/screen";
 import { evidenceAt, type EvidenceSearch } from "../navigation/search";
+import { useTitle } from "../navigation/title";
+import { useSpec, type SpecParams } from "../spec/context";
+import { LineLink } from "../spec/line-link";
+import { Locked } from "../spec/locks";
+import { Action, Phase, StateIcon } from "../spec/marks";
 
 interface Chosen {
   spec: Spec;

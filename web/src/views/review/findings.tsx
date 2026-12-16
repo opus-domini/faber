@@ -1,8 +1,12 @@
 import { Link } from "@tanstack/react-router";
 import type { MouseEventHandler, ReactNode } from "react";
-import { count, useLabels } from "../../i18n/labels";
-import { Heading, Inline, Mark, Phrase, Severity, rowText } from "../../parts";
+import { Inline } from "../../components/inline";
+import { rowText, subgridRow } from "../../components/layout";
+import { Mark, Severity } from "../../components/mark";
+import { Heading } from "../../components/panel";
 import type { FindingAt } from "../../domain/verdicts";
+import { count, useLabels } from "../../i18n/labels";
+import { Phrase } from "../../i18n/phrase";
 import { FindingDetail } from "./finding-detail";
 import type { Chosen } from "./selection";
 import { useFindingPosition } from "./use-finding-position";
@@ -13,7 +17,6 @@ import { useFindingPosition } from "./use-finding-position";
 // starts at one edge.
 const columns =
   "desk:grid desk:grid-cols-[auto_auto_minmax(0,1fr)_auto] desk:items-center desk:gap-x-3";
-const shared = "desk:col-span-full desk:grid desk:grid-cols-subgrid";
 
 export function Findings({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
@@ -101,7 +104,7 @@ function Group({
   const holds = rows.some((row) => row.id === finding);
   const away = finding && !holds ? "hidden desk:grid" : "";
   return (
-    <section aria-labelledby={id} className={`space-y-2 ${shared} ${away}`} data-group={id}>
+    <section aria-labelledby={id} className={`space-y-2 ${subgridRow} ${away}`} data-group={id}>
       <div className={`desk:col-span-full ${finding ? "hidden desk:block" : ""}`}>
         <Heading
           id={id}
@@ -113,7 +116,7 @@ function Group({
         <p className="text-sm text-muted desk:col-span-full">{none}</p>
       ) : (
         <div
-          className={`${shared} ${
+          className={`${subgridRow} ${
             finding
               ? "desk:overflow-clip desk:rounded-control desk:border desk:border-line"
               : "overflow-clip rounded-control border border-line"
@@ -121,14 +124,14 @@ function Group({
         >
           <div
             aria-hidden="true"
-            className={`hidden border-b border-line bg-sunk px-3 py-1.5 text-xs font-semibold text-muted ${shared}`}
+            className={`hidden border-b border-line bg-sunk px-3 py-1.5 text-xs font-semibold text-muted ${subgridRow}`}
           >
             <span>{l.finding}</span>
             <span>{l.severity}</span>
             <span>{l.title}</span>
             <span>{column}</span>
           </div>
-          <ul className={shared}>
+          <ul className={subgridRow}>
             {rows.map((row, i) => (
               <FindingRow
                 key={row.id}
@@ -163,7 +166,7 @@ function FindingRow({
   const current = finding === row.id;
   return (
     <li
-      className={`${shared} ${
+      className={`${subgridRow} ${
         current
           ? "desk:border-b desk:border-line desk:last:border-b-0"
           : `border-b border-line last:border-b-0 ${finding ? "hidden desk:grid" : ""}`
@@ -178,7 +181,7 @@ function FindingRow({
         onClick={onSelect}
         id={`review-finding-${row.id}`}
         aria-expanded={current}
-        className={`min-h-target flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm text-ink hover:bg-hover ${current ? "hidden desk:grid" : "flex"} ${shared}`}
+        className={`min-h-target flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm text-ink hover:bg-hover ${current ? "hidden desk:grid" : "flex"} ${subgridRow}`}
         data-chosen={current ? "" : undefined}
         data-finding={row.id}
       >

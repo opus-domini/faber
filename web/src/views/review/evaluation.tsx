@@ -1,8 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Icon } from "../../components/icons";
+import { Inline } from "../../components/inline";
+import { Mark } from "../../components/mark";
+import { Panel } from "../../components/panel";
 import { fill, useLabels } from "../../i18n/labels";
+import { LineLink } from "../../spec/line-link";
 import { Phase } from "../../spec/marks";
-import { Inline, LineLink, Mark, Panel } from "../../parts";
 import { Criteria } from "./criteria";
 import { useArrows } from "./evaluations";
 import { Findings } from "./findings";

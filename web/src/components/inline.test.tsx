@@ -1,6 +1,6 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { Inline } from "./parts";
+import { Inline } from "./inline";
 
 describe("a code span of a written text", () => {
   afterEach(cleanup);

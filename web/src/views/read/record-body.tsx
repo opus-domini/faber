@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import type { Document } from "../../api.gen";
+import { Notice } from "../../components/notice";
+import { Segments, segment } from "../../components/segments";
 import type { RecordKind } from "../../domain/facts";
 import { fill, useLabels } from "../../i18n/labels";
+import { Phrase } from "../../i18n/phrase";
 import { RecordState } from "../../spec/marks";
-import { Notice, Phrase, Segments, segment } from "../../parts";
 import { useRecordPosition } from "./use-record-position";
 
 // sourceLines splits a source into its lines, each with its own end, so that

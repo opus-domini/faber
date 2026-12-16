@@ -1,11 +1,14 @@
 import type { Event } from "../api.gen";
-import { shortRevision } from "../domain/facts";
-import type { SpecParams } from "../frame";
+import { ClampToggle, useClamp } from "../components/clamp";
 import { Icon } from "../components/icons";
-import { fill, useLabels } from "../i18n/labels";
-import { Phase } from "./marks";
-import { ClampToggle, Inline, LineLink, Phrase, useClamp } from "../parts";
+import { Inline } from "../components/inline";
 import { inkClass, lookOf } from "../components/states";
+import { shortRevision } from "../domain/facts";
+import { fill, useLabels } from "../i18n/labels";
+import { Phrase } from "../i18n/phrase";
+import type { SpecParams } from "./context";
+import { LineLink } from "./line-link";
+import { Phase } from "./marks";
 
 // Timeline lists the entries that name an item on a line of time, oldest
 // first. Each shows its action, date, phase, revision and line. The reason of
@@ -87,7 +90,7 @@ function Entry({
           <Inline text={entry.text} />
         </p>
         <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
-          {clamp.offered && <ClampToggle clamp={clamp} more={l.showWholeEntry} />}
+          {clamp.offered && <ClampToggle clamp={clamp} less={l.showLess} more={l.showWholeEntry} />}
           {others.length > 0 && (
             <span>
               {others.length > 3 ? (

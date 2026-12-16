@@ -1,36 +1,30 @@
 import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Passage, Spec } from "../api.gen";
+import { ClampToggle, useClamp } from "../components/clamp";
+import { Icon } from "../components/icons";
+import { Inline } from "../components/inline";
+import { DetailColumn, rowText } from "../components/layout";
+import { Mark } from "../components/mark";
+import { Notice } from "../components/notice";
+import { Heading, Panel } from "../components/panel";
+import { Segments, filterBar, segment } from "../components/segments";
+import { inkClass, lookOf } from "../components/states";
 import { chainOf, criteriaShown, type Check, type Judgement } from "../domain/chain";
 import { latestResult, stateOf } from "../domain/checklist";
 import { locks, milestoneOf, shortRevision } from "../domain/facts";
-import { Locked, useSpec, type SpecParams } from "../frame";
-import { Icon } from "../components/icons";
 import { count, fill, useLabels } from "../i18n/labels";
-import { StateChip } from "../spec/marks";
-import {
-  DetailColumn,
-  Heading,
-  ClampToggle,
-  Inline,
-  LineLink,
-  Lists,
-  Mark,
-  Notice,
-  Panel,
-  Phrase,
-  Segments,
-  filterBar,
-  rowText,
-  segment,
-  useClamp,
-  useTitle,
-} from "../parts";
-import { nestedLists, type Nested } from "../spec/nested";
+import { Phrase } from "../i18n/phrase";
 import { useReveal } from "../navigation/place";
 import { BackRow, useScreen } from "../navigation/screen";
 import type { TraceSearch } from "../navigation/search";
-import { inkClass, lookOf } from "../components/states";
+import { useTitle } from "../navigation/title";
+import { useSpec, type SpecParams } from "../spec/context";
+import { LineLink } from "../spec/line-link";
+import { Locked } from "../spec/locks";
+import { StateChip } from "../spec/marks";
+import { nestedLists, type Nested } from "../spec/nested";
+import { Lists } from "../spec/record-content";
 import { Timeline } from "../spec/timeline";
 
 interface Chosen {
@@ -500,7 +494,7 @@ function JudgementCard({
           <Lists lists={lists} className="mt-1" />
         </div>
       )}
-      {clamp.offered && <ClampToggle clamp={clamp} more={l.showWholeJudgement} />}
+      {clamp.offered && <ClampToggle clamp={clamp} less={l.showLess} more={l.showWholeJudgement} />}
     </article>
   );
 }

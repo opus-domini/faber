@@ -1,5 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import type { Evaluation, Spec } from "../api.gen";
+import { Icon } from "../components/icons";
+import { Inline } from "../components/inline";
+import { rowText, subgridRow } from "../components/layout";
+import { Mark, Severity } from "../components/mark";
+import { Panel } from "../components/panel";
+import { lookOf, toneClass } from "../components/states";
 import {
   counted,
   locks,
@@ -8,13 +14,16 @@ import {
   standing,
   type Counted,
 } from "../domain/facts";
-import { Indicators, LockNotice, formatTime, useSpec } from "../frame";
-import { Icon } from "../components/icons";
-import { count, fill, useLabels, useLanguage, type Labels } from "../i18n/labels";
-import { Inline, LineLink, Mark, Panel, Phrase, Severity, rowText, useTitle } from "../parts";
-import { Action, Phase, RecordState, ReopenedChip } from "../spec/marks";
 import { resolutions, resultsOf } from "../domain/verdicts";
-import { lookOf, toneClass } from "../components/states";
+import { count, fill, useLabels, useLanguage, type Labels } from "../i18n/labels";
+import { Phrase } from "../i18n/phrase";
+import { formatTime } from "../i18n/time";
+import { useTitle } from "../navigation/title";
+import { useSpec } from "../spec/context";
+import { Indicators } from "../spec/indicators";
+import { LineLink } from "../spec/line-link";
+import { LockNotice } from "../spec/locks";
+import { Action, Phase, RecordState, ReopenedChip } from "../spec/marks";
 
 // Overview is the entry of a spec: where its review stands, its purpose, its
 // milestones and final checks, its records, its evaluations and its latest
@@ -60,7 +69,6 @@ interface Part {
 }
 
 const row = "flex min-h-target items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-hover";
-const shared = "desk:grid desk:grid-cols-subgrid desk:col-span-full";
 
 function lead(l: Labels, verdict: string) {
   switch (verdict) {
@@ -338,13 +346,13 @@ function Milestones({ spec, params }: Part) {
     >
       <ul className={`divide-y divide-line ${milestoneColumns}`}>
         {summary.milestones.map((m) => (
-          <li key={m.id} className={shared}>
+          <li key={m.id} className={subgridRow}>
             <Link
               to="/specs/$month/$day/plan"
               params={params}
               search={{ m: m.id }}
               id={`overview-milestone-${m.id}`}
-              className={`${row} ${shared}`}
+              className={`${row} ${subgridRow}`}
               data-milestone={m.id}
             >
               <code className="shrink-0 text-sm text-accent">{m.id}</code>
@@ -363,13 +371,13 @@ function Milestones({ spec, params }: Part) {
           </li>
         ))}
         {summary.final.total > 0 && (
-          <li className={shared}>
+          <li className={subgridRow}>
             <Link
               to="/specs/$month/$day/plan"
               params={params}
               search={{ m: "final" }}
               id="overview-final"
-              className={`${row} ${shared} bg-muted-ground/60`}
+              className={`${row} ${subgridRow} bg-muted-ground/60`}
               data-final=""
             >
               <span className="flex shrink-0 text-muted">

@@ -1,8 +1,12 @@
 import { Link, useSearch } from "@tanstack/react-router";
+import { pinned } from "../../components/layout";
+import { Notice } from "../../components/notice";
 import { locks } from "../../domain/facts";
-import { Locked, useSpec } from "../../frame";
 import { fill, useLabels } from "../../i18n/labels";
-import { Notice, Phrase, pinned, useTitle } from "../../parts";
+import { Phrase } from "../../i18n/phrase";
+import { useTitle } from "../../navigation/title";
+import { useSpec } from "../../spec/context";
+import { Locked } from "../../spec/locks";
 import { EvaluationView } from "./evaluation";
 import { Evaluations, Selector } from "./evaluations";
 import { selectReview } from "./selection";

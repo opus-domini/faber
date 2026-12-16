@@ -1,0 +1,51 @@
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
+
+// page is the frame of a page on a desk. The bar and the content of the list
+// and of a spec share one width and one gutter, so the brand and the controls
+// stand in the same place on every page.
+export const page = "mx-auto w-full max-w-page desk:px-8";
+
+// pinned is a column that stays under the tabs while the page scrolls, and
+// scrolls on its own when it is taller than the room there, its heads at its
+// top. The room ends where the page leaves its margin under the views, so at
+// the end of the page the column never slides under the tabs.
+export const pinned = "pinned desk:sticky desk:top-content desk:max-h-column desk:overflow-y-auto";
+
+// DetailColumn holds the detail beside a list on a desk: it stays under the
+// tabs, scrolls on its own, and starts each choice at its top. A detail that
+// the view opened by default shows on a desk alone, for at 760 px and under
+// the list stands alone until the reader chooses. The detail is drawn anew
+// when the reader chooses the row the view had opened, so on a phone it
+// becomes the screen it would be for any other row.
+export function DetailColumn({
+  choice,
+  implicit,
+  children,
+}: {
+  choice: string;
+  implicit: boolean;
+  children: ReactNode;
+}) {
+  const column = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (column.current) {
+      column.current.scrollTop = 0;
+    }
+  }, [choice]);
+  return (
+    <div
+      ref={column}
+      className={`min-w-0 ${pinned} ${implicit ? "hidden desk:block" : ""}`}
+      data-detail-column=""
+    >
+      <Fragment key={implicit ? "opened" : "chosen"}>{children}</Fragment>
+    </div>
+  );
+}
+
+// rowText is the text of a record in a row of a list: up to three lines,
+// whole, and never cut sideways. The detail of the row shows all of it.
+export const rowText = "line-clamp-3 break-words";
+
+// List rows share the column widths of their parent grid on desktop.
+export const subgridRow = "desk:col-span-full desk:grid desk:grid-cols-subgrid";

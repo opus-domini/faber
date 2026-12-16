@@ -1,6 +1,15 @@
 import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Event, Item, Spec } from "../api.gen";
+import { ClampToggle, useClamp } from "../components/clamp";
+import { Icon } from "../components/icons";
+import { Inline } from "../components/inline";
+import { DetailColumn, pinned, rowText } from "../components/layout";
+import { Mark } from "../components/mark";
+import { Notice } from "../components/notice";
+import { Heading, Panel } from "../components/panel";
+import { Segments, filterBar, segment } from "../components/segments";
+import { inkClass, lookOf } from "../components/states";
 import {
   entriesOf,
   filterCounts,
@@ -16,34 +25,18 @@ import {
   type Reopenings,
 } from "../domain/checklist";
 import { locks, milestoneOf, shortRevision } from "../domain/facts";
-import { Locked, useSpec, type SpecParams } from "../frame";
-import { Icon } from "../components/icons";
 import { count, fill, useLabels, type Labels } from "../i18n/labels";
-import { CriterionChip, ReopenedChip, StateChip, StateIcon, reopened } from "../spec/marks";
-import { nestedLists, type Nested } from "../spec/nested";
-import {
-  ClampToggle,
-  DetailColumn,
-  Heading,
-  Inline,
-  LineLink,
-  Lists,
-  Mark,
-  Notice,
-  Panel,
-  Phrase,
-  Segments,
-  filterBar,
-  pinned,
-  rowText,
-  segment,
-  useClamp,
-  useTitle,
-} from "../parts";
+import { Phrase } from "../i18n/phrase";
 import { useNavigation, useReveal } from "../navigation/place";
 import { BackRow, useScreen } from "../navigation/screen";
 import { planAt, type PlanSearch } from "../navigation/search";
-import { inkClass, lookOf } from "../components/states";
+import { useTitle } from "../navigation/title";
+import { useSpec, type SpecParams } from "../spec/context";
+import { LineLink } from "../spec/line-link";
+import { Locked } from "../spec/locks";
+import { CriterionChip, ReopenedChip, StateChip, StateIcon, reopened } from "../spec/marks";
+import { nestedLists, type Nested } from "../spec/nested";
+import { Lists } from "../spec/record-content";
 import { Timeline } from "../spec/timeline";
 
 const groupWords: Record<Kind, keyof Labels> = {
@@ -730,7 +723,9 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
         <p className="text-sm text-muted">{l.notDeclared}</p>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {passage && clamp.offered && <ClampToggle clamp={clamp} more={l.showWholeCriterion} />}
+        {passage && clamp.offered && (
+          <ClampToggle clamp={clamp} less={l.showLess} more={l.showWholeCriterion} />
+        )}
         <Link
           to="/specs/$month/$day/trace"
           params={params}
