@@ -226,7 +226,7 @@ faber ui expire-stale-reservations    # one spec, from its Overview
 faber ui --port 0                     # a free port
 ```
 
-`faber ui` serves the **interface** of the specs. Open the printed address. The server listens on `127.0.0.1` alone, on port 3100 unless `--port` names another, and `--port 0` picks a free one. It stops with Ctrl+C. Every page reads the records as they are on disk at that moment, and the server writes nothing, not even under `.work/`. The interface is part of the binary and loads nothing from the network.
+`faber ui` serves the **interface** of the specs. Open the printed address. The server listens on `127.0.0.1` alone, on port 3100 unless `--port` names another, and `--port 0` picks a free one. It stops with Ctrl+C. Every page reads the records as they are on disk at that moment, and the server writes nothing, not even under `.work/`. The interface is part of the binary and loads nothing from the network. **Read again** reads the records again, and so does a window that gets the attention back. A reading that fails keeps what the page shows, with one notice that says why: when the server does not answer, the notice names the command that serves the page again, on the port of its address.
 
 | Address | What it shows |
 |---|---|
