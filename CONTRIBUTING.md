@@ -25,6 +25,25 @@ Node builds the interface of `faber ui`, in `web/`, and nothing else. `make buil
 
 The browser checks drive Chrome with [`agent-browser`](https://github.com/vercel-labs/agent-browser), which comes from npm and so needs Node: `mise install` or `make install-agent-browser` installs the pinned version, and the checks refuse another one. Run `agent-browser install` once to download its Chrome, the stable Chrome for Testing of that day, or name a Chrome you have in `AGENT_BROWSER_EXECUTABLE_PATH`. CI runs `agent-browser install` on each run of `Interface in a browser`, so the suite reads the interface in the latest stable Chrome.
 
+## Work on the interface
+
+Run `bin/faber ui --port 3100` and, in a second terminal, `make web-dev`. Open `http://127.0.0.1:5173` for live edits. The development server forwards API requests to the first process. Use `make test-ui` to check the bundle inside the binary with its actual content policy.
+
+Keep `web/src/main.tsx` small. The other files at that level, `api.gen.ts` and `routeTree.gen.ts`, are generated.
+
+| In `web/src/` | What belongs there |
+| --- | --- |
+| `app/`, `api/` | App creation, the page frame, theme and shared queries. The root observes the project and the spec frame observes the selected spec. |
+| `routes/`, `navigation/` | Route declarations and loaders, URL parsing, history, focus and scroll restoration. Keep linkable selections in the URL. |
+| `domain/` | Pure functions over the API records. Keep React and TanStack out of these modules. |
+| `components/` | Reusable controls and layout. Pass data and handlers as props. |
+| `spec/` | The spec frame, tabs, sources and shared record components. Only `RecordContent` inserts markup prepared by the server. |
+| `views/<name>/` | The list and each spec view have their own folder. Keep selectors, hooks and sections local until another view uses them. |
+| `styles/`, `i18n/` | Define design tokens for both themes in `styles/tokens.css`. Use semantic roles such as `text-accent` and `bg-warning-ground`. Put translated labels in `i18n/words.ts`. |
+| `testing/` | Shared fixtures and test helpers. Keep each test beside the code it exercises. |
+
+`make web-check` checks imports in the domain and shared controls, React hooks, the markup boundary and contrast across themes. It also runs the interface tests with coverage.
+
 ## Choose a track
 
 Faber asks for process in proportion to risk. So does this repository.
