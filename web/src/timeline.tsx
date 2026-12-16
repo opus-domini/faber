@@ -54,7 +54,7 @@ function Entry({
     <li className="flex gap-2.5" data-item-entry={entry.line}>
       <span className={`flex flex-col items-center ${inkClass[look.tone]}`}>
         {/* Level with the first line, which a phone makes 44 px tall for the touch. */}
-        <span className="flex h-11 items-center desk:h-6">
+        <span className="flex h-target items-center desk:h-6">
           <Icon name={look.icon} />
         </span>
         {!last && <span className="mt-1 w-px flex-1 bg-line" />}
@@ -64,13 +64,13 @@ function Entry({
           <b className={inkClass[look.tone]} translate="no">
             {entry.action}
           </b>
-          <span className="text-grey-ink" translate="no">
+          <span className="text-muted" translate="no">
             {entry.date}
           </span>
           {/* On a phone the phase and the revision take a line of their own. */}
           <span className="order-last flex min-w-0 basis-full items-center gap-2 desk:order-none desk:basis-auto">
             {entry.phase && <Phase phase={entry.phase} />}
-            <code className="min-w-0 truncate text-xs text-grey-ink" title={entry.revision}>
+            <code className="min-w-0 truncate text-xs text-muted" title={entry.revision}>
               {shortRevision(entry.revision)}
             </code>
           </span>
@@ -86,7 +86,7 @@ function Entry({
         >
           <Inline text={entry.text} />
         </p>
-        <div className="flex flex-wrap items-center gap-x-3 text-xs text-grey-ink">
+        <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
           {clamp.offered && <ClampToggle clamp={clamp} more={l.showWholeEntry} />}
           {others.length > 0 && (
             <span>

@@ -27,7 +27,8 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
       head={screen ? "hidden desk:flex" : "flex"}
       {...(screen
         ? {
-            frame: "desk:overflow-clip desk:rounded-lg desk:border desk:border-line desk:bg-panel",
+            frame:
+              "desk:overflow-clip desk:rounded-panel desk:border desk:border-line desk:bg-panel",
           }
         : {})}
       aside={
@@ -48,26 +49,26 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
       >
         <div className={`space-y-2 ${away}`}>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 text-sm">
-            <dt className="text-grey-ink">{l.verdict}</dt>
+            <dt className="text-muted">{l.verdict}</dt>
             <dd className="flex">
               <Mark token={evaluation.verdict} />
             </dd>
             {evaluation.phase && (
               <>
-                <dt className="text-grey-ink">{l.phase}</dt>
+                <dt className="text-muted">{l.phase}</dt>
                 <dd className="flex">
                   <Phase phase={evaluation.phase} />
                 </dd>
               </>
             )}
-            <dt className="text-grey-ink">{l.revision}</dt>
+            <dt className="text-muted">{l.revision}</dt>
             <dd className="break-words" data-written="">
               <WholeRevision revision={evaluation.revision} />
             </dd>
           </dl>
           {latest && latest !== evaluation && (
             <p
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-sunk px-3 py-2 text-sm"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line bg-sunk px-3 py-2 text-sm"
               data-not-latest=""
             >
               <Icon name="clock" />
@@ -78,7 +79,7 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
                 search={{ rv: latest.line }}
                 resetScroll={false}
                 id="review-latest"
-                className="inline-flex min-h-11 items-center font-semibold text-blue-ink hover:underline desk:min-h-0"
+                className="inline-flex min-h-target items-center font-semibold text-accent hover:underline desk:min-h-0"
               >
                 {fill(l.goToEvaluation, { n: chosen.latest + 1 })}
               </Link>

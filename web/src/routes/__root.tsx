@@ -43,7 +43,7 @@ function Unread({ error }: ErrorComponentProps) {
     <main className="mx-auto flex max-w-3xl items-start gap-2 p-4">
       <p
         role="status"
-        className="flex-1 rounded-md bg-red-ground px-3 py-2 text-red-ink"
+        className="flex-1 rounded-control bg-danger-ground px-3 py-2 text-danger"
         data-notice=""
       >
         {text}

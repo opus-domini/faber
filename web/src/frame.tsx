@@ -86,18 +86,18 @@ export function SpecBar({ spec, readAt }: { spec: Spec; readAt: number }) {
   return (
     <header className="border-b border-line bg-panel">
       <div
-        className={`${page} flex flex-wrap items-center gap-1 px-2 desk:h-12 desk:flex-nowrap desk:gap-3`}
+        className={`${page} flex flex-wrap items-center gap-1 px-2 desk:h-header desk:flex-nowrap desk:gap-3`}
       >
         <Brand />
-        <code className="hidden truncate text-xs text-grey-ink desk:block">{spec.id}</code>
+        <code className="hidden truncate text-xs text-muted desk:block">{spec.id}</code>
         <h1
-          className="line-clamp-2 min-w-0 flex-1 text-sm leading-[18px] font-semibold desk:hidden"
+          className="line-clamp-2 min-w-0 flex-1 text-sm leading-title font-semibold desk:hidden"
           data-written=""
         >
           {spec.title}
         </h1>
         <p
-          className="order-last flex basis-full items-center gap-1 px-1 pb-1.5 text-xs text-grey-ink desk:order-none desk:ml-auto desk:basis-auto desk:p-0 desk:text-sm"
+          className="order-last flex basis-full items-center gap-1 px-1 pb-1.5 text-xs text-muted desk:order-none desk:ml-auto desk:basis-auto desk:p-0 desk:text-sm"
           data-read-at={readAt}
         >
           <Icon name="clock" />
@@ -109,7 +109,7 @@ export function SpecBar({ spec, readAt }: { spec: Spec; readAt: number }) {
           onClick={openSources}
           aria-label={l.sources}
           aria-haspopup="dialog"
-          className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-ink hover:bg-hover"
+          className="flex h-target min-w-target shrink-0 items-center justify-center gap-2 rounded-control px-2 text-sm font-medium text-ink hover:bg-hover"
           id="sources-button"
         >
           <Icon name="file-text" />
@@ -143,7 +143,7 @@ export function SpecLine({ spec }: { spec: Spec }) {
 }
 
 const chip =
-  "inline-flex min-h-11 min-w-0 flex-wrap items-center gap-x-1.5 rounded-md border border-line bg-panel px-2.5 py-1 text-sm text-ink hover:bg-hover desk:min-h-9 desk:flex-nowrap";
+  "inline-flex min-h-target min-w-0 flex-wrap items-center gap-x-1.5 rounded-control border border-line bg-panel px-2.5 py-1 text-sm text-ink hover:bg-hover desk:min-h-9 desk:flex-nowrap";
 
 // Indicators show the criteria, the plan, the final checks and the review,
 // each with its count or its verdict, and each leads to its view. A record the
@@ -160,7 +160,7 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
         onClick={openSources}
         aria-haspopup="dialog"
         title={l.seeDiagnostics}
-        className={`${chip} text-grey-ink`}
+        className={`${chip} data-unread-spec:text-muted`}
         data-unread-spec=""
       >
         <Icon name="lock" />
@@ -298,7 +298,7 @@ export function Tabs({ spec }: { spec: Spec }) {
   const lock = locks(spec);
   const record = useParams({ strict: false }).record ?? readable(spec);
   const base =
-    "flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium desk:h-11 desk:flex-row desk:gap-2 desk:border-b-2 desk:px-3 desk:text-sm";
+    "flex h-mobile-tabs flex-col items-center justify-center gap-0.5 text-tab font-medium desk:h-target desk:flex-row desk:gap-2 desk:border-b-2 desk:px-3 desk:text-sm";
   return (
     <nav
       aria-label={l.views}
@@ -314,7 +314,7 @@ export function Tabs({ spec }: { spec: Spec }) {
             return (
               <li key={view}>
                 <span
-                  className={`${base} cursor-not-allowed text-grey-ink desk:border-transparent`}
+                  className={`${base} cursor-not-allowed text-muted desk:border-transparent`}
                   aria-disabled="true"
                   title={text}
                   data-view={view}
@@ -331,8 +331,8 @@ export function Tabs({ spec }: { spec: Spec }) {
           }
           const chosen = view === current;
           const look = chosen
-            ? "text-blue-ink desk:border-blue-ink"
-            : "text-grey-ink hover:text-ink desk:border-transparent";
+            ? "text-accent desk:border-accent"
+            : "text-muted hover:text-ink desk:border-transparent";
           const inner: ReactNode = (
             <>
               <Icon name={icons[view]} />
@@ -398,7 +398,7 @@ export function LockNotice({ spec }: { spec: Spec }) {
     <button
       type="button"
       onClick={openSources}
-      className="min-h-11 rounded-md px-2 align-baseline font-medium text-blue-ink underline-offset-4 hover:underline desk:min-h-6 desk:px-0.5"
+      className="min-h-target rounded-control px-2 align-baseline font-medium text-accent underline-offset-4 hover:underline desk:min-h-6 desk:px-0.5"
     >
       {l.seeDiagnostics}
     </button>
@@ -444,7 +444,7 @@ export function Sources({ spec }: { spec: Spec }) {
       id="sources"
       aria-labelledby="sources-title"
       closedby="any"
-      className="m-auto max-h-[85dvh] w-[min(44rem,calc(100vw-1rem))] rounded-lg border border-line bg-panel p-0 text-ink backdrop:bg-page/80"
+      className="m-auto max-h-[85dvh] w-[min(44rem,calc(100vw-1rem))] rounded-panel border border-line bg-panel p-0 text-ink backdrop:bg-page/80"
     >
       <div className="sticky top-0 flex items-center justify-between border-b border-line bg-panel py-1 pr-1 pl-4">
         <h2 id="sources-title" className="font-semibold">
@@ -455,7 +455,7 @@ export function Sources({ spec }: { spec: Spec }) {
           onClick={close}
           aria-label={l.close}
           title={l.close}
-          className="flex size-11 items-center justify-center rounded-md hover:bg-hover"
+          className="flex size-target items-center justify-center rounded-control hover:bg-hover"
         >
           <Icon name="x" />
         </button>
@@ -471,26 +471,26 @@ export function Sources({ spec }: { spec: Spec }) {
                 <RecordState state={record.state} />
               </h3>
               <dl className="grid grid-cols-[5rem_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-                <dt className="text-grey-ink">{l.path}</dt>
+                <dt className="text-muted">{l.path}</dt>
                 <dd>
                   <code className="break-all">{record.path}</code>
                 </dd>
                 {record.state !== "absent" && (
                   <>
-                    <dt className="text-grey-ink">{l.digest}</dt>
+                    <dt className="text-muted">{l.digest}</dt>
                     <dd>
                       <code className="text-xs break-all" data-digest="">
                         {record.digest}
                       </code>
                     </dd>
-                    <dt className="text-grey-ink">{l.lines}</dt>
+                    <dt className="text-muted">{l.lines}</dt>
                     <dd data-lines="">{record.lines}</dd>
                   </>
                 )}
               </dl>
               {record.state !== "absent" &&
                 (record.diagnostics.length === 0 ? (
-                  <p className="text-sm text-grey-ink">{l.noDiagnostic}</p>
+                  <p className="text-sm text-muted">{l.noDiagnostic}</p>
                 ) : (
                   <ul className="space-y-1" aria-label={l.diagnostics}>
                     {record.diagnostics.map((diagnostic, i) => (
@@ -500,11 +500,11 @@ export function Sources({ spec }: { spec: Spec }) {
                           params={{ month, day, record: kind }}
                           search={{ line: diagnostic.line }}
                           onClick={close}
-                          className="-mx-2 flex min-h-11 items-baseline gap-2 rounded-md px-2 py-1 text-sm text-ink hover:bg-hover"
+                          className="-mx-2 flex min-h-target items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover"
                           data-diagnostic={diagnostic.line}
                         >
-                          <code className="text-blue-ink">L{diagnostic.line}</code>
-                          <code className="text-grey-ink">{diagnostic.code}</code>
+                          <code className="text-accent">L{diagnostic.line}</code>
+                          <code className="text-muted">{diagnostic.code}</code>
                           <span translate="no" lang="en">
                             {diagnostic.message}
                           </span>

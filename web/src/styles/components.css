@@ -1,0 +1,104 @@
+/* One mark for every selection: a row, an entry, a node, an evaluation, a
+   segment of a filter and a choice of theme take the blue ground and the blue
+   ink. A tab is marked by its underline instead. The rule stands outside the
+   layers, so it decides over the ink and the hover each element has. */
+[data-chosen] {
+  background-color: var(--color-selected);
+  color: var(--color-accent);
+}
+
+/* A chip on a ground of its own keeps it on a chosen row: the ground of the
+   panel stands between the chip and the blue of the selection. */
+[data-chosen]
+  :is(
+    [data-grounded],
+    [data-item-state],
+    [data-no-action],
+    [data-criterion-chip],
+    [data-reopened],
+    [data-phase-chip]
+  ) {
+  background-color: var(--color-panel);
+}
+
+/* On a desk a view opens its first row when the address chooses none, and
+   marks it. At 760 px and under the list stands alone, so nothing is chosen
+   until the reader chooses. */
+@variant max-desk {
+  [data-chosen="first"] {
+    background-color: revert-layer;
+    color: revert-layer;
+  }
+}
+
+@layer components {
+  /* Keep focus visible when a list clips the edges of its rows. */
+  li > a:focus-visible,
+  [data-row]:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+
+  /* A view takes focus on its title for screen readers. */
+  [tabindex="-1"]:focus {
+    outline: none;
+  }
+
+  /* The head of a panel stays at the top of a column that scrolls on its own,
+     so the reader knows what the column shows wherever it is. */
+  @variant desk {
+    .pinned [data-head] {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+  }
+
+  /* The share of a milestone that is marked. */
+  progress.meter {
+    appearance: none;
+    height: 0.375rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0.1875rem;
+    background-color: var(--color-muted-ground);
+  }
+  progress.meter::-webkit-progress-bar {
+    background-color: var(--color-muted-ground);
+  }
+  progress.meter::-webkit-progress-value {
+    background-color: var(--color-success);
+  }
+  progress.meter::-moz-progress-bar {
+    background-color: var(--color-success);
+  }
+
+  /* The menu of Theme opens under its button. */
+  .theme-anchor {
+    anchor-name: --theme;
+  }
+  #theme-menu {
+    position-anchor: --theme;
+    inset: auto;
+    top: anchor(bottom);
+    right: anchor(right);
+    margin-top: 4px;
+  }
+
+  /* The list of the milestones opens under the selector, as wide as it, and
+     stays on the screen: it scrolls where the space below is shorter than the
+     list. */
+  .milestone-anchor {
+    anchor-name: --milestone;
+  }
+  #milestone-menu {
+    position-anchor: --milestone;
+    inset: auto;
+    position-area: block-end span-inline-end;
+    align-self: start;
+    justify-self: start;
+    width: anchor-size(width);
+    max-width: calc(100vw - 1rem);
+    max-height: calc(100% - 4px - 0.5rem);
+    margin: 4px 0.5rem 0.5rem 0;
+  }
+}

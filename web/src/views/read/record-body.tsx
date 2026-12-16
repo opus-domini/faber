@@ -29,11 +29,11 @@ export function RecordBody({
   const { body, switchMode } = useRecordPosition(kind, line, source, document.html);
   return (
     <section
-      className="min-w-0 overflow-clip rounded-lg border border-line bg-panel"
+      className="min-w-0 overflow-clip rounded-panel border border-line bg-panel"
       data-body={kind}
     >
       <div
-        className="flex min-h-11 flex-wrap items-center gap-2 border-b border-line bg-panel px-4 py-0.5"
+        className="flex min-h-target flex-wrap items-center gap-2 border-b border-line bg-panel px-4 py-0.5"
         data-record-head=""
       >
         <h3 className="mr-auto font-mono text-sm font-semibold" id="read-record" translate="no">
@@ -70,7 +70,7 @@ export function RecordBody({
         )}
       </div>
       {document.state === "absent" ? (
-        <p className="px-4 py-6 text-grey-ink" data-absent="">
+        <p className="px-4 py-6 text-muted" data-absent="">
           <Phrase label={l.absentRecord} values={{ record: <code>{kind}.md</code> }} />
         </p>
       ) : (
@@ -84,7 +84,7 @@ export function RecordBody({
           )}
           {document.diagnostics.length > 0 && (
             <div className="border-b border-line px-4 py-2">
-              <h4 className="text-xs font-semibold tracking-wider text-grey-ink uppercase">
+              <h4 className="text-xs font-semibold tracking-wider text-muted uppercase">
                 {l.diagnostics} · {document.diagnostics.length}
               </h4>
               <ul>
@@ -95,11 +95,11 @@ export function RecordBody({
                       search={(previous) => ({ ...previous, line: diagnostic.line })}
                       resetScroll={false}
                       id={`read-diagnostic-${i}`}
-                      className="-mx-2 flex min-h-11 items-baseline gap-2 rounded-md px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
+                      className="-mx-2 flex min-h-target items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
                       data-diagnostic={diagnostic.line}
                     >
-                      <code className="text-blue-ink">L{diagnostic.line}</code>
-                      <code className="text-grey-ink">{diagnostic.code}</code>
+                      <code className="text-accent">L{diagnostic.line}</code>
+                      <code className="text-muted">{diagnostic.code}</code>
                       <span translate="no" lang="en">
                         {diagnostic.message}
                       </span>

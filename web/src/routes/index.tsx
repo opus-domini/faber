@@ -77,7 +77,7 @@ function Specs() {
         controls={
           <>
             <p
-              className="hidden items-center gap-1 text-sm text-grey-ink desk:flex"
+              className="hidden items-center gap-1 text-sm text-muted desk:flex"
               data-read-at={dataUpdatedAt}
             >
               <Icon name="clock" />
@@ -87,7 +87,7 @@ function Specs() {
           </>
         }
       >
-        <span className="text-sm text-grey-ink" data-written="">
+        <span className="text-sm text-muted" data-written="">
           {project.name}
         </span>
       </Bar>
@@ -120,18 +120,18 @@ function Specs() {
                 }
                 placeholder={l.filterSpecs}
                 aria-label={l.filterSpecs}
-                className="min-h-11 w-full min-w-0 rounded-md border border-line bg-panel px-3 desk:w-auto desk:max-w-xl desk:flex-1"
+                className="min-h-target w-full min-w-0 rounded-control border border-line bg-panel px-3 desk:w-auto desk:max-w-xl desk:flex-1"
               />
-              <span className="text-sm text-grey-ink" aria-live="polite">
+              <span className="text-sm text-muted" aria-live="polite">
                 {fill(l.shown, { n: shown.length, total: data.specs.length })}
               </span>
             </>
           )}
         </div>
         {data.specs.length === 0 ? (
-          <div className="rounded-lg border border-line bg-panel px-4 py-3" data-empty="">
+          <div className="rounded-panel border border-line bg-panel px-4 py-3" data-empty="">
             <p>{l.noSpecs}</p>
-            <p className="mt-1 text-grey-ink">
+            <p className="mt-1 text-muted">
               <Phrase
                 label={l.noSpecsHint}
                 values={{ command: <code translate="no">faber spec new &lt;slug&gt;</code> }}
@@ -140,15 +140,15 @@ function Specs() {
           </div>
         ) : shown.length === 0 ? (
           <div
-            className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-line bg-panel px-4 py-3"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-panel border border-line bg-panel px-4 py-3"
             data-none=""
           >
-            <p className="text-grey-ink">{fill(l.noMatch, { q: search.q ?? "" })}</p>
+            <p className="text-muted">{fill(l.noMatch, { q: search.q ?? "" })}</p>
             <Link
               to="/"
               search={{}}
               replace
-              className="inline-flex min-h-11 items-center font-medium text-blue-ink hover:underline desk:min-h-0"
+              className="inline-flex min-h-target items-center font-medium text-accent hover:underline desk:min-h-0"
               id="clear-filter"
             >
               {l.clearFilter}
@@ -156,7 +156,7 @@ function Specs() {
           </div>
         ) : (
           <ul
-            className={`flex flex-col gap-y-0.5 rounded-lg border border-line bg-panel p-1.5 ${columns}`}
+            className={`flex flex-col gap-y-0.5 rounded-panel border border-line bg-panel p-1.5 ${columns}`}
           >
             {shown.map((spec) => (
               <li key={spec.id} className={shared}>
@@ -182,7 +182,7 @@ function Row({ spec }: { spec: SpecRow }) {
       to="/specs/$month/$day"
       params={{ month, day }}
       id={`spec-${spec.id}`}
-      className={`flex flex-col gap-1.5 rounded-md px-2.5 py-2.5 text-ink hover:bg-hover desk:items-center desk:gap-y-0 desk:[column-gap:normal] ${shared}`}
+      className={`flex flex-col gap-1.5 rounded-control px-2.5 py-2.5 text-ink hover:bg-hover desk:items-center desk:gap-y-0 desk:[column-gap:normal] ${shared}`}
       data-spec={spec.id}
       data-chosen={spec.id === openedSpec() ? "" : undefined}
     >
@@ -190,7 +190,7 @@ function Row({ spec }: { spec: SpecRow }) {
         <span className={`font-medium ${rowText}`} data-written="">
           {spec.title}
         </span>
-        <code className="block truncate text-sm text-grey-ink" title={spec.id}>
+        <code className="block truncate text-sm text-muted" title={spec.id}>
           {spec.id}
         </code>
       </span>
@@ -198,7 +198,7 @@ function Row({ spec }: { spec: SpecRow }) {
         <span className="sr-only">{l.records}:</span>
         {unread ? (
           <span
-            className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-grey-ink desk:col-span-4"
+            className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-muted desk:col-span-4"
             data-unread=""
           >
             <Icon name="lock" />
@@ -243,7 +243,7 @@ function Row({ spec }: { spec: SpecRow }) {
         >
           <Mark token={summary.verdict} />
           <code
-            className="min-w-0 truncate text-sm text-grey-ink desk:hidden trio:block"
+            className="min-w-0 truncate text-sm text-muted desk:hidden trio:block"
             title={summary.revision}
           >
             {shortRevision(summary.revision)}

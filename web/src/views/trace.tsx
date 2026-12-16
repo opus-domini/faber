@@ -140,7 +140,7 @@ function Criteria({
         </Segments>
       </div>
       {visible.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-grey-ink" data-none="">
+        <p className="px-4 py-3 text-sm text-muted" data-none="">
           {l.everyCriterionPasses}
         </p>
       ) : (
@@ -157,7 +157,7 @@ function Criteria({
                   state={{ fromList: true }}
                   resetScroll={false}
                   id={`trace-ac-${criterion.id}`}
-                  className="flex min-h-11 items-start gap-2.5 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-hover"
+                  className="flex min-h-target items-start gap-2.5 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
                   data-chosen={criterion === current ? (implicit ? "first" : "") : undefined}
                   data-criterion={criterion.id}
                 >
@@ -174,7 +174,7 @@ function Criteria({
                   <span className={`min-w-0 flex-1 ${rowText}`} data-written="">
                     <Inline text={criterion.text} />
                   </span>
-                  <span className="self-center text-grey-ink desk:hidden">
+                  <span className="self-center text-muted desk:hidden">
                     <Icon name="chevron-right" />
                   </span>
                 </Link>
@@ -220,7 +220,7 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
         resetScroll={false}
         id={`trace-${which}`}
         aria-label={fill(label, { id: passage.id })}
-        className="inline-flex min-h-11 items-center gap-0.5 font-mono text-sm text-blue-ink hover:underline desk:min-h-0"
+        className="inline-flex min-h-target items-center gap-0.5 font-mono text-sm text-accent hover:underline desk:min-h-0"
       >
         {which === "previous" && <Icon name="chevron-left" />}
         <span translate="no">{passage.id}</span>
@@ -228,7 +228,7 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
       </Link>
     ) : (
       visible.length > 1 && (
-        <span aria-disabled="true" className="inline-flex text-grey-ink opacity-50">
+        <span aria-disabled="true" className="inline-flex text-muted opacity-50">
           <Icon name={which === "previous" ? "chevron-left" : "chevron-right"} />
         </span>
       )
@@ -259,14 +259,14 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
       >
         <div className="@container space-y-4 px-4 py-3" data-chain={criterion.id}>
           <p
-            className="max-w-[72ch] leading-relaxed break-words"
+            className="max-w-measure leading-relaxed break-words"
             data-step="criterion"
             data-written=""
           >
             <Inline text={criterion.text} />
           </p>
           <ol
-            className="grid grid-cols-2 gap-px overflow-clip rounded-lg border border-line bg-line @2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
+            className="grid grid-cols-2 gap-px overflow-clip rounded-panel border border-line bg-line @2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
             data-steps=""
           >
             <Step title={l.stepCriterion}>
@@ -287,7 +287,7 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
                     to="/specs/$month/$day/plan"
                     params={params}
                     search={{ m: milestoneOf(check.item.id), item: check.item.id }}
-                    className="inline-flex min-h-11 items-center font-mono text-blue-ink hover:underline desk:min-h-0"
+                    className="inline-flex min-h-target items-center font-mono text-accent hover:underline desk:min-h-0"
                   >
                     {check.item.id}
                   </Link>
@@ -299,7 +299,7 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
                 {count(l, "entries", chain.entries)}
               </b>
               {chain.reopenings > 0 && (
-                <span className="text-xs text-grey-ink">
+                <span className="text-xs text-muted">
                   {count(l, "reopenings", chain.reopenings)}
                 </span>
               )}
@@ -310,10 +310,10 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
                   <Mark token={latest.result.status} />
                 </span>
               ) : (
-                <span className="text-sm text-grey-ink">{l.noJudgement}</span>
+                <span className="text-sm text-muted">{l.noJudgement}</span>
               )}
               {latest && (
-                <span className="text-xs text-grey-ink">
+                <span className="text-xs text-muted">
                   {fill(l.judgedIn, { k: chain.judgements.length, n: evaluations })}
                 </span>
               )}
@@ -323,7 +323,7 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
             <section aria-labelledby="trace-plan" className="min-w-0 space-y-3" data-step="plan">
               <Heading id="trace-plan" title={l.checkedWithEvidence} />
               {chain.checks.length === 0 ? (
-                <p className="text-sm text-grey-ink" data-no-check="">
+                <p className="text-sm text-muted" data-no-check="">
                   {l.noCheck}
                 </p>
               ) : (
@@ -345,7 +345,7 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
             >
               <Heading id="trace-reviews" title={l.stepReview} />
               {chain.judgements.length === 0 ? (
-                <p className="text-sm text-grey-ink" data-no-judgement="">
+                <p className="text-sm text-muted" data-no-judgement="">
                   {l.noJudgement}
                 </p>
               ) : (
@@ -370,7 +370,7 @@ function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }
 function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
     <li className="flex min-w-0 flex-col items-start gap-0.5 bg-sunk px-3 py-2">
-      <span className="text-xs text-grey-ink">{title}</span>
+      <span className="text-xs text-muted">{title}</span>
       {children}
     </li>
   );
@@ -397,7 +397,7 @@ function CheckCard({
   const title = plan.milestones.find((m) => m.id === milestone)?.text ?? "";
   const state = stateOf(item, plan.items, spec.summary.reopenings);
   return (
-    <article className="rounded-md border border-line" data-check={item.id}>
+    <article className="rounded-control border border-line" data-check={item.id}>
       <div className="space-y-1.5 px-3 py-2.5">
         <div className="flex items-center gap-2">
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
@@ -406,7 +406,7 @@ function CheckCard({
               params={params}
               search={{ m: milestone, item: item.id }}
               id={`trace-check-${item.id}`}
-              className="inline-flex min-h-11 items-center font-mono text-sm font-semibold text-blue-ink hover:underline desk:min-h-0"
+              className="inline-flex min-h-target items-center font-mono text-sm font-semibold text-accent hover:underline desk:min-h-0"
               translate="no"
             >
               {item.id}
@@ -415,7 +415,7 @@ function CheckCard({
           </span>
           <LineLink params={params} record="plan" line={item.line} />
         </div>
-        <p className="text-xs break-words text-grey-ink">
+        <p className="text-xs break-words text-muted">
           <code>{milestone}</code> ·{" "}
           <span data-written="">
             <Inline text={title} />
@@ -428,7 +428,7 @@ function CheckCard({
       </div>
       <div className="border-t border-line px-3 py-2.5">
         {entries.length === 0 ? (
-          <p className="text-sm text-grey-ink" data-no-entry="">
+          <p className="text-sm text-muted" data-no-entry="">
             {l.noEntryForItem}
           </p>
         ) : (
@@ -459,7 +459,7 @@ function JudgementCard({
   const { evaluation, number, result } = judgement;
   return (
     <article
-      className="space-y-1.5 rounded-md border border-line px-3 py-2.5"
+      className="space-y-1.5 rounded-control border border-line px-3 py-2.5"
       data-judgement={number}
       data-result={result.status}
     >
@@ -467,7 +467,7 @@ function JudgementCard({
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <Mark token={result.status} />
           {judgement.latest && (
-            <span className="text-sm font-semibold text-blue-ink" data-latest="">
+            <span className="text-sm font-semibold text-accent" data-latest="">
               {l.latest}
             </span>
           )}
@@ -479,7 +479,7 @@ function JudgementCard({
           id={`trace-result-${number}`}
         />
       </div>
-      <p className="flex flex-wrap items-center gap-x-2 text-sm text-grey-ink">
+      <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
         <span className="flex min-w-0 items-center gap-x-2">
           <span className="whitespace-nowrap">{fill(l.evaluation, { n: number })}</span>
           <code className="min-w-0 truncate" title={evaluation.revision}>

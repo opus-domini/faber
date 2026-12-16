@@ -106,7 +106,8 @@ function Filter({ chosen, by }: { chosen: Chosen; by: LogKey }) {
         id={id}
         activeOptions={{ exact: true }}
         aria-current={on ? "true" : undefined}
-        className={`${segment} ${n === 0 && !on ? "text-grey-ink" : ""}`}
+        className={`${segment} data-empty-choice:text-muted`}
+        data-empty-choice={n === 0 && !on ? "" : undefined}
         data-chosen={on ? "" : undefined}
         {...{ [`data-${by}`]: value ?? "all" }}
       >
@@ -119,7 +120,7 @@ function Filter({ chosen, by }: { chosen: Chosen; by: LogKey }) {
   };
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-grey-ink" id={`evidence-${by}-label`}>
+      <span className="text-sm text-muted" id={`evidence-${by}-label`}>
         {by === "phase" ? l.phase : l.action}
       </span>
       <Segments labelledBy={`evidence-${by}-label`} data={by}>
@@ -170,13 +171,13 @@ function Log({
       <Filters chosen={chosen} />
       {rows.length === 0 ? (
         <div className="space-y-2 px-4 py-3 text-sm" data-none="">
-          <p className="text-grey-ink">{l.noEntryMatch}</p>
+          <p className="text-muted">{l.noEntryMatch}</p>
           <Link
             to="/specs/$month/$day/evidence"
             params={params}
             search={evidenceAt({ entry: search.entry, phase: undefined, action: undefined })}
             resetScroll={false}
-            className="inline-flex min-h-11 items-center font-medium text-blue-ink hover:underline desk:min-h-0"
+            className="inline-flex min-h-target items-center font-medium text-accent hover:underline desk:min-h-0"
           >
             {l.showEveryEntry}
           </Link>
@@ -243,11 +244,11 @@ function Row({
       state={{ fromList: true }}
       resetScroll={false}
       id={`evidence-entry-${event.line}`}
-      className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-hover desk:col-span-full desk:grid desk:grid-cols-subgrid desk:gap-x-0"
+      className="flex min-h-target flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover desk:col-span-full desk:grid desk:grid-cols-subgrid desk:gap-x-0"
       data-chosen={chosenAs}
       data-entry={event.line}
     >
-      <code className="text-xs font-semibold text-blue-ink desk:pr-3" translate="no">
+      <code className="text-xs font-semibold text-accent desk:pr-3" translate="no">
         L{event.line}
       </code>
       <span className="flex desk:pr-3">
@@ -259,21 +260,19 @@ function Row({
         {ids.length > 0 && (
           <code translate="no">{ids.length === 1 ? ids[0] : milestoneOf(ids[0]!)}</code>
         )}
-        {ids.length > 1 && (
-          <span className="text-grey-ink"> · {count(l, "items", ids.length)}</span>
-        )}
+        {ids.length > 1 && <span className="text-muted"> · {count(l, "items", ids.length)}</span>}
       </span>
       <span className={event.phase ? "flex desk:pr-3" : "hidden desk:flex"}>
         {event.phase && <Phase phase={event.phase} />}
       </span>
       <code
-        className={`min-w-0 truncate text-xs text-grey-ink ${event.revision ? "" : "hidden desk:block"}`}
+        className={`min-w-0 truncate text-xs text-muted ${event.revision ? "" : "hidden desk:block"}`}
         title={event.revision}
       >
         {event.revision && shortRevision(event.revision)}
       </code>
       <span
-        className={`basis-full text-grey-ink desk:col-span-4 desk:col-start-2 ${rowText}`}
+        className={`basis-full text-muted desk:col-span-4 desk:col-start-2 ${rowText}`}
         data-written=""
       >
         <Inline text={event.text} />
@@ -326,13 +325,13 @@ function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 text-sm">
                 {entry.date && (
                   <>
-                    <dt className="text-grey-ink">{l.date}</dt>
+                    <dt className="text-muted">{l.date}</dt>
                     <dd translate="no">{entry.date}</dd>
                   </>
                 )}
                 {entry.phase && (
                   <>
-                    <dt className="text-grey-ink">{l.phase}</dt>
+                    <dt className="text-muted">{l.phase}</dt>
                     <dd className="flex">
                       <Phase phase={entry.phase} />
                     </dd>
@@ -340,7 +339,7 @@ function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
                 )}
                 {entry.revision && (
                   <>
-                    <dt className="text-grey-ink">{l.revision}</dt>
+                    <dt className="text-muted">{l.revision}</dt>
                     <dd>
                       <code className="text-xs break-words" data-revision={entry.revision}>
                         {entry.revision}
@@ -357,7 +356,7 @@ function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
               title={entry.action === "" ? l.asWritten : l.whatWasVerified}
             />
             <p
-              className="max-w-[72ch] leading-relaxed break-words whitespace-pre-line"
+              className="max-w-measure leading-relaxed break-words whitespace-pre-line"
               data-written=""
               data-entry-whole=""
             >
@@ -371,7 +370,7 @@ function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
               aside={entry.ids.length > 0 ? entry.ids.length : undefined}
             />
             {entry.ids.length === 0 ? (
-              <p className="text-sm text-grey-ink" data-no-items="">
+              <p className="text-sm text-muted" data-no-items="">
                 {l.namesNoItem}
               </p>
             ) : (
@@ -385,13 +384,13 @@ function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
                         params={params}
                         search={{ m: milestoneOf(id), item: id }}
                         id={`evidence-item-${id}`}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line px-2 text-sm text-ink hover:bg-hover desk:min-h-8"
+                        className="inline-flex min-h-target items-center gap-1.5 rounded-control border border-line px-2 text-sm text-ink hover:bg-hover desk:min-h-8"
                         data-entry-item={id}
                       >
                         {item && (
                           <StateIcon state={stateOf(item, plan.items, spec.summary.reopenings)} />
                         )}
-                        <code className="font-semibold text-blue-ink" title={item?.text}>
+                        <code className="font-semibold text-accent" title={item?.text}>
                           {id}
                         </code>
                         <span className="sr-only">
@@ -426,16 +425,16 @@ function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
                           : { entry: event.line, phase: undefined, action: undefined },
                       )}
                       resetScroll={false}
-                      className="-mx-2 flex min-h-11 items-start gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-hover desk:min-h-9"
+                      className="-mx-2 flex min-h-target items-start gap-2 rounded-control px-2 py-1.5 text-sm text-ink hover:bg-hover desk:min-h-9"
                       data-earlier-entry={event.line}
                     >
                       <span className="flex shrink-0">
                         <Action action={event.action} />
                       </span>
-                      <span className={`min-w-0 flex-1 text-grey-ink ${rowText}`} data-written="">
+                      <span className={`min-w-0 flex-1 text-muted ${rowText}`} data-written="">
                         <Inline text={event.text} />
                       </span>
-                      <code className="shrink-0 pt-0.5 text-xs text-blue-ink" translate="no">
+                      <code className="shrink-0 pt-0.5 text-xs text-accent" translate="no">
                         L{event.line}
                       </code>
                     </Link>

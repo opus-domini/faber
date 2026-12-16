@@ -52,7 +52,7 @@ interface Part {
   params: { month: string; day: string };
 }
 
-const row = "flex min-h-11 items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-hover";
+const row = "flex min-h-target items-center gap-3 px-4 py-2 text-sm text-ink hover:bg-hover";
 const shared = "desk:grid desk:grid-cols-subgrid desk:col-span-full";
 
 function lead(l: Labels, verdict: string) {
@@ -77,7 +77,7 @@ function Standing({ spec, params }: Part) {
   if (!latest && !pending) {
     return (
       <p
-        className={`flex items-center gap-2 rounded-lg px-4 py-2.5 ${toneClass.grey}`}
+        className={`flex items-center gap-2 rounded-panel px-4 py-2.5 ${toneClass.grey}`}
         data-standing="none"
         data-tone="grey"
       >
@@ -124,7 +124,7 @@ function Standing({ spec, params }: Part) {
                     to="/specs/$month/$day/trace"
                     params={params}
                     search={{ ac: result.id }}
-                    className="mr-2 inline-flex min-h-11 items-center gap-1 underline-offset-4 hover:underline desk:min-h-0"
+                    className="mr-2 inline-flex min-h-target items-center gap-1 underline-offset-4 hover:underline desk:min-h-0"
                     data-failing={result.id}
                   >
                     <code>{result.id}</code>
@@ -184,7 +184,7 @@ function Sentence({
   const l = useLabels();
   return (
     <div
-      className={`flex flex-wrap items-start gap-x-3 gap-y-1 rounded-lg px-4 py-2.5 ${toneClass[tone]}`}
+      className={`flex flex-wrap items-start gap-x-3 gap-y-1 rounded-panel px-4 py-2.5 ${toneClass[tone]}`}
       data-standing={data}
       data-tone={tone}
     >
@@ -197,7 +197,7 @@ function Sentence({
         params={params}
         search={{ rv: evaluation.line }}
         id={`overview-standing-${data}`}
-        className="flex min-h-11 w-full items-center pl-7 font-medium text-blue-ink desk:min-h-6 desk:w-auto desk:pl-0"
+        className="flex min-h-target w-full items-center pl-7 font-medium text-accent desk:min-h-6 desk:w-auto desk:pl-0"
       >
         {l.openTheReview}
       </Link>
@@ -233,7 +233,7 @@ function OpenFindings({ spec, params }: Part) {
                 className={row}
                 data-finding={id}
               >
-                <code className="w-20 shrink-0 text-sm text-blue-ink">{id}</code>
+                <code className="w-20 shrink-0 text-sm text-accent">{id}</code>
                 {finding && <Severity token={finding.severity} />}
                 <span className={`min-w-0 flex-1 ${rowText}`} data-written="">
                   {finding && <Inline text={finding.title} />}
@@ -279,7 +279,7 @@ function Purpose({ spec, params }: Part) {
           to="/specs/$month/$day/read/$record"
           params={params2}
           id="overview-read-requirements"
-          className="inline-flex min-h-11 items-center font-medium text-blue-ink desk:min-h-6"
+          className="inline-flex min-h-target items-center font-medium text-accent desk:min-h-6"
         >
           {l.readTheRequirements}
         </Link>
@@ -301,7 +301,7 @@ function Progress({ marked, total }: { marked: number; total: number }) {
       <span className="shrink-0 text-right text-sm whitespace-nowrap tabular-nums">
         {fill(l.itemsMarked, { marked, total })}
         {total > marked && (
-          <span className="block text-xs text-grey-ink">
+          <span className="block text-xs text-muted">
             {fill(l.openCount, { n: total - marked })}
           </span>
         )}
@@ -340,7 +340,7 @@ function Milestones({ spec, params }: Part) {
               className={`${row} ${shared}`}
               data-milestone={m.id}
             >
-              <code className="shrink-0 text-sm text-blue-ink">{m.id}</code>
+              <code className="shrink-0 text-sm text-accent">{m.id}</code>
               <span className="min-w-0 flex-1">
                 <span className="block font-medium break-words" data-written="">
                   <Inline text={titles.get(m.id) ?? ""} />
@@ -362,10 +362,10 @@ function Milestones({ spec, params }: Part) {
               params={params}
               search={{ m: "final" }}
               id="overview-final"
-              className={`${row} ${shared} bg-grey-ground/60`}
+              className={`${row} ${shared} bg-muted-ground/60`}
               data-final=""
             >
-              <span className="flex shrink-0 text-grey-ink">
+              <span className="flex shrink-0 text-muted">
                 <Icon name="list-checks" />
               </span>
               <span className="min-w-0 flex-1 font-medium">{l.finalChecks}</span>
@@ -415,13 +415,13 @@ function Records({ spec, params, readAt }: Part & { readAt: number }) {
                   <Icon name="file-text" />
                   <code className="font-semibold">{kind}.md</code>
                   {record.state !== "recognized" && <RecordState state={record.state} />}
-                  <span className="min-w-0 flex-1 text-sm text-grey-ink" data-counted="">
+                  <span className="min-w-0 flex-1 text-sm text-muted" data-counted="">
                     {countKeys
                       .filter((key) => what[key] !== undefined)
                       .map((key) => count(l, key, what[key]!))
                       .join(" · ")}
                   </span>
-                  <span className="text-xs whitespace-nowrap text-grey-ink">
+                  <span className="text-xs whitespace-nowrap text-muted">
                     {count(l, "lines", record.lines)}
                   </span>
                 </Link>
@@ -459,13 +459,13 @@ function Evaluations({ spec, params }: Part) {
                 className="col-span-full grid grid-cols-subgrid items-center gap-y-1 px-4 py-2.5 text-sm text-ink hover:bg-hover"
                 data-evaluation={i + 1}
               >
-                <span className="whitespace-nowrap text-grey-ink">
+                <span className="whitespace-nowrap text-muted">
                   {fill(l.evaluation, { n: i + 1 })}
                 </span>
                 <span className="flex">
                   <Mark token={evaluation.verdict} />
                 </span>
-                <span className="font-medium whitespace-nowrap text-blue-ink">
+                <span className="font-medium whitespace-nowrap text-accent">
                   {i === spec.summary.latest ? l.latest : ""}
                 </span>
                 <span className="col-span-full flex min-w-0 flex-wrap gap-x-3">
@@ -474,7 +474,7 @@ function Evaluations({ spec, params }: Part) {
                     {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
                     {count(l, "resolved", resolutions(evaluation))}
                   </b>
-                  <span className="text-grey-ink">
+                  <span className="text-muted">
                     {tallies.map(({ status, count: n }, j) => (
                       <span key={status}>
                         {j > 0 && " · "}
@@ -501,7 +501,7 @@ function LatestEvidence({ spec, params }: Part) {
   return (
     <Panel title={l.latestEvidence} id="overview-evidence" aside={l.newestFirst}>
       {latest.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-grey-ink">{l.noEntryYet}</p>
+        <p className="px-4 py-3 text-sm text-muted">{l.noEntryYet}</p>
       ) : (
         <>
           <ul className="divide-y divide-line">
@@ -531,9 +531,9 @@ function LatestEvidence({ spec, params }: Part) {
                         </code>
                       )}
                     </span>
-                    <code className="shrink-0 pt-0.5 text-xs text-grey-ink">L{event.line}</code>
+                    <code className="shrink-0 pt-0.5 text-xs text-muted">L{event.line}</code>
                   </span>
-                  <span className={`text-sm text-grey-ink ${rowText}`} data-written="">
+                  <span className={`text-sm text-muted ${rowText}`} data-written="">
                     <Inline text={event.text} />
                   </span>
                 </Link>
@@ -544,7 +544,7 @@ function LatestEvidence({ spec, params }: Part) {
             to="/specs/$month/$day/evidence"
             params={params}
             id="overview-all-entries"
-            className="flex min-h-11 items-center border-t border-line px-4 font-medium text-blue-ink"
+            className="flex min-h-target items-center border-t border-line px-4 font-medium text-accent"
           >
             {fill(l.allEntries, { n: events.length })}
           </Link>

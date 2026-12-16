@@ -57,13 +57,13 @@ function Later({ row, later, raised }: { row: FindingAt; later: boolean; raised:
     if (row.decision) {
       return <Mark token={row.decision.status} />;
     }
-    return raised ? <span className="text-sm text-grey-ink">{l.newHere}</span> : null;
+    return raised ? <span className="text-sm text-muted">{l.newHere}</span> : null;
   }
   if (!row.after) {
-    return <span className="text-sm text-grey-ink">{l.noLaterDecision}</span>;
+    return <span className="text-sm text-muted">{l.noLaterDecision}</span>;
   }
   return (
-    <span className="flex flex-wrap items-center gap-x-1.5 text-sm text-grey-ink">
+    <span className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
       <Phrase
         label={l.decidedIn}
         values={{
@@ -110,18 +110,18 @@ function Group({
         />
       </div>
       {rows.length === 0 ? (
-        <p className="text-sm text-grey-ink desk:col-span-full">{none}</p>
+        <p className="text-sm text-muted desk:col-span-full">{none}</p>
       ) : (
         <div
           className={`${shared} ${
             finding
-              ? "desk:overflow-clip desk:rounded-md desk:border desk:border-line"
-              : "overflow-clip rounded-md border border-line"
+              ? "desk:overflow-clip desk:rounded-control desk:border desk:border-line"
+              : "overflow-clip rounded-control border border-line"
           }`}
         >
           <div
             aria-hidden="true"
-            className={`hidden border-b border-line bg-sunk px-3 py-1.5 text-xs font-semibold text-grey-ink ${shared}`}
+            className={`hidden border-b border-line bg-sunk px-3 py-1.5 text-xs font-semibold text-muted ${shared}`}
           >
             <span>{l.finding}</span>
             <span>{l.severity}</span>
@@ -178,11 +178,11 @@ function FindingRow({
         onClick={onSelect}
         id={`review-finding-${row.id}`}
         aria-expanded={current}
-        className={`min-h-11 flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm text-ink hover:bg-hover ${current ? "hidden desk:grid" : "flex"} ${shared}`}
+        className={`min-h-target flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm text-ink hover:bg-hover ${current ? "hidden desk:grid" : "flex"} ${shared}`}
         data-chosen={current ? "" : undefined}
         data-finding={row.id}
       >
-        <code className="font-semibold text-blue-ink">{row.id}</code>
+        <code className="font-semibold text-accent">{row.id}</code>
         <span className="flex">{row.finding && <Severity token={row.finding.severity} />}</span>
         <span
           className={`w-full min-w-0 desk:w-auto ${current ? "break-words" : rowText}`}

@@ -48,7 +48,7 @@ function Frame() {
   return (
     <>
       <SpecBar spec={spec} readAt={dataUpdatedAt} />
-      <div className={`${page} px-3 pb-20 desk:pb-10`}>
+      <div className={`${page} px-3 pb-mobile-end desk:pb-content-end`}>
         <SpecLine spec={spec} />
         <Tabs spec={spec} />
         <div className="space-y-4 pt-4">

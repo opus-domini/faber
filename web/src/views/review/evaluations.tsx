@@ -33,7 +33,7 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
               search={{ rv: evaluation.line }}
               resetScroll={false}
               id={`review-rv-${evaluation.line}`}
-              className="block space-y-1 rounded-md px-2.5 py-2 text-sm text-ink hover:bg-hover"
+              className="block space-y-1 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
               data-chosen={i === chosen.index ? "" : undefined}
               data-evaluation-line={evaluation.line}
             >
@@ -43,12 +43,12 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
                   {shortRevision(evaluation.revision)}
                 </code>
                 {i === chosen.latest && (
-                  <span className="ml-auto text-xs font-semibold text-blue-ink">{l.latest}</span>
+                  <span className="ml-auto text-xs font-semibold text-accent">{l.latest}</span>
                 )}
               </span>
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Mark token={evaluation.verdict} />
-                <span className="text-xs text-grey-ink">
+                <span className="text-xs text-muted">
                   {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
                   {count(l, "resolved", resolutions(evaluation))}
                 </span>
@@ -67,7 +67,7 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
 export function useArrows(chosen: Chosen, place: "selector" | "head") {
   const l = useLabels();
   const { evaluations, params, index } = chosen;
-  const size = place === "selector" ? "size-11" : "size-8";
+  const size = place === "selector" ? "size-target" : "size-8";
   const arrow = (to: Evaluation | undefined, label: string, which: "previous" | "next") => {
     const icon = which === "previous" ? "chevron-left" : "chevron-right";
     return to ? (
@@ -79,14 +79,14 @@ export function useArrows(chosen: Chosen, place: "selector" | "head") {
         id={place === "selector" ? `review-${which}` : `review-head-${which}`}
         aria-label={label}
         title={label}
-        className={`flex ${size} shrink-0 items-center justify-center rounded-md border border-line hover:bg-hover`}
+        className={`flex ${size} shrink-0 items-center justify-center rounded-control border border-line hover:bg-hover`}
       >
         <Icon name={icon} />
       </Link>
     ) : (
       <span
         aria-disabled="true"
-        className={`flex ${size} shrink-0 items-center justify-center rounded-md border border-line text-grey-ink opacity-50`}
+        className={`flex ${size} shrink-0 items-center justify-center rounded-control border border-line text-muted opacity-50`}
       >
         <Icon name={icon} />
       </span>
@@ -110,12 +110,12 @@ export function Selector({ chosen }: { chosen: Chosen }) {
   const arrows = useArrows(chosen, "selector");
   return (
     <div
-      className={`${finding ? "hidden" : "flex"} items-center gap-2 rounded-lg border border-line bg-panel p-2 desk:hidden`}
+      className={`${finding ? "hidden" : "flex"} items-center gap-2 rounded-panel border border-line bg-panel p-2 desk:hidden`}
       data-selector=""
     >
       {arrows?.previous}
       <div className="min-w-0 flex-1 space-y-1 px-1">
-        <span className="block text-xs text-grey-ink">
+        <span className="block text-xs text-muted">
           {fill(l.evaluationPlace, { n: index + 1, total: evaluations.length })}
         </span>
         <code className="block truncate text-sm font-semibold" title={evaluation.revision}>

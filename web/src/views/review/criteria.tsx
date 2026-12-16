@@ -29,14 +29,14 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
         aside={count(l, "results", evaluation.results.length)}
       />
       {evaluation.results.length === 0 ? (
-        <p className="text-sm text-grey-ink">{l.noResults}</p>
+        <p className="text-sm text-muted">{l.noResults}</p>
       ) : (
         <>
           <ul className="flex flex-wrap gap-2" data-tallies="">
             {results.tallies.map((tally) => (
               <li
                 key={tally.status}
-                className={`flex items-center gap-2 rounded-md px-3 py-2 ${toneClass[lookOf(tally.status).tone]}`}
+                className={`flex items-center gap-2 rounded-control px-3 py-2 ${toneClass[lookOf(tally.status).tone]}`}
                 data-tally={tally.status}
               >
                 <Icon name={lookOf(tally.status).icon} />
@@ -47,7 +47,7 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
               </li>
             ))}
           </ul>
-          <div className="overflow-clip rounded-md border border-line desk:grid desk:grid-cols-[auto_auto_minmax(0,1fr)_auto] desk:gap-x-3">
+          <div className="overflow-clip rounded-control border border-line desk:grid desk:grid-cols-[auto_auto_minmax(0,1fr)_auto] desk:gap-x-3">
             <ul className={sharedResults} data-not-passing="">
               {results.notPassing.map((result) => (
                 <ResultRow key={result.id} params={params} result={result} />
@@ -60,7 +60,7 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
                   onClick={() => setPasses(!passes)}
                   aria-expanded={passes}
                   id="review-passes"
-                  className={`flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold text-blue-ink hover:bg-hover desk:col-span-full ${results.notPassing.length > 0 ? "border-t border-line" : ""}`}
+                  className={`flex min-h-target w-full items-center gap-2 px-3 text-left text-sm font-semibold text-accent hover:bg-hover desk:col-span-full ${results.notPassing.length > 0 ? "border-t border-line" : ""}`}
                   data-row=""
                 >
                   {passes ? l.hidePasses : fill(l.showPasses, { n: results.passes.length })}

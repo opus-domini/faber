@@ -73,7 +73,7 @@ export default defineConfig({
     setupFiles: ["src/test-setup.ts"],
     // The test of contrast reads the palette from the sheet as written. Any
     // other sheet is empty in the tests, as Vitest makes it.
-    css: { include: [/\/src\/styles\.css/] },
+    css: { include: [/\/src\/styles\/tokens\.css/] },
     coverage: {
       provider: "v8",
       reportsDirectory: "../.work/tmp/web-coverage",

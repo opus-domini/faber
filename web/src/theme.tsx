@@ -43,7 +43,7 @@ export function Theme() {
       <button
         type="button"
         popoverTarget="theme-menu"
-        className="theme-anchor flex size-11 items-center justify-center rounded-md hover:bg-hover"
+        className="theme-anchor flex size-target items-center justify-center rounded-control hover:bg-hover"
         aria-label={l.theme}
         title={l.theme}
       >
@@ -52,14 +52,14 @@ export function Theme() {
       <div
         id="theme-menu"
         popover="auto"
-        className="rounded-md border border-line bg-panel p-1 text-ink shadow-lg"
+        className="rounded-control border border-line bg-panel p-1 text-ink shadow-lg"
       >
         <fieldset>
           <legend className="sr-only">{l.theme}</legend>
           {(["system", "light", "dark"] as const).map((option) => (
             <label
               key={option}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue-ink"
+              className="flex min-h-target cursor-pointer items-center gap-2 rounded-chip px-3 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus"
               data-chosen={choice === option ? "" : undefined}
             >
               <input

@@ -22,9 +22,8 @@ export function Read() {
   useTitle(`${kind}.md`, l.read, spec.title);
   const missingLine =
     search.line !== undefined && search.line > document.lines ? search.line : undefined;
-  // A line past the end of the record chooses nothing: the notice says so,
-  // and no block stands for it.
-  const line = missingLine ? undefined : search.line;
+  // A line past the end of the record leaves every block unselected.
+  const line = missingLine === undefined ? search.line : undefined;
   return (
     <main className="space-y-4">
       <h2 id="view-title" tabIndex={-1} className="sr-only">
@@ -36,7 +35,7 @@ export function Read() {
           <Phrase label={l.noRecord} values={{ name: <code>{record}</code> }} />
         </Notice>
       )}
-      {missingLine && document.state !== "absent" && (
+      {missingLine !== undefined && document.state !== "absent" && (
         <Notice data="missing">
           <Phrase label={l.noLine} values={{ record: <code>{kind}.md</code>, line: missingLine }} />
         </Notice>

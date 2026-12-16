@@ -1,0 +1,47 @@
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+    /* Keep a focused control clear of the sticky tabs. */
+    scroll-padding-block: var(--spacing-content) 0.5rem;
+
+    @variant max-desk {
+      scroll-padding-block: 0.5rem calc(var(--spacing-mobile-tabs) + 1rem);
+    }
+  }
+
+  a {
+    color: var(--color-accent);
+  }
+
+  :focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-width);
+  }
+
+  /* Draw inside the controls at the edge of the window. */
+  header :focus-visible,
+  [data-view]:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
