@@ -741,6 +741,24 @@ describe("the addresses", () => {
 });
 
 describe("a reading that fails", () => {
+  it("reads a spec whose first reading failed again when the window gets the attention back", async () => {
+    const spec = goldens.expire;
+    const { app } = open(at(spec), spec, { [`/api/specs/${spec.id}`]: down });
+    await waitFor(() =>
+      expect(text('[data-notice="failure"]')).toBe(
+        "The server does not answer. Run faber ui again, then read again.",
+      ),
+    );
+    expect(one("#read-again").getAttribute("aria-label")).toBe("Read again");
+    serve({ "/api/project": english, [`/api/specs/${spec.id}`]: spec });
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await drawn();
+    expect(document.querySelector('[data-notice="failure"]')).toBeNull();
+    expect(app.router.state.location.pathname).toBe(at(spec));
+  });
+
   it("keeps the view, the facts and the time, says that the server does not answer, and goes when a reading succeeds", async () => {
     const spec = goldens.expire;
     const { app } = open(at(spec), spec);

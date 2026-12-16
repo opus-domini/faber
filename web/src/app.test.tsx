@@ -149,11 +149,26 @@ describe("the list of specs", () => {
     expect(rows()).toEqual(listed.map((spec) => spec.id));
   });
 
-  it("says that the server does not answer when it never did, and names faber ui", async () => {
+  it("says that the server does not answer when it never did, names faber ui, and reads again by its control", async () => {
     open("/", { "/api/project": down });
     expect(
       await screen.findByText("The server does not answer. Run faber ui again, then read again."),
     ).toBeDefined();
+    serve({ "/api/project": project, "/api/specs": { specs: listed } });
+    fireEvent.click(screen.getByRole("button", { name: "Read again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Specs" })).toBeDefined();
+    expect(rows()).toEqual(listed.map((spec) => spec.id));
+  });
+
+  it("reads the list again by its control when its first reading failed", async () => {
+    open("/", { "/api/specs": down });
+    expect(await notice("failure")).toBe(
+      "The server does not answer. Run faber ui again, then read again.",
+    );
+    serve({ "/api/project": project, "/api/specs": { specs: listed } });
+    fireEvent.click(screen.getByRole("button", { name: "Read again" }));
+    await waitFor(() => expect(document.querySelector("[data-notice]")).toBeNull());
+    expect(rows()).toEqual(listed.map((spec) => spec.id));
   });
 
   it("gives the message of the inspection when the project could not be read", async () => {
