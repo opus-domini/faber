@@ -155,7 +155,7 @@ function Specs() {
           </div>
         ) : (
           <ul
-            className={`divide-y divide-line overflow-clip rounded-lg border border-line bg-panel ${columns}`}
+            className={`flex flex-col gap-y-0.5 rounded-lg border border-line bg-panel p-1.5 ${columns}`}
           >
             {shown.map((spec) => (
               <li key={spec.id} className={shared}>
@@ -181,7 +181,7 @@ function Row({ spec }: { spec: SpecRow }) {
       to="/specs/$month/$day"
       params={{ month, day }}
       id={`spec-${spec.id}`}
-      className={`flex flex-col gap-1.5 px-4 py-2.5 text-ink hover:bg-hover desk:items-center desk:gap-y-0 desk:[column-gap:normal] ${shared}`}
+      className={`flex flex-col gap-1.5 rounded-md px-2.5 py-2.5 text-ink hover:bg-hover desk:items-center desk:gap-y-0 desk:[column-gap:normal] ${shared}`}
       data-spec={spec.id}
       data-chosen={spec.id === openedSpec() ? "" : undefined}
     >
