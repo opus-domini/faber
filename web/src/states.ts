@@ -67,17 +67,17 @@ export const item = {
 
 // The classes of each tone: the ink and its ground.
 export const toneClass: Record<Tone, string> = {
-  green: "text-green-ink bg-green-ground",
-  amber: "text-amber-ink bg-amber-ground",
-  red: "text-red-ink bg-red-ground",
-  grey: "text-grey-ink bg-grey-ground",
+  green: "text-success bg-success-ground",
+  amber: "text-warning bg-warning-ground",
+  red: "text-danger bg-danger-ground",
+  grey: "text-muted bg-muted-ground",
 };
 
 // inkClass is the ink of a tone alone, for a state drawn on the ground of its
 // row.
 export const inkClass: Record<Tone, string> = {
-  green: "text-green-ink",
-  amber: "text-amber-ink",
-  red: "text-red-ink",
-  grey: "text-grey-ink",
+  green: "text-success",
+  amber: "text-warning",
+  red: "text-danger",
+  grey: "text-muted",
 };

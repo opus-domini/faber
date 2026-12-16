@@ -55,7 +55,7 @@ export function Review() {
                 params={params}
                 search={{ rv: raised.line, finding: elsewhere }}
                 id="review-raised"
-                className="inline-flex min-h-11 items-center font-medium text-blue-ink underline-offset-4 hover:underline desk:min-h-0"
+                className="inline-flex min-h-target items-center font-medium text-accent underline-offset-4 hover:underline desk:min-h-0"
               >
                 {fill(l.openAtRaised, { n: raised.number })}
               </Link>

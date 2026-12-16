@@ -45,7 +45,7 @@ export function FindingDetail({
       >
         {fill(l.evaluation, { n: index + 1 })}
       </BackRow>
-      <div className="space-y-4 rounded-lg border border-line bg-panel px-4 py-3 desk:col-span-full desk:rounded-none desk:border-0 desk:border-t desk:bg-sunk desk:px-3">
+      <div className="space-y-4 rounded-panel border border-line bg-panel px-4 py-3 desk:col-span-full desk:rounded-none desk:border-0 desk:border-t desk:bg-sunk desk:px-3">
         <div className="flex flex-wrap items-center gap-2 desk:hidden">
           <code className="font-semibold">{row.id}</code>
           {finding && <Severity token={finding.severity} />}
@@ -67,14 +67,14 @@ export function FindingDetail({
               </span>
             </div>
             <div
-              className="record max-w-[72ch] text-sm/[1.65]"
+              className="record max-w-measure text-sm/record"
               data-written=""
               data-passage=""
               dangerouslySetInnerHTML={{ __html: finding.passage.html }}
             />
           </section>
         ) : (
-          <p className="text-sm text-grey-ink">
+          <p className="text-sm text-muted">
             <Phrase label={l.undescribed} values={{ id: <code>{row.id}</code> }} />
           </p>
         )}
@@ -128,7 +128,7 @@ function DecisionPart({
         </span>
       </div>
       {decision.text && (
-        <p className="max-w-[72ch] text-sm/[1.65] break-words" data-written="">
+        <p className="max-w-measure text-sm/record break-words" data-written="">
           <Inline text={decision.text} />
         </p>
       )}

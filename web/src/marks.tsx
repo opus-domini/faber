@@ -66,7 +66,7 @@ export function StateChip({ state }: { state: ItemState }) {
   const look = looks[state];
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${toneClass[look.tone]}`}
+      className={`inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${toneClass[look.tone]}`}
       data-item-state={state}
     >
       <Icon name={look.icon} />
@@ -78,7 +78,7 @@ export function StateChip({ state }: { state: ItemState }) {
 export function CriterionChip({ id }: { id: string }) {
   return (
     <code
-      className="shrink-0 rounded bg-blue-ground px-1.5 py-0.5 text-xs whitespace-nowrap text-blue-ink"
+      className="shrink-0 rounded-chip bg-selected px-1.5 py-0.5 text-xs whitespace-nowrap text-accent"
       translate="no"
       data-criterion-chip=""
     >
@@ -91,7 +91,7 @@ export function CriterionChip({ id }: { id: string }) {
 export function Phase({ phase }: { phase: string }) {
   return (
     <code
-      className="shrink-0 rounded bg-code px-1.5 py-0.5 text-xs whitespace-nowrap"
+      className="shrink-0 rounded-chip bg-code px-1.5 py-0.5 text-xs whitespace-nowrap"
       translate="no"
       data-phase-chip=""
     >
@@ -108,7 +108,7 @@ export function ReopenedChip({ n }: { n: number }) {
   const l = useLabels();
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${toneClass.amber}`}
+      className={`inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${toneClass.amber}`}
       data-reopened={n}
     >
       <Icon name="rotate-ccw" />
@@ -126,7 +126,7 @@ export function Action({ action }: { action: string }) {
   }
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${toneClass.grey}`}
+      className={`inline-flex items-center gap-1 rounded-chip px-1.5 py-0.5 text-sm font-medium whitespace-nowrap ${toneClass.grey}`}
       data-tone="grey"
       data-no-action=""
     >

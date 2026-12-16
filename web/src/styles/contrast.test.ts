@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
-import sheet from "./styles.css?raw";
+import sheet from "./tokens.css?raw";
 
-// The palette as styles.css declares it, each color once with light-dark().
+// Read both schemes and resolve each role against the palette it uses.
 function palette(): Record<string, [string, string]> {
   const colors: Record<string, [string, string]> = {};
   for (const [, name, light, dark] of sheet.matchAll(
     /--color-([\w-]+):\s*light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/gi,
   )) {
     colors[name!] = [light!, dark!];
+  }
+  for (const [, role, color] of sheet.matchAll(/--color-([\w-]+):\s*var\(--color-([\w-]+)\)/g)) {
+    const pair = colors[color!];
+    if (pair) colors[role!] = pair;
   }
   return colors;
 }
@@ -26,25 +30,21 @@ function ratio(a: string, b: string): number {
   return (x! + 0.05) / (y! + 0.05);
 }
 
-const tones = ["green", "amber", "red", "grey"];
-const neutral = ["page", "panel", "sunk"];
+const tones = ["success", "warning", "danger", "muted"];
+const surfaces = ["page", "panel", "sunk", "hover", "selected"];
+const grounds = [...surfaces, ...tones.map((tone) => `${tone}-ground`)];
 
-// Each ink with the grounds it is drawn on: the neutral ink and the blue of
-// links and selections on the neutral grounds and the selected one, and each
-// tone on its own ground, the neutral ones and the selected one.
-const pairs: [string, string][] = [
-  ...[...neutral, "blue-ground"].map((ground): [string, string] => ["ink", ground]),
-  ...[...neutral, "blue-ground"].map((ground): [string, string] => ["blue-ink", ground]),
-  ...tones.flatMap((tone) =>
-    [`${tone}-ground`, ...neutral, "blue-ground"].map((ground): [string, string] => [
-      `${tone}-ink`,
-      ground,
-    ]),
-  ),
+function on(ink: string, backgrounds: string[]): [string, string][] {
+  return backgrounds.map((background) => [ink, background]);
+}
+
+// Links can also appear inside a notice on a colored ground.
+const pairs = [
+  ...on("ink", surfaces),
+  ...on("accent", grounds),
+  ...tones.flatMap((tone) => on(tone, [...surfaces, `${tone}-ground`])),
 ];
-
-// The ring of the focus is the blue ink, around a control on any ground.
-const rings = [...neutral, "blue-ground", ...tones.map((tone) => `${tone}-ground`)];
+const rings = on("focus", grounds);
 
 function below(minimum: number, list: [string, string][]): string[] {
   const colors = palette();
@@ -62,7 +62,7 @@ function below(minimum: number, list: [string, string][]): string[] {
 describe("the palette", () => {
   it("declares every color each pair needs, in both themes", () => {
     const colors = palette();
-    const named = new Set([...pairs.flat(), ...rings]);
+    const named = new Set([...pairs, ...rings].flat());
     expect([...named].filter((name) => !colors[name])).toEqual([]);
   });
 
@@ -71,12 +71,7 @@ describe("the palette", () => {
   });
 
   it("gives the ring of the focus 3 to 1 or more against what surrounds it", () => {
-    expect(
-      below(
-        3,
-        rings.map((ground): [string, string] => ["blue-ink", ground]),
-      ),
-    ).toEqual([]);
+    expect(below(3, rings)).toEqual([]);
   });
 
   it("measures as WCAG does", () => {

@@ -52,9 +52,12 @@ export function RecordNavigation({
   );
   return (
     <aside className={`min-w-0 space-y-4 ${pinned}`}>
-      <nav aria-label={l.records} className="overflow-clip rounded-lg border border-line bg-panel">
+      <nav
+        aria-label={l.records}
+        className="overflow-clip rounded-panel border border-line bg-panel"
+      >
         <h3
-          className="hidden min-h-11 items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-grey-ink uppercase desk:flex"
+          className="hidden min-h-target items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-muted uppercase desk:flex"
           data-head=""
         >
           {l.records}
@@ -69,7 +72,7 @@ export function RecordNavigation({
                   to="/specs/$month/$day/read/$record"
                   params={{ ...params, record: each }}
                   id={`read-record-${each}`}
-                  className="flex min-h-11 items-center gap-2 rounded-md px-2.5 text-sm text-ink hover:bg-hover desk:min-h-9"
+                  className="flex min-h-target items-center gap-2 rounded-control px-2.5 text-sm text-ink hover:bg-hover desk:min-h-9"
                   data-chosen={each === kind ? "" : undefined}
                   aria-current={each === kind ? "page" : undefined}
                   data-read-record={each}
@@ -78,7 +81,7 @@ export function RecordNavigation({
                   <code className="min-w-0 truncate font-semibold" title={`${each}.md`}>
                     {each}.md
                   </code>
-                  <span className="ml-auto pl-2 text-xs whitespace-nowrap text-grey-ink">
+                  <span className="ml-auto pl-2 text-xs whitespace-nowrap text-muted">
                     {other.state === "absent" ? (
                       <RecordState state={other.state} ground={false} />
                     ) : (
@@ -93,18 +96,18 @@ export function RecordNavigation({
       </nav>
       {outline.length > 0 && (
         <>
-          <details className="rounded-lg border border-line bg-panel desk:hidden">
-            <summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-semibold">
+          <details className="rounded-panel border border-line bg-panel desk:hidden">
+            <summary className="flex min-h-target cursor-pointer items-center px-4 text-sm font-semibold">
               {l.sections} · {outline.length}
             </summary>
             <Outline outline={outline} current={current} place="phone" />
           </details>
           <nav
             aria-label={l.sections}
-            className="hidden overflow-clip rounded-lg border border-line bg-panel desk:block"
+            className="hidden overflow-clip rounded-panel border border-line bg-panel desk:block"
           >
             <h3
-              className="flex min-h-11 items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-grey-ink uppercase"
+              className="flex min-h-target items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-muted uppercase"
               data-head=""
             >
               {l.sections}
@@ -136,7 +139,7 @@ function Outline({
             search={(previous) => ({ ...previous, line: heading.line })}
             resetScroll={false}
             id={`outline-${place}-${heading.line}`}
-            className={`flex min-h-11 items-baseline gap-2 rounded-md px-2.5 py-1.5 text-sm text-ink hover:bg-hover desk:min-h-9 ${heading.level === 3 ? "pl-6 text-grey-ink" : ""}`}
+            className={`flex min-h-target items-baseline gap-2 rounded-control px-2.5 py-1.5 text-sm hover:bg-hover desk:min-h-9 ${heading.level === 3 ? "pl-6 text-muted" : "text-ink"}`}
             data-chosen={heading === current ? "" : undefined}
             data-outline-level={heading.level}
             data-outline-line={heading.line}
@@ -144,7 +147,7 @@ function Outline({
             <span className="min-w-0 flex-1" data-written="">
               {heading.text}
             </span>
-            <code className="shrink-0 text-xs text-grey-ink">L{heading.line}</code>
+            <code className="shrink-0 text-xs text-muted">L{heading.line}</code>
           </Link>
         </li>
       ))}

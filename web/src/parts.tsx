@@ -26,7 +26,7 @@ export function Mark({
 }) {
   return (
     <span
-      className={`inline-flex items-baseline gap-1 font-medium whitespace-nowrap ${ground ? `rounded px-1.5 py-0.5 text-sm ${toneClass[look.tone]}` : inkClass[look.tone]}`}
+      className={`inline-flex items-baseline gap-1 font-medium whitespace-nowrap ${ground ? `rounded-chip px-1.5 py-0.5 text-sm ${toneClass[look.tone]}` : inkClass[look.tone]}`}
       data-tone={look.tone}
       data-icon-of={look.icon}
       data-grounded={ground ? "" : undefined}
@@ -59,7 +59,7 @@ export function Notice({
   return (
     <div
       role="status"
-      className={`flex items-start gap-2 rounded-lg px-4 py-2.5 ${toneClass[tone]}`}
+      className={`flex items-start gap-2 rounded-panel px-4 py-2.5 ${toneClass[tone]}`}
       data-notice={data}
       data-tone={tone}
     >
@@ -191,7 +191,7 @@ export function Brand() {
       to="/"
       search={listSearch}
       aria-label={l.brand}
-      className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 px-1 font-semibold tracking-wide text-ink uppercase"
+      className="flex min-h-target min-w-target shrink-0 items-center justify-center gap-2 px-1 font-semibold tracking-wide text-ink uppercase"
     >
       <Logo />
       <span className="hidden desk:inline">{l.brand}</span>
@@ -218,7 +218,7 @@ export function Inline({ text }: { text: string }) {
         span.code ? (
           <code
             key={i}
-            className="rounded bg-code px-1 text-[0.875em] box-decoration-clone [overflow-wrap:anywhere]"
+            className="rounded-chip bg-code px-1 text-inline-code box-decoration-clone [overflow-wrap:anywhere]"
           >
             {pieces(span.text).map((piece, j, all) =>
               piece.startsWith(" ") ? (
@@ -277,14 +277,13 @@ export function Phrase({ label, values }: { label: string; values: Record<string
 // page is the frame of a page on a desk. The bar and the content of the list
 // and of a spec share one width and one gutter, so the brand and the controls
 // stand in the same place on every page.
-export const page = "mx-auto w-full max-w-[1440px] desk:px-8";
+export const page = "mx-auto w-full max-w-page desk:px-8";
 
 // pinned is a column that stays under the tabs while the page scrolls, and
 // scrolls on its own when it is taller than the room there, its heads at its
 // top. The room ends where the page leaves its margin under the views, so at
 // the end of the page the column never slides under the tabs.
-export const pinned =
-  "pinned desk:sticky desk:top-14 desk:max-h-[calc(100dvh-6rem)] desk:overflow-y-auto";
+export const pinned = "pinned desk:sticky desk:top-content desk:max-h-column desk:overflow-y-auto";
 
 // DetailColumn holds the detail beside a list on a desk: it stays under the
 // tabs, scrolls on its own, and starts each choice at its top. A detail that
@@ -363,7 +362,7 @@ export function ClampToggle({
       type="button"
       onClick={clamp.toggle}
       aria-expanded={clamp.whole}
-      className="min-h-11 rounded-md border border-line px-2 text-xs font-medium text-blue-ink hover:bg-hover desk:min-h-7"
+      className="min-h-target rounded-control border border-line px-2 text-xs font-medium text-accent hover:bg-hover desk:min-h-7"
     >
       {clamp.whole ? l.showLess : more}
     </button>
@@ -381,7 +380,7 @@ export function Panel({
   children,
   id,
   head = "flex",
-  frame = "overflow-clip rounded-lg border border-line bg-panel",
+  frame = "overflow-clip rounded-panel border border-line bg-panel",
 }: {
   title: ReactNode;
   subject?: string | undefined;
@@ -398,7 +397,7 @@ export function Panel({
   return (
     <section className={frame} aria-labelledby={id} data-panel={id}>
       <div
-        className={`${head} min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-panel px-4 py-2`}
+        className={`${head} min-h-target flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-panel px-4 py-2`}
         data-head=""
       >
         <h3
@@ -406,7 +405,7 @@ export function Panel({
           className={`flex min-w-0 items-baseline gap-2 ${subject ? "flex-[1_1_0%]" : "flex-auto"}`}
         >
           <span
-            className={`${subject ? "shrink-0" : "min-w-0 break-words"} text-xs font-semibold tracking-wider text-grey-ink uppercase`}
+            className={`${subject ? "shrink-0" : "min-w-0 break-words"} text-xs font-semibold tracking-wider text-muted uppercase`}
           >
             {title}
           </span>
@@ -420,7 +419,7 @@ export function Panel({
             </span>
           )}
         </h3>
-        {aside && <span className="shrink-0 text-xs text-grey-ink">{aside}</span>}
+        {aside && <span className="shrink-0 text-xs text-muted">{aside}</span>}
       </div>
       {children}
     </section>
@@ -434,7 +433,7 @@ export function Heading({ id, title, aside }: { id?: string; title: string; asid
       <h4 id={id} className="text-sm font-semibold">
         {title}
       </h4>
-      {aside !== undefined && <span className="text-sm text-grey-ink">{aside}</span>}
+      {aside !== undefined && <span className="text-sm text-muted">{aside}</span>}
     </div>
   );
 }
@@ -446,7 +445,7 @@ export const filterBar =
   "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2";
 
 export const segment =
-  "flex min-h-11 items-center gap-1.5 rounded px-3 text-sm font-medium whitespace-nowrap text-ink hover:bg-panel desk:min-h-8";
+  "flex min-h-target items-center gap-1.5 rounded-chip px-3 text-sm font-medium whitespace-nowrap text-ink hover:bg-panel desk:min-h-8";
 
 export function Segments({
   label,
@@ -464,7 +463,7 @@ export function Segments({
       role="group"
       aria-label={label}
       aria-labelledby={labelledBy}
-      className="inline-flex flex-wrap gap-0.5 rounded-md border border-line bg-sunk p-0.5"
+      className="inline-flex flex-wrap gap-0.5 rounded-control border border-line bg-sunk p-0.5"
       data-segments={data}
     >
       {children}
@@ -496,7 +495,7 @@ export function LineLink({
       search={{ line }}
       id={id}
       {...data}
-      className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-end font-mono text-xs whitespace-nowrap text-blue-ink hover:underline desk:min-h-0 desk:min-w-0"
+      className="inline-flex min-h-target min-w-target shrink-0 items-center justify-end font-mono text-xs whitespace-nowrap text-accent hover:underline desk:min-h-0 desk:min-w-0"
       translate="no"
     >
       {bare ? `L${line}` : `${record}.md L${line}`}
@@ -507,7 +506,7 @@ export function LineLink({
 // Bar is the bar of a page: the brand, what the page shows, and its controls.
 export function Bar({ children, controls }: { children?: ReactNode; controls?: ReactNode }) {
   return (
-    <header className="flex min-h-12 border-b border-line bg-panel desk:h-12">
+    <header className="flex min-h-header border-b border-line bg-panel desk:h-header">
       <div className={`${page} flex items-center gap-3 px-3`}>
         <Brand />
         <div className="min-w-0 flex-1">{children}</div>
@@ -555,7 +554,7 @@ export function ReadAgain({ label, failed = false }: { label: string; failed?: b
       aria-label={label}
       title={label}
       aria-busy={fetching}
-      className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-hover aria-busy:opacity-60"
+      className="flex size-target shrink-0 items-center justify-center rounded-control text-ink hover:bg-hover aria-busy:opacity-60"
       id="read-again"
     >
       <Icon name="refresh-cw" />

@@ -32,13 +32,13 @@ export function BackRow({
         onClick={() => (fromList ? router.history.back() : toList())}
         id={id}
         aria-label={label}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-md px-1 text-left font-semibold text-blue-ink hover:bg-hover"
+        className="flex min-h-target min-w-0 flex-1 items-center gap-1 rounded-control px-1 text-left font-semibold text-accent hover:bg-hover"
       >
         <Icon name="chevron-left" />
         {children}
       </button>
       {place && (
-        <span className="shrink-0 text-sm text-grey-ink" data-place={place.index}>
+        <span className="shrink-0 text-sm text-muted" data-place={place.index}>
           {place.text}
         </span>
       )}

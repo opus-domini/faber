@@ -1,0 +1,75 @@
+/* Each color has a light and a dark value. The page sets color-scheme from
+   the system or the reader's preference before React mounts. */
+@theme {
+  --color-page: light-dark(#f3f6fa, #0c121d);
+  --color-panel: light-dark(#ffffff, #141f30);
+  --color-sunk: light-dark(#eef2f7, #101a29);
+  --color-line: light-dark(#d5dde8, #2b3d55);
+  --color-ink: light-dark(#14233a, #ebf1fb);
+
+  --color-green-ink: light-dark(#0b6e5f, #5fe0c6);
+  --color-green-ground: light-dark(#e2f3ef, #12332f);
+  --color-amber-ink: light-dark(#8a4b00, #ffc06b);
+  --color-amber-ground: light-dark(#fbefdc, #3a2b12);
+  --color-red-ink: light-dark(#a8261d, #ffa095);
+  --color-red-ground: light-dark(#fbe7e4, #3f1d1a);
+  --color-grey-ink: light-dark(#40536b, #b3c2d6);
+  --color-grey-ground: light-dark(#e9eef5, #1c2a3e);
+  --color-blue-ink: light-dark(#0a5cad, #8cc4ff);
+  --color-blue-ground: light-dark(#e3effc, #1b3a5c);
+
+  /* A code span darkens whatever ground holds it, a panel, a sunk box or a
+     selection, so its chip is seen on each. */
+  --color-code: light-dark(rgb(64 88 120 / 0.13), rgb(170 195 230 / 0.15));
+
+  /* The ground under the pointer: a row of a list lifts from its panel in
+     both themes. */
+  --color-hover: light-dark(#eef2f7, #22324a);
+
+  /* The shade at the edge of a box that scrolls sideways. */
+  --color-shade: light-dark(rgb(15 23 42 / 0.16), rgb(0 0 0 / 0.55));
+
+  /* The first two widths belong to the viewport. The Plan only gains its
+     third column when the space inside the page gutters can hold it. */
+  --breakpoint-desk: 761px;
+  --breakpoint-trio: 1160px;
+  --container-plan: 69.5rem;
+  --container-page: 1440px;
+  --container-measure: 72ch;
+
+  --text-tab: 11px;
+  --leading-title: 18px;
+  --leading-record: 1.65;
+  --text-inline-code: 0.875em;
+  --text-source: 0.8125rem;
+
+  /* Desk tabs use the same 44 px target as controls. Pinned columns leave
+     room for the tabs above and the page padding below. */
+  --spacing-target: 2.75rem;
+  --spacing-header: 3rem;
+  --spacing-content: calc(var(--spacing-target) + 0.75rem);
+  --spacing-content-end: 2.5rem;
+  --spacing-column: calc(100dvh - var(--spacing-content) - var(--spacing-content-end));
+  --spacing-mobile-tabs: 3.5rem;
+  --spacing-mobile-end: calc(var(--spacing-mobile-tabs) + 1.5rem);
+  --focus-width: 2px;
+}
+
+/* Components use roles. Only the palette above decides their colors. */
+@theme inline {
+  --color-accent: var(--color-blue-ink);
+  --color-focus: var(--color-blue-ink);
+  --color-selected: var(--color-blue-ground);
+  --color-success: var(--color-green-ink);
+  --color-success-ground: var(--color-green-ground);
+  --color-warning: var(--color-amber-ink);
+  --color-warning-ground: var(--color-amber-ground);
+  --color-danger: var(--color-red-ink);
+  --color-danger-ground: var(--color-red-ground);
+  --color-muted: var(--color-grey-ink);
+  --color-muted-ground: var(--color-grey-ground);
+
+  --radius-chip: var(--radius-sm);
+  --radius-control: var(--radius-md);
+  --radius-panel: var(--radius-lg);
+}
