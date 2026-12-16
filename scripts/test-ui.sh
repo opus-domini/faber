@@ -300,7 +300,7 @@ overview() {
 
 # ground_is <selector> <tone> <reason>: the element has the tone and its ground.
 ground_is() {
-	check "(el => { const probe = document.createElement('div'); probe.className = 'bg-$2-ground'; document.body.append(probe); const ground = getComputedStyle(probe).backgroundColor; probe.remove(); return el.dataset.tone === '$2' && getComputedStyle(el).backgroundColor === ground; })(document.querySelector('$1'))" "$3"
+	check "(el => { const probe = document.createElement('div'); probe.style.backgroundColor = 'var(--color-$2-ground)'; document.body.append(probe); const ground = getComputedStyle(probe).backgroundColor; probe.remove(); return ground !== 'rgba(0, 0, 0, 0)' && el.dataset.tone === '$2' && getComputedStyle(el).backgroundColor === ground; })(document.querySelector('$1'))" "$3"
 }
 
 # AC-14: the sentence of the latest completed evaluation, its open findings above the
