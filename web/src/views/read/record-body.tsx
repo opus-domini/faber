@@ -6,6 +6,7 @@ import type { RecordKind } from "../../domain/facts";
 import { fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { RecordState } from "../../spec/marks";
+import { RecordContent } from "../../spec/record-content";
 import { useRecordPosition } from "./use-record-position";
 
 // sourceLines splits a source into its lines, each with its own end, so that
@@ -121,12 +122,7 @@ export function RecordBody({
                 ))}
               </pre>
             ) : (
-              <div
-                className="record"
-                data-written=""
-                data-rendered-of={kind}
-                dangerouslySetInnerHTML={{ __html: document.html }}
-              />
+              <RecordContent content={document} data-written="" data-rendered-of={kind} />
             )}
           </div>
           {line !== undefined && (

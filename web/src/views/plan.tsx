@@ -4,8 +4,9 @@ import type { Event, Item, Spec } from "../api.gen";
 import { ClampToggle, useClamp } from "../components/clamp";
 import { Icon } from "../components/icons";
 import { Inline } from "../components/inline";
-import { DetailColumn, pinned, rowText } from "../components/layout";
+import { ListDetail, selectableRow, pinned, rowText } from "../components/layout";
 import { Mark } from "../components/mark";
+import { Meter } from "../components/meter";
 import { Notice } from "../components/notice";
 import { Heading, Panel } from "../components/panel";
 import { Segments, filterBar, segment } from "../components/segments";
@@ -119,18 +120,14 @@ export function Plan() {
           <div className={`hidden @plan:block ${pinned}`}>
             <Index chosen={chosen} />
           </div>
-          <div
-            className={`min-w-0 space-y-3 ${opened ? "" : "desk:col-span-2"} ${item ? "hidden desk:block" : ""}`}
-            data-list-column=""
+          <ListDetail
+            choice={opened?.id}
+            implicit={!item}
+            detail={opened && <Detail chosen={chosen} item={opened} />}
           >
             <Selector chosen={chosen} />
             <Checklist chosen={chosen} item={opened} implicit={!item} />
-          </div>
-          {opened && (
-            <DetailColumn choice={opened.id} implicit={!item}>
-              <Detail chosen={chosen} item={opened} />
-            </DetailColumn>
-          )}
+          </ListDetail>
         </div>
       </div>
     </main>
@@ -190,7 +187,7 @@ function MilestoneLabel({ m }: { m: MilestoneRow }) {
         </span>
       </span>
       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-        <progress className="meter w-12" max={m.total || 1} value={m.marked} aria-hidden="true" />
+        <Meter className="w-12" marked={m.marked} total={m.total} />
         <span className="whitespace-nowrap">
           {fill(l.itemsMarked, { marked: m.marked, total: m.total })}
         </span>
@@ -327,12 +324,7 @@ function Selector({ chosen }: { chosen: Chosen }) {
             </span>
           )}
         </span>
-        <progress
-          className="meter mt-1 w-full"
-          max={current.total || 1}
-          value={current.marked}
-          aria-hidden="true"
-        />
+        <Meter className="mt-1 w-full" marked={current.marked} total={current.total} />
       </button>
       {arrow(after, l.nextMilestone, "chevron-right", "plan-m-next")}
       <div
@@ -508,7 +500,7 @@ function Row({
       <span className="pt-0.5">
         <StateIcon state={state} />
       </span>
-      <span className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1">
         {row.id && (
           <span className="flex flex-wrap items-center gap-1.5">
             <code className="text-xs font-semibold">{row.id}</code>
@@ -535,22 +527,14 @@ function Row({
               </span>
               <LineLink params={chosen.params} record="plan" line={row.line} bare />
             </span>
-            {nested && (
-              <span
-                className="record mt-1 block"
-                data-nested=""
-                dangerouslySetInnerHTML={{ __html: nested.html }}
-              />
-            )}
+            <Lists lists={nested} className="mt-1" />
           </>
         )}
-      </span>
+      </div>
     </>
   );
   if (!row.id) {
-    return (
-      <span className="flex min-h-target items-start gap-2.5 px-2.5 py-2 text-sm">{inner}</span>
-    );
+    return <div className="flex min-h-target items-start gap-2.5 px-2.5 py-2 text-sm">{inner}</div>;
   }
   return (
     <Link
@@ -560,7 +544,7 @@ function Row({
       state={{ fromList: true }}
       resetScroll={false}
       id={`plan-item-${row.id}`}
-      className="flex min-h-target items-start gap-2.5 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
+      className={selectableRow}
       data-chosen={chosenAs}
       data-plan-item={row.id}
     >

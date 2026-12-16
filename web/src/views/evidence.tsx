@@ -1,7 +1,7 @@
 import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import type { Event, Spec } from "../api.gen";
 import { Inline } from "../components/inline";
-import { DetailColumn, rowText } from "../components/layout";
+import { ListDetail, rowText } from "../components/layout";
 import { Notice } from "../components/notice";
 import { Heading, Panel } from "../components/panel";
 import { Segments, filterBar, segment } from "../components/segments";
@@ -58,17 +58,13 @@ export function Evidence() {
         </Notice>
       )}
       <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 trio:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div
-          className={`min-w-0 ${opened ? "" : "desk:col-span-2"} ${entry ? "hidden desk:block" : ""}`}
-          data-list-column=""
+        <ListDetail
+          choice={opened?.line}
+          implicit={!entry}
+          detail={opened && <EntryDetail chosen={chosen} entry={opened} />}
         >
           <Log chosen={chosen} current={opened} implicit={!entry} />
-        </div>
-        {opened && (
-          <DetailColumn choice={String(opened.line)} implicit={!entry}>
-            <EntryDetail chosen={chosen} entry={opened} />
-          </DetailColumn>
-        )}
+        </ListDetail>
       </div>
     </main>
   );

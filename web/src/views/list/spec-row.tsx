@@ -3,6 +3,7 @@ import type { SpecRow } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { rowText, subgridRow } from "../../components/layout";
 import { Mark } from "../../components/mark";
+import { Meter } from "../../components/meter";
 import { inkClass, lookOf } from "../../components/states";
 import { recordKinds, shortRevision } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
@@ -60,12 +61,7 @@ export function SpecRowLink({ spec, selected }: { spec: SpecRow; selected: boole
             marked: summary.items.marked,
           })}
         >
-          <progress
-            className="meter w-10"
-            max={summary.items.total || 1}
-            value={summary.items.marked}
-            aria-hidden="true"
-          />
+          <Meter className="w-10" marked={summary.items.marked} total={summary.items.total} />
           <span data-count="">
             {fill(l.itemsMarked, { marked: summary.items.marked, total: summary.items.total })}
           </span>
