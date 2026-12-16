@@ -96,10 +96,12 @@ export function standing(spec: Spec): Standing {
 
 // shortRevision is the first word of the revision an evaluation names, the
 // commit in "69872f5 on feat/x: the fixes of …", without the backticks that
-// write it as code, for the places that show it beside other facts. The whole
-// revision stays where the evaluation is read.
+// write it as code, for the places that show it beside other facts. A commit
+// written whole is cut to its first seven characters, as Git abbreviates it.
+// The whole revision stays where the evaluation is read.
 export function shortRevision(revision: string): string {
-  return (revision.trim().split(/\s+/)[0] ?? "").replace(/^`+|`+$/g, "");
+  const first = (revision.trim().split(/\s+/)[0] ?? "").replace(/^`+|`+$/g, "");
+  return /^[0-9a-f]{8,40}$/i.test(first) ? first.slice(0, 7) : first;
 }
 
 // milestoneOf is the milestone of an item: M05 for M05.VAL03.

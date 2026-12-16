@@ -1,0 +1,64 @@
+import { useLocation, useRouter } from "@tanstack/react-router";
+import { useEffect, type ReactNode } from "react";
+import { Icon } from "./icons";
+
+// At 760 px and under, the detail of a list takes the place of the list: an
+// item of the Plan, a criterion of the Trace, an entry of the Evidence, a
+// finding of the Review. The way back leads to the list at the place the
+// reader left it.
+
+// BackRow is the way back and the place of the detail in its list. When the
+// list led here, Back of the browser returns to it, with its place and its
+// focus; an address opened as it is leads to the list instead.
+export function BackRow({
+  id,
+  label,
+  toList,
+  place,
+  children,
+}: {
+  id: string;
+  label: string;
+  toList: () => void;
+  place?: { index: number; text: string } | undefined;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const fromList = useLocation({ select: (location) => location.state.fromList });
+  return (
+    <div className="flex items-center gap-2 desk:hidden">
+      <button
+        type="button"
+        onClick={() => (fromList ? router.history.back() : toList())}
+        id={id}
+        aria-label={label}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-md px-1 text-left font-semibold text-blue-ink hover:bg-sunk"
+      >
+        <Icon name="chevron-left" />
+        {children}
+      </button>
+      {place && (
+        <span className="shrink-0 text-sm text-grey-ink" data-place={place.index}>
+          {place.text}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// useScreen shows a detail that took the place of its list from its top, with
+// the focus on the way back, each time the detail changes. The first drawing of
+// a page moves nothing, and nor does a width where the list stays beside it.
+export function useScreen(back: string, detail: string) {
+  useEffect(() => {
+    const control = document.getElementById(back);
+    if (
+      control &&
+      control.getClientRects().length > 0 &&
+      document.activeElement !== document.body
+    ) {
+      window.scrollTo(0, 0);
+      control.focus({ preventScroll: true });
+    }
+  }, [back, detail]);
+}

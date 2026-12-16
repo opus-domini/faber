@@ -1,5 +1,5 @@
 import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { Event, Item, Spec } from "../api.gen";
 import {
   entriesOf,
@@ -11,7 +11,6 @@ import {
   planFilters,
   shown,
   stateOf,
-  type ItemState,
   type Kind,
   type PlanFilter,
   type Reopenings,
@@ -20,23 +19,12 @@ import { locks, milestoneOf, shortRevision } from "../facts";
 import { Locked, useSpec, type SpecParams } from "../frame";
 import { Icon } from "../icons";
 import { fill, useLabels, type Labels } from "../labels";
+import { CriterionChip, ReopenedChip, StateChip, StateIcon, reopened } from "../marks";
 import { Inline, Mark, Notice, Panel, Phrase, useTitle } from "../parts";
+import { BackRow, useScreen } from "../screen";
 import { planAt, type PlanSearch } from "../search";
-import { inkClass, item as itemLook, lookOf, toneClass, type Look } from "../states";
-
-const looks: Record<ItemState, Look> = {
-  marked: itemLook.marked,
-  open: itemLook.open,
-  waiting: itemLook.waiting,
-  reopened: itemLook.reopened,
-};
-
-const stateWords: Record<ItemState, keyof Labels> = {
-  marked: "stateMarked",
-  open: "stateOpen",
-  waiting: "stateWaiting",
-  reopened: "stateReopened",
-};
+import { inkClass, lookOf } from "../states";
+import { Timeline } from "../timeline";
 
 const groupWords: Record<Kind, keyof Labels> = {
   TASK: "tasks",
@@ -127,10 +115,6 @@ export function Plan() {
       </div>
     </main>
   );
-}
-
-function reopened(l: Labels, n: number): string {
-  return n === 1 ? l.reopenedOnce : fill(l.reopenedTimes, { n });
 }
 
 interface MilestoneRow {
@@ -441,42 +425,6 @@ function Checklist({ chosen, item }: { chosen: Chosen; item: Item | undefined })
   );
 }
 
-function StateIcon({ state }: { state: ItemState }) {
-  const l = useLabels();
-  const look = looks[state];
-  return (
-    <span
-      className={`flex shrink-0 ${inkClass[look.tone]}`}
-      data-state={state}
-      data-tone={look.tone}
-    >
-      <Icon name={look.icon} />
-      <span className="sr-only">{l[stateWords[state]]}</span>
-    </span>
-  );
-}
-
-function CriterionChip({ id }: { id: string }) {
-  return (
-    <code className="rounded bg-blue-ground px-1.5 py-0.5 text-xs text-blue-ink" translate="no">
-      {id}
-    </code>
-  );
-}
-
-function ReopenedChip({ n }: { n: number }) {
-  const l = useLabels();
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${toneClass.amber}`}
-      data-reopened={n}
-    >
-      <Icon name="rotate-ccw" />
-      {reopened(l, n)}
-    </span>
-  );
-}
-
 // Row is an item of the checklist: its mark, its ID, the criteria it declares,
 // how often it was reopened, and its text on one line. A final check has no
 // ID, so it opens no detail.
@@ -541,31 +489,13 @@ function Detail({ chosen, item }: { chosen: Chosen; item: Item }) {
   const milestone = milestoneOf(item.id);
   const text = spec.records.plan.milestones.find((m) => m.id === milestone)?.text ?? "";
   const entries = entriesOf(item.id, spec.records.plan.events);
-  // On a phone the screen of an item takes the place of the list, so a reader
-  // who chose the item, or the one before or after it, sees it from its top,
-  // with the focus on the way back. The first drawing of a page moves nothing.
-  useEffect(() => {
-    const control = document.getElementById("plan-back");
-    if (
-      control &&
-      control.getClientRects().length > 0 &&
-      document.activeElement !== document.body
-    ) {
-      window.scrollTo(0, 0);
-      control.focus({ preventScroll: true });
-    }
-  }, [item.id]);
-  const back = () => {
-    if (fromList) {
-      router.history.back();
-      return;
-    }
+  useScreen("plan-back", item.id);
+  const toList = () =>
     void router.navigate({
       to: "/specs/$month/$day/plan",
       params,
       search: planAt({ m: search.m, item: undefined, filter: search.filter }),
     });
-  };
   const step = (id: string | undefined, label: string, which: "previous" | "next") =>
     id ? (
       <Link
@@ -587,26 +517,22 @@ function Detail({ chosen, item }: { chosen: Chosen; item: Item }) {
     );
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 desk:hidden">
-        <button
-          type="button"
-          onClick={back}
-          id="plan-back"
-          aria-label={l.backToList}
-          className="flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-md px-1 text-left font-semibold text-blue-ink hover:bg-sunk"
-        >
-          <Icon name="chevron-left" />
-          <code>{milestone}</code>
-          <span className="truncate" data-written="">
-            · {text}
-          </span>
-        </button>
-        {place && (
-          <span className="shrink-0 text-sm text-grey-ink" data-place={place.index}>
-            {fill(l.itemPlace, { n: place.index, total: place.total })}
-          </span>
-        )}
-      </div>
+      <BackRow
+        id="plan-back"
+        label={l.backToList}
+        toList={toList}
+        place={
+          place && {
+            index: place.index,
+            text: fill(l.itemPlace, { n: place.index, total: place.total }),
+          }
+        }
+      >
+        <code>{milestone}</code>
+        <span className="truncate" data-written="">
+          · {text}
+        </span>
+      </BackRow>
       <Panel
         title={
           <>
@@ -621,13 +547,7 @@ function Detail({ chosen, item }: { chosen: Chosen; item: Item }) {
         head="flex flex-wrap"
         aside={
           <span className="flex items-center gap-2 whitespace-nowrap">
-            <span
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm font-medium ${toneClass[looks[state].tone]}`}
-              data-item-state={state}
-            >
-              <Icon name={looks[state].icon} />
-              {l[stateWords[state]]}
-            </span>
+            <StateChip state={state} />
             <Link
               to="/specs/$month/$day/read/$record"
               params={{ ...params, record: "plan" }}
@@ -743,120 +663,10 @@ function History({ item, entries, params }: { item: Item; entries: Event[]; para
           {l.noEntryForItem}
         </p>
       ) : (
-        <ol className="pt-2" data-history={item.id}>
-          {entries.map((entry, i) => (
-            <Entry
-              key={entry.line}
-              entry={entry}
-              item={item}
-              params={params}
-              last={i === entries.length - 1}
-            />
-          ))}
-        </ol>
+        <div className="pt-2">
+          <Timeline entries={entries} item={item.id} params={params} />
+        </div>
       )}
     </section>
-  );
-}
-
-function Entry({
-  entry,
-  item,
-  params,
-  last,
-}: {
-  entry: Event;
-  item: Item;
-  params: SpecParams;
-  last: boolean;
-}) {
-  const l = useLabels();
-  const [whole, setWhole] = useState(false);
-  const [overflows, setOverflows] = useState(false);
-  const shown = useRef<HTMLParagraphElement>(null);
-  const look = lookOf(entry.action);
-  const others = entry.ids.filter((id) => id !== item.id);
-  // The reason of a reopening is always whole. Another entry shows two lines,
-  // and offers the rest only when its text, at the width it has, needs more.
-  const reopening = entry.action === "Reopened";
-  const clamped = !reopening && !whole;
-  useLayoutEffect(() => {
-    const text = shown.current;
-    if (!text || !clamped) return;
-    const measure = () => setOverflows(text.scrollHeight > text.clientHeight + 1);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(text);
-    return () => observer.disconnect();
-  }, [clamped]);
-  const long = whole || (clamped && overflows);
-  return (
-    <li className="flex gap-2.5" data-item-entry={entry.line}>
-      <span className={`flex flex-col items-center ${inkClass[look.tone]}`}>
-        {/* Level with the first line, which a phone makes 44 px tall for the touch. */}
-        <span className="flex h-11 items-center desk:h-6">
-          <Icon name={look.icon} />
-        </span>
-        {!last && <span className="mt-1 w-px flex-1 bg-line" />}
-      </span>
-      <div className={`min-w-0 flex-1 space-y-1 ${last ? "" : "pb-2.5"}`}>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <b className={inkClass[look.tone]} translate="no">
-            {entry.action}
-          </b>
-          <span className="text-grey-ink" translate="no">
-            {entry.date}
-          </span>
-          {/* On a phone the phase and the revision take a line of their own. */}
-          <span className="order-last flex basis-full items-center gap-2 desk:order-none desk:basis-auto">
-            <code className="rounded bg-sunk px-1.5 py-0.5 text-xs">{entry.phase}</code>
-            <code className="text-xs text-grey-ink" title={entry.revision}>
-              {shortRevision(entry.revision)}
-            </code>
-          </span>
-          <Link
-            to="/specs/$month/$day/read/$record"
-            params={{ ...params, record: "plan" }}
-            search={{ line: entry.line }}
-            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-end font-mono text-xs text-blue-ink desk:min-h-0 desk:min-w-0"
-            translate="no"
-          >
-            L{entry.line}
-          </Link>
-        </div>
-        <p
-          className={`text-sm whitespace-pre-line ${clamped ? "line-clamp-2" : ""}`}
-          data-written=""
-          data-entry-text=""
-          ref={shown}
-        >
-          <Inline text={entry.text} />
-        </p>
-        <div className="flex flex-wrap items-center gap-x-3 text-xs text-grey-ink">
-          {long && (
-            <button
-              type="button"
-              onClick={() => setWhole(!whole)}
-              aria-expanded={whole}
-              className="min-h-11 rounded-md border border-line px-2 font-medium text-blue-ink hover:bg-sunk desk:min-h-7"
-            >
-              {whole ? l.showLess : l.showWholeEntry}
-            </button>
-          )}
-          {others.length > 0 && (
-            <span>
-              {others.length > 3 ? (
-                fill(l.recordedWithMany, { n: others.length })
-              ) : (
-                <Phrase
-                  label={l.recordedWith}
-                  values={{ ids: <code translate="no">{others.join(", ")}</code> }}
-                />
-              )}
-            </span>
-          )}
-        </div>
-      </div>
-    </li>
   );
 }

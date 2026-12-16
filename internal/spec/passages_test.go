@@ -60,7 +60,7 @@ func TestPreviewFacts(t *testing.T) {
 	if d.Source() != plan || d.Digest != fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(plan))) {
 		t.Fatal("inspection did not retain original source")
 	}
-	if !d.Valid() || len(d.Evidence) != 3 || !slices.Equal(d.Evidence[0].IDs, []string{"M01.TASK01", "M01.VAL01"}) || d.Evidence[1].Action != "Reopened" || d.Evidence[2].Text != "last" {
+	if !d.Valid() || len(d.Evidence) != 4 || !slices.Equal(d.Evidence[0].IDs, []string{"M01.TASK01", "M01.VAL01"}) || d.Evidence[1].Action != "Reopened" || d.Evidence[2].Text != "last" {
 		t.Fatalf("%+v %v", d.Evidence, issues(d))
 	}
 	// A raw extra separator could belong to any of the three free-text fields.
@@ -68,6 +68,11 @@ func TestPreviewFacts(t *testing.T) {
 		t.Fatalf("ambiguous evidence must keep the entire passage: %+v", e)
 	}
 	line := func(s string, n int) string { return strings.Split(s, "\n")[n-1] }
+	// An entry outside the form keeps its place and its text as written, and
+	// links nothing.
+	if e := d.Evidence[3]; e.Action != "" || len(e.IDs) != 0 || e.Date != "" || e.Phase != "" || e.Revision != "" || e.Text != "2026-12-15 · Completed M01.TASK01, bogus · local · diff · malformed" || !strings.HasSuffix(line(plan, e.Line), "malformed") {
+		t.Fatalf("an entry outside the form must stay whole and link nothing: %+v", e)
+	}
 	if !strings.Contains(line(plan, d.Evidence[1].Line), "try again") || !strings.HasPrefix(line(plan, d.Milestones[0].Line), "### M01:") || !strings.Contains(line(req, r.Records[spec.Requirements].Declarations[0].Line), "AC-01:") {
 		t.Fatal("wrong source lines")
 	}

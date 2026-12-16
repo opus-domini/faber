@@ -107,7 +107,7 @@ describe("what the inspection counted", () => {
     expect(counted(records.requirements)).toEqual({ criteria: 2 });
     // The plan has five lines under Evidence: four entries and a note written by hand,
     // which is not an entry.
-    expect(counted(records.plan)).toEqual({ milestones: 2, items: 6, entries: 4 });
+    expect(counted(records.plan)).toEqual({ milestones: 2, items: 6, entries: 5 });
     expect(counted(records.review)).toEqual({ evaluations: 3, findings: 2 });
     expect(counted(records.research)).toEqual({});
     expect(counted(goldens.legacy.records.requirements)).toEqual({});
@@ -131,6 +131,14 @@ describe("what the inspection counted", () => {
     expect(shortRevision("``a1b2c3d``")).toBe("a1b2c3d");
     expect(shortRevision("a`b")).toBe("a`b");
     expect(shortRevision("")).toBe("");
+    expect(shortRevision("0c84b18ae18411276fb6deb4142f975715f6778e on feat/x, five commits")).toBe(
+      "0c84b18",
+    );
+    expect(shortRevision("`b5868b25a5ad`")).toBe("b5868b2");
+    expect(shortRevision("0c84b18ae18411276fb6deb4142f975715f6778e0")).toBe(
+      "0c84b18ae18411276fb6deb4142f975715f6778e0",
+    );
+    expect(shortRevision("working-diff")).toBe("working-diff");
   });
 
   it("finds the milestone of an item", () => {

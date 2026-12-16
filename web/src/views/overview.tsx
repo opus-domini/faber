@@ -5,6 +5,8 @@ import { Indicators, LockNotice, formatTime, useSpec } from "../frame";
 import { Icon } from "../icons";
 import { count, fill, useLabels, useLanguage, type Labels } from "../labels";
 import { Inline, Mark, Panel, Phrase, Severity, useTitle } from "../parts";
+import { Action } from "../marks";
+import { resolutions } from "../verdicts";
 import { lookOf, toneClass } from "../states";
 
 // Overview is the entry of a spec: where its review stands, its purpose, its
@@ -453,7 +455,7 @@ function Evaluations({ spec, params }: Part) {
                 <span className="flex flex-wrap gap-x-3 text-sm">
                   <b>
                     {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
-                    {fill(l.decided, { n: evaluation.decisions.length })}
+                    {fill(l.resolved, { n: resolutions(evaluation) })}
                   </b>
                   <span className="text-grey-ink">
                     {[...statuses].map(([status, n], j) => (
@@ -497,15 +499,21 @@ function LatestEvidence({ spec, params }: Part) {
                   data-entry={event.line}
                 >
                   <span className="flex flex-wrap items-center gap-2 text-sm">
-                    <Mark token={event.action} />
-                    <code className="font-semibold">
-                      {event.ids[0]}
-                      {event.ids.length > 1 && ` · ${count(l, "items", event.ids.length)}`}
-                    </code>
-                    <span className="rounded bg-grey-ground px-1.5 text-grey-ink" translate="no">
-                      {event.phase}
-                    </span>
-                    <code title={event.revision}>{shortRevision(event.revision)}</code>
+                    <Action action={event.action} />
+                    {event.ids.length > 0 && (
+                      <code className="font-semibold">
+                        {event.ids[0]}
+                        {event.ids.length > 1 && ` · ${count(l, "items", event.ids.length)}`}
+                      </code>
+                    )}
+                    {event.phase && (
+                      <span className="rounded bg-grey-ground px-1.5 text-grey-ink" translate="no">
+                        {event.phase}
+                      </span>
+                    )}
+                    {event.revision && (
+                      <code title={event.revision}>{shortRevision(event.revision)}</code>
+                    )}
                     <code className="ml-auto text-blue-ink">L{event.line}</code>
                   </span>
                   <span className="block truncate text-sm text-grey-ink" data-written="">
