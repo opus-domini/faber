@@ -685,6 +685,18 @@ cat >"$work/cells.js" <<'JS'
 })()
 JS
 
+# at_top <body>: the line the reader sees under the head of the record, rendered or source:
+# of the innermost block that crosses the edge, or else of the first under it. It defines
+# edge() and blocks() for the checks that follow it.
+at_top() {
+	printf '(window.edge = () => document.querySelector("[data-record-head]").getBoundingClientRect().bottom, window.blocks = (b) => [...document.querySelectorAll(b + " [data-line]:not(thead, tbody, th, td)")], (() => { let seen; for (const e of blocks("%s")) { const r = e.getBoundingClientRect(); if (r.bottom <= edge()) continue; if (r.top > edge()) return (seen ?? e).dataset.line; seen = e; } return seen === undefined ? "" : seen.dataset.line; })())' "$1"
+}
+
+# lands <element>: the element stands just under the head of the record.
+lands() {
+	printf '(e => e !== null && e !== undefined && (t => t >= edge() && t <= edge() + 24)(e.getBoundingClientRect().top))(%s)' "$1"
+}
+
 # on_a_desk <address>: the page draws with nothing that scrolls sideways, no text cut with no
 # way to read it whole, no panel over another and no piece of code split across lines.
 on_a_desk() {
@@ -746,6 +758,18 @@ desk() {
 	open_page "$orders$long/plan?m=M01&item=M01.VAL01"
 	browser click '#plan-detail-read' >/dev/null
 	until_true "location.pathname === '$long/read/plan' && location.search === '?line=$item' && $(inside '"[data-rendered-of] [data-chosen]"')" "The line of an item, followed from the Plan, is on the screen in Read"
+	# Switching between the rendered record and its source, with no line chosen, keeps the place
+	# of the reader and chooses nothing.
+	open_page "$orders$long/read/plan"
+	browser eval 'scrollTo(0, document.documentElement.scrollHeight / 2)' >/dev/null
+	check "$(inside '"#read-source"')" 'Down a record, its head stays under the tabs with the switch to its source'
+	top="$(browser eval "$(at_top '[data-rendered-of]')" | tr -d '"')"
+	browser click '#read-source' >/dev/null
+	until_true "location.search === '?source=true' && $(lands "document.querySelector('[data-source-of] [data-line=\"$top\"]')") && document.querySelector('[data-source-of] [data-chosen]') === null" "The source opens at line $top, where the rendered record was"
+	browser eval 'scrollBy(0, 300)' >/dev/null
+	top="$(browser eval "$(at_top '[data-source-of]')" | tr -d '"')"
+	browser click '#read-rendered' >/dev/null
+	until_true "location.search === '' && $(lands "blocks('[data-rendered-of]').filter(e => Number(e.dataset.line) <= $top).at(-1)") && document.querySelector('[data-rendered-of] [data-chosen]') === null" "The rendered record opens at the block of line $top, where the source was"
 	# In a short window, a finding the address opens comes with the heading of its group and
 	# the heads of the columns, which fit with it on the screen.
 	browser set viewport 1024 600 >/dev/null

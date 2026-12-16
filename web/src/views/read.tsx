@@ -48,6 +48,38 @@ function lineTarget(root: Element, line: number): Element | undefined {
   return target;
 }
 
+// The line at the top of the screen when the reader switched between the
+// rendered record and its source with no line chosen, so the other one opens
+// at the same place.
+let switchedAt: number | undefined;
+
+// topLine is the line the reader sees at the top: of the innermost block that
+// crosses the bottom of the head of the record, or else of the first block
+// under it. At the top of the page there is none.
+function topLine(root: Element | null): number | undefined {
+  if (!root || window.scrollY === 0) {
+    return undefined;
+  }
+  const head = root.closest("[data-body]")?.querySelector("[data-record-head]");
+  const edge = Math.max(
+    parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
+    head?.getBoundingClientRect().bottom ?? 0,
+  );
+  let line: number | undefined;
+  for (const element of root.querySelectorAll("[data-line]:not(thead, tbody, th, td)")) {
+    const box = element.getBoundingClientRect();
+    if (box.bottom <= edge) {
+      continue;
+    }
+    if (box.top > edge) {
+      return line ?? Number(element.getAttribute("data-line"));
+    }
+    // A block inside one that crosses the edge comes after it.
+    line = Number(element.getAttribute("data-line"));
+  }
+  return line;
+}
+
 // Read shows each record in full, with an outline of its headings and its
 // source on request. A diagnostic and every reference to a line lead to it.
 export function Read() {
@@ -96,9 +128,16 @@ export function Read() {
         <aside className={`min-w-0 space-y-4 ${pinned}`}>
           <nav
             aria-label={l.records}
-            className="overflow-x-auto rounded-lg border border-line bg-panel p-1.5"
+            className="overflow-clip rounded-lg border border-line bg-panel"
           >
-            <ul className="flex gap-1 desk:flex-col">
+            <h3
+              className="hidden min-h-11 items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-grey-ink uppercase desk:flex"
+              data-head=""
+            >
+              {l.records}
+              <span>{recordKinds.length}</span>
+            </h3>
+            <ul className="flex gap-1 overflow-x-auto p-1.5 desk:flex-col desk:gap-0.5">
               {recordKinds.map((each) => {
                 const other = spec.records[each];
                 return (
@@ -216,8 +255,13 @@ function RecordBody({
     for (const chosen of root.querySelectorAll("[data-chosen]")) {
       chosen.removeAttribute("data-chosen");
     }
+    const at = switchedAt;
+    switchedAt = undefined;
     if (line === undefined) {
-      return;
+      // After a switch the other form opens where the reader was, and nothing
+      // is chosen.
+      const place = at === undefined ? undefined : lineTarget(root, at);
+      return place ? revealLater(() => place, "start") : undefined;
     }
     const target = lineTarget(root, line);
     if (!target) {
@@ -240,7 +284,10 @@ function RecordBody({
       className="min-w-0 overflow-clip rounded-lg border border-line bg-panel"
       data-body={kind}
     >
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-1.5">
+      <div
+        className="flex min-h-11 flex-wrap items-center gap-2 border-b border-line bg-panel px-4 py-0.5"
+        data-record-head=""
+      >
         <h3 className="mr-auto font-mono text-sm font-semibold" id="read-record" translate="no">
           {kind}.md
         </h3>
@@ -252,6 +299,9 @@ function RecordBody({
               search={(previous) => (previous.line ? { line: previous.line } : {})}
               resetScroll={false}
               activeOptions={{ exact: true }}
+              onClick={() => {
+                switchedAt = source && line === undefined ? topLine(body.current) : undefined;
+              }}
               id="read-rendered"
               className={segment}
               data-chosen={source ? undefined : ""}
@@ -263,6 +313,9 @@ function RecordBody({
               search={(previous) => ({ ...previous, source: true as const })}
               resetScroll={false}
               activeOptions={{ exact: true }}
+              onClick={() => {
+                switchedAt = !source && line === undefined ? topLine(body.current) : undefined;
+              }}
               id="read-source"
               className={segment}
               data-chosen={source ? "" : undefined}
@@ -312,7 +365,7 @@ function RecordBody({
               </ul>
             </div>
           )}
-          <div ref={body} className="px-4 py-4 desk:px-8">
+          <div ref={body} className="px-4 py-4">
             {source ? (
               <pre className="source" data-written="" data-source-of={kind}>
                 {sourceLines(document.source).map((text, i) => (

@@ -272,6 +272,70 @@ describe("Read, at a line and in a mode", () => {
     expect(one("#read-rendered").getAttribute("aria-current")).toBeNull();
     expect(one("#read-source").getAttribute("aria-current")).toBe("page");
   });
+
+  describe("a switch with no line chosen", () => {
+    // The page scrolled down, the head of the record stuck under the tabs with
+    // its bottom at 100 px, and the blocks of the rendered record laid out as
+    // each case gives them, by their index in it.
+    async function switched(scrolled: number, boxes: (i: number) => [number, number]) {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: scrolled });
+      open(at(goldens.expire, "/read/plan"), goldens.expire);
+      await drawn();
+      one("[data-record-head]").getBoundingClientRect = () => new DOMRect(0, 56, 800, 44);
+      const blocks = [
+        ...document.querySelectorAll<HTMLElement>(
+          "[data-rendered-of] [data-line]:not(thead, tbody, th, td)",
+        ),
+      ];
+      blocks.forEach((block, i) => {
+        const [top, bottom] = boxes(i);
+        block.getBoundingClientRect = () => new DOMRect(0, top, 600, bottom - top);
+      });
+      const revealed = vi.spyOn(Element.prototype, "scrollIntoView");
+      fireEvent.click(one("#read-source"));
+      await waitFor(() => expect(one("#read-source").hasAttribute("data-chosen")).toBe(true));
+      return { blocks, revealed };
+    }
+
+    afterEach(() => {
+      Object.defineProperty(window, "scrollY", { configurable: true, value: 0 });
+      vi.restoreAllMocks();
+    });
+
+    it("opens the source at the line of the innermost block across the head, and chooses none", async () => {
+      // The first three blocks lie above the head, the fourth crosses it and
+      // the fifth, inside the fourth, crosses it too; the rest lie under it.
+      const above: [number, number] = [-60, -20];
+      const { blocks, revealed } = await switched(400, (i) =>
+        i < 3 ? above : i === 3 ? [80, 160] : i === 4 ? [90, 120] : [140 + 30 * i, 168 + 30 * i],
+      );
+      const line = blocks[4]!.dataset.line;
+      await waitFor(() => expect(revealed).toHaveBeenCalled());
+      const at = revealed.mock.contexts.at(-1) as HTMLElement;
+      expect(at.closest("[data-source-of]")).not.toBeNull();
+      expect(at.dataset.line).toBe(line);
+      expect(document.querySelector("[data-source-of] [data-chosen]")).toBeNull();
+      expect(revealed).toHaveBeenLastCalledWith({ block: "start" });
+    });
+
+    it("opens the source at the first block under the head when none crosses it", async () => {
+      // The first two blocks end above the bottom of the head; the third starts under it.
+      const { blocks, revealed } = await switched(400, (i) =>
+        i < 2 ? [0, 90] : [44 + 30 * i, 70 + 30 * i],
+      );
+      await waitFor(() => expect(revealed).toHaveBeenCalled());
+      expect((revealed.mock.contexts.at(-1) as HTMLElement).dataset.line).toBe(
+        blocks[2]!.dataset.line,
+      );
+    });
+
+    it("opens the source at its top when the page is at its top", async () => {
+      const { revealed } = await switched(0, (i) => [30 * i, 30 * i + 28]);
+      await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      expect(revealed).not.toHaveBeenCalled();
+      expect(document.querySelector("[data-source-of] [data-chosen]")).toBeNull();
+    });
+  });
 });
 
 describe("Sources", () => {
