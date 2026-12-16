@@ -275,7 +275,7 @@ var imported = regexp.MustCompile(`(?m)(?:^\s*(?:import\s+(?:[^"';]*?\sfrom\s+)?
 
 // strangers are the packages the source of the interface in dir imports and
 // the manifest does not name under dependencies. Tests and the files that
-// support them, named test-*.ts, are not in the bundle.
+// support them, named test-*.ts or test-*.tsx, are not in the bundle.
 func strangers(fsys fs.FS, dir string, dependencies map[string]string) ([]string, error) {
 	var found []string
 	err := fs.WalkDir(fsys, dir, func(name string, d fs.DirEntry, err error) error {
@@ -337,6 +337,7 @@ func TestTheBundleImportsItsDependenciesAlone(t *testing.T) {
 		"src/app.test.tsx":  "import { render } from \"@testing-library/react\";\n",
 		"src/test-setup.ts": "import \"jsdom\";\n",
 		"src/test-serve.ts": "import { vi } from \"vite-plus/test\";\n",
+		"src/test-view.tsx": "import { render } from \"@testing-library/react\";\n",
 		"src/tested.ts":     "import { vi } from \"vite-plus/test\";\n",
 	})
 	found, err = strangers(page, "src", map[string]string{"react": "19.3.1", "@tanstack/react-query": "5.108.7"})
