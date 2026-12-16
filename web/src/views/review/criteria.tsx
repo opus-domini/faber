@@ -1,12 +1,16 @@
+import { subgridRow } from "../../components/layout";
 import { useState } from "react";
 import type { Result } from "../../api.gen";
-import type { SpecParams } from "../../frame";
 import { Icon } from "../../components/icons";
-import { count, fill, useLabels } from "../../i18n/labels";
-import { CriterionChip } from "../../spec/marks";
-import { Heading, Inline, LineLink, Mark } from "../../parts";
+import { Inline } from "../../components/inline";
+import { Mark } from "../../components/mark";
+import { Heading } from "../../components/panel";
 import { lookOf, toneClass } from "../../components/states";
 import { resultsOf } from "../../domain/verdicts";
+import { count, fill, useLabels } from "../../i18n/labels";
+import type { SpecParams } from "../../spec/context";
+import { LineLink } from "../../spec/line-link";
+import { CriterionChip } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 // Criteria shows the results of the evaluation: a count of each status, the
@@ -48,7 +52,7 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
             ))}
           </ul>
           <div className="overflow-clip rounded-control border border-line desk:grid desk:grid-cols-[auto_auto_minmax(0,1fr)_auto] desk:gap-x-3">
-            <ul className={sharedResults} data-not-passing="">
+            <ul className={subgridRow} data-not-passing="">
               {results.notPassing.map((result) => (
                 <ResultRow key={result.id} params={params} result={result} />
               ))}
@@ -69,7 +73,7 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
                   </span>
                 </button>
                 {passes && (
-                  <ul className={`border-t border-line ${sharedResults}`} data-passes="">
+                  <ul className={`border-t border-line ${subgridRow}`} data-passes="">
                     {results.passes.map((result) => (
                       <ResultRow key={result.id} params={params} result={result} />
                     ))}
@@ -84,16 +88,11 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
   );
 }
 
-// The results of an evaluation share their columns on a desk, the passes
-// with the others: the criterion, the status, what the review says and its
-// line, so every explanation starts at one edge.
-const sharedResults = "desk:col-span-full desk:grid desk:grid-cols-subgrid";
-
 // ResultRow is the result an evaluation gave a criterion, whole.
 function ResultRow({ params, result }: { params: SpecParams; result: Result }) {
   return (
     <li
-      className={`flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line px-3 py-2 last:border-b-0 desk:items-baseline ${sharedResults}`}
+      className={`flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line px-3 py-2 last:border-b-0 desk:items-baseline ${subgridRow}`}
       data-criterion-result={result.id}
     >
       <span className="flex items-center gap-2 desk:contents">

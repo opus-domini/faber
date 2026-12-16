@@ -1,11 +1,14 @@
 import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Decision } from "../../api.gen";
-import type { SpecParams } from "../../frame";
-import { fill, useLabels } from "../../i18n/labels";
-import { Inline, LineLink, Mark, Phrase, Severity } from "../../parts";
-import { BackRow, useScreen } from "../../navigation/screen";
+import { Inline } from "../../components/inline";
+import { Mark, Severity } from "../../components/mark";
 import type { FindingAt } from "../../domain/verdicts";
+import { fill, useLabels } from "../../i18n/labels";
+import { Phrase } from "../../i18n/phrase";
+import { BackRow, useScreen } from "../../navigation/screen";
+import type { SpecParams } from "../../spec/context";
+import { LineLink } from "../../spec/line-link";
 import type { Chosen } from "./selection";
 
 // FindingDetail opens a finding: its passage as the review wrote it, and the

@@ -1,8 +1,8 @@
-import type { ItemState } from "../domain/checklist";
 import { Icon } from "../components/icons";
-import { fill, useLabels, type Labels } from "../i18n/labels";
-import { Mark } from "../parts";
+import { Mark } from "../components/mark";
 import { inkClass, item, lookOf, toneClass, type Look } from "../components/states";
+import type { ItemState } from "../domain/checklist";
+import { fill, useLabels, type Labels } from "../i18n/labels";
 
 // The marks an item of a plan, a criterion and an evidence entry carry in
 // every view that shows them.
