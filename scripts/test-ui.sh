@@ -1094,8 +1094,9 @@ cat >"$work/look.js" <<'JS'
 }
 JS
 
-# AC-22: the seven chosen elements at 1440 px and the chosen theme have one ground and one ink, the current tab an
-# underline and no ground, and no element a colored border on one edge alone.
+# AC-22: the seven chosen elements at 1440 px and the chosen theme have one ground and one
+# ink, the current tab an underline and no ground, and no element a colored border on one
+# edge alone.
 one_selection() {
 	local entry rv first="" selection page look
 	entry="$(line_of "$orders_dir$busy/plan.md" '- 2026-12-15 · Completed M01.')"
