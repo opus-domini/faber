@@ -626,6 +626,21 @@ describe("the tabs", () => {
       expect(current).toEqual([`tab-${rest.split("/")[1] || "overview"}`]);
     },
   );
+
+  it("lead an address that names no view to the Overview of its spec, with one notice", async () => {
+    const { app } = open(at(goldens.expire, "/nowhere"), goldens.expire);
+    await drawn();
+    expect(app.router.state.location.pathname).toBe(at(goldens.expire));
+    expect(text("[data-notice]")).toBe(
+      `No view at ${at(goldens.expire, "/nowhere")}. Here is the overview of this spec.`,
+    );
+    expect(document.querySelectorAll("[data-notice]")).toHaveLength(1);
+    expect(
+      [...one("#tab-overview").closest("nav")!.querySelectorAll("[aria-current=page]")].map(
+        (tab) => tab.id,
+      ),
+    ).toEqual(["tab-overview"]);
+  });
 });
 
 describe("the open findings of the Review", () => {

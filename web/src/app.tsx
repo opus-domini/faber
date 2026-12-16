@@ -1,5 +1,13 @@
 import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
-import { RouterProvider, createRouter, type RouterHistory } from "@tanstack/react-router";
+import {
+  Navigate,
+  RouterProvider,
+  createRouter,
+  useParams,
+  useRouter,
+  type RouterHistory,
+} from "@tanstack/react-router";
+import { useState } from "react";
 import { keepFocus } from "./focus";
 import { routeTree } from "./routeTree.gen";
 
@@ -27,11 +35,26 @@ export function createApp(history?: RouterHistory) {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    defaultNotFoundComponent: Nowhere,
     ...(history ? { history } : {}),
   });
   listenForAttention();
   keepFocus(router);
   return { queryClient, router };
+}
+
+// Nowhere answers an address that names no view: it opens the nearest one, the
+// Overview of the spec the address names or else the list, whose notice names
+// the address.
+function Nowhere() {
+  // Navigate leaves for the view on every render: the address is the one asked.
+  const [nowhere] = useState(useRouter().state.location.pathname);
+  const { month, day } = useParams({ strict: false });
+  return month && day ? (
+    <Navigate to="/specs/$month/$day" params={{ month, day }} state={{ nowhere }} replace />
+  ) : (
+    <Navigate to="/" state={{ nowhere }} replace />
+  );
 }
 
 export type App = ReturnType<typeof createApp>;
@@ -43,6 +66,8 @@ declare module "@tanstack/react-router" {
   interface HistoryState {
     // The ID of a spec that the address named and the project does not have.
     missing?: string;
+    // An address that named no view, and led to the nearest one.
+    nowhere?: string;
     // The screen of an item on a phone was opened from the list, so its way
     // back is the Back of the history.
     fromList?: boolean;
