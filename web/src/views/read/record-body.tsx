@@ -1,0 +1,139 @@
+import { Link } from "@tanstack/react-router";
+import type { Document } from "../../api.gen";
+import type { RecordKind } from "../../facts";
+import { fill, useLabels } from "../../labels";
+import { RecordState } from "../../marks";
+import { Notice, Phrase, Segments, segment } from "../../parts";
+import { useRecordPosition } from "./use-record-position";
+
+// sourceLines splits a source into its lines, each with its own end, so that
+// the lines put together are the source byte for byte.
+function sourceLines(source: string): string[] {
+  return source.split(/(?<=\n)/).filter((line) => line !== "");
+}
+
+// RecordBody draws a record as written, rendered or as its source, and marks
+// the block that holds the chosen line.
+export function RecordBody({
+  document,
+  kind,
+  line,
+  source,
+}: {
+  document: Document;
+  kind: RecordKind;
+  line: number | undefined;
+  source: boolean;
+}) {
+  const l = useLabels();
+  const { body, switchMode } = useRecordPosition(kind, line, source, document.html);
+  return (
+    <section
+      className="min-w-0 overflow-clip rounded-lg border border-line bg-panel"
+      data-body={kind}
+    >
+      <div
+        className="flex min-h-11 flex-wrap items-center gap-2 border-b border-line bg-panel px-4 py-0.5"
+        data-record-head=""
+      >
+        <h3 className="mr-auto font-mono text-sm font-semibold" id="read-record" translate="no">
+          {kind}.md
+        </h3>
+        {document.state !== "recognized" && <RecordState state={document.state} />}
+        {document.state !== "absent" && (
+          <Segments labelledBy="read-record">
+            <Link
+              from="/specs/$month/$day/read/$record"
+              search={(previous) => (previous.line ? { line: previous.line } : {})}
+              resetScroll={false}
+              activeOptions={{ exact: true }}
+              onClick={(event) => switchMode(event, false)}
+              id="read-rendered"
+              className={segment}
+              data-chosen={source ? undefined : ""}
+            >
+              {l.rendered}
+            </Link>
+            <Link
+              from="/specs/$month/$day/read/$record"
+              search={(previous) => ({ ...previous, source: true as const })}
+              resetScroll={false}
+              activeOptions={{ exact: true }}
+              onClick={(event) => switchMode(event, true)}
+              id="read-source"
+              className={segment}
+              data-chosen={source ? "" : undefined}
+            >
+              {l.source}
+            </Link>
+          </Segments>
+        )}
+      </div>
+      {document.state === "absent" ? (
+        <p className="px-4 py-6 text-grey-ink" data-absent="">
+          <Phrase label={l.absentRecord} values={{ record: <code>{kind}.md</code> }} />
+        </p>
+      ) : (
+        <>
+          {document.invalid_utf8 && (
+            <div className="px-4 pt-3">
+              <Notice data="utf8">
+                <Phrase label={l.invalidUtf8} values={{ record: <code>{kind}.md</code> }} />
+              </Notice>
+            </div>
+          )}
+          {document.diagnostics.length > 0 && (
+            <div className="border-b border-line px-4 py-2">
+              <h4 className="text-xs font-semibold tracking-wider text-grey-ink uppercase">
+                {l.diagnostics} · {document.diagnostics.length}
+              </h4>
+              <ul>
+                {document.diagnostics.map((diagnostic, i) => (
+                  <li key={i}>
+                    <Link
+                      from="/specs/$month/$day/read/$record"
+                      search={(previous) => ({ ...previous, line: diagnostic.line })}
+                      resetScroll={false}
+                      id={`read-diagnostic-${i}`}
+                      className="-mx-2 flex min-h-11 items-baseline gap-2 rounded-md px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
+                      data-diagnostic={diagnostic.line}
+                    >
+                      <code className="text-blue-ink">L{diagnostic.line}</code>
+                      <code className="text-grey-ink">{diagnostic.code}</code>
+                      <span translate="no" lang="en">
+                        {diagnostic.message}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div ref={body} className="px-4 py-4">
+            {source ? (
+              <pre className="source" data-written="" data-source-of={kind}>
+                {sourceLines(document.source).map((text, i) => (
+                  <span key={i} data-line={i + 1}>
+                    {text}
+                  </span>
+                ))}
+              </pre>
+            ) : (
+              <div
+                className="record"
+                data-written=""
+                data-rendered-of={kind}
+                dangerouslySetInnerHTML={{ __html: document.html }}
+              />
+            )}
+          </div>
+          {line !== undefined && (
+            <p className="sr-only" aria-live="polite">
+              {fill(l.lineOf, { line })}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
