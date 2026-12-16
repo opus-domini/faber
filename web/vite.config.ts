@@ -65,6 +65,51 @@ export default defineConfig({
   lint: {
     ignorePatterns: generated,
     options: { typeAware: true, typeCheck: true },
+    overrides: [
+      // Domain selectors read generated record types and other selectors.
+      {
+        files: ["src/domain/**/*.{ts,tsx}"],
+        excludeFiles: ["**/*.test.*"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                "../*/**",
+                "../routeTree.gen",
+                "@tanstack/**",
+                "react",
+                "react/**",
+                "react-dom",
+                "react-dom/**",
+              ],
+            },
+          ],
+        },
+      },
+      // Shared controls take their data and behavior from their caller.
+      {
+        files: ["src/components/**/*.{ts,tsx}"],
+        excludeFiles: ["**/*.test.*"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: ["../**", "@tanstack/**"] }],
+        },
+      },
+      {
+        files: ["src/**/*.{ts,tsx}"],
+        plugins: ["react"],
+        rules: {
+          "react/rules-of-hooks": "error",
+          "react/exhaustive-deps": "error",
+        },
+      },
+      {
+        files: ["src/**/*.tsx"],
+        excludeFiles: ["src/spec/record-content.tsx"],
+        plugins: ["react"],
+        rules: { "react/no-danger": "error" },
+      },
+    ],
   },
   fmt: {
     ignorePatterns: generated,
