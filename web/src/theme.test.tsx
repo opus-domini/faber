@@ -1,12 +1,15 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Interface, createApp } from "./app";
-import { chosenTheme } from "./theme";
+import { copy, goldens } from "./test-goldens";
 import { listed } from "./test-specs";
 import { serve } from "./test-serve";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 beforeEach(() => {
   window.localStorage.clear();
   delete document.documentElement.dataset.theme;
@@ -37,17 +40,29 @@ describe("Theme", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Dark", hidden: true }));
     expect(document.documentElement.dataset.theme).toBe("dark");
     expect(window.localStorage.getItem("faber.theme")).toBe("dark");
-    expect(chosenTheme()).toBe("dark");
     expect(app.router.state.location.search).toEqual({ q: "busy" });
     fireEvent.click(screen.getByRole("radio", { name: "System", hidden: true }));
     expect(document.documentElement.dataset.theme).toBeUndefined();
-    expect(chosenTheme()).toBe("system");
   });
 
-  it("reads a theme kept by an earlier visit, and System for anything else", () => {
+  it("keeps the applied choice across headers when storage refuses writes", async () => {
+    const id = listed[0]!.id;
     window.localStorage.setItem("faber.theme", "light");
-    expect(chosenTheme()).toBe("light");
-    window.localStorage.setItem("faber.theme", "sepia");
-    expect(chosenTheme()).toBe("system");
+    document.documentElement.dataset.theme = "light";
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("Storage denied");
+    });
+    await open();
+    const selected = () => screen.getByRole("radio", { checked: true, hidden: true });
+    expect(selected().getAttribute("value")).toBe("light");
+    fireEvent.click(screen.getByRole("radio", { name: "Dark", hidden: true }));
+    serve({
+      [`/api/specs/${id}`]: { ...copy(goldens.rotate), id, title: "Busy" },
+    });
+    fireEvent.click(screen.getByText(listed[0]!.title));
+    await screen.findAllByRole("heading", { level: 1, name: "Busy" });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(window.localStorage.getItem("faber.theme")).toBe("light");
+    expect(selected().getAttribute("value")).toBe("dark");
   });
 });

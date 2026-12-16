@@ -2,21 +2,16 @@ import { useState } from "react";
 import { Icon, type IconName } from "./icons";
 import { useLabels } from "./labels";
 
-export type Choice = "system" | "light" | "dark";
+type Choice = "system" | "light" | "dark";
 
 const key = "faber.theme";
 const icons: Record<Choice, IconName> = { system: "monitor", light: "sun", dark: "moon" };
 
-// chosenTheme is the theme the reader chose on an earlier visit. theme.js
-// applied it before the page drew.
-export function chosenTheme(): Choice {
-  let stored: string | null = null;
-  try {
-    stored = window.localStorage.getItem(key);
-  } catch {
-    // Storage can be refused, and the page then follows the system.
-  }
-  return stored === "light" || stored === "dark" ? stored : "system";
+// theme.js applies the saved choice before the first paint. A choice also
+// survives a new header on this page when storage refuses the write.
+function chosenTheme(): Choice {
+  const choice = document.documentElement.dataset.theme;
+  return choice === "light" || choice === "dark" ? choice : "system";
 }
 
 // applyTheme sets a theme on the page and keeps it for the next visit.
