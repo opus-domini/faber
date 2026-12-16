@@ -318,7 +318,10 @@ chosen() {
 # choose <id> <scroll>: scroll the page, then make the choice of the link from the keyboard,
 # because a click of the browser first brings the link to the middle of the window.
 choose() {
-	browser eval "scrollTo(0, $2); document.getElementById('$1').focus({ preventScroll: true })" >/dev/null
+	browser eval "scrollTo(0, $2); document.getElementById('$1').focus({ preventScroll: true }); window.framed = false; requestAnimationFrame(() => { window.framed = true; })" >/dev/null
+	# The router keeps the place of an entry when it has seen the page scroll, which a frame
+	# tells it: a person's scroll takes frames before a key, and the key waits for one here.
+	until_true 'window.framed' "A frame passes after the scroll to $2"
 	browser press Enter >/dev/null
 	until_true "document.querySelector('[id=\"$1\"]').hasAttribute('data-chosen')" "$1 is chosen"
 }
