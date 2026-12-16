@@ -325,9 +325,8 @@ function Milestones({ spec, params }: Part) {
     <Panel
       title={l.milestones}
       id="overview-milestones"
-      aside={fill(l.itemsMarkedOfTotal, {
+      aside={fill(count(l, "itemsMarkedOf", summary.items.total), {
         marked: summary.items.marked,
-        total: summary.items.total,
       })}
     >
       <ul className={`divide-y divide-line ${milestoneColumns}`}>
@@ -473,7 +472,7 @@ function Evaluations({ spec, params }: Part) {
                   <Revision revision={evaluation.revision} row />
                   <b>
                     {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
-                    {fill(l.resolved, { n: resolutions(evaluation) })}
+                    {count(l, "resolved", resolutions(evaluation))}
                   </b>
                   <span className="text-grey-ink">
                     {tallies.map(({ status, count: n }, j) => (

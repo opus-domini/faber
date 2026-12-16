@@ -6,7 +6,7 @@ import type { SpecRow } from "../api.gen";
 import { recordKinds, shortRevision } from "../facts";
 import { formatTime } from "../frame";
 import { Icon } from "../icons";
-import { fill, useLabels, useLanguage } from "../labels";
+import { count, fill, useLabels, useLanguage } from "../labels";
 import { recordWord } from "../marks";
 import {
   Bar,
@@ -217,9 +217,8 @@ function Row({ spec }: { spec: SpecRow }) {
       {summary.plan ? (
         <span
           className="flex items-center gap-2 text-sm whitespace-nowrap tabular-nums desk:justify-between"
-          title={fill(l.itemsMarkedOfTotal, {
+          title={fill(count(l, "itemsMarkedOf", summary.items.total), {
             marked: summary.items.marked,
-            total: summary.items.total,
           })}
         >
           <progress
