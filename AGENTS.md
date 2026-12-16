@@ -39,7 +39,7 @@ Always use `Makefile` targets so local runs match CI identically:
 - `make test-comparison`: check the workflow matrix and product filters against a running docs server.
 - `make test-adr`: check catalog navigation and search against a running docs server with `agent-browser`.
 - `make test-portal`: build the binary, create a portal in a temporary repository and check the default site and a customized one with `agent-browser`. The browser checks refuse an `agent-browser` other than the one the `Makefile` pins (`make install-agent-browser` or `mise install`).
-- `make build`: build the interface (`build-web`), then the binary into `bin/faber` (`build-go`). `make build-go` alone gives a binary that refuses `faber ui` and runs every other command.
+- `make build`: build the interface (`build-web`), then the binary into `bin/faber` (`build-go`). `make build-go` alone embeds the bundle `internal/ui/dist/app/` already holds: in a fresh clone or after `make clean` there is none, and that binary refuses `faber ui` and runs every other command.
 - `make web-check`: format, lint, types and tests with coverage of `web/`, with Vite+.
 - `make web-dev`: serve the interface from its sources on `127.0.0.1:5173` `[blocking]`, with `/api` sent to `bin/faber ui --port 3100`.
 - `make test-ui`: build, serve the specs of a temporary project with `faber ui` and read them with `agent-browser`, under the policy of the server.

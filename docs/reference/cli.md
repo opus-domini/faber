@@ -242,7 +242,7 @@ Every choice is part of the address, so a copied address opens what was on the s
 
 | Refusal | When |
 |---|---|
-| Exit `1` before it listens | No spec matches the selector, the port is taken (the message names the address of a server that may already serve the project), or the binary was built without the interface, as `make build-go` builds it. |
+| Exit `1` before it listens | No spec matches the selector, the port is taken (the message names the address of a server that may already serve the project), or the binary was built without the interface: by `go build`, `go install` or `make build-go` where `make build` never built it, or after `make clean`. |
 | Exit `64` | More than one selector, a port outside 0 to 65535, or `--json`: the command serves pages and prints one line. |
 | `403` | A request names a host other than `127.0.0.1` or `localhost` on the port of the server, or another site sends it anything but the opening of a page. |
 | `405` | A request that does not read: anything but `GET` and `HEAD`. |
