@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.4](https://github.com/opus-domini/faber/compare/v0.4.3...v0.4.4) (2026-12-16)
+
+This release fits `faber ui` to a desk, from 1024 to 1920 px, with specs at the length of real ones. A phone reads as before.
+
+### Bug Fixes
+
+* **ui:** a record reads whole on a desk: code breaks only at a space or after a slash, never at a hyphen; a block of code carries its line and is as wide as the prose beside it, which keeps a measure of 72 characters; a checklist shows its boxes, which no reader can change; and a wide table shows a shadow where it scrolls ([3e03263](https://github.com/opus-domini/faber/commit/3e03263e9d3cc253dd28a28bbd26cc4e202b1a14), [753da0c](https://github.com/opus-domini/faber/commit/753da0cd7d590733c9bcbc8afee4cc62834c7189), [bbcdd1a](https://github.com/opus-domini/faber/commit/bbcdd1a40a19e9c7f7c9fcfbf0602792c9488151))
+* **ui:** on a desk, a view whose address chooses nothing opens its first row beside the list, in sight: the first open item of the milestone, the first criterion that does not pass, the latest entry ([753da0c](https://github.com/opus-domini/faber/commit/753da0cd7d590733c9bcbc8afee4cc62834c7189), [68010fe](https://github.com/opus-domini/faber/commit/68010fe541092cbdcec607855c32568f4833eced))
+* **ui:** down a long record, its head stays right under the tabs, and a switch between the rendered record and its source keeps the place of the reader ([8f34edc](https://github.com/opus-domini/faber/commit/8f34edc04a8b29b1e059fd21cf52933b10d430dc), [dd86294](https://github.com/opus-domini/faber/commit/dd86294948b5a4a0bdaded8619e45d3253ae7559))
+* **ui:** the Plan sets its index beside the checklist and the detail only where each keeps 420 px, brings the chosen milestone into sight, and under a filter says how many rows a group shows apart from how many are marked ([0fdf6d9](https://github.com/opus-domini/faber/commit/0fdf6d90964755d11ca58e2b96a2692e06e846cf), [68010fe](https://github.com/opus-domini/faber/commit/68010fe541092cbdcec607855c32568f4833eced), [986d0dc](https://github.com/opus-domini/faber/commit/986d0dce1d45dfa1efa8b31d701375d5ba4f5561))
+* **ui:** the Trace shows the lists of an item and of a judgement, and opens an earlier judgement at three lines ([753da0c](https://github.com/opus-domini/faber/commit/753da0cd7d590733c9bcbc8afee4cc62834c7189))
+* **ui:** the Evidence gives the whole entry the wider column from 1160 px, in the type of the records, and a filter keeps the chosen entry only while the list still holds it ([753da0c](https://github.com/opus-domini/faber/commit/753da0cd7d590733c9bcbc8afee4cc62834c7189), [bbcdd1a](https://github.com/opus-domini/faber/commit/bbcdd1a40a19e9c7f7c9fcfbf0602792c9488151))
+* **ui:** the Review lines up its two groups of findings on one grid and shows the decision a later evaluation wrote. A finding that the address names opens under the heading of its group; at an evaluation that neither holds it open nor resolves it, the Review says so and leads to the evaluation that raised it ([753da0c](https://github.com/opus-domini/faber/commit/753da0cd7d590733c9bcbc8afee4cc62834c7189), [1afc13d](https://github.com/opus-domini/faber/commit/1afc13de5d509b9d1d66f42d2e918be37f47d73f))
+* **ui:** the spec bar keeps its title and wraps its indicators, a row of a list shows up to three whole lines and the detail all of the text, every list marks a chosen row the same way, and the list of specs calls a spec unrecognized only when every record it holds is ([753da0c](https://github.com/opus-domini/faber/commit/753da0cd7d590733c9bcbc8afee4cc62834c7189), [15c2a36](https://github.com/opus-domini/faber/commit/15c2a364619c52be107d598e13b05d0c68319fce))
+* **ui:** in a project that reads in Portuguese, the state Faber gives each record is a word of the interface and a count of one takes the singular. A verdict, a result or a decision that a record writes stays as written ([a7cb5d9](https://github.com/opus-domini/faber/commit/a7cb5d923d0e6e2fc8360515753da270bd1e0c46), [4c40e33](https://github.com/opus-domini/faber/commit/4c40e33538b8cc8a0c1b96935b6232bc1de68b82))
+
+
+### Documentation
+
+* **cli:** say what `faber ui` opens on a desk and in the list ([83b5266](https://github.com/opus-domini/faber/commit/83b526619bde96890ccec62cfe4d0175671a0ef6))
+
 ## [0.4.3](https://github.com/opus-domini/faber/compare/v0.4.2...v0.4.3) (2026-12-16)
 
 
