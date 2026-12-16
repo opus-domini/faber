@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -155,7 +156,8 @@ func Serve(ctx context.Context, root *os.Root, port int, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	server := &http.Server{Handler: http.FileServerFS(site.FS()), ReadHeaderTimeout: 5 * time.Second}
+	bound := listener.Addr().(*net.TCPAddr)
+	server := &http.Server{Handler: guard(bound.Port, http.FileServerFS(site.FS())), ReadHeaderTimeout: 5 * time.Second}
 	stop := context.AfterFunc(ctx, func() { _ = server.Close() })
 	defer stop()
 	if _, err := fmt.Fprintf(out, "Serving documentation at http://%s/\n", listener.Addr()); err != nil {
@@ -167,4 +169,27 @@ func Serve(ctx context.Context, root *os.Root, port int, out io.Writer) error {
 		return nil
 	}
 	return err
+}
+
+// guard passes on a request that names this server and reads, and refuses the
+// rest before the file server sees it. A page of another site reaches a server
+// on loopback through a name of its own that resolves to 127.0.0.1, so a Host
+// other than the server's is refused.
+func guard(port int, next http.Handler) http.Handler {
+	p := strconv.Itoa(port)
+	hosts := map[string]bool{"127.0.0.1:" + p: true, "localhost:" + p: true}
+	if port == 80 {
+		hosts["127.0.0.1"], hosts["localhost"] = true, true
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case !hosts[strings.ToLower(r.Host)]:
+			http.Error(w, "This server answers 127.0.0.1 and localhost on its own port alone.", http.StatusForbidden)
+		case r.Method != http.MethodGet && r.Method != http.MethodHead:
+			w.Header().Set("Allow", "GET, HEAD")
+			http.Error(w, "This server only reads.", http.StatusMethodNotAllowed)
+		default:
+			next.ServeHTTP(w, r)
+		}
+	})
 }
