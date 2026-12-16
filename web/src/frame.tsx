@@ -1,9 +1,4 @@
-import {
-  useIsFetching,
-  useQueryClient,
-  useSuspenseQuery,
-  type QueryClient,
-} from "@tanstack/react-query";
+import { useSuspenseQuery, type QueryClient } from "@tanstack/react-query";
 import { Link, redirect, useLocation, useParams } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { specQuery } from "./api";
@@ -11,7 +6,7 @@ import type { Document, Spec } from "./api.gen";
 import { entryOf, locks, recordKinds, views, type Lock, type RecordKind, type View } from "./facts";
 import { Icon, type IconName } from "./icons";
 import { fill, useLabels, useLanguage, type Labels } from "./labels";
-import { Brand, Mark, Notice, Phrase } from "./parts";
+import { Brand, Mark, Notice, Phrase, ReadAgain } from "./parts";
 import { Theme } from "./theme";
 
 export interface SpecParams {
@@ -98,8 +93,6 @@ function openSources() {
 export function SpecBar({ spec, readAt }: { spec: Spec; readAt: number }) {
   const l = useLabels();
   const language = useLanguage();
-  const client = useQueryClient();
-  const fetching = useIsFetching() > 0;
   return (
     <header className="border-b border-line bg-panel">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-1 px-2 desk:h-12 desk:flex-nowrap desk:gap-3 desk:px-8">
@@ -118,17 +111,7 @@ export function SpecBar({ spec, readAt }: { spec: Spec; readAt: number }) {
           <Icon name="clock" />
           {fill(l.readAt, { time: formatTime(readAt, language) })}
         </p>
-        <button
-          type="button"
-          onClick={() => void client.invalidateQueries()}
-          aria-label={l.readAgain}
-          title={l.readAgain}
-          aria-busy={fetching}
-          className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-sunk aria-busy:opacity-60"
-          id="read-again"
-        >
-          <Icon name="refresh-cw" />
-        </button>
+        <ReadAgain label={l.readAgain} />
         <button
           type="button"
           onClick={openSources}

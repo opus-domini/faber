@@ -10,6 +10,7 @@ import {
   FailureNotice,
   Mark,
   Notice,
+  ReadAgain,
   ReadingFailed,
   keepListSearch,
   openedSpec,
@@ -54,7 +55,7 @@ function Specs() {
   const shown = data.specs.filter((spec) => matches(spec, search.q));
   return (
     <>
-      <Bar>
+      <Bar controls={<ReadAgain label={l.readAgain} />}>
         <span className="text-sm text-grey-ink" data-written="">
           {project.name}
         </span>

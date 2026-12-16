@@ -1,4 +1,4 @@
-import { focusManager } from "@tanstack/react-query";
+import { focusManager, useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Fragment, useEffect, type ReactNode } from "react";
 import { Failed, serveCommand } from "./api";
@@ -239,27 +239,44 @@ export function Bar({ children, controls }: { children?: ReactNode; controls?: R
   );
 }
 
-// ReadAgain reads the page again, when the reader presses it and when the
-// window gets the attention back: a page whose first reading failed has no
-// query to read again on its own.
-export function ReadAgain({ label }: { label: string }) {
+// ReadAgain is the one control that reads the page again: its queries, then
+// the readings of its routes, which a page whose first reading failed needs.
+// When the page draws again in place of the one pressed, the focus goes to the
+// control of the new page. A page whose first reading failed has no query to
+// read again on its own, so it attends: it reads again when the window gets
+// the attention back.
+export function ReadAgain({ label, attend = false }: { label: string; attend?: boolean }) {
   const router = useRouter();
+  const client = useQueryClient();
+  const fetching = useIsFetching() > 0;
   useEffect(
     () =>
-      focusManager.subscribe((focused) => {
-        if (focused) {
-          void router.invalidate();
-        }
-      }),
-    [router],
+      attend
+        ? focusManager.subscribe((focused) => {
+            if (focused) {
+              void router.invalidate();
+            }
+          })
+        : undefined,
+    [attend, router],
   );
+  const readAgain = async () => {
+    await client.invalidateQueries();
+    await router.invalidate();
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        document.getElementById("read-again")?.focus({ preventScroll: true });
+      }
+    });
+  };
   return (
     <button
       type="button"
-      onClick={() => void router.invalidate()}
+      onClick={() => void readAgain()}
       aria-label={label}
       title={label}
-      className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-sunk"
+      aria-busy={fetching}
+      className="flex size-11 shrink-0 items-center justify-center rounded-md text-ink hover:bg-sunk aria-busy:opacity-60"
       id="read-again"
     >
       <Icon name="refresh-cw" />
@@ -273,7 +290,7 @@ export function ReadingFailed({ error }: { error: unknown }) {
   const l = useLabels();
   return (
     <>
-      <Bar controls={<ReadAgain label={l.readAgain} />} />
+      <Bar controls={<ReadAgain label={l.readAgain} attend />} />
       <main className="mx-auto max-w-5xl p-3 desk:p-4">
         <FailureNotice error={error instanceof Error ? error : new Error(String(error))} />
       </main>

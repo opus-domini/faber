@@ -553,10 +553,11 @@ hostile() {
 # without leaving the page; that spec draws when the window gets the attention back with
 # the server running again.
 outage() {
-	local id=2026-12/15-check-busy-orders other=2026-12/14-rotate-keys address port pid read_at facts message
+	local id=2026-12/15-check-busy-orders other=2026-12/14-rotate-keys third=2026-12/13-third-spec address port pid read_at facts message
 	new_project outage en
 	busy_orders
 	rotate_keys
+	requirements "$third" "Third spec" 1
 	serve address
 	pid="${servers[-1]}"
 	port="${address##*:}"
@@ -582,7 +583,7 @@ outage() {
 	until_true "document.querySelector('[data-notice=failure]') === null && Number(document.querySelector('[data-read-at]').dataset.readAt) > Number($read_at)" 'A reading that succeeds takes the notice away'
 	check "document.querySelector('[data-checklist]').textContent === $facts" 'The facts are those of the files'
 	browser click 'header a[href^="/"]' >/dev/null
-	until_true "location.pathname === '/' && document.querySelectorAll('[data-spec]').length === 2" 'The list reads both specs'
+	until_true "location.pathname === '/' && document.querySelectorAll('[data-spec]').length === 3" 'The list reads the three specs'
 	browser click "[id=\"spec-$id\"]" >/dev/null
 	until_true "location.pathname === '/specs/$id' && document.querySelector('#view-title') !== null" 'The row opens the Overview'
 	pid="${servers[-1]}"
@@ -597,7 +598,7 @@ outage() {
 	check "window.kept === true && document.querySelectorAll('[data-notice]').length === 1" 'The page stays, with its one notice'
 	browser click 'header a[href^="/"]' >/dev/null
 	until_true "location.pathname === '/' && document.querySelector('[data-notice=failure]')?.textContent.includes('Run faber ui --port $port again')" 'The list says that the server does not answer'
-	check "window.kept === true && document.querySelectorAll('[data-spec]').length === 2" 'The list keeps its rows under the notice'
+	check "window.kept === true && document.querySelectorAll('[data-spec]').length === 3 && document.querySelector('#read-again') !== null" 'The list keeps its rows under the notice, with the control to read again'
 	browser click "[id=\"spec-$other\"]" >/dev/null
 	until_true "location.pathname === '/specs/$other' && document.querySelector('[data-notice=failure]')?.textContent.includes('Run faber ui --port $port again')" 'A spec never read says in place that the server does not answer'
 	check 'window.kept === true && document.querySelector("#read-again") !== null' 'The page never reloads, and it can read again'
@@ -605,6 +606,22 @@ outage() {
 	browser eval 'window.dispatchEvent(new Event("focus"))' >/dev/null
 	until_true "location.pathname === '/specs/$other' && document.querySelector('#view-title') !== null && document.querySelector('[data-notice=failure]') === null" 'A spec never read draws once the server answers again'
 	check 'window.kept === true' 'The page still never reloads'
+	# The control of such a page keeps the focus, whether the reading fails again or not.
+	pid="${servers[-1]}"
+	kill "$pid"
+	wait "$pid" 2>/dev/null || true
+	browser click 'header a[href^="/"]' >/dev/null
+	until_true "location.pathname === '/'" 'The brand leads to the list'
+	browser click "[id=\"spec-$third\"]" >/dev/null
+	until_true "location.pathname === '/specs/$third' && document.querySelector('[data-notice=failure]') !== null" 'A third spec never read says that the server does not answer'
+	browser eval 'document.querySelector("#read-again").focus()' >/dev/null
+	browser press Enter >/dev/null
+	browser wait 300 >/dev/null
+	until_true "document.querySelector('[data-notice=failure]') !== null && document.activeElement?.id === 'read-again'" 'Read again on a page that fails again keeps the focus on its control'
+	serve address "$port"
+	browser press Enter >/dev/null
+	until_true "location.pathname === '/specs/$third' && document.querySelector('#view-title') !== null && document.querySelector('[data-notice=failure]') === null && document.activeElement?.id === 'read-again'" 'Read again draws the spec once the server answers, with the focus on its control'
+	check 'window.kept === true' 'The page never reloads at all'
 }
 
 # --- The Plan --------------------------------------------------------------------------
