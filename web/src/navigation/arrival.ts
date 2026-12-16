@@ -17,20 +17,24 @@ interface Arrival {
 // to the next, keeps the state for the next.
 export function useArrivalNotice(): Arrival {
   const router = useRouter();
-  const href = useRouterState({ select: (s) => s.resolvedLocation?.href });
-  const missing = useRouterState({ select: (s) => s.resolvedLocation?.state.missing });
-  const nowhere = useRouterState({ select: (s) => s.resolvedLocation?.state.nowhere });
-  const [notice, setNotice] = useState<Arrival & { href?: string | undefined }>({
-    missing,
-    nowhere,
-    href,
-  });
+  const resolved = useRouterState({ select: (s) => s.resolvedLocation });
+  const { missing, nowhere } = resolved?.state ?? {};
+  const redirected = missing !== undefined || nowhere !== undefined;
+  const [arrival, setArrival] = useState(redirected ? resolved : undefined);
+
+  // A replacement keeps the history index. Two redirects can land at the same
+  // address in different entries, and Back must leave the second notice behind.
+  if (redirected && resolved !== arrival) {
+    setArrival(resolved);
+  } else if (
+    arrival &&
+    (arrival.href !== resolved?.href || arrival.state.__TSR_index !== resolved.state.__TSR_index)
+  ) {
+    setArrival(undefined);
+  }
+
   useEffect(() => {
-    if (missing === undefined && nowhere === undefined) {
-      setNotice((shown) => (shown.href === href ? shown : {}));
-      return;
-    }
-    setNotice({ missing, nowhere, href });
+    if (!redirected) return;
     void router.navigate({
       to: ".",
       search: true,
@@ -39,6 +43,6 @@ export function useArrivalNotice(): Arrival {
       replace: true,
       resetScroll: false,
     });
-  }, [missing, nowhere, href, router]);
-  return notice.href === href ? notice : {};
+  }, [redirected, resolved, router]);
+  return arrival?.state ?? {};
 }
