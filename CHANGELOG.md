@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.4](https://github.com/opus-domini/faber/compare/v0.4.3...v0.4.4) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ui:** bring the chosen milestone into sight in the index of the Plan ([68010fe](https://github.com/opus-domini/faber/commit/68010fe541092cbdcec607855c32568f4833eced))
+* **ui:** count what a group of the Plan shows under a filter ([986d0dc](https://github.com/opus-domini/faber/commit/986d0dce1d45dfa1efa8b31d701375d5ba4f5561))
+* **ui:** fit every view to a desk with real specs ([753da0c](https://github.com/opus-domini/faber/commit/753da0cd7d590733c9bcbc8afee4cc62834c7189))
+* **ui:** give a chosen row of the list of specs and of the log one shape ([15c2a36](https://github.com/opus-domini/faber/commit/15c2a364619c52be107d598e13b05d0c68319fce))
+* **ui:** keep 420 px for the checklist beside the index of the Plan ([0fdf6d9](https://github.com/opus-domini/faber/commit/0fdf6d90964755d11ca58e2b96a2692e06e846cf))
+* **ui:** keep the head of a record in sight and the place across its forms ([8f34edc](https://github.com/opus-domini/faber/commit/8f34edc04a8b29b1e059fd21cf52933b10d430dc))
+* **ui:** name the state of each record in the language of the project ([a7cb5d9](https://github.com/opus-domini/faber/commit/a7cb5d923d0e6e2fc8360515753da270bd1e0c46))
+* **ui:** open a finding of the address under its heading, or lead to it ([1afc13d](https://github.com/opus-domini/faber/commit/1afc13de5d509b9d1d66f42d2e918be37f47d73f))
+* **ui:** read an entry and a block of code at the measure of the prose ([bbcdd1a](https://github.com/opus-domini/faber/commit/bbcdd1a40a19e9c7f7c9fcfbf0602792c9488151))
+* **ui:** render code, code blocks and checklists of a record for reading ([3e03263](https://github.com/opus-domini/faber/commit/3e03263e9d3cc253dd28a28bbd26cc4e202b1a14))
+* **ui:** stick the head of a record right under the tabs ([dd86294](https://github.com/opus-domini/faber/commit/dd86294948b5a4a0bdaded8619e45d3253ae7559))
+* **ui:** write a count of one in the singular in Portuguese ([4c40e33](https://github.com/opus-domini/faber/commit/4c40e33538b8cc8a0c1b96935b6232bc1de68b82))
+
+
+### Documentation
+
+* **cli:** say what faber ui opens on a desk and in the list ([83b5266](https://github.com/opus-domini/faber/commit/83b526619bde96890ccec62cfe4d0175671a0ef6))
+* **spec:** record the notes of release 0.4.3 ([45c3c17](https://github.com/opus-domini/faber/commit/45c3c17df69d029faf77fe3e4f83153cd4e863cc))
+
 ## [0.4.3](https://github.com/opus-domini/faber/compare/v0.4.2...v0.4.3) (2026-12-16)
 
 
