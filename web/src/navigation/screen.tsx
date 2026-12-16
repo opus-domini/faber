@@ -1,6 +1,6 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { Icon } from "./icons";
+import { Icon } from "../components/icons";
 
 // At 760 px and under, the detail of a list takes the place of the list: an
 // item of the Plan, a criterion of the Trace, an entry of the Evidence, a

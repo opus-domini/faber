@@ -14,13 +14,13 @@ import {
   type Kind,
   type PlanFilter,
   type Reopenings,
-} from "../checklist";
-import { locks, milestoneOf, shortRevision } from "../facts";
+} from "../domain/checklist";
+import { locks, milestoneOf, shortRevision } from "../domain/facts";
 import { Locked, useSpec, type SpecParams } from "../frame";
-import { Icon } from "../icons";
-import { count, fill, useLabels, type Labels } from "../labels";
-import { CriterionChip, ReopenedChip, StateChip, StateIcon, reopened } from "../marks";
-import { nestedLists, type Nested } from "../nested";
+import { Icon } from "../components/icons";
+import { count, fill, useLabels, type Labels } from "../i18n/labels";
+import { CriterionChip, ReopenedChip, StateChip, StateIcon, reopened } from "../spec/marks";
+import { nestedLists, type Nested } from "../spec/nested";
 import {
   ClampToggle,
   DetailColumn,
@@ -40,11 +40,11 @@ import {
   useClamp,
   useTitle,
 } from "../parts";
-import { useNavigation, useReveal } from "../place";
-import { BackRow, useScreen } from "../screen";
-import { planAt, type PlanSearch } from "../search";
-import { inkClass, lookOf } from "../states";
-import { Timeline } from "../timeline";
+import { useNavigation, useReveal } from "../navigation/place";
+import { BackRow, useScreen } from "../navigation/screen";
+import { planAt, type PlanSearch } from "../navigation/search";
+import { inkClass, lookOf } from "../components/states";
+import { Timeline } from "../spec/timeline";
 
 const groupWords: Record<Kind, keyof Labels> = {
   TASK: "tasks",

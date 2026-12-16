@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Item } from "./api.gen";
+import type { Item } from "../api.gen";
 import {
   entriesOf,
   filterCounts,
@@ -11,7 +11,7 @@ import {
   stateOf,
   waits,
 } from "./checklist";
-import { copy, goldens } from "./test-goldens";
+import { copy, goldens } from "../testing/test-goldens";
 
 const plan = goldens.expire.records.plan;
 const reopenings = goldens.expire.summary.reopenings;

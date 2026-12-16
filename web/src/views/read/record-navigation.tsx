@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import type { Records } from "../../api.gen";
-import { recordKinds, type RecordKind } from "../../facts";
+import { recordKinds, type RecordKind } from "../../domain/facts";
 import type { SpecParams } from "../../frame";
-import { Icon } from "../../icons";
-import { count, useLabels } from "../../labels";
-import { RecordState } from "../../marks";
+import { Icon } from "../../components/icons";
+import { count, useLabels } from "../../i18n/labels";
+import { RecordState } from "../../spec/marks";
 import { pinned } from "../../parts";
-import { useNavigation } from "../../place";
+import { useNavigation } from "../../navigation/place";
 
 interface Heading {
   level: number;

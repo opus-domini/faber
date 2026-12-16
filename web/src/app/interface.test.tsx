@@ -1,10 +1,10 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { Interface, createApp } from "./app";
-import { copy, goldens } from "./test-goldens";
-import { listed } from "./test-specs";
-import { down, failing, serve } from "./test-serve";
+import { Interface, createApp } from "./interface";
+import { copy, goldens } from "../testing/test-goldens";
+import { listed } from "../testing/test-specs";
+import { down, failing, serve } from "../testing/test-serve";
 
 afterEach(cleanup);
 

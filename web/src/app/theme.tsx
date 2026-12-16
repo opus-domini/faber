@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Icon, type IconName } from "./icons";
-import { useLabels } from "./labels";
+import { Icon, type IconName } from "../components/icons";
+import { useLabels } from "../i18n/labels";
 
 type Choice = "system" | "light" | "dark";
 

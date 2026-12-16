@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import type { Result } from "./api.gen";
-import { copy, goldens } from "./test-goldens";
+import type { Result } from "../api.gen";
+import { copy, goldens } from "../testing/test-goldens";
 import { openAt, resolvedAt, resultsOf } from "./verdicts";
 
 const expire = goldens.expire;

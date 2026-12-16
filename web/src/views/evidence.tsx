@@ -1,11 +1,11 @@
 import { Link, useLocation, useRouter, useSearch } from "@tanstack/react-router";
 import type { Event, Spec } from "../api.gen";
-import { kindOf, stateOf } from "../checklist";
-import { locks, milestoneOf, shortRevision } from "../facts";
+import { kindOf, stateOf } from "../domain/checklist";
+import { locks, milestoneOf, shortRevision } from "../domain/facts";
 import { Locked, useSpec, type SpecParams } from "../frame";
-import { count, fill, useLabels } from "../labels";
-import { choicesOf, earlierOn, logShown, type LogFilter, type LogKey } from "../log";
-import { Action, Phase, StateIcon } from "../marks";
+import { count, fill, useLabels } from "../i18n/labels";
+import { choicesOf, earlierOn, logShown, type LogFilter, type LogKey } from "../domain/log";
+import { Action, Phase, StateIcon } from "../spec/marks";
 import {
   DetailColumn,
   Heading,
@@ -20,9 +20,9 @@ import {
   segment,
   useTitle,
 } from "../parts";
-import { useReveal } from "../place";
-import { BackRow, useScreen } from "../screen";
-import { evidenceAt, type EvidenceSearch } from "../search";
+import { useReveal } from "../navigation/place";
+import { BackRow, useScreen } from "../navigation/screen";
+import { evidenceAt, type EvidenceSearch } from "../navigation/search";
 
 interface Chosen {
   spec: Spec;

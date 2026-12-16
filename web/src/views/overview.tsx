@@ -1,13 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import type { Evaluation, Spec } from "../api.gen";
-import { counted, locks, recordKinds, shortRevision, standing, type Counted } from "../facts";
+import {
+  counted,
+  locks,
+  recordKinds,
+  shortRevision,
+  standing,
+  type Counted,
+} from "../domain/facts";
 import { Indicators, LockNotice, formatTime, useSpec } from "../frame";
-import { Icon } from "../icons";
-import { count, fill, useLabels, useLanguage, type Labels } from "../labels";
+import { Icon } from "../components/icons";
+import { count, fill, useLabels, useLanguage, type Labels } from "../i18n/labels";
 import { Inline, LineLink, Mark, Panel, Phrase, Severity, rowText, useTitle } from "../parts";
-import { Action, Phase, RecordState, ReopenedChip } from "../marks";
-import { resolutions, resultsOf } from "../verdicts";
-import { lookOf, toneClass } from "../states";
+import { Action, Phase, RecordState, ReopenedChip } from "../spec/marks";
+import { resolutions, resultsOf } from "../domain/verdicts";
+import { lookOf, toneClass } from "../components/states";
 
 // Overview is the entry of a spec: where its review stands, its purpose, its
 // milestones and final checks, its records, its evaluations and its latest

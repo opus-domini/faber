@@ -1,11 +1,11 @@
-import type { Event } from "./api.gen";
-import { shortRevision } from "./facts";
-import type { SpecParams } from "./frame";
-import { Icon } from "./icons";
-import { fill, useLabels } from "./labels";
+import type { Event } from "../api.gen";
+import { shortRevision } from "../domain/facts";
+import type { SpecParams } from "../frame";
+import { Icon } from "../components/icons";
+import { fill, useLabels } from "../i18n/labels";
 import { Phase } from "./marks";
-import { ClampToggle, Inline, LineLink, Phrase, useClamp } from "./parts";
-import { inkClass, lookOf } from "./states";
+import { ClampToggle, Inline, LineLink, Phrase, useClamp } from "../parts";
+import { inkClass, lookOf } from "../components/states";
 
 // Timeline lists the entries that name an item on a line of time, oldest
 // first. Each shows its action, date, phase, revision and line. The reason of

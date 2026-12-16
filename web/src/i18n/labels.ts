@@ -1,4 +1,4 @@
-import { useProject } from "./api/project";
+import { useProject } from "../api/project";
 import { en, ptBR, type Labels } from "./words";
 
 export { en, ptBR, type Labels };

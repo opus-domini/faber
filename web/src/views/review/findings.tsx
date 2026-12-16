@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { MouseEventHandler, ReactNode } from "react";
-import { count, useLabels } from "../../labels";
+import { count, useLabels } from "../../i18n/labels";
 import { Heading, Inline, Mark, Phrase, Severity, rowText } from "../../parts";
-import type { FindingAt } from "../../verdicts";
+import type { FindingAt } from "../../domain/verdicts";
 import { FindingDetail } from "./finding-detail";
 import type { Chosen } from "./selection";
 import { useFindingPosition } from "./use-finding-position";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { chainOf, criteriaShown, passes } from "./chain";
-import { copy, goldens } from "./test-goldens";
+import { copy, goldens } from "../testing/test-goldens";
 
 const expire = goldens.expire;
 

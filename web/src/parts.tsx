@@ -1,14 +1,14 @@
 import { focusManager, useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Failed, serveCommand } from "./api";
-import { Icon, type IconName } from "./icons";
-import { pieces, spans } from "./inline";
-import { useLabels } from "./labels";
-import type { Nested } from "./nested";
-import { inkClass, lookOf, severityOf, toneClass, type Look, type Tone } from "./states";
+import { Failed, serveCommand } from "./api/queries";
+import { Icon, type IconName } from "./components/icons";
+import { pieces, spans } from "./components/code-spans";
+import { useLabels } from "./i18n/labels";
+import type { Nested } from "./spec/nested";
+import { inkClass, lookOf, severityOf, toneClass, type Look, type Tone } from "./components/states";
 import { useListMemory } from "./navigation/list-memory";
-import { Theme } from "./theme";
+import { Theme } from "./app/theme";
 
 // Mark draws a state: its icon and its word, in its tone. The word is the
 // token as the record writes it, so the tone is never the only sign.

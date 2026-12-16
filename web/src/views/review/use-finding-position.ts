@@ -1,6 +1,6 @@
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
-import { isPlainClick, useNavigation } from "../../place";
+import { isPlainClick, useNavigation } from "../../navigation/place";
 
 // The room the start of an opened finding takes under its row: its heading and
 // the first lines of its passage.

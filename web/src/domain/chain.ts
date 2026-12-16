@@ -1,4 +1,4 @@
-import type { Evaluation, Event, Item, Passage, Result, Spec } from "./api.gen";
+import type { Evaluation, Event, Item, Passage, Result, Spec } from "../api.gen";
 import { entriesOf, latestResult } from "./checklist";
 
 // The chain of a criterion is what the Trace shows in four steps: the

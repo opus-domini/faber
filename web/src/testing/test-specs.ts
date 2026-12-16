@@ -1,4 +1,4 @@
-import type { RecordState, SpecRow, Summary } from "./api.gen";
+import type { RecordState, SpecRow, Summary } from "../api.gen";
 
 // summary is the summary of a spec with no plan and no review.
 export function summary(change: Partial<Summary> = {}): Summary {

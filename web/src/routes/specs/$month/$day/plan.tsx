@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { guard } from "../../../../frame";
-import { planSearch } from "../../../../search";
+import { planSearch } from "../../../../navigation/search";
 import { Plan } from "../../../../views/plan";
 
 export const Route = createFileRoute("/specs/$month/$day/plan")({

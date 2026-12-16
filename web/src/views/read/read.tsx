@@ -1,7 +1,7 @@
 import { useParams, useSearch } from "@tanstack/react-router";
-import { locks, recordKinds, type RecordKind } from "../../facts";
+import { locks, recordKinds, type RecordKind } from "../../domain/facts";
 import { LockNotice, useSpec } from "../../frame";
-import { useLabels } from "../../labels";
+import { useLabels } from "../../i18n/labels";
 import { Notice, Phrase, useTitle } from "../../parts";
 import { RecordBody } from "./record-body";
 import { RecordNavigation } from "./record-navigation";

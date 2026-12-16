@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { copy, goldens } from "../../test-goldens";
+import { copy, goldens } from "../../testing/test-goldens";
 import { selectReview } from "./selection";
 
 describe("the address of a review", () => {

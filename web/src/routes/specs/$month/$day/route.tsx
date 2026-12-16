@@ -1,11 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
-import { Failed, specQuery } from "../../../../api";
+import { Failed, specQuery } from "../../../../api/queries";
 import { SpecBar, SpecLine, Sources, Tabs } from "../../../../frame";
 import { SpecContext, idOf } from "../../../../spec/context";
 import { useListMemory } from "../../../../navigation/list-memory";
-import { useLabels } from "../../../../labels";
+import { useLabels } from "../../../../i18n/labels";
 import {
   FailureNotice,
   Notice,

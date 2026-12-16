@@ -8,10 +8,10 @@ import {
   type RouterHistory,
 } from "@tanstack/react-router";
 import { useLayoutEffect, useState } from "react";
-import { keepFocus } from "./focus";
-import { createNavigation, NavigationContext } from "./place";
-import { ListMemory } from "./navigation/list-memory";
-import { routeTree } from "./routeTree.gen";
+import { keepFocus } from "../navigation/focus";
+import { createNavigation, NavigationContext } from "../navigation/place";
+import { ListMemory } from "../navigation/list-memory";
+import { routeTree } from "../routeTree.gen";
 
 // The page reads again when the window gets the attention of the reader back.
 // Query listens to visibilitychange alone, and a window behind a terminal

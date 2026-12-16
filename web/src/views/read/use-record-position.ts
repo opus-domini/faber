@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent } from "react";
-import type { RecordKind } from "../../facts";
-import { isPlainClick, useNavigation } from "../../place";
+import type { RecordKind } from "../../domain/facts";
+import { isPlainClick, useNavigation } from "../../navigation/place";
 
 // lineTarget is the block of a record that holds a line: the last element, in
 // the order of the page, that starts at or before it. A line of a table is its

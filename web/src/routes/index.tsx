@@ -1,15 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-import { specsQuery } from "../api";
+import { specsQuery } from "../api/queries";
 import { useProject } from "../api/project";
 import type { SpecRow } from "../api.gen";
-import { recordKinds, shortRevision } from "../facts";
+import { recordKinds, shortRevision } from "../domain/facts";
 import { formatTime } from "../frame";
-import { Icon } from "../icons";
-import { count, fill, useLabels, useLanguage } from "../labels";
+import { Icon } from "../components/icons";
+import { count, fill, useLabels, useLanguage } from "../i18n/labels";
 import { useListMemory } from "../navigation/list-memory";
-import { recordWord } from "../marks";
+import { recordWord } from "../spec/marks";
 import {
   Bar,
   FailureNotice,
@@ -23,7 +23,7 @@ import {
   useArrivalNotice,
   useTitle,
 } from "../parts";
-import { inkClass, lookOf } from "../states";
+import { inkClass, lookOf } from "../components/states";
 
 interface ListSearch {
   q?: string;
