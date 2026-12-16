@@ -19,25 +19,16 @@ import (
 	"github.com/opus-domini/faber/internal/portal"
 )
 
-func TestPreviewServesOnlyDocumentation(t *testing.T) {
-	root, err := os.OpenRoot(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = root.Close() }()
+// serveDocs serves the portal of a new project on a free port and returns its
+// address, the project and a stop that reports how the server ended.
+func serveDocs(t *testing.T) (string, *os.Root, func() error) {
+	t.Helper()
+	root := openProject(t)
 	if _, _, err := portal.Init(root, "en", false, false); err != nil {
 		t.Fatal(err)
 	}
-	if err := root.WriteFile("private.txt", []byte("private"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := root.Symlink("../private.txt", "docs/link"); err != nil {
-		t.Fatal(err)
-	}
-	ctx, stop := context.WithTimeout(t.Context(), 10*time.Second)
-	defer stop()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	r, w := io.Pipe()
-	defer func() { _ = r.Close() }()
 	done := make(chan error, 1)
 	go func() {
 		err := portal.Serve(ctx, root, 0, w)
@@ -46,36 +37,90 @@ func TestPreviewServesOnlyDocumentation(t *testing.T) {
 	}()
 	line, err := bufio.NewReader(r).ReadString('\n')
 	if err != nil {
+		cancel()
 		t.Fatal(err)
 	}
+	_ = r.Close()
 	addr := strings.TrimSpace(strings.TrimPrefix(line, "Serving documentation at "))
 	if !strings.HasPrefix(addr, "http://127.0.0.1:") {
+		cancel()
 		t.Fatalf("unexpected binding %s", addr)
 	}
-	for _, path := range []string{"", "private.txt", "link"} {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, addr+path, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		res, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		data, err := io.ReadAll(res.Body)
-		_ = res.Body.Close()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if path == "" {
-			if res.StatusCode != http.StatusOK || !strings.Contains(string(data), "window.$docsify") {
-				t.Fatalf("missing site, status %d", res.StatusCode)
-			}
-		} else if res.StatusCode == http.StatusOK || string(data) == "private" {
+	return addr, root, func() error {
+		cancel()
+		return <-done
+	}
+}
+
+// ask sends one request to the docs server, naming host in its Host header.
+func ask(t *testing.T, method, addr, host string) (int, string, http.Header) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), method, addr, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if host != "" {
+		req.Host = host
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res.StatusCode, string(data), res.Header
+}
+
+func TestDocsServeShowsOnlyDocumentation(t *testing.T) {
+	addr, root, stop := serveDocs(t)
+	if err := root.WriteFile("private.txt", []byte("private"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Symlink("../private.txt", "docs/link"); err != nil {
+		t.Fatal(err)
+	}
+	if code, body, _ := ask(t, http.MethodGet, addr, ""); code != http.StatusOK || !strings.Contains(body, "window.$docsify") {
+		t.Fatalf("missing site, status %d", code)
+	}
+	for _, path := range []string{"private.txt", "link"} {
+		if code, body, _ := ask(t, http.MethodGet, addr+path, ""); code == http.StatusOK || body == "private" {
 			t.Fatalf("exposed private file at %s", path)
 		}
 	}
-	stop()
-	if err := <-done; err != nil {
+	if err := stop(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A page of another site reaches a server on loopback through a name of its
+// own that resolves to 127.0.0.1: the server answers its own host alone, and
+// only to a request that reads.
+func TestDocsServeAnswersItsOwnHostAndOnlyReads(t *testing.T) {
+	addr, _, stop := serveDocs(t)
+	port := strings.TrimSuffix(strings.TrimPrefix(addr, "http://127.0.0.1:"), "/")
+	for _, host := range []string{"127.0.0.1:" + port, "localhost:" + port, "LOCALHOST:" + port} {
+		if code, body, _ := ask(t, http.MethodGet, addr, host); code != http.StatusOK || !strings.Contains(body, "window.$docsify") {
+			t.Errorf("Host %s: status %d", host, code)
+		}
+	}
+	if code, _, _ := ask(t, http.MethodHead, addr, ""); code != http.StatusOK {
+		t.Errorf("HEAD: status %d", code)
+	}
+	for _, host := range []string{"attacker.example:" + port, "attacker.example", "127.0.0.1", "localhost:1", "127.0.0.1.attacker.example:" + port} {
+		if code, body, _ := ask(t, http.MethodGet, addr, host); code != http.StatusForbidden || strings.Contains(body, "docsify") {
+			t.Errorf("Host %s: status %d, want 403 with no page", host, code)
+		}
+	}
+	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodDelete, http.MethodPatch, http.MethodOptions} {
+		code, body, header := ask(t, method, addr, "")
+		if code != http.StatusMethodNotAllowed || header.Get("Allow") != "GET, HEAD" || strings.Contains(body, "docsify") {
+			t.Errorf("%s: status %d, Allow %q", method, code, header.Get("Allow"))
+		}
+	}
+	if err := stop(); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -149,6 +149,7 @@ Every claim this documentation makes about the mechanics has a test that would f
 | Existing site content survives portal setup, and a `docs/index.html` that Faber did not write is never taken | `TestExistingSite` (`internal/cli`) |
 | `docs init` records the portal files in the manifest, or writes nothing | `TestDocsInitRecordsThePortal` (`internal/cli`) |
 | The team's files of a portal are written once and never replaced | `TestStarterFilesBelongToTheTeam` (`internal/portal`) |
+| `faber docs serve` shows `docs/` alone, answers its own host on loopback alone and only reads | `TestDocsServeShowsOnlyDocumentation` and `TestDocsServeAnswersItsOwnHostAndOnlyReads` (`internal/portal`) |
 | An update keeps a recorded portal current, in one batch with the skills | `TestUpdateKeepsARecordedPortalCurrent` and `TestPortalConflictStopsTheWholeUpdate` (`internal/updater`) |
 | Under `docs/` an update writes portal files only, and nothing in a site the manifest does not record | `TestUpdateLeavesTheTeamsFilesAlone` (`internal/updater`) |
 | A portal file behind a link is never written through | `TestUpdateRefusesASymlinkedPortalFile` (`internal/updater`) |
