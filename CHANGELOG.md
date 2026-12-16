@@ -1,5 +1,48 @@
 # Changelog
 
+## [0.4.3](https://github.com/opus-domini/faber/compare/v0.4.2...v0.4.3) (2026-12-16)
+
+
+### Features
+
+* **ui:** `faber ui` serves the specs of a project as an interface in the browser, on `127.0.0.1` alone. It lists the specs, and for each one it shows an Overview, the Plan with each item and its history, the Trace from requirement to evidence, the Evidence, the Review and the records as written, with their sources. Each page reads the records as they are on disk, and the server writes nothing. The binary carries the interface, which loads nothing from the network ([f14c8c9](https://github.com/opus-domini/faber/commit/f14c8c9dbfe9aff6a5a9abef86a47548ad7d2b77), [ae6dd65](https://github.com/opus-domini/faber/commit/ae6dd6523c82be1625f82b55c73549bab57fe81d), [58d69eb](https://github.com/opus-domini/faber/commit/58d69ebb60050fb45fb2e0b2708ce78ca0c9a7a9), [b179f35](https://github.com/opus-domini/faber/commit/b179f35265a63183874a3ed65ba20be1a0e36f9d), [e9c18c7](https://github.com/opus-domini/faber/commit/e9c18c71988465eb224df25e56825408991b4512))
+* **ui:** every choice is part of the address, so a copied address opens what was on the screen and Back undoes the choice. An address that names nothing opens the nearest view and says what it did not find. The labels follow the specs language (English or Brazilian Portuguese), the theme follows the system or the light or dark one chosen, and the interface works from the keyboard and fits a phone ([e7fb2e7](https://github.com/opus-domini/faber/commit/e7fb2e7308890c1a281fc24ad21fb1196405b5d5))
+* **skills:** `faber-preview` opens a whole spec in `faber ui` ([f14c8c9](https://github.com/opus-domini/faber/commit/f14c8c9dbfe9aff6a5a9abef86a47548ad7d2b77))
+
+
+### Bug Fixes
+
+* **portal:** `faber docs serve` answers only a request for `127.0.0.1` or `localhost` on its own port, and only reads, so a page of another site cannot reach it through a name of its own ([c5b6f0f](https://github.com/opus-domini/faber/commit/c5b6f0f6e43f81524555955b1b13482cccb64a1d))
+* **release:** every archive carries `THIRD_PARTY_NOTICES`, the license files of the Go standard library and of each Go module the binary links ([04b41a6](https://github.com/opus-domini/faber/commit/04b41a6951a89f491311e61b36e598a069194b5e), [0e88549](https://github.com/opus-domini/faber/commit/0e88549fa8bffc6f38e830be30a98358bb005f37))
+* **spec:** `faber plan record` writes a middle dot in a phase or a revision as `&#183;`, so the fields of an evidence line stay apart ([43042fd](https://github.com/opus-domini/faber/commit/43042fd6212b573326fbb1aabd97966bb7fd0cdf))
+* **safefs:** a write waits for another writer to finish before it fails ([0645395](https://github.com/opus-domini/faber/commit/06453958d781345add21f195c177dd99a8f3d5f0))
+
+
+### Refactors
+
+* **spec:** expose inspected passages and verify workspace ownership ([63c4a45](https://github.com/opus-domini/faber/commit/63c4a45f0e383b555c02f8a9ec7bb99bde3d1dd3))
+
+
+### Build
+
+* **deps:** move golangci-lint to v2.16.0 ([2d799c5](https://github.com/opus-domini/faber/commit/2d799c57ce501a7d1133412566dd900b1df39f6e))
+* **deps:** move govulncheck to v1.11.0 ([3d1ac0f](https://github.com/opus-domini/faber/commit/3d1ac0f3e6c13acd78602edeff00a8200f749a92))
+* **deps:** move release-please-action to v5.0.3 ([1d8e565](https://github.com/opus-domini/faber/commit/1d8e565ad690eabfca191901933849dd2a960f90))
+* **ui:** build the interface with Vite+ and pin its supply chain: exact versions, the lockfile, and an SBOM of the interface on each release ([08b839d](https://github.com/opus-domini/faber/commit/08b839d8878f5557ed37aa7b24ff3e2cb90cb501))
+
+
+### CI
+
+* install agent-browser without its install script ([1935604](https://github.com/opus-domini/faber/commit/1935604354694e1f5bad50754639fb4c897aaadc))
+* read the interface in a browser on every pull request, in the stable Chrome of the day ([08b839d](https://github.com/opus-domini/faber/commit/08b839d8878f5557ed37aa7b24ff3e2cb90cb501), [09f4baa](https://github.com/opus-domini/faber/commit/09f4baa571ae366d981ab182fa8e98e5a41ce4ae))
+
+
+### Documentation
+
+* follow a spec in the interface of `faber ui` ([4b220c9](https://github.com/opus-domini/faber/commit/4b220c9a8df1a0311dff05d24a467932a4d77e6a), [b9eb8b5](https://github.com/opus-domini/faber/commit/b9eb8b57d3b8488d86ce5986dc1874ca4d2ee1b5))
+* **adr:** ADR 0012 serves the specs in an interface on loopback ([f14c8c9](https://github.com/opus-domini/faber/commit/f14c8c9dbfe9aff6a5a9abef86a47548ad7d2b77))
+* **releasing:** name the two checks the ruleset requires ([164d559](https://github.com/opus-domini/faber/commit/164d5592e535284fed2424513110aebe2e2bf552))
+
 ## [0.4.2](https://github.com/opus-domini/faber/compare/v0.4.1...v0.4.2) (2026-12-15)
 
 This release highlights shell sessions and every option of a shell command in the portal, and moves goldmark to v2.2.0.
