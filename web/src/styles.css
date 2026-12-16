@@ -75,11 +75,11 @@
 }
 
 @layer components {
-  /* One mark for every selection: a row, an entry, a node, an evaluation and
-     a segment of a filter. A tab is marked by its underline instead. */
+  /* One mark for every selection: a row, an entry, a node, an evaluation, a
+     segment of a filter and a choice of theme take the blue ground, and keep
+     the ink of their text. A tab is marked by its underline instead. */
   [data-chosen] {
     background-color: var(--color-blue-ground);
-    color: var(--color-blue-ink);
   }
 
   /* The title of a view takes the focus when the view opens, for the reader
