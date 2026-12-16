@@ -305,16 +305,18 @@
   }
   /* On a desk the head of a record stays under the tabs while the record
      scrolls, so the reader sees which record and which form the page shows,
-     and can switch from anywhere; a line brought to the top lands under it. */
+     and can switch from anywhere. It sticks right under the bar of the tabs,
+     whose tabs take 2.75rem and its border 1px, so no text of the record
+     shows between the two; a line brought to the top lands under it. */
   @media (width >= 761px) {
     [data-record-head] {
       position: sticky;
-      top: 3.5rem;
+      top: calc(2.75rem + 1px);
       z-index: 1;
     }
     .record [data-line],
     .source [data-line] {
-      scroll-margin-top: 3.75rem;
+      scroll-margin-top: 3rem;
     }
   }
   /* The chosen block reaches past its text, and a chosen row of a table
