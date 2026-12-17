@@ -75,6 +75,8 @@ export default defineConfig({
     outDir: "../internal/ui/dist/app",
     emptyOutDir: true,
     target: "es2024",
+    // Include Mermaid's diagram types even when Read first opens offline.
+    rolldownOptions: { output: { codeSplitting: false } },
     license: { fileName: "licenses.txt" },
   },
   server: {
