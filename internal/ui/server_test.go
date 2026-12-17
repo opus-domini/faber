@@ -3,6 +3,7 @@ package ui
 import (
 	"bufio"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"io"
@@ -49,10 +50,18 @@ func project(t testing.TB) (*os.Root, string) {
 
 // page is a bundle of one page, an asset of the build and two files of public/.
 var page = fstest.MapFS{
-	"index.html":         {Data: []byte("<!doctype html><title>Faber</title><div id=root></div>")},
-	"assets/app-1a2b.js": {Data: []byte("console.log('app')")},
-	"theme.js":           {Data: []byte("document.documentElement.dataset.theme='light'")},
-	"favicon.svg":        {Data: []byte("<svg xmlns='http://www.w3.org/2000/svg'/>")},
+	"index.html":            {Data: []byte("<!doctype html><title>Faber</title><div id=root></div>")},
+	"assets/app-1a2b.js.gz": {Data: compressed("console.log('app')")},
+	"theme.js":              {Data: []byte("document.documentElement.dataset.theme='light'")},
+	"favicon.svg":           {Data: []byte("<svg xmlns='http://www.w3.org/2000/svg'/>")},
+}
+
+func compressed(text string) []byte {
+	var buf bytes.Buffer
+	writer := gzip.NewWriter(&buf)
+	_, _ = io.WriteString(writer, text)
+	_ = writer.Close()
+	return buf.Bytes()
 }
 
 func handler(t testing.TB) (http.Handler, string) {
@@ -211,6 +220,22 @@ func TestServerSendsItsPolicy(t *testing.T) {
 	}
 	if got := answers["an API answer"].Header().Get("Cache-Control"); got != "no-store" {
 		t.Fatalf("API cache: %q", got)
+	}
+}
+
+func TestBundleServesCompressedScripts(t *testing.T) {
+	h, _ := handler(t)
+	const target = "/assets/app-1a2b.js"
+	w := get(h, http.MethodGet, target, "Accept-Encoding", "deflate, gzip, br")
+	if w.Code != http.StatusOK || w.Header().Get("Vary") != "Accept-Encoding" ||
+		w.Header().Get("Content-Encoding") != "gzip" || w.Header().Get("Content-Type") != types[".js"] ||
+		!bytes.Equal(w.Body.Bytes(), page["assets/app-1a2b.js.gz"].Data) {
+		t.Fatalf("compressed script: %d %v %q", w.Code, w.Header(), w.Body.Bytes())
+	}
+	w = get(h, http.MethodGet, target, "Accept-Encoding", "gzip;q=0", "Range", "bytes=0-6")
+	if w.Code != http.StatusPartialContent || w.Header().Get("Vary") != "Accept-Encoding" ||
+		w.Header().Get("Content-Encoding") != "" || w.Body.String() != "console" {
+		t.Fatalf("script range: %d %v %q", w.Code, w.Header(), w.Body.Bytes())
 	}
 }
 
