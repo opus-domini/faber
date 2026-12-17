@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/opus-domini/faber/internal/spec"
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/extension"
 	"github.com/yuin/goldmark/v2/parser"
@@ -41,7 +42,7 @@ var (
 // a raw tag the record names. Only this renderer gives HTML to the interface.
 // first is the line of the record where source starts: every block carries its own
 // line in data-line, and each inspected criterion its ID in data-criterion.
-func formatRecord(source []byte, first int, criteria []Passage) (string, error) {
+func formatRecord(source []byte, first int, criteria []spec.Criterion) (string, error) {
 	doc := commonMark.Parse(source)
 	markLines(doc, source, first, criteria)
 	var b strings.Builder
@@ -67,7 +68,7 @@ func fragment(source []byte, start, end int) (string, error) {
 
 // markLines gives each block its line. An inspected criterion is a list item whose
 // line the inspection read, so an example such as "- **AC-01**:" never becomes one.
-func markLines(doc ast.Node, source []byte, first int, criteria []Passage) {
+func markLines(doc ast.Node, source []byte, first int, criteria []spec.Criterion) {
 	byLine := make(map[int]string, len(criteria))
 	for _, c := range criteria {
 		byLine[c.Line] = c.ID

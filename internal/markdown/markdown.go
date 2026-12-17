@@ -69,6 +69,8 @@ type Line struct {
 	Number, Offset, Level int
 	Raw                   string
 	List, Quote           bool
+	// ItemLines counts emitted lines belonging to this top-level list item, including its opener.
+	ItemLines int
 	// The first line of a paragraph carries its visible explanation and
 	// links, resolved in the context of the original document.
 	Prose     string
@@ -109,6 +111,7 @@ func Parse(data []byte) []Line {
 			r.text(b, Line{})
 		case *ast.List:
 			for item := n.FirstChild(); item != nil; item = item.NextSibling() {
+				start := len(r.out)
 				rest := item.FirstChild()
 				if first, ok := rest.(*ast.Paragraph); ok {
 					r.text(first, Line{List: true})
@@ -116,6 +119,9 @@ func Parse(data []byte) []Line {
 				}
 				for ; rest != nil; rest = rest.NextSibling() {
 					r.nested(rest)
+				}
+				if start < len(r.out) && r.out[start].List {
+					r.out[start].ItemLines = len(r.out) - start
 				}
 			}
 		case *ast.Blockquote:

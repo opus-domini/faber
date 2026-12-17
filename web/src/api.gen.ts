@@ -79,7 +79,7 @@ export interface Document {
   source: string;
   invalid_utf8: boolean;
   html: string;
-  criteria: Passage[];
+  criteria: Criterion[];
   milestones: Passage[];
   items: Item[];
   final: Item[];
@@ -92,6 +92,16 @@ export interface Diagnostic {
   line: number;
   code: string;
   message: string;
+}
+
+export interface Criterion {
+  id: string;
+  text: string;
+  line: number;
+  requirements: string[];
+  constraints: Clause[];
+  scenarios: Scenario[];
+  notes: Clause[];
 }
 
 export interface Passage {
@@ -146,6 +156,18 @@ export interface Finding {
   passage: Fragment;
 }
 
+export interface Clause {
+  text: string;
+  line: number;
+}
+
+export interface Scenario {
+  title: string;
+  line: number;
+  steps: Step[];
+  examples: Examples | null;
+}
+
 export interface Result {
   sources: string[];
   id: string;
@@ -160,4 +182,18 @@ export interface Decision {
   status: string;
   text: string;
   line: number;
+}
+
+export interface Step {
+  keyword: string;
+  phase: string;
+  text: string;
+  line: number;
+}
+
+export interface Examples {
+  line: number;
+  header_line: number;
+  columns: string[];
+  rows: string[][];
 }

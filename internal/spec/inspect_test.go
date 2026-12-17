@@ -18,6 +18,39 @@ func FuzzRecordInspection(f *testing.F) {
 	}
 	f.Add(string(bytes.TrimPrefix(initial, []byte(marker(Execution)+"\n"))) + "\n### Evidence\n\n#### EV-001\n\n**Observed**\n\n_2026-12-15 · local · diff_\n\nExample\n")
 
+	f.Add(`> Track: standard (compact)
+> Decision: PENDING
+
+## 1. Scope
+
+A deadline.
+
+## 2. Rules
+
+- FR-01: Reject an expired row.
+- NFR-01: Read the clock once.
+
+## 3. Criteria
+
+- AC-01 (FR-01, NFR-01): Check the deadline
+  - Constraint: Read the clock once.
+
+  #### Scenario Outline: Inspect a row
+
+  - When the time is <time>
+  - Then the decision is <result>
+  - But the deadline stays fixed
+
+  ##### Examples:
+
+  | time | result |
+  | ---- | ------ |
+  | noon | expire |
+
+## 4. Risks
+
+Clock drift.`)
+
 	for _, s := range []string{"", "### M01: step\r\n- [ ] M01.TASK01: read\r\n", "- [ ] broken", "~~~\n- [x] M01.TASK01: skip", "<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n> Date: 2026-12-12\n> Phase: local", "<div>\n- [ ] item\n</div>", "- [ ] item\n===\n", "## 5. Milestones\n\n### M01: Work\n- [X] M01.VAL01 (AC-01): check"} {
 		f.Add(s)
 	}
@@ -35,6 +68,18 @@ func FuzzRecordInspection(f *testing.F) {
 			for _, item := range d.marks {
 				if item.offset < 3 || !bytes.HasPrefix(raw[item.offset-3:], []byte("- [")) || !bytes.ContainsAny(raw[item.offset:item.offset+1], " xX") {
 					t.Fatal("invalid source offset")
+				}
+			}
+			if d.Valid() && kind == Requirements {
+				for _, c := range d.Declarations {
+					if len(c.Scenarios)+len(c.Constraints) == 0 || len(c.Requirements) == 0 {
+						t.Fatalf("criterion without a contract: %+v", c)
+					}
+					for _, scenario := range c.Scenarios {
+						if len(scenario.Steps) == 0 || scenario.Steps[len(scenario.Steps)-1].Phase != "Then" {
+							t.Fatalf("scenario without an outcome: %+v", scenario)
+						}
+					}
 				}
 			}
 			if d.Valid() && len(d.Issues) != 0 {

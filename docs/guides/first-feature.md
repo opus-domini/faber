@@ -42,8 +42,27 @@ Changing the cleanup schedule is outside this change.
 
 ## 3. Acceptance Criteria
 
-- AC-01 (FR-01): For noon expiry, accept 11:59:59 and reject 12:00:00 and 12:00:01.
-- AC-02 (FR-01, NFR-01): With the row still present, checkout and API agree on all three cases.
+- AC-01 (FR-01): Enforce the expiry boundary
+
+  #### Scenario Outline: A reservation expires at noon
+
+  - Given a reservation that expires at noon
+  - When checkout checks it at `<time>`
+  - Then the decision is `<decision>`
+
+  ##### Examples:
+
+  | time     | decision |
+  | -------- | -------- |
+  | 11:59:59 | accept   |
+  | 12:00:00 | reject   |
+  | 12:00:01 | reject   |
+
+- AC-02 (FR-01, NFR-01): Keep both callers in agreement
+  - Given the reservation row still exists
+  - When checkout and the API check each example in `AC-01`
+  - Then both return the expected decision
+  - But neither extends the deadline
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 

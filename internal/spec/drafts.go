@@ -57,8 +57,8 @@ func form(kind string, compact, pt bool) layout {
 }
 
 func marker(kind string) string {
-	if kind == Plan {
-		return "<!-- faber:plan v3 -->"
+	if kind == Plan || kind == Requirements {
+		return "<!-- faber:" + kind + " v3 -->"
 	}
 	return "<!-- faber:" + kind + " v2 -->"
 }
@@ -145,7 +145,7 @@ func writeRequirements(body *strings.Builder, i int, compact bool) {
 		body.WriteString("\n- NFR-01: ...\n")
 	}
 	if i == 6 || compact && i == 2 {
-		body.WriteString("\n- AC-01 (FR-01, NFR-01): ...\n")
+		body.WriteString("\n- AC-01 (FR-01, NFR-01): ...\n  - Given ...\n  - When ...\n  - Then ...\n")
 	}
 }
 

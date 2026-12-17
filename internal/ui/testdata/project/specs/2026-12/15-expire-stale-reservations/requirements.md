@@ -1,4 +1,4 @@
-<!-- faber:requirements v2 -->
+<!-- faber:requirements v3 -->
 # Requirements — expire stale reservations
 
 > Record · en · `specs/2026-12/15-expire-stale-reservations/requirements.md`
@@ -23,8 +23,14 @@ fifteen minutes, and keep the seat of a confirmed one.
 
 ## 3. Acceptance Criteria
 
-- AC-01 (FR-01, NFR-01): Given a reservation unconfirmed for sixteen minutes, when the sweep runs, then its seat is free.
-- AC-02 (FR-02, NFR-01): Given a confirmed reservation, when the sweep runs, then its seat stays taken.
+- AC-01 (FR-01, NFR-01): Release stale seats
+  - Given a reservation unconfirmed for sixteen minutes
+  - When the sweep runs
+  - Then its seat is free.
+- AC-02 (FR-02, NFR-01): Keep confirmed seats
+  - Given a confirmed reservation
+  - When the sweep runs
+  - Then its seat stays taken.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 

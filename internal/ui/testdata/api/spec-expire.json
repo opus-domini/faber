@@ -46,23 +46,89 @@
       "kind": "requirements",
       "path": "specs/2026-12/15-expire-stale-reservations/requirements.md",
       "state": "recognized",
-      "digest": "sha256:e3e1c92afc6f58df88229324ff2ef881446b7b5132ae9b4a31f2a77897110ff0",
+      "digest": "sha256:29a3675d27add71dbe0cb5af17da8586e52bdf546fb92a0bcf6bb7e5cf72aaba",
       "diagnostics": [],
       "title": "expire stale reservations",
-      "lines": 31,
-      "source": "\u003c!-- faber:requirements v2 --\u003e\n# Requirements — expire stale reservations\n\n\u003e Record · en · `specs/2026-12/15-expire-stale-reservations/requirements.md`\n\u003e Track: standard (compact)\n\u003e Decision: PENDING\n\n## 1. Problem and Scope (Including Out of Scope)\n\nA reservation that nobody confirms holds its seat forever. Expire it after\nfifteen minutes, and keep the seat of a confirmed one.\n\n| Window | Seats |\n| :--- | ---: |\n| fifteen minutes | released |\n\n## 2. Requirements (FR / NFR)\n\n- FR-01: Release the seat of a reservation unconfirmed for fifteen minutes.\n- FR-02: Keep the seat of a confirmed reservation.\n\n- NFR-01: Read the clock once per sweep.\n\n## 3. Acceptance Criteria\n\n- AC-01 (FR-01, NFR-01): Given a reservation unconfirmed for sixteen minutes, when the sweep runs, then its seat is free.\n- AC-02 (FR-02, NFR-01): Given a confirmed reservation, when the sweep runs, then its seat stays taken.\n\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\nThe sweep runs every minute. A slow database delays it.\n",
+      "lines": 37,
+      "source": "\u003c!-- faber:requirements v3 --\u003e\n# Requirements — expire stale reservations\n\n\u003e Record · en · `specs/2026-12/15-expire-stale-reservations/requirements.md`\n\u003e Track: standard (compact)\n\u003e Decision: PENDING\n\n## 1. Problem and Scope (Including Out of Scope)\n\nA reservation that nobody confirms holds its seat forever. Expire it after\nfifteen minutes, and keep the seat of a confirmed one.\n\n| Window | Seats |\n| :--- | ---: |\n| fifteen minutes | released |\n\n## 2. Requirements (FR / NFR)\n\n- FR-01: Release the seat of a reservation unconfirmed for fifteen minutes.\n- FR-02: Keep the seat of a confirmed reservation.\n\n- NFR-01: Read the clock once per sweep.\n\n## 3. Acceptance Criteria\n\n- AC-01 (FR-01, NFR-01): Release stale seats\n  - Given a reservation unconfirmed for sixteen minutes\n  - When the sweep runs\n  - Then its seat is free.\n- AC-02 (FR-02, NFR-01): Keep confirmed seats\n  - Given a confirmed reservation\n  - When the sweep runs\n  - Then its seat stays taken.\n\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\nThe sweep runs every minute. A slow database delays it.\n",
       "invalid_utf8": false,
-      "html": "\u003ch1 data-line=\"2\"\u003eRequirements — expire stale reservations\u003c/h1\u003e\n\u003cblockquote data-line=\"4\"\u003e\u003cp data-line=\"4\"\u003eRecord · en · \u003ccode\u003e\u003cspan\u003especs/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003e2026-12/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003e15-expire-stale-reservations/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003erequirements.md\u003c/span\u003e\u003c/code\u003e\nTrack: standard (compact)\nDecision: PENDING\u003c/p\u003e\n\u003c/blockquote\u003e\n\u003ch2 data-line=\"8\"\u003e1. Problem and Scope (Including Out of Scope)\u003c/h2\u003e\n\u003cp data-line=\"10\"\u003eA reservation that nobody confirms holds its seat forever. Expire it after\nfifteen minutes, and keep the seat of a confirmed one.\u003c/p\u003e\n\u003ctable data-line=\"13\"\u003e\n\u003cthead data-line=\"13\"\u003e\n\u003ctr\u003e\n\u003cth align=\"left\" data-line=\"13\"\u003eWindow\u003c/th\u003e\n\u003cth align=\"right\" data-line=\"13\"\u003eSeats\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"15\"\u003e\n\u003ctd align=\"left\" data-line=\"15\"\u003efifteen minutes\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"15\"\u003ereleased\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n\u003ch2 data-line=\"17\"\u003e2. Requirements (FR / NFR)\u003c/h2\u003e\n\u003cul data-line=\"19\"\u003e\n\u003cli data-line=\"19\"\u003e\n\u003cp data-line=\"19\"\u003eFR-01: Release the seat of a reservation unconfirmed for fifteen minutes.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"20\"\u003e\n\u003cp data-line=\"20\"\u003eFR-02: Keep the seat of a confirmed reservation.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"22\"\u003e\n\u003cp data-line=\"22\"\u003eNFR-01: Read the clock once per sweep.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"24\"\u003e3. Acceptance Criteria\u003c/h2\u003e\n\u003cul data-line=\"26\"\u003e\n\u003cli data-line=\"26\" data-criterion=\"AC-01\"\u003eAC-01 (FR-01, NFR-01): Given a reservation unconfirmed for sixteen minutes, when the sweep runs, then its seat is free.\u003c/li\u003e\n\u003cli data-line=\"27\" data-criterion=\"AC-02\"\u003eAC-02 (FR-02, NFR-01): Given a confirmed reservation, when the sweep runs, then its seat stays taken.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"29\"\u003e4. Impacts and Risks (Code, Docs, and Open Questions)\u003c/h2\u003e\n\u003cp data-line=\"31\"\u003eThe sweep runs every minute. A slow database delays it.\u003c/p\u003e\n",
+      "html": "\u003ch1 data-line=\"2\"\u003eRequirements — expire stale reservations\u003c/h1\u003e\n\u003cblockquote data-line=\"4\"\u003e\u003cp data-line=\"4\"\u003eRecord · en · \u003ccode\u003e\u003cspan\u003especs/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003e2026-12/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003e15-expire-stale-reservations/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003erequirements.md\u003c/span\u003e\u003c/code\u003e\nTrack: standard (compact)\nDecision: PENDING\u003c/p\u003e\n\u003c/blockquote\u003e\n\u003ch2 data-line=\"8\"\u003e1. Problem and Scope (Including Out of Scope)\u003c/h2\u003e\n\u003cp data-line=\"10\"\u003eA reservation that nobody confirms holds its seat forever. Expire it after\nfifteen minutes, and keep the seat of a confirmed one.\u003c/p\u003e\n\u003ctable data-line=\"13\"\u003e\n\u003cthead data-line=\"13\"\u003e\n\u003ctr\u003e\n\u003cth align=\"left\" data-line=\"13\"\u003eWindow\u003c/th\u003e\n\u003cth align=\"right\" data-line=\"13\"\u003eSeats\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"15\"\u003e\n\u003ctd align=\"left\" data-line=\"15\"\u003efifteen minutes\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"15\"\u003ereleased\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n\u003ch2 data-line=\"17\"\u003e2. Requirements (FR / NFR)\u003c/h2\u003e\n\u003cul data-line=\"19\"\u003e\n\u003cli data-line=\"19\"\u003e\n\u003cp data-line=\"19\"\u003eFR-01: Release the seat of a reservation unconfirmed for fifteen minutes.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"20\"\u003e\n\u003cp data-line=\"20\"\u003eFR-02: Keep the seat of a confirmed reservation.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"22\"\u003e\n\u003cp data-line=\"22\"\u003eNFR-01: Read the clock once per sweep.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"24\"\u003e3. Acceptance Criteria\u003c/h2\u003e\n\u003cul data-line=\"26\"\u003e\n\u003cli data-line=\"26\" data-criterion=\"AC-01\"\u003eAC-01 (FR-01, NFR-01): Release stale seats\n\u003cul data-line=\"27\"\u003e\n\u003cli data-line=\"27\"\u003eGiven a reservation unconfirmed for sixteen minutes\u003c/li\u003e\n\u003cli data-line=\"28\"\u003eWhen the sweep runs\u003c/li\u003e\n\u003cli data-line=\"29\"\u003eThen its seat is free.\u003c/li\u003e\n\u003c/ul\u003e\n\u003c/li\u003e\n\u003cli data-line=\"30\" data-criterion=\"AC-02\"\u003eAC-02 (FR-02, NFR-01): Keep confirmed seats\n\u003cul data-line=\"31\"\u003e\n\u003cli data-line=\"31\"\u003eGiven a confirmed reservation\u003c/li\u003e\n\u003cli data-line=\"32\"\u003eWhen the sweep runs\u003c/li\u003e\n\u003cli data-line=\"33\"\u003eThen its seat stays taken.\u003c/li\u003e\n\u003c/ul\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"35\"\u003e4. Impacts and Risks (Code, Docs, and Open Questions)\u003c/h2\u003e\n\u003cp data-line=\"37\"\u003eThe sweep runs every minute. A slow database delays it.\u003c/p\u003e\n",
       "criteria": [
         {
           "id": "AC-01",
-          "text": "Given a reservation unconfirmed for sixteen minutes, when the sweep runs, then its seat is free.",
-          "line": 26
+          "text": "Release stale seats",
+          "line": 26,
+          "requirements": [
+            "FR-01",
+            "NFR-01"
+          ],
+          "constraints": [],
+          "scenarios": [
+            {
+              "title": "",
+              "line": 27,
+              "steps": [
+                {
+                  "keyword": "Given",
+                  "phase": "Given",
+                  "text": "a reservation unconfirmed for sixteen minutes",
+                  "line": 27
+                },
+                {
+                  "keyword": "When",
+                  "phase": "When",
+                  "text": "the sweep runs",
+                  "line": 28
+                },
+                {
+                  "keyword": "Then",
+                  "phase": "Then",
+                  "text": "its seat is free.",
+                  "line": 29
+                }
+              ],
+              "examples": null
+            }
+          ],
+          "notes": []
         },
         {
           "id": "AC-02",
-          "text": "Given a confirmed reservation, when the sweep runs, then its seat stays taken.",
-          "line": 27
+          "text": "Keep confirmed seats",
+          "line": 30,
+          "requirements": [
+            "FR-02",
+            "NFR-01"
+          ],
+          "constraints": [],
+          "scenarios": [
+            {
+              "title": "",
+              "line": 31,
+              "steps": [
+                {
+                  "keyword": "Given",
+                  "phase": "Given",
+                  "text": "a confirmed reservation",
+                  "line": 31
+                },
+                {
+                  "keyword": "When",
+                  "phase": "When",
+                  "text": "the sweep runs",
+                  "line": 32
+                },
+                {
+                  "keyword": "Then",
+                  "phase": "Then",
+                  "text": "its seat stays taken.",
+                  "line": 33
+                }
+              ],
+              "examples": null
+            }
+          ],
+          "notes": []
         }
       ],
       "milestones": [],
@@ -195,11 +261,11 @@
       "kind": "execution",
       "path": "specs/2026-12/15-expire-stale-reservations/execution.md",
       "state": "recognized",
-      "digest": "sha256:cee9dba40a453f787d39388f68bc6fae4e9b4515b70e83ccc17142672ab8a849",
+      "digest": "sha256:6e24e25ec5d8ac488db4359067a8294d4524795b77c235f363bdf3db9fe3f628",
       "diagnostics": [],
       "title": "expire stale reservations",
       "lines": 88,
-      "source": "\u003c!-- faber:execution v2 --\u003e\n# Execution — expire stale reservations\n\n[Plan](plan.md) · [Requirements](requirements.md)\n\n\u003c!-- plan.md sha256:1c1a725ebb2dbcbf353c0fa44ade693aa97fc94487bd28ac094589a9439071cd\n     requirements.md sha256:e3e1c92afc6f58df88229324ff2ef881446b7b5132ae9b4a31f2a77897110ff0 --\u003e\n\n## M01: Release stale seats\n\n### Tasks\n\n- [x] [M01.TASK01](plan.md#m01-tasks) Add the sweep.\n\n### Validations\n\n- [x] [M01.VAL01](plan.md#m01-validations) Run `TestSweepReleases`. (AC-01)\n\n### Closure criteria\n\n- [x] [M01.CLOSE01](plan.md#m01-closure-criteria) Run the fast checks.\n\n### Evidence\n\n#### EV-001\n\n**Completed** `M01.TASK01`, `M01.VAL01`\n\n_2026-12-15 · local · a1b2c3d_\n\nTestSweepReleases passed\n\n#### EV-002\n\n**Reopened** `M01.VAL01`\n\n_2026-12-15 · local · b2c3d4e_\n\nThe sweep read the clock twice; see \u0026lt;script\u0026gt;alert(1)\u0026lt;/script\u0026gt;\n\n#### EV-003\n\n**Completed** `M01.VAL01`, `M01.CLOSE01`\n\n_2026-12-15 · ci · c3d4e5f_\n\nTestSweepReleases passed on CI\n\n## M02: Keep confirmed seats\n\n### Tasks\n\n- [x] [M02.TASK01](plan.md#m02-tasks) Skip confirmed reservations.\n\n### Validations\n\n- [ ] [M02.VAL01](plan.md#m02-validations) Run `TestSweepKeepsConfirmed`. (AC-02)\n\n### Closure criteria\n\n- [ ] [M02.CLOSE01](plan.md#m02-closure-criteria) Run the fast checks.\n\n### Evidence\n\n#### EV-004\n\n**Completed** `M02.TASK01`\n\n_2026-12-15 · local · c3d4e5f_\n\nConfirmed reservations skipped\n\n## FINAL: Final Integrated Validation\n\n### Local\n\n- [ ] [FINAL01](plan.md#local) Verify all criteria against the final revision.\n- [ ] [FINAL02](plan.md#local) Recheck documentation and outstanding work for this phase.\n\n### Evidence\n\n#### EV-005\n\n**Observed**\n\n_2026-12-15 · local · c3d4e5f_\n\nThe final run still needs a clean checkout.\n",
+      "source": "\u003c!-- faber:execution v2 --\u003e\n# Execution — expire stale reservations\n\n[Plan](plan.md) · [Requirements](requirements.md)\n\n\u003c!-- plan.md sha256:1c1a725ebb2dbcbf353c0fa44ade693aa97fc94487bd28ac094589a9439071cd\n     requirements.md sha256:29a3675d27add71dbe0cb5af17da8586e52bdf546fb92a0bcf6bb7e5cf72aaba --\u003e\n\n## M01: Release stale seats\n\n### Tasks\n\n- [x] [M01.TASK01](plan.md#m01-tasks) Add the sweep.\n\n### Validations\n\n- [x] [M01.VAL01](plan.md#m01-validations) Run `TestSweepReleases`. (AC-01)\n\n### Closure criteria\n\n- [x] [M01.CLOSE01](plan.md#m01-closure-criteria) Run the fast checks.\n\n### Evidence\n\n#### EV-001\n\n**Completed** `M01.TASK01`, `M01.VAL01`\n\n_2026-12-15 · local · a1b2c3d_\n\nTestSweepReleases passed\n\n#### EV-002\n\n**Reopened** `M01.VAL01`\n\n_2026-12-15 · local · b2c3d4e_\n\nThe sweep read the clock twice; see \u0026lt;script\u0026gt;alert(1)\u0026lt;/script\u0026gt;\n\n#### EV-003\n\n**Completed** `M01.VAL01`, `M01.CLOSE01`\n\n_2026-12-15 · ci · c3d4e5f_\n\nTestSweepReleases passed on CI\n\n## M02: Keep confirmed seats\n\n### Tasks\n\n- [x] [M02.TASK01](plan.md#m02-tasks) Skip confirmed reservations.\n\n### Validations\n\n- [ ] [M02.VAL01](plan.md#m02-validations) Run `TestSweepKeepsConfirmed`. (AC-02)\n\n### Closure criteria\n\n- [ ] [M02.CLOSE01](plan.md#m02-closure-criteria) Run the fast checks.\n\n### Evidence\n\n#### EV-004\n\n**Completed** `M02.TASK01`\n\n_2026-12-15 · local · c3d4e5f_\n\nConfirmed reservations skipped\n\n## FINAL: Final Integrated Validation\n\n### Local\n\n- [ ] [FINAL01](plan.md#local) Verify all criteria against the final revision.\n- [ ] [FINAL02](plan.md#local) Recheck documentation and outstanding work for this phase.\n\n### Evidence\n\n#### EV-005\n\n**Observed**\n\n_2026-12-15 · local · c3d4e5f_\n\nThe final run still needs a clean checkout.\n",
       "invalid_utf8": false,
       "html": "\u003ch1 data-line=\"2\"\u003eExecution — expire stale reservations\u003c/h1\u003e\n\u003cp data-line=\"4\"\u003e\u003cspan data-record-link=\"plan.md\"\u003ePlan\u003c/span\u003e · \u003cspan data-record-link=\"requirements.md\"\u003eRequirements\u003c/span\u003e\u003c/p\u003e\n\u003ch2 data-line=\"9\"\u003eM01: Release stale seats\u003c/h2\u003e\n\u003ch3 data-line=\"11\"\u003eTasks\u003c/h3\u003e\n\u003cul data-line=\"13\"\u003e\n\u003cli data-line=\"13\"\u003e\u003cinput checked=\"\" disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"plan.md#m01-tasks\"\u003eM01.TASK01\u003c/span\u003e Add the sweep.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"15\"\u003eValidations\u003c/h3\u003e\n\u003cul data-line=\"17\"\u003e\n\u003cli data-line=\"17\"\u003e\u003cinput checked=\"\" disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"plan.md#m01-validations\"\u003eM01.VAL01\u003c/span\u003e Run \u003ccode\u003e\u003cspan\u003eTestSweepReleases\u003c/span\u003e\u003c/code\u003e. (AC-01)\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"19\"\u003eClosure criteria\u003c/h3\u003e\n\u003cul data-line=\"21\"\u003e\n\u003cli data-line=\"21\"\u003e\u003cinput checked=\"\" disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"plan.md#m01-closure-criteria\"\u003eM01.CLOSE01\u003c/span\u003e Run the fast checks.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"23\"\u003eEvidence\u003c/h3\u003e\n\u003ch4 data-line=\"25\"\u003eEV-001\u003c/h4\u003e\n\u003cp data-line=\"27\"\u003e\u003cstrong\u003eCompleted\u003c/strong\u003e \u003ccode\u003e\u003cspan\u003eM01.TASK01\u003c/span\u003e\u003c/code\u003e, \u003ccode\u003e\u003cspan\u003eM01.VAL01\u003c/span\u003e\u003c/code\u003e\u003c/p\u003e\n\u003cp data-line=\"29\"\u003e\u003cem\u003e2026-12-15 · local · a1b2c3d\u003c/em\u003e\u003c/p\u003e\n\u003cp data-line=\"31\"\u003eTestSweepReleases passed\u003c/p\u003e\n\u003ch4 data-line=\"33\"\u003eEV-002\u003c/h4\u003e\n\u003cp data-line=\"35\"\u003e\u003cstrong\u003eReopened\u003c/strong\u003e \u003ccode\u003e\u003cspan\u003eM01.VAL01\u003c/span\u003e\u003c/code\u003e\u003c/p\u003e\n\u003cp data-line=\"37\"\u003e\u003cem\u003e2026-12-15 · local · b2c3d4e\u003c/em\u003e\u003c/p\u003e\n\u003cp data-line=\"39\"\u003eThe sweep read the clock twice; see \u0026lt;script\u0026gt;alert(1)\u0026lt;/script\u0026gt;\u003c/p\u003e\n\u003ch4 data-line=\"41\"\u003eEV-003\u003c/h4\u003e\n\u003cp data-line=\"43\"\u003e\u003cstrong\u003eCompleted\u003c/strong\u003e \u003ccode\u003e\u003cspan\u003eM01.VAL01\u003c/span\u003e\u003c/code\u003e, \u003ccode\u003e\u003cspan\u003eM01.CLOSE01\u003c/span\u003e\u003c/code\u003e\u003c/p\u003e\n\u003cp data-line=\"45\"\u003e\u003cem\u003e2026-12-15 · ci · c3d4e5f\u003c/em\u003e\u003c/p\u003e\n\u003cp data-line=\"47\"\u003eTestSweepReleases passed on CI\u003c/p\u003e\n\u003ch2 data-line=\"49\"\u003eM02: Keep confirmed seats\u003c/h2\u003e\n\u003ch3 data-line=\"51\"\u003eTasks\u003c/h3\u003e\n\u003cul data-line=\"53\"\u003e\n\u003cli data-line=\"53\"\u003e\u003cinput checked=\"\" disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"plan.md#m02-tasks\"\u003eM02.TASK01\u003c/span\u003e Skip confirmed reservations.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"55\"\u003eValidations\u003c/h3\u003e\n\u003cul data-line=\"57\"\u003e\n\u003cli data-line=\"57\"\u003e\u003cinput disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"plan.md#m02-validations\"\u003eM02.VAL01\u003c/span\u003e Run \u003ccode\u003e\u003cspan\u003eTestSweepKeepsConfirmed\u003c/span\u003e\u003c/code\u003e. (AC-02)\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"59\"\u003eClosure criteria\u003c/h3\u003e\n\u003cul data-line=\"61\"\u003e\n\u003cli data-line=\"61\"\u003e\u003cinput disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"plan.md#m02-closure-criteria\"\u003eM02.CLOSE01\u003c/span\u003e Run the fast checks.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"63\"\u003eEvidence\u003c/h3\u003e\n\u003ch4 data-line=\"65\"\u003eEV-004\u003c/h4\u003e\n\u003cp data-line=\"67\"\u003e\u003cstrong\u003eCompleted\u003c/strong\u003e \u003ccode\u003e\u003cspan\u003eM02.TASK01\u003c/span\u003e\u003c/code\u003e\u003c/p\u003e\n\u003cp data-line=\"69\"\u003e\u003cem\u003e2026-12-15 · local · c3d4e5f\u003c/em\u003e\u003c/p\u003e\n\u003cp data-line=\"71\"\u003eConfirmed reservations skipped\u003c/p\u003e\n\u003ch2 data-line=\"73\"\u003eFINAL: Final Integrated Validation\u003c/h2\u003e\n\u003ch3 data-line=\"75\"\u003eLocal\u003c/h3\u003e\n\u003cul data-line=\"77\"\u003e\n\u003cli data-line=\"77\"\u003e\u003cinput disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"plan.md#local\"\u003eFINAL01\u003c/span\u003e Verify all criteria against the final revision.\u003c/li\u003e\n\u003cli data-line=\"78\"\u003e\u003cinput disabled=\"\" type=\"checkbox\"\u003e \u003cspan data-record-link=\"plan.md#local\"\u003eFINAL02\u003c/span\u003e Recheck documentation and outstanding work for this phase.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"80\"\u003eEvidence\u003c/h3\u003e\n\u003ch4 data-line=\"82\"\u003eEV-005\u003c/h4\u003e\n\u003cp data-line=\"84\"\u003e\u003cstrong\u003eObserved\u003c/strong\u003e\u003c/p\u003e\n\u003cp data-line=\"86\"\u003e\u003cem\u003e2026-12-15 · local · c3d4e5f\u003c/em\u003e\u003c/p\u003e\n\u003cp data-line=\"88\"\u003eThe final run still needs a clean checkout.\u003c/p\u003e\n",
       "criteria": [],

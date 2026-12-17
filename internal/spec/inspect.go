@@ -25,7 +25,7 @@ type Document struct {
 	Items              []Item       `json:"items,omitempty"`
 	Final              []Item       `json:"final_checks,omitempty"`
 	Evaluations        []Evaluation `json:"evaluations,omitempty"`
-	Declarations       []Passage    `json:"-"`
+	Declarations       []Criterion  `json:"declarations,omitempty"`
 	Milestones         []Passage    `json:"-"`
 	Evidence           []Event      `json:"events,omitempty"`
 	marks              map[string]mark
