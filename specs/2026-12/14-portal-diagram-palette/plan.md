@@ -1,8 +1,9 @@
-<!-- faber:plan v1 -->
+<!-- faber:plan v3 -->
 # Implementation plan — portal diagram palette
 
-> Draft · en · `specs/2026-12/14-portal-diagram-palette/plan.md`
+> Record · en · `specs/2026-12/14-portal-diagram-palette/plan.md`
 > Requirements: `specs/2026-12/14-portal-diagram-palette/requirements.md`
+> Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
 ## 1. Executive Summary and Target State
 
@@ -90,92 +91,141 @@ Each milestone ends with `make ci-fast` and, when authorized, one local commit. 
 
 ### M01: Move every color of a diagram into the theme
 
-- [x] M01.TASK01: In `theme.css`, declare in `:root` the twelve variables and the six private mixes of section 1, with the values given there. Extend the opening comment. The box behind the title of a group takes `--diagram-group-fill`.
-- [x] M01.TASK02: In `mermaid.js`, replace the literal `themeVariables` colors with a table from each Mermaid key to its variable. Add the reading of section 2: computed value, `CSS.supports`, the theme's declaration as fallback with one warning per variable, the probe, and the channels of its computed `color(srgb …)`. Read at import and again before each pass of `hook.doneEach`, and initialize Mermaid again only when the values changed.
-- [x] M01.TASK03: Add `TestDiagramsTakeEveryColorFromTheTheme` to `internal/templates/portal_test.go`. It fails, naming the line, when `mermaid.js` writes a color in hex digits of any case, with or without alpha, or as `rgb()`/`hsl()` channels. It fails, naming the role, when a variable the script names is not declared in the theme's `:root`. It fails when the theme declares a public `--diagram-*` variable the script never reads, when a private mix does not mix its hue, when the table leaves out one of the thirty-two keys, and when a rule of the theme that styles what Mermaid draws writes a color as a literal.
-- [x] M01.TASK04: `make build`, then `bin/faber update` to bring this repository's `docs/assets/faber/` and `.faber.json` in line with the templates.
-- [x] M01.VAL01 (AC-08): `scripts/go-test-nonempty.sh TestDiagramsTakeEveryColorFromTheTheme -count=1 -run '^TestDiagramsTakeEveryColorFromTheTheme$' ./internal/templates` passes. Write one color back into the shipped `mermaid.js` as `#94a3b8`, `#94A3B8` and `rgb(148, 163, 184)` in turn: each run fails and names the line.
-- [x] M01.VAL02 (AC-09): Remove the declaration of `--diagram-edge` from the shipped `theme.css`: the test fails and names `--diagram-edge` with the keys it feeds. Write `--_diagram-actor-fill` as the literal `#123650`: the test fails and names the mix. Delete the key `lineColor` from the table, and write the box behind the title of a group as `#0f172a`: each run fails and names it.
-- [x] M01.CLOSE01: `make ci-fast` exits 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+#### M01 Tasks
+
+- M01.TASK01: Declare the palette and its private color mixes in the theme.
+
+  In `theme.css`, declare in `:root` the twelve variables and the six private mixes of section 1, with the values given there. Extend the opening comment. The box behind the title of a group takes `--diagram-group-fill`.
+
+- M01.TASK02: Read Mermaid colors from the active theme.
+
+  In `mermaid.js`, replace the literal `themeVariables` colors with a table from each Mermaid key to its variable. Add the reading of section 2: computed value, `CSS.supports`, the theme's declaration as fallback with one warning per variable, the probe, and the channels of its computed `color(srgb …)`. Read at import and again before each pass of `hook.doneEach`, and initialize Mermaid again only when the values changed.
+
+- M01.TASK03: Test that the theme supplies every diagram color.
+
+  Add `TestDiagramsTakeEveryColorFromTheTheme` to `internal/templates/portal_test.go`. It fails, naming the line, when `mermaid.js` writes a color in hex digits of any case, with or without alpha, or as `rgb()`/`hsl()` channels. It fails, naming the role, when a variable the script names is not declared in the theme's `:root`. It fails when the theme declares a public `--diagram-*` variable the script never reads, when a private mix does not mix its hue, when the table leaves out one of the thirty-two keys, and when a rule of the theme that styles what Mermaid draws writes a color as a literal.
+
+- M01.TASK04: Update the managed assets in this repository.
+
+  `make build`, then `bin/faber update` to bring this repository's `docs/assets/faber/` and `.faber.json` in line with the templates.
+
+#### M01 Validations
+
+- M01.VAL01 (AC-08): Verify that a hardcoded diagram color breaks the theme test.
+
+  `scripts/go-test-nonempty.sh TestDiagramsTakeEveryColorFromTheTheme -count=1 -run '^TestDiagramsTakeEveryColorFromTheTheme$' ./internal/templates` passes. Write one color back into the shipped `mermaid.js` as `#94a3b8`, `#94A3B8` and `rgb(148, 163, 184)` in turn: each run fails and names the line.
+
+- M01.VAL02 (AC-09): Catch missing theme variables and hardcoded private mixes.
+
+  Remove the declaration of `--diagram-edge` from the shipped `theme.css`: the test fails and names `--diagram-edge` with the keys it feeds. Write `--_diagram-actor-fill` as the literal `#123650`: the test fails and names the mix. Delete the key `lineColor` from the table, and write the box behind the title of a group as `#0f172a`: each run fails and names it.
+
+#### M01 Closure criteria
+
+- M01.CLOSE01: `make ci-fast` exits 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M02: Prove the palette in a browser
 
-- [x] M02.TASK01: In `scripts/test-portal.sh`, give a page of its own a flowchart with a group and a node with `classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc`, a sequence diagram with a note, a loop and an activation, and a class diagram; the guide is the second page with a diagram. On the default site, after drawing, compare the thirty-two `themeVariables` Mermaid holds (`mermaidAPI.getSiteConfig()`) with the table of today's colors written in the script.
-- [x] M02.TASK02: On the customized site (`--accent: #f59e0b`), read the flowchart and the sequence diagram. The node border is the amber and the actor border its mix. No element has `rgb(56, 189, 248)` or `rgb(81, 189, 237)`. The `classDef` node has its three colors, and a node without a class has the amber border. Then set `--accent` inline to another color, open the second page and the full-screen view, and read the new color in both.
-- [x] M02.TASK03: Rewrite the team's sheet and reopen the site through `about:blank` for each case. `--diagram-edge: #22c55e` gives green edges and leaves every other key at its value. `--accent` and `--diagram-node-fill` are written together as `hsl()`, as named colors, as `color-mix()` and as `oklch()`. `--diagram-note: not-a-color` keeps the shipped note colors with every diagram drawn, and the console shows one warning that names `--diagram-note`. With `--diagram-group-fill: #14532d` and `--diagram-text: #fde68a`, the title of a group and its box, a node and a class diagram follow, and every text the page draws keeps 4.5:1 against what it sits on.
-- [x] M02.TASK04: With `--accent` at `#fde68a` and at `#1e3a8a`, compute in the page the contrast of an actor's text against its fill. Both stay at 4.5:1 or more.
-- [x] M02.VAL01 (AC-01, AC-05, AC-06): `make test-portal` exits 0. Then, one at a time, initialize Mermaid only at import, and drop `--accent` from the actor mixes. The first makes the second page keep the earlier color and the run fail. The second makes the run fail on the actor border.
-- [x] M02.VAL02 (AC-03, AC-04, AC-07): Hand Mermaid the text of each public variable as written: `hsl()` and the named colors pass, and the run fails at `color-mix()`. Hand it the computed text without reading its channels: the run fails at the default site. Leave a channel unclamped: the run fails at `oklch()`. Remove the fallback: the case `not-a-color` fails. Warn on every pass: the warning appears more than once and the run fails.
-- [x] M02.VAL03 (AC-12): The checks of `scripts/test-portal.sh` on the time of the first script keep their limits (NFR-04). The resources the page requests are the same list as on `main`, with no new script (NFR-02).
-- [x] M02.CLOSE01: `make ci-fast` and `make test-portal` exit 0 after the last edit, and the evidence is recorded.
+#### M02 Tasks
+
+- M02.TASK01: Create a fixture with custom styles for the portal browser suite.
+
+  In `scripts/test-portal.sh`, give a page of its own a flowchart with a group and a node with `classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc`, a sequence diagram with a note, a loop and an activation, and a class diagram; the guide is the second page with a diagram. On the default site, after drawing, compare the thirty-two `themeVariables` Mermaid holds (`mermaidAPI.getSiteConfig()`) with the table of today's colors written in the script.
+
+- M02.TASK02: Verify that node and actor borders follow the accent.
+
+  On the customized site (`--accent: #f59e0b`), read the flowchart and the sequence diagram. The node border is the amber and the actor border its mix. No element has `rgb(56, 189, 248)` or `rgb(81, 189, 237)`. The `classDef` node has its three colors, and a node without a class has the amber border. Then set `--accent` inline to another color, open the second page and the full-screen view, and read the new color in both.
+
+- M02.TASK03: Exercise custom colors and check diagram text contrast.
+
+  Rewrite the team's sheet and reopen the site through `about:blank` for each case. `--diagram-edge: #22c55e` gives green edges and leaves every other key at its value. `--accent` and `--diagram-node-fill` are written together as `hsl()`, as named colors, as `color-mix()` and as `oklch()`. `--diagram-note: not-a-color` keeps the shipped note colors with every diagram drawn, and the console shows one warning that names `--diagram-note`. With `--diagram-group-fill: #14532d` and `--diagram-text: #fde68a`, the title of a group and its box, a node and a class diagram follow, and every text the page draws keeps 4.5:1 against what it sits on.
+
+- M02.TASK04: Measure actor contrast under both light and dark accents.
+
+  With `--accent` at `#fde68a` and at `#1e3a8a`, compute in the page the contrast of an actor's text against its fill. Both stay at 4.5:1 or more.
+
+#### M02 Validations
+
+- M02.VAL01 (AC-01, AC-05, AC-06): Detect stale colors on navigation and missing accent mixes.
+
+  `make test-portal` exits 0. Then, one at a time, initialize Mermaid only at import, and drop `--accent` from the actor mixes. The first makes the second page keep the earlier color and the run fail. The second makes the run fail on the actor border.
+
+- M02.VAL02 (AC-03, AC-04, AC-07): Verify conversion of CSS colors into values Mermaid understands.
+
+  Hand Mermaid the text of each public variable as written: `hsl()` and the named colors pass, and the run fails at `color-mix()`. Hand it the computed text without reading its channels: the run fails at the default site. Leave a channel unclamped: the run fails at `oklch()`. Remove the fallback: the case `not-a-color` fails. Warn on every pass: the warning appears more than once and the run fails.
+
+- M02.VAL03 (AC-12): Keep diagram loading within the time and request limits.
+
+  The checks of `scripts/test-portal.sh` on the time of the first script keep their limits (NFR-04). The resources the page requests are the same list as on `main`, with no new script (NFR-02).
+
+#### M02 Closure criteria
+
+- M02.CLOSE01: `make ci-fast` and `make test-portal` exit 0 after the last edit, and the evidence is recorded.
 
 ### M03: Document the palette
 
-- [x] M03.TASK01: In `docs/project/documentation.md`, remove the sentence about the palette and add "Color the diagrams" with the twelve variables, as section 3 says. Add the two rows of proof to `docs/internals/architecture.md`.
-- [x] M03.TASK02: Add `TestDocsNameEveryDiagramVariable` to `internal/contract`. It reads the public `--diagram-*` declarations of the shipped `theme.css` through `templates.PortalFiles` and the table of the new subsection, and fails, naming the variable, when one side has a name the other lacks or the table shows a value the theme does not declare.
-- [x] M03.VAL01 (AC-11): `make docs-check` exits 0. Delete one row of the table: the test fails and names the variable. Add a row for `--diagram-shadow`: the test fails and names it. Write a wrong value in a row: the test fails and names the variable with both values.
-- [x] M03.CLOSE01: `make ci-fast` exits 0 after the last edit, and the evidence is recorded.
+#### M03 Tasks
+
+- M03.TASK01: Explain diagram palette customization in the portal guide.
+
+  In `docs/project/documentation.md`, remove the sentence about the palette and add "Color the diagrams" with the twelve variables, as section 3 says. Add the two rows of proof to `docs/internals/architecture.md`.
+
+- M03.TASK02: Check the documented variable list against the theme.
+
+  Add `TestDocsNameEveryDiagramVariable` to `internal/contract`. It reads the public `--diagram-*` declarations of the shipped `theme.css` through `templates.PortalFiles` and the table of the new subsection, and fails, naming the variable, when one side has a name the other lacks or the table shows a value the theme does not declare.
+
+#### M03 Validations
+
+- M03.VAL01 (AC-11): Detect missing, extra or incorrectly documented variables.
+
+  `make docs-check` exits 0. Delete one row of the table: the test fails and names the variable. Add a row for `--diagram-shadow`: the test fails and names it. Write a wrong value in a row: the test fails and names the variable with both values.
+
+#### M03 Closure criteria
+
+- M03.CLOSE01: `make ci-fast` exits 0 after the last edit, and the evidence is recorded.
 
 ### M04: Compare, update and run the full gate
 
-- [x] M04.TASK01: Create a baseline worktree of `main` at `../.worktrees/faber/palette-baseline`. Serve it and the branch on two free ports. At 1440 px, capture every page of `docs/` that has a diagram, twice on the baseline, then on the branch.
-- [x] M04.TASK02: In `.work/tmp/`, create a Git repository with the published faber 0.4.0. Run `faber init` and `faber docs init`, add a team sheet with `--accent: #f59e0b`, and commit. Then run `faber update` with a build of the branch, `make build VERSION=0.5.0 BIN_DIR=<lab>/bin`.
-- [x] M04.VAL01 (AC-02): Count the differing pixels of each page between the two baseline captures and between the baseline and the branch. The branch differs by no more than the baseline differs from itself. A count, not a sum of differences.
-- [x] M04.VAL02 (AC-10): After the update, `git status` lists files under `docs/assets/faber/` and `.faber.json` alone, `faber check` passes, and the site served by `faber docs serve` draws a node border in the amber with no edit to the team's sheet.
-- [x] M04.VAL03 (AC-12): `make test-portal` exits 0. `make test-mermaid`, `make test-adr` and `make test-comparison` exit 0 against `make docs-serve` on a free port.
-- [x] M04.CLOSE01: `make ci-full` exits 0 on the final revision, the baseline worktree is removed, and an independent review of the whole diff is asked for.
+#### M04 Tasks
+
+- M04.TASK01: Capture reference pages from a clean checkout of main.
+
+  Create a baseline worktree of `main` at `../.worktrees/faber/palette-baseline`. Serve it and the branch on two free ports. At 1440 px, capture every page of `docs/` that has a diagram, twice on the baseline, then on the branch.
+
+- M04.TASK02: Exercise the portal upgrade in a temporary repository.
+
+  In `.work/tmp/`, create a Git repository with the published faber 0.4.0. Run `faber init` and `faber docs init`, add a team sheet with `--accent: #f59e0b`, and commit. Then run `faber update` with a build of the branch, `make build VERSION=0.5.0 BIN_DIR=<lab>/bin`.
+
+#### M04 Validations
+
+- M04.VAL01 (AC-02): Compare changed pixels with normal baseline variation.
+
+  Count the differing pixels of each page between the two baseline captures and between the baseline and the branch. The branch differs by no more than the baseline differs from itself. A count, not a sum of differences.
+
+- M04.VAL02 (AC-10): Verify that upgrading preserves the team's customization.
+
+  After the update, `git status` lists files under `docs/assets/faber/` and `.faber.json` alone, `faber check` passes, and the site served by `faber docs serve` draws a node border in the amber with no edit to the team's sheet.
+
+- M04.VAL03 (AC-12): Run the portal, Mermaid, ADR and comparison suites.
+
+  `make test-portal` exits 0. `make test-mermaid`, `make test-adr` and `make test-comparison` exit 0 against `make docs-serve` on a free port.
+
+#### M04 Closure criteria
+
+- M04.CLOSE01: Pass the full checks and remove the temporary checkout.
+
+  `make ci-full` exits 0 on the final revision, the baseline worktree is removed, and an independent review of the whole diff is asked for.
 
 ## 6. Final Integrated Validation
 
-- [x] Verify all twelve criteria against the final revision.
-- [x] Recheck documentation and outstanding work for this phase.
-- [x] On the pull request, `Fast CI Gate (PR)` passes on the head that is merged.
-- [x] After the release, read a diagram on the published site and confirm the notes say that diagrams follow `--accent`.
+### Local
 
-## Evidence
+- FINAL01: Verify all twelve criteria against the final revision.
+- FINAL02: Recheck documentation and outstanding work for this phase.
 
-- 2026-12-14 · Completed M01.TASK01, M01.TASK02, M01.TASK03, M01.TASK04, M01.VAL01, M01.VAL02, M01.CLOSE01 · local · working-diff · theme.css declares the thirteen --diagram-&#42; variables and the five --&#95;diagram-&#42; mixes; mermaid.js holds the PALETTE table, reads it at import and before each pass, and initializes Mermaid again only when a color changed. scripts/go-test-nonempty.sh TestDiagramsTakeEveryColorFromTheTheme: 1 passed. VAL01: lineColor written back as &#39;#94a3b8&#39;, &#39;#94A3B8&#39; and &#39;rgb(148, 163, 184)&#39; each failed, naming mermaid.js:24 and the whole color, and so did &#39;hsl(215 20% 65%)&#39;. VAL02: without --diagram-edge the test failed with &#39;theme.css declares no --diagram-edge, which mermaid.js gives lineColor, signalColor&#39;; --&#95;diagram-actor-fill written as #123650 failed with &#39;is not a mix of a hue of the theme&#39;. Files restored and compared with cmp. bin/faber update brought docs/assets/faber/ and .faber.json in line (cmp equal). This repository&#39;s site served on 3152: the 32 themeVariables Mermaid holds equal the 32 colors written on main, with no console error or warning. make ci-fast: exit 0, golangci-lint 0 issues, coverage 92.4%, 6 checks passed.
+### CI
 
-- 2026-12-14 · Completed M02.TASK01, M02.TASK02, M02.TASK03, M02.TASK04, M02.VAL01, M02.VAL02, M02.VAL03, M02.CLOSE01 · local · working-diff · scripts/test-portal.sh gives the diagrams of the palette their own page, paleta.md, beside the guide: the check of diagrams() holds the guide to exactly two, so the guide is the second page. Default site: the 32 themeVariables of getSiteConfig() equal the shipped table. Customized site: node border #f59e0b, actor border and fill and label box fill its mixes, no element keeps rgb(56, 189, 248) or rgb(81, 189, 237), the classDef node keeps its three colors; --accent set inline to #22c55e reaches the guide and its full-screen view. --diagram-edge: #22c55e moves lineColor and signalColor alone. --accent and --diagram-node-fill in hsl(), named, color-mix() and oklch() give the computed border and fill. --diagram-note: not-a-color keeps #243448/#9baec7 with both diagrams drawn and one warning across three pages. Actor text contrast stays at 4.5:1 or more with #fde68a and #1e3a8a. Correction of AC-04 and M02.TASK03/VAL02, made before any check of them: Mermaid copies nodeBorder into the CSS, so an accent in any notation drew right even as text; the case now writes the node fill too, which Mermaid computes from, and adds oklch(), and the negative control says that hsl() and named colors pass as text. make test-portal: exit 0. Mutations, each restored and compared with cmp: initialize only at import failed with &#39;the second page kept the earlier accent&#39;; #38bdf8 in place of var(--accent) in the actor border mix failed with &#39;border of an actor&#39;; the text as written failed at the color-mix() case with &#39;2 diagrams of the palette page were not drawn&#39; (hsl and named passed); the computed text failed at the default site with &#39;the shipped palette changed&#39;; no fallback failed with &#39;a note lost its shipped colors&#39;; a warning on every pass failed with &#39;4 warnings name --diagram-note, instead of one&#39;. VAL03: the limits of the first-script checks are unchanged and pass; served side by side, main and this branch request the same 61 resources and run 24 scripts on a page with diagrams. make ci-fast: exit 0 on the working diff of M02 and M03, 0 lint issues, coverage 92.4%.
+- FINAL03: On the pull request, `Fast CI Gate (PR)` passes on the head that is merged.
 
-- 2026-12-14 · Completed M03.TASK01, M03.TASK02, M03.VAL01, M03.CLOSE01 · local · working-diff · docs/project/documentation.md: the row of colors says a diagram follows --accent and links to the new section Color the diagrams, which lists the thirteen variables with what each colors and its shipped value, says what --accent gives, which fills sit under text, which notations work, what an invalid value does and that a classDef keeps its colors. docs/internals/architecture.md has the two rows of proof. TestDocsNameEveryDiagramVariable (internal/contract) runs in make docs-check, named in AGENTS.md, the help of docs-check and CONTRIBUTING.md. Mutations, restored and compared with cmp: the row of --diagram-lifeline deleted failed with &#39;theme.css declares --diagram-lifeline, which &#34;Color the diagrams&#34; does not list&#39;; a row of --diagram-shadow failed with &#39;lists --diagram-shadow, which theme.css does not declare&#39;; the heading renamed failed with &#39;has no section&#39;. In the browser the section shows 13 rows and the link of the table of colors reaches it. make docs-check: exit 0. make ci-fast: exit 0 after the last edit, 0 lint issues, coverage 92.4%.
+### Publication
 
-- 2026-12-14 · Completed M04.TASK01, M04.TASK02, M04.VAL01, M04.VAL02, M04.VAL03 · local · 4251eee · VAL01: the baseline worktree of main (722d1b5) and this branch served side by side; each of the 23 diagram frames of the 17 pages of docs/ with a diagram captured alone at 1440 px, five times on main and three on the branch. 18 frames are identical across all eight captures. In the other five (README-0, internals/releasing-1 and -2, workflow/lifecycle-0 and -1) main varies from itself; held out against a map of the pixels that vary across three other main captures, a main capture leaves 6 to 19 pixels outside it and a branch capture 5 to 18, in the same box of the same node, with a largest channel change of at most 18 of 255 on the branch against 27 on main. A counted, not summed, difference: one changed pixel counts as 1. VAL02: a Git repository with faber 0.4.0 (init, docs init, a sheet with --accent: #f59e0b linked after the theme, a page with a flowchart), committed, then faber update with make build VERSION=0.5.0: git status lists .faber.json, docs/assets/faber/mermaid.js and theme.css alone, faber check 6 passed, and faber docs serve draws the node border rgb(245, 158, 11) with the sheet untouched. VAL03: make test-portal exit 0 on 4251eee; make test-mermaid, make test-adr and make test-comparison exit 0 against make docs-serve DOCS&#95;PORT=3162. make ci-full exit 0 on 4251eee: 0 lint issues, coverage 92.4%, test-upgrade verified, no vulnerabilities. The baseline worktree is removed.
-
-- 2026-12-14 · Reopened M01.TASK01, M01.TASK02, M01.TASK03, M01.VAL01, M01.VAL02, M01.CLOSE01 · local · 333ac70 · Review of 333ac70: the box behind the title of a group kept the literal #0f172a (REV-001); --diagram-group-text colored no group title, since Mermaid paints with textColor the text of a class diagram, a state transition and a chart (REV-002); the test passed with a key missing from the table (REV-004); a painted pixel fails in a browser that hides what a canvas returns (REV-005).
-
-- 2026-12-14 · Reopened M02.TASK01, M02.TASK03, M02.VAL01, M02.VAL02, M02.CLOSE01 · local · 333ac70 · Review of 333ac70: no check read a group title or the text of a class diagram once a team set a variable (REV-001, REV-002); VAL02 claimed results for the computed text that the recorded run never reached (REV-003); the conversion changes (REV-005); a stray blank line (REV-007).
-
-- 2026-12-14 · Reopened M03.TASK01, M03.TASK02, M03.VAL01, M03.CLOSE01 · local · 333ac70 · Review of 333ac70: the row of --diagram-group-text was false and --diagram-text left out the title of a group (REV-002); the test compared names and not the shipped values (REV-006).
-
-- 2026-12-14 · Reopened M04.VAL01, M04.VAL02, M04.VAL03 · local · 333ac70 · The review fixes change mermaid.js and theme.css, so the comparison with main, the update of a 0.4.0 repository and the browser checks run again on the head that carries them.
-
-- 2026-12-14 · Completed M01.TASK01, M01.TASK02, M01.TASK03, M01.VAL01, M01.VAL02, M01.CLOSE01 · local · 3ccb136 · Review fixes in 318e430, 7e603dc and 3ccb136. theme.css declares twelve --diagram-&#42; variables and six private shades, among them --&#95;diagram-soft-text, which gives textColor #e2e8f0 from --diagram-text; the box behind the title of a group takes --diagram-group-fill. mermaid.js reads each color as the computed color(srgb …) of color-mix(in srgb, &lt;value&gt; 100%, transparent) and clamps its channels; in Chromium it gave the same hex as the canvas on 37 values. TestDiagramsTakeEveryColorFromTheTheme passes. Mutations, each restored with cmp: &#39;#94a3b8&#39;, &#39;#94A3B8&#39; and &#39;rgb(148, 163, 184)&#39; written back each fail naming mermaid.js:24; without --diagram-edge it fails naming the variable and its keys; --&#95;diagram-actor-fill as #123650 fails as no mix; lineColor deleted fails with &#39;gives no lineColor, which Mermaid then derives itself&#39;; an unknown key arrowheadColor fails; the title box written as #0f172a and as rgba(15, 23, 42, 1) each fail with &#39;theme.css colors a drawing with a literal&#39;. bin/faber update keeps docs/assets/faber/ and .faber.json equal to the templates in each commit. make ci-full on 3ccb136: exit 0, 0 lint issues, coverage 92.4%.
-
-- 2026-12-14 · Completed M02.TASK01, M02.TASK03, M02.VAL01, M02.VAL02, M02.CLOSE01 · local · 3ccb136 · The palette page gains a class diagram, and a case sets --diagram-node-fill #f1f5f9, --diagram-group-fill #e2e8f0, --diagram-edge-label-fill #f8fafc and --diagram-text #0f172a: the group fill, the box behind its title, the title, a node&#39;s text and a class&#39;s text (the mix of #0f172a) follow, and the text of a class keeps 4.5:1. The color helper refuses a value that is no color. make test-portal: exit 0 on 3ccb136. Mutations on the final code, each restored with cmp: palette read only at import fails with &#39;the second page kept the earlier accent&#39;; #38bdf8 in the actor border mix fails on the actor border; the text as written fails at the color-mix() case, the sixth load, with &#39;3 diagrams of the palette page were not drawn&#39; after hsl() and the named colors passed; the computed text unread fails at the default site; unclamped channels fail at oklch() with &#39;not a color: none&#39;; the title box as #0f172a fails with &#39;box behind the title of a group&#39;; the soft text mixed from --text-strong fails with &#39;text of a class&#39;; no fallback fails with &#39;a note lost its shipped colors&#39;; a warning on every pass fails with &#39;4 warnings name --diagram-note&#39;. make ci-full on 3ccb136: exit 0.
-
-- 2026-12-14 · Completed M03.TASK01, M03.TASK02, M03.VAL01, M03.CLOSE01 · local · 3ccb136 · Color the diagrams lists twelve variables; --diagram-text names the title of a group and the softer shade of the text of a class diagram, a state transition and a chart; --diagram-group-fill names the box behind its title; the paragraph says to make every fill under text light and darken --diagram-text. TestDocsNameEveryDiagramVariable compares the shipped value too. Mutations, restored with cmp: #94a3b9 for --diagram-edge fails naming both values; the row of --diagram-lifeline deleted fails; a row of --diagram-shadow fails; a value without backticks fails. make docs-check and make ci-full on 3ccb136: exit 0.
-
-- 2026-12-14 · Completed M04.VAL01, M04.VAL02, M04.VAL03, M04.CLOSE01 · local · 3ccb136 · VAL01 on 3ccb136: three captures of each of the 23 diagram frames at 1440 px against the five of main. 18 frames are identical in all eight. In the other five every difference of the branch lies in the box where main varies from itself; the largest channel change of the branch is at most that of main in four, and in workflow/lifecycle-1 the branch reached 17 once while six more captures of main reached 21. Mermaid holds the same 32 values as main on this site. VAL02: a new repository on faber 0.4.0 with --accent #f59e0b and a group, updated by make build VERSION=0.5.0 of 3ccb136: git status lists .faber.json, docs/assets/faber/mermaid.js and theme.css alone, faber check 6 passed, the node border is rgb(245, 158, 11) and the box behind the group title has the group fill, with the team&#39;s files unchanged. VAL03: make test-portal exit 0; make test-mermaid, test-adr and test-comparison exit 0 against make docs-serve DOCS&#95;PORT=3162. CLOSE01: make ci-full exit 0 on 3ccb136 (0 lint issues, coverage 92.4%, test-upgrade verified, no vulnerabilities); the baseline worktree is removed; the independent review of 333ac70 asked for changes, fixed in 318e430, 7e603dc and 3ccb136, and its re-evaluation is asked for.
-
-- 2026-12-14 · Reopened M02.TASK03, M02.CLOSE01 · local · c2fbb54 · Re-evaluation of c2fbb54 (REV-008): the case of light fills drew a sequence diagram whose actor, note, loop and message texts read at 1.03:1 to 1.42:1, and checked only the flowchart and the class diagram.
-
-- 2026-12-14 · Reopened M03.TASK01, M03.CLOSE01 · local · c2fbb54 · Re-evaluation of c2fbb54 (REV-008): the guide told a team to make every fill under text light and darken --diagram-text, which the dark shades of a note, an actor and the loop box, and the dark frame, do not allow.
-
-- 2026-12-14 · Reopened M04.VAL03, M04.CLOSE01 · local · c2fbb54 · The fix of REV-008 changes scripts/test-portal.sh and the guide, so the browser checks and the full gate run again on the head that carries it.
-
-- 2026-12-14 · Completed M02.TASK03, M02.CLOSE01 · local · 2a5ad7e · Fix of REV-008 in 2a5ad7e. The case sets --diagram-group-fill #14532d and --diagram-text #fde68a: the group fill, the box behind its title, the title, a node&#39;s text and a class&#39;s text (the mix of #fde68a) follow, and the title of a group, a node, an edge label, an actor, a note, the name and the condition of a loop, a message and a class all keep 4.5:1 against what they sit on. make test-portal: exit 0. Mutations, restored with cmp: the title box as #0f172a fails with &#39;box behind the title of a group: 15, 23, 42 instead of 20, 83, 45&#39;; the soft text mixed from --text-strong fails with &#39;text of a class&#39;; the same case with #0f172a for the text fails with &#39;text below 4.5:1&#39; naming all nine roles, the actor at 1.42, the note at 1.41, the loop at 1.42 and the message at 1.03. make ci-fast: exit 0.
-
-- 2026-12-14 · Completed M03.TASK01, M03.CLOSE01 · local · 2a5ad7e · Fix of REV-008 in 2a5ad7e: the guide says the text of a diagram stays light, that the frame and the fills of a note, an actor and the loop box are dark, and that a team gives a fill of its own a dark color and --diagram-text a light one. make docs-check and make ci-fast: exit 0 on 2a5ad7e.
-
-- 2026-12-14 · Completed M04.VAL03, M04.CLOSE01 · local · 2a5ad7e · On 2a5ad7e: make test-portal exit 0; make test-mermaid, test-adr and test-comparison exit 0 against make docs-serve DOCS&#95;PORT=3162; make ci-full exit 0 (0 lint issues, coverage 92.4%, test-upgrade verified, no vulnerabilities). The baseline worktree is removed. The review of 333ac70 asked for changes (REV-001 to REV-007), fixed in 318e430, 7e603dc, 3ccb136 and c2fbb54; its re-evaluation of c2fbb54 resolved them and opened REV-008, fixed in 2a5ad7e, and a second re-evaluation is asked for.
-
-- 2026-12-14 · Reopened M02.TASK03, M02.CLOSE01 · local · 8456290 · REV-009: the evidence of 2a5ad7e says the dark-text mutation names all nine roles; it names eight, since the condition of a loop takes --diagram-loop-text and stays at 12.4:1.
-
-- 2026-12-14 · Completed M02.TASK03, M02.CLOSE01 · local · 8456290 · Corrected evidence of 2a5ad7e (REV-009): with #0f172a for the text the case fails with &#39;text below 4.5:1&#39; naming the eight roles that take --diagram-text or its shade, the actor at 1.42, the note at 1.41, the name of a loop at 1.42 and the message at 1.03; the condition of a loop takes --diagram-loop-text and stays above 4.5:1. make test-portal and make ci-fast exit 0 on 8456290, as the second re-evaluation reran.
-
-- 2026-12-14 · Final validation · local · 8456290 · The twelve criteria are verified on this revision: AC-01 to AC-12 by the checks of M01 to M04 and by the second re-evaluation of the review, which reran them and approved 8456290 with REV-001 to REV-008 resolved and REV-009, a count in this record, corrected here. The guide, the architecture page, AGENTS.md and CONTRIBUTING.md name the twelve variables and the two tests; no other page of docs/ advises a light fill. Open for later phases: Fast CI Gate on the pull request, the owner's reading of the change of AC-04 on it, and the published site after the release.
-
-- 2026-12-15 · Pull request · remote CI · acdb946 · Pull request #28 ran `Fast CI Gate (PR)` and `Harness upgrades` on its head acdb946, and both passed. It was merged by rebase as 7e5182d, pinned to that head, and the push run of `ci.yml` on 7e5182d passed.
-
-- 2026-12-15 · Publication · publication · v0.4.1 · Release pull request #26 passed `Fast CI Gate (PR)` on c8318ff, whose CHANGELOG.md and body carry the hand-written notes. It was squash-merged as 056698b, and `release.yml` on c8318ff passed. Release v0.4.1 publishes eight archives and SBOMs; `cosign verify-blob` verifies its checksums file, and every file matches it. Its notes say that `--accent` gives the border of a node, the fill and border of an actor and the box that names a loop, and that twelve variables color the other roles. The site deployed from 056698b (Last-Modified 2026-12-15 03:01:04 GMT) serves the eight files of `docs/assets/faber/` byte for byte, and scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against https://opus-domini.github.io/faber exit 0. On that site an actor's border is rgb(81, 189, 237), the mix of the shipped accent; with `--accent: #f59e0b` set on the page, the next diagram draws it rgb(232, 164, 47), the mix of the new accent. The site of a repository that sets `--accent: #34d399` and was updated to 0.4.1 draws its actor border rgb(78, 207, 161), the mix of its own accent.
+- FINAL04: After the release, read a diagram on the published site and confirm the notes say that diagrams follow `--accent`.

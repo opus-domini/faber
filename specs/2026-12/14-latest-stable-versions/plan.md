@@ -1,8 +1,9 @@
-<!-- faber:plan v1 -->
+<!-- faber:plan v3 -->
 # Implementation plan — latest stable versions
 
-> Draft · en · `specs/2026-12/14-latest-stable-versions/plan.md`
+> Record · en · `specs/2026-12/14-latest-stable-versions/plan.md`
 > Requirements: `specs/2026-12/14-latest-stable-versions/requirements.md`
+> Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
 ## 1. Executive Summary and Target State
 
@@ -147,131 +148,248 @@ The browser checks need a local docs server on a port of its own and `agent-brow
 
 Requirements: FR-09, FR-10, FR-11, NFR-03.
 
-- [x] M01.TASK01: Add `internal/versions` with the entry, the reader of a place, the two group readers and the inventory of every pin and every floating thing. Add its rule to `.golangci.yml`.
-- [x] M01.TASK02: Write each version once. Derive `GOTOOLCHAIN` from `go.mod`, add `make install-golangci-lint` and `make install-govulncheck` and use them in `ci.yml`, make `check-lint` and `check-govulncheck` compare the installed version with the pinned one, and state `syft-version` and `cosign-release` in `release.yml` at the versions their actions install today.
-- [x] M01.TASK03: Add the test that every written version is listed, the test that the copies of a version agree, and the test that every address of a CDN in a shipped file names an exact version, each over the real tree and over temporary trees. The address of the web fonts is the one listed exception.
-- [x] M01.VAL01 (AC-05): Run the three tests by name. Then, each in turn on the real tree, add an address with a version to a portal file, change golangci-lint in `mise.toml` alone, and cut the Mermaid address down to its major version: `make ci-fast` fails and names the file and the address, then the two places that disagree, then the address without an exact version. Restore each file from its copy.
-- [x] M01.CLOSE01: Run `make ci-fast` and read the inventory against the table of section 1.
+#### M01 Tasks
+
+- M01.TASK01: Create a single inventory of third-party versions.
+
+  Add `internal/versions` with the entry, the reader of a place, the two group readers and the inventory of every pin and every floating thing. Add its rule to `.golangci.yml`.
+
+- M01.TASK02: Derive toolchain versions from their primary declarations.
+
+  Write each version once. Derive `GOTOOLCHAIN` from `go.mod`, add `make install-golangci-lint` and `make install-govulncheck` and use them in `ci.yml`, make `check-lint` and `check-govulncheck` compare the installed version with the pinned one, and state `syft-version` and `cosign-release` in `release.yml` at the versions their actions install today.
+
+- M01.TASK03: Test inventory completeness, consistency and exact pins.
+
+  Add the test that every written version is listed, the test that the copies of a version agree, and the test that every address of a CDN in a shipped file names an exact version, each over the real tree and over temporary trees. The address of the web fonts is the one listed exception.
+
+#### M01 Validations
+
+- M01.VAL01 (AC-05): Prove each inventory check catches invalid declarations.
+
+  Run the three tests by name. Then, each in turn on the real tree, add an address with a version to a portal file, change golangci-lint in `mise.toml` alone, and cut the Mermaid address down to its major version: `make ci-fast` fails and names the file and the address, then the two places that disagree, then the address without an exact version. Restore each file from its copy.
+
+#### M01 Closure criteria
+
+- M01.CLOSE01: Run `make ci-fast` and read the inventory against the table of section 1.
 
 ### M02: Compare every entry with its source
 
 Requirements: FR-12, FR-13, FR-16, FR-17, FR-19, NFR-01, NFR-02, NFR-05.
 
-- [x] M02.TASK01: Add the five sources behind one interface, each with its base address and the clock given by its caller.
-- [x] M02.TASK02: Add the rule of the version that counts, the hold, the advisories and the four states.
-- [x] M02.TASK03: Add `cmd/versions`, its rule in `.golangci.yml`, the report with the three exit codes and `make versions-check`.
-- [x] M02.VAL01 (AC-02, AC-03): Run the tests of the comparison against local servers. A pin one release back reads behind and exits 1. A source that refuses the connection, answers 500, answers an empty body or answers without a version reads as no answer and exits 2. Make the comparison treat a failed lookup as current and confirm that the tests fail.
-- [x] M02.VAL02 (AC-04): Run the test that feeds the answers of npm recorded on 2026-12-14 for the three libraries. It names Mermaid 12.4.1, Prism 1.30.0 and Docsify 5.1.0. Replace the rule by the highest number listed and confirm that it names 13.0.0-beta.6.
-- [x] M02.VAL03 (AC-06, AC-07): Run the tests of the hold: it passes before its date and fails from its date on, it ends when the written version moves, and it never covers a version that an advisory affects.
-- [x] M02.VAL04 (AC-20, AC-21): Run the tests of the wait with a fixed clock: a release of three days does not count and the row names the day it will, a release of exactly seven days counts, and a release of three days that fixes an advisory of the written version counts at once. Make the rule read no publication date and confirm that the tests fail.
-- [x] M02.VAL05 (AC-02): Run `make versions-check` once against the real sources, on a tree whose portal is still on its old versions. It exits 1, names Docsify, Prism and Mermaid as behind, and names the advisories that affect the written versions of Prism and Mermaid, nine of them for Mermaid 11.12.0.
-- [x] M02.CLOSE01: Run `make ci-fast`, and run `make test` with the network pointed at an address that refuses, to show that no test reaches a source (NFR-01).
+#### M02 Tasks
+
+- M02.TASK01: Add the five sources behind one interface, each with its base address and the clock given by its caller.
+- M02.TASK02: Add the rule of the version that counts, the hold, the advisories and the four states.
+- M02.TASK03: Add `cmd/versions`, its rule in `.golangci.yml`, the report with the three exit codes and `make versions-check`.
+
+#### M02 Validations
+
+- M02.VAL01 (AC-02, AC-03): Exercise version comparison against local registries.
+
+  Run the tests of the comparison against local servers. A pin one release back reads behind and exits 1. A source that refuses the connection, answers 500, answers an empty body or answers without a version reads as no answer and exits 2. Make the comparison treat a failed lookup as current and confirm that the tests fail.
+
+- M02.VAL02 (AC-04): Check the recorded npm responses against the comparison.
+
+  Run the test that feeds the answers of npm recorded on 2026-12-14 for the three libraries. It names Mermaid 12.4.1, Prism 1.30.0 and Docsify 5.1.0. Replace the rule by the highest number listed and confirm that it names 13.0.0-beta.6.
+
+- M02.VAL03 (AC-06, AC-07): Verify the expiry of version holds.
+
+  Run the tests of the hold: it passes before its date and fails from its date on, it ends when the written version moves, and it never covers a version that an advisory affects.
+
+- M02.VAL04 (AC-20, AC-21): Test the seven-day waiting period with a fixed clock.
+
+  Run the tests of the wait with a fixed clock: a release of three days does not count and the row names the day it will, a release of exactly seven days counts, and a release of three days that fixes an advisory of the written version counts at once. Make the rule read no publication date and confirm that the tests fail.
+
+- M02.VAL05 (AC-02): Compare all pins with their live sources.
+
+  Run `make versions-check` once against the real sources, on a tree whose portal is still on its old versions. It exits 1, names Docsify, Prism and Mermaid as behind, and names the advisories that affect the written versions of Prism and Mermaid, nine of them for Mermaid 11.12.0.
+
+#### M02 Closure criteria
+
+- M02.CLOSE01: Pass the fast checks and the offline test suite.
+
+  Run `make ci-fast`, and run `make test` with the network pointed at an address that refuses, to show that no test reaches a source (NFR-01).
 
 ### M03: Move the tools
 
 Requirements: FR-08, NFR-04.
 
-- [x] M03.TASK01: Move golangci-lint, govulncheck, GoReleaser, Cosign, the release-please action and any module or action that the comparison of the day reports behind, each to the version that counts. Move the copies in `mise.toml`.
-- [x] M03.TASK02: Fix in the code whatever the newer linter reports.
-- [x] M03.VAL01 (AC-14): Run `make lint` with the pinned linter: 0 issues. `git diff main -- .golangci.yml` shows the rules of the two new packages, the new import path of goldmark and nothing else.
-- [x] M03.VAL02 (AC-01): Run `make versions-check`: every row of a tool, a module and an action reads current or names the day its newer release starts to count.
-- [x] M03.CLOSE01: Run `make ci-full` and `make release-check`.
+#### M03 Tasks
+
+- M03.TASK01: Update the Go tools and release workflow dependencies.
+
+  Move golangci-lint, govulncheck, GoReleaser, Cosign, the release-please action and any module or action that the comparison of the day reports behind, each to the version that counts. Move the copies in `mise.toml`.
+
+- M03.TASK02: Fix in the code whatever the newer linter reports.
+
+#### M03 Validations
+
+- M03.VAL01 (AC-14): Check the new linter without weakening the rules.
+
+  Run `make lint` with the pinned linter: 0 issues. `git diff main -- .golangci.yml` shows the rules of the two new packages, the new import path of goldmark and nothing else.
+
+- M03.VAL02 (AC-01): Verify the tool, module and action versions against their sources.
+
+  Run `make versions-check`: every row of a tool, a module and an action reads current or names the day its newer release starts to count.
+
+#### M03 Closure criteria
+
+- M03.CLOSE01: Run `make ci-full` and `make release-check`.
 
 ### M04: Move the portal to Docsify 5
 
 Requirements: FR-01, FR-02, FR-03, FR-04, FR-06, FR-07, NFR-06.
 
-- [x] M04.TASK01: In `portal.js`, load Docsify from its new address with its new hash and the Prism components from the new version, give `skipLink` the label of the site and remove the portal's own button. Bring this repository's copy with `bin/faber update`.
-- [x] M04.TASK02: In `theme.css`, restore the spacing of 0.3.1 under Docsify 5 and style Docsify's skip link as the button it replaces.
-- [x] M04.TASK03: Build one page with every Markdown construct a team can write, render it with both versions of Docsify and record each difference (FR-06). Style in the theme the ones a reader sees and list them for the release notes. Start from the notes in `.work/refs/latest-stable-versions/`: callouts in the style of GitHub, headings of the sixth level, headings inside a quote, and anchors.
-- [x] M04.TASK04: Move the heading cases to `internal/contract/testdata/docsify.json`, with the link cases beside them, bring the Go port to the rules of the new Docsify, add the em dash case and move `docsifyPins`. Make `scripts/test-portal.sh` build a page from the same file and compare each anchor and each link target with what the browser gives.
-- [x] M04.TASK05: Make `scripts/test-portal.sh` read the skip link on both of its sites, keep its team entry at Prism 1.29.0 and fail on a request for Docsify 4.
-- [x] M04.VAL01 (AC-09, AC-10): Run `make test-portal`. Each action of FR-03 works on both sites, the team's language is highlighted, the accent is the team's, the console is clean and one element skips to the content with the label of the site's language. Put the portal's own button back, then give `skipLink` a fixed English label, and confirm that the check fails each time.
-- [x] M04.VAL02 (AC-13): Run `TestDocsReferencesHeadingIDs` and `make test-portal`. Every case has the anchor the browser gives it. Put the rule that joins hyphens back into the Go port and confirm that the test fails on the em dash case. Write one hyphen for that case in the file and confirm that `make test-portal` fails on it: the browser checks the file, and the test checks the port against the file.
-- [x] M04.VAL03 (AC-08): With the published 0.3.1 binary, create a repository with a recorded portal, an untouched starter page, a sheet that sets `--accent` and one entry of `portal.languages` at Prism 1.29.0. Run `faber update` of the built binary: `git status` lists files in `docs/assets/faber/` and `.faber.json` alone, `faber check` passes and a second run reports nothing to update.
-- [x] M04.VAL04 (AC-17): Run `make test-adr` and `make test-comparison`. Compare nine pages without a diagram with the site of 0.3.1 at 1440 px: each differs by no more than two captures of one revision differ that day, or the remaining difference is named with its reason.
-- [x] M04.CLOSE01: Run `make ci-fast` and read the page of TASK03 in both languages.
+#### M04 Tasks
+
+- M04.TASK01: Load Docsify 5 and its plugins from the new locations.
+
+  In `portal.js`, load Docsify from its new address with its new hash and the Prism components from the new version, give `skipLink` the label of the site and remove the portal's own button. Bring this repository's copy with `bin/faber update`.
+
+- M04.TASK02: In `theme.css`, restore the spacing of 0.3.1 under Docsify 5 and style Docsify's skip link as the button it replaces.
+- M04.TASK03: Build a page covering the supported Markdown constructs.
+
+  Build one page with every Markdown construct a team can write, render it with both versions of Docsify and record each difference (FR-06). Style in the theme the ones a reader sees and list them for the release notes. Start from the notes in `.work/refs/latest-stable-versions/`: callouts in the style of GitHub, headings of the sixth level, headings inside a quote, and anchors.
+
+- M04.TASK04: Compare the Go heading rules with Docsify fixtures.
+
+  Move the heading cases to `internal/contract/testdata/docsify.json`, with the link cases beside them, bring the Go port to the rules of the new Docsify, add the em dash case and move `docsifyPins`. Make `scripts/test-portal.sh` build a page from the same file and compare each anchor and each link target with what the browser gives.
+
+- M04.TASK05: Check the skip link on both portal variants.
+
+  Make `scripts/test-portal.sh` read the skip link on both of its sites, keep its team entry at Prism 1.29.0 and fail on a request for Docsify 4.
+
+#### M04 Validations
+
+- M04.VAL01 (AC-09, AC-10): Verify reader interactions on both sites.
+
+  Run `make test-portal`. Each action of FR-03 works on both sites, the team's language is highlighted, the accent is the team's, the console is clean and one element skips to the content with the label of the site's language. Put the portal's own button back, then give `skipLink` a fixed English label, and confirm that the check fails each time.
+
+- M04.VAL02 (AC-13): Match generated anchors to the heading contract.
+
+  Run `TestDocsReferencesHeadingIDs` and `make test-portal`. Every case has the anchor the browser gives it. Put the rule that joins hyphens back into the Go port and confirm that the test fails on the em dash case. Write one hyphen for that case in the file and confirm that `make test-portal` fails on it: the browser checks the file, and the test checks the port against the file.
+
+- M04.VAL03 (AC-08): Exercise the upgrade from a recorded 0.3.1 portal.
+
+  With the published 0.3.1 binary, create a repository with a recorded portal, an untouched starter page, a sheet that sets `--accent` and one entry of `portal.languages` at Prism 1.29.0. Run `faber update` of the built binary: `git status` lists files in `docs/assets/faber/` and `.faber.json` alone, `faber check` passes and a second run reports nothing to update.
+
+- M04.VAL04 (AC-17): Check catalog navigation, comparisons and page layouts.
+
+  Run `make test-adr` and `make test-comparison`. Compare nine pages without a diagram with the site of 0.3.1 at 1440 px: each differs by no more than two captures of one revision differ that day, or the remaining difference is named with its reason.
+
+#### M04 Closure criteria
+
+- M04.CLOSE01: Run `make ci-fast` and read the page of TASK03 in both languages.
 
 ### M05: Move the portal to Mermaid 12
 
 Requirements: FR-01, FR-02, FR-05.
 
-- [x] M05.TASK01: In `mermaid.js`, load Mermaid from its new address, name no layout, give a node of a flowchart and of a state diagram the width of its text, since ELK takes no spacing from the portal (section 2), and take the version out of the comment. Bring this repository's copy with `bin/faber update`.
-- [x] M05.TASK02: Read each of the 23 diagrams of `docs/` under ELK and rework in its Markdown the ones that lost their fit or their reading order. The measurement of section 2 names where to look first: the CLI reference, the skills reference, the lifecycle, the sessions and the specs pages.
-- [x] M05.TASK03: Make `scripts/test-portal.sh` draw one flowchart with and without `layout: dagre`, and open a page with a diagram while the request for Mermaid is refused.
-- [x] M05.TASK04: Measure what Mermaid downloads and the time to the first diagram on the site of 0.3.1 and on the branch, on a first visit and on a second one.
-- [x] M05.VAL01 (AC-11): Run `make test-mermaid` and `make test-portal`, and measure every page with a diagram at 1440 px. A flowchart that names no layout is reported as ELK and its edges are straight segments, the one with the frontmatter line has curves, no label leaves its node, every diagram is drawn at 100 percent inside its frame and reads in the order of its source. Name dagre as the default in the script and confirm that the portal check fails.
-- [x] M05.VAL02 (AC-12): Run `make test-portal` with the request for Mermaid refused: the page shows the source of the diagram as text and the rest of the page works.
-- [x] M05.VAL03 (AC-08): Repeat the update from the published 0.3.1 with the binary of this milestone.
-- [x] M05.VAL04 (AC-17): Run `make test-portal`, `make test-mermaid`, `make test-adr`, `make test-comparison` and `make test-upgrade`: each exits 0.
-- [x] M05.CLOSE01: Run `make ci-fast` and `make versions-check`, which must exit 0 with every row current, held or floating.
+#### M05 Tasks
+
+- M05.TASK01: Load Mermaid 12 and use its default layout.
+
+  In `mermaid.js`, load Mermaid from its new address, name no layout, give a node of a flowchart and of a state diagram the width of its text, since ELK takes no spacing from the portal (section 2), and take the version out of the comment. Bring this repository's copy with `bin/faber update`.
+
+- M05.TASK02: Review all 23 diagrams for readability under ELK.
+
+  Read each of the 23 diagrams of `docs/` under ELK and rework in its Markdown the ones that lost their fit or their reading order. The measurement of section 2 names where to look first: the CLI reference, the skills reference, the lifecycle, the sessions and the specs pages.
+
+- M05.TASK03: Test explicit layouts and failure to load Mermaid.
+
+  Make `scripts/test-portal.sh` draw one flowchart with and without `layout: dagre`, and open a page with a diagram while the request for Mermaid is refused.
+
+- M05.TASK04: Measure Mermaid downloads and time to first diagram.
+
+  Measure what Mermaid downloads and the time to the first diagram on the site of 0.3.1 and on the branch, on a first visit and on a second one.
+
+#### M05 Validations
+
+- M05.VAL01 (AC-11): Verify diagram layouts and page widths in the browser.
+
+  Run `make test-mermaid` and `make test-portal`, and measure every page with a diagram at 1440 px. A flowchart that names no layout is reported as ELK and its edges are straight segments, the one with the frontmatter line has curves, no label leaves its node, every diagram is drawn at 100 percent inside its frame and reads in the order of its source. Name dagre as the default in the script and confirm that the portal check fails.
+
+- M05.VAL02 (AC-12): Keep diagram source readable when Mermaid is unavailable.
+
+  Run `make test-portal` with the request for Mermaid refused: the page shows the source of the diagram as text and the rest of the page works.
+
+- M05.VAL03 (AC-08): Repeat the update from the published 0.3.1 with the binary of this milestone.
+- M05.VAL04 (AC-17): Run `make test-portal`, `make test-mermaid`, `make test-adr`, `make test-comparison` and `make test-upgrade`: each exits 0.
+
+#### M05 Closure criteria
+
+- M05.CLOSE01: Run `make ci-fast` and `make versions-check`, which must exit 0 with every row current, held or floating.
 
 ### M06: Ask every week and refuse a release
 
 Requirements: FR-14, FR-15, NFR-08.
 
-- [x] M06.TASK01: Add `.github/workflows/versions.yml` and `scripts/versions-issue.sh`.
-- [x] M06.TASK02: Add the step for a release pull request to the job `Fast CI Gate (PR)`.
-- [x] M06.TASK03: Read the documentation of Dependabot for the cooldown and give both ecosystems seven days.
-- [x] M06.VAL01 (AC-15): Run `scripts/versions-issue.sh` with a `gh` of its own on the path that records each call. Exit 1 with no issue creates one. Exit 1 with an open issue replaces its body and creates none. Exit 0 with an open issue closes it. Exit 2 changes nothing and fails. Make the script close the issue on exit 2 and confirm that the case fails.
-- [x] M06.VAL02 (AC-16): With the owner's authorization to push, open a pull request from a branch named `release-please--branches--main--rehearsal` that sets the Mermaid pin one release back. `Fast CI Gate (PR)` fails and names Mermaid, the written version and the latest one, and no tag exists. Close the pull request without merging and delete the branch.
-- [x] M06.CLOSE01: Run `make ci-fast` and read the permissions and the triggers of the new workflow line by line (NFR-08).
+#### M06 Tasks
+
+- M06.TASK01: Add `.github/workflows/versions.yml` and `scripts/versions-issue.sh`.
+- M06.TASK02: Add the step for a release pull request to the job `Fast CI Gate (PR)`.
+- M06.TASK03: Read the documentation of Dependabot for the cooldown and give both ecosystems seven days.
+
+#### M06 Validations
+
+- M06.VAL01 (AC-15): Check issue creation and updates with a simulated GitHub CLI.
+
+  Run `scripts/versions-issue.sh` with a `gh` of its own on the path that records each call. Exit 1 with no issue creates one. Exit 1 with an open issue replaces its body and creates none. Exit 0 with an open issue closes it. Exit 2 changes nothing and fails. Make the script close the issue on exit 2 and confirm that the case fails.
+
+- M06.VAL02 (AC-16): Exercise the release refusal on a pull request with authorization.
+
+  With the owner's authorization to push, open a pull request from a branch named `release-please--branches--main--rehearsal` that sets the Mermaid pin one release back. `Fast CI Gate (PR)` fails and names Mermaid, the written version and the latest one, and no tag exists. Close the pull request without merging and delete the branch.
+
+#### M06 Closure criteria
+
+- M06.CLOSE01: Run `make ci-fast` and read the permissions and the triggers of the new workflow line by line (NFR-08).
 
 ### M07: Record the decision and teach it
 
 Requirements: FR-18, NFR-07.
 
-- [x] M07.TASK01: Create ADR 0010 with `faber adr new` and write the policy of section 3 into it, with the numbers of M05.TASK04.
-- [x] M07.TASK02: Change `docs/project/documentation.md`, `docs/internals/releasing.md`, `docs/guides/upgrades.md`, `docs/internals/architecture.md`, `CONTRIBUTING.md` and `AGENTS.md` as section 3 says, and add the sentence to the `faber-docs` skill.
-- [x] M07.TASK03: Add the test that no page of `docs/` cites the exact version of a pinned library, and run it from `make docs-check`.
-- [x] M07.TASK04: Write the items of FR-18 into the description of the pull request, for the notes of 0.4.0.
-- [x] M07.VAL01 (AC-18): Run `make docs-check`: exit 0. Write the exact version of Mermaid into a guide and confirm that it exits non-zero and names the page and the line.
-- [x] M07.VAL02 (AC-01): Run `make versions-check` on the final tree: exit 0.
-- [x] M07.VAL03 (AC-19): After the release, read the public site in a browser, compare its portal files with the shipped ones and run the three browser scripts against the public address.
-- [x] M07.CLOSE01: Run `make ci-full` and the four browser checks, and ask for an independent review of the whole diff.
+#### M07 Tasks
+
+- M07.TASK01: Create ADR 0010 with `faber adr new` and write the policy of section 3 into it, with the numbers of M05.TASK04.
+- M07.TASK02: Document the version policy and how to release.
+
+  Change `docs/project/documentation.md`, `docs/internals/releasing.md`, `docs/guides/upgrades.md`, `docs/internals/architecture.md`, `CONTRIBUTING.md` and `AGENTS.md` as section 3 says, and add the sentence to the `faber-docs` skill.
+
+- M07.TASK03: Add the test that no page of `docs/` cites the exact version of a pinned library, and run it from `make docs-check`.
+- M07.TASK04: Write the items of FR-18 into the description of the pull request, for the notes of 0.4.0.
+
+#### M07 Validations
+
+- M07.VAL01 (AC-18): Check the documentation for forbidden version pins.
+
+  Run `make docs-check`: exit 0. Write the exact version of Mermaid into a guide and confirm that it exits non-zero and names the page and the line.
+
+- M07.VAL02 (AC-01): Run `make versions-check` on the final tree: exit 0.
+- M07.VAL03 (AC-19): Compare the published portal with the expected release.
+
+  After the release, read the public site in a browser, compare its portal files with the shipped ones and run the three browser scripts against the public address.
+
+#### M07 Closure criteria
+
+- M07.CLOSE01: Run `make ci-full` and the four browser checks, and ask for an independent review of the whole diff.
 
 ## 6. Final Integrated Validation
 
-- [x] Verify all twenty-one criteria against the final revision.
-- [x] Recheck documentation and outstanding work for this phase.
-- [x] After the merge, push a branch with one entry behind, start the weekly workflow on it twice and then on `main`: one issue opens, stays one, and closes (AC-15).
-- [x] On the release pull request of 0.4.0, confirm that `Fast CI Gate (PR)` ran the comparison and passed with every entry current (AC-16).
-- [x] Confirm that the notes of 0.4.0 carry the items of FR-18.
+### Local
 
-## Evidence
+- FINAL01: Verify all twenty-one criteria against the final revision.
+- FINAL02: Recheck documentation and outstanding work for this phase.
 
-- 2026-12-14 · Completed M01.TASK01, M01.TASK02, M01.TASK03, M01.VAL01, M01.CLOSE01 · local · working-diff · scripts/go-test-nonempty.sh for TestEveryWrittenVersionIsListed, TestCopiesOfAVersionAgree and TestEveryShippedAddressNamesAnExactVersion in ./internal/versions: 1 passed each, over this repository and over in-memory trees. Four mutations of the real tree, each restored from its copy and compared with cmp: a chart.js address added to portal.js, golangci-lint changed in mise.toml alone, the Mermaid address cut to mermaid@11, and a go install of golangci-lint@v2.16.0 added to ci.yml. make ci-fast exited 2 each time and named portal.js:10 with the address, mise.toml:5 against Makefile:33, mermaid.js:19 with no version after the address, and ci.yml:33 with the reference. After the last restore make ci-fast exited 0 with 0 lint issues. The inventory reads 21 pinned entries and 3 floating ones, the rows of section 1. FuzzNumbers ran 15s without a failure.
+### CI
 
-- 2026-12-14 · Completed M02.TASK01, M02.TASK02, M02.TASK03, M02.VAL01, M02.VAL02, M02.VAL03, M02.VAL04, M02.VAL05, M02.CLOSE01 · local · working-diff · scripts/go-test-nonempty.sh for TestAnEntryOneReleaseBackReadsBehind, TestASourceThatGivesNoAnswerIsNeverCurrent (4 sources by 6 ways of not answering), TestRecordedAnswersNameTheLatestStableVersion, TestAHoldKeepsAnEntryBehindUntilItsDate, TestAReleaseCountsSevenDaysAfterItsPublication and TestAnAdvisoryFailsAtOnce in ./internal/versions: 1 passed each, against local servers with a fixed clock. Six mutations, each restored from its copy: a failed lookup read as current, the highest number listed as the rule (the test named 13.0.0-beta.6), no publication date read, a hold that covers an advisory, a hold that never ends, the token sent to every source. The named tests failed each time. The five sources are reached through one type, Sources, with an address each. make versions-check against the real sources on the old portal: non-zero, the built command exited 1 and named Docsify, Prism and Mermaid behind with 1 and 9 advisories, and goldmark, GoReleaser and Cosign behind; a run without a token printed the same report with 24 requests to GitHub. make ci-fast exited 0 with 0 lint issues. make test with HTTP&#95;PROXY, HTTPS&#95;PROXY and ALL&#95;PROXY on a port that refuses and GOPROXY=off exited 0, and the built command under the same refusal exited 2 with 21 entries without an answer.
+- FINAL03: Exercise the weekly workflow with an outdated dependency.
 
-- 2026-12-14 · Completed M03.TASK01, M03.TASK02, M03.VAL01, M03.VAL02, M03.CLOSE01 · local · working-diff · GoReleaser moved to v2.20.5 and Cosign to v3.1.6, both releases that fix advisories of their own, and goldmark moved to github.com/yuin/goldmark/v2 v2.1.16. golangci-lint, govulncheck and the release-please action stay, because the release after each is younger than seven days. The ported reader and the old one, side by side in a scratch module under .work/tmp/, return the same lines for 761 Markdown files and templates (75,946 lines; 88 files and 4,320 lines in this repository), and section 2 names what a fuzz of one against the other found. scripts/go-test-nonempty.sh for TestLinesAtTheEdgesOfCommonMark and TestParseFromManyGoroutines (with -race) in ./internal/markdown: 1 passed each; FuzzParse for 45 s without a failure. Mutation, restored from its copy and compared with cmp: a comment counted as content fails TestSectionContent/comment and TestLinesAtTheEdgesOfCommonMark. A second mutation, a walk into every child instead of block children alone, failed no test and changed no line of the corpus, so the filter was removed as code without effect. TASK02: golangci-lint v2.16.0, built in a scratch directory, reports 0 issues on this tree, and the pinned check refuses that binary by its version. VAL01: make lint with v2.15.0 inside make ci-full, 0 issues; git diff main -- .golangci.yml adds the strict rules of cmd/versions and internal/versions and changes the allowed path of goldmark to its v2, with no exclusion and no linter disabled. VAL02: the built comparison exits 1 with 18 current, 0 held, 3 floating, 3 behind and 0 without an answer; the three behind are Docsify, Prism and Mermaid, which M04 and M05 move, and each of the five rows with a newer release names the day it counts (goldmark v2.1.17 and golangci-lint v2.16.0 on 2026-12-16, govulncheck v1.11.0 and GoReleaser v2.20.6 on 2026-12-17, release-please-action v5.0.3 on 2026-12-21). CLOSE01: make ci-full exit 0 (0 lint issues, tests with -race, the upgrade script, govulncheck with no vulnerability); make release-check exit 0 with GoReleaser v2.20.5 built from source, and exit 0 with the v2.20.6 of this machine. The release workflow itself runs only on a release, so the two tools are proven there by the release of 0.4.0.
+  After the merge, push a branch with one entry behind, start the weekly workflow on it twice and then on `main`: one issue opens, stays one, and closes (AC-15).
 
-- 2026-12-14 · Completed M04.TASK01, M04.TASK02, M04.TASK03, M04.TASK04, M04.TASK05, M04.VAL01, M04.VAL02, M04.VAL03, M04.VAL04, M04.CLOSE01 · local · working-diff · The portal loads Docsify 5.1.0 and the Prism components of 1.30.0, and section 2 names what the port changed and what a page gets differently. make test-portal exit 0: on the default site and on the customized one, at 1440 px and at 390 px, a reader skips to the content with one control in Portuguese, follows the sidebar and its sections, searches, reads highlighted code in a shipped language and in the team&#39;s, copies a block, pans, zooms and opens a diagram, zooms an image, filters the catalog, hides the navigation with its control and with the key, gets the site&#39;s own page for a missing route and opens and closes the drawer; the console has no error and no deprecation, one Docsify is requested and none of version 4, and Prism 1.29.0 only for the team&#39;s entry. The page hands the 31 heading cases and the 15 link cases of internal/contract/testdata/docsify.json to the compiler and the router of the loaded Docsify, and every one agrees; against the portal of 0.3.1 fourteen heading cases differ. In a copy of the tree 27 mutations of the portal and of the file each make the check fail, among them the portal&#39;s own skip button put back (&#34;2 controls skip to the content&#34;), a fixed English skipLink (&#34;skip label: Skip to content&#34;) and one hyphen written for the em dash case. A mutation that passed named a condition no tap reaches, and it was removed. scripts/go-test-nonempty.sh for TestDocsReferencesHeadingIDs, TestDocsReferencesLinkTargets, TestDocsReferencesDetectsBreakage and TestDocsReferences each report one matching pass, with 46 cases of the file passing; seven mutations of the Go port each fail go test ./internal/contract, the rule that joins hyphens on eight cases with the em dash one among them. VAL03: a repository created by the published 0.3.1 with a recorded portal, the starter page as created, a sheet that sets --accent and one portal.languages entry at Prism 1.29.0 with its hash; faber update of the tree built as 0.4.0 changed .faber.json and six files of docs/assets/faber/ and nothing else, faber check reported 6 passed, and a second run reported &#34;Already verified. No changes required.&#34;; served, its C block has 10 highlighted tokens, the accent is #f59e0b, one control skips with the Portuguese label, the console is clean and the requests are Docsify 5.1.0 once, Prism 1.30.0 fourteen times and 1.29.0 for prism-c alone. The request for Mermaid 11 that AC-09 forbids ends in M05. VAL04: scripts/test-adr.sh, scripts/test-comparison.sh and scripts/test-mermaid.sh exit 0 against the site of the working tree, the last one now reading the English labels of the two controls and failing when one changes; all 33 pages against the site of 0.3.1, at 1440 px and at 390 px: 20 pages with 0 differing pixels at each width, and the 13 with a diagram differ by 98 to 712 pixels at 1440 px and 441 to 2307 at 390 px, inside the same boxes and by the same amounts as two captures of the 0.3.1 site (100 to 691 and 424 to 2408). That comparison found five notices of this repository written as raw HTML with the class of Docsify 4, now on the new class. make test-upgrade exit 0. CLOSE01: make ci-fast exit 0, and the page of constructs was read at both widths in English and in Portuguese, with the five kinds of callout labeled in each language.
+### Release
 
-- 2026-12-14 · Completed M05.TASK01, M05.TASK02, M05.TASK03, M05.TASK04, M05.VAL01, M05.VAL02, M05.VAL03, M05.VAL04, M05.CLOSE01 · local · working-diff · The portal loads Mermaid 12.4.1 with no layout named, and a node of a flowchart or a state diagram is as wide as its text; section 2 names what the port found and what ELK costs. Two diagrams were reworked in their Markdown, the state diagram of the CLI reference and the second diagram of the sessions page. scripts/test-mermaid.sh now walks the 17 pages of docs/ with a diagram in a window of 1366 by 768: make test-mermaid DOCS&#95;PORT=3142 exit 0, the 19 diagrams ELK draws at 100 percent with no label outside its node and no curved edge, the four sequence diagrams at 100 percent. Each of seven changes to the served site fails it: the CLI labels on one line (drawn at 91%), dagre named as the default (8 of 8 edges are curves), labels grown after the layout (a label leaves its node), the same in every diagram (71%), a diagram Mermaid rejects (not drawn), and the width of a node left to Mermaid for flowcharts (90%) and for state diagrams (88%). make test-portal exit 0: the first diagram of the guide is drawn by ELK, reported as elk, with 0 of 2 edges curved, the one with layout: dagre in its frontmatter has 2 of 2, the site requests one Mermaid, not 11, and with every request for Mermaid refused a whole reader pass shows both diagrams as the text of their source, with no frame, no uncaught error and the console line failed to load Mermaid. Each of ten mutations fails it, among them dagre as the default, the frontmatter dropped, Mermaid 11 loaded, a second Mermaid requested, a failed load left hidden, uncaught or silent, a failed diagram without its source or with a frame, and a filter of the catalog that does not clear; the 27 mutations of M04 still fail it. The update from a clone of the published 0.3.1 lab with the branch built as 0.4.0: Applied 7 changes, git status .faber.json and six files of docs/assets/faber/ only, the seven portal files byte for byte the shipped ones, faber check 6 passed, a second run Already verified; served in a browser, Docsify 5.1.0 once, Mermaid 12.4.1 alone in 31 files, Prism 1.30.0 in 14 and 1.29.0 only for the team&#39;s prism-c, a diagram laid out by ELK with straight edges, C and Go highlighted, accent #f59e0b, one skip control in Portuguese, 0 errors and 0 warnings. scripts/test-adr.sh and scripts/test-comparison.sh against port 3142, and make test-upgrade: exit 0. make ci-fast exit 0. make versions-check exit 0: 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories. The make targets of the three browser scripts point at port 3000, which another session holds, so the scripts ran against a server of the working tree on port 3142.
+- FINAL04: Confirm that the release pull request ran the version check.
 
-- 2026-12-14 · Reopened M05.VAL01, M05.CLOSE01 · local · working-diff · The walk of scripts/test-mermaid.sh measured the box around a label, so a label the theme scaled past its node passed, and the line above names one mutation as two. The walk now measures the label itself.
+  On the release pull request of 0.4.0, confirm that `Fast CI Gate (PR)` ran the comparison and passed with every entry current (AC-16).
 
-- 2026-12-14 · Completed M05.VAL01, M05.CLOSE01 · local · working-diff · scripts/test-mermaid.sh now measures the label itself, the span or text a node draws. make test-mermaid DOCS&#95;PORT=3142 exit 0 on the final tree: the 19 diagrams ELK draws at 100 percent with no label outside its node and no curved edge, and the four sequence diagrams at 100 percent. Each of eight changes to the served site fails it: the CLI labels on one line (drawn at 91%), dagre named as the default (8 of 8 edges are curves), labels set larger before the layout (71%), labels grown after it and labels scaled by the theme (a label leaves its node), a diagram Mermaid rejects (not drawn), and the width of a node left to Mermaid for flowcharts (90%) and for state diagrams (88%). make ci-fast exit 0.
-
-- 2026-12-14 · Completed M06.TASK01, M06.TASK02, M06.TASK03, M06.VAL01 · local · working-diff · Added .github/workflows/versions.yml, which runs on Monday at 06:23 UTC and by hand, builds cmd/versions and runs it itself, so the exit code reaches scripts/versions-issue.sh, which keeps the one issue titled Versions behind the latest stable. The job Fast CI Gate (PR) runs make versions-check after make ci-fast when the head branch starts with release-please--branches--main. Dependabot gives gomod and github-actions a cooldown of seven days: its options reference says default-days is supported for both ecosystems, the semver keys only for gomod, and the cooldown never delays a security update. The issue script ran against a gh of its own that records each call and answers the list of open issues: behind with no issue lists and creates one, behind with issue 42 open lists and edits 42, current with 42 open lists and closes 42 with a comment, current with no issue only lists, and exit 2 or an exit that is not a number changes nothing and fails; the body carries the report and the address of the run. Copies of the script that close the issue on exit 2, open a second issue, or leave the issue open on a current run each fail one case. The harness does not apply the filter of gh, so the exact title was checked with jq on sample data: of three titles it keeps the one that matches exactly. actionlint on the four workflows and shellcheck on the new script: exit 0. make ci-fast exit 0.
-
-- 2026-12-14 · Completed M06.VAL02, M06.CLOSE01 · ci · d1f8385 · Pull request #21 from release-please--branches--main--rehearsal, the commit d1f8385 plus one that set the Mermaid address to 12.4.0 in the template, the managed copy and .faber.json. In run 49412833418 Fast CI Gate (PR) passed make ci-fast and failed at Compare every pinned version with its source, whose report named Mermaid at internal/templates/assets/base/docs/assets/faber/mermaid.js:14, written 12.4.0, latest 12.4.1, behind, with 20 current, 3 floating and 1 behind. No tag beyond v0.3.1 exists. The pull request was closed without merging and its branch deleted on GitHub and locally. NFR-08, read line by line in .github/workflows/versions.yml: triggers schedule and workflow&#95;dispatch only, never a pull request; permissions contents: read and issues: write; checkout without persisted credentials; the exit code reaches the issue script through the environment and no expression is written into a script; the comparison sends the token to the API of GitHub alone (source.go attaches it only to addresses under the GitHub base). make ci-fast exit 0 on d1f8385 locally and in that run.
-
-- 2026-12-14 · Completed M07.TASK01, M07.TASK02, M07.TASK03, M07.VAL01, M07.VAL02 · local · working-diff · ADR 0010 created with faber adr new and accepted with its catalog row: the policy of section 2, the alternatives, and the numbers of M05.TASK04. docs/project/documentation.md states the policy, the team&#39;s own Prism entries and plugins, --danger-accent, notices, the frontmatter that keeps dagre, ES2024 and the source shown when Mermaid cannot load; docs/internals/releasing.md the refusal, the hold, the rule to run the gate again and the weekly issue; docs/guides/upgrades.md what a team checks and what a reader sees after the move; docs/internals/architecture.md the tooling of internal/versions and ten rows of proof; CONTRIBUTING.md how to move a version and the two install targets; AGENTS.md the two packages, the ported anchor tests, the new test and make versions-check; the faber-docs skill, in both copies, the judgment on ELK and layout: dagre. Two diagrams lost a rankSpacing only dagre reads. TestDocsNameNoPinnedVersion in internal/versions, run by make docs-check: scripts/go-test-nonempty.sh passed it with this repository and 17 cases. make docs-check exit 0. With The portal draws this page with Mermaid 12.4.1. appended to docs/guides/verification.md, make docs-check exit 2 naming docs/guides/verification.md:55 and Mermaid; restored and compared. Four changes to the check each break a case: decision records not exempt, a number counted without its name, the suffix of a major version kept, the first word of a longer name dropped. make versions-check exit 0: 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories. make ci-full exit 0 (No vulnerabilities found), make test-portal exit 0, and scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against port 3142 exit 0. The four changed pages were read in a browser at 1440 px with no page error.
-
-- 2026-12-14 · Reopened M05.VAL03, M05.CLOSE01 · local · f0254f2 · REV-006: the evidence of AC-08 predates the sentence of the faber-docs skill that M07 changed, so an update from 0.3.1 now applies eight changes and not seven.
-
-- 2026-12-14 · Completed M05.VAL03, M05.CLOSE01 · local · working-diff · Review fixes (REV-001 to REV-008), on the diff over f0254f2. AC-08 again after the sentence of the faber-docs skill changed (REV-006): a clone of the published 0.3.1 lab updated by the branch built as 0.4.0 reports Applied 8 changes; git status lists .faber.json, six files of docs/assets/faber/ and .agents/skills/faber-docs/SKILL.md, a file Faber manages, and no file of the team; the eight portal files and the skill are byte for byte the shipped ones; faber check 6 passed; a second run Already verified. Every pin is now looked up where its advisories are published (REV-001, REV-004): the comparison found GHSA-5gw7-cgm7-rvfg, which GoReleaser published on its repository alone and which affects v2.20.5, so v2.20.6 counted at once and the release workflow moved to it; the real comparison then exits 0 with 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories. Mutations, each restored from its copy and compared with cmp: 13 on the database lookups, 14 on the repository advisories and the reading of their ranges, 5 on floating references, 2 on the decision records, 2 on the draft and prerelease filters; each failed a test. make ci-full exit 0 (0 lint issues, coverage 92.4%, test-upgrade, no vulnerability); make test-portal exit 0; scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against port 3142 exit 0; make versions-check exit 0; make release-check exit 0 with GoReleaser 2.20.6; actionlint and shellcheck clean; the issue script passes six cases of a fake gh that refuses --search.
-
-- 2026-12-14 · Reopened M02.VAL03, M02.VAL04, M02.CLOSE01 · local · 4a1663d · Re-evaluation: a hold outside the portal ended with any advisory once every pin was looked up (REV-009, AC-06), and an advisory GitHub reviewed under the module without its major version was dropped (REV-010, AC-21).
-
-- 2026-12-14 · Completed M02.VAL03, M02.VAL04, M02.CLOSE01 · local · working-diff · Fixes of the re-evaluation (REV-009 to REV-012), on the diff over 4a1663d. scripts/go-test-nonempty.sh is not needed to show a match: go test -v lists TestAHoldKeepsAnEntryBehindUntilItsDate/an&#95;advisory&#95;on&#95;a&#95;held&#95;tool, TestAnAdvisoryFailsAtOnce/an&#95;advisory&#95;GitHub&#95;reviewed&#95;under&#95;the&#95;module&#95;without&#95;its&#95;major&#95;version and .../under&#95;another&#95;name&#95;for&#95;older&#95;versions, TestReviewOfAnAdvisory, the lower edge of a range in TestARangeOfVersionsAsARepositoryWritesIt and TestGitHubSource/a&#95;rate&#95;limit&#95;used&#95;up&#95;without&#95;a&#95;token, all passing. Six mutations, each restored from its copy and compared with cmp, each fail one of them: the hold ended by any advisory, a reviewed advisory always dropped, a reviewed advisory kept whatever its range, the ecosystem filter of a review, the message of a spent anonymous limit, and &gt;= read as &gt;. Real sources in a scratch copy: Cosign at v3.0.4 names seven advisories, GHSA-wfqv-66vq-46rm among them; Cosign at v3.1.5 under a hold until 2027-06-30 reads held, names four advisories and exits 0. make ci-full exit 0 (0 lint issues, coverage 92.4%, no vulnerability); make test-portal exit 0; scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against port 3142 exit 0; make versions-check exit 0, 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories.
-
-- 2026-12-14 · Completed M07.TASK04 · pr · de7ef5d · Pull request #22 carries the items of FR-18 under For the notes of 0.4.0: the three versions, what a reader sees differently, the browsers that draw a diagram (ES2024, Safari 17.4 or later), and for a team its diagrams with the frontmatter that keeps dagre, its links to headings, raw HTML notices, its own Prism entries and its own plugins.
-
-- 2026-12-14 · Completed M07.VAL03 · publication · v0.4.0 · The public site, deployed from main at 6b19356 (Last-Modified 2026-12-15 00:31:27 GMT): the eight files of docs/assets/faber/ are byte for byte the shipped ones; scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against https://opus-domini.github.io/faber exit 0; the page of ADR 0010 loads docsify@5.1.0, prismjs@1.30.0 and mermaid@12.4.1 with no console error; the upgrades guide shows one skip control, Skip to content, a search field, and a copy button on every code block but its diagram.
-
-- 2026-12-14 · Completed M07.CLOSE01 · publication · v0.4.0 · Every item of M07 is verified: make ci-full and the four browser checks on 69872f5, the review APPROVED on 69872f5 with no open finding, pull request #22 merged by rebase as ba0e274, and release v0.4.0 published from 6b19356 with its signed checksums verified by cosign verify-blob and every archive matching them.
-
-- 2026-12-14 · Final validation · publication · v0.4.0 · All twenty-one criteria are verified. The review reran AC-01 to AC-14, AC-17, AC-18, AC-20 and AC-21 and approved 69872f5 with no open finding; pull request #22 merged it by rebase as ba0e274, whose tree differs from 69872f5 only by review.md and the record of TASK04 in plan.md. AC-15: the weekly workflow ran twice on a branch with Mermaid written as 12.4.0 (runs 49428659246 and 49428881344): the first opened issue #24 with the report, the second edited the same issue and opened no other; run 49429052090 on main found every entry current and closed #24 with a comment that names the run. Both jobs passed in each run, the comparison with contents: read alone. AC-16: on the release pull request #23, Fast CI Gate (PR) on ed43070 (run 49429354056) ran Compare every pinned version with its source, which passed with 21 current, 0 held, 3 floating, 0 behind, 0 without an answer and 0 advisories, before the squash merge as 6b19356. FR-18: the notes of v0.4.0, written by hand into CHANGELOG.md and the body of #23 and published as the release notes, name Docsify 5.1.0, Prism 1.30.0 and Mermaid 12.4.1, what a reader sees differently, the browsers that draw a diagram (ES2024, Safari 17.4 or later), and for a team its diagrams with the frontmatter that keeps dagre, its links to headings, raw HTML notices, its own Prism entries and its own plugins. AC-19 is the evidence of M07.VAL03. Documentation: make docs-check passed inside make ci-full on 69872f5, and the ADR, the releasing and upgrades guides, CONTRIBUTING.md and the architecture page describe what shipped. Nothing is outstanding for this phase. The next comparison runs on the weekly schedule; golangci-lint v2.16.0 and goldmark v2.1.17 count from 2026-12-16, govulncheck v1.11.0 from 2026-12-17 and the release-please action v5.0.3 from 2026-12-21.
+- FINAL05: Confirm that the notes of 0.4.0 carry the items of FR-18.

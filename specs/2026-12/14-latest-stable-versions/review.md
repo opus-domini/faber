@@ -1,13 +1,27 @@
-<!-- faber:review v1 -->
+<!-- faber:review v2 -->
 # Independent review — latest stable versions
 
-> Draft · en · `specs/2026-12/14-latest-stable-versions/review.md`
+> Record · en · `specs/2026-12/14-latest-stable-versions/review.md`
 > Requirements: `specs/2026-12/14-latest-stable-versions/requirements.md`
+
+<!-- faber:index -->
+**Last complete** · [EVAL-003](#eval-003) · **Pending** · —
+
+| Evaluation | Date | Phase | Revision | Verdict | Open |
+| --- | --- | --- | --- | --- | ---: |
+| [EVAL-003](#eval-003) | 2026-12-14 | local | 69872f5 on feat/latest-stable-v… | APPROVED | 0 |
+| [EVAL-002](#eval-002) | 2026-12-14 | local | &#96;4a1663d&#96; on &#96;feat/latest-stabl… | CHANGES_REQUESTED | 4 |
+| [EVAL-001](#eval-001) | Unrecorded | local | &#96;f0254f2&#96; on &#96;feat/latest-stabl… | CHANGES_REQUESTED | 8 |
+<!-- /faber:index -->
+
+## EVAL-001
+
+> Date: Unrecorded
 > Phase: local
 > Revision: `f0254f2` on `feat/latest-stable-versions`, ten commits over `main` (`391f499`): the two spec commits and eight of implementation, read as `git diff main...HEAD`
 > Verdict: CHANGES_REQUESTED
 
-## 1. Executive Summary
+### 1. Executive Summary
 
 One major finding is open, five minor ones and two suggestions. The portal, the inventory, the comparison and the two workflows do what the criteria ask, and every check I could run passed when I ran it myself: `make ci-fast`, `make ci-full`, `make versions-check` against the real sources, the four browser scripts and the move of a published 0.3.1 portal.
 
@@ -19,7 +33,7 @@ I audited the committed diff, 63 files with 6703 lines added and 591 removed. Th
 
 This verdict covers local verification. AC-15 needs the workflow on `main`, the second half of AC-16 needs the release pull request of 0.4.0, and AC-19 needs the published site. The release notes of FR-18 are written on that pull request. None of them is approved here.
 
-## 2. Verification by Axis
+### 2. Verification by Axis
 
 - **What I ran.** `make ci-fast` exited 0: 0 lint issues, 92.2% coverage, the four documentation tests and `self-check` with 19 managed files. `make ci-full` exited 0: `make test-upgrade` passed and `govulncheck` found no vulnerability. `make test` exited 0 with `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` on a port that refuses and `GOPROXY=off`, so no test reaches a registry (NFR-01). `git diff --check main...HEAD` was clean. With a token, `make versions-check` exited 0 on 2026-12-14: 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories, and five rows named the day a newer release starts to count. `make test-portal` exited 0. `scripts/test-mermaid.sh`, `scripts/test-adr.sh` and `scripts/test-comparison.sh` exited 0 against this repository's `docs/` served on `127.0.0.1:3151`; the first walked the 17 pages of `docs/` that hold a diagram.
 
@@ -45,7 +59,7 @@ This verdict covers local verification. AC-15 needs the workflow on `main`, the 
 
 - **Documentation and operability.** The ADR, the releasing guide, the upgrades guide, the documentation page, `CONTRIBUTING.md` and `AGENTS.md` describe what the code does, except for the advisory rule (REV-001) and the exit codes of the Makefile target (REV-002). No page of `docs/` outside the ADRs names a pinned version, and no page names an earlier one. golangci-lint v2.16.0, which starts to count on 2026-12-16, reports 0 issues on this tree, and `make lint` refuses that binary while the pin says v2.15.0. Feature pull requests land on `main` with their commits, so `feat(portal)!` reaches release-please and the release is 0.4.0, as the upgrades guide already says.
 
-## 3. AC Traceability
+### 3. AC Traceability
 
 - AC-01: PASS — `make versions-check` with a token exited 0 on 2026-12-14: Docsify 5.1.0, Prism 1.30.0 and Mermaid 12.4.1 current; golangci-lint v2.15.0, govulncheck v1.10.0, GoReleaser v2.20.5 and `release-please-action` v5.0.2 current, each with a row that names the newer release and the day it counts (2026-12-16, 2026-12-17, 2026-12-17, 2026-12-21).
 
@@ -89,9 +103,9 @@ This verdict covers local verification. AC-15 needs the workflow on `main`, the 
 
 - AC-21: FAIL — For the three libraries of the portal `TestAnAdvisoryFailsAtOnce` passed and failed when the fixing release was not counted at once. For any other pin the advisory is never looked up, so a fixing release of three days does not count (REV-001).
 
-## 4. Findings
+### 4. Findings
 
-### REV-001: A fixing release counts at once only for the three libraries of the portal [MAJOR]
+#### REV-001: A fixing release counts at once only for the three libraries of the portal [MAJOR]
 
 `internal/versions/compare.go:88` asks for advisories only when `l.Entry.Browser` is true, and `fixed`, the release that counts at once, comes from that lookup alone. Three entries set `Browser`: Docsify, Prism and Mermaid. The test `only what a browser loads is looked up` (`internal/versions/compare_test.go:333`) holds the code to that.
 
@@ -101,11 +115,11 @@ Scenario: GoReleaser is pinned at v2.20.5. A v2.20.6 that fixes a GitHub advisor
 
 Remedy, one of two. Extend the lookup: the advisory database of GitHub has the `go` and `actions` ecosystems, so each entry can name the package the database knows it by. Then add a test with a non-portal entry. Or narrow the rule: add a planning note to FR-19 and AC-21 that limits the immediate count to the libraries of the portal, and say so in ADR 0010, `CONTRIBUTING.md` and the row of `architecture.md`.
 
-### REV-002: `make versions-check` exits 2 whether an entry is behind or a source gave no answer [MINOR]
+#### REV-002: `make versions-check` exits 2 whether an entry is behind or a source gave no answer [MINOR]
 
 `AGENTS.md:53` says `make versions-check` exits "0 when every entry is current, held or floating, 1 when one is behind, 2 when a source gave no answer". ADR 0010 (line 36) states the three codes for `make versions-check` too. The target is `$(GOCMD) run ./cmd/versions` (`Makefile:172`). `go run` turns any failure into 1 and `make` turns that into 2. In the copy the target exited 2 with Mermaid one release back and exited 2 with every source refused. Only the built command gives 1 and 2, which is why `versions.yml` builds it, as its comment says. FR-12 asks only for a non-zero exit and a report that says which, so the requirement holds and the text does not. An agent that follows `AGENTS.md` and branches on 1 or 2 gets the wrong answer. Remedy: say that the target exits non-zero and that the command `cmd/versions` gives the three codes, or make the target build the command and return its code.
 
-### REV-003: A floating or inexact reference outside the portal passes the completeness checks [MINOR]
+#### REV-003: A floating or inexact reference outside the portal passes the completeness checks [MINOR]
 
 `Unlisted` sees only numbers of three parts (`internal/versions/check.go:16`), and `Inexact` (`check.go:137`) reads only the shipped templates. In the copy, each of these left `TestEveryWrittenVersionIsListed` and `TestEveryShippedAddressNamesAnExactVersion` green:
 
@@ -115,38 +129,45 @@ Remedy, one of two. Extend the lookup: the advisory database of GitHub has the `
 
 FR-09 asks the inventory to list everything third-party that the repository lets float, and FR-11 to fail on a version it does not list. Each line above adds a third-party tool that no entry names and no comparison reads, which is the blind spot this spec was written to close. A `uses:` line without a hash is refused, and an address in the portal without an exact version is refused, so the gap lies in the `run:` lines, the `Makefile` and the scripts. Remedy: also report `@latest`, a reference with one or two parts after `@`, and `npx` or `pipx` without a version in the scanned files, each with a test; or narrow FR-09 and FR-11 to numbers of three parts with a note.
 
-### REV-004: The advisory lookup leaves malware advisories out [MINOR]
+#### REV-004: The advisory lookup leaves malware advisories out [MINOR]
 
 `internal/versions/source.go:337` asks `/advisories?ecosystem=npm&affects=…` without a `type`, and GitHub then answers with reviewed advisories alone. I checked: the same query for npm returns only `"reviewed"`, while `type=malware` lists npm malware advisories. FR-17 asks the comparison to fail for a pin of the portal that "a published security advisory" affects, and the ADR gives a compromised account as the reason for the wait of seven days. That is the case a malware advisory records. Scenario: a pinned Mermaid release is later flagged as malware while npm still serves it, and the comparison reads it as current. Remedy: also ask with `type=malware`, and add a case to `TestAdvisorySource`.
 
-### REV-005: The test of the GitHub source cannot tell whether drafts and prereleases are filtered [MINOR]
+#### REV-005: The test of the GitHub source cannot tell whether drafts and prereleases are filtered [MINOR]
 
 `TestGitHubSource/drafts, prereleases, nightlies and what is above the latest do not count` (`internal/versions/source_test.go:94`) puts its draft (`v3.5.1`) and its prerelease (`v3.6.0-abc123-nightly`) above the latest release, `v3.5.0`, so the bound `compare(version, latest) >= 0` drops them first. With `r.Draft` removed from `internal/versions/source.go:167`, and in a second run with `r.Prerelease` removed, every test of the package passed. Scenario: the latest is v2.0.0, three days old, a v1.9.9 flagged as a prerelease is ten days old and the pin is v1.9.8. With the filter gone the comparison counts v1.9.9 and reads the pin as behind. FR-13 excludes drafts and prereleases explicitly. Remedy: add a draft and a prerelease below the latest release and past the wait, so that each filter has a case that only it decides.
 
-### REV-006: The evidence of AC-08 predates the last change to a managed file [MINOR]
+#### REV-006: The evidence of AC-08 predates the last change to a managed file [MINOR]
 
 The plan records AC-08 in M04.VAL03 ("changed .faber.json and six files of docs/assets/faber/ and nothing else") and M05.VAL03 ("Applied 7 changes … only"). Both ran before M07 added a sentence to the `faber-docs` skill. With this revision `faber update` from 0.3.1 applies 8 changes and also rewrites `.agents/skills/faber-docs/SKILL.md`. That file is managed by Faber, so no file of the team changes and FR-02 and NFR-06 hold in intent. But AC-08 says "changes files in `docs/assets/faber/` and `.faber.json` alone", and FR-02 says "portal files and `.faber.json` alone". Remedy: run the move from 0.3.1 again on the final revision and record it, and add a planning note to AC-08 and FR-02 that the update may also refresh other files Faber manages.
 
-### REV-007: Least privilege and a consistent lookup for the weekly issue [SUGGESTION]
+#### REV-007: Least privilege and a consistent lookup for the weekly issue [SUGGESTION]
 
 The step that builds and runs the comparison in `.github/workflows/versions.yml` gets `GH_TOKEN` (line 37) under the job's `issues: write`, though it only reads. Two jobs would keep that token read-only: one that compares with `contents: read` and passes the report and the code as outputs, and one that keeps the issue with `issues: write`. NFR-08 holds as written. Separately, `scripts/versions-issue.sh:24` finds the issue with `gh issue list --search`, which reads GitHub's search index. That index can lag behind an issue created a moment before. Listing the open issues without `--search` and keeping the `jq` filter on the exact title reads the same state that `gh issue create` wrote, so the two runs of AC-15 cannot open a second issue.
 
-### REV-008: Small edges of the documentation check [SUGGESTION]
+#### REV-008: Small edges of the documentation check [SUGGESTION]
 
 `TestDocsNameNoPinnedVersion` does not see a version glued to its name, as in `GOTOOLCHAIN=go1.27.5`. It also exempts `docs/internals/adr/README.md`, the catalog page, along with the decision records under the same directory. I appended `The portal runs Mermaid 12.4.1.` to that page and the test passed. Neither one is in the pages today. Exempting only the numbered records, and counting a name that runs straight into its number, would close both.
 
-## 5. Recommended Next Steps
+### 5. Recommended Next Steps
 
 1. Settle REV-001: extend the advisory lookup to the other entries, or record the narrower rule in the requirements and correct ADR 0010, `CONTRIBUTING.md` and `docs/internals/architecture.md`.
 2. Fix REV-002 to REV-006 in the same round. Each is a line of documentation, a scan rule or a test case, and each has the scenario above as its regression check.
 3. Ask for a re-evaluation of this record on the new revision, then open the pull request.
 4. After the merge and the release, close AC-15, the second half of AC-16 and AC-19, and confirm the release notes of FR-18.
 
-## Re-evaluation (2026-12-14)
+## EVAL-002
 
+> Date: 2026-12-14
 > Phase: local
 > Revision: &#96;4a1663d&#96; on &#96;feat/latest-stable-versions&#96;: the seven review fixes over &#96;f0254f2&#96;, read as &#96;git diff f0254f2..HEAD&#96;
 > Verdict: CHANGES_REQUESTED
+
+### 1. Executive Summary
+
+Criteria · 17 pass · 1 fail · 3 deferred. Findings · 8 resolved · 4 open.
+
+### 2. Verification by Axis
 
 One major finding is open, and it is new. Now that every pin has advisories, a hold on a pin outside the portal ends whenever an advisory affects its version (REV-009). FR-16, the note the fixes added under FR-19 and `docs/internals/releasing.md:159` say it must not, and AC-06 fails on that case. The eight findings of the first evaluation are resolved. The extended lookup also brought two minor findings and one suggestion: a reviewed advisory filed under the path of a module without its major version is lost (REV-010), the comparison can no longer finish without a token (REV-011), and no case decides the lower bound of a range (REV-012).
 
@@ -166,6 +187,8 @@ With a token, `make versions-check` exited 0: 21 current, 0 held, 3 floating, 0 
 - Prism at 1.29.0 named GHSA-x7hr-w5r2-h6wg, the only advisory that failed its row on its own.
 
 I applied 28 single mutations to the changed code of `internal/versions`, and 26 failed a test. The two survivors are REV-012 and the removal of a check that saves one request and changes no result. Of 8 mutations to tracked files, 7 failed `TestEveryWrittenVersionIsListed` or `TestDocsNameNoPinnedVersion`. The eighth was a control: a version written in ADR 0010, which a numbered record may name. Every mutation ran in copies under `.work/tmp/review-lsv2/`, each restored from a byte copy and compared with `cmp`. At the end, `diff -r` found the copy equal to `git archive HEAD`.
+
+### 3. AC Traceability
 
 - AC-01: PASS — `make versions-check` with a token exited 0 on `4a1663d`: 21 current, 3 floating, nothing held or behind, 0 advisories. GoReleaser now reads v2.20.6 at `.github/workflows/release.yml:376`. As in the first evaluation, each release still waiting is named with the day it starts to count.
 
@@ -221,23 +244,25 @@ I applied 28 single mutations to the changed code of `internal/versions`, and 26
   - 18 of the 20 mutations to the lookup and its sources failed a test.
   REV-010 names one way of filing a reviewed advisory that the lookup still misses.
 
-- REV-001: RESOLVED — `lookup` and `affecting` in `compare.go` look up every entry. The copy proved it for tools (GoReleaser, Cosign), for Go and for the portal. The requirements, the plan, ADR 0010, `architecture.md` and `CONTRIBUTING.md` now state the same rule. The fix opened REV-009 and REV-010.
+### 4. Findings
 
-- REV-002: RESOLVED — `AGENTS.md:53` and ADR 0010 now say that `make versions-check` fails in both cases, and that the command built on its own exits 1 or 2. I observed exit 1 with entries behind and exit 2 without a token.
+- REV-001: RESOLVED — `lookup` and `affecting` in `compare.go` look up every entry. The copy proved it for tools (GoReleaser, Cosign), for Go and for the portal. The requirements, the plan, ADR 0010, `architecture.md` and `CONTRIBUTING.md` now state the same rule. The fix opened REV-009 and REV-010. [EV-012](execution.md#ev-012)
 
-- REV-003: RESOLVED — Each reference listed under AC-05 passed the scan before and fails it now. Removing `latest`, `npx` or the exception for addresses in shipped files from `check.go` failed the new subtests.
+- REV-002: RESOLVED — `AGENTS.md:53` and ADR 0010 now say that `make versions-check` fails in both cases, and that the command built on its own exits 1 or 2. I observed exit 1 with entries behind and exit 2 without a token. [EV-012](execution.md#ev-012)
 
-- REV-004: RESOLVED — `Advisories` asks for `type=reviewed` and `type=malware` (`source.go:347`). Dropping malware failed four subtests, and `Reviewed` counts a report of malware as reviewed.
+- REV-003: RESOLVED — Each reference listed under AC-05 passed the scan before and fails it now. Removing `latest`, `npx` or the exception for addresses in shipped files from `check.go` failed the new subtests. [EV-012](execution.md#ev-012)
 
-- REV-005: RESOLVED — Removing `r.Draft` or `r.Prerelease` from `source.go:175` now fails `TestGitHubSource`.
+- REV-004: RESOLVED — `Advisories` asks for `type=reviewed` and `type=malware` (`source.go:347`). Dropping malware failed four subtests, and `Reviewed` counts a report of malware as reviewed. [EV-012](execution.md#ev-012)
 
-- REV-006: RESOLVED — The note under AC-08 and the plan's records of M05.VAL03 and M05.CLOSE01 now say eight changes, the skill among them, which is what I observed.
+- REV-005: RESOLVED — Removing `r.Draft` or `r.Prerelease` from `source.go:175` now fails `TestGitHubSource`. [EV-012](execution.md#ev-012)
 
-- REV-007: RESOLVED — In `versions.yml`, the job that builds and runs the comparison holds `contents: read` alone. Its report reaches an `issue` job holding `issues: write` through a random delimiter and an environment variable, never as script text. `versions-issue.sh` lists the open issues and selects the exact title, and my fake `gh` received no `--search`.
+- REV-006: RESOLVED — The note under AC-08 and the plan's records of M05.VAL03 and M05.CLOSE01 now say eight changes, the skill among them, which is what I observed. [EV-012](execution.md#ev-012)
 
-- REV-008: RESOLVED — `go1.27.5` run into its name and a version in the catalog of ADRs now fail. A version in a numbered record still passes, as the policy allows.
+- REV-007: RESOLVED — In `versions.yml`, the job that builds and runs the comparison holds `contents: read` alone. Its report reaches an `issue` job holding `issues: write` through a random delimiter and an environment variable, never as script text. `versions-issue.sh` lists the open issues and selects the exact title, and my fake `gh` received no `--search`. [EV-012](execution.md#ev-012)
 
-### REV-009: A hold on a pin outside the portal ends whenever an advisory affects its version [MAJOR]
+- REV-008: RESOLVED — `go1.27.5` run into its name and a version in the catalog of ADRs now fail. A version in a numbered record still passes, as the policy allows. [EV-012](execution.md#ev-012)
+
+#### REV-009: A hold on a pin outside the portal ends whenever an advisory affects its version [MAJOR]
 
 `decide` passes `len(advisories) > 0` to `Hold.at` (`internal/versions/compare.go:259`), and `at` ends the hold when that is true (`compare.go:309-310`). Before the fixes, only the three libraries of the portal had advisories, so this was FR-17. Now every pin has them. The requirements and the docs do not agree on what follows:
 
@@ -255,7 +280,7 @@ Remedy: decide which rule holds, and write it in one place.
 - To keep FR-16 and the note, pass `l.Entry.Browser && len(advisories) > 0` to `at`. Add a subtest for a held tool whose version an advisory affects.
 - To make every hold yield to an advisory, change FR-16, the note, AC-06 and `releasing.md:159`. Add the same subtest, expecting the opposite result.
 
-### REV-010: A reviewed advisory filed under the module path without its major version is lost [MINOR]
+#### REV-010: A reviewed advisory filed under the module path without its major version is lost [MINOR]
 
 `affecting` asks the database of GitHub for a tool by `withMajor(e.Module, version)` (`compare.go:216`), so Cosign v3 is asked for as `github.com/sigstore/cosign/v3`. Then `lookup` drops each advisory of the repository that GitHub reviewed (`compare.go:168-181`), because it assumes that the first query already answered for it. GitHub does not always file a reviewed advisory under the path with the suffix. GHSA-wfqv-66vq-46rm (low, fixed in 3.0.5) is reviewed as `github.com/sigstore/cosign <= 3.0.4`. The query for `/v3@3.0.4` returns only GHSA-w6c6-c85g-mmv6, and the same query without the suffix returns GHSA-wfqv-66vq-46rm.
 
@@ -263,7 +288,7 @@ Scenario: in a copy with Cosign at v3.0.4, the command named six advisories, and
 
 Remedy: drop an advisory of the repository only when its reviewed record names the package that was asked for. Otherwise, read the reviewed ranges for the path without the suffix. `Reviewed` already fetches the record that holds those names.
 
-### REV-011: Without a token the comparison can no longer finish [MINOR]
+#### REV-011: Without a token the comparison can no longer finish [MINOR]
 
 With a token, the lookup sent 62 requests to the API of GitHub on `4a1663d`, against 24 on `f0254f2`. Without a token, GitHub allows 60 an hour. Run without one, the command exited 2:
 
@@ -274,17 +299,28 @@ With a token, the lookup sent 62 requests to the API of GitHub on `4a1663d`, aga
 
 Remedy: say in `CONTRIBUTING.md` that the comparison needs `GH_TOKEN`, for example from `gh auth token`. Make the hint name the token when GitHub refused for the rate limit.
 
-### REV-012: No case decides the lower bound of a range [SUGGESTION]
+#### REV-012: No case decides the lower bound of a range [SUGGESTION]
 
 Changing `>=` to `>` in `holds` (`internal/versions/source.go:565`) passed every test. No case of `TestARangeOfVersionsAsARepositoryWritesIt` puts the version on a `>=` bound, so after that change an advisory written `>= 3.0.0, < 3.0.6` would miss 3.0.0. Add `{">= 2.14.0, <= 2.20.5", "2.14.0", true, true}` next to `source_test.go:514`.
 
 To close this evaluation, settle REV-009 in the code or in the requirements, with a test for a held pin outside the portal. REV-010 and REV-011 are small and can go in the same change.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-009`, `REV-010`, `REV-011`, `REV-012`.
+
+## EVAL-003
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: 69872f5 on feat/latest-stable-versions: the five fixes of the re-evaluation over 4a1663d, read as git diff 4a1663d..HEAD
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 18 pass · 3 deferred. Findings · 4 resolved · 0 open.
+
+### 2. Verification by Axis
 
 No finding is open. The four findings of the second evaluation are resolved, and the fixes brought no new defect. AC-06 passes again. Three criteria remain for later phases: AC-15 after the merge, the second half of AC-16 on the release pull request of 0.4.0, and AC-19 after the release. This approval covers local integration only. It does not authorize a publication.
 
@@ -311,6 +347,8 @@ I ran the command, built on its own and with a token, in three copies:
 The advisories that the repositories of the three portal libraries published name only their own package, so the reading of other names cannot fail a pin of the portal today.
 
 I applied 12 single mutations to the changed code, and 11 failed a test. They covered the hold, the three branches of the decision on a reviewed advisory, the ecosystem filter, the malware type, the reviewed ranges, the cache of a review, a missing record read as reviewed, the major version in the name asked for, the message for a spent anonymous limit and the `>=` bound. The one survivor retries any refusal from 400 up, instead of from 500 up. That costs one request and gives the same result, and the line predates this branch's review fixes (`f0254f2`). Each mutation ran in a copy under `.work/tmp/review-lsv3/`, was restored from a byte copy and compared with `cmp`.
+
+### 3. AC Traceability
 
 - AC-01: PASS — `make versions-check` with a token exited 0 on `69872f5`: 21 current, 3 floating, nothing held or behind, 0 advisories.
 
@@ -354,12 +392,18 @@ I applied 12 single mutations to the changed code, and 11 failed a test. They co
 
 - AC-21: PASS — GoReleaser at v2.20.5 still names GHSA-5gw7-cgm7-rvfg and counts v2.20.6 at once. Cosign at v3.0.4 now also names GHSA-wfqv-66vq-46rm, the case of REV-010.
 
-- REV-009: RESOLVED — `decide` passes `l.Entry.Browser && len(advisories) > 0` to `Hold.at` (`compare.go:268`). The note under FR-16, ADR 0010, `architecture.md:132` and `releasing.md:159` now state the same rule. Cosign held at v3.1.5 exited 0 with its advisories named, and Mermaid held at 11.12.0 still failed. Mutation N01 fails "an advisory on a held tool".
+### 4. Findings
 
-- REV-010: RESOLVED — `Review` returns the packages and ranges of the ecosystem asked for. `lookup` drops a repository advisory only when the record names `packageOf` the entry. Under another name, it counts the reviewed ranges. Cosign at v3.0.4 now names GHSA-wfqv-66vq-46rm. Dropping the branch, or ignoring the reviewed range, fails the two new subtests of `TestAnAdvisoryFailsAtOnce`.
+- REV-009: RESOLVED — `decide` passes `l.Entry.Browser && len(advisories) > 0` to `Hold.at` (`compare.go:268`). The note under FR-16, ADR 0010, `architecture.md:132` and `releasing.md:159` now state the same rule. Cosign held at v3.1.5 exited 0 with its advisories named, and Mermaid held at 11.12.0 still failed. Mutation N01 fails "an advisory on a held tool". [EV-014](execution.md#ev-014)
 
-- REV-011: RESOLVED — Without a token, a spent limit now says that GitHub answers 60 requests an hour, fewer than a comparison makes, and to set `GH_TOKEN` (`source.go`, `refusal`). Step 1 of `CONTRIBUTING.md` runs the comparison with `GH_TOKEN="$(gh auth token)"`. The general hint of the report still says to run the comparison again, and the row above it now names the cause. I did not repeat the anonymous run, at the request of the lead. The subtest "a rate limit used up without a token" fails when the message is removed.
+- REV-010: RESOLVED — `Review` returns the packages and ranges of the ecosystem asked for. `lookup` drops a repository advisory only when the record names `packageOf` the entry. Under another name, it counts the reviewed ranges. Cosign at v3.0.4 now names GHSA-wfqv-66vq-46rm. Dropping the branch, or ignoring the reviewed range, fails the two new subtests of `TestAnAdvisoryFailsAtOnce`. [EV-014](execution.md#ev-014)
 
-- REV-012: RESOLVED — `TestARangeOfVersionsAsARepositoryWritesIt` holds the case `>= 2.14.0, <= 2.20.5` at 2.14.0, and reading `>=` as `>` now fails it.
+- REV-011: RESOLVED — Without a token, a spent limit now says that GitHub answers 60 requests an hour, fewer than a comparison makes, and to set `GH_TOKEN` (`source.go`, `refusal`). Step 1 of `CONTRIBUTING.md` runs the comparison with `GH_TOKEN="$(gh auth token)"`. The general hint of the report still says to run the comparison again, and the row above it now names the cause. I did not repeat the anonymous run, at the request of the lead. The subtest "a rate limit used up without a token" fails when the message is removed. [EV-014](execution.md#ev-014)
+
+- REV-012: RESOLVED — `TestARangeOfVersionsAsARepositoryWritesIt` holds the case `>= 2.14.0, <= 2.20.5` at 2.14.0, and reading `>=` as `>` now fails it. [EV-014](execution.md#ev-014)
 
 No new finding.
+
+### 5. Recommended Next Steps
+
+No open findings remain at this evaluation.

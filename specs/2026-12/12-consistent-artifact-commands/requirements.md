@@ -1,8 +1,10 @@
-<!-- faber:requirements v1 -->
+<!-- faber:requirements v2 -->
 # Requirements — Consistent artifact commands
 
+> Record · en · `specs/2026-12/12-consistent-artifact-commands/requirements.md`
 > Destination: `specs/2026-12/12-consistent-artifact-commands/requirements.md`
 > Track: architectural
+> Decision: The user approved the command grammar and the explicit-date rule.
 > Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Summary and Problem
@@ -34,10 +36,10 @@ No automatic approvals, command aliases, new workflow engine, rewriting of exist
 
 ## 7. Acceptance Criteria
 
-- AC-01: Given one dated spec, creating another record by slug reuses it across days. Ambiguous slugs fail before writing. Explicit dates and IDs disambiguate.
-- AC-02: Given any of the five resources, creation returns a usable ID, listing filters by kind and showing returns the original bytes. JSON exposes the same identifying fields.
-- AC-03: Given incomplete or contradictory research and ADR records, checks fail with actionable diagnostics. Completed English and Portuguese documents pass without implicit approval.
-- AC-04: Given an adopted repository, an update brings help, skills and docs in line with the command tree and leaves unrelated files intact.
+- AC-01 (FR-01): Given one dated spec, creating another record by slug reuses it across days. Ambiguous slugs fail before writing. Explicit dates and IDs disambiguate.
+- AC-02 (FR-02): Given any of the five resources, creation returns a usable ID, listing filters by kind and showing returns the original bytes. JSON exposes the same identifying fields.
+- AC-03 (FR-02, NFR-02): Given incomplete or contradictory research and ADR records, checks fail with actionable diagnostics. Completed English and Portuguese documents pass without implicit approval.
+- AC-04 (FR-03): Given an adopted repository, an update brings help, skills and docs in line with the command tree and leaves unrelated files intact.
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
@@ -47,6 +49,8 @@ Update record resolution, CLI output, Markdown diagnostics, the marked ADR catal
 
 Silent retargeting is worse than an explicit conflict. Surface all candidate IDs. Use structure-aware parsing to exclude code samples from validation.
 
-## 10. Open Questions and Suggested Defaults
+## 10. Decisions and Open Questions
+
+### Decisions
 
 The user approved the grammar and the explicit-date rule. Keep setup, site initialization, evidence edits and reassessments distinct.

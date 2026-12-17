@@ -1,13 +1,27 @@
-<!-- faber:review v1 -->
+<!-- faber:review v2 -->
 # Independent review — portal diagram palette
 
-> Draft · en · `specs/2026-12/14-portal-diagram-palette/review.md`
+> Record · en · `specs/2026-12/14-portal-diagram-palette/review.md`
 > Requirements: `specs/2026-12/14-portal-diagram-palette/requirements.md`
+
+<!-- faber:index -->
+**Last complete** · [EVAL-003](#eval-003) · **Pending** · —
+
+| Evaluation | Date | Phase | Revision | Verdict | Open |
+| --- | --- | --- | --- | --- | ---: |
+| [EVAL-003](#eval-003) | 2026-12-14 | local | 8456290 on feat/portal-diagram-… | APPROVED | 1 |
+| [EVAL-002](#eval-002) | 2026-12-14 | local | c2fbb54 on feat/portal-diagram-… | CHANGES_REQUESTED | 1 |
+| [EVAL-001](#eval-001) | Unrecorded | local | &#96;333ac70&#96; on &#96;feat/portal-diagr… | CHANGES_REQUESTED | 7 |
+<!-- /faber:index -->
+
+## EVAL-001
+
+> Date: Unrecorded
 > Phase: local
 > Revision: `333ac70` on `feat/portal-diagram-palette`, five commits over `main` (`722d1b5`), read as `git diff 722d1b5...HEAD`
 > Verdict: CHANGES_REQUESTED
 
-## 1. Executive Summary
+### 1. Executive Summary
 
 Two major findings are open, two minor ones and three suggestions. Every acceptance criterion passed when I reran it, and the static tests fail the way the criteria say they must. A site that sets nothing draws what `main` draws. On 14 of the 17 pages of `docs/` that have a diagram, the SVG markup is the same byte for byte. On the other three it differs only in random control points of straight lines, and `main` differs from itself in the same way.
 
@@ -22,7 +36,7 @@ I audited the committed diff: 15 files, 794 lines added and 99 removed. The chec
 
 This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and plan §6 keeps them open. They are not approved here.
 
-## 2. Verification by Axis
+### 2. Verification by Axis
 
 - **What I ran.** In the worktree: `make ci-fast` exited 0 (0 lint issues, coverage 92.4%, `TestDocsNameEveryDiagramVariable` among the five documentation tests, `self-check` 6 passed with 19 managed files). `make test-portal` exited 0 in 1 min 25 s. `make test-mermaid`, `make test-adr` and `make test-comparison` each exited 0 against `make docs-serve DOCS_PORT=3174`. `make test-upgrade` exited 0 and `make vuln` exited 0 with no vulnerability, so every part of `make ci-full` passes on `333ac70`. In the checkout: `make build` exited 0, `scripts/go-test-nonempty.sh TestDiagramsTakeEveryColorFromTheTheme -count=1 -run '^TestDiagramsTakeEveryColorFromTheTheme$' ./internal/templates` passed one test, and `git diff --check 722d1b5...HEAD` was clean. `shellcheck` reports nothing new in `scripts/test-portal.sh` compared with `main`.
 
@@ -46,7 +60,7 @@ This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on t
 
 - **Documentation and operability.** "Color the diagrams" in `docs/project/documentation.md:119-146` lists the thirteen variables, and each shipped value matches `theme.css`. I checked each description against a drawing in which every variable had a distinct color, across a flowchart with a group, a sequence with a note, a loop, an alternative and an activation, a state diagram with a composite state, and a class diagram. Eleven rows are right. The row of `--diagram-group-fill` and the row of `--diagram-group-text`, together with the advice under the table, are wrong (REV-001, REV-002). The two rows of proof in `docs/internals/architecture.md`, and the mentions of `TestDocsNameEveryDiagramVariable` in `AGENTS.md`, `CONTRIBUTING.md` and the help of `make docs-check`, are accurate.
 
-## 3. AC Traceability
+### 3. AC Traceability
 
 - AC-01: PASS — `make test-portal` exited 0. On the customized site, the node border is `#f59e0b`. The actor border, the actor fill and the label-box fill are its mixes. No element of the flowchart or the sequence keeps `rgb(56, 189, 248)` or `rgb(81, 189, 237)`. In my own drawing with distinct colors, `--accent` painted every node border of the flowchart, the state diagram and the class diagram, and the sequence actor took the two mixes of it.
 
@@ -72,9 +86,9 @@ This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on t
 
 - AC-12: PASS — `make test-portal` exited 0. `make test-mermaid`, `make test-adr` and `make test-comparison` exited 0 against `make docs-serve DOCS_PORT=3174` in the worktree.
 
-## 4. Findings
+### 4. Findings
 
-### REV-001: The title of a group keeps a literal box of the shipped group fill [MAJOR]
+#### REV-001: The title of a group keeps a literal box of the shipped group fill [MAJOR]
 
 `internal/templates/assets/base/docs/assets/faber/theme.css:1633-1639` (and this repository's copy at the same lines) paints `.mermaid .cluster-label span` and `.mermaid-lightbox .cluster-label span` with `background: #0f172a`. The box exists to equal the group fill. `mermaid.js:521-523` raises the titles above the edges so that "the .cluster-label span background in theme.css masks them". Before this change both colors were fixed and equal. Now the group fill is `--diagram-group-fill` and the box is not.
 
@@ -86,7 +100,7 @@ Impact: Goal 2 and FR-03 promise that a team can change any color the portal giv
 
 Remedy: paint the box with `var(--diagram-group-fill)` in both selectors. Then make a test able to fail. One option is a static check that a rule inside `.mermaid` or `.mermaid-lightbox` writes no color the palette owns. The other is a case in `scripts/test-portal.sh`: with `--diagram-group-fill` set, the title box equals the group's fill. On `main`, the composite state of a state diagram already sits on the node fill, not the group fill, so its title box mismatched before this change. Decide whether that case belongs here.
 
-### REV-002: `--diagram-group-text` is documented and named for a text it does not color [MAJOR]
+#### REV-002: `--diagram-group-text` is documented and named for a text it does not color [MAJOR]
 
 `docs/project/documentation.md:136` and the table in plan §1 say `--diagram-group-text` colors "The title of a group and text drawn on the background of the diagram". The variable feeds a single key, `textColor` (`mermaid.js:25`). Mermaid draws the title of a group with `titleColor`, which is `--diagram-text` (`mermaid.js:30`). The drawn flowchart carries Mermaid's own rule `.cluster-label span{color:#f8fafc;}`.
 
@@ -100,7 +114,7 @@ Impact:
 
 Remedy: decide what `--diagram-group-text` is for, then make the name, the table in plan §1 and the page agree with the drawing. One way is to rename it after what `textColor` paints. Another is to give the text of a class diagram the node-text variable, but that changes today's `#e2e8f0` to `#f8fafc` and so touches AC-02. Correct the advice under the table. Add a browser check that names, for one diagram of each kind, which variable paints the group title and the class text. The current checks compare the 32 values and cannot see which element a key paints.
 
-### REV-003: AC-04 was rewritten after approval, and the record says so only in the plan [MINOR]
+#### REV-003: AC-04 was rewritten after approval, and the record says so only in the plan [MINOR]
 
 The amendment is sound, and I reproduced both facts it rests on. An accent alone handed to Mermaid as text draws correctly even as `color-mix()` or `oklch()`, because Mermaid copies the border into CSS and the browser computes it. Mermaid reads `hsl()` and named colors. So the approved AC-04 could not fail, and its negative control was false. The new AC-04 keeps the three original values in `scripts/test-portal.sh`, adds the node fill and `oklch()`, and says correctly what a text-handing script does.
 
@@ -111,7 +125,7 @@ Three things fall short:
 
 Remedy: have the owner confirm the amended AC-04 on the pull request. Add a dated note to the header of `requirements.md` that names the correction and its reason. Make the evidence of M02.VAL02 say what each mutation actually showed.
 
-### REV-004: The static test does not hold the set of Mermaid keys [MINOR]
+#### REV-004: The static test does not hold the set of Mermaid keys [MINOR]
 
 `TestDiagramsTakeEveryColorFromTheTheme` (`internal/templates/portal_test.go:65-117`) checks that every variable the table names is declared, and that every declared diagram variable is read. It does not check which keys the table gives. With the line `lineColor: '--diagram-edge',` deleted, the test and `make ci-fast` passed, because `--diagram-edge` is still read through `signalColor`. Mermaid then derives `lineColor` itself, a color no variable of the theme reaches, which is what FR-01 rules out.
 
@@ -119,21 +133,21 @@ Only the comparison of 32 values at `scripts/test-portal.sh:399` catches this, a
 
 Remedy: list the 32 keys in the Go test and fail on a missing or extra one. A key name is not a color, so this does not conflict with NFR-01.
 
-### REV-005: Every color passes through canvas readback, which some browsers alter [SUGGESTION]
+#### REV-005: Every color passes through canvas readback, which some browsers alter [SUGGESTION]
 
 `channels()` (`mermaid.js:68-75`) reads each color back from one canvas pixel, the default palette included. Browsers with anti-fingerprinting protection (Firefox with `privacy.resistFingerprinting`, Tor Browser, Mullvad Browser, LibreWolf) block or randomize `getImageData`, and Brave and Safari add noise to it. Under blocking, the 32 keys would collapse to one color, where `main` drew a fixed palette. I could not reproduce this here, because no Firefox is installed. The reasoning comes from how those browsers document their protection.
 
 Possible remedy: when `getComputedStyle` returns `rgb()` or `rgba()`, which Mermaid reads, hand that text over, and keep the pixel for `color()` and `oklch()`. The default palette and the hex, `hsl()` and named notations would then not depend on the canvas. The exact comparison of the default site would need to accept `rgb()` text.
 
-### REV-006: The "Shipped value" column of the page is not checked [SUGGESTION]
+#### REV-006: The "Shipped value" column of the page is not checked [SUGGESTION]
 
 `TestDocsNameEveryDiagramVariable` (`internal/contract/docs_diagram_test.go`) compares names only. Writing `#ffffff` for `--diagram-edge` in the page's table passed it. Today every value in the column matches `theme.css`. The test could compare the third column with the declaration, as it already compares the first.
 
-### REV-007: A stray blank line in `scripts/test-portal.sh` [SUGGESTION]
+#### REV-007: A stray blank line in `scripts/test-portal.sh` [SUGGESTION]
 
 The diff adds a second blank line after `clean_console` at `scripts/test-portal.sh:406-407`.
 
-## 5. Recommended Next Steps
+### 5. Recommended Next Steps
 
 1. Fix REV-001 and REV-002 on this branch. Add a browser check that would have caught each, and confirm that it fails before the fix.
 2. Settle REV-003 with the owner: confirm the amended AC-04 and note the correction in `requirements.md`. Then align the M02.VAL02 evidence.
@@ -141,11 +155,18 @@ The diff adds a second blank line after `clean_console` at `scripts/test-portal.
 4. Rerun `make ci-fast` and `make test-portal` on the fixed revision. If REV-002 changes a shipped color, also rerun the AC-02 comparison, then request a re-evaluation.
 5. Later phases stay open: `Fast CI Gate (PR)` on the merged head, release notes that say diagrams now follow `--accent`, and a diagram read on the published site.
 
-## Re-evaluation (2026-12-14)
+## EVAL-002
 
+> Date: 2026-12-14
 > Phase: local
 > Revision: c2fbb54 on feat/portal-diagram-palette, four commits over 333ac70 (318e430, 7e603dc, 3ccb136, c2fbb54) beside the review record 0946bd8, read as git diff 333ac70..c2fbb54
 > Verdict: CHANGES_REQUESTED
+
+### 1. Executive Summary
+
+Criteria · 12 pass. Findings · 7 resolved · 1 open.
+
+### 2. Verification by Axis
 
 The seven findings of the first evaluation are resolved, and I judged each by the proof its own text named. All twelve criteria pass again on `c2fbb54`. One new major finding is open, REV-008. It sits in the paragraph that the fix of REV-002 rewrote. That paragraph tells a team to make the fills under text light and darken `--diagram-text`, which a team cannot do for a note, an actor or the box that names a loop. Their fills are private dark washes. The text of a message sits on the dark frame. With the exact sheet that `scripts/test-portal.sh` uses to prove this advice, the sequence diagram on the same page draws its actor names, its note, its loop label and its messages at contrasts of 1.03:1 to 1.42:1. The wording of `333ac70` ("change `--diagram-text` with it") had the same flaw. In the first evaluation I measured class diagrams and group titles but not the sequence, so I missed it then.
 
@@ -161,6 +182,8 @@ I ran fifteen mutations of the static tests in a `git archive` copy of `c2fbb54`
 On REV-003, the record is now honest. The note at `requirements.md:6` says what changed in AC-04, why, and that the behavior asked for is the same. It says the change "is reported to the owner with the pull request". It does not claim the owner approved it. A message from an agent saying the owner authorized the sequence is not the owner's consent, and the record does not rest on one. The owner's reading of the change on the pull request remains a condition of that phase.
 
 This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and they are not approved here.
+
+### 3. AC Traceability
 
 - AC-01: PASS — `make test-portal` exited 0, and its check of the shipped blue now also covers the class diagram. In my drawing with a distinct color per variable, `--accent` painted every node border of the flowchart, the state diagram and the class diagram, and the sequence actor took its two mixes.
 
@@ -192,29 +215,31 @@ This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on t
 
 - AC-12: PASS — `make test-portal` exited 0. `make test-mermaid`, `make test-adr` and `make test-comparison` exited 0 against `make docs-serve DOCS_PORT=3174` in the worktree.
 
-- REV-001: RESOLVED — `theme.css:1637` paints the box behind a group title with `var(--diagram-group-fill)`.
+### 4. Findings
+
+- REV-001: RESOLVED — `theme.css:1637` paints the box behind a group title with `var(--diagram-group-fill)`. [EV-009](execution.md#ev-009) [EV-010](execution.md#ev-010)
   - With distinct colors, the title boxes of the flowchart and the composite state took `--diagram-group-fill`. In the updated 0.4.0 repository the box equals the group fill.
   - Under the light sheet the group title reads at 14.48:1, and `scripts/test-portal.sh` now reads that box.
   - The static test now scans the theme rules that style what Mermaid draws. `#0f172a` and `rgba(15, 23, 42, 1)` written back, and a new literal in `.mermaid-lightbox .cluster-label p`, each failed naming the selector.
   - The composite state of a state diagram is filled with the node fill while its title box takes the group fill. That was already so on `main` and is a choice, not a defect.
 
-- REV-002: RESOLVED — `--diagram-group-text` is gone before any release named it. `textColor` takes `--_diagram-soft-text` (`theme.css:45`), which gives `#e2e8f0` by default as before.
+- REV-002: RESOLVED — `--diagram-group-text` is gone before any release named it. `textColor` takes `--_diagram-soft-text` (`theme.css:45`), which gives `#e2e8f0` by default as before. [EV-009](execution.md#ev-009) [EV-010](execution.md#ev-010) [EV-011](execution.md#ev-011)
   - With distinct colors, group titles took `--diagram-text`, and the soft shade painted class text, state transition labels and the text of a pie chart. That is what `docs/project/documentation.md:133` now says, and line 134 names the box behind the title.
   - Under the light sheet, class text reads at 13.62:1.
   - The soft shade written as a literal, or mixed from `--text-strong`, failed the static test.
   - The paragraph at line 145 that came with this fix is REV-008.
 
-- REV-003: RESOLVED — `requirements.md:6` carries a dated note that names the change, its reason and how it reaches the owner, without claiming an approval it does not have. M02.VAL02 (`plan.md:108`) now names three mutations and what each did, and agrees with the evidence at `plan.md:155`. The owner's reading on the pull request stays a condition of that phase, as said above.
+- REV-003: RESOLVED — `requirements.md:6` carries a dated note that names the change, its reason and how it reaches the owner, without claiming an approval it does not have. M02.VAL02 (`plan.md:108`) now names three mutations and what each did, and agrees with the evidence at `plan.md:155`. The owner's reading on the pull request stays a condition of that phase, as said above. [EV-010](execution.md#ev-010)
 
-- REV-004: RESOLVED — The test lists the 32 keys. With `lineColor` dropped it failed with `the PALETTE table of mermaid.js gives no lineColor, which Mermaid then derives itself`. With an extra `arrowheadColor` it failed with `gives arrowheadColor, which this test does not know`.
+- REV-004: RESOLVED — The test lists the 32 keys. With `lineColor` dropped it failed with `the PALETTE table of mermaid.js gives no lineColor, which Mermaid then derives itself`. With an extra `arrowheadColor` it failed with `gives arrowheadColor, which this test does not know`. [EV-009](execution.md#ev-009)
 
-- REV-005: RESOLVED — `mermaid.js` no longer reads a canvas: no `getImageData`, no `<canvas>`. The probe takes `color-mix(in srgb, <value> 100%, transparent)` (`mermaid.js:104`), and `channels()` (`mermaid.js:67-79`) clamps the channels of the computed `color(srgb …)` into `#rrggbb` or `rgba()`. The default palette comes out as `main`'s 32 values (AC-02), and every edge value under AC-04 drew. I could not test an anti-fingerprinting browser. The exposure is gone by construction, because nothing on this path reads pixels.
+- REV-005: RESOLVED — `mermaid.js` no longer reads a canvas: no `getImageData`, no `<canvas>`. The probe takes `color-mix(in srgb, <value> 100%, transparent)` (`mermaid.js:104`), and `channels()` (`mermaid.js:67-79`) clamps the channels of the computed `color(srgb …)` into `#rrggbb` or `rgba()`. The default palette comes out as `main`'s 32 values (AC-02), and every edge value under AC-04 drew. I could not test an anti-fingerprinting browser. The exposure is gone by construction, because nothing on this path reads pixels. [EV-009](execution.md#ev-009) [EV-010](execution.md#ev-010)
 
-- REV-006: RESOLVED — With `#ffffff` written for `--diagram-edge` in the page, the test failed with `"Color the diagrams" gives --diagram-edge the value #ffffff, which theme.css declares as #94a3b8`.
+- REV-006: RESOLVED — With `#ffffff` written for `--diagram-edge` in the page, the test failed with `"Color the diagrams" gives --diagram-edge the value #ffffff, which theme.css declares as #94a3b8`. [EV-011](execution.md#ev-011)
 
-- REV-007: RESOLVED — The added blank line after `clean_console` is gone. The two doubled blank lines left in `scripts/test-portal.sh`, at 442 and 456, come from `main` (lines 366 and 380 there).
+- REV-007: RESOLVED — The added blank line after `clean_console` is gone. The two doubled blank lines left in `scripts/test-portal.sh`, at 442 and 456, come from `main` (lines 366 and 380 there). [EV-010](execution.md#ev-010)
 
-### REV-008: The advice for light fills makes every sequence diagram unreadable [MAJOR]
+#### REV-008: The advice for light fills makes every sequence diagram unreadable [MAJOR]
 
 `docs/project/documentation.md:145` reads: "The theme is dark, and so are the fills under the text of a diagram: a node, a group, the box of an edge label, a note and an actor. To make them light, make them all light and darken `--diagram-text`."
 
@@ -237,11 +262,22 @@ Impact: a team that follows the page loses every sequence diagram of its site. R
 
 Remedy: say what holds. Notes, actors, the box of a loop and the frame stay dark whatever a team sets, and `--diagram-text` colors the text on them, so it has to stay light. The fills under that same text (a node, a group, an edge label) therefore have to stay dark too. Drop the light recipe, or plan light diagrams as a spec of their own that splits the text by surface. Then make the browser case agree with the page: either read every text role it draws, or drop it along with the recipe. Rerun `make ci-fast` and `make test-portal` and request another re-evaluation.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-008`.
+
+## EVAL-003
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: 8456290 on feat/portal-diagram-palette, the fix 2a5ad7e over c2fbb54 beside the plan and review records of 8456290, read as git diff c2fbb54..8456290
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 12 pass. Findings · 1 resolved · 1 open.
+
+### 2. Verification by Axis
 
 REV-008 is resolved, and nothing is left open at major or above. The fix `2a5ad7e` changes two files:
 - One paragraph of `docs/project/documentation.md`.
@@ -261,6 +297,8 @@ What I ran on `8456290`, in a detached worktree at `../.worktrees/faber/review-p
 I ran one mutation of the new case in the worktree, undone from a byte copy and checked with `cmp` against `git show 8456290:scripts/test-portal.sh`. The browser experiment ran on a scratch site under `.work/tmp/review-palette/re2/` on port 3175. No tracked file of the checkout other than this record changed.
 
 This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and they are not approved here. The owner's reading of the AC-04 change on the pull request is still a condition of that phase. The two local items of section 6 of the plan (`plan.md:130-131`) are the implementer's to close on this revision.
+
+### 3. AC Traceability
 
 - AC-01: PASS — `make test-portal` exited 0. Its check of the actor under a light and a dark accent (`scripts/test-portal.sh:761-766`) now calls the shared `contrast` (`scripts/test-portal.sh:154`), with the same arithmetic as before. `mermaid.js` and `theme.css` are unchanged since my drawing with a distinct color per variable.
 
@@ -286,7 +324,9 @@ This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on t
 
 - AC-12: PASS — `make test-portal` exited 0. `make test-mermaid`, `make test-adr` and `make test-comparison` exited 0 against `make docs-serve DOCS_PORT=3176` in the worktree.
 
-- REV-008: RESOLVED — The guide no longer promises light fills, and the browser case now reads every text the page draws.
+### 4. Findings
+
+- REV-008: RESOLVED — The guide no longer promises light fills, and the browser case now reads every text the page draws. [EV-016](execution.md#ev-016) [EV-017](execution.md#ev-017) [EV-018](execution.md#ev-018)
   - The page: `docs/project/documentation.md:145` now says that the text stays light, and that the frame and the fills of a note, an actor and the box that names a loop are dark shades. It tells a team to give its own fills a dark color and `--diagram-text` a light one.
     - Each claim matches the code. `noteBkgColor` and `labelBoxBkgColor` come from the private washes (`mermaid.js:38,41`), and line 121 says the box of a loop is mixed from `--accent`.
     - The frame takes `--code-bg` (`theme.css:1508`), a dark surface of the theme that no diagram variable changes. In print it takes a dark literal (`theme.css:2793`).
@@ -298,7 +338,7 @@ This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on t
   - My own measurement: I used my scratch site, which also draws a state diagram and a pie chart, with the test's sheet. All 13 text roles I measured read at 7.32:1 or more. That covers the nine roles of the test plus a state's name, a transition label, and the title and legend of a pie chart. The lowest is the group title, `#fde68a` on `#14532d`.
   - Removing the light case lost no assertion: it set `--diagram-node-fill` and `--diagram-edge-label-fill` but never read either, and the notation case still reads the node fill.
 
-### REV-009: A plan record says a mutation named nine roles; it named eight [MINOR]
+#### REV-009: A plan record says a mutation named nine roles; it named eight [MINOR]
 
 The evidence for M02.TASK03 at `plan.md:167` says that the case with `#0f172a` for the text "fails with 'text below 4.5:1' naming all nine roles".
 
@@ -307,3 +347,7 @@ It cannot. The condition of a loop takes `loopTextColor` from `--diagram-loop-te
 Impact: a record presented as evidence says the check proved more than it did. No behavior depends on it.
 
 Remedy: correct the record, for example "naming eight of the nine roles; the condition of a loop follows `--diagram-loop-text`". Leave the check as it is: the role guards `--diagram-loop-text` against the frame.
+
+### 5. Recommended Next Steps
+
+Open at this revision · `REV-009`.

@@ -1,10 +1,9 @@
-<!-- faber:requirements v1 -->
+<!-- faber:requirements v2 -->
 # Requirements — portal diagram palette
 
-> Draft · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
+> Record · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
 > Track: standard
-> Changed on 2026-12-14, during implementation: AC-04 now writes the fill of a node beside the accent, adds `oklch()`, and says which notations Mermaid reads as text. Mermaid copies a border into its CSS, so the approved case passed even without the conversion it was meant to prove. The behavior it asks for is the same; the change is reported to the owner with the pull request (REV-003).
-> Confirmed by the owner on 2026-12-15, after the release of 0.4.1: the changed AC-04 stands.
+> Decision: The owner approved the scope on 2026-12-14 and confirmed the AC-04 amendment on 2026-12-15.
 
 ## 1. Summary and Problem
 
@@ -72,18 +71,18 @@ No reading of the palette by the `faber` binary: `faber check` verifies the file
 
 ## 7. Acceptance Criteria
 
-- AC-01: Given a site whose sheet sets `--accent: #f59e0b` and nothing else, when a flowchart and a sequence diagram are drawn, then the border of a node and the border of an actor are that amber or its shade, and no element of either diagram has the shipped `#38bdf8` or `#51bded`. A diagram that follows the accent in the flowchart and not in the sequence is wrong.
-- AC-02: Given this repository's own site, which sets no variable of the palette, when its pages with diagrams are captured before and after the change, then they differ by no more than two captures of one revision differ on the same day, counted in pixels.
-- AC-03: Given a sheet that sets the variable of one neutral role, such as the line of an edge, to `#22c55e`, when a diagram is drawn, then its edges have that color and every other role keeps its shipped color.
-- AC-04: Given a sheet that sets `--accent` and `--diagram-node-fill` in one notation at a time, `hsl()`, a named color, `color-mix()` and `oklch()`, when a diagram is drawn, then the border and the fill of a node have the colors the browser computes for those values each time. A script that hands the text of a variable to Mermaid passes with hex, `hsl()` and named colors, which Mermaid reads, and fails `color-mix()` and `oklch()`, which it cannot read.
-- AC-05: Given the site of AC-01, when the reader opens a second page with a diagram and then the full-screen view, then both show the team's color. A palette read once from the theme before the team's sheet applies is wrong.
-- AC-06: Given a diagram whose node carries `classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc` on the site of AC-01, when it is drawn, then that node has exactly those three colors and a node without a class has the amber border.
-- AC-07: Given a sheet that sets one variable of the palette to `not-a-color`, when a diagram is drawn, then that role has its shipped color, the diagram is complete and the console names the variable once.
-- AC-08: Given the diagram script with one color written back as a literal, as hex, as uppercase hex and as `rgb()` channels in turn, when `make ci-fast` runs, then the test of NFR-01 fails each time and names the line.
-- AC-09: Given the theme with the variable of one role removed, when `make ci-fast` runs, then the same test fails and names the role.
-- AC-10: Given a repository on the last published release with a recorded portal and a sheet that sets `--accent`, when `faber update` of the new binary runs, then it changes portal files and `.faber.json` alone, and the diagrams of the site follow the accent with no edit by the team.
-- AC-11: Given the documentation page after the change, when `make docs-check` runs, then it exits 0, the page lists each variable the theme declares for the palette, and a test fails when the page and the theme disagree on the list.
-- AC-12: Given the change complete, when `make test-portal`, `make test-mermaid`, `make test-adr` and `make test-comparison` run, then each exits 0.
+- AC-01 (FR-02): Given a site whose sheet sets `--accent: #f59e0b` and nothing else, when a flowchart and a sequence diagram are drawn, then the border of a node and the border of an actor are that amber or its shade, and no element of either diagram has the shipped `#38bdf8` or `#51bded`. A diagram that follows the accent in the flowchart and not in the sequence is wrong.
+- AC-02 (FR-06): Given this repository's own site, which sets no variable of the palette, when its pages with diagrams are captured before and after the change, then they differ by no more than two captures of one revision differ on the same day, counted in pixels.
+- AC-03 (FR-03): Given a sheet that sets the variable of one neutral role, such as the line of an edge, to `#22c55e`, when a diagram is drawn, then its edges have that color and every other role keeps its shipped color.
+- AC-04 (FR-04): Given a sheet that sets `--accent` and `--diagram-node-fill` in one notation at a time, `hsl()`, a named color, `color-mix()` and `oklch()`, when a diagram is drawn, then the border and the fill of a node have the colors the browser computes for those values each time. A script that hands the text of a variable to Mermaid passes with hex, `hsl()` and named colors, which Mermaid reads, and fails `color-mix()` and `oklch()`, which it cannot read.
+- AC-05 (FR-05): Given the site of AC-01, when the reader opens a second page with a diagram and then the full-screen view, then both show the team's color. A palette read once from the theme before the team's sheet applies is wrong.
+- AC-06 (FR-07): Given a diagram whose node carries `classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc` on the site of AC-01, when it is drawn, then that node has exactly those three colors and a node without a class has the amber border.
+- AC-07 (FR-09): Given a sheet that sets one variable of the palette to `not-a-color`, when a diagram is drawn, then that role has its shipped color, the diagram is complete and the console names the variable once.
+- AC-08 (FR-01, NFR-01): Given the diagram script with one color written back as a literal, as hex, as uppercase hex and as `rgb()` channels in turn, when `make ci-fast` runs, then the test of NFR-01 fails each time and names the line.
+- AC-09 (FR-01, NFR-01): Given the theme with the variable of one role removed, when `make ci-fast` runs, then the same test fails and names the role.
+- AC-10 (FR-05, NFR-03): Given a repository on the last published release with a recorded portal and a sheet that sets `--accent`, when `faber update` of the new binary runs, then it changes portal files and `.faber.json` alone, and the diagrams of the site follow the accent with no edit by the team.
+- AC-11 (FR-08): Given the documentation page after the change, when `make docs-check` runs, then it exits 0, the page lists each variable the theme declares for the palette, and a test fails when the page and the theme disagree on the list.
+- AC-12 (FR-01, NFR-02, NFR-04): Given the change complete, when `make test-portal`, `make test-mermaid`, `make test-adr` and `make test-comparison` run, then each exits 0.
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
@@ -106,10 +105,18 @@ The `faber-docs` skill keeps its advice on `classDef`. No ADR: the rule that Fab
 - The accent of a team now reaches a sequence actor whose fill was tuned for the shipped blue. AC-01 reads both kinds of diagram, and the plan checks the contrast of the text of an actor against a light and a dark accent.
 - The spec `2026-12/14-latest-stable-versions` changes the same script, moves Mermaid to a new major version and makes ELK the layout engine. It is implemented first, so this spec is planned and verified on the script it leaves.
 
-## 10. Open Questions and Suggested Defaults
+## 10. Decisions and Open Questions
+
+### Decisions
 
 No question of scope is open. The owner decided each point on 2026-12-14 and approved this scope for planning.
 
 - The diagrams follow `--accent` by default (FR-02). A team that set one color expects one color, and the rule of the theme, one value moves them all, then has no exception. A site that already sets its accent sees its diagrams change color on the update.
 - The palette exposes one variable per role of today's palette that is not derived from another, about a dozen, the indigo of the secondary hue among them (FR-03). The plan justifies each name.
 - This spec is implemented after `2026-12/14-latest-stable-versions`, on Mermaid 12, in a pull request of its own. The comparison of AC-02 is then taken once, against the drawing a team will have. Its plan is written when that change is merged, so that it names the script as it will be. Both can go out in one release if both are ready.
+
+### Amendments
+
+Changed on 2026-12-14, during implementation: AC-04 now writes the fill of a node beside the accent, adds `oklch()`, and says which notations Mermaid reads as text. Mermaid copies a border into its CSS, so the approved case passed even without the conversion it was meant to prove. The behavior it asks for is the same; the change is reported to the owner with the pull request (REV-003).
+
+Confirmed by the owner on 2026-12-15, after the release of 0.4.1: the changed AC-04 stands.

@@ -1,8 +1,9 @@
-<!-- faber:plan v1 -->
+<!-- faber:plan v3 -->
 # Implementation plan — serve spec interface
 
-> Draft · en · `specs/2026-12/15-serve-spec-interface/plan.md`
+> Record · en · `specs/2026-12/15-serve-spec-interface/plan.md`
 > Requirements: `specs/2026-12/15-serve-spec-interface/requirements.md`
+> Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
 ## 1. Executive Summary and Target State
 
@@ -327,11 +328,27 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 
 ### M01: The server, the API, the facts and the end of the snapshot
 
-- [x] M01.TASK01: In `internal/spec`, add `ErrNoSpec`, `Evaluation.Decisions`, the end line of a finding, the line range of the purpose, and `Summarize` (decision 5). Add `TestReviewKeepsEachDecision`, `TestPurposeIsTheFirstParagraphOfTheSummary`, `TestFindingEndsBeforeTheNextHeading` and `TestSummarizeCountsAndTheLatestEvaluation`.
-- [x] M01.TASK02: Create `internal/ui`. Move the rendering of a record from `internal/preview` with its tests, render tables with the alignment attribute, and render the purpose and the passages. Add the structs and the three handlers of `/api/` with their errors, then `TestAPIContract`, which writes `web/src/api.gen.ts`, and the golden files. Delete `internal/preview`.
-- [x] M01.TASK03: In `internal/ui`, add the bundle and its placeholder (decision 2) and `ignore ./web` to `go.mod`. Add the handler of the bundle: the cache headers, the fixed content types, 404 for a missing file with an extension, and `index.html` for any other path. Add the guard of decision 4 and `Serve`: listen on `127.0.0.1:<port>`, print the line, stop on cancellation, and give the message of a taken port.
-- [x] M01.TASK04: In `internal/cli`, add `faber ui` to the spec commands with `--port` (default 3100), by decision 3. Add the field of `runtimeDeps` and the mark of native output, and add `ui` to the required operations of decision 16. Remove `render.go`, `render_test.go` and the snapshot from the help of `faber preview`. Remove `scripts/test-preview.sh`, the target `test-preview` and the job `snapshot` of `ci.yml`, and update `.golangci.yml`.
-- [x] M01.TASK05: Write the tests:
+#### M01 Tasks
+
+- M01.TASK01: Expose inspection results and missing spec errors to the server.
+
+  In `internal/spec`, add `ErrNoSpec`, `Evaluation.Decisions`, the end line of a finding, the line range of the purpose, and `Summarize` (decision 5). Add `TestReviewKeepsEachDecision`, `TestPurposeIsTheFirstParagraphOfTheSummary`, `TestFindingEndsBeforeTheNextHeading` and `TestSummarizeCountsAndTheLatestEvaluation`.
+
+- M01.TASK02: Render Markdown and serve inspection results from the UI package.
+
+  Create `internal/ui`. Move the rendering of a record from `internal/preview` with its tests, render tables with the alignment attribute, and render the purpose and the passages. Add the structs and the three handlers of `/api/` with their errors, then `TestAPIContract`, which writes `web/src/api.gen.ts`, and the golden files. Delete `internal/preview`.
+
+- M01.TASK03: Embed the browser bundle and provide a clear missing-build error.
+
+  In `internal/ui`, add the bundle and its placeholder (decision 2) and `ignore ./web` to `go.mod`. Add the handler of the bundle: the cache headers, the fixed content types, 404 for a missing file with an extension, and `index.html` for any other path. Add the guard of decision 4 and `Serve`: listen on `127.0.0.1:<port>`, print the line, stop on cancellation, and give the message of a taken port.
+
+- M01.TASK04: Add the local UI command and its options.
+
+  In `internal/cli`, add `faber ui` to the spec commands with `--port` (default 3100), by decision 3. Add the field of `runtimeDeps` and the mark of native output, and add `ui` to the required operations of decision 16. Remove `render.go`, `render_test.go` and the snapshot from the help of `faber preview`. Remove `scripts/test-preview.sh`, the target `test-preview` and the job `snapshot` of `ci.yml`, and update `.golangci.yml`.
+
+- M01.TASK05: Cover server lifecycle, confinement, policy and record rendering.
+
+  Write the tests:
   - `TestServerAnswersLoopbackHostsAlone`, including no host, no port, upper case and a trailing dot;
   - `TestServerRefusesOtherSites`, where a top-level navigation passes and a cross-site fetch of the API does not;
   - `TestServerRefusesEveryOtherMethod`;
@@ -347,39 +364,76 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - `TestRenderedRecordsCarryNoStyle`;
   - `TestUIServesUntilInterrupted`, `TestUIRefusesBeforeListening` and `TestUIRefusesWithoutInterface`;
   - `FuzzAPIRequest`. It reads raw request bytes through `http.ReadRequest` into the guarded handler and asserts a status among 200, 206, 307, 400, 403, 404, 405 and 416, and that no body holds a canary planted outside `specs/` and outside `.faber.json`.
-- [x] M01.TASK06: Create ADR 0012 with `bin/faber adr new` and write it as section 3 says. Mark ADR 0011 superseded in its file and in the catalog.
-- [x] M01.TASK07: Rewrite the shipped skill `faber-preview` by decision 16. Update the template of `specs/README.md` and `scripts/test-upgrade.sh:37` and `:38`, then run `bin/faber update` on this repository. Update `AGENTS.md`, `CONTRIBUTING.md` and the two rows of `docs/internals/architecture.md` as section 3 says.
-- [x] M01.VAL01 (AC-01): `scripts/go-test-nonempty.sh TestUIServesUntilInterrupted -count=1 -run '^TestUIServesUntilInterrupted$' ./internal/cli` passes with a bundle of one page and a project of two specs.
+
+- M01.TASK06: Record the architecture of the loopback interface in ADR 0012.
+
+  Create ADR 0012 with `bin/faber adr new` and write it as section 3 says. Mark ADR 0011 superseded in its file and in the catalog.
+
+- M01.TASK07: Align the preview skill and commands with the new interface.
+
+  Rewrite the shipped skill `faber-preview` by decision 16. Update the template of `specs/README.md` and `scripts/test-upgrade.sh:37` and `:38`, then run `bin/faber update` on this repository. Update `AGENTS.md`, `CONTRIBUTING.md` and the two rows of `docs/internals/architecture.md` as section 3 says.
+
+#### M01 Validations
+
+- M01.VAL01 (AC-01): Verify that serving lasts until the command is interrupted.
+
+  `scripts/go-test-nonempty.sh TestUIServesUntilInterrupted -count=1 -run '^TestUIServesUntilInterrupted$' ./internal/cli` passes with a bundle of one page and a project of two specs.
   - It covers the line printed with the host `127.0.0.1`, 200 on the address, both IDs from `/api/specs` with the newer first, exit 0 on cancellation, the port refusing afterwards, and the address of a spec for a slug.
   - With the cancellation ignored, it fails by its deadline.
-- [x] M01.VAL02 (AC-02): `scripts/go-test-nonempty.sh TestUIRefusesBeforeListening -count=1 -run '^TestUIRefusesBeforeListening$' ./internal/cli` passes.
+
+- M01.VAL02 (AC-02): `scripts/go-test-nonempty.sh TestUIRefusesBeforeListening -count=1 -run '^TestUIRefusesBeforeListening$' ./internal/cli` passes.
   - It covers exit 1 with the message of `faber status` for an unknown spec, 64 for `--port 70000` and for `--json`, the error of an unadopted directory, and exit 1 with the message of a taken port. In each case nothing new listens.
   - With the resolution moved after `Listen`, it fails on the unknown spec.
-- [x] M01.VAL03 (AC-03): `TestServerAnswersLoopbackHostsAlone`, `TestServerRefusesOtherSites`, `TestServerRefusesEveryOtherMethod`, `TestServerGrantsNoOtherOrigin` and `TestAPIRefusesPathsOutsideSpecs` pass, each through `scripts/go-test-nonempty.sh` in `./internal/ui`. `FuzzAPIRequest` runs for 30 s without a failure.
+
+- M01.VAL03 (AC-03): Enforce loopback hosts, safe origins and read-only methods.
+
+  `TestServerAnswersLoopbackHostsAlone`, `TestServerRefusesOtherSites`, `TestServerRefusesEveryOtherMethod`, `TestServerGrantsNoOtherOrigin` and `TestAPIRefusesPathsOutsideSpecs` pass, each through `scripts/go-test-nonempty.sh` in `./internal/ui`. `FuzzAPIRequest` runs for 30 s without a failure.
   - With the check of the host removed, the first fails on `Host: example.com`.
   - With the listener bound to `0.0.0.0`, `TestUIServesUntilInterrupted` fails on the printed host.
-- [x] M01.VAL04 (AC-04): `scripts/go-test-nonempty.sh TestServingWritesNothing -count=1 -run '^TestServingWritesNothing$' ./internal/ui` passes. In a read-only project without the workspace marker, it requests every answer of two specs, and every answer succeeds.
+
+- M01.VAL04 (AC-04): Prove that serving a project leaves it unchanged.
+
+  `scripts/go-test-nonempty.sh TestServingWritesNothing -count=1 -run '^TestServingWritesNothing$' ./internal/ui` passes. In a read-only project without the workspace marker, it requests every answer of two specs, and every answer succeeds.
   - With a temporary file written by the handler of a spec, it fails.
   - In the lab, after the same requests, `git status --porcelain` prints nothing.
-- [x] M01.VAL05 (AC-05): `scripts/go-test-nonempty.sh TestUIRefusesWithoutInterface -count=1 -run '^TestUIRefusesWithoutInterface$' ./internal/cli` passes with a bundle that holds only `.gitkeep`.
+
+- M01.VAL05 (AC-05): Verify the error from a binary built without the interface.
+
+  `scripts/go-test-nonempty.sh TestUIRefusesWithoutInterface -count=1 -run '^TestUIRefusesWithoutInterface$' ./internal/cli` passes with a bundle that holds only `.gitkeep`.
   - It covers exit 1, the message with both ways to get the interface, no port opened, and `faber status` working in the same run.
   - A binary from `go build ./cmd/faber` in a clean worktree of the branch prints the same refusal.
-- [x] M01.VAL06 (AC-06): `bin/faber preview render x` exits 64 as an unknown command.
+
+- M01.VAL06 (AC-06): `bin/faber preview render x` exits 64 as an unknown command.
   - `scripts/go-test-nonempty.sh TestEmbeddedPreview -count=1 -run '^TestEmbeddedPreview$' ./internal/cli` still passes: a valid mockup is accepted, and one that loads a remote script is refused.
   - `TestShippedSkillOperations`, `TestAdvertisedOperations`, `TestHarnessPortableText` and `TestOwnManagedFilesAreTheShippedOnes` pass, each through `scripts/go-test-nonempty.sh`.
   - `make test-upgrade` passes, and an adopter updated by it gets the new skill.
   - With the sentence that names `faber preview render` put back in the shipped skill, `TestShippedSkillOperations` fails and names it.
-- [x] M01.VAL07 (AC-07): `scripts/go-test-nonempty.sh TestAPIAgreesWithStatus -count=1 -run '^TestAPIAgreesWithStatus$' ./internal/ui` passes. For a fixture project, the state, digest, criteria, items and marks of each record are the same in the API and in the JSON of the inspection, and the list holds its IDs newest first.
+
+- M01.VAL07 (AC-07): Compare every API response with the CLI inspection.
+
+  `scripts/go-test-nonempty.sh TestAPIAgreesWithStatus -count=1 -run '^TestAPIAgreesWithStatus$' ./internal/ui` passes. For a fixture project, the state, digest, criteria, items and marks of each record are the same in the API and in the JSON of the inspection, and the list holds its IDs newest first.
   - With the order of the list reversed, it fails.
   - In the lab, the same comparison for `2026-12/14-latest-stable-versions` with `curl` and `bin/faber status --json` agrees, and the answer gives the purpose and its line.
-- [x] M01.VAL08 (AC-09, AC-10): `TestServerSendsItsPolicy` and `TestRenderedRecordsCarryNoStyle` pass through `scripts/go-test-nonempty.sh`. The first covers a page, an asset, an answer of the API and a refusal.
+
+- M01.VAL08 (AC-09, AC-10): Check the response policy and the rendered markup.
+
+  `TestServerSendsItsPolicy` and `TestRenderedRecordsCarryNoStyle` pass through `scripts/go-test-nonempty.sh`. The first covers a page, an asset, an answer of the API and a refusal.
   - The moved tests of the inert renderer pass on a record, a purpose and a passage that hold a script tag, an image with `onerror` and a `javascript:` link: the HTML holds each as text.
   - With `'unsafe-inline'` added to `script-src`, the first fails. With the default alignment of tables, the second fails.
-- [x] M01.CLOSE01: `make ci-fast` and `make test-upgrade` exit 0 after the last edit, `git diff --check` is clean, `bin/faber adr check 0012` passes, and the evidence is recorded.
+
+#### M01 Closure criteria
+
+- M01.CLOSE01: Pass the fast checks and the upgrade suite.
+
+  `make ci-fast` and `make test-upgrade` exit 0 after the last edit, `git diff --check` is clean, `bin/faber adr check 0012` passes, and the evidence is recorded.
 
 ### M02: The toolchain, the supply chain and the release
 
-- [x] M02.TASK01: Create `web/` with the packages of decision 6 at their latest stable versions, written exactly, the `overrides` of Vite+, the committed lockfile and `.npmrc`. Add:
+#### M02 Tasks
+
+- M02.TASK01: Create the web package with pinned dependencies and a lockfile.
+
+  Create `web/` with the packages of decision 6 at their latest stable versions, written exactly, the `overrides` of Vite+, the committed lockfile and `.npmrc`. Add:
   - a strict `tsconfig.json` with `noUncheckedIndexedAccess`;
   - `vite.config.ts`, the only configuration (decision 6):
     - the plugins of TanStack Router, Tailwind and React;
@@ -388,7 +442,10 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
     - `lint` with `typeAware` and `typeCheck`, and `fmt`, both ignoring `routeTree.gen.ts` and `api.gen.ts`;
     - `test` with jsdom, and coverage under `.work/tmp/web-coverage/` with a minimum of 80 for statements, branches, functions and lines;
   - an empty shell from `web/src/routes/` and the router with its query client, which renders the frame of the list, with `theme.js`, `favicon.svg`, `labels.ts`, `styles.css`, `icons.tsx` with its notice, and the generated `api.gen.ts` and `routeTree.gen.ts`.
-- [x] M02.TASK02: In the `Makefile`:
+
+- M02.TASK02: Integrate the web package into the build and verification targets.
+
+  In the `Makefile`:
   - add `NODE_VERSION` and `check-node`;
   - add `web/node_modules/.package-lock.json`, a file target that runs `npm ci --ignore-scripts` when the manifest or the lockfile changes;
   - add `build-web`, a file target on the sources of `web/`, and `build-go`, and make `build` run both;
@@ -398,29 +455,50 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - make `clean` remove `internal/ui/dist/app`.
 
   Point `scripts/test-upgrade.sh` and `scripts/test-portal.sh` to `build-go`. In `.gitignore`, add the bundle and the modules. In `mise.toml`, add Node. Update `AGENTS.md` and `CONTRIBUTING.md` as section 3 says.
-- [x] M02.TASK03: In `internal/versions`, add the `Node` kind and its row, and one row per direct dependency (decision 13), with tests on recorded answers, among them an alpha at the top of the index of Node. Add the offline check of the lockfile, and the advisories of its packages that are not development ones. Add `web/package.json` to the scope, and `npm` in `/web` to `.github/dependabot.yml`.
-- [x] M02.TASK04: In `ci.yml`, set up Node from `NODE_VERSION`, with the cache of npm keyed on the lockfile, in `Fast CI Gate (PR)`. Add the job `Interface in a browser`, which runs `make test-ui` in the Chrome of the runner. In `release.yml`, add the job `interface` and the download and check of its artifact in `goreleaser` (decision 14). In `.goreleaser.yaml`, add the refusal without the bundle and the SBOM of the interface.
-- [x] M02.VAL01 (AC-28, AC-01): In a clean worktree of the branch with the pinned Go and Node, `make build` builds the interface and then `bin/faber`.
+
+- M02.TASK03: Add Node and web dependencies to the version inventory.
+
+  In `internal/versions`, add the `Node` kind and its row, and one row per direct dependency (decision 13), with tests on recorded answers, among them an alpha at the top of the index of Node. Add the offline check of the lockfile, and the advisories of its packages that are not development ones. Add `web/package.json` to the scope, and `npm` in `/web` to `.github/dependabot.yml`.
+
+- M02.TASK04: Set up the pinned Node runtime in CI.
+
+  In `ci.yml`, set up Node from `NODE_VERSION`, with the cache of npm keyed on the lockfile, in `Fast CI Gate (PR)`. Add the job `Interface in a browser`, which runs `make test-ui` in the Chrome of the runner. In `release.yml`, add the job `interface` and the download and check of its artifact in `goreleaser` (decision 14). In `.goreleaser.yaml`, add the refusal without the bundle and the SBOM of the interface.
+
+#### M02 Validations
+
+- M02.VAL01 (AC-28, AC-01): In a clean worktree of the branch with the pinned Go and Node, `make build` builds the interface and then `bin/faber`.
   - `bin/faber ui --port 0` answers 200 with the built `index.html`, and `/theme.js` and `/favicon.svg` with their types.
   - Afterwards, `git status --porcelain` prints nothing and `go list ./...` names no package under `web/`.
   - After `make clean`, `internal/ui/dist/.gitkeep` is there and `go build ./...` passes.
   - `make build` passes with install scripts off, and the plugins of React, TanStack Router and Tailwind load on the Vite of Vite+.
   - With `bin/faber ui` serving on 3100, one request from `make web-dev` to `/api/project` answers 200.
-- [x] M02.VAL02 (AC-29): `make web-check` passes, and the generated `api.gen.ts` equals what `TestAPIContract` writes. Four mutations each make `make web-check` fail and name the file:
+
+- M02.VAL02 (AC-29): Check the web package and generated API types for drift.
+
+  `make web-check` passes, and the generated `api.gen.ts` equals what `TestAPIContract` writes. Four mutations each make `make web-check` fail and name the file:
   - a type error in a component;
   - a failing assertion;
   - a file of `web/src` out of format;
   - the minimum of coverage raised above the measured value.
 
   A field renamed in a struct of the API makes `TestAPIContract` fail until `api.gen.ts` is written again, and `tsc` then fails where the field is used.
-- [x] M02.VAL03 (AC-30): `go test ./internal/versions` passes.
+
+- M02.VAL03 (AC-30): `go test ./internal/versions` passes.
   - With `react` written as `^` plus its version, `make ci-fast` fails and names the package.
   - With the `vitest` override moved off the version `vite-plus` declares, the check of what follows Vite+ fails and names it.
   - With the row of `react` removed, it fails and names its version as unlisted.
   - With one `resolved` address of the lockfile moved to another host, the check of the lockfile fails and names the package.
   - `make versions-check` prints one row per direct dependency and one for Node, and states the advisories of the packages of the bundle.
-- [x] M02.VAL04 (AC-31): `bin/faber` built by `make build` is at most 2,000,000 bytes larger than the binary of `main` at `164d559` built the same way, which is 11,911,328 bytes (measured in M02 from `git archive 164d559`; the plan first rounded it to 11,940,000). Both sizes are recorded.
-- [x] M02.CLOSE01: These pass after the last edit:
+
+- M02.VAL04 (AC-31): Measure binary growth against the agreed limit.
+
+  `bin/faber` built by `make build` is at most 2,000,000 bytes larger than the binary of `main` at `164d559` built the same way, which is 11,911,328 bytes (measured in M02 from `git archive 164d559`; the plan first rounded it to 11,940,000). Both sizes are recorded.
+
+#### M02 Closure criteria
+
+- M02.CLOSE01: Verify the full build, web checks and upgrade path.
+
+  These pass after the last edit:
   - `make ci-fast` exits 0;
   - `make release-check` passes;
   - `make release-snapshot` writes both SBOMs, and the one of the interface names `react` and no package of development;
@@ -430,28 +508,54 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 
 ### M03: The list of specs
 
-- [x] M03.TASK01: Build the list of specs (FR-09), Theme and the language of the labels, with their unit tests.
-- [x] M03.TASK02: Write `scripts/test-ui.sh` as section 4 says, with its project, its server, `CHECK`, the assertion of the policy after every check, and the first checks:
+#### M03 Tasks
+
+- M03.TASK01: Build the list of specs (FR-09), Theme and the language of the labels, with their unit tests.
+- M03.TASK02: Create the browser harness and its first navigation checks.
+
+  Write `scripts/test-ui.sh` as section 4 says, with its project, its server, `CHECK`, the assertion of the policy after every check, and the first checks:
   - the list, its filter and its order;
   - the empty project;
   - Theme kept after a reload.
-- [x] M03.TASK03: Measure the time of `/api/specs` on a synthetic project of 200 specs, and record it.
-- [x] M03.VAL01 (AC-11): `make test-ui` passes the checks of the list. Three specs appear, newest first:
+
+- M03.TASK03: Measure the time of `/api/specs` on a synthetic project of 200 specs, and record it.
+
+#### M03 Validations
+
+- M03.VAL01 (AC-11): Verify ordering, filtering and progress in the spec list.
+
+  `make test-ui` passes the checks of the list. Three specs appear, newest first:
   - the first shows `9 of 12` and an amber `CHANGES_REQUESTED`;
   - the second shows no count of a plan;
   - the third shows `unrecognized` with no zero.
 
   The filter leaves the matching row. Each row opens its spec, and the brand leads back with the filter as it was. The empty project names `faber spec new`. With the list sorted oldest first, the check of the order fails.
-- [x] M03.VAL02 (AC-10): `make test-ui` passes, with no breach of the policy and no request to another host after any check. With an image of another host added to the list, the assertion fails after the first check. With a `<style>` element added by the shell, it fails too.
-- [x] M03.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+
+- M03.VAL02 (AC-10): Check that the browser stays inside the local content policy.
+
+  `make test-ui` passes, with no breach of the policy and no request to another host after any check. With an image of another host added to the list, the assertion fails after the first check. With a `<style>` element added by the shell, it fails too.
+
+#### M03 Closure criteria
+
+- M03.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M04: One spec: the frame, the states, the Overview, Read and Sources
 
-- [x] M04.TASK01: Add the route files of a spec and the validated query of each view (decision 8), the notices for what does not exist, and the restoring of the focus. Draw the frame of section 1 at both widths, with the tabs as links.
-- [x] M04.TASK02: Add `states.ts`, the component that draws a state, and the one style of a selection. Add the unit test of contrast, which reads the tokens of `styles.css` and computes, in both themes:
+#### M04 Tasks
+
+- M04.TASK01: Validate spec routes and query selections.
+
+  Add the route files of a spec and the validated query of each view (decision 8), the notices for what does not exist, and the restoring of the focus. Draw the frame of section 1 at both widths, with the tabs as links.
+
+- M04.TASK02: Define state indicators and test contrast in both themes.
+
+  Add `states.ts`, the component that draws a state, and the one style of a selection. Add the unit test of contrast, which reads the tokens of `styles.css` and computes, in both themes:
   - the contrast of each ink against its own ground, the panel, the sunk ground and the selected ground;
   - the contrast of the ring of the focus against what surrounds it.
-- [x] M04.TASK03: Build:
+
+- M04.TASK03: Build the shared frame, overview, reader and source inspector.
+
+  Build:
   - the Overview (FR-11, FR-12);
   - Read, with its outline, its source and the way to a line through `data-line` (FR-14);
   - Sources and Theme (FR-24);
@@ -459,9 +563,20 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - reading again and a failed reading (FR-07, FR-28, decision 9).
 
   Add the unit tests of the sentence of the latest evaluation, of the lock rule, of the parts of the Overview and of the two notices of a failed reading.
-- [x] M04.TASK04: Give every label of this milestone its Brazilian Portuguese, and add the checks of the suite for this milestone's criteria at the sizes they name.
-- [x] M04.VAL01 (AC-12): `make test-ui` passes the checks of the start of the Overview and of Read: 180 px at most at 1366 × 768 and 200 px at most at 360 × 640, with a title of two lines. With 40 px added above the tabs, the check at 1366 × 768 fails and names the start.
-- [x] M04.VAL02 (AC-13): In the lab, on `2026-12/14-latest-stable-versions`, the Overview shows:
+
+- M04.TASK04: Translate the first views into Brazilian Portuguese.
+
+  Give every label of this milestone its Brazilian Portuguese, and add the checks of the suite for this milestone's criteria at the sizes they name.
+
+#### M04 Validations
+
+- M04.VAL01 (AC-12): Confirm that the top of each view leaves room for content.
+
+  `make test-ui` passes the checks of the start of the Overview and of Read: 180 px at most at 1366 × 768 and 200 px at most at 360 × 640, with a title of two lines. With 40 px added above the tabs, the check at 1366 × 768 fails and names the start.
+
+- M04.VAL02 (AC-13): Check the overview against a completed real plan.
+
+  In the lab, on `2026-12/14-latest-stable-versions`, the Overview shows:
   - the purpose with its line;
   - 21 criteria;
   - the counts of each milestone;
@@ -471,62 +586,108 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - four evidence entries.
 
   `make test-ui` passes the checks that each indicator and each part opens its view, and that Back returns to the Overview with the focus where it was. With the focus not restored, the check of the way back fails.
-- [x] M04.VAL03 (AC-14): `make test-ui` passes on the review of three evaluations:
+
+- M04.VAL03 (AC-14): Distinguish the latest completed evaluation from a pending draft.
+
+  `make test-ui` passes on the review of three evaluations:
   - the sentence is amber and names the second evaluation, its revision, two open findings and the failed criterion;
   - the two findings stand above the purpose;
   - the pending evaluation is grey with no verdict;
   - the approval colors only its row.
 
   With the latest completed evaluation taken from the first in `Summarize`, `TestSummarizeCountsAndTheLatestEvaluation` and the check fail.
-- [x] M04.VAL04 (AC-15): `make test-ui` passes:
+
+- M04.VAL04 (AC-15): Preserve selections through reload and browser history.
+
+  `make test-ui` passes:
   - the address of an item, opened in a new tab and after a reload, shows the same choice;
   - three choices are undone by three Backs and redone by three Forwards, each with the place and the focus of before;
   - an unknown item and an unknown spec each give their notice.
 
   With choices written by replacing the entry, the check of the three Backs fails.
-- [x] M04.VAL05 (AC-16): `make test-ui` passes the checks of Read:
+
+- M04.VAL05 (AC-16): Check the reading outline, source text and diagnostic links.
+
+  `make test-ui` passes the checks of Read:
   - the outline of the requirements leads to each heading;
   - the source equals the file;
   - a diagnostic leads to its line;
   - an absent research says so.
 
   In the lab, the requirements of `2026-12/15-visualize-engineering-records` show ten sections.
-- [x] M04.VAL06 (AC-23): `make test-ui` passes on the three specs: the locked tabs of each, the view each opens, the notice and the record it names, the address of a locked Plan, and no count of zero. With the lock of the Trace left out of the rule, its unit test and the check fail.
-- [x] M04.VAL07 (AC-25, AC-26): `make test-ui` passes the checks of Sources in both themes and at both widths, and of Theme with its three choices kept after a reload.
+
+- M04.VAL06 (AC-23): Verify which views are unavailable for incomplete records.
+
+  `make test-ui` passes on the three specs: the locked tabs of each, the view each opens, the notice and the record it names, the address of a locked Plan, and no count of zero. With the lock of the Trace left out of the rule, its unit test and the check fail.
+
+- M04.VAL07 (AC-25, AC-26): Check source information and labels in both languages and themes.
+
+  `make test-ui` passes the checks of Sources in both themes and at both widths, and of Theme with its three choices kept after a reload.
   - On the `pt-BR` project, every label of the frame, the Overview, Read and Sources is in Portuguese and every token is as written. On the `en` project, no label is in Portuguese.
   - `tsc` fails when a label is removed from `pt-BR`.
-- [x] M04.VAL08 (AC-09): `make test-ui` passes on the hostile record in Read, on the Overview and in Sources:
+
+- M04.VAL08 (AC-09): Render hostile document content without executing it.
+
+  `make test-ui` passes on the hostile record in Read, on the Overview and in Sources:
   - `window.ran` is undefined;
   - the three texts are shown as written;
   - the aligned table keeps its alignment;
   - no policy is breached.
 
   With the inert rendering of raw HTML removed in Go, the check fails on the text.
-- [x] M04.VAL09 (AC-21): The unit test of contrast passes, with 4.5 or more for every ink and 3 or more for the ring of the focus.
+
+- M04.VAL09 (AC-21): The unit test of contrast passes, with 4.5 or more for every ink and 3 or more for the ring of the focus.
   - With the light ink of amber set to `#c98a2b`, it fails and names amber on its ground.
   - The unit test of `states.ts` gives every token of FR-20 its tone, icon and word, and an unknown token its grey.
-- [x] M04.VAL10 (AC-33): `make test-ui` passes:
+
+- M04.VAL10 (AC-33): Keep the last successful reading during an outage and recover.
+
+  `make test-ui` passes:
   - with the server stopped and the focus given back, the item, the facts and the time stay, with the notice that names `faber ui`;
   - with a symbolic link under `specs/`, the notice gives the message of the inspection;
   - once it is removed, the notice goes.
 
   With the failed reading sent to the list, the check fails.
-- [x] M04.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+
+#### M04 Closure criteria
+
+- M04.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M05: The Plan at every width
 
-- [x] M05.TASK01: Lay the Plan out as section 1 says: one scroll for the page, and each column that holds the index or the detail sticky, with a scroll of its own only when it is taller than the room under the frame.
-- [x] M05.TASK02: Build the checklist (FR-16): one list in three sections with their counts, the filter with the count of each choice, and the final checks outside the count of the milestones. Build the detail of an item: its criteria with their latest results, its entries in record order, and the reason of a reopening in full.
-- [x] M05.TASK03: At 760 px and under, show the list, then the item as a screen of its own. It has Back, its place in the list, and Previous and Next within the filter by decision 8. The way back restores the place and the focus.
-- [x] M05.TASK04: Add the unit tests of the filter and of the waiting of a closure check, and the checks of the suite for this milestone's criteria, at 720 × 900 as well.
-- [x] M05.VAL01 (AC-17): `make test-ui` passes on the plan of 19 milestones:
+#### M05 Tasks
+
+- M05.TASK01: Lay out the milestone list and item details on desktop.
+
+  Lay the Plan out as section 1 says: one scroll for the page, and each column that holds the index or the detail sticky, with a scroll of its own only when it is taller than the room under the frame.
+
+- M05.TASK02: Build the grouped checklist and filtering controls.
+
+  Build the checklist (FR-16): one list in three sections with their counts, the filter with the count of each choice, and the final checks outside the count of the milestones. Build the detail of an item: its criteria with their latest results, its entries in record order, and the reason of a reopening in full.
+
+- M05.TASK03: Give small screens a separate item view with return navigation.
+
+  At 760 px and under, show the list, then the item as a screen of its own. It has Back, its place in the list, and Previous and Next within the filter by decision 8. The way back restores the place and the focus.
+
+- M05.TASK04: Test filtering and closure dependencies.
+
+  Add the unit tests of the filter and of the waiting of a closure check, and the checks of the suite for this milestone's criteria, at 720 × 900 as well.
+
+#### M05 Validations
+
+- M05.VAL01 (AC-17): Navigate and filter a plan with nineteen milestones.
+
+  `make test-ui` passes on the plan of 19 milestones:
   - three columns at 1440 × 900;
   - two at 1117 × 1279, with the selector;
   - the detail of the last closure check stays on the screen;
   - the sections show 9, 6 and 4.
 
   In the lab, at 1366 × 768 and 1117 × 1279, `M05.VAL03` of `2026-12/14-latest-stable-versions` shows its mark, three entries in order, the reason of the reopening in full, and its criterion with its latest result, with the page not scrolled. One action opens the trace. With the detail not sticky, the check of the last closure check fails.
-- [x] M05.VAL02 (AC-24): `make test-ui` passes at 360 × 640, 390 × 844 and 720 × 900:
+
+- M05.VAL02 (AC-24): Keep item selection and focus on narrow screens.
+
+  `make test-ui` passes at 360 × 640, 390 × 844 and 720 × 900:
   - the fifth item replaces the list and says its place;
   - Next and Previous move it;
   - Back returns to the list at the place it was left, with the focus on the fifth row;
@@ -534,126 +695,200 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
   - every control measures 44 by 44 px or more, and nothing scrolls sideways.
 
   With Next adding an entry to the history, the check of Back fails.
-- [x] M05.VAL03 (AC-08): `make test-ui` passes. With an open item chosen, `bin/faber plan record` marks it in the scratch project, and the control to read again is pressed:
+
+- M05.VAL03 (AC-08): Refresh the current item when its mark changes on disk.
+
+  `make test-ui` passes. With an open item chosen, `bin/faber plan record` marks it in the scratch project, and the control to read again is pressed:
   - the row shows the mark;
   - the counts change;
   - Sources shows the new digest;
   - the time moves.
 
   The milestone, the item, the filter and the server are the same. A focus of the window reads again too. With the control reading only the list, the check fails.
-- [x] M05.VAL04 (AC-12): `make test-ui` passes the checks of the start of the Plan at 1366 × 768 and at 360 × 640, with the checklist and the detail on the screen at 1366 × 768.
-- [x] M05.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+
+- M05.VAL04 (AC-12): Check the space available for plan content on desktop.
+
+  `make test-ui` passes the checks of the start of the Plan at 1366 × 768 and at 360 × 640, with the checklist and the detail on the screen at 1366 × 768.
+
+#### M05 Closure criteria
+
+- M05.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M06: The Trace, the Evidence and the Review at every width
 
-- [x] M06.TASK01: Build the Trace (FR-17): the list of criteria with its filter, and the chain of the chosen criterion in four steps. Each entry shows its action in words, its line and its phase, and the results stand apart.
-- [x] M06.TASK02: Build the Evidence (FR-18):
+#### M06 Tasks
+
+- M06.TASK01: Build the criterion trace and its validation branches.
+
+  Build the Trace (FR-17): the list of criteria with its filter, and the chain of the chosen criterion in four steps. Each entry shows its action in words, its line and its phase, and the results stand apart.
+
+- M06.TASK02: Build the evidence log, filters and entry detail.
+
+  Build the Evidence (FR-18):
   - the table in record order;
   - the two filters with their counts;
   - a choice for the entries outside the recorded form;
   - the chosen entry beside the table, with the items it names.
-- [x] M06.TASK03: Build the Review (FR-19):
+
+- M06.TASK03: Build review navigation, findings and criterion results.
+
+  Build the Review (FR-19):
   - the evaluations in record order, one shown at a time;
   - its findings in two groups, with their decisions;
   - the passage of a finding;
   - the results that are not a pass, and the passes behind their count.
-- [x] M06.TASK04: At 760 px and under, give the three views their two screens on the parts of M05. Add the unit tests of the chain, of the filters and of the groups of findings, and the checks of the suite for this milestone's criteria, at 720 × 900 as well.
-- [x] M06.VAL01 (AC-18): In the lab, on `AC-08` of `2026-12/14-latest-stable-versions`, the Trace shows:
+
+- M06.TASK04: Preserve selection between lists and details on small screens.
+
+  At 760 px and under, give the three views their two screens on the parts of M05. Add the unit tests of the chain, of the filters and of the groups of findings, and the checks of the suite for this milestone's criteria, at 720 × 900 as well.
+
+#### M06 Validations
+
+- M06.VAL01 (AC-18): Follow both validation branches for a shared criterion.
+
+  In the lab, on `AC-08` of `2026-12/14-latest-stable-versions`, the Trace shows:
   - two validations;
   - the reopening on `M05.VAL03` alone;
   - the action, line and phase of its three entries;
   - `PASS` with `CHANGES_REQUESTED` at `f0254f2`, in the step of the reviews.
 
   `make test-ui` passes the same checks on the synthetic spec, with no element that joins a result to an entry, and with the keyboard reaching each part in order. With the results drawn inside the entries, the check fails.
-- [x] M06.VAL02 (AC-19): `make test-ui` passes the checks of the filters at 1440 × 900 and 720 × 900:
+
+- M06.VAL02 (AC-19): Verify evidence filter counts, intersection and reset.
+
+  `make test-ui` passes the checks of the filters at 1440 × 900 and 720 × 900:
   - the counts of each filter add up to the rows;
   - a choice of each leaves their intersection;
   - clearing both restores the record order;
   - each item of the chosen entry opens in the Plan.
 
   With the entry outside the form left out of the counts, the check of the sums fails.
-- [x] M06.VAL03 (AC-20): In the lab at 1440 × 900, on `2026-12/15-visualize-engineering-records`:
+
+- M06.VAL03 (AC-20): Check finding density and earlier evaluation results.
+
+  In the lab at 1440 × 900, on `2026-12/15-visualize-engineering-records`:
   - the third evaluation lists sixteen findings in rows of 48 px or less;
   - the fourth shows five open and fourteen resolved, `AC-13: FAIL` with its explanation, and 22 passes behind their count;
   - an opened finding shows its passage as written.
 
   `make test-ui` passes the same checks on the synthetic review. With rows of two lines, the check of the height fails.
-- [x] M06.VAL04 (AC-24, AC-12): `make test-ui` passes the checks of the two screens of the three views at 360 × 640 and 390 × 844, and of the start of each view at both sizes.
-- [x] M06.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+
+- M06.VAL04 (AC-24, AC-12): Check the three new views and their detail screens on phones.
+
+  `make test-ui` passes the checks of the two screens of the three views at 360 × 640 and 390 × 844, and of the start of each view at both sizes.
+
+#### M06 Closure criteria
+
+- M06.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M07: The interface as a whole
 
-- [x] M07.TASK01: In the suite:
+#### M07 Tasks
+
+- M07.TASK01: Exercise all six views across themes, screen sizes and keyboard paths.
+
+  In the suite:
   - read every state of the spec that uses them all, in each view, in both themes;
   - choose the seven selections of AC-22;
   - walk the keyboard path of AC-27;
   - check the six views at 360 × 640, 390 × 844 and 720 × 900, with the focus after every choice;
   - check that nothing moves under reduced motion.
-- [x] M07.TASK02: Give every label its Brazilian Portuguese, and check the `pt-BR` project across the six views. Remove what M01 to M06 left unused, in Go and in `web/`.
-- [x] M07.VAL01 (AC-21): `make test-ui` passes:
+
+- M07.TASK02: Translate every label into Brazilian Portuguese and remove unused code.
+
+  Give every label its Brazilian Portuguese, and check the `pt-BR` project across the six views. Remove what M01 to M06 left unused, in Go and in `web/`.
+
+#### M07 Validations
+
+- M07.VAL01 (AC-21): Distinguish each state even when colors are removed.
+
+  `make test-ui` passes:
   - every state has its tone, icon and token in each view and in both themes;
   - `FAIL` and `DEFERRED` never share a tone;
   - with the colors removed by a style of the test, every state keeps its icon and its word.
 
   With `DEFERRED` set to red in `states.ts`, the check and the unit test fail.
-- [x] M07.VAL02 (AC-22): `make test-ui` passes:
+
+- M07.VAL02 (AC-22): Keep selections consistent and distinguish the active tab.
+
+  `make test-ui` passes:
   - the seven chosen elements have the same ground and ink;
   - the current tab has an underline and no ground;
   - no element has a colored border on one edge alone.
 
   With a border on the left of a chosen row, the check fails.
-- [x] M07.VAL03 (AC-27): `make test-ui` passes the keyboard path at 1366 × 768 and at 360 × 640, with the focus visible and inside the screen at every step. With the ring of the focus removed from the links, the check fails.
-- [x] M07.VAL04 (AC-24, AC-26, AC-12): `make test-ui` passes:
+
+- M07.VAL03 (AC-27): Keep keyboard focus visible at desktop and phone sizes.
+
+  `make test-ui` passes the keyboard path at 1366 × 768 and at 360 × 640, with the focus visible and inside the screen at every step. With the ring of the focus removed from the links, the check fails.
+
+- M07.VAL04 (AC-24, AC-26, AC-12): Check the six views across widths and languages.
+
+  `make test-ui` passes:
   - the six views are checked at both phone sizes and in a narrow desktop window;
   - every label of the six views is in Portuguese in the `pt-BR` project, and in English in the `en` one;
   - the start of each view is measured at 1366 × 768 and at 360 × 640.
-- [x] M07.VAL05 (AC-10): `make test-ui` passes with the assertion of the policy after every check of the six views. With a `<style>` element injected by one view, the check that follows that view fails.
-- [x] M07.VAL06 (AC-31): The size of `bin/faber` is measured again against 11,911,328 bytes, and stays within 2,000,000 more.
-- [x] M07.VAL07 (AC-32): Every validation of M03 to M07 has recorded its mutation and the check that failed. The list is complete: each of AC-08 to AC-27 names at least one.
-- [x] M07.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+
+- M07.VAL05 (AC-10): Catch a style that violates the browser policy.
+
+  `make test-ui` passes with the assertion of the policy after every check of the six views. With a `<style>` element injected by one view, the check that follows that view fails.
+
+- M07.VAL06 (AC-31): The size of `bin/faber` is measured again against 11,911,328 bytes, and stays within 2,000,000 more.
+- M07.VAL07 (AC-32): Verify a failing negative control for each interface criterion.
+
+  Every validation of M03 to M07 has recorded its mutation and the check that failed. The list is complete: each of AC-08 to AC-27 names at least one.
+
+#### M07 Closure criteria
+
+- M07.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ### M08: The living documentation
 
-- [x] M08.TASK01: Update the pages of section 3 and `README.md`:
+#### M08 Tasks
+
+- M08.TASK01: Document the UI command, build, release and architecture.
+
+  Update the pages of section 3 and `README.md`:
   - how to follow a spec in a browser;
   - the section `faber ui` of the reference;
   - the package and the flow in the architecture;
   - the job of the bundle, the SBOM and Node in the guide to releases;
   - Node in the build from source.
-- [x] M08.VAL01 (AC-06): `grep -rn 'preview render'` finds nothing outside ADR 0011 and ADR 0012 in `docs/`, `internal/templates/`, `.agents/`, `AGENTS.md`, `CONTRIBUTING.md`, `README.md` and `specs/README.md`.
+
+#### M08 Validations
+
+- M08.VAL01 (AC-06): Remove obsolete snapshot instructions and validate the updated links.
+
+  `grep -rn 'preview render'` finds nothing outside ADR 0011 and ADR 0012 in `docs/`, `internal/templates/`, `.agents/`, `AGENTS.md`, `CONTRIBUTING.md`, `README.md` and `specs/README.md`.
   - `make docs-check` passes.
   - `scripts/go-test-nonempty.sh TestDocsReferences -count=1 -run '^TestDocsReferences$' ./internal/contract` passes once the anchor `#faber-preview-render` is gone.
-- [x] M08.CLOSE01: `make ci-fast`, `make test-ui` and `make test-upgrade` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
+
+#### M08 Closure criteria
+
+- M08.CLOSE01: Pass the fast checks, browser suite and upgrade tests.
+
+  `make ci-fast`, `make test-ui` and `make test-upgrade` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
 ## 6. Final Integrated Validation
 
-- [x] `make ci-full` and `make test-ui` pass on the last commit of the branch, and every criterion of the requirements is checked against it, in the lab and in the suite.
-- [x] On the pull request, `Fast CI Gate (PR)`, `Harness upgrades` and `Interface in a browser` pass. With the owner's word, the ruleset of `main` requires `Interface in a browser` in place of `Snapshot in a browser`.
-- [x] An independent review of the diff is recorded in `review.md`, and `faber-docs` has checked the documentation against the merged behavior.
-- [x] The notes of release 0.4.3 describe the interface before that release is merged, with the owner's word.
+### Local
 
-## Evidence
+- FINAL01: Verify the final branch against every criterion.
 
-- 2026-12-15 · Completed M01.TASK01, M01.TASK02, M01.TASK03, M01.TASK04, M01.TASK05, M01.TASK06, M01.TASK07, M01.VAL01, M01.VAL02, M01.VAL03, M01.VAL04, M01.VAL05, M01.VAL06, M01.VAL07, M01.VAL08, M01.CLOSE01 · local · working-diff · go test ./internal/spec: TestReviewKeepsEachDecision, TestPurposeIsTheFirstParagraphOfTheSummary, TestFindingEndsBeforeTheNextHeading, TestSummarizeCountsAndTheLatestEvaluation and TestNoSpecIsNotABrokenProject pass; six mutations of internal/spec (the claim condition of a finding end, a heading of any level, a quoted purpose, the first evaluation as the latest, a plan counted when not valid, the purpose guard) each failed its test. scripts/go-test-nonempty.sh passed 1 test each for the three TestUI&#42; tests, TestEmbeddedPreview, TestShippedSkillOperations and TestAdvertisedOperations in ./internal/cli, the fifteen server, API and render tests plus TestAPIServesConcurrentReaders under -race in ./internal/ui, and TestHarnessPortableText and TestOwnManagedFilesAreTheShippedOnes in ./internal/contract. FuzzAPIRequest ran 30 s, 4.7 million executions, no failure; its allowed statuses were measured by widening the set one at a time (206 and 416 for a range, 307 for a path the mux cleans, 400 for the target &#42;), and TASK05 now names that set. Twelve mutations, each restored and compared with cmp, failed their test: cancellation ignored (the server did not stop), a Listen before the resolution (an unknown spec named the taken port), the host check off (IPv6 loopback answered 200), the listener on 0.0.0.0 (printed http://&#91;::&#93;:port/), navigation reaching /api/, a write with its error ignored and a write that needs to succeed (serving changed the project), the shipped skill naming faber preview render again, the list in discovery order, script-src with unsafe-inline, the default table alignment (a style attribute) and links rendered (an &lt;a&gt; tag). Two weak spots found by them were fixed first: the printed address comes from the listener, and the no-write test also compares a writable tree. Lab: a binary with a one-page bundle served a committed copy of the fixture, every answer 200, git status --porcelain empty, exit 0 on SIGTERM; for 2026-12/14-latest-stable-versions the API agrees with faber status --json on the state, digest, 21 criteria and 52 + 5 items of each record and gives the purpose at line 9. A binary built by go build from a copy of the files Git would commit refused faber ui with both ways to get the interface, exit 1, and faber status listed 10 specs. bin/faber preview render x exited 64. make ci-fast exited 0 (coverage 92.6%, self-check 6 passed), make test-upgrade exited 0 and compares the updated faber-preview skill with the shipped one, git diff --check is clean, and bin/faber adr check 0012 reports recognized.
+  `make ci-full` and `make test-ui` pass on the last commit of the branch, and every criterion of the requirements is checked against it, in the lab and in the suite.
 
-- 2026-12-15 · Completed M02.TASK01, M02.TASK02, M02.TASK03, M02.TASK04, M02.VAL01, M02.VAL02, M02.VAL03, M02.VAL04, M02.CLOSE01 · local · working-diff · Go 1.27.5, Node 26.15.0. make ci-fast exit 0 after the last edit (Go coverage 92.5%; web-check: vp check on 18 files, 22 tests, coverage 92/90/90.9/91.66 against 80). VAL01 in a clean worktree holding the exact tree (../.worktrees/faber/m02-clean): make build ran npm ci --ignore-scripts then vp build then go build; bin/faber ui --port 0 answered 200 for / (equal to the built index.html), /theme.js (text/javascript) and /favicon.svg (image/svg+xml), all no-cache; git status --porcelain was the same before and after; go list ./... gave 17 packages, none under web/; after make clean, dist/.gitkeep stayed and go build ./... passed; make web-dev on 5173 answered 200 for /api/project from bin/faber ui --port 3100; npm ls shows every plugin on vite@npm:@voidzero-dev/vite-plus-core@8.4.2000 and vitest 5.1.2. VAL02: TestAPIContract passes; a type error in routes/index.tsx, a failing assertion in app.test.tsx, labels.ts out of format and statements raised to 95 each made make web-check exit 2 and name the file (.work/tmp/m02-web-mutations.log); Project.name renamed to title made TestAPIContract fail, -update rewrote api.gen.ts, then vp check failed with TS2339 at src/routes/&#95;&#95;root.tsx:20 (.work/tmp/m02-rename.log). VAL03: go test ./internal/versions passes (Node index recorded with v27.0.0-alpha.0.3.0 at its top gives 26.15.0, a security release counts at once); react written ^19.3.1 made make ci-fast fail naming web/package.json:8 react; the vitest override at 5.1.1 failed naming vitest follows vite-plus; the row of react removed failed naming web/package.json:8 19.3.1; scheduler resolved from another host failed naming scheduler@0.28.0; make versions-check exit 0: Node and the 17 rows of web/package.json, three following vite-plus 1.10.0, 9 packages carried in the bundle, 53 current, 0 advisories. VAL04: bin/faber 12,247,200 bytes against 11,911,328 for git archive 164d559 built with make build, +335,872. CLOSE01: make release-check exit 0; make release-snapshot exit 0 wrote four archive SBOMs and faber-0.4.3-snapshot-interface.sbom.json, all five in the checksums, the interface one names react and 18 other packages and no development one (it names @types/react and csstype, marked devOptional); the snapshot binary serves / with 200; a build with -tags release fails without dist/app/index.html; make test-ui exit 0, and a wrong sheet, a wrong brand, another project and an inline style each failed it (.work/tmp/m02-ui-mutations.log); make test-upgrade exit 0; git diff --check clean.
+### CI
 
-- 2026-12-15 · Reopened M02.VAL03, M02.CLOSE01 · local · working-diff · The previous line miscounts the packages carried in the bundle: make versions-check lists 11, not 9. M02.CLOSE01 reopens with it.
+- FINAL02: Confirm the pull request checks and the authorized ruleset change.
 
-- 2026-12-15 · Completed M02.VAL03, M02.CLOSE01 · local · working-diff · make versions-check exit 0 (.work/tmp/m02-versions-check.log): Node and the 17 rows of web/package.json, three following vite-plus 1.10.0, 11 packages carried in the bundle (@tanstack/history, query-core, react-store, router-core, store, cookie-es, isbot, scheduler, seroval, seroval-plugins, use-sync-external-store), 53 current, 0 advisories. The four mutations and the checks of CLOSE01 in the line before the previous one stand: no file changed since.
+  On the pull request, `Fast CI Gate (PR)`, `Harness upgrades` and `Interface in a browser` pass. With the owner's word, the ruleset of `main` requires `Interface in a browser` in place of `Snapshot in a browser`.
 
-- 2026-12-15 · Completed M03.TASK01, M03.TASK02, M03.TASK03, M03.VAL01, M03.VAL02, M03.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.5%; web: 69 tests, coverage 95.48/89.1/92.59/95.38); make test-ui exit 0, 5 checks (served, list, filter, empty&#95;project, theme) with the policy asserted after each: nothing refused, every resource from the origin of the page, no error; no faber server left listening after a full run or a refused CHECK name. The list reads the specs newest first as the server gives them, with 9 of 12 and an amber CHANGES&#95;REQUESTED, no count for requirements alone, unrecognized and no zero for the legacy spec; Theme keeps Dark after a reload; labels in en and pt-BR (labels.test.ts: same keys, every Portuguese label translated). Mutations, each run with CHECK and restored byte for byte (.work/tmp/m03-mutations&#42;.log): the list reversed failed list (newest first); CHANGES&#95;REQUESTED grey failed list (amber); a count without a recognized plan failed list (no count); the filter reading the ID alone failed filter (matching row); the brand without the filter failed filter (filter as it was); the empty project without faber spec new failed empty&#95;project; Theme not stored failed theme (kept after a reload); an image of example.com in the list and a &lt;style&gt; element in the shell each failed served with The policy refused part of the page. TASK03: /api/specs on 200 synthetic specs (112,503 bytes) answers in 0.040 s median over 11 readings (min 0.037, max 0.042), one spec in 0.007 s (.work/tmp/m03-measure.log). git diff --check clean.
+### Review
 
-- 2026-12-15 · Completed M04.TASK01, M04.TASK02, M04.TASK03, M04.TASK04, M04.VAL01, M04.VAL02, M04.VAL03, M04.VAL04, M04.VAL05, M04.VAL06, M04.VAL07, M04.VAL08, M04.VAL09, M04.VAL10, M04.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.5%; web: 110 tests, coverage 95.35/87.54/94.38/95.1, with the unit tests of contrast, of one spec through the router, of the queries, of the facts and of the plural labels); make test-ui exit 0, 15 checks with the policy asserted after each (served, list, filter, empty&#95;project, theme, start, overview, standing, addresses, read&#95;record, locks, sources, language, hostile, outage). The suite reads a project in en with five synthetic specs (the busy spec with a title of two lines on a phone, requirements alone, a plan without its marker beside a recognized review, a hostile record with an aligned table, no recognized record) and one in pt-BR. Each validation failed under its mutation, restored byte for byte (.work/tmp/m04-mutations.log): VAL01, 40 px above the tabs, the start at 206 px, more than 180; VAL02, focus not restored, Back returns without the focus on line-indicator-criteria; VAL03, the latest evaluation taken from the first in Summarize, TestSummarizeCountsAndTheLatestEvaluation and the standing check fail; VAL04, choices that replace the entry, Back does not undo the choice; VAL05, the source without its line ends, not the file; VAL06, the Trace not locked by the plan, facts.test and the locks check fail; VAL07, a pt-BR label removed fails tsc with TS2741, a title written in English fails the language check on pt-BR, Sources without the digest fails; VAL08, raw HTML left to goldmark, the three texts are not on the page; VAL09, the light amber ink at #c98a2b, amber-ink on amber-ground in light 2.58; VAL10, a failed reading sent to the list, no notice in the view. In the lab (.work/tmp/ui-lab): the view starts at 166 px at 1366 x 768 and at 87 px at 360 x 640 with a title of two lines; the Overview of 2026-12/14-latest-stable-versions shows the purpose at requirements.md L9, 21 criteria, seven milestones with their counts and reopenings, the final checks 5 of 5 apart, three records, three evaluations with their own verdict and revision (f0254f2, 4a1663d, 69872f5) and the entries of lines 275, 273, 271 and 269; the requirements of 2026-12/15-visualize-engineering-records show ten sections in the outline. git diff --check clean.
+- FINAL03: Verify the independent review and post-merge documentation.
 
-- 2026-12-15 · Completed M05.TASK01, M05.TASK02, M05.TASK03, M05.TASK04, M05.VAL01, M05.VAL02, M05.VAL03, M05.VAL04, M05.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.5%; web: 138 tests, coverage 95.77/87.7/95/95.63, with the unit tests of the checklist (state, waiting of a closure check, filter, groups, entries, latest result, place), of code spans and of the Plan through the router); make test-ui exit 0, 19 checks with the policy asserted after each (the 15 of M04, then dense, phone&#95;item, read&#95;again, plan&#95;start), the language check on two items of the Plan in en and pt-BR. The suite adds a dense plan of 19 milestones whose M07 has 9 tasks, 6 validations and 4 closure checks, with a review. Each validation failed under its mutation, restored byte for byte (.work/tmp/m05-mutations.log, .work/tmp/m05-mutations-filter.log): VAL01, the detail not sticky, the detail of M07.CLOSE04 leaves the screen; the reopening clamped, the check at 1366 x 768 fails; the toggle of an entry by its count of characters, the unit test of the toggle fails; VAL02, Next adding an entry, Back does not return to the list; Previous and Next outside the filter, the place 1 is not said; Next alone outside the filter, Next does not skip M07.TASK06; VAL03, the control reading only the list, the row does not show the mark; the focus listener removed, the focus does not read again; VAL04, the detail under the checklist, the checklist and the detail are not on the screen; TASK04, a closure check that never waits, checklist.test fails; a code span keeping its spaces, inline.test fails. In the lab (.work/tmp/m05-lab-val03.json): at 1366 x 768 and 1117 x 1279, with the page not scrolled, M05.VAL03 of 2026-12/14-latest-stable-versions shows its mark, AC-08 with PASS at 69872f5, its entries of lines 251, 263 and 265 in order on the screen and the reopening whole; one action opens /trace?ac=AC-08. git diff --check clean.
+  An independent review of the diff is recorded in `review.md`, and `faber-docs` has checked the documentation against the merged behavior.
 
-- 2026-12-15 · Completed M06.TASK01, M06.TASK02, M06.TASK03, M06.TASK04, M06.VAL01, M06.VAL02, M06.VAL03, M06.VAL04, M06.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.6%; web: 170 tests, coverage 96.38/89.98/95.17/96.23, with the unit tests of the chain, of the two filters with their faceted counts, of the two groups of findings and of the three views through the router); make test-ui exit 0, 24 checks in 44 s with the policy asserted after each (the 19 of M05, then trace&#95;chain, evidence&#95;filters, review&#95;groups, views&#95;on&#95;a&#95;phone, views&#95;start), and the language check on the three views in en and pt-BR. Drift from the plan: FR-18 keeps an entry outside the form that faber plan record writes, so internal/spec now keeps it whole under no action, phase or revision; and AC-20 counts five open and fourteen resolved, so the Review groups the findings as open and resolved, a PARTIAL or OPEN decision staying with its open finding, and the Overview counts resolutions too. The suite adds 2026-12/10-evening-waitlist after the shapes of the two real specs. Lab at 1440 × 900: AC-08 of 2026-12/14-latest-stable-versions shows M04.VAL03 and M05.VAL03, the reopening on M05.VAL03 alone, its entries 251, 263 and 265 each with its action, line and phase, PASS with CHANGES&#95;REQUESTED at f0254f2 in the step of the reviews, no element joining a result to an entry, and the keyboard going criterion, validations, entries, results; 2026-12/15-visualize-engineering-records shows the 16 findings of evaluation 3 in rows of 44 px, 5 open and 14 resolved at evaluation 4, AC-13: FAIL with its explanation whole, Show the 22 that pass, and the passage of REV-024 as the record wrote it. Each validation failed under its mutation, restored byte for byte (.work/tmp/m06-mutations.log, .work/tmp/m06-mutations-first.log): VAL01, the results drawn inside the entries and a result the keyboard reaches first; VAL02, the entry outside the form left out of the counts, the phase ignored once an action is chosen, and an item opening the wrong milestone; VAL03, rows of two lines, every decision counted as resolved, the explanation cut to one line, and the passes shown before they are asked for; VAL04, the table kept beside an entry on a phone, the other findings kept beside the open one, and the Review starting 326 px down. git diff --check clean.
+### Release
 
-- 2026-12-15 · Completed M07.TASK01, M07.TASK02, M07.VAL01, M07.VAL02, M07.VAL03, M07.VAL04, M07.VAL05, M07.VAL06, M07.VAL07, M07.CLOSE01 · local · working-diff · make ci-fast exit 0 (Go coverage 92.6%; web: 177 tests, coverage 96.51/90.01/95.48/96.35); make test-ui exit 0, 29 checks with the policy asserted after each and now on every page a check leaves too: the 24 of M06, with views&#95;on&#95;a&#95;phone renamed detail&#95;screens and widened to the Plan and to 720 x 900 with the focus on the way back after each choice, then every&#95;state&#95;marks, one&#95;selection, keyboard&#95;path, six&#95;views and still. The suite adds 2026-12/09-every-state, whose plan and review use every state of FR-20. TASK01 found and fixed: the Overview tab stayed current under every view (now exact); the milestones opened past the right edge at 360 px (now an anchored area that stays on the screen and scrolls); the ring of the focus was cut at the edges of the two bars (now drawn inside them) and a control reached by Tab could sit under the bar of the views (scroll padding); a recognized record said its state by its icon alone (now in words for a screen reader); the line of a result measured 21 px wide; the list marks the spec the reader comes back from. TASK02: every label has its pt-BR (labels.test: same keys, each translated); removed the label chooseEvaluation, recordOf, the traceFilters constant and its type, eight exports nothing imports, and RequirePrepared with its test, unused since the snapshot left in M01 (deadcode finds nothing else outside internal/versions, whose checks run as tests by design); architecture.md cites TestCleanGuardsOnlyTheDeletion in its place. Each validation failed under its mutation, restored byte for byte (.work/tmp/m07-mutations.log): VAL01, DEFERRED red fails every&#95;state&#95;marks (DEFERRED is red with circle-x) and states.test, and an item state without its word fails the reading without colors; VAL02, a stripe on the left of a chosen row and the Overview tab current under every view; VAL03, the ring taken from the links, the ring drawn outside the bars, the milestones placed as before, and each scroll padding removed; VAL04, the focus left on the list after a choice, the line of a result under 44 px, and a text written in the Trace in place of a label; VAL05, a style element put in by the Evidence fails at the next page with The policy refused part of the Evidence; NFR-09, the brand moving on its own fails still. VAL06: bin/faber 12,394,656 bytes, 483,328 over 11,911,328, within 2,000,000. VAL07: each of AC-08 to AC-27 names a mutation that failed its check: AC-08 M05.VAL03; AC-09 M04.VAL08; AC-10 M03.VAL02 and M07.VAL05; AC-11 M03.VAL01; AC-12 M04.VAL01, M05.VAL04 and M06.VAL04; AC-13 M04.VAL02; AC-14 M04.VAL03; AC-15 M04.VAL04; AC-16 M04.VAL05; AC-17 M05.VAL01; AC-18 M06.VAL01; AC-19 M06.VAL02; AC-20 M06.VAL03; AC-21 M04.VAL09 and M07.VAL01; AC-22 M07.VAL02; AC-23 M04.VAL06; AC-24 M05.VAL02, M06.VAL04 and M07.VAL04; AC-25 the Theme of M03 and M04.VAL07; AC-26 M04.VAL07 and M07.VAL04; AC-27 M07.VAL03. git diff --check clean.
-
-- 2026-12-15 · Completed M08.TASK01, M08.VAL01, M08.CLOSE01 · local · working-diff · The reference of the CLI gains a section faber ui (the address, the seven addresses of the views with their queries, Sources, the labels, the refusals with their exit codes 1 and 64 and their HTTP statuses 403 and 405, measured on bin/faber), drops faber preview render from the table of commands, its section and the table of JSON fields, and faber preview check defines a preview as a mockup. The lifecycle, the skills, the manifest, the workspace and README.md lead to faber ui; the architecture gains the package internal/ui, the arrow ui to spec, a section on the interface with its flow in Mermaid, and TestAPIContract among the claims; the guide to releases gains the SBOM of the interface, the release tag, the job interface and Node for the local targets, and names Interface in a browser; the installation builds with Go, Node and Make, and says what go build and go install lack. The shipped specs/README.md still said the skill reads an offline snapshot: it and its copy name faber ui, and bin/faber update moved its digest in .faber.json. In the portal, the sequence of the interface, the import map and the pair of the release pipeline read at 1440 px. VAL01: grep -rn &#39;preview render&#39; over docs/, internal/templates/, .agents/, AGENTS.md, CONTRIBUTING.md, README.md and specs/README.md finds nothing outside ADR 0011 and ADR 0012 (exit 1); make docs-check exit 0 (TestDocsReferences: 44 files, 385 links, 175 anchors, 105 cited tests); TestOwnManagedFilesAreTheShippedOnes and TestHarnessPortableText pass. CLOSE01: make ci-fast exit 0 (Go coverage 92.6%, web 177 tests), make test-ui exit 0 (29 checks), make test-upgrade exit 0, git diff --check clean.
-
-- 2026-12-16 · Final validation · local · 594aa17 · make ci-full exit 0 (Go coverage 92.6%; web 186 tests, statements 97.01%; govulncheck clean; the harness upgrades pass) and make test-ui exit 0 (29 checks) on 594aa17, the last commit that changes code; the commits after it change review.md and plan.md alone. git diff --check main..HEAD is clean and bin/faber is 12,402,848 bytes, 491,520 over main. Six evaluations in review.md trace AC-01 to AC-33; the last, APPROVED at 594aa17, gives 32 PASS and AC-32 DEFERRED to the pull request. REV-001 to REV-018 are resolved, each with a test that fails without its fix, except REV-014: two local commits dropped the executable bit of scripts/test-ui.sh, and rewriting them would orphan the revisions that four evaluations cite. faber-docs checked docs/ and README.md against the behavior: docs/reference/cli.md now says how a page reads again and what a failed reading keeps, the section reads well on the portal at 1440 px, and make docs-check exits 0.
-- 2026-12-16 · Final validation · ci · e802c6c · Pull request 39, run 49721452996: `Fast CI Gate (PR)`, `Harness upgrades` and `Interface in a browser` pass, the last in the Chrome of the runner. Its first two runs at f3acded failed the second Back of `addresses`: the router keeps the place of an entry only after it has seen the page scroll, and the key came before the next frame. 44e7ab3 makes a wait that fails say what the page showed (the focus was right and the place 0, not 40); e802c6c lets a frame pass between the scroll and the key, as a person's scroll does, and the check passes even when the choice follows that frame at once, and fails as on the runner without it. `make test-ui` passes 29 checks locally at e802c6c. The ruleset of main now requires `Fast CI Gate (PR)` and `Interface in a browser`, and nothing else in it changed.
-- 2026-12-16 · Final validation · release · be5e373 · After pull request 39, the generated notes of release 0.4.3 (pull request 36) listed 65 entries, among them a command this spec removed and every fix of its review. They were rewritten by hand in the body of the pull request, from which the release takes its notes, and in the 0.4.3 section of CHANGELOG.md: the interface of faber ui leads, faber-preview reads a spec in it, and only fixes of released behavior remain. The owner approved them before the merge. Release v0.4.3 (run 49787840079) carries those notes, its checksums verify with cosign against release.yml, and its archives hold THIRD_PARTY_NOTICES.
+- FINAL04: The notes of release 0.4.3 describe the interface before that release is merged, with the owner's word.
