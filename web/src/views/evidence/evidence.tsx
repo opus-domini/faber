@@ -23,14 +23,14 @@ export function Evidence() {
   if (locks(spec).evidence) {
     return <Locked title={l.evidence} />;
   }
-  const { selected, opened } = selectEvidence(spec, search);
+  const { selected, opened, filtered } = selectEvidence(spec, search);
   const { entry } = selected;
   const chosen = { ...selected, params };
   return (
     <View title={l.evidence}>
       {search.entry && !entry && (
         <Notice data="missing">
-          <Phrase label={l.noEntry} values={{ id: search.entry }} />
+          <Phrase label={filtered ? l.entryFiltered : l.noEntry} values={{ id: search.entry }} />
         </Notice>
       )}
       <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 trio:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

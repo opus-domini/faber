@@ -279,7 +279,7 @@ func TestAPIAgreesWithStatus(t *testing.T) {
 			}
 			for j, item := range append(got.Items, got.Final...) {
 				w := append(want.Items, want.Final...)[j]
-				if item.ID != w.ID || item.Line != w.Line || item.Checked != w.Checked || item.Text != w.Text {
+				if item.ID != w.ID || item.Line != w.Line || item.Checked == nil || *item.Checked != w.Checked || item.Phase != w.Phase || item.Text != w.Text {
 					t.Errorf("%s item %d: %+v, status %+v", e.ID, j, item, w)
 				}
 			}

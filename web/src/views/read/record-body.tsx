@@ -32,7 +32,7 @@ export function RecordBody({
   position: ReturnType<typeof useRecordPosition>;
 }) {
   const l = useLabels();
-  useRecordLinks(body, source, document.html);
+  useRecordLinks(body, source, document.html, document.kind);
   return (
     <section
       className="min-w-0 overflow-clip rounded-panel border border-line bg-panel"

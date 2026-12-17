@@ -68,7 +68,12 @@ export function FindingDetail({
                 {l.finding}
               </h5>
               <span className="ml-auto">
-                <LineLink params={params} record="review" line={finding.line} />
+                <LineLink
+                  id={`review-finding-source-${finding.line}`}
+                  params={params}
+                  record="review"
+                  line={finding.line}
+                />
               </span>
             </div>
             <RecordContent
@@ -129,12 +134,22 @@ function DecisionPart({
         </h5>
         <Status token={decision.status} />
         <span className="ml-auto">
-          <LineLink params={params} record="review" line={decision.line} />
+          <LineLink
+            id={`review-decision-source-${decision.line}`}
+            params={params}
+            record="review"
+            line={decision.line}
+          />
         </span>
       </div>
       {decision.text && (
         <p className="max-w-measure text-sm/record break-words" data-written="">
-          <Proof text={decision.text} sources={decision.sources} params={params} />
+          <Proof
+            origin={`decision-${decision.line}`}
+            text={decision.text}
+            sources={decision.sources}
+            params={params}
+          />
         </p>
       )}
     </section>

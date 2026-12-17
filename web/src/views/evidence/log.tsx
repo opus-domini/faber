@@ -102,8 +102,15 @@ function Row({
       <span className="flex desk:pr-3">
         <Status token={event.action} />
       </span>
-      <span className="text-xs whitespace-nowrap desk:pr-3">
-        <code translate="no">{event.corrects || (ids.length === 1 ? ids[0] : event.group)}</code>
+      <span className="min-w-0 text-xs break-words desk:pr-3">
+        <code translate="no">
+          {event.corrects ||
+            (ids.length === 1
+              ? ids[0]
+              : event.milestones.length
+                ? count(l, "milestones", event.milestones.length)
+                : event.group)}
+        </code>
         {ids.length > 1 && <span className="text-muted"> · {count(l, "items", ids.length)}</span>}
       </span>
       <span className="flex desk:pr-3">

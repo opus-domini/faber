@@ -24,8 +24,7 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
   const related = spec.records.execution.events.filter(
     (event) => event.id === entry.corrects || event.corrects === entry.id,
   );
-  const group = entry.group === "FINAL" ? "final" : entry.group;
-  const milestone = plan.milestones.find((m) => m.id === group);
+  const groups = entry.milestones.length ? entry.milestones : [entry.group];
   const heading: Record<string, string> = {
     Archived: l.archiveNotice,
     Reopened: l.reopenReason,
@@ -68,6 +67,7 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
             {related.map((event) => (
               <Link
                 key={event.id}
+                id={`evidence-related-${entry.id}-${event.id}`}
                 to="/specs/$month/$day/evidence"
                 params={params}
                 search={{ entry: event.id }}
@@ -90,6 +90,7 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
                       return raised ? (
                         <Link
                           key={id}
+                          id={`evidence-finding-${entry.id}-${id}`}
                           to="/specs/$month/$day/review"
                           params={params}
                           search={{ rv: raised.id, finding: id }}
@@ -135,21 +136,31 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
               aside={entry.ids.length > 0 ? entry.ids.length : undefined}
             />
             {entry.ids.length === 0 ? (
-              <Link
-                to="/specs/$month/$day/plan"
-                params={params}
-                search={{ m: group }}
-                className="text-sm text-accent hover:underline"
-                data-event-group={entry.group}
-              >
-                {milestone ? (
-                  <span data-written="">
-                    {milestone.id} · {milestone.text}
-                  </span>
-                ) : (
-                  l.finalChecks
-                )}
-              </Link>
+              <ul className="space-y-1">
+                {groups.map((group) => {
+                  const milestone = plan.milestones.find((m) => m.id === group);
+                  return (
+                    <li key={group}>
+                      <Link
+                        id={`evidence-group-${entry.id}-${group}`}
+                        to="/specs/$month/$day/plan"
+                        params={params}
+                        search={{ m: group === "FINAL" ? "final" : group }}
+                        className="text-sm text-accent hover:underline"
+                        data-event-group={group}
+                      >
+                        {milestone ? (
+                          <span data-written="">
+                            {milestone.id} · {milestone.text}
+                          </span>
+                        ) : (
+                          l.finalChecks
+                        )}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
             ) : (
               <ul className="flex flex-wrap gap-1.5" data-entry-items="">
                 {entry.ids.map((id) => {
@@ -205,6 +216,7 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
                       )}
                       resetScroll={false}
                       className="-mx-2 flex min-h-target items-start gap-2 rounded-control px-2 py-1.5 text-sm text-ink hover:bg-hover desk:min-h-9"
+                      id={`evidence-earlier-${entry.id}-${event.id}`}
                       data-earlier-entry={event.line}
                     >
                       <span className="flex shrink-0">

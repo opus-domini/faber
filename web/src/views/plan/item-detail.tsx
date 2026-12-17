@@ -12,7 +12,7 @@ import { BackRow, useScreen } from "../../navigation/screen";
 import { planAt } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
-import { CriterionChip, StateChip, Status } from "../../spec/marks";
+import { CriterionChip, Phase, StateChip, Status } from "../../spec/marks";
 import { ItemContent } from "../../spec/record-content";
 import { Timeline } from "../../spec/timeline";
 import type { Chosen } from "./selection";
@@ -40,14 +40,14 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
     void router.navigate({
       to: "/specs/$month/$day/plan",
       params,
-      search: planAt({ m: search.m, item: undefined, filter: search.filter }),
+      search: planAt({ m: milestone, item: undefined, filter: search.filter }),
     });
   const step = (id: string | undefined, label: string, which: "previous" | "next") =>
     id ? (
       <Link
         to="/specs/$month/$day/plan"
         params={params}
-        search={planAt({ m: search.m, item: id, filter: search.filter })}
+        search={planAt({ m: milestone, item: id, filter: search.filter })}
         state={{ fromList: fromList === true }}
         replace
         id={`plan-${which}`}
@@ -87,6 +87,12 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
               label={milestone === "final" ? l.finalChecks : l[`kind${kindOf(item.id)}`]}
               values={{ milestone: <span translate="no">{milestone}</span> }}
             />
+            {item.phase && (
+              <>
+                {" "}
+                <Phase phase={item.phase} />
+              </>
+            )}
           </>
         }
         id="plan-detail"

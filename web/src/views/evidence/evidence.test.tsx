@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { copy, goldens } from "../../testing/test-goldens";
 import { at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
@@ -8,6 +8,17 @@ afterEach(cleanup);
 describe("the Evidence", () => {
   const counts = (by: string) =>
     [...document.querySelectorAll(`[data-segments=${by}] a`)].map((a) => a.textContent);
+
+  it("restores the exact earlier entry link on Back", async () => {
+    const { app } = openSpec(at(goldens.expire, "/evidence?entry=EV-003"), goldens.expire);
+    await drawn();
+    const link = one('[data-earlier-entry="33"]');
+    link.focus();
+    fireEvent.click(link);
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ entry: "EV-002" }));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.activeElement).toBe(one('[data-earlier-entry="33"]')));
+  });
 
   it("links to the evaluation that raised a finding even after resolution", async () => {
     const spec = copy(goldens.expire);
@@ -60,7 +71,7 @@ describe("the Evidence", () => {
   it("keeps the chosen entry under a filter that keeps it, and opens the latest one kept otherwise", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence?entry=EV-002"), goldens.expire);
     await drawn();
-    // L46 is a local reopening: the local phase keeps it, ci leaves it out.
+    // L33 is a local reopening: the local phase keeps it, ci leaves it out.
     expect(one('[data-phase="local"]').getAttribute("href")).toContain("entry=EV-002");
     expect(one('[data-phase="ci"]').getAttribute("href")).not.toContain("entry=");
     fireEvent.click(one('[data-phase="ci"]'));
@@ -85,6 +96,24 @@ describe("the Evidence", () => {
     await drawn();
     expect(counts("phase")).toEqual(["All5", "Local5"]);
     expect(document.querySelector("[data-segments=action]")).toBeNull();
+  });
+
+  it("explains an entry outside the requested phase and shows only matching evidence", async () => {
+    openSpec(at(goldens.expire, "/evidence?phase=ci&entry=EV-001"), goldens.expire);
+    await drawn();
+    expect(document.body.textContent).toContain("Entry EV-001 is outside the selected filters.");
+    expect(text("[data-entry-whole]")).toBe("TestSweepReleases passed on CI");
+  });
+
+  it("links a shared observation to each milestone without implying a final check", async () => {
+    const spec = copy(goldens.expire);
+    const observation = spec.records.execution.events.find((e) => e.id === "EV-005")!;
+    observation.group = "M01";
+    observation.milestones = ["M01", "M02"];
+    openSpec(at(spec, "/evidence?entry=EV-005"), spec);
+    await drawn();
+    expect(ids("[data-event-group]", "data-event-group")).toEqual(["M01", "M02"]);
+    expect(one('[data-event-group="M02"]').getAttribute("href")).toContain("/plan?m=M02");
   });
 
   it("filters observations by action", async () => {

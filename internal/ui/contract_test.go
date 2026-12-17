@@ -97,6 +97,9 @@ func tsType(typ reflect.Type, queue *[]reflect.Type) string {
 	if name, ok := map[reflect.Kind]string{reflect.String: "string", reflect.Int: "number", reflect.Bool: "boolean"}[typ.Kind()]; ok {
 		return name
 	}
+	if typ.Kind() == reflect.Pointer {
+		return tsType(typ.Elem(), queue) + " | null"
+	}
 	if typ.Kind() == reflect.Slice {
 		return tsType(typ.Elem(), queue) + "[]"
 	}

@@ -16,7 +16,7 @@ import {
 import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
-import { CriterionChip, ReopenedChip, StateIcon } from "../../spec/marks";
+import { CriterionChip, Phase, ReopenedChip, StateIcon } from "../../spec/marks";
 import { final, type Chosen } from "./selection";
 
 const groupWords: Record<Kind, keyof Labels> = {
@@ -73,7 +73,7 @@ export function Checklist({
                 to="/specs/$month/$day/plan"
                 params={chosen.params}
                 search={planAt({
-                  m: search.m,
+                  m: milestone,
                   item: search.item,
                   filter: filter === "all" ? undefined : filter,
                 })}
@@ -158,6 +158,7 @@ function Row({
       <div className="min-w-0 flex-1">
         <span className="flex flex-wrap items-center gap-1.5">
           <code className="text-xs font-semibold">{row.id}</code>
+          {row.phase && <Phase phase={row.phase} />}
           {row.criteria.map((id) => (
             <CriterionChip key={id} id={id} />
           ))}
@@ -178,7 +179,7 @@ function Row({
     <Link
       to="/specs/$month/$day/plan"
       params={chosen.params}
-      search={planAt({ m: chosen.search.m, item: row.id, filter: chosen.search.filter })}
+      search={planAt({ m: chosen.milestone, item: row.id, filter: chosen.search.filter })}
       state={{ fromList: true }}
       resetScroll={false}
       id={`plan-item-${row.id}`}

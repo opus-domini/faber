@@ -51,7 +51,12 @@ export function CheckCard({
             </Link>
             <StateChip state={state} />
           </span>
-          <LineLink params={params} record="plan" line={item.line} />
+          <LineLink
+            id={`trace-declaration-${item.id}`}
+            params={params}
+            record="plan"
+            line={item.line}
+          />
         </div>
         <p className="text-xs break-words text-muted">
           <code>{milestone}</code> ·{" "}
@@ -130,7 +135,12 @@ export function JudgementCard({
         <div className={clamp.className} ref={clamp.ref}>
           {result.text && (
             <p className="text-sm break-words" data-written="">
-              <Proof text={result.text} sources={result.sources} params={params} />
+              <Proof
+                origin={`trace-${result.line}`}
+                text={result.text}
+                sources={result.sources}
+                params={params}
+              />
             </p>
           )}
           <ItemContent details={details} className="mt-1" />

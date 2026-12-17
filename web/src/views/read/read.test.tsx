@@ -11,9 +11,15 @@ describe("Read", () => {
     await drawn();
     const link = one('table [data-record-link="#eval-002"] a');
     expect(link.getAttribute("href")).toContain("/read/review?line=57");
+    link.focus();
     fireEvent.click(link);
     await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 57 }));
     await waitFor(() => expect(text('[data-rendered-of="review"] [data-chosen]')).toBe("EVAL-002"));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(app.router.state.location.search).toEqual({}));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(one('table [data-record-link="#eval-002"] a')),
+    );
   });
 
   it("takes a checked item back to its exact declaration in the plan", async () => {
@@ -21,11 +27,16 @@ describe("Read", () => {
     await drawn();
     const link = one('[data-record-link="plan.md#m01-validations"] a');
     expect(link.textContent).toBe("M01.VAL01");
+    link.focus();
     fireEvent.click(link);
     await waitFor(() => expect(app.router.state.location.pathname).toContain("/read/plan"));
     expect(app.router.state.location.search).toEqual({
       line: goldens.expire.records.plan.items.find((i) => i.id === "M01.VAL01")!.line,
     });
+    act(() => app.router.history.back());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(one('[data-record-link="plan.md#m01-validations"] a')),
+    );
   });
 
   it("outlines the sections of a record, each leading to its heading", async () => {

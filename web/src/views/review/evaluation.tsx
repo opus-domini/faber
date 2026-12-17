@@ -94,7 +94,7 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
           )}
         </div>
         <Findings chosen={chosen} />
-        <Criteria chosen={chosen} />
+        <Criteria key={evaluation.id} chosen={chosen} />
       </div>
     </Panel>
   );

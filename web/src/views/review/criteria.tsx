@@ -8,6 +8,7 @@ import { count, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
 import { CriterionChip, Status } from "../../spec/marks";
+import { useNavigation } from "../../navigation/place";
 import { Proof } from "../../spec/proof";
 import type { Chosen } from "./selection";
 
@@ -16,9 +17,14 @@ import type { Chosen } from "./selection";
 // their count.
 export function Criteria({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
-  const [passes, setPasses] = useState(false);
   const { params, finding, evaluation } = chosen;
   const results = resultsOf(evaluation.results);
+  const navigation = useNavigation();
+  const [passes, setPasses] = useState(() =>
+    results.passes.some((result) =>
+      navigation.returnFocus.startsWith(`proof-result-${result.line}-`),
+    ),
+  );
   return (
     <section
       aria-labelledby="review-criteria"
@@ -94,9 +100,20 @@ function ResultRow({ params, result }: { params: SpecParams; result: Result }) {
         </span>
       </span>
       <span className="min-w-0 flex-1 basis-60 text-sm break-words" data-written="">
-        <Proof text={result.text} sources={result.sources} params={params} />
+        <Proof
+          origin={`result-${result.line}`}
+          text={result.text}
+          sources={result.sources}
+          params={params}
+        />
       </span>
-      <LineLink params={params} record="review" line={result.line} bare />
+      <LineLink
+        id={`proof-result-${result.line}-source`}
+        params={params}
+        record="review"
+        line={result.line}
+        bare
+      />
     </li>
   );
 }

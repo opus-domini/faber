@@ -115,7 +115,11 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
           )}
         </>
       ) : (
-        <Unread record={plan} label={l.plan} id={id("plan")} />
+        <Unread
+          record={plan.state === "recognized" ? spec.records.execution : plan}
+          label={plan.state === "recognized" ? "execution.md" : l.plan}
+          id={id("plan")}
+        />
       )}
       {shown ? (
         <Link

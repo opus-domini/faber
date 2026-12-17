@@ -51,7 +51,7 @@ describe("the waiting of a closure check", () => {
     expect(waits(at("M02.VAL01"), plan.items)).toBe(false);
     const items = [
       ...plan.items,
-      { id: "M03.CLOSE01", text: "Close.", line: 60, checked: false, criteria: [] },
+      { id: "M03.CLOSE01", phase: "", text: "Close.", line: 60, checked: false, criteria: [] },
     ];
     expect(waits(at("M03.CLOSE01", items), items)).toBe(false);
   });

@@ -80,6 +80,7 @@ export function Filters({
         options={[
           { value: "", label: l.allProgress },
           { value: "none", label: l.planMissing },
+          { value: "unavailable", label: l.planUnavailable },
           { value: "not-started", label: l.planUnstarted },
           { value: "in-progress", label: l.planStarted },
           { value: "complete", label: l.planComplete },
