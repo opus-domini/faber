@@ -7,7 +7,7 @@ import { fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { RecordState } from "../../spec/marks";
 import { RecordContent } from "../../spec/record-content";
-import { useRecordPosition } from "./use-record-position";
+import type { useRecordPosition } from "./use-record-position";
 
 // sourceLines splits a source into its lines, each with its own end, so that
 // the lines put together are the source byte for byte.
@@ -22,21 +22,22 @@ export function RecordBody({
   kind,
   line,
   source,
+  position: { body, switchMode },
 }: {
   document: Document;
   kind: RecordKind;
   line: number | undefined;
   source: boolean;
+  position: ReturnType<typeof useRecordPosition>;
 }) {
   const l = useLabels();
-  const { body, switchMode } = useRecordPosition(kind, line, source, document.html);
   return (
     <section
       className="min-w-0 overflow-clip rounded-panel border border-line bg-panel"
       data-body={kind}
     >
       <div
-        className="flex min-h-target flex-wrap items-center gap-2 border-b border-line bg-panel px-4 py-0.5"
+        className="record-inset flex min-h-target flex-wrap items-center gap-2 border-b border-line bg-panel py-0.5"
         data-record-head=""
       >
         <h3 className="mr-auto font-mono text-sm font-semibold" id="read-record" translate="no">
@@ -73,20 +74,20 @@ export function RecordBody({
         )}
       </div>
       {document.state === "absent" ? (
-        <p className="px-4 py-6 text-muted" data-absent="">
+        <p className="record-inset py-6 text-muted" data-absent="">
           <Phrase label={l.absentRecord} values={{ record: <code>{kind}.md</code> }} />
         </p>
       ) : (
         <>
           {document.invalid_utf8 && (
-            <div className="px-4 pt-3">
+            <div className="record-inset pt-3">
               <Notice data="utf8">
                 <Phrase label={l.invalidUtf8} values={{ record: <code>{kind}.md</code> }} />
               </Notice>
             </div>
           )}
           {document.diagnostics.length > 0 && (
-            <div className="border-b border-line px-4 py-2">
+            <div className="record-inset border-b border-line py-2">
               <h4 className="text-xs font-semibold tracking-wider text-muted uppercase">
                 {l.diagnostics} · {document.diagnostics.length}
               </h4>
@@ -112,7 +113,7 @@ export function RecordBody({
               </ul>
             </div>
           )}
-          <div ref={body} className="px-4 py-4">
+          <div ref={body} className="record-inset @container py-4">
             {source ? (
               <pre className="source" data-written="" data-source-of={kind}>
                 {sourceLines(document.source).map((text, i) => (
