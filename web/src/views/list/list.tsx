@@ -3,15 +3,14 @@ import { Link, Navigate, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { useProject } from "../../api/project";
 import { specsQuery } from "../../api/queries";
+import { useRefreshInterval } from "../../app/auto-refresh";
 import { Bar } from "../../app/bar";
-import { ReadAgain } from "../../app/read-again";
 import { FailureNotice } from "../../app/reading-failed";
 import { Icon } from "../../components/icons";
 import { page } from "../../components/layout";
 import { Notice } from "../../components/notice";
 import { fill, useLabels, useLanguage } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
-import { formatTime } from "../../i18n/time";
 import { useArrivalNotice } from "../../navigation/arrival";
 import { useListMemory } from "../../navigation/list-memory";
 import { useTitle } from "../../navigation/title";
@@ -28,7 +27,8 @@ export function Specs() {
   const navigate = useNavigate({ from: "/" });
   const project = useProject();
   // A reading that fails keeps the rows it read last, under its notice.
-  const { data, error, dataUpdatedAt } = useSuspenseQuery(specsQuery);
+  const refetchInterval = useRefreshInterval();
+  const { data, error, dataUpdatedAt } = useSuspenseQuery({ ...specsQuery, refetchInterval });
   const { missing, nowhere } = useArrivalNotice();
   const { rememberSearch, opened } = useListMemory();
   useEffect(() => rememberSearch(search), [rememberSearch, search]);
@@ -66,24 +66,7 @@ export function Specs() {
 
   return (
     <>
-      <Bar
-        controls={
-          <>
-            <p
-              className="hidden items-center gap-1 text-sm text-muted desk:flex"
-              data-read-at={dataUpdatedAt}
-            >
-              <Icon name="clock" />
-              {fill(l.readAt, { time: formatTime(dataUpdatedAt, language) })}
-            </p>
-            <ReadAgain label={l.readAgain} />
-          </>
-        }
-      >
-        <span className="text-sm text-muted" data-written="">
-          {project.name}
-        </span>
-      </Bar>
+      <Bar readAt={dataUpdatedAt} />
       <main className={`${page} space-y-4 px-3 py-4 desk:space-y-4 desk:py-6`}>
         {missing && (
           <Notice data="missing">

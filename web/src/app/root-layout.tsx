@@ -4,15 +4,17 @@ import { useEffect } from "react";
 import { ProjectContext } from "../api/project";
 import { Failed, projectQuery, serveCommand } from "../api/queries";
 import { en, fill } from "../i18n/labels";
+import { useRefreshInterval } from "./auto-refresh";
 import { ReadAgain } from "./read-again";
 
 export function RootLayout() {
-  const { data: project } = useSuspenseQuery(projectQuery);
+  const refetchInterval = useRefreshInterval();
+  const { data: project, error } = useSuspenseQuery({ ...projectQuery, refetchInterval });
   useEffect(() => {
     document.documentElement.lang = project.language;
   }, [project.language]);
   return (
-    <ProjectContext value={project}>
+    <ProjectContext value={error ? { ...project, branch: "", detached: "" } : project}>
       <div className="min-h-dvh bg-page text-ink">
         <Outlet />
       </div>

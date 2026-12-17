@@ -49,6 +49,19 @@ import type { ReactNode } from "react";
 
 const shapes = {
   check: <path d="m5 12 4 4L19 6" />,
+  "git-branch": (
+    <>
+      <path d="M6 3v12m12-6a9 9 0 0 1-9 9" />
+      <circle cx="18" cy="6" r="3" />
+      <circle cx="6" cy="18" r="3" />
+    </>
+  ),
+  "git-commit": (
+    <>
+      <path d="M2 12h6m8 0h6" />
+      <circle cx="12" cy="12" r="4" />
+    </>
+  ),
   search: (
     <>
       <circle cx="10.5" cy="10.5" r="7" />

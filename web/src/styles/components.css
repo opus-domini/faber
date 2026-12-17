@@ -64,6 +64,59 @@
     background-color: var(--color-success);
   }
 
+  /* Reserve room for the project and branch before the spec ID. On smaller
+     desktop screens the ID gets the second line of the same header. */
+  .bar-project {
+    display: grid;
+    align-items: center;
+    justify-items: start;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    @variant desk {
+      position: relative;
+      padding-left: 1rem;
+      column-gap: 0.75rem;
+      grid-template-columns: fit-content(40%) minmax(0, 1fr);
+      &::before {
+        content: "";
+        position: absolute;
+        width: 1px;
+        height: 1.25rem;
+        background: var(--color-line);
+      }
+    }
+    @variant trio {
+      grid-template-columns: fit-content(30%) fit-content(40%) minmax(0, 1fr);
+    }
+  }
+  /* Each action has the same touch target. Inset the visible frame to
+     leave space above and below without shrinking the hit area. */
+  .bar-action {
+    @apply flex h-target min-w-target shrink-0 items-center justify-center rounded-control text-sm font-medium text-ink;
+  }
+  .bar-refresh,
+  .bar-action {
+    position: relative;
+    isolation: isolate;
+  }
+  .bar-refresh::before,
+  .bar-action::before {
+    content: "";
+    position: absolute;
+    inset: 0.25rem 0;
+    z-index: -1;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-control);
+  }
+  .bar-refresh .bar-action::before {
+    border-color: transparent;
+    border-radius: var(--radius-control) 0 0 var(--radius-control);
+  }
+  .bar-action:hover::before,
+  .bar-refresh:has(.select-trigger:hover)::before {
+    background-color: var(--color-hover);
+  }
+
   /* The menu of Theme opens under its button. */
   .theme-anchor {
     anchor-name: --theme;

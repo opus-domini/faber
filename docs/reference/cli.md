@@ -226,7 +226,13 @@ faber ui expire-stale-reservations    # one spec, from its Overview
 faber ui --port 0                     # a free port
 ```
 
-`faber ui` serves the **interface** of the specs. Open the printed address. The server listens on `127.0.0.1` alone, on port 3100 unless `--port` names another, and `--port 0` picks a free one. It stops with Ctrl+C. Every page reads the records as they are on disk at that moment, and the server writes nothing, not even under `.work/`. The interface is part of the binary and loads nothing from the network. **Read again** reads the records again, and so does a window that gets the attention back: the view, the choices and the address stay, and a view that the new records lock says so in place. A reading that fails keeps what the page shows, with one notice that says why: when the server does not answer, the notice names the command that serves the page again, on the port of its address.
+`faber ui` serves the **interface** of the specs. Open the printed address. The server listens on `127.0.0.1` alone, on port 3100 unless `--port` names another, and `--port 0` picks a free one. It stops with Ctrl+C. Every page reads the records as they are on disk at that moment, and the server writes nothing, not even under `.work/`. The interface is part of the binary and loads nothing from the network.
+
+The header names the project directory and shows its current Git branch. With a detached HEAD it shows the short commit ID. If Git is unavailable or the project is outside a checkout, only the project name appears.
+
+**Auto** checks the project and the open list or spec every 30 seconds while the tab is visible. Choose 10, 30 or 60 seconds, or **Off** to stop periodic checks. The browser remembers this choice for the same address when local storage is available. **Read again** and returning to the window still refresh the page. The time in the header is the last successful reading of the list or spec.
+
+Refreshing keeps the view, its choices and the address. If the new records lock a view, the page explains why in place. If a reading fails, the page keeps its last data and time. When the server stops answering, a notice gives the command to start it on the same port.
 
 | Address | What it shows |
 |---|---|

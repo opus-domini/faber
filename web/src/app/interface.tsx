@@ -12,6 +12,7 @@ import { keepFocus } from "../navigation/focus";
 import { createNavigation, NavigationContext } from "../navigation/place";
 import { ListMemory } from "../navigation/list-memory";
 import { routeTree } from "../routeTree.gen";
+import { RefreshProvider } from "./auto-refresh";
 
 // The page reads again when the window gets the attention of the reader back.
 // Query listens to visibilitychange alone, and a window behind a terminal
@@ -81,7 +82,9 @@ export function Interface({ app }: { app: App }) {
     <QueryClientProvider client={app.queryClient}>
       <NavigationContext value={app.navigation}>
         <ListMemory>
-          <RouterProvider router={app.router} />
+          <RefreshProvider>
+            <RouterProvider router={app.router} />
+          </RefreshProvider>
         </ListMemory>
       </NavigationContext>
     </QueryClientProvider>

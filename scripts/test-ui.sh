@@ -270,6 +270,29 @@ empty_project() {
 	check 'document.querySelector("[data-empty]")?.textContent.includes("faber spec new")' 'The empty project names faber spec new'
 }
 
+# Switch the branch of the disposable checkout while the page stays open.
+project_bar() {
+	local ref
+	ref="$(git -C "$orders_dir" symbolic-ref HEAD)"
+	browser set viewport 1260 900 >/dev/null
+	open_page "$orders/?q=busy"
+	check 'document.querySelector("#auto-refresh").value === "30"' 'The default interval is 30 seconds'
+	choose_option '#auto-refresh' 10
+	browser eval 'document.querySelector("#search-specs").focus()' >/dev/null
+	git -C "$orders_dir" symbolic-ref HEAD refs/heads/demo/long-branch-name-for-the-busy-orders-project
+	until_true 'document.querySelector("[data-git-head] bdi")?.textContent === "demo/long-branch-name-for-the-busy-orders-project"' 'A timed reading picks up a branch switch'
+	check 'location.search === "?q=busy" && document.activeElement.id === "search-specs"' 'The search and focus survive a timed reading'
+	choose_option '#auto-refresh' 0
+	browser set viewport 761 820 >/dev/null
+	open_page "$orders$busy"
+	check 'document.querySelector("#auto-refresh").value === "0" && document.querySelector("header code").textContent === location.pathname.slice(7)' 'The interval choice and spec ID are in the spec header'
+	check '(p => p.scrollWidth <= p.clientWidth && p.getBoundingClientRect().right < document.querySelector("header time").getBoundingClientRect().left)(document.querySelector(".bar-project"))' 'Long branch names and spec IDs fit before the clock'
+	git -C "$orders_dir" symbolic-ref HEAD "$ref"
+	browser click '#read-again' >/dev/null
+	until_true 'document.querySelector("[data-git-head] bdi").textContent !== "demo/long-branch-name-for-the-busy-orders-project"' 'Manual refresh works with periodic refresh off'
+	choose_option '#auto-refresh' 30
+}
+
 # Theme keeps its choice after a reload, and System follows the system again.
 theme() {
 	browser set viewport 1440 900 >/dev/null
@@ -1566,6 +1589,7 @@ run filter
 run spec_table
 run select_controls
 run empty_project
+run project_bar
 run theme
 run start
 run overview

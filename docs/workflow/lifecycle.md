@@ -76,7 +76,7 @@ Each acceptance criterion is tied to a check in the plan, such as `M01.VAL01 (AC
 
 Run [`faber ui <id-or-slug>`](../reference/cli.md#faber-ui) and open the printed address. **Plan** separates milestone items from the final checks. Choose **Open** to see the remaining work. The totals still include marked items.
 
-Select a validation to see its history. If it was reopened and marked again, you can still read the reason and jump to the source line. **Trace** follows a criterion to every validation that declares it and to the result each evaluation gave it. A criterion can pass while the reviewer requests changes to that revision. Each page reads the records again when its window comes back to the front, or with **Read again**.
+Select a validation to see its history. If it was reopened and marked again, you can still read the reason and jump to the source line. **Trace** follows a criterion to every validation that declares it and to the result each evaluation gave it. A criterion can pass while the reviewer requests changes to that revision. While the tab is visible, **Auto** checks for changes every 30 seconds by default. Choose another interval or turn it off in the header. Returning to the window or pressing **Read again** also refreshes the page.
 
 ## When a review finds a problem
 

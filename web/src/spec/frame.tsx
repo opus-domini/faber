@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Outlet, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 import { specQuery } from "../api/queries";
+import { useRefreshInterval } from "../app/auto-refresh";
 import { FailureNotice } from "../app/reading-failed";
 import { page } from "../components/layout";
 import { Notice } from "../components/notice";
@@ -20,7 +21,15 @@ import { Tabs } from "./tabs";
 export function SpecFrame() {
   const l = useLabels();
   const params = useParams({ from: "/specs/$month/$day" });
-  const { data: spec, error, dataUpdatedAt } = useSuspenseQuery(specQuery(idOf(params)));
+  const refetchInterval = useRefreshInterval();
+  const {
+    data: spec,
+    error,
+    dataUpdatedAt,
+  } = useSuspenseQuery({
+    ...specQuery(idOf(params)),
+    refetchInterval,
+  });
   const reading = useMemo(
     () => ({ data: spec, params, dataUpdatedAt }),
     [spec, params, dataUpdatedAt],

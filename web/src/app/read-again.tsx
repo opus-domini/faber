@@ -26,7 +26,7 @@ export function ReadAgain({ label, failed = false }: { label: string; failed?: b
     [failed, router],
   );
   const readAgain = async () => {
-    await (failed ? router.invalidate() : client.invalidateQueries());
+    await (failed ? router.invalidate() : client.invalidateQueries({}, { cancelRefetch: false }));
     requestAnimationFrame(() => {
       if (document.activeElement === document.body) {
         document.getElementById("read-again")?.focus({ preventScroll: true });
@@ -40,7 +40,7 @@ export function ReadAgain({ label, failed = false }: { label: string; failed?: b
       aria-label={label}
       title={label}
       aria-busy={fetching}
-      className="flex size-target shrink-0 items-center justify-center rounded-control text-ink hover:bg-hover aria-busy:opacity-60"
+      className="bar-action aria-busy:opacity-60"
       id="read-again"
     >
       <Icon name="refresh-cw" />
