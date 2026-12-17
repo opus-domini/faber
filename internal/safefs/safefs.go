@@ -217,7 +217,14 @@ func ReadRegularNoSymlink(root *os.Root, rel string) ([]byte, error) {
 // created with O_CREATE|O_EXCL followed by Chmod, Sync and atomic Rename.
 // It rejects symlinks on both ancestor directories and the leaf path, and refuses overwriting directories.
 func WriteFileAtomic(root *os.Root, rel string, data []byte, perm os.FileMode) error {
-	return writeFile(root, rel, data, perm, true)
+	return WriteFileAtomicIf(root, rel, data, perm, nil)
+}
+
+// WriteFileAtomicIf calls verify after syncing the temporary file, immediately
+// before replacing rel. A failed verification leaves the destination intact.
+// Writers that require mutual exclusion must also use the project lock.
+func WriteFileAtomicIf(root *os.Root, rel string, data []byte, perm os.FileMode, verify func() error) error {
+	return writeFile(root, rel, data, perm, true, verify)
 }
 
 // CreateFile publishes a complete new file without replacing a concurrent writer.
@@ -225,12 +232,17 @@ func CreateFile(root *os.Root, rel string, data []byte) error {
 	return CreateFileMode(root, rel, data, 0o644)
 }
 
-// CreateFileMode publishes a complete file with the requested permissions exclusively.
-func CreateFileMode(root *os.Root, rel string, data []byte, perm os.FileMode) error {
-	return writeFile(root, rel, data, perm, false)
+// CreateFileIf verifies the inputs after staging, before exclusive publication.
+func CreateFileIf(root *os.Root, rel string, data []byte, verify func() error) error {
+	return writeFile(root, rel, data, 0o644, false, verify)
 }
 
-func writeFile(root *os.Root, rel string, data []byte, perm os.FileMode, replace bool) error {
+// CreateFileMode publishes a complete file with the requested permissions exclusively.
+func CreateFileMode(root *os.Root, rel string, data []byte, perm os.FileMode) error {
+	return writeFile(root, rel, data, perm, false, nil)
+}
+
+func writeFile(root *os.Root, rel string, data []byte, perm os.FileMode, replace bool, verify func() error) error {
 	clean, err := CleanRel(rel)
 	if err != nil {
 		return err
@@ -265,6 +277,12 @@ func writeFile(root *os.Root, rel string, data []byte, perm os.FileMode, replace
 	if err := writeCloseTemp(tmpFile, data, perm); err != nil {
 		_ = root.Remove(tmpRel)
 		return fmt.Errorf("write %s: %w", slashRel, err)
+	}
+	if verify != nil {
+		if err := verify(); err != nil {
+			_ = root.Remove(tmpRel)
+			return err
+		}
 	}
 	if !replace {
 		err := root.Link(tmpRel, clean)

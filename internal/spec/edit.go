@@ -2,6 +2,7 @@ package spec
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -32,7 +33,17 @@ type Edit struct {
 }
 
 func singleLine(s string) bool {
-	return !markdown.Empty(s) && strings.TrimSpace(s) == s && strings.IndexFunc(s, unicode.IsControl) < 0
+	if markdown.Empty(s) || strings.TrimSpace(s) != s {
+		return false
+	}
+	visible := false
+	for _, ch := range s {
+		if unicode.IsControl(ch) || unicode.In(ch, unicode.Zl, unicode.Zp) {
+			return false
+		}
+		visible = visible || (!unicode.IsSpace(ch) && !unicode.Is(unicode.Cf, ch))
+	}
+	return visible
 }
 
 func (c Change) validate(d *Document) error {
@@ -91,23 +102,48 @@ func (r Report) publish(root *os.Root, d *Document, data []byte, appended string
 	if err != nil {
 		return Edit{}, err
 	}
-	inputs := []*Document{r.Records[Requirements], d}
-	if d == r.Records[Execution] {
-		inputs = append(inputs, r.Records[Plan])
-		if review := r.Records[Review]; review != nil && review.Digest != "" {
-			inputs = append(inputs, review)
-		}
-	} else if execution := r.Records[Execution]; execution != nil && execution.Digest != "" {
-		inputs = append(inputs, execution)
+	// Refuse stale content before preparing the replacement. Once it is
+	// durable, recheck every input, ending with the destination itself.
+	if err := d.unchanged(root); err != nil {
+		return Edit{}, err
 	}
-	for _, doc := range inputs {
-		body, err := safefs.ReadRegularNoSymlink(root, doc.Path)
+	err = safefs.WriteFileAtomicIf(root, d.Path, data, info.Mode().Perm(), func() error {
+		for _, kind := range kinds {
+			if doc := r.Records[kind]; doc != nil && doc != d {
+				if err := doc.unchanged(root); err != nil {
+					return err
+				}
+			}
+		}
+		if err := d.unchanged(root); err != nil {
+			return err
+		}
+		current, err := safefs.StatRegularNoSymlink(root, d.Path)
 		if err != nil {
-			return Edit{}, err
+			return err
 		}
-		if !bytes.Equal(body, doc.source) {
-			return Edit{}, fmt.Errorf("concurrent edit to %s. Refresh status", doc.Path)
+		if !os.SameFile(info, current) || info.Size() != current.Size() || !info.ModTime().Equal(current.ModTime()) {
+			return conflict(d.Path)
 		}
+		return nil
+	})
+	return edit, err
+}
+
+func conflict(path string) error {
+	return fmt.Errorf("concurrent edit to %s. Refresh status", path)
+}
+
+func (d *Document) unchanged(root *os.Root) error {
+	body, err := safefs.ReadRegularNoSymlink(root, d.Path)
+	if d.Digest == "" && errors.Is(err, os.ErrNotExist) {
+		return nil
 	}
-	return edit, safefs.WriteFileAtomic(root, d.Path, data, info.Mode().Perm())
+	if err != nil {
+		return err
+	}
+	if d.Digest == "" || !bytes.Equal(body, d.source) {
+		return conflict(d.Path)
+	}
+	return nil
 }
