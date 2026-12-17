@@ -375,7 +375,7 @@ Requirements: FR-18, NFR-07.
 
 ## 6. Final Integrated Validation
 
-### Local
+### Publication
 
 - FINAL01: Verify all twenty-one criteria against the final revision.
 - FINAL02: Recheck documentation and outstanding work for this phase.

@@ -285,9 +285,9 @@ From a development build on a harness that a release installed, `faber update --
 
 Impact: only someone who runs a build of this repository against an adopted project meets it. Either let the two dry runs preview as the update does, or say in the reference that they do not.
 
-To close this evaluation, change the row of REV-009, decide REV-010 and take the fonts of REV-008 to the owner. None of the three holds the merge. When M05.CLOSE01 is recorded, its evidence should carry the new count for the wait, ten failing runs of ten: the line of M01.VAL01 still reports the single run of the first round. Section 6 of the plan keeps its last item, the published site, for the phase after the merge.
-
 ### 5. Recommended Next Steps
+
+To close this evaluation, change the row of REV-009, decide REV-010 and take the fonts of REV-008 to the owner. None of the three holds the merge. When M05.CLOSE01 is recorded, its evidence should carry the new count for the wait, ten failing runs of ten: the line of M01.VAL01 still reports the single run of the first round. Section 6 of the plan keeps its last item, the published site, for the phase after the merge.
 
 Open at this revision · `REV-008`, `REV-009`, `REV-010`.
 
@@ -358,9 +358,9 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - REV-010: RESOLVED — The behavior is as it was and the reference now says it, which is the second of the two ways the finding offered. `docs/reference/cli.md:237` and `docs/reference/cli.md:245` say that an older binary and a development build are refused in a dry run as well. On a 0.4.0 harness, a 0.3.0 build and a development build exited 1 for `docs eject`, `docs init` and the dry run of each, and wrote nothing. On a 0.3.0 harness, a 0.4.0 build was refused by `docs init` and its dry run and allowed to eject.
 
-Nothing in this evaluation asks for a change. The fonts of REV-008 go to the owner. When M05.CLOSE01 is recorded, its evidence should carry the count for the wait on this revision, ten failing runs of ten.
-
 ### 5. Recommended Next Steps
+
+Nothing in this evaluation asks for a change. The fonts of REV-008 go to the owner. When M05.CLOSE01 is recorded, its evidence should carry the count for the wait on this revision, ten failing runs of ten.
 
 Open at this revision · `REV-008`.
 
@@ -465,9 +465,9 @@ The plan is closed over `cf99032`. `plan.md:128` records M05.CLOSE01 on that rev
 
 The checks exist. This section reports them, and the commit message names `make test-portal`. One evidence line for `ee62645` closes the gap. The design paragraph at `plan.md:27` still says that the fonts move into the theme. It can stay as the record of what was planned, because the note under FR-08 says that the plan had put the request there.
 
-Nothing here holds the merge. REV-012 is one line of the plan and is best recorded before the push, since the pull request shows the plan. REV-011 is a proof to add to `scripts/test-portal.sh`, in the pull request or after it.
-
 ### 5. Recommended Next Steps
+
+Nothing here holds the merge. REV-012 is one line of the plan and is best recorded before the push, since the pull request shows the plan. REV-011 is a proof to add to `scripts/test-portal.sh`, in the pull request or after it.
 
 Open at this revision · `REV-011`, `REV-012`.
 
@@ -616,9 +616,9 @@ Neither is a regression, and the commit claims neither: its subject is the tints
 
 The washes of the three dark surfaces are literal as well, 14 of them. That matters only to a team that replaces the surfaces of a theme that is dark by design.
 
-Nothing here holds the push or the merge. REV-013 is a test to widen or a row to narrow, and REV-014 is for a later change.
-
 ### 5. Recommended Next Steps
+
+Nothing here holds the push or the merge. REV-013 is a test to widen or a row to narrow, and REV-014 is for a later change.
 
 Open at this revision · `REV-013`, `REV-014`.
 
@@ -737,9 +737,9 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 The test allows every line that starts with `--`, in any rule (`internal/templates/portal_test.go:55`). The lines it means to allow are the two palettes, at the top of the theme and in the block for print, and both are in a rule named `:root`. With `--row: #38bdf80d;` and `background: var(--row);` in the rule of the table row, the test passed, while the row of the proof table says that no rule writes the accent in hex digits. The theme declares no variable inside another rule today, so nothing is wrong in the product. Allowing those lines only inside `:root` would close it: the loop already keeps the selector of the rule it is in.
 
-Nothing here holds the merge. REV-015 is one condition in a test and can wait for a later change. The pixel figure in the plan is worth a look: three lines carry it, and two of them are not committed yet.
-
 ### 5. Recommended Next Steps
+
+Nothing here holds the merge. REV-015 is one condition in a test and can wait for a later change. The pixel figure in the plan is worth a look: three lines carry it, and two of them are not committed yet.
 
 Open at this revision · `REV-015`.
 
@@ -821,8 +821,8 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - REV-015: RESOLVED — A line that starts with `--` may carry a literal of the palette only inside a rule named `:root` (`internal/templates/portal_test.go:55`). The case of the finding fails the test with the line and the variable it copies, in hex digits and as `rgb()` channels, for the accent and for the warning color.
 
-Nothing here holds the merge.
-
 ### 5. Recommended Next Steps
+
+Nothing here holds the merge.
 
 No open findings remain at this evaluation.

@@ -22,13 +22,21 @@
 
 ### Evidence
 
+#### EV-001
+
+**Observed** `M01`, `M02`, `M03`, `M04`, `M05`
+
+_2026-12-12 · local · working diff_
+
+M01 to M05: `make ci-fast` passed, including `TestWorkClean`, `TestMachineErrors`, `TestInterruptedBatch`, `TestReadOnlyDestination`, `TestAdoptionGitPolicy`, `TestGitMaterial`, `TestConcurrentPolicyEdit`, `TestIndependentAdoption`, `TestInstallerWalkthrough` and `TestUnifiedProjectSelection`.
+
 #### EV-008
 
 **Archived** `M01.TASK01`, `M01.VAL01`, `M01.CLOSE01`
 
 _2026-12-17 · archive · 75cf984_
 
-Transcribed the checked M01 items from the original plan. No new verification or per-item run is claimed.
+Transcribed the checked M01 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
 
 ## M02: Share planning and verification
 
@@ -52,7 +60,7 @@ Transcribed the checked M01 items from the original plan. No new verification or
 
 _2026-12-17 · archive · 75cf984_
 
-Transcribed the checked M02 items from the original plan. No new verification or per-item run is claimed.
+Transcribed the checked M02 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
 
 ## M03: Provision and protect the workspace
 
@@ -76,7 +84,7 @@ Transcribed the checked M02 items from the original plan. No new verification or
 
 _2026-12-17 · archive · 75cf984_
 
-Transcribed the checked M03 items from the original plan. No new verification or per-item run is claimed.
+Transcribed the checked M03 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
 
 ## M04: Make adoption repeatable
 
@@ -100,7 +108,7 @@ Transcribed the checked M03 items from the original plan. No new verification or
 
 _2026-12-17 · archive · 75cf984_
 
-Transcribed the checked M04 items from the original plan. No new verification or per-item run is claimed.
+Transcribed the checked M04 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
 
 ## M05: Unify targeting, errors and output
 
@@ -124,7 +132,7 @@ Transcribed the checked M04 items from the original plan. No new verification or
 
 _2026-12-17 · archive · 75cf984_
 
-Transcribed the checked M05 items from the original plan. No new verification or per-item run is claimed.
+Transcribed the checked M05 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
 
 ## M06: Drafts and the optional portal
 
@@ -198,14 +206,6 @@ Transcribed the checked M07 items from the original plan. No new verification or
 - [x] [FINAL02](plan.md#local) Review the working diff independently and resolve every finding.
 
 ### Evidence
-
-#### EV-001
-
-**Observed**
-
-_2026-12-12 · local · working diff_
-
-M01 to M05: `make ci-fast` passed, including `TestWorkClean`, `TestMachineErrors`, `TestInterruptedBatch`, `TestReadOnlyDestination`, `TestAdoptionGitPolicy`, `TestGitMaterial`, `TestConcurrentPolicyEdit`, `TestIndependentAdoption`, `TestInstallerWalkthrough` and `TestUnifiedProjectSelection`.
 
 #### EV-004
 

@@ -303,9 +303,9 @@ Remedy: say in `CONTRIBUTING.md` that the comparison needs `GH_TOKEN`, for examp
 
 Changing `>=` to `>` in `holds` (`internal/versions/source.go:565`) passed every test. No case of `TestARangeOfVersionsAsARepositoryWritesIt` puts the version on a `>=` bound, so after that change an advisory written `>= 3.0.0, < 3.0.6` would miss 3.0.0. Add `{">= 2.14.0, <= 2.20.5", "2.14.0", true, true}` next to `source_test.go:514`.
 
-To close this evaluation, settle REV-009 in the code or in the requirements, with a test for a held pin outside the portal. REV-010 and REV-011 are small and can go in the same change.
-
 ### 5. Recommended Next Steps
+
+To close this evaluation, settle REV-009 in the code or in the requirements, with a test for a held pin outside the portal. REV-010 and REV-011 are small and can go in the same change.
 
 Open at this revision · `REV-009`, `REV-010`, `REV-011`, `REV-012`.
 

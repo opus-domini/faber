@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:a8be7d18030eaaa6c59c6b3c8717e97fb32e2d6fa2d33c545b593366645fa590
-     requirements.md sha256:6755b04e1f07b66546d299a034e1f3a7dc3b9cfdc89619d5208c17c3bf7eca33 -->
+     requirements.md sha256:a8450e227084f7a0609fba2047fb4229f572d65187e84e2b6c610955ac52f594 -->
 
 ## M01: Share observed records and protect disposable output
 
@@ -40,7 +40,7 @@ Restored the existing cleanup diagnostic after TestWorkPrepare caught a wording 
 
 make ci-fast passed with 0 lint issues and 6 repository checks. git diff --check passed.
 
-#### EV-006
+#### EV-007
 
 **Reopened** `M01.TASK01`, `M01.VAL01`, `M01.CLOSE01`
 
@@ -50,7 +50,7 @@ _2026-12-15 · local · 0c84b18_
 
 REV-002 and REV-003 exposed incomplete evaluations presented as decisions and plan record fields split at a literal separator. Recheck the inspected facts and the writer together.
 
-#### EV-008
+#### EV-009
 
 **Completed** `M01.TASK01`, `M01.VAL01`, `M01.CLOSE01`
 
@@ -70,7 +70,7 @@ make ci-fast passed with zero issues and 92.4% coverage.
 
 make fuzz FUZZ_TIME=2s passed seven targets. git diff --check passed.
 
-#### EV-010
+#### EV-011
 
 **Reopened** `M01.TASK01`, `M01.VAL01`, `M01.CLOSE01`
 
@@ -80,7 +80,7 @@ _2026-12-15 · local · a55d3f2_
 
 REV-009 and REV-012: the inspection kept neither the passage of a finding nor the heading of a record, so the snapshot named open findings by ID alone and took its title from the folder name.
 
-#### EV-013
+#### EV-014
 
 **Completed** `M01.TASK01`, `M01.VAL01`, `M01.CLOSE01`
 
@@ -92,7 +92,7 @@ REV-009 and REV-012. scripts/go-test-nonempty.sh, 1 passed each: TestReviewFindi
 
 make ci-fast: exit 0, 0 lint issues, coverage 92.4%, 6 checks passed.
 
-#### EV-017
+#### EV-019
 
 **Reopened** `M01.TASK01`, `M01.CLOSE01`
 
@@ -102,7 +102,7 @@ _2026-12-15 · local · 69a869e_
 
 REV-026: the title of a record kept the run of number signs that may close its heading, so the page showed them.
 
-#### EV-020
+#### EV-022
 
 **Completed** `M01.TASK01`, `M01.CLOSE01`
 
@@ -114,7 +114,7 @@ REV-026. scripts/go-test-nonempty.sh TestRecordTitle in ./internal/spec: 1 passe
 
 make ci-fast: exit 0, 0 lint issues, coverage 92.4%, 6 of 6 repository checks.
 
-#### EV-023
+#### EV-026
 
 **Reopened** `M01.TASK01`, `M01.CLOSE01`
 
@@ -124,7 +124,7 @@ _2026-12-15 · local · 8fc6872_
 
 REV-030: heading kept a branch that no input reaches, and no case of TestRecordTitle needed the two conditions that accept a tab.
 
-#### EV-026
+#### EV-029
 
 **Completed** `M01.TASK01`, `M01.CLOSE01`
 
@@ -206,7 +206,7 @@ Both historical examples passed the keyboard, branch color, source and return ch
 
 make ci-fast passed, 0 issues, coverage 92.3%.
 
-#### EV-007
+#### EV-008
 
 **Reopened** `M02.TASK01`, `M02.VAL01`, `M02.VAL02`, `M02.VAL03`, `M02.VAL04`, `M02.CLOSE01`
 
@@ -216,7 +216,7 @@ _2026-12-15 · local · 0c84b18_
 
 REV-001 through REV-008 require a new snapshot check for review scope, incomplete records, evidence metadata, diagnostic links, keyboard focus, the milestone picker, byte fidelity and criterion targets.
 
-#### EV-009
+#### EV-010
 
 **Completed** `M02.TASK01`, `M02.VAL01`, `M02.VAL02`, `M02.VAL03`, `M02.VAL04`, `M02.CLOSE01`
 
@@ -236,7 +236,7 @@ The offline checks used the real writer, scoped approvals, partial evaluations, 
 
 Both historical examples and M19.VAL06 passed at 1117 x 1279 and 1366 x 768. ShellCheck, node --check and git diff --check passed.
 
-#### EV-011
+#### EV-012
 
 **Reopened** `M02.TASK01`, `M02.TASK02`, `M02.VAL01`, `M02.VAL02`, `M02.VAL03`, `M02.VAL04`, `M02.CLOSE01`
 
@@ -246,7 +246,7 @@ _2026-12-15 · local · a55d3f2_
 
 REV-009 to REV-018: a render failed at once while another command wrote, and the page printed backticks outside the reader, repeated two labels and the unrecognized state, renamed Focus when pressed, ran passages to the full width, broke a label and cut the checklist at phone width, and asked for a typeface it does not carry.
 
-#### EV-014
+#### EV-015
 
 **Completed** `M02.TASK01`, `M02.TASK02`, `M02.VAL01`, `M02.VAL02`, `M02.VAL03`, `M02.VAL04`, `M02.CLOSE01`
 
@@ -266,7 +266,7 @@ At 1117 x 1279 and 1366 x 768 the palette example showed the seven events of M02
 
 make ci-fast: exit 0.
 
-#### EV-018
+#### EV-020
 
 **Reopened** `M02.TASK01`, `M02.VAL02`, `M02.VAL03`, `M02.CLOSE01`
 
@@ -276,7 +276,7 @@ _2026-12-15 · local · 69a869e_
 
 REV-025 and REV-026: in one column, choosing a row scrolled to the detail and left the focus on a row outside the screen, which fails AC-13, and the page put the first letter of a heading in upper case.
 
-#### EV-021
+#### EV-023
 
 **Completed** `M02.TASK01`, `M02.VAL02`, `M02.VAL03`, `M02.CLOSE01`
 
@@ -300,7 +300,7 @@ Emphasis and link marks in a title stay as typed, as in every passage outside th
 
 make ci-fast: exit 0.
 
-#### EV-024
+#### EV-027
 
 **Reopened** `M02.TASK01`, `M02.VAL03`, `M02.CLOSE01`
 
@@ -310,7 +310,7 @@ _2026-12-15 · local · 8fc6872_
 
 REV-029 and REV-031: the ring of the focus covered the first letter of the item and of the chapter it marked, and at 360 by 900 the Trace view scrolled before a clamped criterion gained its control, which left the head of the inspector under the edge of the screen.
 
-#### EV-027
+#### EV-030
 
 **Completed** `M02.TASK01`, `M02.VAL03`, `M02.CLOSE01`
 
@@ -368,7 +368,7 @@ The command appeared in help and version --json capabilities. Status, show and r
 
 make fuzz FUZZ_TIME=2s passed all seven targets.
 
-#### EV-012
+#### EV-013
 
 **Reopened** `M03.TASK01`, `M03.VAL01`, `M03.CLOSE01`
 
@@ -378,7 +378,7 @@ _2026-12-15 · local · a55d3f2_
 
 REV-019 to REV-022: the shipped text gave the output four names, ADR 0011 was still proposed, the escape of the field separator was undocumented and the records used a retired word.
 
-#### EV-015
+#### EV-016
 
 **Completed** `M03.TASK01`, `M03.VAL01`, `M03.CLOSE01`
 
@@ -396,15 +396,15 @@ Help of faber preview defines preview, snapshot and mockup once.
 
 No shipped text outside ADR 0008 and the changelog says initiative, and none says prototype.
 
-#### EV-016
+#### EV-017
 
-**Corrected** `EV-015`
+**Corrected** `EV-016`
 
 _2026-12-15 · local · 14086a0_
 
 Correction to the line above: The word prototype remains once outside specs: Object.prototype of JavaScript in docs/assets/faber/adr.js and its embedded copy. No shipped text uses it as a name for a mockup.
 
-#### EV-019
+#### EV-021
 
 **Reopened** `M03.TASK01`, `M03.VAL01`, `M03.CLOSE01`
 
@@ -414,7 +414,7 @@ _2026-12-15 · local · 69a869e_
 
 Notes of the re-evaluation under REV-010 and REV-021, and REV-027: the reference stated the shared wait under one command alone, its paragraph on stored fields contradicted itself, and this plan named a requirements digest without its commit.
 
-#### EV-022
+#### EV-024
 
 **Completed** `M03.TASK01`, `M03.VAL01`, `M03.CLOSE01`
 
@@ -428,7 +428,7 @@ make docs-check inside make ci-fast: exit 0.
 
 make test-upgrade: exit 0. REV-027: section 2 of this plan names the commit of each requirements digest, and git diff --word-diff of a55d3f2..14086a0 on requirements.md shows the retired word replaced in ten lines and nothing else.
 
-#### EV-025
+#### EV-028
 
 **Reopened** `M03.TASK01`, `M03.VAL01`, `M03.CLOSE01`
 
@@ -438,7 +438,7 @@ _2026-12-15 · local · 8fc6872_
 
 REV-028 and a note of the re-evaluation: the reference said the title is the heading as written, while the page drops the form name, and section 2 of this plan said that 14086a0 changed nothing but one word in ten lines, two of which it reworded.
 
-#### EV-028
+#### EV-031
 
 **Completed** `M03.TASK01`, `M03.VAL01`, `M03.CLOSE01`
 
@@ -465,7 +465,7 @@ make test-upgrade: exit 0.
 
 ### Evidence
 
-#### EV-029
+#### EV-006
 
 **Observed**
 
@@ -481,7 +481,7 @@ This is local evidence.
 
 Independent review, publication and installation are separate.
 
-#### EV-030
+#### EV-018
 
 **Observed**
 
@@ -493,7 +493,7 @@ The pages of the two historical examples and of this spec were generated again w
 
 This is local evidence too.
 
-#### EV-031
+#### EV-025
 
 **Observed**
 

@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:7c8e3a50274262f904528fc640f611b4f09ba740f598b880a6e72d4808f85082
-     requirements.md sha256:63cc47f721c3a6099600b2a0eaeafb10fed90b562f82dcfdfd1552b8c18a9f9f -->
+<!-- plan.md sha256:5344b8c5bda92eb9db405715e8c5a0fd576e6a6b850f79f79cfdc7ab47273b2c
+     requirements.md sha256:71c4e58ec7b6ac0846c924ef6705b38a4e692ad63c0766d29c77f1c4787de3a3 -->
 
 ## M01: Name every version the repository writes
 
@@ -415,10 +415,10 @@ Every item of M07 is verified: make ci-full and the four browser checks on 69872
 
 ## FINAL: Final Integrated Validation
 
-### Local
+### Publication
 
-- [x] [FINAL01](plan.md#local) Verify all twenty-one criteria against the final revision.
-- [x] [FINAL02](plan.md#local) Recheck documentation and outstanding work for this phase.
+- [x] [FINAL01](plan.md#publication) Verify all twenty-one criteria against the final revision.
+- [x] [FINAL02](plan.md#publication) Recheck documentation and outstanding work for this phase.
 
 ### CI
 

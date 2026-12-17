@@ -125,9 +125,9 @@ At `internal/spec/structure.go:19,121`, the new candidate filter excludes a task
 
 At `internal/spec/review.go:56-57` the new test for acceptance results also matches FR and NFR bullets, while `trace` only accepts AC results. Inserting `- FR-01: The implementation meets this requirement.` and an NFR bullet under Verification by Axis changed a valid review to partial. Both lines reported missing AC evidence despite all six results being present. This prevents the next guarded evaluation. Restrict result detection to AC lines and test that FR and NFR prose remains readable while malformed AC results fail.
 
-Recheck these two regressions and all original controls on the next working diff before closing M05.
-
 ### 5. Recommended Next Steps
+
+Recheck these two regressions and all original controls on the next working diff before closing M05.
 
 Open at this revision · `REV-006`, `REV-007`.
 
