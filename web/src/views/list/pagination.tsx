@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Icon } from "../../components/icons";
+import { Select } from "../../components/select";
 import { fill, useLabels } from "../../i18n/labels";
 import { listSearch, pageSizes, type ListSearch } from "../../navigation/search";
 
@@ -43,23 +44,17 @@ export function Pagination({
         })}
       </span>
       <div className="contents items-center gap-6 desk:flex">
-        <label className="flex items-center gap-2">
-          {l.rowsPerPage}
-          <select
+        <div className="flex items-center gap-2">
+          <label htmlFor="page-size">{l.rowsPerPage}</label>
+          <Select
             id="page-size"
+            label={l.rowsPerPage}
+            variant="compact"
             value={size}
-            onChange={(event) =>
-              onChange(listSearch({ ...search, page: 1, size: event.currentTarget.value }))
-            }
-            className="min-h-target cursor-pointer rounded-control border border-line bg-panel px-2 text-ink desk:min-h-8"
-          >
-            {pageSizes.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(size) => onChange(listSearch({ ...search, page: 1, size }))}
+            options={pageSizes.map((n) => ({ value: n, label: String(n) }))}
+          />
+        </div>
         <nav
           aria-label={l.specPages}
           className="flex w-full items-center justify-center gap-0.5 desk:w-auto"
@@ -72,19 +67,19 @@ export function Pagination({
           >
             <Icon name="chevron-left" />
           </button>
-          <select
-            aria-label={l.goToPage}
+          <Select
+            id="go-to-page"
+            label={l.goToPage}
+            variant="compact"
+            className="desk:hidden"
             value={page}
             disabled={pages === 1}
-            className="min-h-target rounded-control border border-line bg-panel px-2 text-ink desk:hidden"
-            onChange={(event) => onChange(at(Number(event.currentTarget.value)))}
-          >
-            {Array.from({ length: pages }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {fill(l.pageOf, { n: i + 1, total: pages })}
-              </option>
-            ))}
-          </select>
+            onChange={(page) => onChange(at(page))}
+            options={Array.from({ length: pages }, (_, i) => ({
+              value: i + 1,
+              label: fill(l.pageOf, { n: i + 1, total: pages }),
+            }))}
+          />
           {numbers.map((n, i) => (
             <span key={n} className="hidden desk:contents">
               {n > (numbers[i - 1] ?? 0) + 1 && (
