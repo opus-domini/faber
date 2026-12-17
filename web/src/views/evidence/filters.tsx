@@ -14,7 +14,6 @@ function Filter({ chosen, group }: { chosen: Chosen; group: Chosen["filters"][nu
   const l = useLabels();
   const { params, search, entry } = chosen;
   const { by, all, choices } = group;
-  const none = by === "phase" ? l.noPhase : l.noAction;
   const labelFor = by === "phase" ? phaseLabel : statusLabel;
   const link = (value: string | undefined, label: string, n: number, id: string) => {
     const on = search[by] === value;
@@ -26,7 +25,7 @@ function Filter({ chosen, group }: { chosen: Chosen; group: Chosen["filters"][nu
         key={id}
         to="/specs/$month/$day/evidence"
         params={params}
-        search={entry && keeps(entry, next) ? { ...next, entry: entry.line } : next}
+        search={entry && keeps(entry, next) ? { ...next, entry: entry.id } : next}
         resetScroll={false}
         id={id}
         activeOptions={{ exact: true }}
@@ -50,14 +49,7 @@ function Filter({ chosen, group }: { chosen: Chosen; group: Chosen["filters"][nu
       </span>
       <Segments labelledBy={`evidence-${by}-label`} data={by}>
         {link(undefined, l.filterAll, all, `evidence-${by}-all`)}
-        {choices.map((c, i) =>
-          link(
-            c.value,
-            c.value === "" ? none : labelFor(l, c.value),
-            c.count,
-            `evidence-${by}-${i}`,
-          ),
-        )}
+        {choices.map((c, i) => link(c.value, labelFor(l, c.value), c.count, `evidence-${by}-${i}`))}
       </Segments>
     </span>
   );

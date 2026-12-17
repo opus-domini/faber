@@ -69,13 +69,13 @@ describe("Sources", () => {
     expect(review.querySelector("[data-digest]")?.textContent).toBe(
       goldens.expire.records.review.digest,
     );
-    expect(review.querySelector("[data-lines]")?.textContent).toBe("67");
+    expect(review.querySelector("[data-lines]")?.textContent).toBe("115");
     expect(one('[data-source="research"]').querySelector("[data-digest]")).toBeNull();
-    fireEvent.click(one('[data-source="review"] [data-diagnostic="61"]'));
+    fireEvent.click(one('[data-source="review"] [data-diagnostic="93"]'));
     await waitFor(() =>
       expect(app.router.state.location.pathname).toBe(at(goldens.expire, "/read/review")),
     );
-    expect(app.router.state.location.search).toEqual({ line: 61 });
+    expect(app.router.state.location.search).toEqual({ line: 93 });
     expect(one("#sources").hasAttribute("open")).toBe(false);
   });
 });

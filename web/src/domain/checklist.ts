@@ -94,9 +94,14 @@ export function groupsOf(items: Item[], visible: Item[]): Group[] {
     .filter((group) => group.total > 0);
 }
 
-// entriesOf gives the evidence entries that name an item, in record order.
+// A correction follows the original on the same timeline without changing the mark.
 export function entriesOf(id: string, events: Event[]): Event[] {
-  return events.filter((event) => event.ids.includes(id));
+  const related = new Set<string>();
+  return events.filter((event) => {
+    if (!event.ids.includes(id) && !related.has(event.corrects)) return false;
+    related.add(event.id);
+    return true;
+  });
 }
 
 export interface Latest {

@@ -18,6 +18,16 @@ describe("the locks", () => {
     expect(entryOf(spec)).toBe("overview");
   });
 
+  it("keeps the design available before execution and withholds progress on an invalid history", () => {
+    const spec = copy(goldens.expire);
+    spec.records.execution.state = "absent";
+    expect(locks(spec)).toEqual({ evidence: { record: "execution", state: "absent" } });
+    spec.records.execution.state = "invalid";
+    spec.summary.plan = false;
+    const lock = { record: "execution", state: "invalid" };
+    expect(locks(spec)).toEqual({ plan: lock, evidence: lock, trace: lock });
+  });
+
   it("lock Plan, Evidence, Trace and Review for requirements alone, and open the Overview", () => {
     const spec = goldens.rotate;
     expect(locks(spec)).toEqual({
@@ -107,7 +117,8 @@ describe("what the inspection counted", () => {
     expect(counted(records.requirements)).toEqual({ criteria: 2 });
     // The plan has five lines under Evidence: four entries and a note written by hand,
     // which is not an entry.
-    expect(counted(records.plan)).toEqual({ milestones: 2, items: 6, entries: 5 });
+    expect(counted(records.plan)).toEqual({ milestones: 2, items: 6 });
+    expect(counted(records.execution)).toEqual({ entries: 5 });
     expect(counted(records.review)).toEqual({ evaluations: 3, findings: 2 });
     expect(counted(records.research)).toEqual({});
     expect(counted(goldens.legacy.records.requirements)).toEqual({});

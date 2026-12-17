@@ -9,7 +9,7 @@ describe("the chain of a criterion", () => {
     const chain = chainOf(expire, "AC-01");
     expect(chain.criterion?.id).toBe("AC-01");
     expect(chain.checks.map((check) => check.item.id)).toEqual(["M01.VAL01"]);
-    expect(chain.checks[0]!.entries.map((entry) => entry.line)).toEqual([44, 46, 48]);
+    expect(chain.checks[0]!.entries.map((entry) => entry.line)).toEqual([25, 33, 41]);
     expect([chain.entries, chain.reopenings]).toEqual([3, 1]);
     expect(
       chain.judgements.map((j) => [j.number, j.result.status, j.evaluation.verdict, j.latest]),

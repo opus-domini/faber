@@ -175,7 +175,7 @@ function FindingRow({
       <Link
         to="/specs/$month/$day/review"
         params={params}
-        search={{ rv: evaluation.line, ...(current ? {} : { finding: row.id }) }}
+        search={{ rv: evaluation.id, ...(current ? {} : { finding: row.id }) }}
         state={{ fromList: true }}
         resetScroll={false}
         onClick={onSelect}

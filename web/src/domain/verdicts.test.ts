@@ -34,11 +34,13 @@ describe("the findings of an evaluation", () => {
   it("take a later resolution over a later decision that kept the finding open", () => {
     const spec = copy(expire);
     const [first, second, third] = spec.records.review.evaluations;
-    second!.decisions = [{ id: "REV-001", status: "OPEN", text: "Not yet.", line: 40 }];
+    second!.decisions = [
+      { id: "REV-001", status: "OPEN", text: "Not yet.", sources: [], line: 40 },
+    ];
     second!.open = ["REV-001", "REV-002"];
     third!.decisions = [
-      { id: "REV-001", status: "RESOLVED", text: "Fixed.", line: 60 },
-      { id: "REV-002", status: "PARTIAL", text: "Half.", line: 61 },
+      { id: "REV-001", status: "RESOLVED", text: "Fixed.", sources: [], line: 60 },
+      { id: "REV-002", status: "PARTIAL", text: "Half.", sources: [], line: 61 },
     ];
     expect(first!.open).toEqual(["REV-001", "REV-002"]);
     expect(openAt(spec, 0).map((f) => [f.id, f.after?.number, f.after?.decision.status])).toEqual([
@@ -58,13 +60,20 @@ describe("the findings of an evaluation", () => {
       status: "RESOLVED",
       text: "",
       line: 50,
+      sources: [],
     });
     expect(resolvedAt(spec, 1).at(-1)).toMatchObject({ id: "REV-404", finding: undefined });
   });
 });
 
 describe("the results of an evaluation", () => {
-  const result = (id: string, status: string): Result => ({ id, status, text: "", line: 1 });
+  const result = (id: string, status: string): Result => ({
+    id,
+    status,
+    text: "",
+    sources: [],
+    line: 1,
+  });
 
   it("count the passes, the failures and the deferrals in that order, whatever order they come in", () => {
     const results = [

@@ -154,7 +154,7 @@ function Sentence({
       <Link
         to="/specs/$month/$day/review"
         params={params}
-        search={{ rv: evaluation.line }}
+        search={{ rv: evaluation.id }}
         id={`overview-standing-${data}`}
         className="flex min-h-target w-full items-center pl-7 font-medium text-accent desk:min-h-6 desk:w-auto desk:pl-0"
       >
@@ -188,7 +188,7 @@ export function OpenFindings() {
               <Link
                 to="/specs/$month/$day/review"
                 params={params}
-                search={{ rv: latest.evaluation.line, finding: id }}
+                search={{ rv: latest.evaluation.id, finding: id }}
                 id={`overview-finding-${id}`}
                 className={overviewRow}
                 data-finding={id}

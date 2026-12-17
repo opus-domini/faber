@@ -11,9 +11,9 @@ describe("the Trace", () => {
     await drawn();
     expect(ids("[data-check]", "data-check")).toEqual(["M01.VAL01"]);
     expect(ids('[data-check="M01.VAL01"] [data-item-entry]', "data-item-entry")).toEqual([
-      "44",
-      "46",
-      "48",
+      "25",
+      "33",
+      "41",
     ]);
     expect(ids("[data-judgement]", "data-result")).toEqual(["PASS", "PASS"]);
     expect(ids("[data-judgement] [data-verdict]", "data-verdict")).toEqual([
@@ -27,7 +27,7 @@ describe("the Trace", () => {
     expect(document.querySelectorAll("[data-step=reviews] [data-item-entry]")).toHaveLength(0);
     expect(document.querySelectorAll("[data-step=plan] [data-judgement]")).toHaveLength(0);
     expect([...document.querySelectorAll("[data-steps] li")].map((s) => s.textContent)).toEqual([
-      "CriterionAC-01requirements.md L25",
+      "CriterionAC-01requirements.md L26",
       "Checked by the plan1 itemM01.VAL01",
       "Evidence3 evidence entries1 reopening",
       "Judged by the reviewPassedin 2 of 3 evaluations",
@@ -54,9 +54,9 @@ describe("the Trace", () => {
     expect(stops).toEqual([
       "criterion",
       "item",
-      "entry 44",
-      "entry 46",
-      "entry 48",
+      "entry 25",
+      "entry 33",
+      "entry 41",
       "result",
       "result",
     ]);

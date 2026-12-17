@@ -32,7 +32,7 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
             <Link
               to="/specs/$month/$day/review"
               params={params}
-              search={{ rv: evaluation.line }}
+              search={{ rv: evaluation.id }}
               resetScroll={false}
               id={`review-rv-${evaluation.line}`}
               className="block space-y-1 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
@@ -76,7 +76,7 @@ export function useArrows(chosen: Chosen, place: "selector" | "head") {
       <Link
         to="/specs/$month/$day/review"
         params={params}
-        search={{ rv: to.line }}
+        search={{ rv: to.id }}
         resetScroll={false}
         id={place === "selector" ? `review-${which}` : `review-head-${which}`}
         aria-label={label}

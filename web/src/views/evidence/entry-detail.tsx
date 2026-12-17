@@ -11,7 +11,7 @@ import { Phrase } from "../../i18n/phrase";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { evidenceAt } from "../../navigation/search";
 import { LineLink } from "../../spec/line-link";
-import { Action, Phase, StateIcon } from "../../spec/marks";
+import { Status, Phase, StateIcon } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 // EntryDetail shows one entry whole, with the items it names, each leading to
@@ -21,9 +21,20 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
   const router = useRouter();
   const { spec, params, search, rows } = chosen;
   const plan = spec.records.plan;
+  const related = spec.records.execution.events.filter(
+    (event) => event.id === entry.corrects || event.corrects === entry.id,
+  );
+  const group = entry.group === "FINAL" ? "final" : entry.group;
+  const milestone = plan.milestones.find((m) => m.id === group);
+  const heading: Record<string, string> = {
+    Archived: l.archiveNotice,
+    Reopened: l.reopenReason,
+    Observed: l.observation,
+    Corrected: l.correction,
+  };
   const at = rows.indexOf(entry);
-  const earlier = earlierOn(entry, plan.events);
-  useScreen("evidence-back", String(entry.line));
+  const earlier = earlierOn(entry, spec.records.execution.events);
+  useScreen("evidence-back", entry.id);
   const toList = () =>
     void router.navigate({
       to: "/specs/$month/$day/evidence",
@@ -45,49 +56,70 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
         {l.evidence}
       </BackRow>
       <Panel
-        title={l.entry}
+        title={fill(l.entry, { id: entry.id })}
         id="evidence-entry"
         aside={
-          <LineLink params={params} record="plan" line={entry.line} id="evidence-entry-read" />
+          <LineLink params={params} record="execution" line={entry.line} id="evidence-entry-read" />
         }
       >
         <div className="space-y-4 px-4 py-3" data-entry-detail={entry.line}>
           <div className="space-y-2">
-            <Action action={entry.action} />
-            {(entry.date || entry.phase || entry.revision) && (
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 text-sm">
-                {entry.date && (
-                  <>
-                    <dt className="text-muted">{l.date}</dt>
-                    <dd translate="no">{entry.date}</dd>
-                  </>
-                )}
-                {entry.phase && (
-                  <>
-                    <dt className="text-muted">{l.phase}</dt>
-                    <dd className="flex">
-                      <Phase phase={entry.phase} />
-                    </dd>
-                  </>
-                )}
-                {entry.revision && (
-                  <>
-                    <dt className="text-muted">{l.revision}</dt>
-                    <dd>
-                      <code className="text-xs break-words" data-revision={entry.revision}>
-                        {entry.revision}
-                      </code>
-                    </dd>
-                  </>
-                )}
-              </dl>
-            )}
+            <Status token={entry.action} />
+            {related.map((event) => (
+              <Link
+                key={event.id}
+                to="/specs/$month/$day/evidence"
+                params={params}
+                search={{ entry: event.id }}
+                className="ml-2 text-accent hover:underline"
+              >
+                {fill(event.id === entry.corrects ? l.correctsEntry : l.correctedBy, {
+                  id: event.id,
+                })}
+              </Link>
+            ))}
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 text-sm">
+              {entry.findings.length > 0 && (
+                <>
+                  <dt className="text-muted">{l.review}</dt>
+                  <dd className="flex flex-wrap gap-2">
+                    {entry.findings.map((id) => {
+                      const raised = spec.records.review.evaluations.find((e) =>
+                        e.open.includes(id),
+                      );
+                      return raised ? (
+                        <Link
+                          key={id}
+                          to="/specs/$month/$day/review"
+                          params={params}
+                          search={{ rv: raised.id, finding: id }}
+                          className="font-mono text-accent hover:underline"
+                        >
+                          {id}
+                        </Link>
+                      ) : (
+                        <code key={id}>{id}</code>
+                      );
+                    })}
+                  </dd>
+                </>
+              )}
+              <dt className="text-muted">{l.date}</dt>
+              <dd translate="no">{entry.date}</dd>
+              <dt className="text-muted">{l.phase}</dt>
+              <dd className="flex">
+                <Phase phase={entry.phase} />
+              </dd>
+              <dt className="text-muted">{l.revision}</dt>
+              <dd>
+                <code className="text-xs break-words" data-revision={entry.revision}>
+                  {entry.revision}
+                </code>
+              </dd>
+            </dl>
           </div>
           <section aria-labelledby="evidence-text" className="space-y-2">
-            <Heading
-              id="evidence-text"
-              title={entry.action === "" ? l.asWritten : l.whatWasVerified}
-            />
+            <Heading id="evidence-text" title={heading[entry.action] ?? l.whatWasVerified} />
             <p
               className="max-w-measure leading-relaxed break-words whitespace-pre-line"
               data-written=""
@@ -99,17 +131,29 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
           <section aria-labelledby="evidence-items" className="space-y-2">
             <Heading
               id="evidence-items"
-              title={l.itemsItNames}
+              title={entry.ids.length > 0 ? l.itemsItNames : l.eventScope}
               aside={entry.ids.length > 0 ? entry.ids.length : undefined}
             />
             {entry.ids.length === 0 ? (
-              <p className="text-sm text-muted" data-no-items="">
-                {l.namesNoItem}
-              </p>
+              <Link
+                to="/specs/$month/$day/plan"
+                params={params}
+                search={{ m: group }}
+                className="text-sm text-accent hover:underline"
+                data-event-group={entry.group}
+              >
+                {milestone ? (
+                  <span data-written="">
+                    {milestone.id} · {milestone.text}
+                  </span>
+                ) : (
+                  l.finalChecks
+                )}
+              </Link>
             ) : (
               <ul className="flex flex-wrap gap-1.5" data-entry-items="">
                 {entry.ids.map((id) => {
-                  const item = plan.items.find((each) => each.id === id);
+                  const item = plan.items.concat(plan.final).find((each) => each.id === id);
                   return (
                     <li key={id}>
                       <Link
@@ -128,7 +172,9 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
                         </code>
                         <span className="sr-only">
                           <Phrase
-                            label={l[`kind${kindOf(id)}`]}
+                            label={
+                              milestoneOf(id) === "final" ? l.finalChecks : l[`kind${kindOf(id)}`]
+                            }
                             values={{ milestone: <span translate="no">{milestoneOf(id)}</span> }}
                           />
                         </span>
@@ -147,22 +193,22 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
               <Heading id="evidence-earlier" title={l.earlierOnItems} aside={earlier.length} />
               <ul data-earlier="">
                 {earlier.map((event) => (
-                  <li key={event.line}>
+                  <li key={event.id}>
                     <Link
                       to="/specs/$month/$day/evidence"
                       params={params}
                       search={evidenceAt(
                         // An entry the filters leave out leads to the whole log.
                         rows.includes(event)
-                          ? { entry: event.line, phase: search.phase, action: search.action }
-                          : { entry: event.line, phase: undefined, action: undefined },
+                          ? { entry: event.id, phase: search.phase, action: search.action }
+                          : { entry: event.id, phase: undefined, action: undefined },
                       )}
                       resetScroll={false}
                       className="-mx-2 flex min-h-target items-start gap-2 rounded-control px-2 py-1.5 text-sm text-ink hover:bg-hover desk:min-h-9"
                       data-earlier-entry={event.line}
                     >
                       <span className="flex shrink-0">
-                        <Action action={event.action} />
+                        <Status token={event.action} />
                       </span>
                       <span className={`min-w-0 flex-1 text-muted ${rowText}`} data-written="">
                         <Inline text={event.text} />

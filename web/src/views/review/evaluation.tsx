@@ -41,6 +41,9 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
               {arrows.next}
             </span>
           )}
+          <code className="hidden text-xs text-muted desk:inline" translate="no">
+            {evaluation.id}
+          </code>
           <LineLink params={params} record="review" line={evaluation.line} id="review-read" />
         </span>
       }
@@ -51,6 +54,8 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
       >
         <div className={`space-y-2 ${away}`}>
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 text-sm">
+            <dt className="text-muted">{l.date}</dt>
+            <dd>{evaluation.date === "Unrecorded" ? l.unrecorded : evaluation.date}</dd>
             <dt className="text-muted">{l.verdict}</dt>
             <dd className="flex">
               <Verdict verdict={evaluation.verdict} />
@@ -78,7 +83,7 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
               <Link
                 to="/specs/$month/$day/review"
                 params={params}
-                search={{ rv: latest.line }}
+                search={{ rv: latest.id }}
                 resetScroll={false}
                 id="review-latest"
                 className="inline-flex min-h-target items-center font-semibold text-accent hover:underline desk:min-h-0"

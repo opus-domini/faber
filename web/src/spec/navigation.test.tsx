@@ -12,7 +12,7 @@ describe("a view whose address chooses no row", () => {
     const { app } = openSpec(at(goldens.expire, "/plan?m=M02"), goldens.expire);
     await drawn();
     expect(first()).toEqual(["plan-item-M02.VAL01"]);
-    expect(text("[data-detail-column] #plan-detail-read")).toBe("plan.md L34");
+    expect(text("[data-detail-column] #plan-detail-read")).toBe("plan.md L47");
     expect(app.router.state.location.search).toEqual({ m: "M02" });
     cleanup();
     openSpec(at(goldens.expire, "/plan?m=M01"), goldens.expire);
@@ -37,11 +37,11 @@ describe("a view whose address chooses no row", () => {
   it("opens the latest entry the filters keep in the Evidence", async () => {
     openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
-    expect(first()).toEqual(["evidence-entry-51"]);
+    expect(first()).toEqual(["evidence-entry-EV-005"]);
     cleanup();
-    openSpec(at(goldens.expire, "/evidence?phase=local"), goldens.expire);
+    openSpec(at(goldens.expire, "/evidence?phase=local&action=Completed"), goldens.expire);
     await drawn();
-    expect(first()).toEqual(["evidence-entry-50"]);
+    expect(first()).toEqual(["evidence-entry-EV-004"]);
     expect(text("[data-detail-column] [data-entry-whole]")).toBe("Confirmed reservations skipped");
   });
 
@@ -64,9 +64,9 @@ describe("the addresses", () => {
   it("name a criterion, an entry, an evaluation and a finding that do not exist, each in its view", async () => {
     const cases: [string, string][] = [
       ["/trace?ac=AC-99", "No criterion AC-99 in these requirements."],
-      ["/evidence?entry=7", "No evidence entry at line 7 of the plan."],
-      ["/review?rv=3", "No evaluation at line 3 of the review."],
-      ["/review?rv=43&finding=REV-099", "No finding REV-099 in this review."],
+      ["/evidence?entry=EV-999", "No entry EV-999 in the execution record."],
+      ["/review?rv=EVAL-999", "No evaluation EVAL-999 in this review."],
+      ["/review?rv=EVAL-002&finding=REV-099", "No finding REV-099 in this review."],
     ];
     for (const [rest, notice] of cases) {
       const { app } = openSpec(at(goldens.expire, rest), goldens.expire);
@@ -78,9 +78,9 @@ describe("the addresses", () => {
   });
 
   it("open the passage of a finding the address names, at its evaluation", async () => {
-    openSpec(at(goldens.expire, "/review?rv=43&finding=REV-002"), goldens.expire);
+    openSpec(at(goldens.expire, "/review?rv=EVAL-002&finding=REV-002"), goldens.expire);
     await drawn();
-    expect(one('[data-evaluation-line="43"]').hasAttribute("data-chosen")).toBe(true);
+    expect(one('[data-evaluation-line="57"]').hasAttribute("data-chosen")).toBe(true);
     expect(
       one('[data-group="review-open"] [data-finding="REV-002"]').hasAttribute("data-chosen"),
     ).toBe(true);

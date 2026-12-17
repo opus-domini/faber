@@ -69,19 +69,24 @@ every_state
 long_evening
 legacy_notes
 expect_state 2026-12/15-check-busy-orders plan.md recognized
+expect_state 2026-12/15-check-busy-orders execution.md recognized
 expect_state 2026-12/15-check-busy-orders review.md partial
 expect_state 2026-12/14-rotate-keys requirements.md recognized
 expect_state 2026-12/13-hold-seats plan.md unrecognized
 expect_state 2026-12/13-hold-seats review.md recognized
 expect_state 2026-12/12-hostile-markup requirements.md recognized
 expect_state 2026-12/11-dense-plan plan.md recognized
+expect_state 2026-12/11-dense-plan execution.md recognized
 expect_state 2026-12/11-dense-plan review.md recognized
 expect_state 2026-12/10-evening-waitlist plan.md recognized
+expect_state 2026-12/10-evening-waitlist execution.md recognized
 expect_state 2026-12/10-evening-waitlist review.md recognized
 expect_state 2026-12/09-every-state plan.md recognized
+expect_state 2026-12/09-every-state execution.md recognized
 expect_state 2026-12/09-every-state review.md partial
 expect_state 2026-12/08-long-evening requirements.md recognized
 expect_state 2026-12/08-long-evening plan.md recognized
+expect_state 2026-12/08-long-evening execution.md recognized
 expect_state 2026-12/08-long-evening review.md recognized
 expect_state 2026-11/03-legacy-notes requirements.md unrecognized
 serve orders
@@ -362,11 +367,12 @@ leads() {
 
 # AC-13: each indicator of the spec line and each part of the Overview opens its view.
 overview() {
-	local dir="$orders_dir$busy" second third purpose entry
-	second="$(line_of "$dir/review.md" "## Re-evaluation (2026-12-16)")"
-	third="$(line_of "$dir/review.md" "## Re-evaluation (2026-12-17)")"
+	local dir="$orders_dir$busy" first second third purpose entry
+	first=EVAL-001
+	second=EVAL-002
+	third=EVAL-003
 	purpose="$(line_of "$dir/requirements.md" "Check busy orders before")"
-	entry="$(line_of "$dir/plan.md" "- 2026-12-15 · Completed M02")"
+	entry="$(line_of "$dir/execution.md" '#### EV-002')"
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders$busy"
 	leads line-indicator-criteria "$busy/trace"
@@ -381,8 +387,8 @@ overview() {
 	leads overview-milestone-M02 "$busy/plan" "?m=M02"
 	leads overview-final "$busy/plan" "?m=final"
 	leads overview-record-review "$busy/read/review"
-	leads overview-evaluation-2 "$busy/review" "?rv=2"
-	leads "overview-entry-$entry" "$busy/evidence" "?entry=$entry"
+	leads "overview-evaluation-$(line_of "$dir/review.md" "## EVAL-001")" "$busy/review" "?rv=$first"
+	leads "overview-entry-$entry" "$busy/evidence" "?entry=EV-002"
 	leads overview-all-entries "$busy/evidence"
 }
 
@@ -390,7 +396,7 @@ overview() {
 # shape and color can differ, but each should sit on the same grid.
 pills() {
 	local third
-	third="$(line_of "$waitlist_dir/review.md" '## Re-evaluation (2026-12-12)')"
+	third=EVAL-003
 	browser set viewport 1260 900 >/dev/null
 	open_page "$orders$waitlist"
 	check '(() => {
@@ -520,12 +526,24 @@ read_record() {
 
 # The active entry follows the text, including nested headings, without
 # changing the address, losing focus or scrolling the records out of view.
+record_links() {
+	local line
+	line="$(line_of "$orders_dir$busy/review.md" '## EVAL-002')"
+	open_page "$orders$busy/read/review"
+	browser click 'table [data-record-link="#eval-002"] a' >/dev/null
+	until_true "location.search === '?line=$line' && document.querySelector('h2[data-chosen]')?.dataset.line === '$line'" 'The Markdown index leads to the evaluation itself'
+	line="$(line_of "$orders_dir$busy/plan.md" '- M01.VAL01 ')"
+	open_page "$orders$busy/read/execution"
+	browser click '[data-record-link="plan.md#m01-validations"] a' >/dev/null
+	until_true "location.pathname === '$busy/read/plan' && location.search === '?line=$line' && !!document.querySelector('[data-rendered-of=plan] [data-chosen]')" 'The execution checklist leads to the plan declaration'
+}
+
 reading_sections() {
 	local file="$long_dir/plan.md" first section sub last
 	first="$(line_of "$file" '## 1.')"
 	section="$(line_of "$file" '## 2.')"
 	sub="$(line_of "$file" '### M01:')"
-	last="$(line_of "$file" '## Evidence')"
+	last="$(line_of "$file" '### Local')"
 	browser set viewport 1280 640 >/dev/null
 	open_page "$orders$long/read/plan"
 	until_true "document.querySelector('#outline-desk-${first}[data-chosen]') !== null" 'The outline starts at the first section'
@@ -705,7 +723,7 @@ sources() {
 			browser click '#sources-button' >/dev/null
 			until_true 'document.querySelector("#sources").open' 'Sources opens'
 			# shellcheck disable=SC2016
-			check '["requirements", "research", "plan", "review"].every(kind => (s => (m => m !== null && s.textContent.includes(`specs/2026-12/15-check-busy-orders/${kind}.md`) && (m.dataset.token === "absent" ? s.querySelector("[data-digest]") === null : /^sha256:[0-9a-f]{64}$/.test(s.querySelector("[data-digest]").textContent) && Number(s.querySelector("[data-lines]").textContent) > 0))(s.querySelector("h3 [data-tone]")))(document.querySelector(`[data-source=${kind}]`)))' 'Each record shows its path, its state, its digest and its lines'
+			check '["requirements", "research", "plan", "execution", "review"].every(kind => (s => (m => m !== null && s.textContent.includes(`specs/2026-12/15-check-busy-orders/${kind}.md`) && (m.dataset.token === "absent" ? s.querySelector("[data-digest]") === null : /^sha256:[0-9a-f]{64}$/.test(s.querySelector("[data-digest]").textContent) && Number(s.querySelector("[data-lines]").textContent) > 0))(s.querySelector("h3 [data-tone]")))(document.querySelector(`[data-source=${kind}]`)))' 'Each record shows its path, its state, its digest and its lines'
 			check 'document.querySelectorAll("[data-source=review] [data-diagnostic]").length > 0 && document.querySelector("[data-source=review] h3 [data-tone]").dataset.tone === "amber"' 'The review shows its diagnostics and its partial state'
 			check '(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight)(document.querySelector("#sources").getBoundingClientRect())' 'Sources fits the screen'
 			browser press Escape >/dev/null
@@ -766,8 +784,8 @@ speaks() {
 # state labels follow the language of the project. The recorded values stay available.
 language() {
 	local size pair entry first
-	entry="$(line_of "$orders_dir$busy/plan.md" '- 2026-12-15 · Completed M01.')"
-	first="$(line_of "$orders_dir$busy/review.md" '# Independent review')"
+	entry=EV-001
+	first=EVAL-001
 	for size in "1440 900" "360 640"; do
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
@@ -973,8 +991,8 @@ inside() {
 desk() {
 	local size path left row item first
 	row="$(line_of "$long_dir/requirements.md" '| Terrace |')"
-	first="$(line_of "$long_dir/review.md" '# Independent review')"
-	item="$(line_of "$long_dir/plan.md" '- [ ] M01.VAL01 ')"
+	first=EVAL-001
+	item="$(line_of "$long_dir/plan.md" '- M01.VAL01 ')"
 	for size in "1024 768" "1280 800" "1440 900" "1920 1080"; do
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
@@ -993,7 +1011,7 @@ desk() {
 		on_a_desk "$orders$long/trace"
 		check 'document.querySelector("[data-chosen=first]")?.id === "trace-ac-AC-06" && document.querySelector("[data-detail-column] [data-steps]") !== null' "At $size the Trace opens the first criterion that does not pass"
 		on_a_desk "$orders$long/evidence"
-		check 'document.querySelector("[data-chosen=first]")?.id === "evidence-entry-'"$(line_of "$long_dir/plan.md" '- 2026-12-08 · Completed M02.VAL01')"'"' "At $size the Evidence opens the latest entry"
+		check 'document.querySelector("[data-chosen=first]")?.id === "evidence-entry-EV-004"' "At $size the Evidence opens the latest entry"
 		on_a_desk "$orders$long/review?rv=$first"
 		heights_by review-open 3
 	done
@@ -1164,18 +1182,18 @@ phone_item() {
 	done
 }
 
-# plan_digest <project> <id>: the digest of the plan, as faber status gives it.
-plan_digest() {
-	bin/faber -C "$1" status "$2" --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["records"]["plan"]["digest"])'
+# execution_digest <project> <id>: the digest of the execution record, as faber status gives it.
+execution_digest() {
+	bin/faber -C "$1" status "$2" --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["records"]["execution"]["digest"])'
 }
 
-# record <project> <id> <flag> <item> <revision> <evidence>: faber plan record, as a reader
+# record <project> <id> <flag> <item> <revision> <evidence>: faber execution record, as a reader
 # in another terminal would run it.
 record() {
-	bin/faber -C "$1" plan record "$2" "$3" "$4" --expect "$(plan_digest "$1" "$2")" --phase local --revision "$5" --evidence "$6" >/dev/null
+	bin/faber -C "$1" execution record "$2" "$3" "$4" --expect "$(execution_digest "$1" "$2")" --phase local --revision "$5" --evidence "$6" >/dev/null
 }
 
-# AC-08: a mark that faber plan record writes is read again by the control and by the focus,
+# AC-08: a mark that faber execution record writes is read again by the control and by the focus,
 # with the view, the choices and the server as they were.
 read_again() {
 	local id=2026-12/15-check-busy-orders address pid read_at
@@ -1193,7 +1211,7 @@ read_again() {
 	browser click '#read-again' >/dev/null
 	until_true 'document.querySelector("[data-plan-item=\"M02.TASK04\"] [data-state]")?.dataset.state === "marked"' 'The row shows the mark'
 	check "document.querySelector('#line-indicator-plan b').textContent === '10 of 12' && document.querySelector('[data-plan-milestone=M02]').textContent.includes('5 of 7') && document.querySelector('[data-item-state]').dataset.itemState === 'marked'" 'The counts of the milestone and of the spec line change'
-	check "document.querySelector('[data-source=plan] [data-digest]').textContent === '$(plan_digest "$project" "$id")'" 'Sources shows the new digest'
+	check "document.querySelector('[data-source=execution] [data-digest]').textContent === '$(execution_digest "$project" "$id")'" 'Sources shows the new digest'
 	check "Number(document.querySelector('[data-read-at]').dataset.readAt) > Number($read_at) && location.search === '?m=M02&item=M02.TASK04&filter=reopened'" 'The time moves, and the milestone, the item and the filter stay'
 	kill -0 "$pid"
 	record "$project" "$id" --done M02.VAL02 d4e5f6a 'TestBusyAgain passed.'
@@ -1225,13 +1243,13 @@ path_of() { printf '%s/read/%s?line=%s' "$waitlist" "$1" "$2"; }
 # in the step of the reviews, apart from every entry. The keyboard reaches the criterion,
 # each validation, each entry and each result in that order, and each leads to its line.
 trace_chain() {
-	local plan="$waitlist_dir/plan.md" review="$waitlist_dir/review.md" size first reopened again held entries results path stops stop line i=0
+	local execution="$waitlist_dir/execution.md" review="$waitlist_dir/review.md" size first reopened again held entries results path stops stop line i=0
 	local verdicts=(CHANGES_REQUESTED APPROVED CHANGES_REQUESTED CHANGES_REQUESTED APPROVED) revisions=(f0254f2 4a1663d a55d3f2 69a869e 8fc6872)
-	held="$(line_of "$plan" '- 2026-12-09 · Completed M01.')"
-	first="$(line_of "$plan" '- 2026-12-09 · Completed M02.')"
-	reopened="$(line_of "$plan" '- 2026-12-10 · Reopened M02.VAL02')"
-	again="$(line_of "$plan" '- 2026-12-10 · Completed M02.VAL02')"
-	entries="Completed Local L$first $(path_of plan "$first")|Reopened CI L$reopened $(path_of plan "$reopened")|Completed CI L$again $(path_of plan "$again")"
+	held="$(line_of "$execution" '#### EV-001')"
+	first="$(line_of "$execution" '#### EV-002')"
+	reopened="$(line_of "$execution" '#### EV-003')"
+	again="$(line_of "$execution" '#### EV-004')"
+	entries="Completed Local L$first $(path_of execution "$first")|Reopened CI L$reopened $(path_of execution "$reopened")|Completed CI L$again $(path_of execution "$again")"
 	results=""
 	while read -r line; do
 		results+="$((i + 1)) PASS ${verdicts[i]} ${revisions[i]} $(path_of review "$line")|"
@@ -1246,7 +1264,7 @@ trace_chain() {
 		check "[...document.querySelectorAll('[data-check=\"M02.VAL02\"] [data-item-entry]')].map(e => [e.querySelector('b').textContent, e.querySelector('code').textContent, e.querySelector('a').textContent, e.querySelector('a').getAttribute('href')].join(' ')).join('|') === '$entries'" 'Each of its three entries shows its action in words, its line and its phase, and leads to its line'
 		check "[...document.querySelectorAll('[data-step=reviews] [data-judgement]')].map(j => [j.dataset.judgement, j.dataset.result, j.querySelector('[data-verdict]').dataset.verdict, j.querySelector('code').textContent, j.querySelector('a').getAttribute('href')].join(' ')).join('|') === '${results%|}'" 'PASS with CHANGES_REQUESTED at f0254f2 stands in the step of the reviews with each evaluation, and leads to its line'
 		check 'document.querySelectorAll("[data-item-entry] [data-judgement], [data-judgement] [data-item-entry], [data-step=plan] [data-judgement], [data-step=reviews] [data-item-entry], [data-check] [data-judgement]").length === 0' 'No element joins a result to an entry'
-		check "document.querySelector('#trace-criterion').getAttribute('href') === '$(path_of requirements "$(line_of "$waitlist_dir/requirements.md" '- AC-08:')")' && document.querySelector('[id=\"trace-check-M02.VAL02\"]').getAttribute('href') === '$waitlist/plan?m=M02&item=M02.VAL02'" 'The criterion leads to its line, and a validation to its item'
+		check "document.querySelector('#trace-criterion').getAttribute('href') === '$(path_of requirements "$(line_of "$waitlist_dir/requirements.md" '- AC-08 (')")' && document.querySelector('[id=\"trace-check-M02.VAL02\"]').getAttribute('href') === '$waitlist/plan?m=M02&item=M02.VAL02'" 'The criterion leads to its line, and a validation to its item'
 		# The keyboard, from the criterion to the last result.
 		browser eval 'document.querySelector("#trace-criterion").focus()' >/dev/null
 		stops="criterion"
@@ -1277,11 +1295,11 @@ sums() {
 # AC-19: the filters of the evidence, their counts and their intersection, and the chosen
 # entry beside the table with each item it names leading to the Plan.
 evidence_filters() {
-	local plan="$waitlist_dir/plan.md" size all reopenings reopened text item
-	all="$(awk '/^## Evidence$/ { on = 1; next } on && /^- / { print NR }' "$plan" | paste -sd,)"
-	reopenings="$(awk '/^## Evidence$/ { on = 1; next } on && /^- [0-9-]+ · Reopened / { print NR }' "$plan" | paste -sd,)"
-	reopened="$(line_of "$plan" '- 2026-12-10 · Reopened M02.VAL02')"
-	text="$(sed -n "${reopened}p" "$plan" | sed 's/^.* · f0254f2 · //')"
+	local execution="$waitlist_dir/execution.md" size all reopenings reopened text item
+	all="$(awk '/^#### EV-/ { print NR }' "$execution" | paste -sd,)"
+	reopenings="$(awk '/^#### EV-/ { at=NR } /^\*\*Reopened\*\*/ { print at }' "$execution" | paste -sd,)"
+	reopened="$(line_of "$execution" '#### EV-003')"
+	text="$(sed -n "$((reopened+6))p" "$execution")"
 	for size in "1440 900" "720 900"; do
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
@@ -1289,7 +1307,7 @@ evidence_filters() {
 		rows_are "$all" 'Every entry is a row, in record order'
 		sums phase
 		sums action
-		check 'document.querySelector("[data-segments=action] [data-action=\"\"] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-segments=phase] [data-phase=\"\"] [data-filter-count]")?.textContent === "1"' 'The entry outside the form counts under no action and no phase'
+		check 'document.querySelector("[data-segments=action] [data-action=Observed] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-segments=phase] [data-phase=manual] [data-filter-count]")?.textContent === "1"' 'A manual observation has a phase and an action'
 		browser click '[data-segments=action] [data-action=Reopened]' >/dev/null
 		rows_are "$reopenings" 'Reopened leaves the reopenings alone'
 		sums phase
@@ -1299,8 +1317,8 @@ evidence_filters() {
 		browser click '[data-segments=action] [data-action=all]' >/dev/null
 		rows_are "$all" 'Clearing both restores every row in record order'
 		check 'location.search === ""' 'Clearing both leaves the address with no filter'
-		browser eval "document.getElementById('evidence-entry-$reopened').scrollIntoView({ block: 'center' })" >/dev/null
-		browser click "#evidence-entry-$reopened" >/dev/null
+		browser eval "document.getElementById('evidence-entry-EV-003').scrollIntoView({ block: 'center' })" >/dev/null
+		browser click "#evidence-entry-EV-003" >/dev/null
 		until_true "document.querySelector('[data-entry-detail=\"$reopened\"] [data-entry-whole]')?.textContent === $(printf '%s' "$text" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))')" 'The chosen row opens its whole text'
 		if [ "$size" = "1440 900" ]; then
 			side_by_side 'The entry opens beside the table' '[data-list-column]' '[data-detail-column]'
@@ -1327,9 +1345,8 @@ heights_by() {
 # in their two groups, the result that fails with its explanation and the passes behind their
 # count, and the passage of a finding as the record wrote it.
 review_groups() {
-	local review="$waitlist_dir/review.md" third fourth failing passage
-	third="$(line_of "$review" '## Re-evaluation (2026-12-12)')"
-	fourth="$(line_of "$review" '## Re-evaluation (2026-12-13)')"
+	local review="$waitlist_dir/review.md" third failing passage
+	third=EVAL-003
 	failing="$(grep '^- AC-13: FAIL — ' "$review" | sed 's/^- AC-13: FAIL — //')"
 	passage="$(curl -fsS "$orders/api$waitlist" | python3 -c 'import json, sys; print(json.dumps(next(f for f in json.load(sys.stdin)["records"]["review"]["findings"] if f["id"] == "REV-019")["passage"]["html"]))')"
 	browser set viewport 1440 900 >/dev/null
@@ -1337,7 +1354,7 @@ review_groups() {
 	check 'document.querySelector("#review-evaluation").textContent === "Evaluation 3 of 5"' 'The third evaluation is shown'
 	heights_by review-open 16
 	heights_by review-resolved 0
-	browser click "#review-rv-$fourth" >/dev/null
+	browser click "#review-rv-$(line_of "$review" "## EVAL-004")" >/dev/null
 	until_true 'document.querySelector("#review-evaluation").textContent === "Evaluation 4 of 5"' 'The fourth evaluation is shown'
 	heights_by review-open 5
 	heights_by review-resolved 14
@@ -1382,8 +1399,8 @@ two_screens() {
 # sizes and in a narrow window.
 detail_screens() {
 	local size by fifth third
-	fifth="$(awk '/^## Evidence$/ { on = 1; next } on && /^- / { print NR }' "$waitlist_dir/plan.md" | sed -n 5p)"
-	third="$(line_of "$waitlist_dir/review.md" '## Re-evaluation (2026-12-12)')"
+	fifth="$(line_of "$waitlist_dir/execution.md" '#### EV-005')"
+	third=EVAL-003
 	for size in "360 640 browser" "390 844 button" "720 900 browser"; do
 		# shellcheck disable=SC2086
 		set -- $size
@@ -1391,7 +1408,7 @@ detail_screens() {
 		browser set viewport "$1" "$2" >/dev/null
 		two_screens "$by" "$waitlist/plan?m=M02" plan-item-M02.VAL02 '[data-detail="M02.VAL02"]' '[data-panel=plan-checklist]' 3 'Item 3 of 4' plan-back
 		two_screens "$by" "$waitlist/trace" trace-ac-AC-05 '[data-chain="AC-05"]' '[data-panel=trace-criteria]' 5 'Criterion 5 of 23' trace-back
-		two_screens "$by" "$waitlist/evidence" "evidence-entry-$fifth" "[data-entry-detail=\"$fifth\"]" '[data-panel=evidence-log]' 5 'Entry 5 of 8' evidence-back
+		two_screens "$by" "$waitlist/evidence" "evidence-entry-EV-005" "[data-entry-detail=\"$fifth\"]" '[data-panel=evidence-log]' 5 'Entry 5 of 8' evidence-back
 		two_screens "$by" "$waitlist/review?rv=$third" review-finding-REV-007 '[data-finding-detail="REV-007"]' '[id="review-finding-REV-006"]' 5 'Finding 5 of 16' review-back
 	done
 }
@@ -1400,7 +1417,7 @@ detail_screens() {
 # 1366 × 768, and at most 200 px at both phone sizes, as a list and as a detail.
 views_start() {
 	local size path entry
-	entry="$(line_of "$waitlist_dir/plan.md" '- 2026-12-10 · Reopened M02.VAL02')"
+	entry=EV-003
 	browser set viewport 1366 768 >/dev/null
 	starts_by 180 "$waitlist/trace?ac=AC-08"
 	starts_by 180 "$waitlist/evidence?entry=$entry"
@@ -1465,7 +1482,7 @@ cat >"$work/marks.js" <<'JS'
       const drawn = icon !== null && icon.getClientRects().length > 0 && contrast(getComputedStyle(icon).color, ground(icon)) >= 3;
       marks.push({ word, tone: inks[ink] ?? ink, icon: icon?.dataset.icon ?? "", drawn, text: el.textContent.trim(), contrast: contrast(ink, ground(inkOf)) });
     };
-    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-no-action], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, el.dataset.token ?? el.dataset.result, el);
+    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, el.dataset.token ?? el.dataset.result, el);
     for (const el of document.querySelectorAll("[data-record]")) add(el, el.dataset.recordState, el);
     for (const el of document.querySelectorAll("[data-state], [data-item-state]")) add(el, el.dataset.state ?? el.dataset.itemState, el);
     for (const el of document.querySelectorAll("[data-reopened]")) add(el, "Reopened", el);
@@ -1473,9 +1490,9 @@ cat >"$work/marks.js" <<'JS'
     return marks;
   };
   const marks = read();
-  // A notice, the standing of the spec and an entry with no action tell no state, but their
+  // A notice and the standing of the spec tell no state, but their
   // ink stands on their ground as clearly.
-  const faint = [...document.querySelectorAll("[data-notice], [data-standing], [data-no-action]")].filter((el) => el.getClientRects().length > 0 && contrast(getComputedStyle(el).color, ground(el)) < 4.5);
+  const faint = [...document.querySelectorAll("[data-notice], [data-standing]")].filter((el) => el.getClientRects().length > 0 && contrast(getComputedStyle(el).color, ground(el)) < 4.5);
   const plain = new CSSStyleSheet();
   plain.replaceSync("*, *::before, *::after { color: CanvasText !important; background: Canvas !important; border-color: CanvasText !important; }");
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, plain];
@@ -1496,15 +1513,15 @@ JS
 # least, and keeps its icon and its word with the colors taken away. FAIL and DEFERRED never
 # share a tone.
 every_state_marks() {
-	local plan="$orders_dir$every/plan.md" review="$orders_dir$every/review.md" theme path read seen="" second third fourth reopened all
-	second="$(line_of "$review" '## Re-evaluation (2026-12-09)')"
-	third="$(line_of "$review" '## Re-evaluation (2026-12-10)')"
-	fourth="$(line_of "$review" '## Re-evaluation (2026-12-11)')"
-	reopened="$(line_of "$plan" '- 2026-12-09 · Reopened M01.TASK02')"
+	local review="$orders_dir$every/review.md" theme path read seen="" second third fourth reopened all
+	second=EVAL-002
+	third=EVAL-003
+	fourth=EVAL-004
+	reopened=EV-002
 	browser set viewport 1440 900 >/dev/null
 	for theme in light dark; do
 		browser set media "$theme" >/dev/null
-		for path in "/" "$every" "$every/read/review" "$every/plan?m=M01&item=M01.TASK02" "$every/plan?m=M01&item=M01.CLOSE01" "$every/trace?ac=AC-02" "$every/trace?ac=AC-03" "$every/trace?ac=AC-04" "$every/evidence?entry=$reopened" "$every/review?rv=2" "$every/review?rv=$second&finding=REV-002" "$every/review?rv=$second&finding=REV-003" "$every/review?rv=$third" "$every/review?rv=$fourth"; do
+		for path in "/" "$every" "$every/read/review" "$every/plan?m=M01&item=M01.TASK02" "$every/plan?m=M01&item=M01.CLOSE01" "$every/trace?ac=AC-02" "$every/trace?ac=AC-03" "$every/trace?ac=AC-04" "$every/evidence?entry=$reopened" "$every/review?rv=EVAL-001" "$every/review?rv=$second&finding=REV-002" "$every/review?rv=$second&finding=REV-003" "$every/review?rv=$third" "$every/review?rv=$fourth"; do
 			open_page "$orders$path"
 			check "document.documentElement.dataset.theme === undefined && matchMedia('(prefers-color-scheme: dark)').matches === ('$theme' === 'dark')" "The page follows the $theme theme of the system"
 			read="$(browser eval "($(cat "$work/marks.js"))()" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read()))')"
@@ -1565,8 +1582,8 @@ JS
 # colored border on one edge alone.
 one_selection() {
 	local entry rv first="" selection page look blue
-	entry="$(line_of "$orders_dir$busy/plan.md" '- 2026-12-15 · Completed M01.')"
-	rv="$(line_of "$orders_dir$busy/review.md" '# Independent review')"
+	entry=EV-001
+	rv=EVAL-001
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders$busy"
 	browser click 'header a[href^="/"]' >/dev/null
@@ -1577,7 +1594,7 @@ one_selection() {
 		"$busy/plan?m=M02&item=M02.VAL02|[id=\"plan-item-M02.VAL02\"]" \
 		"$busy/evidence?entry=$entry|#evidence-entry-$entry" \
 		"$busy/trace?ac=AC-02|#trace-ac-AC-02" \
-		"$busy/review?rv=$rv|#review-rv-$rv" \
+		"$busy/review?rv=$rv|#review-rv-$(line_of "$orders_dir$busy/review.md" "## EVAL-001")" \
 		"$busy/plan?m=M02&filter=open|[data-filter=open]"; do
 		page="${selection%%|*}"
 		[ -n "$page" ] && open_page "$orders$page"
@@ -1691,8 +1708,8 @@ current_filter() {
 # leave an evaluation the reader can still navigate on a phone.
 selection_controls() {
 	local entry third finding
-	entry="$(line_of "$waitlist_dir/plan.md" '- 2026-12-10 · Reopened M02.VAL02')"
-	third="$(line_of "$waitlist_dir/review.md" '## Re-evaluation (2026-12-12)')"
+	entry=EV-003
+	third=EVAL-003
 	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$waitlist/evidence?phase=ci&action=Reopened&entry=$entry"
 	current_filter '[data-segments=phase] [data-phase=ci]'
@@ -1767,6 +1784,7 @@ run standing
 run addresses
 run read_record
 run reading_column
+run record_links
 run reading_sections
 run diagrams
 run locks

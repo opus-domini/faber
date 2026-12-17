@@ -49,7 +49,7 @@ describe("the Overview", () => {
   it("shows the purpose with its line, the milestones, the final checks apart, the records and the latest four entries", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
-    expect(text("[data-purpose-line]")).toBe("requirements.md L9");
+    expect(text("[data-purpose-line]")).toBe("requirements.md L10");
     expect(text('[data-milestone="M01"]')).toContain("Release stale seats");
     expect(text('[data-milestone="M01"] [data-reopened]')).toBe("Reopened once");
     expect(text('[data-milestone="M01"]')).toContain("3 of 3");
@@ -60,11 +60,10 @@ describe("the Overview", () => {
       [...document.querySelectorAll("[data-overview-record]")].map((row) =>
         row.getAttribute("data-overview-record"),
       ),
-    ).toEqual(["requirements", "plan", "review"]);
+    ).toEqual(["requirements", "plan", "execution", "review"]);
     expect(text('[data-overview-record="requirements"] [data-counted]')).toBe("2 criteria");
-    expect(text('[data-overview-record="plan"] [data-counted]')).toBe(
-      "2 milestones · 6 items · 5 evidence entries",
-    );
+    expect(text('[data-overview-record="plan"] [data-counted]')).toBe("2 milestones · 6 items");
+    expect(text('[data-overview-record="execution"] [data-counted]')).toBe("5 evidence entries");
     expect(text('[data-overview-record="review"] [data-counted]')).toBe(
       "3 evaluations · 2 findings",
     );
@@ -72,8 +71,8 @@ describe("the Overview", () => {
       [...document.querySelectorAll('[data-panel="overview-evidence"] [data-entry]')].map((e) =>
         e.getAttribute("data-entry"),
       ),
-    ).toEqual(["51", "50", "48", "46"]);
-    expect(text('[data-entry="51"] [data-no-action]')).toBe("No action");
+    ).toEqual(["82", "65", "41", "33"]);
+    expect(text('[data-entry="82"] [data-token="Observed"]')).toBe("Observed");
     expect(text("#overview-all-entries")).toBe("All 5 entries");
   });
 

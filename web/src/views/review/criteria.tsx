@@ -2,13 +2,13 @@ import { subgridRow } from "../../components/layout";
 import { useState } from "react";
 import type { Result } from "../../api.gen";
 import { Icon } from "../../components/icons";
-import { Inline } from "../../components/inline";
 import { Heading } from "../../components/panel";
 import { resultsOf } from "../../domain/verdicts";
 import { count, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
 import { CriterionChip, Status } from "../../spec/marks";
+import { Proof } from "../../spec/proof";
 import type { Chosen } from "./selection";
 
 // Criteria shows the results of the evaluation: a count of each status, the
@@ -94,7 +94,7 @@ function ResultRow({ params, result }: { params: SpecParams; result: Result }) {
         </span>
       </span>
       <span className="min-w-0 flex-1 basis-60 text-sm break-words" data-written="">
-        <Inline text={result.text} />
+        <Proof text={result.text} sources={result.sources} params={params} />
       </span>
       <LineLink params={params} record="review" line={result.line} bare />
     </li>

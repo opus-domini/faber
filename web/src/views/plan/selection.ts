@@ -14,7 +14,9 @@ export const final = "final";
 export function selectPlan(spec: Spec, search: PlanSearch) {
   const { plan } = spec.records;
   const { reopenings } = spec.summary;
-  const item = search.item ? plan.items.find((row) => row.id === search.item) : undefined;
+  const item = search.item
+    ? plan.items.concat(plan.final).find((row) => row.id === search.item)
+    : undefined;
   const named = search.m === final ? final : plan.milestones.find((m) => m.id === search.m)?.id;
   const milestone = item ? milestoneOf(item.id) : (named ?? plan.milestones[0]?.id ?? final);
   const rows =
@@ -22,8 +24,7 @@ export function selectPlan(spec: Spec, search: PlanSearch) {
       ? plan.final
       : plan.items.filter((row) => milestoneOf(row.id) === milestone);
   const visible = shown(rows, search.filter, reopenings);
-  const opened =
-    item ?? (milestone === final ? undefined : (visible.find((row) => !row.checked) ?? visible[0]));
+  const opened = item ?? visible.find((row) => !row.checked) ?? visible[0];
   return {
     selected: { spec, search, milestone, rows, visible, reopenings },
     opened,

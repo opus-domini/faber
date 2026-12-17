@@ -3,19 +3,15 @@ import type { Event } from "../../api.gen";
 import { Inline } from "../../components/inline";
 import { rowText, subgridRow } from "../../components/layout";
 import { Panel } from "../../components/panel";
-import { milestoneOf, shortRevision } from "../../domain/facts";
+import { shortRevision } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import { evidenceAt } from "../../navigation/search";
-import { Action, Phase } from "../../spec/marks";
+import { Status, Phase } from "../../spec/marks";
 import { Filters } from "./filters";
 import type { Chosen } from "./selection";
 
-// Log lists the entries the filters keep, in record order. A row is a line of
-// facts, its line, action, items, phase and revision, and under it up to three
-// lines of what the entry says. On a desk the facts stand in columns all rows
-// share; on a phone they wrap, and a fact the entry does not give takes no
-// room.
+// The event ID identifies a result even when a different milestone gains lines.
 export function Log({
   chosen,
   current,
@@ -27,15 +23,11 @@ export function Log({
 }) {
   const l = useLabels();
   const { spec, params, search, rows } = chosen;
-  const events = spec.records.plan.events;
+  const events = spec.records.execution.events;
   const fromList = useLocation({ select: (location) => location.state.fromList });
   // An entry chosen by a link of another view, or opened by the view itself,
   // is brought into sight beside its detail.
-  useReveal(
-    current && !fromList ? `evidence-entry-${current.line}` : undefined,
-    "center",
-    implicit,
-  );
+  useReveal(current && !fromList ? `evidence-entry-${current.id}` : undefined, "center", implicit);
   return (
     <Panel
       title={l.evidence}
@@ -66,7 +58,7 @@ export function Log({
           data-log=""
         >
           {rows.map((event) => (
-            <li key={event.line} className={subgridRow}>
+            <li key={event.id} className={subgridRow}>
               <Row
                 chosen={chosen}
                 event={event}
@@ -96,36 +88,29 @@ function Row({
     <Link
       to="/specs/$month/$day/evidence"
       params={params}
-      search={evidenceAt({ entry: event.line, phase: search.phase, action: search.action })}
+      search={evidenceAt({ entry: event.id, phase: search.phase, action: search.action })}
       state={{ fromList: true }}
       resetScroll={false}
-      id={`evidence-entry-${event.line}`}
+      id={`evidence-entry-${event.id}`}
       className={`flex min-h-target flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover ${subgridRow} desk:gap-x-0`}
       data-chosen={chosenAs}
       data-entry={event.line}
     >
       <code className="text-xs font-semibold text-accent desk:pr-3" translate="no">
-        L{event.line}
+        {event.id}
       </code>
       <span className="flex desk:pr-3">
-        <Action action={event.action} />
+        <Status token={event.action} />
       </span>
-      <span
-        className={`text-xs whitespace-nowrap ${ids.length > 0 ? "desk:pr-3" : "hidden desk:block"}`}
-      >
-        {ids.length > 0 && (
-          <code translate="no">{ids.length === 1 ? ids[0] : milestoneOf(ids[0]!)}</code>
-        )}
+      <span className="text-xs whitespace-nowrap desk:pr-3">
+        <code translate="no">{event.corrects || (ids.length === 1 ? ids[0] : event.group)}</code>
         {ids.length > 1 && <span className="text-muted"> · {count(l, "items", ids.length)}</span>}
       </span>
-      <span className={event.phase ? "flex desk:pr-3" : "hidden desk:flex"}>
-        {event.phase && <Phase phase={event.phase} />}
+      <span className="flex desk:pr-3">
+        <Phase phase={event.phase} />
       </span>
-      <code
-        className={`min-w-0 truncate text-xs text-muted ${event.revision ? "" : "hidden desk:block"}`}
-        title={event.revision}
-      >
-        {event.revision && shortRevision(event.revision)}
+      <code className="min-w-0 truncate text-xs text-muted" title={event.revision}>
+        {shortRevision(event.revision)}
       </code>
       <span
         className={`basis-full text-muted desk:col-span-4 desk:col-start-2 ${rowText}`}

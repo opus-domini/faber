@@ -33,7 +33,7 @@ export function Review() {
     <View title={l.review}>
       {missingEvaluation !== undefined && (
         <Notice data="missing">
-          <Phrase label={l.noEvaluationAt} values={{ line: missingEvaluation }} />
+          <Phrase label={l.noEvaluationAt} values={{ id: missingEvaluation }} />
         </Notice>
       )}
       {missingFinding && (
@@ -54,7 +54,7 @@ export function Review() {
               <Link
                 to="/specs/$month/$day/review"
                 params={params}
-                search={{ rv: raised.line, finding: elsewhere }}
+                search={{ rv: raised.id, finding: elsewhere }}
                 id="review-raised"
                 className="inline-flex min-h-target items-center font-medium text-accent underline-offset-4 hover:underline desk:min-h-0"
               >

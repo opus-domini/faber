@@ -7,7 +7,7 @@ import { resolutions, resultsOf } from "../../domain/verdicts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { statusLabel } from "../../i18n/status";
 import { useSpec } from "../../spec/context";
-import { Action, Phase, Verdict } from "../../spec/marks";
+import { Status, Phase, Verdict } from "../../spec/marks";
 import { Revision } from "./rows";
 
 // Evaluations lists every evaluation with its own verdict, its revision, its
@@ -32,7 +32,7 @@ export function Evaluations() {
               <Link
                 to="/specs/$month/$day/review"
                 params={params}
-                search={{ rv: evaluation.line }}
+                search={{ rv: evaluation.id }}
                 id={`overview-evaluation-${evaluation.line}`}
                 className="col-span-full grid grid-cols-subgrid items-center gap-y-1 px-4 py-2.5 text-sm text-ink hover:bg-hover"
                 data-evaluation={i + 1}
@@ -78,7 +78,7 @@ export function Evaluations() {
 export function LatestEvidence() {
   const { data: spec, params } = useSpec();
   const l = useLabels();
-  const events = spec.records.plan.events;
+  const events = spec.records.execution.events;
   const latest = events.slice(-4).reverse();
   return (
     <Panel title={l.latestEvidence} id="overview-evidence" aside={l.newestFirst}>
@@ -88,30 +88,26 @@ export function LatestEvidence() {
         <>
           <ul className="divide-y divide-line">
             {latest.map((event) => (
-              <li key={event.line}>
+              <li key={event.id}>
                 <Link
                   to="/specs/$month/$day/evidence"
                   params={params}
-                  search={{ entry: event.line }}
+                  search={{ entry: event.id }}
                   id={`overview-entry-${event.line}`}
                   className="block space-y-1 px-4 py-2.5 text-ink hover:bg-hover"
                   data-entry={event.line}
                 >
                   <span className="flex items-start gap-2 text-sm">
                     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                      <Action action={event.action} />
-                      {event.ids.length > 0 && (
-                        <code className="font-semibold whitespace-nowrap">
-                          {event.ids[0]}
-                          {event.ids.length > 1 && ` · ${count(l, "items", event.ids.length)}`}
-                        </code>
-                      )}
-                      {event.phase && <Phase phase={event.phase} />}
-                      {event.revision && (
-                        <code className="max-w-full truncate" title={event.revision}>
-                          {shortRevision(event.revision)}
-                        </code>
-                      )}
+                      <Status token={event.action} />
+                      <code className="font-semibold whitespace-nowrap">
+                        {event.corrects || event.ids[0] || event.group}
+                        {event.ids.length > 1 && ` · ${count(l, "items", event.ids.length)}`}
+                      </code>
+                      <Phase phase={event.phase} />
+                      <code className="max-w-full truncate" title={event.revision}>
+                        {shortRevision(event.revision)}
+                      </code>
                     </span>
                     <code className="shrink-0 pt-0.5 text-xs text-muted">L{event.line}</code>
                   </span>
