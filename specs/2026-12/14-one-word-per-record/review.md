@@ -15,12 +15,12 @@
 | [EVAL-004](#eval-004) | 2026-12-14 | local | working diff D on d96b230 | CHANGES_REQUESTED | 3 |
 | [EVAL-003](#eval-003) | 2026-12-14 | local | working diff C on d96b230 | APPROVED | 4 |
 | [EVAL-002](#eval-002) | 2026-12-14 | local | working diff B on d96b230 | BLOCKED | 6 |
-| [EVAL-001](#eval-001) | Unrecorded | local | working diff A on d96b230 | BLOCKED | 13 |
+| [EVAL-001](#eval-001) | 2026-12-14 | local | working diff A on d96b230 | BLOCKED | 13 |
 <!-- /faber:index -->
 
 ## EVAL-001
 
-> Date: Unrecorded
+> Date: 2026-12-14
 > Phase: local
 > Revision: working diff A on d96b230
 > Verdict: BLOCKED
@@ -195,9 +195,9 @@ The hint is at `internal/spec/drafts.go:135` and the row at `docs/guides/trouble
 
 In the block at `docs/workflow/harness.md:39`, when `.claude/skills/faber-x` is a real directory, `rm -f` fails and `ln -s` puts a link inside it. A real directory there is outside the documented layout. Skip a path that is not a link.
 
-To close this evaluation, hold the check to an exact match when the manifest names the binary's own release, repair the troubleshooting row and the upgrade guide, and add a test for the planning guard.
-
 ### 5. Recommended Next Steps
+
+To close this evaluation, hold the check to an exact match when the manifest names the binary's own release, repair the troubleshooting row and the upgrade guide, and add a test for the planning guard.
 
 Open at this revision · `REV-003`, `REV-007`, `REV-012`, `REV-014`, `REV-015`, `REV-016`.
 
@@ -260,9 +260,9 @@ The approval covered local integration and nothing later. Two limits come with a
 
 `docs/reference/checks.md:30` said that "the last two rules" change with the version. The two are `faber-skills` and `faber-manifest`, and `specs-contract` sits between them and never varies. The page did not say where a development build falls. For a `faber-*` entry added to the manifest by hand, the hint of the check said the update would restore, while `faber update --dry-run` showed `Would remove` for that file. No test pinned the count in the message that a development build prints for a release harness (`0 managed files verified, 11 differ`): the mutant that swaps it for the number of shipped files survived.
 
-Nothing has to change before integration. I would still close REV-017, because the check is the tool an adopter trusts.
-
 ### 5. Recommended Next Steps
+
+Nothing has to change before integration. I would still close REV-017, because the check is the tool an adopter trusts.
 
 Open at this revision · `REV-012`, `REV-016`, `REV-017`, `REV-018`.
 
@@ -335,9 +335,9 @@ The implementer reports that the owner decided today to rewrite everything. That
 
 Make the tree say one thing. The smaller remedy is to bring the four specs back to the file name, the marker and the header lines that name the file, which is what rule 7 and the upgrade guide ask of an adopter and what this build reads as `recognized`. If the owner keeps the rewrite, rule 7 has to allow it in both copies, and each rewritten record needs a dated note that its terms and its citations were updated on 2026-12-14, so that nobody reads a later name as what the reviewer saw.
 
-To close this evaluation, settle REV-019 one way and make the files agree, then ask for a re-evaluation. REV-012 and REV-016 do not hold integration.
-
 ### 5. Recommended Next Steps
+
+To close this evaluation, settle REV-019 one way and make the files agree, then ask for a re-evaluation. REV-012 and REV-016 do not hold integration.
 
 Open at this revision · `REV-012`, `REV-016`, `REV-019`.
 
@@ -402,9 +402,9 @@ The implementer reports that it had put the question to the owner before my four
 
 `docs/project/documentation.md:29` says: "A record is frozen at the moment it was written, and the documentation has to stay true." Rule 7 now lets a team carry a renamed term through older records, and twelve records of this repository changed on 2026-12-14 under that rule. The sentence is older than this change, and it is the only place I found that still states the principle more strongly than the rule does. Its point is that documentation must not lean on a record, and that point does not need the word. Say what stays instead, for example that a record keeps the decisions and the results of its day.
 
-Nothing has to change before integration. REV-020 is one clause, REV-012 is cosmetic, and REV-016 stays by the owner's decision.
-
 ### 5. Recommended Next Steps
+
+Nothing has to change before integration. REV-020 is one clause, REV-012 is cosmetic, and REV-016 stays by the owner's decision.
 
 Open at this revision · `REV-012`, `REV-016`, `REV-020`.
 
@@ -487,9 +487,9 @@ A link that is not a Faber skill: a link under any other name stays, dangling or
 
 The loop of the block at `docs/workflow/harness.md:40` takes every path that matches `.agents/skills/faber-*`. Two layouts show it. `docs/guides/upgrades.md:78` says that a team file in the directory of a retired skill stays, and the directory with it. With a `NOTES.md` in `.agents/skills/faber-specify/`, the update removed `SKILL.md`, and the block then created `.claude/skills/faber-specify` again, for nine links where the page promises "the current ones". In a project with no Faber skill the pattern matches nothing, and the block creates a dangling link named `faber-*`. The loop line is as old as the block, and I had not tried either layout in my earlier passes. I expect no harm to an agent from either, but did not verify that. One line at the top of the loop closes both, `[ -f "$skill/SKILL.md" ] || continue`. I ran the nine layouts with it, and only these two results changed, to eight links and to none.
 
-Nothing has to change before integration. REV-021 is optional: take the line, or leave the block as it is.
-
 ### 5. Recommended Next Steps
+
+Nothing has to change before integration. REV-021 is optional: take the line, or leave the block as it is.
 
 Open at this revision · `REV-021`.
 
@@ -538,8 +538,8 @@ This is my seventh pass. I compared a hash of every file of the checkout with th
 
 - REV-021: RESOLVED — The loop now skips a path that holds no `SKILL.md`. A retired skill directory that a team file keeps is no longer linked, a project with no Faber skill gets no link, and the other seven layouts give the same result as before.
 
-Nothing has to change, and nothing is open.
-
 ### 5. Recommended Next Steps
+
+Nothing has to change, and nothing is open.
 
 No open findings remain at this evaluation.
