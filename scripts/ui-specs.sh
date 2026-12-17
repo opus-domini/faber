@@ -7,12 +7,12 @@ requirements() {
 	local id="$1" title="$2" n="$3" dir="$project/specs/$1"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v2 -->\n# Requirements — %s\n\n' "$title"
+		printf '<!-- faber:requirements v3 -->\n# Requirements — %s\n\n' "$title"
 		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: Approved for this example.\n\n' "$id"
 		printf '## 1. Problem and Scope (Including Out of Scope)\n\n%s, read in a browser.\n\n' "$title"
 		printf '## 2. Requirements (FR / NFR)\n\n- FR-01: Show %s.\n\n- NFR-01: Answer in one second.\n\n' "$title"
 		printf '## 3. Acceptance Criteria\n\n'
-		for i in $(seq 1 "$n"); do printf -- '- AC-%02d (FR-01, NFR-01): Criterion %d of %s holds.\n' "$i" "$i" "$title"; done
+		for i in $(seq 1 "$n"); do printf -- '- AC-%02d (FR-01, NFR-01): Criterion %d of %s holds.\n  - When I open the list\n  - Then I see the expected order within one second.\n' "$i" "$i" "$title"; done
 		printf '\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\nNone.\n'
 	} >"$dir/requirements.md"
 }
@@ -476,7 +476,7 @@ long_evening() {
 	dir="$project/specs/$id"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v2 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
+		printf '<!-- faber:requirements v3 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
 		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: Approved for this example.\n\n' "$id"
 		cat <<'MD'
 ## 1. Problem and Scope (Including Out of Scope)
@@ -499,17 +499,38 @@ Out of scope: the menu, the kitchen and the bill itself.
 
 ## 3. Acceptance Criteria
 
-- AC-01 (FR-01, NFR-01): Given an evening with forty parties on the waitlist and the three tables of the floor plan, when `TestAssignKeepsTheOrderOfTheWaitlistAcrossTheWholeEvening` runs with `-race -shuffle=on`, then every party is seated in the order it came, a party that leaves frees its table at once, and the host reads the same order after every call.
+- AC-01 (FR-01, NFR-01): Keep the waitlist in order
+  - Given an evening with forty parties on the waitlist and the three tables of the floor plan
+  - When `TestAssignKeepsTheOrderOfTheWaitlistAcrossTheWholeEvening` runs with `-race -shuffle=on`
+  - Then every party is seated in the order it came, a party that leaves frees its table at once, and the host reads the same order after every call.
 
-- AC-02 (FR-01, NFR-01): A party already seated is never moved: `TestAssignNeverMovesASeatedParty` seats twelve parties, frees the terrace twice and checks that the twelve keep their tables.
+- AC-02 (FR-01, NFR-01): Keep every seated party in place
+  - Constraint: A party already seated is never moved: `TestAssignNeverMovesASeatedParty` seats twelve parties, frees the terrace twice and checks that the twelve keep their tables.
 
-- AC-03 (FR-01, NFR-01): The terrace, the window and the bar each write their seats in one place, `internal/booking/evening/floor/`, and a change of the floor plan changes the count the host reads in the same minute.
+- AC-03 (FR-01, NFR-01): Report the floor plan
+  - Constraint: The terrace, the window and the bar each write their seats in one place, `internal/booking/evening/floor/`, and a change of the floor plan changes the count the host reads in the same minute.
 
-- AC-04 (FR-01, NFR-01): With forty parties the host gets an answer in under one second on the laptop of the lab and on the runner of CI.
+- AC-04 (FR-01, NFR-01): Answer within one second
+  - Constraint: The response time must stay below one second.
 
-- AC-05 (FR-01, NFR-01): A party held twice is called once, and its second hold is refused with a message that names the first.
+  #### Scenario Outline: Check the time on each machine
 
-- AC-06 (FR-01, NFR-01): The last bill of the bar closes the evening, and the waitlist starts empty the next day.
+  - Given forty parties on the waitlist
+  - When the host asks for a table on the `<machine>`
+  - Then the answer arrives in under one second
+
+  ##### Examples:
+
+  | machine    |
+  | ---------- |
+  | lab laptop |
+  | CI runner  |
+
+- AC-05 (FR-01, NFR-01): Refuse a second hold
+  - Constraint: A party held twice is called once, and its second hold is refused with a message that names the first.
+
+- AC-06 (FR-01, NFR-01): Close the evening
+  - Constraint: The last bill of the bar closes the evening, and the waitlist starts empty the next day.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 

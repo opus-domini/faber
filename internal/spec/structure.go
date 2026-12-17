@@ -64,11 +64,14 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 func (d *Document) declarations(lines []markdown.Line, sections map[string]int) {
 	seen := map[string]bool{}
 	section := 0
-	for _, l := range lines {
+	for i, l := range lines {
 		if l.Level == 2 {
 			section++
 		}
-		if !l.List {
+		if detachedCriterionLine(l, section, sections["AC"]) {
+			d.Problem(l.Number, "criterion", "Indent the criterion body by two spaces under its AC declaration")
+		}
+		if l.ItemLines == 0 {
 			continue
 		}
 		prefix := declarationStart.FindStringSubmatch(l.Raw)
@@ -92,7 +95,7 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 		}
 		seen[id], seen[kind] = true, true
 		if kind == "AC" {
-			d.addCriterion(l, id, parts[3], parts[4], seen)
+			d.addCriterion(lines[i:i+l.ItemLines], id, parts[3], parts[4], seen)
 			continue
 		}
 		d.addRequirement(l, kind, id, parts[3])
@@ -284,7 +287,8 @@ func (d *Document) checkMilestones(lines []markdown.Line) {
 	}
 }
 
-func (d *Document) addCriterion(l markdown.Line, id, refs, text string, seen map[string]bool) {
+func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string, seen map[string]bool) {
+	l := lines[0]
 	if d.Coverage == nil {
 		d.Coverage = map[string][]string{}
 	}
@@ -297,7 +301,12 @@ func (d *Document) addCriterion(l markdown.Line, id, refs, text string, seen map
 		d.Coverage[id] = append(d.Coverage[id], ref)
 	}
 	d.Criteria = append(d.Criteria, id)
-	d.Declarations = append(d.Declarations, Passage{id, text, l.Number})
+	c := Criterion{
+		ID: id, Text: text, Line: l.Number, Requirements: d.Coverage[id],
+		Constraints: []Clause{}, Scenarios: []Scenario{}, Notes: []Clause{},
+	}
+	d.readCriterion(&c, lines[1:])
+	d.Declarations = append(d.Declarations, c)
 }
 
 func (d *Document) addMilestone(l markdown.Line, seen map[string]bool) string {

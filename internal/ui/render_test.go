@@ -51,7 +51,7 @@ Literal </template> <b>text</b> <https://example.invalid> ![remote](https://exam
 `
 
 func TestRecordsStayInert(t *testing.T) {
-	criteria := []Passage{{ID: "AC-01", Text: "Read this offline.", Line: 32}}
+	criteria := []spec.Criterion{{ID: "AC-01", Text: "Read this offline.", Line: 32}}
 	body, err := formatRecord([]byte(hostile), 1, criteria)
 	if err != nil {
 		t.Fatal(err)

@@ -25,7 +25,7 @@ func TestResearchBeforeRequirements(t *testing.T) {
 		t.Fatal(got)
 	}
 	requirements := cliResult(t, 0, "requirements", "show", id)
-	if !strings.HasPrefix(requirements, "<!-- faber:requirements v2 -->\n# Requisitos — compare expiry clocks\n") ||
+	if !strings.HasPrefix(requirements, "<!-- faber:requirements v3 -->\n# Requisitos — compare expiry clocks\n") ||
 		!strings.Contains(requirements, "> Track: architectural") || strings.Count(requirements, "\n## ") != 10 {
 		t.Fatal(requirements)
 	}
@@ -79,7 +79,7 @@ func prepareWorkflow(t *testing.T, compact bool) string {
 	cliResult(t, 1, "requirements", "check", workflowID, "--json")
 	cliResult(t, 1, "plan", "new", workflowID)
 	scope := filled(cliResult(t, 0, "requirements", "show", workflowID))
-	scope = strings.Replace(scope, "AC-01 (FR-01, NFR-01): Confirm timeouts", "AC-01 (FR-01, NFR-01): Confirm timeouts\n- AC-02 (FR-01): Reject expired reservations", 1)
+	scope = strings.Replace(scope, "AC-01 (FR-01, NFR-01): Confirm timeouts", "AC-01 (FR-01, NFR-01): Confirm timeouts\n  - Constraint: The timeout is checked.\n- AC-02 (FR-01): Reject expired reservations", 1)
 	putFile(t, workflowDir+"requirements.md", scope)
 	cliResult(t, 0, "requirements", "check", workflowID)
 	cliResult(t, 0, "plan", "new", workflowSlug, "--dry-run")

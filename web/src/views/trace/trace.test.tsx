@@ -86,6 +86,7 @@ describe("the Trace", () => {
   it("says when no item declares a criterion and no evaluation judged it", async () => {
     const spec = copy(goldens.expire);
     spec.records.requirements.criteria.push({
+      ...spec.records.requirements.criteria[0]!,
       id: "AC-03",
       text: "Given more, then more.",
       line: 30,

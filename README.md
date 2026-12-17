@@ -110,7 +110,10 @@ Faber requirements check · 2026-12/13-expire-stale-reservations
     L12  incomplete  Complete FR-01
     L14  incomplete  Complete NFR-01
     L18  incomplete  Complete AC-01
-    L20  incomplete  Complete the final section
+    L19  incomplete  Complete the Given step
+    L20  incomplete  Complete the When step
+    L21  incomplete  Complete the Then step
+    L23  incomplete  Complete the final section
 ```
 
 Fill it in by hand, or hand the step to your agent:

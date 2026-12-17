@@ -105,13 +105,13 @@ type Document struct {
 	Lines       int          `json:"lines"`
 	// Source is the text of the file. Bytes that are not UTF-8 read as U+FFFD,
 	// and InvalidUTF8 says so; the digest is always that of the bytes.
-	Source      string    `json:"source"`
-	InvalidUTF8 bool      `json:"invalid_utf8"`
-	HTML        string    `json:"html"`
-	Criteria    []Passage `json:"criteria"`
-	Milestones  []Passage `json:"milestones"`
-	Items       []Item    `json:"items"`
-	Final       []Item    `json:"final"`
+	Source      string           `json:"source"`
+	InvalidUTF8 bool             `json:"invalid_utf8"`
+	HTML        string           `json:"html"`
+	Criteria    []spec.Criterion `json:"criteria"`
+	Milestones  []Passage        `json:"milestones"`
+	Items       []Item           `json:"items"`
+	Final       []Item           `json:"final"`
 
 	Events      []Event      `json:"events"`
 	Evaluations []Evaluation `json:"evaluations"`
@@ -125,7 +125,7 @@ type Diagnostic struct {
 	Message string `json:"message"`
 }
 
-// Passage is a declared criterion or a milestone, at its line.
+// Passage is a milestone, at its line.
 type Passage struct {
 	ID   string `json:"id"`
 	Text string `json:"text"`
@@ -269,7 +269,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	r := Document{
 		Kind: kind, Path: d.Path, State: d.State, Digest: d.Digest, Diagnostics: []Diagnostic{},
 		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
-		Criteria: []Passage{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
+		Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
 		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
 	}
 	for _, issue := range d.Issues {
@@ -279,7 +279,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		return r, nil
 	}
 	if d.Valid() {
-		r.Criteria = passages(d.Declarations)
+		r.Criteria = append(r.Criteria, d.Declarations...)
 		r.Milestones = passages(d.Milestones)
 		work, final, known := d.PlanDeclarations()
 		r.Items = items(work, known)

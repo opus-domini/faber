@@ -46,7 +46,7 @@ func heading(raw string) string {
 	return text
 }
 
-// Passage locates a declared criterion or a milestone in its original record.
+// Passage locates a milestone in its original record.
 type Passage struct {
 	ID   string `json:"id"`
 	Text string `json:"text"`
