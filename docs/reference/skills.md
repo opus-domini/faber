@@ -29,7 +29,7 @@ flowchart LR
 | `faber-preview` | Read existing work in the interface of `faber ui`, or compare proposed designs. Optional. | Disposable HTML mockups |
 | `faber-challenge` | Have a hard-to-reverse decision attacked before it is made. Optional. | Nothing |
 
-**One word per record.** A skill that writes a record shares its word with the command that acts on it and with the file: `faber-plan`, `faber plan` and `plan.md`. [Specs](../project/specs.md#one-word-per-record) lists all four.
+**One word per record.** A skill that writes a record shares its word with the command that acts on it and with the file: `faber-plan`, `faber plan` and `plan.md`. [Specs](../project/specs.md#one-word-per-record) lists all five.
 
 **The skill carries the judgment. The command acts on the file.** Ask `faber-review` to challenge an implementation. Run `faber review check <id>` to check the structure of its report. A well-formed report can still [block the change](../workflow/review.md#record-a-verdict). ADRs [0007](../internals/adr/0007-skill-namespace.md) and [0008](../internals/adr/0008-one-word-per-record.md) explain the naming.
 

@@ -11,6 +11,18 @@ import (
 	"github.com/opus-domini/faber/internal/templates"
 )
 
+func TestResearchChallengeSections(t *testing.T) {
+	for _, skill := range []string{"faber-challenge", "faber-research"} {
+		body, err := os.ReadFile(filepath.Join("../..", ".agents", "skills", skill, "SKILL.md"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Contains(body, []byte("sections 3 and 4")) || bytes.Contains(body, []byte("sections 5 and 7")) || bytes.Contains(body, []byte("section 7 (recommendations)")) {
+			t.Errorf("%s must use the comparison and recommendation in the four-section research record", skill)
+		}
+	}
+}
+
 func TestSkillCatalog(t *testing.T) {
 	want := []string{
 		"faber-challenge", "faber-docs", "faber-execution", "faber-plan",
