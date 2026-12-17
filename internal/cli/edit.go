@@ -11,9 +11,24 @@ import (
 	"github.com/opus-domini/faber/internal/spec"
 )
 
+// IDs are comma separated. Never let a CSV reader silently drop a second line.
+func collectIDs(dst *[]string) func(string) error {
+	return func(value string) error {
+		ids := strings.Split(value, ",")
+		for _, id := range ids {
+			if id == "" || strings.ContainsAny(id, "\r\n") {
+				return fmt.Errorf("expected nonempty IDs on one line")
+			}
+		}
+		*dst = append(*dst, ids...)
+		return nil
+	}
+}
+
 func newExecutionRecordCmd() *cobra.Command {
 	var change spec.Change
 	var batch spec.Batch
+	var observed []string
 	cmd := &cobra.Command{
 		Use:   "record <id-or-slug>",
 		Short: "Mark plan items done with their evidence, or reopen them",
@@ -26,22 +41,29 @@ func newExecutionRecordCmd() *cobra.Command {
 			"    --done M01.TASK01,M01.VAL01 --expect sha256:8f2c... \\\n" +
 			"    --phase local --revision working-diff \\\n" +
 			"    --evidence \"sh expiry-check.sh: 3 passed\"\n" +
-			"  faber execution record expire-stale-reservations --reopen M01.VAL01 \\\n" +
+			"  faber execution record expire-stale-reservations --reopen M01.VAL01,M01.CLOSE01 --finding REV-001 \\\n" +
 			"    --expect sha256:41d0... --phase local --revision working-diff \\\n" +
 			"    --evidence \"REV-001: the deadline itself is still accepted\"",
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runEdit(cmd, args[0], change.Preview, func(root *os.Root, r spec.Report) (spec.Edit, error) {
+				batch.Observe = strings.Join(observed, ",")
 				return r.Record(root, change, batch)
 			})
 		},
 	}
-	cmd.Flags().StringSliceVar(&batch.Done, "done", nil, "Comma-separated item IDs to mark complete")
-	cmd.Flags().StringSliceVar(&batch.Reopen, "reopen", nil, "Comma-separated item IDs to reopen")
-	cmd.Flags().StringSliceVar(&batch.Findings, "finding", nil, "Review findings motivating this event (REV-001,REV-002)")
+	cmd.Flags().Func("done", "Comma-separated item IDs to mark complete", collectIDs(&batch.Done))
+	cmd.Flags().Func("reopen", "Comma-separated item IDs to reopen", collectIDs(&batch.Reopen))
+	cmd.Flags().Func("finding", "Review findings motivating this event (REV-001,REV-002)", collectIDs(&batch.Findings))
 	cmd.Flags().StringVar(&batch.Evidence, "evidence", "", "Verification and outcome or reason to reopen. Supports multiple lines")
-	cmd.Flags().StringVar(&batch.Observe, "observe", "", "Record a result for a milestone (M01) or FINAL without changing progress")
-	cmd.Flags().StringVar(&batch.Correct, "correct", "", "Correct an earlier event by ID, for example EV-001")
+	cmd.Flags().Func("observe", "Record a result for milestones (M01 or M01,M02) or FINAL without changing progress", collectIDs(&observed))
+	cmd.Flags().Func("correct", "Correct an earlier event by ID, for example EV-001", func(id string) error {
+		if batch.Correct != "" || strings.TrimSpace(id) == "" || strings.ContainsAny(id, ",\r\n") {
+			return fmt.Errorf("expected one event ID")
+		}
+		batch.Correct = id
+		return nil
+	})
 	addChangeFlags(cmd, &change, spec.Execution)
 	return cmd
 }

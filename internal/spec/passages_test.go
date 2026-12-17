@@ -119,7 +119,7 @@ Recheck the open findings.
 	} {
 		p.write(spec.Review, draft)
 		doc := p.document(spec.Review)
-		if doc.State != markdown.Partial || !doc.Evaluations[0].Complete || doc.Evaluations[2].Complete || doc.Evaluations[2].Verdict != "APPROVED" {
+		if doc.State != markdown.Partial || !doc.Evaluations[0].Complete || doc.Evaluations[2].Complete || doc.Evaluations[2].Verdict != "PENDING" || len(doc.Evaluations[2].Results) != 0 {
 			t.Errorf("unexpected evaluation scope: %+v, %v", doc.Evaluations, issues(doc))
 		}
 	}
@@ -130,6 +130,9 @@ func TestEvidenceFieldBoundaries(t *testing.T) {
 		{"local · integration", "abc1234", "repeat only"},
 		{"local", "base · head", "rerun"},
 		{"local", "diff", "one · two · three"},
+		{"local", "diff", "Observed shell prompt:\n#\nExit status 0."},
+		{"local", "diff", "Diff output:\n\n-\n+\n1.\n2)\n###\n====\nNext line."},
+		{"ci", "diff", "Line marker\n=\n\nShell\n##\n\nEnd."},
 		{"ci", "diff", "## FINAL: This is evidence, never a heading"},
 		{"ci", "diff", "1. Repeated the test on CI"},
 		{"ci", "diff", "- [x] M01.CLOSE01"},

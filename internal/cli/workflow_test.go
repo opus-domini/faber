@@ -205,8 +205,10 @@ func TestIndependentReview(t *testing.T) {
 	}
 	cliResult(t, 1, "review", "check", workflowSlug)
 	decision := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — tested again").Replace(after)
-	putFile(t, path, strings.Replace(decision, "OPEN — ...", "PARTIAL — part fixed", 1))
-	cliResult(t, 1, "review", "check", workflowSlug)
+	putFile(t, path, fillLatestEvaluation(strings.Replace(decision, "OPEN — ...", "PARTIAL — part fixed", 1)))
+	if out := cliResult(t, 1, "review", "check", workflowSlug); !strings.Contains(out, "Verdict conflicts with open findings") {
+		t.Fatal(out)
+	}
 	decision = strings.Replace(decision, "OPEN — ...", "RESOLVED — race test passed", 1)
 	putFile(t, path, fillLatestEvaluation(decision))
 	decision = indexReview(t, workflowID)
@@ -298,33 +300,55 @@ func TestTopLevelSyntax(t *testing.T) {
 func TestReviewCannotHideFindings(t *testing.T) {
 	prepareWorkflow(t, false)
 	cliResult(t, 0, "review", "new", workflowID)
-	report := completedReview(t)
 	const path = workflowDir + "review.md"
+	putFile(t, path, completedReview(t))
+	report := indexReview(t, workflowID)
+	cliResult(t, 0, "review", "check", workflowID)
 	add := func(line string) string { return strings.Replace(report, "### 5.", line+"\n\n### 5.", 1) }
 	for _, bad := range []string{" #### REV-001: Hidden [BLOCKER]", "####  REV-001: Hidden [BLOCKER]", "##### REV-001: Hidden [MAJOR]", " > Verdict: BLOCKED"} {
 		putFile(t, path, add(bad))
-		cliResult(t, 1, "review", "check", workflowID)
+		out := cliResult(t, 1, "review", "check", workflowID)
+		want := "Use #### REV-001"
+		if strings.Contains(bad, "Verdict") {
+			want = "Place evaluation metadata"
+		}
+		if !strings.Contains(out, want) {
+			t.Fatalf("%s: %s", bad, out)
+		}
 	}
-	before := add("#### REV-001: Naming [MINOR]")
-	putFile(t, path, before)
-	before = indexReview(t, workflowID)
+	putFile(t, path, add("#### REV-001: Naming [MINOR]"))
+	before := indexReview(t, workflowID)
 	cliResult(t, 0, "review", "reassess", workflowID, "--expect", digest(before), "--revision", "diff B", "--phase", "local")
-	current := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — repeated tests", "- REV-001: OPEN — ...", "").Replace(cliResult(t, 0, "review", "show", workflowID))
-	putFile(t, path, current)
-	cliResult(t, 1, "review", "check", workflowID)
-	putFile(t, path, fillLatestEvaluation(strings.Replace(current, "### 4. Findings\n\n\n", "### 4. Findings\n\n- REV-001: OPEN — rename deferred\n", 1)))
-	indexReview(t, workflowID)
+	current := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — repeated tests", "- REV-001: OPEN — ...", "- REV-001: OPEN — rename deferred").Replace(cliResult(t, 0, "review", "show", workflowID))
+	putFile(t, path, fillLatestEvaluation(current))
+	current = indexReview(t, workflowID)
 	cliResult(t, 0, "review", "check", workflowID)
+	putFile(t, path, strings.Replace(current, "- REV-001: OPEN — rename deferred", "", 1))
+	if out := cliResult(t, 1, "review", "check", workflowID); !strings.Contains(out, "status and evidence for REV-001") {
+		t.Fatal(out)
+	}
 }
 
 func TestMalformedCheckboxCannotHideOpenWork(t *testing.T) {
 	plan := prepareWorkflow(t, false)
 	const path = workflowDir + "plan.md"
+	cliResult(t, 0, "execution", "new", workflowID)
+	body := cliResult(t, 0, "execution", "show", workflowID)
+	args := []string{"execution", "record", workflowID, "--done", "M01.TASK01,M01.VAL01,M01.VAL02,M01.CLOSE01", "--phase", "local", "--revision", "working diff", "--expect", digest(body), "--evidence", "test passed"}
+	cliResult(t, 0, append(args, "--dry-run")...)
 	for _, bad := range []string{"- [ ]M01.TASK02: Missing space", "- [x]M01.TASK01: Hidden duplicate", "- [ ] M01.TASK01: Duplicate", "- []M01.TASK02: Broken", "- [ ]M01.VAL01 (AC-01): Lost check"} {
 		broken := strings.Replace(plan, "- M01.CLOSE01:", bad+"\n- M01.CLOSE01:", 1)
 		putFile(t, path, broken)
-		cliResult(t, 1, "plan", "check", workflowID)
-		cliResult(t, 1, "execution", "record", workflowID, "--done", "M01.TASK01,M01.VAL01,M01.VAL02,M01.CLOSE01", "--phase", "local", "--revision", "working diff", "--expect", digest(broken), "--evidence", "test passed")
+		if out := cliResult(t, 1, "plan", "check", workflowID); !strings.Contains(out, "checkbox") {
+			t.Fatal(out)
+		}
+		if out := cliResult(t, 1, "execution", "check", workflowID, "--json"); !strings.Contains(out, "Check the plan and requirements before checking execution") {
+			t.Fatal(out)
+		}
+		if out := cliError(t, args...); !strings.Contains(out, "execution.md (invalid)") {
+			t.Fatal(out)
+		}
+		assertFile(t, workflowDir+"execution.md", body)
 		assertFile(t, path, broken)
 	}
 }
@@ -336,13 +360,37 @@ func TestReviewReferencesRequirements(t *testing.T) {
 	const path = workflowDir + "review.md"
 	report = strings.Replace(report, "### 3.", "- FR-01: Inspect timeouts.\n- NFR-01: The change stays local.\n\n### 3.", 1)
 	putFile(t, path, report)
-	indexReview(t, workflowID)
+	report = indexReview(t, workflowID)
 	cliResult(t, 0, "review", "check", workflowID)
 	putFile(t, path, strings.Replace(report, "- AC-01: PASS", "- FR-01: PASS", 1))
-	cliResult(t, 1, "review", "check", workflowID)
+	if out := cliResult(t, 1, "review", "check", workflowID); !strings.Contains(out, "Complete AC-01") {
+		t.Fatal(out)
+	}
 }
 
 func completedReview(t *testing.T) string {
 	t.Helper()
 	return filled(strings.NewReplacer("Phase: ...", "Phase: local", "Revision: ...", "Revision: diff A", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — native tests").Replace(cliResult(t, 0, "review", "show", workflowID)))
+}
+
+func TestExecutionRejectsTruncatedFlags(t *testing.T) {
+	prepareWorkflow(t, false)
+	cliResult(t, 0, "execution", "new", workflowID)
+	before := cliResult(t, 0, "execution", "show", workflowID)
+	args := []string{"execution", "record", workflowID, "--expect", digest(before), "--phase", "local", "--revision", "diff A", "--evidence", "Tests passed"}
+	out := cliResult(t, 0, append(args, "--done", "M01.TASK01,M01.VAL01", "--done", "M01.VAL02", "--dry-run")...)
+	if !strings.Contains(out, "**Completed** `M01.TASK01`, `M01.VAL01`, `M01.VAL02`") {
+		t.Fatal(out)
+	}
+	if out := cliError(t, append(args, "--observe", "M01", "--observe", "M01")...); !strings.Contains(out, "distinct") {
+		t.Fatal(out)
+	}
+	for _, bad := range [][]string{
+		{"--correct", "EV-001", "--correct", "EV-002"}, {"--correct", "", "--done", "M01.TASK01"}, {"--observe", "M01\nM02"},
+		{"--done", "M01.TASK01\nM01.VAL01"}, {"--reopen", "M01.TASK01\rM01.VAL01"},
+		{"--done", "M01.TASK01", "--finding", "REV-001\nREV-999"}, {"--done", "M01.TASK01,"}, {"--observe", "M01", "--finding", ""},
+	} {
+		cliResult(t, 64, append(args, bad...)...)
+		assertFile(t, workflowDir+"execution.md", before)
+	}
 }

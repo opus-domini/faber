@@ -18,6 +18,8 @@ type Report struct {
 
 // Document is a read-only interpretation of one revision.
 type Document struct {
+	unscoredItems, unscoredFinal []Item
+	missingProof                 []string
 	markdown.Report
 	Criteria           []string     `json:"criteria,omitempty"`
 	Items              []Item       `json:"items,omitempty"`
@@ -80,9 +82,19 @@ func Inspect(root *os.Root, e Entry) (Report, error) {
 		}
 	} else if execution.State != markdown.Absent {
 		// A broken history is not evidence that every item is open.
+		plan.unscoredItems, plan.unscoredFinal = plan.Items, plan.Final
 		plan.Items, plan.Final, execution.Evidence = nil, nil, nil
 	}
 	return r, nil
+}
+
+// PlanDeclarations retains each planned item and its source location even
+// when an invalid execution prevents us from reporting progress.
+func (d *Document) PlanDeclarations() (work, final []Item, progress bool) {
+	if d.unscoredItems != nil || d.unscoredFinal != nil {
+		return d.unscoredItems, d.unscoredFinal, false
+	}
+	return d.Items, d.Final, true
 }
 
 func (r Report) analyze(kind string, d *Document) {

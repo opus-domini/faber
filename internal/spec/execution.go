@@ -22,17 +22,18 @@ const (
 // Event is one immutable verification, reopening, observation or correction.
 // Line belongs to execution.md. The IDs point back to declarations in plan.md.
 type Event struct {
-	Findings []string `json:"findings,omitempty"`
-	ID       string   `json:"id"`
-	Group    string   `json:"group"`
-	Line     int      `json:"line"`
-	Date     string   `json:"date"`
-	Action   string   `json:"action"`
-	IDs      []string `json:"ids"`
-	Corrects string   `json:"corrects,omitempty"`
-	Phase    string   `json:"phase"`
-	Revision string   `json:"revision"`
-	Text     string   `json:"text"`
+	Milestones []string `json:"milestones,omitempty"`
+	Findings   []string `json:"findings,omitempty"`
+	ID         string   `json:"id"`
+	Group      string   `json:"group"`
+	Line       int      `json:"line"`
+	Date       string   `json:"date"`
+	Action     string   `json:"action"`
+	IDs        []string `json:"ids"`
+	Corrects   string   `json:"corrects,omitempty"`
+	Phase      string   `json:"phase"`
+	Revision   string   `json:"revision"`
+	Text       string   `json:"text"`
 }
 
 type mark struct {
@@ -253,15 +254,18 @@ func (d *Document) readEvent(lines []markdown.Line, group string) bool {
 
 func (e *Event) readTargets(rest string) bool {
 	switch e.Action {
-	case observed:
-		if rest != "" {
-			return false
+	case observed, corrected, completed, reopened, archived:
+		if e.Action == observed && rest == "" {
+			return true
 		}
-	case corrected, completed, reopened, archived:
 		if len(rest) < 4 || !strings.HasPrefix(rest, " `") || !strings.HasSuffix(rest, "`") {
 			return false
 		}
 		target := rest[2 : len(rest)-1]
+		if e.Action == observed {
+			e.Milestones = strings.Split(target, "`, `")
+			return len(e.Milestones) >= 2 && e.Milestones[0] == e.Group
+		}
 		if e.Action == corrected {
 			e.Corrects = target
 		} else {
@@ -284,16 +288,25 @@ func (d *Document) checkHistory() {
 	for id := range d.marks {
 		state[id] = false
 	}
-	groups := map[string]string{}
+	groups := map[string]Event{}
 	last := map[string]int{}
 	for i, e := range d.Evidence {
 		if e.ID != eventID(i) || last[e.Group] >= e.Line {
 			d.Problem(e.Line, "sequence", "Expected "+eventID(i)+" in chronological order within its group")
 			return
 		}
-		if e.Action == corrected && groups[e.Corrects] != e.Group {
-			d.Problem(e.Line, "correction", "Correct an earlier event in the same group")
+		if !d.validMilestones(e.Milestones) {
+			d.Problem(e.Line, "milestones", "Select distinct, declared milestones for a shared observation")
 			return
+		}
+		if e.Action == corrected {
+			original := groups[e.Corrects]
+			if original.Group != e.Group {
+				d.Problem(e.Line, "correction", "Correct an earlier event in the same group")
+				return
+			}
+			e.Milestones = original.Milestones
+			d.Evidence[i].Milestones = original.Milestones
 		}
 		if len(e.IDs) > 0 {
 			if err := transition(state, e.IDs, e.Group, e.Action == completed || e.Action == archived); err != nil {
@@ -301,7 +314,7 @@ func (d *Document) checkHistory() {
 				return
 			}
 		}
-		groups[e.ID] = e.Group
+		groups[e.ID] = e
 		last[e.Group] = e.Line
 	}
 	for id, m := range d.marks {
@@ -309,6 +322,15 @@ func (d *Document) checkHistory() {
 			d.Problem(m.line, "history", "The history disagrees with "+id)
 		}
 	}
+}
+
+func (d *Document) validMilestones(ids []string) bool {
+	for i, id := range ids {
+		if _, ok := d.insert[id]; !ok || id == finalGroup || slices.Contains(ids[:i], id) {
+			return false
+		}
+	}
+	return true
 }
 
 func transition(state map[string]bool, ids []string, group string, done bool) error {

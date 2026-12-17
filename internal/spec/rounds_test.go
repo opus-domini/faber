@@ -74,6 +74,13 @@ func TestReviewRoundTrip(t *testing.T) {
 		"PENDING — ...", "PASS — [EV-003](execution.md#ev-003) shows one release under contention.",
 		"OPEN — ...", "RESOLVED — The race from [EVAL-001](#eval-001) no longer reproduces in [EV-003](execution.md#ev-003).",
 	).Replace(last)
+	p.write(spec.Review, head+"\n## EVAL-002"+strings.Replace(last, "Monitor latency.", "...", 1))
+	draft := p.document(spec.Review)
+	pending := draft.Evaluations[1]
+	if draft.State != markdown.Partial || pending.Complete || pending.Verdict != "PENDING" ||
+		!slices.Equal(pending.Open, []string{"REV-001"}) || len(pending.Results)+len(pending.Decisions)+len(pending.Sources) != 0 {
+		t.Fatalf("draft issued a verdict or closed a prior finding: %+v %v", pending, issues(draft))
+	}
 	p.write(spec.Review, head+"\n## EVAL-002"+last)
 	final := p.indexReview()
 	d = p.document(spec.Review)
@@ -92,6 +99,77 @@ func TestReviewRoundTrip(t *testing.T) {
 		if p.document(spec.Review).State != markdown.Invalid {
 			t.Errorf("accepted %s", bad)
 		}
+	}
+	// Both decisions and criteria can be wrapped by the editor.
+	wrapped := strings.NewReplacer("PASS — [EV-003]", "PASS — Tested twice with\n  [EV-003]", "race from [EVAL-001]", "race from\n  [EVAL-001]").Replace(final)
+	p.write(spec.Review, wrapped)
+	d = p.document(spec.Review)
+	if !d.Valid() || !slices.Equal(d.Evaluations[1].Sources["AC-01"], []string{"EV-003"}) || !slices.Equal(d.Evaluations[1].Sources["REV-001"], []string{"EVAL-001", "EV-003"}) {
+		t.Fatalf("lost wrapped proof: %v", issues(d))
+	}
+	for old, bad := range map[string]string{
+		"PASS — Tested twice with\n  [EV-003](execution.md#ev-003) shows one release under contention.": "PASS — [EV-003](execution.md#ev-003). <!-- hidden -->",
+		"Tested twice with\n  [EV-003](execution.md#ev-003) shows one release under contention.":        "[EV-003](execution.md#ev-003), [EV-001](execution.md#ev-001).",
+		"The race from\n  [EVAL-001](#eval-001) no longer reproduces in [EV-003](execution.md#ev-003).": "[EV-003](execution.md#ev-003).",
+		"Verdict: APPROVED":                                  "Verdict: &hellip;",
+		"Revision: diff C\n":                                 "Revision: &zwnj;\n",
+		"Phase: local\n> Revision: diff C\n":                 "Phase: local\n> Revision: a&#8232;b\n",
+		"Revision: diff C":                                   "Revision: &#32;",
+		"Phase: local\n> Revision: diff C":                   "Phase: local&#10;other\n> Revision: diff C",
+		"Tested twice with\n  [EV-003](execution.md#ev-003)": "Tested twice with\n  [EV-999](execution.md#ev-999)",
+		"from\n  [EVAL-001](#eval-001)":                      "from\n  [EVAL-002](#eval-002)",
+		"The timer ran twice.":                               "The timer ran twice. [EVAL-002](#eval-002)",
+	} {
+		p.write(spec.Review, strings.Replace(wrapped, old, bad, 1))
+		d = p.document(spec.Review)
+		if d.Valid() || d.Evaluations[1].Complete {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+	for _, placeholder := range []string{
+		"&#32;", "&hellip;", "<!-- hidden -->", "[**EV-999**](execution.md#ev-999)",
+		"[EV-999](execution.md#ev-999", "[EV-999]\n  (execution.md#ev-999)", "[EV-999](execution.md#ev-\n  999)",
+		"<!-- info --> Verified [EV-999](execution.md#ev-999).",
+		"Verified by [EV-999][wrong].\n\n[wrong]: execution.md#ev-999",
+	} {
+		for _, reason := range []string{
+			"[EV-003](execution.md#ev-003) shows one release under contention.",
+			"The race from [EVAL-001](#eval-001) no longer reproduces in [EV-003](execution.md#ev-003).",
+		} {
+			p.write(spec.Review, strings.Replace(final, reason, placeholder, 1))
+			d = p.document(spec.Review)
+			if d.Valid() || d.Evaluations[1].Complete || !slices.Contains(d.Evaluations[1].Open, "REV-001") {
+				t.Errorf("accepted invalid proof %q for %q", placeholder, reason)
+			}
+		}
+	}
+	p.write(spec.Review, strings.Replace(final, "The timer ran twice.", "Verified [EV-999](\n  execution.md#ev-999).", 1))
+	if p.document(spec.Review).State != markdown.Invalid {
+		t.Error("accepted a broken reference in shared evidence")
+	}
+	before := p.read(spec.Execution)
+	for _, future := range []string{
+		strings.ReplaceAll(final, "[EV-003](execution.md#ev-003)", "[EV-004](execution.md#ev-004)"),
+		strings.Replace(final, "The timer ran twice.", "> The test uses [EV-004](execution.md#ev-004).", 1),
+	} {
+		p.write(spec.Review, future)
+		r = p.inspect()
+		if r.Records[spec.Review].State != markdown.Invalid {
+			t.Fatal("review accepted an unrecorded event")
+		}
+		c = spec.Change{Phase: "local", Revision: "diff D", Expected: r.Records[spec.Execution].Digest}
+		if _, err := r.Record(p.root, c, spec.Batch{Observe: "M01", Evidence: "Something else."}); err == nil || !strings.Contains(err.Error(), "unrecorded EV-004") || p.read(spec.Execution) != before {
+			t.Fatalf("retroactive verification: %v", err)
+		}
+	}
+	p.write(spec.Review, strings.Replace(wrapped, "The timer ran twice.", "Example: `[EV-999](execution.md#ev-999)`", 1))
+	if d = p.document(spec.Review); !d.Valid() {
+		t.Fatal(issues(d))
+	}
+	p.write(spec.Review, strings.Replace(final, "### 5.", "#### REV-001: Another bug [MINOR]\n\n### 5.", 1))
+	r = p.inspect()
+	if r.Records[spec.Execution].Valid() || !strings.Contains(strings.Join(issues(r.Records[spec.Execution]), " "), "declared review findings") {
+		t.Fatal("ambiguous finding in execution")
 	}
 	p.write(spec.Review, final)
 	p.write(spec.Execution, strings.ReplaceAll(p.read(spec.Execution), "REV-001", "REV-999"))
@@ -169,5 +247,33 @@ func TestReviewRechecksSnapshot(t *testing.T) {
 			t.Fatalf("reassessment ignored %s: %v", kind, err)
 		}
 		p.write(kind, before)
+	}
+}
+
+func TestSharedObservation(t *testing.T) {
+	p := newProject(t)
+	p.draft(spec.Requirements)
+	plan := p.draft(spec.Plan)
+	start, end := strings.Index(plan, "### M01:"), strings.Index(plan, "## 6.")
+	p.write(spec.Plan, plan[:end]+strings.ReplaceAll(plan[start:end], "M01", "M02")+plan[end:])
+	p.draft(spec.Execution)
+	p.record(spec.Batch{Observe: "M01,M02", Evidence: "Ran the clock suite across both milestones."})
+	r := p.inspect()
+	d := r.Records[spec.Execution]
+	if !d.Valid() || len(d.Evidence) != 1 || !slices.Equal(d.Evidence[0].Milestones, []string{"M01", "M02"}) ||
+		spec.Summarize(r).Items.Marked != 0 || !strings.Contains(p.read(spec.Execution), "**Observed** `M01`, `M02`") {
+		t.Fatalf("shared observation: %+v %v", d.Evidence, issues(d))
+	}
+	p.record(spec.Batch{Correct: "EV-001", Evidence: "Two clocks differed."})
+	r = p.inspect()
+	d = r.Records[spec.Execution]
+	if !slices.Equal(d.Evidence[1].Milestones, d.Evidence[0].Milestones) {
+		t.Fatalf("lost shared scope: %+v", d.Evidence)
+	}
+	for _, scope := range []string{"M01,M01", "M01,FINAL", "M01,M03", "M01,"} {
+		change := spec.Change{Expected: d.Digest, Phase: "local", Revision: "diff"}
+		if _, err := r.Record(p.root, change, spec.Batch{Observe: scope, Evidence: "Ran tests"}); err == nil || p.document(spec.Execution).Digest != d.Digest {
+			t.Fatalf("accepted invalid scope %q", scope)
+		}
 	}
 }

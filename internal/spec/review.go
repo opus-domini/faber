@@ -78,13 +78,29 @@ func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Docume
 		}
 		d.finishEvaluation(&e, findings, scope.Criteria)
 		e.Complete = len(d.Issues) == before
-		if !e.Complete && i < len(groups)-1 {
-			d.Problem(e.Line, "evaluation", "Complete each evaluation before starting the next")
+		if !e.Complete {
+			e.pending()
+			if i < len(groups)-1 {
+				d.Problem(e.Line, "evaluation", "Complete each evaluation before starting the next")
+			}
 		}
 		d.Evaluations = append(d.Evaluations, e)
 	}
 	d.endFindings(lines)
 	d.inspectIndex(d.source[:groups[0][0].Offset])
+}
+
+// A draft can describe a proposed resolution, but only a complete round
+// can change what readers see as resolved. Its text stays available in Read.
+func (e *Evaluation) pending() {
+	for _, decision := range e.Decisions {
+		if decision.Status == "RESOLVED" {
+			e.Open = append(e.Open, decision.ID)
+		}
+	}
+	slices.Sort(e.Open)
+	e.Verdict = "PENDING"
+	e.Decisions, e.Results, e.Sources = nil, nil, nil
 }
 
 func (d *Document) evaluationGroups(lines []markdown.Line) [][]markdown.Line {
@@ -124,8 +140,10 @@ func (d *Document) metadata(e *Evaluation, l markdown.Line) {
 	}
 	*p = html.UnescapeString(value)
 	e.declared[name] = l.Number
-	if markdown.Empty(value) {
+	if markdown.Empty(*p) {
 		d.Incomplete(l.Number, name)
+	} else if !singleLine(*p) {
+		d.Problem(l.Number, "metadata", "Use a single line for "+name)
 	}
 }
 
@@ -250,31 +268,49 @@ func (d *Document) checkIdentity(e *Evaluation) {
 	}
 }
 
+func claimLine(group []markdown.Line, i int) (markdown.Line, int) {
+	l := group[i]
+	if l.List && i+1 < len(group) && group[i+1].Continued {
+		var paragraph strings.Builder
+		paragraph.WriteString(l.Raw)
+		for i+1 < len(group) && group[i+1].Continued {
+			i++
+			paragraph.WriteByte(' ')
+			paragraph.WriteString(strings.TrimSpace(group[i].Raw))
+		}
+		l.Raw = paragraph.String()
+	}
+	return l, i
+}
+
 func (d *Document) reviewClaims(group []markdown.Line, e *Evaluation, scope, execution *Document, findings map[string]string, resolved map[string]bool) {
 	section := 0
-	for _, l := range group {
+	for i := 0; i < len(group); i++ {
+		l, end := claimLine(group, i)
+		i = end
 		if l.Level == 3 {
 			section++
 		}
 		if !d.claimInSection(l, section) {
 			continue
 		}
-		if l.Quote {
+		if l.Quote && section == 0 {
 			d.metadata(e, l)
 			continue
 		}
 		if l.List && resultStart.MatchString(l.Raw) {
 			d.trace(e, l, scope.Criteria)
-			if parts := result.FindStringSubmatch(l.Raw); parts != nil {
-				d.proof(e, l, parts[1], parts[3], execution)
+			if parts := result.FindStringSubmatch(l.Raw); parts != nil && !markdown.Empty(parts[3]) {
+				d.proof(e, l, parts[1], execution)
 			}
 			continue
 		}
 		d.readFinding(e, l, findings, resolved)
-		if l.List {
-			if parts := decision.FindStringSubmatch(l.Raw); parts != nil {
-				d.proof(e, l, parts[1], parts[3], execution)
-			}
+		if parts := decision.FindStringSubmatch(l.Raw); l.List && parts != nil && !markdown.Empty(parts[3]) {
+			d.proof(e, l, parts[1], execution)
+		} else if section > 0 {
+			// Shared verification can cite evidence outside an individual result.
+			d.proof(e, l, "", execution)
 		}
 	}
 }
