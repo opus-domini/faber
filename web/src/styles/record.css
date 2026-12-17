@@ -251,6 +251,7 @@
     }
   }
 
+  .record [data-examples],
   .record [data-line],
   .source [data-line] {
     scroll-margin-top: 1rem;
@@ -265,6 +266,7 @@
       top: calc(var(--spacing-target) + 1px);
       z-index: 1;
     }
+    .record [data-examples],
     .record [data-line],
     .source [data-line] {
       scroll-margin-top: 3rem;

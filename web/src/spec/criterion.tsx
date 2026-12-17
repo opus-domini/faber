@@ -1,9 +1,32 @@
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import type { Criterion, Examples, Scenario, Step } from "../api.gen";
 import { Icon } from "../components/icons";
 import { Inline } from "../components/inline";
 import { fill, useLabels } from "../i18n/labels";
+import { useSpec } from "./context";
 import { CriterionChip } from "./marks";
+
+// Read can supply the inline content of lines with internal record links.
+// Other views only need text. Substitution always operates on text nodes.
+type Fill = (text: string) => string;
+export const CriterionLines = createContext<ReadonlyMap<number, (fill: Fill) => ReactNode>>(
+  new Map(),
+);
+
+function CriterionText({
+  value,
+  fill = identity,
+}: {
+  value: { line: number; text: string };
+  fill?: Fill;
+}) {
+  const render = useContext(CriterionLines).get(value.line);
+  return render ? render(fill) : <Inline text={fill(value.text)} />;
+}
+
+function identity(text: string) {
+  return text;
+}
 
 export function CriterionTitle({
   criterion,
@@ -19,7 +42,7 @@ export function CriterionTitle({
     >
       <CriterionChip id={criterion.id} />
       <strong className="min-w-0 flex-1 basis-48 font-semibold wrap-anywhere" data-written="">
-        <Inline text={criterion.text} />
+        <CriterionText value={criterion} />
       </strong>
       <span className="font-mono text-xs text-muted" translate="no">
         {criterion.requirements.join(" · ")}
@@ -56,6 +79,8 @@ export function CriterionDetails({ criterion }: { criterion: Criterion }) {
 }
 
 export function CriterionBody({ criterion }: { criterion: Criterion }) {
+  // The same row index can describe a different case in a new revision.
+  const digest = useSpec().data.records.requirements.digest;
   const l = useLabels();
   return (
     <div
@@ -69,13 +94,13 @@ export function CriterionBody({ criterion }: { criterion: Criterion }) {
           </div>
           {criterion.constraints.map((constraint) => (
             <div key={constraint.line} data-line={constraint.line} data-written="">
-              <Inline text={constraint.text} />
+              <CriterionText value={constraint} />
             </div>
           ))}
         </div>
       )}
       {criterion.scenarios.map((scenario) => (
-        <ScenarioSteps key={`${criterion.id}-${scenario.line}`} scenario={scenario} />
+        <ScenarioSteps key={`${digest}-${criterion.id}-${scenario.line}`} scenario={scenario} />
       ))}
       {criterion.notes.map((note) => (
         <div
@@ -84,7 +109,7 @@ export function CriterionBody({ criterion }: { criterion: Criterion }) {
           data-line={note.line}
           data-written=""
         >
-          <Inline text={note.text} />
+          <CriterionText value={note} />
         </div>
       ))}
     </div>
@@ -107,7 +132,7 @@ function ScenarioSteps({ scenario }: { scenario: Scenario }) {
         key={step.line}
         step={step}
         action={action}
-        text={examples && values ? substitute(step.text, examples.columns, values) : step.text}
+        fill={examples && values ? (text) => substitute(text, examples.columns, values) : identity}
       />,
     );
   }
@@ -119,7 +144,7 @@ function ScenarioSteps({ scenario }: { scenario: Scenario }) {
             {examples ? l.scenarioOutline : l.scenario}
           </span>
           <strong className="font-semibold" data-written="">
-            <Inline text={title} />
+            <CriterionText value={{ text: title, line: scenario.line }} />
           </strong>
         </div>
       )}
@@ -148,7 +173,7 @@ function substitute(text: string, columns: string[], values: string[]) {
   );
 }
 
-function StepRow({ step, action, text }: { step: Step; action: number; text: string }) {
+function StepRow({ step, action, fill }: { step: Step; action: number; fill: Fill }) {
   const { phase, keyword } = step;
   const color =
     phase === "Given" ? "text-context" : phase === "When" ? "text-accent" : "text-success";
@@ -175,7 +200,7 @@ function StepRow({ step, action, text }: { step: Step; action: number; text: str
         )}
       </span>
       <span data-written="">
-        <Inline text={text} />
+        <CriterionText value={step} fill={fill} />
       </span>
     </div>
   );
@@ -193,6 +218,7 @@ function ExampleTable({
   select: (index: number | undefined) => void;
 }) {
   const l = useLabels();
+  const activeRow = useRef<HTMLButtonElement>(null);
   return (
     <div data-examples="">
       <div
@@ -204,7 +230,10 @@ function ExampleTable({
         </span>
         <button
           type="button"
-          onClick={() => select(undefined)}
+          onClick={() => {
+            activeRow.current?.focus();
+            select(undefined);
+          }}
           disabled={selected === undefined}
           className="min-h-target text-sm text-accent enabled:cursor-pointer enabled:hover:underline disabled:text-muted desk:min-h-8"
         >
@@ -242,6 +271,7 @@ function ExampleTable({
               >
                 <th scope="row" className="text-center font-medium">
                   <button
+                    ref={selected === i ? activeRow : undefined}
                     type="button"
                     aria-label={fill(l.useExample, { n: i + 1, values: row.join(", ") })}
                     aria-pressed={selected === i}

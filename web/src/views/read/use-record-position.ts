@@ -28,19 +28,51 @@ function topLine(root: Element | null): number | undefined {
     parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
     head?.getBoundingClientRect().bottom ?? 0,
   );
-  let line: number | undefined;
+  let crossing: Element | undefined;
   for (const element of root.querySelectorAll("[data-line]:not(thead, tbody, th, td)")) {
     const box = element.getBoundingClientRect();
     if (box.bottom <= edge) {
       continue;
     }
     if (box.top > edge) {
-      return line ?? Number(element.getAttribute("data-line"));
+      // Between list items the parent list still crosses the edge, but its
+      // line points all the way back to the first item.
+      const next = !crossing || crossing.matches("ul, ol") ? element : crossing;
+      return Number(next.getAttribute("data-line"));
     }
     // A block inside one that crosses the edge comes after it.
-    line = Number(element.getAttribute("data-line"));
+    crossing = element;
   }
-  return line;
+  return crossing ? Number(crossing.getAttribute("data-line")) : undefined;
+}
+
+// Back restores the scroll offset before asynchronous diagrams above the
+// focused link have their final height. Only follow that link during layout.
+function keepReturnVisible(root: HTMLElement, id: string) {
+  const link = document.getElementById(id);
+  if (!link || !root.contains(link)) return;
+  const head = root.closest("[data-body]")?.querySelector("[data-record-head]");
+  const observer = new ResizeObserver(() => {
+    if (document.activeElement !== link) return;
+    const box = link.getBoundingClientRect();
+    if (
+      box.top < Math.max(0, head?.getBoundingClientRect().bottom ?? 0) ||
+      box.bottom > innerHeight
+    ) {
+      link.scrollIntoView({ block: "center" });
+    }
+  });
+  observer.observe(root);
+  const stop = () => observer.disconnect();
+  link.addEventListener("blur", stop);
+  window.addEventListener("wheel", stop, { passive: true });
+  window.addEventListener("pointerdown", stop);
+  return () => {
+    stop();
+    link.removeEventListener("blur", stop);
+    window.removeEventListener("wheel", stop);
+    window.removeEventListener("pointerdown", stop);
+  };
 }
 
 // Keep the reading position across a change of mode in this record alone.
@@ -51,9 +83,14 @@ export function useRecordPosition(
   source: boolean,
   html: string,
 ) {
-  const { revealLater } = useNavigation();
+  const { revealLater, returnFocus } = useNavigation();
   const switchedAt = useRef<number | undefined>(undefined);
   const { body, bindBody, targets } = useCriterionTargets(source ? "" : html);
+  useEffect(() => {
+    if (!source && body.current && returnFocus && html.includes("language-")) {
+      return keepReturnVisible(body.current, returnFocus);
+    }
+  }, [body, html, returnFocus, source, targets]);
   useEffect(() => {
     const root = body.current;
     if (!root || (!source && root.querySelector("li[data-criterion]") && !targets)) {
@@ -76,9 +113,10 @@ export function useRecordPosition(
     }
     target.setAttribute("data-chosen", "");
     // The router places the page once the view is drawn; the line comes after.
-    // A row of a table near its top brings the table, so its heads are seen.
+    // A row near the start also brings the column names and example controls.
     return revealLater(() => {
-      const table = target.tagName === "TR" ? target.closest("table") : null;
+      if (target.tagName !== "TR") return target;
+      const table = target.closest("[data-examples]") ?? target.closest("table");
       return table &&
         target.getBoundingClientRect().bottom - table.getBoundingClientRect().top <
           window.innerHeight * 0.6

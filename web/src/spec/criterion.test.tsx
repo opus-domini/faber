@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { copy, goldens } from "../testing/test-goldens";
-import { at, drawn, one, openSpec, text } from "../testing/test-view";
+import { serve } from "../testing/test-serve";
+import { at, drawn, english, one, openSpec, text } from "../testing/test-view";
 
 afterEach(cleanup);
 
@@ -55,7 +56,10 @@ describe("structured acceptance criteria", () => {
     expect(document.querySelector(`${a} img`)).toBeNull();
     expect(text(`${b} [data-phase=Given]`)).toContain("aged 89 days");
     expect(text(`${a} [data-examples] > div button`)).toBe("Ver modelo");
-    fireEvent.click(one(`${a} [data-examples] > div button`));
+    const reset = one(`${a} [data-examples] > div button`);
+    reset.focus();
+    fireEvent.click(reset);
+    expect(document.activeElement).toBe(one(`${a} tbody tr:last-child button`));
     expect(text(`${a} [data-phase=Then]`)).toContain("<key>");
     expect(text(`${b} [data-phase=Then]`)).toContain("current key");
     fireEvent.click(one(`${b} tbody tr:first-child button`));
@@ -87,4 +91,59 @@ describe("structured acceptance criteria", () => {
     expect(text(`${row} [data-phase=Then]`)).toContain("its seat stays taken");
     expect(text(`${row} details`)).toContain("FR-02 · NFR-01");
   });
+
+  it.each(["/plan?m=M02&item=M02.VAL01", "/review?rv=EVAL-001"])(
+    "clears an example on a new requirements revision in %s",
+    async (route) => {
+      const spec = copy(goldens.expire);
+      spec.records.requirements.criteria[1]!.scenarios = copy(
+        goldens.rotate,
+      ).records.requirements.criteria[0]!.scenarios;
+      openSpec(at(spec, route), spec);
+      await drawn();
+      const detail = "[data-criterion-details=AC-02]";
+      fireEvent.click(one(`${detail} summary`));
+      fireEvent.click(one(`${detail} tbody tr:first-child button`));
+      expect(text(`${detail} [data-phase=Given]`)).toContain("aged 89 days");
+      const update = copy(spec);
+      update.records.requirements.digest = "sha256:changed";
+      update.records.requirements.criteria[1]!.scenarios[0]!.examples!.rows.reverse();
+      serve({ "/api/project": english, [`/api/specs/${spec.id}`]: update });
+      fireEvent.click(one("#read-again"));
+      await waitFor(() => expect(text(`${detail} tbody tr:first-child`)).toContain("90"));
+      expect(one(detail).hasAttribute("open")).toBe(true);
+      expect(text(`${detail} [data-phase=Given]`)).toContain("aged <days> days");
+      expect(document.querySelector(`${detail} [aria-pressed=true]`)).toBeNull();
+    },
+  );
+
+  it.each(["tight", "loose"])(
+    "preserves internal links in %s lists and keeps example values inert",
+    async (list) => {
+      const spec = copy(goldens.expire);
+      const req = spec.records.requirements;
+      const outline = copy(goldens.rotate).records.requirements.criteria[0]!.scenarios[0]!;
+      req.criteria[0]!.scenarios = [outline];
+      const step = outline.steps[0]!;
+      step.text = "a key aged <days> days in [Plan](plan.md)";
+      outline.examples!.rows[0]![0] = "[Fake](review.md)";
+      const line = req.criteria[0]!.line;
+      const title = 'AC-01 (FR-01): Inspect the <span data-record-link="plan.md">Plan</span>';
+      const heading = list === "tight" ? title : `<p data-line="${line}">${title}</p>`;
+      req.html = `<ul><li data-criterion="AC-01" data-line="${line}">${heading}<ul data-line="${step.line}"><li data-line="${step.line}">Given a key aged <code>&lt;days&gt;</code> days in <span data-record-link="plan.md">Plan</span></li></ul></li></ul>`;
+      const { app } = openSpec(at(spec, "/read/requirements"), spec);
+      await drawn();
+      const name = "[data-criterion=AC-01] strong[data-written]";
+      expect(text(name)).toBe("Inspect the Plan");
+      expect(one(`${name} a`).getAttribute("href")).toBe(at(spec, "/read/plan"));
+      const given = "[data-acceptance=AC-01] [data-phase=Given]";
+      fireEvent.click(one("[data-examples] tbody tr:first-child button"));
+      expect(text(given)).toBe("Givena key aged [Fake](review.md) days in Plan");
+      expect(document.querySelectorAll(`${given} a`)).toHaveLength(1);
+      const link = one(`${given} a`);
+      expect(link.getAttribute("href")).toBe(at(spec, "/read/plan"));
+      fireEvent.click(link);
+      await waitFor(() => expect(app.router.state.location.pathname).toBe(at(spec, "/read/plan")));
+    },
+  );
 });

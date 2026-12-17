@@ -144,7 +144,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
               )}
             </Step>
           </ol>
-          <CriterionBody key={spec.records.requirements.digest} criterion={criterion} />
+          <CriterionBody criterion={criterion} />
           <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-2">
             <section aria-labelledby="trace-plan" className="min-w-0 space-y-3" data-step="plan">
               <Heading id="trace-plan" title={l.checkedWithEvidence} />
