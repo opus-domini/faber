@@ -11,24 +11,22 @@ import (
 	"github.com/opus-domini/faber/internal/spec"
 )
 
-func newPlanRecordCmd() *cobra.Command {
+func newExecutionRecordCmd() *cobra.Command {
 	var change spec.Change
 	var batch spec.Batch
 	cmd := &cobra.Command{
 		Use:   "record <id-or-slug>",
 		Short: "Mark plan items done with their evidence, or reopen them",
-		Long: "Check or uncheck plan items within one milestone and append one evidence\n" +
-			"line to plan.md. Nothing else in the file changes.\n\n" +
-			"--expect takes the plan digest printed by faber status. A plan edited since\n" +
-			"then is refused, so evidence is never recorded against text nobody read.\n" +
-			"--evidence is stored as plain text: the command that ran and its result,\n" +
-			"or the reason for reopening. Faber never runs it.",
+		Long: "Update one milestone or the final checks and append the evidence to execution.md.\n" +
+			"Observe a result or correct an earlier entry without changing any checkboxes.\n" +
+			"Use the execution digest from faber status. If the plan or requirements\n" +
+			"have changed, recording is refused. Evidence is text and never executed.",
 		Example: "  faber status expire-stale-reservations\n" +
-			"  faber plan record expire-stale-reservations --dry-run \\\n" +
+			"  faber execution record expire-stale-reservations --dry-run \\\n" +
 			"    --done M01.TASK01,M01.VAL01 --expect sha256:8f2c... \\\n" +
 			"    --phase local --revision working-diff \\\n" +
 			"    --evidence \"sh expiry-check.sh: 3 passed\"\n" +
-			"  faber plan record expire-stale-reservations --reopen M01.VAL01 \\\n" +
+			"  faber execution record expire-stale-reservations --reopen M01.VAL01 \\\n" +
 			"    --expect sha256:41d0... --phase local --revision working-diff \\\n" +
 			"    --evidence \"REV-001: the deadline itself is still accepted\"",
 		Args: oneArg,
@@ -40,8 +38,29 @@ func newPlanRecordCmd() *cobra.Command {
 	}
 	cmd.Flags().StringSliceVar(&batch.Done, "done", nil, "Comma-separated item IDs to mark complete")
 	cmd.Flags().StringSliceVar(&batch.Reopen, "reopen", nil, "Comma-separated item IDs to reopen")
-	cmd.Flags().StringVar(&batch.Evidence, "evidence", "", "Verification command and its result, or the reason to reopen")
-	addChangeFlags(cmd, &change, spec.Plan)
+	cmd.Flags().StringSliceVar(&batch.Findings, "finding", nil, "Review findings motivating this event (REV-001,REV-002)")
+	cmd.Flags().StringVar(&batch.Evidence, "evidence", "", "Verification and outcome or reason to reopen. Supports multiple lines")
+	cmd.Flags().StringVar(&batch.Observe, "observe", "", "Record a result for a milestone (M01) or FINAL without changing progress")
+	cmd.Flags().StringVar(&batch.Correct, "correct", "", "Correct an earlier event by ID, for example EV-001")
+	addChangeFlags(cmd, &change, spec.Execution)
+	return cmd
+}
+
+func newReviewIndexCmd() *cobra.Command {
+	var digest string
+	var preview bool
+	cmd := &cobra.Command{
+		Use:   "index <id-or-slug>",
+		Short: "Refresh the generated Markdown index without changing evaluation bodies",
+		Args:  oneArg,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runEdit(cmd, args[0], preview, func(root *os.Root, r spec.Report) (spec.Edit, error) {
+				return r.IndexReview(root, digest, preview)
+			})
+		},
+	}
+	cmd.Flags().StringVar(&digest, "expect", "", "Current review digest from faber status")
+	cmd.Flags().BoolVar(&preview, "dry-run", false, "Show the generated index without writing")
 	return cmd
 }
 
@@ -53,7 +72,7 @@ func newReviewReassessCmd() *cobra.Command {
 		Long: "Append an evaluation to review.md with the verdict PENDING, the acceptance\n" +
 			"criteria to trace and every finding still open. Earlier evaluations stay\n" +
 			"untouched, so the review keeps its history.\n\n" +
-			"Fill in the results and the verdict by hand, then run faber review check.\n" +
+			"Fill in the results and the verdict by hand, then run faber review index and faber review check.\n" +
 			"--expect takes the review digest printed by faber status.",
 		Example: "  faber status expire-stale-reservations\n" +
 			"  faber review reassess expire-stale-reservations \\\n" +
@@ -125,7 +144,7 @@ func editLines(edit spec.Edit) []string {
 		added = fmt.Sprintf("%-*s", len(lineRef(widest, widest)), "+")
 	}
 	var appended [][]string
-	for line := range strings.SplitSeq(strings.Trim(edit.Appended, "\r\n"), "\n") {
+	for line := range strings.SplitSeq(strings.Trim(edit.Index+edit.Appended, "\r\n"), "\n") {
 		appended = append(appended, []string{added, strings.TrimRight(line, "\r")})
 	}
 	return append(alignRows(detailIndent, boxes), alignRows(detailIndent, appended)...)

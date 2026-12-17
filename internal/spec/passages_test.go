@@ -15,43 +15,74 @@ import (
 func TestPreviewFacts(t *testing.T) {
 	p := newProject(t)
 	req := p.draft(spec.Requirements)
-	plan := p.draft(spec.Plan) + `
-## Evidence
-
-- 2026-12-14 · Completed M01.TASK01, M01.VAL01 · local · diff · Read &lt;b&gt; · mentions M01.CLOSE01
-- 2026-12-14 · Reopened M01.VAL01 · local · diff · try again
-
-~~~
-- 2026-12-14 · Completed M01.CLOSE01 · local · diff · verbatim
-~~~
-
-## Notes
-
-- 2026-12-14 · Completed M01.CLOSE01 · local · diff · unrelated
-
-## Evidence
-
-- 2026-12-15 · Completed M01.VAL01 · local · diff · last
-- 2026-12-15 · Completed M01.TASK01, bogus · local · diff · malformed
-`
-	p.write(spec.Plan, plan)
+	plan := p.draft(spec.Plan)
+	execution := p.draft(spec.Execution)
+	log := "### Evidence\n\n" +
+		"#### EV-001\n\n**Completed** `M01.TASK01`, `M01.VAL01`\n\n_2026-12-14 · local · diff_\n\nRead &lt;b&gt; · mentions M01.CLOSE01\n\n" +
+		"#### EV-002\n\n**Reopened** `M01.VAL01`\n\n_2026-12-14 · local · diff_\n\ntry again\n\n" +
+		"#### EV-003\n\n**Completed** `M01.VAL01`\n\n_2026-12-15 · local · diff_\n\nlast\n\n"
+	execution = strings.NewReplacer(
+		"- [ ] [M01.TASK01", "- [x] [M01.TASK01",
+		"- [ ] [M01.VAL01", "- [x] [M01.VAL01",
+		"## FINAL:", log+"## FINAL:",
+	).Replace(execution)
+	p.write(spec.Execution, execution)
 	review := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — Confirm timeouts", "PASS — native tests").Replace(p.draft(spec.Review))
 	review += `
-## Re-evaluation (2026-12-15)
+## EVAL-002
 
+> Date: 2026-12-15
 > Phase: local
 > Revision: second
 > Verdict: CHANGES_REQUESTED
 
+### 1. Summary
+
+Clock changes.
+
+### 2. Verification
+
+Tested locally.
+
+### 3. Criteria
+
 - AC-01: FAIL — timeout
 
-## Re-evaluation (2026-12-15)
+### 4. Findings
 
+No new findings.
+
+### 5. Follow-up
+
+Recheck the open findings.
+
+## EVAL-003
+
+> Date: 2026-12-15
 > Phase: local
 > Revision: third
 > Verdict: PENDING
 
+### 1. Summary
+
+Clock changes.
+
+### 2. Verification
+
+Tested locally.
+
+### 3. Criteria
+
 - AC-01: PENDING — ...
+
+### 4. Findings
+
+No new findings.
+
+### 5. Follow-up
+
+Recheck the open findings.
+
 `
 	p.write(spec.Review, review)
 	r := p.inspect()
@@ -60,24 +91,17 @@ func TestPreviewFacts(t *testing.T) {
 	if d.Source() != plan || d.Digest != fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(plan))) {
 		t.Fatal("inspection did not retain original source")
 	}
-	if !d.Valid() || len(d.Evidence) != 4 || !slices.Equal(d.Evidence[0].IDs, []string{"M01.TASK01", "M01.VAL01"}) || d.Evidence[1].Action != "Reopened" || d.Evidence[2].Text != "last" {
-		t.Fatalf("%+v %v", d.Evidence, issues(d))
-	}
-	// A raw extra separator could belong to any of the three free-text fields.
-	if e := d.Evidence[0]; e.Phase != "" || e.Revision != "" || e.Text != "local · diff · Read <b> · mentions M01.CLOSE01" {
-		t.Fatalf("ambiguous evidence must keep the entire passage: %+v", e)
+	history := r.Records[spec.Execution]
+	events := history.Evidence
+	if !d.Valid() || !history.Valid() || len(events) != 3 || !slices.Equal(events[0].IDs, []string{"M01.TASK01", "M01.VAL01"}) || events[1].Action != "Reopened" || events[2].Text != "last" || events[0].Text != "Read <b> · mentions M01.CLOSE01" {
+		t.Fatalf("%+v %v", events, issues(history))
 	}
 	line := func(s string, n int) string { return strings.Split(s, "\n")[n-1] }
-	// An entry outside the form keeps its place and its text as written, and
-	// links nothing.
-	if e := d.Evidence[3]; e.Action != "" || len(e.IDs) != 0 || e.Date != "" || e.Phase != "" || e.Revision != "" || e.Text != "2026-12-15 · Completed M01.TASK01, bogus · local · diff · malformed" || !strings.HasSuffix(line(plan, e.Line), "malformed") {
-		t.Fatalf("an entry outside the form must stay whole and link nothing: %+v", e)
-	}
-	if !strings.Contains(line(plan, d.Evidence[1].Line), "try again") || !strings.HasPrefix(line(plan, d.Milestones[0].Line), "### M01:") || !strings.Contains(line(req, r.Records[spec.Requirements].Declarations[0].Line), "AC-01:") {
+	if !strings.Contains(line(execution, events[1].Line), "EV-002") || !strings.HasPrefix(line(plan, d.Milestones[0].Line), "### M01:") || !strings.Contains(line(req, r.Records[spec.Requirements].Declarations[0].Line), "AC-01 (") {
 		t.Fatal("wrong source lines")
 	}
-	if bad := p.document(spec.Plan); bad.State != markdown.Invalid || len(bad.Evidence) != 0 {
-		t.Fatal("linked ambiguous evidence")
+	if bad := p.document(spec.Execution); bad.State != markdown.Invalid || len(bad.Evidence) != 0 {
+		t.Fatal("linked history to an invalid plan")
 	}
 	check := r.Records[spec.Review]
 	ev := check.Evaluations
@@ -106,21 +130,47 @@ func TestEvidenceFieldBoundaries(t *testing.T) {
 		{"local · integration", "abc1234", "repeat only"},
 		{"local", "base · head", "rerun"},
 		{"local", "diff", "one · two · three"},
+		{"ci", "diff", "## FINAL: This is evidence, never a heading"},
+		{"ci", "diff", "1. Repeated the test on CI"},
+		{"ci", "diff", "- [x] M01.CLOSE01"},
 		{"· · tests", "A · · B", "<b> · &#183; · end"},
 	} {
 		p := newProject(t)
 		p.draft(spec.Requirements)
 		p.draft(spec.Plan)
+		p.draft(spec.Execution)
 		report := p.inspect()
-		c := spec.Change{Expected: report.Records[spec.Plan].Digest, Phase: tc.phase, Revision: tc.revision}
+		c := spec.Change{Expected: report.Records[spec.Execution].Digest, Phase: tc.phase, Revision: tc.revision}
 		b := spec.Batch{Done: []string{"M01.VAL01"}, Evidence: tc.text}
 		if _, err := report.Record(p.root, c, b); err != nil {
 			t.Fatal(err)
 		}
-		events := p.document(spec.Plan).Evidence
+		events := p.document(spec.Execution).Evidence
 		if len(events) != 1 || events[0].Phase != tc.phase || events[0].Revision != tc.revision || events[0].Text != tc.text {
 			t.Errorf("recorded %+v, read %+v", tc, events)
 		}
+	}
+}
+
+func TestExecutionReadableSource(t *testing.T) {
+	p := newProject(t)
+	p.draft(spec.Requirements)
+	p.draft(spec.Plan)
+	p.draft(spec.Execution)
+	r := p.inspect()
+	c := spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "local", Revision: "test_run_2"}
+	const output = `The team's "make fuzz FUZZ_TIME=2s" passed.`
+	text := output + " _emphasis_ [link](url) <tag>"
+	if _, err := r.Record(p.root, c, spec.Batch{Observe: "M01", Evidence: text}); err != nil {
+		t.Fatal(err)
+	}
+	d := p.document(spec.Execution)
+	if !strings.Contains(d.Source(), output+" &#95;emphasis&#95; &#91;link&#93;(url) &lt;tag&gt;") ||
+		!strings.Contains(d.Source(), " · local · test_run_2_") {
+		t.Errorf("expected readable prose and literal markup in the Markdown source:\n%s", d.Source())
+	}
+	if len(d.Evidence) != 1 || d.Evidence[0].Text != text {
+		t.Errorf("evidence changed on read: %+v", d.Evidence)
 	}
 }
 
@@ -129,24 +179,43 @@ func TestReviewFindingsKeepTheirPassage(t *testing.T) {
 	p.draft(spec.Requirements)
 	p.draft(spec.Plan)
 	review := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
-		"## 5.", "### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n~~~\n### REV-009: Only an example [BLOCKER]\n~~~\n\n### REV-002: Rename `held` & its test [MINOR]\n\nSmall.\n\n## 5.").Replace(p.draft(spec.Review))
+		"### 5.", "#### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n~~~\n#### REV-009: Only an example [BLOCKER]\n~~~\n\n#### REV-002: Rename `held` & its test [MINOR]\n\nSmall.\n\n### 5.").Replace(p.draft(spec.Review))
 	review += `
-## Re-evaluation (2026-12-15)
+## EVAL-002
 
+> Date: 2026-12-15
 > Phase: local
 > Revision: second
 > Verdict: APPROVED
 
+### 1. Summary
+
+Clock changes.
+
+### 2. Verification
+
+Tested locally.
+
+### 3. Criteria
+
+- AC-01: PASS — repeated
+
+### 4. Findings
+
 - REV-001: RESOLVED — released after the write
 - REV-002: OPEN — rename deferred
 
-### REV-003: Late note [SUGGESTION]
+#### REV-003: Late note [SUGGESTION]
 
 Later.
 
-- AC-01: PASS — repeated
+### 5. Follow-up
+
+Recheck the open findings.
+
 `
 	p.write(spec.Review, review)
+	review = p.indexReview()
 	d := p.document(spec.Review)
 	if !d.Valid() {
 		t.Fatal(issues(d))
@@ -162,7 +231,7 @@ Later.
 	lines := strings.Split(review, "\n")
 	for i, w := range want {
 		f := d.Findings[i]
-		if f.ID != w.id || f.Text != w.title || f.Severity != w.severity || lines[f.Line-1] != "### "+w.id+": "+w.title+" ["+w.severity+"]" {
+		if f.ID != w.id || f.Text != w.title || f.Severity != w.severity || lines[f.Line-1] != "#### "+w.id+": "+w.title+" ["+w.severity+"]" {
 			t.Errorf("finding %d: %+v at %q", i, f, lines[f.Line-1])
 		}
 	}
@@ -170,12 +239,12 @@ Later.
 	if ev := d.Evaluations; !slices.Equal(ev[0].Open, []string{"REV-001", "REV-002"}) || !slices.Equal(ev[1].Open, []string{"REV-002", "REV-003"}) {
 		t.Fatalf("open findings: %+v", ev)
 	}
-	// The status contract stays as it was: the page reads the passages, the JSON does not carry them.
+	// The CLI exposes finding titles and decisions for readers without the UI.
 	public, err := json.Marshal(d)
-	if err != nil || strings.Contains(string(public), "Mutex released early") || strings.Contains(strings.ToLower(string(public)), `"findings"`) {
+	if err != nil || !strings.Contains(string(public), "Mutex released early") || !strings.Contains(strings.ToLower(string(public)), `"findings"`) {
 		t.Fatalf("status JSON changed: %s %v", public, err)
 	}
-	p.write(spec.Review, strings.Replace(review, "### REV-003: Late note [SUGGESTION]", "### REV-003: Late note [LATER]", 1))
+	p.write(spec.Review, strings.Replace(review, "#### REV-003: Late note [SUGGESTION]", "#### REV-003: Late note [LATER]", 1))
 	if bad := p.document(spec.Review); bad.Valid() || len(bad.Findings) != 2 {
 		t.Fatalf("a malformed heading became a finding: %+v", bad.Findings)
 	}
@@ -188,32 +257,69 @@ func TestReviewKeepsEachDecision(t *testing.T) {
 	p.draft(spec.Requirements)
 	p.draft(spec.Plan)
 	first := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
-		"## 5.", "### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n### REV-002: Rename `held` [MINOR]\n\nSmall.\n\n## 5.").Replace(p.draft(spec.Review))
+		"### 5.", "#### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n#### REV-002: Rename `held` [MINOR]\n\nSmall.\n\n### 5.").Replace(p.draft(spec.Review))
 	second := `
-## Re-evaluation (2026-12-15)
+## EVAL-002
 
+> Date: 2026-12-15
 > Phase: local
 > Revision: second
 > Verdict: APPROVED
 
+### 1. Summary
+
+Clock changes.
+
+### 2. Verification
+
+Tested locally.
+
+### 3. Criteria
+
+- AC-01: PASS — repeated
+
+### 4. Findings
+
 - REV-001: RESOLVED — released after the write
 - REV-002: PARTIAL — renamed in ` + "`a.go`" + ` &amp; nowhere else
 
-- AC-01: PASS — repeated
+### 5. Follow-up
+
+Recheck the open findings.
+
 `
 	third := `
-## Re-evaluation (2026-12-16)
+## EVAL-003
 
+> Date: 2026-12-16
 > Phase: local
 > Revision: third
 > Verdict: APPROVED
 
-- REV-002: OPEN — rename deferred
+### 1. Summary
+
+Clock changes.
+
+### 2. Verification
+
+Tested locally.
+
+### 3. Criteria
 
 - AC-01: PASS — once more
+
+### 4. Findings
+
+- REV-002: OPEN — rename deferred
+
+### 5. Follow-up
+
+Recheck the open findings.
+
 `
 	review := first + second + third
 	p.write(spec.Review, review)
+	review = p.indexReview()
 	d := p.document(spec.Review)
 	if !d.Valid() {
 		t.Fatal(issues(d))
@@ -235,9 +341,9 @@ func TestReviewKeepsEachDecision(t *testing.T) {
 			}
 		}
 	}
-	// The status contract stays as it was: the page reads the decisions, the JSON does not carry them.
+	// The CLI keeps the individual decisions and their reasons.
 	public, err := json.Marshal(d)
-	if err != nil || strings.Contains(strings.ToLower(string(public)), "decision") || strings.Contains(string(public), "rename deferred") {
+	if err != nil || !strings.Contains(strings.ToLower(string(public)), "decision") || !strings.Contains(string(public), "rename deferred") {
 		t.Fatalf("status JSON changed: %s %v", public, err)
 	}
 	// A decision the inspection refuses is no decision of the evaluation, and keeps its diagnostic.
@@ -246,7 +352,7 @@ func TestReviewKeepsEachDecision(t *testing.T) {
 		"a second decision":           {"- REV-002: RESOLVED — renamed everywhere", "resolution"},
 		"a decision without its text": {"- REV-001: OPEN — ...", "incomplete"},
 	} {
-		changed := first + strings.Replace(second, "- AC-01: PASS — repeated", c.line+"\n\n- AC-01: PASS — repeated", 1)
+		changed := first + strings.Replace(second, "### 5. Follow-up", c.line+"\n\n### 5. Follow-up", 1)
 		if name == "a decision without its text" {
 			changed = first + strings.Replace(second, "- REV-001: RESOLVED — released after the write", c.line, 1)
 		}
@@ -265,11 +371,13 @@ func TestReviewKeepsEachDecision(t *testing.T) {
 
 func TestRecordTitle(t *testing.T) {
 	for _, tc := range []struct{ kind, body, want string }{
-		{spec.Requirements, "<!-- faber:requirements v1 -->\n# Requirements — latest stable versions\n", "latest stable versions"},
+		{spec.Requirements, "<!-- faber:requirements v2 -->\n# Requirements — latest stable versions\n", "latest stable versions"},
 		{spec.Requirements, "# Requisitos — CI da main sob carga\n", "CI da main sob carga"},
 		{spec.Research, "# Pesquisa — fila de builds\n", "fila de builds"},
 		{spec.Plan, "# Implementation plan — Teach a portable workflow\n", "Teach a portable workflow"},
 		{spec.Plan, "# Plano de implementação — fila\n", "fila"},
+		{spec.Execution, "# Execution — expire stale reservations\n", "expire stale reservations"},
+		{spec.Execution, "# Execução — fila\n", "fila"},
 		{spec.Review, "# Independent review — one word per record\n", "one word per record"},
 		{spec.Review, "# Revisão técnica — fila\n", "fila"},
 		// A heading the team wrote is the title as it stands.

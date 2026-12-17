@@ -5,6 +5,7 @@ import (
 	"errors"
 	"html"
 	"io"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -88,13 +89,15 @@ func markLines(doc ast.Node, source []byte, first int, criteria []Passage) {
 	})
 }
 
+// Only annotate references to records of this spec. The client resolves these
+// against inspected IDs and builds its own routes, never a URL from Markdown.
+var recordTarget = regexp.MustCompile(`^(?:#eval-[0-9]{3,}|execution\.md#ev-[0-9]{3,}|plan\.md#[\pL0-9-]+|(?:requirements|plan|execution|research|review)\.md)$`)
+
 func renderLiteral(w io.Writer, src []byte, node ast.Node, enter bool, _ renderer.Context) (ast.WalkStatus, error) {
 	var literal string
 	switch n := node.(type) {
 	case *ast.Link:
-		if !enter {
-			literal = " (" + n.Destination.Value(src) + ")"
-		}
+		return renderReference(w, src, n, enter)
 	case *ast.Image:
 		if !enter {
 			literal = " (" + n.Destination.Value(src) + ")"
@@ -256,4 +259,22 @@ func parts(word []byte) [][]byte {
 		}
 	}
 	return append(out, word[start:])
+}
+
+func renderReference(w io.Writer, src []byte, n *ast.Link, enter bool) (ast.WalkStatus, error) {
+	if dest := n.Destination.Value(src); recordTarget.MatchString(dest) && n.ChildCount() == 1 {
+		if _, plain := n.FirstChild().(*ast.Text); plain {
+			tag := "</span>"
+			if enter {
+				tag = `<span data-record-link="` + html.EscapeString(dest) + `">`
+			}
+			_, err := io.WriteString(w, tag)
+			return ast.WalkContinue, err
+		}
+	}
+	if !enter {
+		_, err := io.WriteString(w, html.EscapeString(" ("+n.Destination.Value(src)+")"))
+		return ast.WalkContinue, err
+	}
+	return ast.WalkContinue, nil
 }

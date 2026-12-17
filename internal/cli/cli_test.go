@@ -263,7 +263,7 @@ func TestOutputFlagOrdering(t *testing.T) {
 	for _, tc := range []struct{ args, want []string }{
 		{[]string{"status", "--json"}, []string{"--json", "status"}},
 		{[]string{"-C", "--json", "check", "--json=true"}, []string{"--json=true", "-C", "--json", "check"}},
-		{[]string{"plan", "record", "x", "--evidence", "--json", "--json"}, []string{"--json", "plan", "record", "x", "--evidence", "--json"}},
+		{[]string{"execution", "record", "x", "--evidence", "--json", "--json"}, []string{"--json", "execution", "record", "x", "--evidence", "--json"}},
 		{[]string{"adr", "new", "x", "--title", "--json"}, []string{"adr", "new", "x", "--title", "--json"}},
 		{[]string{"docs", "serve", "--port", "--json"}, []string{"docs", "serve", "--port", "--json"}},
 		{[]string{"spec", "new", "x", "--dry-run", "--json"}, []string{"--json", "spec", "new", "x", "--dry-run"}},
@@ -274,12 +274,13 @@ func TestOutputFlagOrdering(t *testing.T) {
 		}
 	}
 	prepareWorkflow(t, true)
-	plan := cliResult(t, 0, "plan", "show", workflowID)
+	cliResult(t, 0, "execution", "new", workflowID)
+	execution := cliResult(t, 0, "execution", "show", workflowID)
 	var out, diag bytes.Buffer
-	args := []string{"plan", "record", workflowID, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(plan),
+	args := []string{"execution", "record", workflowID, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(execution),
 		"--phase", "local", "--revision", "working-diff", "--dry-run", "--evidence", "--json"}
 	if code := execute(t.Context(), strings.NewReader(""), &out, &diag, args, defaultDeps()); code != exitOK ||
-		json.Valid(out.Bytes()) || !strings.Contains(out.String(), "· --json") {
+		json.Valid(out.Bytes()) || !strings.Contains(out.String(), "--json") {
 		t.Fatalf("exit=%d %s %s", code, out.String(), diag.String())
 	}
 }

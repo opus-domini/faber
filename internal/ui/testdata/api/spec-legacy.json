@@ -48,7 +48,6 @@
       "milestones": [],
       "items": [],
       "final": [],
-      "sections": [],
       "events": [],
       "evaluations": [],
       "findings": []
@@ -68,7 +67,6 @@
       "milestones": [],
       "items": [],
       "final": [],
-      "sections": [],
       "events": [],
       "evaluations": [],
       "findings": []
@@ -88,7 +86,25 @@
       "milestones": [],
       "items": [],
       "final": [],
-      "sections": [],
+      "events": [],
+      "evaluations": [],
+      "findings": []
+    },
+    "execution": {
+      "kind": "execution",
+      "path": "specs/2026-11/03-legacy-notes/execution.md",
+      "state": "absent",
+      "digest": "",
+      "diagnostics": [],
+      "title": "",
+      "lines": 0,
+      "source": "",
+      "invalid_utf8": false,
+      "html": "",
+      "criteria": [],
+      "milestones": [],
+      "items": [],
+      "final": [],
       "events": [],
       "evaluations": [],
       "findings": []
@@ -108,7 +124,6 @@
       "milestones": [],
       "items": [],
       "final": [],
-      "sections": [],
       "events": [],
       "evaluations": [],
       "findings": []

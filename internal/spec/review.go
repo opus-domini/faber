@@ -2,6 +2,7 @@ package spec
 
 import (
 	"fmt"
+	"html"
 	"regexp"
 	"slices"
 	"strings"
@@ -12,15 +13,18 @@ import (
 
 // Evaluation records the reviewer's claims in file order. They never grant permission.
 type Evaluation struct {
-	Line     int      `json:"line"`
-	Phase    string   `json:"phase"`
-	Revision string   `json:"revision"`
-	Verdict  string   `json:"verdict"`
-	Open     []string `json:"open_findings"`
-	Results  []Result `json:"-"`
+	Sources  map[string][]string `json:"sources,omitempty"`
+	ID       string              `json:"id"`
+	Date     string              `json:"date"`
+	Line     int                 `json:"line"`
+	Phase    string              `json:"phase"`
+	Revision string              `json:"revision"`
+	Verdict  string              `json:"verdict"`
+	Open     []string            `json:"open_findings"`
+	Results  []Result            `json:"results,omitempty"`
 	// Decisions holds, in file order, each decision the inspection accepted.
-	Decisions []Decision `json:"-"`
-	Complete  bool       `json:"-"`
+	Decisions []Decision `json:"decisions,omitempty"`
+	Complete  bool       `json:"complete"`
 	trace     map[string]string
 	// declared holds the line of each metadata field the evaluation states.
 	declared map[string]int
@@ -31,9 +35,9 @@ var (
 
 	findingStart  = regexp.MustCompile(`^\s*#{1,6}\s+REV-`)
 	decisionStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+REV-`)
-	reviewField   = regexp.MustCompile(`^\s*>\s*(Phase|Revision|Verdict)\s*:\s*(.*)$`)
+	reviewField   = regexp.MustCompile(`^\s*>\s*(Date|Phase|Revision|Verdict)\s*:\s*(.*)$`)
 
-	finding  = regexp.MustCompile(`^### (REV-[0-9]{3,}): (.+) \[(BLOCKER|MAJOR|MINOR|SUGGESTION)\]$`)
+	finding  = regexp.MustCompile(`^#### (REV-[0-9]{3,}): (.+) \[(BLOCKER|MAJOR|MINOR|SUGGESTION)\]$`)
 	decision = regexp.MustCompile(`^- (REV-[0-9]{3,}): (RESOLVED|PARTIAL|OPEN) — (.+)$`)
 	result   = regexp.MustCompile(`^- (AC-[0-9]{2,}): (PASS|FAIL|MISSING|DEFERRED) — (.+)$`)
 	resultID = regexp.MustCompile(`^- (AC-[0-9]{2,}):`)
@@ -48,34 +52,23 @@ func writeTrace(b *strings.Builder, criteria []string) {
 	}
 }
 
-func (d *Document) inspectReview(lines []markdown.Line, scope *Document) {
+func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Document) {
 	if !scope.Valid() {
 		d.Problem(1, "requirements", "Check the requirements before reviewing")
 		return
 	}
 	groups := d.evaluationGroups(lines)
+	if len(groups) == 0 {
+		d.Problem(1, "evaluation", "Expected ## EVAL-001")
+		return
+	}
 	findings := map[string]string{}
 	for i, group := range groups {
 		before := len(d.Issues)
-		if i == 0 {
-			d.CheckSections(group, len(form(Review, false, false).sections))
-		}
-		e := Evaluation{Line: 1, trace: map[string]string{}, declared: map[string]int{}, Open: []string{}}
-		if len(group) > 0 {
-			e.Line = group[0].Number
-		}
+		d.checkRoundOutline(group)
+		e := Evaluation{ID: evaluationID(i + 1), Line: group[0].Number, trace: map[string]string{}, declared: map[string]int{}, Open: []string{}}
 		resolved := map[string]bool{}
-		for _, l := range group {
-			if l.Quote {
-				d.metadata(&e, l)
-				continue
-			}
-			if l.List && resultStart.MatchString(l.Raw) {
-				d.trace(&e, l, scope.Criteria)
-				continue
-			}
-			d.readFinding(&e, l, findings, resolved)
-		}
+		d.reviewClaims(group, &e, scope, execution, findings, resolved)
 		if len(d.Evaluations) > 0 {
 			for _, id := range d.Evaluations[len(d.Evaluations)-1].Open {
 				if !resolved[id] {
@@ -85,26 +78,37 @@ func (d *Document) inspectReview(lines []markdown.Line, scope *Document) {
 		}
 		d.finishEvaluation(&e, findings, scope.Criteria)
 		e.Complete = len(d.Issues) == before
+		if !e.Complete && i < len(groups)-1 {
+			d.Problem(e.Line, "evaluation", "Complete each evaluation before starting the next")
+		}
 		d.Evaluations = append(d.Evaluations, e)
 	}
 	d.endFindings(lines)
+	d.inspectIndex(d.source[:groups[0][0].Offset])
 }
 
 func (d *Document) evaluationGroups(lines []markdown.Line) [][]markdown.Line {
 	var groups [][]markdown.Line
-	start := 0
+	start := -1
 	for i, l := range lines {
-		if l.Level != 2 || !strings.HasPrefix(l.Raw, "## Re-evaluation") {
+		if l.Level != 2 {
+			if start < 0 && (findingStart.MatchString(l.Raw) || decisionStart.MatchString(l.Raw) || resultStart.MatchString(l.Raw) || reviewField.MatchString(l.Raw)) {
+				d.Problem(l.Number, "evaluation", "Place review metadata and decisions inside an evaluation")
+			}
 			continue
 		}
-		date := strings.TrimSuffix(strings.TrimPrefix(l.Raw, "## Re-evaluation ("), ")")
-		if _, err := time.Parse(time.DateOnly, date); err != nil || l.Raw != "## Re-evaluation ("+date+")" {
-			d.Problem(l.Number, "date", "Use ## Re-evaluation (YYYY-MM-DD)")
+		if start >= 0 {
+			groups = append(groups, lines[start:i])
 		}
-		groups = append(groups, lines[start:i])
+		want := "## " + evaluationID(len(groups)+1)
+		if l.Raw != want {
+			d.Problem(l.Number, "evaluation", "Expected "+want)
+		}
 		start = i
 	}
-	groups = append(groups, lines[start:])
+	if start >= 0 {
+		groups = append(groups, lines[start:])
+	}
 	return groups
 }
 
@@ -114,11 +118,11 @@ func (d *Document) metadata(e *Evaluation, l markdown.Line) {
 		return
 	}
 	name, value := parts[1], strings.TrimSpace(parts[2])
-	p := map[string]*string{"Phase": &e.Phase, "Revision": &e.Revision, "Verdict": &e.Verdict}[name]
+	p := map[string]*string{"Date": &e.Date, "Phase": &e.Phase, "Revision": &e.Revision, "Verdict": &e.Verdict}[name]
 	if e.declared[name] != 0 {
 		d.Problem(l.Number, "duplicate", "Duplicate "+name)
 	}
-	*p = value
+	*p = html.UnescapeString(value)
 	e.declared[name] = l.Number
 	if markdown.Empty(value) {
 		d.Incomplete(l.Number, name)
@@ -146,7 +150,7 @@ func (d *Document) readFinding(e *Evaluation, l markdown.Line, findings map[stri
 	if l.Level > 0 && findingStart.MatchString(l.Raw) {
 		parts := finding.FindStringSubmatch(l.Raw)
 		if parts == nil || markdown.Empty(parts[2]) {
-			d.Problem(l.Number, "finding", "Use ### REV-001: title [MAJOR]")
+			d.Problem(l.Number, "finding", "Use #### REV-001: title [MAJOR]")
 			return
 		}
 		id := parts[1]
@@ -178,16 +182,7 @@ func (d *Document) readFinding(e *Evaluation, l markdown.Line, findings map[stri
 }
 
 func (d *Document) finishEvaluation(e *Evaluation, findings map[string]string, criteria []string) {
-	for _, name := range []string{"Phase", "Revision"} {
-		if e.declared[name] == 0 {
-			d.Incomplete(e.Line, name)
-		}
-	}
-	for _, old := range d.Evaluations {
-		if old.Phase == e.Phase && old.Revision == e.Revision {
-			d.Problem(e.Line, "duplicate", "Identify a distinct phase and revision")
-		}
-	}
+	d.checkIdentity(e)
 	for _, ac := range criteria {
 		status := e.trace[ac]
 		if status == "" {
@@ -226,4 +221,74 @@ func (d *Document) verdict(e *Evaluation, blocker, major bool) {
 	default:
 		d.Problem(at, "verdict", "Unknown verdict")
 	}
+}
+
+func (d *Document) checkRoundOutline(group []markdown.Line) {
+	outline := slices.Clone(group[1:])
+	for j, l := range outline {
+		if l.Level > 0 {
+			outline[j].Level--
+			outline[j].Raw = strings.TrimPrefix(l.Raw, "#")
+		}
+	}
+	d.CheckSections(outline, len(form(Review, false, false).sections))
+}
+
+func (d *Document) checkIdentity(e *Evaluation) {
+	for _, name := range []string{"Date", "Phase", "Revision"} {
+		if e.declared[name] == 0 {
+			d.Incomplete(e.Line, name)
+		}
+	}
+	if _, err := time.Parse(time.DateOnly, e.Date); err != nil && e.Date != "" && (e.ID != "EVAL-001" || e.Date != "Unrecorded") {
+		d.Problem(e.Line, "date", "Use YYYY-MM-DD for the evaluation date")
+	}
+	for _, old := range d.Evaluations {
+		if old.Phase == e.Phase && old.Revision == e.Revision {
+			d.Problem(e.Line, "duplicate", "Identify a distinct phase and revision")
+		}
+	}
+}
+
+func (d *Document) reviewClaims(group []markdown.Line, e *Evaluation, scope, execution *Document, findings map[string]string, resolved map[string]bool) {
+	section := 0
+	for _, l := range group {
+		if l.Level == 3 {
+			section++
+		}
+		if !d.claimInSection(l, section) {
+			continue
+		}
+		if l.Quote {
+			d.metadata(e, l)
+			continue
+		}
+		if l.List && resultStart.MatchString(l.Raw) {
+			d.trace(e, l, scope.Criteria)
+			if parts := result.FindStringSubmatch(l.Raw); parts != nil {
+				d.proof(e, l, parts[1], parts[3], execution)
+			}
+			continue
+		}
+		d.readFinding(e, l, findings, resolved)
+		if l.List {
+			if parts := decision.FindStringSubmatch(l.Raw); parts != nil {
+				d.proof(e, l, parts[1], parts[3], execution)
+			}
+		}
+	}
+}
+
+func (d *Document) claimInSection(l markdown.Line, section int) bool {
+	switch {
+	case l.Quote && reviewField.MatchString(l.Raw) && section != 0:
+		d.Problem(l.Number, "location", "Place evaluation metadata before the numbered sections")
+	case l.List && resultStart.MatchString(l.Raw) && section != 3:
+		d.Problem(l.Number, "location", "Place criterion results in section 3")
+	case section != 4 && (l.List && decisionStart.MatchString(l.Raw) || l.Level > 0 && findingStart.MatchString(l.Raw)):
+		d.Problem(l.Number, "location", "Place findings and their decisions in section 4")
+	default:
+		return true
+	}
+	return false
 }

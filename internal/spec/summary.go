@@ -16,7 +16,7 @@ type Progress struct {
 // Summary holds what a reader sees of a whole spec at once. It is computed from
 // one report, so two readers of the same files never count differently.
 type Summary struct {
-	// Plan is false when the plan is absent or not recognized: then no count holds.
+	// Plan requires a recognized design and, when present, a valid execution history.
 	Plan       bool
 	Items      Progress
 	Milestones []Progress
@@ -33,9 +33,10 @@ type Summary struct {
 // review whose last evaluation is a draft still gives the evaluations before it.
 func Summarize(r Report) Summary {
 	s := Summary{Latest: -1, Reopenings: map[string]int{}, Milestones: []Progress{}}
-	if plan := r.Records[Plan]; plan != nil && plan.Valid() {
+	execution := r.Records[Execution]
+	if plan := r.Records[Plan]; plan != nil && plan.Valid() && (execution == nil || execution.State == markdown.Absent || execution.Valid()) {
 		s.Plan = true
-		s.count(plan)
+		s.count(plan, execution)
 	}
 	if review := r.Records[Review]; review != nil && (review.Valid() || review.State == markdown.Partial) {
 		for i, e := range review.Evaluations {
@@ -50,7 +51,7 @@ func Summarize(r Report) Summary {
 	return s
 }
 
-func (s *Summary) count(plan *Document) {
+func (s *Summary) count(plan, execution *Document) {
 	index := map[string]int{}
 	for _, m := range plan.Milestones {
 		index[m.ID] = len(s.Milestones)
@@ -71,13 +72,20 @@ func (s *Summary) count(plan *Document) {
 			s.Final.Marked++
 		}
 	}
-	for _, event := range plan.Evidence {
+	if execution == nil {
+		return
+	}
+	for _, event := range execution.Evidence {
 		if event.Action != "Reopened" {
 			continue
 		}
 		// An entry names items of one milestone only.
-		s.Milestones[index[milestoneOf(event.IDs[0])]].Reopenings++
-		s.Items.Reopenings++
+		if group := milestoneOf(event.IDs[0]); group == finalGroup {
+			s.Final.Reopenings++
+		} else {
+			s.Milestones[index[group]].Reopenings++
+			s.Items.Reopenings++
+		}
 		for _, id := range event.IDs {
 			s.Reopenings[id]++
 		}
@@ -121,7 +129,7 @@ func (d *Document) endFindings(lines []markdown.Line) {
 			if l.Number <= f.Line {
 				continue
 			}
-			heading := l.Level > 0 && l.Level <= 3
+			heading := l.Level > 0 && l.Level <= 4
 			claim := l.List && (resultStart.MatchString(l.Raw) || decisionStart.MatchString(l.Raw))
 			if heading || claim {
 				f.End = l.Number

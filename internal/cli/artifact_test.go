@@ -131,7 +131,7 @@ func TestSharedSlugNeedsTheFullID(t *testing.T) {
 	assertMissing(t, "specs/"+second+"/research.md")
 }
 
-var artifactKinds = []string{"research", "requirements", "plan", "review", "adr"}
+var artifactKinds = []string{"research", "requirements", "plan", "execution", "review", "adr"}
 
 // A record has one word. The skill that writes it, the command that acts on it and the
 // file itself all carry it, so nobody has to translate between the three.
@@ -152,7 +152,7 @@ func TestOneWordPerRecord(t *testing.T) {
 	if err := json.Unmarshal([]byte(cliResult(t, 0, "status", slug, "--json")), &status); err != nil {
 		t.Fatal(err)
 	}
-	if len(status.Records) != 4 {
+	if len(status.Records) != 5 {
 		t.Fatalf("records: %v", status.Records)
 	}
 	for word, record := range status.Records {
@@ -234,9 +234,13 @@ func TestArtifactRoundTrip(t *testing.T) {
 				create[0] = "spec"
 			case "research":
 				cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05", "--compact")
-			case "plan", "review":
+			case "plan", "execution", "review":
 				cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05", "--compact")
 				putFile(t, workflowDir+"requirements.md", filled(cliResult(t, 0, "requirements", "show", workflowID)))
+				if kind == "execution" {
+					cliResult(t, 0, "plan", "new", workflowID)
+					putFile(t, workflowDir+"plan.md", filled(cliResult(t, 0, "plan", "show", workflowID)))
+				}
 			}
 			if out := cliResult(t, 0, kind, "list", "--json"); strings.TrimSpace(out) != "[]" {
 				t.Fatal(out)
@@ -276,6 +280,13 @@ func TestArtifactRoundTrip(t *testing.T) {
 				}
 				if got := cliResult(t, 0, kind, "show", query); got != string(body) {
 					t.Fatal("show must be byte exact")
+				}
+				if kind == "execution" {
+					cliResult(t, 0, kind, "check", query, "--json")
+					if !strings.Contains(string(body), "### Tarefas") || !strings.Contains(string(body), "### Critérios de fechamento") {
+						t.Fatal(string(body))
+					}
+					continue
 				}
 				out = cliResult(t, 1, kind, "check", query, "--json")
 				var check struct {

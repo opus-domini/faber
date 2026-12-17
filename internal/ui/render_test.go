@@ -87,7 +87,7 @@ func TestRenderedRecordsLeaveOutComments(t *testing.T) {
 	for _, c := range []struct {
 		source, shown, hidden string
 	}{
-		{"<!-- faber:plan v1 -->\n# Title\n", `<h1 data-line="2">Title</h1>`, "faber:plan"},
+		{"<!-- faber:plan v2 -->\n# Title\n", `<h1 data-line="2">Title</h1>`, "faber:plan"},
 		{"<!--\na note\nover lines\n-->\n\nText\n", `<p data-line="6">Text</p>`, "a note"},
 		{"<!-- a --> beside it\n", `<pre data-line="1">&lt;!-- a --&gt; beside it`, "<!--"},
 	} {
@@ -291,7 +291,7 @@ func TestAPIAgreesWithStatus(t *testing.T) {
 	// The purpose of the fixture is its first paragraph, at its line.
 	var answer Spec
 	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
-	if answer.Purpose.Line != 9 || !strings.Contains(answer.Purpose.HTML, "A reservation that nobody confirms holds its seat forever.") || strings.Contains(answer.Purpose.HTML, "<table") {
+	if answer.Purpose.Line != 10 || !strings.Contains(answer.Purpose.HTML, "A reservation that nobody confirms holds its seat forever.") || strings.Contains(answer.Purpose.HTML, "<table") {
 		t.Fatalf("purpose: %+v", answer.Purpose)
 	}
 	// The passage of a finding is its body, inert, at its lines.
@@ -301,7 +301,7 @@ func TestAPIAgreesWithStatus(t *testing.T) {
 		!strings.Contains(review.Findings[0].Passage.HTML, "Reproduction") || strings.Contains(review.Findings[0].Passage.HTML, "Name the clock") {
 		t.Fatalf("passage: %+v", review.Findings)
 	}
-	if d := review.Evaluations[1].Decisions; len(d) != 2 || d[1] != (Decision{ID: "REV-002", Status: "PARTIAL", Text: "Renamed in the sweep and not in the tests.", Line: d[1].Line}) {
+	if d := review.Evaluations[1].Decisions; len(d) != 2 || d[1].ID != "REV-002" || d[1].Status != "PARTIAL" || d[1].Text != "Renamed in the sweep and not in the tests." {
 		t.Fatalf("decisions: %+v", d)
 	}
 }

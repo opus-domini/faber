@@ -11,21 +11,28 @@ import (
 )
 
 var (
+	validPhase       = regexp.MustCompile(`^[\pL\d]+(?:[ -][\pL\d]+)*$`)
 	trackStart       = regexp.MustCompile(`^\s*>\s*Track\s*:`)
-	declaration      = regexp.MustCompile(`^- ((FR|NFR|AC|REF)-[0-9]{2,}): *(.*)$`)
+	declaration      = regexp.MustCompile(`^- ((FR|NFR|AC|REF)-[0-9]{2,})(?: \(((?:N?FR-[0-9]{2,})(?:, *N?FR-[0-9]{2,})*)\))?: *(.*)$`)
 	declarationStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+(FR|NFR|AC|REF)-`)
 	milestone        = regexp.MustCompile(`^### (M[0-9]{2,}): *(.*)$`)
-	checkbox         = regexp.MustCompile(`^- \[([ xX])\] (.+)$`)
+	finalCheck       = regexp.MustCompile(`^(FINAL[0-9]{2,}): *(.*)$`)
 	task             = regexp.MustCompile(`^((M[0-9]{2,})\.(TASK|VAL|CLOSE)[0-9]{2,})(?: \((AC-[0-9]{2,}(?:, *AC-[0-9]{2,})*)\))?: *(.*)$`)
-	startsWithID     = regexp.MustCompile(`^\s*M[0-9]+\.`)
-	startsMilestone  = regexp.MustCompile(`^\s*###\s+M[0-9]`)
-	looksTask        = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s*(?:\[[^]]{0,1}\](?:\s|$)|\[[^]]*\]\s*M[0-9]+\.|M[0-9]+\.)`)
+
+	startsMilestone = regexp.MustCompile(`^\s*###\s+M[0-9]`)
+	looksTask       = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s*(?:\[[^]]{0,1}\](?:\s|$)|\[[^]]*\]\s*M[0-9]+\.|M[0-9]+\.|FINAL[0-9]+)`)
 )
 
 func (d *Document) inspectRequirements(lines []markdown.Line) {
 	var compact bool
 	var tracks int
 	for _, l := range lines {
+		if l.Quote && strings.HasPrefix(l.Raw, "> Decision: ") {
+			if d.Decision != "" {
+				d.Problem(l.Number, "decision", "Duplicate decision")
+			}
+			d.Decision = strings.TrimPrefix(l.Raw, "> Decision: ")
+		}
 		if !l.Quote || !trackStart.MatchString(l.Raw) {
 			continue
 		}
@@ -37,6 +44,9 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 		default:
 			d.Problem(l.Number, "track", "Choose standard, standard (compact) or architectural")
 		}
+	}
+	if markdown.Empty(d.Decision) {
+		d.Incomplete(1, "the decision status")
 	}
 	if tracks != 1 {
 		d.Problem(1, "track", "Declare exactly one track")
@@ -77,14 +87,15 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 		if sections[kind] != section {
 			d.Problem(l.Number, "location", "Move "+id+" to its numbered section")
 		}
-		if markdown.Empty(parts[3]) {
+		if markdown.Empty(parts[4]) {
 			d.Incomplete(l.Number, id)
 		}
 		seen[id], seen[kind] = true, true
 		if kind == "AC" {
-			d.Criteria = append(d.Criteria, id)
-			d.Declarations = append(d.Declarations, Passage{id, parts[3], l.Number})
+			d.addCriterion(l, id, parts[3], parts[4], seen)
+			continue
 		}
+		d.addRequirement(l, kind, id, parts[3])
 	}
 	for _, kind := range slices.Sorted(maps.Keys(sections)) {
 		if !seen[kind] {
@@ -93,69 +104,99 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 	}
 }
 
-// Item locates one editable task or one human-owned integration check.
+// Item locates a plan declaration. Inspection joins its state from the verified execution log.
 type Item struct {
+	Phase    string `json:"phase,omitempty"`
+	anchor   string
 	ID       string   `json:"id,omitempty"`
 	Text     string   `json:"text"`
 	Line     int      `json:"line"`
 	Checked  bool     `json:"checked"`
 	Criteria []string `json:"criteria,omitempty"`
-	offset   int
 }
 
 func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 	section := 0
-	current := ""
+	current, anchor, phase := "", "", ""
+	anchors := map[string]bool{}
+	subsection := 0
 	seen := map[string]bool{}
 	for _, l := range lines {
 		if l.Level == 2 {
 			section++
+			if l.Raw == "## Evidence" {
+				d.Problem(l.Number, "evidence", "Record results in execution.md")
+			}
 			current = ""
 		}
 		if section == 5 && l.Level == 3 && startsMilestone.MatchString(l.Raw) {
-			parts := milestone.FindStringSubmatch(l.Raw)
-			if parts == nil {
-				d.Problem(l.Number, "milestone", "Expected ### M01: title")
-				current = ""
-				continue
+			current = d.addMilestone(l, seen)
+			subsection = 0
+		}
+		if current != "" {
+			subsection = d.checkItemGroup(l, current, subsection)
+			if l.Level == 4 {
+				anchor = headingAnchor(strings.TrimPrefix(l.Raw, "#### "))
+				anchors[anchor] = true
 			}
-			current = parts[1]
-			d.Milestones = append(d.Milestones, Passage{current, parts[2], l.Number})
-			if markdown.Empty(parts[2]) {
-				d.Incomplete(l.Number, current)
+		}
+		if section == 6 && l.Level == 3 {
+			phase = strings.TrimPrefix(l.Raw, "### ")
+			anchor = headingAnchor(phase)
+			if anchors[anchor] {
+				d.Problem(l.Number, "phase", "Give each final phase a distinct heading")
 			}
-			if seen[current] {
-				d.Problem(l.Number, "duplicate", "Duplicate "+current)
-			}
-			seen[current] = true
+			anchors[anchor] = true
 		}
 		if looksTask.MatchString(l.Raw) && !l.Quote {
-			d.addItem(l, current, section, seen)
+			d.addItem(l, current, section, seen, Item{Line: l.Number, anchor: anchor, Phase: phase})
 		}
 	}
 	d.checkMilestones(lines)
 	d.coverage(scope)
-	d.readEvidence(lines)
 	if len(d.Final) == 0 {
 		d.Incomplete(1, "final integration checks")
 	}
 }
 
-func (d *Document) addItem(l markdown.Line, current string, section int, seen map[string]bool) {
-	parts := checkbox.FindStringSubmatch(l.Raw)
-	if !l.List || parts == nil {
-		d.Problem(l.Number, "checkbox", "Expected - [ ] or - [x] at the top level")
-		return
-	}
-	item := Item{Line: l.Number, Checked: parts[1] != " ", Text: parts[2], offset: l.Offset + 3}
-	fields := task.FindStringSubmatch(parts[2])
-	if section == 6 && !startsWithID.MatchString(parts[2]) {
-		if markdown.Empty(item.Text) {
-			d.Incomplete(l.Number, "the final check")
+func headingAnchor(title string) string {
+	return strings.ReplaceAll(strings.ToLower(title), " ", "-")
+}
+
+func (d *Document) checkItemGroup(l markdown.Line, current string, subsection int) int {
+	if l.Level == 4 {
+		title := strings.TrimPrefix(l.Raw, "#### "+current+" ")
+		if !strings.HasPrefix(l.Raw, "#### "+current+" ") || subsection >= len(milestoneKinds) || (title != milestoneHeadings(false)[subsection] && title != milestoneHeadings(true)[subsection]) {
+			d.Problem(l.Number, "group", "Group tasks, validations and closure criteria under their own headings in order")
 		}
-		d.Final = append(d.Final, item)
+		return subsection + 1
+	}
+	if l.List {
+		fields := task.FindStringSubmatch(strings.TrimPrefix(l.Raw, "- "))
+		if fields != nil && subsection != slices.Index(milestoneKinds, fields[3])+1 {
+			d.Problem(l.Number, "group", "Place "+fields[1]+" under its own level-four heading")
+		}
+	}
+	return subsection
+}
+
+func (d *Document) addItem(l markdown.Line, current string, section int, seen map[string]bool, item Item) {
+	text, ok := strings.CutPrefix(l.Raw, "- ")
+	if !l.List || !ok || strings.HasPrefix(text, "[") {
+		d.Problem(l.Number, "checkbox", "Declare a top-level item by ID without a checkbox")
 		return
 	}
+	if strings.HasSuffix(strings.TrimSpace(text), ":") {
+		d.Problem(l.Number, "title", "Give the item a self-contained title before its details")
+	}
+	if section == 6 {
+		if !validPhase.MatchString(item.Phase) {
+			d.Problem(l.Number, "phase", "Group final checks under a named phase such as ### Local")
+		}
+		d.addFinal(item, text, seen)
+		return
+	}
+	fields := task.FindStringSubmatch(text)
 	if fields == nil || fields[2] != current {
 		d.Problem(l.Number, "task", "Use a unique TASK, VAL or CLOSE ID under its own milestone")
 		return
@@ -183,13 +224,30 @@ func (d *Document) addItem(l markdown.Line, current string, section int, seen ma
 	d.Items = append(d.Items, item)
 }
 
+func (d *Document) addFinal(item Item, text string, seen map[string]bool) {
+	parts := finalCheck.FindStringSubmatch(text)
+	if parts == nil {
+		d.Problem(item.Line, "final", "Use - FINAL01: followed by a description")
+		return
+	}
+	item.ID, item.Text = parts[1], parts[2]
+	if seen[item.ID] {
+		d.Problem(item.Line, "duplicate", "Duplicate "+item.ID)
+	}
+	seen[item.ID] = true
+	if markdown.Empty(item.Text) {
+		d.Incomplete(item.Line, item.ID)
+	}
+	d.Final = append(d.Final, item)
+}
+
 func (d *Document) coverage(scope *Document) {
 	if !scope.Valid() {
 		d.Problem(1, "requirements", "Check the requirements before tracing criteria")
 		return
 	}
 	if len(d.Items) == 0 {
-		d.Incomplete(1, "a milestone checklist")
+		d.Incomplete(1, "milestone items")
 	}
 	covered := map[string]bool{}
 	for _, item := range d.Items {
@@ -209,29 +267,62 @@ func (d *Document) coverage(scope *Document) {
 
 func (d *Document) checkMilestones(lines []markdown.Line) {
 	types := map[string]bool{}
-	open := map[string]bool{}
 	for _, item := range d.Items {
-		m := milestoneOf(item.ID)
 		kind := strings.TrimRight(item.ID, "0123456789")
 		types[kind] = true
-		if !item.Checked && kind != m+".CLOSE" {
-			open[m] = true
-		}
 	}
 	for _, l := range lines {
 		parts := milestone.FindStringSubmatch(l.Raw)
 		if l.Level != 3 || parts == nil {
 			continue
 		}
-		for _, kind := range []string{".TASK", ".VAL", ".CLOSE"} {
-			if !types[parts[1]+kind] {
-				d.Incomplete(l.Number, parts[1]+kind+" checklist")
+		for _, kind := range milestoneKinds {
+			if !types[parts[1]+"."+kind] {
+				d.Incomplete(l.Number, parts[1]+"."+kind+" items")
 			}
 		}
 	}
-	for _, item := range d.Items {
-		if item.Checked && strings.Contains(item.ID, ".CLOSE") && open[milestoneOf(item.ID)] {
-			d.Problem(item.Line, "closure", "Open tasks or validations require an open milestone closure")
+}
+
+func (d *Document) addCriterion(l markdown.Line, id, refs, text string, seen map[string]bool) {
+	if d.Coverage == nil {
+		d.Coverage = map[string][]string{}
+	}
+	for ref := range strings.SplitSeq(refs, ",") {
+		ref = strings.TrimSpace(ref)
+		if !seen[ref] || slices.Contains(d.Coverage[id], ref) {
+			d.Problem(l.Number, "coverage", "Link "+id+" to distinct declared FR or NFR IDs")
+			continue
 		}
+		d.Coverage[id] = append(d.Coverage[id], ref)
+	}
+	d.Criteria = append(d.Criteria, id)
+	d.Declarations = append(d.Declarations, Passage{id, text, l.Number})
+}
+
+func (d *Document) addMilestone(l markdown.Line, seen map[string]bool) string {
+	parts := milestone.FindStringSubmatch(l.Raw)
+	if parts == nil {
+		d.Problem(l.Number, "milestone", "Expected ### M01: title")
+		return ""
+	}
+	current := parts[1]
+	d.Milestones = append(d.Milestones, Passage{current, parts[2], l.Number})
+	if markdown.Empty(parts[2]) {
+		d.Incomplete(l.Number, current)
+	}
+	if seen[current] {
+		d.Problem(l.Number, "duplicate", "Duplicate "+current)
+	}
+	seen[current] = true
+	return current
+}
+
+func (d *Document) addRequirement(l markdown.Line, kind, id, refs string) {
+	if kind == "REF" {
+		d.References = append(d.References, id)
+	}
+	if refs != "" {
+		d.Problem(l.Number, "coverage", "Only AC declarations map to requirements")
 	}
 }

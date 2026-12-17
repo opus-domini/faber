@@ -52,7 +52,7 @@ func TestAlignRows(t *testing.T) {
 
 var (
 	fullDigest   = regexp.MustCompile(`sha256:[0-9a-f]{64}`)
-	evidenceDate = regexp.MustCompile(`- \d{4}-\d{2}-\d{2} · `)
+	evidenceDate = regexp.MustCompile(`_\d{4}-\d{2}-\d{2} · `)
 )
 
 // report runs a command and returns its text with the values that change from run to run
@@ -68,13 +68,15 @@ func report(t *testing.T, project string, code int, args ...string) string {
 	}
 	got = strings.ReplaceAll(got, project, "<project>")
 	got = fullDigest.ReplaceAllString(got, "sha256:<digest>")
-	return evidenceDate.ReplaceAllString(got, "- <date> · ")
+	return evidenceDate.ReplaceAllString(got, "_<date> · ")
 }
 
 // Every report has one layout: a title that names the command and its subject, rows in
 // aligned columns, the result, then hints. A preview ends the same way in every command.
 func TestReportLayout(t *testing.T) {
-	plan := prepareWorkflow(t, false)
+	prepareWorkflow(t, false)
+	cliResult(t, 0, "execution", "new", workflowID)
+	execution := cliResult(t, 0, "execution", "show", workflowID)
 	project, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -82,7 +84,7 @@ func TestReportLayout(t *testing.T) {
 	if project, err = filepath.EvalSymlinks(project); err != nil {
 		t.Fatal(err)
 	}
-	record := []string{"plan", "record", workflowSlug, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(plan),
+	record := []string{"execution", "record", workflowSlug, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(execution),
 		"--phase", "local", "--revision", "diff 1", "--evidence", "make test passed"}
 	steps := []struct {
 		name string
@@ -91,32 +93,39 @@ func TestReportLayout(t *testing.T) {
 		want string
 	}{
 		{"one spec", 0, []string{"status"}, `Faber status · <project>
-  2026-01/05-compare-expiry-clocks  requirements.md  plan.md
+  2026-01/05-compare-expiry-clocks  requirements.md  plan.md  execution.md
 1 spec
 `},
 		{"records, then the open items under their plan", 0, []string{"status", workflowSlug}, `Faber status · 2026-01/05-compare-expiry-clocks
   research.md      absent
   requirements.md  recognized  sha256:<digest>
   plan.md          recognized  sha256:<digest>
-    L34  [ ]  M01.TASK01   Confirm timeouts
-    L35  [ ]  M01.VAL01    Confirm timeouts
-    L36  [ ]  M01.VAL02    Confirm timeouts
-    L37  [ ]  M01.CLOSE01  Confirm timeouts
-    L44  [ ]               Verify all criteria against the final revision.
-    L45  [ ]               Recheck documentation and outstanding work for this phase.
+    L39  [ ]  M01.TASK01   Confirm timeouts
+    L43  [ ]  M01.VAL01    Confirm timeouts
+    L44  [ ]  M01.VAL02    Confirm timeouts
+    L48  [ ]  M01.CLOSE01  Confirm timeouts
+    L60  [ ]  FINAL01      Verify all criteria against the final revision.
+    L61  [ ]  FINAL02      Recheck documentation and outstanding work for this phase.
+  execution.md     recognized  sha256:<digest>
   review.md        absent
 `},
-		{"an edit preview reads like a diff", 0, append(slices.Clone(record), "--dry-run"), `Faber plan record · 2026-01/05-compare-expiry-clocks
-  Would update  plan.md
-    L34  [x]  M01.TASK01
-    L35  [x]  M01.VAL01
-    +    ## Evidence
+		{"an edit preview reads like a diff", 0, append(slices.Clone(record), "--dry-run"), `Faber execution record · 2026-01/05-compare-expiry-clocks
+  Would update  execution.md
+    L13  [x]  M01.TASK01
+    L17  [x]  M01.VAL01
+    +    ### Evidence
     +
-    +    - <date> · Completed M01.TASK01, M01.VAL01 · local · diff 1 · make test passed
+    +    #### EV-001
+    +
+    +    **Completed** ` + "`M01.TASK01`, `M01.VAL01`" + `
+    +
+    +    _<date> · local · diff 1_
+    +
+    +    make test passed
 Dry run. No files written.
 `},
-		{"an edit prints the digest for the next one", 0, record, `Faber plan record · 2026-01/05-compare-expiry-clocks
-  Updated  plan.md  sha256:<digest>
+		{"an edit prints the digest for the next one", 0, record, `Faber execution record · 2026-01/05-compare-expiry-clocks
+  Updated  execution.md  sha256:<digest>
 `},
 		{"a draft preview", 0, []string{"spec", "new", "move-billing-to-events", "--date", "2026-11-02", "--dry-run"}, `Faber spec new · 2026-11/02-move-billing-to-events
   Would create  specs/2026-11/02-move-billing-to-events/requirements.md
@@ -126,7 +135,7 @@ Dry run. No files written.
 		{"another one", 0, []string{"spec", "new", "compare-queue-libraries-first", "--date", "2026-12-13"}, "2026-12/13-compare-queue-libraries-first\n"},
 		{"a record that joins it prints the same ID", 0, []string{"research", "new", "compare-queue-libraries-first"}, "2026-12/13-compare-queue-libraries-first\n"},
 		{"each kind of record has its own column", 0, []string{"status"}, `Faber status · <project>
-  2026-01/05-compare-expiry-clocks                       requirements.md  plan.md
+  2026-01/05-compare-expiry-clocks                       requirements.md  plan.md  execution.md
   2026-11/02-move-billing-to-events                      requirements.md
   2026-12/13-compare-queue-libraries-first  research.md  requirements.md
 3 specs

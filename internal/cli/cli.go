@@ -311,7 +311,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 	applyHelpStyle(root)
 
 	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd(), newConfigCmd())
-	addGrouped(root, groupWorkflow, newStatusCmd(), newUICmd(deps), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Review))
+	addGrouped(root, groupWorkflow, newStatusCmd(), newUICmd(deps), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Execution), newRecordCmd(spec.Review))
 	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newDocsCmd(), newWorkCmd())
 	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())
 	for _, group := range append(root.Commands(), root) {

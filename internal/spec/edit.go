@@ -2,7 +2,6 @@ package spec
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -23,6 +22,7 @@ type Change struct {
 
 // Edit reports the original digest, the exact appended text and the resulting digest.
 type Edit struct {
+	Index    string   `json:"index,omitempty"`
 	Updates  []Update `json:"updates,omitempty"`
 	Path     string   `json:"path"`
 	Before   string   `json:"before"`
@@ -54,20 +54,16 @@ func (r Report) Reassess(root *os.Root, c Change) (Edit, error) {
 	if err := c.validate(d); err != nil {
 		return Edit{}, err
 	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "%s## Re-evaluation (%s)\n\n> Phase: %s\n> Revision: %s\n> Verdict: PENDING\n", gap(d.source), time.Now().Format(time.DateOnly), literal(c.Phase), literal(c.Revision))
-	writeTrace(&b, r.Records[Requirements].Criteria)
-	for _, id := range d.Evaluations[len(d.Evaluations)-1].Open {
-		fmt.Fprintf(&b, "\n- %s: OPEN — ...\n", id)
+	part := roundDraft(d.portugueseReview(), len(d.Evaluations)+1, time.Now().Format(time.DateOnly), c.Phase, c.Revision, r.Records[Requirements].Criteria, d.Evaluations[len(d.Evaluations)-1].Open)
+	appended := ending(d.source, gap(d.source)+strings.TrimPrefix(part, "\n"))
+	candidate := Document{source: append(bytes.Clone(d.source), appended...)}
+	r.analyze(Review, &candidate)
+	if len(candidate.Evaluations) != len(d.Evaluations)+1 || candidate.State != markdown.Partial || candidate.index == "" {
+		return Edit{}, fmt.Errorf("cannot append a distinct evaluation. Check the phase, revision and Markdown structure")
 	}
-	appended := ending(d.source, b.String())
-	data := append(bytes.Clone(d.source), appended...)
-	candidate := Document{source: data}
-	candidate.analyze(Review, r.Records[Requirements])
-	if len(candidate.Evaluations) != len(d.Evaluations)+1 || candidate.State != markdown.Partial {
-		return Edit{}, errors.New("cannot append a distinct evaluation. Check the phase, revision and Markdown structure")
-	}
-	return r.publish(root, d, data, appended, c.Preview)
+	edit, err := r.publish(root, d, candidate.indexed(), appended, c.Preview)
+	edit.Index = candidate.index
+	return edit, err
 }
 
 // gap returns the line breaks that leave one blank line between source and a
@@ -95,7 +91,16 @@ func (r Report) publish(root *os.Root, d *Document, data []byte, appended string
 	if err != nil {
 		return Edit{}, err
 	}
-	for _, doc := range []*Document{r.Records[Requirements], d} {
+	inputs := []*Document{r.Records[Requirements], d}
+	if d == r.Records[Execution] {
+		inputs = append(inputs, r.Records[Plan])
+		if review := r.Records[Review]; review != nil && review.Digest != "" {
+			inputs = append(inputs, review)
+		}
+	} else if execution := r.Records[Execution]; execution != nil && execution.Digest != "" {
+		inputs = append(inputs, execution)
+	}
+	for _, doc := range inputs {
 		body, err := safefs.ReadRegularNoSymlink(root, doc.Path)
 		if err != nil {
 			return Edit{}, err
