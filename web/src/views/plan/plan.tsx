@@ -7,7 +7,7 @@ import { Phrase } from "../../i18n/phrase";
 import { useTitle } from "../../navigation/title";
 import { useSpec } from "../../spec/context";
 import { Locked } from "../../spec/locks";
-import { nestedLists } from "../../spec/nested";
+import { nestedContent } from "../../spec/nested";
 import { Checklist } from "./checklist";
 import { ItemDetail } from "./item-detail";
 import { MilestoneSelector } from "./milestone-selector";
@@ -20,8 +20,7 @@ import { selectPlan, type Chosen } from "./selection";
 // the index is a selector above the checklist, and at 760 px and under the
 // item is a screen of its own. Each choice is an entry of the history. On a
 // desk, a milestone opens its first open item when the address names none,
-// or its first item when all are marked; the final checks open none, for
-// they have no detail, and take the whole width.
+// or its first item when all are marked, including in the final checks.
 export function Plan() {
   const { data: spec, params } = useSpec();
   const l = useLabels();
@@ -31,7 +30,7 @@ export function Plan() {
     return <Locked title={l.plan} />;
   }
   const { selected, opened, implicit, missingItem, missingMilestone } = selectPlan(spec, search);
-  const chosen: Chosen = { ...selected, params, nested: nestedLists(spec.records.plan.html) };
+  const chosen: Chosen = { ...selected, params, nested: nestedContent(spec.records.plan.html) };
   const milestones = milestoneRows(spec, l);
   return (
     <View title={l.plan}>

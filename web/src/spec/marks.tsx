@@ -117,17 +117,3 @@ export function ReopenedChip({ n, compact = false }: { n: number; compact?: bool
     </Pill>
   );
 }
-
-// Action is the action of an evidence entry. An entry outside the form that
-// faber plan record writes has none, and says so in words.
-export function Action({ action }: { action: string }) {
-  const l = useLabels();
-  if (action !== "") {
-    return <Status token={action} />;
-  }
-  return (
-    <Pill icon="file-text" data-tone="grey" data-no-action="">
-      {l.noAction}
-    </Pill>
-  );
-}

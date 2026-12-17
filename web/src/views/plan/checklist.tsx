@@ -16,9 +16,7 @@ import {
 import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
-import { LineLink } from "../../spec/line-link";
 import { CriterionChip, ReopenedChip, StateIcon } from "../../spec/marks";
-import { Lists } from "../../spec/record-content";
 import { final, type Chosen } from "./selection";
 
 const groupWords: Record<Kind, keyof Labels> = {
@@ -125,9 +123,7 @@ export function Checklist({
                 <Row
                   chosen={chosen}
                   row={row}
-                  chosenAs={
-                    row.id !== "" && row.id === item?.id ? (implicit ? "first" : "") : undefined
-                  }
+                  chosenAs={row.id === item?.id ? (implicit ? "first" : "") : undefined}
                 />
               </li>
             ))}
@@ -140,8 +136,7 @@ export function Checklist({
 
 // Row is an item of the checklist: its mark, its ID, the criteria it declares,
 // how often it was reopened, and up to three lines of its text, with how many
-// entries the lists under it hold. A final check has no ID and opens no
-// detail, so its row shows its whole text and its lists.
+// entries the lists under it hold.
 function Row({
   chosen,
   row,
@@ -161,41 +156,24 @@ function Row({
         <StateIcon state={state} />
       </span>
       <div className="min-w-0 flex-1">
-        {row.id && (
-          <span className="flex flex-wrap items-center gap-1.5">
-            <code className="text-xs font-semibold">{row.id}</code>
-            {row.criteria.map((id) => (
-              <CriterionChip key={id} id={id} />
-            ))}
-            {n > 0 && <ReopenedChip n={n} compact />}
-            {nested && (
-              <span className="text-xs text-muted" data-nested-count={nested.count}>
-                {fill(l.inItsLists, { n: nested.count })}
-              </span>
-            )}
-          </span>
-        )}
-        {row.id ? (
-          <span className={`mt-0.5 ${rowText}`} data-written="">
-            <Inline text={row.text} />
-          </span>
-        ) : (
-          <>
-            <span className="mt-0.5 flex items-baseline gap-3">
-              <span className="max-w-measure min-w-0 flex-1 break-words" data-written="">
-                <Inline text={row.text} />
-              </span>
-              <LineLink params={chosen.params} record="plan" line={row.line} bare />
+        <span className="flex flex-wrap items-center gap-1.5">
+          <code className="text-xs font-semibold">{row.id}</code>
+          {row.criteria.map((id) => (
+            <CriterionChip key={id} id={id} />
+          ))}
+          {n > 0 && <ReopenedChip n={n} compact />}
+          {nested && nested.count > 0 && (
+            <span className="text-xs text-muted" data-nested-count={nested.count}>
+              {fill(l.inItsLists, { n: nested.count })}
             </span>
-            <Lists lists={nested} className="mt-1" />
-          </>
-        )}
+          )}
+        </span>
+        <span className={`mt-0.5 ${rowText}`} data-written="">
+          <Inline text={row.text} />
+        </span>
       </div>
     </>
   );
-  if (!row.id) {
-    return <div className="flex min-h-target items-start gap-2.5 px-2.5 py-2 text-sm">{inner}</div>;
-  }
   return (
     <Link
       to="/specs/$month/$day/plan"

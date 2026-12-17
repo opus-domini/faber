@@ -4,8 +4,8 @@ import type { Document, Evaluation, Finding, Result, Spec } from "../api.gen";
 export const views = ["overview", "read", "plan", "trace", "evidence", "review"] as const;
 export type View = (typeof views)[number];
 
-// The four records of a spec, in the order Read lists them.
-export const recordKinds = ["requirements", "research", "plan", "review"] as const;
+// The five records of a spec, in the order Read lists them.
+export const recordKinds = ["requirements", "research", "plan", "execution", "review"] as const;
 export type RecordKind = (typeof recordKinds)[number];
 
 // Why a view is locked: the record it needs is not readable, or the review
@@ -18,12 +18,18 @@ export function locks(spec: Spec): Partial<Record<View, Lock>> {
   const out: Partial<Record<View, Lock>> = {};
   const requirements = spec.records.requirements;
   const plan = spec.records.plan;
-  const planLock: Lock | undefined = spec.summary.plan
-    ? undefined
-    : { record: "plan", state: plan.state };
+  const execution = spec.records.execution;
+  const planLock: Lock | undefined =
+    plan.state !== "recognized"
+      ? { record: "plan", state: plan.state }
+      : spec.summary.plan
+        ? undefined
+        : { record: "execution", state: execution.state };
   if (planLock) {
     out.plan = planLock;
     out.evidence = planLock;
+  } else if (execution.state !== "recognized") {
+    out.evidence = { record: "execution", state: execution.state };
   }
   if (requirements.state !== "recognized") {
     out.trace = { record: "requirements", state: requirements.state };
@@ -105,7 +111,7 @@ export function shortRevision(revision: string): string {
 
 // milestoneOf is the milestone of an item: M05 for M05.VAL03.
 export function milestoneOf(id: string): string {
-  return id.split(".")[0] ?? id;
+  return id.startsWith("FINAL") ? "final" : (id.split(".")[0] ?? id);
 }
 
 // counted says what the inspection counted in a record. The inspection gives
@@ -131,9 +137,10 @@ export function counted(record: Document): Counted {
         ? {
             milestones: record.milestones.length,
             items: record.items.length,
-            entries: record.events.length,
           }
         : {};
+    case "execution":
+      return recognized ? { entries: record.events.length } : {};
     case "review":
       return recognized || record.state === "partial"
         ? { evaluations: record.evaluations.length, findings: record.findings.length }

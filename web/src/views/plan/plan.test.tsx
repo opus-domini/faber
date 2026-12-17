@@ -65,11 +65,11 @@ describe("the Plan", () => {
       [...document.querySelectorAll("[data-item-entry]")].map((e) =>
         e.getAttribute("data-item-entry"),
       ),
-    ).toEqual(["44", "46", "48"]);
-    const reopening = one('[data-item-entry="46"] [data-entry-text]');
+    ).toEqual(["25", "33", "41"]);
+    const reopening = one('[data-item-entry="33"] [data-entry-text]');
     expect(reopening.className).not.toContain("line-clamp");
     expect(reopening.textContent).toBe(
-      goldens.expire.records.plan.events.find((e) => e.line === 46)!.text,
+      goldens.expire.records.execution.events.find((e) => e.line === 33)!.text,
     );
   });
 
@@ -79,7 +79,7 @@ describe("the Plan", () => {
     const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(120);
     openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
     await drawn();
-    const completed = one('[data-item-entry="44"]');
+    const completed = one('[data-item-entry="25"]');
     const toggle = completed.querySelector("button")!;
     expect(completed.querySelector("[data-entry-text]")!.className).toContain("line-clamp-3");
     expect(toggle.textContent).toBe("Show the whole entry");
@@ -88,12 +88,12 @@ describe("the Plan", () => {
     expect(completed.querySelector("[data-entry-text]")!.className).not.toContain("line-clamp");
     expect(toggle.textContent).toBe("Show less");
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(one('[data-item-entry="46"]').querySelector("button")).toBeNull();
+    expect(one('[data-item-entry="33"]').querySelector("button")).toBeNull();
     height.mockRestore();
     cleanup();
     openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
     await drawn();
-    expect(one('[data-item-entry="44"]').querySelector("button")).toBeNull();
+    expect(one('[data-item-entry="25"]').querySelector("button")).toBeNull();
   });
 
   it("says when an item declares no criterion and no entry names it", async () => {
@@ -156,11 +156,11 @@ describe("the lists under an item of the plan", () => {
       plan.html = `${plan.html.slice(0, at)}${item}${lists}</li>${plan.html.slice(at + item.length + 5)}`;
     };
     under(
-      '<input disabled="" type="checkbox"> M02.VAL01 (AC-02): Run <code><span>TestSweepKeepsConfirmed</span></code>.',
+      "M02.VAL01 (AC-02): Run <code><span>TestSweepKeepsConfirmed</span></code>.",
       "<ul><li>a confirmed seat</li><li>a paid seat<ul><li>by card</li></ul></li><li>a held seat</li></ul>",
     );
     under(
-      '<input disabled="" type="checkbox"> Verify all criteria against the final revision.',
+      "FINAL01: Verify all criteria against the final revision.",
       "<ol><li>at the tag</li><li>on CI</li></ol>",
     );
     return spec;
@@ -177,10 +177,10 @@ describe("the lists under an item of the plan", () => {
     expect(lists.querySelector("ul ul li")?.textContent).toBe("by card");
   });
 
-  it("show whole under a final check, which has no detail", async () => {
+  it("show the lists of the selected final check in its detail", async () => {
     openSpec(at(nesting(), "/plan?m=final"), nesting());
     await drawn();
-    expect(document.querySelectorAll("[data-nested-count]")).toHaveLength(0);
+    expect(text("#plan-item-FINAL01 [data-nested-count]")).toBe("+2 in its lists");
     expect([...document.querySelectorAll("[data-nested] li")].map((li) => li.textContent)).toEqual([
       "at the tag",
       "on CI",

@@ -36,7 +36,7 @@ export function milestoneRows(spec: Spec, l: Labels): MilestoneRow[] {
       text: l.finalChecks,
       marked: spec.summary.final.marked,
       total: spec.summary.final.total,
-      reopenings: 0,
+      reopenings: spec.summary.final.reopenings,
     },
   ];
 }

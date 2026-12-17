@@ -105,12 +105,31 @@ describe("the filter of the checklist", () => {
 
 describe("the detail of an item", () => {
   it("lists the entries that name the item, in record order", () => {
-    expect(entriesOf("M01.VAL01", plan.events).map((e) => [e.line, e.action])).toEqual([
-      [44, "Completed"],
-      [46, "Reopened"],
-      [48, "Completed"],
+    expect(
+      entriesOf("M01.VAL01", goldens.expire.records.execution.events).map((e) => [
+        e.line,
+        e.action,
+      ]),
+    ).toEqual([
+      [25, "Completed"],
+      [33, "Reopened"],
+      [41, "Completed"],
     ]);
-    expect(entriesOf("M02.VAL01", plan.events)).toEqual([]);
+    expect(entriesOf("M02.VAL01", goldens.expire.records.execution.events)).toEqual([]);
+  });
+
+  it("traces corrections back to the affected items, even if the file places them above newer groups", () => {
+    const events = copy(goldens.expire).records.execution.events;
+    events.push({
+      ...events[0]!,
+      id: "EV-006",
+      line: 43,
+      ids: [],
+      corrects: "EV-001",
+      action: "Corrected",
+    });
+    expect(entriesOf("M01.TASK01", events).map((e) => e.id)).toEqual(["EV-001", "EV-006"]);
+    expect(entriesOf("M02.TASK01", events).map((e) => e.id)).toEqual(["EV-004"]);
   });
 
   it("gives a criterion the result of the latest completed evaluation, with its revision", () => {

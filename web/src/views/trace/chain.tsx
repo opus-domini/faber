@@ -11,7 +11,7 @@ import { count, fill, useLabels } from "../../i18n/labels";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { LineLink } from "../../spec/line-link";
 import { Status } from "../../spec/marks";
-import { nestedLists } from "../../spec/nested";
+import { nestedContent } from "../../spec/nested";
 import { CheckCard, JudgementCard } from "./cards";
 import type { Chosen } from "./selection";
 
@@ -28,8 +28,8 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Pa
   const after = visible[at + 1];
   const evaluations = spec.records.review.evaluations.length;
   const latest = chain.judgements.find((j) => j.latest) ?? chain.judgements.at(-1);
-  const planLists = nestedLists(spec.records.plan.html);
-  const reviewLists = nestedLists(spec.records.review.html);
+  const planDetails = nestedContent(spec.records.plan.html);
+  const reviewDetails = nestedContent(spec.records.review.html);
   useScreen("trace-back", criterion.id);
   const toList = () =>
     void router.navigate({
@@ -161,7 +161,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Pa
                     spec={spec}
                     params={params}
                     check={check}
-                    lists={planLists.get(check.item.line)}
+                    details={planDetails.get(check.item.line)}
                   />
                 ))
               )}
@@ -182,7 +182,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Pa
                     key={judgement.number}
                     params={params}
                     judgement={judgement}
-                    lists={reviewLists.get(judgement.result.line)}
+                    details={reviewDetails.get(judgement.result.line)}
                     whole={judgement === latest}
                   />
                 ))

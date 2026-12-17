@@ -4,7 +4,7 @@ import { Diagrams } from "./diagrams";
 import type { Nested } from "./nested";
 
 // The only HTML insertion point. internal/ui renders inert record markup.
-// Pass a record, a passage or lists extracted from that markup. User text
+// Pass a record, a passage or details extracted from that markup. User text
 // and source lines are rendered as React text nodes elsewhere.
 export function RecordContent({
   content,
@@ -31,14 +31,14 @@ export function RecordContent({
   );
 }
 
-export function Lists({
-  lists,
+export function ItemContent({
+  details,
   className = "",
 }: {
-  lists: Nested | undefined;
+  details: Nested | undefined;
   className?: string;
 }) {
-  return lists ? (
-    <RecordContent content={lists} className={`text-sm ${className}`} data-nested="" />
+  return details ? (
+    <RecordContent content={details} className={`text-sm ${className}`} data-nested="" />
   ) : null;
 }

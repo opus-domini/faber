@@ -10,6 +10,7 @@ import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
 import { Severity, Status } from "../../spec/marks";
 import { RecordContent } from "../../spec/record-content";
+import { Proof } from "../../spec/proof";
 import type { Chosen } from "./selection";
 
 // FindingDetail opens a finding: its passage as the review wrote it, and the
@@ -34,7 +35,7 @@ export function FindingDetail({
     void router.navigate({
       to: "/specs/$month/$day/review",
       params,
-      search: { rv: evaluation.line },
+      search: { rv: evaluation.id },
     });
   return (
     <div className="space-y-3 desk:col-span-full desk:space-y-0" data-finding-detail={row.id}>
@@ -133,7 +134,7 @@ function DecisionPart({
       </div>
       {decision.text && (
         <p className="max-w-measure text-sm/record break-words" data-written="">
-          <Inline text={decision.text} />
+          <Proof text={decision.text} sources={decision.sources} params={params} />
         </p>
       )}
     </section>

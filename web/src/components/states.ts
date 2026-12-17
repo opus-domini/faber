@@ -20,7 +20,10 @@ const open: Look = { tone: "grey", icon: "circle" };
 // The tokens a record writes and the states the inspection gives a record.
 // Each has one tone and one icon across languages.
 const tokens: Record<string, Look> = {
+  Archived: { tone: "grey", icon: "file-text" },
   Completed: done,
+  Observed: { tone: "grey", icon: "file-text" },
+  Corrected: { tone: "grey", icon: "rotate-ccw" },
   PASS: done,
   APPROVED: done,
   RESOLVED: done,

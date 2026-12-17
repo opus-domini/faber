@@ -10,22 +10,23 @@ import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
 import { StateChip, Status, Verdict } from "../../spec/marks";
 import type { Nested } from "../../spec/nested";
-import { Lists } from "../../spec/record-content";
+import { Proof } from "../../spec/proof";
+import { ItemContent } from "../../spec/record-content";
 import { Timeline } from "../../spec/timeline";
 
 // CheckCard is an item of the plan that declares the criterion: its mark, its
-// milestone, its text with the lists under it, and its evidence entries in
+// milestone, its text with the details under it, and its evidence entries in
 // record order.
 export function CheckCard({
   spec,
   params,
   check,
-  lists,
+  details,
 }: {
   spec: Spec;
   params: SpecParams;
   check: Check;
-  lists: Nested | undefined;
+  details: Nested | undefined;
 }) {
   const l = useLabels();
   const { item, entries } = check;
@@ -61,7 +62,7 @@ export function CheckCard({
         <p className="text-sm break-words" data-written="">
           <Inline text={item.text} />
         </p>
-        <Lists lists={lists} className="mt-1" />
+        <ItemContent details={details} className="mt-1" />
       </div>
       <div className="border-t border-line px-3 py-2.5">
         {entries.length === 0 ? (
@@ -78,17 +79,17 @@ export function CheckCard({
 
 // JudgementCard is the result one evaluation gave the criterion, with the
 // verdict and the revision of that evaluation and its explanation with the
-// lists under it. The latest judgement is whole; an earlier one shows its first
+// details under it. The latest judgement is whole; an earlier one shows its first
 // three lines and the rest on request.
 export function JudgementCard({
   params,
   judgement,
-  lists,
+  details,
   whole,
 }: {
   params: SpecParams;
   judgement: Judgement;
-  lists: Nested | undefined;
+  details: Nested | undefined;
   whole: boolean;
 }) {
   const l = useLabels();
@@ -125,14 +126,14 @@ export function JudgementCard({
         </span>
         <Verdict verdict={evaluation.verdict} ground={false} />
       </p>
-      {(result.text || lists) && (
+      {(result.text || details) && (
         <div className={clamp.className} ref={clamp.ref}>
           {result.text && (
             <p className="text-sm break-words" data-written="">
-              <Inline text={result.text} />
+              <Proof text={result.text} sources={result.sources} params={params} />
             </p>
           )}
-          <Lists lists={lists} className="mt-1" />
+          <ItemContent details={details} className="mt-1" />
         </div>
       )}
       {clamp.offered && <ClampToggle clamp={clamp} less={l.showLess} more={l.showWholeJudgement} />}

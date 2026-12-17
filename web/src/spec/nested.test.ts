@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
-import { nestedLists } from "./nested";
+import { nestedContent } from "./nested";
 
-describe("the lists under an item", () => {
+describe("the content under an item", () => {
+  it("retains supporting paragraphs exactly once without counting them as list entries", () => {
+    const html =
+      '<ol><li data-line="15"><p>Short title</p><p>Verify the <code>timeout</code>.</p></li></ol>';
+    expect(nestedContent(html).get(15)).toEqual({
+      html: "<p>Verify the <code>timeout</code>.</p>",
+      count: 0,
+    });
+  });
+
   it("are found by the line of the item, with the entries of their first level counted", () => {
     const html = [
       '<ul data-line="3">',
@@ -10,7 +19,7 @@ describe("the lists under an item", () => {
       '<li data-line="8">Check:<ol data-line="9"><li>a</li></ol><ul><li>b</li><li>c</li></ul></li>',
       "</ul>",
     ].join("");
-    const lists = nestedLists(html);
+    const lists = nestedContent(html);
     // Each item that holds a list is found, at any depth.
     expect([...lists.keys()]).toEqual([3, 4, 8]);
     expect(lists.get(4)).toEqual({ html: "<ul><li>deeper</li></ul>", count: 1 });
@@ -26,16 +35,16 @@ describe("the lists under an item", () => {
   });
 
   it("are none for a record whose items hold none", () => {
-    expect(nestedLists('<ul><li data-line="1">only <code>text</code></li></ul>').size).toBe(0);
-    expect(nestedLists("").size).toBe(0);
+    expect(nestedContent('<ul><li data-line="1">only <code>text</code></li></ul>').size).toBe(0);
+    expect(nestedContent("").size).toBe(0);
   });
 
   it("are read once for each record, though a view reads two in turn", () => {
     const plan = '<ul><li data-line="2">Plan:<ul><li>a</li></ul></li></ul>';
     const review = '<ul><li data-line="9">Review:<ol><li>b</li><li>c</li></ol></li></ul>';
-    const first = nestedLists(plan);
-    expect(nestedLists(review).get(9)?.count).toBe(2);
-    expect(nestedLists(plan)).toBe(first);
-    expect(nestedLists(review)).toBe(nestedLists(review));
+    const first = nestedContent(plan);
+    expect(nestedContent(review).get(9)?.count).toBe(2);
+    expect(nestedContent(plan)).toBe(first);
+    expect(nestedContent(review)).toBe(nestedContent(review));
   });
 });

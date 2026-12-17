@@ -4,9 +4,9 @@ import type { EvidenceSearch } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
 
 export function selectEvidence(spec: Spec, search: EvidenceSearch) {
-  const events = spec.records.plan.events;
+  const events = spec.records.execution.events;
   const rows = logShown(events, search);
-  const entry = events.find((event) => event.line === search.entry);
+  const entry = events.find((event) => event.id === search.entry);
   const filters = (["phase", "action"] as const)
     .map((by) => ({ by, ...choicesOf(events, by, search) }))
     .filter(({ by, choices }) => search[by] !== undefined || choices.length > 1);

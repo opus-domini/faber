@@ -31,16 +31,16 @@ export interface Chain {
 }
 
 export function chainOf(spec: Spec, id: string): Chain {
-  const { requirements, plan, review } = spec.records;
+  const { requirements, plan, execution, review } = spec.records;
   const checks = plan.items
     .filter((item) => item.criteria.includes(id))
-    .map((item) => ({ item, entries: entriesOf(item.id, plan.events) }));
-  const lines = new Map(checks.flatMap((check) => check.entries).map((e) => [e.line, e]));
+    .map((item) => ({ item, entries: entriesOf(item.id, execution.events) }));
+  const events = new Map(checks.flatMap((check) => check.entries).map((e) => [e.id, e]));
   return {
     criterion: requirements.criteria.find((criterion) => criterion.id === id),
     checks,
-    entries: lines.size,
-    reopenings: [...lines.values()].filter((e) => e.action === "Reopened").length,
+    entries: events.size,
+    reopenings: [...events.values()].filter((e) => e.action === "Reopened").length,
     judgements: review.evaluations.flatMap((evaluation, i) => {
       const result = evaluation.results.find((each) => each.id === id);
       return result

@@ -1,9 +1,5 @@
 import type { Event } from "../api.gen";
 
-// The evidence is narrowed by two filters, the phase and the action. An entry
-// outside the form faber plan record writes has neither, and the empty value
-// chooses it: such an entry is never left out of a count.
-
 export type LogKey = "phase" | "action";
 
 export interface LogFilter {
@@ -50,7 +46,10 @@ export function choicesOf(
 // earlierOn are the entries before this one that name one of its items,
 // newest first.
 export function earlierOn(entry: Event, events: Event[]): Event[] {
+  const at = events.findIndex((event) => event.id === entry.id);
+  if (at < 1) return [];
   return events
-    .filter((event) => event.line < entry.line && event.ids.some((id) => entry.ids.includes(id)))
+    .slice(0, at)
+    .filter((event) => event.ids.some((id) => entry.ids.includes(id)))
     .reverse();
 }

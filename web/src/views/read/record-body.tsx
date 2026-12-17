@@ -7,6 +7,7 @@ import { fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { RecordState } from "../../spec/marks";
 import { RecordContent } from "../../spec/record-content";
+import { useRecordLinks } from "./use-record-links";
 import type { useRecordPosition } from "./use-record-position";
 
 // sourceLines splits a source into its lines, each with its own end, so that
@@ -31,6 +32,7 @@ export function RecordBody({
   position: ReturnType<typeof useRecordPosition>;
 }) {
   const l = useLabels();
+  useRecordLinks(body, source, document.html);
   return (
     <section
       className="min-w-0 overflow-clip rounded-panel border border-line bg-panel"

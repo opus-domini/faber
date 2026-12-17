@@ -19,11 +19,11 @@ describe("plan selection", () => {
     expect(choice.opened?.id).toBe("M01.TASK01");
   });
 
-  it("leaves no detail when the filter matches nothing or the list holds final checks", () => {
+  it("leaves no detail when the filter matches nothing and opens final checks by ID", () => {
     expect(selectPlan(spec, { filter: "open" }).opened).toBeUndefined();
     const checks = selectPlan(spec, { m: "final" });
     expect(checks.selected.rows).toEqual(spec.records.plan.final);
-    expect(checks.opened).toBeUndefined();
+    expect(checks.opened?.id).toBe("FINAL01");
   });
 
   it("reports both missing IDs and leaves the first milestone available", () => {

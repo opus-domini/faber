@@ -17,7 +17,10 @@ const labels: Record<string, keyof Labels> = {
   FAIL: "resultFailed",
   MISSING: "resultMissing",
   DEFERRED: "resultDeferred",
+  Archived: "phaseArchive",
   Completed: "actionCompleted",
+  Observed: "actionObserved",
+  Corrected: "actionCorrected",
   Reopened: "stateReopened",
   recognized: "recordRecognized",
   partial: "recordPartial",
@@ -41,6 +44,7 @@ export function statusLabel(l: Labels, token: string, n = 1): string {
 // Phases are free text. Only exact matches for common phase names have labels.
 const phases: Record<string, keyof Labels> = {
   local: "phaseLocal",
+  archive: "phaseArchive",
   ci: "phaseCI",
   pr: "phasePR",
   publication: "phasePublication",

@@ -167,6 +167,6 @@ describe("the language", () => {
       [...document.querySelectorAll("[data-source] h3 [data-tone]")].map(
         (mark) => mark.textContent,
       ),
-    ).toEqual(["Reconhecido", "Ausente", "Parcial", "Parcial"]);
+    ).toEqual(["Reconhecido", "Ausente", "Parcial", "Reconhecido", "Parcial"]);
   });
 });

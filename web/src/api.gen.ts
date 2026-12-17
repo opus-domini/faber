@@ -52,6 +52,7 @@ export interface Records {
   requirements: Document;
   research: Document;
   plan: Document;
+  execution: Document;
   review: Document;
 }
 
@@ -82,7 +83,6 @@ export interface Document {
   milestones: Passage[];
   items: Item[];
   final: Item[];
-  sections: Section[];
   events: Event[];
   evaluations: Evaluation[];
   findings: Finding[];
@@ -108,12 +108,11 @@ export interface Item {
   criteria: string[];
 }
 
-export interface Section {
-  start: number;
-  end: number;
-}
-
 export interface Event {
+  findings: string[];
+  group: string;
+  id: string;
+  corrects: string;
   line: number;
   date: string;
   action: string;
@@ -124,6 +123,8 @@ export interface Event {
 }
 
 export interface Evaluation {
+  id: string;
+  date: string;
   line: number;
   phase: string;
   revision: string;
@@ -144,6 +145,7 @@ export interface Finding {
 }
 
 export interface Result {
+  sources: string[];
   id: string;
   status: string;
   text: string;
@@ -151,6 +153,7 @@ export interface Result {
 }
 
 export interface Decision {
+  sources: string[];
   id: string;
   status: string;
   text: string;

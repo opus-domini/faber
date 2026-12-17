@@ -121,7 +121,7 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
         <Link
           to="/specs/$month/$day/review"
           params={{ month, day }}
-          search={{ rv: shown.line }}
+          search={{ rv: shown.id }}
           id={id("review")}
           className={`${chip} col-span-2`}
         >

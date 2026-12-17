@@ -39,18 +39,21 @@ describe("the query of a view", () => {
     expect(traceSearch({ filter: "open" })).toEqual({});
   });
 
-  it("reads an entry and an evaluation by the line they start at", () => {
-    expect(evidenceSearch({ entry: "46", phase: "ci", action: "Reopened" })).toEqual({
-      entry: 46,
+  it("reads an event by ID and an evaluation by line", () => {
+    expect(evidenceSearch({ entry: "EV-002", phase: "ci", action: "Reopened" })).toEqual({
+      entry: "EV-002",
       phase: "ci",
       action: "Reopened",
     });
-    expect(reviewSearch({ rv: 43, finding: "REV-002" })).toEqual({ rv: 43, finding: "REV-002" });
+    expect(reviewSearch({ rv: "EVAL-002", finding: "REV-002" })).toEqual({
+      rv: "EVAL-002",
+      finding: "REV-002",
+    });
     expect(reviewSearch({ rv: "first", finding: 2 })).toEqual({});
   });
 
-  it("keeps the empty phase and action, which choose the entries outside the form", () => {
-    expect(evidenceSearch({ phase: "", action: "" })).toEqual({ phase: "", action: "" });
+  it("drops empty filter values", () => {
+    expect(evidenceSearch({ phase: "", action: "" })).toEqual({});
     expect(evidenceSearch({ phase: 2, action: null })).toEqual({});
   });
 });

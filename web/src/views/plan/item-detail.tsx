@@ -13,7 +13,7 @@ import { planAt } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
 import { CriterionChip, StateChip, Status } from "../../spec/marks";
-import { Lists } from "../../spec/record-content";
+import { ItemContent } from "../../spec/record-content";
 import { Timeline } from "../../spec/timeline";
 import type { Chosen } from "./selection";
 
@@ -29,8 +29,11 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
   const state = stateOf(item, chosen.rows, chosen.reopenings);
   const place = placeOf(chosen.visible, item.id);
   const milestone = milestoneOf(item.id);
-  const text = spec.records.plan.milestones.find((m) => m.id === milestone)?.text ?? "";
-  const entries = entriesOf(item.id, spec.records.plan.events);
+  const text =
+    milestone === "final"
+      ? l.finalChecks
+      : (spec.records.plan.milestones.find((m) => m.id === milestone)?.text ?? "");
+  const entries = entriesOf(item.id, spec.records.execution.events);
   const nested = chosen.nested.get(item.line);
   useScreen("plan-back", item.id);
   const toList = () =>
@@ -81,7 +84,7 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
           <>
             <span translate="no">{item.id}</span> ·{" "}
             <Phrase
-              label={l[`kind${kindOf(item.id)}`]}
+              label={milestone === "final" ? l.finalChecks : l[`kind${kindOf(item.id)}`]}
               values={{ milestone: <span translate="no">{milestone}</span> }}
             />
           </>
@@ -99,7 +102,7 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
             <p className="max-w-measure leading-relaxed break-words" data-written="">
               <Inline text={item.text} />
             </p>
-            <Lists lists={nested} />
+            <ItemContent details={nested} />
           </div>
           {item.criteria.length === 0 ? (
             <p className="text-sm text-muted" data-no-criterion="">

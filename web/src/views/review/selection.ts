@@ -3,12 +3,12 @@ import { openAt, resolvedAt } from "../../domain/verdicts";
 import type { ReviewSearch } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
 
-// Review is unlocked when it has at least one evaluation. An unknown line
-// uses the same choice as an address with no line, with a notice about it.
+// Review is unlocked when it has at least one evaluation. An unknown ID
+// uses the same choice as an address with no ID, with a notice about it.
 export function selectReview(spec: Spec, search: ReviewSearch) {
   const { evaluations, findings } = spec.records.review;
   const latest = spec.summary.latest;
-  const named = search.rv ? evaluations.findIndex((e) => e.line === search.rv) : -1;
+  const named = search.rv ? evaluations.findIndex((e) => e.id === search.rv) : -1;
   const index = named >= 0 ? named : latest >= 0 ? latest : evaluations.length - 1;
   const evaluation = evaluations[index]!;
   const open = openAt(spec, index);
@@ -29,7 +29,7 @@ export function selectReview(spec: Spec, search: ReviewSearch) {
     missingEvaluation: named < 0 ? search.rv : undefined,
     missingFinding,
     elsewhere,
-    raised: raised >= 0 ? { line: evaluations[raised]!.line, number: raised + 1 } : undefined,
+    raised: raised >= 0 ? { id: evaluations[raised]!.id, number: raised + 1 } : undefined,
   };
 }
 

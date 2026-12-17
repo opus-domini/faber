@@ -66,16 +66,10 @@ export function traceSearch(search: Record<string, unknown>): TraceSearch {
   });
 }
 
-// A filter of the evidence may choose the empty value: an entry outside the
-// form faber plan record writes has no phase and no action.
 export interface EvidenceSearch {
-  entry?: number;
+  entry?: string;
   phase?: string;
   action?: string;
-}
-
-function choice(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined;
 }
 
 // evidenceAt writes the query of a choice in the Evidence, without the names
@@ -88,19 +82,22 @@ export function evidenceAt(search: {
 
 export function evidenceSearch(search: Record<string, unknown>): EvidenceSearch {
   return kept<EvidenceSearch>({
-    entry: positiveInteger(search.entry),
-    phase: choice(search.phase),
-    action: choice(search.action),
+    entry: word(search.entry),
+    phase: word(search.phase),
+    action: word(search.action),
   });
 }
 
 export interface ReviewSearch {
-  rv?: number;
+  rv?: string;
   finding?: string;
 }
 
 export function reviewSearch(search: Record<string, unknown>): ReviewSearch {
-  return kept<ReviewSearch>({ rv: positiveInteger(search.rv), finding: word(search.finding) });
+  return kept<ReviewSearch>({
+    rv: typeof search.rv === "string" && /^EVAL-\d{3,}$/.test(search.rv) ? search.rv : undefined,
+    finding: word(search.finding),
+  });
 }
 
 export const specColumns = ["title", "date", "milestones", "progress", "review"] as const;

@@ -3,20 +3,19 @@ import type { Event } from "../api.gen";
 import { choicesOf, earlierOn, logShown } from "./log";
 import { goldens } from "../testing/test-goldens";
 
-const events = goldens.expire.records.plan.events;
+const events = goldens.expire.records.execution.events;
 const lines = (shown: Event[]) => shown.map((event) => event.line);
 const entry = (line: number) => events.find((event) => event.line === line)!;
 
 describe("the filters of the evidence", () => {
-  it("count every entry, the one outside the form under no phase and no action", () => {
+  it("count every event, including observations", () => {
     const phases = choicesOf(events, "phase", {});
     const actions = choicesOf(events, "action", {});
     expect(phases).toEqual({
       all: 5,
       choices: [
-        { value: "local", count: 3 },
+        { value: "local", count: 4 },
         { value: "ci", count: 1 },
-        { value: "", count: 1 },
       ],
     });
     expect(actions).toEqual({
@@ -24,7 +23,7 @@ describe("the filters of the evidence", () => {
       choices: [
         { value: "Completed", count: 3 },
         { value: "Reopened", count: 1 },
-        { value: "", count: 1 },
+        { value: "Observed", count: 1 },
       ],
     });
   });
@@ -35,25 +34,24 @@ describe("the filters of the evidence", () => {
     expect(phases.choices.map((c) => [c.value, c.count])).toEqual([
       ["local", 2],
       ["ci", 1],
-      ["", 0],
     ]);
     expect(phases.all).toBe(logShown(events, filter).length);
     expect(phases.choices.reduce((sum, c) => sum + c.count, 0)).toBe(phases.all);
   });
 
   it("keep the entries both choices hold, in record order", () => {
-    expect(lines(logShown(events, {}))).toEqual([44, 46, 48, 50, 51]);
-    expect(lines(logShown(events, { action: "Reopened" }))).toEqual([46]);
-    expect(lines(logShown(events, { action: "Completed", phase: "ci" }))).toEqual([48]);
+    expect(lines(logShown(events, {}))).toEqual([25, 33, 41, 65, 82]);
+    expect(lines(logShown(events, { action: "Reopened" }))).toEqual([33]);
+    expect(lines(logShown(events, { action: "Completed", phase: "ci" }))).toEqual([41]);
     expect(lines(logShown(events, { action: "Reopened", phase: "ci" }))).toEqual([]);
-    expect(lines(logShown(events, { action: "" }))).toEqual([51]);
+    expect(lines(logShown(events, { action: "Observed" }))).toEqual([82]);
   });
 });
 
 describe("the entries earlier on the items of an entry", () => {
   it("are those before it that name one of its items, newest first", () => {
-    expect(lines(earlierOn(entry(48), events))).toEqual([46, 44]);
-    expect(lines(earlierOn(entry(44), events))).toEqual([]);
-    expect(lines(earlierOn(entry(51), events))).toEqual([]);
+    expect(lines(earlierOn(entry(41), events))).toEqual([33, 25]);
+    expect(lines(earlierOn(entry(25), events))).toEqual([]);
+    expect(lines(earlierOn(entry(82), events))).toEqual([]);
   });
 });

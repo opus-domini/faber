@@ -28,7 +28,7 @@ export function Timeline({
     <ol data-history={item}>
       {entries.map((entry, i) => (
         <Entry
-          key={entry.line}
+          key={entry.id}
           entry={entry}
           item={item}
           params={params}
@@ -72,18 +72,19 @@ function Entry({
           >
             {statusLabel(l, entry.action)}
           </b>
+          {entry.corrects && <code translate="no">{entry.corrects}</code>}
           <span className="text-muted" translate="no">
             {entry.date}
           </span>
           {/* On a phone the phase and the revision take a line of their own. */}
           <span className="order-last flex min-w-0 basis-full items-center gap-2 desk:order-none desk:basis-auto">
-            {entry.phase && <Phase phase={entry.phase} />}
+            <Phase phase={entry.phase} />
             <code className="min-w-0 truncate text-xs text-muted" title={entry.revision}>
               {shortRevision(entry.revision)}
             </code>
           </span>
           <span className="ml-auto">
-            <LineLink params={params} record="plan" line={entry.line} bare />
+            <LineLink params={params} record="execution" line={entry.line} bare />
           </span>
         </div>
         <p

@@ -6,6 +6,28 @@ import { at, drawn, one, openSpec, text } from "../../testing/test-view";
 afterEach(cleanup);
 
 describe("Read", () => {
+  it("navigates from the generated index to the evaluation in this snapshot", async () => {
+    const { app } = openSpec(at(goldens.expire, "/read/review"), goldens.expire);
+    await drawn();
+    const link = one('table [data-record-link="#eval-002"] a');
+    expect(link.getAttribute("href")).toContain("/read/review?line=57");
+    fireEvent.click(link);
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 57 }));
+    await waitFor(() => expect(text('[data-rendered-of="review"] [data-chosen]')).toBe("EVAL-002"));
+  });
+
+  it("takes a checked item back to its exact declaration in the plan", async () => {
+    const { app } = openSpec(at(goldens.expire, "/read/execution"), goldens.expire);
+    await drawn();
+    const link = one('[data-record-link="plan.md#m01-validations"] a');
+    expect(link.textContent).toBe("M01.VAL01");
+    fireEvent.click(link);
+    await waitFor(() => expect(app.router.state.location.pathname).toContain("/read/plan"));
+    expect(app.router.state.location.search).toEqual({
+      line: goldens.expire.records.plan.items.find((i) => i.id === "M01.VAL01")!.line,
+    });
+  });
+
   it("outlines the sections of a record, each leading to its heading", async () => {
     const { app } = openSpec(at(goldens.expire, "/read/requirements"), goldens.expire);
     await drawn();
@@ -13,13 +35,13 @@ describe("Read", () => {
       ...document.querySelectorAll('[data-outline="desk"] [data-outline-level="2"]'),
     ];
     expect(sections.map((link) => link.getAttribute("data-outline-line"))).toEqual([
-      "7",
-      "16",
-      "23",
-      "28",
+      "8",
+      "17",
+      "24",
+      "29",
     ]);
     fireEvent.click(sections[1]!);
-    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 16 }));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 17 }));
     await waitFor(() =>
       expect(one('[data-rendered-of="requirements"] [data-chosen]').tagName).toBe("H2"),
     );
@@ -34,10 +56,10 @@ describe("Read", () => {
     expect(text('[data-source-of="review"]')).toBe(goldens.expire.records.review.source);
     fireEvent.click(one("#read-diagnostic-1"));
     await waitFor(() =>
-      expect(app.router.state.location.search).toEqual({ source: true, line: 61 }),
+      expect(app.router.state.location.search).toEqual({ source: true, line: 93 }),
     );
     await waitFor(() =>
-      expect(one('[data-source-of="review"] [data-chosen]').getAttribute("data-line")).toBe("61"),
+      expect(one('[data-source-of="review"] [data-chosen]').getAttribute("data-line")).toBe("93"),
     );
   });
 
@@ -65,10 +87,10 @@ describe("Read", () => {
 
 describe("Read, at a line and in a mode", () => {
   it("marks the row of a table at its line, never one of its cells", async () => {
-    openSpec(at(goldens.expire, "/read/requirements?line=14"), goldens.expire);
+    openSpec(at(goldens.expire, "/read/requirements?line=15"), goldens.expire);
     await drawn();
     const chosen = [...document.querySelectorAll("[data-rendered-of] [data-chosen]")];
-    expect(chosen.map((e) => [e.tagName, e.getAttribute("data-line")])).toEqual([["TR", "14"]]);
+    expect(chosen.map((e) => [e.tagName, e.getAttribute("data-line")])).toEqual([["TR", "15"]]);
     expect(chosen[0]?.textContent?.trim().split(/\s+/).join(" ")).toBe("fifteen minutes released");
   });
 
