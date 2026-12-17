@@ -51,20 +51,41 @@ type Examples struct {
 var (
 	scenarioHeading = regexp.MustCompile(`^  #### Scenario( Outline)?: *(.*)$`)
 	stepLine        = regexp.MustCompile(`^  - (Given|When|Then|And|But)(?: +(.*))?$`)
-	orphanLine      = regexp.MustCompile(`^(?:- (?:Given|When|Then|And|But)(?: |$)|- Constraint:|#### Scenario(?: |:)|##### Examples:)`)
-	parameter       = regexp.MustCompile(`<([a-zA-Z_][a-zA-Z0-9_-]*)>`)
+	listMarkers     = regexp.MustCompile(`^(?:(?:[-*+]|[0-9]+[.)])\s+)+`)
+	orphanClause    = regexp.MustCompile(`^(?:(?:Given|When|Then|And|But)(?:\s|$)|Constraint:|Note(?::| of ))`)
+	orphanBlock     = regexp.MustCompile(`^(?:####\s+Scenario(?:\s|:)|#####\s+Examples:|\|)`)
+	parameter       = regexp.MustCompile(`<([^>]*)>`)
+	parameterName   = regexp.MustCompile(`^[a-zA-Z_][a-zA-Z0-9_-]*$`)
+	inlineComment   = regexp.MustCompile(`<!--(?:-?>|.*?-->)`)
 	separator       = regexp.MustCompile(`^:?-{3,}:?$`)
 )
 
-func detachedCriterionLine(l markdown.Line, section, acceptance int) bool {
-	return acceptance != 0 && section == acceptance && !l.Nested && orphanLine.MatchString(strings.TrimSpace(l.Raw))
+// Each recognized AC consumes its entire list item. A step or example still
+// seen here has no owner, even inside another list item.
+func (d *Document) checkCriterionBoundary(l markdown.Line) {
+	raw := strings.TrimSpace(l.Raw)
+	markers := listMarkers.FindString(raw)
+	body := raw[len(markers):]
+	if orphanBlock.MatchString(body) || markers != "" && orphanClause.MatchString(body) {
+		d.Problem(l.Number, "criterion", "Indent the criterion body by two spaces under its AC declaration")
+	}
+	// A Setext underline can turn the declaration into a heading.
+	if l.ItemLines == 0 && markers != "" && strings.HasPrefix(body, "AC-") {
+		d.Problem(l.Number, "criterion", "Start each AC with a top-level list item and a single-line title")
+	}
+}
+
+// A comment alone cannot complete a draft. Keep the original text in the
+// declaration, including examples that quote comment syntax in code spans.
+func emptyCriterionValue(value string) bool {
+	return markdown.Empty(inlineComment.ReplaceAllString(value, ""))
 }
 
 func (d *Document) readCriterion(c *Criterion, body []markdown.Line) {
 	for len(body) > 0 && strings.HasPrefix(body[0].Raw, "  - Constraint:") {
 		l := body[0]
 		value := strings.TrimSpace(strings.TrimPrefix(l.Raw, "  - Constraint:"))
-		if markdown.Empty(value) {
+		if emptyCriterionValue(value) {
 			d.Incomplete(l.Number, "the constraint")
 		}
 		c.Constraints = append(c.Constraints, Clause{value, l.Number})
@@ -77,7 +98,7 @@ func (d *Document) readCriterion(c *Criterion, body []markdown.Line) {
 	for _, l := range body[end:] {
 		text := strings.TrimPrefix(l.Raw, "  - ")
 		_, description, _ := strings.Cut(text, ":")
-		if markdown.Empty(description) {
+		if emptyCriterionValue(description) {
 			d.Incomplete(l.Number, "the note")
 		}
 		c.Notes = append(c.Notes, Clause{text, l.Number})
@@ -111,13 +132,13 @@ func (d *Document) readScenario(lines []markdown.Line) Scenario {
 	outline := false
 	if match := scenarioHeading.FindStringSubmatch(lines[0].Raw); match != nil {
 		outline, s.Title = match[1] != "", strings.TrimSpace(match[2])
-		if markdown.Empty(s.Title) {
+		if emptyCriterionValue(s.Title) {
 			d.Incomplete(s.Line, "the scenario title")
 		}
 		lines = lines[1:]
 	}
 	phase := ""
-	for len(lines) > 0 && lines[0].Raw != "  ##### Examples:" {
+	for len(lines) > 0 && strings.TrimRight(lines[0].Raw, " \t") != "  ##### Examples:" {
 		l := lines[0]
 		lines = lines[1:]
 		match := stepLine.FindStringSubmatch(l.Raw)
@@ -126,7 +147,7 @@ func (d *Document) readScenario(lines []markdown.Line) Scenario {
 			continue
 		}
 		keyword, value := match[1], strings.TrimSpace(match[2])
-		if markdown.Empty(value) {
+		if emptyCriterionValue(value) {
 			d.Incomplete(l.Number, "the "+keyword+" step")
 		}
 		phase = d.nextPhase(l.Number, phase, keyword)
@@ -182,7 +203,7 @@ func (d *Document) readExamples(s Scenario, lines []markdown.Line) *Examples {
 		for _, cell := range row {
 			if i == 0 && !separator.MatchString(cell) {
 				d.Problem(l.Number, "examples", "Separate the header with --- in every column")
-			} else if markdown.Empty(cell) {
+			} else if emptyCriterionValue(cell) {
 				d.Incomplete(l.Number, "each example value")
 			}
 		}
@@ -196,7 +217,13 @@ func (d *Document) readExamples(s Scenario, lines []markdown.Line) *Examples {
 func (d *Document) checkColumns(steps []Step, columns []string, line int) {
 	names := map[string]bool{}
 	for _, step := range steps {
-		for _, match := range parameter.FindAllStringSubmatch(step.Text, -1) {
+		// A comment must neither declare a parameter nor join two pieces of one.
+		text := inlineComment.ReplaceAllString(step.Text, " ")
+		for _, match := range parameter.FindAllStringSubmatch(text, -1) {
+			if !parameterName.MatchString(match[1]) {
+				d.Problem(step.Line, "examples", "Invalid outline parameter "+match[0]+". Use an ASCII letter or underscore first, then letters, digits, underscores or hyphens")
+				continue
+			}
 			names[match[1]] = true
 		}
 	}

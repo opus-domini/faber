@@ -124,3 +124,69 @@ func TestCriterionBoundaries(t *testing.T) {
 		})
 	}
 }
+
+func TestCriterionOwnership(t *testing.T) {
+	p := newProject(t)
+	base := p.draft(spec.Requirements)
+	short := "  - When I pay\n  - Then reject"
+	for _, tt := range []struct {
+		name, body, at string
+	}{
+		{"underlined declaration", short + "\n\n- AC-02 (FR-01): Existing key\n  ---\n  - When A\n  - Then B", "- AC-02"},
+		{"detached step", short + "\n-  And log it", "-  And"},
+		{"different marker", short + "\n* But keep the seat", "* But"},
+		{"nested marker", short + "\n\n1. - And log it", "1. - And"},
+		{"nested row", outline + "\n\n- | 12:01 | reject |", "- | 12:01"},
+		{"detached note", short + "\n- Note: Other operations", "- Note:"},
+		{"unowned constraint", short + "\n- Context\n  - Constraint: No writes", "  - Constraint:"},
+		{"detached row", outline + "\n\n| 12:01 | reject |", "| 12:01"},
+		{"detached row with space", outline + "\n\n | 12:01 | reject |", " | 12:01"},
+		{"invalid parameter", strings.Replace(outline, "I see <result>", "I see <decisão>", 1), "  - Then I see <decisão>"},
+		{"invalid extra parameter", strings.Replace(outline, "I submit", "I submit <1id>", 1), "  - And I submit"},
+		{"blank parameter", strings.Replace(outline, "I submit", "I submit <>", 1), "  - And I submit"},
+		{"nested parameter", strings.Replace(outline, "I submit", "I submit <decision <result>>", 1), "  - And I submit"},
+		{"commented parameter", strings.ReplaceAll(outline, "<result>", "<!-- <result> -->"), "  | time "},
+		{"interrupted parameter", strings.Replace(outline, "<result>", "<re<!-- TODO -->sult>", 1), "  - Then I see"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			source := strings.Replace(base, draftSteps, tt.body, 1)
+			p.write(spec.Requirements, source)
+			d := p.document(spec.Requirements)
+			prefix, _, ok := strings.Cut(source, tt.at)
+			line := strings.Count(prefix, "\n") + 1
+			if !ok || d.State != markdown.Invalid || !slices.ContainsFunc(d.Issues, func(issue markdown.Issue) bool { return issue.Line == line }) {
+				t.Fatalf("expected a diagnostic at line %d, got %s: %v", line, d.State, d.Issues)
+			}
+		})
+	}
+}
+
+func TestCriterionDraftValues(t *testing.T) {
+	p := newProject(t)
+	base := p.draft(spec.Requirements)
+	for _, body := range []string{
+		"  - Constraint: <!-- TODO -->",
+		"  - When I pay\n  - Then <!-- fill --> <!-- later -->",
+		"  - When <!-- action -->\n  - Then reject",
+		"  - When I pay\n  - Then <!-->",
+		"  - Constraint: No writes\n  - Note: <!-- TODO -->",
+		strings.Replace(outline, "accept", "<!-- value -->", 1),
+		strings.Replace(outline, "accept", "<!--->", 1),
+		strings.Replace(outline, "cleanup has not started", "<!-- TODO -->", 1),
+		strings.Replace(outline, "Enforce the deadline", "<!-- title -->", 1),
+	} {
+		p.write(spec.Requirements, strings.Replace(base, draftSteps, body, 1))
+		if d := p.document(spec.Requirements); d.State != markdown.Partial {
+			t.Errorf("expected an incomplete draft for %q, got %s: %v", body, d.State, d.Issues)
+		}
+	}
+	source := strings.Replace(base, draftSteps, strings.Replace(outline, "Examples:", "Examples: \t ", 1), 1)
+	source = strings.Replace(source, "I open checkout", "I open checkout <!-- omit <method> -->", 1)
+	example := "~~~markdown\n- AC-03 (NFR-01): Example\n  - Then incomplete\n~~~\n\n"
+	source = strings.Replace(source, "- AC-01 ", example+"- AC-01 ", 1)
+	p.write(spec.Requirements, source)
+	d := p.document(spec.Requirements)
+	if !d.Valid() || len(d.Declarations) != 1 || len(d.Declarations[0].Scenarios[0].Examples.Rows) != 2 {
+		t.Fatalf("trailing whitespace changed the outline: %v", d.Issues)
+	}
+}

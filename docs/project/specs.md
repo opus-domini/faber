@@ -96,7 +96,11 @@ Start with `Given` when the context matters. Follow `When` with `Then`. Use `And
 
 Write `Constraint:` for a measurable invariant. Place it alone or before all the scenarios it governs. An optional `- Note: ...` at the end explains a decision. Keep a single AC ID for the whole behavior. Every example and shared constraint contributes to its review result.
 
-Keep the outer pipes of the table and put at least three dashes in each separator cell. Column names are distinct and match the placeholders exactly. Start a name with an ASCII letter or underscore and continue with letters, digits, underscores or hyphens. Each row supplies one nonempty value per column. Use plain text values without pipe characters. Separate headings and tables with blank lines.
+In outline steps, `<` through the next `>` marks a parameter, even inside a code span. Write `<decision>` in the step and `decision` in the table header. Put literal values such as HTML tags or `2 < 3` in the table cells. Keep HTML comments outside parameter names. A parameter inside a comment cannot supply a column. Ordinary scenarios treat angle brackets as text.
+
+Keep the outer pipes of the table and put at least three dashes in each separator cell. Column names are distinct and match the placeholders exactly. Start a name with an ASCII letter or underscore and continue with letters, digits, underscores or hyphens. Each row supplies one nonempty value per column. Use plain text values without pipe characters. Separate headings and tables with blank lines. An HTML comment alone leaves a step, constraint or value incomplete.
+
+Keep every row in the two-space indented table. Use one row for each required case, such as each viewport or each side of a deadline. Put expected messages in `Then`. A note only explains a decision.
 
 In **Read**, choose an example to fill the steps of its outline. **Show template** restores the placeholders. **Trace** follows the AC through its validations, evidence and evaluations. **Plan** and **Review** let you expand its title without leaving the current item. A selected example illustrates a case. Only a recorded evaluation supplies a review result.
 
