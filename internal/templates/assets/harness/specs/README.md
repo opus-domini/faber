@@ -27,9 +27,45 @@ Run `faber status` to list the specs and `faber status <id>` to see where one st
 
 Markdown is authoritative. Keep generated markers and numbered headings. Preserve stable ID prefixes, track, review fields and verdict tokens in every language. A check validates structure only. An earlier format requires an explicit conversion. Changing a marker alone loses the contract.
 
+## Acceptance criteria
+
+An acceptance criterion has a short title and links to its requirements. The indented body describes the behavior. Write the title and steps in the language of the record and keep the keywords as shown. Use two spaces of indentation and one line per step.
+
+```markdown
+- AC-01 (FR-01): Reject a late booking
+  - Given a reservation expires at noon
+  - And its row is still present
+  - When I try to pay at noon
+  - Then checkout refuses the payment
+  - But the seat count stays unchanged
+
+- AC-02 (FR-01, NFR-01): Apply the same cutoff in the API
+  - Constraint: Read the clock once per request.
+
+  #### Scenario Outline: Check the deadline
+
+  - Given a reservation expires at noon
+  - When I call the API at `<time>`
+  - Then the decision is `<decision>`
+
+  ##### Examples:
+
+  | time     | decision |
+  | -------- | -------- |
+  | 11:59:59 | accept   |
+  | 12:00:00 | reject   |
+
+- AC-03 (NFR-02): Bound response time
+  - Constraint: Each response takes at most 50 ms on the test machine.
+```
+
+Start with `Given` when the context matters. Follow `When` with `Then`. Use `And` or `But` to continue the same phase. Repeat `When` and `Then` when a new action has its own outcome. For several independent contexts under one AC, start each with `#### Scenario: Title` or `#### Scenario Outline: Title`. Only an outline takes examples.
+
+Write `Constraint:` for a measurable invariant. Place it alone or before all the scenarios it governs. An optional `- Note: ...` at the end explains a decision. Keep a single AC ID for the whole behavior. Every example and shared constraint contributes to its review result.
+
 ## Rules
 
-1. **Record the decision.** Keep proposed defaults, owner decisions and dated amendments separate. A criterion names its requirements, as in `- AC-01 (FR-01, NFR-01): ...`. Cite registered research with `[REF-01](research.md)`.
+1. **Record the decision.** Keep proposed defaults, owner decisions and dated amendments separate. Link each criterion to the requirements it tests. Cite registered research with `[REF-01](research.md)`.
 2. **Keep the plan stable.** Group each milestone into tasks, validations and closure criteria. Give each item a short first line. Indent the details below it. Group final checks by phase.
 3. **Record what ran.** After approval use `faber execution new <id>`. Each checkbox links back to the plan. Record outcomes under the affected milestone or final checks with `faber execution record`. Keep earlier events intact. Use `--finding REV-001` on a reopening and its new result. Only the reviewer resolves a finding.
 4. **Keep one review history.** Each evaluation has five sections. Use `faber review reassess` to add a pending round after a fix. Explain every AC result and earlier open finding, citing events when applicable. Preserve prior evaluations. After editing the draft run `faber review index <id> --expect <review-digest>` and `faber review check <id>`. The generated Markdown index links to complete and pending rounds.

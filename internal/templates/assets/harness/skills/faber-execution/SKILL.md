@@ -74,6 +74,8 @@ Record with `faber execution record`, one action in one milestone or the final c
 
 Use `--dry-run` to inspect the edit. Use `--reopen` instead of `--done`, with the reason, when evidence is invalidated. Include a previously checked closure when reopening its work. Refresh status after a conflict. Never retry by substituting a fresh digest without inspecting the intervening changes. The CLI records a claim and never executes the supplied text.
 
+For a validation, read the linked criteria in full. Check every assigned scenario, example and constraint. Identify any unverified cases in the evidence and keep the validation open until its checks pass.
+
 The generated checklist links each short title to its plan section. Do not copy the implementation details into the execution record. Use a single event for items verified together in the same group. Write the outcome first. For complex results use separate paragraphs in `--evidence` for commands, observations and limits. Use the stable `EV-001` ID to refer to an event across edits. An Archived entry only preserves an earlier mark. It cannot serve as proof of a new run.
 
 Keep the checklist and history together under each milestone. Use `--done FINAL01` for a verified final check. Use `--observe M01`, `--observe M01,M02` for one observation shared by two milestones, or `--observe FINAL` for a result without a change of state. Use `--correct EV-001` for a factual correction to an earlier event. Reopen invalidated work explicitly. Keep the original event intact. Run `faber execution check <id>` after recording and inspect the updated status.
