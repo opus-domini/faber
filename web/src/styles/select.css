@@ -1,0 +1,71 @@
+@layer components {
+  .select-trigger {
+    @apply flex min-h-target min-w-0 cursor-pointer items-center gap-2 rounded-control text-left text-sm font-medium text-ink disabled:cursor-default disabled:opacity-55;
+  }
+  .select-trigger > [data-icon="chevron-down"] {
+    margin-inline-start: auto;
+    color: var(--color-muted);
+  }
+  .select-trigger[aria-expanded="true"] > [data-icon="chevron-down"] {
+    transform: rotate(180deg);
+    color: var(--color-accent);
+  }
+  .select-field,
+  .select-compact {
+    @apply border border-line bg-panel px-3 enabled:hover:bg-hover;
+  }
+  .select-compact {
+    @apply gap-1.5 px-2 font-normal tabular-nums desk:min-h-8;
+  }
+  .select-field {
+    @apply max-desk:gap-1 max-desk:px-2 max-desk:text-table-status;
+  }
+  .select-inline {
+    @apply min-w-target justify-center gap-1 rounded-l-none px-1.5 text-xs tabular-nums desk:gap-1.5 desk:px-2.5 desk:text-sm;
+  }
+  .select-trigger[data-highlighted] {
+    @apply border-accent bg-selected text-accent;
+  }
+  .select-trigger[aria-expanded="true"] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  /* The popover's source is its anchor. Offer either side of the button
+     for menus near a viewport edge, including the last page of a table. */
+  .select-menu {
+    @apply rounded-panel border border-line bg-panel p-1 text-sm text-ink shadow-lg;
+    position: fixed;
+    position-visibility: anchors-visible;
+    inset: auto;
+    margin: 0.375rem 0;
+    position-area: bottom span-right;
+    align-self: start;
+    justify-self: start;
+    position-try-fallbacks:
+      flip-inline,
+      flip-block,
+      flip-block flip-inline;
+    position-try-order: most-block-size;
+    min-width: anchor-size(width);
+    width: max-content;
+    max-width: min(24rem, calc(100vw - 1rem));
+    max-height: min(20rem, calc(100% - 0.875rem));
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .select-menu [role="option"] {
+    @apply grid min-h-target cursor-pointer grid-cols-[minmax(0,1fr)_1rem] items-center gap-4 rounded-control py-1.5 pr-2.5 pl-3 text-left leading-5 wrap-anywhere select-none desk:min-h-9;
+  }
+  .select-menu [role="option"]:hover,
+  .select-menu [data-active] {
+    background-color: var(--color-hover);
+  }
+  .select-menu [aria-selected="true"] {
+    @apply bg-selected font-medium text-accent;
+  }
+  .select-hint {
+    @apply mt-1 max-w-48 border-t border-line px-3 pt-2 pb-1.5 text-xs leading-4 text-muted;
+  }
+}
