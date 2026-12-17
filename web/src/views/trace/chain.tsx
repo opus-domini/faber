@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import type { Passage } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Mark } from "../../components/mark";
 import { Heading, Panel } from "../../components/panel";
 import { inkClass } from "../../components/states";
 import { chainOf } from "../../domain/chain";
@@ -11,6 +10,7 @@ import { milestoneOf } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { LineLink } from "../../spec/line-link";
+import { Status } from "../../spec/marks";
 import { nestedLists } from "../../spec/nested";
 import { CheckCard, JudgementCard } from "./cards";
 import type { Chosen } from "./selection";
@@ -135,7 +135,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Pa
             <Step title={l.stepReview}>
               {latest ? (
                 <span>
-                  <Mark token={latest.result.status} />
+                  <Status token={latest.result.status} />
                 </span>
               ) : (
                 <span className="text-sm text-muted">{l.noJudgement}</span>

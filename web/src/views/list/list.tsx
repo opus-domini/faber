@@ -9,6 +9,7 @@ import { FailureNotice } from "../../app/reading-failed";
 import { Icon } from "../../components/icons";
 import { page } from "../../components/layout";
 import { Notice } from "../../components/notice";
+import { Pill } from "../../components/pill";
 import { fill, useLabels, useLanguage } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { useArrivalNotice } from "../../navigation/arrival";
@@ -88,12 +89,9 @@ export function Specs() {
           >
             {l.specifications}
           </h1>
-          <span
-            className="rounded-control bg-muted-ground px-2 py-0.5 text-sm font-medium text-muted tabular-nums"
-            aria-live="polite"
-          >
+          <Pill aria-live="polite">
             {filtered ? fill(l.shown, { n: total, total: data.specs.length }) : data.specs.length}
-          </span>
+          </Pill>
           {filtered && total > 0 && (
             <Link
               to="/"

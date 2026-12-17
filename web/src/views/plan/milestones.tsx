@@ -5,11 +5,10 @@ import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { Meter } from "../../components/meter";
 import { Panel } from "../../components/panel";
-import { inkClass } from "../../components/states";
 import { fill, useLabels, type Labels } from "../../i18n/labels";
 import { useNavigation } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
-import { reopened } from "../../spec/marks";
+import { ReopenedChip } from "../../spec/marks";
 import { final, type Chosen } from "./selection";
 
 export interface MilestoneRow {
@@ -69,12 +68,7 @@ export function MilestoneLabel({ m }: { m: MilestoneRow }) {
         <span className="whitespace-nowrap">
           {fill(l.itemsMarked, { marked: m.marked, total: m.total })}
         </span>
-        {m.reopenings > 0 && (
-          <span className={`flex items-center gap-1 whitespace-nowrap ${inkClass.amber}`}>
-            <Icon name="rotate-ccw" />
-            {reopened(l, m.reopenings)}
-          </span>
-        )}
+        {m.reopenings > 0 && <ReopenedChip n={m.reopenings} compact />}
       </span>
     </>
   );

@@ -3,14 +3,12 @@ import { useState } from "react";
 import type { Result } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Mark } from "../../components/mark";
 import { Heading } from "../../components/panel";
-import { lookOf, toneClass } from "../../components/states";
 import { resultsOf } from "../../domain/verdicts";
-import { count, fill, useLabels } from "../../i18n/labels";
+import { count, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
-import { CriterionChip } from "../../spec/marks";
+import { CriterionChip, Status } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 // Criteria shows the results of the evaluation: a count of each status, the
@@ -38,16 +36,8 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
         <>
           <ul className="flex flex-wrap gap-2" data-tallies="">
             {results.tallies.map((tally) => (
-              <li
-                key={tally.status}
-                className={`flex items-center gap-2 rounded-control px-3 py-2 ${toneClass[lookOf(tally.status).tone]}`}
-                data-tally={tally.status}
-              >
-                <Icon name={lookOf(tally.status).icon} />
-                <b className="text-lg">{tally.count}</b>
-                <span className="text-sm font-medium" translate="no">
-                  {tally.status}
-                </span>
+              <li key={tally.status} data-tally={tally.status}>
+                <Status token={tally.status} count={tally.count} />
               </li>
             ))}
           </ul>
@@ -67,7 +57,7 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
                   className={`flex min-h-target w-full items-center gap-2 px-3 text-left text-sm font-semibold text-accent hover:bg-hover desk:col-span-full ${results.notPassing.length > 0 ? "border-t border-line" : ""}`}
                   data-row=""
                 >
-                  {passes ? l.hidePasses : fill(l.showPasses, { n: results.passes.length })}
+                  {passes ? l.hidePasses : count(l, "showPasses", results.passes.length)}
                   <span className={`ml-auto flex ${passes ? "rotate-90" : ""}`}>
                     <Icon name="chevron-right" />
                   </span>
@@ -100,7 +90,7 @@ function ResultRow({ params, result }: { params: SpecParams; result: Result }) {
           <CriterionChip id={result.id} />
         </span>
         <span className="flex">
-          <Mark token={result.status} />
+          <Status token={result.status} />
         </span>
       </span>
       <span className="min-w-0 flex-1 basis-60 text-sm break-words" data-written="">

@@ -167,7 +167,7 @@ function Row({
             {row.criteria.map((id) => (
               <CriterionChip key={id} id={id} />
             ))}
-            {n > 0 && <ReopenedChip n={n} />}
+            {n > 0 && <ReopenedChip n={n} compact />}
             {nested && (
               <span className="text-xs text-muted" data-nested-count={nested.count}>
                 {fill(l.inItsLists, { n: nested.count })}

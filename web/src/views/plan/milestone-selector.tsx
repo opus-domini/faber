@@ -3,10 +3,9 @@ import { useState } from "react";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { Meter } from "../../components/meter";
-import { inkClass } from "../../components/states";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { planAt } from "../../navigation/search";
-import { reopened } from "../../spec/marks";
+import { ReopenedChip } from "../../spec/marks";
 import { MilestoneLabel, milestoneLink, type MilestoneRow } from "./milestones";
 import { final, type Chosen } from "./selection";
 
@@ -90,12 +89,7 @@ export function MilestoneSelector({ chosen, rows }: { chosen: Chosen; rows: Mile
           <span className="whitespace-nowrap">
             {fill(count(l, "markedOf", current.total), { marked: current.marked })}
           </span>
-          {current.reopenings > 0 && (
-            <span className={`flex items-center gap-1 whitespace-nowrap ${inkClass.amber}`}>
-              <Icon name="rotate-ccw" />
-              {reopened(l, current.reopenings)}
-            </span>
-          )}
+          {current.reopenings > 0 && <ReopenedChip n={current.reopenings} compact />}
         </span>
         <Meter className="mt-1 w-full" marked={current.marked} total={current.total} />
       </button>

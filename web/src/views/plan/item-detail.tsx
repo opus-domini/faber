@@ -3,9 +3,7 @@ import type { Event, Item, Spec } from "../../api.gen";
 import { ClampToggle, useClamp } from "../../components/clamp";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Mark } from "../../components/mark";
 import { Heading, Panel } from "../../components/panel";
-import { lookOf } from "../../components/states";
 import { entriesOf, kindOf, latestResult, placeOf, stateOf } from "../../domain/checklist";
 import { milestoneOf, shortRevision } from "../../domain/facts";
 import { fill, useLabels } from "../../i18n/labels";
@@ -14,7 +12,7 @@ import { BackRow, useScreen } from "../../navigation/screen";
 import { planAt } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
-import { CriterionChip, StateChip } from "../../spec/marks";
+import { CriterionChip, StateChip, Status } from "../../spec/marks";
 import { Lists } from "../../spec/record-content";
 import { Timeline } from "../../spec/timeline";
 import type { Chosen } from "./selection";
@@ -139,7 +137,7 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
         <CriterionChip id={id} />
         {result ? (
           <span className="ml-auto flex items-center gap-1.5" data-result={result.status}>
-            <Mark token={result.status} look={lookOf(result.status)} />
+            <Status token={result.status} />
             <span className="text-muted">
               <Phrase
                 label={l.atRevision}

@@ -30,7 +30,7 @@ describe("the Trace", () => {
       "CriterionAC-01requirements.md L25",
       "Checked by the plan1 itemM01.VAL01",
       "Evidence3 evidence entries1 reopening",
-      "Judged by the reviewPASSin 2 of 3 evaluations",
+      "Judged by the reviewPassedin 2 of 3 evaluations",
     ]);
   });
 

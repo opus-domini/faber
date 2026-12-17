@@ -251,7 +251,12 @@ spec_table() {
 	browser fill '#search-specs' 'busy orders' >/dev/null
 	until_true 'document.querySelectorAll("[data-spec]").length === 1' 'The title search combines with the verdict filter'
 	check '!document.querySelector("tbody").textContent.includes("f0254f2")' 'The reviewed revision stays out of the main table'
-	check 'document.querySelectorAll(".spec-review [data-grounded]").length === 1 && document.querySelector(".spec-recheck").getBoundingClientRect().left >= document.querySelector("[data-verdict]").getBoundingClientRect().right' 'A pending re-evaluation sits beside the one verdict'
+	check '(() => {
+	  const box = document.querySelector(".spec-review [data-pill]").getBoundingClientRect();
+	  const hint = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2).closest("[title]");
+	  return hint?.title.includes("Recorded verdict · CHANGES_REQUESTED");
+	})()' 'Hovering over the review label exposes the original verdict through the row link'
+	check 'document.querySelectorAll(".spec-review [data-pill]").length === 1 && document.querySelector(".spec-recheck").getBoundingClientRect().left >= document.querySelector("[data-verdict]").getBoundingClientRect().right' 'A pending re-evaluation sits beside the one verdict'
 	browser focus 'tbody th a' >/dev/null
 	browser press Tab >/dev/null
 	check 'document.activeElement.matches(".spec-more button") && getComputedStyle(document.querySelector("[role=tooltip]")).visibility === "visible"' 'Keyboard focus on the details arrow explains the clock'
@@ -381,6 +386,39 @@ overview() {
 	leads overview-all-entries "$busy/evidence"
 }
 
+# Compare rendered pills from the three parts of the Overview. Text, icon
+# shape and color can differ, but each should sit on the same grid.
+pills() {
+	local third
+	third="$(line_of "$waitlist_dir/review.md" '## Re-evaluation (2026-12-12)')"
+	browser set viewport 1260 900 >/dev/null
+	open_page "$orders$waitlist"
+	check '(() => {
+	  const measure = selector => {
+	    const pill = document.querySelector(selector);
+	    const style = getComputedStyle(pill);
+	    const icon = pill.querySelector("svg").getBoundingClientRect();
+	    const box = pill.getBoundingClientRect();
+	    if (Math.abs(icon.top + icon.height / 2 - box.top - box.height / 2) > 0.5) return null;
+	    return [box.height, icon.width, style.font, style.padding, style.gap, style.borderRadius].join("|");
+	  };
+	  const marks = ["[data-evaluation] [data-pill]", "[data-entry] [data-pill]", "[data-milestone] [data-reopened]"].map(measure);
+	  return marks[0] !== null && new Set(marks).size === 1;
+	})()' 'Verdicts, evidence and reopenings share the same dimensions and centered icon'
+	browser set viewport 360 740 >/dev/null
+	check '(() => {
+	  const verdicts = [...document.querySelectorAll("[data-evaluation] [data-pill]")];
+	  return verdicts.some(el => el.textContent === "Changes requested" && el.closest("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED") &&
+	    verdicts.every(el => el.offsetHeight === verdicts[0].offsetHeight && el.scrollWidth <= el.clientWidth);
+	})()' 'Long verdicts fit on a phone without splitting the label'
+	browser set viewport 320 740 >/dev/null
+	open_page "$orders$waitlist/review?rv=$third"
+	check '(() => {
+	  const label = document.querySelector("[data-selector] [data-verdict=CHANGES_REQUESTED] [data-pill] > span");
+	  return label.textContent === "Changes requested" && label.offsetHeight <= parseFloat(getComputedStyle(label).lineHeight) && label.scrollWidth <= label.clientWidth;
+	})()' 'The verdict fits between the previous and next evaluation arrows'
+}
+
 # ground_is <selector> <tone> <reason>: the element has the tone and its ground.
 ground_is() {
 	check "(el => { const probe = document.createElement('div'); probe.style.backgroundColor = 'var(--color-$2-ground)'; document.body.append(probe); const ground = getComputedStyle(probe).backgroundColor; probe.remove(); return ground !== 'rgba(0, 0, 0, 0)' && el.dataset.tone === '$2' && getComputedStyle(el).backgroundColor === ground; })(document.querySelector('$1'))" "$3"
@@ -394,7 +432,7 @@ standing() {
 	check '(s => s === document.querySelector("main [data-standing]") && s.textContent.includes("The latest review asks for changes.") && s.textContent.includes("Evaluation 2 read f0254f2 and left 2 findings open.") && s.querySelector("[data-failing=\"AC-02\"]") !== null)(document.querySelector("[data-standing=latest]"))' 'The first sentence names the second evaluation, its revision, two open findings and AC-02'
 	ground_is '[data-standing=latest]' amber 'The first sentence is amber'
 	check '(rows => rows.length === 2 && rows[0].dataset.finding === "REV-001" && rows[1].dataset.finding === "REV-002" && rows.every(r => r.compareDocumentPosition(document.querySelector("[data-purpose-line]")) & Node.DOCUMENT_POSITION_FOLLOWING))([...document.querySelectorAll("[data-open-findings] [data-finding]")])' 'The two open findings stand above the purpose'
-	check '(p => p.textContent.includes("Evaluation 3 at 9c8b7a6 is pending.") && !/APPROVED|CHANGES_REQUESTED/.test(p.textContent))(document.querySelector("[data-standing=pending]"))' 'The pending evaluation carries no verdict of another'
+	check '(p => p.textContent.includes("Evaluation 3 at 9c8b7a6 is pending.") && !/APPROVED|CHANGES_REQUESTED|Approved|Changes requested/.test(p.textContent))(document.querySelector("[data-standing=pending]"))' 'The pending evaluation carries no verdict of another'
 	ground_is '[data-standing=pending]' grey 'The pending evaluation is grey'
 	check '[...document.querySelectorAll("[data-evaluation]")].map(r => r.querySelector("[data-tone]").dataset.tone).join() === "green,amber,grey"' 'The approval colors its own row alone'
 }
@@ -547,7 +585,7 @@ sources() {
 			browser click '#sources-button' >/dev/null
 			until_true 'document.querySelector("#sources").open' 'Sources opens'
 			# shellcheck disable=SC2016
-			check '["requirements", "research", "plan", "review"].every(kind => (s => (m => m !== null && s.textContent.includes(`specs/2026-12/15-check-busy-orders/${kind}.md`) && (m.textContent === "absent" ? s.querySelector("[data-digest]") === null : /^sha256:[0-9a-f]{64}$/.test(s.querySelector("[data-digest]").textContent) && Number(s.querySelector("[data-lines]").textContent) > 0))(s.querySelector("h3 [data-tone]")))(document.querySelector(`[data-source=${kind}]`)))' 'Each record shows its path, its state, its digest and its lines'
+			check '["requirements", "research", "plan", "review"].every(kind => (s => (m => m !== null && s.textContent.includes(`specs/2026-12/15-check-busy-orders/${kind}.md`) && (m.dataset.token === "absent" ? s.querySelector("[data-digest]") === null : /^sha256:[0-9a-f]{64}$/.test(s.querySelector("[data-digest]").textContent) && Number(s.querySelector("[data-lines]").textContent) > 0))(s.querySelector("h3 [data-tone]")))(document.querySelector(`[data-source=${kind}]`)))' 'Each record shows its path, its state, its digest and its lines'
 			check 'document.querySelectorAll("[data-source=review] [data-diagnostic]").length > 0 && document.querySelector("[data-source=review] h3 [data-tone]").dataset.tone === "amber"' 'The review shows its diagnostics and its partial state'
 			check '(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight)(document.querySelector("#sources").getBoundingClientRect())' 'Sources fits the screen'
 			browser press Escape >/dev/null
@@ -605,8 +643,7 @@ speaks() {
 }
 
 # AC-26: the labels of the list, the frame, the Overview, Read, Sources and the locks, and the
-# states Faber gives the records, are in the language of the project, and the tokens of the
-# records as written.
+# state labels follow the language of the project. The recorded values stay available.
 language() {
 	local size pair entry first
 	entry="$(line_of "$orders_dir$busy/plan.md" '- 2026-12-15 · Completed M01.')"
@@ -622,8 +659,9 @@ language() {
 	done
 	open_page "$reservas$busy"
 	check 'document.querySelector("#tab-overview").textContent === "Resumo" && document.documentElement.lang === "pt-BR"' 'The project in pt-BR is read in Portuguese'
-	check '[...document.querySelectorAll("[data-evaluation] [data-tone]")].map(m => m.textContent).join() === "APPROVED,CHANGES_REQUESTED,PENDING"' 'The tokens of the records stay as written'
-	check 'document.querySelector("[data-source=plan] h3 [data-tone]").textContent === "reconhecido" && document.querySelector("[data-source=research] h3 [data-tone]").textContent === "ausente"' 'The state Faber gives each record is a word of the interface'
+	check '[...document.querySelectorAll("[data-evaluation] [data-tone]")].map(m => m.textContent).join() === "Aprovada,Alterações solicitadas,Pendente"' 'Verdict labels follow the language of the project'
+	check '[...document.querySelectorAll("[data-evaluation] [data-verdict]")].map(m => m.dataset.verdict).join() === "APPROVED,CHANGES_REQUESTED,PENDING" && document.querySelector("[data-evaluation] [data-verdict=APPROVED]").title === "Veredito registrado · APPROVED"' 'The recorded verdict remains available with the label'
+	check 'document.querySelector("[data-source=plan] h3 [data-tone]").textContent === "Reconhecido" && document.querySelector("[data-source=research] h3 [data-tone]").textContent === "Ausente"' 'The state Faber gives each record is a word of the interface'
 }
 
 # AC-09: the hostile record is shown as written in Read, on the Overview and in Sources, and
@@ -1068,7 +1106,7 @@ trace_chain() {
 	first="$(line_of "$plan" '- 2026-12-09 · Completed M02.')"
 	reopened="$(line_of "$plan" '- 2026-12-10 · Reopened M02.VAL02')"
 	again="$(line_of "$plan" '- 2026-12-10 · Completed M02.VAL02')"
-	entries="Completed local L$first $(path_of plan "$first")|Reopened ci L$reopened $(path_of plan "$reopened")|Completed ci L$again $(path_of plan "$again")"
+	entries="Completed Local L$first $(path_of plan "$first")|Reopened CI L$reopened $(path_of plan "$reopened")|Completed CI L$again $(path_of plan "$again")"
 	results=""
 	while read -r line; do
 		results+="$((i + 1)) PASS ${verdicts[i]} ${revisions[i]} $(path_of review "$line")|"
@@ -1178,14 +1216,14 @@ review_groups() {
 	until_true 'document.querySelector("#review-evaluation").textContent === "Evaluation 4 of 5"' 'The fourth evaluation is shown'
 	heights_by review-open 5
 	heights_by review-resolved 14
-	check "(rows => rows.length === 1 && rows[0].dataset.criterionResult === 'AC-13' && rows[0].querySelector('[data-tone]').textContent === 'FAIL' && (t => t.textContent === $(printf '%s' "$failing" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))') && t.scrollWidth <= t.clientWidth && t.scrollHeight > 0)(rows[0].querySelector('[data-written]')))([...document.querySelectorAll('[data-not-passing] [data-criterion-result]')])" 'AC-13 is listed with its explanation whole'
-	check 'document.querySelector("#review-passes").textContent === "Show the 22 that pass" && document.querySelector("[data-passes]") === null' 'The 22 passes stand behind their count'
+	check "(rows => rows.length === 1 && rows[0].dataset.criterionResult === 'AC-13' && rows[0].querySelector('[data-token=FAIL]').textContent === 'Failed' && (t => t.textContent === $(printf '%s' "$failing" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))') && t.scrollWidth <= t.clientWidth && t.scrollHeight > 0)(rows[0].querySelector('[data-written]')))([...document.querySelectorAll('[data-not-passing] [data-criterion-result]')])" 'AC-13 is listed with its explanation whole'
+	check 'document.querySelector("#review-passes").textContent === "Show 22 passing criteria" && document.querySelector("[data-passes]") === null' 'The 22 passes stand behind their count'
 	browser click '#review-passes' >/dev/null
 	until_true 'document.querySelectorAll("[data-passes] [data-criterion-result]").length === 22' 'The passes open on request'
 	browser click '[id="review-finding-REV-019"]' >/dev/null
 	until_true "(p => p !== null && (h => { const d = document.createElement('div'); d.innerHTML = h; return d.innerHTML === p.innerHTML; })($passage))(document.querySelector('[data-finding-detail=\"REV-019\"] [data-passage]'))" 'An opened row shows the passage of the finding as the record wrote it'
 	browser click '[id="review-finding-REV-003"]' >/dev/null
-	until_true "(d => d !== null && d.querySelector('[data-tone]').textContent === 'RESOLVED' && d.textContent.includes('Party 3 is called at once.'))(document.querySelector('[data-finding-detail=\"REV-003\"] [data-decision]'))" 'A resolved finding shows the text of its decision'
+	until_true "(d => d !== null && d.querySelector('[data-token=RESOLVED]').textContent === 'Resolved' && d.textContent.includes('Party 3 is called at once.'))(document.querySelector('[data-finding-detail=\"REV-003\"] [data-decision]'))" 'A resolved finding shows the text of its decision'
 }
 
 # two_screens <by> <address> <row> <detail> <list> <place> <text> <back>: at 760 px and
@@ -1302,11 +1340,11 @@ cat >"$work/marks.js" <<'JS'
       const drawn = icon !== null && icon.getClientRects().length > 0 && contrast(getComputedStyle(icon).color, ground(icon)) >= 3;
       marks.push({ word, tone: inks[ink] ?? ink, icon: icon?.dataset.icon ?? "", drawn, text: el.textContent.trim(), contrast: contrast(ink, ground(inkOf)) });
     };
-    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-no-action], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, el.closest("[data-review-token]")?.dataset.reviewToken ?? el.textContent.trim(), el);
+    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-no-action], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, el.dataset.token ?? el.dataset.result, el);
     for (const el of document.querySelectorAll("[data-record]")) add(el, el.dataset.recordState, el);
     for (const el of document.querySelectorAll("[data-state], [data-item-state]")) add(el, el.dataset.state ?? el.dataset.itemState, el);
     for (const el of document.querySelectorAll("[data-reopened]")) add(el, "Reopened", el);
-    for (const el of document.querySelectorAll("[data-item-entry]")) add(el, el.querySelector("b").textContent.trim(), el.querySelector("b"));
+    for (const el of document.querySelectorAll("[data-item-entry]")) add(el, el.querySelector("b").dataset.token, el.querySelector("b"));
     return marks;
   };
   const marks = read();
@@ -1320,6 +1358,7 @@ cat >"$work/marks.js" <<'JS'
   document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== plain);
   const problems = marks.filter((m) => !look[m.word] || look[m.word][0] !== m.tone || look[m.word][1] !== m.icon || m.contrast < 4.5)
     .map((m) => `${m.word} is ${m.tone} with ${m.icon || "no icon"} at ${m.contrast.toFixed(2)} to 1`)
+    .concat(marks.filter(m => /^[A-Z_]+$/.test(m.word) && m.text.includes(m.word)).map(m => `Unlabelled state ${m.word}`))
     .concat(faint.map((el) => `${el.textContent.trim().slice(0, 40)} stands at ${contrast(getComputedStyle(el).color, ground(el)).toFixed(2)} to 1`))
     .concat(colorless.length !== marks.length ? [`${marks.length} marks with their colors, ${colorless.length} without`] : [])
     .concat(colorless.filter((m) => !look[m.word] || look[m.word][1] !== m.icon || !m.drawn || m.text === "").map((m) => `${m.word} without its colors draws ${m.drawn ? m.icon : "no icon"} and says "${m.text}"`));
@@ -1598,6 +1637,7 @@ run project_bar
 run theme
 run start
 run overview
+run pills
 run standing
 run addresses
 run read_record

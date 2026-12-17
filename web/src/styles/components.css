@@ -7,9 +7,8 @@
   color: var(--color-accent);
 }
 
-/* A chip on a ground of its own keeps it on a chosen row: the ground of the
-   panel stands between the chip and the blue of the selection. */
-[data-chosen] [data-grounded] {
+/* Keep the ink of a pill legible on a selected row. */
+[data-chosen] [data-pill] {
   background-color: var(--color-panel);
 }
 

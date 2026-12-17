@@ -130,15 +130,3 @@
     }
   }
 }
-
-/* Keep the full status readable even in the narrowest table cells. */
-@layer utilities {
-  .spec-review [data-tone] {
-    font-size: var(--text-table-status);
-    line-height: 1.125rem;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    align-items: center;
-    padding: 0.25rem 0.5rem;
-  }
-}

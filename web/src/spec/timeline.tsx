@@ -6,6 +6,7 @@ import { inkClass, lookOf } from "../components/states";
 import { shortRevision } from "../domain/facts";
 import { fill, useLabels } from "../i18n/labels";
 import { Phrase } from "../i18n/phrase";
+import { statusLabel } from "../i18n/status";
 import type { SpecParams } from "./context";
 import { LineLink } from "./line-link";
 import { Phase } from "./marks";
@@ -64,8 +65,12 @@ function Entry({
       </span>
       <div className={`min-w-0 flex-1 space-y-1 ${last ? "" : "pb-2.5"}`}>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <b className={inkClass[look.tone]} translate="no">
-            {entry.action}
+          <b
+            className={inkClass[look.tone]}
+            data-token={entry.action}
+            title={fill(l.recordedValue, { value: entry.action })}
+          >
+            {statusLabel(l, entry.action)}
           </b>
           <span className="text-muted" translate="no">
             {entry.date}

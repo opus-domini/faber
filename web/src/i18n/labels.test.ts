@@ -12,7 +12,17 @@ describe("the labels", () => {
   it("have each label in both languages, written in each", () => {
     expect(Object.keys(ptBR).sort()).toEqual(Object.keys(en).sort());
     // The words that are the same in both languages.
-    const same = ["brand", "specs", "digest", "itemsOne", "auto", "secondsShort"];
+    const same = [
+      "brand",
+      "specs",
+      "digest",
+      "itemsOne",
+      "auto",
+      "secondsShort",
+      "phaseLocal",
+      "phaseCI",
+      "phasePR",
+    ];
     const english = Object.entries(en).filter(
       ([key, value]) => !same.includes(key) && ptBR[key as keyof typeof en] === value,
     );

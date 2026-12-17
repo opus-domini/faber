@@ -3,13 +3,14 @@ import type { Evaluation } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { rowText } from "../../components/layout";
-import { Severity } from "../../components/mark";
 import { Panel } from "../../components/panel";
 import { lookOf, toneClass } from "../../components/states";
 import { locks, standing } from "../../domain/facts";
 import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
+import { statusLabel } from "../../i18n/status";
 import { useSpec, type SpecParams } from "../../spec/context";
+import { Severity } from "../../spec/marks";
 import { Revision, overviewRow } from "./rows";
 
 function lead(l: Labels, verdict: string) {
@@ -86,7 +87,7 @@ export function Standing() {
                     data-failing={result.id}
                   >
                     <code>{result.id}</code>
-                    <span translate="no">{result.status}</span>
+                    <span>{statusLabel(l, result.status)}</span>
                   </Link>
                 ) : (
                   <span
@@ -95,7 +96,7 @@ export function Standing() {
                     data-failing={result.id}
                   >
                     <code>{result.id}</code>
-                    <span translate="no">{result.status}</span>
+                    <span>{statusLabel(l, result.status)}</span>
                   </span>
                 ),
               )}

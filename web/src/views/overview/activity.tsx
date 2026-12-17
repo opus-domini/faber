@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { Inline } from "../../components/inline";
 import { rowText } from "../../components/layout";
-import { Mark } from "../../components/mark";
 import { Panel } from "../../components/panel";
 import { shortRevision } from "../../domain/facts";
 import { resolutions, resultsOf } from "../../domain/verdicts";
 import { count, fill, useLabels } from "../../i18n/labels";
+import { statusLabel } from "../../i18n/status";
 import { useSpec } from "../../spec/context";
-import { Action, Phase } from "../../spec/marks";
+import { Action, Phase, Verdict } from "../../spec/marks";
 import { Revision } from "./rows";
 
 // Evaluations lists every evaluation with its own verdict, its revision, its
@@ -24,7 +24,7 @@ export function Evaluations() {
       id="overview-evaluations"
       aside={count(l, "evaluations", evaluations.length)}
     >
-      <ul className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 divide-y divide-line">
+      <ul className="@container grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 divide-y divide-line">
         {evaluations.map((evaluation, i) => {
           const { tallies } = resultsOf(evaluation.results);
           return (
@@ -40,11 +40,11 @@ export function Evaluations() {
                 <span className="whitespace-nowrap text-muted">
                   {fill(l.evaluation, { n: i + 1 })}
                 </span>
-                <span className="flex">
-                  <Mark token={evaluation.verdict} />
-                </span>
-                <span className="font-medium whitespace-nowrap text-accent">
-                  {i === spec.summary.latest ? l.latest : ""}
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @max-xs:col-span-full">
+                  <Verdict verdict={evaluation.verdict} />
+                  {i === spec.summary.latest && (
+                    <span className="ml-auto font-medium text-accent">{l.latest}</span>
+                  )}
                 </span>
                 <span className="col-span-full flex min-w-0 flex-wrap gap-x-3">
                   <Revision revision={evaluation.revision} row />
@@ -56,7 +56,10 @@ export function Evaluations() {
                     {tallies.map(({ status, count: n }, j) => (
                       <span key={status}>
                         {j > 0 && " · "}
-                        {n} <span translate="no">{status}</span>
+                        {n}{" "}
+                        <span title={fill(l.recordedValue, { value: status })}>
+                          {statusLabel(l, status, n)}
+                        </span>
                       </span>
                     ))}
                   </span>

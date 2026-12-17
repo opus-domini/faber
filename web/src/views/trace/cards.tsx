@@ -2,14 +2,13 @@ import { Link } from "@tanstack/react-router";
 import type { Spec } from "../../api.gen";
 import { ClampToggle, useClamp } from "../../components/clamp";
 import { Inline } from "../../components/inline";
-import { Mark } from "../../components/mark";
 import type { Check, Judgement } from "../../domain/chain";
 import { stateOf } from "../../domain/checklist";
 import { milestoneOf, shortRevision } from "../../domain/facts";
 import { fill, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
-import { StateChip } from "../../spec/marks";
+import { StateChip, Status, Verdict } from "../../spec/marks";
 import type { Nested } from "../../spec/nested";
 import { Lists } from "../../spec/record-content";
 import { Timeline } from "../../spec/timeline";
@@ -103,7 +102,7 @@ export function JudgementCard({
     >
       <div className="flex items-center gap-2">
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <Mark token={result.status} />
+          <Status token={result.status} />
           {judgement.latest && (
             <span className="text-sm font-semibold text-accent" data-latest="">
               {l.latest}
@@ -124,9 +123,7 @@ export function JudgementCard({
             {shortRevision(evaluation.revision)}
           </code>
         </span>
-        <span data-verdict={evaluation.verdict}>
-          <Mark token={evaluation.verdict} ground={false} />
-        </span>
+        <Verdict verdict={evaluation.verdict} ground={false} />
       </p>
       {(result.text || lists) && (
         <div className={clamp.className} ref={clamp.ref}>

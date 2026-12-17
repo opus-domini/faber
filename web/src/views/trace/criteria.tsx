@@ -8,6 +8,7 @@ import { Segments, filterBar, segment } from "../../components/segments";
 import { inkClass, lookOf } from "../../components/states";
 import { latestResult } from "../../domain/checklist";
 import { useLabels } from "../../i18n/labels";
+import { statusLabel } from "../../i18n/status";
 import { useReveal } from "../../navigation/place";
 import type { Chosen } from "./selection";
 
@@ -90,9 +91,7 @@ export function Criteria({
                     data-result={result?.status ?? ""}
                   >
                     <Icon name={look.icon} />
-                    <span className="sr-only" translate="no">
-                      {result?.status}
-                    </span>
+                    {result && <span className="sr-only">{statusLabel(l, result.status)}</span>}
                   </span>
                   <code className="shrink-0 pt-0.5 text-xs font-semibold">{criterion.id}</code>
                   <span className={`min-w-0 flex-1 ${rowText}`} data-written="">

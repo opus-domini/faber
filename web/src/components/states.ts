@@ -18,7 +18,7 @@ const blocked: Look = { tone: "red", icon: "ban" };
 const open: Look = { tone: "grey", icon: "circle" };
 
 // The tokens a record writes and the states the inspection gives a record.
-// Each has one tone and one icon, and is printed as written.
+// Each has one tone and one icon across languages.
 const tokens: Record<string, Look> = {
   Completed: done,
   PASS: done,
