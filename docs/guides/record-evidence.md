@@ -74,7 +74,7 @@ faber execution record expire-stale-reservations --dry-run \
 | `--expect` | The execution digest from `faber status`. An execution record edited since then is refused. |
 | `--phase` | Where the verification ran: `local`, `ci` and so on. |
 | `--revision` | Exactly what was tested. In a project, the commit or `working-diff`. Here, the checksum of the script. |
-| `--evidence` | The command and its result, in one line. |
+| `--evidence` | The command and its result. Multiple lines and paragraphs are supported. |
 
 The preview shows the two boxes and the event it would add. If it matches what you observed, run the same command without `--dry-run`.
 

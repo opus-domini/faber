@@ -22,7 +22,7 @@ When invoking this skill:
 - store cloned reference repositories and local source summaries exclusively under `.work/refs/` (preserved by workspace cleanup);
 - place disposable analysis scripts or temporary outputs exclusively under `.work/tmp/` (cleaned by workspace cleanup);
 - write only in `research.md`, as plain text and Mermaid, and leave the other records of the spec as they are;
-- when competing designs for a hard-to-reverse decision remain contested before you write section 7 (recommendations), optionally invoke `faber-challenge` and copy its decision summary into sections 5 and 7;
+- when competing designs for a hard-to-reverse decision remain contested before you write section 4 (recommendation), optionally invoke `faber-challenge` and copy its decision summary into sections 3 and 4;
 - do not modify source code, `docs/`, commits, or branches.
 
 ## Keep references in `.work/refs/`

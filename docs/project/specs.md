@@ -27,7 +27,7 @@ Each record has one word. The skill that writes it, the command that acts on it 
 
 To write the requirements of a spec, ask your agent for `faber-requirements`, check the result with `faber requirements check` and read it in `requirements.md`. [ADR 0008](../internals/adr/0008-one-word-per-record.md) explains the choice.
 
-## One criterion, three records
+## One criterion, four records
 
 IDs tie the files together. Follow one criterion from the requirements to its check, its evidence and its review.
 
