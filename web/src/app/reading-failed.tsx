@@ -4,7 +4,6 @@ import { Notice } from "../components/notice";
 import { useLabels } from "../i18n/labels";
 import { Phrase } from "../i18n/phrase";
 import { Bar } from "./bar";
-import { ReadAgain } from "./read-again";
 
 // FailureNotice says why a reading failed: the server does not answer, and
 // the command that starts it again, or the message of the inspection.
@@ -48,10 +47,9 @@ export function FailureNotice({
 // ReadingFailed is a page whose first reading failed: its bar, why, and the
 // control to read again.
 export function ReadingFailed({ error }: { error: unknown }) {
-  const l = useLabels();
   return (
     <>
-      <Bar controls={<ReadAgain label={l.readAgain} failed />} />
+      <Bar />
       <main className={`${page} p-3 desk:py-4`}>
         <FailureNotice error={error instanceof Error ? error : new Error(String(error))} />
       </main>

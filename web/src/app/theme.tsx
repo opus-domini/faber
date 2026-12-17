@@ -43,7 +43,7 @@ export function Theme() {
       <button
         type="button"
         popoverTarget="theme-menu"
-        className="theme-anchor flex size-target items-center justify-center rounded-control hover:bg-hover"
+        className="theme-anchor bar-action"
         aria-label={l.theme}
         title={l.theme}
       >
