@@ -369,7 +369,7 @@ One spec:
   - Given the test plan contains 19 milestones
   - And one milestone has nine tasks, six validations and four closure checks
   - When I open that milestone at `<viewport>`
-  - Then the checklist and detail appear side by side
+  - Then `<columns>` appear side by side in separate columns
   - And only the `<navigation>` is shown for milestone navigation
   - And the three sections show 9, 6 and 4 items
   - And the filter shows the counts of open and reopened items
@@ -378,10 +378,10 @@ One spec:
 
   ##### Examples:
 
-  | viewport    | navigation |
-  | ----------- | ---------- |
-  | 1440 × 900  | side index |
-  | 1117 × 1279 | selector   |
+  | viewport    | columns                              | navigation |
+  | ----------- | ------------------------------------ | ---------- |
+  | 1440 × 900  | the index, checklist and item detail | side index |
+  | 1117 × 1279 | the checklist and item detail        | selector   |
 
   #### Scenario Outline: Inspect a reopened validation
 

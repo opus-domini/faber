@@ -20,12 +20,22 @@ The current portal describes a deadline but leaves the requirements blank. The h
 ## 3. Acceptance Criteria
 
 - AC-01 (FR-02): Validate the laboratory example
+
+  #### Scenario Outline: Check the example before and after an error
+
   - Given a new laboratory
   - When I follow the published example
   - Then it creates valid records
-  - When I duplicate criteria or use unknown references
+  - When I introduce `<error>`
   - Then the checks fail
   - But the harness stays intact
+
+  ##### Examples:
+
+  | error |
+  | --- |
+  | a duplicate criterion |
+  | an unknown reference |
 
 - AC-02 (FR-01, FR-03): Read the handoff independently
   - Given only the handoff

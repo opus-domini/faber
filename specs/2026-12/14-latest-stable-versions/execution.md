@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:5344b8c5bda92eb9db405715e8c5a0fd576e6a6b850f79f79cfdc7ab47273b2c
-     requirements.md sha256:3127be5a4ca7ffd059417fe43cb05c0b3934e251fe9e4a7ac2776764d94e3917 -->
+     requirements.md sha256:92e377451f7d2baa8c1bc868573a2c4724cae66384f2ff85f8a14dedb25c0f52 -->
 
 ## M01: Name every version the repository writes
 

@@ -114,11 +114,21 @@ No editing, approvals, task management, command execution, AI summaries, progres
 
 - AC-03 (FR-02): Preview the actual destination without writing
   - Constraint: A blocked destination fails in both modes.
-  - Given a destination before its first render or with an existing snapshot
+
+  #### Scenario Outline: Preview before and after publication
+
+  - Given a destination `<state>`
   - When I use `--dry-run`
   - Then it reports the same target as a real run
   - But it writes no file or directory and never advertises a generated page
   - And JSON reports `dry_run: true` and omits `url`
+
+  ##### Examples:
+
+  | state |
+  | --- |
+  | before its first render |
+  | with an existing snapshot |
 
 - AC-04 (FR-03, FR-04, FR-05): Read every available record
   - Constraint: A table, quotation, fenced Mermaid and the last paragraph of a long review remain readable.
@@ -216,18 +226,30 @@ No editing, approvals, task management, command execution, AI summaries, progres
 
   #### Scenario: Prepare and clean a fresh clone
 
-  - Given the diagnostic on a fresh clone names `faber work prepare`
-  - When I run it
+  - Given a fresh clone without a prepared workspace
+  - When I try to render a spec
+  - Then rendering is refused and the diagnostic names `faber work prepare`
+  - When I run `faber work prepare` and render the spec again
   - Then rendering succeeds
   - When I run `faber work clean`
   - Then record digests and `status` output are unchanged
 
 - AC-13 (NFR-06): Navigate with a keyboard in both languages
   - Constraint: In projects configured for `en` and `pt-BR`, navigation follows the specs setting and original record text stays in its own language.
-  - Given a viewport width of 360 or 1440 CSS pixels
+
+  #### Scenario Outline: Navigate each view by keyboard
+
+  - Given a viewport width of `<width>` CSS pixels
   - When I reach each view, open a milestone and follow a criterion with the keyboard
   - Then focus stays visible and the page has no horizontal overflow
   - And wide tables and code may scroll within their own bounds
+
+  ##### Examples:
+
+  | width |
+  | --- |
+  | 360 |
+  | 1440 |
 
 - AC-14 (FR-10): Install consistent guidance for previews
   - Constraint: The command appears in help and advertised capabilities. Existing `status`, `show` and record `check` outputs retain their contracts.
@@ -247,14 +269,24 @@ No editing, approvals, task management, command execution, AI summaries, progres
   - Then missing stages appear explicitly
 
 - AC-16 (FR-12): Navigate a long plan and return to the selection
+
+  #### Scenario Outline: Find a validation and return
+
   - Given a plan with 19 milestones, long titles, open items near the beginning and end, and separate final checks
-  - And a viewport of 360 or 1440 CSS pixels
+  - And a viewport of `<width>` CSS pixels
   - When I find M17 by title and isolate open work
   - And I reach M19 by keyboard, inspect a validation and return
   - Then the filter, selection, focus and position survive
   - And all 19 remain reachable without horizontal page scrolling
   - When I follow a link to a removed item
   - Then the missing target is identified and its section stays usable
+
+  ##### Examples:
+
+  | width |
+  | --- |
+  | 360 |
+  | 1440 |
 
 - AC-17 (FR-13): Trace both validations of AC-08
   - When I trace `AC-08` from the first example in section 2
@@ -283,13 +315,23 @@ No editing, approvals, task management, command execution, AI summaries, progres
   - Then every task and validation is marked and only some closures are marked
 
 - AC-20 (FR-16): Return from evidence and the full diagram
-  - Given a viewport of 1117 × 1279 or 1366 × 768 CSS pixels
+
+  #### Scenario Outline: Restore the plan after each round trip
+
+  - Given a viewport of `<viewport>` CSS pixels
   - When I open the first example at `M05.VAL03`
   - Then I see its mark, completion, reopening, subsequent completion and the reason at `plan.md` line 263
   - And I need neither a page scroll nor a trip through unrelated rows
   - When I open that source and return, then open the full `AC-08` diagram and return
   - Then the milestone, group, item, filter, list position and keyboard focus are restored
   - And the same checks hold for the last validation from AC-19
+
+  ##### Examples:
+
+  | viewport |
+  | --- |
+  | 1117 × 1279 |
+  | 1366 × 768 |
 
 - AC-21 (FR-16): Return to filtered work after a trace
   - Constraint: An item with no explicit links or evidence shows that absence.
@@ -301,14 +343,27 @@ No editing, approvals, task management, command execution, AI summaries, progres
   - Then the previous validation's diagram is cleared
 
 - AC-22 (FR-16): Inspect seven events without horizontal scrolling
-  - Given a viewport of 1117 × 1279 or 1366 × 768 CSS pixels
+
+  #### Scenario Outline: Inspect the complete event history
+
+  - Given a viewport of `<viewport>` CSS pixels
   - When I open `M02.TASK03` in `2026-12/14-portal-diagram-palette`
   - Then I see all seven events in order from line 139 through line 175, with readable labels and the reason for reopening at line 173
   - When I select the first and last events by keyboard and resize the detail pane
   - Then the selected event and its source remain accessible without horizontal scrolling
 
+  ##### Examples:
+
+  | viewport |
+  | --- |
+  | 1117 × 1279 |
+  | 1366 × 768 |
+
 - AC-23 (FR-13): Separate event histories from review verdicts
-  - Given a viewport of 1117 × 1279 or 1366 × 768 CSS pixels
+
+  #### Scenario Outline: Inspect both validation branches
+
+  - Given a viewport of `<viewport>` CSS pixels
   - When I trace `AC-12` in `2026-12/14-portal-diagram-palette`
   - Then the single completion of `M02.VAL03` stays distinct from the five events of `M04.VAL03`
   - And both reopenings at lines 151 and 165 lead to their own explanations
@@ -317,6 +372,13 @@ No editing, approvals, task management, command execution, AI summaries, progres
   - Then the selected event stays selected
   - When I open that event in the plan
   - Then its validation and source line are retained
+
+  ##### Examples:
+
+  | viewport |
+  | --- |
+  | 1117 × 1279 |
+  | 1366 × 768 |
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 

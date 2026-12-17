@@ -105,7 +105,21 @@ No reading of the palette by the `faber` binary: `faber check` verifies the file
   | color-mix() |
   | oklch() |
 
-  - Note: Passing the variable text directly to Mermaid works for hex, `hsl()` and named colors. It fails for `color-mix()` and `oklch()`.
+  #### Scenario Outline: Check the control without browser color conversion
+
+  - Given a sheet that sets both `--accent` and `--diagram-node-fill` using `<notation>`
+  - When a script passes the variable text directly to Mermaid
+  - Then drawing the diagram `<outcome>`
+
+  ##### Examples:
+
+  | notation      | outcome  |
+  | ------------- | -------- |
+  | hex           | succeeds |
+  | hsl()         | succeeds |
+  | a named color | succeeds |
+  | color-mix()   | fails    |
+  | oklch()       | fails    |
 
 - AC-05 (FR-05): Keep the team color in full screen
   - Given the site described in `AC-01`

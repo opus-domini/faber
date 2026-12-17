@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:8b192e083bfa18d3bd2d8859854597185231abd251f0420164a35f77ca9da2cd
-     requirements.md sha256:e515341417fe7a9c86e5bb9de3d7c4630ab0d4fd2c72ec74db638067f885c231 -->
+     requirements.md sha256:9eec663a035bdc965c3ba02d80dd1eafa02f435f621797790aa044c904522325 -->
 
 ## M01: Teach a verifiable workflow
 
