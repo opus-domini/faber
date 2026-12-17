@@ -1,4 +1,6 @@
 {
   "name": "orders",
-  "language": "en"
+  "language": "en",
+  "branch": "",
+  "detached": ""
 }

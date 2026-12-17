@@ -9,6 +9,7 @@ import (
 	"github.com/opus-domini/faber/internal/safefs"
 	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/internal/ui"
+	"github.com/opus-domini/faber/internal/workspace"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
@@ -56,7 +57,8 @@ func newUICmd(deps runtimeDeps) *cobra.Command {
 				return ui.ErrNoInterface
 			}
 			return ui.Serve(cmd.Context(), ui.Options{
-				Root: root, Name: filepath.Base(dir), Bundle: bundle, Port: port, Path: address, Out: cmd.OutOrStdout(),
+				Root: root, Name: filepath.Base(dir), GitHead: workspace.GitHead,
+				Bundle: bundle, Port: port, Path: address, Out: cmd.OutOrStdout(),
 			})
 		}}
 	cmd.Flags().IntVar(&port, "port", 3100, "Loopback port (0 picks a free port)")

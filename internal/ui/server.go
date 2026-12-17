@@ -59,12 +59,13 @@ var ErrNoInterface = errors.New("this faber was built without the interface. Ins
 // Options describe one server. Root is the project, opened confined, and Name
 // is the base name of its directory. Path is the address the printed line names.
 type Options struct {
-	Root   *os.Root
-	Name   string
-	Bundle fs.FS
-	Port   int
-	Path   string
-	Out    io.Writer
+	Root    *os.Root
+	Name    string
+	GitHead func(*os.Root) (branch, detached string)
+	Bundle  fs.FS
+	Port    int
+	Path    string
+	Out     io.Writer
 }
 
 // Serve listens on 127.0.0.1 alone, prints the address and answers until the
@@ -113,7 +114,11 @@ func Handler(o Options, port int) http.Handler {
 			answer(w, r, http.StatusInternalServerError, Failure{Error: err.Error()})
 			return
 		}
-		answer(w, r, http.StatusOK, Project{Name: o.Name, Language: lang.Template(m.Project.SpecsLang)})
+		project := Project{Name: o.Name, Language: lang.Template(m.Project.SpecsLang)}
+		if o.GitHead != nil {
+			project.Branch, project.Detached = o.GitHead(o.Root)
+		}
+		answer(w, r, http.StatusOK, project)
 	})
 	mux.HandleFunc("GET /api/specs", func(w http.ResponseWriter, r *http.Request) {
 		list, err := listSpecs(o.Root)

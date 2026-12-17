@@ -56,8 +56,11 @@ func git(dir, input string, args ...string) ([]byte, error) {
 	}
 	data, err := cmd.Output()
 	var exit *exec.ExitError
-	if errors.As(err, &exit) && exit.ExitCode() == 1 && (args[0] == "check-ignore" || args[0] == "rev-parse" || args[0] == "config") {
-		return data, nil
+	if errors.As(err, &exit) && exit.ExitCode() == 1 {
+		switch args[0] {
+		case "check-ignore", "rev-parse", "config", "symbolic-ref":
+			return data, nil
+		}
 	}
 	if err != nil {
 		// Git explains the failure on stderr. The exit status alone says nothing.
@@ -69,6 +72,30 @@ func git(dir, input string, args ...string) ([]byte, error) {
 		return nil, fmt.Errorf("cannot verify Git checkout (git %s): %w", args[0], err)
 	}
 	return data, nil
+}
+
+// GitHead names the checked out branch, even before the first commit, or
+// the short commit ID of a detached HEAD. Git is optional for the UI.
+func GitHead(root *os.Root) (branch, detached string) {
+	dir := root.Name()
+	if found, err := inCheckout(dir); err != nil || !found {
+		return "", ""
+	}
+	ref, err := git(dir, "", "symbolic-ref", "--quiet", "HEAD")
+	if err != nil {
+		return "", ""
+	}
+	if branch, ok := strings.CutPrefix(strings.TrimSpace(string(ref)), "refs/heads/"); ok {
+		return branch, ""
+	}
+	if len(ref) != 0 {
+		return "", ""
+	}
+	id, err := git(dir, "", "rev-parse", "--verify", "--quiet", "--short=8", "HEAD")
+	if err != nil {
+		return "", ""
+	}
+	return "", strings.TrimSpace(string(id))
 }
 
 // Ignored returns the root entries that Git ignores and does not track, in the
