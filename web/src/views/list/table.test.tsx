@@ -25,7 +25,8 @@ function ids() {
   );
 }
 function choose(label: string, value: string) {
-  fireEvent.change(screen.getByRole("combobox", { name: label }), { target: { value } });
+  fireEvent.click(screen.getByRole("combobox", { name: label }));
+  fireEvent.click(screen.getByRole("option", { name: value }));
 }
 function sort(label: string) {
   fireEvent.click(within(screen.getByRole("columnheader", { name: label })).getByRole("button"));
@@ -92,7 +93,7 @@ describe("the specification table", () => {
     expect(ids()).toHaveLength(25);
     fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     await screen.findByText("1–25 of 500");
-    choose("Go to page", "10");
+    choose("Go to page", "Page 10 of 20");
     await screen.findByText("226–250 of 500");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "spec 499" } });
     await waitFor(() => expect(ids()).toEqual([specs[499]!.id]));
@@ -101,13 +102,13 @@ describe("the specification table", () => {
 
   it("narrows by month, plan and review and keeps a previous approval visible while a review is pending", async () => {
     const router = await open([...listed, approved, blocked]);
-    choose("Latest review", "pending");
+    choose("Latest review", "Pending review");
     await waitFor(() => expect(ids()).toEqual([approved.id]));
     expect(screen.getByText("Approved", { selector: "td span" })).toBeDefined();
     expect(screen.getByText("Pending review", { selector: "td span" })).toBeDefined();
-    choose("Latest review", "approved");
-    choose("Plan progress", "complete");
-    choose("Spec date", "2026-12");
+    choose("Latest review", "Approved");
+    choose("Plan progress", "Complete");
+    choose("Spec date", "December 2026");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "CHAVES rotacao" } });
     await waitFor(() =>
       expect(router.state.location.search).toEqual({
@@ -118,33 +119,33 @@ describe("the specification table", () => {
       }),
     );
     expect(ids()).toEqual([approved.id]);
-    choose("Latest review", "not-approved");
+    choose("Latest review", "Not approved");
     await screen.findByText("No specifications match these filters.");
     fireEvent.click(screen.getByRole("link", { name: "Clear filters" }));
     await waitFor(() => expect(ids()).toHaveLength(5));
     expect(router.state.location.search).toEqual({});
-    choose("Latest review", "not-approved");
+    choose("Latest review", "Not approved");
     await waitFor(() => expect(ids()).toHaveLength(4));
     expect(ids()).not.toContain(approved.id);
-    choose("Spec date", "2026-11");
+    choose("Spec date", "November 2026");
     await waitFor(() => expect(ids()).toEqual([blocked.id, listed[2]!.id]));
-    choose("Latest review", "blocked");
+    choose("Latest review", "Blocked");
     await waitFor(() => expect(ids()).toEqual([blocked.id]));
   });
 
   it("distinguishes missing plans and missing reviews from zero progress or changes requested", async () => {
     await open([...listed, approved, blocked]);
-    choose("Plan progress", "not-started");
+    choose("Plan progress", "Not started");
     await waitFor(() => expect(ids()).toEqual([blocked.id]));
-    choose("Plan progress", "none");
+    choose("Plan progress", "No plan");
     await waitFor(() => expect(ids()).toEqual([listed[1]!.id, listed[2]!.id]));
-    choose("Plan progress", "in-progress");
+    choose("Plan progress", "In progress");
     await waitFor(() => expect(ids()).toEqual([listed[0]!.id]));
-    choose("Plan progress", "");
+    choose("Plan progress", "All plans");
     await waitFor(() => expect(ids()).toHaveLength(5));
-    choose("Latest review", "changes");
+    choose("Latest review", "Changes requested");
     await waitFor(() => expect(ids()).toEqual([listed[0]!.id]));
-    choose("Latest review", "unreviewed");
+    choose("Latest review", "Not reviewed");
     await waitFor(() => expect(ids()).toEqual([listed[1]!.id, listed[2]!.id]));
   });
 
@@ -180,7 +181,7 @@ describe("the specification table", () => {
 
   it("restores the table after browser navigation and changes order from the compact controls", async () => {
     const router = await open(specs, "/?page=3&dir=asc");
-    choose("Sort by", "title");
+    choose("Sort by", "Title");
     await waitFor(() => expect(ids()[0]).toBe(specs[0]!.id));
     fireEvent.click(screen.getByRole("button", { name: "Descending" }));
     await waitFor(() => expect(ids()[0]).toBe(specs[499]!.id));

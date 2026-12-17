@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import { Icon, type IconName } from "../../components/icons";
+import { Icon } from "../../components/icons";
+import { Select } from "../../components/select";
 import { useLabels, type Labels } from "../../i18n/labels";
 import { listSearch, specColumns, type ListSearch, type SpecColumn } from "../../navigation/search";
 
@@ -11,44 +11,6 @@ export const columnLabels = {
   progress: "planProgress",
   review: "latestReview",
 } as const satisfies Record<SpecColumn, keyof Labels>;
-
-function Filter({
-  field,
-  icon,
-  label,
-  value,
-  onChange,
-  children,
-}: {
-  field: "month" | "plan" | "review" | "sort";
-  icon?: IconName;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  children: ReactNode;
-}) {
-  return (
-    <label className="relative flex min-w-0 items-center text-sm">
-      {icon && (
-        <span className="pointer-events-none absolute left-3 hidden text-muted trio:flex">
-          <Icon name={icon} />
-        </span>
-      )}
-      <select
-        id={`filter-${field}`}
-        aria-label={label}
-        className={`min-h-target w-full min-w-0 cursor-pointer appearance-none truncate rounded-control border pr-8 pl-3 font-medium hover:bg-hover desk:field-sizing-content desk:w-auto ${icon ? "trio:pl-9" : ""} ${value && icon ? "border-accent bg-selected text-accent" : "border-line bg-panel"}`}
-        value={value}
-        onChange={(e) => onChange(e.currentTarget.value)}
-      >
-        {children}
-      </select>
-      <span className="pointer-events-none absolute right-2.5 text-muted">
-        <Icon name="chevron-down" />
-      </span>
-    </label>
-  );
-}
 
 export function Filters({
   search,
@@ -92,61 +54,63 @@ export function Filters({
           className="min-h-target w-full rounded-control border border-line bg-panel pr-3 pl-10 text-sm placeholder:text-muted"
         />
       </label>
-      <Filter
-        field="month"
+      <Select
+        id="filter-month"
         icon="calendar"
         label={l.specDate}
         value={search.month ?? ""}
+        highlighted={!!search.month}
         onChange={(value) => change("month", value)}
-      >
-        <option value="">{l.allMonths}</option>
-        {months.map((month) => (
-          <option key={month} value={month} data-written="">
-            {monthFormat.format(new Date(month + "-01"))}
-          </option>
-        ))}
-      </Filter>
-      <Filter
-        field="plan"
+        options={[
+          { value: "", label: l.allMonths },
+          ...months.map((month) => ({
+            value: month,
+            label: monthFormat.format(new Date(month + "-01")),
+            written: true,
+          })),
+        ]}
+      />
+      <Select
+        id="filter-plan"
         icon="list-checks"
         label={l.planProgress}
         value={search.plan ?? ""}
+        highlighted={!!search.plan}
         onChange={(value) => change("plan", value)}
-      >
-        <option value="">{l.allProgress}</option>
-        <option value="none">{l.planMissing}</option>
-        <option value="not-started">{l.planUnstarted}</option>
-        <option value="in-progress">{l.planStarted}</option>
-        <option value="complete">{l.planComplete}</option>
-      </Filter>
-      <Filter
-        field="review"
+        options={[
+          { value: "", label: l.allProgress },
+          { value: "none", label: l.planMissing },
+          { value: "not-started", label: l.planUnstarted },
+          { value: "in-progress", label: l.planStarted },
+          { value: "complete", label: l.planComplete },
+        ]}
+      />
+      <Select
+        id="filter-review"
         icon="clipboard-check"
         label={l.latestReview}
         value={search.review ?? ""}
+        highlighted={!!search.review}
         onChange={(value) => change("review", value)}
-      >
-        <option value="">{l.allReviews}</option>
-        <option value="approved">{l.reviewApproved}</option>
-        <option value="not-approved">{l.reviewNotApproved}</option>
-        <option value="changes">{l.reviewChanges}</option>
-        <option value="blocked">{l.reviewBlocked}</option>
-        <option value="pending">{l.reviewWaiting}</option>
-        <option value="unreviewed">{l.reviewMissing}</option>
-      </Filter>
+        options={[
+          { value: "", label: l.allReviews },
+          { value: "approved", label: l.reviewApproved },
+          { value: "not-approved", label: l.reviewNotApproved },
+          { value: "changes", label: l.reviewChanges },
+          { value: "blocked", label: l.reviewBlocked },
+          { value: "pending", label: l.reviewWaiting },
+          { value: "unreviewed", label: l.reviewMissing },
+        ]}
+      />
       <div className="flex min-w-0 gap-1 desk:hidden">
-        <Filter
-          field="sort"
+        <Select
+          id="filter-sort"
+          className="flex-1"
           label={l.sortSpecs}
           value={sort}
           onChange={(value) => change("sort", value)}
-        >
-          {specColumns.map((column) => (
-            <option key={column} value={column}>
-              {l[columnLabels[column]]}
-            </option>
-          ))}
-        </Filter>
+          options={specColumns.map((column) => ({ value: column, label: l[columnLabels[column]] }))}
+        />
         <button
           className="flex size-target shrink-0 items-center justify-center rounded-control border border-line bg-panel text-accent"
           aria-label={direction === "asc" ? l.descending : l.ascending}

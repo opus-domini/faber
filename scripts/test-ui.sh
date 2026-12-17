@@ -208,6 +208,36 @@ filter() {
 	check 'document.querySelector("input[type=search]").value === "Busy Ord"' 'The brand leads back with the filter as it was'
 }
 
+choose_option() {
+	browser click "$1" >/dev/null
+	browser click "$1-options [role=option][data-value=\"$2\"]" >/dev/null
+}
+
+select_controls() {
+	browser set viewport 360 640 >/dev/null
+	open_page "$orders/"
+	browser click '#filter-sort' >/dev/null
+	check 'document.querySelector("#filter-sort-options").matches(":popover-open")' 'The order menu opens'
+	browser set viewport 1260 800 >/dev/null
+	until_true '!document.querySelector(":popover-open")' 'The menu closes with its mobile trigger'
+	browser click '#filter-review' >/dev/null
+	browser press End >/dev/null
+	check 'document.querySelector("#filter-review").value === ""' 'Browsing leaves the selected review unchanged'
+	browser press Escape >/dev/null
+	check '!document.querySelector(":popover-open") && document.activeElement.id === "filter-review"' 'Escape cancels and keeps focus on the trigger'
+	browser click '#filter-review' >/dev/null
+	browser click '#filter-review' >/dev/null
+	check '!document.querySelector(":popover-open")' 'Pressing the trigger twice closes the menu'
+	browser click '#filter-review' >/dev/null
+	browser click '#search-specs' >/dev/null
+	check '!document.querySelector(":popover-open") && document.activeElement.id === "search-specs"' 'An outside click closes the menu and moves focus'
+	browser click '#page-size' >/dev/null
+	check '(r => r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && r.left >= 0)(document.querySelector("#page-size-options").getBoundingClientRect())' 'The footer menu fits in the viewport'
+	browser press End >/dev/null
+	browser press Enter >/dev/null
+	until_true 'new URLSearchParams(location.search).get("size") === "50"' 'Enter accepts the highlighted page size'
+}
+
 # Sort and filter the whole catalog. Its technical fields stay available
 # without making the revision a permanent, unlabeled column.
 spec_table() {
@@ -216,7 +246,7 @@ spec_table() {
 	check 'document.querySelector("table th[aria-sort=descending] button")?.id === "sort-date"' 'Date starts with newest first'
 	browser click '#sort-date' >/dev/null
 	until_true 'document.querySelector("tbody [data-spec]")?.dataset.spec === "2026-11/03-legacy-notes"' 'Date toggles to oldest first'
-	browser select '#filter-review' changes >/dev/null
+	choose_option '#filter-review' changes
 	until_true 'document.querySelectorAll("[data-spec]").length > 0 && [...document.querySelectorAll("[data-spec]")].every(row => row.querySelector("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED")' 'Every remaining row has changes requested'
 	browser fill '#search-specs' 'busy orders' >/dev/null
 	until_true 'document.querySelectorAll("[data-spec]").length === 1' 'The title search combines with the verdict filter'
@@ -229,7 +259,7 @@ spec_table() {
 	browser click 'header a[href^="/"]' >/dev/null
 	until_true 'location.pathname === "/" && document.querySelector("#filter-review")?.value === "changes" && document.querySelector("th[aria-sort=ascending] button")?.id === "sort-date" && document.querySelectorAll("[data-spec]").length === 1' 'The brand returns to the search, review filter and order'
 	browser set viewport 360 740 >/dev/null
-	browser select '#filter-sort' title >/dev/null
+	choose_option '#filter-sort' title
 	until_true 'new URLSearchParams(location.search).get("sort") === "title" && document.documentElement.scrollWidth <= innerWidth' 'A phone can change the order without scrolling sideways'
 }
 
@@ -1534,6 +1564,7 @@ run served
 run list
 run filter
 run spec_table
+run select_controls
 run empty_project
 run theme
 run start
