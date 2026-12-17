@@ -48,6 +48,7 @@
 import type { ReactNode } from "react";
 
 const shapes = {
+  check: <path d="m5 12 4 4L19 6" />,
   search: (
     <>
       <circle cx="10.5" cy="10.5" r="7" />

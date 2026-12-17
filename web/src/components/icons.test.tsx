@@ -5,6 +5,7 @@ import { Icon, type IconName } from "./icons";
 afterEach(cleanup);
 
 const names: IconName[] = [
+  "check",
   "circle-check",
   "rotate-ccw",
   "clock",

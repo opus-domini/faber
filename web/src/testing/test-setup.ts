@@ -12,6 +12,12 @@ window.ResizeObserver = class {
   disconnect() {}
 };
 
+// React mounts a select menu only when open. jsdom has no top layer
+// to move it to. The browser suite exercises positioning and dismissal.
+HTMLElement.prototype.showPopover = function () {
+  this.style.display = "block";
+};
+
 // jsdom has the element of a dialog without its methods: these open and close
 // it as the attribute the browser sets.
 HTMLDialogElement.prototype.showModal = function () {
