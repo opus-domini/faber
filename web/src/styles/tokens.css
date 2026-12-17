@@ -15,6 +15,7 @@
   --color-red-ground: light-dark(#fbe7e4, #3f1d1a);
   --color-grey-ink: light-dark(#40536b, #b3c2d6);
   --color-grey-ground: light-dark(#e9eef5, #1c2a3e);
+  --color-violet-ink: light-dark(#65419d, #c8b5ff);
   --color-blue-ink: light-dark(#0a5cad, #8cc4ff);
   --color-blue-ground: light-dark(#e3effc, #1b3a5c);
 
@@ -63,6 +64,7 @@
 
 /* Components use roles. Only the palette above decides their colors. */
 @theme inline {
+  --color-context: var(--color-violet-ink);
   --color-accent: var(--color-blue-ink);
   --color-focus: var(--color-blue-ink);
   --color-selected: var(--color-blue-ground);

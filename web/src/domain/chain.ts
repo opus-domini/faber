@@ -1,4 +1,4 @@
-import type { Evaluation, Event, Item, Passage, Result, Spec } from "../api.gen";
+import type { Evaluation, Event, Item, Criterion, Result, Spec } from "../api.gen";
 import { entriesOf, latestResult } from "./checklist";
 
 // The chain of a criterion is what the Trace shows in four steps: the
@@ -21,7 +21,7 @@ export interface Judgement {
 }
 
 export interface Chain {
-  criterion: Passage | undefined;
+  criterion: Criterion | undefined;
   checks: Check[];
   // entries and reopenings count each entry once, even when it names two
   // items of the chain.
@@ -58,7 +58,7 @@ export function passes(spec: Spec, id: string): boolean {
 
 // criteriaShown are the criteria the filter keeps, in the order the
 // requirements declare them.
-export function criteriaShown(spec: Spec, filter: "failing" | undefined): Passage[] {
+export function criteriaShown(spec: Spec, filter: "failing" | undefined): Criterion[] {
   const criteria = spec.records.requirements.criteria;
   return filter === "failing" ? criteria.filter((c) => !passes(spec, c.id)) : criteria;
 }

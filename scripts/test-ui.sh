@@ -577,6 +577,33 @@ reading_sections() {
 	until_true "document.querySelector('#outline-desk-${sub}[data-chosen]') !== null" 'The outline tracks the source too'
 }
 
+# An example fills only the current scenario. Its line remains addressable in
+# Read, and the result in Trace still belongs to the whole criterion.
+structured_criteria() {
+	local size line
+	line="$(line_of "$long_dir/requirements.md" '  | CI runner')"
+	for size in "1366 768" "360 640"; do
+		# shellcheck disable=SC2086
+		browser set viewport $size >/dev/null
+		open_page "$orders$long/read/requirements?line=$line"
+		until_true 'document.querySelector("[data-examples] tr[data-chosen]")?.textContent.includes("CI runner")' 'The link selects the example row'
+		browser focus '[data-examples] tr[data-chosen] button' >/dev/null
+		browser press Enter >/dev/null
+		until_true 'document.querySelector("[data-acceptance=AC-04] [data-phase=When]").textContent.includes("CI runner")' 'The keyboard fills the action from an example'
+		check 'document.documentElement.scrollWidth === innerWidth' 'Examples keep to the reading column'
+		browser click '#read-source' >/dev/null
+		until_true "document.querySelector('[data-source-of] [data-chosen]')?.dataset.line === '$line'" 'Source keeps the selected example line'
+		browser click '#read-rendered' >/dev/null
+		until_true 'document.querySelector("[data-acceptance=AC-04] [data-phase=When]")?.textContent.includes("<machine>")' 'A fresh reading shows the original parameter'
+		browser click '#read-trace-AC-04' >/dev/null
+		until_true 'document.querySelector("[data-chain=AC-04] [data-examples]") !== null' 'Trace opens on the same criterion'
+		browser click '[data-examples] tbody tr:first-child button' >/dev/null
+		until_true 'document.querySelector("[data-chain=AC-04] [data-phase=When]").textContent.includes("lab laptop")' 'Trace fills the first row'
+		browser click '[data-examples] > div:first-child button' >/dev/null
+		check 'document.querySelector("[data-chain=AC-04] [data-phase=When]").textContent.includes("<machine>") && document.querySelectorAll("[data-judgement]").length === 2 && document.documentElement.scrollWidth === innerWidth' 'The template returns without changing the two recorded results'
+	done
+}
+
 # The prose and tables share both edges, even on a wide desktop.
 reading_column() {
 	local width
@@ -1358,7 +1385,7 @@ review_groups() {
 	until_true 'document.querySelector("#review-evaluation").textContent === "Evaluation 4 of 5"' 'The fourth evaluation is shown'
 	heights_by review-open 5
 	heights_by review-resolved 14
-	check "(rows => rows.length === 1 && rows[0].dataset.criterionResult === 'AC-13' && rows[0].querySelector('[data-token=FAIL]').textContent === 'Failed' && (t => t.textContent === $(printf '%s' "$failing" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))') && t.scrollWidth <= t.clientWidth && t.scrollHeight > 0)(rows[0].querySelector('[data-written]')))([...document.querySelectorAll('[data-not-passing] [data-criterion-result]')])" 'AC-13 is listed with its explanation whole'
+	check "(rows => rows.length === 1 && rows[0].dataset.criterionResult === 'AC-13' && rows[0].querySelector('[data-token=FAIL]').textContent === 'Failed' && (t => t.textContent === $(printf '%s' "$failing" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))') && t.scrollWidth <= t.clientWidth && t.scrollHeight > 0)(rows[0].querySelector('[data-review-proof]')))([...document.querySelectorAll('[data-not-passing] [data-criterion-result]')])" 'AC-13 is listed with its explanation whole'
 	check 'document.querySelector("#review-passes").textContent === "Show 22 passing criteria" && document.querySelector("[data-passes]") === null' 'The 22 passes stand behind their count'
 	browser click '#review-passes' >/dev/null
 	until_true 'document.querySelectorAll("[data-passes] [data-criterion-result]").length === 22' 'The passes open on request'
@@ -1784,6 +1811,7 @@ run standing
 run addresses
 run read_record
 run reading_column
+run structured_criteria
 run record_links
 run reading_sections
 run diagrams

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from "react";
+import { useCriterionTargets } from "./record-criteria";
 import type { RecordKind } from "../../domain/facts";
 import { isPlainClick, useNavigation } from "../../navigation/place";
 
@@ -52,10 +53,10 @@ export function useRecordPosition(
 ) {
   const { revealLater } = useNavigation();
   const switchedAt = useRef<number | undefined>(undefined);
-  const body = useRef<HTMLDivElement>(null);
+  const { body, bindBody, targets } = useCriterionTargets(source ? "" : html);
   useEffect(() => {
     const root = body.current;
-    if (!root) {
+    if (!root || (!source && root.querySelector("li[data-criterion]") && !targets)) {
       return;
     }
     for (const chosen of root.querySelectorAll("[data-chosen]")) {
@@ -84,7 +85,7 @@ export function useRecordPosition(
         ? table
         : target;
     }, "start");
-  }, [line, source, kind, html, revealLater]);
+  }, [body, line, source, kind, html, targets, revealLater]);
 
   const switchMode = (event: MouseEvent<HTMLAnchorElement>, toSource: boolean) => {
     switchedAt.current =
@@ -92,5 +93,5 @@ export function useRecordPosition(
         ? topLine(body.current)
         : undefined;
   };
-  return { body, switchMode };
+  return { body, bindBody, switchMode, targets };
 }

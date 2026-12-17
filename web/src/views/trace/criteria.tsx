@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import type { Passage } from "../../api.gen";
+import type { Criterion } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { rowText, selectableRow } from "../../components/layout";
@@ -21,7 +21,7 @@ export function Criteria({
   implicit,
 }: {
   chosen: Chosen;
-  current: Passage | undefined;
+  current: Criterion | undefined;
   implicit: boolean;
 }) {
   const l = useLabels();

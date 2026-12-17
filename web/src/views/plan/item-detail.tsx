@@ -1,6 +1,6 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import type { Event, Item, Spec } from "../../api.gen";
-import { ClampToggle, useClamp } from "../../components/clamp";
+import { CriterionDetails } from "../../spec/criterion";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { Heading, Panel } from "../../components/panel";
@@ -135,7 +135,6 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
   const l = useLabels();
   const passage = spec.records.requirements.criteria.find((criterion) => criterion.id === id);
   const result = latestResult(spec, id);
-  const clamp = useClamp<HTMLParagraphElement>();
   return (
     <div
       className="space-y-1.5 rounded-control border border-line bg-sunk px-3 py-2.5"
@@ -168,18 +167,11 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
         </p>
       )}
       {passage ? (
-        <>
-          <p className={`text-sm break-words ${clamp.className}`} data-written="" ref={clamp.ref}>
-            <Inline text={passage.text} />
-          </p>
-        </>
+        <CriterionDetails key={passage.id} criterion={passage} />
       ) : (
         <p className="text-sm text-muted">{l.notDeclared}</p>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        {passage && clamp.offered && (
-          <ClampToggle clamp={clamp} less={l.showLess} more={l.showWholeCriterion} />
-        )}
         <Link
           to="/specs/$month/$day/trace"
           params={params}

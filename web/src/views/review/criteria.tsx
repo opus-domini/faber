@@ -5,7 +5,8 @@ import { Icon } from "../../components/icons";
 import { Heading } from "../../components/panel";
 import { resultsOf } from "../../domain/verdicts";
 import { count, useLabels } from "../../i18n/labels";
-import type { SpecParams } from "../../spec/context";
+import { useSpec, type SpecParams } from "../../spec/context";
+import { CriterionDetails } from "../../spec/criterion";
 import { LineLink } from "../../spec/line-link";
 import { CriterionChip, Status } from "../../spec/marks";
 import { useNavigation } from "../../navigation/place";
@@ -86,6 +87,8 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
 
 // ResultRow is the result an evaluation gave a criterion, whole.
 function ResultRow({ params, result }: { params: SpecParams; result: Result }) {
+  const { data } = useSpec();
+  const criterion = data.records.requirements.criteria.find((c) => c.id === result.id);
   return (
     <li
       className={`flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line px-3 py-2 last:border-b-0 desk:items-baseline ${subgridRow}`}
@@ -99,14 +102,17 @@ function ResultRow({ params, result }: { params: SpecParams; result: Result }) {
           <Status token={result.status} />
         </span>
       </span>
-      <span className="min-w-0 flex-1 basis-60 text-sm break-words" data-written="">
-        <Proof
-          origin={`result-${result.line}`}
-          text={result.text}
-          sources={result.sources}
-          params={params}
-        />
-      </span>
+      <div className="min-w-0 flex-1 basis-60 text-sm break-words">
+        {criterion && <CriterionDetails criterion={criterion} />}
+        <div data-written="" data-review-proof="">
+          <Proof
+            origin={`result-${result.line}`}
+            text={result.text}
+            sources={result.sources}
+            params={params}
+          />
+        </div>
+      </div>
       <LineLink
         id={`proof-result-${result.line}-source`}
         params={params}

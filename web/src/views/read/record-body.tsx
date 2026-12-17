@@ -7,6 +7,7 @@ import { fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { RecordState } from "../../spec/marks";
 import { RecordContent } from "../../spec/record-content";
+import { RecordCriteria } from "./record-criteria";
 import { useRecordLinks } from "./use-record-links";
 import type { useRecordPosition } from "./use-record-position";
 
@@ -23,7 +24,7 @@ export function RecordBody({
   kind,
   line,
   source,
-  position: { body, switchMode },
+  position: { body, bindBody, switchMode, targets },
 }: {
   document: Document;
   kind: RecordKind;
@@ -115,7 +116,7 @@ export function RecordBody({
               </ul>
             </div>
           )}
-          <div ref={body} className="record-inset @container py-4">
+          <div ref={bindBody} className="record-inset @container py-4">
             {source ? (
               <pre className="source" data-written="" data-source-of={kind}>
                 {sourceLines(document.source).map((text, i) => (
@@ -125,7 +126,10 @@ export function RecordBody({
                 ))}
               </pre>
             ) : (
-              <RecordContent content={document} data-written="" data-rendered-of={kind} />
+              <>
+                <RecordContent content={document} data-written="" data-rendered-of={kind} />
+                {targets && <RecordCriteria document={document} targets={targets} />}
+              </>
             )}
           </div>
           {line !== undefined && (
