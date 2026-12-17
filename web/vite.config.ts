@@ -38,6 +38,27 @@ function iconNotices(): Plugin {
   };
 }
 
+// Store the script compressed in the binary. Keep its public name and hash
+// based on the JavaScript the browser reads.
+function compressScripts(): Plugin {
+  return {
+    name: "faber:compress-scripts",
+    apply: "build",
+    generateBundle: {
+      order: "post",
+      async handler(_, bundle) {
+        for (const [name, chunk] of Object.entries(bundle)) {
+          if (chunk.type !== "chunk") continue;
+          const stream = new Blob([chunk.code]).stream().pipeThrough(new CompressionStream("gzip"));
+          const source = await new Response(stream).bytes();
+          this.emitFile({ type: "asset", fileName: name + ".gz", source });
+          delete bundle[name];
+        }
+      },
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     // Every view is in the one script the first page loads: a view opened
@@ -46,6 +67,7 @@ export default defineConfig({
     tailwindcss(),
     react(),
     iconNotices(),
+    compressScripts(),
   ],
   build: {
     // The binary embeds this directory. Vite empties it alone, and the

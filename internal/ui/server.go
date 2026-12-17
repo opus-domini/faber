@@ -4,6 +4,7 @@ package ui
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"embed"
 	"encoding/json"
@@ -278,7 +279,7 @@ func serveBundle(bundle fs.FS) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
 		if name != "" && name != "index.html" {
-			data, err := fs.ReadFile(bundle, name)
+			data, err := readAsset(w, r, bundle, name)
 			if err == nil {
 				cache := "no-cache"
 				if strings.HasPrefix(name, "assets/") {
@@ -299,6 +300,31 @@ func serveBundle(bundle fs.FS) http.Handler {
 		}
 		file(w, r, "index.html", page, "no-cache")
 	})
+}
+
+// The build stores hashed scripts compressed. Browsers normally accept gzip
+// directly. Keep byte ranges and the public script URL usable without it too.
+func readAsset(w http.ResponseWriter, r *http.Request, bundle fs.FS, name string) ([]byte, error) {
+	if !strings.HasPrefix(name, "assets/") || path.Ext(name) != ".js" {
+		return fs.ReadFile(bundle, name)
+	}
+	data, err := fs.ReadFile(bundle, name+".gz")
+	if err != nil {
+		return nil, err
+	}
+	w.Header().Set("Vary", "Accept-Encoding")
+	for encoding := range strings.SplitSeq(r.Header.Get("Accept-Encoding"), ",") {
+		if strings.EqualFold(strings.TrimSpace(encoding), "gzip") {
+			w.Header().Set("Content-Encoding", "gzip")
+			return data, nil
+		}
+	}
+	reader, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return nil, err
+	}
+	script, err := io.ReadAll(reader)
+	return script, errors.Join(err, reader.Close())
 }
 
 func file(w http.ResponseWriter, r *http.Request, name string, data []byte, cache string) {
