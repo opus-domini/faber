@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-12
 
+> [ADR 0013](0013-separate-execution-record.md) adds the execution record and moves progress and evidence out of the plan.
+
 ## 1. Context
 
 A team changes agents between sessions. Earlier specs may contain only research, a free-form plan or several evaluations on one day. Duplicating file recipes across skills makes recovery depend on how each agent interprets them.

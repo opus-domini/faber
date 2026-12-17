@@ -7,7 +7,7 @@ flowchart LR
   accTitle: The eight skills, in working order
   accDescr: Five core skills run in order, which is requirements, plan, implement, review and docs. Three optional skills support them. Research comes before the requirements. Challenge can inform a plan. Preview can show a proposal or read existing records at any stage.
   C("faber-challenge"):::open -.-> P
-  S("<b>faber-requirements</b>"):::action --> P("<b>faber-plan</b>"):::action --> I("<b>faber-implement</b>"):::action --> R("<b>faber-review</b>"):::action --> D("<b>faber-docs</b>"):::action
+  S("<b>faber-requirements</b>"):::action --> P("<b>faber-plan</b>"):::action --> I("<b>faber-execution</b>"):::action --> R("<b>faber-review</b>"):::action --> D("<b>faber-docs</b>"):::action
   Q("faber-research"):::open -.-> S
   V("faber-preview"):::open -.-> P
   V -.-> I
@@ -23,7 +23,7 @@ flowchart LR
 | `faber-requirements` | Agree on the problem, the scope and testable acceptance criteria. | `requirements.md` |
 | `faber-research` | Compare external references with the current code before deciding. | `research.md` |
 | `faber-plan` | Turn approved requirements into milestones, each with the check that proves it. | `plan.md` |
-| `faber-implement` | Build one milestone at a time and record the evidence. | Code, tests and `plan.md` |
+| `faber-execution` | Build one milestone at a time and record the evidence. | Code, tests and `execution.md` |
 | `faber-review` | Have the diff audited independently and get a verdict. | `review.md` |
 | `faber-docs` | Bring documentation and decision records in line with what was built. | `docs/` and `README.md` |
 | `faber-preview` | Read existing work in the interface of `faber ui`, or compare proposed designs. Optional. | Disposable HTML mockups |
@@ -46,7 +46,7 @@ flowchart LR
 | `faber-requirements` | `requirements.md` | Code, `docs/`, the plan |
 | `faber-research` | `research.md`, references in `.work/refs/` | Code, `docs/` |
 | `faber-plan` | `plan.md` | Code, `docs/`, branches and commits |
-| `faber-implement` | Code, tests, `plan.md` checkboxes and evidence | Anything outside the approved plan |
+| `faber-execution` | Code, tests, `execution.md` checkboxes and evidence | Anything outside the approved plan |
 | `faber-review` | `review.md` | Everything else, including the diff under review |
 | `faber-docs` | `docs/`, ADRs, `README.md` | Product code and tests |
 | `faber-preview` | `.work/tmp/previews/` | Code, `specs/`, `docs/` |
@@ -85,7 +85,7 @@ What a skill writes follows your project. No skill opens `.faber.json` to find o
 
 | What the skill writes | Language |
 |---|---|
-| `requirements.md`, `research.md`, `plan.md`, `review.md` | The one the draft names in its header line |
+| `requirements.md`, `research.md`, `plan.md`, `execution.md`, `review.md` | The configured language of the spec |
 | A page or a decision that already exists | The one it is written in |
 | A new page under `docs/` or a new ADR | The `docs-lang` that [`faber config show`](cli.md#faber-config) prints |
 
@@ -99,7 +99,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 |---|---|
 | Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
 | Build a record's path | `faber spec new` and `faber <record> new` create the file and print the spec ID. |
-| Edit a checkbox of a recognized plan | [`faber plan record`](cli.md#faber-plan-record) changes it and appends the evidence. |
+| Mark an item in a recognized execution | [`faber execution record`](cli.md#faber-execution-record) updates progress and adds an event under the same milestone. |
 | Compute milestone counts or trace a criterion to its evidence | [`faber ui`](cli.md#faber-ui) shows them from the same inspection as `faber status`. |
 | Decide whether `.work/` is safe | The `work-gitignored` rule of `faber check` does, and `faber preview check` refuses when it fails. |
 | Repeat how a command works | `faber <command> --help` is the reference. |

@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 
+> [ADR 0013](0013-separate-execution-record.md) adds the execution record and moves progress and evidence out of the plan.
+
 ## 1. Context
 
 “Spec” named three things: the `specs/` directory, the file `spec.md` and the command `faber spec`. The unit of work had a fourth name, “initiative”, that nobody says aloud. People say they will write a spec for a screen. The skill `faber-specify` wrote `spec.md` through `faber spec new`, so a newcomer could not tell whether it created the unit or one file inside it.

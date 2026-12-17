@@ -104,20 +104,7 @@ Faber finds a record by its file name and by the marker on its first line. A rel
 
 `faber check` and `faber update` stay green through all of this, because neither one reads a record.
 
-| Since | Earlier record | Now |
-|---|---|---|
-| 0.2.0 | `spec.md`, starting with `<!-- faber:spec v1 -->` | `requirements.md`, starting with `<!-- faber:requirements v1 -->` |
-
-Rename the file, change its first line and check the result. Do it before you run `faber spec new` or `faber requirements new` for that spec: either one writes an empty draft where the renamed file belongs.
-
-```bash
-git mv specs/2026-12/13-expire-stale-reservations/spec.md \
-       specs/2026-12/13-expire-stale-reservations/requirements.md
-# first line: <!-- faber:requirements v1 -->
-faber status expire-stale-reservations
-```
-
-The plan and the review return to the state they had. The rest of the text can stay as written, including the old path those two cite in their header, which Faber never follows. If you carry the new word through the text as well, change names only and add a dated note to the header of each record, so that nobody reads a later name as what was typed that day. A record without a marker was never interpreted, and renaming it changes only what `faber status` lists.
+The current [record formats](../reference/cli.md#record-states) require a structural conversion. A marker change alone cannot recover the links between requirements, planned items, execution events and review rounds. `faber update` only refreshes managed files. It never converts the history of a project. Check the converted records individually and compare the IDs, marks, evidence, verdicts and open findings against the originals.
 
 ## Hand an earlier portal to Faber
 

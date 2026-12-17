@@ -28,7 +28,7 @@ An agent can write the code in minutes. What usually goes missing is everything 
 | What goes missing | What Faber keeps in the repository |
 |---|---|
 | **The decision.** Who chose this rule, and what exactly was agreed? | `requirements.md`: requirements and acceptance criteria that a person approves before any plan. |
-| **The evidence.** Was it tested, and on which revision? | `plan.md`: a checkbox is ticked only together with the command that ran and its result. |
+| **The evidence.** Was it tested, and on which revision? | `execution.md`: a checkbox is ticked only together with the command that ran and its result. |
 | **The second opinion.** Who tried to break it? | `review.md`: an independent audit whose findings and verdicts are never rewritten. |
 | **The current truth.** What should a reader rely on today? | `docs/` and decision records, updated when the change is accepted. |
 
@@ -55,7 +55,7 @@ flowchart TB
   end
   subgraph DELIVER["2 · Deliver"]
     direction LR
-    I("<b>Implement</b><br/>Record evidence"):::action --> V("<b>review.md</b><br/>Independent audit"):::entry --> D("<b>docs/</b><br/>What is true now"):::core
+    I("<b>execution.md</b><br/>Record evidence"):::action --> V("<b>review.md</b><br/>Independent audit"):::entry --> D("<b>docs/</b><br/>What is true now"):::core
     V -. Findings .-> I
   end
   DECIDE --> DELIVER
@@ -70,7 +70,7 @@ flowchart TB
 | Part | Role |
 |---|---|
 | **Skills** | Eight Markdown instruction files in `.agents/skills/`. They tell an agent how to do each step and where to stop for a human decision. |
-| **Specs** | A spec is one directory per change, `specs/YYYY-MM/DD-slug/`. It holds `requirements.md`, `plan.md`, `review.md` and an optional `research.md`. |
+| **Specs** | A spec is one directory per change, `specs/YYYY-MM/DD-slug/`. It holds `requirements.md`, `plan.md`, `execution.md`, `review.md` and an optional `research.md`. |
 | **CLI** | `faber` creates the spec and its records, checks their structure, guards every edit to evidence and reports what is still open. |
 
 The steps scale with the change. A typo takes the [fast track](https://opus-domini.github.io/faber/#/workflow/lifecycle?id=proportionality-tracks) and skips the records.
@@ -106,11 +106,11 @@ $ faber spec new expire-stale-reservations --compact
 $ faber requirements check expire-stale-reservations
 Faber requirements check · 2026-12/13-expire-stale-reservations
   requirements.md  partial  sha256:f69fc9c8…
-    L7   incomplete  Complete the empty section
-    L11  incomplete  Complete FR-01
-    L13  incomplete  Complete NFR-01
-    L17  incomplete  Complete AC-01
-    L19  incomplete  Complete the final section
+    L8   incomplete  Complete the empty section
+    L12  incomplete  Complete FR-01
+    L14  incomplete  Complete NFR-01
+    L18  incomplete  Complete AC-01
+    L20  incomplete  Complete the final section
 ```
 
 Fill it in by hand, or hand the step to your agent:
@@ -123,13 +123,14 @@ Days later, a different agent in a fresh session asks where the work stands. It 
 $ faber status expire-stale-reservations
 Faber status · 2026-12/13-expire-stale-reservations
   research.md      absent
-  requirements.md  recognized  sha256:db7c9433…
-  plan.md          recognized  sha256:f2d59a9b…
-    L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L33  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L37  [ ]               Verify both criteria on the integrated revision.
-    L38  [ ]               Check published guidance against the observed cutoff.
+  requirements.md  recognized  sha256:13c36012…
+  plan.md          recognized  sha256:7eb5a8da…
+    L32  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L37  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L41  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L47  [ ]  FINAL01      Verify both criteria on the integrated revision.
+    L48  [ ]  FINAL02      Check published guidance against the observed cutoff.
+  execution.md     recognized  sha256:cc29ebbc…
   review.md        absent
 ```
 
@@ -146,7 +147,7 @@ The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart)
 | `faber-requirements` | Turn a request into scope and testable acceptance criteria. | `requirements.md` |
 | `faber-research` | Compare options and external references before choosing. | `research.md` |
 | `faber-plan` | Break approved requirements into milestones, with a check for every criterion. | `plan.md` |
-| `faber-implement` | Build one milestone at a time and record what was verified. | Code, tests, `plan.md` |
+| `faber-execution` | Build one milestone at a time and record what was verified. | Code, tests, `execution.md` |
 | `faber-review` | Audit the diff against the requirements and the plan, looking for what would break. | `review.md` |
 | `faber-docs` | Bring the living documentation and decision records up to date. | `docs/` |
 | `faber-preview` | Read a spec in the interface of `faber ui`, or compare proposed designs in a separate mockup. Optional. | `.work/tmp/previews/` |

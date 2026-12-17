@@ -64,9 +64,9 @@ Canonical skills live in `.agents/skills/`:
 
 1. `faber-requirements`: discovery and requirements (`specs/.../requirements.md`, full or 4-section compact format), read-only.
 2. `faber-research`: comparative analysis of external references in `.work/refs/` (`specs/.../research.md`), read-only.
-3. `faber-plan`: technical design and milestone plan (`specs/.../plan.md`), read-only.
-4. `faber-implement`: incremental milestone execution on a feature branch with verified evidence, post-review `fix(review):` remediation, and local commits only with explicit user authorization.
-5. `faber-review`: independent adversarial audit of the diff against requirements, plan, architecture and test quality (writes only `specs/.../review.md`, supporting `## Re-evaluation`).
+3. `faber-plan`: technical design and milestone declarations grouped into tasks, validations and closure criteria (`specs/.../plan.md`), read-only.
+4. `faber-execution`: incremental milestone execution on a feature branch with verified evidence in `execution.md`, post-review `fix(review):` remediation, and local commits only with explicit user authorization.
+5. `faber-review`: independent adversarial audit of the diff against requirements, plan, architecture and test quality (writes only `specs/.../review.md`, with numbered `## EVAL-001` rounds and a generated Markdown index).
 6. `faber-docs`: living documentation sync in `docs/` (Mermaid first, durable images in `docs/assets/<topic>/`) and `docs/internals/adr/`.
 7. `faber-preview` *(optional, read-only)*: uses `faber ui` to read a whole spec in a browser. Hypothetical designs stay in separate mockups under `.work/tmp/previews/` and must pass `faber preview check`. Record accepted decisions in Markdown.
 8. `faber-challenge` *(optional, read-only)*: bounded adversarial review of a hard-to-reverse decision before implementation, summarized in the existing `specs/` record or ADR.
@@ -74,7 +74,7 @@ Canonical skills live in `.agents/skills/`:
 ### Proportionality Tracks
 
 - **Fast track** (simple bugfix or small localized adjustment): issue/context -> branch implementation + `make ci-fast` -> PR.
-- **Standard track** (feature or significant change): `faber-requirements` -> *(human gate)* -> `faber-plan` -> *(human gate)* -> `faber-implement` -> `faber-review` -> `faber-docs` -> PR.
+- **Standard track** (feature or significant change): `faber-requirements` -> *(human gate)* -> `faber-plan` -> *(human gate)* -> `faber-execution` -> `faber-review` -> `faber-docs` -> PR.
 - **Architectural track** (new cross-cutting capability or migration): standard track with the Full Format `requirements.md` plus an ADR under `docs/internals/adr/`; `faber-research` (using `.work/refs/`) is optional.
 
 ## Non-Negotiable Quality, Zone, and Evidence Rules

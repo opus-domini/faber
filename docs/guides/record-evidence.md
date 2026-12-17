@@ -44,24 +44,25 @@ The middle run matters most. A test that has never failed proves little, and thi
 
 ## Record the result
 
-Ticking a box by hand would lose what was run and on which revision. `faber plan record` ticks the box and appends the evidence in one guarded edit.
-
-First read the plan digest. It identifies the exact text you are about to edit.
+After design approval, create the execution record once. Each milestone repeats the planned descriptions beside its checkboxes. The evidence will appear immediately below those checks. On a later visit, start with `status` and read the existing record.
 
 ```bash
+faber execution new expire-stale-reservations
 faber status expire-stale-reservations
 ```
 
+Read the digest on the `execution.md` row.
+
 ```text
-  plan.md          recognized  sha256:e827b375…
+  execution.md     recognized  sha256:7e1883e4…
 ```
 
 Then preview the edit. Use the full digest printed by your own `status`.
 
 ```bash
-faber plan record expire-stale-reservations --dry-run \
+faber execution record expire-stale-reservations --dry-run \
   --done M01.TASK01,M01.VAL01 \
-  --expect sha256:e827b375… \
+  --expect sha256:7e1883e4… \
   --phase local \
   --revision "$(cksum expiry-check.sh)" \
   --evidence "sh expiry-check.sh passed 3 cases, failed at noon with -le, passed after restore."
@@ -70,19 +71,19 @@ faber plan record expire-stale-reservations --dry-run \
 | Flag | What to give it |
 |---|---|
 | `--done` | The items this evidence covers, within one milestone. |
-| `--expect` | The plan digest from `faber status`. A plan edited since then is refused. |
+| `--expect` | The execution digest from `faber status`. An execution record edited since then is refused. |
 | `--phase` | Where the verification ran: `local`, `ci` and so on. |
 | `--revision` | Exactly what was tested. In a project, the commit or `working-diff`. Here, the checksum of the script. |
 | `--evidence` | The command and its result, in one line. |
 
-The preview shows the two boxes and the line it would append. If it matches what you observed, run the same command without `--dry-run`.
+The preview shows the two boxes and the event it would add. If it matches what you observed, run the same command without `--dry-run`.
 
 ```text
-Faber plan record · 2026-12/13-expire-stale-reservations
-  Updated  plan.md  sha256:f2d59a9b…
+Faber execution record · 2026-12/13-expire-stale-reservations
+  Updated  execution.md  sha256:cc29ebbc…
 ```
 
-Faber changed two checkboxes and appended one line under `## Evidence`, at the end of the plan. It never runs the evidence text. With `jq`, a script can read the digest directly: `faber status expire-stale-reservations --json | jq -r '.records.plan.digest'`.
+Faber changed two checkboxes and added `EV-001` under the evidence of `M01`. Run `faber execution check expire-stale-reservations` to check that the marks agree with the event history. It never runs the evidence text. With `jq`, a script can read the digest directly: `faber status expire-stale-reservations --json | jq -r '.records.execution.digest'`.
 
 ## Read the handoff
 
@@ -93,39 +94,40 @@ faber status expire-stale-reservations
 ```text
 Faber status · 2026-12/13-expire-stale-reservations
   research.md      absent
-  requirements.md  recognized  sha256:db7c9433…
-  plan.md          recognized  sha256:f2d59a9b…
-    L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L33  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L37  [ ]               Verify both criteria on the integrated revision.
-    L38  [ ]               Check published guidance against the observed cutoff.
+  requirements.md  recognized  sha256:13c36012…
+  plan.md          recognized  sha256:7eb5a8da…
+    L32  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L37  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L41  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L47  [ ]  FINAL01      Verify both criteria on the integrated revision.
+    L48  [ ]  FINAL02      Check published guidance against the observed cutoff.
+  execution.md     recognized  sha256:cc29ebbc…
   review.md        absent
 ```
 
-This is what the next session finds, with no chat history: the rule is tested, both callers are not, and nothing has been reviewed. `faber plan show expire-stale-reservations` prints the plan with the evidence line at the end.
+This is what the next session finds, with no chat history: the rule is tested, both callers are not, and nothing has been reviewed. `faber execution show expire-stale-reservations` shows the result below the work it verifies.
 
 **The lab ends here.** It has no checkout and no API, so the remaining items stay open on purpose.
 
 ## When evidence changes
 
-- **The digest is stale.** Someone edited the plan after you read it. Read the change, then record against the new digest.
+- **The digest is stale.** Someone edited the execution record after you read it. Read the change, then record against the new digest.
 
 ```mermaid
 sequenceDiagram
   accTitle: A stale digest stops the edit
-  accDescr: You read the plan digest. Another session records evidence first, which changes the plan. Your edit with the old digest is refused and nothing is written. You read the plan again and record against the new digest.
+  accDescr: You read the execution digest. Another session records evidence first, which changes execution.md. Your edit with the old digest is refused and nothing is written. You read execution.md again and record against the new digest.
   participant Y as You
-  participant P as plan.md
+  participant P as execution.md
   participant O as Another session
   Y->>P: faber status
-  P-->>Y: sha256:e827b375…
-  O->>P: faber plan record --expect sha256:e827b375…
-  Note over P: The plan changed. Its digest is new.
-  Y->>P: faber plan record --expect sha256:e827b375…
+  P-->>Y: sha256:7e1883e4…
+  O->>P: faber execution record --expect sha256:7e1883e4…
+  Note over P: The execution record changed. Its digest is new.
+  Y->>P: faber execution record --expect sha256:7e1883e4…
   P--xY: Stale digest · nothing is written
   Y->>P: faber status, read the change, record again
 ```
-- **A later edit invalidates the test.** Reopen the item with `--reopen M01.VAL01` in place of `--done`, plus the new digest, the affected revision and the reason as evidence. Include `M01.CLOSE01` if it was already checked. The earlier evidence line stays in the file.
+- **A later edit invalidates the test.** Reopen the item with `--reopen M01.VAL01` in place of `--done`, plus the new digest, the affected revision and the reason as evidence. Include `M01.CLOSE01` if it was already checked. The earlier event stays in the file.
 
 **Next:** [5 · Hand off the work](../workflow/sessions.md#resume-without-guessing)

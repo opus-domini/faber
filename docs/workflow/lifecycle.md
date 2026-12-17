@@ -43,7 +43,7 @@ flowchart TB
 flowchart TB
   accTitle: 2. Delivery and review
   accDescr: With the design approved, implement and verify. The reviewer records findings and returns fixes to implementation. After review, update the docs. Opening a pull request requires separate authorization.
-  I("<b>faber-implement</b><br/>Implement and verify"):::action --> V("<b>faber-review</b><br/>Write review.md"):::entry
+  I("<b>faber-execution</b><br/>Implement and verify"):::action --> V("<b>faber-review</b><br/>Write review.md"):::entry
   V -.->|Revise| I
   V -->|Accepted| D("<b>faber-docs</b><br/>Update living docs"):::action
   D --> G{{"Permission to publish?"}}:::gate
@@ -70,7 +70,7 @@ A local test says nothing about CI, and CI says nothing about production. Record
 | Installation | Running version and the response to a controlled request | Behavior under representative traffic |
 | Observation | Time window, workload and observed outcomes | Conditions outside that window |
 
-Each acceptance criterion is tied to a check in the plan, such as `M01.VAL01 (AC-01)`. Record the outcome after the last edit and name the revision it ran on. [The tutorial shows the command](../guides/record-evidence.md#record-the-result).
+Each acceptance criterion is tied to a check in the plan, such as `M01.VAL01 (AC-01)`. Record the outcome in `execution.md` after the last edit and name the revision it ran on. [The tutorial shows the command](../guides/record-evidence.md#record-the-result).
 
 ## Follow work in a browser
 
@@ -81,7 +81,7 @@ Select a validation to see its history. If it was reopened and marked again, you
 ## When a review finds a problem
 
 1. `faber-review` writes the findings and the acceptance evidence in `review.md`. It leaves the reviewed code as it is.
-2. `faber-implement` fixes the findings on the same branch, repeats the failing check and runs the project’s fast checks. It commits only with permission.
+2. `faber-execution` fixes the findings on the same branch, repeats the failing check and runs the project’s fast checks. It commits only with permission.
 3. The reviewer [checks the new revision](review.md#close-the-loop) and appends a dated re-evaluation. After approval, `faber-docs` updates the living documentation.
 
 ## When to pause

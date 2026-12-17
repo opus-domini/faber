@@ -13,7 +13,7 @@ import (
 
 func TestSkillCatalog(t *testing.T) {
 	want := []string{
-		"faber-challenge", "faber-docs", "faber-implement", "faber-plan",
+		"faber-challenge", "faber-docs", "faber-execution", "faber-plan",
 		"faber-preview", "faber-requirements", "faber-research", "faber-review",
 	}
 	if got := templates.CanonicalSkillNames(); !slices.Equal(got, want) {

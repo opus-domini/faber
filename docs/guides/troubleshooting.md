@@ -18,7 +18,7 @@ faber status <slug>      # where does this spec stand?
 | A slug matches two specs | Run `faber status` and use the full ID, such as `2026-12/13-expire-stale-reservations`. |
 | `faber check` passes and `faber requirements check` fails | They answer [different questions](../reference/checks.md#what-each-check-proves). Read the line each issue names and [fill in the section](first-feature.md#check-the-structure). |
 | `plan check` reports an unknown criterion | A validation cites an `AC-` ID the requirements do not declare. Compare with `faber requirements show <slug>`. |
-| `plan record` rejects the digest | The plan changed after you read it. Run `faber status <slug>` again, read what changed, then [retry with the new digest](record-evidence.md#when-evidence-changes). |
+| `execution record` rejects the digest | Execution or one of its inputs changed after you read it. Run `faber status <slug>` again, read what changed, then [retry with the new digest](record-evidence.md#when-evidence-changes). |
 | `review check` passes on a blocked review | The check verifies structure. The [verdict](../workflow/review.md#record-a-verdict) is still `BLOCKED`, and the change still needs repairs. |
 | A spec from an earlier release left `faber status`, shows `requirements.md` as `absent`, or has a plan that turned `invalid` | Its requirements are still in `spec.md`. [Rename the record](upgrades.md#when-a-release-renames-a-record) before you create anything in that spec. |
 | `plan new` or `review new` says the spec has no requirements yet | Look in the directory first. A `spec.md` there is the case above. Otherwise the spec began from another record: add the draft with `faber requirements new <slug>`, then complete it. |

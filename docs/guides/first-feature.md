@@ -42,13 +42,24 @@ Changing the cleanup schedule is outside this change.
 
 ## 3. Acceptance Criteria
 
-- AC-01: For noon expiry, accept 11:59:59 and reject 12:00:00 and 12:00:01.
-- AC-02: With the row still present, checkout and API agree on all three cases.
+- AC-01 (FR-01): For noon expiry, accept 11:59:59 and reject 12:00:00 and 12:00:01.
+- AC-02 (FR-01, NFR-01): With the row still present, checkout and API agree on all three cases.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
 Document the exact cutoff for both clients. A stale row can mislead callers.
+
+### Decisions
+
+Both consumers must reject the deadline itself.
+
+### Open questions
+
 Confirm that both consumers use the same time source before implementation.
+
+### Amendments
+
+None.
 ```
 
 | Line | Why it is there |

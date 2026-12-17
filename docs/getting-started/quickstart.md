@@ -57,11 +57,11 @@ faber requirements check expire-stale-reservations
 ```text
 Faber requirements check · 2026-12/13-expire-stale-reservations
   requirements.md  partial  sha256:f69fc9c8…
-    L7   incomplete  Complete the empty section
-    L11  incomplete  Complete FR-01
-    L13  incomplete  Complete NFR-01
-    L17  incomplete  Complete AC-01
-    L19  incomplete  Complete the final section
+    L8   incomplete  Complete the empty section
+    L12  incomplete  Complete FR-01
+    L14  incomplete  Complete NFR-01
+    L18  incomplete  Complete AC-01
+    L20  incomplete  Complete the final section
 ```
 
 `partial` means the structure is there and the content is not. The command exits 1 until the record is `recognized`, so a script or an agent cannot mistake a draft for finished requirements.

@@ -60,16 +60,26 @@ The lab has no consumers. Keep their checks open for a real project.
 
 ### M01: Enforce the deadline
 
-- [ ] M01.TASK01: Implement the isolated rule in expiry-check.sh.
-- [ ] M01.VAL01 (AC-01): Run sh expiry-check.sh and reject an inclusive rule.
-- [ ] M01.TASK02: Connect checkout and API to the rule.
-- [ ] M01.VAL02 (AC-02): Check both callers at all three times with a stale row.
-- [ ] M01.CLOSE01: Review the diff and run the project's checks.
+#### M01 Tasks
+
+- M01.TASK01: Implement the isolated rule in expiry-check.sh.
+- M01.TASK02: Connect checkout and API to the rule.
+
+#### M01 Validations
+
+- M01.VAL01 (AC-01): Run sh expiry-check.sh and reject an inclusive rule.
+- M01.VAL02 (AC-02): Check both callers at all three times with a stale row.
+
+#### M01 Closure criteria
+
+- M01.CLOSE01: Review the diff and run the project's checks.
 
 ## 6. Final Integrated Validation
 
-- [ ] Verify both criteria on the integrated revision.
-- [ ] Check published guidance against the observed cutoff.
+### Local
+
+- FINAL01: Verify both criteria on the integrated revision.
+- FINAL02: Check published guidance against the observed cutoff.
 ```
 
 </details>
@@ -81,7 +91,7 @@ Read the IDs as a sentence. `M01.VAL01 (AC-01)` is the first validation of miles
 | `M01.TASK01` | Work to do. |
 | `M01.VAL01 (AC-01)` | A check that proves one acceptance criterion. |
 | `M01.CLOSE01` | The closing review of the milestone. |
-| Section 6 | Checks on the integrated change, ticked by hand at the very end. |
+| `FINAL01` | A check on the integrated change, recorded after verification. |
 
 ## Check the trace
 
@@ -91,17 +101,17 @@ faber plan check expire-stale-reservations
 
 ```text
 Faber plan check · 2026-12/13-expire-stale-reservations
-  plan.md  recognized  sha256:e827b375…
-    L29  [ ]  M01.TASK01   Implement the isolated rule in expiry-check.sh.
-    L30  [ ]  M01.VAL01    Run sh expiry-check.sh and reject an inclusive rule.
-    L31  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L32  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L33  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L37  [ ]               Verify both criteria on the integrated revision.
-    L38  [ ]               Check published guidance against the observed cutoff.
+  plan.md  recognized  sha256:7eb5a8da…
+    L31  [ ]  M01.TASK01   Implement the isolated rule in expiry-check.sh.
+    L32  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L36  [ ]  M01.VAL01    Run sh expiry-check.sh and reject an inclusive rule.
+    L37  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L41  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L47  [ ]  FINAL01      Verify both criteria on the integrated revision.
+    L48  [ ]  FINAL02      Check published guidance against the observed cutoff.
 ```
 
-A recognized plan can have every box open. The check proves the trace: every criterion in the requirements has a validation, and every validation names a criterion that exists.
+A recognized plan can have every item open. Group the declarations under the generated headings. The checklist is created separately in `execution.md`. The check proves the trace: every criterion in the requirements has a validation, and every validation names a criterion that exists.
 
 See it fail once. Change `(AC-02)` to `(AC-03)` and run the check again. It reports `unknown_ac` with the line number. Restore the reference.
 

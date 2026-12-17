@@ -38,11 +38,11 @@ Use `faber research list` to find reports. Research joins a spec: when none exis
 ## Workflow
 
 1. **Frame the central question:** define technical focus, scope, boundaries, and required references.
-2. **Register sources:** keep top-level entries such as `- REF-01: source` in section 3. Give each a unique ID, URL or path, version or commit and limitations.
+2. **Register sources:** keep top-level entries such as `- REF-01: source` in section 2. Give each a unique ID, URL or path, version or commit and limitations.
 3. **Audit the current project:** read relevant code, tests, contracts, and configuration; mark unverified details as `To confirm`.
 4. **Compare critically:** for each relevant practice, state what the reference does, what this repository currently does, the concrete delta, enabling prerequisites, cost/risk, and suggested decision (`adopt`, `adapt`, `defer`, or `reject`).
 5. **Verify boundaries:** confirm no recommendation turned into a task checklist (that belongs in `faber-plan`) and `git status` shows no changes outside `specs/`.
 
 ## Handoff
 
-Complete the generated sections. Run `faber research check <id>` to verify the outline and reference IDs. Evaluate source quality separately. Return the ID, path, strongest contrary evidence, recommendation and remaining uncertainties. A recommendation does not approve scope or design.
+Keep the four sections short. State the disputed question, register the sources, compare them with this repository, then give a recommendation with risks and remaining uncertainty. Cite the IDs when a requirement or design relies on a source. Run `faber research check <id>` to verify the outline and reference IDs. Evaluate source quality separately. Return the ID, path, strongest contrary evidence, recommendation and remaining uncertainties. A recommendation does not approve scope or design.

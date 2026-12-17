@@ -91,7 +91,7 @@ Every adopted repository has the first eleven: eight skills, two preview resourc
 |---|---|
 | `.agents/skills/faber-challenge/SKILL.md` | Optional skill: bounded adversarial review of decisions that are expensive to reverse |
 | `.agents/skills/faber-docs/SKILL.md` | Core skill: sync `docs/` and ADRs with the code |
-| `.agents/skills/faber-implement/SKILL.md` | Core skill: execute `plan.md` milestone by milestone |
+| `.agents/skills/faber-execution/SKILL.md` | Core skill: execute `plan.md` milestone by milestone |
 | `.agents/skills/faber-plan/SKILL.md` | Core skill: write `plan.md` |
 | `.agents/skills/faber-preview/SKILL.md` | Read a spec in the interface of `faber ui` or compare hypothetical designs |
 | `.agents/skills/faber-preview/assets/preview-shell.html` | HTML shell for custom mockups |

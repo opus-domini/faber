@@ -16,3 +16,4 @@ Each record explains a choice that constrains how Faber works across repositorie
 | 0010 | [Faber ships the latest stable version of everything](0010-latest-stable-versions.md) | Accepted | 2026-12-14 | Extends [0009](0009-portal-ownership.md) |
 | 0011 | [Render a spec as one offline snapshot](0011-offline-spec-snapshots.md) | Superseded by 0012 | 2026-12-15 | Amends [0008](0008-one-word-per-record.md) |
 | 0012 | [Serve the specs in an interface on loopback](0012-serve-specs-on-loopback.md) | Accepted | 2026-12-15 | Supersedes [0011](0011-offline-spec-snapshots.md), extends [0010](0010-latest-stable-versions.md) |
+| 0013 | [Keep execution history beside the plan](0013-separate-execution-record.md) | Accepted | 2026-12-17 | Extends [0005](0005-executable-engineering-workflow.md), [0008](0008-one-word-per-record.md) and [0012](0012-serve-specs-on-loopback.md) |
