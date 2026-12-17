@@ -1,4 +1,4 @@
-<!-- faber:requirements v2 -->
+<!-- faber:requirements v3 -->
 # Requirements — portal diagram palette
 
 > Record · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
@@ -71,18 +71,97 @@ No reading of the palette by the `faber` binary: `faber check` verifies the file
 
 ## 7. Acceptance Criteria
 
-- AC-01 (FR-02): Given a site whose sheet sets `--accent: #f59e0b` and nothing else, when a flowchart and a sequence diagram are drawn, then the border of a node and the border of an actor are that amber or its shade, and no element of either diagram has the shipped `#38bdf8` or `#51bded`. A diagram that follows the accent in the flowchart and not in the sequence is wrong.
-- AC-02 (FR-06): Given this repository's own site, which sets no variable of the palette, when its pages with diagrams are captured before and after the change, then they differ by no more than two captures of one revision differ on the same day, counted in pixels.
-- AC-03 (FR-03): Given a sheet that sets the variable of one neutral role, such as the line of an edge, to `#22c55e`, when a diagram is drawn, then its edges have that color and every other role keeps its shipped color.
-- AC-04 (FR-04): Given a sheet that sets `--accent` and `--diagram-node-fill` in one notation at a time, `hsl()`, a named color, `color-mix()` and `oklch()`, when a diagram is drawn, then the border and the fill of a node have the colors the browser computes for those values each time. A script that hands the text of a variable to Mermaid passes with hex, `hsl()` and named colors, which Mermaid reads, and fails `color-mix()` and `oklch()`, which it cannot read.
-- AC-05 (FR-05): Given the site of AC-01, when the reader opens a second page with a diagram and then the full-screen view, then both show the team's color. A palette read once from the theme before the team's sheet applies is wrong.
-- AC-06 (FR-07): Given a diagram whose node carries `classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc` on the site of AC-01, when it is drawn, then that node has exactly those three colors and a node without a class has the amber border.
-- AC-07 (FR-09): Given a sheet that sets one variable of the palette to `not-a-color`, when a diagram is drawn, then that role has its shipped color, the diagram is complete and the console names the variable once.
-- AC-08 (FR-01, NFR-01): Given the diagram script with one color written back as a literal, as hex, as uppercase hex and as `rgb()` channels in turn, when `make ci-fast` runs, then the test of NFR-01 fails each time and names the line.
-- AC-09 (FR-01, NFR-01): Given the theme with the variable of one role removed, when `make ci-fast` runs, then the same test fails and names the role.
-- AC-10 (FR-05, NFR-03): Given a repository on the last published release with a recorded portal and a sheet that sets `--accent`, when `faber update` of the new binary runs, then it changes portal files and `.faber.json` alone, and the diagrams of the site follow the accent with no edit by the team.
-- AC-11 (FR-08): Given the documentation page after the change, when `make docs-check` runs, then it exits 0, the page lists each variable the theme declares for the palette, and a test fails when the page and the theme disagree on the list.
-- AC-12 (FR-01, NFR-02, NFR-04): Given the change complete, when `make test-portal`, `make test-mermaid`, `make test-adr` and `make test-comparison` run, then each exits 0.
+- AC-01 (FR-02): Apply the accent to flowcharts and sequence diagrams
+  - Given a site whose sheet sets `--accent: #f59e0b` and nothing else
+  - When a flowchart and a sequence diagram are drawn
+  - Then the border of a node and the border of an actor are that amber or its shade
+  - And both the flowchart and sequence diagram follow the accent
+  - But no element of either diagram has the shipped `#38bdf8` or `#51bded`
+
+- AC-02 (FR-06): Preserve the default site palette
+  - Given this repository's own site, which sets no variable of the palette
+  - When its pages with diagrams are captured before and after the change
+  - Then they differ by no more than two captures of one revision differ on the same day, counted in pixels.
+
+- AC-03 (FR-03): Override a single neutral role
+  - Given a sheet that sets the variable of one neutral role, such as the line of an edge, to `#22c55e`
+  - When a diagram is drawn
+  - Then its edges have that color and every other role keeps its shipped color.
+
+- AC-04 (FR-04): Resolve CSS colors in the browser
+
+  #### Scenario Outline: CSS notation
+
+  - Given a sheet that sets `--accent` and `--diagram-node-fill` using `<notation>` alone
+  - When a diagram is drawn
+  - Then the border and fill of a node have the colors the browser computes for those values
+
+  ##### Examples:
+
+  | notation |
+  | -------- |
+  | hsl() |
+  | a named color |
+  | color-mix() |
+  | oklch() |
+
+  - Note: Passing the variable text directly to Mermaid works for hex, `hsl()` and named colors. It fails for `color-mix()` and `oklch()`.
+
+- AC-05 (FR-05): Keep the team color in full screen
+  - Given the site described in `AC-01`
+  - When I open a second page with a diagram
+  - And I open the full-screen view
+  - Then both views show the team’s color
+  - But neither uses a palette captured only before the team’s stylesheet took effect
+
+- AC-06 (FR-07): Preserve explicit node colors
+  - Given a diagram whose node carries `classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc` on the site of AC-01
+  - When it is drawn
+  - Then that node has exactly those three colors and a node without a class has the amber border.
+
+- AC-07 (FR-09): Handle an invalid palette value
+  - Given a sheet that sets one variable of the palette to `not-a-color`
+  - When a diagram is drawn
+  - Then that role has its shipped color, the diagram is complete and the console names the variable once.
+
+- AC-08 (FR-01, NFR-01): Catch hard-coded colors
+
+  #### Scenario Outline: Color literals
+
+  - Given the diagram script has one color written back as `<literal>`
+  - When `make ci-fast` runs
+  - Then the test of NFR-01 fails and names the line
+
+  ##### Examples:
+
+  | literal |
+  | ------- |
+  | hex |
+  | uppercase hex |
+  | rgb() channels |
+
+- AC-09 (FR-01, NFR-01): Catch a missing theme variable
+  - Given the theme with the variable of one role removed
+  - When `make ci-fast` runs
+  - Then the same test fails and names the role.
+
+- AC-10 (FR-05, NFR-03): Upgrade a portal with a custom accent
+  - Given a repository on the last published release with a recorded portal and a sheet that sets `--accent`
+  - When `faber update` of the new binary runs
+  - Then it changes portal files and `.faber.json` alone, and the diagrams of the site follow the accent with no edit by the team.
+
+- AC-11 (FR-08): Keep documentation aligned with the theme
+  - Given the documentation page after the change
+  - When `make docs-check` runs
+  - Then it exits 0
+  - And the page lists each variable the theme declares for the palette
+  - When the page and the theme disagree on the list
+  - Then a test fails
+
+- AC-12 (FR-01, NFR-02, NFR-04): Run all browser checks
+  - Given the change complete
+  - When `make test-portal`, `make test-mermaid`, `make test-adr` and `make test-comparison` run
+  - Then each exits 0.
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 

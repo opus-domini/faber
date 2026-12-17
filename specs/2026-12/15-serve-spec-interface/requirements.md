@@ -1,4 +1,4 @@
-<!-- faber:requirements v2 -->
+<!-- faber:requirements v3 -->
 # Requirements — serve spec interface
 
 > Record · en · `specs/2026-12/15-serve-spec-interface/requirements.md`
@@ -157,54 +157,468 @@ When a reading fails:
 
 The command and the server:
 
-- AC-01 (FR-01): Given an adopted project with two specs, when `faber ui --port 0` runs, then it prints `Serving the interface at http://127.0.0.1:<port>/`, a `GET` of that address answers 200 with the interface, and `/api/specs` lists both IDs, the newer first. When the process is interrupted it exits 0 and the port no longer accepts a connection. `faber ui <slug>` prints the address `/specs/<YYYY-MM>/<DD-slug>` of that spec.
-- AC-02 (FR-01): `faber ui no-such-spec` exits 1 with the message `faber status no-such-spec` gives, and nothing listens. `faber ui --port 70000` and `faber ui --json` exit 64. Outside an adopted project the command gives the error every command gives. With the port taken, it exits 1 and names the port.
-- AC-03 (FR-02, NFR-05): Given the server on port P, a request with `Host: example.com` answers 403 and its body holds no byte of the project. `POST`, `PUT`, `DELETE` and `OPTIONS` on `/api/specs` answer 405. A `GET` with `Origin: https://example.com` gets no `Access-Control-Allow-Origin`. An ID with `..` in it, plain or encoded, answers 404 and reads no file outside `specs/`. A connection to an address of the machine that is not loopback is refused: a server bound to every interface fails this check while it passes all the others.
-- AC-04 (FR-03): Given a clone that never ran `faber work prepare`, `faber ui` serves. After every view of two specs was opened, `git status --porcelain` prints nothing and no file of the project or of `.work/` was created or changed.
-- AC-05 (FR-04): Given a binary built with `go build ./cmd/faber` in a clean clone, `faber ui` exits 1, says that this binary was built without the interface and how to get one that has it, and opens no port. `faber status` and `faber check` work in that binary.
-- AC-06 (FR-05): `faber preview render expire-stale-reservations` exits 64 as an unknown command. `faber preview check` accepts a valid mockup and refuses one that loads a remote script, as before. No file under `docs/`, no shipped skill and no template names `faber preview render`, apart from ADR 0011 and the changelog.
+- AC-01 (FR-01): Start and stop the local interface
+  - Given an adopted project with two specs
+  - When `faber ui --port 0` runs
+  - Then it prints `Serving the interface at http://127.0.0.1:<port>/`
+  - And a `GET` of that address answers 200 with the interface
+  - And `/api/specs` lists both IDs, the newer first
+  - When the process is interrupted
+  - Then it exits 0 and the port no longer accepts a connection
+  - When I run `faber ui <slug>`
+  - Then it prints the address `/specs/<YYYY-MM>/<DD-slug>` of that spec
+
+- AC-02 (FR-01): Reject invalid UI invocations
+
+  #### Scenario Outline: Exit codes for invalid arguments
+
+  - Given an adopted project
+  - When I run `faber ui <arguments>`
+  - Then the command exits with code `<code>`
+
+  ##### Examples:
+
+  | arguments    | code |
+  | ------------ | ---- |
+  | --port 70000 | 64   |
+  | --json       | 64   |
+  | no-such-spec | 1    |
+
+  #### Scenario: Unknown spec
+
+  - Given an adopted project with no matching spec
+  - When I run `faber ui no-such-spec`
+  - Then I see the same message as `faber status no-such-spec`
+  - And no listener starts
+
+  #### Scenario: Unadopted directory
+
+  - Given I am outside an adopted project
+  - When I run `faber ui`
+  - Then I see the same project error as for other commands
+
+  #### Scenario: Occupied port
+
+  - Given the requested port is in use
+  - When I run `faber ui` on that port
+  - Then the command exits with code 1
+  - And the error names the port
+
+- AC-03 (FR-02, NFR-05): Confine access to the local server
+  - Constraint: A connection to an address of the machine that is not loopback is refused. Binding to every interface fails this check even if all others pass.
+  - Given the server on port P
+  - When I send a request with `Host: example.com`
+  - Then it answers 403 and its body holds no byte of the project
+  - When I send `POST`, `PUT`, `DELETE` and `OPTIONS` to `/api/specs`
+  - Then each answers 405
+  - When I send a `GET` with `Origin: https://example.com`
+  - Then it gets no `Access-Control-Allow-Origin`
+  - When I request an ID containing `..`, plain or encoded
+  - Then it answers 404 and reads no file outside `specs/`
+
+- AC-04 (FR-03): Serve without preparing or modifying the checkout
+  - Given a clone that never ran `faber work prepare`
+  - When I run `faber ui`
+  - Then the interface is served
+  - When I open every view of two specs
+  - Then `git status --porcelain` prints nothing
+  - And no file of the project or `.work/` was created or changed
+
+- AC-05 (FR-04): Explain a binary built without the interface
+  - Given a binary built with `go build ./cmd/faber` in a clean clone
+  - When I run `faber ui`
+  - Then it exits 1 and explains that the binary lacks the interface and how to get one that has it
+  - But it opens no port
+  - And `faber status` and `faber check` work in that binary
+
+- AC-06 (FR-05): Retain only the mockup check
+  - Constraint: No file under `docs/`, shipped skill or template names `faber preview render`, apart from ADR 0011 and the changelog.
+  - When I run `faber preview render expire-stale-reservations`
+  - Then it exits 64 as an unknown command
+  - When I run `faber preview check`
+  - Then it accepts a valid mockup
+  - But it refuses one that loads a remote script
 
 The data:
 
-- AC-07 (FR-06, NFR-02): For `2026-12/14-latest-stable-versions`, the state and the digest of each record, the criteria, the items and their marks are the same in the answer of the API and in `faber status <id> --json`. The list of the API holds the IDs of `faber status --json`, in the opposite order. The spec carries the first paragraph of its summary as its purpose, with the line it starts on.
-- AC-08 (FR-07): Given a spec open in the Plan with an open item chosen, when `faber plan record` marks that item in another terminal and the reader presses the control to read again, then the row shows the mark, the counts of the milestone and of the spec line change, the digest of `plan.md` in Sources is the new one and the time of the last reading moves. The chosen milestone, the chosen item and the filter are the same, and the command was not restarted. Leaving the window and coming back reads again too.
-- AC-09 (FR-08, NFR-04): Given requirements whose text holds `<script>window.ran = 1</script>`, `<img src="https://example.com/x.png" onerror="window.ran = 1">` and a link to `javascript:window.ran = 1`, when Read, the Overview and Sources show that record, then `window.ran` is undefined, the browser made no request to another host, and the three texts are on the page as written.
-- AC-10 (FR-02, NFR-04): Every answer of the server carries a content security policy whose `default-src` is `'self'` and which allows no inline script. Opening the list and the six views of a spec, in both themes, makes requests to `http://127.0.0.1:<port>` alone.
+- AC-07 (FR-06, NFR-02): Match the API to the inspected records
+  - Given `2026-12/14-latest-stable-versions`
+  - When I compare the API answer with `faber status <id> --json`
+  - Then the state and digest of each record, the criteria, items and marks agree
+  - And the spec carries the first paragraph of its summary as its purpose with the line it starts on
+  - When I compare the API list with `faber status --json`
+  - Then the IDs are the same in the opposite order
+
+- AC-08 (FR-07): Refresh the plan in place
+  - Given a spec open in the Plan with an open item chosen
+  - When `faber plan record` marks that item in another terminal
+  - And the reader presses the control to read again
+  - Then the row shows the mark and the counts of the milestone and spec line change
+  - And the digest of `plan.md` in Sources is the new one and the time of the last reading moves
+  - And the chosen milestone, item and filter are the same
+  - But the command was not restarted
+  - When the window loses focus and regains it
+  - Then the view reads again
+
+- AC-09 (FR-08, NFR-04): Display hostile text without executing it
+  - Given requirements whose text holds `<script>window.ran = 1</script>`, `<img src="https://example.com/x.png" onerror="window.ran = 1">` and a link to `javascript:window.ran = 1`
+  - When Read, the Overview and Sources show that record
+  - Then `window.ran` is undefined, the browser made no request to another host, and the three texts are on the page as written.
+
+- AC-10 (FR-02, NFR-04): Restrict requests to the local origin
+  - Constraint: Every server answer carries a content security policy whose `default-src` is `'self'` and which allows no inline script.
+  - When I open the list and six views of a spec in both themes
+  - Then the browser makes requests to `http://127.0.0.1:<port>` alone
 
 The project:
 
-- AC-11 (FR-09): Given a project with a spec whose plan has 9 of 12 items marked and whose latest evaluation is `CHANGES_REQUESTED`, a spec with requirements alone and a spec with no recognized record, the list shows the three, newest first. The first shows its title, `9 of 12` and its verdict with the amber tone. The second shows its title and no count for a plan. The third shows `unrecognized` for its records and no zero. Typing part of a title leaves the matching row. Each row opens its spec, and the brand of a spec leads back to the list with the filter as it was. A project with no spec says so and names `faber spec new`.
+- AC-11 (FR-09): List specs without inventing progress
+
+  #### Scenario: Browse and filter three specs
+
+  - Given one spec has 9 of 12 plan items marked and a latest verdict of `CHANGES_REQUESTED`
+  - And a second has requirements only
+  - And a third has no recognized record
+  - When I open the list
+  - Then all three appear newest first
+  - And the first shows its title, `9 of 12` and an amber verdict
+  - And the second shows its title without a plan count
+  - And the third says `unrecognized` for its records
+  - But the third shows no zero
+  - When I type part of a title
+  - Then the matching row remains
+  - When I select any row
+  - Then that row opens its spec
+  - When I select the Faber brand
+  - Then the list returns with the filter preserved
+
+  #### Scenario: An empty project
+
+  - Given the project has no specs
+  - When I open the list
+  - Then it says there are no specs
+  - And it names `faber spec new`
 
 One spec:
 
-- AC-12 (FR-10): Given `2026-12/15-visualize-engineering-records`, when its Plan opens at 1366 × 768, then the view starts at most 180 px from the top, and the checklist of the chosen milestone and the detail of the chosen item are on the screen without scrolling. At 360 × 640 the view starts at most 200 px from the top. The same holds for each of the six views.
-- AC-13 (FR-11): Given `2026-12/14-latest-stable-versions`, when its address opens, then the Overview shows the purpose with its line in `requirements.md`, 21 criteria, the marked and open counts of each milestone, the final checks apart, each of the three records, each evaluation with its own verdict and revision, and the latest four evidence entries. Each indicator of the spec line and each part of the Overview opens its view, and Back returns to the Overview with the focus where it was.
-- AC-14 (FR-12, NFR-03): Given a spec whose first evaluation is `APPROVED`, whose second is `CHANGES_REQUESTED` with two findings open and one criterion `FAIL`, and whose third is pending, when the Overview opens, then its first sentence is amber and names the second evaluation, its revision, two open findings and the failed criterion, and the two findings are listed above the purpose. The pending evaluation is grey and carries no verdict of another. The earlier approval colors nothing but its own row.
-- AC-15 (FR-13): On `2026-12/14-latest-stable-versions`, choose milestone `M05` and item `M05.VAL03` in the Plan, copy the address and open it in another tab: the same milestone and item are chosen. Reload: they still are. Three choices in a row are undone by three Backs of the browser, each with the place and the focus of before, and redone by three Forwards. An address that names item `M99.TASK01` opens the Plan with a notice that names it. `/specs/2026-12/01-no-such-spec` opens the list with a notice.
-- AC-16 (FR-14): In Read, the requirements of `2026-12/15-visualize-engineering-records` show their ten sections in the outline, and each one leads to its heading. The source on request is the file, byte for byte. A diagnostic of a record that has one leads to its line. For a spec without research, Read says that `research.md` is absent.
-- AC-17 (FR-15, FR-16): Given the dense plan of the suite, with 19 milestones and a milestone of nine tasks, six validations and four closure checks, at 1440 × 900 the index, the checklist and the detail stand side by side, and at 1117 × 1279 the checklist and the detail do, with the selector in place of the index. Choosing the last closure check keeps its detail on the screen. The three sections show 9, 6 and 4, and the filter shows how many items are open and how many were reopened. At 1366 × 768 and 1117 × 1279, `M05.VAL03` of `2026-12/14-latest-stable-versions` shows its mark, its three entries in order, the reason of the reopening in full and the criterion it declares with its latest result, without scrolling the page, and one action opens the trace of that criterion.
-- AC-18 (FR-17): Trace `AC-08` of `2026-12/14-latest-stable-versions`. Its two validations are reachable, `M05.VAL03` alone shows a reopening, and each of its three entries shows its action in words, its line and its phase. The result `PASS` and the verdict `CHANGES_REQUESTED` at `f0254f2` appear in the step of the reviews, with no line to any entry. The keyboard reaches the criterion, each validation, each entry and each result in that order, and every one leads to its source.
-- AC-19 (FR-18): In the evidence of a plan with entries of two phases, completions, reopenings and one entry outside the recorded form, the counts of the phase filter add up to the number of rows, and so do the counts of the action filter with the entry outside the form. Choosing `Reopened` leaves the reopenings alone. Choosing a phase as well leaves their intersection. Clearing both restores every row in record order. Choosing a row opens its whole text beside the table, and each item it names opens in the Plan.
-- AC-20 (FR-19): In the Review of `2026-12/15-visualize-engineering-records` at 1440 × 900, the third evaluation lists its sixteen findings in rows of at most 48 px each. The fourth evaluation shows five findings open at that review and fourteen it resolved, in two groups. Of its 23 results, `AC-13: FAIL` is listed with its explanation and the 22 passes stand behind their count. Opening a row shows the passage of the finding as the record wrote it.
-- AC-21 (FR-20, NFR-06): Given a review that uses `PASS`, `FAIL`, `MISSING` and `DEFERRED`, the four verdicts, the four severities and the three decisions, and a plan with marked, open, reopened and waiting items, when each view is read in the light and in the dark theme, then every state has the tone and the icon of FR-20 and prints its token as written. `FAIL` and `DEFERRED` never share a tone. With the colors taken away, each state is still told apart by its icon and its word. Every pair of ink and ground measures at least 4.5 to 1.
-- AC-22 (FR-21): At 1440 px, choose a row of the list of specs, a milestone, an item, an evidence entry, a node of the trace, an evaluation and a segment of a filter. The seven chosen elements have the same ground and the same ink. The current tab has an underline and no ground. No element has a colored border on one edge alone.
-- AC-23 (FR-22): Open in turn a spec with requirements alone, a plan without its format marker beside recognized requirements, and a spec with no recognized record. In the first, Plan, Trace, Evidence and Review are locked and the Overview opens. In the second, Plan, Trace and Evidence are locked, the notice names `plan.md`, and the Overview still shows the criteria and the review. In the third, every tab but Read is locked and the spec opens in Read with one notice. A locked tab takes no focus as a link and states its reason. The address of the Plan of the first spec opens its Overview with the notice. No view shows a count of zero for work it could not read.
-- AC-24 (FR-23, NFR-08): At 360 × 640 and 390 × 844, in each of the six views, the bar of the views is on the screen without scrolling and the time of the last reading is visible. Choose the fifth of the items of a milestone: its detail replaces the list and says its place in it. Next shows the sixth and Previous the fifth again. Back returns to the list at the place it was left, with the focus on the fifth row, never at the top. With only open items shown, Next skips a marked item. Every control measures at least 44 by 44 px, the page never scrolls sideways, and the focus is visible and inside the screen after each of these actions.
-- AC-25 (FR-24): Open Sources in both themes and at both widths. Each record shows its path, state, digest, lines and diagnostics with the state marks of the views. Theme offers System, Light and Dark, keeps the selection and the filters, and a reload keeps the chosen theme. The final checks use the rows and the marks of a milestone and stay outside the count of the milestones.
-- AC-26 (FR-25): In a project configured for `pt-BR`, every label of the list and of the six views is in Portuguese, and every token of a record stays as written. In a project configured for `en`, no label is in Portuguese.
-- AC-27 (NFR-07): With the keyboard alone, from the list, a reader opens a spec, moves through the six tabs in their order, chooses a milestone and an item, opens the trace of its criterion and returns. The focus is visible at every step, at 1366 × 768 and at 360 × 640.
+- AC-12 (FR-10): Keep each view near the top of the screen
+
+  #### Scenario Outline: View position
+
+  - Given `2026-12/15-visualize-engineering-records`
+  - When I open each of the six views at `<viewport>`
+  - Then the view starts at most `<top>` px from the top
+
+  ##### Examples:
+
+  | viewport | top |
+  | --- | --- |
+  | 1366 × 768 | 180 |
+  | 360 × 640 | 200 |
+
+  #### Scenario: Desktop Plan
+
+  - When I open the Plan of the same spec at 1366 × 768
+  - Then the checklist of the chosen milestone and the detail of the chosen item are on screen without scrolling
+
+- AC-13 (FR-11): Inspect the overview and return to it
+  - Given `2026-12/14-latest-stable-versions`
+  - When its address opens
+  - Then the Overview shows the purpose with its line in `requirements.md` and 21 criteria
+  - And it shows each milestone's marked and open counts and the final checks apart
+  - And it shows each of the three records, each evaluation with its own verdict and revision, and the latest four evidence entries
+  - When I follow each indicator of the spec line and each part of the Overview
+  - Then each opens its view
+  - And Back returns to the Overview with focus where it was
+
+- AC-14 (FR-12, NFR-03): Summarize the latest completed evaluation
+  - Given a spec whose first evaluation is `APPROVED`
+  - And the second is `CHANGES_REQUESTED` with two findings open and one criterion `FAIL`
+  - And the third is pending
+  - When the Overview opens
+  - Then its first sentence is amber and names the second evaluation, its revision, two open findings and the failed criterion
+  - And the two findings are listed above the purpose
+  - And the pending evaluation is grey and carries no verdict of another
+  - But the earlier approval colors nothing but its own row
+
+- AC-15 (FR-13): Restore navigation and report missing targets
+  - Given `2026-12/14-latest-stable-versions` with milestone `M05` and item `M05.VAL03` chosen in Plan
+  - When I copy the address and open it in another tab
+  - Then the same milestone and item are chosen
+  - When I reload
+  - Then they remain chosen
+  - When I make three consecutive choices
+  - Then three browser Backs undo them with the previous position and focus each time
+  - And three Forwards redo them
+  - When I open an address naming `M99.TASK01`
+  - Then the Plan opens with a notice naming it
+  - When I open `/specs/2026-12/01-no-such-spec`
+  - Then the list opens with a notice
+
+- AC-16 (FR-14): Navigate the original record in Read
+  - Constraint: A diagnostic leads to its line. For a spec without research, Read says that `research.md` is absent.
+  - When I open the requirements of `2026-12/15-visualize-engineering-records` in Read
+  - Then the outline shows all ten sections and each leads to its heading
+  - When I request the source
+  - Then it matches the file byte for byte
+
+- AC-17 (FR-15, FR-16): Keep a dense plan and its evidence in view
+
+  #### Scenario Outline: Arrange the plan
+
+  - Given the test plan contains 19 milestones
+  - And one milestone has nine tasks, six validations and four closure checks
+  - When I open that milestone at `<viewport>`
+  - Then the checklist and detail appear side by side
+  - And only the `<navigation>` is shown for milestone navigation
+  - And the three sections show 9, 6 and 4 items
+  - And the filter shows the counts of open and reopened items
+  - When I select the last closure check
+  - Then its detail stays on screen
+
+  ##### Examples:
+
+  | viewport    | navigation |
+  | ----------- | ---------- |
+  | 1440 × 900  | side index |
+  | 1117 × 1279 | selector   |
+
+  #### Scenario Outline: Inspect a reopened validation
+
+  - Given a viewport of `<viewport>`
+  - When I inspect `M05.VAL03` of `2026-12/14-latest-stable-versions`
+  - Then I see its mark and all three entries in order without scrolling the page
+  - And the full reason for reopening, the linked criterion and its latest result fit in that view
+  - And one action opens the trace of that criterion
+
+  ##### Examples:
+
+  | viewport    |
+  | ----------- |
+  | 1366 × 768  |
+  | 1117 × 1279 |
+
+- AC-18 (FR-17): Trace validations separately from review verdicts
+  - When I trace `AC-08` of `2026-12/14-latest-stable-versions`
+  - Then both validations are reachable and only `M05.VAL03` shows a reopening
+  - And each of its three entries shows its action in words, line and phase
+  - And the result `PASS` and verdict `CHANGES_REQUESTED` at `f0254f2` appear in the reviews step with no line to any entry
+  - And the keyboard reaches the criterion, each validation, each entry and each result in that order
+  - And every one leads to its source
+
+- AC-19 (FR-18): Filter evidence by phase and action
+  - Given plan evidence with two phases, completions, reopenings and one entry outside the recorded form
+  - When I inspect the filters
+  - Then the phase counts add up to the row count, as do the action counts including the entry outside the form
+  - When I choose `Reopened`
+  - Then only reopenings remain
+  - When I also choose a phase
+  - Then only their intersection remains
+  - When I clear both
+  - Then every row returns in record order
+  - When I choose a row
+  - Then its whole text opens beside the table and each item it names opens in the Plan
+
+- AC-20 (FR-19): Read findings and results for one evaluation
+  - Given the Review of `2026-12/15-visualize-engineering-records` at 1440 × 900
+  - When I open the third evaluation
+  - Then it lists its sixteen findings in rows of at most 48 px each
+  - When I open the fourth evaluation
+  - Then it groups the five findings open at that review separately from the fourteen it resolved
+  - And of its 23 results, `AC-13: FAIL` is listed with its explanation and the 22 passes stand behind their count
+  - When I open a row
+  - Then I see the passage of that finding as the record wrote it
+
+- AC-21 (FR-20, NFR-06): Distinguish every state in both themes
+  - Constraint: Every pair of ink and ground measures at least 4.5 to 1.
+  - Given a review using `PASS`, `FAIL`, `MISSING` and `DEFERRED`, the four verdicts, four severities and three decisions
+  - And a plan with marked, open, reopened and waiting items
+  - When I read each view in light and dark themes
+  - Then every state has the tone and icon of FR-20 and prints its token as written
+  - But `FAIL` and `DEFERRED` never share a tone
+  - When I remove the colors
+  - Then each state is still distinguishable by its icon and word
+
+- AC-22 (FR-21): Apply one selection style
+  - Given a width of 1440 px
+  - When I choose a spec row, milestone, item, evidence entry, trace node, evaluation and filter segment
+  - Then the seven chosen elements have the same ground and ink
+  - And the current tab has an underline and no ground
+  - But no element has a colored border on one edge alone
+
+- AC-23 (FR-22): Limit navigation to readable records
+  - Constraint: Each locked tab states its reason and never takes focus as a link.
+  - Constraint: No view reports zero for work it could not read.
+
+  #### Scenario: Requirements only
+
+  - Given the spec has requirements only
+  - When I open the spec
+  - Then Overview opens
+  - And Plan, Trace, Evidence and Review are locked
+  - When I open the Plan address directly
+  - Then Overview opens with a notice
+
+  #### Scenario: Unrecognized plan
+
+  - Given the requirements are recognized
+  - But the plan lacks its format marker
+  - When I open the spec
+  - Then Plan, Trace and Evidence are locked
+  - And the notice names `plan.md`
+  - But Overview still shows the criteria and review
+
+  #### Scenario: No recognized record
+
+  - Given no record is recognized
+  - When I open the spec
+  - Then it opens in Read with one notice
+  - And every other tab is locked
+
+- AC-24 (FR-23, NFR-08): Preserve selection and focus on small screens
+  - Constraint: Every control measures at least 44 × 44 px.
+  - Constraint: The page never scrolls sideways.
+  - Constraint: Focus stays visible and on screen after every action.
+
+  #### Scenario Outline: Navigate a milestone on a phone
+
+  - Given a viewport of `<viewport>`
+  - When I open each of the six views
+  - Then the view bar is visible without scrolling
+  - And the last read time is visible
+  - When I select the fifth item in a milestone
+  - Then the detail replaces the list
+  - And it shows the position of the item
+  - When I choose Next
+  - Then I see the sixth item
+  - When I choose Previous
+  - Then I see the fifth item again
+  - When I go back
+  - Then the list returns to its previous position with focus on the fifth row
+  - But it does not jump to the top
+  - When I show only open items
+  - And I choose Next
+  - Then navigation skips a marked item
+
+  ##### Examples:
+
+  | viewport  |
+  | --------- |
+  | 360 × 640 |
+  | 390 × 844 |
+
+- AC-25 (FR-24): Inspect sources and retain preferences
+  - Constraint: Final checks use the rows and marks of a milestone and stay outside the milestone count.
+  - When I open Sources in both themes and at both widths
+  - Then each record shows its path, state, digest, lines and diagnostics with the state marks of the views
+  - When I choose among System, Light and Dark
+  - Then the selection and filters stay in place and a reload keeps the chosen theme
+
+- AC-26 (FR-25): Use the configured language
+
+  #### Scenario: Portuguese
+
+  - Given a project configured for `pt-BR`
+  - When I read the list and the six views
+  - Then every label is in Portuguese
+  - But every record token stays as written
+
+  #### Scenario: English
+
+  - Given a project configured for `en`
+  - When I inspect its labels
+  - Then none is in Portuguese
+
+- AC-27 (NFR-07): Keep keyboard focus visible through a round trip
+
+  #### Scenario Outline: Keyboard navigation
+
+  - Given a viewport of `<viewport>`
+  - When I open a spec from the list using only the keyboard
+  - And I move through the six tabs in order and choose a milestone and an item
+  - And I open the trace of its criterion and return
+  - Then focus stays visible at every step
+
+  ##### Examples:
+
+  | viewport |
+  | --- |
+  | 1366 × 768 |
+  | 360 × 640 |
 
 The build:
 
-- AC-28 (FR-26, NFR-01): In a clean clone with the pinned Go and Node, `make build` builds the interface and then `bin/faber`, whose `faber ui` serves it. `git status --porcelain` prints nothing afterwards. `make clean` leaves the placeholder alone, and `go build ./...` passes before and after.
-- AC-29 (FR-27): `make ci-fast` fails, and names the file, when a component has a type error, when a unit test of the interface fails, when a file of `web/` is not formatted and when the coverage of the interface is under its minimum. It passes on the delivered tree.
-- AC-30 (NFR-10): `make ci-fast` fails when a dependency in `web/package.json` is written as a range, and when one is missing from the inventory. `make versions-check` prints one row for each direct dependency with its latest stable version.
-- AC-31 (NFR-11): The binary of the delivered commit is at most 2 MB larger than the binary of `main` at `164d559`, both built by `make build`.
-- AC-32 (FR-27, NFR-12): The browser suite passes on the served interface at 1440 and 360 px, and the pull request shows it as a required check. For each behavior of AC-08 to AC-27, a change that takes the behavior away makes a check of the suite fail for the reason it names.
+- AC-28 (FR-26, NFR-01): Build and clean the embedded interface
+  - Given a clean clone with the pinned Go and Node
+  - When I run `make build`
+  - Then it builds the interface followed by `bin/faber`, whose `faber ui` serves it
+  - And `git status --porcelain` prints nothing afterwards
+  - When I run `make clean`
+  - Then it leaves the placeholder alone
+  - And `go build ./...` passes before and after
+
+- AC-29 (FR-27): Identify the file that breaks the web checks
+
+  #### Scenario Outline: Report each fault
+
+  - Given the web package has `<fault>`
+  - When I run `make ci-fast`
+  - Then the check fails
+  - And it names the file
+
+  ##### Examples:
+
+  | fault                         |
+  | ----------------------------- |
+  | a component type error        |
+  | a failing UI unit test        |
+  | an unformatted file in web/   |
+  | coverage below the UI minimum |
+
+  #### Scenario: The delivered tree
+
+  - Given the delivered tree
+  - When I run `make ci-fast`
+  - Then the check passes
+
+- AC-30 (NFR-10): Check direct web dependencies
+  - When I run `make ci-fast` with a dependency in `web/package.json` written as a range or missing from the inventory
+  - Then it fails in both cases
+  - When I run `make versions-check`
+  - Then it prints one row for each direct dependency with its latest stable version
+
+- AC-31 (NFR-11): Limit binary growth to 2 MB
+  - Constraint: The delivered binary may be at most 2 MB larger than the binary of `main` at `164d559`. Build both with `make build`.
+
+- AC-32 (FR-27, NFR-12): Require the browser suite on pull requests
+  - Constraint: The browser suite passes on the served interface at 1440 and 360 px. The pull request shows it as a required check.
+  - Constraint: For each behavior of AC-08 through AC-27, removing that behavior makes a check of the suite fail for the reason it names.
 
 When a reading fails:
 
-- AC-33 (FR-28): Given a spec open in the Plan with an item chosen, when the server stops and the window gets the attention back, then the view, the item and the facts stay, the time of the last reading does not move, and one notice says that the server does not answer and names `faber ui`. Given the server running again and a symbolic link put under `specs/`, when the reader presses the control to read again, then the view stays and the notice gives the message of the inspection. When the link is removed and the reader reads again, the notice goes and the facts are those of the files.
+- AC-33 (FR-28): Keep the Plan in view through an outage
+
+  #### Scenario: Lose the server
+
+  - Given the Plan is open with an item selected
+  - When the server stops
+  - And the window regains focus
+  - Then the view, item and facts remain visible
+  - And the last read time stays unchanged
+  - And a single notice says the server is not responding and names `faber ui`
+
+  #### Scenario: Recover after an inspection error
+
+  - Given the Plan is still open after the outage
+  - And the server is running again
+  - But a symbolic link is present under `specs/`
+  - When I press the control to read again
+  - Then the view stays open
+  - And the notice shows the inspection message
+  - When I remove the link
+  - And I read again
+  - Then the notice disappears
+  - And the facts match the files on disk
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 

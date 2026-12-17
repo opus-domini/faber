@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:510af422c96de43618ceab9ea84aff849d528bae70c112b2726d6c6e7dd0c852
-     requirements.md sha256:37ff3eaf98492ca66ebc804e50bffe5386ecba7f49698dca9df929d25a3b9ece -->
+     requirements.md sha256:200a351c4f6b16379d2237942350c1d34128ffcf944e7d8a12896978c4dee6d0 -->
 
 ## M01: Divide the page between the team and Faber
 

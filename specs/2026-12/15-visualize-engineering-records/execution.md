@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:a8be7d18030eaaa6c59c6b3c8717e97fb32e2d6fa2d33c545b593366645fa590
-     requirements.md sha256:a8450e227084f7a0609fba2047fb4229f572d65187e84e2b6c610955ac52f594 -->
+     requirements.md sha256:e79faabb7eb1ee510db04ca0a119cf4ed13406af09d61f0b638bc2a7e6dcc0f8 -->
 
 ## M01: Share observed records and protect disposable output
 

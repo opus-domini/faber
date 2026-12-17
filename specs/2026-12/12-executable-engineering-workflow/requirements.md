@@ -1,4 +1,4 @@
-<!-- faber:requirements v2 -->
+<!-- faber:requirements v3 -->
 # Requirements — Executable engineering workflow
 
 > Record · en · `specs/2026-12/12-executable-engineering-workflow/requirements.md`
@@ -32,12 +32,46 @@ No orchestration service, database, autonomous approval, automatic execution of 
 - NFR-03: Preserve project selection, language preferences, JSON output and exit classes. Never let an unfinished record block harness adoption.
 
 ## 7. Acceptance Criteria
-- AC-01 (FR-01): Given only research, when listing specs then the exact dated directory is visible. Reusing the ID preserves prior records and ambiguous slugs are refused.
-- AC-02 (FR-02): Given compact or full requirements and plans, when checking then identify duplicated IDs, broken links between criteria and validations and incomplete structures with locations. An unrecognized format never implies zero work.
-- AC-03 (FR-03, NFR-01): Given a review, when appending an evaluation then preserve all previous bytes, record the tested revision and phase and require a reviewer to supply findings and a verdict.
-- AC-04 (FR-04, NFR-02): Given a batch of changes to one milestone, when an ID or revision is ambiguous then refuse the whole batch. Successful recording preserves other bytes and distinguishes document revision from tested changes.
-- AC-05 (FR-05): Given a recognized ADR catalog and a preview, when using the CLI then preserve existing decisions, register the new draft and detect structural violations in offline previews.
-- AC-06 (FR-01, FR-05, NFR-03): Given the installed skills, when exercising the documented commands then the CLI supports the advertised capabilities. The desktop guide and independent review demonstrate local integration.
+
+- AC-01 (FR-01): Find a spec that has only research
+  - Given a spec with only research
+  - When I list specs
+  - Then the exact dated directory is visible
+  - And using the ID preserves prior records
+  - But ambiguous slugs are refused
+
+- AC-02 (FR-02): Locate structural errors
+  - Given compact or full requirements and plans
+  - When I check the records
+  - Then I see duplicate IDs, broken links between criteria and validations, and incomplete structures with their locations
+  - But an unrecognized format never implies zero work
+
+- AC-03 (FR-03, NFR-01): Append a review evaluation
+  - Given a review
+  - When I append an evaluation
+  - Then all previous bytes are preserved
+  - And the tested revision and phase are recorded
+  - And the reviewer must supply findings and a verdict
+
+- AC-04 (FR-04, NFR-02): Record a milestone batch atomically
+  - Given a batch of changes to one milestone
+  - When an ID or revision is ambiguous
+  - Then the whole batch is refused
+  - When recording succeeds
+  - Then other bytes are preserved
+  - And the document revision is distinguished from the tested changes
+
+- AC-05 (FR-05): Register a draft and check offline previews
+  - Given a recognized ADR catalog and a preview
+  - When I use the CLI to register the new draft and check the preview
+  - Then the draft is registered and existing decisions are preserved
+  - And structural violations in offline previews are detected
+
+- AC-06 (FR-01, FR-05, NFR-03): Verify installed skills against the CLI
+  - Given the installed skills
+  - When I exercise the documented commands
+  - Then the CLI supports the advertised capabilities
+  - And the desktop guide and independent review demonstrate local integration
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 Extend the Go CLI and its spec domain. Document the workflow in the engineering guides and ADR 0005. Keep the harness manifest separate from spec records.

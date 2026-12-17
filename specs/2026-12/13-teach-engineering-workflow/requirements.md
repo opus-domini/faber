@@ -1,4 +1,4 @@
-<!-- faber:requirements v2 -->
+<!-- faber:requirements v3 -->
 # Requirements — Teach a portable engineering workflow
 
 > Record · en · `specs/2026-12/13-teach-engineering-workflow/requirements.md`
@@ -19,10 +19,27 @@ The current portal describes a deadline but leaves the requirements blank. The h
 
 ## 3. Acceptance Criteria
 
-- AC-01 (FR-02): Given a new laboratory, the published example creates valid records. Duplicated criteria and unknown references fail while the harness remains intact.
-- AC-02 (FR-01, FR-03): Given only the handoff, a new reader can identify the untested consumers, scope of authorization and next check without crediting simulated results.
-- AC-03 (FR-01, NFR-01): Given the desktop site, a reader can reach the decision, see the three instants and follow the forward link with a keyboard.
-- AC-04 (FR-02, FR-03): Given the local revision, references, shared portal assets, sample commands, review states and stated product boundaries match implementation.
+- AC-01 (FR-02): Validate the laboratory example
+  - Given a new laboratory
+  - When I follow the published example
+  - Then it creates valid records
+  - When I duplicate criteria or use unknown references
+  - Then the checks fail
+  - But the harness stays intact
+
+- AC-02 (FR-01, FR-03): Read the handoff independently
+  - Given only the handoff
+  - When a new reader inspects it
+  - Then they can identify the untested consumers, scope of authorization and next check
+  - But they do not credit simulated results
+
+- AC-03 (FR-01, NFR-01): Navigate the decision by keyboard
+  - Given the desktop site
+  - When I use the keyboard
+  - Then I can reach the decision, see the three instants and follow the forward link
+
+- AC-04 (FR-02, FR-03): Check the guide against the local revision
+  - Constraint: References, shared portal assets, sample commands, review states and stated product boundaries must match the implementation in the local revision.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
