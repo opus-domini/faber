@@ -101,14 +101,16 @@ export interface Passage {
 }
 
 export interface Item {
+  phase: string;
   id: string;
   text: string;
   line: number;
-  checked: boolean;
+  checked: boolean | null;
   criteria: string[];
 }
 
 export interface Event {
+  milestones: string[];
   findings: string[];
   group: string;
   id: string;

@@ -23,7 +23,7 @@ function shown(element: Element): boolean {
 // Each router owns its scroll decisions. Back and Forward restore a saved
 // position, while a new address reveals the chosen element.
 export function createNavigation() {
-  const navigation = { traversed: false, revealLater, revealInColumn };
+  const navigation = { returnFocus: "", traversed: false, revealLater, revealInColumn };
   function afterPlacement(reveal: () => void) {
     if (navigation.traversed) return () => {};
     const frame = requestAnimationFrame(reveal);

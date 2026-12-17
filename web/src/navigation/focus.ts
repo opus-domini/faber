@@ -26,6 +26,7 @@ export function keepFocus(router: AnyRouter, navigation: Navigation): () => void
     current = keyOf(location.state);
     navigation.traversed =
       action.type === "BACK" || action.type === "FORWARD" || action.type === "GO";
+    navigation.returnFocus = navigation.traversed ? (kept.get(current) ?? "") : "";
   });
 
   const stopRendered = router.subscribe("onRendered", (event) => {
@@ -34,7 +35,7 @@ export function keepFocus(router: AnyRouter, navigation: Navigation): () => void
     }
     const title = document.getElementById("view-title");
     if (navigation.traversed) {
-      const id = kept.get(current);
+      const id = navigation.returnFocus;
       const element = id ? document.getElementById(id) : null;
       element?.focus({ preventScroll: true });
       // A resize can leave the old control in the page but hidden, so it

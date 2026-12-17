@@ -112,6 +112,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Pa
                 {chain.checks.map((check) => (
                   <Link
                     key={check.item.id}
+                    id={`trace-summary-${check.item.id}`}
                     to="/specs/$month/$day/plan"
                     params={params}
                     search={{ m: milestoneOf(check.item.id), item: check.item.id }}

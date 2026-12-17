@@ -84,7 +84,13 @@ function Entry({
             </code>
           </span>
           <span className="ml-auto">
-            <LineLink params={params} record="execution" line={entry.line} bare />
+            <LineLink
+              id={`timeline-${item}-${entry.id}`}
+              params={params}
+              record="execution"
+              line={entry.line}
+              bare
+            />
           </span>
         </div>
         <p

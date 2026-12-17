@@ -31,8 +31,9 @@ function progress({ plan, items }: Summary) {
   return plan && items.total > 0 ? items.marked / items.total : undefined;
 }
 
-function planState(summary: Summary) {
-  if (!summary.plan) return "none";
+export function planState({ summary, records }: SpecRow) {
+  if (!summary.plan)
+    return records.some((r) => r.kind === "plan" && r.state !== "absent") ? "unavailable" : "none";
   const share = progress(summary);
   if (!share) return "not-started";
   return share === 1 ? "complete" : "in-progress";
@@ -89,7 +90,7 @@ function columnsFor(language: string): ColumnDef<typeof features, SpecRow>[] {
       accessorFn: ({ summary }) => progress(summary),
       sortFn: sortFn_basic,
       sortUndefined: "last",
-      filterFn: ({ original }, _, state: string) => planState(original.summary) === state,
+      filterFn: ({ original }, _, state: string) => planState(original) === state,
     },
     {
       id: "review",

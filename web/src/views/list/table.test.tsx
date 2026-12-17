@@ -166,12 +166,29 @@ describe("the specification table", () => {
     expect(row.querySelector("[data-verdict], [data-icon=clock]")).toBeNull();
   });
 
+  it("keeps invalid execution distinct from missing plans and zero progress", async () => {
+    const row = {
+      ...listed[0]!,
+      records: [
+        { kind: "plan", state: "recognized" },
+        { kind: "execution", state: "invalid" },
+      ],
+      summary: summary(),
+    };
+    await open([row, listed[1]!]);
+    expect(screen.getByText("Progress unavailable")).toBeDefined();
+    choose("Plan progress", "Progress unavailable");
+    await waitFor(() => expect(ids()).toEqual([row.id]));
+  });
+
   it("distinguishes missing plans and missing reviews from zero progress or changes requested", async () => {
     await open([...listed, approved, blocked]);
     choose("Plan progress", "Not started");
     await waitFor(() => expect(ids()).toEqual([blocked.id]));
     choose("Plan progress", "No plan");
-    await waitFor(() => expect(ids()).toEqual([listed[1]!.id, listed[2]!.id]));
+    await waitFor(() => expect(ids()).toEqual([listed[1]!.id]));
+    choose("Plan progress", "Progress unavailable");
+    await waitFor(() => expect(ids()).toEqual([listed[2]!.id]));
     choose("Plan progress", "In progress");
     await waitFor(() => expect(ids()).toEqual([listed[0]!.id]));
     choose("Plan progress", "All plans");

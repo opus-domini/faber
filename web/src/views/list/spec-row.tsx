@@ -7,6 +7,7 @@ import { inkClass, lookOf } from "../../components/states";
 import { recordKinds } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { statusLabel } from "../../i18n/status";
+import { planState } from "./use-spec-table";
 import { Verdict } from "../../spec/marks";
 
 export function SpecificationRow({
@@ -91,7 +92,9 @@ export function SpecificationRow({
               </span>
             </span>
           ) : (
-            <span className="text-muted">{l.planMissing}</span>
+            <span className="text-muted">
+              {planState(spec) === "unavailable" ? l.planUnavailable : l.planMissing}
+            </span>
           )}
         </td>
         <td className="spec-review">

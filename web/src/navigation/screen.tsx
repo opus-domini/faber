@@ -1,5 +1,6 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
+import { useNavigation } from "./place";
 import { Icon } from "../components/icons";
 
 // At 760 px and under, the detail of a list takes the place of the list: an
@@ -50,7 +51,9 @@ export function BackRow({
 // the focus on the way back, each time the detail changes. The first drawing of
 // a page moves nothing, and nor does a width where the list stays beside it.
 export function useScreen(back: string, detail: string) {
+  const navigation = useNavigation();
   useEffect(() => {
+    if (navigation.traversed && navigation.returnFocus) return;
     const control = document.getElementById(back);
     if (
       control &&
@@ -60,5 +63,5 @@ export function useScreen(back: string, detail: string) {
       window.scrollTo(0, 0);
       control.focus({ preventScroll: true });
     }
-  }, [back, detail]);
+  }, [back, detail, navigation]);
 }

@@ -7,6 +7,18 @@ import { at, drawn, one, openSpec, text } from "../../testing/test-view";
 afterEach(cleanup);
 
 describe("the Plan", () => {
+  it("shows the planned phase and returns to final checks from a direct item link", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.plan.final[0]!.phase = "Release";
+    const { app } = openSpec(at(spec, "/plan?item=FINAL01"), spec);
+    await drawn();
+    expect(text("#plan-item-FINAL01")).toContain("Release");
+    expect(text("#plan-detail")).toContain("Release");
+    expect(one("#plan-next").getAttribute("href")).toContain("m=final");
+    fireEvent.click(one("#plan-back"));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ m: "final" }));
+  });
+
   it("splits the checklist by kind with their counts, and the filter says how many each choice holds", async () => {
     openSpec(at(goldens.expire, "/plan?m=M02"), goldens.expire);
     await drawn();

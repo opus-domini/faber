@@ -530,3 +530,39 @@ func FuzzAPIRequest(f *testing.F) {
 		}
 	})
 }
+
+func TestIncompleteReviewAndInvalidExecution(t *testing.T) {
+	h, dir := handler(t)
+	change := func(file string, substitutions ...string) {
+		t.Helper()
+		path := filepath.Join(dir, "specs", expireID, file)
+		before, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		after := strings.NewReplacer(substitutions...).Replace(string(before))
+		if after == string(before) {
+			t.Fatalf("unchanged %s", file)
+		}
+		if err := os.WriteFile(path, []byte(after), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	change("review.md", "> Verdict: PENDING", "> Verdict: APPROVED", "AC-01: PENDING — ...", "AC-01: PASS — One hour passed.", "REV-002: OPEN — ...", "REV-002: RESOLVED — Tested again.")
+	var answer Spec
+	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
+	review := answer.Records.Review
+	draft := review.Evaluations[2]
+	if draft.Complete || draft.Verdict != "PENDING" || len(draft.Decisions)+len(draft.Results) > 0 || len(draft.Open) != 1 || draft.Open[0] != "REV-002" ||
+		answer.Summary.Latest != 1 || !answer.Summary.Pending || !strings.Contains(review.HTML, "Tested again.") {
+		t.Fatalf("draft changed outcome: %+v, %+v", draft, answer.Summary)
+	}
+	change("execution.md", "- [x] [M01.TASK01]", "- [ ] [M01.TASK01]")
+	var broken Spec
+	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &broken)
+	plan := broken.Records.Plan
+	if broken.Summary.Plan || plan.State != "recognized" || broken.Records.Execution.State != "invalid" || len(plan.Items) != 6 || len(plan.Final) != 2 ||
+		plan.Items[0].Checked != nil || plan.Final[0].Checked != nil || plan.Final[0].Phase != "Local" || plan.Items[0].Line == 0 {
+		t.Fatalf("lost declarations or invented progress: %+v, %+v", plan.Items, plan.Final)
+	}
+}

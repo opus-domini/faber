@@ -117,6 +117,7 @@
       ],
       "items": [
         {
+          "phase": "",
           "id": "M01.TASK01",
           "text": "Add the sweep.",
           "line": 29,
@@ -124,6 +125,7 @@
           "criteria": []
         },
         {
+          "phase": "",
           "id": "M01.VAL01",
           "text": "Run `TestSweepReleases`.",
           "line": 33,
@@ -133,6 +135,7 @@
           ]
         },
         {
+          "phase": "",
           "id": "M01.CLOSE01",
           "text": "Run the fast checks.",
           "line": 37,
@@ -140,6 +143,7 @@
           "criteria": []
         },
         {
+          "phase": "",
           "id": "M02.TASK01",
           "text": "Skip confirmed reservations.",
           "line": 43,
@@ -147,6 +151,7 @@
           "criteria": []
         },
         {
+          "phase": "",
           "id": "M02.VAL01",
           "text": "Run `TestSweepKeepsConfirmed`.",
           "line": 47,
@@ -156,6 +161,7 @@
           ]
         },
         {
+          "phase": "",
           "id": "M02.CLOSE01",
           "text": "Run the fast checks.",
           "line": 51,
@@ -165,6 +171,7 @@
       ],
       "final": [
         {
+          "phase": "Local",
           "id": "FINAL01",
           "text": "Verify all criteria against the final revision.",
           "line": 57,
@@ -172,6 +179,7 @@
           "criteria": []
         },
         {
+          "phase": "Local",
           "id": "FINAL02",
           "text": "Recheck documentation and outstanding work for this phase.",
           "line": 58,
@@ -200,6 +208,7 @@
       "final": [],
       "events": [
         {
+          "milestones": [],
           "findings": [],
           "group": "M01",
           "id": "EV-001",
@@ -216,6 +225,7 @@
           "text": "TestSweepReleases passed"
         },
         {
+          "milestones": [],
           "findings": [],
           "group": "M01",
           "id": "EV-002",
@@ -231,6 +241,7 @@
           "text": "The sweep read the clock twice; see \u003cscript\u003ealert(1)\u003c/script\u003e"
         },
         {
+          "milestones": [],
           "findings": [],
           "group": "M01",
           "id": "EV-003",
@@ -247,6 +258,7 @@
           "text": "TestSweepReleases passed on CI"
         },
         {
+          "milestones": [],
           "findings": [],
           "group": "M02",
           "id": "EV-004",
@@ -262,6 +274,7 @@
           "text": "Confirmed reservations skipped"
         },
         {
+          "milestones": [],
           "findings": [],
           "group": "FINAL",
           "id": "EV-005",

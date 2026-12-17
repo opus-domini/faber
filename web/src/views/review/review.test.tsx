@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { copy, goldens } from "../../testing/test-goldens";
 import { at, drawn, ids, one, openSpec, parsed, text } from "../../testing/test-view";
@@ -6,7 +6,79 @@ import { at, drawn, ids, one, openSpec, parsed, text } from "../../testing/test-
 afterEach(cleanup);
 
 describe("the Review", () => {
+  it("restores an expanded pass and the proof link that opened the evidence", async () => {
+    const spec = copy(goldens.expire);
+    const result = spec.records.review.evaluations[0]!.results.find((r) => r.status === "PASS")!;
+    result.text += " The example `[EV-003](wrong)` was corrected. [EV-003](execution.md#ev-003)";
+    result.sources = ["EV-003"];
+    const { app } = openSpec(at(spec, "/review?rv=EVAL-001"), spec);
+    await drawn();
+    fireEvent.click(one("#review-passes"));
+    expect(document.querySelectorAll('[data-passes] a[href*="entry=EV-003"]')).toHaveLength(1);
+    expect(
+      Array.from(
+        document.querySelectorAll("[data-passes] [data-written] code"),
+        (code) => code.textContent,
+      ),
+    ).toContain("[EV-003](wrong)");
+    expect(text("[data-passes]")).not.toContain("execution.md#ev-003");
+    const link = one('[data-passes] a[href*="entry=EV-003"]');
+    link.focus();
+    fireEvent.click(link);
+    await waitFor(() => expect(text("[data-entry-whole]")).toContain("TestSweepReleases"));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.activeElement?.id).toBe(link.id));
+    expect(one("[data-passes]").contains(document.activeElement)).toBe(true);
+  });
+
   const rows = (group: string) => ids(`[data-group=${group}] [data-finding]`, "data-finding");
+
+  it("restores a proof across evaluations, even after toggling the earlier passes", async () => {
+    const spec = copy(goldens.expire);
+    const result = spec.records.review.evaluations[1]!.results[0]!;
+    result.text = "Verified in the prior round. [EVAL-001](#eval-001)";
+    result.sources = ["EVAL-001"];
+    const { app } = openSpec(at(spec, "/review?rv=EVAL-002"), spec);
+    await drawn();
+    fireEvent.click(one("#review-passes"));
+    const link = one('[data-passes] a[href*="rv=EVAL-001"]');
+    link.focus();
+    fireEvent.click(link);
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ rv: "EVAL-001" }));
+    expect(document.querySelector("[data-passes]")).toBeNull();
+    fireEvent.click(one("#review-passes"));
+    fireEvent.click(one("#review-passes"));
+    act(() => app.router.history.back());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(one('[data-passes] a[href*="rv=EVAL-001"]')),
+    );
+  });
+
+  it("leaves image syntax intact when a legitimate citation shares its target", async () => {
+    const spec = copy(goldens.expire);
+    const result = spec.records.review.evaluations[1]!.results[0]!;
+    result.text = "Real source [EV-003](execution.md#ev-003). Image ![EV-003](execution.md#ev-003)";
+    result.sources = ["EV-003"];
+    openSpec(at(spec, "/review?rv=EVAL-002"), spec);
+    await drawn();
+    fireEvent.click(one("#review-passes"));
+    expect(text("[data-passes]")).toContain("Image ![EV-003](execution.md#ev-003)");
+    expect(document.querySelectorAll('[data-passes] a[href*="entry=EV-003"]')).toHaveLength(1);
+  });
+
+  it("reopens the passing criteria on return from a source line", async () => {
+    const { app } = openSpec(at(goldens.expire, "/review?rv=EVAL-001"), goldens.expire);
+    await drawn();
+    fireEvent.click(one("#review-passes"));
+    const link = one('[data-passes] a[href*="/read/review"]');
+    link.focus();
+    fireEvent.click(link);
+    await waitFor(() => expect(app.router.state.location.pathname).toContain("/read/review"));
+    act(() => app.router.history.back());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(one('[data-passes] a[href*="/read/review"]')),
+    );
+  });
 
   it("links a finding decision to checked evidence and the earlier evaluation", async () => {
     const spec = copy(goldens.expire);

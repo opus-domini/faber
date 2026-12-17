@@ -103,7 +103,7 @@ export function reviewSearch(search: Record<string, unknown>): ReviewSearch {
 export const specColumns = ["title", "date", "milestones", "progress", "review"] as const;
 export type SpecColumn = (typeof specColumns)[number];
 export const pageSizes = [10, 25, 50] as const;
-const plans = ["none", "not-started", "in-progress", "complete"] as const;
+const plans = ["none", "unavailable", "not-started", "in-progress", "complete"] as const;
 const reviews = [
   "approved",
   "not-approved",

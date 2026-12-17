@@ -134,26 +134,28 @@ type Passage struct {
 
 // Item is one item of a milestone, or a final check declared by ID.
 type Item struct {
+	Phase    string   `json:"phase"`
 	ID       string   `json:"id"`
 	Text     string   `json:"text"`
 	Line     int      `json:"line"`
-	Checked  bool     `json:"checked"`
+	Checked  *bool    `json:"checked"`
 	Criteria []string `json:"criteria"`
 }
 
 // Event locates an entry in execution.md.
 type Event struct {
-	Findings []string `json:"findings"`
-	Group    string   `json:"group"`
-	ID       string   `json:"id"`
-	Corrects string   `json:"corrects"`
-	Line     int      `json:"line"`
-	Date     string   `json:"date"`
-	Action   string   `json:"action"`
-	IDs      []string `json:"ids"`
-	Phase    string   `json:"phase"`
-	Revision string   `json:"revision"`
-	Text     string   `json:"text"`
+	Milestones []string `json:"milestones"`
+	Findings   []string `json:"findings"`
+	Group      string   `json:"group"`
+	ID         string   `json:"id"`
+	Corrects   string   `json:"corrects"`
+	Line       int      `json:"line"`
+	Date       string   `json:"date"`
+	Action     string   `json:"action"`
+	IDs        []string `json:"ids"`
+	Phase      string   `json:"phase"`
+	Revision   string   `json:"revision"`
+	Text       string   `json:"text"`
 }
 
 // Evaluation is one evaluation of the review, in record order.
@@ -279,10 +281,11 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	if d.Valid() {
 		r.Criteria = passages(d.Declarations)
 		r.Milestones = passages(d.Milestones)
-		r.Items = items(d.Items)
-		r.Final = items(d.Final)
+		work, final, known := d.PlanDeclarations()
+		r.Items = items(work, known)
+		r.Final = items(final, known)
 		for _, e := range d.Evidence {
-			r.Events = append(r.Events, Event{Findings: append([]string{}, e.Findings...), Group: e.Group, ID: e.ID, Corrects: e.Corrects, Line: e.Line, Date: e.Date, Action: e.Action, IDs: append([]string{}, e.IDs...), Phase: e.Phase, Revision: e.Revision, Text: e.Text})
+			r.Events = append(r.Events, Event{Milestones: append([]string{}, e.Milestones...), Findings: append([]string{}, e.Findings...), Group: e.Group, ID: e.ID, Corrects: e.Corrects, Line: e.Line, Date: e.Date, Action: e.Action, IDs: append([]string{}, e.IDs...), Phase: e.Phase, Revision: e.Revision, Text: e.Text})
 		}
 	}
 	// A draft at the end of a review leaves the earlier evaluations readable.
@@ -325,10 +328,14 @@ func passages(in []spec.Passage) []Passage {
 	return out
 }
 
-func items(in []spec.Item) []Item {
+func items(in []spec.Item, known bool) []Item {
 	out := []Item{}
 	for _, i := range in {
-		out = append(out, Item{ID: i.ID, Text: i.Text, Line: i.Line, Checked: i.Checked, Criteria: append([]string{}, i.Criteria...)})
+		var checked *bool
+		if known {
+			checked = &i.Checked
+		}
+		out = append(out, Item{Phase: i.Phase, ID: i.ID, Text: i.Text, Line: i.Line, Checked: checked, Criteria: append([]string{}, i.Criteria...)})
 	}
 	return out
 }

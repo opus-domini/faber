@@ -80,6 +80,7 @@ export function Standing() {
                 traced ? (
                   <Link
                     key={result.id}
+                    id={`overview-failing-${result.id}`}
                     to="/specs/$month/$day/trace"
                     params={params}
                     search={{ ac: result.id }}

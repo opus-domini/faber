@@ -100,8 +100,11 @@ export function LatestEvidence() {
                   <span className="flex items-start gap-2 text-sm">
                     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                       <Status token={event.action} />
-                      <code className="font-semibold whitespace-nowrap">
-                        {event.corrects || event.ids[0] || event.group}
+                      <code className="max-w-full font-semibold break-words">
+                        {event.corrects ||
+                          event.ids[0] ||
+                          event.milestones.join(", ") ||
+                          event.group}
                         {event.ids.length > 1 && ` · ${count(l, "items", event.ids.length)}`}
                       </code>
                       <Phase phase={event.phase} />

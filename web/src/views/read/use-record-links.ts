@@ -30,6 +30,7 @@ export function useRecordLinks(
   body: RefObject<HTMLDivElement | null>,
   source: boolean,
   html: string,
+  kind: string,
 ) {
   const router = useRouter();
   const { data: spec, params } = useSpec();
@@ -45,6 +46,7 @@ export function useRecordLinks(
         search: target.line ? { line: target.line } : {},
       };
       const link = document.createElement("a");
+      link.id = `read-link-${kind}-${links.length}`;
       link.className = "text-accent hover:underline";
       link.textContent = host.textContent;
       link.href = router.buildLocation(route).href;
@@ -60,5 +62,5 @@ export function useRecordLinks(
     return () => {
       for (const link of links) link.replaceWith(link.textContent);
     };
-  }, [body, source, html, params, router, spec.records]);
+  }, [body, source, html, kind, params, router, spec.records]);
 }
