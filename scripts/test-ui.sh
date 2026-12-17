@@ -585,6 +585,59 @@ reading_column() {
 	done
 }
 
+diagrams() {
+	local project address file line
+	new_project diagrams en
+	long_evening
+	file="$project$long/requirements.md"
+	cat >>"$file" <<'MD'
+
+```mermaid
+flowchart LR
+    W["Waiting<br/>for a table"] --> S[Seated]
+    click S "https://example.invalid/table"
+```
+
+```mermaid
+not a diagram <img src="https://example.invalid/pixel">
+```
+
+~~~mermaid
+sequenceDiagram
+    Host->>Party: Your table is ready
+~~~
+
+```text
+flowchart LR
+    A --> B
+```
+MD
+	line="$(line_of "$file" '```mermaid')"
+	serve address
+	browser set viewport 1260 900 >/dev/null
+	open_page "$address$long/read/requirements?line=$line"
+	until_true 'document.querySelectorAll("[data-diagram] img").length === 2 &&
+		[...document.querySelectorAll("[data-diagram] img")].every(i => i.complete && i.naturalWidth > 0 && i.src.startsWith("data:image/svg+xml,"))' 'Both valid diagrams load as local images'
+	check 'document.querySelector("pre[data-chosen] [data-diagram]") !== null &&
+		document.querySelectorAll("pre code").length === 4 &&
+		[...document.querySelectorAll("pre code")].map(c => c.checkVisibility()).join() === "false,true,false,true" &&
+		!document.querySelector("pre a, pre img:not([data-diagram] img), pre script")' 'The diagram keeps the line, hostile markup stays inert, and invalid or ordinary code stays readable'
+	browser click 'pre[data-chosen] [aria-label="Zoom in"]' >/dev/null
+	check 'document.querySelector("pre[data-chosen] [aria-label=\"Reset zoom\"]").textContent === "125%"' 'Zoom applies to the selected diagram'
+	browser click 'pre[data-chosen] [aria-label="Reset zoom"]' >/dev/null
+	browser click 'pre[data-chosen] [aria-label="Expand diagram"]' >/dev/null
+	until_true 'document.querySelector("dialog[open] img")?.naturalWidth > 0' 'The expanded diagram is visible'
+	browser press Escape >/dev/null
+	until_true 'document.activeElement.matches("pre[data-chosen] button[aria-label=\"Expand diagram\"]")' 'Escape restores focus to the same diagram'
+	browser set viewport 360 700 >/dev/null
+	check 'document.documentElement.scrollWidth === innerWidth && [...document.querySelectorAll("[data-diagram] button")].every(b => b.getBoundingClientRect().right <= innerWidth)' 'The diagrams and their controls fit a phone'
+	browser click '#read-source' >/dev/null
+	until_true "document.querySelector('[data-source-of] [data-chosen]')?.dataset.line === '$line'" 'Source opens at the selected fence'
+	check "document.querySelector('[data-source-of]').textContent === $(json_of "$file") && !document.querySelector('[data-diagram]')" 'Source preserves every character, including all diagram fences'
+	browser click '#read-rendered' >/dev/null
+	until_true 'document.querySelector("pre[data-chosen] [data-diagram] img")?.naturalWidth > 0' 'The diagram returns at the same line'
+}
+
 # expect_locked <views>: the tabs of the views, and only them, are locked.
 expect_locked() {
 	local got
@@ -1715,6 +1768,7 @@ run addresses
 run read_record
 run reading_column
 run reading_sections
+run diagrams
 run locks
 run sources
 run language

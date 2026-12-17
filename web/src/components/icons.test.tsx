@@ -6,6 +6,9 @@ afterEach(cleanup);
 
 const names: IconName[] = [
   "check",
+  "minus",
+  "plus",
+  "maximize",
   "git-branch",
   "git-commit",
   "circle-check",

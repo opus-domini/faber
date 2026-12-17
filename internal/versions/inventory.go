@@ -111,6 +111,8 @@ func Inventory() []Entry {
 		webPackage("@tanstack/react-router", "TanStack/router", true),
 		webPackage("@tanstack/react-query", "TanStack/query", true),
 		webPackage("@tanstack/react-table", "TanStack/table", true),
+		// The interface uses the DOM-free renderer. The portal loads its own bundle.
+		webPackage("mermaid", "mermaid-js/mermaid", true),
 		webPackage("vite-plus", "voidzero-dev/vite-plus", false),
 		webPackage("@vitejs/plugin-react", "vitejs/vite-plugin-react", false),
 		webPackage("@tanstack/router-plugin", "TanStack/router", false),

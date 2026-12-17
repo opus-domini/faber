@@ -49,6 +49,11 @@ import type { ReactNode } from "react";
 
 const shapes = {
   check: <path d="m5 12 4 4L19 6" />,
+  minus: <path d="M5 12h14" />,
+  plus: <path d="M5 12h14M12 5v14" />,
+  maximize: (
+    <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3" />
+  ),
   "git-branch": (
     <>
       <path d="M6 3v12m12-6a9 9 0 0 1-9 9" />

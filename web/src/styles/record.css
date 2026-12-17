@@ -129,6 +129,15 @@
     background: none;
     padding: 0;
   }
+  .record pre:has(> [data-diagram]) {
+    width: min(100%, var(--measure));
+    border: 1px solid var(--color-line);
+    padding: 0;
+    white-space: normal;
+  }
+  .record pre:has(> [data-diagram]) > code {
+    display: none;
+  }
   /* A table wider than the record scrolls in its box, and a shade at an edge
      says that more of it lies past that edge. */
   .record table {
