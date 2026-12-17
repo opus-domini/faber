@@ -58,7 +58,7 @@ A new evaluation starts as `PENDING`. Replace it with one of the three verdicts 
 Use `faber review list` to locate prior audits. Inspect `faber status <id>`. For the first audit use `faber review new <id>`. Complete the five numbered sections of `## EVAL-001` and verify the Date, Phase, Revision and Verdict lines. Identify the actual diff, commands and outcomes. Keep section headings and the stable tokens in the generated template, even when writing in another language.
 
 - Assess requirements, boundaries, correctness, security, test quality and documentation separately. Include source locations, impact, proof and remedy for each issue.
-- Supply one top-level result per criterion, for example `- AC-01: PASS — command and observed result`. Use PASS, FAIL, MISSING or DEFERRED. Name the later phase and completion condition for each deferral. A gap in the current phase prevents approval.
+- Judge the whole AC, including shared constraints, every scenario and each example row. Name the specific case behind a gap or failure in the explanation. Supply one top-level result per criterion, for example `- AC-01: PASS — command and observed result`. Use PASS, FAIL, MISSING or DEFERRED. Name the later phase and completion condition for each deferral. A gap in the current phase prevents approval.
 - Add each new finding as `#### REV-001: Short title [MAJOR]` with a fresh ID and one listed severity. Write an explicit finding-free statement if none were found.
 
 ## Re-evaluation after fixes

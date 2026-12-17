@@ -60,6 +60,46 @@ flowchart LR
 
 `faber plan new` and `faber review new` need requirements that pass their check. A spec that has none gets the draft from `faber requirements new`. Architecture decisions live elsewhere, in a [numbered catalog](documentation.md#give-a-decision-a-permanent-address).
 
+## Write an acceptance criterion
+
+An acceptance criterion has a short title and links to its requirements. The indented body describes the behavior. Write the title and steps in the language of the record and keep the keywords as shown. Use two spaces of indentation and one line per step.
+
+```markdown
+- AC-01 (FR-01): Reject a late booking
+  - Given a reservation expires at noon
+  - And its row is still present
+  - When I try to pay at noon
+  - Then checkout refuses the payment
+  - But the seat count stays unchanged
+
+- AC-02 (FR-01, NFR-01): Apply the same cutoff in the API
+  - Constraint: Read the clock once per request.
+
+  #### Scenario Outline: Check the deadline
+
+  - Given a reservation expires at noon
+  - When I call the API at `<time>`
+  - Then the decision is `<decision>`
+
+  ##### Examples:
+
+  | time     | decision |
+  | -------- | -------- |
+  | 11:59:59 | accept   |
+  | 12:00:00 | reject   |
+
+- AC-03 (NFR-02): Bound response time
+  - Constraint: Each response takes at most 50 ms on the test machine.
+```
+
+Start with `Given` when the context matters. Follow `When` with `Then`. Use `And` or `But` to continue the same phase. Repeat `When` and `Then` when a new action has its own outcome. For several independent contexts under one AC, start each with `#### Scenario: Title` or `#### Scenario Outline: Title`. Only an outline takes examples.
+
+Write `Constraint:` for a measurable invariant. Place it alone or before all the scenarios it governs. An optional `- Note: ...` at the end explains a decision. Keep a single AC ID for the whole behavior. Every example and shared constraint contributes to its review result.
+
+Keep the outer pipes of the table and put at least three dashes in each separator cell. Column names are distinct and match the placeholders exactly. Start a name with an ASCII letter or underscore and continue with letters, digits, underscores or hyphens. Each row supplies one nonempty value per column. Use plain text values without pipe characters. Separate headings and tables with blank lines.
+
+In **Read**, choose an example to fill the steps of its outline. **Show template** restores the placeholders. **Trace** follows the AC through its validations, evidence and evaluations. **Plan** and **Review** let you expand its title without leaving the current item. A selected example illustrates a case. Only a recorded evaluation supplies a review result.
+
 ## Read a milestone
 
 Start with the decision at the top of `requirements.md`. Separate the owner's decisions from suggested defaults and questions. When the scope changes, name the date, affected IDs, person deciding and impact in Amendments. A structural check can pass with the decision still pending.

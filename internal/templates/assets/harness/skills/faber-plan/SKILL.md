@@ -28,7 +28,7 @@ When invoking this skill:
 
 Use the project's instructions and actual test runner. Look for documented validation commands in the project instructions, contributor guidance and CI. Verify they exist before copying them into a plan. Record gaps. Permission to implement does not grant permission to commit, publish or deploy.
 
-For each acceptance criterion identify the phase that can prove it. Distinguish local checks, remote CI, publication, installation and observation when applicable. For a time window, name the start event, workload, success threshold and observation period. Keep those checks open until the evidence exists.
+For each acceptance criterion identify the phase that can prove it. Read every scenario, example row and shared constraint. Cover them in the validations linked to that AC ID. A table row has no separate ID. Distinguish local checks, remote CI, publication, installation and observation when applicable. For a time window, name the start event, workload, success threshold and observation period. Keep those checks open until the evidence exists.
 
 Unless the project says otherwise:
 
