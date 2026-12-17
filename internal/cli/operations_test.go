@@ -67,7 +67,7 @@ func TestSpecFlow(t *testing.T) {
 	if out := cliResult(t, 0, "requirements", "list"); out != id+"\n" {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "requirements", "show", slug); strings.Count(out, "\n## ") != 4 || !strings.Contains(out, "Rascunho · pt-BR") {
+	if out := cliResult(t, 0, "requirements", "show", slug); strings.Count(out, "\n## ") != 4 || !strings.Contains(out, "Registro · pt-BR") {
 		t.Fatal(out)
 	}
 	putFile(t, dir+"/requirements.md", "my approved scope")

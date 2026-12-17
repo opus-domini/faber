@@ -60,15 +60,27 @@ func (p project) draft(kind string) string {
 	if err := record.Create(p.root, spec.Options{Language: "en", Track: "standard", Compact: true}, false); err != nil {
 		p.t.Fatal(err)
 	}
+	if kind == spec.Execution {
+		return p.read(kind)
+	}
 	var b strings.Builder
 	for line := range strings.SplitSeq(strings.TrimSuffix(p.read(kind), "\n"), "\n") {
 		b.WriteString(strings.ReplaceAll(line, "...", "Confirm timeouts") + "\n")
-		if strings.HasPrefix(line, "## ") {
+		if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ") {
 			b.WriteString("\nUse a fake clock.\n")
 		}
 	}
 	p.write(kind, b.String())
 	return b.String()
+}
+
+func (p project) indexReview() string {
+	p.t.Helper()
+	r := p.inspect()
+	if _, err := r.IndexReview(p.root, r.Records[spec.Review].Digest, false); err != nil {
+		p.t.Fatal(err, issues(r.Records[spec.Review]))
+	}
+	return p.read(spec.Review)
 }
 
 func (p project) inspect() spec.Report {
@@ -101,7 +113,7 @@ func TestNestedCheckboxCannotHideOpenWork(t *testing.T) {
 	if d := p.document(spec.Plan); !d.Valid() {
 		t.Fatalf("fixture is not valid: %v", issues(d))
 	}
-	const parent = "- [ ] M01.TASK01: Confirm timeouts\n"
+	const parent = "- M01.TASK01: Confirm timeouts\n"
 	above, _, found := strings.Cut(plan, parent)
 	if !found {
 		t.Fatalf("fixture has no %q", parent)
@@ -121,7 +133,7 @@ func TestNestedCheckboxCannotHideOpenWork(t *testing.T) {
 			p.write(spec.Plan, strings.Replace(plan, parent, parent+nested, 1))
 			d := p.document(spec.Plan)
 			line := strings.Count(above, "\n") + strings.Count(nested, "\n") + 1
-			want := markdown.Issue{Line: line, Code: "checkbox", Message: "Expected - [ ] or - [x] at the top level"}
+			want := markdown.Issue{Line: line, Code: "checkbox", Message: "Declare a top-level item by ID without a checkbox"}
 			if d.State != markdown.Invalid || !slices.Contains(d.Issues, want) {
 				t.Fatalf("expected %+v, got %s %+v", want, d.State, d.Issues)
 			}
@@ -174,14 +186,14 @@ func TestDiagnosticsFollowTheDocument(t *testing.T) {
 	}
 	d := p.document(spec.Review)
 	want := []markdown.Issue{
-		{Line: 6, Code: "incomplete", Message: "Complete Phase"},
-		{Line: 7, Code: "incomplete", Message: "Complete Revision"},
-		{Line: 8, Code: "incomplete", Message: "Complete a reviewer verdict"},
-		{Line: 10, Code: "incomplete", Message: "Complete the empty section"},
-		{Line: 12, Code: "incomplete", Message: "Complete the empty section"},
-		{Line: 16, Code: "incomplete", Message: "Complete the AC result and evidence"},
-		{Line: 18, Code: "incomplete", Message: "Complete the empty section"},
-		{Line: 20, Code: "incomplete", Message: "Complete the final section"},
+		{Line: 18, Code: "incomplete", Message: "Complete Phase"},
+		{Line: 19, Code: "incomplete", Message: "Complete Revision"},
+		{Line: 20, Code: "incomplete", Message: "Complete a reviewer verdict"},
+		{Line: 22, Code: "incomplete", Message: "Complete the empty section"},
+		{Line: 24, Code: "incomplete", Message: "Complete the empty section"},
+		{Line: 28, Code: "incomplete", Message: "Complete the AC result and evidence"},
+		{Line: 30, Code: "incomplete", Message: "Complete the empty section"},
+		{Line: 32, Code: "incomplete", Message: "Complete the final section"},
 	}
 	if d.State != markdown.Partial || !slices.Equal(d.Issues, want) {
 		t.Fatalf("fresh review draft: %s\n%+v", d.State, d.Issues)
@@ -200,7 +212,7 @@ func TestDiagnosticsFollowTheDocument(t *testing.T) {
 	// A plan with problems on several lines lists them in file order.
 	plan := p.draft(spec.Plan)
 	plan = strings.Replace(plan, "### M01: Confirm timeouts", "### M01: ...", 1)
-	plan = strings.Replace(plan, "- [ ] M01.CLOSE01: Confirm timeouts", "- [ ] M01.CLOSE01: ...\n- [ ] M02.TASK01: Misplaced", 1)
+	plan = strings.Replace(plan, "- M01.CLOSE01: Confirm timeouts", "- M01.CLOSE01: ...\n- M02.TASK01: Misplaced", 1)
 	p.write(spec.Plan, strings.Replace(plan, "(AC-01)", "(AC-09)", 1))
 	planned := p.document(spec.Plan)
 	if len(planned.Issues) < 4 || !slices.IsSortedFunc(planned.Issues, func(a, b markdown.Issue) int { return a.Line - b.Line }) {
@@ -319,62 +331,120 @@ func TestSpecIsCreatedOnce(t *testing.T) {
 	}
 }
 
-func TestEvidenceSection(t *testing.T) {
+func TestPlanDeclaresGroupedWorkWithoutProgress(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	plan := p.draft(spec.Plan)
-	today := time.Now().Format(time.DateOnly)
-	record := func(done, reopen []string, evidence string) (spec.Edit, error) {
-		report := p.inspect()
-		change := spec.Change{Expected: report.Records[spec.Plan].Digest, Phase: "local", Revision: "diff 1"}
-		return report.Record(p.root, change, spec.Batch{Done: done, Reopen: reopen, Evidence: evidence})
+	report := p.inspect()
+	if !report.Records[spec.Plan].Valid() || report.Records[spec.Execution].State != markdown.Absent ||
+		spec.Summarize(report).Items != (spec.Progress{Total: 3}) || strings.Contains(plan, "[ ]") {
+		t.Fatal("expected a complete design with no recorded progress", plan)
 	}
-
-	first, err := record([]string{"M01.TASK01"}, nil, "make test passed")
-	firstLine := "- " + today + " · Completed M01.TASK01 · local · diff 1 · make test passed\n"
-	if err != nil || first.Appended != "\n## Evidence\n\n"+firstLine {
-		t.Fatalf("first entry: %q %v", first.Appended, err)
-	}
-	second, err := record(nil, []string{"M01.TASK01"}, "flaky on CI")
-	secondLine := "- " + today + " · Reopened M01.TASK01 · local · diff 1 · flaky on CI\n"
-	if err != nil || second.Appended != "\n"+secondLine {
-		t.Fatalf("second entry: %q %v", second.Appended, err)
-	}
-	if got := p.read(spec.Plan); got != plan+"\n## Evidence\n\n"+firstLine+"\n"+secondLine {
-		t.Fatalf("entries do not form one list under one heading:\n%s", got)
-	}
-	if d := p.document(spec.Plan); !d.Valid() {
-		t.Fatalf("plan with evidence: %v", issues(d))
-	}
-
-	// A heading after the evidence starts a new evidence section instead of
-	// filing the entry under unrelated text.
-	p.write(spec.Plan, p.read(spec.Plan)+"\n## Notes\n\nFollow up next week.\n")
-	third, err := record([]string{"M01.TASK01"}, nil, "rerun passed")
-	if err != nil || !strings.HasPrefix(third.Appended, "\n## Evidence\n\n- ") {
-		t.Fatalf("entry after another section: %q %v", third.Appended, err)
-	}
-
-	// One blank line separates the heading from the plan however the file ends.
-	for _, tail := range []string{"", "\n", "\n\n\n"} {
-		p.write(spec.Plan, strings.TrimRight(plan, "\n")+tail)
-		if _, err := record([]string{"M01.TASK01"}, nil, "make test passed"); err != nil {
-			t.Fatalf("plan ending in %q: %v", tail, err)
+	for _, pair := range [][2]string{
+		{"faber:plan v3", "faber:plan v2"},
+		{"#### M01 Tasks", "#### M01 Closure criteria"},
+		{"#### M01 Validations", ""},
+		{"#### M01 Closure criteria", "#### M01 Tasks"},
+		{"- M01.TASK01:", "- [x] M01.TASK01:"},
+		{"- FINAL01:", "- [ ]"},
+		{"- FINAL02:", "- FINAL01:"},
+		{"## 6.", "## Evidence\n\n## 6."},
+	} {
+		p.write(spec.Plan, strings.Replace(plan, pair[0], pair[1], 1))
+		if d := p.document(spec.Plan); d.Valid() {
+			t.Errorf("accepted %q as a plan declaration", pair)
 		}
-		above, _, found := strings.Cut(p.read(spec.Plan), "## Evidence\n\n- ")
-		if breaks := len(above) - len(strings.TrimRight(above, "\n")); !found || breaks != max(2, len(tail)) {
-			t.Fatalf("plan ending in %q has %d line breaks before the heading", tail, breaks)
+		record := spec.Record{ID: id, Kind: spec.Execution}
+		if err := record.Create(p.root, spec.Options{Language: "en"}, false); err == nil {
+			t.Fatal("started execution against an invalid plan", pair)
 		}
 	}
+}
 
-	// Evidence that would not render as a list item is refused and nothing is written.
-	hidden := plan + "\n## Evidence\n\n~~~\nunclosed example\n"
-	p.write(spec.Plan, hidden)
-	if _, err := record([]string{"M01.TASK01"}, nil, "make test passed"); err == nil || !strings.Contains(err.Error(), "cannot append visible evidence") {
-		t.Fatalf("expected a refusal, got %v", err)
+func TestExecutionHistory(t *testing.T) {
+	p := newProject(t)
+	req := p.draft(spec.Requirements)
+	plan := p.draft(spec.Plan)
+	initial := p.draft(spec.Execution)
+	if !strings.Contains(initial, "### Tasks\n\n- [ ] [M01.TASK01](plan.md#m01-tasks) Confirm timeouts") || !strings.Contains(initial, "Confirm timeouts (AC-01)") {
+		t.Fatal("missing context in execution", initial)
 	}
-	if got := p.read(spec.Plan); got != hidden {
-		t.Fatalf("refused record changed the plan:\n%s", got)
+	record := func(batch spec.Batch) spec.Edit {
+		t.Helper()
+		r := p.inspect()
+		c := spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "local", Revision: "diff 1"}
+		edit, err := r.Record(p.root, c, batch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return edit
+	}
+	all := []string{"M01.TASK01", "M01.VAL01", "M01.CLOSE01"}
+	first := record(spec.Batch{Done: all, Evidence: "make test passed"})
+	if !strings.Contains(first.Appended, "_"+time.Now().Format(time.DateOnly)+" · local · diff 1_") {
+		t.Fatal(first.Appended)
+	}
+	record(spec.Batch{Done: []string{"FINAL01"}, Evidence: "all integration checks passed"})
+	record(spec.Batch{Reopen: all, Evidence: "flaky on CI"})
+	record(spec.Batch{Observe: "FINAL", Evidence: "CI repeated"})
+	record(spec.Batch{Correct: "EV-001", Evidence: "The focused run used -short"})
+	body := p.read(spec.Execution)
+	if p.read(spec.Requirements) != req || p.read(spec.Plan) != plan || !strings.Contains(body, first.Appended) || strings.Index(body, "EV-003") > strings.Index(body, "## FINAL:") {
+		t.Fatalf("a batch changed the plan or misplaced history: %s", body)
+	}
+	r := p.inspect()
+	events := r.Records[spec.Execution].Evidence
+	if len(events) != 5 || events[1].Group != "FINAL" || events[2].Action != "Reopened" || events[2].Line >= events[1].Line || events[4].Corrects != "EV-001" || events[4].Group != "M01" || r.Records[spec.Plan].Items[0].Checked || !r.Records[spec.Plan].Final[0].Checked {
+		t.Fatalf("wrong history or progress: %+v", events)
+	}
+	for _, pair := range [][2]string{
+		{"- [ ] [M01.TASK01](plan.md#m01-tasks)", "- [x] [M01.TASK01](plan.md#m01-tasks)"},
+		{"M01.VAL01](plan.md#m01-validations) Confirm", "M01.VAL01](plan.md#m01-validations) Ignore"},
+		{"EV-002", "EV-009"}, {"EV-004", "EV-003"},
+		{"Corrected** `EV-001", "Corrected** `EV-004"},
+		{"Reopened** `M01.TASK01", "Reopened** `M02.TASK01"},
+		{"make test passed", "~~~\nmake test passed"},
+		{"**Observed**", "**Completed**"},
+	} {
+		p.write(spec.Execution, strings.Replace(body, pair[0], pair[1], 1))
+		bad := p.inspect()
+		if d := bad.Records[spec.Execution]; d.State != markdown.Invalid || len(d.Evidence) != 0 || spec.Summarize(bad).Plan {
+			t.Errorf("trusted corrupted history %v: %v", pair, issues(d))
+		}
+	}
+	p.write(spec.Execution, body)
+	for kind, src := range map[string]string{spec.Plan: plan, spec.Requirements: req, spec.Execution: body} {
+		p.write(kind, src+"\n")
+		_, err := r.Record(p.root, spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "ci", Revision: "diff 2"}, spec.Batch{Observe: "M01", Evidence: "ran"})
+		if err == nil || p.read(kind) != src+"\n" {
+			t.Errorf("overwrote concurrent edit to %s", kind)
+		}
+		if kind != spec.Execution && p.document(spec.Execution).Valid() {
+			t.Error("accepted stale", kind)
+		}
+		p.write(kind, src)
+	}
+}
+
+func TestExecutionRejectsInvalidTransitions(t *testing.T) {
+	p := newProject(t)
+	p.draft(spec.Requirements)
+	p.draft(spec.Plan)
+	body := p.draft(spec.Execution)
+	r := p.inspect()
+	change := spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "ci", Revision: "abc"}
+	for _, b := range []spec.Batch{
+		{Done: []string{"M01.CLOSE01"}},
+		{Done: []string{"M01.TASK01", "FINAL01"}},
+		{Done: []string{"M01.TASK01", "M01.TASK01"}},
+		{Reopen: []string{"M01.VAL01"}},
+		{Observe: "M02"}, {Correct: "EV-001"},
+		{Observe: "M01", Done: []string{"M01.TASK01"}},
+	} {
+		b.Evidence = "checked"
+		if _, err := r.Record(p.root, change, b); err == nil || p.read(spec.Execution) != body {
+			t.Errorf("accepted %+v", b)
+		}
 	}
 }
 
@@ -384,6 +454,7 @@ func TestReassessEscapesMetadata(t *testing.T) {
 	review := p.draft(spec.Review)
 	review = strings.NewReplacer("Phase: Confirm timeouts", "Phase: local", "Revision: Confirm timeouts", "Revision: diff A", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — Confirm timeouts", "PASS — native tests").Replace(review)
 	p.write(spec.Review, review)
+	review = p.indexReview()
 	report := p.inspect()
 	if d := report.Records[spec.Review]; !d.Valid() {
 		t.Fatalf("fixture is not valid: %v", issues(d))
@@ -395,7 +466,7 @@ func TestReassessEscapesMetadata(t *testing.T) {
 		t.Fatalf("plain values: %q %v", edit.Appended, err)
 	}
 	// One blank line separates the new evaluation from the review above it.
-	if breaks := len(review) - len(strings.TrimRight(review, "\n")); !strings.HasPrefix(edit.Appended, strings.Repeat("\n", 2-breaks)+"## Re-evaluation (") || breaks > 2 {
+	if breaks := len(review) - len(strings.TrimRight(review, "\n")); !strings.HasPrefix(edit.Appended, strings.Repeat("\n", 2-breaks)+"## EVAL-002") || breaks > 2 {
 		t.Fatalf("review ends in %d line breaks and gets %q", breaks, edit.Appended)
 	}
 	edit, err = report.Reassess(p.root, spec.Change{Expected: digest, Phase: "M01 <b>bold</b>", Revision: "fix_[x]*`a`"})
@@ -410,7 +481,8 @@ func TestReassessEscapesMetadata(t *testing.T) {
 	if strings.ContainsAny(strings.SplitN(edit.Appended, "> Phase: ", 2)[1], "<*`[") {
 		t.Fatalf("active markup reached the review: %q", edit.Appended)
 	}
-	if got := p.read(spec.Review); got != review+edit.Appended {
+	_, body, ok := strings.Cut(review, "## EVAL-001")
+	if got := p.read(spec.Review); !ok || !strings.HasSuffix(got, "## EVAL-001"+body+edit.Appended) {
 		t.Fatalf("review does not end with the appended evaluation:\n%s", got)
 	}
 }

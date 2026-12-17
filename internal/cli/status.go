@@ -20,7 +20,7 @@ func newStatusCmd() *cobra.Command {
 			"With an ID or a unique slug, show each record's state and digest, the issues\n" +
 			"its check reports, the review verdicts and the plan items still open.\n\n" +
 			"Start every session here. The digest printed for a record is the --expect\n" +
-			"value that faber plan record and faber review reassess require.",
+			"value that faber execution record and faber review reassess require.",
 		Example: "  faber status\n  faber status expire-stale-reservations\n  faber status 2026-12/13-expire-stale-reservations --json",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 1 {
@@ -80,7 +80,7 @@ func inspect(root *os.Root, query string) (spec.Report, error) {
 }
 
 // recordKinds is the order in which a spec's records are shown.
-var recordKinds = []string{spec.Research, spec.Requirements, spec.Plan, spec.Review}
+var recordKinds = []string{spec.Research, spec.Requirements, spec.Plan, spec.Execution, spec.Review}
 
 // specRows gives each kind of record its own column, so a missing one leaves a gap.
 func specRows(entries []spec.Entry) [][]string {
@@ -147,7 +147,11 @@ func printDetails(w io.Writer, d *spec.Document) {
 		if len(e.Open) > 0 {
 			findings = "open: " + strings.Join(e.Open, ", ")
 		}
-		evaluations[i] = []string{lineRef(e.Line, widest), e.Phase, e.Revision, e.Verdict, findings}
+		verdict := e.Verdict
+		if !e.Complete {
+			verdict = "PENDING"
+		}
+		evaluations[i] = []string{lineRef(e.Line, widest), e.ID, e.Date, e.Phase, e.Revision, verdict, findings}
 	}
 	printRows(w, detailIndent, evaluations)
 

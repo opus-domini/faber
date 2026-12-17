@@ -60,39 +60,78 @@ func TestFindingEndsBeforeTheNextHeading(t *testing.T) {
 	p.draft(spec.Requirements)
 	p.draft(spec.Plan)
 	first := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
-		"## 5.", "### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n#### Details\n\nStill this finding.\n\n### REV-002: Rename `held` [MINOR]\n\nSmall.\n\n## 5.").Replace(p.draft(spec.Review))
+		"### 5.", "#### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n##### Details\n\nStill this finding.\n\n#### REV-002: Rename `held` [MINOR]\n\nSmall.\n\n### 5.").Replace(p.draft(spec.Review))
 	second := `
-## Re-evaluation (2026-12-15)
+## EVAL-002
 
+> Date: 2026-12-15
 > Phase: local
 > Revision: second
 > Verdict: APPROVED
 
+### 1. Summary
+
+Clock changes.
+
+### 2. Verification
+
+Tested locally.
+
+### 3. Criteria
+
+- AC-01: PASS — repeated
+
+### 4. Findings
+
 - REV-001: RESOLVED — released after the write
 - REV-002: RESOLVED — renamed
 
-### REV-003: A late finding [MINOR]
+#### REV-003: A late finding [MINOR]
 
 Its body.
 
-- AC-01: PASS — repeated
+### 5. Follow-up
+
+Recheck the open findings.
+
 `
 	third := `
-## Re-evaluation (2026-12-16)
+## EVAL-003
 
+> Date: 2026-12-16
 > Phase: local
 > Revision: third
 > Verdict: APPROVED
 
-- REV-003: RESOLVED — fixed
+### 1. Summary
+
+Clock changes.
+
+### 2. Verification
+
+Tested locally.
+
+### 3. Criteria
+
 - AC-01: PASS — once more
 
-### REV-004: The last words [MINOR]
+### 4. Findings
 
-Nothing follows.
+- REV-003: RESOLVED — fixed
+
+
+#### REV-004: The last words [MINOR]
+
+The last finding.
+
+### 5. Last steps
+
+Recheck the open findings.
+
 `
 	review := first + second + third
 	p.write(spec.Review, review)
+	review = p.indexReview()
 	d := p.document(spec.Review)
 	if d.State != markdown.Recognized && d.State != markdown.Partial {
 		t.Fatal(issues(d))
@@ -102,10 +141,10 @@ Nothing follows.
 		return 1 + slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(l, prefix) })
 	}
 	want := map[string]int{
-		"REV-001": at("### REV-002"),
-		"REV-002": at("## 5."),
-		"REV-003": at("- AC-01: PASS — repeated"),
-		"REV-004": 0,
+		"REV-001": at("#### REV-002"),
+		"REV-002": at("### 5."),
+		"REV-003": at("### 5. Follow-up"),
+		"REV-004": at("### 5. Last steps"),
 	}
 	if len(d.Findings) != len(want) {
 		t.Fatalf("findings %+v", d.Findings)
@@ -114,12 +153,12 @@ Nothing follows.
 		if f.End != want[f.ID] {
 			t.Errorf("%s ends at %d, want %d", f.ID, f.End, want[f.ID])
 		}
-		if lines[f.Line-1] != "### "+f.ID+": "+f.Text+" ["+f.Severity+"]" {
+		if lines[f.Line-1] != "#### "+f.ID+": "+f.Text+" ["+f.Severity+"]" {
 			t.Errorf("%s starts at %q", f.ID, lines[f.Line-1])
 		}
 	}
 	// The heading of a lower level stays inside REV-001.
-	if details := at("#### Details"); details >= want["REV-001"] || details <= d.Findings[0].Line {
+	if details := at("##### Details"); details >= want["REV-001"] || details <= d.Findings[0].Line {
 		t.Fatalf("details at %d outside %d..%d", details, d.Findings[0].Line, want["REV-001"])
 	}
 }
@@ -134,19 +173,20 @@ func TestSummarizeCountsAndTheLatestEvaluation(t *testing.T) {
 			item("M02.TASK01", true), item("M02.VAL01", false), item("M02.VAL02", false), item("M02.CLOSE01", false),
 		},
 		Final: []spec.Item{{Text: "CI passes", Checked: true}, {Text: "Docs agree"}},
-		Evidence: []spec.Event{
-			{Action: "Completed", IDs: []string{"M01.TASK01", "M01.VAL01"}},
-			{Action: "Reopened", IDs: []string{"M02.VAL01", "M02.VAL02"}},
-			{Action: "Reopened", IDs: []string{"M02.VAL01"}},
-			{Action: "Completed", IDs: []string{"M02.TASK01"}},
-		},
+	}
+	execution := &spec.Document{Report: markdown.Report{State: markdown.Recognized}, Evidence: []spec.Event{
+		{Action: "Completed", IDs: []string{"M01.TASK01", "M01.VAL01"}},
+		{Action: "Reopened", IDs: []string{"M02.VAL01", "M02.VAL02"}},
+		{Action: "Reopened", IDs: []string{"M02.VAL01"}},
+		{Action: "Completed", IDs: []string{"M02.TASK01"}},
+	},
 	}
 	evaluation := func(complete bool) spec.Evaluation { return spec.Evaluation{Complete: complete} }
 	review := &spec.Document{
 		Report:      markdown.Report{State: markdown.Partial},
 		Evaluations: []spec.Evaluation{evaluation(true), evaluation(true), evaluation(false)},
 	}
-	s := spec.Summarize(spec.Report{Records: map[string]*spec.Document{spec.Plan: plan, spec.Review: review}})
+	s := spec.Summarize(spec.Report{Records: map[string]*spec.Document{spec.Plan: plan, spec.Execution: execution, spec.Review: review}})
 	if !s.Plan || s.Items != (spec.Progress{Marked: 4, Total: 7, Reopenings: 2}) || s.Final != (spec.Progress{Marked: 1, Total: 2}) {
 		t.Fatalf("counts: %+v", s)
 	}
@@ -168,7 +208,7 @@ func TestSummarizeCountsAndTheLatestEvaluation(t *testing.T) {
 	// A plan or a review the inspection cannot read counts nothing.
 	for _, state := range []string{markdown.Invalid, markdown.Unrecognized, markdown.Absent} {
 		plan.State, review.State = state, state
-		s := spec.Summarize(spec.Report{Records: map[string]*spec.Document{spec.Plan: plan, spec.Review: review}})
+		s := spec.Summarize(spec.Report{Records: map[string]*spec.Document{spec.Plan: plan, spec.Execution: execution, spec.Review: review}})
 		if s.Plan || s.Items != (spec.Progress{}) || len(s.Milestones) != 0 || s.Latest != -1 || s.Pending {
 			t.Fatalf("%s: %+v", state, s)
 		}

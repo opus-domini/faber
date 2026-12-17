@@ -15,17 +15,18 @@ import (
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-// A spec is one change under one dated identity. Its four records share that identity,
+// A spec is one change under one dated identity. Its five records share that identity,
 // and each kind names its file, its command and its skill.
 const (
 	Requirements = "requirements"
 	Research     = "research"
 	Plan         = "plan"
+	Execution    = "execution"
 	Review       = "review"
 )
 
 var (
-	kinds       = []string{Research, Requirements, Plan, Review}
+	kinds       = []string{Research, Requirements, Plan, Execution, Review}
 	slugPattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+){2,5}$`)
 	dated       = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}/[0-9]{2}-[a-zA-Z0-9][a-zA-Z0-9_.-]*$`)
 )

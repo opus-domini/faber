@@ -44,7 +44,7 @@ var recordHelp = map[string]struct{ short, long, example string }{
 		long: "A spec is one change, from the first question to the last review. It has a\n" +
 			"dated ID, and its records sit together in specs/YYYY-MM/DD-slug/.\n\n" +
 			"new creates the spec with the draft of its requirements. The other records\n" +
-			"join it later: faber research new, faber plan new and faber review new.\n" +
+			"join it later: faber research new, faber plan new, faber execution new and faber review new.\n" +
 			"faber status lists every spec and shows where one stands.",
 		example: "  faber spec new expire-stale-reservations --compact\n" +
 			"  faber spec new move-billing-to-events --track architectural\n" +
@@ -72,24 +72,23 @@ var recordHelp = map[string]struct{ short, long, example string }{
 			"  faber research list --json",
 	},
 	spec.Plan: {
-		short: "Break the requirements into verifiable milestones and record evidence",
-		long: "A plan turns approved requirements into milestones. Each task and validation is a\n" +
-			"checkbox with an ID, and every acceptance criterion needs a validation.\n\n" +
-			"record checks items off together with the evidence that verified them.",
-		example: "  faber plan new expire-stale-reservations\n" +
-			"  faber plan check expire-stale-reservations\n" +
-			"  faber plan show expire-stale-reservations\n" +
-			"  faber plan list --json\n" +
-			"  faber plan record expire-stale-reservations --done M01.TASK01,M01.VAL01 \\\n" +
-			"    --expect sha256:8f2c... --phase local --revision working-diff \\\n" +
-			"    --evidence \"sh expiry-check.sh: 3 passed\"",
+		short:   "Break the requirements into verifiable milestones",
+		long:    "A plan declares tasks, validations, closure and final checks by ID.\nRecord progress separately with faber execution.",
+		example: "  faber plan new expire-stale-reservations\n  faber plan check expire-stale-reservations\n  faber plan show expire-stale-reservations\n  faber plan list --json",
+	},
+	spec.Execution: {
+		short:   "Track progress and evidence against a plan",
+		long:    "Start a checklist from a complete plan. Record verified work or reopen it\nwithout modifying the plan. The history and checklist must agree.",
+		example: "  faber execution new expire-stale-reservations\n  faber execution check expire-stale-reservations\n  faber execution show expire-stale-reservations\n  faber execution list --json\n  faber execution record --help",
 	},
 	spec.Review: {
 		short: "Record findings and a verdict for each revision",
 		long: "A review traces every acceptance criterion to a result, lists findings\n" +
 			"(REV-001, ...) and ends in a verdict for one phase and revision.\n\n" +
-			"reassess appends a new evaluation after a fix. Earlier ones are never rewritten.",
+			"reassess appends a numbered evaluation after a fix. After editing a draft,\n" +
+			"refresh its Markdown index with review index before running review check.",
 		example: "  faber review new expire-stale-reservations\n" +
+			"  faber review index expire-stale-reservations --expect sha256:41d0...\n" +
 			"  faber review check expire-stale-reservations\n" +
 			"  faber review show expire-stale-reservations\n" +
 			"  faber review list --json\n" +
@@ -115,10 +114,10 @@ func newRecordCmd(kind string) *cobra.Command {
 	switch kind {
 	case adrKind:
 		group.AddCommand(newDecisionDraftCmd())
-	case spec.Plan:
-		group.AddCommand(newDraftCmd(kind), newPlanRecordCmd())
+	case spec.Execution:
+		group.AddCommand(newDraftCmd(kind), newExecutionRecordCmd())
 	case spec.Review:
-		group.AddCommand(newDraftCmd(kind), newReviewReassessCmd())
+		group.AddCommand(newDraftCmd(kind), newReviewReassessCmd(), newReviewIndexCmd())
 	default:
 		group.AddCommand(newDraftCmd(kind))
 	}

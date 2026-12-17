@@ -1,8 +1,9 @@
-<!-- faber:requirements v1 -->
+<!-- faber:requirements v2 -->
 # Requirements — rotate signing keys
 
-> Draft · en · `specs/2026-12/14-rotate-signing-keys/requirements.md`
+> Record · en · `specs/2026-12/14-rotate-signing-keys/requirements.md`
 > Track: standard (compact)
+> Decision: PENDING
 
 ## 1. Problem and Scope (Including Out of Scope)
 
@@ -16,7 +17,7 @@ A key that never rotates signs forever.
 
 ## 3. Acceptance Criteria
 
-- AC-01: Given a key ninety days old, when the job runs, then a new key signs.
+- AC-01 (FR-01, NFR-01): Given a key ninety days old, when the job runs, then a new key signs.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 

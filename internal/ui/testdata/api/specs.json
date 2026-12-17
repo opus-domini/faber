@@ -17,6 +17,10 @@
           "state": "recognized"
         },
         {
+          "kind": "execution",
+          "state": "recognized"
+        },
+        {
           "kind": "review",
           "state": "partial"
         }
@@ -75,6 +79,10 @@
           "state": "absent"
         },
         {
+          "kind": "execution",
+          "state": "absent"
+        },
+        {
           "kind": "review",
           "state": "absent"
         }
@@ -115,6 +123,10 @@
         },
         {
           "kind": "plan",
+          "state": "absent"
+        },
+        {
+          "kind": "execution",
           "state": "absent"
         },
         {

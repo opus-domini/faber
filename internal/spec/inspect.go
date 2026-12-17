@@ -19,15 +19,21 @@ type Report struct {
 // Document is a read-only interpretation of one revision.
 type Document struct {
 	markdown.Report
-	Criteria         []string     `json:"criteria,omitempty"`
-	Items            []Item       `json:"items,omitempty"`
-	Final            []Item       `json:"final_checks,omitempty"`
-	Evaluations      []Evaluation `json:"evaluations,omitempty"`
-	Declarations     []Passage    `json:"-"`
-	Milestones       []Passage    `json:"-"`
-	EvidenceSections []Section    `json:"-"`
-	Evidence         []Event      `json:"-"`
-	Findings         []Finding    `json:"-"`
+	Criteria           []string     `json:"criteria,omitempty"`
+	Items              []Item       `json:"items,omitempty"`
+	Final              []Item       `json:"final_checks,omitempty"`
+	Evaluations        []Evaluation `json:"evaluations,omitempty"`
+	Declarations       []Passage    `json:"-"`
+	Milestones         []Passage    `json:"-"`
+	Evidence           []Event      `json:"events,omitempty"`
+	marks              map[string]mark
+	insert             map[string]insertion
+	Findings           []Finding           `json:"findings,omitempty"`
+	Decision           string              `json:"decision,omitempty"`
+	Coverage           map[string][]string `json:"coverage,omitempty"`
+	References         []string            `json:"references,omitempty"`
+	indexFrom, indexTo int
+	index              string
 	// Purpose is the first paragraph of the summary of the requirements.
 	Purpose Section `json:"-"`
 	source  []byte
@@ -49,12 +55,38 @@ func Inspect(root *os.Root, e Entry) (Report, error) {
 		}
 		d.Digest = manifest.HashContent(data)
 		d.source = data
-		d.analyze(kind, r.Records[Requirements])
+		r.analyze(kind, d)
+	}
+	plan, execution := r.Records[Plan], r.Records[Execution]
+	for _, ev := range execution.Evidence {
+		if !validFindings(ev.Findings, r.Records[Review]) {
+			execution.Problem(ev.Line, "finding", "Expected distinct, declared review findings")
+		}
+	}
+	if len(execution.Evidence) > 0 && !execution.Valid() {
+		// Finding IDs are known only after reading the review. If they break
+		// the history, its events can no longer support a review decision.
+		review := r.Records[Review]
+		if len(review.Evaluations) > 0 {
+			*review = Document{Report: markdown.Report{Path: review.Path, Digest: review.Digest}, source: review.source}
+			r.analyze(Review, review)
+		}
+	}
+	if execution.Valid() {
+		for _, items := range [][]Item{plan.Items, plan.Final} {
+			for i := range items {
+				items[i].Checked = execution.marks[items[i].ID].checked
+			}
+		}
+	} else if execution.State != markdown.Absent {
+		// A broken history is not evidence that every item is open.
+		plan.Items, plan.Final, execution.Evidence = nil, nil, nil
 	}
 	return r, nil
 }
 
-func (d *Document) analyze(kind string, scope *Document) {
+func (r Report) analyze(kind string, d *Document) {
+	scope := r.Records[Requirements]
 	first, _, _ := bytes.Cut(d.source, []byte("\n"))
 	if strings.TrimSuffix(string(first), "\r") != marker(kind) {
 		d.State = markdown.Unrecognized
@@ -67,13 +99,20 @@ func (d *Document) analyze(kind string, scope *Document) {
 	switch kind {
 	case Requirements:
 		d.inspectRequirements(lines)
+		d.checkSources(lines, r.Records[Research])
 	case Research:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
-		d.declarations(lines, map[string]int{"REF": 3})
+		d.declarations(lines, map[string]int{"REF": 2})
+	case Execution:
+		d.inspectExecution(lines, r.Records[Plan], scope)
+		if !d.Valid() {
+			d.Evidence = nil
+		}
 	case Review:
-		d.inspectReview(lines, scope)
+		d.inspectReview(lines, scope, r.Records[Execution])
 	case Plan:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
 		d.inspectPlan(lines, scope)
+		d.checkSources(lines, r.Records[Research])
 	}
 }

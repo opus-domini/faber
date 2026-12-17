@@ -4,8 +4,9 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"html"
 	"os"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -13,9 +14,12 @@ import (
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-// Batch applies exactly one direction within one milestone.
+// Batch records one action. Only completion and reopening change marks.
 type Batch struct {
 	Done, Reopen []string
+	Findings     []string
+	Observe      string
+	Correct      string
 	Evidence     string
 }
 
@@ -26,77 +30,135 @@ type Update struct {
 	Checked bool   `json:"checked"`
 }
 
-func (b Batch) selection(d *Document) ([]Item, error) {
-	if (len(b.Done) == 0) == (len(b.Reopen) == 0) || !singleLine(b.Evidence) {
-		return nil, fmt.Errorf("%w: choose --done or --reopen and provide single-line --evidence", faber.ErrUsage)
+func (b Batch) event(events []Event) (Event, error) {
+	e := Event{ID: eventID(len(events)), Text: strings.ReplaceAll(b.Evidence, "\r\n", "\n"), Findings: b.Findings}
+	actions := 0
+	if len(b.Done) > 0 {
+		actions++
+		e.Action, e.IDs = completed, b.Done
+		e.Group = milestoneOf(b.Done[0])
 	}
-	ids := b.Done
-	if len(ids) == 0 {
-		ids = b.Reopen
+	if len(b.Reopen) > 0 {
+		actions++
+		e.Action, e.IDs = reopened, b.Reopen
+		e.Group = milestoneOf(b.Reopen[0])
 	}
-	available := map[string]Item{}
-	for _, item := range d.Items {
-		available[item.ID] = item
+	if b.Observe != "" {
+		actions++
+		e.Action, e.Group = observed, b.Observe
 	}
-	var selected []Item
-	for _, id := range ids {
-		item, ok := available[id]
-		if !ok {
-			return nil, fmt.Errorf("unknown or repeated plan item %q", id)
+	if b.Correct != "" {
+		actions++
+		e.Action, e.Corrects = corrected, b.Correct
+		for _, earlier := range events {
+			if earlier.ID == b.Correct {
+				e.Group = earlier.Group
+			}
 		}
-		if item.Checked == (len(b.Done) > 0) {
-			return nil, fmt.Errorf("%s already has the requested state", id)
-		}
-		if milestoneOf(ids[0]) != milestoneOf(id) {
-			return nil, errors.New("select items from one milestone")
-		}
-		selected = append(selected, item)
-		delete(available, id)
 	}
-	return selected, nil
+	if actions != 1 || !validEvidence(e.Text) {
+		return Event{}, fmt.Errorf("%w: choose --done, --reopen, --observe or --correct and provide --evidence", faber.ErrUsage)
+	}
+	return e, nil
+}
+
+var blockStart = regexp.MustCompile(`^(?:#{1,6} |[-+] |[-=~]{3}|[0-9]+[.)] )`)
+
+func (e Event) markdown() string {
+	action := "**" + e.Action + "**"
+	if len(e.IDs) > 0 {
+		action += " `" + strings.Join(e.IDs, "`, `") + "`"
+	}
+	if e.Corrects != "" {
+		action += " `" + e.Corrects + "`"
+	}
+	var body strings.Builder
+	fmt.Fprintf(&body, "#### %s\n\n%s\n\n_%s · %s · %s_\n\n", e.ID, action, e.Date, evidenceField(e.Phase), evidenceField(e.Revision))
+	if len(e.Findings) > 0 {
+		fmt.Fprintf(&body, "**Findings** %s\n\n", strings.Join(e.Findings, ", "))
+	}
+	for line := range strings.SplitSeq(e.Text, "\n") {
+		value := literal(line)
+		if blockStart.MatchString(value) {
+			value = fmt.Sprintf("&#%d;%s", value[0], value[1:])
+		}
+		body.WriteString(value + "\n")
+	}
+	return body.String()
+}
+
+func validEvidence(s string) bool {
+	if markdown.Empty(s) || strings.TrimSpace(s) != s {
+		return false
+	}
+	for line := range strings.SplitSeq(s, "\n") {
+		if line != "" && !singleLine(line) {
+			return false
+		}
+	}
+	return true
 }
 
 func milestoneOf(id string) string {
+	if strings.HasPrefix(id, finalGroup) {
+		return finalGroup
+	}
 	m, _, _ := strings.Cut(id, ".")
 	return m
 }
 
-// Record edits selected source bytes only. Commands in evidence are inert text.
+// Record publishes marks and their evidence together in execution.md.
+// Neither the plan nor the earlier events are rewritten.
 func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
-	d := r.Records[Plan]
+	d := r.Records[Execution]
 	if err := c.validate(d); err != nil {
 		return Edit{}, err
 	}
-	selected, err := b.selection(d)
+	e, err := b.event(d.Evidence)
 	if err != nil {
 		return Edit{}, err
 	}
+	if c.Phase == "archive" {
+		return Edit{}, errors.New("archive is reserved for historical transcriptions")
+	}
+	if !validFindings(b.Findings, r.Records[Review]) {
+		return Edit{}, fmt.Errorf("select distinct, declared findings with --finding")
+	}
+	position, ok := d.insert[e.Group]
+	if !ok {
+		return Edit{}, errors.New("select an existing milestone, FINAL or the ID of an earlier event")
+	}
 	data := bytes.Clone(d.source)
 	var changes []Update
-	mark, verb := byte('x'), "Completed"
-	if len(b.Reopen) > 0 {
-		mark, verb = ' ', "Reopened"
+	done := len(b.Done) > 0
+	for _, id := range e.IDs {
+		m, ok := d.marks[id]
+		if !ok {
+			return Edit{}, fmt.Errorf("unknown plan item %q", id)
+		}
+		data[m.offset] = ' '
+		if done {
+			data[m.offset] = 'x'
+		}
+		changes = append(changes, Update{id, m.line, done})
 	}
-	ids := make([]string, 0, len(selected))
-	for _, item := range selected {
-		data[item.offset] = mark
-		changes = append(changes, Update{item.ID, item.Line, mark == 'x'})
-		ids = append(ids, item.ID)
+	e.Phase, e.Revision, e.Date = c.Phase, c.Revision, time.Now().Format(time.DateOnly)
+	entry := gap(data[:position.offset])
+	if position.heading != "" {
+		entry += position.heading + "\n\n"
 	}
-	line := fmt.Sprintf("- %s · %s %s · %s · %s · %s", time.Now().Format(time.DateOnly), verb, strings.Join(ids, ", "), evidenceField(c.Phase), evidenceField(c.Revision), evidenceField(b.Evidence))
-	entry := "\n" + line + "\n"
-	if !endsWithEvidence(markdown.Parse(data)) {
-		entry = gap(data) + evidenceHeading + "\n" + entry
+	entry += e.markdown()
+	if position.offset < len(data) {
+		entry += "\n"
 	}
 	appended := ending(data, entry)
-	data = append(data, appended...)
+	data = slices.Insert(data, position.offset, []byte(appended)...)
 	candidate := Document{source: data}
-	candidate.analyze(Plan, r.Records[Requirements])
+	r.analyze(Execution, &candidate)
 	if !candidate.Valid() {
 		return Edit{}, fmt.Errorf("refusing invalid result: %s", candidate.Issues[0].Message)
 	}
-	lines := markdown.Parse(data)
-	if !endsWithEvidence(lines) || !lines[len(lines)-1].List || lines[len(lines)-1].Raw != line {
+	if len(candidate.Evidence) != len(d.Evidence)+1 {
 		return Edit{}, errors.New("cannot append visible evidence. Check the end of the Markdown file")
 	}
 	edit, err := r.publish(root, d, data, appended, c.Preview)
@@ -104,25 +166,36 @@ func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
 	return edit, err
 }
 
-// evidenceHeading is a stable token, like the review's ## Re-evaluation.
-const evidenceHeading = "## Evidence"
-
-// Reserve literal middle dots for the field boundaries in a plan record.
+// Reserve literal middle dots for the field boundaries in an execution record.
 func evidenceField(s string) string {
 	return strings.ReplaceAll(literal(s), "·", "&#183;")
 }
 
-// endsWithEvidence reports whether the last heading opens the evidence list.
-func endsWithEvidence(lines []markdown.Line) bool {
-	for i := len(lines) - 1; i >= 0; i-- {
-		if lines[i].Level > 0 {
-			return lines[i].Level == 2 && lines[i].Raw == evidenceHeading
+// Keep prose, quoted output and names like FUZZ_TIME readable in the source.
+// An underscore between letters or digits cannot open or close Markdown emphasis.
+func literal(s string) string {
+	var b strings.Builder
+	for i, ch := range s {
+		switch ch {
+		case '&':
+			b.WriteString("&amp;")
+		case '<':
+			b.WriteString("&lt;")
+		case '>':
+			b.WriteString("&gt;")
+		case '_', '`', '[', ']', '\\', '*':
+			if ch == '_' && i > 0 && i+1 < len(s) && alphanumeric(s[i-1]) && alphanumeric(s[i+1]) {
+				b.WriteRune(ch)
+			} else {
+				fmt.Fprintf(&b, "&#%d;", ch)
+			}
+		default:
+			b.WriteRune(ch)
 		}
 	}
-	return false
+	return b.String()
 }
 
-// Escape inline markup so a paste cannot add active HTML or a second item.
-func literal(s string) string {
-	return strings.NewReplacer("`", "&#96;", "[", "&#91;", "]", "&#93;", "\\", "&#92;", "*", "&#42;", "_", "&#95;").Replace(html.EscapeString(s))
+func alphanumeric(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
 }

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"bytes"
-	"html"
 	"path/filepath"
 	"unicode/utf8"
 
@@ -44,7 +43,7 @@ type RecordState struct {
 
 // Summary holds the counts of a whole spec, computed once by the inspection.
 type Summary struct {
-	// Plan is false when the plan is absent or not recognized: then no count holds.
+	// Plan requires a recognized design and, when present, a valid execution history.
 	Plan       bool       `json:"plan"`
 	Items      Progress   `json:"items"`
 	Milestones []Progress `json:"milestones"`
@@ -85,11 +84,12 @@ type Fragment struct {
 	HTML string `json:"html"`
 }
 
-// Records holds the four records of a spec, present or not.
+// Records holds the five records of a spec, present or not.
 type Records struct {
 	Requirements Document `json:"requirements"`
 	Research     Document `json:"research"`
 	Plan         Document `json:"plan"`
+	Execution    Document `json:"execution"`
 	Review       Document `json:"review"`
 }
 
@@ -105,14 +105,14 @@ type Document struct {
 	Lines       int          `json:"lines"`
 	// Source is the text of the file. Bytes that are not UTF-8 read as U+FFFD,
 	// and InvalidUTF8 says so; the digest is always that of the bytes.
-	Source      string       `json:"source"`
-	InvalidUTF8 bool         `json:"invalid_utf8"`
-	HTML        string       `json:"html"`
-	Criteria    []Passage    `json:"criteria"`
-	Milestones  []Passage    `json:"milestones"`
-	Items       []Item       `json:"items"`
-	Final       []Item       `json:"final"`
-	Sections    []Section    `json:"sections"`
+	Source      string    `json:"source"`
+	InvalidUTF8 bool      `json:"invalid_utf8"`
+	HTML        string    `json:"html"`
+	Criteria    []Passage `json:"criteria"`
+	Milestones  []Passage `json:"milestones"`
+	Items       []Item    `json:"items"`
+	Final       []Item    `json:"final"`
+
 	Events      []Event      `json:"events"`
 	Evaluations []Evaluation `json:"evaluations"`
 	Findings    []Finding    `json:"findings"`
@@ -132,7 +132,7 @@ type Passage struct {
 	Line int    `json:"line"`
 }
 
-// Item is one item of a milestone, or a final check, whose ID is empty.
+// Item is one item of a milestone, or a final check declared by ID.
 type Item struct {
 	ID       string   `json:"id"`
 	Text     string   `json:"text"`
@@ -141,15 +141,12 @@ type Item struct {
 	Criteria []string `json:"criteria"`
 }
 
-// Section is a part of the plan that holds evidence. End is exclusive, or zero at the end of the file.
-type Section struct {
-	Start int `json:"start"`
-	End   int `json:"end"`
-}
-
-// Event is one evidence entry. An entry outside the form faber plan record
-// writes keeps its whole text and has no phase and no revision.
+// Event locates an entry in execution.md.
 type Event struct {
+	Findings []string `json:"findings"`
+	Group    string   `json:"group"`
+	ID       string   `json:"id"`
+	Corrects string   `json:"corrects"`
 	Line     int      `json:"line"`
 	Date     string   `json:"date"`
 	Action   string   `json:"action"`
@@ -161,6 +158,8 @@ type Event struct {
 
 // Evaluation is one evaluation of the review, in record order.
 type Evaluation struct {
+	ID        string     `json:"id"`
+	Date      string     `json:"date"`
 	Line      int        `json:"line"`
 	Phase     string     `json:"phase"`
 	Revision  string     `json:"revision"`
@@ -173,18 +172,20 @@ type Evaluation struct {
 
 // Result is what an evaluation gave one criterion.
 type Result struct {
-	ID     string `json:"id"`
-	Status string `json:"status"`
-	Text   string `json:"text"`
-	Line   int    `json:"line"`
+	Sources []string `json:"sources"`
+	ID      string   `json:"id"`
+	Status  string   `json:"status"`
+	Text    string   `json:"text"`
+	Line    int      `json:"line"`
 }
 
 // Decision is what an evaluation decided for a finding raised earlier.
 type Decision struct {
-	ID     string `json:"id"`
-	Status string `json:"status"`
-	Text   string `json:"text"`
-	Line   int    `json:"line"`
+	Sources []string `json:"sources"`
+	ID      string   `json:"id"`
+	Status  string   `json:"status"`
+	Text    string   `json:"text"`
+	Line    int      `json:"line"`
 }
 
 // Finding is what a reviewer raised, with its passage rendered.
@@ -200,7 +201,7 @@ type Finding struct {
 // row describes one spec for the list.
 func row(r spec.Report) SpecRow {
 	out := SpecRow{ID: r.ID, Title: title(r), Records: []RecordState{}, Summary: summary(r)}
-	for _, kind := range []string{spec.Research, spec.Requirements, spec.Plan, spec.Review} {
+	for _, kind := range []string{spec.Research, spec.Requirements, spec.Plan, spec.Execution, spec.Review} {
 		out.Records = append(out.Records, RecordState{Kind: kind, State: r.Records[kind].State})
 	}
 	return out
@@ -219,7 +220,7 @@ func describe(r spec.Report) (Spec, error) {
 	}
 	for kind, target := range map[string]*Document{
 		spec.Requirements: &out.Records.Requirements, spec.Research: &out.Records.Research,
-		spec.Plan: &out.Records.Plan, spec.Review: &out.Records.Review,
+		spec.Plan: &out.Records.Plan, spec.Execution: &out.Records.Execution, spec.Review: &out.Records.Review,
 	} {
 		record, err := describeRecord(kind, r.Records[kind])
 		if err != nil {
@@ -233,7 +234,7 @@ func describe(r spec.Report) (Spec, error) {
 // title is that of the requirements, or of the first other record that has one,
 // or the slug of the ID.
 func title(r spec.Report) string {
-	for _, kind := range []string{spec.Requirements, spec.Research, spec.Plan, spec.Review} {
+	for _, kind := range []string{spec.Requirements, spec.Research, spec.Plan, spec.Execution, spec.Review} {
 		if t := r.Records[kind].Title(); t != "" {
 			return t
 		}
@@ -252,7 +253,7 @@ func summary(r spec.Report) Summary {
 	}
 	if s.Latest >= 0 {
 		e := r.Records[spec.Review].Evaluations[s.Latest]
-		out.Verdict, out.Revision = e.Verdict, html.UnescapeString(e.Revision)
+		out.Verdict, out.Revision = e.Verdict, e.Revision
 	}
 	return out
 }
@@ -266,7 +267,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	r := Document{
 		Kind: kind, Path: d.Path, State: d.State, Digest: d.Digest, Diagnostics: []Diagnostic{},
 		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
-		Criteria: []Passage{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{}, Sections: []Section{},
+		Criteria: []Passage{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
 		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
 	}
 	for _, issue := range d.Issues {
@@ -281,11 +282,8 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		r.Items = items(d.Items)
 		r.Final = items(d.Final)
 		for _, e := range d.Evidence {
-			r.Events = append(r.Events, Event{Line: e.Line, Date: e.Date, Action: e.Action, IDs: append([]string{}, e.IDs...), Phase: e.Phase, Revision: e.Revision, Text: e.Text})
+			r.Events = append(r.Events, Event{Findings: append([]string{}, e.Findings...), Group: e.Group, ID: e.ID, Corrects: e.Corrects, Line: e.Line, Date: e.Date, Action: e.Action, IDs: append([]string{}, e.IDs...), Phase: e.Phase, Revision: e.Revision, Text: e.Text})
 		}
-	}
-	for _, s := range d.EvidenceSections {
-		r.Sections = append(r.Sections, Section{Start: s.Start, End: s.End})
 	}
 	// A draft at the end of a review leaves the earlier evaluations readable.
 	if d.Valid() || d.State == markdown.Partial {
@@ -337,14 +335,14 @@ func items(in []spec.Item) []Item {
 
 func evaluation(e spec.Evaluation) Evaluation {
 	out := Evaluation{
-		Line: e.Line, Phase: html.UnescapeString(e.Phase), Revision: html.UnescapeString(e.Revision), Verdict: e.Verdict,
+		ID: e.ID, Date: e.Date, Line: e.Line, Phase: e.Phase, Revision: e.Revision, Verdict: e.Verdict,
 		Complete: e.Complete, Open: append([]string{}, e.Open...), Results: []Result{}, Decisions: []Decision{},
 	}
 	for _, r := range e.Results {
-		out.Results = append(out.Results, Result{ID: r.ID, Status: r.Status, Text: r.Text, Line: r.Line})
+		out.Results = append(out.Results, Result{Sources: append([]string{}, e.Sources[r.ID]...), ID: r.ID, Status: r.Status, Text: r.Text, Line: r.Line})
 	}
 	for _, d := range e.Decisions {
-		out.Decisions = append(out.Decisions, Decision{ID: d.ID, Status: d.Status, Text: d.Text, Line: d.Line})
+		out.Decisions = append(out.Decisions, Decision{Sources: append([]string{}, e.Sources[d.ID]...), ID: d.ID, Status: d.Status, Text: d.Text, Line: d.Line})
 	}
 	return out
 }

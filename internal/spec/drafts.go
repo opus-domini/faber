@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/markdown"
@@ -31,9 +32,9 @@ func form(kind string, compact, pt bool) layout {
 			return layout{"Requirements", []string{"Problem and Scope (Including Out of Scope)", "Requirements (FR / NFR)", "Acceptance Criteria", "Impacts and Risks (Code, Docs, and Open Questions)"}}
 		}
 		if pt {
-			return layout{"Requisitos", []string{"Resumo e problema", "Contexto atual e evidências", "Objetivos", "Fora de escopo", "Requisitos funcionais", "Requisitos não funcionais e invariantes", "Critérios de aceitação", "Consequências esperadas", "Riscos e mitigação", "Questões em aberto e sugestões"}}
+			return layout{"Requisitos", []string{"Resumo e problema", "Contexto atual e evidências", "Objetivos", "Fora de escopo", "Requisitos funcionais", "Requisitos não funcionais e invariantes", "Critérios de aceitação", "Consequências esperadas", "Riscos e mitigação", "Decisões e questões em aberto"}}
 		}
-		return layout{"Requirements", []string{"Summary and Problem", "Current Context (Repository Evidence)", "Goals", "Out of Scope (Non-Goals)", "Functional Requirements", "Non-Functional Requirements and Invariants", "Acceptance Criteria", "Expected Impacts (Architecture, Contracts, CLI/API, Docs)", "Risks and Mitigations", "Open Questions and Suggested Defaults"}}
+		return layout{"Requirements", []string{"Summary and Problem", "Current Context (Repository Evidence)", "Goals", "Out of Scope (Non-Goals)", "Functional Requirements", "Non-Functional Requirements and Invariants", "Acceptance Criteria", "Expected Impacts (Architecture, Contracts, CLI/API, Docs)", "Risks and Mitigations", "Decisions and Open Questions"}}
 	case Review:
 		if pt {
 			return layout{"Revisão técnica", []string{"Resumo", "Verificação por dimensão", "Rastreabilidade", "Achados", "Próximos passos"}}
@@ -44,26 +45,44 @@ func form(kind string, compact, pt bool) layout {
 			return layout{"Plano de implementação", []string{"Resumo e objetivo", "Decisões e limites", "Documentação e ADRs", "Estratégia e sequência", "Marcos de implementação", "Validação integrada final"}}
 		}
 		return layout{"Implementation plan", []string{"Executive Summary and Target State", "Architectural Decisions and Boundaries", "Impact on docs and ADRs", "Execution Strategy and Ordering", "Implementation Milestones", "Final Integrated Validation"}}
+	case Execution:
+		return layout{title: executionForm(pt).title}
 	case Research:
 		if pt {
-			return layout{"Pesquisa", []string{"Resumo", "Pergunta e escopo", "Fontes consultadas", "Situação atual", "Comparação", "Pré-requisitos e riscos", "Recomendações", "Questões em aberto"}}
+			return layout{"Pesquisa", []string{"Pergunta e escopo", "Fontes consultadas", "Comparação com o projeto", "Recomendação, riscos e incertezas"}}
 		}
-		return layout{"Research", []string{"Executive Summary", "Central Question and Scope", "Sources Consulted", "Current Project State", "Direct Comparison", "Enabling Prerequisites and Risks", "Recommendations", "Open Questions"}}
+		return layout{"Research", []string{"Question and Scope", "Sources", "Comparison with This Project", "Recommendation, Risks and Uncertainties"}}
 	}
 	return layout{}
 }
 
-func marker(kind string) string { return "<!-- faber:" + kind + " v1 -->" }
+func marker(kind string) string {
+	if kind == Plan {
+		return "<!-- faber:plan v3 -->"
+	}
+	return "<!-- faber:" + kind + " v2 -->"
+}
 
 func (r Record) render(root *os.Root, opts Options) ([]byte, error) {
 	pt := lang.Template(opts.Language) == "pt-BR"
+	if r.Kind == Execution {
+		e, err := inventory(root, r.ID)
+		if err != nil {
+			return nil, err
+		}
+		report, err := Inspect(root, e)
+		if err != nil {
+			return nil, err
+		}
+		return report.executionDraft(pt)
+	}
 	f := form(r.Kind, opts.Compact, pt)
 	if len(f.sections) == 0 {
 		return nil, fmt.Errorf("no template for %s", r.Kind)
 	}
-	draft := "Draft"
+	draft := "Record"
 	if pt {
-		draft = "Rascunho"
+		draft = "Registro"
 	}
 	var scope *Document
 	if r.Kind == Plan || r.Kind == Review {
@@ -80,13 +99,16 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, error) {
 		if opts.Compact {
 			track = "standard (compact)"
 		}
-		fmt.Fprintf(&body, "> Track: %s\n", track)
+		fmt.Fprintf(&body, "> Track: %s\n> Decision: PENDING\n", track)
 	}
 	if scope != nil {
 		fmt.Fprintf(&body, "> Requirements: `%s`\n", scope.Path)
 	}
 	if r.Kind == Review {
-		body.WriteString("> Phase: ...\n> Revision: ...\n> Verdict: PENDING\n")
+		body.WriteString("\n" + indexStart + "\n" + indexEnd + "\n")
+		date := time.Now().Format(time.DateOnly)
+		body.WriteString(roundDraft(pt, 1, date, "...", "...", scope.Criteria, nil))
+		return indexedDraft(body.String(), date, pt), nil
 	}
 	r.writeSections(&body, f, opts, scope, pt)
 	return []byte(body.String()), nil
@@ -96,14 +118,18 @@ func (r Record) writeSections(body *strings.Builder, f layout, opts Options, sco
 		fmt.Fprintf(body, "\n## %d. %s\n", i+1, h)
 		if r.Kind == Requirements {
 			writeRequirements(body, i, opts.Compact)
+			if i == len(f.sections)-1 {
+				if pt {
+					body.WriteString("\n### Decisões\n\n### Questões em aberto\n\n### Emendas\n")
+				} else {
+					body.WriteString("\n### Decisions\n\n### Open questions\n\n### Amendments\n")
+				}
+			}
 		}
 		if r.Kind == Plan {
 			writePlan(body, i, scope.Criteria, pt)
 		}
-		if r.Kind == Review && i == 2 {
-			writeTrace(body, scope.Criteria)
-		}
-		if r.Kind == Research && i == 2 {
+		if r.Kind == Research && i == 1 {
 			body.WriteString("\n- REF-01: ...\n")
 		}
 	}
@@ -117,7 +143,7 @@ func writeRequirements(body *strings.Builder, i int, compact bool) {
 		body.WriteString("\n- NFR-01: ...\n")
 	}
 	if i == 6 || compact && i == 2 {
-		body.WriteString("\n- AC-01: ...\n")
+		body.WriteString("\n- AC-01 (FR-01, NFR-01): ...\n")
 	}
 }
 
@@ -140,19 +166,31 @@ func (r Record) scope(root *os.Root) (*Document, error) {
 	return scope, nil
 }
 
+// A milestone has the same three sections in the plan and the execution record.
+var milestoneKinds = []string{"TASK", "VAL", "CLOSE"}
+
+func milestoneHeadings(pt bool) [3]string {
+	if pt {
+		return [3]string{"Tarefas", "Validações", "Critérios de fechamento"}
+	}
+	return [3]string{"Tasks", "Validations", "Closure criteria"}
+}
+
 func writePlan(b *strings.Builder, i int, criteria []string, pt bool) {
 	if i == 4 {
-		b.WriteString("\n### M01: ...\n\n- [ ] M01.TASK01: ...\n")
+		labels := milestoneHeadings(pt)
+		fmt.Fprintf(b, "\n### M01: ...\n\n#### M01 %s\n\n- M01.TASK01: ...\n\n#### M01 %s\n\n", labels[0], labels[1])
 		for j, ac := range criteria {
-			fmt.Fprintf(b, "- [ ] M01.VAL%02d (%s): ...\n", j+1, ac)
+			fmt.Fprintf(b, "- M01.VAL%02d (%s): ...\n", j+1, ac)
 		}
-		b.WriteString("- [ ] M01.CLOSE01: ...\n")
+		fmt.Fprintf(b, "\n#### M01 %s\n\n- M01.CLOSE01: ...\n", labels[2])
 	}
 	if i == 5 {
+		b.WriteString("\n### Local\n")
 		if pt {
-			b.WriteString("\n- [ ] Verificar todos os critérios na revisão final.\n- [ ] Conferir documentação e pendências da fase.\n")
+			b.WriteString("\n- FINAL01: Verificar todos os critérios na revisão final.\n- FINAL02: Conferir documentação e pendências da fase.\n")
 			return
 		}
-		b.WriteString("\n- [ ] Verify all criteria against the final revision.\n- [ ] Recheck documentation and outstanding work for this phase.\n")
+		b.WriteString("\n- FINAL01: Verify all criteria against the final revision.\n- FINAL02: Recheck documentation and outstanding work for this phase.\n")
 	}
 }
