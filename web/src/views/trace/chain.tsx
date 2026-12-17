@@ -1,8 +1,8 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import type { Passage } from "../../api.gen";
+import type { Criterion } from "../../api.gen";
 import { Icon } from "../../components/icons";
-import { Inline } from "../../components/inline";
+import { CriterionBody, CriterionTitle } from "../../spec/criterion";
 import { Heading, Panel } from "../../components/panel";
 import { inkClass } from "../../components/states";
 import { chainOf } from "../../domain/chain";
@@ -18,7 +18,7 @@ import type { Chosen } from "./selection";
 // ChainView shows the chain of one criterion. The keyboard reaches the
 // criterion, each item with its entries, then each result, and every one leads
 // to the line that writes it.
-export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Passage }) {
+export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Criterion }) {
   const l = useLabels();
   const router = useRouter();
   const { spec, params, search, visible } = chosen;
@@ -39,7 +39,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Pa
     });
   // The criterion before and after the chosen one in the list, or a faint
   // arrow where there is none, so neither moves.
-  const around = (passage: Passage | undefined, label: string, which: "previous" | "next") =>
+  const around = (passage: Criterion | undefined, label: string, which: "previous" | "next") =>
     passage ? (
       <Link
         to="/specs/$month/$day/trace"
@@ -86,13 +86,9 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Pa
         }
       >
         <div className="@container space-y-4 px-4 py-3" data-chain={criterion.id}>
-          <p
-            className="max-w-measure leading-relaxed break-words"
-            data-step="criterion"
-            data-written=""
-          >
-            <Inline text={criterion.text} />
-          </p>
+          <div data-step="criterion">
+            <CriterionTitle criterion={criterion} />
+          </div>
           <ol
             className="grid grid-cols-2 gap-px overflow-clip rounded-panel border border-line bg-line @2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
             data-steps=""
@@ -148,6 +144,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Pa
               )}
             </Step>
           </ol>
+          <CriterionBody key={spec.records.requirements.digest} criterion={criterion} />
           <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-2">
             <section aria-labelledby="trace-plan" className="min-w-0 space-y-3" data-step="plan">
               <Heading id="trace-plan" title={l.checkedWithEvidence} />

@@ -41,6 +41,7 @@ function on(ink: string, backgrounds: string[]): [string, string][] {
 // Links can also appear inside a notice on a colored ground.
 const pairs = [
   ...on("ink", surfaces),
+  ...on("context", surfaces),
   ...on("accent", grounds),
   ...tones.flatMap((tone) => on(tone, [...surfaces, `${tone}-ground`])),
 ];

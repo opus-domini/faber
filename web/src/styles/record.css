@@ -217,6 +217,31 @@
       font-size: var(--text-sm);
       padding: 0.75rem 1rem;
     }
+    & ul:has(> li[data-criterion]) {
+      padding-left: 0;
+    }
+    & li[data-criterion] {
+      list-style: none;
+      text-align: start;
+    }
+    & li[data-criterion] + li[data-criterion] {
+      margin-top: 1rem;
+    }
+    & [data-examples] table {
+      display: table;
+      background: none;
+      font-size: var(--text-sm);
+    }
+    & [data-examples] :is(th, td) {
+      vertical-align: middle;
+      border: 0;
+      padding: 0.25rem 0.5rem;
+    }
+    & [data-examples] th:first-child {
+      background: transparent;
+      padding: 0;
+      text-align: center;
+    }
     & pre code {
       font-size: inherit;
     }
