@@ -8,7 +8,11 @@ type Target = { record: RecordKind; line?: number };
 
 // A Markdown URL is never used as an href. Resolve only a known record or
 // the exact ID of a declaration in the current snapshot.
-function resolve(records: Records, label: string, dest: string): Target | undefined {
+export function resolveRecordLink(
+  records: Records,
+  label: string,
+  dest: string,
+): Target | undefined {
   const kind = recordKinds.find((k) => dest === `${k}.md`);
   if (kind && records[kind].state !== "absent") return { record: kind };
   if (dest === `#${label.toLowerCase()}`) {
@@ -38,7 +42,7 @@ export function useRecordLinks(
     if (source || !body.current || !html.includes("data-record-link")) return;
     const links: HTMLAnchorElement[] = [];
     for (const host of body.current.querySelectorAll<HTMLElement>("[data-record-link]")) {
-      const target = resolve(spec.records, host.textContent, host.dataset.recordLink!);
+      const target = resolveRecordLink(spec.records, host.textContent, host.dataset.recordLink!);
       if (!target) continue;
       const route = {
         to: "/specs/$month/$day/read/$record" as const,

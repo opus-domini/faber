@@ -577,6 +577,49 @@ reading_sections() {
 	until_true "document.querySelector('#outline-desk-${sub}[data-chosen]') !== null" 'The outline tracks the source too'
 }
 
+# Read restores a link after diagrams above it settle. The gap before the
+# next criterion belongs to that criterion when switching to Source.
+criterion_navigation() {
+	local project address file line size
+	new_project navigation en
+	long_evening
+	file="$project$long/requirements.md"
+	python3 - "$file" <<'PY'
+import hashlib, pathlib, sys
+file = pathlib.Path(sys.argv[1])
+log = file.with_name("execution.md")
+old = hashlib.sha256(file.read_bytes()).hexdigest()
+text = file.read_text().replace("## 2. Requirements", "```mermaid\nflowchart LR\nA --> B\n```\n\n## 2. Requirements")
+text = text.replace("The response time must stay below one second.", "The [Plan](plan.md) sets a limit of one second.")
+# Leave enough lines after the criterion to align it in both modes.
+text += "".join(f"\nRisk {i} for the waitlist.\n" for i in range(1, 21))
+file.write_text(text)
+log.write_text(log.read_text().replace(old, hashlib.sha256(file.read_bytes()).hexdigest()))
+PY
+	expect_state "${long#/specs/}" execution.md recognized
+	line="$(line_of "$file" '- AC-04 ')"
+	serve address
+	for size in "1366 768" "360 640"; do
+		# shellcheck disable=SC2086
+		browser set viewport $size >/dev/null
+		open_page "$address$long/read/requirements"
+		until_true 'document.querySelector("[data-diagram] img")?.naturalWidth > 0' 'The diagram above the criteria is ready'
+		check "document.querySelector('[data-acceptance=AC-04] a')?.pathname === '$long/read/plan'" 'A constraint retains its internal record link'
+		browser eval 'const link = document.getElementById("read-trace-AC-04"); link.scrollIntoView({block:"center"}); link.focus({preventScroll:true})' >/dev/null
+		browser press Enter >/dev/null
+		until_true 'document.querySelector("[data-chain=AC-04]") !== null' 'Trace shows the chosen criterion'
+		browser back >/dev/null
+		until_true 'document.querySelector("[data-diagram] img")?.naturalWidth > 0 && document.activeElement.id === "read-trace-AC-04" && ((box) => box.top >= Math.max(0, document.querySelector("[data-record-head]").getBoundingClientRect().bottom) && box.bottom <= innerHeight)(document.activeElement.getBoundingClientRect())' 'Back keeps the focused trace link in view after Mermaid draws'
+	done
+	browser set viewport 1366 768 >/dev/null
+	open_page "$address$long/read/requirements"
+	until_true 'document.querySelector("[data-diagram] img")?.naturalWidth > 0' 'The diagram is visible'
+	browser eval 'document.querySelector("li[data-criterion=AC-04]").scrollIntoView({block:"start"})' >/dev/null
+	browser eval 'scrollBy(0, document.querySelector("li[data-criterion=AC-04]").getBoundingClientRect().top - document.querySelector("[data-record-head]").getBoundingClientRect().bottom - 8)' >/dev/null
+	browser click '#read-source' >/dev/null
+	until_true "((r, edge) => r && r.top >= edge && r.top < edge + 32)(document.querySelector('[data-source-of] [data-line=\"$line\"]')?.getBoundingClientRect(), document.querySelector('[data-record-head]').getBoundingClientRect().bottom)" 'Switching in the gap keeps the next criterion at the reading edge'
+}
+
 # An example fills only the current scenario. Its line remains addressable in
 # Read, and the result in Trace still belongs to the whole criterion.
 structured_criteria() {
@@ -587,9 +630,13 @@ structured_criteria() {
 		browser set viewport $size >/dev/null
 		open_page "$orders$long/read/requirements?line=$line"
 		until_true 'document.querySelector("[data-examples] tr[data-chosen]")?.textContent.includes("CI runner")' 'The link selects the example row'
+		until_true '((r) => r.top >= Math.max(0, document.querySelector("[data-record-head]").getBoundingClientRect().bottom) && r.bottom <= innerHeight)(document.querySelector("[data-examples] thead").getBoundingClientRect())' 'An example link keeps its column names clear of the sticky header'
 		browser focus '[data-examples] tr[data-chosen] button' >/dev/null
 		browser press Enter >/dev/null
 		until_true 'document.querySelector("[data-acceptance=AC-04] [data-phase=When]").textContent.includes("CI runner")' 'The keyboard fills the action from an example'
+		browser press Shift+Tab >/dev/null
+		browser press Shift+Tab >/dev/null
+		check 'document.activeElement.matches("[data-examples] > div:first-child button") && document.activeElement.getBoundingClientRect().top >= Math.max(0, document.querySelector("[data-record-head]").getBoundingClientRect().bottom)' 'The template control is visible when reached from the chosen row'
 		check 'document.documentElement.scrollWidth === innerWidth' 'Examples keep to the reading column'
 		browser click '#read-source' >/dev/null
 		until_true "document.querySelector('[data-source-of] [data-chosen]')?.dataset.line === '$line'" 'Source keeps the selected example line'
@@ -599,7 +646,9 @@ structured_criteria() {
 		until_true 'document.querySelector("[data-chain=AC-04] [data-examples]") !== null' 'Trace opens on the same criterion'
 		browser click '[data-examples] tbody tr:first-child button' >/dev/null
 		until_true 'document.querySelector("[data-chain=AC-04] [data-phase=When]").textContent.includes("lab laptop")' 'Trace fills the first row'
-		browser click '[data-examples] > div:first-child button' >/dev/null
+		browser focus '[data-examples] > div:first-child button' >/dev/null
+		browser press Enter >/dev/null
+		check 'document.activeElement.matches("[data-examples] tbody tr:first-child button:focus-visible")' 'Restoring the template returns keyboard focus to the example'
 		check 'document.querySelector("[data-chain=AC-04] [data-phase=When]").textContent.includes("<machine>") && document.querySelectorAll("[data-judgement]").length === 2 && document.documentElement.scrollWidth === innerWidth' 'The template returns without changing the two recorded results'
 	done
 }
@@ -1812,6 +1861,7 @@ run addresses
 run read_record
 run reading_column
 run structured_criteria
+run criterion_navigation
 run record_links
 run reading_sections
 run diagrams
