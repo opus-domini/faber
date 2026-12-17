@@ -45,6 +45,7 @@
   --text-tab: 11px;
   --leading-title: 18px;
   --leading-record: 1.65;
+  --text-reading: clamp(1rem, 0.625rem + 0.9cqi, 1.125rem);
   --text-inline-code: 0.875em;
   --text-source: 0.8125rem;
 

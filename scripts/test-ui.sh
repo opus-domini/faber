@@ -518,6 +518,73 @@ read_record() {
 	check 'document.querySelector("[data-absent]").textContent === "research.md does not exist in this spec."' 'Read says that research.md is absent'
 }
 
+# The active entry follows the text, including nested headings, without
+# changing the address, losing focus or scrolling the records out of view.
+reading_sections() {
+	local file="$long_dir/plan.md" first section sub last
+	first="$(line_of "$file" '## 1.')"
+	section="$(line_of "$file" '## 2.')"
+	sub="$(line_of "$file" '### M01:')"
+	last="$(line_of "$file" '## Evidence')"
+	browser set viewport 1280 640 >/dev/null
+	open_page "$orders$long/read/plan"
+	until_true "document.querySelector('#outline-desk-${first}[data-chosen]') !== null" 'The outline starts at the first section'
+	browser click "#outline-desk-$section" >/dev/null
+	until_true "document.querySelector('h2[data-chosen][data-reading]')?.dataset.line === '$section'" 'The clicked heading is current'
+	check '(() => {
+		const selected = getComputedStyle(document.querySelector("h2[data-reading]"));
+		const other = getComputedStyle(document.querySelector(".record h2:not([data-reading])"));
+		return selected.color !== other.color && selected.backgroundColor === other.backgroundColor &&
+			selected.boxShadow === "none" && selected.borderBottomColor === other.borderBottomColor;
+	})()' 'Only the text of the current heading changes color'
+	browser eval "document.querySelector('h3[data-line=\"$sub\"]').scrollIntoView({block: 'start'})" >/dev/null
+	until_true "document.querySelector('h3[data-reading]')?.dataset.line === '$sub' && document.querySelector('#outline-desk-${sub}[aria-current=location]') !== null" 'Scrolling highlights a subsection'
+	browser eval 'scrollTo(0, document.documentElement.scrollHeight)' >/dev/null
+	until_true "document.querySelector('#outline-desk-${last}[data-chosen]') !== null" 'The final heading is reachable at the bottom'
+	check "location.search === '?line=$section' && document.activeElement.id === 'outline-desk-$section' && document.querySelectorAll('[data-outline=desk] [aria-current]').length === 1" 'Only the current section is active and scrolling keeps the link and focus'
+	check '(() => {
+		const list = document.querySelector("[data-outline=desk]");
+		const frame = list.getBoundingClientRect();
+		const item = list.querySelector("[data-chosen]").getBoundingClientRect();
+		return list.scrollTop > 0 && item.top >= frame.top && item.bottom <= frame.bottom + 1 &&
+			document.querySelector("#read-record-requirements").getBoundingClientRect().top > 0;
+	})()' 'Only the sections list scrolls to show the current entry'
+	browser eval 'scrollTo(0, 0)' >/dev/null
+	until_true "document.querySelector('#outline-desk-${first}[data-chosen]') !== null" 'The outline follows the reader back to the top'
+	browser click "#outline-desk-$section" >/dev/null
+	until_true "document.querySelector('h2[data-reading]')?.dataset.line === '$section' && scrollY > 0" 'A second click on the same address goes back to the heading'
+	browser click '#read-source' >/dev/null
+	until_true "document.querySelector('[data-source-of] [data-chosen]')?.dataset.line === '$section'" 'Source opens on the linked line'
+	browser eval "document.querySelector('[data-source-of] [data-line=\"$sub\"]').scrollIntoView({block: 'start'})" >/dev/null
+	until_true "document.querySelector('#outline-desk-${sub}[data-chosen]') !== null" 'The outline tracks the source too'
+}
+
+# The prose and tables share both edges, even on a wide desktop.
+reading_column() {
+	local width
+	for width in 360 1260 1372 1440 1920; do
+		browser set viewport "$width" 900 >/dev/null
+		open_page "$orders$long/read/requirements"
+		check '(() => {
+			const root = document.querySelector("[data-rendered-of]");
+			const box = root.getBoundingClientRect();
+			const panel = root.closest("[data-body]").getBoundingClientRect();
+			const inset = (innerWidth > 760 ? 24 : 16) + 1; // The padding and the panel border.
+			return document.documentElement.scrollWidth === innerWidth &&
+				Math.abs(box.left - panel.left - inset) < 1 && Math.abs(panel.right - box.right - inset) < 1 &&
+				Math.abs(document.querySelector("#read-record").getBoundingClientRect().left - box.left) < 1 &&
+				parseFloat(getComputedStyle(root).fontSize) >= 16 &&
+				["p", "ul > li"].every(tag => getComputedStyle(root.querySelector(":scope > " + tag)).textAlign === "justify") &&
+				["h2", "blockquote p", "th"].every(tag => getComputedStyle(root.querySelector(tag)).textAlign !== "justify") &&
+				["h1", "blockquote", "h2", "p", "table", "ul", "ul > li"].every(tag => {
+					const r = root.querySelector(":scope > " + tag).getBoundingClientRect();
+					return Math.abs(r.right - box.right) < 1 &&
+						(tag === "ul > li" || Math.abs(r.left - box.left) < 1);
+				});
+		})()' "Text and tables use the full reading panel at $width"
+	done
+}
+
 # expect_locked <views>: the tabs of the views, and only them, are locked.
 expect_locked() {
 	local got
@@ -808,11 +875,18 @@ cat >"$work/cells.js" <<'JS'
 })()
 JS
 
-# at_top <body>: the line the reader sees under the head of the record, rendered or source:
-# of the innermost block that crosses the edge, or else of the first under it. It defines
-# edge() and blocks() for the checks that follow it.
-at_top() {
-	printf '(window.edge = () => document.querySelector("[data-record-head]").getBoundingClientRect().bottom, window.blocks = (b) => [...document.querySelectorAll(b + " [data-line]:not(thead, tbody, th, td)")], (() => { let seen; for (const e of blocks("%s")) { const r = e.getBoundingClientRect(); if (r.bottom <= edge()) continue; if (r.top > edge()) return (seen ?? e).dataset.line; seen = e; } return seen === undefined ? "" : seen.dataset.line; })())' "$1"
+# switch_read <body> <control>: the driver can scroll a sticky control into
+# view before clicking it. Measure the line under the header at the click.
+switch_read() {
+	browser eval "window.edge = () => document.querySelector('[data-record-head]').getBoundingClientRect().bottom;
+		window.blocks = (b) => [...document.querySelectorAll(b + ' [data-line]:not(thead, tbody, th, td)')];
+		document.querySelector('$2').addEventListener('click', () => {
+			const visible = blocks('$1').filter(e => e.getBoundingClientRect().bottom > edge());
+			const crossing = visible.filter(e => e.getBoundingClientRect().top <= edge());
+			window.lineAtSwitch = (crossing.at(-1) ?? visible[0]).dataset.line;
+		}, { capture: true, once: true });" >/dev/null
+	browser click "$2" >/dev/null
+	browser eval 'window.lineAtSwitch' | tr -d '"'
 }
 
 # lands <element>: the element stands just under the head of the record.
@@ -894,12 +968,10 @@ desk() {
 	open_page "$orders$long/read/plan"
 	browser eval 'scrollTo(0, document.documentElement.scrollHeight / 2)' >/dev/null
 	check "$(inside '"#read-source"') && Math.abs(document.querySelector('[data-record-head]').getBoundingClientRect().top - document.querySelector('#tab-overview').closest('nav').getBoundingClientRect().bottom) < 1" 'Down a record, its head stays right under the tabs, with the switch to its source'
-	top="$(browser eval "$(at_top '[data-rendered-of]')" | tr -d '"')"
-	browser click '#read-source' >/dev/null
+	top="$(switch_read '[data-rendered-of]' '#read-source')"
 	until_true "location.search === '?source=true' && $(lands "document.querySelector('[data-source-of] [data-line=\"$top\"]')") && document.querySelector('[data-source-of] [data-chosen]') === null" "The source opens at line $top, where the rendered record was"
 	browser eval 'scrollBy(0, 300)' >/dev/null
-	top="$(browser eval "$(at_top '[data-source-of]')" | tr -d '"')"
-	browser click '#read-rendered' >/dev/null
+	top="$(switch_read '[data-source-of]' '#read-rendered')"
 	until_true "location.search === '' && $(lands "blocks('[data-rendered-of]').filter(e => Number(e.dataset.line) <= $top).at(-1)") && document.querySelector('[data-rendered-of] [data-chosen]') === null" "The rendered record opens at the block of line $top, where the source was"
 	# In a short window, a finding the address opens comes with the heading of its group and
 	# the heads of the columns, which fit with it on the screen.
@@ -1641,6 +1713,8 @@ run pills
 run standing
 run addresses
 run read_record
+run reading_column
+run reading_sections
 run locks
 run sources
 run language

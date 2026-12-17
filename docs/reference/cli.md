@@ -251,6 +251,8 @@ The table searches for every word of `q` in the title or ID, ignoring case and a
 
 Every choice is part of the address, so a copied address opens what was on the screen, and Back undoes the choice. On a screen wider than 760 px, a view whose address chooses nothing opens its first row beside the list, in sight: the first open item of the milestone, the first criterion that does not pass, the latest entry. An address that names a spec, a view or a choice that does not exist opens the nearest view that does, with one notice that names what was not found. A view whose record Faber does not recognize is locked and says which record it needs. **Sources** lists the path, state, SHA-256 digest, lines and diagnostics of each record. The labels follow the specs language, and the text of a record stays as written: links, images and HTML inside it are inert, a comment such as the marker of its format shows only in its source, and Mermaid appears as code.
 
+In **Read**, the **Sections** list follows the current heading or subheading in both **Rendered** and **Source**. Selecting a heading puts its line in the address. Scrolling updates the highlight and leaves the address and browser history unchanged.
+
 | Refusal | When |
 |---|---|
 | Exit `1` before it listens | No spec matches the selector, the port is taken (the message names the address of a server that may already serve the project), or the binary was built without the interface: by `go build`, `go install` or `make build-go` where `make build` never built it, or after `make clean`. |

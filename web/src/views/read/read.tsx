@@ -9,6 +9,7 @@ import { useSpec } from "../../spec/context";
 import { LockNotice } from "../../spec/locks";
 import { RecordBody } from "./record-body";
 import { RecordNavigation } from "./record-navigation";
+import { useRecordPosition } from "./use-record-position";
 
 function isRecordKind(name: string): name is RecordKind {
   return (recordKinds as readonly string[]).includes(name);
@@ -28,6 +29,8 @@ export function Read() {
     search.line !== undefined && search.line > document.lines ? search.line : undefined;
   // A line past the end of the record leaves every block unselected.
   const line = missingLine === undefined ? search.line : undefined;
+  const source = search.source === true;
+  const position = useRecordPosition(kind, line, source, document.html);
   return (
     <View title={l.read}>
       {locks(spec).overview && <LockNotice spec={spec} />}
@@ -42,8 +45,21 @@ export function Read() {
         </Notice>
       )}
       <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[15rem_minmax(0,1fr)] trio:grid-cols-[17rem_minmax(0,1fr)]">
-        <RecordNavigation records={spec.records} params={params} kind={kind} line={line} />
-        <RecordBody document={document} kind={kind} line={line} source={search.source === true} />
+        <RecordNavigation
+          records={spec.records}
+          params={params}
+          kind={kind}
+          line={line}
+          source={source}
+          body={position.body}
+        />
+        <RecordBody
+          document={document}
+          kind={kind}
+          line={line}
+          source={source}
+          position={position}
+        />
       </div>
     </View>
   );
