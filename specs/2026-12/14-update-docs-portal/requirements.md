@@ -1,8 +1,9 @@
-<!-- faber:requirements v1 -->
+<!-- faber:requirements v2 -->
 # Requirements — update docs portal
 
-> Draft · en · `specs/2026-12/14-update-docs-portal/requirements.md`
+> Record · en · `specs/2026-12/14-update-docs-portal/requirements.md`
 > Track: architectural
+> Decision: The owner approved the scope for planning on 2026-12-14. See the amendment to NFR-02.
 
 ## 1. Summary and Problem
 
@@ -75,22 +76,22 @@ No `faber docs update` command. No code that adopts or converts a portal created
 
 ## 7. Acceptance Criteria
 
-- AC-01: Given a repository with Faber and no portal, when `faber docs init` runs, then the manifest records every portal file and no starter file, and `faber check` passes and counts them among the managed files.
-- AC-02: Given a recorded portal and a binary whose release changes one portal file, when `faber update --dry-run` runs, then it lists that file and changes nothing. When `faber update` runs, then the file equals the shipped one, `faber check` passes and a second run reports nothing to update.
-- AC-03: Given a recorded portal with one byte appended to a portal file, and a skill that the new release changes, when `faber update` runs, then it exits 1, names the portal file as a conflict and changes no file. An update that replaces the skill first is wrong.
-- AC-04: Given the repository of AC-03, when `faber update --force` runs, then it exits 0 and both files equal the shipped ones.
-- AC-05: Given a recorded portal, when a portal file is edited, then `faber check` exits 1 and names it. When a portal file is deleted, then `faber check` exits 1 and `faber update` restores it.
-- AC-06: Given a customization that sets the title, description, icon, social preview, repository link and logo, overrides the accent color and adds one style sheet, one script and one highlighted language, when a later release changes a portal file and `faber update` runs with and without `--force`, then every one of those choices is byte for byte the same, and the served page shows the title and loads the three additions.
-- AC-07: Given the customization of AC-06, when `docs/index.html` is read as text with no JavaScript, then it contains that title, description, icon and social preview.
-- AC-08: Given a repository with Faber and its own site, whose `docs/index.html` the manifest does not record, when `faber update` and `faber update --force` run across a release, then no file under `docs/` changes and `faber check` passes.
-- AC-09: Given a portal created by the published 0.2.0 binary with a changed title, when the new `faber update` runs, then the skills are updated and no file under `docs/` changes. When `faber docs init` runs, then it exits 1, changes nothing and names the way to hand the portal to Faber. After the steps of the upgrade guide, `faber check` passes, a dry run reports nothing to update and the page shows the title.
-- AC-10: Given edited starter files and a page the sidebar does not link, when `faber update --force` runs, then their bytes do not change. Given a deleted starter file that holds customization, when `faber docs init` runs, then the file returns with its defaults and no existing file changes.
-- AC-11: Given a recorded portal whose `docs/assets/js/sidebar.js` is a symlink, when `faber update` runs with or without `--force`, then it exits 1, writes nothing and leaves the link's target as it was.
-- AC-12: Given one repository with a recorded portal, cloned into two directories of different names, when `faber update --dry-run` runs in each, then both report nothing to update.
-- AC-13: Given a recorded portal, when `faber docs eject` runs, then the manifest records no portal file and every file under `docs/` keeps its bytes. Afterwards an edit to a former portal file leaves `faber check` passing, and `faber update` across a release writes nothing under `docs/`.
-- AC-14: Given a manifest written by the new release, when the published 0.2.0 binary runs `faber update` or `faber check`, then it changes no file and tells the reader to upgrade Faber. A message that tells the reader to repair the manifest is wrong.
-- AC-15: In this repository the manifest records the portal, `make self-check` passes, and the contract test fails when a portal file differs from the shipped one. The published site keeps its title, description, icon, social preview, logo, repository link, comparison style sheet and comparison script, and `make test-mermaid`, `make test-adr` and `make test-comparison` pass.
-- AC-16: `make docs-check` passes, the managed-file table of the manifest reference lists the portal files, and the output shown for these commands in the living documentation is what they print.
+- AC-01 (FR-01): Given a repository with Faber and no portal, when `faber docs init` runs, then the manifest records every portal file and no starter file, and `faber check` passes and counts them among the managed files.
+- AC-02 (FR-02): Given a recorded portal and a binary whose release changes one portal file, when `faber update --dry-run` runs, then it lists that file and changes nothing. When `faber update` runs, then the file equals the shipped one, `faber check` passes and a second run reports nothing to update.
+- AC-03 (FR-03): Given a recorded portal with one byte appended to a portal file, and a skill that the new release changes, when `faber update` runs, then it exits 1, names the portal file as a conflict and changes no file. An update that replaces the skill first is wrong.
+- AC-04 (FR-03): Given the repository of AC-03, when `faber update --force` runs, then it exits 0 and both files equal the shipped ones.
+- AC-05 (FR-05): Given a recorded portal, when a portal file is edited, then `faber check` exits 1 and names it. When a portal file is deleted, then `faber check` exits 1 and `faber update` restores it.
+- AC-06 (FR-06, FR-08): Given a customization that sets the title, description, icon, social preview, repository link and logo, overrides the accent color and adds one style sheet, one script and one highlighted language, when a later release changes a portal file and `faber update` runs with and without `--force`, then every one of those choices is byte for byte the same, and the served page shows the title and loads the three additions.
+- AC-07 (FR-08, NFR-04): Given the customization of AC-06, when `docs/index.html` is read as text with no JavaScript, then it contains that title, description, icon and social preview.
+- AC-08 (FR-04): Given a repository with Faber and its own site, whose `docs/index.html` the manifest does not record, when `faber update` and `faber update --force` run across a release, then no file under `docs/` changes and `faber check` passes.
+- AC-09 (FR-10, FR-11): Given a portal created by the published 0.2.0 binary with a changed title, when the new `faber update` runs, then the skills are updated and no file under `docs/` changes. When `faber docs init` runs, then it exits 1, changes nothing and names the way to hand the portal to Faber. After the steps of the upgrade guide, `faber check` passes, a dry run reports nothing to update and the page shows the title.
+- AC-10 (FR-07): Given edited starter files and a page the sidebar does not link, when `faber update --force` runs, then their bytes do not change. Given a deleted starter file that holds customization, when `faber docs init` runs, then the file returns with its defaults and no existing file changes.
+- AC-11 (FR-02, NFR-01): Given a recorded portal whose `docs/assets/js/sidebar.js` is a symlink, when `faber update` runs with or without `--force`, then it exits 1, writes nothing and leaves the link's target as it was.
+- AC-12 (FR-01, NFR-03): Given one repository with a recorded portal, cloned into two directories of different names, when `faber update --dry-run` runs in each, then both report nothing to update.
+- AC-13 (FR-09): Given a recorded portal, when `faber docs eject` runs, then the manifest records no portal file and every file under `docs/` keeps its bytes. Afterwards an edit to a former portal file leaves `faber check` passing, and `faber update` across a release writes nothing under `docs/`.
+- AC-14 (FR-11, NFR-08): Given a manifest written by the new release, when the published 0.2.0 binary runs `faber update` or `faber check`, then it changes no file and tells the reader to upgrade Faber. A message that tells the reader to repair the manifest is wrong.
+- AC-15 (FR-12): In this repository the manifest records the portal, `make self-check` passes, and the contract test fails when a portal file differs from the shipped one. The published site keeps its title, description, icon, social preview, logo, repository link, comparison style sheet and comparison script, and `make test-mermaid`, `make test-adr` and `make test-comparison` pass.
+- AC-16 (FR-13): `make docs-check` passes, the managed-file table of the manifest reference lists the portal files, and the output shown for these commands in the living documentation is what they print.
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
@@ -113,7 +114,9 @@ The change is a feature and the next release is 0.3.0. A portal created by an ea
 - A team that wants other versions of the libraries cannot stay on a recorded portal. It ejects and owns the site. One such portal exists.
 - Moving this repository's own portal could change the public site. AC-15 compares the customization before and after.
 
-## 10. Open Questions and Suggested Defaults
+## 10. Decisions and Open Questions
+
+### Decisions
 
 No question of scope is open. The owner decided each point on 2026-12-14 and approved this scope for planning.
 
@@ -125,3 +128,7 @@ No question of scope is open. The owner decided each point on 2026-12-14 and app
 - `faber docs init` creates the customization, and no other command does (FR-06, FR-07). The portal needs those files from its first page, and a second run already restores a missing starter file.
 
 The plan and its decision record decide which of today's files are portal files and which are starter files, and how `docs/index.html` is divided.
+
+### Amendments
+
+2026-12-14 · The note under NFR-02 records the directory rule from [the plan](plan.md). The independent [review](review.md) tracks the change as REV-004.

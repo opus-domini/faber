@@ -1,19 +1,36 @@
-<!-- faber:review v1 -->
+<!-- faber:review v2 -->
 # Independent review — visualize engineering records
 
-> Draft · en · `specs/2026-12/15-visualize-engineering-records/review.md`
+> Record · en · `specs/2026-12/15-visualize-engineering-records/review.md`
 > Requirements: `specs/2026-12/15-visualize-engineering-records/requirements.md`
+
+<!-- faber:index -->
+**Last complete** · [EVAL-006](#eval-006) · **Pending** · —
+
+| Evaluation | Date | Phase | Revision | Verdict | Open |
+| --- | --- | --- | --- | --- | ---: |
+| [EVAL-006](#eval-006) | 2026-12-15 | local | 79781b9 on codex/visualize-engi… | APPROVED | 2 |
+| [EVAL-005](#eval-005) | 2026-12-15 | local | 8fc6872 on codex/visualize-engi… | APPROVED | 6 |
+| [EVAL-004](#eval-004) | 2026-12-15 | local | 69a869e on codex/visualize-engi… | CHANGES_REQUESTED | 5 |
+| [EVAL-003](#eval-003) | 2026-12-15 | local | a55d3f2 on codex/visualize-engi… | CHANGES_REQUESTED | 16 |
+| [EVAL-002](#eval-002) | 2026-12-15 | local | Working diff b5868b25a5ad over … | APPROVED | 0 |
+| [EVAL-001](#eval-001) | Unrecorded | local | 0c84b18ae18411276fb6deb4142f975… | BLOCKED | 8 |
+<!-- /faber:index -->
+
+## EVAL-001
+
+> Date: Unrecorded
 > Phase: local
 > Revision: 0c84b18ae18411276fb6deb4142f975715f6778e on codex/visualize-engineering-records, five commits over main at 1d8e565ad690eabfca191901933849dd2a960f90
 > Verdict: BLOCKED
 
-## 1. Executive Summary
+### 1. Executive Summary
 
 Five blockers and three major findings remain open. A reader can see an approval attached to the base of a change, an approval with no recorded revision, or the wrong revision for evidence written by Faber itself. These are sufficient reasons to withhold integration. The other findings concern missing diagnostics, lost navigation context and the fidelity of the embedded records.
 
 The two historical desktop examples worked at both requested sizes. The long history remained legible, each reopening opened its own passage, and selecting the lower branch stopped the highlight there. The findings below can be addressed within this design.
 
-## 2. Verification by Axis
+### 2. Verification by Axis
 
 **Scope and method.** Reviewed `git diff 1d8e565...0c84b18`, 42 files, 4,144 additions and 112 deletions. The branch was clean and matched the pushed ref before the audit. The same HEAD, clean index, clean working tree and diff size were confirmed again before creating this report. I inspected the Make targets and scripts, ran `make ci-fast test-preview test-upgrade` on that checkout and exercised the built binary in a disposable project under `.work/tmp/`. Only copies of historical records and synthetic records were edited in that project. This is a local verification of the pushed commit. Remote CI, a release and an installation on the user's machine were outside this evaluation.
 
@@ -29,7 +46,7 @@ The two historical desktop examples worked at both requested sizes. The long his
 
 **Documentation and operation.** Help, advertised capabilities, the managed skill, records guide, workspace guide, CLI reference, workflow and ADRs describe a complete, disposable file. The managed files matched their embedded copies. ADR 0011 remains Proposed. The promises about revision scope, original bytes and malformed inputs are stronger than the behavior observed below.
 
-## 3. AC Traceability
+### 3. AC Traceability
 
 - AC-01: PASS — `TestPreviewRender` selected the same dated file by slug from a subdirectory and by ID with `-C`, with consistent JSON and an encoded space and hash in the URL.
 - AC-02: PASS — `TestPreviewRender` checked ambiguous and unknown selectors, usage errors, error documents, preserved output and separate dated paths.
@@ -55,9 +72,9 @@ The two historical desktop examples worked at both requested sizes. The long his
 - AC-22: PASS — At both desktop sizes all seven M02.TASK03 events fit, the initial reason was line 173, and lines 139 and 175 were individually selectable. The last selection survived resizing.
 - AC-23: PASS — Both desktop sizes kept AC-12's one-event and five-event branches distinct. Lines 151 and 165 led to separate reasons. Text mode and the plan retained line 165. Three PASS results appeared alongside two change requests and one approval.
 
-## 4. Findings
+### 4. Findings
 
-### REV-001: The overview can attribute approval to the base commit [BLOCKER]
+#### REV-001: The overview can attribute approval to the base commit [BLOCKER]
 
 `internal/preview/records.js:241-243` takes the first hexadecimal word from the free-form revision. `internal/preview/app.js:297-303,333-350` uses it as the exclusive scope of the verdict when findings remain. `internal/preview/trace.js:143-155` repeats the shortened value.
 
@@ -65,7 +82,7 @@ A four-record case with a recognized review, `Revision: base 1111111 to head 222
 
 Show the declared revision with the phase on every overview. Abbreviate only an unambiguous standalone identifier. Preserve the meaning of a range and make the whole description available. Assert the overview and Trace with a range and a clean approval.
 
-### REV-002: An unfinished evaluation appears approved without a revision [BLOCKER]
+#### REV-002: An unfinished evaluation appears approved without a revision [BLOCKER]
 
 `internal/preview/render.go:111-117` includes every evaluation in a partial review. `internal/preview/records.js:247-264,291-309` and `internal/preview/app.js:297-303` treat the verdict token as sufficient to show a completed decision.
 
@@ -73,7 +90,7 @@ In a review with an APPROVED token, no Revision line and AC-02 still PENDING, `r
 
 Carry completeness per evaluation from inspection. Keep the original tokens readable, label the incomplete evaluation as such and withhold its derived summary. Test a missing revision and an unfinished result alongside an earlier complete decision. Preserve the ordinary pending re-evaluation case.
 
-### REV-003: Writer-accepted metadata changes the meaning of evidence [BLOCKER]
+#### REV-003: Writer-accepted metadata changes the meaning of evidence [BLOCKER]
 
 `internal/spec/edit.go:34-41` accepts a single-line phase or revision containing ` · `. `internal/spec/record.go:86,121-123` writes that separator literally. The new parser at `internal/spec/passages.go:70-90` splits at the first four separators.
 
@@ -81,7 +98,7 @@ On the dense fixture, `plan record` accepted `--done M19.VAL06 --phase 'local ·
 
 Encode the separator in metadata when writing, using the existing literal encoding, and decode after splitting. Keep separators in the explanation intact. Add a round-trip test from the actual writer through the renderer for each field and their combination. Avoid assigning guessed metadata to ambiguous historical text.
 
-### REV-004: Unavailable views replace diagnostic links with object text [BLOCKER]
+#### REV-004: Unavailable views replace diagnostic links with object text [BLOCKER]
 
 `internal/preview/records.js:60-81` nests an array of diagnostic buttons inside a second array. `internal/preview/app.js:66-70` flattens one level, then the browser converts the remaining array to text.
 
@@ -89,7 +106,7 @@ Open `#plan` for the dense fixture after replacing TASK09's text with a placehol
 
 Spread the diagnostic nodes into the list of children. In each malformed case, compare the panel text and line with `status`, activate the button and check the highlighted source. Include a record with several diagnostics.
 
-### REV-005: Keyboard return loses the active passage [BLOCKER]
+#### REV-005: Keyboard return loses the active passage [BLOCKER]
 
 `internal/preview/records.js:204-235` rebuilds disclosure state from `state.ev` alone. A manually opened entry is absent from the state saved by `internal/preview/app.js:142-180`. The chapter handler at `internal/preview/records.js:151-154` also scrolls to the top after focus restoration.
 
@@ -97,7 +114,7 @@ At both 360 and 1440 pixels in the palette example, open Evidence, expand line 1
 
 Restore expanded entries before focusing their links. Keep the selected chapter visible or focus its visible heading. Test actual Tab and Enter sequences, active element and bounding rectangles after the return, without re-focusing the expected destination in the test.
 
-### REV-006: Reopening the compact milestone selector loses its position [MAJOR]
+#### REV-006: Reopening the compact milestone selector loses its position [MAJOR]
 
 `internal/preview/plan.js:28-33,125-130` rebuilds the picker on every open. `internal/preview/app.js:142-149` tracks scroll positions only inside the main element. The modal list is outside it.
 
@@ -105,7 +122,7 @@ At 360 × 900, use Open only and Tab from the search field to M19. The list scro
 
 Retain picker position while the query is unchanged and bring the current milestone into view on first open. Extend `scripts/test-preview.sh:191-201` to reopen the selector after the trace round trip and check the selected row against the visible list bounds.
 
-### REV-007: Invalid UTF-8 silently breaks the source digest [MAJOR]
+#### REV-007: Invalid UTF-8 silently breaks the source digest [MAJOR]
 
 `internal/spec/passages.go:11-12` returns the inspected bytes as a Go string. `internal/preview/render.go:97-102,131` serializes the string through JSON, which replaces invalid UTF-8 before the outer base64 encoding.
 
@@ -113,7 +130,7 @@ For a legacy requirements file containing `Old plan, caf` followed by bytes `e9 
 
 Preserve source bytes losslessly through serialization, make decoding problems explicit in the reader and test the decoded source against `show` for malformed input. Keep independent records accessible.
 
-### REV-008: Example prose can steal the return link of a declared criterion [MAJOR]
+#### REV-008: Example prose can steal the return link of a declared criterion [MAJOR]
 
 `internal/preview/records.js:168-176` matches rendered list text and ignores the declaration location known to `internal/spec/structure.go:63-89`.
 
@@ -121,17 +138,24 @@ Add `- **AC-01**: Example only.` under Purpose, keeping `- AC-01: One batch.` un
 
 Use the inspected declaration's source location to identify the rendered item. Only that item should receive a trace button. Assert one unique target and keyboard return to the declaration in the presence of formatted examples.
 
-## 5. Recommended Next Steps
+### 5. Recommended Next Steps
 
 Correct review scope and the writer-to-reader round trip first. Cover malformed records and navigation with failing cases that exercise the visible controls. Then rerun the fast gate, browser and upgrade suites and the two historical desktop checks. Reassess a distinct revision against all eight findings before integration.
 
-## Re-evaluation (2026-12-15)
+## EVAL-002
 
+> Date: 2026-12-15
 > Phase: local
 > Revision: Working diff b5868b25a5ad over 0c84b18
 > Verdict: APPROVED
 
-### Local verification
+### 1. Executive Summary
+
+Criteria · 23 pass. Findings · 8 resolved · 0 open.
+
+### 2. Verification by Axis
+
+#### Local verification
 
 All eight findings are resolved. All 23 criteria passed. No new findings were identified in the reviewed changes.
 
@@ -141,18 +165,7 @@ The starting point was `0c84b18` on `codex/visualize-engineering-records`. I rev
 
 The domain inspector owns evaluation completeness and evidence boundaries. The renderer uses inspected locations, preserves the original bytes and keeps the public status fields unchanged. The offline, confined output path and inert reader still passed their checks. Help and documentation agree with the exercised workflow. This verdict covers the local working diff. Remote CI, publishing and installation were outside this review.
 
-### Previous findings
-
-- REV-001: RESOLVED — The summary, notice and Trace kept both ends of `base 1111111 to head 2222222` visible at 360, 1117, 1366 and 1440 px. The clean historical approval still showed 69872f5.
-- REV-002: RESOLVED — `TestPreviewFacts` isolated incomplete evaluations by missing revision, pending result and empty evidence. The browser retained the earlier approval, marked the unfinished evaluation Partial and withheld its verdict and totals. Both original tokens remained readable.
-- REV-003: RESOLVED — `TestEvidenceFieldBoundaries` and the real CLI round trip preserved literal separators. The decoded event retained phase `local · integration`, revision `abc1234` and text `repeat only`. The old ambiguous line kept its whole passage with no inferred revision.
-- REV-004: RESOLVED — `make test-preview` compared all diagnostic buttons against `status --json` for partial, duplicate and unknown formats, including multiple errors. Tab and Enter opened the highlighted line.
-- REV-005: RESOLVED — At 360 and 1440 px the palette example returned to the focused M02.TASK03 link in the expanded L139 entry. Tabbing from chapter 9 to 10 and pressing Enter focused a visible heading.
-- REV-006: RESOLVED — After 19 Tab presses in the compact list, M19 retained the same scroll offset and stayed inside the picker on return from Trace. A direct M19.VAL06 URL also placed the active milestone in view on first open.
-- REV-007: RESOLVED — The legacy sample ending in `e9 0a` reproduced digest `934ce16d75cd192f61600c97fa7ddc896fa2afae97fb6348207d98e1212bfd1d` from the embedded bytes. The reader and source view explained invalid UTF-8 and exposed the original bytes. Other records remained usable.
-- REV-008: RESOLVED — `TestSnapshot` verified the marker on the inspected declaration. With a formatted example in Purpose the browser found exactly one AC-01 target and restored keyboard focus there after Trace.
-
-### Acceptance criteria
+### 3. AC Traceability
 
 - AC-01: PASS — `TestPreviewRender` checked a subdirectory, `-C`, slug, dated ID, JSON and the encoded file URL with spaces and a hash.
 - AC-02: PASS — `TestPreviewRender` exercised ambiguous, unknown, missing and unsafe selectors, distinct outputs and failure documents.
@@ -178,13 +191,35 @@ The domain inspector owns evaluation completeness and evidence boundaries. The r
 - AC-22: PASS — Both desktop sizes fit all seven events of M02.TASK03. L173 remained the initial reason and keyboard selection of L139 and L175 survived the tested resize.
 - AC-23: PASS — AC-12 retained separate one-event and five-event branches and three evaluation scopes. The highlight stopped at the selected branch. L151 and L165 remained distinct, and L165 reopened in the plan after the text toggle.
 
-## Re-evaluation (2026-12-15)
+### 4. Findings
 
+- REV-001: RESOLVED — The summary, notice and Trace kept both ends of `base 1111111 to head 2222222` visible at 360, 1117, 1366 and 1440 px. The clean historical approval still showed 69872f5. [EV-009](execution.md#ev-009)
+- REV-002: RESOLVED — `TestPreviewFacts` isolated incomplete evaluations by missing revision, pending result and empty evidence. The browser retained the earlier approval, marked the unfinished evaluation Partial and withheld its verdict and totals. Both original tokens remained readable. [EV-008](execution.md#ev-008) [EV-009](execution.md#ev-009)
+- REV-003: RESOLVED — `TestEvidenceFieldBoundaries` and the real CLI round trip preserved literal separators. The decoded event retained phase `local · integration`, revision `abc1234` and text `repeat only`. The old ambiguous line kept its whole passage with no inferred revision. [EV-008](execution.md#ev-008) [EV-009](execution.md#ev-009)
+- REV-004: RESOLVED — `make test-preview` compared all diagnostic buttons against `status --json` for partial, duplicate and unknown formats, including multiple errors. Tab and Enter opened the highlighted line. [EV-009](execution.md#ev-009)
+- REV-005: RESOLVED — At 360 and 1440 px the palette example returned to the focused M02.TASK03 link in the expanded L139 entry. Tabbing from chapter 9 to 10 and pressing Enter focused a visible heading. [EV-009](execution.md#ev-009)
+- REV-006: RESOLVED — After 19 Tab presses in the compact list, M19 retained the same scroll offset and stayed inside the picker on return from Trace. A direct M19.VAL06 URL also placed the active milestone in view on first open. [EV-009](execution.md#ev-009)
+- REV-007: RESOLVED — The legacy sample ending in `e9 0a` reproduced digest `934ce16d75cd192f61600c97fa7ddc896fa2afae97fb6348207d98e1212bfd1d` from the embedded bytes. The reader and source view explained invalid UTF-8 and exposed the original bytes. Other records remained usable. [EV-009](execution.md#ev-009)
+- REV-008: RESOLVED — `TestSnapshot` verified the marker on the inspected declaration. With a formatted example in Purpose the browser found exactly one AC-01 target and restored keyboard focus there after Trace. [EV-009](execution.md#ev-009)
+
+### 5. Recommended Next Steps
+
+No open findings remain at this evaluation.
+
+## EVAL-003
+
+> Date: 2026-12-15
 > Phase: local
 > Revision: a55d3f2 on codex/visualize-engineering-records, eight commits over main at 1d8e565
 > Verdict: CHANGES_REQUESTED
 
-### Independent verification
+### 1. Executive Summary
+
+Criteria · 23 pass. Findings · 0 resolved · 16 open.
+
+### 2. Verification by Axis
+
+#### Independent verification
 
 A second reader evaluated the committed tip. The approval above names a working diff, and three commits followed it. No criterion fails and nothing blocks the delivery. One finding hides what a reviewer left open, fourteen are small defects of wording, layout and records, and two are suggestions that need a decision of their own.
 
@@ -192,103 +227,7 @@ A second reader evaluated the committed tip. The approval above names a working 
 
 Outside this change: the nine specs of this repository hold 27 recognized records, and the 44 records of the five other local projects that keep specs predate the format, so their pages are readers of Markdown. The page degrades as FR-09 asks.
 
-### REV-009: The review view names open findings by ID alone [MAJOR]
-
-`internal/preview/records.js:336-337` prints `selected.open_findings.join(" · ")`. The first evaluation of `2026-12/14-latest-stable-versions` shows `REV-001 · REV-002 · … · REV-008` with no title, no severity and no source link. FR-08 keeps the findings with their evaluation, and Goal 3 asks which findings remained open. A reader has to open the whole Markdown and search for each ID.
-
-Expose the inspected title, severity and line of every finding. List the open ones under their evaluation, each leading to its passage.
-
-### REV-010: A snapshot fails while another Faber command writes [MINOR]
-
-`internal/safefs/safefs.go:62-72` takes an exclusive lock without waiting, and `faber preview render` is a writer. Two loops of forty renders against one project lost 67 of 80 with `cannot lock project for writing: resource temporarily unavailable`. One render holds the lock for about 22 ms, so a person and an agent rarely meet, but that is the reading Section 1 describes, and the message names no next step.
-
-Wait briefly for a writer that holds the lock for milliseconds, and say what happened when the wait ends.
-
-### REV-011: Inline code shows its backticks outside the reader [MINOR]
-
-The reader formats `make ci-fast` as code. Plan rows, item detail, evidence, criteria and review results print the backticks, as in M01.TASK01 of `2026-12/14-latest-stable-versions`.
-
-Format a balanced pair of backticks as code wherever the page prints a passage as text.
-
-### REV-012: The page title comes from the slug [MINOR]
-
-`internal/preview/app.js:280-283` rebuilds the title from the ID. A record headed `CI da main sob carga` is titled `Ci sob carga`, and a slug without accents yields a title without them.
-
-Take the title from the first heading of the first record present, and keep the slug as the fallback.
-
-### REV-013: An unrecognized spec repeats its state, and the Portuguese word misleads [MINOR]
-
-With four unrecognized records the overview prints the state eight times above the tabs. In Portuguese the state reads `Desconhecido`, which a reader takes for an unknown plan. The diagnostic lines stay in English because they are the lines of `faber status`, but the page does not mark their language.
-
-Say once what the reader can do with such a spec, name the state `Não reconhecido`, and mark the diagnostic text as English.
-
-### REV-014: The reader repeats the labels of two views [MINOR]
-
-Under Read, the record switch shows `Plan` and `Review` a few pixels below the tabs `Plan` and `Review`. One pair opens the structured view and the other the Markdown.
-
-Name the records in the switch by their files.
-
-### REV-015: The Focus control changes its name when pressed [MINOR]
-
-`internal/preview/app.js:377-383` shows `Focus` when off and a pressed `Overview` when on. A pressed control named Overview reads as the current state and as the action at once.
-
-Keep one name and let the pressed state say whether it is on.
-
-### REV-016: Evidence and review passages run the full width [MINOR]
-
-At 1440 px an evidence entry is 1,340 px wide, about 190 characters a line. The reader holds a record to about 630 px.
-
-Give long passages outside the reader a measure.
-
-### REV-017: At phone width a label breaks inside a word and the checklist cuts rows [MINOR]
-
-At 390 px the summary card prints `Revie` and `w` on two lines. The checklist becomes an inner scroll about 220 px tall that cuts the first visible row.
-
-Keep the label whole and let the checklist grow with the page at that width.
-
-### REV-018: The page asks for a typeface it does not carry and steps off its own scale [MINOR]
-
-`internal/preview/style.css:36` starts the stack with Inter, which the offline file cannot load, so each system shows another face. The sheet uses nine sizes between 12 and 18 px, among them 12.5 and 14.5, and corner radii of 8 and 9 px side by side. The evidence heading of an item carries the Trace icon.
-
-Name the system typeface the page really uses, bring the odd sizes and radii to the neighbouring step, and give the heading its own icon.
-
-### REV-019: The shipped text gives the output four names [MINOR]
-
-Help, guides and the skill call the output an offline snapshot, an offline page, an offline HTML file and an offline view. `preview` names the snapshot of existing records and the mockup of a proposal without saying how the three words relate.
-
-Define the three words once and use one name for each thing.
-
-### REV-020: ADR 0011 is still proposed [MINOR]
-
-`docs/internals/adr/0011-offline-spec-snapshots.md` and its catalog row say `Proposed`, while the change implements the decision. The ten other records are accepted.
-
-The owner accepted the decision on 2026-12-15. Record it.
-
-### REV-021: The escape of the field separator is undocumented [MINOR]
-
-`internal/spec/record.go:110-113` now writes a middle dot of a phase, a revision or an evidence text as `&#183;`. No guide or reference says so, and a reader of the raw Markdown meets the entity unexplained.
-
-Describe the escape where `faber plan record` is documented.
-
-### REV-022: The records use a retired word [MINOR]
-
-`requirements.md` says "initiative" ten times and `plan.md` twice, and `internal/preview/style.css:291` once. The project retired the word on 2026-12-14 in favour of "spec".
-
-Use "spec" in the records and the comment.
-
-### REV-023: The browser suite runs on no pull request [SUGGESTION]
-
-`make test-preview` needs `agent-browser`, which no workflow installs. About 1,300 lines of script and 1,450 of style are verified on a developer's machine alone. The same holds for the portal checks, so the answer belongs to the repository and not to this change.
-
-Decide in a spec of its own whether a workflow runs the browser suites.
-
-### REV-024: Three layout choices deserve a design round [SUGGESTION]
-
-The overview holds about 300 px of every view until Focus is pressed, which leaves less than half of a 1366 × 768 screen for the work. The Diagram and Text modes of Trace differ by a connector and by the labels the Diagram drops. Selection has four different looks across the index, the group cards, the rows and the events.
-
-The owner ordered a redesign to review before choosing a direction. Leave these three to it.
-
-### Acceptance criteria
+### 3. AC Traceability
 
 - AC-01: PASS — `TestPreviewRender` passed within `make ci-fast`. By hand, a relative `-C`, a subdirectory, a slug and a dated ID printed one absolute URL.
 - AC-02: PASS — `TestPreviewRender` passed within `make ci-fast`.
@@ -314,13 +253,122 @@ The owner ordered a redesign to review before choosing a direction. Leave these 
 - AC-22: PASS — At both desktop sizes the seven events of M02.TASK03 from L139 to L175 were visible in order with the reason at L173.
 - AC-23: PASS — AC-12 kept one event for M02.VAL03 and five for M04.VAL03, the reopenings at L151 and L165, and three results beside three verdicts.
 
-## Re-evaluation (2026-12-15)
+### 4. Findings
 
+#### REV-009: The review view names open findings by ID alone [MAJOR]
+
+`internal/preview/records.js:336-337` prints `selected.open_findings.join(" · ")`. The first evaluation of `2026-12/14-latest-stable-versions` shows `REV-001 · REV-002 · … · REV-008` with no title, no severity and no source link. FR-08 keeps the findings with their evaluation, and Goal 3 asks which findings remained open. A reader has to open the whole Markdown and search for each ID.
+
+Expose the inspected title, severity and line of every finding. List the open ones under their evaluation, each leading to its passage.
+
+#### REV-010: A snapshot fails while another Faber command writes [MINOR]
+
+`internal/safefs/safefs.go:62-72` takes an exclusive lock without waiting, and `faber preview render` is a writer. Two loops of forty renders against one project lost 67 of 80 with `cannot lock project for writing: resource temporarily unavailable`. One render holds the lock for about 22 ms, so a person and an agent rarely meet, but that is the reading Section 1 describes, and the message names no next step.
+
+Wait briefly for a writer that holds the lock for milliseconds, and say what happened when the wait ends.
+
+#### REV-011: Inline code shows its backticks outside the reader [MINOR]
+
+The reader formats `make ci-fast` as code. Plan rows, item detail, evidence, criteria and review results print the backticks, as in M01.TASK01 of `2026-12/14-latest-stable-versions`.
+
+Format a balanced pair of backticks as code wherever the page prints a passage as text.
+
+#### REV-012: The page title comes from the slug [MINOR]
+
+`internal/preview/app.js:280-283` rebuilds the title from the ID. A record headed `CI da main sob carga` is titled `Ci sob carga`, and a slug without accents yields a title without them.
+
+Take the title from the first heading of the first record present, and keep the slug as the fallback.
+
+#### REV-013: An unrecognized spec repeats its state, and the Portuguese word misleads [MINOR]
+
+With four unrecognized records the overview prints the state eight times above the tabs. In Portuguese the state reads `Desconhecido`, which a reader takes for an unknown plan. The diagnostic lines stay in English because they are the lines of `faber status`, but the page does not mark their language.
+
+Say once what the reader can do with such a spec, name the state `Não reconhecido`, and mark the diagnostic text as English.
+
+#### REV-014: The reader repeats the labels of two views [MINOR]
+
+Under Read, the record switch shows `Plan` and `Review` a few pixels below the tabs `Plan` and `Review`. One pair opens the structured view and the other the Markdown.
+
+Name the records in the switch by their files.
+
+#### REV-015: The Focus control changes its name when pressed [MINOR]
+
+`internal/preview/app.js:377-383` shows `Focus` when off and a pressed `Overview` when on. A pressed control named Overview reads as the current state and as the action at once.
+
+Keep one name and let the pressed state say whether it is on.
+
+#### REV-016: Evidence and review passages run the full width [MINOR]
+
+At 1440 px an evidence entry is 1,340 px wide, about 190 characters a line. The reader holds a record to about 630 px.
+
+Give long passages outside the reader a measure.
+
+#### REV-017: At phone width a label breaks inside a word and the checklist cuts rows [MINOR]
+
+At 390 px the summary card prints `Revie` and `w` on two lines. The checklist becomes an inner scroll about 220 px tall that cuts the first visible row.
+
+Keep the label whole and let the checklist grow with the page at that width.
+
+#### REV-018: The page asks for a typeface it does not carry and steps off its own scale [MINOR]
+
+`internal/preview/style.css:36` starts the stack with Inter, which the offline file cannot load, so each system shows another face. The sheet uses nine sizes between 12 and 18 px, among them 12.5 and 14.5, and corner radii of 8 and 9 px side by side. The evidence heading of an item carries the Trace icon.
+
+Name the system typeface the page really uses, bring the odd sizes and radii to the neighbouring step, and give the heading its own icon.
+
+#### REV-019: The shipped text gives the output four names [MINOR]
+
+Help, guides and the skill call the output an offline snapshot, an offline page, an offline HTML file and an offline view. `preview` names the snapshot of existing records and the mockup of a proposal without saying how the three words relate.
+
+Define the three words once and use one name for each thing.
+
+#### REV-020: ADR 0011 is still proposed [MINOR]
+
+`docs/internals/adr/0011-offline-spec-snapshots.md` and its catalog row say `Proposed`, while the change implements the decision. The ten other records are accepted.
+
+The owner accepted the decision on 2026-12-15. Record it.
+
+#### REV-021: The escape of the field separator is undocumented [MINOR]
+
+`internal/spec/record.go:110-113` now writes a middle dot of a phase, a revision or an evidence text as `&#183;`. No guide or reference says so, and a reader of the raw Markdown meets the entity unexplained.
+
+Describe the escape where `faber plan record` is documented.
+
+#### REV-022: The records use a retired word [MINOR]
+
+`requirements.md` says "initiative" ten times and `plan.md` twice, and `internal/preview/style.css:291` once. The project retired the word on 2026-12-14 in favour of "spec".
+
+Use "spec" in the records and the comment.
+
+#### REV-023: The browser suite runs on no pull request [SUGGESTION]
+
+`make test-preview` needs `agent-browser`, which no workflow installs. About 1,300 lines of script and 1,450 of style are verified on a developer's machine alone. The same holds for the portal checks, so the answer belongs to the repository and not to this change.
+
+Decide in a spec of its own whether a workflow runs the browser suites.
+
+#### REV-024: Three layout choices deserve a design round [SUGGESTION]
+
+The overview holds about 300 px of every view until Focus is pressed, which leaves less than half of a 1366 × 768 screen for the work. The Diagram and Text modes of Trace differ by a connector and by the labels the Diagram drops. Selection has four different looks across the index, the group cards, the rows and the events.
+
+The owner ordered a redesign to review before choosing a direction. Leave these three to it.
+
+### 5. Recommended Next Steps
+
+Open at this revision · `REV-009`, `REV-010`, `REV-011`, `REV-012`, `REV-013`, `REV-014`, `REV-015`, `REV-016`, `REV-017`, `REV-018`, `REV-019`, `REV-020`, `REV-021`, `REV-022`, `REV-023`, `REV-024`.
+
+## EVAL-004
+
+> Date: 2026-12-15
 > Phase: local
 > Revision: 69a869e on codex/visualize-engineering-records, eight commits over a55d3f2
 > Verdict: CHANGES_REQUESTED
 
-### Independent verification
+### 1. Executive Summary
+
+Criteria · 22 pass · 1 fail. Findings · 14 resolved · 5 open.
+
+### 2. Verification by Axis
+
+#### Independent verification
 
 A third reader, who wrote none of these changes, evaluated the tip. Fourteen of the sixteen findings are resolved and the two suggestions stay open. One fix brought a regression that fails AC-13, and two fixes left a small defect each.
 
@@ -336,48 +384,7 @@ Every figure in the evidence lines of `14086a0` was reproduced, with two notes. 
 
 This verdict covers the local tip. Remote CI, publication and installation were outside this evaluation. The palettes of AC-18 were verified by the suite and not by eye.
 
-### Previous findings
-
-- REV-009: RESOLVED — At `#review` the third evaluation of this spec lists its 16 open findings and the first lists 8, each with its ID, severity, title and source line, such as `review.md · L195` for REV-009. Enter on `finding-REV-017` opened that chapter alone, and `← Review` returned the focus to the same link. `TestReviewFindingsKeepTheirPassage` passed, and failed once the inspection stopped keeping findings. `faber status --json` of `a55d3f2` and of `69a869e` was byte-identical on nine queries.
-- REV-010: RESOLVED — Two loops of 40 renders on one project lost 0 of 80 and four loops lost 0 of 160, where `a55d3f2` lost 68 of 80. With `flock -x <project> -c 'sleep 3'` holding the directory, `faber preview render` exited 1 after 506 ms with `another faber command is writing to it. Run this command again`, `--json` printed one error document, `--dry-run` exited 0 in 11 ms and `faber status` in 3 ms. A holder that left after 250 ms let the render finish in 238 ms. `docs/reference/cli.md:277` states the wait under `faber preview render` alone, although every writing command shares it.
-- REV-011: RESOLVED — A scan of 676 states of the plan, trace, evidence and review views of three real pages found no backtick and no character reference outside the reader, where the pages of `a55d3f2` showed 316 such passages. A criterion that mixes two code spans, a span in double backticks and a lone backtick gave the same three spans as the reader. Two cases stay as text: a named reference outside the five of XML, so `&rarr;` prints as typed, and a code span in an evidence entry written by hand, which no entry of the nine specs here holds and `faber plan record` cannot write.
-- REV-012: RESOLVED — A record headed `# CI da main sob carga` is titled `CI da main sob carga`, this spec is titled from its requirements, and a record without a first-level heading leaves the folder name. `TestRecordTitle` passed its twelve cases, and failed when the form name was kept. REV-026 covers the first letter.
-- REV-013: RESOLVED — At 1440 and 360 px a Portuguese spec with four old records says once that Faber does not recognize the format, shows no summary card, names the state `Não reconhecido` and marks each diagnostic `lang="en"` under `Diagnósticos do faber status, em inglês:`. A spec with one current record beside three old ones keeps the general overview and prints the state seven times.
-- REV-014: RESOLVED — The switch under Read shows `requirements.md`, `research.md`, `plan.md` and `review.md`, and the tabs keep `Plan` and `Review`. At 360 px the four names fit on two rows.
-- REV-015: RESOLVED — The control reads `Focus` with `aria-pressed` false and then true. The check `Focus keeps its name when pressed` passed on `69a869e` and failed on `a55d3f2`.
-- REV-016: RESOLVED — At 1440 and 1920 px the passages of Evidence and of Review are 651 px wide, beside 597 px in the reader. The suite measures the evidence alone.
-- REV-017: RESOLVED — At 390 and 360 px the label of each summary card is one line, in English and in Portuguese, and the checklist has no scroll of its own. The scroll that came with this fix is REV-025.
-- REV-018: RESOLVED — The body asks for `system-ui` first and no longer for Inter. The computed sizes across the six views are 11, 12, 13, 14, 15, 16, 18, 19, 22 and 30 px, the 9 px corners of the cards became 8 px, and the evidence heading of an item carries the Evidence icon.
-- REV-019: RESOLVED — `faber preview --help`, `docs/reference/cli.md`, the skill and ADR 0011 each define preview, snapshot and mockup. `grep -rIi` outside `specs/` and the changelog finds no `offline page`, no `offline view` and no `prototype` beyond `Object.prototype` in `adr.js`.
-- REV-020: RESOLVED — `docs/internals/adr/0011-offline-spec-snapshots.md` and its catalog row say `Accepted`, and `faber adr check 0011` recognized the record.
-- REV-021: RESOLVED — `docs/reference/cli.md:205` explains `&#183;` under `faber plan record`. The real writer stored the phase `local · ci` as `local &#183; ci`, and the page showed what was typed. The paragraph opens by saying the fields are stored as typed, which its next sentence contradicts.
-- REV-022: RESOLVED — `grep -rIil initiative` names ADR 0008, the changelog, two records of the spec that retired the word, this review and the plan, where one evidence line reports the removal. REV-027 covers the digest the edit left behind.
-- REV-023: OPEN — `.github/workflows/` holds `ci.yml`, `release-pr.yml`, `release.yml` and `versions.yml`, and none names `agent-browser` or `test-preview`. The suggestion stands and blocks nothing.
-- REV-024: OPEN — None of the eight commits changes the three layout choices. At 1366 × 768 the view still starts 293 px down the page. It waits for the redesign and blocks nothing.
-
-### REV-025: Selecting a row at phone width moves the keyboard focus out of view [MAJOR]
-
-`internal/preview/plan.js:199-204` scrolls the detail into view after a row is chosen when the page has one column. The focus stays on the row, and the row leaves the viewport. NFR-06 asks for visible focus on narrow screens, and AC-13 asks that focus stays visible at 360 px.
-
-Open `#plan?m=M02&group=VAL` of `2026-12/14-latest-stable-versions` at 360 × 900, press Tab until `VAL01` has the focus and press Enter. The focused row ends between y = -93 and y = 0, and the next Tab jumps the page back up to `VAL02`. Opening `#plan?item=<id>` for each of the 52 items, focusing its row and pressing Enter leaves 4 focused rows partly outside the viewport at 360 × 900. At 360 × 640 it leaves 33, and 20 of them are entirely outside. `a55d3f2` leaves none at either size. In the fixture of the suite at 360 × 640, `row-M19.TASK01` ends between y = -253 and y = -180, and the `visible_focus` test of the suite is false.
-
-The check added with the fix, at `scripts/test-preview.sh:258`, asserts that the detail is on screen and never reads the focused element. The rows and the detail of the fixture are short enough to share 900 px.
-
-Keep in view the row a keyboard user chose, or move the focus to the detail as the chapter list of the reader does. Assert `visible_focus` after choosing the first row of a long group at a phone height.
-
-### REV-026: The title of the page departs from the heading the record wrote [MINOR]
-
-`internal/preview/app.js:299-301` puts the first character of the title in upper case, whether the title came from the folder name or from a heading. `# Requisitos — eBPF nos nós` is titled `EBPF nos nós`, and a heading `npm cache for CI` is titled `Npm cache for CI`. `internal/spec/passages.go:21` removes the opening mark of a heading alone, so `# Requirements — macOS runners ##` is titled `MacOS runners ##` where the reader shows `macOS runners`. Emphasis and link marks in a heading are printed as typed.
-
-Capitalize the folder name only, and take the text of the heading without its closing sequence.
-
-### REV-027: The plan names a requirements digest that no file has [MINOR]
-
-`specs/2026-12/15-visualize-engineering-records/plan.md:13` scopes the plan to the requirements with digest `8da2b58b4c17…`. Commit `14086a0` replaced a word in `requirements.md` for REV-022, and `faber status` now reports `sha256:cab5ec683895…`. `git show a55d3f2:specs/2026-12/15-visualize-engineering-records/requirements.md | sha256sum` prints the digest the plan names. A reader who checks the scope finds two digests and cannot tell a change of wording from a change of scope.
-
-Say in the plan which commit the digest belongs to, or record that `14086a0` changed the retired word alone.
-
-### Acceptance criteria
+### 3. AC Traceability
 
 - AC-01: PASS — `TestPreviewRender` passed. In a project at `space dir #1`, a dated ID from a subdirectory and with `-C` printed one URL with `%20` and `%23`, and the JSON carried the same ID and path.
 - AC-02: PASS — `TestPreviewRender` passed. The slug `orders` on two dates exited 1 and named both IDs, an unknown ID exited 1 with one error document, and a traversal and a missing selector exited 64.
@@ -403,13 +410,65 @@ Say in the plan which commit the digest belongs to, or record that `14086a0` cha
 - AC-22: PASS — At both desktop sizes the seven events of M02.TASK03 from L139 to L175 were inside the viewport with the reason at L173, and Enter on the first and on the last kept each in view.
 - AC-23: PASS — AC-12 kept one event for M02.VAL03 and five for M04.VAL03. L151 and L165 opened their own reasons, the text mode kept L165 selected, and the plan opened M04.VAL03 at L165 with the way back to Trace. Three `PASS` results stood beside two `CHANGES_REQUESTED` and one `APPROVED`.
 
-## Re-evaluation (2026-12-15)
+### 4. Findings
 
+- REV-009: RESOLVED — At `#review` the third evaluation of this spec lists its 16 open findings and the first lists 8, each with its ID, severity, title and source line, such as `review.md · L195` for REV-009. Enter on `finding-REV-017` opened that chapter alone, and `← Review` returned the focus to the same link. `TestReviewFindingsKeepTheirPassage` passed, and failed once the inspection stopped keeping findings. `faber status --json` of `a55d3f2` and of `69a869e` was byte-identical on nine queries. [EV-013](execution.md#ev-013) [EV-014](execution.md#ev-014)
+- REV-010: RESOLVED — Two loops of 40 renders on one project lost 0 of 80 and four loops lost 0 of 160, where `a55d3f2` lost 68 of 80. With `flock -x <project> -c 'sleep 3'` holding the directory, `faber preview render` exited 1 after 506 ms with `another faber command is writing to it. Run this command again`, `--json` printed one error document, `--dry-run` exited 0 in 11 ms and `faber status` in 3 ms. A holder that left after 250 ms let the render finish in 238 ms. `docs/reference/cli.md:277` states the wait under `faber preview render` alone, although every writing command shares it. [EV-014](execution.md#ev-014)
+- REV-011: RESOLVED — A scan of 676 states of the plan, trace, evidence and review views of three real pages found no backtick and no character reference outside the reader, where the pages of `a55d3f2` showed 316 such passages. A criterion that mixes two code spans, a span in double backticks and a lone backtick gave the same three spans as the reader. Two cases stay as text: a named reference outside the five of XML, so `&rarr;` prints as typed, and a code span in an evidence entry written by hand, which no entry of the nine specs here holds and `faber plan record` cannot write. [EV-014](execution.md#ev-014)
+- REV-012: RESOLVED — A record headed `# CI da main sob carga` is titled `CI da main sob carga`, this spec is titled from its requirements, and a record without a first-level heading leaves the folder name. `TestRecordTitle` passed its twelve cases, and failed when the form name was kept. REV-026 covers the first letter. [EV-013](execution.md#ev-013) [EV-014](execution.md#ev-014)
+- REV-013: RESOLVED — At 1440 and 360 px a Portuguese spec with four old records says once that Faber does not recognize the format, shows no summary card, names the state `Não reconhecido` and marks each diagnostic `lang="en"` under `Diagnósticos do faber status, em inglês:`. A spec with one current record beside three old ones keeps the general overview and prints the state seven times. [EV-014](execution.md#ev-014)
+- REV-014: RESOLVED — The switch under Read shows `requirements.md`, `research.md`, `plan.md` and `review.md`, and the tabs keep `Plan` and `Review`. At 360 px the four names fit on two rows. [EV-014](execution.md#ev-014)
+- REV-015: RESOLVED — The control reads `Focus` with `aria-pressed` false and then true. The check `Focus keeps its name when pressed` passed on `69a869e` and failed on `a55d3f2`. [EV-014](execution.md#ev-014)
+- REV-016: RESOLVED — At 1440 and 1920 px the passages of Evidence and of Review are 651 px wide, beside 597 px in the reader. The suite measures the evidence alone. [EV-014](execution.md#ev-014)
+- REV-017: RESOLVED — At 390 and 360 px the label of each summary card is one line, in English and in Portuguese, and the checklist has no scroll of its own. The scroll that came with this fix is REV-025. [EV-014](execution.md#ev-014)
+- REV-018: RESOLVED — The body asks for `system-ui` first and no longer for Inter. The computed sizes across the six views are 11, 12, 13, 14, 15, 16, 18, 19, 22 and 30 px, the 9 px corners of the cards became 8 px, and the evidence heading of an item carries the Evidence icon. [EV-014](execution.md#ev-014)
+- REV-019: RESOLVED — `faber preview --help`, `docs/reference/cli.md`, the skill and ADR 0011 each define preview, snapshot and mockup. `grep -rIi` outside `specs/` and the changelog finds no `offline page`, no `offline view` and no `prototype` beyond `Object.prototype` in `adr.js`. [EV-015](execution.md#ev-015)
+- REV-020: RESOLVED — `docs/internals/adr/0011-offline-spec-snapshots.md` and its catalog row say `Accepted`, and `faber adr check 0011` recognized the record. [EV-015](execution.md#ev-015)
+- REV-021: RESOLVED — `docs/reference/cli.md:205` explains `&#183;` under `faber plan record`. The real writer stored the phase `local · ci` as `local &#183; ci`, and the page showed what was typed. The paragraph opens by saying the fields are stored as typed, which its next sentence contradicts. [EV-015](execution.md#ev-015)
+- REV-022: RESOLVED — `grep -rIil initiative` names ADR 0008, the changelog, two records of the spec that retired the word, this review and the plan, where one evidence line reports the removal. REV-027 covers the digest the edit left behind. [EV-015](execution.md#ev-015)
+- REV-023: OPEN — `.github/workflows/` holds `ci.yml`, `release-pr.yml`, `release.yml` and `versions.yml`, and none names `agent-browser` or `test-preview`. The suggestion stands and blocks nothing.
+- REV-024: OPEN — None of the eight commits changes the three layout choices. At 1366 × 768 the view still starts 293 px down the page. It waits for the redesign and blocks nothing.
+
+#### REV-025: Selecting a row at phone width moves the keyboard focus out of view [MAJOR]
+
+`internal/preview/plan.js:199-204` scrolls the detail into view after a row is chosen when the page has one column. The focus stays on the row, and the row leaves the viewport. NFR-06 asks for visible focus on narrow screens, and AC-13 asks that focus stays visible at 360 px.
+
+Open `#plan?m=M02&group=VAL` of `2026-12/14-latest-stable-versions` at 360 × 900, press Tab until `VAL01` has the focus and press Enter. The focused row ends between y = -93 and y = 0, and the next Tab jumps the page back up to `VAL02`. Opening `#plan?item=<id>` for each of the 52 items, focusing its row and pressing Enter leaves 4 focused rows partly outside the viewport at 360 × 900. At 360 × 640 it leaves 33, and 20 of them are entirely outside. `a55d3f2` leaves none at either size. In the fixture of the suite at 360 × 640, `row-M19.TASK01` ends between y = -253 and y = -180, and the `visible_focus` test of the suite is false.
+
+The check added with the fix, at `scripts/test-preview.sh:258`, asserts that the detail is on screen and never reads the focused element. The rows and the detail of the fixture are short enough to share 900 px.
+
+Keep in view the row a keyboard user chose, or move the focus to the detail as the chapter list of the reader does. Assert `visible_focus` after choosing the first row of a long group at a phone height.
+
+#### REV-026: The title of the page departs from the heading the record wrote [MINOR]
+
+`internal/preview/app.js:299-301` puts the first character of the title in upper case, whether the title came from the folder name or from a heading. `# Requisitos — eBPF nos nós` is titled `EBPF nos nós`, and a heading `npm cache for CI` is titled `Npm cache for CI`. `internal/spec/passages.go:21` removes the opening mark of a heading alone, so `# Requirements — macOS runners ##` is titled `MacOS runners ##` where the reader shows `macOS runners`. Emphasis and link marks in a heading are printed as typed.
+
+Capitalize the folder name only, and take the text of the heading without its closing sequence.
+
+#### REV-027: The plan names a requirements digest that no file has [MINOR]
+
+`specs/2026-12/15-visualize-engineering-records/plan.md:13` scopes the plan to the requirements with digest `8da2b58b4c17…`. Commit `14086a0` replaced a word in `requirements.md` for REV-022, and `faber status` now reports `sha256:cab5ec683895…`. `git show a55d3f2:specs/2026-12/15-visualize-engineering-records/requirements.md | sha256sum` prints the digest the plan names. A reader who checks the scope finds two digests and cannot tell a change of wording from a change of scope.
+
+Say in the plan which commit the digest belongs to, or record that `14086a0` changed the retired word alone.
+
+### 5. Recommended Next Steps
+
+Open at this revision · `REV-023`, `REV-024`, `REV-025`, `REV-026`, `REV-027`.
+
+## EVAL-005
+
+> Date: 2026-12-15
 > Phase: local
 > Revision: 8fc6872 on codex/visualize-engineering-records, four commits over 69a869e
 > Verdict: APPROVED
 
-### Independent verification
+### 1. Executive Summary
+
+Criteria · 23 pass. Findings · 3 resolved · 6 open.
+
+### 2. Verification by Axis
+
+#### Independent verification
 
 A fourth reader, who wrote none of these changes, evaluated the tip. The three findings of the last evaluation are resolved and the two suggestions stay open. No criterion fails. Four small findings are new: a sentence of the reference, the ring of the focus on the head of the detail, three conditions without a test, and a scroll of the Trace view that predates these commits.
 
@@ -427,47 +486,7 @@ The reference was checked against the code and by running the commands. While an
 
 This verdict covers the local tip. Remote CI, publication and installation were outside this evaluation. The palettes of AC-18 were verified by the suite and not by eye, and Chromium was the only browser used.
 
-### Previous findings
-
-- REV-023: OPEN — `.github/workflows/` holds `ci.yml`, `release-pr.yml`, `release.yml` and `versions.yml`, and none names `agent-browser` or `test-preview`. The suggestion stands and blocks nothing.
-- REV-024: OPEN — None of the four commits touches `internal/preview/style.css`. At 1366 × 768 the view still starts 293 px down the page. It waits for the redesign and blocks nothing.
-- REV-025: RESOLVED — On a page built from `69a869e`, Enter on `VAL01` of `#plan?m=M02&group=VAL` in `2026-12/14-latest-stable-versions` leaves the focused row between y = -93 and y = 0 at 360 × 900 and between y = -353 and y = -260 at 360 × 640. On the tip the focus goes to `#item-head`, which names the item and shows the ring, between y = 287 and y = 318 and between y = 27 and y = 58. Tab then reaches `#item-line`, and Shift+Tab reaches the last row of the group, which the browser brings into view. Enter on the row of each of the 52 items and of the 5 final checks left the head focused, inside the screen and uncovered in 57 of 57 cases at 360 × 900 and at 360 × 640, in English and in Portuguese. The page of `69a869e` left 4 and 33 of the 52 focused rows outside. At 760 × 900 the focus goes to the head in 57 of 57 cases, and at 761 × 900, 1366 × 768 and 1440 × 900 it stays on the row, visible, in 57 of 57. A mouse click at 360 px moves the focus to the head without a ring and brings the detail to the screen. The filter of open items, a marked item outside that filter, a stale item, the milestone picker, the pressed Focus control, a resize to 1440 px and the way to Trace and back each kept a visible focus. REV-029 covers the ring.
-- REV-026: RESOLVED — `TestRecordTitle` passed its twenty cases. Fifty-four headings read through `Title` in a copy outside the repository and twelve rendered pages follow the CommonMark rules for the opening sign, the closing run, tabs, CRLF endings, three spaces of indentation, an empty heading and a heading underlined with equals signs. `# Requirements — macOS runners ##` is titled `macOS runners`, `# npm cache for CI` keeps its lower case, and a record without a first-level heading is titled `No heading here` from its folder. Three cases stay as typed or short, and the finding asked for none of them: `# Notes on C\#` keeps its backslash, emphasis and link marks are printed, and a heading of two lines above its underline gives its first line alone.
-- REV-027: RESOLVED — `git show a55d3f2:specs/2026-12/15-visualize-engineering-records/requirements.md | sha256sum` prints `8da2b58b4c17…`. The same command for `14086a0`, `69a869e` and `8fc6872` prints `cab5ec683895…`, which `sha256sum` of the file and `faber status` repeat. `plan.md:13` names each digest with its commit, and `git log --follow` lists `14086a0` as the only commit that changed the file after its first one.
-
-### REV-028: The reference says the title is the heading as written, and the page drops the form name [MINOR]
-
-`docs/reference/cli.md:274` says that the title of the page is the first heading of the first record, as written. `internal/spec/passages.go:22-28` removes the form name in front of it. The page of this spec is titled `visualize engineering records`, and its record is headed `# Requirements — visualize engineering records`. The nine specs of this repository all open with the form name, so the page of none is titled as written.
-
-The sentence also leaves out what the code does in two other cases. Only a first-level heading counts, and a record without one leaves the folder name with a capital letter. The tab of the browser shows the ID, as `<title>` holds `2026-12/14-latest-stable-versions · Faber`, and a reader may take that for the title of the page.
-
-Say that the title is the first first-level heading of the first record without the form name, and that the folder name stands in for a record without one.
-
-### REV-029: The ring of the focus covers the first letter of the item it marks [MINOR]
-
-`internal/preview/style.css:77-85` draws the ring of every `[tabindex]` target 3 px inside its box. `internal/preview/plan.js:203-205` gives the focus to `#item-head`, a row without padding whose ID starts at its left edge. At 360 px the ring is painted over 3 of the 7.6 px of the first character, so `M02.VAL01` shows half of its `M`, and the arrow of the source link touches the ring on the right.
-
-The headings that the chapter list of the reader focuses, at `internal/preview/records.js:176-177`, lose the edge of their first letter in the same way. That predates these commits.
-
-Draw the ring of a text target outside its box, or give the target room for it.
-
-### REV-030: Three conditions of the heading have no test that needs them [MINOR]
-
-`internal/spec/passages.go:45-47` returns an empty title for a heading made of number signs alone. `markdown.Parse` emits no line for an empty heading, so `Title` never reaches the branch. The coverage profile of `go test ./...` counts 0 for it, and the case `"# #\n\nText.\n"` at `internal/spec/passages_test.go:198` still passes when the branch returns the text.
-
-`TestRecordTitle` also passes when the tab is removed from the test of the opening sign at `passages.go:39`, and when it is removed from the test of the closing run at `passages.go:48`. Both conditions behave correctly: `#\tTabbed title\t##\t` is titled `Tabbed title`.
-
-Remove the branch that no input reaches, and add a heading written with tabs to the cases.
-
-### REV-031: At 360 × 900 the Trace view scrolls short of the passage it follows [MINOR]
-
-`internal/preview/trace.js:12-16` scrolls the head of the inspector into view when a node is chosen in one column. `internal/preview/records.js:121` adds the `Read more` control of a clamped passage one frame later, and the control of the criterion text moves everything below it 29 px down.
-
-Enter on the first node of each of the 21 criteria of `2026-12/14-latest-stable-versions` at 360 × 900 leaves the head of the inspector between y = 882 and y = 929, under the edge of the screen. Of the 62 nodes and events, 41 end with the head inside. At 360 × 640 all 62 do. The focus stays on the chosen node, inside the screen, in 62 of 62 cases at both sizes, so AC-13 holds. Neither file changed in these four commits.
-
-Scroll after the clamped passages have measured themselves, or keep the height of the control from the start.
-
-### Acceptance criteria
+### 3. AC Traceability
 
 - AC-01: PASS — `TestPreviewRender` passed. The slug `latest-stable-versions` from a subdirectory and the dated ID with a relative `-C` each exited 0 and printed the same URL, and `--json` carried the same ID and path.
 - AC-02: PASS — `TestPreviewRender` passed. An unknown slug exited 1, and a traversal and a missing selector exited 64.
@@ -493,13 +512,64 @@ Scroll after the clamped passages have measured themselves, or keep the height o
 - AC-22: PASS — At both desktop sizes the seven events of M02.TASK03 from L139 to L175 were inside the viewport with the reason at L173. Enter on the first and on the last kept each in view, and the last stayed selected through a resize to 900 px.
 - AC-23: PASS — AC-12 kept one event for M02.VAL03 and five for M04.VAL03. L151 and L165 opened their own reasons, the text mode kept L165 selected, and the plan opened M04.VAL03 at L165 with the way back to Trace. Three `PASS` results stood beside two `CHANGES_REQUESTED` and one `APPROVED`.
 
-## Re-evaluation (2026-12-15)
+### 4. Findings
 
+- REV-023: OPEN — `.github/workflows/` holds `ci.yml`, `release-pr.yml`, `release.yml` and `versions.yml`, and none names `agent-browser` or `test-preview`. The suggestion stands and blocks nothing.
+- REV-024: OPEN — None of the four commits touches `internal/preview/style.css`. At 1366 × 768 the view still starts 293 px down the page. It waits for the redesign and blocks nothing.
+- REV-025: RESOLVED — On a page built from `69a869e`, Enter on `VAL01` of `#plan?m=M02&group=VAL` in `2026-12/14-latest-stable-versions` leaves the focused row between y = -93 and y = 0 at 360 × 900 and between y = -353 and y = -260 at 360 × 640. On the tip the focus goes to `#item-head`, which names the item and shows the ring, between y = 287 and y = 318 and between y = 27 and y = 58. Tab then reaches `#item-line`, and Shift+Tab reaches the last row of the group, which the browser brings into view. Enter on the row of each of the 52 items and of the 5 final checks left the head focused, inside the screen and uncovered in 57 of 57 cases at 360 × 900 and at 360 × 640, in English and in Portuguese. The page of `69a869e` left 4 and 33 of the 52 focused rows outside. At 760 × 900 the focus goes to the head in 57 of 57 cases, and at 761 × 900, 1366 × 768 and 1440 × 900 it stays on the row, visible, in 57 of 57. A mouse click at 360 px moves the focus to the head without a ring and brings the detail to the screen. The filter of open items, a marked item outside that filter, a stale item, the milestone picker, the pressed Focus control, a resize to 1440 px and the way to Trace and back each kept a visible focus. REV-029 covers the ring. [EV-021](execution.md#ev-021)
+- REV-026: RESOLVED — `TestRecordTitle` passed its twenty cases. Fifty-four headings read through `Title` in a copy outside the repository and twelve rendered pages follow the CommonMark rules for the opening sign, the closing run, tabs, CRLF endings, three spaces of indentation, an empty heading and a heading underlined with equals signs. `# Requirements — macOS runners ##` is titled `macOS runners`, `# npm cache for CI` keeps its lower case, and a record without a first-level heading is titled `No heading here` from its folder. Three cases stay as typed or short, and the finding asked for none of them: `# Notes on C\#` keeps its backslash, emphasis and link marks are printed, and a heading of two lines above its underline gives its first line alone. [EV-020](execution.md#ev-020) [EV-021](execution.md#ev-021)
+- REV-027: RESOLVED — `git show a55d3f2:specs/2026-12/15-visualize-engineering-records/requirements.md | sha256sum` prints `8da2b58b4c17…`. The same command for `14086a0`, `69a869e` and `8fc6872` prints `cab5ec683895…`, which `sha256sum` of the file and `faber status` repeat. `plan.md:13` names each digest with its commit, and `git log --follow` lists `14086a0` as the only commit that changed the file after its first one. [EV-022](execution.md#ev-022)
+
+#### REV-028: The reference says the title is the heading as written, and the page drops the form name [MINOR]
+
+`docs/reference/cli.md:274` says that the title of the page is the first heading of the first record, as written. `internal/spec/passages.go:22-28` removes the form name in front of it. The page of this spec is titled `visualize engineering records`, and its record is headed `# Requirements — visualize engineering records`. The nine specs of this repository all open with the form name, so the page of none is titled as written.
+
+The sentence also leaves out what the code does in two other cases. Only a first-level heading counts, and a record without one leaves the folder name with a capital letter. The tab of the browser shows the ID, as `<title>` holds `2026-12/14-latest-stable-versions · Faber`, and a reader may take that for the title of the page.
+
+Say that the title is the first first-level heading of the first record without the form name, and that the folder name stands in for a record without one.
+
+#### REV-029: The ring of the focus covers the first letter of the item it marks [MINOR]
+
+`internal/preview/style.css:77-85` draws the ring of every `[tabindex]` target 3 px inside its box. `internal/preview/plan.js:203-205` gives the focus to `#item-head`, a row without padding whose ID starts at its left edge. At 360 px the ring is painted over 3 of the 7.6 px of the first character, so `M02.VAL01` shows half of its `M`, and the arrow of the source link touches the ring on the right.
+
+The headings that the chapter list of the reader focuses, at `internal/preview/records.js:176-177`, lose the edge of their first letter in the same way. That predates these commits.
+
+Draw the ring of a text target outside its box, or give the target room for it.
+
+#### REV-030: Three conditions of the heading have no test that needs them [MINOR]
+
+`internal/spec/passages.go:45-47` returns an empty title for a heading made of number signs alone. `markdown.Parse` emits no line for an empty heading, so `Title` never reaches the branch. The coverage profile of `go test ./...` counts 0 for it, and the case `"# #\n\nText.\n"` at `internal/spec/passages_test.go:198` still passes when the branch returns the text.
+
+`TestRecordTitle` also passes when the tab is removed from the test of the opening sign at `passages.go:39`, and when it is removed from the test of the closing run at `passages.go:48`. Both conditions behave correctly: `#\tTabbed title\t##\t` is titled `Tabbed title`.
+
+Remove the branch that no input reaches, and add a heading written with tabs to the cases.
+
+#### REV-031: At 360 × 900 the Trace view scrolls short of the passage it follows [MINOR]
+
+`internal/preview/trace.js:12-16` scrolls the head of the inspector into view when a node is chosen in one column. `internal/preview/records.js:121` adds the `Read more` control of a clamped passage one frame later, and the control of the criterion text moves everything below it 29 px down.
+
+Enter on the first node of each of the 21 criteria of `2026-12/14-latest-stable-versions` at 360 × 900 leaves the head of the inspector between y = 882 and y = 929, under the edge of the screen. Of the 62 nodes and events, 41 end with the head inside. At 360 × 640 all 62 do. The focus stays on the chosen node, inside the screen, in 62 of 62 cases at both sizes, so AC-13 holds. Neither file changed in these four commits.
+
+Scroll after the clamped passages have measured themselves, or keep the height of the control from the start.
+
+### 5. Recommended Next Steps
+
+Open at this revision · `REV-023`, `REV-024`, `REV-028`, `REV-029`, `REV-030`, `REV-031`.
+
+## EVAL-006
+
+> Date: 2026-12-15
 > Phase: local
 > Revision: 79781b9 on codex/visualize-engineering-records, five commits over 8fc6872
 > Verdict: APPROVED
 
-### Independent verification
+### 1. Executive Summary
+
+Criteria · 23 pass. Findings · 4 resolved · 2 open.
+
+### 2. Verification by Axis
+
+#### Independent verification
 
 A fifth reader, who wrote none of these changes, evaluated the tip. The four findings of the last evaluation are resolved, the two suggestions stay open, no criterion fails and no finding is new. Three notes that ask for no change are written where they belong: under REV-029, under REV-030 and in the paragraph on the plan below.
 
@@ -515,16 +585,7 @@ Every figure in the evidence lines of `79781b9` was reproduced, with two notes. 
 
 This verdict covers the local tip. Remote CI, publication and installation were outside this evaluation, and Chromium was the only browser used.
 
-### Previous findings
-
-- REV-023: OPEN — `.github/workflows/` holds `ci.yml`, `release-pr.yml`, `release.yml` and `versions.yml`, and none names `agent-browser` or `test-preview`. The suggestion stands and blocks nothing.
-- REV-024: OPEN — `a112c70` adds six lines to `internal/preview/style.css`, all for the ring of the focus, and changes none of the three choices. At 1366 × 768 the view of this spec still starts 293 px down the page. It waits for the redesign and blocks nothing.
-- REV-028: RESOLVED — `docs/reference/cli.md:274` now says what `Title` at `internal/spec/passages.go:16-32` and the page at `internal/preview/app.js:299-304` do. Nine of ten pages read as the sentence says. The record that `faber spec new` created, headed `# Requirements — check the form name`, is titled `check the form name`. A requirements record headed with the Portuguese form name of a plan is titled `fila de Pedidos`, with its capital. A first-level heading that follows a second-level one gives the title. A record without one is titled `No heading here` from its folder `20-no-heading-here`, and so is a spec whose second record alone has one. The tenth is a heading that holds the form name and nothing after it, which stays `Requirements —`. The tab of the browser still shows the ID, which the remedy left alone.
-- REV-029: RESOLVED — At 360 × 640, Enter on `VAL01` of `#plan?m=M02&group=VAL` in `2026-12/14-latest-stable-versions` puts the focus on a head whose box runs from x = 17.8 to 342.2, with the ID starting at 23.8 and the arrow of the source link ending at 336.2. On a page built from `8fc6872` both distances are 0. Enter on the row of each of the 52 items and of the 5 final checks left the head focused, inside the screen, 6 px clear at each end, inside the panel that holds it and with no horizontal scroll, in 57 of 57 cases at 360 × 640, 360 × 900 and 760 × 900, and at 360 × 640 in Portuguese. A chapter heading of the reader has the same 6 px at 360, 760, 761 and 1440 px. Nothing moves when the focus arrives: of the 180 elements of the plan view the box of the head alone differs with and without the focus, and the same holds for the heading in 12 cases of the reader, at two widths, in three records and for two chapters, with the same scroll, the same height of the page and a heading of two lines that stays on two lines. Screenshots in the light and the dark theme show the ring clear of the first letter at 360 and at 1440 px. At 761 and 1440 px the focus stays on the row. One case is as it was on `8fc6872`: in a record without a heading of the first three levels, the chapter list gives the focus to the whole text, and at 360 px the ring still lies over the first 3 px of every line, while at 1440 px the text starts 10 px inside. Every record that Faber creates has headings, so this asks for no change now.
-- REV-030: RESOLVED — `TestRecordTitle` passed its 22 cases. Of eleven mutations of `Title` and `heading` in a copy outside the repository, ten failed it. Without the tab in the test of the opening sign, `#\tTabbed title` kept its sign and its tab. Without the tab in the test of the closing run, `# Closed after a tab\t##` kept the run. The mutation that survived puts the removed branch back, so no case tells the two versions apart. I looked for an input that does, with the old function beside the new one over 4,000,000 generated sources. With the space and the tab as the only blanks, 110,849 sources gave a first-level heading and none got a different title. With the six blanks that Go trims and CommonMark keeps, such as the non-breaking space, 1,028 of 69,873 did: a heading made of number signs and such a blank was titled by its folder and is now titled by its signs. The page of `# #` followed by a non-breaking space was titled `Nbsp number sign` on `8fc6872` and is titled `#` on the tip. That is the heading letter for letter, as the reference now says, so the branch was not unreachable, and removing it was still right.
-- REV-031: RESOLVED — On a page built from `8fc6872`, Enter on each of the 62 nodes and events of the 21 criteria of `2026-12/14-latest-stable-versions` at 360 × 900 left the head of the inspector inside the screen in 41 cases and, in the other 21, with its lower edge between y = 928.7 and y = 929.5 of 900. On the tip it is inside in 62 of 62, at most half a pixel past the edge in 9 of them, since the browser scrolls by whole pixels. At 360 × 640 it is inside in 62 of 62 on both. The focus stayed on the chosen node, visible and inside the screen, in every case. The same holds for 62 of 62 on the Portuguese page at 360 × 900 and for the 222 nodes and events of the 23 criteria of this spec at 360 × 900 and at 360 × 640. I tried to break it. A criterion of one line and one of three lines, which are not clamped, scroll to the same pixel on both binaries. Two choices made before any frame leave the head of the second at y = 900.2. Leaving the view in the same frame as a choice, by the tab of the plan, by the link to the plan, by a revision or by the tab of the reader, ends at the same address, scroll and focus as leaving without a choice. The text mode, a criterion opened by `Read more` and a mouse click each end with the head inside. At 760 × 900 the page scrolls, and at 761 × 900, 1366 × 768 and 1440 × 900 it does not move. Changing the criterion in the same frame as a choice moves the page 285 px and keeps the focused selector on the screen, which takes two presses within one frame.
-
-### Acceptance criteria
+### 3. AC Traceability
 
 - AC-01: PASS — `TestPreviewRender` passed. The dated ID with `-C` wrote the 28 pages of the four scratch projects, and no render failed.
 - AC-02: PASS — `TestPreviewRender` passed.
@@ -549,3 +610,16 @@ This verdict covers the local tip. Remote CI, publication and installation were 
 - AC-21: PASS — `make test-preview` passed.
 - AC-22: PASS — At both desktop sizes the seven events of M02.TASK03 from L139 to L175 were inside the viewport with the reason at L173. Enter on the first and on the last kept each selected and in view, and the last stayed selected through a resize to 900 px, with no horizontal scroll.
 - AC-23: PASS — At both desktop sizes AC-12 kept one event for M02.VAL03 and five for M04.VAL03. L151 and L165 opened their own reasons, the text mode kept L165 selected, and the plan opened M04.VAL03 at L165 with the way back to Trace. Three `PASS` results stood beside two `CHANGES_REQUESTED` and one `APPROVED`.
+
+### 4. Findings
+
+- REV-023: OPEN — `.github/workflows/` holds `ci.yml`, `release-pr.yml`, `release.yml` and `versions.yml`, and none names `agent-browser` or `test-preview`. The suggestion stands and blocks nothing.
+- REV-024: OPEN — `a112c70` adds six lines to `internal/preview/style.css`, all for the ring of the focus, and changes none of the three choices. At 1366 × 768 the view of this spec still starts 293 px down the page. It waits for the redesign and blocks nothing.
+- REV-028: RESOLVED — `docs/reference/cli.md:274` now says what `Title` at `internal/spec/passages.go:16-32` and the page at `internal/preview/app.js:299-304` do. Nine of ten pages read as the sentence says. The record that `faber spec new` created, headed `# Requirements — check the form name`, is titled `check the form name`. A requirements record headed with the Portuguese form name of a plan is titled `fila de Pedidos`, with its capital. A first-level heading that follows a second-level one gives the title. A record without one is titled `No heading here` from its folder `20-no-heading-here`, and so is a spec whose second record alone has one. The tenth is a heading that holds the form name and nothing after it, which stays `Requirements —`. The tab of the browser still shows the ID, which the remedy left alone. [EV-028](execution.md#ev-028)
+- REV-029: RESOLVED — At 360 × 640, Enter on `VAL01` of `#plan?m=M02&group=VAL` in `2026-12/14-latest-stable-versions` puts the focus on a head whose box runs from x = 17.8 to 342.2, with the ID starting at 23.8 and the arrow of the source link ending at 336.2. On a page built from `8fc6872` both distances are 0. Enter on the row of each of the 52 items and of the 5 final checks left the head focused, inside the screen, 6 px clear at each end, inside the panel that holds it and with no horizontal scroll, in 57 of 57 cases at 360 × 640, 360 × 900 and 760 × 900, and at 360 × 640 in Portuguese. A chapter heading of the reader has the same 6 px at 360, 760, 761 and 1440 px. Nothing moves when the focus arrives: of the 180 elements of the plan view the box of the head alone differs with and without the focus, and the same holds for the heading in 12 cases of the reader, at two widths, in three records and for two chapters, with the same scroll, the same height of the page and a heading of two lines that stays on two lines. Screenshots in the light and the dark theme show the ring clear of the first letter at 360 and at 1440 px. At 761 and 1440 px the focus stays on the row. One case is as it was on `8fc6872`: in a record without a heading of the first three levels, the chapter list gives the focus to the whole text, and at 360 px the ring still lies over the first 3 px of every line, while at 1440 px the text starts 10 px inside. Every record that Faber creates has headings, so this asks for no change now. [EV-027](execution.md#ev-027)
+- REV-030: RESOLVED — `TestRecordTitle` passed its 22 cases. Of eleven mutations of `Title` and `heading` in a copy outside the repository, ten failed it. Without the tab in the test of the opening sign, `#\tTabbed title` kept its sign and its tab. Without the tab in the test of the closing run, `# Closed after a tab\t##` kept the run. The mutation that survived puts the removed branch back, so no case tells the two versions apart. I looked for an input that does, with the old function beside the new one over 4,000,000 generated sources. With the space and the tab as the only blanks, 110,849 sources gave a first-level heading and none got a different title. With the six blanks that Go trims and CommonMark keeps, such as the non-breaking space, 1,028 of 69,873 did: a heading made of number signs and such a blank was titled by its folder and is now titled by its signs. The page of `# #` followed by a non-breaking space was titled `Nbsp number sign` on `8fc6872` and is titled `#` on the tip. That is the heading letter for letter, as the reference now says, so the branch was not unreachable, and removing it was still right. [EV-026](execution.md#ev-026)
+- REV-031: RESOLVED — On a page built from `8fc6872`, Enter on each of the 62 nodes and events of the 21 criteria of `2026-12/14-latest-stable-versions` at 360 × 900 left the head of the inspector inside the screen in 41 cases and, in the other 21, with its lower edge between y = 928.7 and y = 929.5 of 900. On the tip it is inside in 62 of 62, at most half a pixel past the edge in 9 of them, since the browser scrolls by whole pixels. At 360 × 640 it is inside in 62 of 62 on both. The focus stayed on the chosen node, visible and inside the screen, in every case. The same holds for 62 of 62 on the Portuguese page at 360 × 900 and for the 222 nodes and events of the 23 criteria of this spec at 360 × 900 and at 360 × 640. I tried to break it. A criterion of one line and one of three lines, which are not clamped, scroll to the same pixel on both binaries. Two choices made before any frame leave the head of the second at y = 900.2. Leaving the view in the same frame as a choice, by the tab of the plan, by the link to the plan, by a revision or by the tab of the reader, ends at the same address, scroll and focus as leaving without a choice. The text mode, a criterion opened by `Read more` and a mouse click each end with the head inside. At 760 × 900 the page scrolls, and at 761 × 900, 1366 × 768 and 1440 × 900 it does not move. Changing the criterion in the same frame as a choice moves the page 285 px and keeps the focused selector on the screen, which takes two presses within one frame. [EV-027](execution.md#ev-027)
+
+### 5. Recommended Next Steps
+
+Open at this revision · `REV-023`, `REV-024`.

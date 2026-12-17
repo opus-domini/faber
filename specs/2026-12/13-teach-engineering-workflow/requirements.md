@@ -1,7 +1,9 @@
-<!-- faber:requirements v1 -->
+<!-- faber:requirements v2 -->
 # Requirements — Teach a portable engineering workflow
 
+> Record · en · `specs/2026-12/13-teach-engineering-workflow/requirements.md`
 > Track: standard (compact)
+> Decision: The lab covers the isolated boundary. Integration with real callers remains outside the lab.
 > Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ## 1. Problem and Scope (Including Out of Scope)
@@ -17,11 +19,15 @@ The current portal describes a deadline but leaves the requirements blank. The h
 
 ## 3. Acceptance Criteria
 
-- AC-01: Given a new laboratory, the published example creates valid records. Duplicated criteria and unknown references fail while the harness remains intact.
-- AC-02: Given only the handoff, a new reader can identify the untested consumers, scope of authorization and next check without crediting simulated results.
-- AC-03: Given the desktop site, a reader can reach the decision, see the three instants and follow the forward link with a keyboard.
-- AC-04: Given the local revision, references, shared portal assets, sample commands, review states and stated product boundaries match implementation.
+- AC-01 (FR-02): Given a new laboratory, the published example creates valid records. Duplicated criteria and unknown references fail while the harness remains intact.
+- AC-02 (FR-01, FR-03): Given only the handoff, a new reader can identify the untested consumers, scope of authorization and next check without crediting simulated results.
+- AC-03 (FR-01, NFR-01): Given the desktop site, a reader can reach the decision, see the three instants and follow the forward link with a keyboard.
+- AC-04 (FR-02, FR-03): Given the local revision, references, shared portal assets, sample commands, review states and stated product boundaries match implementation.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
 Readers may have older binaries or no automated skill discovery. Check capabilities before writes and teach explicit skill selection. Exercise the examples against this revision. No vendor interoperability certification is implied.
+
+### Decisions
+
+The [plan](plan.md) limits the lab to an isolated rule. The [review](review.md) records which claims were verified.

@@ -1,8 +1,10 @@
-<!-- faber:plan v1 -->
+<!-- faber:plan v3 -->
 # Implementation plan — Teach a portable engineering workflow
 
+> Record · en · `specs/2026-12/13-teach-engineering-workflow/plan.md`
 > Requirements: `specs/2026-12/13-teach-engineering-workflow/requirements.md`
 > Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+> Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
 ## 1. Executive Summary and Target State
 
@@ -30,28 +32,38 @@ The user authorized applying the consensus and local commits. Check examples in 
 
 ### M01: Teach a verifiable workflow
 
-- [x] M01.TASK01: Replace the circular path with a worked rule, plan, handoff and review.
-- [x] M01.TASK02: Align entry, operations, agent instructions and ownership with the actual CLI.
-- [x] M01.VAL01 (AC-01): Run the examples, negative controls and the documentation contract tests.
-- [x] M01.VAL02 (AC-02): Check the isolated rule and a fresh reader's interpretation of open work.
-- [x] M01.CLOSE01: Inspect the resulting reading paths and run make ci-fast.
+#### M01 Tasks
+
+- M01.TASK01: Replace the circular path with a worked rule, plan, handoff and review.
+- M01.TASK02: Align entry, operations, agent instructions and ownership with the actual CLI.
+
+#### M01 Validations
+
+- M01.VAL01 (AC-01): Run the examples, negative controls and the documentation contract tests.
+- M01.VAL02 (AC-02): Check the isolated rule and a fresh reader's interpretation of open work.
+
+#### M01 Closure criteria
+
+- M01.CLOSE01: Inspect the resulting reading paths and run make ci-fast.
 
 ### M02: Verify the desktop experience
 
-- [x] M02.TASK01: Make navigation accessible and verify shared assets and routes.
-- [x] M02.VAL01 (AC-03): Check lesson layout, keyboard handoff and the existing browser exercises.
-- [x] M02.VAL02 (AC-04): Run CLI checks, make ci-full and an independent local review.
-- [x] M02.CLOSE01: Confirm navigation, tests, tracked files and local documentation.
+#### M02 Tasks
+
+- M02.TASK01: Make navigation accessible and verify shared assets and routes.
+
+#### M02 Validations
+
+- M02.VAL01 (AC-03): Check lesson layout, keyboard handoff and the existing browser exercises.
+- M02.VAL02 (AC-04): Run CLI checks, make ci-full and an independent local review.
+
+#### M02 Closure criteria
+
+- M02.CLOSE01: Confirm navigation, tests, tracked files and local documentation.
 
 ## 6. Final Integrated Validation
 
-- [x] Review all four criteria and any remediation.
-- [x] Verify the staged scope, local documentation and final commit series.
+### Local
 
-## Evidence
-
-- 2026-12-13 · Completed M01.TASK01, M01.TASK02, M01.VAL01, M01.VAL02, M01.CLOSE01 · local · Workflow guide diff · make ci-fast passed at 88.9% with TestDocumentedWorkflow. Direct lab run accepted three times, rejected the inclusive mutation at noon, and passed after restoration. A fresh read-only agent identified AC-02 and missing authorization with only the disposable repository. Links and sidebar passed. git diff --check passed.
-
-- 2026-12-13 · Completed M02.TASK01, M02.VAL01 · local · Guide diff A · make test-adr test-mermaid passed with keyboard and desktop controls. 24 article routes passed at 1280 and 1440 with no measured overflow. The source matched the rendered examples. Tested focus and current-page navigation in new English and pt-BR portals. make ci-full passed at 88.9%. Independent review pending.
-
-- 2026-12-13 · Completed M02.VAL02, M02.CLOSE01 · local · Guide diff A, final pass · Independent review APPROVED, four criteria passed and no findings. Verified local CLI and browser checks, make ci-full, 11 rendered examples, and the guide series against the reviewed files. Repeated the first isolated fast gate after a transient lint lock, then verified each commit with make ci-fast. No publication or installation.
+- FINAL01: Review all four criteria and any remediation.
+- FINAL02: Verify the staged scope, local documentation and final commit series.

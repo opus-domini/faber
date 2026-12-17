@@ -1,13 +1,31 @@
-<!-- faber:review v1 -->
+<!-- faber:review v2 -->
 # Independent review — one word per record
 
-> Draft · en · `specs/2026-12/14-one-word-per-record/review.md`
+> Record · en · `specs/2026-12/14-one-word-per-record/review.md`
 > Requirements: `specs/2026-12/14-one-word-per-record/requirements.md`
+
+<!-- faber:index -->
+**Last complete** · [EVAL-007](#eval-007) · **Pending** · —
+
+| Evaluation | Date | Phase | Revision | Verdict | Open |
+| --- | --- | --- | --- | --- | ---: |
+| [EVAL-007](#eval-007) | 2026-12-14 | local | working diff G on d96b230 | APPROVED | 0 |
+| [EVAL-006](#eval-006) | 2026-12-14 | local | working diff F on d96b230 | APPROVED | 1 |
+| [EVAL-005](#eval-005) | 2026-12-14 | local | working diff E on d96b230 | APPROVED | 3 |
+| [EVAL-004](#eval-004) | 2026-12-14 | local | working diff D on d96b230 | CHANGES_REQUESTED | 3 |
+| [EVAL-003](#eval-003) | 2026-12-14 | local | working diff C on d96b230 | APPROVED | 4 |
+| [EVAL-002](#eval-002) | 2026-12-14 | local | working diff B on d96b230 | BLOCKED | 6 |
+| [EVAL-001](#eval-001) | Unrecorded | local | working diff A on d96b230 | BLOCKED | 13 |
+<!-- /faber:index -->
+
+## EVAL-001
+
+> Date: Unrecorded
 > Phase: local
 > Revision: working diff A on d96b230
 > Verdict: BLOCKED
 
-## 1. Executive Summary
+### 1. Executive Summary
 
 Two blockers and six major findings are open. The new removal lets a hand-edited manifest choose what `faber update` deletes, and the new `faber check` fails every intact harness installed by release 0.1.0. A spec adopted under 0.1.0 loses its records from `faber status` with no step in the guides, and one that began with research can never get requirements.
 
@@ -15,14 +33,14 @@ This evaluation records my first audit of the uncommitted working tree on `feat/
 
 The checkout stayed read-only. I worked in a copy of the working tree (tracked, modified and untracked files) outside the repository, compared it with the checkout by `diff -rq`, and built every binary into that scratch directory. I did not create a Git worktree, because the brief allowed no write to the repository, its Git metadata included. The published 0.1.0 binary stood for the earlier release.
 
-## 2. Verification by Axis
+### 2. Verification by Axis
 
 - **Requirements and correctness.** With no requirements to trace, I held the change to its own documentation and help text. The vocabulary itself was in place: no "initiative", `faber-specify` or `Reference spec` outside `specs/2026-12/`, `CHANGELOG.md` and the context of ADR 0008. `faber spec new` and `new` on research, plan and review returned 0, 1 and 64 as `docs/reference/cli.md` says, with `--json` and `--dry-run`. The retired-file cases in `docs/guides/upgrades.md` (untouched, edited, `--force`, already deleted, team file kept, symlink refused, preview by a development build) behaved as written. The defects are in what the change did to a repository that already existed: REV-001, REV-002, REV-003 and REV-004.
 - **Architecture and security.** The package that reads records became `internal/spec` and the language package became `internal/lang`. Removal is the first destructive act of `faber update`, and nothing confined it to the files Faber installs (REV-001). A symlink at a retired path was refused, and so was a directory.
 - **Test quality.** The suite passed on the unmodified copy, then I mutated the copy. Five mutants of the removal survived `go test ./internal/updater ./internal/cli` (REV-007). The test that ties the shipped skills to real commands accepted four commands the binary lacks (REV-005). No test checked a harness whose manifest lacks a file the binary ships, and `scripts/test-upgrade.sh` built both releases from one tree (REV-002).
 - **Documentation and operation.** `.agents/skills/` was byte-identical to the embedded templates, and no skill named `.faber.json`. The guides denied or omitted three effects of the upgrade (REV-002, REV-003, REV-006), and the help of `faber update` did not say that it deletes (REV-009). The change had no spec, although `README.md` says the repository follows its own workflow and `AGENTS.md` puts a migration on the architectural track. Remote CI, publication and installation were out of scope.
 
-## 3. AC Traceability
+### 3. AC Traceability
 
 - AC-01: PASS — `faber spec new expire-stale-reservations` on a slug in use exited 1 with "spec 2026-12/13-expire-stale-reservations already exists", with no date and with `--date 2026-12-13`, and the tree was unchanged. `--date 2026-12-14` started a second spec. One input missed the exit code: the established slug `short` with its own date answered 64 from the naming rule, with nothing written (REV-011).
 
@@ -40,69 +58,76 @@ The checkout stayed read-only. I worked in a copy of the working tree (tracked, 
 
 - AC-08: FAIL — The documented upgrade was `faber update` alone. After it `faber check` passed, but `faber status` showed the requirements as `absent` and the plan and the review as `invalid`, and the `faber-specify` link dangled with no link for `faber-requirements` (REV-003, REV-006). Renaming the record by hand did restore `recognized`.
 
-## 4. Findings
+### 4. Findings
 
-### REV-001: An update deletes any path the manifest lists [BLOCKER]
+#### REV-001: An update deletes any path the manifest lists [BLOCKER]
 
 At `internal/updater/run.go:191-203`, `internal/updater/updater.go:203-239` and `internal/manifest/manifest.go:155`, every manifest key that the binary does not ship counts as a retired file, and a key only has to be a clean relative path. I recorded `src/main.go`, `.github/workflows/ci.yml` and `.git/description` in `managed_files` with their real digests, and `.env` with a zero digest. `faber check` reported 6 passed. `faber update --dry-run` printed `Would remove` for the first three and `Conflict` for `.env`. `faber update --force` printed `Applied 5 changes` and all four files were gone. Before this change a foreign entry had no effect. `docs/guides/upgrades.md:11,58` and `docs/reference/manifest.md:63` say that an update never takes over a file Faber did not install. Confine removal to the paths Faber ships, `.agents/skills/faber-*/` and `specs/README.md`, and refuse a manifest that names anything else.
 
-### REV-002: The check fails an intact harness installed by 0.1.0 [BLOCKER]
+#### REV-002: The check fails an intact harness installed by 0.1.0 [BLOCKER]
 
 At `internal/audit/checker.go:182-186,223-231,471`, a file that the binary ships and the older manifest never recorded counts as damage. This is the first release that adds a managed path. After `faber init` with the published 0.1.0 binary, `faber check` from the 0.2.0 build exited 1 with `4 passed, 2 failed`: `faber-skills` reported `faber-requirements (missing)` and `faber-manifest` reported missing `managed_files` entries. `docs/guides/upgrades.md:76,91`, `docs/guides/troubleshooting.md:17` and `docs/internals/architecture.md:100` say that it passes and hints at the update. A pipeline that runs `faber check` turns red when the binary is upgraded, before anyone runs `faber update`. `TestCheckPointsOutdatedHarnessAtUpdate` changes only the content of an existing file, and `scripts/test-upgrade.sh` builds both releases from one tree, so neither sees an added path. Count what an earlier release lacks as outdated, and test against a harness written by the published binary.
 
-### REV-003: Existing records leave the status and no guide says to rename them [MAJOR]
+#### REV-003: Existing records leave the status and no guide says to rename them [MAJOR]
 
 I adopted a project with 0.1.0, gave it a recognized `spec.md`, a plan and an approved review, and ran `faber update` from the 0.2.0 build. `faber status <slug>` then showed `requirements.md` as `absent` and the plan and the review as `invalid`. A directory that held only `spec.md` left the list, and `faber status <slug>` answered `no spec matches`. `faber check` reported 6 passed. `faber spec new <slug>` on the same day wrote an empty `requirements.md` beside the old file. Renaming the file and changing its first line to the requirements marker restored `recognized`. `docs/guides/upgrades.md:11` said the records stay as they are, `docs/guides/troubleshooting.md` had no row, and the only mention was one sentence at `docs/internals/adr/0008-one-word-per-record.md:44`. Rule 7 and line 25 of the shipped `specs/README.md` contradicted the release. Document the rename and what the status shows until it is done.
 
-### REV-004: A spec without requirements is a dead end [MAJOR]
+#### REV-004: A spec without requirements is a dead end [MAJOR]
 
 The code is at `internal/spec/spec.go:60-65,77-81` and `internal/cli/records.go:259-261`. Release 0.1.0 let a unit begin with research. For such a spec, after the update, `faber spec new <slug>` answered `already exists`, with or without its date. `faber plan new` answered `recognized requirements are required. Run faber requirements check`, which printed `absent` and exited 1. `faber requirements new` exited 64. No command wrote the draft. `--date` with another day created a second spec under the slug without a word, and every command by slug then reported `ambiguous slug`. Line 45 of ADR 0008 and `internal/cli/operations_test.go:67` called such directories written by hand, but the 0.1.0 CLI created them. The new flow had the same trap: `faber-research/SKILL.md:36` created the spec with the full template before `faber-requirements/SKILL.md:17-18` chose `--compact` or `--track`. Add a command that drafts the requirements of a spec that has none.
 
-### REV-005: The skill-command test accepts commands the binary lacks [MAJOR]
+#### REV-005: The skill-command test accepts commands the binary lacks [MAJOR]
 
 At `internal/cli/support_test.go:142-147`, a new fallback accepted any `faber <group> <word>` when nothing followed it, because `root.Find` returns the group and leaves the unknown word over. In the copy I added `faber requirements new`, `faber spec list`, `faber spec show` and `faber spec check` to `faber-requirements/SKILL.md` in both trees and refreshed the manifest. `go test ./internal/cli ./internal/contract` passed. `TestShippedSkillOperations` is the only guard between a shipped skill and a command that does not exist. Require that `Find` leaves no argument.
 
-### REV-006: The update breaks the Claude Code links the guide says it keeps [MAJOR]
+#### REV-006: The update breaks the Claude Code links the guide says it keeps [MAJOR]
 
 `docs/workflow/harness.md:33,44` said to link each skill once and that `faber update` keeps both views current. In a 0.1.0 project with the documented link loop, after the update `.claude/skills/faber-specify` dangled, `faber-requirements` had no link and `faber check` passed. `docs/guides/upgrades.md:70` said the links belong to the team, which contradicted the harness guide. Say who owns the links and give the block that refreshes them.
 
-### REV-007: Five mutants of the removal survive the tests [MAJOR]
+#### REV-007: Five mutants of the removal survive the tests [MAJOR]
 
 Each of these passed `go test ./internal/updater ./internal/cli` in the copy. Pruning any emptied directory, not only one under `.agents/skills/` (`internal/updater/updater.go:280`). Dropping `RejectAncestorSymlinks` from `planRetired` (`updater.go:208`). Restoring the old `checkParents` condition, so that a removal skips the preflight (`internal/updater/run.go:261`). Dropping the `Would remove` row of the preview (`internal/cli/init.go:207`), which only the shell script guarded. Skipping the changed-since-planning check for a removal (`updater.go:263`). Four other mutants were killed. Add a test that fails for each survivor.
 
-### REV-008: A failed prune aborts after the deletion [MINOR]
+#### REV-008: A failed prune aborts after the deletion [MINOR]
 
 The code is at `internal/updater/updater.go:266-271` and `internal/updater/run.go:255-281`. With a recorded retired `faber-retired/SKILL.md` and `chmod 555 .agents/skills`, the preview was clean. The update printed `Interrupted: … removeat .agents/skills/faber-retired: permission denied`, exited 1 and listed no write, though the file was gone. A second run succeeded and left the empty directory for good. It takes an unusual permission to get there. Treat the prune as best effort and report the removal.
 
-### REV-009: Removal is missing where the update is described [MAJOR]
+#### REV-009: Removal is missing where the update is described [MAJOR]
 
 The help of `faber update` (`internal/cli/init.go:88-100`) never mentioned deleting. It described `--force` as replacing locally edited managed files, though the flag now also deletes an edited retired one. "How an update decides" in `docs/reference/manifest.md:65-74` had no row for a retired file. A successful run printed only `Applied 12 changes.` and did not name the file it deleted, while the preview did. I ranked this low at the time. On this scale it is documentation that omits a deletion, so it is major. Name the removal in the help, the reference and the report.
 
-### REV-010: The claims of one grammar have exceptions [MINOR]
+#### REV-010: The claims of one grammar have exceptions [MINOR]
 
 The shipped `specs/README.md:39` said that the command of a record creates, reads and checks it, while `faber requirements new` exited 64. `docs/reference/cli.md:105,117` said that decision records follow the same `new`, which adds the record to a spec and prints the spec ID, and `faber adr new` does neither. `docs/internals/adr/0006-consistent-artifact-commands.md:24` still said one learned sequence across five resources. Line 26 of ADR 0008 said it replaces rules in ADR 0006 and ADR 0007, but those rules had been edited out of both, so a reader could no longer find what was replaced. Keep the earlier decisions as decided and mark them amended.
 
-### REV-011: The date flag has two jobs [MINOR]
+#### REV-011: The date flag has two jobs [MINOR]
 
 The code is at `internal/cli/records.go:248-250,270` and `internal/spec/spec.go:62`. `--date` back-dates a spec and also switches off the created-once guard: `faber spec new compare-expiry-clocks --date 2026-12-13`, with a spec of 12-14 present, created a second one without a word. `faber spec new short --date 2024-01-01` on the existing `2024-01/01-short` returned 64 from the naming rule instead of `already exists`, against the comment at `spec.go:60`. Answer an established ID before validating a new name, and document the second job or remove it.
 
-### REV-012: Leftovers of the earlier vocabulary [MINOR]
+#### REV-012: Leftovers of the earlier vocabulary [MINOR]
 
 `internal/spec/records_test.go:156` expected "a recognized spec" for the requirements file. In `docs/internals/architecture.md:58,62` the Mermaid node `INI` labelled spec and `SPC` labelled lang. `docs/project/specs.md:36,49` had `subgraph SPEC["requirements.md"]`. `docs/getting-started/comparison.md:11,16,23` used "spec" for the document, above a section that says a Faber spec is the unit. `.agents/skills/faber-research/SKILL.md:3` used two meanings of the word in one sentence. Rename each.
 
-### REV-013: Circular messages and assertions that cannot fail [MINOR]
+#### REV-013: Circular messages and assertions that cannot fail [MINOR]
 
 `internal/spec/drafts.go:134` said "recognized requirements are required", and `internal/cli/records.go:55-57` defined the requirements by the word itself. `.agents/skills/faber-research/SKILL.md:24` said to write only `research.md`, while line 36 had the skill run `faber spec new`, which creates `requirements.md`. In `TestOneWordPerRecord` (`internal/cli/artifact_test.go:94`) the file check compared two values derived from one constant and the command check matched the text of a help example, so only the skill-name check could fail. Reword the messages and resolve the real subcommands in the test.
 
-## 5. Recommended Next Steps
+### 5. Recommended Next Steps
 
 Confine the removal and refuse a manifest that names a file of the project. Make the check accept an intact earlier harness and prove it with the published binary. Give a spec without requirements a command, document the rename and the links, and close the test gaps. Write the spec this change lacks. Then ask for a re-evaluation.
 
-## Re-evaluation (2026-12-14)
+## EVAL-002
 
+> Date: 2026-12-14
 > Phase: local
 > Revision: working diff B on d96b230
 > Verdict: BLOCKED
+
+### 1. Executive Summary
+
+Criteria · 7 pass · 1 fail. Findings · 10 resolved · 6 open.
+
+### 2. Verification by Axis
 
 One blocker and three major findings are open. Ten of the thirteen findings are closed, both blockers among them. The fix for REV-002 opened a new hole: `faber check` now passes on a damaged harness of the binary's own release (REV-014). A hint of the binary and a troubleshooting row still lead a spec from 0.1.0 away from the documented rename (REV-015).
 
@@ -111,6 +136,8 @@ This is my second pass over the working tree, then at 107 status entries, which 
 I looked for five things. A check that passes on a broken harness is REV-014. Documentation that disagrees with the binary is REV-015, plus one sentence in `docs/reference/skills.md` that REV-014 names. For a write or a deletion outside Faber's files I found none: a symlinked skill directory, a symlinked leaf and manifest keys with traversal were refused, a hard link was only unlinked, and pruning stopped at `.agents/skills/` and kept team files. I found no dead end on a spec that this build created. I found no contradiction among ADR 0006, ADR 0007, ADR 0008, `docs/project/specs.md`, `specs/README.md` and the help.
 
 Two notes belong to later phases. `release-please-config.json` sets `bump-patch-for-minor-pre-major`, so the row "Since 0.2.0" in `docs/guides/upgrades.md` holds only if the commit is marked as breaking. The change still had no spec.
+
+### 3. AC Traceability
 
 - AC-01: PASS — `faber spec new expire-stale-reservations` exited 1 with "spec 2026-12/13-expire-stale-reservations already exists", with no date and with `--date 2026-12-13`, and the tree was unchanged. `--date 2026-12-14` started a second spec, which the help now states. `faber spec new short --date 2024-01-01` on the established `2024-01/01-short` also exited 1 and named it.
 
@@ -127,6 +154,8 @@ Two notes belong to later phases. `release-please-config.json` sets `bump-patch-
 - AC-07: FAIL — The first half holds: an intact harness from the published 0.1.0 binary passed with 6 rules, "managed files to update: 11" and the hint. The second half fails: on a harness of the build's own release, deleting `faber-review/` together with its manifest line exited 0 (REV-014).
 
 - AC-08: PASS — In a project adopted with the published 0.1.0 binary, the update removed `faber-specify`, the link block dropped the dangling link and added `faber-requirements`, and the rename from `docs/guides/upgrades.md`, run verbatim, returned the requirements, the plan and the review to `recognized`. `faber check` passed. A reader who follows the hint of the binary before the guide does not get there (REV-015).
+
+### 4. Findings
 
 - REV-001: RESOLVED — A manifest entry outside `.agents/skills/faber-*/` and `specs/README.md` is refused when the manifest is read, by every command in the AC-06 line, and the files stay. Five mutants of the namespace were killed. Tags v0.0.1 to v0.1.0 shipped only paths inside it, so no adopter's manifest is refused. A team skill named `faber-*` is inside the namespace by design.
 
@@ -154,31 +183,44 @@ Two notes belong to later phases. `release-please-config.json` sets `bump-patch-
 
 - REV-013: RESOLVED — The messages are reworded and `TestOneWordPerRecord` resolves real subcommands.
 
-### REV-014: The check passes on a hollowed harness of its own release [BLOCKER]
+#### REV-014: The check passes on a hollowed harness of its own release [BLOCKER]
 
 At `internal/audit/checker.go:190-193`, a shipped file that the manifest lacks counts as outdated and never as a failure, and line 494 skips a missing skill that the manifest does not record. The leniency meant for an earlier release also applies when the manifest names the binary's own version, where no release explains a missing entry. I adopted a project with the 0.2.0 build and deleted `.agents/skills/faber-review/` together with its line in `.faber.json`: `faber check` exited 0 with `all 7 canonical faber-* skills valid` and `managed files to update: 1`. With `managed_files` set to `{}` and `.agents/skills/` deleted, it exited 0 with `all 0 canonical faber-* skills valid` and 6 passed. With a skill edited and its line dropped, it exited 0 while `faber update --dry-run` reported a conflict on that file. The published 0.1.0 binary fails the first and the third case with `.faber.json is missing managed_files entries`, so this is a regression. `TestCheckAcceptsAHarnessFromAnEarlierRelease` (`internal/audit/checker_test.go:146`) simulates the earlier release without lowering `faber_version`, so it pins the hole as intended behaviour. `docs/reference/checks.md:3,17` promise an installation that is intact and does not drift, and `docs/reference/skills.md:105` still says the check verifies the eight shared skills. Keep the leniency only when the manifest names another release. One case is older than this change: a skill edited and recorded again under its new digest passes on 0.1.0 too, and the same gate would close it.
 
-### REV-015: A hint and a troubleshooting row lead a 0.1.0 spec away from the rename [MAJOR]
+#### REV-015: A hint and a troubleshooting row lead a 0.1.0 spec away from the rename [MAJOR]
 
 The hint is at `internal/spec/drafts.go:135` and the row at `docs/guides/troubleshooting.md:23`, while row 24 gives the right answer for the same symptom. I adopted a project with 0.1.0, wrote a recognized `spec.md` and a plan, and updated with the 0.2.0 build. `faber review new <slug>` said `has no requirements yet. Draft them with faber requirements new`. Following it wrote an empty `requirements.md` beside the real `spec.md`, and the documented `git mv` then failed with `destination exists`. `faber spec new <slug>` is the same trap for a directory that holds only `spec.md`: on the same day it writes an empty draft beside the file, and on another day it creates a second spec, after which every command answers `ambiguous slug` once the file is renamed. Until the rename the plan and an approved review read `invalid` while `faber check` and `faber update` stay green, and `docs/guides/upgrades.md:82` mentioned only `absent`. The owner decided against any code path for `spec.md`, so the remedy is in the documentation. Make row 23 look for `spec.md` first, tell the reader of the upgrade guide to rename before any `faber spec new` or `faber requirements new`, and name the `invalid` state.
 
-### REV-016: The link block misbehaves when a link path is a real directory [MINOR]
+#### REV-016: The link block misbehaves when a link path is a real directory [MINOR]
 
 In the block at `docs/workflow/harness.md:39`, when `.claude/skills/faber-x` is a real directory, `rm -f` fails and `ln -s` puts a link inside it. A real directory there is outside the documented layout. Skip a path that is not a link.
 
 To close this evaluation, hold the check to an exact match when the manifest names the binary's own release, repair the troubleshooting row and the upgrade guide, and add a test for the planning guard.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-003`, `REV-007`, `REV-012`, `REV-014`, `REV-015`, `REV-016`.
+
+## EVAL-003
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: working diff C on d96b230
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 8 pass. Findings · 4 resolved · 4 open.
+
+### 2. Verification by Axis
 
 No blocker and no major finding is open. The three items I had asked for are fixed, and the last edits brought no blocking defect. Four minor findings stay open, two of them new: two spellings of one release escape the same-release rule (REV-017), and some wording around that rule is loose (REV-018).
 
 This is my third pass over the working tree, then at 109 status entries, which I reported at 07:16 on 2026-12-14 as ready to ship as 0.2.0, with one low gap that I would fix without holding the release for it. By request it was a narrow pass: the same-release check, the documentation for records named `spec.md`, and the planning guard. Since diff B the code changed only in `internal/audit/checker.go`. The other changed files were tests (`internal/audit/checker_test.go`, a new `internal/audit/export_test.go`, `internal/updater/run_test.go`), `scripts/test-upgrade.sh` and five pages under `docs/`. In a copy identical to the tree, `go test -race -shuffle=on ./...`, `golangci-lint run` and `make test-upgrade` passed. Builds stamped `0.2.0`, `v0.2.0`, `0.2.0+local`, `0.2.1` and `dev` checked projects adopted by the 0.2.0 build and by the published 0.1.0 binary.
 
 The approval covered local integration and nothing later. Two limits come with a baseline that the manifest declares for itself, and I recorded them as limits, not as findings. A harness of an earlier release stays under the lenient comparison, so one skill dropped together with its line from a 0.1.0 manifest still passes. A 0.2.0 manifest whose `faber_version` is restated as `0.1.0` or `dev` gets the same leniency. I also challenged the choice to treat a development build as naming no release and found no real failure in it: holding one development build to another would fail an intact project whenever a skill changes between two unstamped builds, which is worse.
+
+### 3. AC Traceability
 
 - AC-01: PASS — Outside this narrow pass. `internal/spec` and `internal/cli` are unchanged since diff B and the suite passed. The scenario on a build of this tree gave the results of the second evaluation: exit 1 naming the ID with no date and with the spec's date, nothing written, and a second spec for another date.
 
@@ -196,6 +238,8 @@ The approval covered local integration and nothing later. Two limits come with a
 
 - AC-08: PASS — I ran a 0.1.0 project again with a recognized `spec.md`, a plan and an approved review, plus a spec that held only `spec.md`, then updated with the 0.2.0 build. `faber status` showed exactly what the new table in `docs/guides/upgrades.md` lists, `faber check` and `faber update` stayed green, and the rename block, run verbatim, returned the requirements, the plan and the review to `recognized`.
 
+### 4. Findings
+
 - REV-003: RESOLVED — `docs/guides/upgrades.md` now lists what `faber status` shows until the rename: a spec with one record is gone, `requirements.md` is `absent`, and the plan and the review are `invalid`. The lab showed exactly that, and the rename returned all three records to `recognized`.
 
 - REV-007: RESOLVED — `TestFileChangedAfterPlanning` kills three mutants of the guard: skipped for a removal, skipped for an update, and dropped.
@@ -208,21 +252,32 @@ The approval covered local integration and nothing later. Two limits come with a
 
 - REV-016: OPEN — The block in the guide is unchanged. `make skills-link` in this repository does leave a real directory alone.
 
-### REV-017: Two spellings of one release escape the same-release rule [MINOR]
+#### REV-017: Two spellings of one release escape the same-release rule [MINOR]
 
 `internal/audit/checker.go:103` compared the two versions as strings, while `manifest.CheckTransition` normalises them through `releaseTag`. GoReleaser stamps `0.2.0`, and `install.sh:175-181` stamps a build from a clean tag checkout as `v0.2.0`. I adopted a project with the `0.2.0` build, deleted `faber-review/` together with its manifest line and checked with the `v0.2.0` build: 6 passed and `managed files to update`. The reverse pairing and `0.2.0+local` did the same. This made the row for the same release at `docs/reference/checks.md:35` untrue for a build from source at the tag. What such a pairing gets is the lenient comparison that an earlier release gets by design, and it takes two builds of one release on one repository, so I ranked it minor. Compare both sides through one normalisation.
 
-### REV-018: Loose wording around the version rule and one count that no test pins [MINOR]
+#### REV-018: Loose wording around the version rule and one count that no test pins [MINOR]
 
 `docs/reference/checks.md:30` said that "the last two rules" change with the version. The two are `faber-skills` and `faber-manifest`, and `specs-contract` sits between them and never varies. The page did not say where a development build falls. For a `faber-*` entry added to the manifest by hand, the hint of the check said the update would restore, while `faber update --dry-run` showed `Would remove` for that file. No test pinned the count in the message that a development build prints for a release harness (`0 managed files verified, 11 differ`): the mutant that swaps it for the number of shipped files survived.
 
 Nothing has to change before integration. I would still close REV-017, because the check is the tool an adopter trusts.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-012`, `REV-016`, `REV-017`, `REV-018`.
+
+## EVAL-004
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: working diff D on d96b230
 > Verdict: CHANGES_REQUESTED
+
+### 1. Executive Summary
+
+Criteria · 8 pass. Findings · 2 resolved · 3 open.
+
+### 2. Verification by Axis
 
 One major finding is open, and it is new. The code and the living documentation of this change meet all eight criteria, and the two minor findings of the third evaluation are closed. Since that evaluation, though, the working diff also rewrites the prose, the dated evidence and the review findings of four earlier specs, which the rule that this change ships says never to do (REV-019). No blocker is open. Two minor findings stay open (REV-012 and REV-016). The approval of the third evaluation stood for diff C, which did not contain the rewrite.
 
@@ -240,6 +295,8 @@ Since diff C the code changed in two places: the new `manifest.SameRelease` in `
 
 **Not verified here.** `make vuln` needs the network, and `go.mod` and `go.sum` are unchanged against `HEAD`. The three browser checks of M04.CLOSE01 need the documentation server, and I started none. Remote CI, the release and the installation of a published 0.2.0 are later phases. The release has to come out as 0.2.0, which `release-please-config.json` grants only to a commit marked as breaking, and the owner has confirmed the marker. An approval here would cover integration and not publication. The plan keeps three boxes open, M04.CLOSE01 and the two of section 6, which is right until those checks have run.
 
+### 3. AC Traceability
+
 - AC-01: PASS — `TestSpecIsCreatedOnce` and `TestSpecFlow` passed. `faber spec new expire-stale-reservations` exited 1 and named `2026-12/13-expire-stale-reservations`, with no date and with `--date 2026-12-13`, and the hash of the tree was the same before and after. `--date 2026-12-14` started a second spec.
 
 - AC-02: PASS — `TestRecordsNeedAnExistingSpec` passed. `requirements new`, `research new`, `plan new` and `review new expire-stale-reservation` each exited 1 with "no spec matches". `faber status` printed the same text before and after, and `specs/2026-12/` held the same directories.
@@ -256,6 +313,8 @@ Since diff C the code changed in two places: the new `manifest.SameRelease` in `
 
 - AC-08: PASS — I adopted a repository with the published 0.1.0 binary and gave it the three records of `2026-12/12-consistent-artifact-commands` as they are in `d96b230`, which 0.1.0 read as recognized. The 0.2.0 build's check passed before the update. The update printed `Removed .agents/skills/faber-specify/SKILL.md` and "Applied 12 changes.", and left one dangling link. The link block left 8 links and none dangling. The rename and the marker returned the requirements, the plan and the review to `recognized`, and the check passed with "11 managed files verified".
 
+### 4. Findings
+
 - REV-012: PARTIAL — `docs/getting-started/comparison.md` is byte-identical to the file of the first evaluation. Lines 11, 16 and 23 keep the general sense of "spec" in a matrix that compares five tools, above the table that maps the words of each tool. It is cosmetic and does not hold integration.
 
 - REV-016: OPEN — `docs/workflow/harness.md` is unchanged since the second evaluation, and the owner left the block as it is. It misbehaves only when a path under `.claude/skills/` is a real directory, outside the documented layout.
@@ -264,7 +323,7 @@ Since diff C the code changed in two places: the new `manifest.SameRelease` in `
 
 - REV-018: RESOLVED — `docs/reference/checks.md` names `faber-skills` and `faber-manifest`, and says that a manifest written by a development build counts as an earlier one. The hint of the check reads "to see what it would change". `TestCheckHoldsAReleaseToItsOwnManifest` now pins the count, and the mutant that swaps it was killed.
 
-### REV-019: The change rewrites the text of four earlier specs against the rule it ships [MAJOR]
+#### REV-019: The change rewrites the text of four earlier specs against the rule it ships [MAJOR]
 
 Rule 7 at `specs/README.md:35`, reworded in this change and shipped to every adopter as `internal/templates/assets/harness/specs/README.md`, says: "Past specs keep their place and their text. Renaming a record so that the CLI still reads it changes its file name and its marker, nothing else." Rule 1 of the same file calls a requirements record and a review point-in-time records. `docs/reference/cli.md:206` says earlier evaluations are never rewritten, `.agents/skills/faber-review/SKILL.md:66` tells a reviewer to preserve every prior byte, and `AGENTS.md:78` lists point-in-time records among the rules that are not negotiable. `docs/guides/upgrades.md:96` asks an adopter to rename the file and change its first line.
 
@@ -278,11 +337,22 @@ Make the tree say one thing. The smaller remedy is to bring the four specs back 
 
 To close this evaluation, settle REV-019 one way and make the files agree, then ask for a re-evaluation. REV-012 and REV-016 do not hold integration.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-012`, `REV-016`, `REV-019`.
+
+## EVAL-005
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: working diff E on d96b230
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 8 pass. Findings · 1 resolved · 3 open.
+
+### 2. Verification by Axis
 
 No blocker and no major finding is open. REV-019 is closed the second way. Rule 7 now allows a renamed term to be carried through older records, each of the twelve records says in its header that this was done on 2026-12-14, and the requirements record the decision with my objection beside it. I read the twelve records against `d96b230` word by word and found names and nothing else. One sentence of the documentation still says more than the rule does (REV-020). Three minor findings are open and none of them holds integration.
 
@@ -302,6 +372,8 @@ The implementer reports that it had put the question to the owner before my four
 
 **Not verified here.** `make vuln` needs the network, and `go.mod` and `go.sum` are unchanged against `HEAD`. I started no server, so the three browser checks of M04.CLOSE01 are the implementer's, who reports running them and `make ci-full` on this tree. The two pages that changed since diff D gained one sentence each. Remote CI, the release as 0.2.0 from a commit marked as breaking, and the installation of the published binary are later phases. This approval covers integration and not publication. The plan keeps M04.CLOSE01 and the two boxes of section 6 open, and they should stay open until those runs are recorded.
 
+### 3. AC Traceability
+
 - AC-01: PASS — `faber spec new expire-stale-reservations` exited 1 and named `2026-12/13-expire-stale-reservations`, with no date and with `--date 2026-12-13`, and the hash of the tree did not change. `--date 2026-12-14` started a second spec. `TestSpecIsCreatedOnce` and `TestSpecFlow` passed within the suite.
 
 - AC-02: PASS — `requirements new`, `research new`, `plan new` and `review new expire-stale-reservation` each exited 1 with "no spec matches". The text of `faber status` and the list of directories under `specs/` were the same before and after. `TestRecordsNeedAnExistingSpec` passed within the suite.
@@ -318,23 +390,36 @@ The implementer reports that it had put the question to the owner before my four
 
 - AC-08: PASS — In a repository adopted with the published 0.1.0 binary, holding the three records of `2026-12/12-consistent-artifact-commands` as they are in `d96b230`, the 0.2.0 build's check passed before the update. The update printed `Removed .agents/skills/faber-specify/SKILL.md` and "Applied 12 changes.", and left one dangling link. The link block left 8 links and none dangling. The rename and the marker returned the requirements, the plan and the review to `recognized`, and the check passed with "11 managed files verified". The `specs/README.md` that the update installed carries the new rule 7.
 
+### 4. Findings
+
 - REV-012: PARTIAL — `docs/getting-started/comparison.md` is not among the nineteen files that changed. The three rows keep the general sense of "spec". It is cosmetic.
 
 - REV-016: OPEN — `docs/workflow/harness.md` is not among the nineteen files that changed, and the owner left the block as it is.
 
 - REV-019: RESOLVED — Rule 7 in both copies now allows the update and bounds it to names under a dated note. The twelve records carry that note, and their 43 distinct replacements are names only. The two commands that the first pass had turned into `requirements new` are back as `spec new`. NFR-04, section 8 and section 10 of the requirements record the decision, and M04.TASK02 has an evidence line that I reproduced.
 
-### REV-020: One sentence still calls a record frozen [MINOR]
+#### REV-020: One sentence still calls a record frozen [MINOR]
 
 `docs/project/documentation.md:29` says: "A record is frozen at the moment it was written, and the documentation has to stay true." Rule 7 now lets a team carry a renamed term through older records, and twelve records of this repository changed on 2026-12-14 under that rule. The sentence is older than this change, and it is the only place I found that still states the principle more strongly than the rule does. Its point is that documentation must not lean on a record, and that point does not need the word. Say what stays instead, for example that a record keeps the decisions and the results of its day.
 
 Nothing has to change before integration. REV-020 is one clause, REV-012 is cosmetic, and REV-016 stays by the owner's decision.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-012`, `REV-016`, `REV-020`.
+
+## EVAL-006
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: working diff F on d96b230
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 8 pass. Findings · 3 resolved · 1 open.
+
+### 2. Verification by Axis
 
 The three minor findings that the fifth evaluation left open are closed, and none of them only moved. No blocker, major or minor finding is open. One suggestion is new (REV-021). It concerns two layouts that I had not tested before, and it does not hold integration.
 
@@ -372,6 +457,8 @@ A link that is not a Faber skill: a link under any other name stays, dangling or
 
 **Not verified here.** `make vuln` needs the network. I started no server, so the three browser checks of M04.CLOSE01 are the implementer's, who reports running them and `make ci-full` on this tree. I did not run the block with the find of macOS or BSD. I did not check how an agent treats a linked directory that holds no `SKILL.md`. For the four other tools I rely on what the fetch tool returned from their public pages on one day, some of them at the main branch and not at the versions that the page cites. Remote CI, the release as 0.2.0 from a commit marked as breaking, and the installation of the published binary are later phases. The plan keeps M04.CLOSE01 and the two boxes of section 6 open.
 
+### 3. AC Traceability
+
 - AC-01: PASS — `faber spec new expire-stale-reservations` exited 1 and named `2026-12/13-expire-stale-reservations`, with no date and with `--date 2026-12-13`, and the hash of the tree did not change. `--date 2026-12-14` started a second spec. `TestSpecIsCreatedOnce` and `TestSpecFlow` passed through the non-empty runner.
 
 - AC-02: PASS — `requirements new`, `research new`, `plan new` and `review new expire-stale-reservation` each exited 1 with "no spec matches", and the text of `faber status` and the directories under `specs/` were the same before and after. `TestRecordsNeedAnExistingSpec` passed through the non-empty runner.
@@ -388,23 +475,36 @@ A link that is not a Faber skill: a link under any other name stays, dangling or
 
 - AC-08: PASS — In a repository adopted with the published 0.1.0 binary, holding the three records of `2026-12/12-consistent-artifact-commands` as they are in `d96b230`, the check of the 0.2.0 build passed before the update. The update printed `Removed .agents/skills/faber-specify/SKILL.md` and "Applied 12 changes.", and left one dangling link. The block of the page as it now stands left 8 links and none dangling. The rename and the marker returned the requirements, the plan and the review to `recognized`, and the check passed with "11 managed files verified".
 
+### 4. Findings
+
 - REV-012: RESOLVED — Lines 11, 16 and 23 of `docs/getting-started/comparison.md` no longer use "spec" for the document, and each new label is true of all five tools under the marks that the row keeps. This was the last of the five places.
 
 - REV-016: RESOLVED — The block now removes only links and creates a link only where nothing exists. A real directory under `.claude/skills/` stays untouched and nothing is nested in it, and the page says so.
 
 - REV-020: RESOLVED — `docs/project/documentation.md:29` now says what a record keeps, in the words of rule 7, and no other sentence calls a record frozen.
 
-### REV-021: The link block links a directory that holds no skill [SUGGESTION]
+#### REV-021: The link block links a directory that holds no skill [SUGGESTION]
 
 The loop of the block at `docs/workflow/harness.md:40` takes every path that matches `.agents/skills/faber-*`. Two layouts show it. `docs/guides/upgrades.md:78` says that a team file in the directory of a retired skill stays, and the directory with it. With a `NOTES.md` in `.agents/skills/faber-specify/`, the update removed `SKILL.md`, and the block then created `.claude/skills/faber-specify` again, for nine links where the page promises "the current ones". In a project with no Faber skill the pattern matches nothing, and the block creates a dangling link named `faber-*`. The loop line is as old as the block, and I had not tried either layout in my earlier passes. I expect no harm to an agent from either, but did not verify that. One line at the top of the loop closes both, `[ -f "$skill/SKILL.md" ] || continue`. I ran the nine layouts with it, and only these two results changed, to eight links and to none.
 
 Nothing has to change before integration. REV-021 is optional: take the line, or leave the block as it is.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-021`.
+
+## EVAL-007
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: working diff G on d96b230
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 8 pass. Findings · 1 resolved · 0 open.
+
+### 2. Verification by Axis
 
 Nothing is open. REV-021 is closed with the line that I had suggested, all eight criteria pass, and no finding of any severity is left open in this record.
 
@@ -415,6 +515,8 @@ This is my seventh pass. I compared a hash of every file of the checkout with th
 **What I ran.** In the copy, `make ci-fast` passed with 0 lint issues and 91.1% coverage. It includes `make docs-check`, where `TestDocsSidebar`, `TestDocsReferences` and `TestDocumentedWorkflow` each passed through the non-empty runner. `TestSkillsCanonicalSync`, `TestHarnessPortableText`, `TestDocsAssetsSync` and the eleven tests that the criteria below name passed the same way, and `make test-upgrade` passed. The builds stamped `0.2.0` and `v0.2.0`, rebuilt from the copy, are byte-identical to those of the sixth pass, so nothing that the binary embeds changed. I replayed one scenario per criterion with them, and the link step ran the block of the page. The output matches the sixth pass line by line, apart from the hashes of the trees. `./bin/faber check` on this repository reports 6 passed and 11 managed files verified.
 
 **Not verified here.** `make vuln` needs the network. I started no server, so the three browser checks of M04.CLOSE01 are the implementer's, who reports running them and `make ci-full` on this tree. I ran the block under `bash` with GNU find only. zsh, the default shell of macOS, and the find of macOS or BSD are not on this machine. I expect the block to work there, since it uses nothing that those lack, but I did not run it. This approval is for the working tree as it stands. I did not review the three planned commits one by one, and the tree of the last one should equal this tree. Remote CI, the release as 0.2.0 from a commit marked as breaking, and the installation of the published binary are later phases. The plan keeps M04.CLOSE01 and the two boxes of section 6 open until those runs are recorded.
+
+### 3. AC Traceability
 
 - AC-01: PASS — `faber spec new expire-stale-reservations` exited 1 and named `2026-12/13-expire-stale-reservations`, with no date and with `--date 2026-12-13`, and the hash of the tree did not change. `--date 2026-12-14` started a second spec. `TestSpecIsCreatedOnce` and `TestSpecFlow` passed through the non-empty runner.
 
@@ -432,6 +534,12 @@ This is my seventh pass. I compared a hash of every file of the checkout with th
 
 - AC-08: PASS — In a repository adopted with the published 0.1.0 binary, holding the three records of `2026-12/12-consistent-artifact-commands` as they are in `d96b230`, the check of the 0.2.0 build passed before the update. The update printed `Removed .agents/skills/faber-specify/SKILL.md` and "Applied 12 changes.", and left one dangling link. The block of the page, with its new line, left 8 links and none dangling. The rename and the marker returned the requirements, the plan and the review to `recognized`, and the check passed with "11 managed files verified".
 
+### 4. Findings
+
 - REV-021: RESOLVED — The loop now skips a path that holds no `SKILL.md`. A retired skill directory that a team file keeps is no longer linked, a project with no Faber skill gets no link, and the other seven layouts give the same result as before.
 
 Nothing has to change, and nothing is open.
+
+### 5. Recommended Next Steps
+
+No open findings remain at this evaluation.

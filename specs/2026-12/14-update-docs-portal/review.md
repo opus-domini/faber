@@ -1,13 +1,31 @@
-<!-- faber:review v1 -->
+<!-- faber:review v2 -->
 # Independent review — update docs portal
 
-> Draft · en · `specs/2026-12/14-update-docs-portal/review.md`
+> Record · en · `specs/2026-12/14-update-docs-portal/review.md`
 > Requirements: `specs/2026-12/14-update-docs-portal/requirements.md`
+
+<!-- faber:index -->
+**Last complete** · [EVAL-007](#eval-007) · **Pending** · —
+
+| Evaluation | Date | Phase | Revision | Verdict | Open |
+| --- | --- | --- | --- | --- | ---: |
+| [EVAL-007](#eval-007) | 2026-12-14 | local | 7e9109b on feat/update-docs-por… | APPROVED | 0 |
+| [EVAL-006](#eval-006) | 2026-12-14 | local | cecf64e on feat/update-docs-por… | APPROVED | 1 |
+| [EVAL-005](#eval-005) | 2026-12-14 | local | 48f69b1 on feat/update-docs-por… | APPROVED | 2 |
+| [EVAL-004](#eval-004) | 2026-12-14 | local | ee62645 on feat/update-docs-por… | APPROVED | 2 |
+| [EVAL-003](#eval-003) | 2026-12-14 | local | cf99032 on feat/update-docs-por… | APPROVED | 1 |
+| [EVAL-002](#eval-002) | 2026-12-14 | local | 0a0daab on feat/update-docs-por… | APPROVED | 3 |
+| [EVAL-001](#eval-001) | Unrecorded | local | &#96;aef78ed&#96; on &#96;feat/update-docs-… | CHANGES_REQUESTED | 8 |
+<!-- /faber:index -->
+
+## EVAL-001
+
+> Date: Unrecorded
 > Phase: local
 > Revision: `aef78ed` on `feat/update-docs-portal`, five commits over `main` (`55974b5`), read as `git diff main...HEAD`
 > Verdict: CHANGES_REQUESTED
 
-## 1. Executive Summary
+### 1. Executive Summary
 
 One major finding is open, six minor ones and one suggestion. The product behaves as the sixteen criteria ask: every criterion passed when I reran it. Short of a manifest edited by hand (REV-004), no input I tried made `faber update`, `faber docs init` or `faber docs eject` write, replace or delete a file of the team, or follow a link out of the repository.
 
@@ -19,7 +37,7 @@ I audited the committed diff of the five commits, 57 files with 2852 lines added
 
 This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
-## 2. Verification by Axis
+### 2. Verification by Axis
 
 - **What I ran.** `make ci-fast` exited 0: 0 lint issues, 91.1% coverage, the three documentation tests and `self-check` with 19 managed files verified. `make test-upgrade` exited 0. `make vuln` exited 0 with no vulnerability. `FuzzParse` ran 20 s and passed. `git diff --check main...HEAD` was clean. `scripts/test-portal.sh` exited 0 in five runs of five, and `scripts/test-mermaid.sh`, `scripts/test-adr.sh` and `scripts/test-comparison.sh` exited 0 against this repository's `docs/` served on `127.0.0.1:3131`. I ran the four browser scripts from copies whose only change is the prefix of the `agent-browser` session name. `make ci-full` is the three targets above, which I ran one by one.
 
@@ -42,7 +60,7 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - **Documentation and operability.** I followed `docs/guides/upgrades.md` literally in a repository whose portal the published 0.2.0 created, with a changed title. Every step worked and every output shown is what the commands printed (AC-09). The reports of `docs init`, of its refusal, of the portal conflict and of `docs eject` in the guides match the binary, and `TestDocumentedWorkflow` holds them there. The help of `faber docs`, `docs init`, `docs eject` and `update` is accurate. What I found is in REV-006 and REV-007.
 
-## 3. AC Traceability
+### 3. AC Traceability
 
 - AC-01: PASS — `TestDocsInitRecordsThePortal` passed in `make ci-fast`: every shipped portal file is recorded with the digest of the bytes on disk, no file of the team is, and `faber check` counts `11 + 8` managed files. In a new repository the 0.3.0 build printed `Created 14 documentation files`, `Recorded 8 portal files in .faber.json`, and `faber check` then verified 19. With the audit told to ignore the portal the test failed.
 
@@ -76,9 +94,9 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - AC-16: PASS — `make docs-check` passed inside `make ci-fast`. The managed-file table lists the eight portal files, and removing one row failed `TestDocsReferences`. The output shown for `docs init`, its refusal, the portal conflict and `docs eject` is what I saw the commands print.
 
-## 4. Findings
+### 4. Findings
 
-### REV-001: The browser check passes without the loader's wait in two runs of four [MAJOR]
+#### REV-001: The browser check passes without the loader's wait in two runs of four [MAJOR]
 
 The wait is at `internal/templates/assets/base/docs/assets/faber/portal.js:207-216`: the first plugin releases a page when every queued script has loaded or failed. The plan calls it the answer to a defect its prototype showed on every load, and M01.VAL01 names its proof: "Remove the wait from the loader and confirm the language check fails." The evidence line records that the script then fails.
 
@@ -90,7 +108,7 @@ Impact: a later edit that breaks the wait can pass `make test-portal`, and from 
 
 Proof of a fix: one language file of the test arrives after a fixed delay, for example from a small local server that waits a second before it answers. With the wait removed the script then fails in every run of ten, and with the wait it passes in every run.
 
-### REV-002: `faber docs eject` rewrites the manifest without the version rule [MINOR]
+#### REV-002: `faber docs eject` rewrites the manifest without the version rule [MINOR]
 
 `EjectPortal` at `internal/updater/portal.go:128-157` never calls `manifest.CheckTransition`. `faber update` applies that rule at `internal/updater/run.go:123`, and `docs init` applies it before it records, at `internal/updater/portal.go:78-83`.
 
@@ -100,7 +118,7 @@ Impact: small today, because ejecting removes entries and reads no shipped conte
 
 Proof of a fix: a test in which an older release and a development build run `docs eject` on a newer manifest, exit 1 with the hint of `update`, and leave `.faber.json` as it was.
 
-### REV-003: `docs init` finds a read-only starter directory after it has recorded the portal [MINOR]
+#### REV-003: `docs init` finds a read-only starter directory after it has recorded the portal [MINOR]
 
 NFR-05 says every check runs before the first write. `checkParents` (`internal/updater/run.go:274-300`) covers the portal files and the manifest. The starter files have no such check: `portal.Init` creates them one by one at `internal/portal/portal.go:69-76`, after `initSite` has recorded the portal (`internal/cli/operations.go:320-330`).
 
@@ -110,7 +128,7 @@ Impact: low. The report is honest and a second run finishes the job once the dir
 
 Proof of a fix: a test with a read-only directory where a starter file belongs. `docs init` exits 1, creates no file and leaves `.faber.json` as it was.
 
-### REV-004: NFR-02 asks for a fixed list and the manifest accepts a directory [MINOR]
+#### REV-004: NFR-02 asks for a fixed list and the manifest accepts a directory [MINOR]
 
 `requirements.md:66` reads "The manifest accepts a fixed list of portal paths, the ones the binary ships", and the first risk at line 105 leans on it. `PortalFile` (`internal/manifest/manifest.go:192-195`) accepts any file directly inside `docs/assets/faber/`, and `TestManagedNamespace` pins `docs/assets/faber/retired-plugin.js` as accepted. `plan.md:23` gives the reasons: `internal/manifest` may not import `internal/templates`, and a list would forget the files a release retires.
 
@@ -120,7 +138,7 @@ The record is the weaker part. The requirement and its risk still state the fixe
 
 Proof of a fix: a dated note at NFR-02 that names the directory rule and where it was decided, and one row in section 3 of ADR 0009.
 
-### REV-005: Refusals and failure paths of `docs init` that no Go test holds [MINOR]
+#### REV-005: Refusals and failure paths of `docs init` that no Go test holds [MINOR]
 
 Seven single mutations of `internal/updater/portal.go` and `internal/cli/cli.go` passed `go test` for the updater, the CLI, the portal, the audit, the manifest and the contract packages.
 
@@ -139,7 +157,7 @@ Impact: these are the lines behind "every check before the first write" and "a f
 
 Proof of a fix: tests in `internal/updater` or `internal/cli` that fail under each of these mutations.
 
-### REV-006: Nothing tells a team that `docs/assets/faber/` is a reserved name [MINOR]
+#### REV-006: Nothing tells a team that `docs/assets/faber/` is a reserved name [MINOR]
 
 `plan.md:23` says: "The directory name is reserved, and the documentation says so beside the rule for image topics." That rule sends durable images to `docs/assets/<topic>/`. It is stated in `docs/project/workspace.md:27`, in `docs/reference/checks.md:25`, in `specs/README.md` and in the `faber-docs` skill, and none of them excludes `faber` as a topic. The pages about the portal say that the files in the directory are Faber's, and never that a team should not add its own there.
 
@@ -147,7 +165,7 @@ Impact: a team that documents its use of Faber, this repository included, follow
 
 Proof of a fix: one sentence where the topic rule is taught, and one in "Know which part is yours", that keep a team's files out of `docs/assets/faber/`.
 
-### REV-007: Four statements say more than the code does [MINOR]
+#### REV-007: Four statements say more than the code does [MINOR]
 
 - `AGENTS.md:23` and `plan.md:37` say `internal/updater` "owns every write of the manifest". `faber config set` writes it through `manifest.SetLanguages` (`internal/cli/config.go:61`, `internal/manifest/manifest.go:274`). What the updater owns is every write of `managed_files`.
 - `docs/reference/cli.md:239` says `docs init` "stops before any write in three cases". A sidebar with a broken link is a fourth: `fix the documentation links before adding the portal`, exit 1, nothing written. The sentence reads as a complete list.
@@ -158,13 +176,13 @@ Impact: none on behavior. A reader who checks the first two against the code fin
 
 Proof of a fix: the four texts changed, and `make docs-check` still passing.
 
-### REV-008: Three weak spots of the loader and the theme [SUGGESTION]
+#### REV-008: Three weak spots of the loader and the theme [SUGGESTION]
 
 - A setting of the wrong type blanks the site. With `portal: { plugins: 'assets/js/team.js' }`, a string where a list belongs, `portal.js:186` throws before Docsify is queued, and the page shows the skip link and nothing else. The console names the line. Accepting one entry as a list of one, or skipping what is not a list with a console warning, would keep the site up.
 - When Docsify itself fails to load, the `error` event settles the queue and the page stays empty with no text. The earlier page behaved the same way, so this is not a regression, but the loader is now the place where a sentence could be shown.
 - The fonts moved from the team's page into the managed theme as an `@import` (`theme.css:2`), and the two `preconnect` hints are gone. A team that may not call Google Fonts could once delete one line of its page. Now that line is in a file whose edit is a conflict, and the way out is to eject the whole portal. The request also starts one round trip later than before. Section 1 of the requirements does not list the fonts among the choices of a team, so this is a decision to confirm and not a defect.
 
-## 5. Recommended Next Steps
+### 5. Recommended Next Steps
 
 1. Make the wait provable (REV-001): give `scripts/test-portal.sh` one language file with a fixed delay, remove the wait once more and record the count of failing runs in the evidence of M05.CLOSE01.
 2. Apply the version rule to `docs eject` and to `docs init` on a recorded portal (REV-002), and move the check of the starter files' parents ahead of the first write (REV-003). Each comes with the test named in its finding, and the same round can close the gaps of REV-005.
@@ -172,11 +190,18 @@ Proof of a fix: the four texts changed, and `make docs-check` still passing.
 4. Decide on REV-008. None of its three items blocks a merge.
 5. Ask for a re-evaluation of the new revision. Section 6 of the plan stays open until then, and its last item, the published site, belongs to the phase after the merge.
 
-## Re-evaluation (2026-12-14)
+## EVAL-002
 
+> Date: 2026-12-14
 > Phase: local
 > Revision: 0a0daab on feat/update-docs-portal, three fix commits over aef78ed, read as git diff aef78ed..0a0daab
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 16 pass. Findings · 7 resolved · 3 open.
+
+### 2. Verification by Axis
 
 No blocker and no major finding is open. Seven of the eight findings are closed, the major one among them, and I judged each by the proof its own text had named. One minor finding and two suggestions are open. One row of the proof table names a test that cannot prove its claim (REV-009). A development build cannot preview the two portal commands (REV-010). The fonts of REV-008 wait for the owner's answer. All sixteen criteria passed when I reran them on this revision.
 
@@ -189,6 +214,8 @@ No tracked file of the checkout changed in this round, not even for the length o
 I looked for what the fixes could have broken and found no defect. `docs init` and its dry run refused seventeen setups with the tree unchanged: read-only directories, links, a file where a directory belongs, a directory where a file belongs and a sidebar link that leads nowhere. A build stamped 0.4.0 ejected a 0.3.0 portal, and the same build was sent to `faber update` by `docs init`, with and without a recorded portal. Of nine shapes of the team's settings, the loader rendered the page for eight, and REV-008 names the ninth. The upgrade guide, followed literally from the published 0.2.0, printed what it shows.
 
 This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
+
+### 3. AC Traceability
 
 - AC-01: PASS — `TestDocsInitRecordsThePortal` passed in `make ci-fast`, and failed with `TestCheckHoldsThePortalToItsBaseline` and `TestPortalRecovery` when the audit ignored the portal. After the handover of AC-09 the 0.3.0 build printed `Recorded 8 portal files in .faber.json`, and `faber check` verified 19 managed files.
 
@@ -222,6 +249,8 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - AC-16: PASS — `make docs-check` passed inside `make ci-fast`, with the five new rows of the proof table resolved to tests that exist. In a copy, removing the row of `search.js` from the managed-file table failed `TestDocsReferences`. The refusal of `docs init`, the portal conflict and the report of `docs eject` printed what the guides show.
 
+### 4. Findings
+
 - REV-001: RESOLVED — With the wait removed, `scripts/test-portal.sh` exited 1 in ten runs of ten, each on `page rendered before the late language: true`. The committed loader passed five of five. The late language now comes from a local server that answers after 1.5 s and forbids caching (`scripts/test-portal.sh:74-113`), so the race no longer depends on a CDN.
 
 - REV-002: RESOLVED — On a manifest written by a 0.4.0 build, the 0.3.0 build ran `docs eject`, `docs eject --dry-run` and `docs init` with `docs/index.html` deleted. Each exited 1 with `refusing faber downgrade from 0.4.0 to 0.3.0` and the hint of `faber update`, and `git status` showed no write. A development build was refused with its own message and the same hint. A newer binary may eject, as `docs/reference/cli.md:237` now says. `TestPortalCommandsFollowTheVersionRule` fails when either command loses the rule. The last sentence of the finding, about dry runs, continues as REV-010.
@@ -238,7 +267,7 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - REV-008: PARTIAL — Items 1 and 2 are fixed. `portal.plugins` and `portal.languages` given as one string or one object, and `plugins` given as one function, each rendered the page, ran the plugin and highlighted the language. With Docsify blocked the page showed the new sentence in English, and the script checks it in Portuguese. With only a Prism language blocked no message appeared. A `null` inside a list still throws at `portal.js:185` and blanks the site, which the fix does not claim. Item 3, the fonts in the managed theme, is unchanged on purpose. It goes to the owner as a question and stays open here as a decision, not as a defect.
 
-### REV-009: One row of the proof table names a test that cannot prove its claim [MINOR]
+#### REV-009: One row of the proof table names a test that cannot prove its claim [MINOR]
 
 `docs/internals/architecture.md:125` reads "The portal commands follow the version rule of an update, and a newer binary may still eject" and names `TestPortalCommandsFollowTheVersionRule`. The table opens with "Every claim this documentation makes about the mechanics has a test that would fail if it stopped being true."
 
@@ -250,7 +279,7 @@ Impact: none on behavior. The claim is proven, by the script and not by the test
 
 Proof of a fix: the row names `make test-upgrade` for the cases a development build cannot reach, or "Reproduce an upgrade" lists them, and the row states the rule of each command.
 
-### REV-010: A development build cannot preview the two portal commands [SUGGESTION]
+#### REV-010: A development build cannot preview the two portal commands [SUGGESTION]
 
 From a development build on a harness that a release installed, `faber update --dry-run` shows its plan and ends with `Preview only. Install faber 0.4.0 or newer to apply` (`internal/updater/run.go:121-126`). `docs/guides/upgrades.md:161` documents that. `faber docs init --dry-run` and `faber docs eject --dry-run` exit 1 with `a dev build cannot write to a harness installed by a release`, for a run that would write nothing. `TestPortalCommandsRefuseAnotherRelease` (`internal/cli/operations_test.go:627`) now holds that refusal in place. `docs/reference/cli.md:245` says a development build is refused "as `faber update` refuses them", which is true of the write and not of the dry run.
 
@@ -258,11 +287,22 @@ Impact: only someone who runs a build of this repository against an adopted proj
 
 To close this evaluation, change the row of REV-009, decide REV-010 and take the fonts of REV-008 to the owner. None of the three holds the merge. When M05.CLOSE01 is recorded, its evidence should carry the new count for the wait, ten failing runs of ten: the line of M01.VAL01 still reports the single run of the first round. Section 6 of the plan keeps its last item, the published site, for the phase after the merge.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-008`, `REV-009`, `REV-010`.
+
+## EVAL-003
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: cf99032 on feat/update-docs-portal, one fix commit over 0a0daab, read as git diff 0a0daab..cf99032
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 16 pass. Findings · 2 resolved · 1 open.
+
+### 2. Verification by Axis
 
 No blocker, no major and no minor finding is open. REV-009 and REV-010 are closed. One item of REV-008, a suggestion, stays open: the fonts in the managed theme, which wait for the owner's answer. This was a narrow pass over one commit, `git diff 0a0daab..cf99032`, 14 files with 150 lines added and 55 removed. I found no regression in it.
 
@@ -275,6 +315,8 @@ The method is the one of the last round. `make ci-full` is three targets that I 
 Three things were left as they are on purpose. I record two as limits and not as findings. No test covers the line of `initSite` that hands the list of a stopped run to the report (`internal/cli/operations.go:328`). Both ends of that line are tested, and a seam opened for one line would cost more than it proves. The `faber-docs` skill and `specs/README.md` still give the image rule without the reserved name, while the two pages a person reads say it. The third is the fonts, under REV-008.
 
 This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
+
+### 3. AC Traceability
 
 - AC-01: PASS — `RecordPortal` now calls `recordPortal` with the binary's release, and nothing else on this path changed. `TestDocsInitRecordsThePortal` passed in `make ci-fast`. After the handover of AC-09 the 0.3.0 build printed `Recorded 8 portal files in .faber.json`, and `faber check` verified 19 managed files.
 
@@ -308,6 +350,8 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - AC-16: PASS — `make docs-check` passed inside `make ci-fast`. The two rows of `docs/reference/cli.md` that changed say what stamped builds did, as the line of REV-010 reports, and each claim of "Reproduce an upgrade" has its lines in `scripts/test-upgrade.sh`.
 
+### 4. Findings
+
 - REV-008: PARTIAL — The empty entry is fixed. A `null`, an `undefined`, an empty string or a `false` in `portal.plugins`, `portal.languages` or `plugins` is skipped. In four settings with such entries the page rendered and the team's plugin ran, and the team's language was highlighted in the three that name one. The script carries a `null` and fails without the skip. Item 3, the fonts in the managed theme, stays open as a decision for the owner and not as a defect.
 
 - REV-009: RESOLVED — Both swaps now fail `TestPortalCommandsFollowTheVersionRule`. The test runs each command as an older, an equal, a newer and a development binary over a harness of 0.3.0, with and without a recorded portal, in a dry run and in a write. The row at `docs/internals/architecture.md:125` states the rule of each command. "Reproduce an upgrade" on that page says what `make test-upgrade` does today: three releases, a development build, a recorded portal and the portal commands as an older and as a newer binary.
@@ -316,11 +360,22 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 Nothing in this evaluation asks for a change. The fonts of REV-008 go to the owner. When M05.CLOSE01 is recorded, its evidence should carry the count for the wait on this revision, ten failing runs of ten.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-008`.
+
+## EVAL-004
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: ee62645 on feat/update-docs-portal, one commit over cc2d454, read as git diff cc2d454..ee62645
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 16 pass. Findings · 1 resolved · 2 open.
+
+### 2. Verification by Axis
 
 No blocker and no major finding is open. REV-008 is closed: the owner chose a switch, and the switch does what the commit says. Two minor findings are new, REV-011 and REV-012. One is a missing proof and the other a stale line of the plan. Neither is a defect of the product and neither holds the merge. This was a narrow pass over one commit, `git diff cc2d454..ee62645`, 10 files with 103 lines added and 16 removed. No Go file changed. `cc2d454` closed the plan and added this record, and touched no product file.
 
@@ -358,6 +413,8 @@ The method is the one of the earlier rounds. The browser scripts ran from copies
 
 This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
+### 3. AC Traceability
+
 - AC-01: PASS — Outside this narrow pass: no Go file changed. `TestDocsInitRecordsThePortal` passed in `make ci-fast`. A build of this revision stamped 0.3.0 created the portal of the hand probes, and its loader is the committed one byte for byte.
 
 - AC-02: PASS — Outside this narrow pass, with the same code. `TestUpdateKeepsARecordedPortalCurrent` passed and `make test-upgrade` exited 0.
@@ -390,9 +447,11 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - AC-16: PASS — `make docs-check` passed inside `make ci-fast`, with the new link from the list of network requests to the section of the table. The texts say what the loader does, as the paragraph on them reports.
 
+### 4. Findings
+
 - REV-008: RESOLVED — Item 3 was the last one open. The owner chose a switch, and `ee62645` moves the request from the managed theme to the loader. A team turns it off with `portal.fonts: false` in its own page and keeps a portal that Faber updates. With the switch off I found no link, no declared face and no request to a Google host. Of the two early connections that the first evaluation found gone, one is back, to the host of the font files. The other host receives the request itself as soon as the loader runs, so a hint for it would gain nothing. The request starts 13 to 14 ms into the load, where the `@import` started it at 9 to 15 ms. The limit of the wait works and has no proof yet, which is REV-011.
 
-### REV-011: Nothing proves the limit of the wait for the fonts [MINOR]
+#### REV-011: Nothing proves the limit of the wait for the fonts [MINOR]
 
 The loader ends its wait for the fonts in three ways: the style sheet loads, the request fails, or three seconds pass. `scripts/test-portal.sh` proves that the wait exists and proves none of the three ways out. Each of three changes passed the script twice: the timer removed, the `error` listener removed and the `load` listener removed. By hand each one shows. Without the timer, a host that never answers left the page with no script and no text 12 s into the load. Without the `error` listener, a refused request held the site for 3017 ms where the shipped loader took 18 ms. Without the `load` listener, the page waited 3013 ms although the fonts had answered at 289 ms, and the only sign in the script is a run of 12 to 13 s where it takes 7 to 8.
 
@@ -400,7 +459,7 @@ The timer is the part that matters. It is the one thing between a silent host an
 
 A proof needs no silent host and no network. A script in the test page that stops the `load` and `error` events of the fonts link in the capture phase leaves the loader without an answer. With it the shipped loader added its first script at 3013 to 3014 ms in three loads, and the loader without the timer had added none after 8 s. `agent-browser network route` gives the two quick ways out. With `--abort` the first script came at 18 ms. With `--body` it came at 17 to 18 ms, and a loader without the two listeners took 3019 ms. A bound of one second on the quick cases and a window of three to four seconds on the silent one would fail the three changes.
 
-### REV-012: The plan's final validation names the revision before this commit [MINOR]
+#### REV-012: The plan's final validation names the revision before this commit [MINOR]
 
 The plan is closed over `cf99032`. `plan.md:128` records M05.CLOSE01 on that revision and `plan.md:130` records the final validation on it, and the two items of section 6 at `plan.md:112` and `plan.md:113` are checked on that evidence. `ee62645` came later and changes the loader and the theme, two files every portal receives. The repository's rule is that a checked item is evidence from after the latest edit (`AGENTS.md:75`), and no line of the plan names a check that ran on `ee62645`.
 
@@ -408,11 +467,22 @@ The checks exist. This section reports them, and the commit message names `make 
 
 Nothing here holds the merge. REV-012 is one line of the plan and is best recorded before the push, since the pull request shows the plan. REV-011 is a proof to add to `scripts/test-portal.sh`, in the pull request or after it.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-011`, `REV-012`.
+
+## EVAL-005
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: 48f69b1 on feat/update-docs-portal, two commits over ee62645, read as git diff ee62645..48f69b1 with the uncommitted evidence line of plan.md
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 16 pass. Findings · 2 resolved · 2 open.
+
+### 2. Verification by Axis
 
 No blocker and no major finding is open. REV-011 and REV-012 are closed. Two findings are new: REV-013, minor, and REV-014, a suggestion. Neither comes from a defect that these two commits add, and neither holds the push or the merge. The scope was `git diff ee62645..48f69b1`, 9 files with 134 lines added and 34 removed, and the uncommitted change of `plan.md`, one evidence line.
 
@@ -489,6 +559,8 @@ The method is the one of the earlier rounds. The browser scripts ran from copies
 
 This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
+### 3. AC Traceability
+
 - AC-01: PASS — `TestDocsInitRecordsThePortal` passed in `make ci-fast`. In the walk of AC-09 the 0.3.0 build printed `Recorded 8 portal files in .faber.json`.
 
 - AC-02: PASS — Outside this narrow pass, with the same code. `TestUpdateKeepsARecordedPortalCurrent` passed and `make test-upgrade` exited 0.
@@ -521,11 +593,13 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - AC-16: PASS — `make docs-check` passed inside `make ci-fast`, with the new row of the proof table and the test it names. The new sentence of `docs/project/documentation.md` says what the theme does: the tints follow `--accent`, and `--accent-hover` is a color of its own at `theme.css:21`. How much the test behind the new row proves is REV-013.
 
+### 4. Findings
+
 - REV-011: RESOLVED — The three changes that passed the script in the last round now fail it in every run: no timer, no `error` listener and no `load` listener, three runs of three each. A limit of six seconds and one of one second fail as well. The script proves the three ways out as the finding proposed: a refused request at the start, the loaded style sheet in the customized page, and a page that stops the answer before it reaches the loader. Its three limits held in 26 runs of the loader as shipped, 8 of them with every core busy.
 
 - REV-012: RESOLVED — The last line of `plan.md` records the final validation on `48f69b1` and says that the two checked items of section 6 now rest on it. Eight of its ten statements match what I ran, and the two I could not verify are named in the table above. The line is in the working tree, with sha256 `69bd63f4…` for the file, and is to be committed with this record.
 
-### REV-013: The test of the tints sees one spelling of a literal color [MINOR]
+#### REV-013: The test of the tints sees one spelling of a literal color [MINOR]
 
 `TestThemeMixesItsTintsFromTheAccent` builds one string from the accent, `rgba(56, 189, 248,`, and fails when a line of the theme holds it (`internal/templates/portal_test.go:39-41`). That is the spelling the theme used, and the nine values written back that way each fail the test. A tint written another way passes it. Six did: the table row as `#38bdf80d`, as `rgb(56 189 248 / 5%)` and as `color-mix(in srgb, #38bdf8 5%, transparent)`, the note as `#38bdf80f`, and the selection as `rgba(56,189,248,0.28)` and as `#38BDF847`.
 
@@ -533,7 +607,7 @@ The browser script covers three of the nine values in any spelling: the note and
 
 The row at `docs/internals/architecture.md:130` gives this test as the proof that one variable moves every tint of the accent, in a table that promises a test that would fail if the claim stopped being true (`docs/internals/architecture.md:87`). The test proves less than the row says. Either the test looks for the channels of the accent in any spelling and allows the lines that own them, which are `--accent`, the three `--status-proposed` values and the syntax color at `theme.css:1111`, or the row says what the test proves.
 
-### REV-014: Two other colors of a team still meet the shipped ones [SUGGESTION]
+#### REV-014: Two other colors of a team still meet the shipped ones [SUGGESTION]
 
 Neither is a regression, and the commit claims neither: its subject is the tints of the accent in the theme.
 
@@ -544,11 +618,22 @@ The washes of the three dark surfaces are literal as well, 14 of them. That matt
 
 Nothing here holds the push or the merge. REV-013 is a test to widen or a row to narrow, and REV-014 is for a later change.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-013`, `REV-014`.
+
+## EVAL-006
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: cecf64e on feat/update-docs-portal, one commit over 48f69b1, read as git diff 48f69b1..cecf64e with the uncommitted last line of plan.md
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 16 pass. Findings · 2 resolved · 1 open.
+
+### 2. Verification by Axis
 
 No blocker, no major and no minor finding is open. REV-013 and REV-014 are closed. One suggestion is new, REV-015, and it does not hold the merge. This was a narrow pass over one commit, `git diff 48f69b1..cecf64e`, 7 files with 64 lines added and 36 removed, and over the new last line of `plan.md`. One figure of my last section had the wrong unit, and I correct it below.
 
@@ -608,6 +693,8 @@ The method is the one of the earlier rounds. Every mutation ran in a copy of the
 
 This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
 
+### 3. AC Traceability
+
 - AC-01: PASS — Outside this narrow pass: the commit changes no Go file but a test. `TestDocsInitRecordsThePortal` passed in `make ci-fast`. A build of this revision stamped 0.3.0 created the scratch portal of this round, and its theme is the committed one byte for byte.
 
 - AC-02: PASS — Outside this narrow pass, with the same code. `TestUpdateKeepsARecordedPortalCurrent` passed and `make test-upgrade` exited 0.
@@ -640,21 +727,34 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - AC-16: PASS — `make docs-check` passed inside `make ci-fast`, with the new name of the test in the proof table. The row says what the test looks for, and the sentence added to `docs/project/documentation.md` says what a team's variables reach and what they do not.
 
+### 4. Findings
+
 - REV-013: RESOLVED — The six spellings of the finding now fail the test, and nine more with them. The test reads the color that `--accent` and `--warn-accent` declare and refuses it as hex digits in either case, with or without an alpha, and as the channels of `rgb()` or `rgba()` with commas or spaces. The row of the proof table names those two forms and no longer promises more than the test proves, except for the case of REV-015.
 
 - REV-014: RESOLVED — The first item is fixed: the important note, the highlighter and the warning card are mixed from `--warn-accent`, follow a team's color and draw as before with the shipped one. The second item stays by decision, and the documentation now tells a team that the variables do not reach a diagram. A way to change that palette is left for a later spec.
 
-### REV-015: A variable declared inside a rule carries a literal past the test [SUGGESTION]
+#### REV-015: A variable declared inside a rule carries a literal past the test [SUGGESTION]
 
 The test allows every line that starts with `--`, in any rule (`internal/templates/portal_test.go:55`). The lines it means to allow are the two palettes, at the top of the theme and in the block for print, and both are in a rule named `:root`. With `--row: #38bdf80d;` and `background: var(--row);` in the rule of the table row, the test passed, while the row of the proof table says that no rule writes the accent in hex digits. The theme declares no variable inside another rule today, so nothing is wrong in the product. Allowing those lines only inside `:root` would close it: the loop already keeps the selector of the rule it is in.
 
 Nothing here holds the merge. REV-015 is one condition in a test and can wait for a later change. The pixel figure in the plan is worth a look: three lines carry it, and two of them are not committed yet.
 
-## Re-evaluation (2026-12-14)
+### 5. Recommended Next Steps
 
+Open at this revision · `REV-015`.
+
+## EVAL-007
+
+> Date: 2026-12-14
 > Phase: local
 > Revision: 7e9109b on feat/update-docs-portal, one commit over cecf64e, read as git diff cecf64e..7e9109b with the uncommitted last line of plan.md
 > Verdict: APPROVED
+
+### 1. Executive Summary
+
+Criteria · 16 pass. Findings · 1 resolved · 0 open.
+
+### 2. Verification by Axis
 
 No finding is open. REV-015 is closed and this pass found nothing new. It was the closing pass, over one commit, `git diff cecf64e..7e9109b`, one file with 4 lines added and 3 removed, and over the new last line of `plan.md`.
 
@@ -682,6 +782,8 @@ I captured this revision, not `cecf64e`. The two have the same `docs/`. The line
 `bin/faber plan check` exited 0 on the file with that line, and `git diff --check` is clean for the commit and for `plan.md`. Every mutation ran in a copy of the committed tree under a `mktemp -d` directory. No tracked file of the checkout changed besides this record.
 
 This verdict covers local verification. Remote CI, the pull request, the release and the published site are later phases and are not approved here.
+
+### 3. AC Traceability
 
 - AC-01: PASS — Outside this closing pass: the commit changes one test. `TestDocsInitRecordsThePortal` passed in `make ci-fast`.
 
@@ -715,6 +817,12 @@ This verdict covers local verification. Remote CI, the pull request, the release
 
 - AC-16: PASS — `make docs-check` passed inside `make ci-fast`. The row of the proof table that names the test now holds for a variable declared inside a rule as well.
 
+### 4. Findings
+
 - REV-015: RESOLVED — A line that starts with `--` may carry a literal of the palette only inside a rule named `:root` (`internal/templates/portal_test.go:55`). The case of the finding fails the test with the line and the variable it copies, in hex digits and as `rgb()` channels, for the accent and for the warning color.
 
 Nothing here holds the merge.
+
+### 5. Recommended Next Steps
+
+No open findings remain at this evaluation.

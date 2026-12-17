@@ -1,8 +1,9 @@
-<!-- faber:requirements v1 -->
+<!-- faber:requirements v2 -->
 # Requirements — latest stable versions
 
-> Draft · en · `specs/2026-12/14-latest-stable-versions/requirements.md`
+> Record · en · `specs/2026-12/14-latest-stable-versions/requirements.md`
 > Track: architectural
+> Decision: The owner approved the scope for planning on 2026-12-14.
 
 ## 1. Summary and Problem
 
@@ -112,29 +113,29 @@ Tools a contributor installs without a pinned version, such as the browser drive
 
 ## 7. Acceptance Criteria
 
-- AC-01: Given the branch of this spec, when the comparison runs, then it exits 0 and every entry reads current, held or floating. On 2026-12-14 that meant Docsify 5.1.0, Prism 1.30.0, Mermaid 12.4.1, golangci-lint v2.16.0, govulncheck v1.11.0, GoReleaser v2.20.6 and `release-please-action` v5.0.3; the comparison of the day decides the numbers.
-- AC-02: Given a scratch copy in which the Mermaid pin is one release back, when the comparison runs, then it exits non-zero and one row names the file, the written version and the latest one. A run that passes because the lookup of that entry failed is wrong.
-- AC-03: Given the comparison pointed at a source that refuses the connection, when it runs, then it exits non-zero and the row of that entry says that the source gave no answer. A row that reads current is wrong.
-- AC-04: Given the three sources as they were on 2026-12-14, when the comparison reads them, then it names Mermaid 12.4.1 and not 13.0.0-beta.6, Prism 1.30.0 and not 2.0.0-alpha.1, and Docsify 5.1.0 and neither 5.0.0-rc.4 nor the 4.9.4 of its `next` tag. Taking the highest number a source lists is wrong.
-- AC-05: Given an address of a CDN with a version added to a portal file and not to the inventory, when `make ci-fast` runs, then it fails and names the file and the address. Given the version of golangci-lint changed in the workflow alone, then it fails and names the places that disagree.
-- AC-06: Given an entry one release behind with a hold whose review date is in the future, when the comparison runs, then it exits 0 and the row shows the reason and the date. Given the same hold with the date reached, then it exits non-zero.
-- AC-07: Given the Mermaid pin set to 11.12.0 with a hold, when the comparison runs, then it exits non-zero and names the advisories that affect that version. A hold that silences an advisory is wrong.
-- AC-08: Given a repository on 0.3.1 with a recorded portal, an untouched starter page, a style sheet that sets `--accent` and one entry of `portal.languages` at Prism 1.29.0 with its hash, when `faber update` of the new binary runs, then it changes files in `docs/assets/faber/` and `.faber.json` alone, `faber check` passes and a second run reports nothing to update.
+- AC-01 (FR-08, FR-12): Given the branch of this spec, when the comparison runs, then it exits 0 and every entry reads current, held or floating. On 2026-12-14 that meant Docsify 5.1.0, Prism 1.30.0, Mermaid 12.4.1, golangci-lint v2.16.0, govulncheck v1.11.0, GoReleaser v2.20.6 and `release-please-action` v5.0.3; the comparison of the day decides the numbers.
+- AC-02 (FR-12): Given a scratch copy in which the Mermaid pin is one release back, when the comparison runs, then it exits non-zero and one row names the file, the written version and the latest one. A run that passes because the lookup of that entry failed is wrong.
+- AC-03 (FR-12, NFR-02): Given the comparison pointed at a source that refuses the connection, when it runs, then it exits non-zero and the row of that entry says that the source gave no answer. A row that reads current is wrong.
+- AC-04 (FR-13): Given the three sources as they were on 2026-12-14, when the comparison reads them, then it names Mermaid 12.4.1 and not 13.0.0-beta.6, Prism 1.30.0 and not 2.0.0-alpha.1, and Docsify 5.1.0 and neither 5.0.0-rc.4 nor the 4.9.4 of its `next` tag. Taking the highest number a source lists is wrong.
+- AC-05 (FR-09, FR-10, FR-11): Given an address of a CDN with a version added to a portal file and not to the inventory, when `make ci-fast` runs, then it fails and names the file and the address. Given the version of golangci-lint changed in the workflow alone, then it fails and names the places that disagree.
+- AC-06 (FR-16): Given an entry one release behind with a hold whose review date is in the future, when the comparison runs, then it exits 0 and the row shows the reason and the date. Given the same hold with the date reached, then it exits non-zero.
+- AC-07 (FR-16, FR-17): Given the Mermaid pin set to 11.12.0 with a hold, when the comparison runs, then it exits non-zero and names the advisories that affect that version. A hold that silences an advisory is wrong.
+- AC-08 (FR-02, NFR-06): Given a repository on 0.3.1 with a recorded portal, an untouched starter page, a style sheet that sets `--accent` and one entry of `portal.languages` at Prism 1.29.0 with its hash, when `faber update` of the new binary runs, then it changes files in `docs/assets/faber/` and `.faber.json` alone, `faber check` passes and a second run reports nothing to update.
   - Note of 2026-12-14, from review (REV-006): the same release changes one sentence of the `faber-docs` skill, so the update also rewrites `.agents/skills/faber-docs/SKILL.md`, a file Faber manages. "Alone" in this criterion and in FR-02 is about the team's files: under `docs/` only portal files change, and no file of the team changes.
-- AC-09: Given the repository of AC-08 served in a browser, when a reader uses it, then each action of FR-03 works, a code block in the team's language is highlighted, the accent is the team's, the console shows no error and the network shows no request for Docsify 4, Prism 1.29.0 from the portal's own list, or Mermaid 11.
-- AC-10: Given any page of the new portal, when it loads, then one element skips to the content and its label follows the language of the site. Two skip links, or one in English on a site in Portuguese, is wrong.
-- AC-11: Given every page of this repository with a diagram, when the new portal draws them, then a flowchart that names no layout is drawn by ELK, no label is cut or covers another, each diagram fits its content column at 100% and its nodes follow the reading order of its source. Given a flowchart whose frontmatter names `layout: dagre`, then dagre draws it. A portal that reports ELK in its configuration and still draws with dagre is wrong, and so is one that ignores the frontmatter.
-- AC-12: Given a browser in which the Mermaid module fails to load, when a page with a diagram opens, then the page shows the source of the diagram as text and every other action of FR-03 works.
-- AC-13: Given the edge cases of `TestDocsReferences`, when each is compiled by the Docsify the loader names, then the Go port gives the same target and the same heading ID. At least one case whose ID differs between Docsify 4.13.1 and the new one is in the table and expects the new result. Changing the version in `docsifyPins` without that run is wrong.
-- AC-14: Given the code under the latest golangci-lint, when `make lint` runs, then it reports 0 issues, and the diff of `.golangci.yml` adds no exclusion and disables no linter.
-- AC-15: Given the scheduled workflow started by hand on a branch where one entry is behind, when it runs twice, then one issue exists and lists that entry. When it runs after the entry is current, then the issue is closed.
-- AC-16: Given a release pull request while one entry is behind with no hold, when its checks run, then the release check fails and names the entry, and no tag exists. Given every entry current, then it passes.
-- AC-17: Given this repository's own site on the new portal, when `make test-portal`, `make test-mermaid`, `make test-adr` and `make test-comparison` run, then each exits 0. `make test-upgrade` exits 0 from the last published release to the built binary.
+- AC-09 (FR-03): Given the repository of AC-08 served in a browser, when a reader uses it, then each action of FR-03 works, a code block in the team's language is highlighted, the accent is the team's, the console shows no error and the network shows no request for Docsify 4, Prism 1.29.0 from the portal's own list, or Mermaid 11.
+- AC-10 (FR-04): Given any page of the new portal, when it loads, then one element skips to the content and its label follows the language of the site. Two skip links, or one in English on a site in Portuguese, is wrong.
+- AC-11 (FR-05): Given every page of this repository with a diagram, when the new portal draws them, then a flowchart that names no layout is drawn by ELK, no label is cut or covers another, each diagram fits its content column at 100% and its nodes follow the reading order of its source. Given a flowchart whose frontmatter names `layout: dagre`, then dagre draws it. A portal that reports ELK in its configuration and still draws with dagre is wrong, and so is one that ignores the frontmatter.
+- AC-12 (FR-05): Given a browser in which the Mermaid module fails to load, when a page with a diagram opens, then the page shows the source of the diagram as text and every other action of FR-03 works.
+- AC-13 (FR-07): Given the edge cases of `TestDocsReferences`, when each is compiled by the Docsify the loader names, then the Go port gives the same target and the same heading ID. At least one case whose ID differs between Docsify 4.13.1 and the new one is in the table and expects the new result. Changing the version in `docsifyPins` without that run is wrong.
+- AC-14 (FR-08, NFR-04): Given the code under the latest golangci-lint, when `make lint` runs, then it reports 0 issues, and the diff of `.golangci.yml` adds no exclusion and disables no linter.
+- AC-15 (FR-14, NFR-08): Given the scheduled workflow started by hand on a branch where one entry is behind, when it runs twice, then one issue exists and lists that entry. When it runs after the entry is current, then the issue is closed.
+- AC-16 (FR-15): Given a release pull request while one entry is behind with no hold, when its checks run, then the release check fails and names the entry, and no tag exists. Given every entry current, then it passes.
+- AC-17 (FR-03, FR-06): Given this repository's own site on the new portal, when `make test-portal`, `make test-mermaid`, `make test-adr` and `make test-comparison` run, then each exits 0. `make test-upgrade` exits 0 from the last published release to the built binary.
   - Note of 2026-12-14, from planning: `make test-upgrade` builds every version it compares from the working tree and downloads nothing, so it cannot hold the portal of 0.3.1. It must exit 0 as it is. The move from the published 0.3.1 is AC-08, checked with the published binary.
-- AC-18: Given `docs/` after the change, when `make docs-check` runs, then it exits 0. With the exact version of a pinned library written into a guide, it exits non-zero and names the page and the line.
-- AC-19: Given the release published, when the public site of this repository is read in a browser, then its portal files are the shipped ones, the actions of FR-03 work and the three browser scripts exit 0 against the public address.
-- AC-20: Given a source whose newest stable release is three days old and whose previous one is older than seven days, when the comparison runs with the pin at the previous one, then the entry reads current and its row names the newer release and the day it starts to count. Given the same release at seven days, then the entry reads behind. A comparison that reads the clock of the machine and no publication date is wrong.
-- AC-21: Given a pin whose written version a published advisory affects and a release of three days that fixes it, when the comparison runs, then the entry fails at once and names the advisory and the fixed version.
+- AC-18 (FR-10, NFR-07): Given `docs/` after the change, when `make docs-check` runs, then it exits 0. With the exact version of a pinned library written into a guide, it exits non-zero and names the page and the line.
+- AC-19 (FR-01, FR-18): Given the release published, when the public site of this repository is read in a browser, then its portal files are the shipped ones, the actions of FR-03 work and the three browser scripts exit 0 against the public address.
+- AC-20 (FR-19): Given a source whose newest stable release is three days old and whose previous one is older than seven days, when the comparison runs with the pin at the previous one, then the entry reads current and its row names the newer release and the day it starts to count. Given the same release at seven days, then the entry reads behind. A comparison that reads the clock of the machine and no publication date is wrong.
+- AC-21 (FR-17): Given a pin whose written version a published advisory affects and a release of three days that fixes it, when the comparison runs, then the entry fails at once and names the advisory and the fixed version.
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
@@ -167,7 +168,9 @@ The change replaces two major versions of what a team's site runs. It is a break
 - An anchor that moves breaks a link from another site. The release is 0.4.0, and its notes name the shapes of heading that change.
 - The work is larger than the 82 lines the earlier generation needed, because the portal gained a loader and a style sheet since. The plan orders it so that the tools and the comparison land before the portal.
 
-## 10. Open Questions and Suggested Defaults
+## 10. Decisions and Open Questions
+
+### Decisions
 
 No question of scope is open. The owner decided each point on 2026-12-14 and approved this scope for planning.
 
