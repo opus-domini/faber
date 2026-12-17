@@ -16,16 +16,18 @@ const reviewLabels: Record<string, keyof Labels> = {
   PENDING: "reviewWaiting",
 };
 
-function ReviewMark({ verdict }: { verdict: string }) {
+function ReviewMark({ verdict }: { verdict: string | undefined }) {
   const l = useLabels();
-  const label = reviewLabels[verdict];
+  const token = verdict ?? "PENDING";
+  const label = reviewLabels[token];
   return (
     <span
       className="inline-flex min-w-0"
-      data-review-token={verdict}
-      title={fill(l.recordedVerdict, { verdict })}
+      data-verdict={verdict}
+      data-review-token={token}
+      title={verdict && fill(l.recordedVerdict, { verdict })}
     >
-      <Mark token={label ? l[label] : verdict} word={Boolean(label)} look={lookOf(verdict)} />
+      <Mark token={label ? l[label] : token} word={Boolean(label)} look={lookOf(token)} />
     </span>
   );
 }
@@ -48,6 +50,10 @@ export function SpecificationRow({
   const records = spec.records.filter((r) => r.state !== "absent");
   const unread = records.length > 0 && records.every((r) => r.state === "unrecognized");
   const details = fill(l.specDetails, { title: spec.title });
+  const verdict = summary.latest >= 0 ? summary.verdict : undefined;
+  const rechecking = verdict !== undefined && summary.pending;
+  const toggleID = `details-toggle-${spec.id}`;
+  const hintID = `recheck-${spec.id}`;
   return (
     <>
       <tr
@@ -110,23 +116,36 @@ export function SpecificationRow({
           )}
         </td>
         <td className="spec-review">
-          <div className="flex flex-wrap items-center gap-1">
-            {summary.latest >= 0 && (
-              <span className="inline-flex min-w-0" data-verdict={summary.verdict}>
-                <ReviewMark verdict={summary.verdict} />
-              </span>
-            )}
-            {summary.pending && <ReviewMark verdict="PENDING" />}
-            {summary.latest < 0 && !summary.pending && (
+          <div className="flex items-center gap-1">
+            {verdict !== undefined || summary.pending ? (
+              <ReviewMark verdict={verdict} />
+            ) : (
               <span className="text-muted">{l.reviewMissing}</span>
+            )}
+            {rechecking && (
+              <label
+                htmlFor={toggleID}
+                className="spec-recheck relative flex size-6 shrink-0 cursor-pointer items-center justify-center text-muted hover:text-accent"
+              >
+                <Icon name="clock" />
+                <span
+                  id={hintID}
+                  role="tooltip"
+                  hidden={expanded}
+                  className="absolute right-0 bottom-full z-10 rounded-control border border-line bg-sunk px-3 py-1.5 text-xs whitespace-nowrap text-ink shadow-md"
+                >
+                  {l.recheckPending}
+                </span>
+              </label>
             )}
           </div>
         </td>
         <td className="spec-more">
           <button
             type="button"
-            id={`details-toggle-${spec.id}`}
+            id={toggleID}
             aria-label={details}
+            aria-describedby={rechecking ? hintID : undefined}
             title={details}
             aria-expanded={expanded}
             aria-controls={expanded ? `details-${spec.id}` : undefined}
@@ -158,11 +177,20 @@ export function SpecificationRow({
                   </dd>
                 </div>
               )}
-              {summary.latest >= 0 && summary.revision && (
+              {verdict !== undefined && summary.revision && (
                 <div className="min-w-0">
                   <dt className="mb-1 text-xs text-muted">{l.reviewedRevision}</dt>
                   <dd className="[overflow-wrap:anywhere]">
                     <code>{summary.revision}</code>
+                  </dd>
+                </div>
+              )}
+              {rechecking && (
+                <div>
+                  <dt className="mb-1 text-xs text-muted">{l.review}</dt>
+                  <dd className="flex items-center gap-1.5">
+                    <Icon name="clock" />
+                    {l.recheckPending}
                   </dd>
                 </div>
               )}
