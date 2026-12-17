@@ -16,6 +16,13 @@
   .spec-row:has(a:focus-visible) {
     background-color: var(--color-hover);
   }
+  .spec-recheck [role="tooltip"] {
+    visibility: hidden;
+  }
+  .spec-recheck:hover [role="tooltip"],
+  .spec-row:has(.spec-more button:focus-visible) .spec-recheck [role="tooltip"] {
+    visibility: visible;
+  }
   @variant desk {
     .spec-table {
       table-layout: fixed;
@@ -42,7 +49,11 @@
       width: 20%;
     }
     .spec-table thead th:nth-child(5) {
-      width: 17%;
+      /* Reserve two lines beside the clock on small desks and one on wide screens. */
+      width: 9.25rem;
+      @variant trio {
+        width: 13rem;
+      }
     }
     .spec-table thead th:first-child,
     .spec-name {
@@ -124,6 +135,7 @@
 @layer utilities {
   .spec-review [data-tone] {
     font-size: var(--text-table-status);
+    line-height: 1.125rem;
     white-space: normal;
     overflow-wrap: anywhere;
     align-items: center;

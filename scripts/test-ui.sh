@@ -251,7 +251,12 @@ spec_table() {
 	browser fill '#search-specs' 'busy orders' >/dev/null
 	until_true 'document.querySelectorAll("[data-spec]").length === 1' 'The title search combines with the verdict filter'
 	check '!document.querySelector("tbody").textContent.includes("f0254f2")' 'The reviewed revision stays out of the main table'
-	browser click 'tbody button[aria-expanded=false]' >/dev/null
+	check 'document.querySelectorAll(".spec-review [data-grounded]").length === 1 && document.querySelector(".spec-recheck").getBoundingClientRect().left >= document.querySelector("[data-verdict]").getBoundingClientRect().right' 'A pending re-evaluation sits beside the one verdict'
+	browser focus 'tbody th a' >/dev/null
+	browser press Tab >/dev/null
+	check 'document.activeElement.matches(".spec-more button") && getComputedStyle(document.querySelector("[role=tooltip]")).visibility === "visible"' 'Keyboard focus on the details arrow explains the clock'
+	browser click '.spec-recheck' >/dev/null
+	check 'document.querySelector(".spec-details")?.innerText.includes("Pending re-evaluation")' 'The clock opens the pending status in the row details'
 	check 'document.querySelector(".spec-details")?.textContent.includes("Reviewed revisionf0254f2") && document.querySelector(".spec-details [data-record=review]")?.dataset.recordState === "partial"' 'The details name the revision and the state of the review'
 	browser click 'tbody button[aria-expanded=true]' >/dev/null
 	browser click 'tbody tr[data-spec]' >/dev/null

@@ -105,7 +105,7 @@ describe("the specification table", () => {
     choose("Latest review", "Pending review");
     await waitFor(() => expect(ids()).toEqual([approved.id]));
     expect(screen.getByText("Approved", { selector: "td span" })).toBeDefined();
-    expect(screen.getByText("Pending review", { selector: "td span" })).toBeDefined();
+    expect(screen.getByRole("button", { description: "Pending re-evaluation" })).toBeDefined();
     choose("Latest review", "Approved");
     choose("Plan progress", "Complete");
     choose("Spec date", "December 2026");
@@ -131,6 +131,36 @@ describe("the specification table", () => {
     await waitFor(() => expect(ids()).toEqual([blocked.id, listed[2]!.id]));
     choose("Latest review", "Blocked");
     await waitFor(() => expect(ids()).toEqual([blocked.id]));
+  });
+
+  it("keeps a single verdict and lets the re-evaluation clock open the same details as the arrow", async () => {
+    const changes = listed[0]!;
+    await open([{ ...changes, summary: { ...changes.summary, pending: true } }, approved, blocked]);
+    for (const spec of [changes, approved]) {
+      const row = screen.getByRole("row", { name: new RegExp(spec.title) });
+      expect(row.querySelectorAll("[data-review-token]")).toHaveLength(1);
+      expect(row.querySelector("[data-verdict]")?.getAttribute("data-verdict")).toBe(
+        spec.summary.verdict,
+      );
+      const toggle = within(row).getByRole("button", { description: "Pending re-evaluation" });
+      fireEvent.click(row.querySelector('[data-icon="clock"]')!);
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+      const details = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+      expect(details.textContent).toContain("Pending re-evaluation");
+      expect(details.textContent).toContain(spec.summary.revision);
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    }
+    const completed = screen.getByRole("row", { name: /Lock orders/ });
+    expect(completed.querySelector('[data-icon="clock"]')).toBeNull();
+  });
+
+  it("shows a first pending review in words without attributing a verdict to it", async () => {
+    await open([{ ...approved, summary: summary({ pending: true }) }, blocked], "/?review=pending");
+    expect(ids()).toEqual([approved.id]);
+    const row = screen.getByRole("row", { name: /Rotação de chaves/ });
+    expect(within(row).getByText("Pending review")).toBeDefined();
+    expect(row.querySelector("[data-verdict], [data-icon=clock]")).toBeNull();
   });
 
   it("distinguishes missing plans and missing reviews from zero progress or changes requested", async () => {
