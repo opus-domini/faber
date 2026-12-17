@@ -18,6 +18,9 @@ import (
 type Project struct {
 	Name     string `json:"name"`
 	Language string `json:"language"`
+	// At most one is set. Both are empty when Git is unavailable.
+	Branch   string `json:"branch"`
+	Detached string `json:"detached"`
 }
 
 // SpecList answers /api/specs, newest first.

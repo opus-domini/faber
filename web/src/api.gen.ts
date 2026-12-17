@@ -4,6 +4,8 @@
 export interface Project {
   name: string;
   language: string;
+  branch: string;
+  detached: string;
 }
 
 export interface SpecList {

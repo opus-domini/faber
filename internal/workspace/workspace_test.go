@@ -51,6 +51,42 @@ func requireText(t *testing.T, root *os.Root, path, text string) {
 	}
 }
 
+func TestGitHead(t *testing.T) {
+	gitHome(t)
+	dir := t.TempDir()
+	root := openRoot(t, dir)
+	if branch, detached := workspace.GitHead(root); branch != "" || detached != "" {
+		t.Fatalf("outside a repository: %q %q", branch, detached)
+	}
+	runGit(t, dir, "init", "-q", "-b", "demo/start")
+	// A nested project and an exported Git directory must not change whose HEAD is read.
+	if err := root.Mkdir("project", 0o700); err != nil {
+		t.Fatal(err)
+	}
+	nested := openRoot(t, filepath.Join(dir, "project"))
+	t.Setenv("GIT_DIR", t.TempDir())
+	if branch, detached := workspace.GitHead(nested); branch != "demo/start" || detached != "" {
+		t.Fatalf("before the first commit: %q %q", branch, detached)
+	}
+	runGit(t, dir, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--allow-empty", "-qm", "fixture")
+	runGit(t, dir, "switch", "-q", "-c", "topic/orders")
+	if branch, detached := workspace.GitHead(nested); branch != "topic/orders" || detached != "" {
+		t.Fatalf("after switching branches: %q %q", branch, detached)
+	}
+	runGit(t, dir, "switch", "--detach", "-q")
+	head, err := root.ReadFile(".git/HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if branch, detached := workspace.GitHead(root); branch != "" || len(detached) < 8 || !strings.HasPrefix(string(head), detached) {
+		t.Fatalf("detached at %s: %q %q", head, branch, detached)
+	}
+	t.Setenv("PATH", t.TempDir())
+	if branch, detached := workspace.GitHead(root); branch != "" || detached != "" {
+		t.Fatalf("without Git: %q %q", branch, detached)
+	}
+}
+
 func TestAdoptionGitPolicy(t *testing.T) {
 	for _, tc := range []struct {
 		name, original, after string
