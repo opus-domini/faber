@@ -27,6 +27,7 @@ func guideRecord(t *testing.T, page, start string) string {
 }
 
 var (
+	exampleDate    = regexp.MustCompile(`(EVAL-[0-9]+  )[0-9]{4}-[0-9]{2}-[0-9]{2}`)
 	exampleDigest  = regexp.MustCompile(`sha256:[0-9a-f]+…?`)
 	exampleProject = regexp.MustCompile(`/home/you/[a-z-]+`)
 	exampleVersion = regexp.MustCompile(`\(faber [^,]+,`)
@@ -38,6 +39,7 @@ var (
 func comparable(text, project string) []string {
 	text = strings.ReplaceAll(text, project, "<project>")
 	text = exampleProject.ReplaceAllString(text, "<project>")
+	text = exampleDate.ReplaceAllString(text, "${1}<date>")
 	text = exampleDigest.ReplaceAllString(text, "sha256:<digest>")
 	text = exampleVersion.ReplaceAllString(text, "(faber <version>,")
 	text = exampleHarness.ReplaceAllString(text, "Harness$1 <version>")
@@ -167,7 +169,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 		example{page: start, marker: "Faber requirements check · " + id})
 	header, _, _ := strings.Cut(cliResult(t, 0, "requirements", "show", id), "## 1.")
 	requirements = header + requirements
-	putFile(t, dir+"requirements.md", strings.Replace(requirements, "AC-02:", "AC-01:", 1))
+	putFile(t, dir+"requirements.md", strings.Replace(requirements, "AC-02 (", "AC-01 (", 1))
 	if got := cliResult(t, 1, "requirements", "check", id); !strings.Contains(got, "duplicate") {
 		t.Fatal(got)
 	}
@@ -189,11 +191,13 @@ func TestDocumentedWorkflow(t *testing.T) {
 	putFile(t, dir+"plan.md", plan)
 	pages.shows(t, cliResult(t, 0, "plan", "check", id),
 		example{page: "docs/guides/plan-a-feature.md", marker: "Faber plan check · " + id})
-	const planRow = "  plan.md          recognized  sha256:e827b375…"
-	pages.shows(t, cliResult(t, 0, "status", id), example{page: record, marker: planRow, excerpt: true})
-	pages.shows(t, cliResult(t, 0, "plan", "record", id, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(plan),
+	cliResult(t, 0, "execution", "new", id)
+	execution := cliResult(t, 0, "execution", "show", id)
+	const executionRow = "  execution.md     recognized  sha256:7e1883e4…"
+	pages.shows(t, cliResult(t, 0, "status", id), example{page: record, marker: executionRow, excerpt: true})
+	pages.shows(t, cliResult(t, 0, "execution", "record", id, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(execution),
 		"--phase", "local", "--revision", "lab script", "--evidence", "Example isolated check"),
-		example{page: record, marker: "Faber plan record · " + id})
+		example{page: record, marker: "Faber execution record · " + id})
 	status := cliResult(t, 0, "status", id)
 	if strings.Contains(status, "M01.VAL01") {
 		t.Fatal(status)
@@ -208,16 +212,18 @@ func TestDocumentedWorkflow(t *testing.T) {
 	header, _, _ = strings.Cut(cliResult(t, 0, "review", "show", id), "> Phase:")
 	first := header + blocked
 	putFile(t, dir+"review.md", first)
+	first = indexReview(t, id)
 	pages.shows(t, cliResult(t, 0, "review", "check", id),
 		example{page: review, marker: "Faber review check · " + id})
 	cliResult(t, 0, "review", "reassess", id, "--expect", digest(first), "--phase", "local", "--revision", "service diff B")
 	pending := cliResult(t, 0, "review", "show", id)
-	if !strings.HasPrefix(pending, first) || !strings.Contains(pending, "> Verdict: PENDING") {
+	if !strings.HasPrefix(evaluationBodies(pending), evaluationBodies(first)) || !strings.Contains(pending, "> Verdict: PENDING") {
 		t.Fatal(pending)
 	}
 	cliResult(t, 1, "review", "check", id)
 	header, _, _ = strings.Cut(pending, "> Verdict: PENDING")
 	putFile(t, dir+"review.md", header+approved)
+	indexReview(t, id)
 	pages.shows(t, cliResult(t, 0, "review", "check", id),
 		example{page: review, marker: "Faber review check · " + id, nth: 2})
 

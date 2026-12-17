@@ -23,7 +23,7 @@ your-project/
 | A repository cloned to compare approaches | `.work/refs/` |
 | A to-do list or a private thought | `.work/notes/` |
 | A diagram of a design under discussion | Mermaid, inside `requirements.md` or `plan.md` |
-| The result of a verification | One evidence line in `plan.md`, through [`faber plan record`](../reference/cli.md#faber-plan-record) |
+| The result of a verification | An event in `execution.md`, through [`faber execution record`](../reference/cli.md#faber-execution-record) |
 | A screenshot the user guide needs | `docs/assets/<topic>/`, with any topic but `faber`: [that directory is Faber's](documentation.md#know-which-part-is-yours) |
 
 `specs/` accepts text only. [`faber check`](../reference/checks.md) fails when an image, a PDF or an HTML file lands there, or when a test artifact sits at the repository root.
@@ -53,7 +53,7 @@ faber work clean
 
 `faber work clean` removes `.work/tmp/` and nothing else. References and notes stay.
 
-**Record the evidence before you clean.** A log that existed only on your machine cannot be recovered by the next session. The evidence line in `plan.md` can.
+**Record the evidence before you clean.** A log that existed only on your machine cannot be recovered by the next session. The evidence in `execution.md` can.
 
 Cleaning runs only in a workspace Faber prepared. It checks its own marker (`.work/.faber-tmp`) and the ignore rule first, and refuses when Git tracks anything under `.work/`. [ADR 0004](../internals/adr/0004-verified-adoption.md) explains why.
 

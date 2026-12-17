@@ -36,7 +36,7 @@ Select your current tool to see only the differences with Faber, from planning t
 
 - **GitHub Spec Kit** · [Converge](https://github.com/github/spec-kit/blob/v1.5.0/templates/commands/converge.md) rechecks completed tasks and adds gaps to `tasks.md`. A Faber reviewer records a failed criterion in `review.md`. The team decides what to reopen in `plan.md`.
 - **OpenSpec** · [Sync and archive](https://openspec.dev/docs/quickstart) update the current spec and preserve the change folder. A Faber spec stays with its dated plan, test evidence and reviews. If you use both, link to the current requirement.
-- **Superpowers** · In native mode, [`task-done`](https://github.com/obra/superpowers/blob/v7.1.0/skills/executing-plans/scripts/task-done) runs a test command before logging success. Both modes [remove the local log](https://github.com/obra/superpowers/blob/v7.1.0/skills/subagent-driven-development/references/final-review.md) after final review and fixes. `faber plan record` saves the result you supply and rejects an outdated plan.
+- **Superpowers** · In native mode, [`task-done`](https://github.com/obra/superpowers/blob/v7.1.0/skills/executing-plans/scripts/task-done) runs a test command before logging success. Both modes [remove the local log](https://github.com/obra/superpowers/blob/v7.1.0/skills/subagent-driven-development/references/final-review.md) after final review and fixes. `faber execution record` saves the result you supply and rejects an outdated plan.
 - **Kiro Specs** · [Run all Tasks](https://kiro.dev/docs/specs/) schedules independent tasks together. With Faber, [read the plan and open findings](../reference/cli.md#faber-status) and choose which agent runs the next task.
 
 </div>

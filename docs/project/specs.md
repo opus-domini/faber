@@ -6,7 +6,8 @@ A spec is one change, from the first question to the last review. It has one dat
 specs/2026-12/13-expire-stale-reservations/
 ├── research.md        Optional. A comparison of competing approaches.
 ├── requirements.md    What must be true, and how to tell.
-├── plan.md            Milestones, checks and dated evidence.
+├── plan.md            Design, milestones and planned checks.
+├── execution.md       Progress, evidence and corrections per milestone.
 └── review.md          Independent findings and every later evaluation.
 ```
 
@@ -21,6 +22,7 @@ Each record has one word. The skill that writes it, the command that acts on it 
 | Requirements | `faber-requirements` | `faber requirements` | `requirements.md` |
 | Research | `faber-research` | `faber research` | `research.md` |
 | Plan | `faber-plan` | `faber plan` | `plan.md` |
+| Execution | `faber-execution` | `faber execution` | `execution.md` |
 | Review | `faber-review` | `faber review` | `review.md` |
 
 To write the requirements of a spec, ask your agent for `faber-requirements`, check the result with `faber requirements check` and read it in `requirements.md`. [ADR 0008](../internals/adr/0008-one-word-per-record.md) explains the choice.
@@ -31,8 +33,8 @@ IDs tie the files together. Follow one criterion from the requirements to its ch
 
 ```mermaid
 flowchart LR
-  accTitle: One criterion, followed through three records
-  accDescr: A criterion declared in requirements.md gets a validation in plan.md. Recording a result ticks that validation and appends an evidence line. review.md gives every criterion a result, and a failed one produces a finding.
+  accTitle: One criterion, followed through four records
+  accDescr: A criterion declared in requirements.md gets a validation in plan.md. Recording a result marks the validation in execution.md and adds a dated event. review.md gives every criterion a result, and a failed one produces a finding.
   subgraph REQ["requirements.md"]
     AC("<b>AC-01</b><br/>A criterion"):::action
   end
@@ -42,11 +44,13 @@ flowchart LR
   end
   subgraph PLAN["plan.md"]
     VAL("<b>M01.VAL01 (AC-01)</b><br/>The check that proves it"):::action
+  end
+  subgraph EXEC["execution.md"]
     EV("<b>Evidence</b><br/>What ran, on which revision"):::core
   end
-  AC -->|plan check| VAL -->|plan record| EV
+  AC -->|plan check| VAL -->|execution record| EV
   AC -->|review check| RES -.->|If it fails| REV
-  class REQ,PLAN,REVIEW group
+  class REQ,PLAN,EXEC,REVIEW group
   classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
   classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
   classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
@@ -55,6 +59,46 @@ flowchart LR
 ```
 
 `faber plan new` and `faber review new` need requirements that pass their check. A spec that has none gets the draft from `faber requirements new`. Architecture decisions live elsewhere, in a [numbered catalog](documentation.md#give-a-decision-a-permanent-address).
+
+## Read a milestone
+
+Start with the decision at the top of `requirements.md`. Separate the owner's decisions from suggested defaults and questions. When the scope changes, name the date, affected IDs, person deciding and impact in Amendments. A structural check can pass with the decision still pending.
+
+Follow `AC-01 (FR-01, NFR-01)` to the rule and invariant it tests. When a choice depends on research, follow its `REF-01` to the comparison and the source. The optional research record covers the question, sources, comparison and recommendation.
+
+In `plan.md` read the tasks, validations and closure criteria of one milestone. The first line of each item must make sense on its own. Put implementation details, commands and expected failures on indented lines below it. Group the final integrated checks by phase.
+
+After design approval, run `faber execution new <id>`. Each checkbox links back to the plan and repeats only the title and criterion IDs. Each milestone's evidence follows its checklist. Event IDs give the overall order across milestones. A correction adds information to an earlier event. A reopening changes the mark. [Record the first result](../guides/record-evidence.md#record-the-result).
+
+## Follow a repair
+
+Suppose the first evaluation raises `REV-001` after a local test passed. The implementer records what happened in the affected milestone of `execution.md`.
+
+```markdown
+#### EV-002
+
+**Reopened** `M01.VAL01`, `M01.CLOSE01`
+
+_2026-12-14 · local · service diff A_
+
+**Findings** REV-001
+
+Checkout still accepts a reservation at noon.
+
+#### EV-003
+
+**Completed** `M01.VAL01`, `M01.CLOSE01`
+
+_2026-12-15 · local · service diff B_
+
+**Findings** REV-001
+
+Both clients rejected the stale row at noon. The fast checks passed.
+```
+
+Use `--finding REV-001` on both operations. Reopen invalidated final checks separately. Unaffected work keeps its marks. The finding stays open until an independent reviewer resolves it.
+
+Open `review.md`. The generated index lists the last complete evaluation and any draft, then every round from newest to oldest. Follow `EVAL-002` to see the new revision, each criterion result and the decision on `REV-001`. The reviewer can cite `EV-003` with an explanation of the behavior they verified. The body of `EVAL-001` still describes the first revision. [Review a repair](../workflow/review.md#close-the-loop).
 
 ## Start a spec
 

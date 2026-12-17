@@ -6,7 +6,7 @@
 |---|---|---|
 | [1 · Agree on scope](#session-1-agree-on-scope) | `faber-requirements` | Requirements and a scope decision |
 | [2 · Evaluate the design](#session-2-evaluate-the-design) | `faber-plan` | A plan and a design decision |
-| [3 · Implement in small steps](#session-3-implement-in-small-steps) | `faber-implement` | Verified milestones with evidence |
+| [3 · Implement in small steps](#session-3-implement-in-small-steps) | `faber-execution` | Verified milestones with evidence |
 | [4 · Invite disagreement](#session-4-invite-disagreement) | `faber-review` | Findings and a verdict |
 
 Coming from the tutorial? Go straight to [Resume without guessing](#resume-without-guessing).
@@ -59,7 +59,7 @@ A new persistence engine or incompatible public contract changes the risk. Revis
 
 Identify the starting revision and any uncommitted changes. Use the [three cases](../guides/first-feature.md) with your project’s native test runner.
 
-> **Ask the agent** · `faber-implement`
+> **Ask the agent** · `faber-execution`
 >
 > Recover the approved scope and design. Implement one milestone at a time. Record the revision, commands, results and uncertainty. Stop any work that would change the agreed behavior.
 
@@ -109,7 +109,7 @@ flowchart TB
 | Source | Finding in the exercise |
 |---|---|
 | `faber requirements show expire-stale-reservations` | The rule rejects noon. Both callers must agree even with a stale row. |
-| `faber plan show expire-stale-reservations` | The isolated rule passed. The inclusive version failed as expected. |
+| `faber execution show expire-stale-reservations` | The isolated rule passed. The inclusive version failed as expected. |
 | `faber status expire-stale-reservations` | `M01.TASK02` and `M01.VAL02` remain open. A successful read can also return [unrecognized records](../reference/cli.md#record-states). |
 | Working tree | Check the branch, baseline, tracked edits, deletions and new files against the tested revision. Re-run affected checks after a change. |
 
@@ -121,7 +121,7 @@ Link the owner's decision from the existing plan or PR. A conversation alone onl
 
 > Example for the service · The technical owner approved design v1 in the review of the linked plan revision. Branch `feat/reservation-expiry`. Local integration only. Cleanup unchanged. Compare the current diff to the reviewed base, then test both clients at noon.
 
-Use actual links to the approved revision and base in your project. Recording a result changes the plan digest. Compare the design itself before deciding whether approval still applies. A material change in meaning after review deserves a [linked successor spec](../project/specs.md#when-the-rule-changes).
+Use actual links to the approved revision and base in your project. Recording a result changes the execution digest. The plan digest continues to identify the approved design. Compare both with the working tree.
 
 ## Session 4. Invite disagreement
 

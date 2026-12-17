@@ -37,7 +37,7 @@ Inspect commands before running them. A build can replace tracked files. If veri
 
 The [tutorial lab](../guides/record-evidence.md#read-the-handoff) stops before integration, so this example assumes a service with both callers. In a real review, write only what you observed in your own diff.
 
-Run `faber review new expire-stale-reservations` once for the spec. Keep the generated header and the reference to the requirements. A completed review looks like this from the `Phase` line onward.
+Run `faber review new expire-stale-reservations` once for the spec. Keep the generated index and the heading `## EVAL-001`. Check the date above the phase. Each evaluation owns its five sections, including the first one. A completed review looks like this from the `Phase` line onward.
 
 <details>
 <summary>Read the blocked review · Rule passes, checkout fails</summary>
@@ -47,45 +47,48 @@ Run `faber review new expire-stale-reservations` once for the spec. Keep the gen
 > Revision: service diff A
 > Verdict: BLOCKED
 
-## 1. Executive Summary
+### 1. Executive Summary
 
 Checkout accepts an expired reservation.
 
-## 2. Verification by Axis
+### 2. Verification by Axis
 
 The domain rule passes three fixed times. The API rejects a stale row.
 Checkout trusts a cached row. Its test only covers a missing row.
 
-## 3. AC Traceability
+### 3. AC Traceability
 
 - AC-01: PASS — The rule accepts 11:59:59 and rejects noon and 12:00:01.
 - AC-02: FAIL — A row present at noon succeeds in checkout only.
 
-## 4. Findings
+### 4. Findings
 
-### REV-001: Checkout bypasses the deadline [BLOCKER]
+#### REV-001: Checkout bypasses the deadline [BLOCKER]
 
 The cached lookup in checkout skips the shared rule.
 Test a stale hit at noon before changing the lookup.
 
-## 5. Recommended Next Steps
+### 5. Recommended Next Steps
 
 Exercise both clients at all three times and repeat the review.
 ```
 
 </details>
 
+After editing a draft, read the current review digest with `faber status expire-stale-reservations`. Replace the example digest below with the full value. Refresh the Markdown index and check the result. The table links to each round, newest first. Its two summary links distinguish the last complete evaluation from any pending one.
+
 ```bash
+faber review index expire-stale-reservations --expect sha256:887cd35f…
 faber review check expire-stale-reservations
 ```
 
 ```text
 Faber review check · 2026-12/13-expire-stale-reservations
   review.md  recognized  sha256:0587b203…
-    L2  local  service diff A  BLOCKED  open: REV-001
+    L15  EVAL-001  2026-12-13  local  service diff A  BLOCKED  open: REV-001
 ```
 
-**The check passes for a `BLOCKED` review.** It verifies that the findings, the trace and the verdict agree with each other. The verdict itself is the reviewer's. Each line under the file is one evaluation: the line where it starts, then phase, revision, verdict and the findings still open.
+**The check passes for a `BLOCKED` review.** It verifies that the findings, the trace and the verdict agree with each other. The verdict itself is the reviewer's. Each line under the file is one evaluation: the line where it starts, its ID, date, phase, revision, verdict and the findings still open.
 
 | Verdict | Meaning |
 |---|---|
@@ -98,7 +101,7 @@ The check rejects a verdict that contradicts the file, such as `APPROVED` next t
 
 ## Close the loop
 
-The implementer adds the failing test, repairs checkout and repeats the affected checks. A reviewer then inspects that new revision. Take the review digest from `faber status` and name the revision that was fixed.
+The implementer reopens the affected checks and any dependent closure or final check. They add the failing test, repair checkout and repeat the checks. Attach `--finding REV-001` to the reopening and the new result. This leaves the finding open until the reviewer decides. A reviewer then inspects that new revision. Take the review digest from `faber status` and name the revision that was fixed.
 
 ```mermaid
 sequenceDiagram
@@ -125,16 +128,35 @@ The command appends a new evaluation with the verdict `PENDING`, the criteria to
 ```markdown
 > Verdict: APPROVED
 
-- AC-01: PASS — All three isolated cases passed after the repair.
+### 1. Executive Summary
+
+Checkout now rejects a reservation at noon.
+
+### 2. Verification by Axis
+
+Only checkout changed. I tested the API and checkout against a stale row.
+
+### 3. AC Traceability
+
+- AC-01: PASS — [EVAL-001](#eval-001) covers the unchanged rule and clock. I verified their diff was empty.
 - AC-02: PASS — Both clients matched all three results with the row present.
+
+### 4. Findings
+
 - REV-001: RESOLVED — The stale checkout now rejects noon.
+
+### 5. Recommended Next Steps
+
+Run integration checks in CI.
 ```
+
+Refresh the index with the new digest and run `faber review check expire-stale-reservations` again. A link such as `[EV-003](execution.md#ev-003)` can cite a recorded result. Explain why the result covers this revision. A previous pass never fills a new result automatically.
 
 ```text
 Faber review check · 2026-12/13-expire-stale-reservations
   review.md  recognized  sha256:f345850b…
-    L2   local  service diff A  BLOCKED   open: REV-001
-    L35  local  service diff B  APPROVED  no open findings
+    L16  EVAL-001  2026-12-13  local  service diff A  BLOCKED   open: REV-001
+    L48  EVAL-002  2026-12-14  local  service diff B  APPROVED  no open findings
 ```
 
 The file now tells the whole story: what was wrong, on which revision, and which revision fixed it.
