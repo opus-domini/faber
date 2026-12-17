@@ -64,18 +64,16 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 func (d *Document) declarations(lines []markdown.Line, sections map[string]int) {
 	seen := map[string]bool{}
 	section := 0
-	for i, l := range lines {
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
 		if l.Level == 2 {
 			section++
 		}
-		if detachedCriterionLine(l, section, sections["AC"]) {
-			d.Problem(l.Number, "criterion", "Indent the criterion body by two spaces under its AC declaration")
-		}
-		if l.ItemLines == 0 {
-			continue
+		if acceptance := sections["AC"]; acceptance != 0 && section == acceptance {
+			d.checkCriterionBoundary(l)
 		}
 		prefix := declarationStart.FindStringSubmatch(l.Raw)
-		if prefix == nil || sections[prefix[1]] == 0 {
+		if l.ItemLines == 0 || prefix == nil || sections[prefix[1]] == 0 {
 			continue
 		}
 		parts := declaration.FindStringSubmatch(l.Raw)
@@ -90,13 +88,14 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 		if sections[kind] != section {
 			d.Problem(l.Number, "location", "Move "+id+" to its numbered section")
 		}
-		if markdown.Empty(parts[4]) {
-			d.Incomplete(l.Number, id)
-		}
 		seen[id], seen[kind] = true, true
 		if kind == "AC" {
 			d.addCriterion(lines[i:i+l.ItemLines], id, parts[3], parts[4], seen)
+			i += l.ItemLines - 1
 			continue
+		}
+		if markdown.Empty(parts[4]) {
+			d.Incomplete(l.Number, id)
 		}
 		d.addRequirement(l, kind, id, parts[3])
 	}
@@ -289,6 +288,9 @@ func (d *Document) checkMilestones(lines []markdown.Line) {
 
 func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string, seen map[string]bool) {
 	l := lines[0]
+	if emptyCriterionValue(text) {
+		d.Incomplete(l.Number, id)
+	}
 	if d.Coverage == nil {
 		d.Coverage = map[string][]string{}
 	}

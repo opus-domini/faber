@@ -13,7 +13,7 @@
     ".agents/skills/faber-preview/SKILL.md": "sha256:03e15d6eb963f496a21965c36a43017db621f617313840ea3a7c86259e657909",
     ".agents/skills/faber-preview/assets/preview-shell.html": "sha256:2207aec404004c467a7dc626e60478956da71e02c41e96dffc1dc134eb57ac84",
     ".agents/skills/faber-preview/scripts/check-preview.sh": "sha256:b7dc1171c9e67ab9f1de6fc1764e91d987dfc607005fb761369813cbdec03eac",
-    ".agents/skills/faber-requirements/SKILL.md": "sha256:731a97027542f97c7c27ab64162b7e10dc6b68977ccf36b3331c64c4db0daf3d",
+    ".agents/skills/faber-requirements/SKILL.md": "sha256:e7f04d4ce2de14198b077f16abefee077ce9250d4b5454ac468b81b8928c0c70",
     ".agents/skills/faber-research/SKILL.md": "sha256:900e6468cd204f040445321998600dfe508b0e0d473e1264237beb74272233f9",
     ".agents/skills/faber-review/SKILL.md": "sha256:23559bb9975805ea55e7bf17492cd906143eb58c3c29dbc6ee7a257430d6f480",
     "docs/assets/faber/adr.js": "sha256:3a531c3c80eafee32dd5fa350e64d05a82c31ac65420870f6cbfdb8d42388b3c",
@@ -24,6 +24,6 @@
     "docs/assets/faber/sidebar.js": "sha256:2a9581cc17fbeac3382144ffeb7fbc56ed05212644d332b335c3d2d8b70dd003",
     "docs/assets/faber/theme.css": "sha256:081d159ccd527ab3a35e1554ae9e3da1a4993bf30013354e51b0ed3bf5d0b72e",
     "docs/assets/faber/zoom-image.js": "sha256:0f65f6f736fe3820c43847a5bf5b86230965bf5efb6795934158ffc74b91ff21",
-    "specs/README.md": "sha256:b81522c416da36375ed80d46d8b47f75bdd7a8fdc7b2fbc4bba21b5a2514a1be"
+    "specs/README.md": "sha256:d8d2b2cfdc4c92dbe4fca04145cd9adaf46bf9d99cf3acb337cbbc832340e7cd"
   }
 }

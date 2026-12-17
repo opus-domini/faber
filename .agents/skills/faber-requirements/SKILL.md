@@ -31,6 +31,8 @@ Keep the structural keywords below in English in every language. Write the conte
 
 - For one behavior, write an optional `- Given ...` context, a `- When ...` action and a measurable `- Then ...` outcome. Use `- And ...` and `- But ...` to continue the current phase. For another action in the same flow, repeat When and Then.
 - When contexts differ, name each case with `#### Scenario: Title`. When only values differ, use `#### Scenario Outline: Title` with `<name>` placeholders in the steps. Follow it with `##### Examples:` and a Markdown table. Use one column per placeholder and at least one complete data row. Keep blank lines around headings and tables.
+  - Start parameter names with an ASCII letter or underscore. Continue with ASCII letters, digits, underscores or hyphens. In outline steps, `<` through the next `>` marks a parameter, even inside code. Put literal angle brackets in the table values.
+  - Include a row for each required case. Keep all rows together and indent them like the steps. An HTML comment cannot fill a value or declare a parameter.
 - For an invariant use `- Constraint: ...` alone or before the scenarios it governs. Use `- Note: ...` last for explanation only. A note cannot supply a missing outcome.
 - Keep one AC ID across scenarios and examples that share one judgment. Split independent outcomes that could receive different review results.
 
