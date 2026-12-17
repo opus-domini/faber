@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:76e429ced3478cd6e408f3950892c44333cf3f4237bdad9ea878b3a3058a5ef2
-     requirements.md sha256:1e5625add0abc1640875f06c45a5b47c086b7c1df3dbe5145ecee385e421e561 -->
+     requirements.md sha256:069414e1d1cc6da635f98b10e29406a0cf8dc85e9aad9e0337dea9e919156afe -->
 
 ## M01: Spec records
 

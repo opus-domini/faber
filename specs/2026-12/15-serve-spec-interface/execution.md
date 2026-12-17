@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:849eda9c7e7a456e48b51ccca4f4135cab29dcbedfc1defc468ae2ec1e646e48
-     requirements.md sha256:96d5ec6b26b5c827125ae1e27353b8702e4d050ee9d67452541e38233e947390 -->
+     requirements.md sha256:1444ab99b9cdefd6b98356ad29bedbf96b9e14647d3565952948aa469d11efec -->
 
 ## M01: The server, the API, the facts and the end of the snapshot
 

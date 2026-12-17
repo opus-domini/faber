@@ -1,4 +1,4 @@
-<!-- faber:requirements v2 -->
+<!-- faber:requirements v3 -->
 # Requirements — visualize engineering records
 
 > Record · en · `specs/2026-12/15-visualize-engineering-records/requirements.md`
@@ -80,29 +80,243 @@ No editing, approvals, task management, command execution, AI summaries, progres
 
 ## 7. Acceptance Criteria
 
-- AC-01 (FR-01, FR-02): In a prepared checkout with no portal, render a spec by unique slug from a subdirectory and by dated ID with `-C`. Both exit 0 and lead to the same single file. A project path with spaces produces a usable, encoded URL. The JSON fields agree with the path and ID.
-- AC-02 (FR-01): Given two dates with the same slug, rendering the slug exits 1, names both IDs and writes nothing. Each full ID produces a distinct page containing only its own records. An unknown ID exits 1. A missing selector or a traversal argument exits 64. With `--json` each failure emits one error document and no success URL.
-- AC-03 (FR-02): Before the first render and with an existing snapshot, `--dry-run` reports the same target as a real run, writes no file or directory and never advertises a generated page. JSON reports `dry_run: true` and omits `url`. A blocked destination fails in both modes.
-- AC-04 (FR-03, FR-04, FR-05): Render a requirements draft alone, a research-only spec and a spec with all four records. Each opens at its overview. The five fragments lead to the named content or an explicit absence. Opening `#plan` still identifies every included record. A table, quotation, fenced Mermaid and the last paragraph of a long review remain readable. The original Markdown for each source agrees with `show`.
-- AC-05 (FR-06): Given two milestones with one open validation and its open closure, plus two open final checks, show two open milestone items and two separate final checks. Filtering to open work hides marked items. A checkbox in a code fence changes no count. Following an item opens its actual line.
-- AC-06 (FR-07): Given two validations for one criterion, one of which covers a second criterion, navigate every declared link in both directions. Follow an item through a batched completion, a reopening and a second completion across two evidence sections. Preserve all three entries in order. Another item named only in prose gains no link.
-- AC-07 (FR-08): Given an approval followed on the same date by a request for changes and then a pending re-evaluation, show all three in order with their own revisions. The pending draft cannot inherit the approval. A criterion that went from `PASS` to `FAIL` leads to its explanation in each completed evaluation.
-- AC-08 (FR-08, NFR-03): Reproduce the second example in section 2. The page shows 25 of 25 milestone items marked, four of four final checks marked, the local approval and `REV-009` open at that review. The correction remains visible in the plan. The page claims neither reviewer confirmation of the fix nor completion of the spec.
-- AC-09 (FR-09): Render a partial plan, a plan with a duplicate item ID and a plan without a format marker in turn. Each render succeeds, matches the state and diagnostic lines from `status`, and leaves the requirements readable. None reports zero pending work or creates links from ambiguous IDs.
-- AC-10 (FR-03, NFR-02): Render twice with unchanged sources. Only the timestamp may differ. Verify each path and digest against `status`. Edit the plan on disk. Reloading alone leaves the old snapshot intact. Rerun the displayed command and reload the same `#plan` URL. The text, counts, lines and digest now match the new plan. Even during a concurrent edit, no page may pair an old digest with new text.
-- AC-11 (NFR-01, NFR-04): A snapshot containing quoted `fetch()`, raw HTML, a remote image, a local file reference and a command passes `preview check` at its generated path. A prototype that loads a remote script still fails it. Copy the snapshot alone elsewhere and navigate its records over `file://` with the network disabled. All examples stay inert and the browser attempts no other resource request.
-- AC-12 (NFR-05): Try an unprepared clone, an unprotected or tracked `.work/`, a linked record, a linked output directory and a linked destination file. Each refusal leaves sources and prior output untouched. On a fresh clone the diagnostic names `faber work prepare`, after which rendering succeeds. A failed replacement never exposes a partial page. After `faber work clean`, record digests and `status` output are unchanged.
-- AC-13 (NFR-06): At 360 and 1440 CSS pixels, reach each view, open a milestone and follow a criterion with the keyboard. Focus stays visible and the page has no horizontal overflow. Wide tables and code may scroll within their own bounds. In projects configured for `en` and `pt-BR`, navigation follows the specs setting and original record text stays in its own language.
-- AC-14 (FR-10): In a newly initialized project and one brought current by `faber update`, the installed skill directs a request to read the plan to the CLI and `#plan`. Comparing hypothetical screens still leads to a separate checked mockup. The command appears in help and advertised capabilities. Existing `status`, `show` and record `check` outputs retain their contracts.
-- AC-15 (FR-11): On a spec with all records, identify the purpose, available records, outstanding milestone work, outstanding final checks and review scope from the initial overview. Open one requirements chapter and then the focused plan. Return to the same spec without traversing a concatenation of every record or selecting another template. A draft shows the missing stages explicitly.
-- AC-16 (FR-12): At 360 and 1440 CSS pixels, exercise a plan with 19 milestones, long titles, open items near the beginning and end, and separate final checks. Find M17 by title, isolate open work, reach M19 by keyboard, inspect a validation and return. The filter, selection, focus and position survive. All 19 remain reachable without horizontal page scrolling. A link to a removed item identifies the missing target and keeps its section usable.
-- AC-17 (FR-13): Trace `AC-08` from the first example in section 2. Both validations are reachable, and only `M05.VAL03` shows a reopening. At `f0254f2`, the criterion result reads `PASS` and the review verdict reads `CHANGES_REQUESTED`. The diagram and text navigation agree. The reader can follow each link back to its source.
-- AC-18 (FR-14): With a milestone filtered and selected, cycle through System, Light and Dark using the keyboard. Change the device preference in each mode. Only System tracks it. Verify readable text, focus, progress, diagram and source passages in both palettes. Return to the filtered selection without a reload or a file write.
-- AC-19 (FR-15): In a 19-milestone plan, open a milestone with 8 of 9 tasks, 4 of 6 validations and 0 of 4 closure checks marked. Show one task and two validations outstanding, with four closure checks waiting on those items. Filtering to open work retains the original denominators. Select the last validation and each of the four closures by keyboard. Each opens its own passage. Verify a second milestone with every task and validation marked and only some closures marked.
-- AC-20 (FR-16): At 1117 × 1279 and 1366 × 768 CSS pixels, open the first example at `M05.VAL03`. Without scrolling the page or traversing unrelated rows, see the marked state, the completion, reopening and subsequent completion, and the reason at `plan.md` line 263. Open that source and return, then open the full `AC-08` diagram and return. The milestone, group, item, filter, list position and keyboard focus are restored. Repeat with the last validation from AC-19.
-- AC-21 (FR-16): While viewing only open items, follow a criterion to a marked validation. Explain that it is outside the filter and retain the filter on return. An item with no explicit links or evidence shows that absence. Selecting a task or closure never retains a validation's diagram.
-- AC-22 (FR-16): Open `M02.TASK03` in `2026-12/14-portal-diagram-palette` at 1117 × 1279 and 1366 × 768 CSS pixels. See all seven events in order from line 139 through line 175, with readable labels and the reason for the reopening at line 173. Select the first and last events by keyboard, then resize the detail pane. Keep the selected event and its source accessible without horizontal scrolling.
-- AC-23 (FR-13): Trace `AC-12` in `2026-12/14-portal-diagram-palette` at 1117 × 1279 and 1366 × 768 CSS pixels. Keep the single completion of `M02.VAL03` distinct from the five events of `M04.VAL03`. Both reopenings at lines 151 and 165 lead to their own explanations. Changing between diagram and text keeps the selected event. Opening that event in the plan retains its validation and source line. The three criterion results remain distinct from the verdicts of the three reviews.
+- AC-01 (FR-01, FR-02): Render the same spec by slug or ID
+  - Given a prepared checkout with no portal
+  - When I render a spec by unique slug from a subdirectory
+  - And I render it by dated ID with `-C`
+  - Then both exit 0 and lead to the same single file
+  - And a project path with spaces produces a usable, encoded URL
+  - And the JSON fields agree with the path and ID
+
+- AC-02 (FR-01): Disambiguate specs and reject invalid selectors
+  - Constraint: With `--json` each failure emits one error document and no success URL.
+
+  #### Scenario: Shared slug
+
+  - Given two dates with the same slug
+  - When I render the slug
+  - Then it exits 1, names both IDs and writes nothing
+  - When I render each full ID
+  - Then each produces a distinct page containing only its own records
+
+  #### Scenario Outline: Invalid selectors
+
+  - When I render with `<selector>`
+  - Then the exit code is `<code>`
+
+  ##### Examples:
+
+  | selector | code |
+  | --- | --- |
+  | an unknown ID | 1 |
+  | no selector | 64 |
+  | a traversal argument | 64 |
+
+- AC-03 (FR-02): Preview the actual destination without writing
+  - Constraint: A blocked destination fails in both modes.
+  - Given a destination before its first render or with an existing snapshot
+  - When I use `--dry-run`
+  - Then it reports the same target as a real run
+  - But it writes no file or directory and never advertises a generated page
+  - And JSON reports `dry_run: true` and omits `url`
+
+- AC-04 (FR-03, FR-04, FR-05): Read every available record
+  - Constraint: A table, quotation, fenced Mermaid and the last paragraph of a long review remain readable.
+
+  #### Scenario Outline: Available records
+
+  - When I render `<records>`
+  - Then the snapshot opens at its overview
+  - And the five fragments lead to the named content or an explicit absence
+  - And opening `#plan` still identifies every included record
+  - And the original Markdown for each source agrees with `show`
+
+  ##### Examples:
+
+  | records |
+  | --- |
+  | a requirements draft alone |
+  | a research-only spec |
+  | a spec with all four records |
+
+- AC-05 (FR-06): Count milestone work separately from final checks
+  - Given two milestones with one open validation and its open closure, plus two open final checks
+  - When I inspect the plan
+  - Then I see two open milestone items and two separate final checks
+  - But a checkbox in a code fence changes no count
+  - When I filter to open work
+  - Then marked items are hidden
+  - When I follow an item
+  - Then its actual line opens
+
+- AC-06 (FR-07): Trace declared links and ordered evidence
+  - Given two validations for one criterion, one of which covers a second criterion
+  - When I navigate the links
+  - Then every declared link works in both directions
+  - But another item named only in prose gains no link
+  - When I follow an item through a batched completion, a reopening and a second completion across two evidence sections
+  - Then all three entries stay in order
+
+- AC-07 (FR-08): Keep each evaluation and its result distinct
+  - Given an approval followed on the same date by a request for changes and then a pending re-evaluation
+  - When I inspect the review
+  - Then all three appear in order with their own revisions
+  - But the pending draft cannot inherit the approval
+  - And a criterion that went from `PASS` to `FAIL` leads to its explanation in each completed evaluation
+
+- AC-08 (FR-08, NFR-03): Show an open finding alongside approval
+  - When I reproduce the second example in section 2
+  - Then the page shows 25 of 25 milestone items marked and four of four final checks marked
+  - And I see the local approval and `REV-009` open at that review
+  - And the correction remains visible in the plan
+  - But the page claims neither reviewer confirmation of the fix nor completion of the spec
+
+- AC-09 (FR-09): Read requirements beside an unusable plan
+
+  #### Scenario Outline: Plan diagnostics
+
+  - When I render `<plan>`
+  - Then the render succeeds and matches the state and diagnostic lines from `status`
+  - And the requirements remain readable
+  - But the snapshot neither reports zero pending work nor creates links from ambiguous IDs
+
+  ##### Examples:
+
+  | plan |
+  | --- |
+  | a partial plan |
+  | a plan with a duplicate item ID |
+  | a plan without a format marker |
+
+- AC-10 (FR-03, NFR-02): Keep snapshot text and digests together
+  - Constraint: Even during a concurrent edit, no page may pair an old digest with new text.
+  - When I render twice with unchanged sources
+  - Then only the timestamp may differ
+  - And each path and digest matches `status`
+  - When I edit the plan on disk and reload
+  - Then the old snapshot stays intact
+  - When I rerun the displayed command and reload the same `#plan` URL
+  - Then the text, counts, lines and digest match the new plan
+
+- AC-11 (NFR-01, NFR-04): Read an inert snapshot offline
+  - Given a snapshot containing quoted `fetch()`, raw HTML, a remote image, a local file reference and a command
+  - When I run `preview check` at its generated path
+  - Then it passes
+  - But a prototype that loads a remote script still fails
+  - When I copy the snapshot alone elsewhere and navigate its records over `file://` with the network disabled
+  - Then all examples stay inert and the browser attempts no other resource request
+
+- AC-12 (NFR-05): Refuse unsafe writes and preserve source records
+  - Constraint: A failed replacement never exposes a partial page.
+
+  #### Scenario: Unsafe destinations and inputs
+
+  - When I try an unprepared clone, an unprotected or tracked `.work/`, a linked record, a linked output directory and a linked destination file
+  - Then each refusal leaves sources and prior output untouched
+
+  #### Scenario: Prepare and clean a fresh clone
+
+  - Given the diagnostic on a fresh clone names `faber work prepare`
+  - When I run it
+  - Then rendering succeeds
+  - When I run `faber work clean`
+  - Then record digests and `status` output are unchanged
+
+- AC-13 (NFR-06): Navigate with a keyboard in both languages
+  - Constraint: In projects configured for `en` and `pt-BR`, navigation follows the specs setting and original record text stays in its own language.
+  - Given a viewport width of 360 or 1440 CSS pixels
+  - When I reach each view, open a milestone and follow a criterion with the keyboard
+  - Then focus stays visible and the page has no horizontal overflow
+  - And wide tables and code may scroll within their own bounds
+
+- AC-14 (FR-10): Install consistent guidance for previews
+  - Constraint: The command appears in help and advertised capabilities. Existing `status`, `show` and record `check` outputs retain their contracts.
+  - Given a newly initialized project and one brought current by `faber update`
+  - When I ask to read the plan
+  - Then the installed skill directs me to the CLI and `#plan`
+  - When I compare hypothetical screens
+  - Then the skill still leads to a separate checked mockup
+
+- AC-15 (FR-11): Open one overview and return to it
+  - Given a spec with all records
+  - When I read the initial overview
+  - Then I can identify the purpose, available records, outstanding milestone work, outstanding final checks and review scope
+  - When I open a requirements chapter and then the focused plan
+  - Then I can return to the same spec without traversing a concatenation of every record or selecting another template
+  - When I open a draft
+  - Then missing stages appear explicitly
+
+- AC-16 (FR-12): Navigate a long plan and return to the selection
+  - Given a plan with 19 milestones, long titles, open items near the beginning and end, and separate final checks
+  - And a viewport of 360 or 1440 CSS pixels
+  - When I find M17 by title and isolate open work
+  - And I reach M19 by keyboard, inspect a validation and return
+  - Then the filter, selection, focus and position survive
+  - And all 19 remain reachable without horizontal page scrolling
+  - When I follow a link to a removed item
+  - Then the missing target is identified and its section stays usable
+
+- AC-17 (FR-13): Trace both validations of AC-08
+  - When I trace `AC-08` from the first example in section 2
+  - Then both validations are reachable and only `M05.VAL03` shows a reopening
+  - And at `f0254f2` the criterion result reads `PASS` and the review verdict reads `CHANGES_REQUESTED`
+  - And the diagram and text navigation agree
+  - And the reader can follow each link back to its source
+
+- AC-18 (FR-14): Preserve the selection when changing theme
+  - Given a milestone filtered and selected
+  - When I cycle through System, Light and Dark using the keyboard
+  - And I change the device preference in each mode
+  - Then only System tracks it
+  - And text, focus, progress, diagram and source passages are readable in both palettes
+  - And I return to the filtered selection without a reload or a file write
+
+- AC-19 (FR-15): Keep denominators when filtering open work
+  - Given a 19-milestone plan
+  - When I open a milestone with 8 of 9 tasks, 4 of 6 validations and 0 of 4 closure checks marked
+  - Then one task and two validations are outstanding, with four closure checks waiting on those items
+  - When I filter to open work
+  - Then the original denominators remain
+  - When I select the last validation and each of the four closures by keyboard
+  - Then each opens its own passage
+  - When I verify a second milestone
+  - Then every task and validation is marked and only some closures are marked
+
+- AC-20 (FR-16): Return from evidence and the full diagram
+  - Given a viewport of 1117 × 1279 or 1366 × 768 CSS pixels
+  - When I open the first example at `M05.VAL03`
+  - Then I see its mark, completion, reopening, subsequent completion and the reason at `plan.md` line 263
+  - And I need neither a page scroll nor a trip through unrelated rows
+  - When I open that source and return, then open the full `AC-08` diagram and return
+  - Then the milestone, group, item, filter, list position and keyboard focus are restored
+  - And the same checks hold for the last validation from AC-19
+
+- AC-21 (FR-16): Return to filtered work after a trace
+  - Constraint: An item with no explicit links or evidence shows that absence.
+  - Given only open items are visible
+  - When I follow a criterion to a marked validation
+  - Then the view explains that it is outside the filter
+  - And the filter is retained on return
+  - When I select a task or closure
+  - Then the previous validation's diagram is cleared
+
+- AC-22 (FR-16): Inspect seven events without horizontal scrolling
+  - Given a viewport of 1117 × 1279 or 1366 × 768 CSS pixels
+  - When I open `M02.TASK03` in `2026-12/14-portal-diagram-palette`
+  - Then I see all seven events in order from line 139 through line 175, with readable labels and the reason for reopening at line 173
+  - When I select the first and last events by keyboard and resize the detail pane
+  - Then the selected event and its source remain accessible without horizontal scrolling
+
+- AC-23 (FR-13): Separate event histories from review verdicts
+  - Given a viewport of 1117 × 1279 or 1366 × 768 CSS pixels
+  - When I trace `AC-12` in `2026-12/14-portal-diagram-palette`
+  - Then the single completion of `M02.VAL03` stays distinct from the five events of `M04.VAL03`
+  - And both reopenings at lines 151 and 165 lead to their own explanations
+  - And the three criterion results stay distinct from the verdicts of the three reviews
+  - When I change between diagram and text
+  - Then the selected event stays selected
+  - When I open that event in the plan
+  - Then its validation and source line are retained
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 

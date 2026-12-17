@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:e31b9719c00932e8d2cf65b2827931ed8581de9e44e38b55ce6e4876a5c9a41b
-     requirements.md sha256:1b21fd13725c47f72c6790fdf589585eb5d3b08eed60a6f61fafe8c6c01fc820 -->
+     requirements.md sha256:967ccdddd885e75675f0e2442e4ff25a09eaeb7fbd37fedbfde50b792c17d95d -->
 
 ## M01: Guard cleanup and invalid input
 

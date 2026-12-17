@@ -1,4 +1,4 @@
-<!-- faber:requirements v2 -->
+<!-- faber:requirements v3 -->
 # Requirements — Verified harness adoption
 
 > Record · en · `specs/2026-12/12-verified-harness-adoption/requirements.md`
@@ -40,12 +40,49 @@ Installing toolchains, executing application code, replacing team policy, publis
 
 ## 7. Acceptance Criteria
 
-- AC-01 (FR-01, NFR-02): On an empty directory, init succeeds without preparation, check passes, a repeat is a no-op and a preview writes nothing.
-- AC-02 (FR-02, NFR-01, NFR-03): Given a conflicting path, an invalid baseline or a persistent check failure, the operation reports the cause before writing. An update repairs safe changes and refuses a downgrade.
-- AC-03 (FR-03, NFR-02): Given complex Git exclusions, an unsafe workspace, tracked local material or a blank target, no unintended edit or removal happens. Team files are preserved and concurrent attempts leave one writer.
-- AC-04 (FR-04): Invalid commands return 64 and operational failures return 1. Reports identify the stage that failed. Project selection behaves the same across operations.
-- AC-05 (FR-05): A new draft is addressable through its ID. An interrupted portal installation can recover. Tests cover the real template languages and the preservation of local content.
-- AC-06 (FR-06): The published walkthrough works verbatim in a blank directory.
+- AC-01 (FR-01, NFR-02): Adopt an empty directory
+  - Given an empty directory
+  - When I preview the operation
+  - Then nothing is written
+  - When I run init without preparation
+  - Then it succeeds and check passes
+  - When I repeat init
+  - Then it changes nothing
+
+- AC-02 (FR-02, NFR-01, NFR-03): Guard writes and repair safe changes
+
+  #### Scenario: Detect conflicts
+
+  - Given a conflicting path, an invalid baseline or a persistent check failure
+  - When I run the operation
+  - Then it reports the cause before writing
+
+  #### Scenario: Update safely
+
+  - When I run an update
+  - Then it repairs safe changes
+  - But it refuses a downgrade
+
+- AC-03 (FR-03, NFR-02): Protect local files and serialize writes
+  - Constraint: Complex Git exclusions, an unsafe workspace, tracked local material or a blank target must never lead to unintended edits or removal.
+  - Constraint: Team files are preserved and concurrent attempts leave one writer.
+
+- AC-04 (FR-04): Distinguish usage errors from operational failures
+  - Constraint: Reports identify the stage that failed. Project selection behaves the same across operations.
+  - When I run an invalid command
+  - Then it returns 64
+  - When I encounter an operational failure
+  - Then the command returns 1
+
+- AC-05 (FR-05): Recover installation and preserve local work
+  - Constraint: A new draft is addressable by ID.
+  - Constraint: An interrupted portal installation can recover.
+  - Constraint: Tests cover the real template languages and the preservation of local content.
+
+- AC-06 (FR-06): Follow the published walkthrough
+  - Given a blank directory
+  - When I follow the published walkthrough verbatim
+  - Then every step works as published
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 

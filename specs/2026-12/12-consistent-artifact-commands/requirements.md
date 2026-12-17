@@ -1,4 +1,4 @@
-<!-- faber:requirements v2 -->
+<!-- faber:requirements v3 -->
 # Requirements — Consistent artifact commands
 
 > Record · en · `specs/2026-12/12-consistent-artifact-commands/requirements.md`
@@ -36,10 +36,45 @@ No automatic approvals, command aliases, new workflow engine, rewriting of exist
 
 ## 7. Acceptance Criteria
 
-- AC-01 (FR-01): Given one dated spec, creating another record by slug reuses it across days. Ambiguous slugs fail before writing. Explicit dates and IDs disambiguate.
-- AC-02 (FR-02): Given any of the five resources, creation returns a usable ID, listing filters by kind and showing returns the original bytes. JSON exposes the same identifying fields.
-- AC-03 (FR-02, NFR-02): Given incomplete or contradictory research and ADR records, checks fail with actionable diagnostics. Completed English and Portuguese documents pass without implicit approval.
-- AC-04 (FR-03): Given an adopted repository, an update brings help, skills and docs in line with the command tree and leaves unrelated files intact.
+- AC-01 (FR-01): Resolve the right dated spec
+
+  #### Scenario: One matching spec
+
+  - Given one dated spec
+  - When I create another record by slug on another day
+  - Then it reuses that spec
+
+  #### Scenario: Ambiguous slug
+
+  - Given more than one dated spec with the same slug
+  - When I create a record by slug
+  - Then it fails before writing
+  - When I specify the date or ID
+  - Then the command selects that spec
+
+- AC-02 (FR-02): Identify and retrieve every resource
+  - Given any of the five resources
+  - When I create it
+  - Then I receive a usable ID
+  - When I list the resources
+  - Then the list filters by kind
+  - When I show the resource
+  - Then I receive the original bytes
+  - And JSON exposes the same identifying fields
+
+- AC-03 (FR-02, NFR-02): Check research and decisions in both languages
+  - Given incomplete or contradictory research and ADR records
+  - When I check them
+  - Then the checks fail with actionable diagnostics
+  - When I check completed English and Portuguese documents
+  - Then the checks pass
+  - But approval is never implicit
+
+- AC-04 (FR-03): Update the harness in place
+  - Given an adopted repository
+  - When I apply an update
+  - Then help, skills and docs match the command tree
+  - But unrelated files stay intact
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
