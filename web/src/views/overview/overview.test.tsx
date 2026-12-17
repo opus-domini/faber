@@ -28,12 +28,17 @@ describe("the Overview", () => {
     expect(latest.dataset.tone).toBe("amber");
     expect(latest.textContent).toContain("The latest review asks for changes.");
     expect(latest.textContent).toContain("Evaluation 2 read f0254f2 and left 2 findings open.");
-    expect(text('[data-failing="AC-02"]')).toBe("AC-02FAIL");
+    expect(text('[data-failing="AC-02"]')).toBe("AC-02Failed");
     const findings = [...document.querySelectorAll("[data-open-findings] [data-finding]")];
     expect(findings.map((row) => row.getAttribute("data-finding"))).toEqual(["REV-001", "REV-002"]);
     expect(before(findings[0]!, one("#overview-purpose-line"))).toBe(true);
     // The approval of the first evaluation colors its own row alone.
     const rows = [...document.querySelectorAll("[data-evaluation]")];
+    expect(rows.map((row) => row.querySelector("[data-verdict]")?.textContent)).toEqual([
+      "Approved",
+      "Changes requested",
+      "Pending",
+    ]);
     expect(rows.map((row) => row.querySelector("[data-tone]")?.getAttribute("data-tone"))).toEqual([
       "green",
       "amber",
@@ -46,7 +51,7 @@ describe("the Overview", () => {
     await drawn();
     expect(text("[data-purpose-line]")).toBe("requirements.md L9");
     expect(text('[data-milestone="M01"]')).toContain("Release stale seats");
-    expect(text('[data-milestone="M01"]')).toContain("reopened once");
+    expect(text('[data-milestone="M01"] [data-reopened]')).toBe("Reopened once");
     expect(text('[data-milestone="M01"]')).toContain("3 of 3");
     expect(text('[data-milestone="M02"]')).toContain("1 of 3");
     expect(text('[data-milestone="M02"]')).toContain("2 open");

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Segments, filterBar, segment } from "../../components/segments";
 import { keeps } from "../../domain/log";
 import { useLabels } from "../../i18n/labels";
+import { phaseLabel, statusLabel } from "../../i18n/status";
 import { evidenceAt } from "../../navigation/search";
 import type { Chosen } from "./selection";
 
@@ -14,6 +15,7 @@ function Filter({ chosen, group }: { chosen: Chosen; group: Chosen["filters"][nu
   const { params, search, entry } = chosen;
   const { by, all, choices } = group;
   const none = by === "phase" ? l.noPhase : l.noAction;
+  const labelFor = by === "phase" ? phaseLabel : statusLabel;
   const link = (value: string | undefined, label: string, n: number, id: string) => {
     const on = search[by] === value;
     const phase = by === "phase" ? value : search.phase;
@@ -34,7 +36,7 @@ function Filter({ chosen, group }: { chosen: Chosen; group: Chosen["filters"][nu
         data-chosen={on ? "" : undefined}
         {...{ [`data-${by}`]: value ?? "all" }}
       >
-        {value === undefined || value === "" ? label : <span translate="no">{label}</span>}
+        {value && value === label ? <span translate="no">{label}</span> : label}
         <b className={n === 0 && !on ? "font-normal" : ""} data-filter-count="">
           {n}
         </b>
@@ -49,7 +51,12 @@ function Filter({ chosen, group }: { chosen: Chosen; group: Chosen["filters"][nu
       <Segments labelledBy={`evidence-${by}-label`} data={by}>
         {link(undefined, l.filterAll, all, `evidence-${by}-all`)}
         {choices.map((c, i) =>
-          link(c.value, c.value === "" ? none : c.value, c.count, `evidence-${by}-${i}`),
+          link(
+            c.value,
+            c.value === "" ? none : labelFor(l, c.value),
+            c.count,
+            `evidence-${by}-${i}`,
+          ),
         )}
       </Segments>
     </span>

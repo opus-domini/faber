@@ -2,12 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { Evaluation } from "../../api.gen";
 import { Icon } from "../../components/icons";
-import { Mark } from "../../components/mark";
 import { Panel } from "../../components/panel";
 import { shortRevision } from "../../domain/facts";
 import { resolutions } from "../../domain/verdicts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { useNavigation } from "../../navigation/place";
+import { Verdict } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 // Evaluations is the list of the evaluations, oldest first.
@@ -48,8 +48,8 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
                   <span className="ml-auto text-xs font-semibold text-accent">{l.latest}</span>
                 )}
               </span>
-              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <Mark token={evaluation.verdict} />
+              <span className="flex flex-col items-start gap-1">
+                <Verdict verdict={evaluation.verdict} />
                 <span className="text-xs text-muted">
                   {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
                   {count(l, "resolved", resolutions(evaluation))}
@@ -112,18 +112,18 @@ export function Selector({ chosen }: { chosen: Chosen }) {
   const arrows = useArrows(chosen, "selector");
   return (
     <div
-      className={`${finding ? "hidden" : "flex"} items-center gap-2 rounded-panel border border-line bg-panel p-2 desk:hidden`}
+      className={`${finding ? "hidden" : "flex"} items-center gap-1 rounded-panel border border-line bg-panel px-1 py-2 desk:hidden`}
       data-selector=""
     >
       {arrows?.previous}
-      <div className="min-w-0 flex-1 space-y-1 px-1">
+      <div className="min-w-0 flex-1 space-y-1">
         <span className="block text-xs text-muted">
           {fill(l.evaluationPlace, { n: index + 1, total: evaluations.length })}
         </span>
         <code className="block truncate text-sm font-semibold" title={evaluation.revision}>
           {shortRevision(evaluation.revision)}
         </code>
-        <Mark token={evaluation.verdict} />
+        <Verdict verdict={evaluation.verdict} />
       </div>
       {arrows?.next}
     </div>

@@ -80,19 +80,22 @@ export function Records() {
                   to="/specs/$month/$day/read/$record"
                   params={{ ...params, record: kind }}
                   id={`overview-record-${kind}`}
-                  className={overviewRow}
+                  className={`${overviewRow} flex-wrap gap-y-1`}
                   data-overview-record={kind}
                 >
                   <Icon name="file-text" />
                   <code className="font-semibold">{kind}.md</code>
                   {record.state !== "recognized" && <RecordState state={record.state} />}
-                  <span className="min-w-0 flex-1 text-sm text-muted" data-counted="">
+                  <span
+                    className="min-w-0 flex-1 text-sm text-muted empty:hidden @max-md:order-last @max-md:basis-full @max-md:pl-7"
+                    data-counted=""
+                  >
                     {countKeys
                       .filter((key) => what[key] !== undefined)
                       .map((key) => count(l, key, what[key]!))
                       .join(" · ")}
                   </span>
-                  <span className="text-xs whitespace-nowrap text-muted">
+                  <span className="ml-auto text-xs whitespace-nowrap text-muted">
                     {count(l, "lines", record.lines)}
                   </span>
                 </Link>

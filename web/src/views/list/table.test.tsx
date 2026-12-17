@@ -138,9 +138,12 @@ describe("the specification table", () => {
     await open([{ ...changes, summary: { ...changes.summary, pending: true } }, approved, blocked]);
     for (const spec of [changes, approved]) {
       const row = screen.getByRole("row", { name: new RegExp(spec.title) });
-      expect(row.querySelectorAll("[data-review-token]")).toHaveLength(1);
+      expect(row.querySelectorAll(".spec-review [data-pill]")).toHaveLength(1);
       expect(row.querySelector("[data-verdict]")?.getAttribute("data-verdict")).toBe(
         spec.summary.verdict,
+      );
+      expect(within(row).getByRole("link").title).toBe(
+        `${spec.id}\nRecorded verdict · ${spec.summary.verdict}`,
       );
       const toggle = within(row).getByRole("button", { description: "Pending re-evaluation" });
       fireEvent.click(row.querySelector('[data-icon="clock"]')!);

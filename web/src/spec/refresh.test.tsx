@@ -118,7 +118,7 @@ describe("a reading that fails", () => {
 });
 
 describe("the language", () => {
-  it("writes the frame and the Overview in Portuguese for a project in pt-BR, and every token as written", async () => {
+  it("labels verdicts in Portuguese for a project in pt-BR and keeps the recorded value", async () => {
     openSpec(at(goldens.expire), asking(), {
       "/api/project": { name: "reservas", language: "pt-BR" },
     });
@@ -129,7 +129,11 @@ describe("the language", () => {
     const latest = text('[data-standing="latest"]');
     expect(latest).toContain("A última revisão pede mudanças.");
     expect(latest).toContain("A avaliação 2 leu f0254f2 e deixou 2 achados em aberto.");
-    expect(text('[data-evaluation="2"] [data-tone]')).toBe("CHANGES_REQUESTED");
+    expect(text('[data-evaluation="2"] [data-tone]')).toBe("Alterações solicitadas");
+    expect(text("#line-indicator-review [data-tone]")).toBe("Alterações solicitadas");
+    expect(one('[data-evaluation="2"] [data-verdict]').title).toBe(
+      "Veredito registrado · CHANGES_REQUESTED",
+    );
     expect(document.title).toBe("Resumo · expire stale reservations · Faber");
   });
 
@@ -156,13 +160,13 @@ describe("the language", () => {
       "/api/project": { name: "reservas", language: "pt-BR" },
     });
     await drawn();
-    expect(text('[data-read-record="research"] [data-tone]')).toBe("ausente");
-    expect(text("[data-record-head] [data-tone]")).toBe("ausente");
+    expect(text('[data-read-record="research"] [data-tone]')).toBe("Ausente");
+    expect(text("[data-record-head] [data-tone]")).toBe("Ausente");
     fireEvent.click(one("#sources-button"));
     expect(
       [...document.querySelectorAll("[data-source] h3 [data-tone]")].map(
         (mark) => mark.textContent,
       ),
-    ).toEqual(["reconhecido", "ausente", "parcial", "parcial"]);
+    ).toEqual(["Reconhecido", "Ausente", "Parcial", "Parcial"]);
   });
 });

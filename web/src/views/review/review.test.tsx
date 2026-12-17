@@ -28,7 +28,7 @@ describe("the Review", () => {
       [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
         (row) => row.lastElementChild?.textContent,
       ),
-    ).toEqual(["RESOLVED in evaluation 2", "PARTIAL in evaluation 2"]);
+    ).toEqual(["Resolved in evaluation 2", "Partial in evaluation 2"]);
     // The decision a later evaluation wrote is the same mark as everywhere.
     expect(
       ids("[data-group=review-open] [data-finding] > :last-child [data-tone]", "data-tone"),
@@ -48,7 +48,7 @@ describe("the Review", () => {
     ]);
     expect(document.querySelector("[data-passes]")).toBeNull();
     const toggle = one("#review-passes");
-    expect(toggle.textContent).toBe("Show the 1 that pass");
+    expect(toggle.textContent).toBe("Show 1 passing criterion");
     fireEvent.click(toggle);
     expect(ids("[data-passes] [data-criterion-result]", "data-criterion-result")).toEqual([
       "AC-01",
@@ -58,6 +58,26 @@ describe("the Review", () => {
     expect(document.querySelector("[data-criterion-result] .truncate")).toBeNull();
   });
 
+  it("uses the project language for severity, decisions and results without losing the original codes", async () => {
+    const pt = { "/api/project": { name: "reservas", language: "pt-BR" } };
+    openSpec(at(goldens.expire, "/review?rv=2"), goldens.expire, pt);
+    await drawn();
+    const group = '[data-group="review-open"]';
+    expect(text(`${group} [data-token="MAJOR"]`)).toBe("Alta");
+    expect(text(`${group} [data-token="MINOR"]`)).toBe("Baixa");
+    expect(text(`${group} [data-token="RESOLVED"]`)).toBe("Resolvido");
+    expect(text(`${group} [data-token="PARTIAL"]`)).toBe("Parcial");
+    expect(text('[data-not-passing] [data-token="FAIL"]')).toBe("Não atendido");
+    expect(one('[data-not-passing] [data-token="FAIL"]').title).toBe("Valor registrado · FAIL");
+    expect(text('[data-tally="PASS"]')).toContain("Atendido");
+    expect(text("#review-passes")).toBe("Mostrar 1 critério atendido");
+    cleanup();
+    openSpec(at(goldens.expire, "/review?rv=43"), goldens.expire, pt);
+    await drawn();
+    expect(text('[data-tally="PASS"]')).toContain("Atendidos");
+    expect(text("#review-passes")).toBe("Mostrar 2 critérios atendidos");
+  });
+
   it("opens a finding with its passage as written and the decision of the evaluation", async () => {
     openSpec(at(goldens.expire, "/review?rv=43&finding=REV-001"), goldens.expire);
     await drawn();
@@ -65,7 +85,7 @@ describe("the Review", () => {
     expect(detail.querySelector("[data-passage]")!.innerHTML).toBe(
       parsed(goldens.expire.records.review.findings[0]!.passage.html),
     );
-    expect(detail.querySelector("[data-decision]")?.textContent).toContain("RESOLVED");
+    expect(detail.querySelector("[data-decision]")?.textContent).toContain("Resolved");
     expect(
       one('[data-group=review-resolved] [data-finding="REV-001"]').getAttribute("aria-expanded"),
     ).toBe("true");
@@ -78,7 +98,7 @@ describe("the open findings of the Review", () => {
     await drawn();
     const detail = one('[data-finding-detail="REV-002"]');
     expect(detail.closest("[data-group]")?.getAttribute("data-group")).toBe("review-open");
-    expect(detail.querySelector("[data-decision] [data-tone]")?.textContent).toBe("PARTIAL");
+    expect(detail.querySelector("[data-decision] [data-tone]")?.textContent).toBe("Partial");
   });
 
   it("give at the last evaluation the decision that kept each one open", async () => {
@@ -90,7 +110,7 @@ describe("the open findings of the Review", () => {
       [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
         (row) => row.lastElementChild?.textContent,
       ),
-    ).toEqual(["PARTIAL"]);
+    ).toEqual(["Partial"]);
   });
 
   it("say at the last evaluation which one it raised, and nothing of one an earlier one left open", async () => {
@@ -113,7 +133,7 @@ describe("the open findings of the Review", () => {
     expect(detail.querySelector('[data-decision="here"]')).toBeNull();
     const after = one('[data-finding-detail="REV-002"] [data-decision="after"]');
     expect(after.querySelector("h5")?.textContent).toBe("Decision in evaluation 2");
-    expect(after.querySelector("[data-tone]")?.textContent).toBe("PARTIAL");
+    expect(after.querySelector("[data-tone]")?.textContent).toBe("Partial");
   });
 });
 

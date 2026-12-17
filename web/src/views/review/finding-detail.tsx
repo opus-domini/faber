@@ -2,13 +2,13 @@ import { useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Decision } from "../../api.gen";
 import { Inline } from "../../components/inline";
-import { Mark, Severity } from "../../components/mark";
 import type { FindingAt } from "../../domain/verdicts";
 import { fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { BackRow, useScreen } from "../../navigation/screen";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
+import { Severity, Status } from "../../spec/marks";
 import { RecordContent } from "../../spec/record-content";
 import type { Chosen } from "./selection";
 
@@ -126,7 +126,7 @@ function DecisionPart({
         <h5 id={id} className="text-sm font-semibold">
           {title}
         </h5>
-        <Mark token={decision.status} />
+        <Status token={decision.status} />
         <span className="ml-auto">
           <LineLink params={params} record="review" line={decision.line} />
         </span>

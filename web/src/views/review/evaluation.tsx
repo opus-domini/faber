@@ -1,11 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Mark } from "../../components/mark";
 import { Panel } from "../../components/panel";
 import { fill, useLabels } from "../../i18n/labels";
 import { LineLink } from "../../spec/line-link";
-import { Phase } from "../../spec/marks";
+import { Phase, Verdict } from "../../spec/marks";
 import { Criteria } from "./criteria";
 import { useArrows } from "./evaluations";
 import { Findings } from "./findings";
@@ -54,7 +53,7 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-muted">{l.verdict}</dt>
             <dd className="flex">
-              <Mark token={evaluation.verdict} />
+              <Verdict verdict={evaluation.verdict} />
             </dd>
             {evaluation.phase && (
               <>

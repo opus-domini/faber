@@ -4,6 +4,7 @@ import type { Spec } from "../api.gen";
 import { useProject } from "../api/project";
 import { Icon } from "../components/icons";
 import { page } from "../components/layout";
+import { Pill } from "../components/pill";
 import { fill, useLabels, useLanguage } from "../i18n/labels";
 import { formatTime } from "../i18n/time";
 import { useListMemory } from "../navigation/list-memory";
@@ -55,16 +56,16 @@ function Project({ id }: { id: string | undefined }) {
         {name}
       </span>
       {(branch || detached) && (
-        <span
-          className="flex max-w-full min-w-0 items-center gap-1 text-xs text-muted desk:gap-1.5 desk:rounded-control desk:bg-muted-ground desk:px-2 desk:py-1"
+        <Pill
+          icon={branch ? "git-branch" : "git-commit"}
+          size="sm"
           title={branch ? fill(l.branch, { name: branch }) : fill(l.detached, { commit: detached })}
           data-git-head=""
         >
-          <Icon name={branch ? "git-branch" : "git-commit"} />
           <bdi translate="no" className="truncate font-mono">
             {branch || `HEAD · ${detached}`}
           </bdi>
-        </span>
+        </Pill>
       )}
       {id && (
         <code

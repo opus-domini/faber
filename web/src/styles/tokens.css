@@ -38,6 +38,8 @@
   --container-measure: 72ch;
 
   --text-page-title: 1.75rem;
+  --text-pill: 0.8125rem;
+  --text-pill--line-height: 1.125rem;
   --text-table-status: 0.8125rem;
   --text-table-title: 0.9375rem;
   --text-tab: 11px;

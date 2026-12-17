@@ -1,36 +1,40 @@
 import { Icon } from "./icons";
-import { inkClass, lookOf, severityOf, toneClass, type Look } from "./states";
+import { Pill } from "./pill";
+import { inkClass, lookOf, type Look } from "./states";
 
-// Mark draws a state: its icon and its word, in its tone. The word is the
-// token as the record writes it, so the tone is never the only sign.
+// A mark pairs a label with the icon and tone of its original token.
 export function Mark({
   token,
+  label,
   look = lookOf(token),
   ground = true,
-  word = false,
+  title,
+  count,
 }: {
   token: string;
+  label: string;
   look?: Look;
   ground?: boolean;
-  // A word of the interface follows the language of the labels; a token is
-  // printed as the record writes it, and never translated.
-  word?: boolean;
+  title?: string;
+  count?: number | undefined;
 }) {
+  const props = { "data-tone": look.tone, "data-token": token, title };
+  const word = <span translate={label === token ? "no" : undefined}>{label}</span>;
+  if (ground) {
+    return (
+      <Pill {...look} {...props}>
+        {count !== undefined && <b>{count}</b>}
+        {word}
+      </Pill>
+    );
+  }
   return (
     <span
-      className={`inline-flex items-baseline gap-1 font-medium whitespace-nowrap ${ground ? `rounded-chip px-1.5 py-0.5 text-sm ${toneClass[look.tone]}` : inkClass[look.tone]}`}
-      data-tone={look.tone}
-      data-icon-of={look.icon}
-      data-grounded={ground ? "" : undefined}
+      {...props}
+      className={`inline-flex items-center gap-1 font-medium whitespace-nowrap ${inkClass[look.tone]}`}
     >
-      <span className="flex self-center">
-        <Icon name={look.icon} />
-      </span>
-      <span translate={word ? undefined : "no"}>{token}</span>
+      <Icon name={look.icon} />
+      {word}
     </span>
   );
-}
-
-export function Severity({ token }: { token: string }) {
-  return <Mark token={token} look={severityOf(token)} />;
 }

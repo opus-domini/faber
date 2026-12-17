@@ -65,7 +65,7 @@ describe("Sources", () => {
     expect(one("#sources").hasAttribute("open")).toBe(true);
     const review = one('[data-source="review"]');
     expect(review.textContent).toContain("specs/2026-12/15-expire-stale-reservations/review.md");
-    expect(review.querySelector("[data-tone]")?.textContent).toBe("partial");
+    expect(review.querySelector("[data-tone]")?.textContent).toBe("Partial");
     expect(review.querySelector("[data-digest]")?.textContent).toBe(
       goldens.expire.records.review.digest,
     );

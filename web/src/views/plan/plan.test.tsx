@@ -24,7 +24,7 @@ describe("the Plan", () => {
     ).toEqual(["all 3", "open 2", "reopened 0"]);
     expect(one('[data-plan-item="M02.CLOSE01"] [data-state]').dataset.state).toBe("waiting");
     expect(one('[data-plan-item="M02.VAL01"] [data-state]').dataset.state).toBe("open");
-    expect(text("[data-plan-milestone=M01]")).toContain("reopened once");
+    expect(text("[data-plan-milestone=M01] [data-reopened]")).toBe("Reopened once");
   });
 
   it("keeps the open items with their counts, and says when a filter leaves none", async () => {

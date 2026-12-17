@@ -1,10 +1,9 @@
 import { Link, useParams } from "@tanstack/react-router";
 import type { Document, Spec } from "../api.gen";
 import { Icon } from "../components/icons";
-import { Mark } from "../components/mark";
 import { locks } from "../domain/facts";
 import { fill, useLabels } from "../i18n/labels";
-import { RecordState } from "./marks";
+import { RecordState, Verdict } from "./marks";
 import { openSources } from "./sources";
 
 // SpecLine is the line of the spec on a desk: its title and four indicators.
@@ -126,7 +125,7 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
           id={id("review")}
           className={`${chip} col-span-2`}
         >
-          {l.review} <Mark token={shown.verdict} ground={false} />
+          {l.review} <Verdict verdict={shown.verdict} ground={false} />
           {latest && <b>· {fill(l.openCount, { n: latest.open.length })}</b>}
         </Link>
       ) : (

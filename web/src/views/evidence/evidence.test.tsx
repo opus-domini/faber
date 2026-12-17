@@ -12,9 +12,24 @@ describe("the Evidence", () => {
   it("counts every entry in each filter, the one outside the form under no phase and no action", async () => {
     openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
-    expect(counts("phase")).toEqual(["All5", "local3", "ci1", "No phase1"]);
+    expect(counts("phase")).toEqual(["All5", "Local3", "CI1", "No phase1"]);
     expect(counts("action")).toEqual(["All5", "Completed3", "Reopened1", "No action1"]);
     expect(ids("[data-log] [data-entry]", "data-entry")).toEqual(["44", "46", "48", "50", "51"]);
+  });
+
+  it("localizes actions and common phases, preserving the filter values and custom phase names", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.plan.events[0]!.phase = "QA Brasil";
+    const pt = { "/api/project": { name: "reservas", language: "pt-BR" } };
+    const { app } = openSpec(at(spec, "/evidence?entry=44"), spec, pt);
+    await drawn();
+    expect(counts("phase")).toContain("QA Brasil1");
+    expect(text("[data-entry-detail]")).toContain("QA Brasil");
+    expect(text('[data-entry-detail] [data-token="Completed"]')).toBe("Concluído");
+    expect(text('[data-action="Reopened"]')).toBe("Reaberto1");
+    fireEvent.click(one('[data-action="Reopened"]'));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ action: "Reopened" }));
+    expect(text('[data-entry-detail] [data-token="Reopened"]')).toBe("Reaberto");
   });
 
   it("keeps the intersection of two choices, and clearing both restores the record order", async () => {
@@ -22,7 +37,7 @@ describe("the Evidence", () => {
     await drawn();
     fireEvent.click(one('[data-action="Reopened"]'));
     await waitFor(() => expect(ids("[data-log] [data-entry]", "data-entry")).toEqual(["46"]));
-    expect(counts("phase")).toEqual(["All1", "local1", "ci0", "No phase0"]);
+    expect(counts("phase")).toEqual(["All1", "Local1", "CI0", "No phase0"]);
     fireEvent.click(one('[data-phase="ci"]'));
     await waitFor(() => expect(text("[data-none] p")).toBe("No entry holds both choices."));
     fireEvent.click(one("[data-none] a"));
@@ -58,7 +73,7 @@ describe("the Evidence", () => {
     cleanup();
     openSpec(at(plain, "/evidence?phase=local"), plain);
     await drawn();
-    expect(counts("phase")).toEqual(["All5", "local5"]);
+    expect(counts("phase")).toEqual(["All5", "Local5"]);
     expect(document.querySelector("[data-segments=action]")).toBeNull();
   });
 

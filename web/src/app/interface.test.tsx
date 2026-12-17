@@ -68,8 +68,8 @@ describe("the list of specs", () => {
     expect(third?.querySelector('[data-record="research"]')).toBeNull();
     const plan = details.querySelector('[data-record="plan"]');
     expect([plan?.textContent, plan?.querySelector(".sr-only")?.textContent]).toEqual([
-      "planrecognized",
-      "recognized",
+      "planRecognized",
+      "Recognized",
     ]);
   });
 
@@ -91,12 +91,12 @@ describe("the list of specs", () => {
     fireEvent.click(within(second!).getByRole("button"));
     expect(
       first?.nextElementSibling?.querySelector('[data-record="requirements"]')?.textContent,
-    ).toBe("requirementspartial");
+    ).toBe("requirementsPartial");
     expect(
       [...(second?.nextElementSibling?.querySelectorAll("[data-record]") ?? [])].map(
         (chip) => chip.textContent,
       ),
-    ).toEqual(["requirementsunrecognized", "planpartial"]);
+    ).toEqual(["requirementsUnrecognized", "planPartial"]);
   });
 
   it("narrows the list by ID or title and writes the filter in the address", async () => {

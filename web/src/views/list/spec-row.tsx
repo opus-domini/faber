@@ -2,35 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { SpecRow } from "../../api.gen";
 import { Icon } from "../../components/icons";
-import { Mark } from "../../components/mark";
 import { Meter } from "../../components/meter";
 import { inkClass, lookOf } from "../../components/states";
 import { recordKinds } from "../../domain/facts";
-import { count, fill, useLabels, type Labels } from "../../i18n/labels";
-import { recordWord } from "../../spec/marks";
-
-const reviewLabels: Record<string, keyof Labels> = {
-  APPROVED: "reviewApproved",
-  CHANGES_REQUESTED: "reviewChanges",
-  BLOCKED: "reviewBlocked",
-  PENDING: "reviewWaiting",
-};
-
-function ReviewMark({ verdict }: { verdict: string | undefined }) {
-  const l = useLabels();
-  const token = verdict ?? "PENDING";
-  const label = reviewLabels[token];
-  return (
-    <span
-      className="inline-flex min-w-0"
-      data-verdict={verdict}
-      data-review-token={token}
-      title={verdict && fill(l.recordedVerdict, { verdict })}
-    >
-      <Mark token={label ? l[label] : token} word={Boolean(label)} look={lookOf(token)} />
-    </span>
-  );
-}
+import { count, fill, useLabels } from "../../i18n/labels";
+import { statusLabel } from "../../i18n/status";
+import { Verdict } from "../../spec/marks";
 
 export function SpecificationRow({
   spec,
@@ -51,6 +28,8 @@ export function SpecificationRow({
   const unread = records.length > 0 && records.every((r) => r.state === "unrecognized");
   const details = fill(l.specDetails, { title: spec.title });
   const verdict = summary.latest >= 0 ? summary.verdict : undefined;
+  // The link covers the entire row, including the verdict.
+  const title = verdict ? `${spec.id}\n${fill(l.recordedVerdict, { verdict })}` : spec.id;
   const rechecking = verdict !== undefined && summary.pending;
   const toggleID = `details-toggle-${spec.id}`;
   const hintID = `recheck-${spec.id}`;
@@ -66,7 +45,7 @@ export function SpecificationRow({
             to="/specs/$month/$day"
             params={{ month, day }}
             id={`spec-${spec.id}`}
-            title={spec.id}
+            title={title}
             data-written=""
             className="flex min-h-target items-center gap-3 text-ink after:absolute after:inset-0 hover:text-accent"
           >
@@ -118,7 +97,7 @@ export function SpecificationRow({
         <td className="spec-review">
           <div className="flex items-center gap-1">
             {verdict !== undefined || summary.pending ? (
-              <ReviewMark verdict={verdict} />
+              <Verdict verdict={verdict} />
             ) : (
               <span className="text-muted">{l.reviewMissing}</span>
             )}
@@ -217,7 +196,7 @@ function RecordChip({ kind, state }: { kind: string; state: string }) {
       <Icon name={look.icon} />
       <span translate="no">{kind}</span>
       {/* A recognized record, the usual case, says so to a reader that does not see its icon. */}
-      <span className={state === "recognized" ? "sr-only" : ""}>{recordWord(l, state)}</span>
+      <span className={state === "recognized" ? "sr-only" : ""}>{statusLabel(l, state)}</span>
     </span>
   );
 }

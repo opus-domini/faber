@@ -2,11 +2,11 @@ import { Link } from "@tanstack/react-router";
 import type { MouseEventHandler, ReactNode } from "react";
 import { Inline } from "../../components/inline";
 import { rowText, subgridRow } from "../../components/layout";
-import { Mark, Severity } from "../../components/mark";
 import { Heading } from "../../components/panel";
 import type { FindingAt } from "../../domain/verdicts";
 import { count, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
+import { Severity, Status } from "../../spec/marks";
 import { FindingDetail } from "./finding-detail";
 import type { Chosen } from "./selection";
 import { useFindingPosition } from "./use-finding-position";
@@ -44,7 +44,7 @@ export function Findings({ chosen }: { chosen: Chosen }) {
         rows={resolved}
         none={l.noResolution}
         column={l.decision}
-        fate={(row) => row.decision && <Mark token={row.decision.status} />}
+        fate={(row) => row.decision && <Status token={row.decision.status} />}
       />
     </div>
   );
@@ -58,7 +58,7 @@ function Later({ row, later, raised }: { row: FindingAt; later: boolean; raised:
   const l = useLabels();
   if (!later) {
     if (row.decision) {
-      return <Mark token={row.decision.status} />;
+      return <Status token={row.decision.status} />;
     }
     return raised ? <span className="text-sm text-muted">{l.newHere}</span> : null;
   }
@@ -70,7 +70,7 @@ function Later({ row, later, raised }: { row: FindingAt; later: boolean; raised:
       <Phrase
         label={l.decidedIn}
         values={{
-          status: <Mark token={row.after.decision.status} />,
+          status: <Status token={row.after.decision.status} />,
           n: row.after.number,
         }}
       />
