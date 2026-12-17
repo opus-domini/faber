@@ -44,15 +44,23 @@ No automatic approvals, command aliases, new workflow engine, rewriting of exist
   - When I create another record by slug on another day
   - Then it reuses that spec
 
-  #### Scenario: Ambiguous slug
+  #### Scenario Outline: Disambiguate a shared slug
 
   - Given more than one dated spec with the same slug
   - When I create a record by slug
   - Then it fails before writing
-  - When I specify the date or ID
+  - When I retry with the intended spec's `<selector>`
   - Then the command selects that spec
 
+  ##### Examples:
+
+  | selector |
+  | --- |
+  | explicit date |
+  | dated ID |
+
 - AC-02 (FR-02): Identify and retrieve every resource
+  - Constraint: For each resource, the JSON from new, list, show and check exposes the same identifying fields (`kind`, `id` and `path`).
   - Given any of the five resources
   - When I create it
   - Then I receive a usable ID
@@ -60,7 +68,6 @@ No automatic approvals, command aliases, new workflow engine, rewriting of exist
   - Then the list filters by kind
   - When I show the resource
   - Then I receive the original bytes
-  - And JSON exposes the same identifying fields
 
 - AC-03 (FR-02, NFR-02): Check research and decisions in both languages
   - Given incomplete or contradictory research and ADR records

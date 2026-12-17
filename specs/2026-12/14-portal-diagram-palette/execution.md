@@ -4,7 +4,7 @@
 [Plan](plan.md) · [Requirements](requirements.md)
 
 <!-- plan.md sha256:ff544a2cceea9bfa2b7c7098283ca15d6fe8b2becacea5cbe7eddced2b5ceb64
-     requirements.md sha256:a7814fe182f9af251050b30fa51e7913949110b76589a579a660528c23705d6b -->
+     requirements.md sha256:7cba33d4a918b8ffddf63142d3e525f4fc8ae372a3a45ba2cec830f05062003e -->
 
 ## M01: Move every color of a diagram into the theme
 

@@ -157,7 +157,7 @@ Tools a contributor installs without a pinned version, such as the browser drive
   - Given an entry one release behind with a hold whose review date is in the future
   - When the comparison runs
   - Then it exits 0 and the row shows the reason and date
-  - When the comparison runs on the review date
+  - When the comparison runs on or after the review date with the same hold
   - Then it exits non-zero
 
 - AC-07 (FR-16, FR-17): Surface advisories despite a hold
@@ -172,7 +172,9 @@ Tools a contributor installs without a pinned version, such as the browser drive
   - And a stylesheet that sets `--accent`
   - And one `portal.languages` entry for Prism 1.29.0 with its hash
   - When I run `faber update` with the new binary
-  - Then it changes files in `docs/assets/faber/` and `.faber.json` alone
+  - Then under `docs/` it changes files in `docs/assets/faber/` alone
+  - And it updates `.faber.json` and `.agents/skills/faber-docs/SKILL.md`
+  - But it leaves every team-owned file unchanged
   - And `faber check` passes
   - When I run the update again
   - Then it reports nothing to update
@@ -253,7 +255,8 @@ Tools a contributor installs without a pinned version, such as the browser drive
   - Given this repository's own site on the new portal
   - When `make test-portal`, `make test-mermaid`, `make test-adr` and `make test-comparison` run
   - Then each exits 0
-  - And `make test-upgrade` exits 0 from the last published release to the built binary.
+  - When `make test-upgrade` compares versions built from the working tree
+  - Then it exits 0 without downloading a release
   - Note of 2026-12-14, from planning: `make test-upgrade` builds every version it compares from the working tree and downloads nothing, so it cannot hold the portal of 0.3.1. It must exit 0 as it is. The move from the published 0.3.1 is AC-08, checked with the published binary.
 
 - AC-18 (NFR-07): Detect exact pins in guides

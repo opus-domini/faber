@@ -33,12 +33,24 @@ No orchestration service, database, autonomous approval, automatic execution of 
 
 ## 7. Acceptance Criteria
 
-- AC-01 (FR-01): Find a spec that has only research
+- AC-01 (FR-01): Discover and reuse the correct dated spec
+
+  #### Scenario: Extend a research-only spec
+
   - Given a spec with only research
   - When I list specs
   - Then the exact dated directory is visible
-  - And using the ID preserves prior records
-  - But ambiguous slugs are refused
+  - When I create requirements using that ID
+  - Then the requirements share that directory
+  - And the original research stays intact
+
+  #### Scenario: Resolve an ambiguous slug
+
+  - Given two dated specs with the same slug and different record types
+  - When I request a record by that slug
+  - Then the command refuses the ambiguous slug even if only one spec has that record
+  - When I use the exact dated ID of the spec with that record
+  - Then the command returns the intended record
 
 - AC-02 (FR-02): Locate structural errors
   - Given compact or full requirements and plans
