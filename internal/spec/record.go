@@ -46,6 +46,10 @@ func (b Batch) event(events []Event) (Event, error) {
 	if b.Observe != "" {
 		actions++
 		e.Action, e.Group = observed, b.Observe
+		if strings.Contains(b.Observe, ",") {
+			e.Milestones = strings.Split(b.Observe, ",")
+			e.Group = e.Milestones[0]
+		}
 	}
 	if b.Correct != "" {
 		actions++
@@ -53,6 +57,7 @@ func (b Batch) event(events []Event) (Event, error) {
 		for _, earlier := range events {
 			if earlier.ID == b.Correct {
 				e.Group = earlier.Group
+				e.Milestones = earlier.Milestones
 			}
 		}
 	}
@@ -62,10 +67,13 @@ func (b Batch) event(events []Event) (Event, error) {
 	return e, nil
 }
 
-var blockStart = regexp.MustCompile(`^(?:#{1,6} |[-+] |[-=~]{3}|[0-9]+[.)] )`)
+var blockStart = regexp.MustCompile(`^(?:(?:#{1,6}|[-+]|[0-9]+[.)])(?: |$)|[-=]+$|[-=~]{3}|-(?: +-)+$)`)
 
 func (e Event) markdown() string {
 	action := "**" + e.Action + "**"
+	if e.Action == observed && len(e.Milestones) > 0 {
+		action += " `" + strings.Join(e.Milestones, "`, `") + "`"
+	}
 	if len(e.IDs) > 0 {
 		action += " `" + strings.Join(e.IDs, "`, `") + "`"
 	}
@@ -118,6 +126,11 @@ func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
 	if err != nil {
 		return Edit{}, err
 	}
+	// An unrelated new event must not turn a missing citation into proof
+	// of a decision that was already written, even on the same day.
+	if review := r.Records[Review]; review != nil && slices.Contains(review.missingProof, e.ID) {
+		return Edit{}, fmt.Errorf("review.md already cites the unrecorded %s. Correct the citation before recording", e.ID)
+	}
 	if c.Phase == "archive" {
 		return Edit{}, errors.New("archive is reserved for historical transcriptions")
 	}
@@ -128,13 +141,26 @@ func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
 	if !ok {
 		return Edit{}, errors.New("select an existing milestone, FINAL or the ID of an earlier event")
 	}
+	if !d.validMilestones(e.Milestones) {
+		return Edit{}, errors.New("select distinct, declared milestones with --observe")
+	}
+	data, appended, changes, err := r.appendEvent(c, d, e, position)
+	if err != nil {
+		return Edit{}, err
+	}
+	edit, err := r.publish(root, d, data, appended, c.Preview)
+	edit.Updates = changes
+	return edit, err
+}
+
+func (r Report) appendEvent(c Change, d *Document, e Event, position insertion) ([]byte, string, []Update, error) {
 	data := bytes.Clone(d.source)
 	var changes []Update
-	done := len(b.Done) > 0
+	done := e.Action == completed
 	for _, id := range e.IDs {
 		m, ok := d.marks[id]
 		if !ok {
-			return Edit{}, fmt.Errorf("unknown plan item %q", id)
+			return nil, "", nil, fmt.Errorf("unknown plan item %q", id)
 		}
 		data[m.offset] = ' '
 		if done {
@@ -156,14 +182,22 @@ func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
 	candidate := Document{source: data}
 	r.analyze(Execution, &candidate)
 	if !candidate.Valid() {
-		return Edit{}, fmt.Errorf("refusing invalid result: %s", candidate.Issues[0].Message)
+		return nil, "", nil, fmt.Errorf("refusing invalid result: %s", candidate.Issues[0].Message)
 	}
 	if len(candidate.Evidence) != len(d.Evidence)+1 {
-		return Edit{}, errors.New("cannot append visible evidence. Check the end of the Markdown file")
+		return nil, "", nil, errors.New("cannot append visible evidence. Check the end of the Markdown file")
 	}
-	edit, err := r.publish(root, d, data, appended, c.Preview)
-	edit.Updates = changes
-	return edit, err
+	read := candidate.Evidence[len(candidate.Evidence)-1]
+	if !read.sameEvent(e) {
+		return nil, "", nil, errors.New("cannot preserve the supplied event in execution.md")
+	}
+	return data, appended, changes, nil
+}
+
+func (read Event) sameEvent(e Event) bool {
+	return read.ID == e.ID && read.Text == e.Text && read.Phase == e.Phase && read.Revision == e.Revision &&
+		read.Action == e.Action && read.Group == e.Group && read.Corrects == e.Corrects && read.Date == e.Date &&
+		slices.Equal(read.IDs, e.IDs) && slices.Equal(read.Findings, e.Findings) && slices.Equal(read.Milestones, e.Milestones)
 }
 
 // Reserve literal middle dots for the field boundaries in an execution record.

@@ -69,6 +69,11 @@ type Line struct {
 	Number, Offset, Level int
 	Raw                   string
 	List, Quote           bool
+	// The first line of a paragraph carries its visible explanation and
+	// links, resolved in the context of the original document.
+	Prose     string
+	Links     []Link
+	Continued bool
 	// Nested marks text below the top level, such as a list under a list item.
 	// It counts as content and is never an editable item.
 	Nested bool
@@ -130,8 +135,10 @@ func Parse(data []byte) []Line {
 
 // text emits every source line of one heading or paragraph.
 func (r *reader) text(n ast.BlockNode, kind Line) {
+	kind.Prose, kind.Links = r.inline(n)
 	for _, line := range n.Source() {
 		r.emit(line.Start, kind, true)
+		kind.Prose, kind.Links, kind.Continued = "", nil, true
 	}
 }
 
@@ -224,4 +231,38 @@ func (d *Report) CheckSections(lines []Line, count int) {
 func Empty(s string) bool {
 	v := strings.TrimSpace(s)
 	return v == "" || v == "..." || v == "…"
+}
+
+// Link is a labelled reference in a Markdown paragraph.
+type Link struct{ Label, Target string }
+
+// The label of a reference and text in an HTML comment cannot supply
+// the explanation for an acceptance result or a review decision.
+func (r *reader) inline(n ast.Node) (string, []Link) {
+	var links []Link
+	var prose strings.Builder
+	var visit func(ast.Node, *strings.Builder)
+	visit = func(n ast.Node, text *strings.Builder) {
+		switch node := n.(type) {
+		case *ast.Link:
+			var label strings.Builder
+			for child := node.FirstChild(); child != nil; child = child.NextSibling() {
+				visit(child, &label)
+			}
+			links = append(links, Link{strings.TrimSpace(label.String()), node.Destination.Value(r.data)})
+			return
+		case *ast.Image:
+			return
+		case *ast.Text:
+			text.WriteString(node.Value.Value(r.data))
+		case *ast.CodeSpan:
+			// Preserve the explanatory text, never interpret a code sample as a citation.
+			text.WriteString(strings.ReplaceAll(node.Value.Value(r.data), "[", " "))
+		}
+		for child := n.FirstChild(); child != nil; child = child.NextSibling() {
+			visit(child, text)
+		}
+	}
+	visit(n, &prose)
+	return prose.String(), links
 }

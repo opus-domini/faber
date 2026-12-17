@@ -4,13 +4,23 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/opus-domini/faber/internal/markdown"
 )
 
 func validFindings(ids []string, review *Document) bool {
 	for i, id := range ids {
-		if review == nil || slices.Contains(ids[:i], id) || !slices.ContainsFunc(review.Findings, func(f Finding) bool { return f.ID == id }) {
+		if review == nil || slices.Contains(ids[:i], id) {
+			return false
+		}
+		matches := 0
+		for _, f := range review.Findings {
+			if f.ID == id {
+				matches++
+			}
+		}
+		if matches != 1 {
 			return false
 		}
 	}
@@ -19,35 +29,56 @@ func validFindings(ids []string, review *Document) bool {
 
 // Cross-record links are retrospective. Recording an event never changes an
 // independent decision, and a later evaluation may cite any earlier proof.
-var proofLink = regexp.MustCompile(`\[((?:EV|EVAL)-[0-9]+)\]\(([^)]*)\)`)
+var brokenCitation = regexp.MustCompile(`\[(?:EV|EVAL)-[0-9]+\]`)
 
-func (d *Document) proof(e *Evaluation, l markdown.Line, claim, reason string, execution *Document) {
-	links := proofLink.FindAllStringSubmatch(reason, -1)
-	if len(links) == 0 {
-		return
-	}
-	if markdown.Empty(proofLink.ReplaceAllString(reason, "")) {
-		d.Incomplete(l.Number, "the reason this proof applies to "+claim)
-	}
-	if e.Sources == nil {
-		e.Sources = map[string][]string{}
-	}
-	for _, m := range links {
-		id := m[1]
-		target := "#" + strings.ToLower(id)
-		valid := false
-		if strings.HasPrefix(id, "EVAL-") {
-			valid = slices.ContainsFunc(d.Evaluations, func(old Evaluation) bool { return old.Complete && old.ID == id })
-		} else if execution != nil && execution.Valid() {
-			target = "execution.md" + target
-			valid = slices.ContainsFunc(execution.Evidence, func(ev Event) bool { return ev.ID == id && ev.Action != archived })
-		}
-		if !valid || m[2] != target || slices.Contains(e.Sources[claim], id) {
-			d.Problem(l.Number, "proof", "Expected an earlier evaluation or recorded evidence for "+claim+", got "+id)
+var proofID = regexp.MustCompile(`^(?:EV|EVAL)-[0-9]+$`)
+
+func (d *Document) proof(e *Evaluation, l markdown.Line, claim string, execution *Document) {
+	for _, link := range l.Links {
+		id := link.Label
+		if !proofID.MatchString(id) {
 			continue
+		}
+		target, valid := d.proofTarget(id, e.Date, execution)
+		if !valid && strings.HasPrefix(id, "EV-") {
+			d.missingProof = append(d.missingProof, id)
+		}
+		if !valid || link.Target != target || slices.Contains(e.Sources[claim], id) {
+			d.Problem(l.Number, "proof", "Expected an earlier evaluation or recorded evidence, got "+id)
+			continue
+		}
+		if claim == "" {
+			continue
+		}
+		if e.Sources == nil {
+			e.Sources = map[string][]string{}
 		}
 		e.Sources[claim] = append(e.Sources[claim], id)
 	}
+	if claim == "" {
+		return
+	}
+	_, reason, _ := strings.Cut(l.Prose, "—")
+	if brokenCitation.MatchString(reason) {
+		d.Problem(l.Number, "proof", "Use a complete Markdown link to cite evidence or an earlier evaluation")
+	}
+	if strings.IndexFunc(reason, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) < 0 {
+		d.Incomplete(l.Number, "the reason this proof applies to "+claim)
+	}
+}
+
+func (d *Document) proofTarget(id, date string, execution *Document) (string, bool) {
+	target := "#" + strings.ToLower(id)
+	var valid bool
+	if strings.HasPrefix(id, "EVAL-") {
+		valid = slices.ContainsFunc(d.Evaluations, func(old Evaluation) bool { return old.Complete && old.ID == id })
+	} else if execution != nil && execution.Valid() {
+		target = "execution.md" + target
+		valid = slices.ContainsFunc(execution.Evidence, func(ev Event) bool {
+			return ev.ID == id && ev.Action != archived && (date == "Unrecorded" || ev.Date <= date)
+		})
+	}
+	return target, valid
 }
 
 var researchLink = regexp.MustCompile(`\[(REF-[0-9]+)\]\(research\.md(?:#[^)]*)?\)`)
