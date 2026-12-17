@@ -63,34 +63,36 @@ func marker(kind string) string {
 	return "<!-- faber:" + kind + " v2 -->"
 }
 
-func (r Record) render(root *os.Root, opts Options) ([]byte, error) {
+func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error) {
 	pt := lang.Template(opts.Language) == "pt-BR"
-	if r.Kind == Execution {
+	var scope *Document
+	var inputs []*Document
+	if r.Kind == Execution || r.Kind == Plan || r.Kind == Review {
 		e, err := inventory(root, r.ID)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		report, err := Inspect(root, e)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		return report.executionDraft(pt)
+		scope = report.Records[Requirements]
+		inputs = []*Document{report.Records[Research], scope}
+		if r.Kind == Execution {
+			body, err := report.executionDraft(pt)
+			return body, append(inputs, report.Records[Plan]), err
+		}
+		if err := r.checkScope(scope); err != nil {
+			return nil, nil, err
+		}
 	}
 	f := form(r.Kind, opts.Compact, pt)
 	if len(f.sections) == 0 {
-		return nil, fmt.Errorf("no template for %s", r.Kind)
+		return nil, nil, fmt.Errorf("no template for %s", r.Kind)
 	}
 	draft := "Record"
 	if pt {
 		draft = "Registro"
-	}
-	var scope *Document
-	if r.Kind == Plan || r.Kind == Review {
-		var err error
-		scope, err = r.scope(root)
-		if err != nil {
-			return nil, err
-		}
 	}
 	var body strings.Builder
 	fmt.Fprintf(&body, "%s\n# %s — %s\n\n> %s · %s · `%s`\n", marker(r.Kind), f.title, strings.ReplaceAll(r.ID[11:], "-", " "), draft, opts.Language, r.Path())
@@ -108,10 +110,10 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, error) {
 		body.WriteString("\n" + indexStart + "\n" + indexEnd + "\n")
 		date := time.Now().Format(time.DateOnly)
 		body.WriteString(roundDraft(pt, 1, date, "...", "...", scope.Criteria, nil))
-		return indexedDraft(body.String(), date, pt), nil
+		return indexedDraft(body.String(), date, pt), inputs, nil
 	}
 	r.writeSections(&body, f, opts, scope, pt)
-	return []byte(body.String()), nil
+	return []byte(body.String()), inputs, nil
 }
 func (r Record) writeSections(body *strings.Builder, f layout, opts Options, scope *Document, pt bool) {
 	for i, h := range f.sections {
@@ -147,23 +149,14 @@ func writeRequirements(body *strings.Builder, i int, compact bool) {
 	}
 }
 
-func (r Record) scope(root *os.Root) (*Document, error) {
-	e, err := inventory(root, r.ID)
-	if err != nil {
-		return nil, err
-	}
-	report, err := Inspect(root, e)
-	if err != nil {
-		return nil, err
-	}
-	scope := report.Records[Requirements]
+func (r Record) checkScope(scope *Document) error {
 	if scope.State == markdown.Absent {
-		return nil, fmt.Errorf("%s has no requirements yet. Draft them with `faber requirements new %s`", r.ID, r.ID)
+		return fmt.Errorf("%s has no requirements yet. Draft them with `faber requirements new %s`", r.ID, r.ID)
 	}
 	if !scope.Valid() {
-		return nil, fmt.Errorf("the requirements of %s are not complete yet. See what is missing with `faber requirements check %s`", r.ID, r.ID)
+		return fmt.Errorf("the requirements of %s are not complete yet. See what is missing with `faber requirements check %s`", r.ID, r.ID)
 	}
-	return scope, nil
+	return nil
 }
 
 // A milestone has the same three sections in the plan and the execution record.

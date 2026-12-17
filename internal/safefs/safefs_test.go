@@ -331,3 +331,66 @@ func TestLockWaitsForAnotherWriter(t *testing.T) {
 	}
 	_ = free.Close()
 }
+
+func TestGuardRunsAfterStaging(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	const name = "review.md"
+	if err = root.WriteFile(name, []byte("original"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	changed := errors.New("editor saved")
+	err = safefs.WriteFileAtomicIf(root, name, []byte("candidate"), 0o600, func() error {
+		entries, err := os.ReadDir(dir)
+		if err != nil || len(entries) != 2 {
+			t.Fatalf("expected a staged replacement: %v %v", entries, err)
+		}
+		for _, entry := range entries {
+			if entry.Name() != name {
+				if body, err := root.ReadFile(entry.Name()); err != nil || string(body) != "candidate" {
+					t.Fatalf("staged %q: %v", body, err)
+				}
+			}
+		}
+		if err := root.WriteFile(name, []byte("manual save"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return changed
+	})
+	if !errors.Is(err, changed) {
+		t.Fatal(err)
+	}
+	if body, err := root.ReadFile(name); err != nil || string(body) != "manual save" {
+		t.Fatalf("lost concurrent edit: %q %v", body, err)
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 1 {
+		t.Fatalf("temporary file remained: %v %v", entries, err)
+	}
+}
+
+func TestExclusiveCreateChecksInputs(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	changed := errors.New("inputs changed")
+	err = safefs.CreateFileIf(root, "execution.md", []byte("draft"), func() error {
+		entries, err := os.ReadDir(dir)
+		if err != nil || len(entries) != 1 || entries[0].Name() == "execution.md" {
+			t.Fatalf("staged file: %v %v", entries, err)
+		}
+		return changed
+	})
+	if !errors.Is(err, changed) {
+		t.Fatal(err)
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Fatalf("published or leaked file: %v %v", entries, err)
+	}
+}

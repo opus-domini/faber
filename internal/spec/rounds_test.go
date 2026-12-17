@@ -138,3 +138,36 @@ func TestExplicitRecordLinks(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewRechecksSnapshot(t *testing.T) {
+	p := newProject(t)
+	p.draft(spec.Research)
+	scope := p.draft(spec.Requirements)
+	p.write(spec.Requirements, scope+"\nSee [REF-01](research.md).\n")
+	p.draft(spec.Plan)
+	p.draft(spec.Execution)
+	p.record(spec.Batch{Observe: "M01", Evidence: "No clock skew."})
+	p.write(spec.Review, strings.NewReplacer("Phase: Confirm timeouts", "Phase: local", "Revision: Confirm timeouts", "Revision: diff B", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — Confirm timeouts", "PASS — [EV-001](execution.md#ev-001) ruled out clock skew.").Replace(p.draft(spec.Review)))
+	first := p.indexReview()
+	r := p.inspect()
+	review := r.Records[spec.Review]
+	if !review.Valid() {
+		t.Fatal(issues(review))
+	}
+	for _, kind := range []string{spec.Plan, spec.Research, spec.Requirements, spec.Execution, spec.Review} {
+		before := p.read(kind)
+		after := before + "\nAdditional manual notes.\n"
+		p.write(kind, after)
+		expected := first
+		if kind == spec.Review {
+			expected = after
+		}
+		if _, err := r.IndexReview(p.root, review.Digest, false); err == nil || !strings.Contains(err.Error(), "concurrent edit") || p.read(spec.Review) != expected {
+			t.Fatalf("index ignored %s: %v", kind, err)
+		}
+		if _, err := r.Reassess(p.root, spec.Change{Expected: review.Digest, Phase: "local", Revision: "next"}); err == nil || !strings.Contains(err.Error(), "concurrent edit") || p.read(spec.Review) != expected {
+			t.Fatalf("reassessment ignored %s: %v", kind, err)
+		}
+		p.write(kind, before)
+	}
+}
