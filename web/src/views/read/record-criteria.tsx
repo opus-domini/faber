@@ -1,15 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import type { Document } from "../../api.gen";
+import type { Criterion, Document } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { locks } from "../../domain/facts";
 import { useLabels } from "../../i18n/labels";
-import { DeclarationLink } from "../../spec/requirement-links";
+import { DeclarationLink, RequirementLinks } from "../../spec/requirement-links";
 import { useSpec } from "../../spec/context";
 import { CriterionBody, CriterionLines, CriterionTitle } from "../../spec/criterion";
 import { renderLinkedLines } from "./criterion-links";
-import { RecordRequirements } from "./record-requirements";
+import { DeclarationPill, RecordRequirements } from "./record-requirements";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
 // A stable ref opens the dialog once, even if a refresh or a route change
@@ -40,27 +40,7 @@ export function RecordCriteria({
           mount &&
           createPortal(
             <CriterionLines value={renderLinkedLines(mount.lines, data.records, params)}>
-              <div className="space-y-3">
-                <CriterionTitle
-                  criterion={criterion}
-                  action={
-                    trace && (
-                      <Link
-                        to="/specs/$month/$day/trace"
-                        params={params}
-                        search={{ ac: criterion.id }}
-                        id={`read-trace-${criterion.id}`}
-                        className="inline-flex min-h-target items-center gap-1 text-sm text-accent hover:underline desk:min-h-6"
-                      >
-                        <Icon name="waypoints" />
-                        {l.trace}
-                        <span className="sr-only"> {criterion.id}</span>
-                      </Link>
-                    )
-                  }
-                />
-                <CriterionBody criterion={criterion} />
-              </div>
+              <ReadCriterion criterion={criterion} trace={trace} />
             </CriterionLines>,
             mount.slot,
             criterion.id,
@@ -92,14 +72,52 @@ export function RecordCriteria({
                   <Icon name="x" />
                 </button>
               </div>
-              <div className="space-y-4 p-4 wrap-anywhere desk:p-6">
-                <CriterionTitle criterion={selected} preview />
-                <CriterionBody criterion={selected} />
+              <div className="@container p-4 desk:p-6">
+                <ReadCriterion criterion={selected} preview />
               </div>
             </dialog>
           </CriterionLines>,
           document.body,
         )}
     </>
+  );
+}
+
+function ReadCriterion({
+  criterion,
+  trace = false,
+  preview = false,
+}: {
+  criterion: Criterion;
+  trace?: boolean;
+  preview?: boolean;
+}) {
+  const { params } = useSpec();
+  const l = useLabels();
+  return (
+    <div className="read-criterion">
+      <DeclarationPill id={criterion.id} />
+      <CriterionTitle criterion={criterion} />
+      <div className="criterion-links">
+        <RequirementLinks criterion={criterion} mode={preview ? "preview" : "read"} />
+        {trace && (
+          <Link
+            to="/specs/$month/$day/trace"
+            params={params}
+            search={{ ac: criterion.id }}
+            id={`read-trace-${criterion.id}`}
+            title={l.trace}
+            className="font-medium text-accent"
+          >
+            <span>
+              {l.trace}
+              <span className="sr-only"> {criterion.id}</span>
+            </span>
+            <Icon name="waypoints" />
+          </Link>
+        )}
+      </div>
+      <CriterionBody criterion={criterion} />
+    </div>
   );
 }

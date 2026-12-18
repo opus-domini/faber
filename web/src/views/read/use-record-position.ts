@@ -39,15 +39,24 @@ function topLine(root: Element | null): number | undefined {
       continue;
     }
     if (box.top > edge) {
-      // Between list items the parent list still crosses the edge, but its
-      // line points all the way back to the first item.
-      const next = !crossing || crossing.matches("ul, ol") ? element : crossing;
+      // Lists and criteria span the gaps between their lines. In a gap,
+      // follow the upcoming line instead of jumping back to the first.
+      const next = !crossing || crossing.matches("ul, ol, li[data-criterion]") ? element : crossing;
       return Number(next.getAttribute("data-line"));
     }
     // A block inside one that crosses the edge comes after it.
     crossing = element;
   }
   return crossing ? Number(crossing.getAttribute("data-line")) : undefined;
+}
+
+// In narrow columns the ID and links are above the title. Scroll to the
+// whole criterion when returning to that line, keeping the title selected.
+function readingAnchor(target: Element) {
+  const criterion = target.closest("li[data-criterion]");
+  return criterion && criterion.getAttribute("data-line") === target.getAttribute("data-line")
+    ? criterion
+    : target;
 }
 
 // Back restores the scroll offset before asynchronous diagrams above the
@@ -109,7 +118,7 @@ export function useRecordPosition(
       // After a switch the other form opens where the reader was, and nothing
       // is chosen.
       const place = at === undefined ? undefined : lineTarget(root, at);
-      return place ? revealLater(() => place, "start") : undefined;
+      return place ? revealLater(() => readingAnchor(place), "start") : undefined;
     }
     const target = lineTarget(root, line);
     if (!target) {
@@ -119,7 +128,7 @@ export function useRecordPosition(
     // The router places the page once the view is drawn; the line comes after.
     // A row near the start also brings the column names and example controls.
     return revealLater(() => {
-      if (target.tagName !== "TR") return target;
+      if (target.tagName !== "TR") return readingAnchor(target);
       const table = target.closest("[data-examples]") ?? target.closest("table");
       return table &&
         target.getBoundingClientRect().bottom - table.getBoundingClientRect().top <
