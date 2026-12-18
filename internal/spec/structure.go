@@ -26,14 +26,23 @@ var (
 func (d *Document) inspectRequirements(lines []markdown.Line) {
 	var compact bool
 	var tracks int
-	for _, l := range lines {
-		if l.Quote && strings.HasPrefix(l.Raw, "> Decision: ") {
+	// Only the opening quotation after the title carries scope metadata.
+	// A later quotation can cite a decision without making one.
+	if len(lines) != 0 && lines[0].Level == 1 {
+		lines = lines[1:]
+	}
+	for i, l := range lines {
+		if !l.Quote || i > 0 && !l.Continued {
+			break
+		}
+		if strings.HasPrefix(l.Raw, "> Decision: ") {
 			if d.Decision != "" {
 				d.Problem(l.Number, "decision", "Duplicate decision")
+				continue
 			}
 			d.Decision = strings.TrimPrefix(l.Raw, "> Decision: ")
 		}
-		if !l.Quote || !trackStart.MatchString(l.Raw) {
+		if !trackStart.MatchString(l.Raw) {
 			continue
 		}
 		tracks++

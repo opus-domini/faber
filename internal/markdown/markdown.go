@@ -73,9 +73,11 @@ type Line struct {
 	ItemLines int
 	// The first line of a paragraph carries its visible explanation and
 	// links, resolved in the context of the original document.
-	Prose     string
-	Links     []Link
-	Continued bool
+	Prose string
+	// WithLabels also includes the text of inline links, in reading order.
+	WithLabels string
+	Links      []Link
+	Continued  bool
 	// Nested marks text below the top level, such as a list under a list item.
 	// It counts as content and is never an editable item.
 	Nested bool
@@ -141,10 +143,10 @@ func Parse(data []byte) []Line {
 
 // text emits every source line of one heading or paragraph.
 func (r *reader) text(n ast.BlockNode, kind Line) {
-	kind.Prose, kind.Links = r.inline(n)
+	r.inline(n, &kind)
 	for _, line := range n.Source() {
 		r.emit(line.Start, kind, true)
-		kind.Prose, kind.Links, kind.Continued = "", nil, true
+		kind.Prose, kind.WithLabels, kind.Links, kind.Continued = "", "", nil, true
 	}
 }
 
@@ -244,9 +246,9 @@ type Link struct{ Label, Target string }
 
 // The label of a reference and text in an HTML comment cannot supply
 // the explanation for an acceptance result or a review decision.
-func (r *reader) inline(n ast.Node) (string, []Link) {
-	var links []Link
-	var prose strings.Builder
+func (r *reader) inline(n ast.Node, line *Line) {
+	var prose, withLabels strings.Builder
+	copied := 0
 	var visit func(ast.Node, *strings.Builder)
 	visit = func(n ast.Node, text *strings.Builder) {
 		switch node := n.(type) {
@@ -255,7 +257,10 @@ func (r *reader) inline(n ast.Node) (string, []Link) {
 			for child := node.FirstChild(); child != nil; child = child.NextSibling() {
 				visit(child, &label)
 			}
-			links = append(links, Link{strings.TrimSpace(label.String()), node.Destination.Value(r.data)})
+			line.Links = append(line.Links, Link{strings.TrimSpace(label.String()), node.Destination.Value(r.data)})
+			withLabels.WriteString(prose.String()[copied:])
+			withLabels.WriteString(label.String())
+			copied = prose.Len()
 			return
 		case *ast.Image:
 			return
@@ -270,5 +275,10 @@ func (r *reader) inline(n ast.Node) (string, []Link) {
 		}
 	}
 	visit(n, &prose)
-	return prose.String(), links
+	line.Prose = prose.String()
+	line.WithLabels = line.Prose
+	if len(line.Links) != 0 {
+		withLabels.WriteString(line.Prose[copied:])
+		line.WithLabels = withLabels.String()
+	}
 }
