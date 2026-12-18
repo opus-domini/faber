@@ -89,22 +89,19 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
 function ResultRow({ params, result }: { params: SpecParams; result: Result }) {
   const { data } = useSpec();
   const criterion = data.records.requirements.criteria.find((c) => c.id === result.id);
+  // Center both pills and the line link on the first line, even when the details expand.
   return (
     <li
-      className={`flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line px-3 py-2 last:border-b-0 desk:items-baseline ${subgridRow}`}
+      className={`flex flex-wrap items-start gap-x-3 gap-y-1 border-b border-line px-3 py-2 last:border-b-0 desk:*:min-h-7 ${subgridRow}`}
       data-criterion-result={result.id}
     >
-      <span className="flex items-center gap-2 desk:contents">
-        <span className="flex">
-          <CriterionChip id={result.id} />
-        </span>
-        <span className="flex">
-          <Status token={result.status} />
-        </span>
+      <span className="flex items-center justify-items-start max-desk:gap-2 desk:col-span-2 desk:grid desk:grid-cols-subgrid">
+        <CriterionChip id={result.id} />
+        <Status token={result.status} />
       </span>
       <div className="min-w-0 flex-1 basis-60 text-sm break-words">
         {criterion && <CriterionDetails criterion={criterion} />}
-        <div data-written="" data-review-proof="">
+        <div className="desk:first:py-1" data-written="" data-review-proof="">
           <Proof
             origin={`result-${result.line}`}
             text={result.text}
