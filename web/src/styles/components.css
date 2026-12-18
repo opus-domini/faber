@@ -8,7 +8,7 @@
 }
 
 /* Keep the ink of a pill legible on a selected row. */
-[data-chosen] [data-pill] {
+[data-chosen]:not([data-choice]) [data-pill] {
   background-color: var(--color-panel);
 }
 

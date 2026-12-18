@@ -7,7 +7,7 @@ requirements() {
 	local id="$1" title="$2" n="$3" dir="$project/specs/$1"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v3 -->\n# Requirements — %s\n\n' "$title"
+		printf '<!-- faber:requirements v4 -->\n# Requirements — %s\n\n' "$title"
 		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: Approved for this example.\n\n' "$id"
 		printf '## 1. Problem and Scope (Including Out of Scope)\n\n%s, read in a browser.\n\n' "$title"
 		printf '## 2. Requirements (FR / NFR)\n\n- FR-01: Show %s.\n\n- NFR-01: Answer in one second.\n\n' "$title"
@@ -19,7 +19,7 @@ requirements() {
 
 # plan_head <id> <title>: the sections of a plan before its milestones.
 plan_head() {
-	printf '<!-- faber:plan v3 -->\n# Implementation plan — %s\n\n' "$2"
+	printf '<!-- faber:plan v4 -->\n# Implementation plan — %s\n\n' "$2"
 	printf '> Record · en · `specs/%s/plan.md`\n> Requirements: `specs/%s/requirements.md`\n\n' "$1" "$1"
 	printf '## 1. Executive Summary and Target State\n\nDone.\n\n## 2. Architectural Decisions and Boundaries\n\nNone.\n\n'
 	printf '## 3. Impact on docs and ADRs\n\nNone.\n\n## 4. Execution Strategy and Ordering\n\nIn order.\n\n## 5. Implementation Milestones\n\n'
@@ -476,7 +476,7 @@ long_evening() {
 	dir="$project/specs/$id"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v3 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
+		printf '<!-- faber:requirements v4 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
 		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: Approved for this example.\n\n' "$id"
 		cat <<'MD'
 ## 1. Problem and Scope (Including Out of Scope)
@@ -913,6 +913,49 @@ MD
 # A spec with requirements alone.
 rotate_keys() {
 	requirements 2026-12/14-rotate-keys "Rotate keys" 2
+	cat >>"$project/specs/2026-12/14-rotate-keys/requirements.md" <<'CHOICES'
+
+#### Q-01
+
+**When should the team revisit automatic rotation for all keys?**
+
+- **For** Owner
+
+**Impact** Replacing all keys at once interrupts access.
+
+**Suggested** Wait for the pilot.
+
+#### DEC-01
+
+**Wait for the pilot**
+
+- Defers [Q-01](#q-01)
+- Affects FR-01
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+A second key may still be in use.
+
+**Revisit when** Both clients accept the new key.
+
+#### AMD-01
+
+**Retain the previous key during the rollout even if the first client has already switched**
+
+- Changes FR-01, AC-01, AC-02
+- **Changed** 2026-12-14
+- **Confirmed by** Owner
+- **Confirmed** 2026-12-15
+- **Source** Owner response
+
+**Before** One key.
+
+**After** Keep two keys during the rollout.
+
+**Why** An old client may still need it. <img src="https://example.invalid/key">
+
+**Impact** Exercise both clients and review the overlap.
+CHOICES
 }
 
 # The second spec of AC-23: recognized requirements and review beside a plan that lost its

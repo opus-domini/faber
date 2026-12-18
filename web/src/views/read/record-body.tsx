@@ -7,6 +7,7 @@ import { fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { RecordState } from "../../spec/marks";
 import { RecordContent } from "../../spec/record-content";
+import { RecordChoices, OutstandingChoices } from "./record-choices";
 import { RecordCriteria } from "./record-criteria";
 import { useRecordLinks } from "./use-record-links";
 import type { useRecordPosition } from "./use-record-position";
@@ -116,6 +117,7 @@ export function RecordBody({
               </ul>
             </div>
           )}
+          {!source && <OutstandingChoices document={document} />}
           <div ref={bindBody} className="record-inset @container py-4">
             {source ? (
               <pre className="source" data-written="" data-source-of={kind}>
@@ -128,7 +130,12 @@ export function RecordBody({
             ) : (
               <>
                 <RecordContent content={document} data-written="" data-rendered-of={kind} />
-                {targets && <RecordCriteria document={document} targets={targets} />}
+                {targets && (
+                  <>
+                    <RecordCriteria document={document} targets={targets} />
+                    <RecordChoices document={document} targets={targets} />
+                  </>
+                )}
               </>
             )}
           </div>

@@ -30,7 +30,7 @@ export function Read() {
   // A line past the end of the record leaves every block unselected.
   const line = missingLine === undefined ? search.line : undefined;
   const source = search.source === true;
-  const position = useRecordPosition(kind, line, source, document.html);
+  const position = useRecordPosition(kind, line, source, document);
   return (
     <View title={l.read}>
       {locks(spec).overview && <LockNotice spec={spec} />}

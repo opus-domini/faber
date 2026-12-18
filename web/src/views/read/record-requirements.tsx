@@ -1,12 +1,10 @@
-import { Link } from "@tanstack/react-router";
-import { Fragment, useRef } from "react";
+import { Fragment } from "react";
 import { createPortal } from "react-dom";
 import type { Criterion } from "../../api.gen";
-import { Icon } from "../../components/icons";
-import { Inline } from "../../components/inline";
 import { Pill } from "../../components/pill";
 import { useLabels } from "../../i18n/labels";
-import { isPlainClick } from "../../navigation/place";
+import { ChoiceBacklinks } from "./record-choices";
+import { RelatedLink } from "./related-link";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
 type Preview = (id: string) => void;
@@ -41,69 +39,24 @@ export function RecordRequirements({
     <Fragment key={id}>
       {createPortal(<DeclarationPill id={id} />, target.label)}
       {createPortal(
-        related
-          .get(id)
-          ?.map((criterion) => (
-            <CriterionLink
+        <>
+          {related.get(id)?.map((criterion) => (
+            <RelatedLink
               key={criterion.id}
-              requirement={id}
-              criterion={criterion}
+              origin={id}
+              target={{
+                record: "requirements",
+                id: criterion.id,
+                title: criterion.text,
+                line: criterion.line,
+              }}
               preview={preview}
             />
-          )) ?? <span className="text-sm text-muted">{l.noLinkedAC}</span>,
+          )) ?? <span className="text-sm text-muted">{l.noLinkedAC}</span>}
+          <ChoiceBacklinks id={id} />
+        </>,
         target.links,
       )}
     </Fragment>
   ));
-}
-
-function CriterionLink({
-  requirement,
-  criterion,
-  preview,
-}: {
-  requirement: string;
-  criterion: Criterion;
-  preview: Preview;
-}) {
-  const id = `read-${requirement}-to-${criterion.id}`;
-  const title = useRef<HTMLSpanElement>(null);
-  const show = (source: HTMLAnchorElement) => title.current?.showPopover({ source });
-  const hide = () => title.current?.hidePopover();
-
-  return (
-    <span className="flex" onPointerLeave={hide}>
-      <Link
-        from="/specs/$month/$day/read/$record"
-        search={{ line: criterion.line }}
-        id={id}
-        aria-haspopup="dialog"
-        aria-describedby={`${id}-title`}
-        onPointerEnter={(event) => {
-          if (event.pointerType !== "touch") show(event.currentTarget);
-        }}
-        onFocus={(event) => {
-          if (event.currentTarget.matches(":focus-visible")) show(event.currentTarget);
-        }}
-        onBlur={hide}
-        onClick={(event) => {
-          if (!isPlainClick(event)) return;
-          event.preventDefault();
-          hide();
-          preview(criterion.id);
-        }}
-        className="text-accent"
-      >
-        <span className="font-mono font-semibold" translate="no">
-          {criterion.id}
-        </span>
-        <Icon name="arrow-up-right" />
-      </Link>
-      <span ref={title} id={`${id}-title`} role="tooltip" popover="hint" className="criterion-hint">
-        <span data-written="">
-          <Inline text={criterion.text} />
-        </span>
-      </span>
-    </span>
-  );
 }
