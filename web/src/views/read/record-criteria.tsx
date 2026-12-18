@@ -98,7 +98,7 @@ function ReadCriterion({
     <div className="read-criterion">
       <DeclarationPill id={criterion.id} />
       <CriterionTitle criterion={criterion} />
-      <div className="criterion-links">
+      <div className="declaration-links">
         <RequirementLinks criterion={criterion} mode={preview ? "preview" : "read"} />
         {trace && (
           <Link

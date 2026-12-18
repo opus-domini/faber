@@ -20,6 +20,8 @@ describe("requirements in Read", () => {
     expect(one("[data-requirement][data-chosen]")).toBe(one(first));
     const link = one(first + " [aria-haspopup=dialog]");
     expect(link.getAttribute("href")).toBe(at(spec, "/read/requirements?line=26"));
+    expect(text("#" + link.getAttribute("aria-describedby"))).toBe("Release stale seats");
+    expect(link.hasAttribute("title")).toBe(false);
     fireEvent.click(link);
     expect(app.router.state.location.search).toEqual({ line: 19 });
     expect(text("dialog[open] [data-phase=Then]")).toContain("its seat is free");
@@ -40,29 +42,28 @@ describe("requirements in Read", () => {
     await waitFor(() => expect(document.activeElement).toBe(back));
   });
 
-  it("keeps the linked titles in declaration order and the expanded group after a jump", async () => {
+  it("shows all linked IDs in declaration order and previews each one directly", async () => {
     const spec = goldens.expire;
     openSpec(at(spec, "/read/requirements"), spec, {
       "/api/project": { name: "demo", language: "pt-BR" },
     });
     await drawn();
-    const toggle = one("[data-requirement=NFR-01] button");
-    expect(text("[data-requirement=NFR-01] button")).toBe("2 critérios");
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(toggle);
-    const list = "#" + toggle.getAttribute("aria-controls");
-    expect(
-      [...document.querySelectorAll(list + " a")].map((a) => a.getAttribute("aria-label")),
-    ).toEqual(["AC-01 · Release stale seats", "AC-02 · Keep confirmed seats"]);
-    fireEvent.click(one(list + " a:last-child"));
+    const list = "[data-requirement=NFR-01] [data-requirement-links]";
+    const links = [...document.querySelectorAll(list + " a")];
+    expect(links.map((link) => link.textContent)).toEqual(["AC-01", "AC-02"]);
+    expect(links.map((link) => text("#" + link.getAttribute("aria-describedby")))).toEqual([
+      "Release stale seats",
+      "Keep confirmed seats",
+    ]);
+    expect(document.querySelector(list + " button")).toBeNull();
+    fireEvent.click(one("#read-NFR-01-to-AC-02"));
+    expect(text("dialog[open] [data-pill]")).toBe("AC-02");
     expect(text("dialog[open] a")).toContain("Ler no documento");
     fireEvent.click(one("#preview-requirement-AC-02-FR-02"));
     await waitFor(() =>
       expect(one("[data-requirement][data-chosen]").dataset.requirement).toBe("FR-02"),
     );
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(toggle);
-    expect(one(list).hidden).toBe(true);
+    expect(one("#read-NFR-01-to-AC-02")).toBe(links[1]);
   });
 
   it("leaves prose intact and retains code, tables and links within an unlinked requirement", async () => {

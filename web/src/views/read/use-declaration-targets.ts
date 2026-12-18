@@ -42,7 +42,8 @@ export function useDeclarationTargets(html: string) {
         const prose = document.createElement("div");
         const links = document.createElement("div");
         prose.dataset.requirementBody = "";
-        links.className = "contents";
+        links.dataset.requirementLinks = "";
+        links.className = "declaration-links";
         prose.append(...item.childNodes);
         item.replaceChildren(label, prose, links);
         targets.requirements.set(id, { label, links });

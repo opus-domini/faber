@@ -629,9 +629,36 @@ requirement_navigation() {
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
 		open_page "$orders$long/read/requirements?line=$line"
-		browser click '[data-requirement=FR-01] button' >/dev/null
-		check 'document.querySelectorAll("#read-criteria-FR-01 a").length === 6 && document.documentElement.scrollWidth === innerWidth' 'The six related criteria fit the reading column'
-		browser focus '#read-FR-01-to-AC-04' >/dev/null
+		check '(() => {
+			const row = document.querySelector("[data-requirement=FR-01]");
+			const body = row.querySelector("[data-requirement-body]").getBoundingClientRect();
+			const links = [...row.querySelectorAll("a[aria-haspopup=dialog]")].map(link => link.getBoundingClientRect());
+			return links.length === 6 && document.documentElement.scrollWidth === innerWidth &&
+				links.every((link, i) => link.width > 0 && link.height > 0 && (innerWidth > 760
+					? link.left > body.right && (!i || link.top >= links[i - 1].bottom)
+					: link.bottom <= body.top && link.left >= 0 && link.right <= innerWidth));
+		})()' 'All six criterion links are visible and stack beside the requirement on desktop'
+		browser hover '#read-FR-01-to-AC-02' >/dev/null
+		check 'document.querySelector("[role=tooltip]:popover-open")?.textContent === "Keep every seated party in place"' 'Hover shows the criterion title'
+		browser hover '#read-FR-01-to-AC-04' >/dev/null
+		check '(() => {
+			const hints = document.querySelectorAll("[role=tooltip]:popover-open");
+			const box = hints[0]?.getBoundingClientRect();
+			const links = document.querySelectorAll("[data-requirement=FR-01] a[aria-haspopup=dialog]");
+			return hints.length === 1 && hints[0].textContent === "Answer within one second" &&
+				box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight &&
+				[...links].every(link => {
+					const rect = link.getBoundingClientRect();
+					return box.right <= rect.left || box.bottom <= rect.top || box.top >= rect.bottom;
+				});
+		})()' 'Moving to another AC replaces the title without covering any of the links'
+		browser hover '[data-requirement=FR-01] [data-pill]' >/dev/null
+		check '!document.querySelector("[role=tooltip]:popover-open")' 'Leaving the link hides the title'
+		browser focus '#read-FR-01-to-AC-03' >/dev/null
+		browser press Tab >/dev/null
+		check 'document.querySelector("[role=tooltip]:popover-open")?.textContent === "Answer within one second"' 'Keyboard focus shows the same title'
+		browser press Escape >/dev/null
+		check 'document.activeElement.id === "read-FR-01-to-AC-04" && !document.querySelector("[role=tooltip]:popover-open")' 'Escape dismisses the title without moving focus'
 		browser press Enter >/dev/null
 		until_true 'document.querySelector("dialog[open] [data-acceptance=AC-04] [data-examples]") !== null' 'The linked outline opens in a dialog'
 		check "location.search === '?line=$line' && document.querySelector('dialog[open]').scrollWidth <= document.querySelector('dialog[open]').clientWidth" 'The dialog fits the screen and keeps the requirement address'
@@ -655,7 +682,7 @@ requirement_navigation() {
 		browser back >/dev/null
 		until_true 'document.activeElement.id === "requirement-AC-04-NFR-01"' 'Back restores focus on the requirement link'
 		browser back >/dev/null
-		until_true 'document.activeElement.id === "read-FR-01-to-AC-04"' 'Back restores the link in the expanded group'
+		until_true 'document.activeElement.id === "read-FR-01-to-AC-04"' 'Back restores the exact criterion link in the requirement'
 	done
 }
 
