@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from "react";
-import { useCriterionTargets } from "./record-criteria";
+import { useDeclarationTargets } from "./use-declaration-targets";
 import type { RecordKind } from "../../domain/facts";
 import { isPlainClick, useNavigation } from "../../navigation/place";
 
@@ -13,7 +13,11 @@ function lineTarget(root: Element, line: number): Element | undefined {
       target = element;
     }
   }
-  return target;
+  // A loose list also marks the first paragraph on the declaration line.
+  const requirement = target?.closest("li[data-requirement]");
+  return requirement && requirement.getAttribute("data-line") === target?.getAttribute("data-line")
+    ? requirement
+    : target;
 }
 
 // topLine is the line the reader sees at the top: of the innermost block that
@@ -85,7 +89,7 @@ export function useRecordPosition(
 ) {
   const { revealLater, returnFocus } = useNavigation();
   const switchedAt = useRef<number | undefined>(undefined);
-  const { body, bindBody, targets } = useCriterionTargets(source ? "" : html);
+  const { body, bindBody, targets } = useDeclarationTargets(source ? "" : html);
   useEffect(() => {
     if (!source && body.current && returnFocus && html.includes("language-")) {
       return keepReturnVisible(body.current, returnFocus);

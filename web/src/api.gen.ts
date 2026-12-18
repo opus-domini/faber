@@ -79,6 +79,7 @@ export interface Document {
   source: string;
   invalid_utf8: boolean;
   html: string;
+  requirement_lines: { [key: string]: number };
   criteria: Criterion[];
   milestones: Passage[];
   items: Item[];

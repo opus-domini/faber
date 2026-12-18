@@ -21,13 +21,14 @@ type Document struct {
 	unscoredItems, unscoredFinal []Item
 	missingProof                 []string
 	markdown.Report
-	Criteria           []string     `json:"criteria,omitempty"`
-	Items              []Item       `json:"items,omitempty"`
-	Final              []Item       `json:"final_checks,omitempty"`
-	Evaluations        []Evaluation `json:"evaluations,omitempty"`
-	Declarations       []Criterion  `json:"declarations,omitempty"`
-	Milestones         []Passage    `json:"-"`
-	Evidence           []Event      `json:"events,omitempty"`
+	Criteria           []string       `json:"criteria,omitempty"`
+	Items              []Item         `json:"items,omitempty"`
+	Final              []Item         `json:"final_checks,omitempty"`
+	Evaluations        []Evaluation   `json:"evaluations,omitempty"`
+	Declarations       []Criterion    `json:"declarations,omitempty"`
+	RequirementLines   map[string]int `json:"-"` // FR and NFR declarations by ID.
+	Milestones         []Passage      `json:"-"`
+	Evidence           []Event        `json:"events,omitempty"`
 	marks              map[string]mark
 	insert             map[string]insertion
 	Findings           []Finding           `json:"findings,omitempty"`

@@ -58,6 +58,7 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 	if compact {
 		sections = map[string]int{"FR": 2, "NFR": 2, "AC": 3}
 	}
+	d.RequirementLines = make(map[string]int)
 	d.declarations(lines, sections)
 }
 
@@ -332,6 +333,8 @@ func (d *Document) addMilestone(l markdown.Line, seen map[string]bool) string {
 func (d *Document) addRequirement(l markdown.Line, kind, id, refs string) {
 	if kind == "REF" {
 		d.References = append(d.References, id)
+	} else {
+		d.RequirementLines[id] = l.Number
 	}
 	if refs != "" {
 		d.Problem(l.Number, "coverage", "Only AC declarations map to requirements")

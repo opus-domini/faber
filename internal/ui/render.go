@@ -9,7 +9,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/opus-domini/faber/internal/spec"
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/extension"
 	"github.com/yuin/goldmark/v2/parser"
@@ -41,10 +40,10 @@ var (
 // formatRecord renders CommonMark and tables, but never a resource, a hyperlink or
 // a raw tag the record names. Only this renderer gives HTML to the interface.
 // first is the line of the record where source starts: every block carries its own
-// line in data-line, and each inspected criterion its ID in data-criterion.
-func formatRecord(source []byte, first int, criteria []spec.Criterion) (string, error) {
+// line in data-line, and inspected requirements and criteria carry their IDs.
+func formatRecord(source []byte, first int, declarations map[int]string) (string, error) {
 	doc := commonMark.Parse(source)
-	markLines(doc, source, first, criteria)
+	markLines(doc, source, first, declarations)
 	var b strings.Builder
 	err := view.Render(&b, source, doc)
 	return b.String(), err
@@ -66,13 +65,8 @@ func fragment(source []byte, start, end int) (string, error) {
 	return formatRecord(bytes.Join(lines[start-1:end-1], nil), start, nil)
 }
 
-// markLines gives each block its line. An inspected criterion is a list item whose
-// line the inspection read, so an example such as "- **AC-01**:" never becomes one.
-func markLines(doc ast.Node, source []byte, first int, criteria []spec.Criterion) {
-	byLine := make(map[int]string, len(criteria))
-	for _, c := range criteria {
-		byLine[c.Line] = c.ID
-	}
+// Only a top-level list item at an inspected line can be a declaration.
+func markLines(doc ast.Node, source []byte, first int, declarations map[int]string) {
 	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
 		if _, block := n.(ast.BlockNode); !entering || !block || n.Kind() == ast.KindDocument || n.Pos() < 0 {
 			return ast.WalkContinue, nil
@@ -81,8 +75,12 @@ func markLines(doc ast.Node, source []byte, first int, criteria []spec.Criterion
 		n.SetAttribute("data-line", text.NewMultiLineValue(strconv.Itoa(line), nil))
 		if item, ok := n.(*ast.ListItem); ok && item.Parent().Parent().Kind() == ast.KindDocument {
 			if p, ok := item.FirstChild().(*ast.Paragraph); ok {
-				if id := byLine[first+bytes.Count(source[:p.Pos()], []byte("\n"))]; id != "" {
-					item.SetAttribute("data-criterion", text.NewMultiLineValue(id, nil))
+				if id := declarations[first+bytes.Count(source[:p.Pos()], []byte("\n"))]; id != "" {
+					attr := "data-requirement"
+					if strings.HasPrefix(id, "AC-") {
+						attr = "data-criterion"
+					}
+					item.SetAttribute(attr, text.NewMultiLineValue(id, nil))
 				}
 			}
 		}

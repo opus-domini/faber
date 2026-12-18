@@ -5,6 +5,8 @@ import { Inline } from "../components/inline";
 import { fill, useLabels } from "../i18n/labels";
 import { useSpec } from "./context";
 import { CriterionChip } from "./marks";
+import { useNavigation } from "../navigation/place";
+import { RequirementLinks, returningToCriterion } from "./requirement-links";
 
 // Read can supply the inline content of lines with internal record links.
 // Other views only need text. Substitution always operates on text nodes.
@@ -30,9 +32,11 @@ function identity(text: string) {
 
 export function CriterionTitle({
   criterion,
+  preview = false,
   action,
 }: {
   criterion: Criterion;
+  preview?: boolean;
   action?: ReactNode;
 }) {
   return (
@@ -44,9 +48,7 @@ export function CriterionTitle({
       <strong className="min-w-0 flex-1 basis-48 font-semibold wrap-anywhere" data-written="">
         <CriterionText value={criterion} />
       </strong>
-      <span className="font-mono text-xs text-muted" translate="no">
-        {criterion.requirements.join(" · ")}
-      </span>
+      <RequirementLinks criterion={criterion} preview={preview} />
       {action}
     </div>
   );
@@ -55,8 +57,13 @@ export function CriterionTitle({
 // Plan and Review keep the observed evidence and result visible when collapsed.
 export function CriterionDetails({ criterion }: { criterion: Criterion }) {
   const l = useLabels();
+  const { returnFocus } = useNavigation();
   return (
-    <details className="group text-sm" data-criterion-details={criterion.id}>
+    <details
+      open={returningToCriterion(returnFocus, criterion.id)}
+      className="group text-sm"
+      data-criterion-details={criterion.id}
+    >
       <summary className="flex min-h-target cursor-pointer list-none items-start gap-1.5 rounded-control py-1 text-accent hover:underline desk:min-h-0">
         <span className="mt-0.5 shrink-0 group-open:rotate-90">
           <Icon name="chevron-right" />
@@ -69,8 +76,8 @@ export function CriterionDetails({ criterion }: { criterion: Criterion }) {
         </span>
       </summary>
       <div className="pb-1">
-        <div className="mb-2 font-mono text-xs text-muted" translate="no">
-          {criterion.requirements.join(" · ")}
+        <div className="mb-2">
+          <RequirementLinks criterion={criterion} />
         </div>
         <CriterionBody criterion={criterion} />
       </div>

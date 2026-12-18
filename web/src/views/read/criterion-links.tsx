@@ -22,6 +22,7 @@ export function renderLinkedLines(
   lines: Map<number, Node[]>,
   records: Records,
   params: SpecParams,
+  scope = "ac",
 ) {
   const rendered = new Map<number, (fill: (text: string) => string) => ReactNode>();
   for (const [line, nodes] of lines) {
@@ -39,7 +40,7 @@ export function renderLinkedLines(
           return target ? (
             <Link
               key={key}
-              id={`read-ac-link-${line}-${key}`}
+              id={`read-${scope}-link-${line}-${key}`}
               className="text-accent hover:underline"
               to="/specs/$month/$day/read/$record"
               params={{ ...params, record: target.record }}
