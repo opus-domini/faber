@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — Verified harness adoption
 
 > Record · en · `specs/2026-12/12-verified-harness-adoption/plan.md`
@@ -11,6 +11,16 @@
 Deliver the seven approved milestones on a dedicated branch. One command adopts a directory, protects the local workspace and verifies the result. Verification is local. Commits, installation, publication and remote CI are outside scope.
 
 ## 2. Architectural Decisions and Boundaries
+
+### Decisions
+
+#### DEC-02
+
+**Keep writes inside the updater and the selected root**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
 Cobra selects the directory and renders typed results. The updater plans from one confined root and verifies with the audit package. Workspace policy owns ignore coverage and disposal. The portal and spec services keep their independent scope. No compatibility shims.
 

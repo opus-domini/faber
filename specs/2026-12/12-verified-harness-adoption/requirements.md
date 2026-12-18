@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — Verified harness adoption
 
 > Record · en · `specs/2026-12/12-verified-harness-adoption/requirements.md`
@@ -95,5 +95,13 @@ Ambiguous Git rules and concurrent modifications could hide or erase work, so in
 ## 10. Decisions and Open Questions
 
 ### Decisions
+
+#### DEC-01
+
+**Separate adoption from upgrade and constrain ignore edits**
+
+- **Origin** Historical
+- **Decided by** Challenge panel
+- **Date** Unrecorded
 
 A challenge with five independent reviewers selected a single entry point, a distinct upgrade intent, shared checks and constrained ignore edits. Reconsider the automatic ignore edit if a team change could be lost. The human approvals of the workflow stay.

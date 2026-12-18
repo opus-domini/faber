@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — visualize engineering records
 
 > Record · en · `specs/2026-12/15-visualize-engineering-records/requirements.md`
@@ -417,21 +417,94 @@ A reader sharing just the plan could send the whole history by mistake. List the
 
 ### Desktop design decisions
 
-- Order the main views as Read, Plan, Trace, Evidence and Review. Use the same order for keyboard navigation. An item link opens its own view directly.
-- Avoid colored stripes along the left edge of evidence, notices and selected rows. Name the event and pair it with its icon. Keep the selected event and its explanation together.
-- Adapt the event sequence to the width of the detail pane. Preserve the labels, source lines and order when the sequence needs more room.
+See the [accepted layout](#dec-01) and its design decisions in section 10.
 
 ## 10. Decisions and Open Questions
 
 ### Decisions
 
-See the desktop design decisions in section 9 and the [implementation plan](plan.md) for the accepted layout.
+#### DEC-01
+
+**Keep one overview and the accepted desktop layout**
+
+- Affects FR-04
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** Unrecorded
+
+The owner accepted a single overview. See the [implementation plan](plan.md) for the accepted layout.
+
+#### DEC-02
+
+**Align the view order and keyboard navigation**
+
+- Affects NFR-06
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Order the main views as Read, Plan, Trace, Evidence and Review. Use the same order for keyboard navigation. An item link opens its own view directly.
+
+#### DEC-03
+
+**Keep evidence labels and explanations together**
+
+- Affects FR-07
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Avoid colored stripes along the left edge of evidence, notices and selected rows. Name the event and pair it with its icon. Keep the selected event and its explanation together.
+
+#### DEC-04
+
+**Adapt the sequence to the available width**
+
+- Affects FR-07
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Adapt the event sequence to the width of the detail pane. Preserve the labels, source lines and order when the sequence needs more room.
 
 ### Open questions at drafting time
 
-- **How much width does each part need?** Try a searchable index with titles beside the checklist and detail where all three fit, and a compact milestone selector otherwise. Test the dense case in AC-19 alongside the real reopening in AC-20. If a person must scroll past the list to see why the selected item was reopened or loses the active milestone, revise the arrangement before planning. The exact layout remains under review.
-- **Should a focused plan become a separate export?** Revisit after testing the unified view. A request to share only a plan would require a file with the other records excluded and an explicit boundary for linked evidence. A fragment or focus control alone cannot provide this.
+#### Q-01
+
+**How much width does each part need?**
+
+- **Origin** Draft
+- **Outcome** Unrecorded
+
+**Suggested** Try a searchable index with titles beside the checklist and detail where all three fit, and a compact milestone selector otherwise. Test the dense case in AC-19 alongside the real reopening in AC-20. If a person must scroll past the list to see why the selected item was reopened or loses the active milestone, revise the arrangement before planning. The exact layout remains under review.
+
+#### Q-02
+
+**Should a focused plan become a separate export?**
+
+- **Origin** Draft
+- **Outcome** Unrecorded
+
+**Suggested** Revisit after testing the unified view. A request to share only a plan would require a file with the other records excluded and an explicit boundary for linked evidence. A fragment or focus control alone cannot provide this.
+
+#### Q-03
+
+**How much history should the first release connect?**
+
+- **Origin** Draft
+- **Outcome** Unrecorded
+
+**Suggested** Direct links to explicit item lists make the reason for a reopening discoverable. Inferring relationships from prose could attribute evidence to the wrong item. The proposed boundary is FR-07. Preserve everything else in document order.
+
+#### Q-04
+
+**How should we judge usefulness?**
+
+- **Origin** Draft
+- **Outcome** Unrecorded
+
+**Suggested** During a handoff, ask a reader without the chat to identify open work and review reservations in ten seconds. Ask a developer to explain a reopening and resume a late milestone. Compare time and accuracy. Mistaking a recorded correction for reviewer confirmation disqualifies a design.
+
+### Dissent during drafting
 
 - **Residual Dissent and Falsifiers** — There was no dissent on the first delivery. If repeated regeneration interrupts two real implementation sessions, or a reader acts on a stale snapshot, revisit a local, read-only server that reuses the same view. A server would still observe only saved evidence.
-- **How much history should the first release connect?** Direct links to explicit item lists make the reason for a reopening discoverable. Inferring relationships from prose could attribute evidence to the wrong item. The proposed boundary is FR-07. Preserve everything else in document order.
-- **How should we judge usefulness?** During a handoff, ask a reader without the chat to identify open work and review reservations in ten seconds. Ask a developer to explain a reopening and resume a late milestone. Compare time and accuracy. Mistaking a recorded correction for reviewer confirmation disqualifies a design.

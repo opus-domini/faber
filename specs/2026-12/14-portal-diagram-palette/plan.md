@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — portal diagram palette
 
 > Record · en · `specs/2026-12/14-portal-diagram-palette/plan.md`
@@ -49,23 +49,102 @@ The thirty-two keys of today map onto nineteen sources, one for each of the nine
 
 ## 2. Architectural Decisions and Boundaries
 
-**Where the palette lives.** In `theme.css`, beside `--accent`, as ADR 0009 asks: Faber owns the theme, and a team customizes through a sheet of its own. No setting in `window.$docsify` (requirements §4), no change to the starter files, the CLI or `.faber.json`. `internal/templates` stays independent of CLI and execution packages, and `internal/contract` already imports `internal/templates` (allowed by `depguard`).
+### Decisions
 
-**Twelve names, each for what it colors (FR-03).** Measured on 2026-12-14: with a distinct color per key, Mermaid 12.4.1 drew a flowchart, a sequence, a state and a class diagram, and each key was traced to the elements it painted (`.work/tmp/palette-spike/map.html`; after the review, also a composite state, an ER diagram, a Gantt, a pie, a journey, a git graph and a mindmap). `primaryColor`, `secondaryColor`, `secondaryBorderColor` and the three `tertiary*` keys paint nothing in those four diagrams once the portal sets the specific keys: they are the seeds Mermaid derives the colors of other diagram kinds from. Each joins the variable whose color it has today. Two defaults name a variable of the theme instead of a color. The text takes `--text-strong`, which it equals today. The box behind an edge label takes `--code-bg`, the background of the frame it sits on: a team that changes the frame no longer leaves dark boxes behind the labels.
+#### DEC-04
 
-**Twelve names after the review, on 2026-12-14 (review).** The independent review found that `textColor`, which the plan gave to `--diagram-group-text`, colors no group title: a title takes `titleColor`, so `--diagram-text`. Mermaid 12.4.1 paints with `textColor` the text of a class diagram, on the fill of a node, the label of a state transition, on the box of an edge label, and the text of a chart such as a pie, a Gantt or a journey (REV-002). No name says that role, and its text sits on the fills `--diagram-text` sits on, so `textColor` takes a private shade of `--diagram-text`, mixed to give today's `#e2e8f0`, and the public variable is gone before any release named it. The review also found that the box behind the title of a group kept the literal `#0f172a` in a rule of the theme, which now takes `--diagram-group-fill` (REV-001), and suggested reading the color as text rather than as a painted pixel (REV-005), which section 2 now does.
+**Where the palette lives.**
 
-**One hue moves its fill (FR-02, FR-03).** The fills that are a dark wash of a hue are not variables of their own: they are `color-mix()` of their hue in private `--_diagram-*` variables, following the theme's rule that one value moves every tint. Each mix was solved so that the shipped hue gives today's color exactly. In Chromium, all five resolved to today's hex digits (`.work/tmp/palette-spike/index.html`). The underscore marks them as the theme's own. The documentation does not list them, and a later release may change them.
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-**From a variable to a color Mermaid reads (FR-04).** Mermaid's color engine reads hex, `rgb()` and `hsl()`, and no CSS variable. The browser reports a computed `color-mix()` as `color(srgb …)` and an `oklch()` as `oklch(…)`, and the canvas `fillStyle` getter returns the same text. The script therefore sets the value on a probe element as `color-mix(in srgb, <value> 100%, transparent)`, which the browser computes as `color(srgb r g b / a)` whatever the notation, and turns the channels of that text into hex, clamped to sRGB. Measured in Chromium: `hsl(160 64% 52%)` gave `#36d39f`, `rebeccapurple` gave `#663399`, `color-mix(in srgb, #f59e0b 60%, white)` gave `#f9c56d`, `oklch(70% 0.15 200)` gave `#00b9c3`, and `#F59E0B` gave `#f59e0b`. An opaque color reaches Mermaid as `#rrggbb`, a translucent one as `rgba()`. Rejected: handing the text to Mermaid (fails AC-04), parsing every serialization in the script (a parser per color space), and the `fillStyle` getter (returns `color(srgb …)`). A pixel painted on a canvas and read back with `getImageData` was the first choice; on 2026-12-14 (review) it gave the same hex as the text on 37 values, defaults, mixes and notations, and was dropped because a browser that resists fingerprinting, such as Tor Browser or LibreWolf, hides or alters what a canvas returns (REV-005).
+In `theme.css`, beside `--accent`, as ADR 0009 asks: Faber owns the theme, and a team customizes through a sheet of its own. No setting in `window.$docsify` (requirements §4), no change to the starter files, the CLI or `.faber.json`. `internal/templates` stays independent of CLI and execution packages, and `internal/contract` already imports `internal/templates` (allowed by `depguard`).
 
-**When the palette is read (FR-05).** At the import of Mermaid, as today, and again before each pass of `hook.doneEach`. When the thirty-two values changed since the last `mermaid.initialize`, the script initializes again with the same configuration and the new values. The full-screen view clones the drawn SVG, so it shows what the page shows. Reading nineteen variables costs well under a millisecond (NFR-04) and adds no request (NFR-02).
+#### DEC-05
 
-**A value that is no color (FR-09).** The script tests the computed text with `CSS.supports('color', …)`. When the test fails, or the text is empty, it takes the value that `theme.css` declares for the same variable, read from the theme's first `:root` rule through `document.styleSheets`, and warns once per page load with `console.warn` naming the variable. The theme is a file of the same origin, shipped beside the script. A private mix is always resolved from the theme's declaration, on a probe that carries the resolved hues as its own custom properties, so an invalid hue does not poison its fill. Rejected: `@property` registration, which falls back natively but leaves the script unable to say which variable was wrong. Also rejected: a second copy of every default in the script, which NFR-01 forbids.
+**Twelve names, each for what it colors (FR-03).**
 
-**What does not change.** A `classDef` in the Markdown keeps winning for its nodes (FR-07): Mermaid applies class styles over the theme. The layout, the fonts, the sizes, the frame, the print rules and the dark surfaces of the theme stay as they are.
+- Affects FR-03
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-**No ADR.** The decision that Faber owns the portal files and a team customizes through its own sheet is ADR 0009, and this spec applies it.
+Measured on 2026-12-14: with a distinct color per key, Mermaid 12.4.1 drew a flowchart, a sequence, a state and a class diagram, and each key was traced to the elements it painted (`.work/tmp/palette-spike/map.html`; after the review, also a composite state, an ER diagram, a Gantt, a pie, a journey, a git graph and a mindmap). `primaryColor`, `secondaryColor`, `secondaryBorderColor` and the three `tertiary*` keys paint nothing in those four diagrams once the portal sets the specific keys: they are the seeds Mermaid derives the colors of other diagram kinds from. Each joins the variable whose color it has today. Two defaults name a variable of the theme instead of a color. The text takes `--text-strong`, which it equals today. The box behind an edge label takes `--code-bg`, the background of the frame it sits on: a team that changes the frame no longer leaves dark boxes behind the labels.
+
+#### DEC-06
+
+**Twelve names after the review, on 2026-12-14 (review).**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** 2026-12-14
+
+The independent review found that `textColor`, which the plan gave to `--diagram-group-text`, colors no group title: a title takes `titleColor`, so `--diagram-text`. Mermaid 12.4.1 paints with `textColor` the text of a class diagram, on the fill of a node, the label of a state transition, on the box of an edge label, and the text of a chart such as a pie, a Gantt or a journey (REV-002). No name says that role, and its text sits on the fills `--diagram-text` sits on, so `textColor` takes a private shade of `--diagram-text`, mixed to give today's `#e2e8f0`, and the public variable is gone before any release named it. The review also found that the box behind the title of a group kept the literal `#0f172a` in a rule of the theme, which now takes `--diagram-group-fill` (REV-001), and suggested reading the color as text rather than as a painted pixel (REV-005), which section 2 now does.
+
+#### DEC-07
+
+**One hue moves its fill (FR-02, FR-03).**
+
+- Affects FR-02, FR-03
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The fills that are a dark wash of a hue are not variables of their own: they are `color-mix()` of their hue in private `--_diagram-*` variables, following the theme's rule that one value moves every tint. Each mix was solved so that the shipped hue gives today's color exactly. In Chromium, all five resolved to today's hex digits (`.work/tmp/palette-spike/index.html`). The underscore marks them as the theme's own. The documentation does not list them, and a later release may change them.
+
+#### DEC-08
+
+**From a variable to a color Mermaid reads (FR-04).**
+
+- Affects FR-04
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Mermaid's color engine reads hex, `rgb()` and `hsl()`, and no CSS variable. The browser reports a computed `color-mix()` as `color(srgb …)` and an `oklch()` as `oklch(…)`, and the canvas `fillStyle` getter returns the same text. The script therefore sets the value on a probe element as `color-mix(in srgb, <value> 100%, transparent)`, which the browser computes as `color(srgb r g b / a)` whatever the notation, and turns the channels of that text into hex, clamped to sRGB. Measured in Chromium: `hsl(160 64% 52%)` gave `#36d39f`, `rebeccapurple` gave `#663399`, `color-mix(in srgb, #f59e0b 60%, white)` gave `#f9c56d`, `oklch(70% 0.15 200)` gave `#00b9c3`, and `#F59E0B` gave `#f59e0b`. An opaque color reaches Mermaid as `#rrggbb`, a translucent one as `rgba()`. Rejected: handing the text to Mermaid (fails AC-04), parsing every serialization in the script (a parser per color space), and the `fillStyle` getter (returns `color(srgb …)`). A pixel painted on a canvas and read back with `getImageData` was the first choice; on 2026-12-14 (review) it gave the same hex as the text on 37 values, defaults, mixes and notations, and was dropped because a browser that resists fingerprinting, such as Tor Browser or LibreWolf, hides or alters what a canvas returns (REV-005).
+
+#### DEC-09
+
+**When the palette is read (FR-05).**
+
+- Affects FR-05
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+At the import of Mermaid, as today, and again before each pass of `hook.doneEach`. When the thirty-two values changed since the last `mermaid.initialize`, the script initializes again with the same configuration and the new values. The full-screen view clones the drawn SVG, so it shows what the page shows. Reading nineteen variables costs well under a millisecond (NFR-04) and adds no request (NFR-02).
+
+#### DEC-10
+
+**A value that is no color (FR-09).**
+
+- Affects FR-09
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The script tests the computed text with `CSS.supports('color', …)`. When the test fails, or the text is empty, it takes the value that `theme.css` declares for the same variable, read from the theme's first `:root` rule through `document.styleSheets`, and warns once per page load with `console.warn` naming the variable. The theme is a file of the same origin, shipped beside the script. A private mix is always resolved from the theme's declaration, on a probe that carries the resolved hues as its own custom properties, so an invalid hue does not poison its fill. Rejected: `@property` registration, which falls back natively but leaves the script unable to say which variable was wrong. Also rejected: a second copy of every default in the script, which NFR-01 forbids.
+
+#### DEC-11
+
+**What does not change.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+A `classDef` in the Markdown keeps winning for its nodes (FR-07): Mermaid applies class styles over the theme. The layout, the fonts, the sizes, the frame, the print rules and the dark surfaces of the theme stay as they are.
+
+#### DEC-12
+
+**No ADR.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The decision that Faber owns the portal files and a team customizes through its own sheet is ADR 0009, and this spec applies it.
 
 ## 3. Impact on docs and ADRs
 

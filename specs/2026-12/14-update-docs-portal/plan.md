@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — update docs portal
 
 > Record · en · `specs/2026-12/14-update-docs-portal/plan.md`
@@ -21,25 +21,100 @@ The portal has two owners, and the tree shows which is which. Everything under `
 
 ## 2. Architectural Decisions and Boundaries
 
-**One directory is the boundary.** `Managed` in `internal/manifest` accepts a file directly inside `docs/assets/faber/`, as it accepts a file of a skill named `faber-*`. The rule is a prefix, so a file that a later release retires is still a path the manifest may record and the update may remove. A fixed list was rejected: `internal/manifest` may not import `internal/templates`, and a list would forget retired files. The directory name is reserved, and the documentation says so beside the rule for image topics.
+### Decisions
 
-**The team's page is a starter file.** A marked block inside a managed `docs/index.html` was rejected, because the file would no longer have one digest. A settings file rendered into the page was rejected, because it adds a second configuration format and an update that renders. A title set by script was rejected by NFR-04.
+#### DEC-07
 
-**The loader replaces the script tags.** `portal.js` reads `window.$docsify` as the team wrote it and puts the shipped settings under it, so a team value wins and a nested group such as `search` is merged key by key. It picks the labels from the `lang` attribute of the page, adds the skip link, and queues the scripts in this order: the portal's plugins, the team's plugins, Docsify, the shipped Prism languages, the team's languages. Remote scripts keep their integrity hashes. The fonts move into `theme.css` as an `@import`. The two lists of the team live in `window.$docsify.portal`, as `plugins` and `languages`, where an entry is a path or a pair of `src` and `integrity`.
+**One directory is the boundary.**
 
-**The first page waits for the queue.** Scripts added by a script do not hold back Docsify, which starts as soon as it loads. A prototype showed the result: a code block in a team language rendered without highlighting on every load. The loader therefore registers the first plugin, whose `beforeEach` releases the page when every queued script has loaded or failed. `document.write` would restore the old blocking order and was rejected: browsers warn about it and may skip it on slow connections.
+- Affects NFR-02
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+`Managed` in `internal/manifest` accepts a file directly inside `docs/assets/faber/`, as it accepts a file of a skill named `faber-*`. The rule is a prefix, so a file that a later release retires is still a path the manifest may record and the update may remove. A fixed list was rejected: `internal/manifest` may not import `internal/templates`, and a list would forget retired files. The directory name is reserved, and the documentation says so beside the rule for image topics.
+
+#### DEC-08
+
+**The team's page is a starter file.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+A marked block inside a managed `docs/index.html` was rejected, because the file would no longer have one digest. A settings file rendered into the page was rejected, because it adds a second configuration format and an update that renders. A title set by script was rejected by NFR-04.
+
+#### DEC-09
+
+**The loader replaces the script tags.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+`portal.js` reads `window.$docsify` as the team wrote it and puts the shipped settings under it, so a team value wins and a nested group such as `search` is merged key by key. It picks the labels from the `lang` attribute of the page, adds the skip link, and queues the scripts in this order: the portal's plugins, the team's plugins, Docsify, the shipped Prism languages, the team's languages. Remote scripts keep their integrity hashes. The fonts move into `theme.css` as an `@import`. The two lists of the team live in `window.$docsify.portal`, as `plugins` and `languages`, where an entry is a path or a pair of `src` and `integrity`.
+
+#### DEC-10
+
+**The first page waits for the queue.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Scripts added by a script do not hold back Docsify, which starts as soon as it loads. A prototype showed the result: a code block in a team language rendered without highlighting on every load. The loader therefore registers the first plugin, whose `beforeEach` releases the page when every queued script has loaded or failed. `document.write` would restore the old blocking order and was rejected: browsers warn about it and may skip it on slow connections.
 
 The prototype ran on 2026-12-14 against a copy of this repository's `docs/`. `make test-mermaid`, `make test-adr` and `make test-comparison` passed. Screenshots of three pages at 1440 px equaled the current site pixel for pixel, and two pages with diagrams differed by three pixels, the same noise two runs of the current site show. A second copy in `pt-BR` with an accent override, its own plugin and one extra language with an integrity hash showed all of them on five loads in a row, with no page error.
 
-**Portal files are static.** They are the same bytes for every repository and every docs language, which is stronger than NFR-03 asks. The directory name and the language reach only the team's page, at creation.
+#### DEC-11
 
-**The manifest schema becomes 4, with the same fields.** The published 0.2.0 binary answers a schema 3 manifest that records a portal path with "outside the files Faber installs" and a hint to repair the file. It answers schema 4 with "upgrade faber first". The decoder reads 3 and 4 and writes 4, so an update from any release still works.
+**Portal files are static.**
 
-**`internal/updater` owns every write of `managed_files`.** It gains two operations beside the update: recording the portal and ejecting it. The set of files a binary ships for a repository is the harness, plus the portal when the manifest records a portal path. `internal/audit` applies the same rule, so `faber check` neither demands a portal from a repository without one nor ignores a recorded one. Ejecting cannot reuse the code for retired files, which deletes them.
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-**`faber docs init` is two plans and then two writes.** `internal/cli` asks `internal/portal` for the starter files and `internal/updater` for the portal files, and writes nothing unless both plans are clean. It then writes the portal files with the manifest, and the starter files last. It refuses when the manifest names another release than the binary, and it refuses a `docs/index.html` that differs from the default page while the manifest records no portal. That refusal carries the steps of FR-10.
+They are the same bytes for every repository and every docs language, which is stronger than NFR-03 asks. The directory name and the language reach only the team's page, at creation.
 
-**No starter style sheet.** A team links its own after the theme. A file that exists only to be edited would return every time someone deleted it.
+#### DEC-12
+
+**The manifest schema becomes 4, with the same fields.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The published 0.2.0 binary answers a schema 3 manifest that records a portal path with "outside the files Faber installs" and a hint to repair the file. It answers schema 4 with "upgrade faber first". The decoder reads 3 and 4 and writes 4, so an update from any release still works.
+
+#### DEC-13
+
+**`internal/updater` owns every write of `managed_files`.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+It gains two operations beside the update: recording the portal and ejecting it. The set of files a binary ships for a repository is the harness, plus the portal when the manifest records a portal path. `internal/audit` applies the same rule, so `faber check` neither demands a portal from a repository without one nor ignores a recorded one. Ejecting cannot reuse the code for retired files, which deletes them.
+
+#### DEC-14
+
+**`faber docs init` is two plans and then two writes.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+`internal/cli` asks `internal/portal` for the starter files and `internal/updater` for the portal files, and writes nothing unless both plans are clean. It then writes the portal files with the manifest, and the starter files last. It refuses when the manifest names another release than the binary, and it refuses a `docs/index.html` that differs from the default page while the manifest records no portal. That refusal carries the steps of FR-10.
+
+#### DEC-15
+
+**No starter style sheet.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+A team links its own after the theme. A file that exists only to be edited would return every time someone deleted it.
 
 No package gains an import, so `.golangci.yml` keeps its lists.
 

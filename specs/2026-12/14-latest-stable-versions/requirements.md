@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — latest stable versions
 
 > Record · en · `specs/2026-12/14-latest-stable-versions/requirements.md`
@@ -324,10 +324,58 @@ The change replaces two major versions of what a team's site runs. It is a break
 
 No question of scope is open. The owner decided each point on 2026-12-14 and approved this scope for planning.
 
-- A version that falls behind meets both the weekly issue of FR-14 and the refusal of a release of FR-15. The hold of FR-16 is the only exception. The weekly issue alone reports and stops nothing, and the refusal alone shows the delay on the day of a release.
-- A version counts seven days after its publication, and at once when it fixes an advisory (FR-19). A release that is broken or was published by a compromised account is usually withdrawn within days, and the portal's scripts run in the browser of every reader of every site. On the day of the decision this kept golangci-lint v2.16.0 and GoReleaser v2.20.6 from counting for two and three more days.
-- A diagram that names no layout is drawn by ELK (FR-05). The suggested default was dagre, the engine of today, so that an update would redraw no diagram and the portal would match the preview of GitHub. The owner chose the default of Mermaid 12: Faber follows the latest stable version in its defaults as well, and a diagram keeps dagre with one line of frontmatter.
-- The comparison looks for published security advisories and fails for a pin of the portal that one affects, held or not (FR-17). It gives the libraries of the portal the gate that `make vuln` gives Go code.
-- A person or an agent moves a version, in a pull request. No bot is added: a major version needs the portal ported, and Dependabot keeps opening the pull requests of the two ecosystems it reads.
+#### DEC-01
+
+**Report drift weekly and refuse stale releases**
+
+- Affects FR-14, FR-15, FR-16
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+A version that falls behind meets both the weekly issue of FR-14 and the refusal of a release of FR-15. The hold of FR-16 is the only exception. The weekly issue alone reports and stops nothing, and the refusal alone shows the delay on the day of a release.
+
+#### DEC-02
+
+**Allow seven days except for security fixes**
+
+- Affects FR-19
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+A version counts seven days after its publication, and at once when it fixes an advisory (FR-19). A release that is broken or was published by a compromised account is usually withdrawn within days, and the portal's scripts run in the browser of every reader of every site. On the day of the decision this kept golangci-lint v2.16.0 and GoReleaser v2.20.6 from counting for two and three more days.
+
+#### DEC-03
+
+**Use ELK unless the diagram selects its layout**
+
+- Affects FR-05
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+A diagram that names no layout is drawn by ELK (FR-05). The suggested default was dagre, the engine of today, so that an update would redraw no diagram and the portal would match the preview of GitHub. The owner chose the default of Mermaid 12: Faber follows the latest stable version in its defaults as well, and a diagram keeps dagre with one line of frontmatter.
+
+#### DEC-04
+
+**Refuse vulnerable portal pins, even on hold**
+
+- Affects FR-17
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+The comparison looks for published security advisories and fails for a pin of the portal that one affects, held or not (FR-17). It gives the libraries of the portal the gate that `make vuln` gives Go code.
+
+#### DEC-05
+
+**Keep version changes in pull requests**
+
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+A person or an agent moves a version, in a pull request. No bot is added: a major version needs the portal ported, and Dependabot keeps opening the pull requests of the two ecosystems it reads.
 
 The plan and its decision record decide the format and the place of the inventory, where a release is refused, and how the Go port is verified against the new Docsify.

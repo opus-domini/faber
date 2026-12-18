@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — latest stable versions
 
 > Record · en · `specs/2026-12/14-latest-stable-versions/plan.md`
@@ -36,41 +36,165 @@ The release is 0.4.0.
 
 ## 2. Architectural Decisions and Boundaries
 
-**The inventory is a Go table in a new package, `internal/versions`.** An entry has a name, a source, the places where its version is written, whether a reader's browser loads it, an optional hold and, for a floating thing, the reason. A place is a file and the text that comes right before the version, such as `docsify@` in `portal.js` or `GOLANGCI_LINT_VERSION ?= ` in the `Makefile`. Two entries are groups that read their file whole: the modules of `go.mod`, through `golang.org/x/mod/modfile`, and the `uses:` lines of the workflows. A data file was rejected: it adds a second syntax, errors that appear only when it is read, and patterns that need escaping. A shell script was rejected because AC-04, AC-06, AC-20 and AC-21 are rules about versions and dates, and they need tests.
+### Decisions
 
-**A version stays where its tool reads it.** The inventory holds no version, only places, so FR-10 has nothing to keep in step. Three copies go away: `GOTOOLCHAIN` in the `Makefile` is derived from `go.mod`, and `ci.yml` installs golangci-lint and govulncheck through two new targets, `make install-golangci-lint` and `make install-govulncheck`, which read the variables of the `Makefile`. Four copies stay, and one test proves that they agree: the three lines of `mise.toml`, which the tool reads by itself, and `docsifyPins`, which exists to fail when the loader names a Docsify that the Go port was not verified against.
+#### DEC-06
 
-**`make lint` proves which linter ran.** Today `check-lint` only asks whether a `golangci-lint` exists, so an older one passes AC-14 by accident. It now fails when the installed version is not the one in the `Makefile`, and names both. `check-govulncheck` does the same.
+**The inventory is a Go table in a new package, `internal/versions`.**
 
-**Completeness is a scan with a short list of exceptions.** A test reads the files that ship or build Faber: the shipped templates, `Makefile`, `mise.toml`, `go.mod`, `install.sh`, `.goreleaser.yaml`, `.github/` and `scripts/`. Every number of three parts in them is a place of the inventory or an exception with a reason. The exceptions are Faber's own versions in `scripts/test-upgrade.sh` and in the release configuration, and one address at Prism 1.29.0 in `scripts/test-portal.sh`, kept on purpose as the entry a team wrote for an earlier release (AC-08). On 2026-12-14 those files held 47 such numbers.
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-**Sources are plain HTTP behind one interface.** npm for the three libraries of the portal, the releases of GitHub for the tools and the actions, `go.dev/dl` and the Go proxy for Go, the Go proxy for the modules, and the advisory database of GitHub for the entries a browser loads (extended to every entry on 2026-12-14, see below). Each takes its base address and the clock from its caller, so every rule is tested against a local server and `go test` never leaves the machine. The comparison reads `GH_TOKEN` or `GITHUB_TOKEN` when one is set. A token the API rejects is reported with its status and never replaced by an anonymous request.
+An entry has a name, a source, the places where its version is written, whether a reader's browser loads it, an optional hold and, for a floating thing, the reason. A place is a file and the text that comes right before the version, such as `docsify@` in `portal.js` or `GOLANGCI_LINT_VERSION ?= ` in the `Makefile`. Two entries are groups that read their file whole: the modules of `go.mod`, through `golang.org/x/mod/modfile`, and the `uses:` lines of the workflows. A data file was rejected: it adds a second syntax, errors that appear only when it is read, and patterns that need escaping. A shell script was rejected because AC-04, AC-06, AC-20 and AC-21 are rules about versions and dates, and they need tests.
 
-**Every entry is looked up, on 2026-12-14 (review).** The independent review found that a fixing release counted at once only for the three libraries of the portal, while FR-19 and AC-21 ask it of every pin (REV-001). The lookup now covers every entry where its advisories are published. The advisory database of GitHub answers for npm packages, Go modules, a tool by the module it is built from (its path follows the major version) and an action by its repository, with the reviewed advisories and the reports of malware (REV-004). OSV answers for Go, from the Go vulnerability database, which GitHub's does not hold. A repository can publish an advisory that GitHub reviews days later or never, so the advisories the repository of an entry published itself count too, read with the ranges it writes, unless GitHub reviewed them, in which case the reviewed range counts. That last source found a real case on the day: GoReleaser v2.20.6 fixes GHSA-5gw7-cgm7-rvfg, which affects v2.20.5 and is in no database, so it counted at once and GoReleaser moved to it. An advisory still fails only a pin of the portal (FR-17); for any other pin it is named and its fix counts at once. The re-evaluation found two consequences and a cost. A hold outside the portal ended with any advisory, and now stands until its date (REV-009). An advisory that GitHub reviewed under the module without its major version was dropped, as Cosign's GHSA-wfqv-66vq-46rm is, and now its reviewed ranges count unless the record names the package asked for (REV-010). A comparison now makes about sixty requests to GitHub, the hourly limit without a token, so the message of a spent limit and CONTRIBUTING.md name GH_TOKEN (REV-011).
+#### DEC-07
 
-**Two checks were added while the sources were written, on 2026-12-14.** A Go module is also asked at the path of its next major version, because the proxy lists a major version under a path of its own, and a comparison of the old path alone calls an abandoned major version current. The first run against the real sources found one: `github.com/yuin/goldmark/v2`. And the commit hash of each action is compared with the commit its version names at GitHub, because the hash is what runs and the comment beside it is what the inventory reads.
+**A version stays where its tool reads it.**
 
-**goldmark moved to its second major version in M03, on 2026-12-14.** The comparison of that day read `github.com/yuin/goldmark` v1.8.7 behind `github.com/yuin/goldmark/v2` v2.1.16, and `internal/markdown` is its only importer. The reader was ported and compared with the old one in a scratch module that imports both versions. Every Markdown file and template of this repository and of the repositories beside it gave the same lines: 761 files, 75,946 lines returned. A fuzz of one version against the other then found inputs that they read differently, all outside what a record contains: an HTML block that starts with `<!` and a lowercase letter, or with a block tag and a tab; a list under an item that starts empty; text after a link definition that is no title; a tab after the marker of a quote or of a list; control bytes. In each class read by hand the second version follows CommonMark 0.31.2 and the first did not. One reading of the second version is wrong, in v2.1.16 and in v2.1.17: when the input ends without a newline in a block tag and one more character, as in `<p!`, that line is read as an HTML block. No rule of a record depends on it, because such a line is content of its section either way and it cannot be an item, a heading or a label of a record. The parser is built once and shared, because its `Parse` keeps no state between calls. The README of goldmark calls the second version early and names the case it warns about, an extension without support for it. Faber uses no extension. M03.VAL01 names the new import path in the diff of `.golangci.yml` for this reason.
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-**The version that counts.** For each entry the sources give the stable releases with their dates. The one that counts is the newest whose publication is at least seven days old and that is not newer than the release its source marks as latest. A younger release counts at once when a published advisory affects the written version and not the younger one. An entry is current when its written version is the one that counts or a newer stable one, behind when it is older, held when it is behind under a hold whose date has not come, and floating when the inventory says so. A hold names the version it keeps, so it ends when the version moves.
+The inventory holds no version, only places, so FR-10 has nothing to keep in step. Three copies go away: `GOTOOLCHAIN` in the `Makefile` is derived from `go.mod`, and `ci.yml` installs golangci-lint and govulncheck through two new targets, `make install-golangci-lint` and `make install-govulncheck`, which read the variables of the `Makefile`. Four copies stay, and one test proves that they agree: the three lines of `mise.toml`, which the tool reads by itself, and `docsifyPins`, which exists to fail when the loader names a Docsify that the Go port was not verified against.
 
-**Three exit codes.** The command exits 0 when every entry is current, held or floating. It exits 1 when an entry is behind, when a hold has expired, when an advisory affects a written version of the portal or when the hash of an action is not the commit of its version. It exits 2 when nothing is behind and a source gave no answer. The weekly workflow needs the difference: on 2 it fails and leaves the issue as it is, because missing data must neither open nor close it (NFR-02). `make` and `go run` turn every failure into one code of their own, so the script of the weekly workflow builds the command and runs it itself.
+#### DEC-08
 
-**The command is `cmd/versions`, reached through `make versions-check`.** It delegates to `internal/versions`, as `cmd/faber` delegates to `internal/cli`. GoReleaser builds `./cmd/faber` alone, so no release carries it. Its report follows the layout of the CLI, a title, aligned rows, the result and hints, without importing `internal/cli`. A row of a release that is still waiting says when it starts to count. `.golangci.yml` gains two strict rules: `internal/versions` may import the standard library and `golang.org/x/mod`, and `cmd/versions` may import `internal/versions`. No product package imports either.
+**`make lint` proves which linter ran.**
 
-**The weekly workflow owns one issue.** `.github/workflows/versions.yml` runs on a schedule and by hand, with `contents: read` and `issues: write`, and never on a pull request. It runs `make versions-check` and hands the report and the exit code to `scripts/versions-issue.sh`, which finds the open issue by its fixed title, `Versions behind the latest stable`. On 1 it creates the issue or replaces its body. On 0 it closes an open one with a comment. On 2 it changes nothing and fails. GitHub stops a scheduled workflow after sixty days without activity in the repository; the refusal below does not depend on it.
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-**A release is refused on its pull request.** The job `Fast CI Gate (PR)` gains one step that runs `make versions-check` when the head branch starts with `release-please--branches--main`. That job is already the required check of the `Main Restrictions` ruleset, so a release pull request with an entry behind cannot merge, and no tag or artifact exists yet. The `release-gate` job of `release.yml` was rejected as the place: it runs after the merge, and a commit that failed there would leave `main` with a version it cannot publish. One gap remains and the releasing guide closes it by procedure: a check that passed days ago can be stale, so the guide tells the maintainer to run the gate again when its last run is older than a day.
+Today `check-lint` only asks whether a `golangci-lint` exists, so an older one passes AC-14 by accident. It now fails when the installed version is not the one in the `Makefile`, and names both. `check-govulncheck` does the same.
 
-**Dependabot waits the same seven days.** Its two ecosystems gain a cooldown, so the pull requests it opens are ones the comparison already accepts.
+#### DEC-09
 
-**Docsify 5 runs under the portal's own theme.** A scratch copy of this repository's site with Docsify 5.1.0, Prism 1.30.0 and Mermaid 12.4.1 was read in a browser on 2026-12-14. Four pages had the same structure as today and no page error, and `make test-adr` and `make test-comparison` passed against it. That reading found three changes:
+**Completeness is a scan with a short list of exceptions.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+A test reads the files that ship or build Faber: the shipped templates, `Makefile`, `mise.toml`, `go.mod`, `install.sh`, `.goreleaser.yaml`, `.github/` and `scripts/`. Every number of three parts in them is a place of the inventory or an exception with a reason. The exceptions are Faber's own versions in `scripts/test-upgrade.sh` and in the release configuration, and one address at Prism 1.29.0 in `scripts/test-portal.sh`, kept on purpose as the entry a team wrote for an earlier release (AC-08). On 2026-12-14 those files held 47 such numbers.
+
+#### DEC-10
+
+**Sources are plain HTTP behind one interface.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+npm for the three libraries of the portal, the releases of GitHub for the tools and the actions, `go.dev/dl` and the Go proxy for Go, the Go proxy for the modules, and the advisory database of GitHub for the entries a browser loads (extended to every entry on 2026-12-14, see below). Each takes its base address and the clock from its caller, so every rule is tested against a local server and `go test` never leaves the machine. The comparison reads `GH_TOKEN` or `GITHUB_TOKEN` when one is set. A token the API rejects is reported with its status and never replaced by an anonymous request.
+
+#### DEC-11
+
+**Every entry is looked up, on 2026-12-14 (review).**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** 2026-12-14
+
+The independent review found that a fixing release counted at once only for the three libraries of the portal, while FR-19 and AC-21 ask it of every pin (REV-001). The lookup now covers every entry where its advisories are published. The advisory database of GitHub answers for npm packages, Go modules, a tool by the module it is built from (its path follows the major version) and an action by its repository, with the reviewed advisories and the reports of malware (REV-004). OSV answers for Go, from the Go vulnerability database, which GitHub's does not hold. A repository can publish an advisory that GitHub reviews days later or never, so the advisories the repository of an entry published itself count too, read with the ranges it writes, unless GitHub reviewed them, in which case the reviewed range counts. That last source found a real case on the day: GoReleaser v2.20.6 fixes GHSA-5gw7-cgm7-rvfg, which affects v2.20.5 and is in no database, so it counted at once and GoReleaser moved to it. An advisory still fails only a pin of the portal (FR-17); for any other pin it is named and its fix counts at once. The re-evaluation found two consequences and a cost. A hold outside the portal ended with any advisory, and now stands until its date (REV-009). An advisory that GitHub reviewed under the module without its major version was dropped, as Cosign's GHSA-wfqv-66vq-46rm is, and now its reviewed ranges count unless the record names the package asked for (REV-010). A comparison now makes about sixty requests to GitHub, the hourly limit without a token, so the message of a spent limit and CONTRIBUTING.md name GH_TOKEN (REV-011).
+
+#### DEC-12
+
+**Two checks were added while the sources were written, on 2026-12-14.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** 2026-12-14
+
+A Go module is also asked at the path of its next major version, because the proxy lists a major version under a path of its own, and a comparison of the old path alone calls an abandoned major version current. The first run against the real sources found one: `github.com/yuin/goldmark/v2`. And the commit hash of each action is compared with the commit its version names at GitHub, because the hash is what runs and the comment beside it is what the inventory reads.
+
+#### DEC-13
+
+**goldmark moved to its second major version in M03, on 2026-12-14.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** 2026-12-14
+
+The comparison of that day read `github.com/yuin/goldmark` v1.8.7 behind `github.com/yuin/goldmark/v2` v2.1.16, and `internal/markdown` is its only importer. The reader was ported and compared with the old one in a scratch module that imports both versions. Every Markdown file and template of this repository and of the repositories beside it gave the same lines: 761 files, 75,946 lines returned. A fuzz of one version against the other then found inputs that they read differently, all outside what a record contains: an HTML block that starts with `<!` and a lowercase letter, or with a block tag and a tab; a list under an item that starts empty; text after a link definition that is no title; a tab after the marker of a quote or of a list; control bytes. In each class read by hand the second version follows CommonMark 0.31.2 and the first did not. One reading of the second version is wrong, in v2.1.16 and in v2.1.17: when the input ends without a newline in a block tag and one more character, as in `<p!`, that line is read as an HTML block. No rule of a record depends on it, because such a line is content of its section either way and it cannot be an item, a heading or a label of a record. The parser is built once and shared, because its `Parse` keeps no state between calls. The README of goldmark calls the second version early and names the case it warns about, an extension without support for it. Faber uses no extension. M03.VAL01 names the new import path in the diff of `.golangci.yml` for this reason.
+
+#### DEC-14
+
+**The version that counts.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+For each entry the sources give the stable releases with their dates. The one that counts is the newest whose publication is at least seven days old and that is not newer than the release its source marks as latest. A younger release counts at once when a published advisory affects the written version and not the younger one. An entry is current when its written version is the one that counts or a newer stable one, behind when it is older, held when it is behind under a hold whose date has not come, and floating when the inventory says so. A hold names the version it keeps, so it ends when the version moves.
+
+#### DEC-15
+
+**Three exit codes.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The command exits 0 when every entry is current, held or floating. It exits 1 when an entry is behind, when a hold has expired, when an advisory affects a written version of the portal or when the hash of an action is not the commit of its version. It exits 2 when nothing is behind and a source gave no answer. The weekly workflow needs the difference: on 2 it fails and leaves the issue as it is, because missing data must neither open nor close it (NFR-02). `make` and `go run` turn every failure into one code of their own, so the script of the weekly workflow builds the command and runs it itself.
+
+#### DEC-16
+
+**The command is `cmd/versions`, reached through `make versions-check`.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+It delegates to `internal/versions`, as `cmd/faber` delegates to `internal/cli`. GoReleaser builds `./cmd/faber` alone, so no release carries it. Its report follows the layout of the CLI, a title, aligned rows, the result and hints, without importing `internal/cli`. A row of a release that is still waiting says when it starts to count. `.golangci.yml` gains two strict rules: `internal/versions` may import the standard library and `golang.org/x/mod`, and `cmd/versions` may import `internal/versions`. No product package imports either.
+
+#### DEC-17
+
+**The weekly workflow owns one issue.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+`.github/workflows/versions.yml` runs on a schedule and by hand, with `contents: read` and `issues: write`, and never on a pull request. It runs `make versions-check` and hands the report and the exit code to `scripts/versions-issue.sh`, which finds the open issue by its fixed title, `Versions behind the latest stable`. On 1 it creates the issue or replaces its body. On 0 it closes an open one with a comment. On 2 it changes nothing and fails. GitHub stops a scheduled workflow after sixty days without activity in the repository; the refusal below does not depend on it.
+
+#### DEC-18
+
+**A release is refused on its pull request.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The job `Fast CI Gate (PR)` gains one step that runs `make versions-check` when the head branch starts with `release-please--branches--main`. That job is already the required check of the `Main Restrictions` ruleset, so a release pull request with an entry behind cannot merge, and no tag or artifact exists yet. The `release-gate` job of `release.yml` was rejected as the place: it runs after the merge, and a commit that failed there would leave `main` with a version it cannot publish. One gap remains and the releasing guide closes it by procedure: a check that passed days ago can be stale, so the guide tells the maintainer to run the gate again when its last run is older than a day.
+
+#### DEC-19
+
+**Dependabot waits the same seven days.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Its two ecosystems gain a cooldown, so the pull requests it opens are ones the comparison already accepts.
+
+#### DEC-20
+
+**Docsify 5 runs under the portal's own theme.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+A scratch copy of this repository's site with Docsify 5.1.0, Prism 1.30.0 and Mermaid 12.4.1 was read in a browser on 2026-12-14. Four pages had the same structure as today and no page error, and `make test-adr` and `make test-comparison` passed against it. That reading found three changes:
 
 - The content starts 28 px lower and the sidebar spaces its labels and rows differently. Nine pages at 1440 px differed from today's by 289 to 646 thousand pixels, against 0 to 498 between two captures of today's site. The theme absorbs it.
 - Docsify adds its own skip link, so the page had two. With `skipLink` set to the portal's label and the portal's own button removed, the page had one, with the label of the site, reached by the first Tab, and Enter moved the focus to the title of the page. The portal takes Docsify's link.
 - Nine of the 207 headings of this repository get another anchor, all of them titles of decision records. An em dash between two words used to leave one hyphen and now leaves two: `adr-0009-the-portal-has-two-owners` becomes `adr-0009--the-portal-has-two-owners`. No link of this repository points at them.
 
-**The port of M04 was wider than that reading, on 2026-12-14.** The reading looked at pages at rest. Used by a reader, the scratch copy was broken: on a phone the drawer never opened, on a desk the control of the navigation did nothing, every page opened 56 px down, the console had a deprecation warning, a missing route showed a page of Docsify's own, and a notice lost its look. Docsify 5 changed what the theme and the scripts hold on to, and the port follows each change:
+**The port of M04 was wider than that reading, on 2026-12-14.**
+
+The reading looked at pages at rest. Used by a reader, the scratch copy was broken: on a phone the drawer never opened, on a desk the control of the navigation did nothing, every page opened 56 px down, the console had a deprecation warning, a missing route showed a page of Docsify's own, and a notice lost its look. Docsify 5 changed what the theme and the scripts hold on to, and the port follows each change:
 
 - The state of the sidebar is the class `show` on the sidebar, where 4.13.1 put `close` on `body`. Docsify reads the width at which the sidebar becomes a drawer once, from the CSS property `--_mobile-breakpoint`. The theme sets the property and selects the new class.
 - Docsify names the control of the navigation in English and resets its state on every page. `sidebar.js` writes the label and the hint of the site's language and the state, on the control and on the button around it.
@@ -82,7 +206,9 @@ The release is 0.4.0.
 - Docsify marks a section as soon as its heading is in the upper half of the window. The portal keeps its rule, the last heading that reached the line where a section lands, and applies it again after every mark Docsify sets.
 - The label of every group of the sidebar is wrapped in a paragraph. The theme gives a list written tight and one written with blank lines between its groups the measures they had.
 
-**What a page written in Markdown gets differently (FR-06).** One page with every construct a team can write was rendered by both versions and compared element by element. The notes of the release name the lines a reader or a writer sees:
+**What a page written in Markdown gets differently (FR-06).**
+
+One page with every construct a team can write was rendered by both versions and compared element by element. The notes of the release name the lines a reader or a writer sees:
 
 - A notice written with `!>` or `?>` has the classes `callout important` and `callout tip`, where it had `tip` and `warn`. The theme gives both the look of 0.3.1. A paragraph of raw HTML that names an old class loses that look: five paragraphs of this repository's own pages moved to the new class.
 - A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` becomes a callout of that kind and loses the mark, where 4.13.1 showed a quote with the mark as text. The theme colors each kind, with a new `--danger-accent` for a caution, and `copy-code.js` writes the kind above the text in the language of the site.
@@ -93,11 +219,29 @@ The release is 0.4.0.
 - A link with `:target=_self` no longer changes the links after it, which was a defect of 4.13.1.
 - A reader also meets what Docsify 5 does by itself: the scroll to a section is smooth, the focus follows to the heading, the `\` key hides and shows the navigation outside a field, and the page behind the open drawer cannot be used until the drawer closes.
 
-**The Go port is verified by the portal check, each time it runs.** The heading cases and the link cases move from the test into `internal/contract/testdata/docsify.json`: 31 heading cases and 15 cases of links and images. The file was planned as `docsify-headings.json` and carries the link cases too, so its name is the shorter one. `TestDocsReferencesHeadingIDs` and `TestDocsReferencesLinkTargets` read it, and `scripts/test-portal.sh` hands every case to the compiler and the router of the Docsify its page loaded and compares the result with the file. The comment that records a check done once by hand goes away. The em dash joins the table as a case that tells the two versions apart (AC-13): under 4.13.1 fourteen of the heading cases get another anchor and no link case differs. The port answers for a heading written in ASCII, Latin letters and the punctuation Docsify takes out. Docsify takes emoji out by Unicode tables the check does not carry, so `TestDocsReferences` reports a heading of `docs/` with any other character, and the heading is written without it.
+#### DEC-21
 
-**Mermaid 12 keeps its default layout.** The portal names no layout, so ELK lays out flowcharts, state diagrams and class diagrams, and a diagram keeps dagre with `layout: dagre` in its frontmatter. In the scratch copy every one of the 23 diagrams of this repository was drawn. The four sequence diagrams kept their size. Most of the eighteen flowcharts grew, by up to 28 percent in width, and one became shorter. Three diagrams became wider than their frame and were scaled down, the state diagram of the CLI reference to 80 percent, and `make test-mermaid` failed where a diagram and its example must fit in one viewport. The spacing the portal gives a flowchart is tuned for ELK first, and a diagram that still does not fit is reworked in its Markdown. No limit of `scripts/test-mermaid.sh` is loosened.
+**The Go port is verified by the portal check, each time it runs.**
 
-**The width came from Mermaid 12, not from ELK, on 2026-12-14.** The port of M05 measured every diagram before tuning anything:
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The heading cases and the link cases move from the test into `internal/contract/testdata/docsify.json`: 31 heading cases and 15 cases of links and images. The file was planned as `docsify-headings.json` and carries the link cases too, so its name is the shorter one. `TestDocsReferencesHeadingIDs` and `TestDocsReferencesLinkTargets` read it, and `scripts/test-portal.sh` hands every case to the compiler and the router of the Docsify its page loaded and compares the result with the file. The comment that records a check done once by hand goes away. The em dash joins the table as a case that tells the two versions apart (AC-13): under 4.13.1 fourteen of the heading cases get another anchor and no link case differs. The port answers for a heading written in ASCII, Latin letters and the punctuation Docsify takes out. Docsify takes emoji out by Unicode tables the check does not carry, so `TestDocsReferences` reports a heading of `docs/` with any other character, and the heading is written without it.
+
+#### DEC-22
+
+**Mermaid 12 keeps its default layout.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The portal names no layout, so ELK lays out flowcharts, state diagrams and class diagrams, and a diagram keeps dagre with `layout: dagre` in its frontmatter. In the scratch copy every one of the 23 diagrams of this repository was drawn. The four sequence diagrams kept their size. Most of the eighteen flowcharts grew, by up to 28 percent in width, and one became shorter. Three diagrams became wider than their frame and were scaled down, the state diagram of the CLI reference to 80 percent, and `make test-mermaid` failed where a diagram and its example must fit in one viewport. The spacing the portal gives a flowchart is tuned for ELK first, and a diagram that still does not fit is reworked in its Markdown. No limit of `scripts/test-mermaid.sh` is loosened.
+
+**The width came from Mermaid 12, not from ELK, on 2026-12-14.**
+
+The port of M05 measured every diagram before tuning anything:
 
 - ELK takes no spacing from the portal. One flowchart drawn under eight configurations kept its size under ELK when `nodeSpacing`, `rankSpacing` or `curve` changed, and changed under dagre. The ELK code of Mermaid 12.4.1 sets its spacing from a constant. `padding` and the margins of a group title reach both layouts.
 - What widened the diagrams is a default new in Mermaid 12: a node of a flowchart or of a state diagram is at least 120 px wide. With `minNodeWidth: 0` for both, a node is as wide as its text again and every diagram but one fits its frame at 1440 px. The portal sets that, and keeps its spacing for a diagram that asks for dagre. M05.TASK01 sets the width of a node where it said the spacing.
@@ -106,15 +250,27 @@ The release is 0.4.0.
 - `scripts/test-mermaid.sh` walks every page of `docs/` with a diagram in a window of 1366 by 768. It fails when a diagram is not drawn, is drawn below 100 percent, has a label outside its node, or names no layout and has a curved edge.
 - A module that failed to load before Docsify rendered the first page was an uncaught error on every page. The portal handles the failure at once, and a page with a diagram still reports it and shows the source.
 
-**ELK costs a download, and the plan records it.** On a page with one flowchart Mermaid 11.12.0 fetched 178 KB over the network, 666 KB unpacked. Mermaid 12.4.1 with ELK fetched 725 KB, 2448 KB unpacked, of which the ELK module is 1584 KB. The browser caches it per version, and a page with sequence diagrams alone does not fetch it. The plan measures the time to the first diagram before and after and writes both numbers into the decision record.
+**ELK costs a download, and the plan records it.**
 
-**What ELK costs, measured on 2026-12-14 (M05.TASK04).** The site of 0.3.1 and the branch, served on two local ports and read at 1440 px in a fresh browser, then again with its cache:
+On a page with one flowchart Mermaid 11.12.0 fetched 178 KB over the network, 666 KB unpacked. Mermaid 12.4.1 with ELK fetched 725 KB, 2448 KB unpacked, of which the ELK module is 1584 KB. The browser caches it per version, and a page with sequence diagrams alone does not fetch it. The plan measures the time to the first diagram before and after and writes both numbers into the decision record.
+
+**What ELK costs, measured on 2026-12-14 (M05.TASK04).**
+
+The site of 0.3.1 and the branch, served on two local ports and read at 1440 px in a fresh browser, then again with its cache:
 
 - On a page with one flowchart, 0.3.1 fetched 26 files of Mermaid, 186 KB over the network, and showed the diagram 498 to 513 ms after the page started, in three visits. The branch fetched 31 files, 734 KB over the network and 2448 KB unpacked, of which ELK is one file of 1584 KB, and showed it at 617 to 845 ms.
 - On a second visit nothing came over the network, and the diagram showed at 116 to 138 ms on 0.3.1 and at 238 to 262 ms on the branch, the time ELK takes to run.
 - A page with sequence diagrams alone fetches no ELK: 230 KB on the branch, 167 KB on 0.3.1, and the diagram showed at 444 to 491 ms on both.
 
-**Two observations prove that ELK drew.** Mermaid reports `layout: elk` in its configuration, and an edge of an ELK flowchart is made of straight segments where dagre draws curves. The portal check draws one flowchart twice, with and without the frontmatter line, and reads both.
+#### DEC-23
+
+**Two observations prove that ELK drew.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Mermaid reports `layout: elk` in its configuration, and an edge of an ELK flowchart is made of straight segments where dagre draws curves. The portal check draws one flowchart twice, with and without the frontmatter line, and reads both.
 
 ## 3. Impact on docs and ADRs
 

@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — portal diagram palette
 
 > Record · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
@@ -204,12 +204,56 @@ The `faber-docs` skill keeps its advice on `classDef`. No ADR: the rule that Fab
 
 No question of scope is open. The owner decided each point on 2026-12-14 and approved this scope for planning.
 
-- The diagrams follow `--accent` by default (FR-02). A team that set one color expects one color, and the rule of the theme, one value moves them all, then has no exception. A site that already sets its accent sees its diagrams change color on the update.
-- The palette exposes one variable per role of today's palette that is not derived from another, about a dozen, the indigo of the secondary hue among them (FR-03). The plan justifies each name.
-- This spec is implemented after `2026-12/14-latest-stable-versions`, on Mermaid 12, in a pull request of its own. The comparison of AC-02 is then taken once, against the drawing a team will have. Its plan is written when that change is merged, so that it names the script as it will be. Both can go out in one release if both are ready.
+#### DEC-01
+
+**Follow the site accent**
+
+- Affects FR-02
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+The diagrams follow `--accent` by default (FR-02). A team that set one color expects one color, and the rule of the theme, one value moves them all, then has no exception. A site that already sets its accent sees its diagrams change color on the update.
+
+#### DEC-02
+
+**Expose independent color roles**
+
+- Affects FR-03
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+The palette exposes one variable per role of today's palette that is not derived from another, about a dozen, the indigo of the secondary hue among them (FR-03). The plan justifies each name.
+
+#### DEC-03
+
+**Compare the new palette after the Mermaid upgrade**
+
+- Affects AC-02
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+This spec is implemented after `2026-12/14-latest-stable-versions`, on Mermaid 12, in a pull request of its own. The comparison of AC-02 is then taken once, against the drawing a team will have. Its plan is written when that change is merged, so that it names the script as it will be. Both can go out in one release if both are ready.
 
 ### Amendments
 
-Changed on 2026-12-14, during implementation: AC-04 now writes the fill of a node beside the accent, adds `oklch()`, and says which notations Mermaid reads as text. Mermaid copies a border into its CSS, so the approved case passed even without the conversion it was meant to prove. The behavior it asks for is the same; the change is reported to the owner with the pull request (REV-003).
+#### AMD-01
 
-Confirmed by the owner on 2026-12-15, after the release of 0.4.1: the changed AC-04 stands.
+**Exercise color conversion in the palette test**
+
+- Changes AC-04
+- **Origin** Historical
+- **Changed** 2026-12-14
+- **Confirmed by** Owner
+- **Confirmed** 2026-12-15
+- **Source** Owner confirmation after release 0.4.1
+
+**Before** The test exercised a border and could pass without converting a color.
+
+**After** Set the fill as well as the accent and include `oklch()`.
+
+**Why** Changed on 2026-12-14, during implementation: AC-04 now writes the fill of a node beside the accent, adds `oklch()`, and says which notations Mermaid reads as text. Mermaid copies a border into its CSS, so the approved case passed even without the conversion it was meant to prove. The behavior it asks for is the same; the change is reported to the owner with the pull request (REV-003).
+
+**Impact** Repeat M02.VAL02. The resolution of REV-003 did not supply owner confirmation. Confirmed by the owner on 2026-12-15, after the release of 0.4.1: the changed AC-04 stands.

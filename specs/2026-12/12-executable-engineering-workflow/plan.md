@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — Executable engineering workflow
 
 > Record · en · `specs/2026-12/12-executable-engineering-workflow/plan.md`
@@ -10,9 +10,22 @@
 Deliver the five approved stages. Implement, test and review locally. The existing conversation authorizes the scope and execution of this design.
 
 ## 2. Architectural Decisions and Boundaries
+
+### Decisions
+
+#### DEC-02
+
+**Use a single Markdown record per phase**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+One Markdown record per phase. Share structural interpretation across read operations. Keep judgments, consent and native tests outside the CLI.
+
 ### Adversarial Consensus Summary
 - **Isolation Tier:** Tier 1, three independent reviews and one cross-examination.
-- **Decision:** One Markdown record per phase. Share structural interpretation across read operations. Keep judgments, consent and native tests outside the CLI.
+- **Decision:** See [DEC-02](#dec-02).
 - **Rejected Alternatives:** A second state store would conflict with human edits. One command per checkbox would multiply agent calls.
 - **Accepted Trade-offs and Mitigations:** Constrained machine-readable lines, free prose elsewhere. Concurrency guards and explicit unknown results take priority over convenience.
 - **Residual Dissent and Falsifiers:** Prefer refusing uncertain edits over creating a second patch path. Withhold direct editing if the pilot loses unrelated bytes or misrepresents work.

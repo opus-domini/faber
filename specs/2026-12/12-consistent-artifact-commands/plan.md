@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — Consistent artifact commands
 
 > Record · en · `specs/2026-12/12-consistent-artifact-commands/plan.md`
@@ -11,6 +11,16 @@
 Apply the approved resource-first grammar to every record command. Leave the records of other specs untouched.
 
 ## 2. Architectural Decisions and Boundaries
+
+### Decisions
+
+#### DEC-02
+
+**Resolve record identity once under the write lock**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
 Make identity resolution a single domain operation under the existing write lock. Share structural checks between dated records and numbered decisions. Keep catalog lookup in the portal and presentation in the CLI.
 

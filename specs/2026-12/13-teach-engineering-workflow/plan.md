@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — Teach a portable engineering workflow
 
 > Record · en · `specs/2026-12/13-teach-engineering-workflow/plan.md`
@@ -12,10 +12,22 @@ Teach one engineering decision across roles. Keep adoption simple and the worked
 
 ## 2. Architectural Decisions and Boundaries
 
+### Decisions
+
+#### DEC-02
+
+**Teach one rule with a runnable example**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Keep the established routes. Use a runnable example for the rule and a separate example for integrated review. Put the agent handoff in Sessions.
+
 ### Adversarial Consensus Summary
 
 - **Isolation Tier:** Tier 1. Six independent contexts in two waves reviewed entry, teaching, agent portability, visual interaction, engineering evidence and editorial economy. Each participated in one cross-examination.
-- **Decision:** Keep the established routes. Use a runnable example for the rule and a separate example for integrated review. Put the agent handoff in Sessions.
+- **Decision:** See [DEC-02](#dec-02).
 - **Rejected Alternatives:** A stack-specific service would burden the first exercise. A new approval file or handoff page would compete with the actual decision and plan.
 - **Accepted Trade-offs and Mitigations:** Check published Markdown with the CLI. Reuse the portal's time ruler and pairs. Test keyboard access and real desktop rendering.
 - **Residual Dissent and Falsifiers:** Three instants could be independent criteria. Group them under one rule and reserve the second criterion for agreement between consumers. Reconsider if a cold reader cannot identify that work.

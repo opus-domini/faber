@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — Teach a portable engineering workflow
 
 > Record · en · `specs/2026-12/13-teach-engineering-workflow/requirements.md`
@@ -56,5 +56,13 @@ The current portal describes a deadline but leaves the requirements blank. The h
 Readers may have older binaries or no automated skill discovery. Check capabilities before writes and teach explicit skill selection. Exercise the examples against this revision. No vendor interoperability certification is implied.
 
 ### Decisions
+
+#### DEC-01
+
+**Keep the exercise isolated**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
 The [plan](plan.md) limits the lab to an isolated rule. The [review](review.md) records which claims were verified.
