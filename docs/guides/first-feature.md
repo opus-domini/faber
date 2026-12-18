@@ -70,15 +70,15 @@ Document the exact cutoff for both clients. A stale row can mislead callers.
 
 ### Decisions
 
-Both consumers must reject the deadline itself.
+#### DEC-01
 
-### Open questions
+**Reject the deadline itself in both clients**
 
-Confirm that both consumers use the same time source before implementation.
+- Affects FR-01, AC-01
+- **Decided by** Owner
+- **Date** 2026-12-13
 
-### Amendments
-
-None.
+An inclusive comparison would give the same seat to two callers. Confirm that both consumers use the same time source before implementation.
 ```
 
 | Line | Why it is there |
@@ -87,6 +87,7 @@ None.
 | `NFR-01` | Protects it when cleanup falls behind. |
 | `AC-01` | One isolated test can prove it. |
 | `AC-02` | Only observing both callers can prove it. |
+| `DEC-01` | Records why the same cutoff applies to both clients. |
 
 ## Check the structure
 

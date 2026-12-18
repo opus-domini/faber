@@ -106,6 +106,118 @@ Keep every row in the two-space indented table. Use one row for each required ca
 
 In **Read**, choose an example to fill the steps of its outline. **Show template** restores the placeholders. **Trace** follows the AC through its validations, evidence and evaluations. **Plan** and **Review** let you expand its title without leaving the current item. A selected example illustrates a case. Only a recorded evaluation supplies a review result.
 
+## Trace a choice
+
+Give a choice an ID when another reader may need its reason. Use section 10 of full requirements or section 4 of compact requirements. A group can stay empty. Keep the field names and relations in English in every language. Use two or more digits per ID. Keep the ID when moving or retitling an entry. Allocate decision IDs across requirements and plan together.
+
+### Full requirements example
+
+In section 10, distinguish a suggestion from an actual decision. Keep `> Decision: PENDING` until a person approves the scope. Design approval is separate.
+
+```markdown
+### Questions
+
+#### Q-01
+
+**Should we export the report?**
+
+- **For** Owner
+- Affects FR-01
+
+**Impact** An export needs a rule for private fields.
+
+**Suggested** Wait for feedback from both clients.
+
+### Decisions
+
+#### DEC-01
+
+**Defer the export**
+
+- Defers [Q-01](#q-01)
+- Affects FR-01
+- **Decided by** Owner
+- **Date** 2026-12-12
+
+We need to know which fields readers share.
+
+**Revisit when** Both clients finish the pilot.
+
+#### DEC-02
+
+**Use a single cutoff**
+
+- Affects FR-01, AC-01
+- **Decided by** Owner
+- **Date** 2026-12-12
+
+Two different cutoffs let a second client claim an expired seat.
+```
+
+A direct decision such as `DEC-02` needs no question. Write `- **Scope** Checkout` for a choice without specific rule IDs. To settle the deferral, add a decision with both `- Supersedes [DEC-01](#dec-01)` and `- Answers [Q-01](#q-01)`, matching the party named in `For`. A passed deadline leaves the question deferred. Keep the earlier entry. A decision can answer several questions by listing links separated by commas. Restate the outcome of each affected question when superseding a decision in the same record.
+
+### Compact requirements example
+
+In section 4 delegate only the technical choice. Describe the limits in its impact.
+
+```markdown
+#### Q-01
+
+**Where should the rule read the clock?**
+
+- **Delegated to** Plan
+- Affects FR-01
+
+**Impact** Both callers must agree on the instant of expiry.
+```
+
+Answer it in section 2 of the plan. Keep the requirements unchanged.
+
+```markdown
+#### DEC-01
+
+**Pass the instant to the rule**
+
+- Answers [Q-01](requirements.md#q-01)
+- Affects FR-01
+- **Decided by** Designer
+- **Date** 2026-12-13
+
+Tests can supply noon exactly without waiting for the clock.
+```
+
+### Amend a rule before execution
+
+Update the affected declaration once and preserve its prior meaning in the amendment. Keep `- **Confirmation** Pending` until someone confirms. Review the affected approvals. Here the owner confirmed on the following day.
+
+```markdown
+#### AMD-01
+
+**Include the exact deadline in the test**
+
+- Changes AC-01
+- **Changed** 2026-12-13
+- **Confirmed by** Owner
+- **Confirmed** 2026-12-14
+- **Source** Owner comment on the cutoff proposal
+
+**Before** Check a request after noon.
+
+**After** Check noon itself as well.
+
+**Why** An inclusive comparison passes the original test.
+
+**Impact** Update the validation and repeat the boundary check for review.
+```
+
+Use `- Authorized by [DEC-02](#dec-02)` in place of confirmation fields only when that decision expressly authorizes the change. `Changes` can also name a linked decision. The reviewer verifies the authority and meaning. Run `faber requirements check <id>` and `faber plan check <id>`. Inspect outstanding choices with `faber status <id>`.
+
+Creation of `execution.md` freezes both input files, even before the first event. Record later facts that leave the baseline unchanged with `faber execution record` and `--observe M01`, naming the entry, date and source. For a changed baseline open a linked, dated spec. During an explicit format conversion verify both original hashes first. Preserve the original records for comparison. A drafting question with unknown outcome uses `- **Origin** Draft` and `- **Outcome** Unrecorded` in place of an assignment. Never infer delegation or approval from later work.
+
+Older records can lack exact dates. During a verified conversion use `- **Origin** Historical` with `Unrecorded` for a missing actor or date. Preserve a known bound such as `Before release`. For an amendment use `Recorded` instead of `Changed` when only the disclosure date is known. `Confirmation` can be `Unrecorded` for a historical amendment. An active proposal uses `Pending`.
+
+In [Read](../guides/spec-ui.md#trace-a-decision), follow an ID to the entry that explains it. The source line belongs to the inspected revision. In a new revision, resolve the ID again.
+
 ## Read a milestone
 
 Start with the decision at the top of `requirements.md`. Separate the owner's decisions from suggested defaults and questions. When the scope changes, name the date, affected IDs, person deciding and impact in Amendments. A structural check can pass with the decision still pending.

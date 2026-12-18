@@ -106,6 +106,13 @@ Neither `faber check` nor `faber update` checks record structure. Run `faber sta
 
 The current [record formats](../reference/cli.md#record-states) require a structural conversion. A marker change alone cannot recover the links between requirements, planned items, execution events and review rounds. `faber update` only refreshes managed files. It never converts the history of a project. Check the converted records individually and compare the IDs, marks, evidence, verdicts and open findings against the originals.
 
+### Convert questions and decisions
+
+1. Keep a copy of the original files and inspect them with the matching release. Compare the SHA-256 of each complete requirements and plan file with the two values in `execution.md`, even if it contains no events. If either differs, stop and recover the actual inputs. An unexplained difference invalidates the comparison.
+2. Convert both records to [the current format](../project/specs.md#trace-a-choice). Keep the scope decision in the header. Preserve uncertain draft questions as historical. Give explicit decisions distinct IDs, including technical decisions in the plan. Keep the current requirement once and preserve the former meaning with its amendment. Keep change, disclosure and confirmation dates separate.
+3. Compare the old and new rules, criterion IDs and examples, item descriptions and coverage. During an expressly authorized format conversion only, replace the two verified pins with the hashes of the converted files. Preserve the checklist, events and original review bytes. Compare marks, findings and verdicts again with `faber status <id> --json` and check each record.
+4. A behavior change needs a linked, dated spec. Ordinary record operations never rebind execution to new inputs.
+
 ## Hand an earlier portal to Faber
 
 Releases up to 0.2.0 created the portal once and left every file to the team, with the theme in `docs/assets/css/` and the scripts in `docs/assets/js/`. An update never touches that site. It keeps working as it is, and a later fix to the theme does not reach it.

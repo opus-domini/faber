@@ -68,6 +68,8 @@ For each milestone (`M01`, `M02`, ...):
    - record the phase, tested revision (or explicitly identify an uncommitted diff), exact command, outcome and remaining conditions. CI requires evidence for that revision. Installation needs a running version check. For observation, record the window and qualifying workload;
    - when authorized, stage only the milestone's files including `execution.md` and commit them following the project's convention. Otherwise leave the work unstaged and continue once the needed checks pass. Keep later operational checks open.
 
+At creation, `execution.md` pins the complete requirements and plan, including all decisions. Preserve both from the first byte. For a later fact that changes no rule, record a scoped observation naming the choice, date and source. A changed baseline requires a linked dated spec. A mark or a resolved finding cannot confirm an amendment.
+
 ## Record evidence after verification
 
 Record with `faber execution record`, one action in one milestone or the final checks per call, naming only the items actually verified. `faber execution record --help` lists the flags and shows complete examples. Take the `execution.md` digest for `--expect` from `faber status <id>`. The tested revision identifies a distinct code snapshot.
