@@ -7,9 +7,9 @@ import { Pill } from "../../components/pill";
 import type { Look } from "../../components/states";
 import { useLabels, type Labels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
-import { DeclarationPill, declarationStyle } from "../../spec/marks";
+import { declarationStyle } from "../../spec/marks";
 import { useNavigation } from "../../navigation/place";
-import { RelatedLink, reference } from "./related-link";
+import { DeclarationSource, RelatedLink, reference } from "./related-link";
 import { revisitLine } from "./use-record-links";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
@@ -184,7 +184,7 @@ const reverseRelations: Record<string, keyof Labels> = {
   "Authorized by": "choiceAuthorizes",
 };
 
-function LinkGroups({
+export function LinkGroups({
   origin,
   links,
 }: {
@@ -258,19 +258,7 @@ export function RecordChoices({
     if (!target) return null;
     return (
       <Fragment key={c.id}>
-        {createPortal(
-          <Link
-            from="/specs/$month/$day/read/$record"
-            search={{ line: c.line, source: true }}
-            id={`read-source-${c.id}`}
-            className="inline-flex max-w-full rounded-xl hover:[&_code]:underline"
-            aria-label={`${l.source} ${c.id}`}
-            title={`${l.source} · ${c.id}`}
-          >
-            <DeclarationPill id={c.id} />
-          </Link>,
-          target.label,
-        )}
+        {createPortal(<DeclarationSource item={c} />, target.label)}
         {createPortal(<Header choice={c} />, target.head)}
         {createPortal(<Links choice={c} />, target.links)}
         {[...target.fields].map(([name, slot]) =>

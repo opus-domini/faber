@@ -137,3 +137,72 @@ describe("requirements in Read", () => {
     expect(document.querySelector("dialog[open], [data-requirement], [data-criterion]")).toBeNull();
   });
 });
+
+it("keeps responses, their rule links and the criterion dialog attached to the risk", async () => {
+  const spec = copy(goldens.expire);
+  const req = spec.records.requirements;
+  req.scope = [
+    { id: "G-01", kind: "G", line: 12, text: "Free seats.", responses: [] },
+    { id: "NG-01", kind: "NG", line: 13, text: "No alerts.", responses: [] },
+    {
+      id: "RISK-01",
+      kind: "RISK",
+      line: 38,
+      text: "The clock drifts.",
+      responses: [
+        { kind: "Mitigation", line: 39, text: "Read the **clock**.", targets: ["FR-01", "NFR-01"] },
+        { kind: "Mitigation", line: 40, text: "Allow retries.", targets: [] },
+        { kind: "Check", line: 41, text: "Wait.", targets: ["AC-01"] },
+      ],
+    },
+  ];
+  req.scope_links = {
+    "G-01": [{ relation: "Supported by", id: "FR-01", line: 19 }],
+    "FR-01": [
+      { relation: "Supports", id: "G-01", line: 19 },
+      { relation: "Mitigates", id: "RISK-01", line: 39 },
+    ],
+    "AC-01": [{ relation: "Checks", id: "RISK-01", line: 41 }],
+  };
+  req.html =
+    req.html.replace("FR-01: Release", "FR-01 (G-01): Release") +
+    `<ul>
+    <li data-line="12" data-requirement="G-01">G-01: Free seats.</li>
+    <li data-line="13" data-requirement="NG-01">NG-01: No alerts.</li>
+    <li data-line="38" data-requirement="RISK-01"><p>RISK-01: The clock drifts.</p><ul>
+      <li data-line="39"><p>Mitigation (FR-01, NFR-01): Read the <strong>clock</strong>.</p></li>
+      <li data-line="40">Mitigation: Allow retries.</li>
+      <li data-line="41">Check (AC-01): Wait.</li>
+    </ul></li></ul>`;
+  const { app } = openSpec(at(spec, "/read/requirements"), spec, {
+    "/api/project": { name: "demo", language: "pt-BR" },
+  });
+  await drawn();
+  expect(text("[data-requirement=FR-01] [data-requirement-body]")).not.toContain("G-01");
+  expect(text("[data-requirement=NG-01] [data-requirement-links]")).toBe("");
+  expect(text("#read-G-01-to-FR-01-title")).toContain("Atendido por Release");
+  expect(text("#read-FR-01-to-G-01-title")).toBe("Contribui para Free seats.");
+  expect(text("#read-AC-01-to-RISK-01-title")).toBe("Verifica The clock drifts.");
+  expect(ids("[data-response]", "data-response")).toEqual(["Mitigation", "Mitigation", "Check"]);
+  expect(text("[data-response] strong")).toBe("clock");
+  expect(text("[data-response][data-line='40']")).toContain("Mitigação");
+  expect(ids("[data-response] a", "id")).toEqual([
+    "read-RISK-01-39-to-FR-01",
+    "read-RISK-01-39-to-NFR-01",
+    "read-RISK-01-41-to-AC-01",
+  ]);
+  fireEvent.click(one("#read-RISK-01-41-to-AC-01"));
+  expect(text("dialog[open] [data-pill]")).toBe("AC-01");
+  fireEvent.click(one("dialog[open] a"));
+  await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 26 }));
+  const back = one("#read-AC-01-to-RISK-01");
+  back.focus();
+  fireEvent.click(back);
+  await waitFor(() =>
+    expect(one("[data-requirement][data-chosen]").dataset.requirement).toBe("RISK-01"),
+  );
+  act(() => app.router.history.back());
+  await waitFor(() => expect(document.activeElement).toBe(back));
+  fireEvent.click(one("#read-source-RISK-01"));
+  await waitFor(() => expect(one("[data-source-of] [data-chosen]").dataset.line).toBe("38"));
+});

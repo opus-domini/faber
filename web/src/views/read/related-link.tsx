@@ -5,8 +5,25 @@ import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { isPlainClick } from "../../navigation/place";
 import { useSpec } from "../../spec/context";
-import { declarationStyle } from "../../spec/marks";
+import { useLabels } from "../../i18n/labels";
+import { DeclarationPill, declarationStyle } from "../../spec/marks";
 import { revisitLine } from "./use-record-links";
+
+export function DeclarationSource({ item }: { item: { id: string; line: number } }) {
+  const l = useLabels();
+  return (
+    <Link
+      from="/specs/$month/$day/read/$record"
+      search={{ line: item.line, source: true }}
+      id={`read-source-${item.id}`}
+      className="inline-flex max-w-full rounded-xl hover:[&_code]:underline"
+      aria-label={`${l.source} ${item.id}`}
+      title={`${l.source} · ${item.id}`}
+    >
+      <DeclarationPill id={item.id} />
+    </Link>
+  );
+}
 
 type Reference = {
   id: string;
@@ -17,6 +34,8 @@ type Reference = {
 
 export function reference(records: Records, id: string): Reference | undefined {
   const { requirements } = records;
+  const item = requirements.scope.find((item) => item.id === id);
+  if (item) return { id, record: "requirements", line: item.line, title: item.text };
   const line = requirements.requirement_lines[id];
   if (line) {
     const text = requirements.source.split("\n")[line - 1]!;

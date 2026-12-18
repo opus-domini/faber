@@ -107,7 +107,8 @@
   .record code {
     border-radius: var(--radius-chip);
     background-color: var(--color-code);
-    padding: 0.0625rem 0.3125rem;
+    --code-inset: 0.3125rem;
+    padding: 0.0625rem var(--code-inset);
     font-family: var(--font-mono);
     font-size: var(--text-inline-code);
     box-decoration-break: clone;
@@ -117,7 +118,8 @@
      piece wider than its line breaks inside. */
   .record :not(pre) > code > span {
     display: inline-block;
-    max-width: 100%;
+    /* Each wrapped fragment also carries both insets of the code span. */
+    max-width: calc(100% - 2 * var(--code-inset));
   }
   /* A short block of code is as wide as the prose beside it; a longer one
      grows to its lines, and one wider than the record scrolls in its box. */
@@ -261,6 +263,47 @@
         }
         & [data-requirement-body] {
           grid-column: 2;
+        }
+      }
+    }
+    /* Each response keeps its own targets on the same grid as the risk. */
+    & li[data-requirement] > ul:has(> li[data-response]) {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      padding: 0;
+      margin: 0;
+      @container (min-width: 42rem) {
+        grid-column: 2 / -1;
+      }
+    }
+    & li[data-response] {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: start;
+      row-gap: 0.25rem;
+      margin: 0;
+      padding: 0.625rem 0 0.25rem;
+      border-top: 1px solid var(--color-line);
+      & > * {
+        margin: 0;
+      }
+      & > span {
+        @apply text-sm font-semibold text-muted;
+        align-self: center;
+      }
+      & > div:first-of-type {
+        grid-column: 1 / -1;
+      }
+      @container (min-width: 42rem) {
+        & > span,
+        & > div:first-of-type {
+          grid-column: 1;
+        }
+        & .declaration-links {
+          grid-column: 2;
+          grid-row: 1 / 3;
         }
       }
     }
