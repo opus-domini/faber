@@ -1,4 +1,4 @@
-<!-- faber:plan v4 -->
+<!-- faber:plan v5 -->
 # Implementation plan — Executable engineering workflow
 
 > Record · en · `specs/2026-12/12-executable-engineering-workflow/plan.md`

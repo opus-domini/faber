@@ -1,9 +1,10 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — latest stable versions
 
 > Record · en · `specs/2026-12/14-latest-stable-versions/requirements.md`
 > Track: architectural
 > Decision: The owner approved the scope for planning on 2026-12-14.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 
@@ -53,63 +54,69 @@ Read on 2026-12-14 at `391f499`. "Latest" is what each source named as its lates
 
 ## 3. Goals
 
-A release of Faber goes out with every third-party version on the latest stable one: what a team receives in the portal, what the binary is built from, and what builds, checks and publishes it.
+- G-01: A release of Faber goes out with every third-party version on the latest stable one: what a team receives in the portal, what the binary is built from, and what builds, checks and publishes it.
 
-The repository can answer "is anything behind?" with one command, and it asks the question by itself on a schedule. Falling behind becomes an event with a date and an owner, never a discovery.
+- G-02: The repository can answer "is anything behind?" with one command, and it asks the question by itself on a schedule. Falling behind becomes an event with a date and an owner, never a discovery.
 
-A team receives Docsify 5 and Mermaid 12 through `faber update` alone. Its page and its style sheet need no edit, and a reader loses nothing the site did before. Its diagrams are drawn by the engine Mermaid 12 uses by default, so a flowchart, a state diagram and a class diagram can read differently after the update.
+- G-03: A team receives Docsify 5 and Mermaid 12 through `faber update` alone. Its page and its style sheet need no edit, and a reader loses nothing the site did before. Its diagrams are drawn by the engine Mermaid 12 uses by default, so a flowchart, a state diagram and a class diagram can read differently after the update.
 
 ## 4. Out of Scope (Non-Goals)
 
-No copy of the libraries inside the portal: it keeps loading them from jsDelivr. No way for a recorded portal to choose other versions: `faber docs eject` stays the way out.
+- NG-01: No copy of the libraries inside the portal: it keeps loading them from jsDelivr. No way for a recorded portal to choose other versions: `faber docs eject` stays the way out.
 
-No change to the team's part of the portal. An entry of `portal.languages` stays a path or an object with `src` and `integrity`, and Faber rewrites no entry a team wrote.
+- NG-02: No change to the team's part of the portal.
 
-No feature of Docsify 5 or Mermaid 12 is adopted for its own sake: no right sidebar, no collapsible root groups, no key bindings. The portal keeps its behavior and takes the defaults of the libraries, ELK among them, and a new feature is a later spec.
+An entry of `portal.languages` stays a path or an object with `src` and `integrity`, and Faber rewrites no entry a team wrote.
 
-No check of versions inside the `faber` binary. `faber check` stays offline and judges no library version.
+- NG-03: No feature of Docsify 5 or Mermaid 12 is adopted for its own sake: no right sidebar, no collapsible root groups, no key bindings.
 
-No way for a team to change the palette of a diagram. That is the spec `2026-12/14-portal-diagram-palette`.
+The portal keeps its behavior and takes the defaults of the libraries, ELK among them, and a new feature is a later spec.
 
-The repositories that adopted Faber are updated after the release, by the process the owner already uses. That round is not part of this spec, and it includes the Go port of the Docsify rules that one of them carries.
+- NG-04: No check of versions inside the `faber` binary.
+
+`faber check` stays offline and judges no library version.
+
+- NG-05: No way for a team to change the palette of a diagram. That is the spec `2026-12/14-portal-diagram-palette`.
+
+- NG-06: The repositories that adopted Faber are updated after the release, by the process the owner already uses. That round is not part of this spec, and it includes the Go port of the Docsify rules that one of them carries.
 
 Tools a contributor installs without a pinned version, such as the browser driver of the four browser checks, are named as floating and stay so.
 
 ## 5. Functional Requirements
 
-- FR-01: The portal loads the latest stable Docsify, Prism components and Mermaid, each by an exact version. Docsify and every Prism component keep an integrity hash.
-- FR-02: `faber update` moves a recorded portal to those versions and changes portal files and `.faber.json` alone. The team's `docs/index.html`, its style sheet, its pages and its entries in `portal.languages` need no edit for the site to work. A script the team lists in `portal.plugins` keeps loading in the documented order, and whether its own code runs on the new Docsify is the team's to verify.
-- FR-03: A reader can do on the new portal everything the portal of 0.3.1 allowed: follow the sidebar and its sections, search, read highlighted code in the shipped languages and in a team's, copy a code block, pan, zoom and open a diagram in full screen, zoom an image, use the ADR catalog with its filters, land on a heading below the top bar, and skip to the content. The site keeps its message when Docsify cannot load, the setting that turns the fonts off, and both languages of its labels.
-- FR-04: The portal shows one way to skip to the content, with the label of the site's language.
-- FR-05: A diagram that names no layout of its own is drawn by ELK, the default engine of Mermaid 12. A diagram that names one in its frontmatter gets it, so one line keeps dagre for a diagram tuned by hand. Every diagram of this repository's own documentation is read again under ELK, and one that no longer fits its column or lost its reading order is reworked in its Markdown.
-- FR-06: Markdown that Docsify 5 renders differently from 4.13.1 is legible in the portal's theme. The plan lists each difference it finds, and the release notes name the ones a reader or a writer sees.
-- FR-07: The Go port of the link and anchor rules in `internal/contract` follows the Docsify the loader names. Every edge case of `TestDocsReferences` is compiled again by that Docsify's own compiler.
-- FR-08: Go, every module of `go.mod`, golangci-lint, govulncheck, GoReleaser and every GitHub Action are on their latest stable version. Syft and Cosign get a version that the repository states, or a line in the inventory that says what decides it.
-- FR-09: The repository holds one inventory of everything third-party it pins or lets float. An entry names what the thing is, where its version is written, the source that publishes it and, for a floating one, why it floats.
-- FR-10: A version is written once. Where a tool forces a second copy, a check of `make ci-fast` proves that the copies agree and names both places when they do not.
-- FR-11: A check of `make ci-fast` fails when a file that ships or builds Faber names a third-party version that the inventory does not list. It names the file and the reference. It uses no network.
-- FR-12: One Makefile target compares every pin with its source. It prints one row per entry with the place, the written version, the latest stable one and a state: current, behind, held or floating. It exits non-zero when an entry is behind or when a source gave no answer, and it says which of the two happened.
-- FR-13: The latest stable version is the one its source marks as such: the `latest` tag of an npm package, the latest release of a GitHub repository that is neither a draft nor a prerelease, the newest stable Go, and the newest version of a Go module that is neither a prerelease nor retracted. The highest version number that a source lists is not the rule.
-- FR-14: A scheduled workflow runs the comparison every week and on demand. When an entry is behind it opens one issue that lists the entries, the written and the latest versions. A later run updates that issue and opens no second one, and a run that finds everything current closes it.
-- FR-15: A release is not published while an entry is behind. The refusal comes before the tag and any artifact exist, and it names the entry, the written version and the latest one.
-- FR-16: An entry can be held behind with a reason and a review date written in the inventory. The comparison reports it as held, with both, and passes until the date. From the date on it fails.
+- FR-01 (G-01): The portal loads the latest stable Docsify, Prism components and Mermaid, each by an exact version. Docsify and every Prism component keep an integrity hash.
+- FR-02 (G-03): `faber update` moves a recorded portal to those versions and changes portal files and `.faber.json` alone. The team's `docs/index.html`, its style sheet, its pages and its entries in `portal.languages` need no edit for the site to work. A script the team lists in `portal.plugins` keeps loading in the documented order, and whether its own code runs on the new Docsify is the team's to verify.
+- FR-03 (G-03): A reader can do on the new portal everything the portal of 0.3.1 allowed: follow the sidebar and its sections, search, read highlighted code in the shipped languages and in a team's, copy a code block, pan, zoom and open a diagram in full screen, zoom an image, use the ADR catalog with its filters, land on a heading below the top bar, and skip to the content. The site keeps its message when Docsify cannot load, the setting that turns the fonts off, and both languages of its labels.
+- FR-04 (G-03): The portal shows one way to skip to the content, with the label of the site's language.
+- FR-05 (G-03): A diagram that names no layout of its own is drawn by ELK, the default engine of Mermaid 12. A diagram that names one in its frontmatter gets it, so one line keeps dagre for a diagram tuned by hand. Every diagram of this repository's own documentation is read again under ELK, and one that no longer fits its column or lost its reading order is reworked in its Markdown.
+- FR-06 (G-03): Markdown that Docsify 5 renders differently from 4.13.1 is legible in the portal's theme. The plan lists each difference it finds, and the release notes name the ones a reader or a writer sees.
+- FR-07 (G-03): The Go port of the link and anchor rules in `internal/contract` follows the Docsify the loader names. Every edge case of `TestDocsReferences` is compiled again by that Docsify's own compiler.
+- FR-08 (G-01): Go, every module of `go.mod`, golangci-lint, govulncheck, GoReleaser and every GitHub Action are on their latest stable version. Syft and Cosign get a version that the repository states, or a line in the inventory that says what decides it.
+- FR-09 (G-01, G-02): The repository holds one inventory of everything third-party it pins or lets float. An entry names what the thing is, where its version is written, the source that publishes it and, for a floating one, why it floats.
+- FR-10 (G-01): A version is written once. Where a tool forces a second copy, a check of `make ci-fast` proves that the copies agree and names both places when they do not.
+- FR-11 (G-01, G-02): A check of `make ci-fast` fails when a file that ships or builds Faber names a third-party version that the inventory does not list. It names the file and the reference. It uses no network.
+- FR-12 (G-02): One Makefile target compares every pin with its source. It prints one row per entry with the place, the written version, the latest stable one and a state: current, behind, held or floating. It exits non-zero when an entry is behind or when a source gave no answer, and it says which of the two happened.
+- FR-13 (G-01): The latest stable version is the one its source marks as such: the `latest` tag of an npm package, the latest release of a GitHub repository that is neither a draft nor a prerelease, the newest stable Go, and the newest version of a Go module that is neither a prerelease nor retracted. The highest version number that a source lists is not the rule.
+- FR-14 (G-02): A scheduled workflow runs the comparison every week and on demand. When an entry is behind it opens one issue that lists the entries, the written and the latest versions. A later run updates that issue and opens no second one, and a run that finds everything current closes it.
+- FR-15 (G-01, G-02): A release is not published while an entry is behind. The refusal comes before the tag and any artifact exist, and it names the entry, the written version and the latest one.
+- FR-16 (G-01): An entry can be held behind with a reason and a review date written in the inventory. The comparison reports it as held, with both, and passes until the date. From the date on it fails.
   - Note of 2026-12-14, from review (REV-009): an advisory ends the hold of a pin of the portal alone, as FR-17 says. On any other pin the hold stands until its date, and the row names the advisory.
-- FR-17: The comparison names every pin of the portal whose written version a published security advisory affects, held or not, and fails for it.
-- FR-18: The release notes of the release that moves the portal name the three versions, what a reader sees differently, the browsers that draw a diagram and three things for a team: its flowcharts, state and class diagrams are laid out again, with the frontmatter line that keeps dagre for one diagram; the version in the address of its own Prism entries can move; and a plugin of its own is the team's to verify.
-- FR-19: A version counts as the latest stable one seven days after its publication. A version that fixes a published advisory affecting the written one counts at once.
+- FR-17 (G-01, G-02): The comparison names every pin of the portal whose written version a published security advisory affects, held or not, and fails for it.
+- FR-18 (G-03): The release notes of the release that moves the portal name the three versions, what a reader sees differently, the browsers that draw a diagram and three things for a team: its flowcharts, state and class diagrams are laid out again, with the frontmatter line that keeps dagre for one diagram; the version in the address of its own Prism entries can move; and a plugin of its own is the team's to verify.
+- FR-19 (G-01): A version counts as the latest stable one seven days after its publication. A version that fixes a published advisory affecting the written one counts at once.
   - Note of 2026-12-14, from review (REV-001): the immediate count holds for every pin, so the comparison looks up the advisories of every pin where they are published: the advisory database of GitHub, reviewed ones and reports of malware, for npm packages, Go modules, tools and actions; the advisories a repository publishes itself and GitHub has not reviewed; and the Go vulnerability database, through OSV, for Go. An advisory fails only a pin of the portal, as FR-17 says; for any other pin it is named and its fix counts at once.
 
 ## 6. Non-Functional Requirements and Invariants
 
 - NFR-01: `make ci-fast` and `make test` never reach a registry for this spec. An outage of npm, GitHub or the Go proxy cannot fail a pull request that moves no version.
   - Note of 2026-12-14, from planning: the release pull request is the one exception, by FR-15. Its check reaches the sources, in a step outside `make ci-fast`, so an outage can hold a release and nothing else.
-- NFR-02: The comparison never passes on missing data. A source that is unreachable, answers an error or answers without a version is a failure of its own kind, never "current".
+- NFR-02 (G-02): The comparison never passes on missing data. A source that is unreachable, answers an error or answers without a version is a failure of its own kind, never "current".
 - NFR-03: Everything the portal loads from a CDN names an exact version. No range, no `latest` and no major-only address ships.
 - NFR-04: No lint rule, exclusion, test or assertion is removed or weakened to move a version. A finding of a newer linter is fixed in the code.
 - NFR-05: The comparison sends the public names of the packages to their public sources and nothing else. It needs no secret beyond the token a workflow already has.
-- NFR-06: `faber update` keeps its rule for `docs/`: it writes and removes portal files alone.
+- NFR-06 (G-03): `faber update` keeps its rule for `docs/`: it writes and removes portal files alone.
 - NFR-07: The documentation names no exact version of a pinned library. It states the policy and where the versions are written, and an exact version cited in a page of `docs/` is a failure of `make docs-check`. An ADR may date a decision with the versions of its day.
-- NFR-08: The workflow of FR-14 holds the least permissions that open, edit and close an issue, and it runs no code of a pull request.
+- NFR-08 (G-02): The workflow of FR-14 holds the least permissions that open, edit and close an issue, and it runs no code of a pull request.
 
 ## 7. Acceptance Criteria
 
@@ -305,18 +312,36 @@ The change replaces two major versions of what a team's site runs. It is a break
 
 ## 9. Risks and Mitigations
 
-- Docsify 5 can change markup that the theme and the six scripts select, and a broken selector fails without an error. AC-09 and AC-17 read the site in a browser, and the plan compares pages before and after by pixels against the capture noise of the day.
-- ELK redraws every flowchart, state and class diagram, and one tuned by hand for dagre can lose its shape. The owner chose the default of Mermaid 12 knowing it. AC-11 reads every diagram of this repository, FR-05 leaves one frontmatter line as the way back for a diagram, and FR-18 puts both in the release notes.
-- The spacing the portal gives a flowchart was tuned for dagre, and ELK is a larger download. The plan measures the size and the time to the first diagram before and after, and tunes the spacing against the diagrams of this repository.
-- A team entry at Prism 1.29.0 runs beside a newer Prism core. The component files have the same bytes in both versions, AC-08 and AC-09 carry such an entry, and FR-18 tells the team how to move it.
-- The Go port can pass with the new version string and the old rules. AC-13 requires a case that tells the two versions apart.
-- A release can be blocked by a library published an hour earlier, or by one that breaks the portal. FR-19 keeps a release of less than seven days from counting, and FR-16 gives a hold with a date.
-- A hold can become permanent. Its date fails the comparison, and FR-17 never lets it cover an advisory.
-- The comparison can rot into a check that always passes. NFR-02, AC-02 and AC-03 make missing data a failure.
-- The weekly issue can be ignored. FR-15 turns it into a stop at the next release.
-- A registry can be down on the day of a release. The refusal then says that the source gave no answer, and the release waits or the run is repeated. The plan decides whether a hold may cover an outage.
-- An anchor that moves breaks a link from another site. The release is 0.4.0, and its notes name the shapes of heading that change.
-- The work is larger than the 82 lines the earlier generation needed, because the portal gained a loader and a style sheet since. The plan orders it so that the tools and the comparison land before the portal.
+- RISK-01: ELK redraws every flowchart, state and class diagram, and one tuned by hand for dagre can lose its shape. The owner chose the default of Mermaid 12 knowing it.
+  - Mitigation (FR-05): Leave one frontmatter line as the way back for a diagram.
+  - Mitigation (FR-18): Put both layouts and the override in the release notes.
+  - Check (AC-11): Read every diagram of this repository.
+- RISK-02: Docsify 5 can change markup that the theme and the six scripts select, and a broken selector fails without an error.
+  - Check (AC-09, AC-17): Read the site in a browser.
+  - Mitigation: The plan compares pages before and after by pixels against the capture noise of the day.
+- RISK-03: The spacing the portal gives a flowchart was tuned for dagre, and ELK is a larger download.
+  - Mitigation: The plan measures the size and the time to the first diagram before and after, and tunes the spacing against the diagrams of this repository.
+- RISK-04: A team entry at Prism 1.29.0 runs beside a newer Prism core. The component files have the same bytes in both versions.
+  - Check (AC-08, AC-09): Carry such an entry.
+  - Mitigation (FR-18): Tell the team how to move it.
+- RISK-05: The Go port can pass with the new version string and the old rules.
+  - Check (AC-13): Use a case that tells the two versions apart.
+- RISK-06: A release can be blocked by a library published an hour earlier, or by one that breaks the portal.
+  - Mitigation (FR-19): Keep a release of less than seven days from counting.
+  - Mitigation (FR-16): Give a hold with a date.
+- RISK-07: A hold can become permanent.
+  - Mitigation (FR-16, FR-17): Its date fails the comparison, and FR-17 never lets it cover an advisory.
+- RISK-08: The comparison can rot into a check that always passes.
+  - Mitigation (NFR-02): Make missing data a failure.
+  - Check (AC-02, AC-03): Exercise a stale pin and an unreachable source.
+- RISK-09: The weekly issue can be ignored.
+  - Mitigation (FR-15): Block publication at the next release.
+- RISK-10: A registry can be down on the day of a release.
+  - Mitigation (NFR-02): The refusal then says that the source gave no answer, and the release waits or the run is repeated. The plan decides whether a hold may cover an outage.
+- RISK-11: An anchor that moves breaks a link from another site.
+  - Mitigation (FR-18): The release is 0.4.0, and its notes name the shapes of heading that change.
+- RISK-12: The work is larger than the 82 lines the earlier generation needed, because the portal gained a loader and a style sheet since.
+  - Mitigation: The plan orders it so that the tools and the comparison land before the portal.
 
 ## 10. Decisions and Open Questions
 
@@ -350,7 +375,7 @@ A version counts seven days after its publication, and at once when it fixes an 
 
 **Use ELK unless the diagram selects its layout**
 
-- Affects FR-05
+- Affects FR-05, G-03, RISK-01
 - **Origin** Historical
 - **Decided by** Owner
 - **Date** 2026-12-14

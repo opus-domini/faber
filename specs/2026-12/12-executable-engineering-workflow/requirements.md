@@ -1,4 +1,4 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — Executable engineering workflow
 
 > Record · en · `specs/2026-12/12-executable-engineering-workflow/requirements.md`
@@ -6,6 +6,7 @@
 > Decision: Milestone editing depends on the pilot. The approved stages are in the plan.
 > Destination: `specs/2026-12/12-executable-engineering-workflow/requirements.md`
 > Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 Reduce repeated interpretation of mechanical instructions. People and agents should be able to recover the same facts from the same repository across sessions.
@@ -14,20 +15,20 @@ Reduce repeated interpretation of mechanical instructions. People and agents sho
 The CLI lists only the directories that contain `requirements.md`. A plan written as free-form milestone checkboxes gives no task a stable identifier. A review can hold two re-evaluations made on one day. Specs can hold research, plans and reviews without requirements.
 
 ## 3. Goals
-Create just the requested record, validate structure, trace acceptance criteria, report uncertainty and preserve prose. Keep native project checks and human gates.
+- G-01: Create just the requested record, validate structure, trace acceptance criteria, report uncertainty and preserve prose. Keep native project checks and human gates.
 
 ## 4. Out of Scope (Non-Goals)
-No orchestration service, database, autonomous approval, automatic execution of document text, publication, installation or migration of existing records. A fast fix can still skip formal records.
+- NG-01: No orchestration service, database, autonomous approval, automatic execution of document text, publication, installation or migration of existing records. A fast fix can still skip formal records.
 
 ## 5. Functional Requirements
-- FR-01: Discover all four record types. Generate and read dated, localized drafts with stable identities.
-- FR-02: Check requirements and plans and expose the same diagnostics, source lines and open work in status.
-- FR-03: Support independent reviews and chronological, scoped re-evaluations.
+- FR-01 (G-01): Discover all four record types. Generate and read dated, localized drafts with stable identities.
+- FR-02 (G-01): Check requirements and plans and expose the same diagnostics, source lines and open work in status.
+- FR-03 (G-01): Support independent reviews and chronological, scoped re-evaluations.
 - FR-04: Evaluate evidence recording and reopening by milestone in a bounded pilot.
 - FR-05: Manage optional decision catalogs and check disposable previews. Synchronize skills, CLI capabilities and documentation.
 
 ## 6. Non-Functional Requirements and Invariants
-- NFR-01: Markdown remains authoritative. Never infer consent, successful test execution or permission to publish.
+- NFR-01 (G-01): Markdown remains authoritative. Never infer consent, successful test execution or permission to publish.
 - NFR-02: Preserve confinement, exclusive creation, locking, stale-write detection, read-only inspection and dry runs.
 - NFR-03: Preserve project selection, language preferences, JSON output and exit classes. Never let an unfinished record block harness adoption.
 
@@ -89,7 +90,10 @@ No orchestration service, database, autonomous approval, automatic execution of 
 Extend the Go CLI and its spec domain. Document the workflow in the engineering guides and ADR 0005. Keep the harness manifest separate from spec records.
 
 ## 9. Risks and Mitigations
-A document can outlive its original tool. Preserve raw access, make unfamiliar structures explicit and refuse ambiguous edits. A test result remains a claim tied to a specific scope.
+- RISK-01: A document can outlive its original tool.
+  - Mitigation (FR-01, FR-02): Preserve raw access, make unfamiliar structures explicit and refuse ambiguous edits.
+
+A test result remains a claim tied to a specific scope.
 
 ## 10. Decisions and Open Questions
 

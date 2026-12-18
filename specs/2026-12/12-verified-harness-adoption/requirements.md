@@ -1,4 +1,4 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — Verified harness adoption
 
 > Record · en · `specs/2026-12/12-verified-harness-adoption/requirements.md`
@@ -6,6 +6,7 @@
 > Decision: The plan records approval for seven local milestones.
 > Destination: `specs/2026-12/12-verified-harness-adoption/requirements.md`
 > Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 
@@ -17,26 +18,26 @@ Installing the shared files is not enough to trust an adoption. `init` can repor
 
 ## 3. Goals
 
-Protect existing work, keep the normal path short and give people, agents and scripts the same predictable result.
+- G-01: Protect existing work, keep the normal path short and give people, agents and scripts the same predictable result.
 
 ## 4. Out of Scope (Non-Goals)
 
-Installing toolchains, executing application code, replacing team policy, publishing releases and granting approvals.
+- NG-01: Installing toolchains, executing application code, replacing team policy, publishing releases and granting approvals.
 
 ## 5. Functional Requirements
 
-- FR-01: Adopt an existing folder, protect the local workspace and verify the result with `faber init`. Repeating the command preserves an intact baseline. An explicit language flag changes only the recorded languages.
-- FR-02: Share planning and final verification between adoption and updates. Keep three-way conflict detection and the release guards. Report the plan, the writes and the check results separately.
-- FR-03: Restrict automatic ignore edits and cleanup to paths proven safe. Preserve team rules, notes and references. Refuse uncertain ownership, tracked local material and unsafe paths.
-- FR-04: Select the project the same way in every command, with typed errors and reliable JSON. Offer a preview for every command that writes.
+- FR-01 (G-01): Adopt an existing folder, protect the local workspace and verify the result with `faber init`. Repeating the command preserves an intact baseline. An explicit language flag changes only the recorded languages.
+- FR-02 (G-01): Share planning and final verification between adoption and updates. Keep three-way conflict detection and the release guards. Report the plan, the writes and the check results separately.
+- FR-03 (G-01): Restrict automatic ignore edits and cleanup to paths proven safe. Preserve team rules, notes and references. Refuse uncertain ownership, tracked local material and unsafe paths.
+- FR-04 (G-01): Select the project the same way in every command, with typed errors and reliable JSON. Offer a preview for every command that writes.
 - FR-05: Compose draft IDs, identify the language of each template, recover an interrupted portal installation and verify navigation. Keep the portal optional.
 - FR-06: Keep the installer, documentation, skills and tests in agreement with the commands. Record the ownership decision in an ADR.
 
 ## 6. Non-Functional Requirements and Invariants
 
-- NFR-01: Confine writes to the project, serialize Faber writers, publish files atomically and persist the manifest last. Report interrupted batches.
-- NFR-02: Keep adoption outside a checkout independent of Git. Inside a checkout, query Git read-only and never edit the index.
-- NFR-03: Write nothing during a preview, a rejected conflict or discovery. Never substitute the project root silently.
+- NFR-01 (G-01): Confine writes to the project, serialize Faber writers, publish files atomically and persist the manifest last. Report interrupted batches.
+- NFR-02 (G-01): Keep adoption outside a checkout independent of Git. Inside a checkout, query Git read-only and never edit the index.
+- NFR-03 (G-01): Write nothing during a preview, a rejected conflict or discovery. Never substitute the project root silently.
 
 ## 7. Acceptance Criteria
 
@@ -90,7 +91,11 @@ Installing toolchains, executing application code, replacing team policy, publis
 
 ## 9. Risks and Mitigations
 
-Ambiguous Git rules and concurrent modifications could hide or erase work, so inconclusive cases are refused. A failed write can leave a partial batch, so the report lists the files already applied and the command can be retried.
+- RISK-01: Ambiguous Git rules and concurrent modifications could hide or erase work.
+  - Mitigation (FR-03, NFR-01): Refuse inconclusive cases and serialize writers.
+  - Check (AC-03): Exercise local file protection and concurrent writes.
+- RISK-02: A failed write can leave a partial batch.
+  - Mitigation (NFR-01): The report lists the files already applied and the command can be retried.
 
 ## 10. Decisions and Open Questions
 
