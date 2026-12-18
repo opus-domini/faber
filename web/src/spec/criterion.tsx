@@ -4,7 +4,6 @@ import { Icon } from "../components/icons";
 import { Inline } from "../components/inline";
 import { fill, useLabels } from "../i18n/labels";
 import { useSpec } from "./context";
-import { CriterionChip } from "./marks";
 import { useNavigation } from "../navigation/place";
 import { RequirementLinks, returningToCriterion } from "./requirement-links";
 
@@ -30,27 +29,15 @@ function identity(text: string) {
   return text;
 }
 
-export function CriterionTitle({
-  criterion,
-  preview = false,
-  action,
-}: {
-  criterion: Criterion;
-  preview?: boolean;
-  action?: ReactNode;
-}) {
+export function CriterionTitle({ criterion }: { criterion: Criterion }) {
   return (
-    <div
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 text-left"
+    <strong
+      className="min-w-0 flex-1 basis-48 font-semibold wrap-anywhere"
       data-line={criterion.line}
+      data-written=""
     >
-      <CriterionChip id={criterion.id} />
-      <strong className="min-w-0 flex-1 basis-48 font-semibold wrap-anywhere" data-written="">
-        <CriterionText value={criterion} />
-      </strong>
-      <RequirementLinks criterion={criterion} preview={preview} />
-      {action}
-    </div>
+      <CriterionText value={criterion} />
+    </strong>
   );
 }
 
@@ -95,7 +82,7 @@ export function CriterionBody({ criterion }: { criterion: Criterion }) {
       data-acceptance={criterion.id}
     >
       {criterion.constraints.length > 0 && (
-        <div className="space-y-1 rounded-control bg-warning-ground px-3 py-2 text-warning">
+        <div className="criterion-constraints space-y-1">
           <div className="text-xs font-semibold tracking-wider uppercase">
             {criterion.constraints.length === 1 ? l.constraint : l.constraints}
           </div>
@@ -148,7 +135,10 @@ function ScenarioSteps({ scenario }: { scenario: Scenario }) {
   return (
     <div className="space-y-2" data-scenario={scenario.line}>
       {title && (
-        <div className="flex flex-wrap items-baseline gap-x-2" data-line={scenario.line}>
+        <div
+          className="criterion-scenario-title flex flex-wrap items-baseline"
+          data-line={scenario.line}
+        >
           <span className="text-xs font-semibold tracking-wider text-muted uppercase">
             {examples ? l.scenarioOutline : l.scenario}
           </span>
@@ -158,7 +148,7 @@ function ScenarioSteps({ scenario }: { scenario: Scenario }) {
         </div>
       )}
       <div
-        className="rounded-control border border-line bg-panel py-1"
+        className="criterion-steps border border-line bg-panel"
         aria-live={examples ? "polite" : undefined}
       >
         {rows}

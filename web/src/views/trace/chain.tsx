@@ -10,7 +10,8 @@ import { milestoneOf } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { LineLink } from "../../spec/line-link";
-import { Status } from "../../spec/marks";
+import { CriterionChip, Status } from "../../spec/marks";
+import { RequirementLinks } from "../../spec/requirement-links";
 import { nestedContent } from "../../spec/nested";
 import { CheckCard, JudgementCard } from "./cards";
 import type { Chosen } from "./selection";
@@ -86,8 +87,13 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
         }
       >
         <div className="@container space-y-4 px-4 py-3" data-chain={criterion.id}>
-          <div data-step="criterion">
+          <div
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-left"
+            data-step="criterion"
+          >
+            <CriterionChip id={criterion.id} />
             <CriterionTitle criterion={criterion} />
+            <RequirementLinks criterion={criterion} />
           </div>
           <ol
             className="grid grid-cols-2 gap-px overflow-clip rounded-panel border border-line bg-line @2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"

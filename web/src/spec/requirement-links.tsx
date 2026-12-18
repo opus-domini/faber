@@ -10,21 +10,38 @@ export function returningToCriterion(focus: string, id: string) {
   return focus.startsWith(`requirement-${id}-`);
 }
 
+const inlineLink =
+  "inline-flex min-h-target items-center gap-1 rounded-control text-sm text-accent hover:underline desk:min-h-6";
+
 export function RequirementLinks({
   criterion,
-  preview = false,
+  mode = "inline",
 }: {
   criterion: Criterion;
-  preview?: boolean;
+  mode?: "inline" | "read" | "preview";
 }) {
   const lines = useSpec().data.records.requirements.requirement_lines;
   return (
-    <span className="flex flex-wrap items-center gap-x-3 font-mono text-sm" translate="no">
+    <span
+      className={
+        mode === "inline"
+          ? "flex flex-wrap items-center gap-x-3 font-mono text-sm"
+          : "contents font-mono"
+      }
+      translate="no"
+    >
       {criterion.requirements.map((id) => (
         <DeclarationLink
           key={id}
           line={lines[id]!}
-          id={`${preview ? "preview-" : ""}requirement-${criterion.id}-${id}`}
+          id={`${mode === "preview" ? "preview-" : ""}requirement-${criterion.id}-${id}`}
+          className={
+            mode === "inline"
+              ? inlineLink
+              : id.startsWith("NFR-")
+                ? "font-semibold text-context"
+                : "font-semibold text-accent"
+          }
         >
           {id} <Icon name="arrow-up" />
         </DeclarationLink>
@@ -37,10 +54,12 @@ export function DeclarationLink({
   line,
   children,
   id,
+  className = inlineLink,
 }: {
   line: number;
   children: ReactNode;
   id?: string;
+  className?: string;
 }) {
   const { params } = useSpec();
   return (
@@ -50,7 +69,7 @@ export function DeclarationLink({
       search={{ line }}
       id={id}
       resetScroll={false}
-      className="inline-flex min-h-target items-center gap-1 rounded-control text-sm text-accent hover:underline desk:min-h-6"
+      className={className}
       onClick={(event) => {
         if (!isPlainClick(event)) return;
         event.currentTarget.closest("dialog")?.close();

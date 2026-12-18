@@ -34,6 +34,16 @@
     outline: none;
   }
 
+  .criterion-constraints {
+    @apply rounded-control bg-warning-ground px-3 py-2 text-warning;
+  }
+  .criterion-scenario-title {
+    column-gap: 0.5rem;
+  }
+  .criterion-steps {
+    @apply rounded-control py-1;
+  }
+
   /* The head of a panel stays at the top of a column that scrolls on its own,
      so the reader knows what the column shows wherever it is. */
   @variant desk {

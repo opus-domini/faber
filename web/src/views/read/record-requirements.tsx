@@ -11,6 +11,14 @@ import type { DeclarationTargets } from "./use-declaration-targets";
 
 type Preview = (id: string) => void;
 
+export function DeclarationPill({ id }: { id: string }) {
+  return (
+    <Pill tone={id.startsWith("NFR-") ? "context" : "accent"}>
+      <code translate="no">{id}</code>
+    </Pill>
+  );
+}
+
 export function RecordRequirements({
   criteria,
   targets,
@@ -30,12 +38,7 @@ export function RecordRequirements({
   }
   return [...targets.requirements].map(([id, target]) => (
     <Fragment key={id}>
-      {createPortal(
-        <Pill tone={id.startsWith("NFR-") ? "context" : "accent"}>
-          <code translate="no">{id}</code>
-        </Pill>,
-        target.label,
-      )}
+      {createPortal(<DeclarationPill id={id} />, target.label)}
       {createPortal(
         <LinkedCriteria id={id} criteria={related.get(id) ?? []} preview={preview} />,
         target.links,

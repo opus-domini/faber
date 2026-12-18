@@ -635,11 +635,21 @@ requirement_navigation() {
 		browser press Enter >/dev/null
 		until_true 'document.querySelector("dialog[open] [data-acceptance=AC-04] [data-examples]") !== null' 'The linked outline opens in a dialog'
 		check "location.search === '?line=$line' && document.querySelector('dialog[open]').scrollWidth <= document.querySelector('dialog[open]').clientWidth" 'The dialog fits the screen and keeps the requirement address'
+		check '(() => {
+			const dialog = document.querySelector("dialog[open]");
+			const box = selector => dialog.querySelector(selector).getBoundingClientRect();
+			const title = box("strong[data-written]");
+			const examples = box("[data-examples]");
+			const id = box("[data-pill]");
+			return Math.abs(title.left - examples.left) < 1 && Math.abs(title.right - examples.right) < 1 &&
+				(innerWidth > 760 ? id.right < title.left : id.bottom <= title.top);
+		})()' 'The preview aligns its title and examples beside or below the ID'
 		browser press Escape >/dev/null
 		until_true 'document.activeElement.id === "read-FR-01-to-AC-04" && !document.querySelector("dialog[open]")' 'Escape returns to the exact criterion link'
 		browser press Enter >/dev/null
 		browser click 'dialog[open] > div:first-child a' >/dev/null
 		until_true 'document.activeElement.dataset.criterion === "AC-04" && document.activeElement.querySelector("[data-chosen]") !== null' 'Read in context moves to the criterion'
+		until_true 'document.activeElement.querySelector("[data-pill]").getBoundingClientRect().top >= Math.max(0, document.querySelector("[data-record-head]").getBoundingClientRect().bottom)' 'Read in context keeps the criterion ID above the title in view'
 		browser click '#requirement-AC-04-NFR-01' >/dev/null
 		until_true 'document.activeElement.matches("[data-requirement=NFR-01][data-chosen]")' 'The criterion links to its non-functional requirement'
 		browser back >/dev/null
@@ -682,10 +692,10 @@ structured_criteria() {
 	done
 }
 
-# Prose, tables and acceptance criteria share both edges, even on a wide desktop.
+# Records fill the panel. The content of a criterion shares the requirement column.
 reading_column() {
 	local width
-	for width in 360 1260 1372 1440 1920; do
+	for width in 360 760 761 1117 1260 1372 1440 1920; do
 		browser set viewport "$width" 900 >/dev/null
 		open_page "$orders$long/read/requirements"
 		check '(() => {
@@ -699,12 +709,31 @@ reading_column() {
 				parseFloat(getComputedStyle(root).fontSize) >= 16 &&
 				["p", "ul > li"].every(tag => getComputedStyle(root.querySelector(":scope > " + tag)).textAlign === "justify") &&
 				["h2", "blockquote p", "th"].every(tag => getComputedStyle(root.querySelector(tag)).textAlign !== "justify") &&
-				["h1", "blockquote", "h2", "p", "table", "ul", "ul > li", "ul [data-acceptance]"].every(tag => {
+				["h1", "blockquote", "h2", "p", "table", "ul", "ul > li", "ul > li[data-criterion]"].every(tag => {
 					const r = root.querySelector(":scope > " + tag).getBoundingClientRect();
 					return Math.abs(r.right - box.right) < 1 &&
 						(tag === "ul > li" || Math.abs(r.left - box.left) < 1);
 				});
 		})()' "Text, tables and acceptance criteria use the full reading panel at $width"
+		check '(() => {
+			const root = document.querySelector("[data-rendered-of]");
+			const box = element => element.getBoundingClientRect();
+			const column = box(root.querySelector("[data-requirement-body]"));
+			const label = box(root.querySelector("li[data-requirement] [data-pill]"));
+			const aligned = element => Math.abs(box(element).left - column.left) < 1 && Math.abs(box(element).right - column.right) < 1;
+			const criteria = [...root.querySelectorAll("li[data-criterion]")];
+			return criteria.length === 6 && criteria.every(row => {
+				const title = row.querySelector("strong[data-written]");
+				const id = box(row.querySelector("[data-pill]"));
+				const links = [...row.querySelectorAll("a")].map(box);
+				return id.height === label.height && id.left === label.left && links.length === 3 &&
+					aligned(title) && aligned(row.querySelector("[data-acceptance]")) &&
+					[...row.querySelectorAll(".criterion-steps, .criterion-constraints, [data-examples]")].every(aligned) &&
+					(label.right < column.left
+						? id.right < column.left && links.every(link => link.left > column.right)
+						: [id, ...links].every(item => item.bottom <= box(title).top));
+			});
+		})()' "Criterion IDs match requirement IDs and links stay outside the content column at $width"
 	done
 }
 
