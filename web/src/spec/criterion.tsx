@@ -123,15 +123,17 @@ function ScenarioSteps({ scenario }: { scenario: Scenario }) {
   const [selected, setSelected] = useState<number>();
   const { title, examples, steps } = scenario;
   const values = selected === undefined ? undefined : examples?.rows[selected];
+  const numberActions = steps.filter((step) => step.keyword === "When").length > 1;
   let action = 0;
   const rows = [];
   for (const step of steps) {
-    if (step.keyword === "When") action++;
+    const numbered = numberActions && step.keyword === "When";
+    if (numbered) action++;
     rows.push(
       <StepRow
         key={step.line}
         step={step}
-        action={action}
+        action={numbered ? action : 0}
         fill={examples && values ? (text) => substitute(text, examples.columns, values) : identity}
       />,
     );
@@ -182,7 +184,7 @@ function StepRow({ step, action, fill }: { step: Step; action: number; fill: Fil
       data-line={step.line}
       data-phase={phase}
       className={`grid grid-cols-[4rem_minmax(0,1fr)] desk:grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-x-2 px-2 py-0.5 desk:px-3 ${
-        keyword === "When" && action > 1 ? "mt-1 border-t border-line pt-1.5" : ""
+        action > 1 ? "mt-1 border-t border-line pt-1.5" : ""
       }`}
     >
       <span
@@ -190,7 +192,7 @@ function StepRow({ step, action, fill }: { step: Step; action: number; fill: Fil
         translate="no"
       >
         {keyword}
-        {keyword === "When" && (
+        {action > 0 && (
           <span
             className="rounded-chip bg-selected px-1 text-xs font-medium tabular-nums"
             aria-hidden="true"

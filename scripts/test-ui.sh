@@ -653,7 +653,7 @@ structured_criteria() {
 	done
 }
 
-# The prose and tables share both edges, even on a wide desktop.
+# Prose, tables and acceptance criteria share both edges, even on a wide desktop.
 reading_column() {
 	local width
 	for width in 360 1260 1372 1440 1920; do
@@ -670,12 +670,12 @@ reading_column() {
 				parseFloat(getComputedStyle(root).fontSize) >= 16 &&
 				["p", "ul > li"].every(tag => getComputedStyle(root.querySelector(":scope > " + tag)).textAlign === "justify") &&
 				["h2", "blockquote p", "th"].every(tag => getComputedStyle(root.querySelector(tag)).textAlign !== "justify") &&
-				["h1", "blockquote", "h2", "p", "table", "ul", "ul > li"].every(tag => {
+				["h1", "blockquote", "h2", "p", "table", "ul", "ul > li", "ul [data-acceptance]"].every(tag => {
 					const r = root.querySelector(":scope > " + tag).getBoundingClientRect();
 					return Math.abs(r.right - box.right) < 1 &&
 						(tag === "ul > li" || Math.abs(r.left - box.left) < 1);
 				});
-		})()' "Text and tables use the full reading panel at $width"
+		})()' "Text, tables and acceptance criteria use the full reading panel at $width"
 	done
 }
 

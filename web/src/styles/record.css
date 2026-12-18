@@ -225,7 +225,12 @@
       text-align: start;
     }
     & li[data-criterion] + li[data-criterion] {
-      margin-top: 1rem;
+      margin-top: 1.5rem;
+    }
+    & [data-pill] > code {
+      background: none;
+      padding: 0;
+      font-size: inherit;
     }
     & [data-examples] table {
       display: table;

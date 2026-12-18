@@ -7,6 +7,32 @@ import { at, drawn, english, one, openSpec, text } from "../testing/test-view";
 afterEach(cleanup);
 
 describe("structured acceptance criteria", () => {
+  it("numbers only repeated When steps within the same scenario", async () => {
+    const spec = copy(goldens.rotate);
+    const scenarios = spec.records.requirements.criteria[0]!.scenarios;
+    scenarios.unshift({
+      line: 16,
+      title: "Rotate twice",
+      examples: null,
+      steps: [
+        { line: 17, keyword: "When", phase: "When", text: "the job runs" },
+        { line: 18, keyword: "And", phase: "When", text: "a client requests a signature" },
+        { line: 19, keyword: "Then", phase: "Then", text: "a new key signs" },
+        { line: 20, keyword: "When", phase: "When", text: "the job runs again" },
+        { line: 21, keyword: "Then", phase: "Then", text: "the same key signs" },
+      ],
+    });
+    openSpec(at(spec, "/read/requirements"), spec);
+    await drawn();
+    const actions = document.querySelectorAll("[data-phase=When] > span:first-child");
+    expect([...actions].map((label) => label.textContent)).toEqual([
+      "When1",
+      "And",
+      "When2",
+      "When",
+    ]);
+  });
+
   it("links to an example row and preserves the exact Markdown in Source", async () => {
     const spec = goldens.rotate;
     const record = spec.records.requirements;
