@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:1c1a725ebb2dbcbf353c0fa44ade693aa97fc94487bd28ac094589a9439071cd
-     requirements.md sha256:29a3675d27add71dbe0cb5af17da8586e52bdf546fb92a0bcf6bb7e5cf72aaba -->
+<!-- plan.md sha256:b36e9fdd20849d1bad7b338d15a0e334f5b12b74288b81c77f5005c71d78d035
+     requirements.md sha256:af724ddfc7684773800428a6bfc0c2f9830e3b10cd28e79a5e7e316c92773f29 -->
 
 ## M01: Release stale seats
 

@@ -25,7 +25,7 @@ func TestResearchBeforeRequirements(t *testing.T) {
 		t.Fatal(got)
 	}
 	requirements := cliResult(t, 0, "requirements", "show", id)
-	if !strings.HasPrefix(requirements, "<!-- faber:requirements v3 -->\n# Requisitos — compare expiry clocks\n") ||
+	if !strings.HasPrefix(requirements, "<!-- faber:requirements v4 -->\n# Requisitos — compare expiry clocks\n") ||
 		!strings.Contains(requirements, "> Track: architectural") || strings.Count(requirements, "\n## ") != 10 {
 		t.Fatal(requirements)
 	}
@@ -392,5 +392,45 @@ func TestExecutionRejectsTruncatedFlags(t *testing.T) {
 	} {
 		cliResult(t, 64, append(args, bad...)...)
 		assertFile(t, workflowDir+"execution.md", before)
+	}
+}
+
+func TestStatusChoices(t *testing.T) {
+	for _, compact := range []bool{false, true} {
+		t.Run(map[bool]string{true: "pt-BR", false: "en"}[compact], func(t *testing.T) {
+			prepareWorkflow(t, compact)
+			scope := cliResult(t, 0, "requirements", "show", workflowID) + `
+#### Q-01
+
+**Quando publicar?**
+
+- **For** Owner
+
+**Impact** Delivery is on hold.
+
+#### DEC-01
+
+**Wait for feedback**
+
+- **Decided by** Owner
+- **Date** 2026-12-14
+- Affects AC-01
+- Defers [Q-01](#q-01)
+
+The pilot is still running.
+
+**Revisit when** The pilot ends.
+`
+			putFile(t, workflowDir+"requirements.md", scope)
+			status := cliResult(t, 0, "status", workflowID)
+			if !strings.Contains(status, "deferred") || !strings.Contains(status, "The pilot ends.") {
+				t.Fatal(status)
+			}
+			if data := cliResult(t, 0, "status", workflowID, "--json"); !strings.Contains(data, "DEC-01") || !strings.Contains(data, "deferred") {
+				t.Fatal(data)
+			}
+			cliResult(t, 0, "requirements", "check", workflowID)
+			assertFile(t, workflowDir+"requirements.md", scope)
+		})
 	}
 }

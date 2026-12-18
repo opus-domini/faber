@@ -341,7 +341,7 @@ func TestPlanDeclaresGroupedWorkWithoutProgress(t *testing.T) {
 		t.Fatal("expected a complete design with no recorded progress", plan)
 	}
 	for _, pair := range [][2]string{
-		{"faber:plan v3", "faber:plan v2"},
+		{"faber:plan v4", "faber:plan v3"},
 		{"#### M01 Tasks", "#### M01 Closure criteria"},
 		{"#### M01 Validations", ""},
 		{"#### M01 Closure criteria", "#### M01 Tasks"},

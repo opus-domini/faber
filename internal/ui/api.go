@@ -109,6 +109,7 @@ type Document struct {
 	InvalidUTF8      bool             `json:"invalid_utf8"`
 	HTML             string           `json:"html"`
 	RequirementLines map[string]int   `json:"requirement_lines"`
+	Choices          []spec.Choice    `json:"choices"`
 	Criteria         []spec.Criterion `json:"criteria"`
 	Milestones       []Passage        `json:"milestones"`
 	Items            []Item           `json:"items"`
@@ -270,7 +271,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	r := Document{
 		Kind: kind, Path: d.Path, State: d.State, Digest: d.Digest, Diagnostics: []Diagnostic{},
 		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
-		RequirementLines: map[string]int{}, Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
+		RequirementLines: map[string]int{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
 		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
 	}
 	for _, issue := range d.Issues {
@@ -292,6 +293,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 				declarations[criterion.Line] = criterion.ID
 			}
 		}
+		r.Choices = append(r.Choices, d.Choices...)
 		r.Milestones = passages(d.Milestones)
 		work, final, known := d.PlanDeclarations()
 		r.Items = items(work, known)

@@ -374,7 +374,7 @@ Recheck the open findings.
 
 func TestRecordTitle(t *testing.T) {
 	for _, tc := range []struct{ kind, body, want string }{
-		{spec.Requirements, "<!-- faber:requirements v3 -->\n# Requirements — latest stable versions\n", "latest stable versions"},
+		{spec.Requirements, "<!-- faber:requirements v4 -->\n# Requirements — latest stable versions\n", "latest stable versions"},
 		{spec.Requirements, "# Requisitos — CI da main sob carga\n", "CI da main sob carga"},
 		{spec.Research, "# Pesquisa — fila de builds\n", "fila de builds"},
 		{spec.Plan, "# Implementation plan — Teach a portable workflow\n", "Teach a portable workflow"},

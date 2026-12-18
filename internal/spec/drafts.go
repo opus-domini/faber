@@ -58,7 +58,7 @@ func form(kind string, compact, pt bool) layout {
 
 func marker(kind string) string {
 	if kind == Plan || kind == Requirements {
-		return "<!-- faber:" + kind + " v3 -->"
+		return "<!-- faber:" + kind + " v4 -->"
 	}
 	return "<!-- faber:" + kind + " v2 -->"
 }
@@ -122,9 +122,9 @@ func (r Record) writeSections(body *strings.Builder, f layout, opts Options, sco
 			writeRequirements(body, i, opts.Compact)
 			if i == len(f.sections)-1 {
 				if pt {
-					body.WriteString("\n### Decisões\n\n### Questões em aberto\n\n### Emendas\n")
+					body.WriteString("\n### Questões\n\n### Decisões\n\n### Emendas\n")
 				} else {
-					body.WriteString("\n### Decisions\n\n### Open questions\n\n### Amendments\n")
+					body.WriteString("\n### Questions\n\n### Decisions\n\n### Amendments\n")
 				}
 			}
 		}
