@@ -32,13 +32,14 @@ The draft came with the spec you created in [step 1](../getting-started/quicksta
 ## 1. Problem and Scope (Including Out of Scope)
 
 A stored reservation may remain visible after expiry.
-Checkout and the API must enforce the same deadline.
-Changing the cleanup schedule is outside this change.
+
+- G-01: Checkout and the API must enforce the same deadline.
+- NG-01: Changing the cleanup schedule is outside this change.
 
 ## 2. Requirements (FR / NFR)
 
-- FR-01: Accept a reservation only while current time is before expiry.
-- NFR-01: A delayed cleanup must never extend the reservation.
+- FR-01 (G-01): Accept a reservation only while current time is before expiry.
+- NFR-01 (G-01): A delayed cleanup must never extend the reservation.
 
 ## 3. Acceptance Criteria
 
@@ -66,7 +67,11 @@ Changing the cleanup schedule is outside this change.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
-Document the exact cutoff for both clients. A stale row can mislead callers.
+Document the exact cutoff for both clients.
+
+- RISK-01: A stale row can mislead callers.
+  - Mitigation (FR-01, NFR-01): Evaluate expiry even if cleanup runs late.
+  - Check (AC-02): Compare both callers while the row still exists.
 
 ### Decisions
 
@@ -74,7 +79,7 @@ Document the exact cutoff for both clients. A stale row can mislead callers.
 
 **Reject the deadline itself in both clients**
 
-- Affects FR-01, AC-01
+- Affects FR-01, AC-01, RISK-01
 - **Decided by** Owner
 - **Date** 2026-12-13
 
@@ -83,6 +88,8 @@ An inclusive comparison would give the same seat to two callers. Confirm that bo
 
 | Line | Why it is there |
 |---|---|
+| `G-01` and `NG-01` | Distinguish the intended outcome from the cleanup schedule. |
+| `RISK-01` | Pairs the safeguard with the example that exercises it. |
 | `FR-01` | Names the behavior. |
 | `NFR-01` | Protects it when cleanup falls behind. |
 | `AC-01` | One isolated test can prove it. |

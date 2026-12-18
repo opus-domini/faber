@@ -41,6 +41,14 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 
 **Handoff** · The rule passed in isolation. Checkout could still bypass it. Leave the row in storage and test both callers at all three times.
 
+## Follow a risk to its check
+
+In the [reservation example](first-feature.md), open **Read** and select section 4 in `requirements.md`. `RISK-01` describes a row that outlives its deadline. The **Mitigation** row links to the rule and invariant. Select `FR-01`, then `G-01` to see the goal they support. Follow the links back or use the browser's Back button.
+
+Select `AC-02` beside **Check** to preview the criterion. Open it in the document and follow **Trace** to the planned validation and its evidence. A passing result describes that example at the reviewed revision. A decision to accept the remaining consequence has its own author, date and wording.
+
+Use the ID on the left of a goal, non-goal or risk to read its source. Hover or focus a link on the right to read the relationship and destination before opening it.
+
 ## Trace a decision
 
 Open `requirements.md` in **Read**. When there is outstanding work on a choice, **Needs attention** lists its ID and state and links to the passage. A proposed default may still be open. A deferral shows the condition for returning to it. Draft questions of uncertain outcome stay in the document, outside current work.

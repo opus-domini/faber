@@ -9,13 +9,13 @@
     ".agents/skills/faber-challenge/SKILL.md": "sha256:8b25d265264411dd7352a57f69fa0cfa0bc668e05c568e226dc94f0c0b2468bb",
     ".agents/skills/faber-docs/SKILL.md": "sha256:329397723faf2e45f101402ecd8a1770be789dc1b3126071b6541bbbca9438fc",
     ".agents/skills/faber-execution/SKILL.md": "sha256:30f27b2c1582014bb62c230555d98e3df651a078d8dbbeaa9582b1875b995c31",
-    ".agents/skills/faber-plan/SKILL.md": "sha256:0136a3d43451043eb0f526a807867413e168c22afeeafb513bff4014902e44da",
+    ".agents/skills/faber-plan/SKILL.md": "sha256:754f6defcbfe96663be8d4dbd4345abe62b0443b08719ba46885dbbd8db2fff6",
     ".agents/skills/faber-preview/SKILL.md": "sha256:03e15d6eb963f496a21965c36a43017db621f617313840ea3a7c86259e657909",
     ".agents/skills/faber-preview/assets/preview-shell.html": "sha256:2207aec404004c467a7dc626e60478956da71e02c41e96dffc1dc134eb57ac84",
     ".agents/skills/faber-preview/scripts/check-preview.sh": "sha256:b7dc1171c9e67ab9f1de6fc1764e91d987dfc607005fb761369813cbdec03eac",
-    ".agents/skills/faber-requirements/SKILL.md": "sha256:981392e47adde8fee44869648354346b5fe367b553e08652636b0ec021822dab",
+    ".agents/skills/faber-requirements/SKILL.md": "sha256:aa20ecbcd12d7087461cf402b7dc973f35ecdbf5c88b7c2b116bc9bf0accd46b",
     ".agents/skills/faber-research/SKILL.md": "sha256:900e6468cd204f040445321998600dfe508b0e0d473e1264237beb74272233f9",
-    ".agents/skills/faber-review/SKILL.md": "sha256:6ee570294fc11aa18c3e121594e34d3cb69e8569271673e1653f8bc752457804",
+    ".agents/skills/faber-review/SKILL.md": "sha256:175d784fcdf7483870ee648e1ade252e89e0a530d75ae626a8258147e6df6ff7",
     "docs/assets/faber/adr.js": "sha256:c91746c22cb79ccfe59b875c803855bd8e01bea4e2fcdef813023bb00f9028be",
     "docs/assets/faber/copy-code.js": "sha256:81cfd504a4ca98923b1824e79e19da74679dcdf8c49c52f71f003dc3d4773a48",
     "docs/assets/faber/mermaid.js": "sha256:590645cff78f702c1d0a2018d17add50448d9d7691590f57e57e6e2d023da715",
@@ -24,6 +24,6 @@
     "docs/assets/faber/sidebar.js": "sha256:2a9581cc17fbeac3382144ffeb7fbc56ed05212644d332b335c3d2d8b70dd003",
     "docs/assets/faber/theme.css": "sha256:6f2f0f42e6146c81116b0048da66bdbb939b73260699e0c22cee5d02386ecf6a",
     "docs/assets/faber/zoom-image.js": "sha256:0f65f6f736fe3820c43847a5bf5b86230965bf5efb6795934158ffc74b91ff21",
-    "specs/README.md": "sha256:e9b2992d325a3cd6ee6bf8d029a4ab5e99ca6083f720240e7e3b12b81402a2a1"
+    "specs/README.md": "sha256:064cb3bbc62a70a17acef89edae31c97a5794ab9d07ecaa939bd8d796500c3c6"
   }
 }

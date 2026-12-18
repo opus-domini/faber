@@ -19,3 +19,4 @@ Each record explains a choice that constrains how Faber works across repositorie
 | 0013 | [Keep execution history beside the plan](0013-separate-execution-record.md) | Accepted | 2026-12-17 | Extends [0005](0005-executable-engineering-workflow.md), [0008](0008-one-word-per-record.md) and [0012](0012-serve-specs-on-loopback.md) |
 | 0014 | [Keep acceptance examples under one criterion](0014-structured-acceptance-criteria.md) | Accepted | 2026-12-17 | Amends [0013](0013-separate-execution-record.md), extends [0012](0012-serve-specs-on-loopback.md) |
 | 0015 | [Trace decisions beside the rules they affect](0015-trace-spec-decisions.md) | Accepted | 2026-12-18 | Amends [0013](0013-separate-execution-record.md) and [0014](0014-structured-acceptance-criteria.md) |
+| 0016 | [Trace goals and risk responses in requirements](0016-trace-goals-and-risks.md) | Accepted | 2026-12-18 | Amends [0015](0015-trace-spec-decisions.md) |
