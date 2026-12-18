@@ -60,7 +60,7 @@ export function RecordCriteria({
       target &&
       createPortal(
         <CriterionLines value={renderLinkedLines(target.lines, data.records, params)}>
-          <div className="space-y-3 rounded-panel border border-line p-3 desk:p-4">
+          <div className="space-y-3">
             <CriterionTitle
               criterion={criterion}
               action={
