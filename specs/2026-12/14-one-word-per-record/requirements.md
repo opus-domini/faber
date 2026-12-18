@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — one word per record
 
 > Record · en · `specs/2026-12/14-one-word-per-record/requirements.md`
@@ -129,8 +129,74 @@ A skill and a command now share a word. State the difference where the skills ar
 
 ### Decisions
 
+#### DEC-01
+
+**Adopt one vocabulary and retire the old names**
+
+- Affects FR-01
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
 None is open. The owner approved the vocabulary and the break on 2026-12-14. This record was written the same day, after the code, from that agreement.
 
 ### Amendments
 
-Three decisions came later and the owner confirmed each before the release. `faber requirements new` was added when the independent review found the dead end that AC-03 describes. Records named `spec.md` get documentation and no migration code. The earlier specs of this repository take the new names (NFR-04): the owner chose one vocabulary across the repository over records that keep the words of their day, and the fourth evaluation of the review objected (REV-019). The dated note and the new wording of rule 7 answer that objection.
+Three decisions came later and the owner confirmed each before the release.
+
+#### AMD-01
+
+**Create requirements for a research-only spec**
+
+- Changes AC-03
+- **Origin** Historical
+- **Changed** Before release
+- **Confirmed by** Owner
+- **Confirmed** Before release
+- **Source** Owner confirmation recorded in the original amendments
+
+**Before** A research-only directory had no way to start requirements.
+
+**After** Offer `faber requirements new`.
+
+**Why** `faber requirements new` was added when the independent review found the dead end that AC-03 describes.
+
+**Impact** The command must preserve research and cover the new entry point.
+
+#### AMD-02
+
+**Document the old filename without migrating it**
+
+- Changes NFR-02
+- **Origin** Historical
+- **Changed** Before release
+- **Confirmed by** Owner
+- **Confirmed** Before release
+- **Source** Owner confirmation recorded in the original amendments
+
+**Before** The treatment of existing `spec.md` records was unspecified.
+
+**After** Records named `spec.md` get documentation and no migration code.
+
+**Why** The break removes the retired name from command paths.
+
+**Impact** Upgrade guidance carries the rename. No conversion command is implied.
+
+#### AMD-03
+
+**Rename earlier specs and keep their dated notes**
+
+- Changes NFR-04
+- **Origin** Historical
+- **Changed** Before release
+- **Confirmed by** Owner
+- **Confirmed** Before release
+- **Source** Owner confirmation recorded in the original amendments
+
+**Before** Earlier specs used the vocabulary of their day.
+
+**After** Use the new names in the four prior records.
+
+**Why** The earlier specsof this repository take the new names (NFR-04): the owner chose one vocabulary across the repository over records that keep the words of their day, and the fourth evaluation of the review objected (REV-019). The dated note and the new wording of rule 7 answer that objection.
+
+**Impact** Rule 7 and the dated notes retain the context for REV-019.

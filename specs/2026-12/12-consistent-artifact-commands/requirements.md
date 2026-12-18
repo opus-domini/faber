@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — Consistent artifact commands
 
 > Record · en · `specs/2026-12/12-consistent-artifact-commands/requirements.md`
@@ -94,5 +94,14 @@ Silent retargeting is worse than an explicit conflict. Surface all candidate IDs
 ## 10. Decisions and Open Questions
 
 ### Decisions
+
+#### DEC-01
+
+**Use the approved command grammar and explicit dates**
+
+- Affects FR-01
+- **Origin** Historical
+- **Decided by** User
+- **Date** Unrecorded
 
 The user approved the grammar and the explicit-date rule. Keep setup, site initialization, evidence edits and reassessments distinct.

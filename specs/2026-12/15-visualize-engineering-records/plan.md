@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — visualize engineering records
 
 > Record · en · `specs/2026-12/15-visualize-engineering-records/plan.md`
@@ -11,9 +11,35 @@ Implement the approved first version of the snapshot of a spec. One invocation o
 
 ## 2. Architectural Decisions and Boundaries
 
+### Decisions
+
+#### DEC-05
+
+**Keep the inspection in the record package**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
 The scope is the working requirements with digest `8da2b58b4c17db51312e25ff9a2a550c84c2415673df76d0d36c1390d1b2be59`, which is the file as it stood until `a55d3f2`. Commit `14086a0` replaced the retired word "initiative" by "spec" in ten lines of that file, three of which place it after its noun ("single view of the spec" and, twice, "overview of the spec"), and changed nothing else, so the same scope now has the digest `cab5ec683895d70f973b3f190d98bd944966278888a5c39a7184f21999615271` that `faber status` reports. The owner approved the unified desktop direction and requested implementation. Reuse spec resolution and inspection, the project language, writer lock, workspace protection and confined atomic writes. Keep status JSON stable. Expose locations, explicit evidence and per-evaluation results from the inspected bytes. A pending review may follow completed evaluations. Do not build graphs from ambiguous declarations.
 
+#### DEC-06
+
+**Embed a separate presentation**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
 Introduce `internal/preview` as a consumer of these facts. Embed its own presentation assets. Keep the optional documentation portal independent. Use the existing Markdown parser for reading, with inert links, literal HTML and code. Encode the entire data payload separately from executable resources so that quoted network calls cannot fool the static guard. Restrict browser resource loading. No project scripts or templates run. The protected workspace marker is mandatory even on dry runs. Reuse the guard without weakening checks for prototypes.
+
+#### DEC-07
+
+**Keep the accepted reading order and themes**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
 Keep the approved order Read, Plan, Trace, Evidence and Review, with one overview and System, Light and Dark choices. Use a searchable index, checklist grouped by task, validation and closure, and adjacent item detail. Collapse the index before crowding evidence. Preserve denominators while filtering. Show long histories vertically with an adjacent explanation, short histories inline when space permits. In Trace, show a criterion with one branch per validation, highlight only the path to the selected node, and keep the selected passage beside the tree. Give revision verdicts their own area. Switching to text or following an event to the plan preserves its identity. Use the latest reopening when there is no explicit selection. Show source lines, diagnostics and a return path. Avoid colored left-edge stripes.
 

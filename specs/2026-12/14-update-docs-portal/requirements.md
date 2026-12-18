@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — update docs portal
 
 > Record · en · `specs/2026-12/14-update-docs-portal/requirements.md`
@@ -65,8 +65,7 @@ No `faber docs update` command. No code that adopts or converts a portal created
 ## 6. Non-Functional Requirements and Invariants
 
 - NFR-01: Under `docs/`, `faber update` writes and removes portal files only. It never writes a starter file or a Markdown page.
-- NFR-02: The manifest accepts a fixed list of portal paths, the ones the binary ships. A manifest that records any other path under `docs/` is refused, so an update can never take a team page.
-  - Note of 2026-12-14: the plan replaced the fixed list with one directory. The manifest accepts a file directly inside `docs/assets/faber/` and no other path under `docs/`. Section 2 of `plan.md` gives the two reasons, and ADR 0009 lists the fixed list among the alternatives. The guard of the first risk in section 9 reads the same way: the manifest refuses any path under `docs/` outside that directory. The review of this spec (REV-004) names what the directory rule gives up: a manifest edited by hand can name a team's file inside that directory.
+- NFR-02: The manifest accepts a file directly inside `docs/assets/faber/` and no other path under `docs/`.
 - NFR-03: A portal file has the same bytes in every repository on the same release and docs language. Nothing in it comes from the directory name.
 - NFR-04: The title, description, icon and social preview are static HTML. A client that runs no JavaScript reads them.
 - NFR-05: Every check runs before the first write. File access stays inside the repository, a symlinked destination is refused, each file is written whole or not at all, and the manifest is written last.
@@ -217,15 +216,90 @@ The change is a feature and the next release is 0.3.0. A portal created by an ea
 
 No question of scope is open. The owner decided each point on 2026-12-14 and approved this scope for planning.
 
-- The portal is updated by `faber update`, and no `faber docs update` exists. A first version of this record had the separate command. The owner asked why one update should leave half of the repository behind, and the reason for the split had gone once the customization had its own place.
-- `faber check` verifies the portal files as it verifies the skills.
-- The customization gets its own place. The alternative stops on every customized portal at every release that changes those files.
-- A conflict is resolved for the whole batch with `--force`. No choice file by file.
-- A team leaves a recorded portal with `faber docs eject` (FR-09). Dropping the record when `docs/index.html` is deleted would also hide an accidental deletion, and no way out would leave a hand edit of the manifest as the only exit.
-- `faber docs init` creates the customization, and no other command does (FR-06, FR-07). The portal needs those files from its first page, and a second run already restores a missing starter file.
+#### DEC-01
+
+**Update the portal with the harness**
+
+- Affects FR-02
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+The portal is updated by `faber update`, and no `faber docs update` exists. A first version of this record had the separate command. The owner asked why one update should leave half of the repository behind, and the reason for the split had gone once the customization had its own place.
+
+#### DEC-02
+
+**Check the managed portal files**
+
+- Affects FR-05
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+`faber check` verifies the portal files as it verifies the skills.
+
+#### DEC-03
+
+**Separate team customizations from managed files**
+
+- Affects FR-06, FR-08
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+The customization gets its own place. The alternative stops on every customized portal at every release that changes those files.
+
+#### DEC-04
+
+**Resolve conflicts for the whole batch**
+
+- Affects FR-03
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+A conflict is resolved for the whole batch with `--force`. No choice file by file.
+
+#### DEC-05
+
+**Provide an explicit way to leave**
+
+- Affects FR-09
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+A team leaves a recorded portal with `faber docs eject` (FR-09). Dropping the record when `docs/index.html` is deleted would also hide an accidental deletion, and no way out would leave a hand edit of the manifest as the only exit.
+
+#### DEC-06
+
+**Create starter files only during initialization**
+
+- Affects FR-06, FR-07
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-14
+
+`faber docs init` creates the customization, and no other command does (FR-06, FR-07). The portal needs those files from its first page, and a second run already restores a missing starter file.
 
 The plan and its decision record decide which of today's files are portal files and which are starter files, and how `docs/index.html` is divided.
 
 ### Amendments
 
-2026-12-14 · The note under NFR-02 records the directory rule from [the plan](plan.md). The independent [review](review.md) tracks the change as REV-004.
+#### AMD-01
+
+**Use the reserved directory as the ownership boundary**
+
+- Changes NFR-02
+- **Origin** Historical
+- **Recorded** 2026-12-14
+- **Confirmation** Unrecorded
+- **Source** Plan section 2 and REV-004
+
+**Before** The manifest accepts a fixed list of portal paths, the ones the binary ships. A manifest that records any other path under `docs/` is refused, so an update can never take a team page.
+
+**After** The manifest accepts a file directly inside `docs/assets/faber/` and no other path under `docs/`.
+
+**Why** A fixed list could forget retired files and would couple the manifest to the templates. Note of 2026-12-14: the plan replaced the fixed list with one directory. The manifest accepts a file directly inside `docs/assets/faber/` and no other path under `docs/`. Section 2 of `plan.md` gives the two reasons, and ADR 0009 lists the fixed list among the alternatives. The guard of the first risk in section 9 reads the same way: the manifest refuses any path under `docs/` outside that directory. The review of this spec (REV-004) names what the directory rule gives up: a manifest edited by hand can name a team's file inside that directory.
+
+**Impact** 2026-12-14 · The original note under NFR-02 records the directory rule from [the plan](plan.md). The independent [review](review.md) tracks the change as REV-004. A hand-edited manifest inside the reserved directory remains a risk.

@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — one word per record
 
 > Record · en · `specs/2026-12/14-one-word-per-record/plan.md`
@@ -11,9 +11,35 @@ A spec is one dated directory, created once by `faber spec new`. Its four record
 
 ## 2. Architectural Decisions and Boundaries
 
+### Decisions
+
+#### DEC-02
+
+**Rename the record package**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
 The record package becomes `internal/spec` and the language package `internal/lang`, with the `depguard` lists renamed to match. Creating a spec and adding a record are two operations of `internal/spec`: one refuses a name in use, the other refuses a name nobody uses.
 
+#### DEC-03
+
+**Remove retired files through the updater**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
 Removal lives in the updater, beside replacement, and follows the same three-way comparison. The manifest decides which paths Faber may own, so the limit holds for every command that reads it. The audit compares the release in the manifest with the release of the binary through the normalisation the manifest already uses for precedence.
+
+#### DEC-04
+
+**End support for retired names**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
 No alias, fallback or migration code is kept for a retired name.
 

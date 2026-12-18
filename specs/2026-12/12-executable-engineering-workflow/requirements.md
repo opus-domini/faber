@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — Executable engineering workflow
 
 > Record · en · `specs/2026-12/12-executable-engineering-workflow/requirements.md`
@@ -94,5 +94,13 @@ A document can outlive its original tool. Preserve raw access, make unfamiliar s
 ## 10. Decisions and Open Questions
 
 ### Decisions
+
+#### DEC-01
+
+**Make milestone editing conditional on the pilot**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
 Adopt milestone editing only if the pilot reduces repetitive edits without data loss or false completion. Keep controls local to each operation.

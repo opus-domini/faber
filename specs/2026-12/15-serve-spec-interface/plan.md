@@ -1,4 +1,4 @@
-<!-- faber:plan v3 -->
+<!-- faber:plan v4 -->
 # Implementation plan — serve spec interface
 
 > Record · en · `specs/2026-12/15-serve-spec-interface/plan.md`
@@ -84,148 +84,305 @@ The neutral colors are the page (`#f3f6fa`, `#0c121d`), the panel (`#ffffff`, `#
 
 ## 2. Architectural Decisions and Boundaries
 
-1. **One new package, `internal/ui`, replaces `internal/preview`.**
-   - `internal/ui` holds the embedded bundle, the server, the API and the rendering of a record.
-   - The rendering moves from `internal/preview/reader.go`: `formatRecord`, the inert renderer and the marks of criteria. The page files, `Render`, `describe` and the snapshot go, and `internal/preview` is removed.
-   - Its allow-list in `.golangci.yml` replaces that of `internal/preview`. It names the standard library, `pkg/faber`, `internal/ui`, `internal/spec`, `internal/markdown`, `internal/safefs`, `internal/lang`, `internal/manifest` and goldmark. It leaves out `internal/workspace` and `internal/portal`, so the linter keeps the server from writing and from depending on the portal.
-   - The allow-list of `internal/cli` already covers every package under `internal/` (`.golangci.yml:217`) and does not change.
+### Decisions
 
-2. **The bundle is generated and embedded, never committed.**
-   - Vite writes `internal/ui/dist/app/` and empties that directory alone. `internal/ui/dist/.gitkeep` is tracked, and `.gitignore` ignores `/internal/ui/dist/app/`.
-   - `internal/ui/bundle.go` holds `//go:embed all:dist` and serves `fs.Sub(dist, "app")`. The interface is built when `app/index.html` exists.
-   - `go.mod` gains `ignore ./web`, so `./...`, `go mod tidy` and the linters never walk `node_modules`.
-   - The server takes its files as an `fs.FS`, and the command gets them through a new field of `runtimeDeps` (`internal/cli/cli.go:39`). A test then gives a bundle of its own, or none, whatever the checkout has built.
+#### DEC-01
 
-3. **The command resolves before it listens.**
-   - **Before listening.** `faber ui` opens the project with the root every command uses, and reads the language through `projectInfo`, which gives the error of an unadopted project. It resolves the argument with `spec.Resolve` and checks `--port`: 0 to 65535, a usage error otherwise.
-   - **A binary built without the interface** gets exit 1 and a message that names both ways to get one: the release installer, or `make build` in a clone.
-   - **Then it listens**, and only then. It never takes the lock of `withWriter`, because it writes nothing.
-   - **A port already taken** gets exit 1 and this message: `Port 3100 is in use. If faber ui already serves this project, its address is http://127.0.0.1:3100/. Otherwise choose another port with --port, or --port 0 for a free one.`
-   - **Native output.** The check that refuses `--json` (`internal/cli/cli.go:283`) reads a mark on the command instead of its name, and `docs serve`, `completion` and `ui` carry it.
-   - **Stopping.** The server stops when the context of `Execute` ends, which the interrupt signal cancels (`cmd/faber/main.go:13`). An interruption exits 0, as `faber docs serve` does.
+**One new package, `internal/ui`, replaces `internal/preview`.**
 
-4. **The guard comes before anything reads the project.** It checks, in order:
-   - **The host.** `r.Host` must be `127.0.0.1:<bound port>` or `localhost:<bound port>`, compared without regard to case. A host without a port counts as port 80. Anything else gets 403 with a fixed body.
-   - **The fetch metadata.** A request whose `Sec-Fetch-Site` is `cross-site` or `same-site` gets 403. The exception is a top-level navigation: `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document`, on `GET` or `HEAD`, outside `/api/`. That lets the printed address be followed from a chat or a pull request. A request without the header passes: the tests, `curl` and the proxy of development send none.
-   - **The method.** `GET` or `HEAD`; anything else gets 405 with `Allow: GET, HEAD`.
-   - **The handler.**
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-   Every answer carries these headers:
-   - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
-   - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-origin` and `Cross-Origin-Opener-Policy: same-origin`;
-   - a `Content-Type` from a fixed table of the extensions the bundle uses, because the MIME tables of the system can override those of Go.
+The interface owns the presentation boundary.
 
-   No answer carries `Access-Control-Allow-Origin`, and the API answers with `Cache-Control: no-store`. The server listens on `127.0.0.1` alone. React sets a `style` property through the DOM, which the policy allows.
+- `internal/ui` holds the embedded bundle, the server, the API and the rendering of a record.
+- The rendering moves from `internal/preview/reader.go`: `formatRecord`, the inert renderer and the marks of criteria. The page files, `Render`, `describe` and the snapshot go, and `internal/preview` is removed.
+- Its allow-list in `.golangci.yml` replaces that of `internal/preview`. It names the standard library, `pkg/faber`, `internal/ui`, `internal/spec`, `internal/markdown`, `internal/safefs`, `internal/lang`, `internal/manifest` and goldmark. It leaves out `internal/workspace` and `internal/portal`, so the linter keeps the server from writing and from depending on the portal.
+- The allow-list of `internal/cli` already covers every package under `internal/` (`.golangci.yml:217`) and does not change.
 
-5. **The facts come from `internal/spec`, and `internal/ui` renders them.**
-   - **What `internal/spec` gains.**
-     - `ErrNoSpec`, which `notFound` (`internal/spec/spec.go:216`) wraps.
-     - `Evaluation.Decisions`: the ID, status, text and line of each decision the inspection accepts, with `json:"-"` so that `faber status --json` is unchanged.
-     - The end line of each finding.
-     - The line range of the purpose: the first paragraph at the top level of section 1 of the requirements, read from `markdown.Line`.
-     - `Summarize(Report) Summary`, a function over the whole report. It gives the marked and total items per milestone and for the spec, the reopenings per item and per milestone, and the latest completed evaluation.
-   - **One summary, two answers.** Both answers of the API carry the same summary, and the interface draws it and never recomputes it. Joins and filters that one view alone draws stay in TypeScript with unit tests: the chain of a criterion, the counts of the filters of the evidence and the groups of findings.
-   - **One renderer.** `internal/ui` renders the purpose and each finding's passage, from their line ranges, with the renderer of whole records. Links, images, automatic links and raw HTML stay literal text. Tables align through the `align` attribute (`TableCellAlignAttribute`), so no rendered HTML carries ` style=`. Headings get no automatic ID, which keeps record text from defining an element ID. Read leads to a line through `data-line`.
-   - **Errors.** The API answers 404 for `ErrNoSpec` and `faber.ErrUsage`, and 500 for any other error, with its message and none of the bytes of a file.
-   - **The time of a reading** is taken by the interface when the answer arrives, so two answers for unchanged files are the same bytes.
+#### DEC-02
 
-6. **The interface follows the stacks of Vite+ and TanStack, and each dependency is named.** The owner chose both on 2026-12-15, after the challenge: Vite+ because it already carries Oxlint and Oxfmt, and the patterns of TanStack as his other Go products use them. Every version is exact, and `web/package-lock.json` is committed. Four packages are bundled, under `dependencies`:
+**The bundle is generated and embedded, never committed.**
 
-   | Package | Why |
-   |---|---|
-   | `react`, `react-dom` | The components |
-   | `@tanstack/react-router` | Routes from files, a validated query per view, the history of every choice, loaders and the restoring of scroll |
-   | `@tanstack/react-query` | Reading the API: the time of the last reading, reading again on the control and when the window gets the attention back, and the last facts kept when a reading fails |
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-   Eleven are for building and testing, under `devDependencies`:
+The bundle belongs to the build that ships it.
 
-   | Package | Why |
-   |---|---|
-   | `vite-plus` | One toolchain: `vp dev`, `vp build` (Vite 8 with Rolldown), `vp check` (Oxfmt, Oxlint and the type check of tsrs) and `vp test` (Vitest) |
-   | `@vitejs/plugin-react` | JSX, and fast refresh in `make web-dev` |
-   | `@tanstack/router-plugin` | Writes `web/src/routeTree.gen.ts` from the files of `web/src/routes/` |
-   | `tailwindcss`, `@tailwindcss/vite` | The styles |
-   | `@vitest/coverage-v8`, `jsdom` | The coverage of the unit tests, and the DOM they run in |
-   | `@testing-library/react`, `@testing-library/dom` | Components rendered in tests. The second is a required peer of the first |
-   | `@types/react`, `@types/react-dom` | The types of React |
+- Vite writes `internal/ui/dist/app/` and empties that directory alone. `internal/ui/dist/.gitkeep` is tracked, and `.gitignore` ignores `/internal/ui/dist/app/`.
+- `internal/ui/bundle.go` holds `//go:embed all:dist` and serves `fs.Sub(dist, "app")`. The interface is built when `app/index.html` exists.
+- `go.mod` gains `ignore ./web`, so `./...`, `go mod tidy` and the linters never walk `node_modules`.
+- The server takes its files as an `fs.FS`, and the command gets them through a new field of `runtimeDeps` (`internal/cli/cli.go:39`). A test then gives a bundle of its own, or none, whatever the checkout has built.
 
-   **How Vite+ is set up.**
-   - `web/package.json` has `overrides` that point `vite` to `@voidzero-dev/vite-plus-core` and `vitest` to the version Vite+ carries, as Vite+ asks of an install by hand, so every plugin resolves the one copy.
-   - No other `vite`, `vitest`, `oxlint`, `oxfmt` or `typescript` is installed, because Vite+ brings its own, and the tests import from `vite-plus/test`.
-   - `web/vite.config.ts`, with `defineConfig` from `vite-plus`, is the only configuration: the plugins, the server of development, the build, `lint` with `typeAware` and `typeCheck`, `fmt` and `test`. There is no `vitest.config.ts`.
-   - The `Makefile` runs the local `vp` through `npm exec`, with the Node of decision 12. The action `setup-vp` and a global `vp` are not used, so CI and a clone take one path.
+#### DEC-03
 
-   **Routes from files.** `web/src/routes/` holds `__root.tsx`, `index.tsx`, the frame of a spec and one file per view. `routeTree.gen.ts` is committed, as TanStack does and as the other Go products of the organization do, and left out of the format and the lint. A build that would change it leaves the tree dirty, which M02.VAL01 checks.
+**The command resolves before it listens.**
 
-   A package the source imports is under `dependencies`, and that section is the one the bundle carries.
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-   Four things were left out on purpose:
-   - **An icon package.** The fifteen icons of the states, the lock and the controls are components in `web/src/icons.tsx`, copied from Lucide with its ISC notice. `lucide-react` published 46 releases in 90 days.
-   - **A library of components**, which the requirements suggested. Sources is a native `<dialog>` opened with `showModal()`, which traps the focus, closes on Escape and returns the focus. Theme is three radio buttons in a native popover. The tabs are links, because each view is an address. A library of primitives would add packages, and its scroll lock injects a `<style>` element that the policy of decision 4 refuses.
-   - **`@testing-library/user-event` and `@testing-library/jest-dom`.** The browser suite proves the keyboard, and the unit tests assert on the DOM.
-   - **The devtools of the router and of the queries.** They are for development and would enter the bundle.
+Resolve the target and check the bundle before accepting requests.
 
-7. **Go is the one source of the contract.**
-   - The API has explicit structs in `internal/ui`: no embedded types, no `omitempty`, and slices that are never nil.
-   - A test in `internal/ui/contract_test.go` writes `web/src/api.gen.ts` from those structs by reflection, and fails when the committed file differs. `go test ./internal/ui -run TestAPIContract -update` rewrites it, so the generator lives in a test and no product code carries it.
-   - A token of a record is typed as `string`, and `states.ts` gives an unknown one the grey of decision 1's table.
-   - Golden JSON files under `internal/ui/testdata/api/` hold the values of the answers for a fixture project, for the Go tests.
+- **Before listening.** `faber ui` opens the project with the root every command uses, and reads the language through `projectInfo`, which gives the error of an unadopted project. It resolves the argument with `spec.Resolve` and checks `--port`: 0 to 65535, a usage error otherwise.
+- **A binary built without the interface** gets exit 1 and a message that names both ways to get one: the release installer, or `make build` in a clone.
+- **Then it listens**, and only then. It never takes the lock of `withWriter`, because it writes nothing.
+- **A port already taken** gets exit 1 and this message: `Port 3100 is in use. If faber ui already serves this project, its address is http://127.0.0.1:3100/. Otherwise choose another port with --port, or --port 0 for a free one.`
+- **Native output.** The check that refuses `--json` (`internal/cli/cli.go:283`) reads a mark on the command instead of its name, and `docs serve`, `completion` and `ui` carry it.
+- **Stopping.** The server stops when the context of `Execute` ends, which the interrupt signal cancels (`cmd/faber/main.go:13`). An interruption exits 0, as `faber docs serve` does.
 
-8. **Every choice is an address.**
-   - **Choosing.** A selection or a filter is written to the query with `navigate`, which adds an entry to the history. Back and Forward then undo and redo it. The text filter of the list is the exception: it replaces the entry as it is typed, so Back leaves the list instead of undoing one letter at a time, and the brand of a spec still leads back with the filter as it was. (Read in M03.)
-   - **Previous and Next** on the screen of an item on a phone replace the entry instead, so Back leads to the list, as AC-24 asks.
-   - **Scroll and focus.** The router restores the scroll of the page and of each column that has a `data-scroll-restoration-id`. The interface keeps, per entry of the history, the ID of the element that had the focus, and gives the focus back after the view is drawn. When nothing was kept, the title of the view gets it. `document.title` names the view, the spec and Faber.
-   - **What does not exist.** A spec that does not exist sends the first reading to `/` with a notice. An item, a criterion, an entry, an evaluation or a finding that does not exist opens its view with a notice that names it.
-   - **A locked view** sends the reader to the Overview, where the notice of the locks stands, or to Read when the Overview is locked too.
+#### DEC-04
 
-9. **Reading again keeps everything else, and a failed reading changes nothing.**
-   - **Reading.** Each answer of the API is a query of TanStack Query, and the loader of each route waits for it with `ensureQueryData`, so a view draws with its facts. The time shown is `dataUpdatedAt` of the answer drawn. The control in the bar calls `invalidateQueries`. The `focusManager` listens to `focus` and to `visibilitychange`, because Query listens to the second alone and a window behind a terminal stays visible. The selection and the filters are in the address, so a new reading changes the facts and nothing else.
-   - **Failing (FR-28).** A query keeps its last data when a reading fails and gives the error, and `retry` is off, so the notice comes at once. A failed `fetch` says that the server does not answer and names `faber ui`. A 500 gives the message of the inspection. Neither leads elsewhere.
+**The guard comes before anything reads the project.**
 
-10. **Styles and the theme come from one place.**
-    - `web/src/styles.css` imports Tailwind, declares the palette of section 1 as custom properties in `@theme`, each color once with `light-dark()`, and adds no other color. `color-scheme` picks the side: the system's, or the one `[data-theme]` sets. The components use the tokens through Tailwind classes. (Corrected in M02: the plan first said that the colors were overridden under `[data-theme=dark]`, which would leave the dark scheme of the system without its colors.)
-    - `web/public/theme.js`, a classic script loaded in `<head>` and served with `no-cache`, sets the theme before the first drawing from `localStorage` (`faber.theme`: `system`, `light` or `dark`). System follows `prefers-color-scheme`.
-    - The fonts are those of the system, and the icon of the page is `web/public/favicon.svg`.
-    - Every transition is off under `prefers-reduced-motion: reduce`, and nothing moves on its own.
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
 
-11. **The labels come from one place.** `web/src/labels.ts` holds `en` and `pt-BR`, and the second is typed as `Record<keyof typeof en, string>`, so a label missing from either side fails `tsc`. The language comes from `/api/project`, where `lang.Template` decides it, as it does for the templates of the records. A token of a record is never translated.
+It checks, in order:
 
-12. **Node builds the bundle and nothing else.**
-    - **Where it is written.** `NODE_VERSION` is written in the `Makefile`, as the versions of the tools are. Copies sit in `mise.toml` and in the `env:` of `ci.yml` and `release.yml`, one in each file, and `TestCopiesOfAVersionAgree` keeps them equal.
-    - **The check.** `check-node` refuses another version and names both, as `check-agent-browser` does.
-    - **The latest stable Node** is the newest version without a prerelease tag in `https://nodejs.org/dist/index.json`, which may be a Current line and not an LTS one. A younger release flagged `security` there counts at once.
-    - **Without Node**, a plain `go build` gives a binary that refuses `faber ui` and runs everything else.
-    - The pinned Node must satisfy what Vite+ requires (`^22.18.0 || ^24.11.0 || >=26.0.0` in 1.10.0). `vp env` is not used.
+- **The host.** `r.Host` must be `127.0.0.1:<bound port>` or `localhost:<bound port>`, compared without regard to case. A host without a port counts as port 80. Anything else gets 403 with a fixed body.
+- **The fetch metadata.** A request whose `Sec-Fetch-Site` is `cross-site` or `same-site` gets 403. The exception is a top-level navigation: `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document`, on `GET` or `HEAD`, outside `/api/`. That lets the printed address be followed from a chat or a pull request. A request without the header passes: the tests, `curl` and the proxy of development send none.
+- **The method.** `GET` or `HEAD`; anything else gets 405 with `Allow: GET, HEAD`.
+- **The handler.**
 
-13. **The inventory lists each package, and the lockfile is checked.**
-    - **One row per direct dependency.** `internal/versions/inventory.go` gains a row for each of the fifteen direct dependencies, with its `Place` in `web/package.json` (for example `Before: "\"react\": \""`) and its repository for advisories. The rows of the four bundled packages carry `Browser: true`. Node gains a row of the new `Node` kind.
-    - **What follows Vite+.** The two versions of `overrides` and that of `@vitest/coverage-v8` are not chosen: they are those `vite-plus` declares. Their rows hold to the row of `vite-plus`, and an offline check of `make ci-fast` compares them with the dependencies of `vite-plus` in the lockfile, so a bump of Vite+ without them fails and names them.
-    - **What the rows catch.** `web/package.json` joins the files of the scope, so the scan of unlisted versions fails on a dependency without a row. The reader of a place already refuses a range, because the version it reads must start right after the text before it (`internal/versions/read.go:15`).
-    - **The lockfile.** An offline check of `make ci-fast` reads `web/package-lock.json`: every package must resolve from `https://registry.npmjs.org/` with a `sha512` integrity. `make versions-check` looks up the advisories of every package of the lockfile that is not a development one, because the bundle carries the dependencies of its dependencies.
-    - **Dependabot** gains `npm` in `/web`: weekly, one group, seven days of cooldown.
+Every answer carries these headers:
 
-14. **No npm code runs where a release is signed.**
-    - **Install scripts are off.** Every install runs `npm ci --ignore-scripts`, and `web/.npmrc` holds `ignore-scripts=true`. Vite+ and Tailwind install their native binaries as optional dependencies, one per platform, which need no script.
-    - **A separate job builds the bundle.** `release.yml` gains a job `interface` with `contents: read`, no `id-token` and no cache of npm. It builds the bundle with `make build-web` and uploads it as an artifact with its SHA-256.
-    - **GoReleaser only checks it.** The job `goreleaser` downloads that artifact into `internal/ui/dist/app/`, checks the SHA-256, and fails without `app/index.html`. `.goreleaser.yaml` runs no hook. Its build refuses to start without `app/index.html`, and `make release-check` and `make release-snapshot` depend on `build-web`, so a local snapshot passes the same check.
-    - **SBOMs.** Each release gains an SBOM of the interface, made by Syft from `web/package-lock.json`, which names the packages the lockfile installs outside development: those the bundle carries, and `@types/react` and `csstype`, the type declarations that TanStack Query and Store name as optional peers, which npm marks `devOptional` and Syft cannot tell from the rest. Each SBOM is listed in the checksums. (Corrected in M02, when the first SBOM was read.)
+- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Cross-Origin-Resource-Policy: same-origin` and `Cross-Origin-Opener-Policy: same-origin`;
+- a `Content-Type` from a fixed table of the extensions the bundle uses, because the MIME tables of the system can override those of Go.
 
-15. **Only what serves the interface builds it.**
-    - `make build` runs `build-web` and then `build-go`.
-    - `scripts/test-upgrade.sh` and `scripts/test-portal.sh` call `build-go`, because they never open the interface. The job `Harness upgrades` therefore stays Go-only, and proves on every pull request that a binary without the interface runs every other command.
+No answer carries `Access-Control-Allow-Origin`, and the API answers with `Cache-Control: no-store`. The server listens on `127.0.0.1` alone. React sets a `style` property through the DOM, which the policy allows.
 
-16. **The shipped skill names only what is stable.**
-    - **What it names.** The skill `faber-preview` names `faber ui` and the six path segments of the views, never a query key, because a team's skill and its binary can be of different releases.
-    - **When it returns an address.** It returns an address only after the agent has seen the printed line with the process still running. Otherwise it gives the person the command. Its sentence "Do not start a server" becomes "Start no server other than `faber ui`."
-    - **The tests.** `ui` joins the required operations of `TestShippedSkillOperations` (`internal/cli/support_test.go:172`) and of `TestAdvertisedOperations` (`support_test.go:121`), and the browser suite opens every path the skill names.
+#### DEC-05
 
-17. **Readings of the requirements.** Planning found six points to read precisely. The owner approves them with this plan.
-    - **Section 10, the library of components.** The suggested default named one library of primitives for the dialog, the menu and the tabs. Decision 6 uses the platform's own dialog and popover, and links for the tabs, for the reasons it gives.
-    - **FR-13 and AC-24.** FR-13 says that Back and Forward undo and redo each choice, and AC-24 asks that Back return to the list after Next and Previous. Decision 8 makes Previous and Next replace the entry and every other choice add one.
-    - **FR-28 and AC-33 are new.** The challenge of this plan found that a reading that fails had no behavior. They were added to the requirements with this plan, for the owner's approval.
-    - **AC-01 in M01.** The command serves a bundle given by the test until M02 builds the real one. M02 checks AC-01 again with it.
-    - **AC-10 after every check.** The policy could be broken by any view, so the suite asserts after each check that no policy was breached and no request left the server. The milestone of the whole validates it again.
-    - **AC-32, the required check.** The job `Interface in a browser` replaces `Snapshot in a browser`, which the ruleset of `main` requires today. The pull request cannot merge until the ruleset names the new job. That change of the repository settings needs the owner's word, and happens after the new job has passed on the pull request.
+**The facts come from `internal/spec`, and `internal/ui` renders them.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Inspection and presentation have separate responsibilities.
+
+- **What `internal/spec` gains.**
+  - `ErrNoSpec`, which `notFound` (`internal/spec/spec.go:216`) wraps.
+  - `Evaluation.Decisions`: the ID, status, text and line of each decision the inspection accepts, with `json:"-"` so that `faber status --json` is unchanged.
+  - The end line of each finding.
+  - The line range of the purpose: the first paragraph at the top level of section 1 of the requirements, read from `markdown.Line`.
+  - `Summarize(Report) Summary`, a function over the whole report. It gives the marked and total items per milestone and for the spec, the reopenings per item and per milestone, and the latest completed evaluation.
+- **One summary, two answers.** Both answers of the API carry the same summary, and the interface draws it and never recomputes it. Joins and filters that one view alone draws stay in TypeScript with unit tests: the chain of a criterion, the counts of the filters of the evidence and the groups of findings.
+- **One renderer.** `internal/ui` renders the purpose and each finding's passage, from their line ranges, with the renderer of whole records. Links, images, automatic links and raw HTML stay literal text. Tables align through the `align` attribute (`TableCellAlignAttribute`), so no rendered HTML carries ` style=`. Headings get no automatic ID, which keeps record text from defining an element ID. Read leads to a line through `data-line`.
+- **Errors.** The API answers 404 for `ErrNoSpec` and `faber.ErrUsage`, and 500 for any other error, with its message and none of the bytes of a file.
+- **The time of a reading** is taken by the interface when the answer arrives, so two answers for unchanged files are the same bytes.
+
+#### DEC-06
+
+**The interface follows the stacks of Vite+ and TanStack, and each dependency is named.**
+
+- **Origin** Historical
+- **Decided by** Owner
+- **Date** 2026-12-15
+
+The owner chose both on 2026-12-15, after the challenge: Vite+ because it already carries Oxlint and Oxfmt, and the patterns of TanStack as his other Go products use them. Every version is exact, and `web/package-lock.json` is committed. Four packages are bundled, under `dependencies`:
+
+| Package | Why |
+|---|---|
+| `react`, `react-dom` | The components |
+| `@tanstack/react-router` | Routes from files, a validated query per view, the history of every choice, loaders and the restoring of scroll |
+| `@tanstack/react-query` | Reading the API: the time of the last reading, reading again on the control and when the window gets the attention back, and the last facts kept when a reading fails |
+
+Eleven are for building and testing, under `devDependencies`:
+
+| Package | Why |
+|---|---|
+| `vite-plus` | One toolchain: `vp dev`, `vp build` (Vite 8 with Rolldown), `vp check` (Oxfmt, Oxlint and the type check of tsrs) and `vp test` (Vitest) |
+| `@vitejs/plugin-react` | JSX, and fast refresh in `make web-dev` |
+| `@tanstack/router-plugin` | Writes `web/src/routeTree.gen.ts` from the files of `web/src/routes/` |
+| `tailwindcss`, `@tailwindcss/vite` | The styles |
+| `@vitest/coverage-v8`, `jsdom` | The coverage of the unit tests, and the DOM they run in |
+| `@testing-library/react`, `@testing-library/dom` | Components rendered in tests. The second is a required peer of the first |
+| `@types/react`, `@types/react-dom` | The types of React |
+
+**How Vite+ is set up.**
+
+- `web/package.json` has `overrides` that point `vite` to `@voidzero-dev/vite-plus-core` and `vitest` to the version Vite+ carries, as Vite+ asks of an install by hand, so every plugin resolves the one copy.
+- No other `vite`, `vitest`, `oxlint`, `oxfmt` or `typescript` is installed, because Vite+ brings its own, and the tests import from `vite-plus/test`.
+- `web/vite.config.ts`, with `defineConfig` from `vite-plus`, is the only configuration: the plugins, the server of development, the build, `lint` with `typeAware` and `typeCheck`, `fmt` and `test`. There is no `vitest.config.ts`.
+- The `Makefile` runs the local `vp` through `npm exec`, with the Node of decision 12. The action `setup-vp` and a global `vp` are not used, so CI and a clone take one path.
+
+**Routes from files.** `web/src/routes/` holds `__root.tsx`, `index.tsx`, the frame of a spec and one file per view. `routeTree.gen.ts` is committed, as TanStack does and as the other Go products of the organization do, and left out of the format and the lint. A build that would change it leaves the tree dirty, which M02.VAL01 checks.
+
+A package the source imports is under `dependencies`, and that section is the one the bundle carries.
+
+Four things were left out on purpose:
+
+- **An icon package.** The fifteen icons of the states, the lock and the controls are components in `web/src/icons.tsx`, copied from Lucide with its ISC notice. `lucide-react` published 46 releases in 90 days.
+- **A library of components**, which the requirements suggested. Sources is a native `<dialog>` opened with `showModal()`, which traps the focus, closes on Escape and returns the focus. Theme is three radio buttons in a native popover. The tabs are links, because each view is an address. A library of primitives would add packages, and its scroll lock injects a `<style>` element that the policy of decision 4 refuses.
+- **`@testing-library/user-event` and `@testing-library/jest-dom`.** The browser suite proves the keyboard, and the unit tests assert on the DOM.
+- **The devtools of the router and of the queries.** They are for development and would enter the bundle.
+
+#### DEC-07
+
+**Go is the one source of the contract.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Generate the types consumed by the client from the server.
+
+- The API has explicit structs in `internal/ui`: no embedded types, no `omitempty`, and slices that are never nil.
+- A test in `internal/ui/contract_test.go` writes `web/src/api.gen.ts` from those structs by reflection, and fails when the committed file differs. `go test ./internal/ui -run TestAPIContract -update` rewrites it, so the generator lives in a test and no product code carries it.
+- A token of a record is typed as `string`, and `states.ts` gives an unknown one the grey of decision 1's table.
+- Golden JSON files under `internal/ui/testdata/api/` hold the values of the answers for a fixture project, for the Go tests.
+
+#### DEC-08
+
+**Every choice is an address.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+A shared link must reproduce the selection.
+
+- **Choosing.** A selection or a filter is written to the query with `navigate`, which adds an entry to the history. Back and Forward then undo and redo it. The text filter of the list is the exception: it replaces the entry as it is typed, so Back leaves the list instead of undoing one letter at a time, and the brand of a spec still leads back with the filter as it was. (Read in M03.)
+- **Previous and Next** on the screen of an item on a phone replace the entry instead, so Back leads to the list, as AC-24 asks.
+- **Scroll and focus.** The router restores the scroll of the page and of each column that has a `data-scroll-restoration-id`. The interface keeps, per entry of the history, the ID of the element that had the focus, and gives the focus back after the view is drawn. When nothing was kept, the title of the view gets it. `document.title` names the view, the spec and Faber.
+- **What does not exist.** A spec that does not exist sends the first reading to `/` with a notice. An item, a criterion, an entry, an evaluation or a finding that does not exist opens its view with a notice that names it.
+- **A locked view** sends the reader to the Overview, where the notice of the locks stands, or to Read when the Overview is locked too.
+
+#### DEC-09
+
+**Reading again keeps everything else, and a failed reading changes nothing.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Keep the last successful reading visible through an outage.
+
+- **Reading.** Each answer of the API is a query of TanStack Query, and the loader of each route waits for it with `ensureQueryData`, so a view draws with its facts. The time shown is `dataUpdatedAt` of the answer drawn. The control in the bar calls `invalidateQueries`. The `focusManager` listens to `focus` and to `visibilitychange`, because Query listens to the second alone and a window behind a terminal stays visible. The selection and the filters are in the address, so a new reading changes the facts and nothing else.
+- **Failing (FR-28).** A query keeps its last data when a reading fails and gives the error, and `retry` is off, so the notice comes at once. A failed `fetch` says that the server does not answer and names `faber ui`. A 500 gives the message of the inspection. Neither leads elsewhere.
+
+#### DEC-10
+
+**Styles and the theme come from one place.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+The controls must share theme values.
+
+- `web/src/styles.css` imports Tailwind, declares the palette of section 1 as custom properties in `@theme`, each color once with `light-dark()`, and adds no other color. `color-scheme` picks the side: the system's, or the one `[data-theme]` sets. The components use the tokens through Tailwind classes. (Corrected in M02: the plan first said that the colors were overridden under `[data-theme=dark]`, which would leave the dark scheme of the system without its colors.)
+- `web/public/theme.js`, a classic script loaded in `<head>` and served with `no-cache`, sets the theme before the first drawing from `localStorage` (`faber.theme`: `system`, `light` or `dark`). System follows `prefers-color-scheme`.
+- The fonts are those of the system, and the icon of the page is `web/public/favicon.svg`.
+- Every transition is off under `prefers-reduced-motion: reduce`, and nothing moves on its own.
+
+#### DEC-11
+
+**The labels come from one place.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+`web/src/labels.ts` holds `en` and `pt-BR`, and the second is typed as `Record<keyof typeof en, string>`, so a label missing from either side fails `tsc`. The language comes from `/api/project`, where `lang.Template` decides it, as it does for the templates of the records. A token of a record is never translated.
+
+#### DEC-12
+
+**Node builds the bundle and nothing else.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Keep the Node toolchain outside the runtime.
+
+- **Where it is written.** `NODE_VERSION` is written in the `Makefile`, as the versions of the tools are. Copies sit in `mise.toml` and in the `env:` of `ci.yml` and `release.yml`, one in each file, and `TestCopiesOfAVersionAgree` keeps them equal.
+- **The check.** `check-node` refuses another version and names both, as `check-agent-browser` does.
+- **The latest stable Node** is the newest version without a prerelease tag in `https://nodejs.org/dist/index.json`, which may be a Current line and not an LTS one. A younger release flagged `security` there counts at once.
+- **Without Node**, a plain `go build` gives a binary that refuses `faber ui` and runs everything else.
+- The pinned Node must satisfy what Vite+ requires (`^22.18.0 || ^24.11.0 || >=26.0.0` in 1.10.0). `vp env` is not used.
+
+#### DEC-13
+
+**The inventory lists each package, and the lockfile is checked.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Include the web dependencies in version checks.
+
+- **One row per direct dependency.** `internal/versions/inventory.go` gains a row for each of the fifteen direct dependencies, with its `Place` in `web/package.json` (for example `Before: "\"react\": \""`) and its repository for advisories. The rows of the four bundled packages carry `Browser: true`. Node gains a row of the new `Node` kind.
+- **What follows Vite+.** The two versions of `overrides` and that of `@vitest/coverage-v8` are not chosen: they are those `vite-plus` declares. Their rows hold to the row of `vite-plus`, and an offline check of `make ci-fast` compares them with the dependencies of `vite-plus` in the lockfile, so a bump of Vite+ without them fails and names them.
+- **What the rows catch.** `web/package.json` joins the files of the scope, so the scan of unlisted versions fails on a dependency without a row. The reader of a place already refuses a range, because the version it reads must start right after the text before it (`internal/versions/read.go:15`).
+- **The lockfile.** An offline check of `make ci-fast` reads `web/package-lock.json`: every package must resolve from `https://registry.npmjs.org/` with a `sha512` integrity. `make versions-check` looks up the advisories of every package of the lockfile that is not a development one, because the bundle carries the dependencies of its dependencies.
+- **Dependabot** gains `npm` in `/web`: weekly, one group, seven days of cooldown.
+
+#### DEC-14
+
+**No npm code runs where a release is signed.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Separate deployment credentials from dependency installation.
+
+- **Install scripts are off.** Every install runs `npm ci --ignore-scripts`, and `web/.npmrc` holds `ignore-scripts=true`. Vite+ and Tailwind install their native binaries as optional dependencies, one per platform, which need no script.
+- **A separate job builds the bundle.** `release.yml` gains a job `interface` with `contents: read`, no `id-token` and no cache of npm. It builds the bundle with `make build-web` and uploads it as an artifact with its SHA-256.
+- **GoReleaser only checks it.** The job `goreleaser` downloads that artifact into `internal/ui/dist/app/`, checks the SHA-256, and fails without `app/index.html`. `.goreleaser.yaml` runs no hook. Its build refuses to start without `app/index.html`, and `make release-check` and `make release-snapshot` depend on `build-web`, so a local snapshot passes the same check.
+- **SBOMs.** Each release gains an SBOM of the interface, made by Syft from `web/package-lock.json`, which names the packages the lockfile installs outside development: those the bundle carries, and `@types/react` and `csstype`, the type declarations that TanStack Query and Store name as optional peers, which npm marks `devOptional` and Syft cannot tell from the rest. Each SBOM is listed in the checksums. (Corrected in M02, when the first SBOM was read.)
+
+#### DEC-15
+
+**Only what serves the interface builds it.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Go-only checks should remain independent of the web build.
+
+- `make build` runs `build-web` and then `build-go`.
+- `scripts/test-upgrade.sh` and `scripts/test-portal.sh` call `build-go`, because they never open the interface. The job `Harness upgrades` therefore stays Go-only, and proves on every pull request that a binary without the interface runs every other command.
+
+#### DEC-16
+
+**The shipped skill names only what is stable.**
+
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Keep the workflow independent of interface details.
+
+- **What it names.** The skill `faber-preview` names `faber ui` and the six path segments of the views, never a query key, because a team's skill and its binary can be of different releases.
+- **When it returns an address.** It returns an address only after the agent has seen the printed line with the process still running. Otherwise it gives the person the command. Its sentence "Do not start a server" becomes "Start no server other than `faber ui`."
+- **The tests.** `ui` joins the required operations of `TestShippedSkillOperations` (`internal/cli/support_test.go:172`) and of `TestAdvertisedOperations` (`support_test.go:121`), and the browser suite opens every path the skill names.
+
+#### DEC-17
+
+**Readings of the requirements.**
+
+- Affects FR-28, AC-33
+- **Origin** Historical
+- **Decided by** Unrecorded
+- **Date** Unrecorded
+
+Planning found six points to read precisely. The owner approves them with this plan.
+
+- **Section 10, the library of components.** The suggested default named one library of primitives for the dialog, the menu and the tabs. Decision 6 uses the platform's own dialog and popover, and links for the tabs, for the reasons it gives.
+- **FR-13 and AC-24.** FR-13 says that Back and Forward undo and redo each choice, and AC-24 asks that Back return to the list after Next and Previous. Decision 8 makes Previous and Next replace the entry and every other choice add one.
+- **FR-28 and AC-33 are new.** The challenge of this plan found that a reading that fails had no behavior. They were added to the requirements with this plan, for the owner's approval.
+- **AC-01 in M01.** The command serves a bundle given by the test until M02 builds the real one. M02 checks AC-01 again with it.
+- **AC-10 after every check.** The policy could be broken by any view, so the suite asserts after each check that no policy was breached and no request left the server. The milestone of the whole validates it again.
+- **AC-32, the required check.** The job `Interface in a browser` replaces `Snapshot in a browser`, which the ruleset of `main` requires today. The pull request cannot merge until the ruleset names the new job. That change of the repository settings needs the owner's word, and happens after the new job has passed on the pull request.
 
 ### Adversarial Consensus Summary
 - **Isolation Tier:** `Tier 1 (parallel isolated)`. Three read-only reviewers (architecture and maintainability; runtime, security and failure modes; scope, minimalism and daily value) read the requirements, the first draft of this plan and the code of `main` at `164d559` without seeing each other. One cross-examination round followed, on twelve resolutions: 24 accepted, 12 modified, none rejected.
