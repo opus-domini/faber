@@ -27,7 +27,7 @@ func TestResearchBeforeRequirements(t *testing.T) {
 		t.Fatal(got)
 	}
 	requirements := cliResult(t, 0, "requirements", "show", id)
-	if !strings.HasPrefix(requirements, "<!-- faber:requirements v4 -->\n# Requisitos — compare expiry clocks\n") ||
+	if !strings.HasPrefix(requirements, "<!-- faber:requirements v5 -->\n# Requisitos — compare expiry clocks\n") ||
 		!strings.Contains(requirements, "> Track: architectural") || strings.Count(requirements, "\n## ") != 10 {
 		t.Fatal(requirements)
 	}
@@ -507,6 +507,41 @@ func TestChoiceDiagnostics(t *testing.T) {
 						t.Fatal(data)
 					}
 				}
+			}
+		})
+	}
+}
+
+func TestScopeStatus(t *testing.T) {
+	for _, form := range []struct{ next, afterRisk string }{{"2", ""}, {"4", "10"}} {
+		t.Run(form.next, func(t *testing.T) {
+			prepareWorkflow(t, form.next == "2")
+			source := cliResult(t, 0, "requirements", "show", workflowID)
+			add := func(section, rows string) {
+				if section == "" {
+					source += "\n" + rows + "\n"
+					return
+				}
+				marker := "\n## " + section + "."
+				source = strings.Replace(source, marker, "\n"+rows+"\n"+marker, 1)
+			}
+			add(form.next, "- G-01: Allow retries.")
+			add(form.afterRisk, "- RISK-01: A retry can time out.\n  - Check (AC-02): Retry after expiry.")
+			source = strings.Replace(source, "- FR-01:", "- FR-01 (G-01):", 1)
+			file := workflowDir + "requirements.md"
+			putFile(t, file, source)
+			cliResult(t, 0, "requirements", "check", workflowID)
+			got := cliResult(t, 0, "status", workflowID, "--json")
+			if cliResult(t, 0, "requirements", "show", workflowID) != source ||
+				!strings.Contains(got, `"scope_links"`) || !strings.Contains(got, `"Supported by"`) ||
+				!strings.Contains(got, `"Retry after expiry."`) || strings.Count(got, "M01.TASK01") != 1 {
+				t.Fatal(got)
+			}
+			putFile(t, file, strings.Replace(source, "G-01: Allow retries.", "RISK-02: Misplaced.", 1))
+			cliResult(t, 1, "requirements", "check", workflowID)
+			invalid := cliResult(t, 0, "status", workflowID, "--json")
+			if strings.Contains(invalid, `"scope_links"`) || !strings.Contains(invalid, `"location"`) {
+				t.Fatal(invalid)
 			}
 		})
 	}

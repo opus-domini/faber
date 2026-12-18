@@ -21,15 +21,17 @@ type Document struct {
 	unscoredItems, unscoredFinal []Item
 	missingProof                 []string
 	markdown.Report
-	Choices            []Choice       `json:"choices,omitempty"`
-	Criteria           []string       `json:"criteria,omitempty"`
-	Items              []Item         `json:"items,omitempty"`
-	Final              []Item         `json:"final_checks,omitempty"`
-	Evaluations        []Evaluation   `json:"evaluations,omitempty"`
-	Declarations       []Criterion    `json:"declarations,omitempty"`
-	RequirementLines   map[string]int `json:"-"` // FR and NFR declarations by ID.
-	Milestones         []Passage      `json:"-"`
-	Evidence           []Event        `json:"events,omitempty"`
+	Scope              []ScopeItem             `json:"scope,omitempty"`
+	ScopeLinks         map[string][]ChoiceLink `json:"scope_links,omitempty"`
+	Choices            []Choice                `json:"choices,omitempty"`
+	Criteria           []string                `json:"criteria,omitempty"`
+	Items              []Item                  `json:"items,omitempty"`
+	Final              []Item                  `json:"final_checks,omitempty"`
+	Evaluations        []Evaluation            `json:"evaluations,omitempty"`
+	Declarations       []Criterion             `json:"declarations,omitempty"`
+	RequirementLines   map[string]int          `json:"-"` // FR and NFR declarations by ID.
+	Milestones         []Passage               `json:"-"`
+	Evidence           []Event                 `json:"events,omitempty"`
 	marks              map[string]mark
 	insert             map[string]insertion
 	Findings           []Finding           `json:"findings,omitempty"`
@@ -115,6 +117,9 @@ func (r Report) analyze(kind string, d *Document) {
 		d.inspectRequirements(lines)
 		d.checkSources(lines, r.Records[Research])
 		d.resolveChoices(scope)
+		if !d.Valid() {
+			d.Scope, d.ScopeLinks = nil, nil
+		}
 	case Research:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
 		d.declarations(lines, map[string]int{"REF": 2})

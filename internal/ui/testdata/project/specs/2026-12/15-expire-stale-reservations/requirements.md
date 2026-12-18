@@ -1,4 +1,4 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — expire stale reservations
 
 > Record · en · `specs/2026-12/15-expire-stale-reservations/requirements.md`

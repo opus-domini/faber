@@ -7,7 +7,7 @@ requirements() {
 	local id="$1" title="$2" n="$3" dir="$project/specs/$1"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v4 -->\n# Requirements — %s\n\n' "$title"
+		printf '<!-- faber:requirements v5 -->\n# Requirements — %s\n\n' "$title"
 		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: Approved for this example.\n\n' "$id"
 		printf '## 1. Problem and Scope (Including Out of Scope)\n\n%s, read in a browser.\n\n' "$title"
 		printf '## 2. Requirements (FR / NFR)\n\n- FR-01: Show %s.\n\n- NFR-01: Answer in one second.\n\n' "$title"
@@ -19,7 +19,7 @@ requirements() {
 
 # plan_head <id> <title>: the sections of a plan before its milestones.
 plan_head() {
-	printf '<!-- faber:plan v4 -->\n# Implementation plan — %s\n\n' "$2"
+	printf '<!-- faber:plan v5 -->\n# Implementation plan — %s\n\n' "$2"
 	printf '> Record · en · `specs/%s/plan.md`\n> Requirements: `specs/%s/requirements.md`\n\n' "$1" "$1"
 	printf '## 1. Executive Summary and Target State\n\nDone.\n\n## 2. Architectural Decisions and Boundaries\n\nNone.\n\n'
 	printf '## 3. Impact on docs and ADRs\n\nNone.\n\n## 4. Execution Strategy and Ordering\n\nIn order.\n\n## 5. Implementation Milestones\n\n'
@@ -476,7 +476,7 @@ long_evening() {
 	dir="$project/specs/$id"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v4 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
+		printf '<!-- faber:requirements v5 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
 		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: Approved for this example.\n\n' "$id"
 		cat <<'MD'
 ## 1. Problem and Scope (Including Out of Scope)
@@ -908,6 +908,44 @@ Checked each criterion and prior finding.
 Recheck any open findings.
 MD
 	index_review "$id"
+}
+
+# A compact record with multiple targets, untrusted text and an unanswered risk.
+scope_record() {
+	local dir="$project/specs/$1"
+	mkdir -p "$dir"
+	cat >"$dir/requirements.md" <<'MD'
+<!-- faber:requirements v5 -->
+# Requirements — Reserve a seat
+
+> Track: standard (compact)
+> Decision: PENDING
+
+## 1. Scope
+
+- G-01: Keep seats available.
+- NG-01: Changing the cleanup schedule.
+
+## 2. Requirements
+
+- FR-01 (G-01): Check the deadline.
+- NFR-01 (G-01): Never extend a reservation.
+
+## 3. Criteria
+
+- AC-01 (FR-01, NFR-01): Refuse a late reservation
+  - Constraint: Reject at the deadline.
+- AC-02 (FR-01): Check both clients
+  - Constraint: Both clients must refuse.
+
+## 4. Risks
+
+- RISK-01: A late request can double book a seat.
+  - Mitigation (FR-01, NFR-01): Check `sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`. ![external](https://example.invalid/no.png)
+  - Mitigation: Explain the delay. <img src="/not-a-request">
+  - Check (AC-01, AC-02): Compare both callers.
+- RISK-02: Customers might still see the old row.
+MD
 }
 
 # A spec with requirements alone.

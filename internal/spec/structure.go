@@ -13,7 +13,7 @@ import (
 var (
 	validPhase       = regexp.MustCompile(`^[\pL\d]+(?:[ -][\pL\d]+)*$`)
 	trackStart       = regexp.MustCompile(`^\s*>\s*Track\s*:`)
-	declaration      = regexp.MustCompile(`^- ((FR|NFR|AC|REF)-[0-9]{2,})(?: \(((?:N?FR-[0-9]{2,})(?:, *N?FR-[0-9]{2,})*)\))?: *(.*)$`)
+	declaration      = regexp.MustCompile(`^- ((FR|NFR|AC|REF)-[0-9]{2,})(?: \((` + localTargets + `)\))?: *(.*)$`)
 	declarationStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+(FR|NFR|AC|REF)-`)
 	milestone        = regexp.MustCompile(`^### (M[0-9]{2,}): *(.*)$`)
 	finalCheck       = regexp.MustCompile(`^(FINAL[0-9]{2,}): *(.*)$`)
@@ -68,7 +68,9 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 		sections = map[string]int{"FR": 2, "NFR": 2, "AC": 3}
 	}
 	d.RequirementLines = make(map[string]int)
+	d.readScope(lines, compact)
 	d.declarations(lines, sections)
+	d.checkResponses()
 	d.readChoices(lines, len(form(Requirements, compact, false).sections), false)
 }
 
@@ -101,7 +103,7 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 		}
 		seen[id], seen[kind] = true, true
 		if kind == "AC" {
-			d.addCriterion(lines[i:i+l.ItemLines], id, parts[3], parts[4], seen)
+			d.addCriterion(lines[i:i+l.ItemLines], id, parts[3], parts[4])
 			i += l.ItemLines - 1
 			continue
 		}
@@ -297,7 +299,7 @@ func (d *Document) checkMilestones(lines []markdown.Line) {
 	}
 }
 
-func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string, seen map[string]bool) {
+func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string) {
 	l := lines[0]
 	if emptyCriterionValue(text) {
 		d.Incomplete(l.Number, id)
@@ -307,7 +309,7 @@ func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string, se
 	}
 	for ref := range strings.SplitSeq(refs, ",") {
 		ref = strings.TrimSpace(ref)
-		if !seen[ref] || slices.Contains(d.Coverage[id], ref) {
+		if d.RequirementLines[ref] == 0 || slices.Contains(d.Coverage[id], ref) {
 			d.Problem(l.Number, "coverage", "Link "+id+" to distinct declared FR or NFR IDs")
 			continue
 		}
@@ -346,7 +348,15 @@ func (d *Document) addRequirement(l markdown.Line, kind, id, refs string) {
 	} else {
 		d.RequirementLines[id] = l.Number
 	}
-	if refs != "" {
-		d.Problem(l.Number, "coverage", "Only AC declarations map to requirements")
+	if refs == "" {
+		return
+	}
+	for _, goal := range d.distinctTargets(l.Number, refs) {
+		if kind == "REF" || !d.hasScope(goal, "G") {
+			d.Problem(l.Number, "coverage", "Link "+id+" only to declared goals")
+			continue
+		}
+		d.scopeLink(id, "Supports", goal, l.Number)
+		d.scopeLink(goal, "Supported by", id, l.Number)
 	}
 }

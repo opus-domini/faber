@@ -1,0 +1,157 @@
+package spec
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/opus-domini/faber/internal/markdown"
+)
+
+// ScopeItem names an optional objective, boundary or risk. Responses belong
+// to one risk and have no independent identity or completion state.
+type ScopeItem struct {
+	ID        string     `json:"id"`
+	Kind      string     `json:"kind"`
+	Line      int        `json:"line"`
+	Text      string     `json:"text"`
+	Responses []Response `json:"responses"`
+}
+
+// Response preserves the order and targets of one mitigation or check.
+type Response struct {
+	Kind    string   `json:"kind"`
+	Line    int      `json:"line"`
+	Text    string   `json:"text"`
+	Targets []string `json:"targets"`
+}
+
+// A rule citing a boundary should report the wrong family at the rule.
+const localID = `(?:N?FR|AC|G|NG|RISK)-[0-9]{2,}`
+const localTargets = localID + `(?:, *` + localID + `)*`
+
+var (
+	scopeStart       = regexp.MustCompile(`(?i)^\s*(?:[-*+]|\d+[.)])\s+(?:G|NG|RISK)(?:-(?:[^a-z]|[a-z]+:|$)|\s*[0-9])`)
+	scopeDeclaration = regexp.MustCompile(`^- ((G|NG|RISK)-[0-9]{2,}): *(.*)$`)
+	responseStart    = regexp.MustCompile(`(?i)^\s*(?:[-*+]|\d+[.)])\s+(?:Mitigation|Check)\s*[:(]`)
+	riskResponse     = regexp.MustCompile(`^  - (Mitigation|Check)(?: \((` + localTargets + `)\))?: *(.*)$`)
+)
+
+// Scope families are optional, unlike the families checked by declarations.
+// Build the scope before reading rules and resolve responses after criteria.
+func (d *Document) readScope(lines []markdown.Line, compact bool) {
+	sections := map[string]int{"G": 3, "NG": 4, "RISK": 9}
+	if compact {
+		sections = map[string]int{"G": 1, "NG": 1, "RISK": 4}
+	}
+	section := 0
+	choice := false
+	seen := map[string]bool{}
+	for i := 0; i < len(lines); i++ {
+		l := lines[i]
+		if l.Level == 2 {
+			section++
+		}
+		if l.Level != 0 {
+			choice = choiceHeading.MatchString(l.Raw)
+		}
+		if (l.List || l.Nested) && responseStart.MatchString(l.Raw) {
+			d.Problem(l.Number, "response", "Indent the response under its risk")
+			continue
+		}
+		if l.ItemLines == 0 || !scopeStart.MatchString(l.Raw) {
+			continue
+		}
+		m := scopeDeclaration.FindStringSubmatch(l.Raw)
+		if m == nil {
+			d.Problem(l.Number, "scope", "Use - G-01:, - NG-01: or - RISK-01: followed by text")
+			continue
+		}
+		id, kind := m[1], m[2]
+		if seen[id] {
+			d.Problem(l.Number, "duplicate", "Duplicate "+id)
+		}
+		seen[id] = true
+		if choice || sections[kind] != section {
+			d.Problem(l.Number, "location", "Move "+id+" to its numbered section outside a choice")
+		}
+		if emptyCriterionValue(m[3]) {
+			d.Incomplete(l.Number, id)
+		}
+		d.addScope(lines[i:i+l.ItemLines], id, kind, m[3])
+		i += l.ItemLines - 1
+	}
+}
+
+func (d *Document) addScope(lines []markdown.Line, id, kind, title string) {
+	item := ScopeItem{ID: id, Kind: kind, Line: lines[0].Number, Text: paragraphValue(title, lines[1:]), Responses: []Response{}}
+	for i, l := range lines[1:] {
+		if l.Continued {
+			continue
+		}
+		match := riskResponse.FindStringSubmatch(l.Raw)
+		if kind != "RISK" || !l.Nested || match == nil {
+			d.Problem(l.Number, "response", "Expected a two-space Mitigation or Check item under a risk")
+			continue
+		}
+		response := Response{Kind: match[1], Line: l.Number, Text: paragraphValue(match[3], lines[i+2:]), Targets: []string{}}
+		if emptyCriterionValue(match[3]) {
+			d.Incomplete(l.Number, match[1]+" text")
+		}
+		if match[2] != "" {
+			response.Targets = d.distinctTargets(l.Number, match[2])
+		} else if response.Kind == "Check" {
+			d.Problem(l.Number, "response", "A check must name an acceptance criterion")
+		}
+		item.Responses = append(item.Responses, response)
+	}
+	d.Scope = append(d.Scope, item)
+}
+
+func (d *Document) distinctTargets(line int, refs string) []string {
+	targets := strings.Split(refs, ",")
+	seen := map[string]bool{}
+	for i, ref := range targets {
+		id := strings.TrimSpace(ref)
+		if seen[id] {
+			d.Problem(line, "duplicate", "Duplicate target "+id)
+		}
+		seen[id] = true
+		targets[i] = id
+	}
+	return targets
+}
+
+func (d *Document) checkResponses() {
+	for _, item := range d.Scope {
+		for _, response := range item.Responses {
+			for _, id := range response.Targets {
+				switch {
+				case response.Kind == "Check":
+					if !slices.Contains(d.Criteria, id) {
+						d.Problem(response.Line, "response", "Expected a declared AC in Check, got "+id)
+						continue
+					}
+					d.scopeLink(id, "Checks", item.ID, response.Line)
+				case d.RequirementLines[id] != 0:
+					d.scopeLink(id, "Mitigates", item.ID, response.Line)
+				default:
+					d.Problem(response.Line, "response", "Expected a declared FR or NFR in Mitigation, got "+id)
+				}
+			}
+		}
+	}
+}
+
+func (d *Document) hasScope(id, kind string) bool {
+	return slices.ContainsFunc(d.Scope, func(s ScopeItem) bool { return s.ID == id && (kind == "" || s.Kind == kind) })
+}
+
+// The line is where the relation was written. Keep repeated response
+// occurrences distinct even when they refer to the same rule.
+func (d *Document) scopeLink(from, relation, to string, line int) {
+	if d.ScopeLinks == nil {
+		d.ScopeLinks = map[string][]ChoiceLink{}
+	}
+	d.ScopeLinks[from] = append(d.ScopeLinks[from], ChoiceLink{Relation: relation, ID: to, Line: line})
+}
