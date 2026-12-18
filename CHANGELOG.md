@@ -2,12 +2,15 @@
 
 ## [0.5.0](https://github.com/opus-domini/faber/compare/v0.4.4...v0.5.0) (2026-12-18)
 
+Follow a spec from its acceptance criteria through each milestone, execution event and review in `faber ui`. Filter the project table, read diagrams and explore scenario examples in the browser.
 
 ### ⚠ BREAKING CHANGES
 
-* **spec:** requirements v3 replaces single-line criteria with titled scenarios, outlines, constraints and notes. Each criterion keeps one ID for traceability and review.
-* **skills:** replace faber-implement with faber-execution in the shipped workflow.
-* **records:** replace plan record with execution record and require the new Markdown formats.
+* **Records** — Keep milestones and validation steps in `plan.md`. Move progress and evidence to `execution.md`. Each evaluation in `review.md` has its own ID and a shared Markdown index.
+* **Criteria** — In `requirements.md`, replace single-line criteria with titled scenarios, scenario outlines or constraints. Each criterion keeps one ID for traceability and review.
+* **Skills** — Use `faber-execution` in place of `faber-implement`.
+
+Run `faber update` to refresh managed files. [Convert earlier records](https://opus-domini.github.io/faber/#/guides/upgrades?id=when-a-release-renames-a-record) separately, then verify each spec with `faber status <id>`.
 
 ### Features
 
