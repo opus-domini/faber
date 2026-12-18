@@ -80,6 +80,7 @@ export interface Document {
   invalid_utf8: boolean;
   html: string;
   requirement_lines: { [key: string]: number };
+  choices: Choice[];
   criteria: Criterion[];
   milestones: Passage[];
   items: Item[];
@@ -93,6 +94,19 @@ export interface Diagnostic {
   line: number;
   code: string;
   message: string;
+}
+
+export interface Choice {
+  id: string;
+  title: string;
+  line: number;
+  body: number;
+  end: number;
+  effective: string;
+  condition: string;
+  state: string;
+  fields: { [key: string]: string };
+  links: ChoiceLink[];
 }
 
 export interface Criterion {
@@ -155,6 +169,12 @@ export interface Finding {
   line: number;
   end: number;
   passage: Fragment;
+}
+
+export interface ChoiceLink {
+  relation: string;
+  id: string;
+  line: number;
 }
 
 export interface Clause {

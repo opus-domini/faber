@@ -21,6 +21,7 @@ type Document struct {
 	unscoredItems, unscoredFinal []Item
 	missingProof                 []string
 	markdown.Report
+	Choices            []Choice       `json:"choices,omitempty"`
 	Criteria           []string       `json:"criteria,omitempty"`
 	Items              []Item         `json:"items,omitempty"`
 	Final              []Item         `json:"final_checks,omitempty"`
@@ -113,6 +114,7 @@ func (r Report) analyze(kind string, d *Document) {
 	case Requirements:
 		d.inspectRequirements(lines)
 		d.checkSources(lines, r.Records[Research])
+		d.resolveChoices(scope)
 	case Research:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
 		d.declarations(lines, map[string]int{"REF": 2})
@@ -126,6 +128,8 @@ func (r Report) analyze(kind string, d *Document) {
 	case Plan:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
 		d.inspectPlan(lines, scope)
+		d.readChoices(lines, 2, true)
 		d.checkSources(lines, r.Records[Research])
+		d.resolveChoices(scope)
 	}
 }

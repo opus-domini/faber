@@ -60,6 +60,7 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 	}
 	d.RequirementLines = make(map[string]int)
 	d.declarations(lines, sections)
+	d.readChoices(lines, len(form(Requirements, compact, false).sections), false)
 }
 
 func (d *Document) declarations(lines []markdown.Line, sections map[string]int) {

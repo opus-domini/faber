@@ -135,11 +135,15 @@ func printDetails(w io.Writer, d *spec.Document) {
 		widest = max(widest, item.Line)
 	}
 
+	for _, c := range d.Choices {
+		widest = max(widest, c.Line)
+	}
 	issues := make([][]string, len(d.Issues))
 	for i, issue := range d.Issues {
 		issues[i] = []string{lineRef(issue.Line, widest), issue.Code, issue.Message}
 	}
 	printRows(w, detailIndent, issues)
+	printChoices(w, d, widest)
 
 	evaluations := make([][]string, len(d.Evaluations))
 	for i, e := range d.Evaluations {
@@ -209,4 +213,24 @@ func finishCheck(cmd *cobra.Command, file artifact, record interface{ Valid() bo
 		return faber.ErrCheckFailed
 	}
 	return nil
+}
+
+func printChoices(w io.Writer, d *spec.Document, widest int) {
+	var choices [][]string
+	for _, c := range d.Choices {
+		detail := c.Title
+		switch c.State {
+		case "deferred":
+			detail += " — revisit when " + c.Condition
+		case "pending", "unknown":
+			detail += " — reconsider affected approvals"
+		case "historical":
+			detail += " — outcome unrecorded"
+		case "open", "delegated":
+		default:
+			continue
+		}
+		choices = append(choices, []string{lineRef(c.Line, widest), c.ID, c.State, detail})
+	}
+	printRows(w, detailIndent, choices)
 }

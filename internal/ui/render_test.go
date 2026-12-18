@@ -25,7 +25,7 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 		decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
 		return answer.Records.Requirements
 	}
-	source := `<!-- faber:requirements v3 -->
+	source := `<!-- faber:requirements v4 -->
 # Requirements — Checkout
 
 > Track: standard (compact)
@@ -64,7 +64,7 @@ The reader may have no network.
 	for _, broken := range []string{
 		strings.Replace(source, "NFR-01: Read it offline.", "NFR-01: ...", 1),
 		strings.Replace(source, "AC-01 (FR-01)", "AC-01 (FR-99)", 1),
-		strings.Replace(source, "requirements v3", "requirements v1", 1),
+		strings.Replace(source, "requirements v4", "requirements v1", 1),
 	} {
 		got := read(broken)
 		if got.Source != broken || len(got.RequirementLines) != 0 || strings.Contains(got.HTML, "data-requirement=") ||

@@ -1,4 +1,4 @@
-<!-- faber:requirements v3 -->
+<!-- faber:requirements v4 -->
 # Requirements — expire stale reservations
 
 > Record · en · `specs/2026-12/15-expire-stale-reservations/requirements.md`
@@ -35,3 +35,25 @@ fifteen minutes, and keep the seat of a confirmed one.
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
 The sweep runs every minute. A slow database delays it.
+
+#### Q-01
+
+**How often should we check the clock?**
+
+- **For** Owner
+- Affects FR-01
+
+**Impact** Long delays hold seats.
+
+**Suggested** Check every minute.
+
+#### DEC-01
+
+**Sweep every minute**
+
+- Answers [Q-01](#q-01)
+- Affects FR-01, AC-01
+- **Decided by** Owner
+- **Date** 2026-12-15
+
+A daily sweep would hold seats too long.
