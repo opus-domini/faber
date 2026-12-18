@@ -54,8 +54,8 @@ The reader may have no network.
 `
 	source = strings.ReplaceAll(source, "\n", "\r\n")
 	record := read(source)
-	if record.Source != source || len(record.RequirementLines) != 2 || record.RequirementLines["FR-01"] != 15 ||
-		record.RequirementLines["NFR-01"] != 17 || strings.Count(record.HTML, "data-requirement=") != 2 ||
+	if record.Source != source || len(record.Rules) != 2 || record.Rules["FR-01"].Line != 15 ||
+		record.Rules["NFR-01"].Line != 17 || strings.Count(record.HTML, "data-requirement=") != 2 ||
 		!strings.Contains(record.HTML, `data-line="15" data-requirement="FR-01">FR-01: Read the <strong>plan</strong>`) ||
 		!strings.Contains(record.HTML, `data-line="17" data-requirement="NFR-01"`) ||
 		!strings.Contains(record.HTML, `data-line="21" data-criterion="AC-01"`) {
@@ -71,6 +71,18 @@ The reader may have no network.
 		!strings.Contains(scoped.HTML, `Keep the <strong>plan</strong>`) {
 		t.Fatalf("scope and Markdown disagree: %+v", scoped)
 	}
+	wrapped := read(strings.Replace(withScope, "Read the **plan**.", "Read the **plan**\r\n  except on Sundays.", 1))
+	if wrapped.Rules["FR-01"].Text != "Read the **plan** except on Sundays." || wrapped.Rules["NFR-01"].Text != "Read it offline." {
+		t.Fatalf("rule preview crossed a paragraph boundary: %+v", wrapped.Rules)
+	}
+	table := read(strings.NewReplacer(
+		"Resume work.", "Resume | work\r\n  --- | ---\r\n  Next | Task",
+		"Keep the **plan**.", "Keep | a seat\r\n    --- | ---\r\n    Noon | Free",
+	).Replace(withScope))
+	if len(table.Scope) != 2 || !strings.Contains(table.HTML, `data-requirement="G-01"`) ||
+		strings.Count(table.HTML, "<table") != 2 || len(table.ScopeLinks["FR-01"]) != 2 {
+		t.Fatalf("tables lost their declaration or links: %+v %s", table.Diagnostics, table.HTML)
+	}
 	badCheck := read(strings.Replace(withScope, "Check (AC-01)", "Check (AC-99)", 1))
 	if len(badCheck.Scope) != 0 || len(badCheck.ScopeLinks) != 0 || strings.Contains(badCheck.HTML, "data-requirement=") ||
 		len(badCheck.Diagnostics) == 0 || badCheck.Diagnostics[0].Line != scoped.Scope[1].Responses[1].Line {
@@ -82,7 +94,7 @@ The reader may have no network.
 		strings.Replace(source, "requirements v5", "requirements v1", 1),
 	} {
 		got := read(broken)
-		if got.Source != broken || len(got.RequirementLines) != 0 || strings.Contains(got.HTML, "data-requirement=") ||
+		if got.Source != broken || len(got.Rules) != 0 || strings.Contains(got.HTML, "data-requirement=") ||
 			strings.Contains(got.HTML, "data-criterion=") || !strings.Contains(got.HTML, "FR-01: Read") {
 			t.Fatalf("expected plain record with no declaration markers: %+v", got)
 		}

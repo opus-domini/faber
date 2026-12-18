@@ -548,6 +548,75 @@ read_scope() {
 	until_true 'document.activeElement.matches("[data-source-of] [data-chosen]") && document.activeElement.textContent.includes("RISK-01:")' 'The risk opens at its original line'
 }
 
+read_scope_tables() {
+	local address width theme id=2026-12/14-seat-limits
+	new_project scope-tables en
+	scope_tables "$id"
+	expect_state "$id" requirements.md recognized
+	serve address
+	open_page "$address/specs/$id/read/requirements"
+	until_true 'document.querySelectorAll("[data-response] a").length === 4' 'Both tables retain both targets'
+	check '[...document.querySelectorAll(".record thead th:first-child")].map(th => th.innerText).join(";") ===
+		"Keep seats available;Check the deadline;A late request;Check the deadline;Compare both callers"' 'A table shows its text without a second label'
+	browser click '#read-G-01-to-FR-01' >/dev/null
+	until_true 'document.activeElement.dataset.requirement === "FR-01"' 'Goal to rule follows table declarations'
+	browser click '#read-FR-01-to-RISK-01' >/dev/null
+	until_true 'document.activeElement.dataset.requirement === "RISK-01"' 'The reverse link targets the risk table'
+	browser click '[data-response=Check] a[id$="-AC-02"]' >/dev/null
+	until_true 'document.querySelector("dialog[open]")?.innerText.includes("Check both clients")' 'A table check opens the second criterion'
+	browser press Escape >/dev/null
+	for width in 1280 360; do
+		browser set viewport "$width" 900 >/dev/null
+		for theme in dark light; do
+			browser set media "$theme" >/dev/null
+			browser focus '#read-source-RISK-01' >/dev/null
+			browser press Tab >/dev/null
+			browser press Tab >/dev/null
+			until_true '(() => {
+				const link = document.activeElement, hint = document.querySelector("[role=tooltip]:popover-open");
+				if (!link.matches("[data-response] a[id$=NFR-01]") || !hint) return false;
+				const r = link.getBoundingClientRect(), p = hint.getBoundingClientRect();
+				return hint.textContent.includes("Never extend a reservation except on weekends.") &&
+					!hint.textContent.includes("separate paragraph") && !hint.scrollTop &&
+					p.top >= 0 && p.bottom <= innerHeight && p.height >= 44 &&
+					hint.contains(document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2)) &&
+					(p.right <= r.left || p.bottom <= r.top || p.top >= r.bottom) &&
+					link.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) &&
+					document.documentElement.scrollWidth <= innerWidth;
+			})()' "Full rule, clear of the focused link at $width under $theme"
+			if [[ $width == 360 ]]; then
+				browser press PageDown >/dev/null
+				until_true 'document.querySelector("[role=tooltip]:popover-open")?.scrollTop > 0' 'Read the rest of a long hint from the keyboard'
+				browser press PageUp >/dev/null
+				until_true 'document.querySelector("[role=tooltip]:popover-open")?.scrollTop === 0' 'Read the relation again'
+			fi
+			browser press Escape >/dev/null
+			until_true '!document.querySelector("[role=tooltip]:popover-open") && document.activeElement.matches("[data-response] a[id$=NFR-01]")' 'Dismiss the hint without losing focus'
+		done
+	done
+	browser press Enter >/dev/null
+	until_true 'document.activeElement.dataset.requirement === "NFR-01"' 'Follow the second mitigation target'
+	# On a phone these links wrap into a group taller than the viewport.
+	browser set viewport 360 800 >/dev/null
+	check '(() => {
+		const long = document.querySelector("[data-requirement^=FR-000]");
+		const target = long.querySelector(".declaration-links a").getBoundingClientRect();
+		return target.width > 0 && target.height <= 48 && target.right <= innerWidth;
+	})()' 'A long declaration ID leaves room to read the linked goal'
+	browser eval 'document.querySelector("#read-G-01-to-FR-27").scrollIntoView({block: "center"})' >/dev/null
+	browser focus '#read-G-01-to-FR-27' >/dev/null
+	browser press Tab >/dev/null
+	until_true '(() => {
+		const link = document.activeElement, hint = document.querySelector("[role=tooltip]:popover-open");
+		if (link.id !== "read-G-01-to-FR-28" || !hint) return false;
+		const r = link.getBoundingClientRect(), p = hint.getBoundingClientRect();
+		return p.top >= 0 && p.bottom <= innerHeight && p.height >= 44 &&
+			(p.bottom <= r.top || p.top >= r.bottom) &&
+			hint.contains(document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2)) &&
+			link.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+	})()' 'An oversized group leaves the active link and its hint in view'
+}
+
 read_choices() {
 	local width theme
 	open_page "$orders/specs/2026-12/14-rotate-keys/read/requirements"
@@ -2118,6 +2187,7 @@ run standing
 run addresses
 run read_record
 run read_scope
+run read_scope_tables
 run read_choices
 run read_choice_history
 run reading_column

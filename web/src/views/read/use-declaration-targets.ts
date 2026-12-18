@@ -77,7 +77,11 @@ function mountRow<T extends string | number>(
   key: T,
   restore: (() => void)[],
 ) {
-  const first = (item.querySelector(":scope > p:first-child") ?? item).firstChild;
+  // A table starting on the declaration line carries the prefix in its first header cell.
+  const opener = item.querySelector(
+    ":scope > p:first-child, :scope > table:first-child > thead > tr:first-child > th:first-child",
+  );
+  const first = (opener ?? item).firstChild;
   if (!(first instanceof Text) || !first.data.startsWith(prefix)) return;
   const full = first.data;
   const original = [...item.childNodes];

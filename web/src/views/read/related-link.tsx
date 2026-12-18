@@ -60,7 +60,15 @@ export function RelatedLink({
 }) {
   const { params } = useSpec();
   const title = useRef<HTMLSpanElement>(null);
-  const show = (source: HTMLAnchorElement) => title.current?.showPopover({ source });
+  const show = (source: HTMLAnchorElement) => {
+    const hint = title.current;
+    if (!hint || hint.matches(":popover-open")) return;
+    // A tall group of wrapped links can leave no room above or below it.
+    const group = source.closest(".declaration-links");
+    hint.toggleAttribute("data-anchor-link", !!group && group.clientHeight > innerHeight / 2);
+    hint.showPopover({ source });
+    hint.scrollTop = 0;
+  };
   const hide = () => title.current?.hidePopover();
 
   return (
@@ -79,6 +87,14 @@ export function RelatedLink({
           if (event.currentTarget.matches(":focus-visible")) show(event.currentTarget);
         }}
         onBlur={hide}
+        onKeyDown={(event) => {
+          if (event.key !== "PageDown" && event.key !== "PageUp") return;
+          const hint = title.current;
+          if (!hint?.matches(":popover-open") || hint.scrollHeight <= hint.clientHeight) return;
+          // Read a long hint without moving focus off the referring link.
+          event.preventDefault();
+          hint.scrollBy(0, (event.key === "PageDown" ? 1 : -1) * hint.clientHeight * 0.9);
+        }}
         onClick={(event) => {
           if (!isPlainClick(event)) return;
           hide();
@@ -97,7 +113,14 @@ export function RelatedLink({
         </span>
         <Icon name="arrow-up-right" />
       </Link>
-      <span ref={title} id={`${id}-title`} role="tooltip" popover="hint" className="criterion-hint">
+      <span
+        ref={title}
+        id={`${id}-title`}
+        role="tooltip"
+        tabIndex={-1}
+        popover="hint"
+        className="criterion-hint"
+      >
         <span>
           <span className="mb-1 block text-xs font-semibold text-muted">{relation}</span>{" "}
           <span data-written="">

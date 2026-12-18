@@ -343,7 +343,7 @@
   .read-criterion {
     display: grid;
     align-items: start;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
     gap: 0.5rem;
 
     @container (min-width: 42rem) {
@@ -408,20 +408,29 @@
     position-visibility: anchors-visible;
     width: max-content;
     max-width: min(22rem, calc(100vw - 1rem));
-    overflow: visible;
+    /* Bound the scroll area to the chosen side of the anchor. */
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
     padding-right: 0.5rem;
     background: transparent;
     & > span {
       @apply block rounded-panel border border-line bg-sunk px-3 py-2 text-left text-sm leading-5 font-medium wrap-anywhere text-ink shadow-lg;
     }
     @container (width < 42rem) {
-      position-anchor: --related-criteria;
+      &:not([data-anchor-link]) {
+        position-anchor: --related-criteria;
+      }
       position-area: top span-all;
       position-try-fallbacks: flip-block;
+      position-try-order: most-block-size;
       justify-self: anchor-center;
       align-self: end;
       margin-inline: 0.5rem;
-      padding: 0.5rem 0;
+      /* Keep the link's focus ring clear even at either scroll limit. */
+      border-block: 0.25rem solid transparent;
+      padding: 0.25rem 0;
     }
   }
 
