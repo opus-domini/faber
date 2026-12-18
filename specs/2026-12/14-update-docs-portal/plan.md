@@ -48,11 +48,14 @@ A marked block inside a managed `docs/index.html` was rejected, because the file
 
 **The loader replaces the script tags.**
 
+- Affects FR-08
 - **Origin** Historical
 - **Decided by** Unrecorded
 - **Date** Unrecorded
 
-`portal.js` reads `window.$docsify` as the team wrote it and puts the shipped settings under it, so a team value wins and a nested group such as `search` is merged key by key. It picks the labels from the `lang` attribute of the page, adds the skip link, and queues the scripts in this order: the portal's plugins, the team's plugins, Docsify, the shipped Prism languages, the team's languages. Remote scripts keep their integrity hashes. The fonts move into `theme.css` as an `@import`. The two lists of the team live in `window.$docsify.portal`, as `plugins` and `languages`, where an entry is a path or a pair of `src` and `integrity`.
+`portal.js` reads `window.$docsify` as the team wrote it and puts the shipped settings under it, so a team value wins and a nested group such as `search` is merged key by key. It picks the labels from the `lang` attribute of the page, adds the skip link, and queues the scripts in this order: the portal's plugins, the team's plugins, Docsify, the shipped Prism languages, the team's languages. Remote scripts keep their integrity hashes. The two lists of the team live in `window.$docsify.portal`, as `plugins` and `languages`, where an entry is a path or a pair of `src` and `integrity`.
+
+**Original font design.** The plan put the fonts in `theme.css` as an `@import`. The owner later added the switch in [AMD-02](requirements.md#amd-02). That amendment replaced the font part of this design. The loader took over the request in `ee62645`.
 
 #### DEC-10
 

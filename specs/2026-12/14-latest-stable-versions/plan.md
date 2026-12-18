@@ -231,13 +231,18 @@ The heading cases and the link cases move from the test into `internal/contract/
 
 #### DEC-22
 
-**Mermaid 12 keeps its default layout.**
+**Keep ELK as the default after measuring its cost**
 
+- Affects FR-05
 - **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Decided by** Owner
+- **Date** 2026-12-14
 
-The portal names no layout, so ELK lays out flowcharts, state diagrams and class diagrams, and a diagram keeps dagre with `layout: dagre` in its frontmatter. In the scratch copy every one of the 23 diagrams of this repository was drawn. The four sequence diagrams kept their size. Most of the eighteen flowcharts grew, by up to 28 percent in width, and one became shorter. Three diagrams became wider than their frame and were scaled down, the state diagram of the CLI reference to 80 percent, and `make test-mermaid` failed where a diagram and its example must fit in one viewport. The spacing the portal gives a flowchart is tuned for ELK first, and a diagram that still does not fit is reworked in its Markdown. No limit of `scripts/test-mermaid.sh` is loosened.
+The owner kept the layout chosen in [DEC-03](requirements.md#dec-03) after seeing the measured cost. Section 4 records that approval. The implementation and measurements below explain the trade-off.
+
+**Technical application.** The portal names no layout, so ELK lays out flowcharts, state diagrams and class diagrams, and a diagram keeps dagre with `layout: dagre` in its frontmatter.
+
+**First measurements.** In the scratch copy every one of the 23 diagrams of this repository was drawn. The four sequence diagrams kept their size. Most of the eighteen flowcharts grew, by up to 28 percent in width, and one became shorter. Three diagrams became wider than their frame and were scaled down, the state diagram of the CLI reference to 80 percent, and `make test-mermaid` failed where a diagram and its example must fit in one viewport. The spacing the portal gives a flowchart is tuned for ELK first, and a diagram that still does not fit is reworked in its Markdown. No limit of `scripts/test-mermaid.sh` is loosened.
 
 **The width came from Mermaid 12, not from ELK, on 2026-12-14.**
 

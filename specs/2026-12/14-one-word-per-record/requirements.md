@@ -142,7 +142,7 @@ None is open. The owner approved the vocabulary and the break on 2026-12-14. Thi
 
 ### Amendments
 
-Three decisions came later and the owner confirmed each before the release.
+Three decisions came later and the owner confirmed each before the release. The first three evaluations preceded the written requirements and plan. AC-03 and NFR-02 describe those earlier choices retrospectively, as the reviewer explains in [EVAL-001](review.md#eval-001).
 
 #### AMD-01
 
@@ -155,13 +155,13 @@ Three decisions came later and the owner confirmed each before the release.
 - **Confirmed** Before release
 - **Source** Owner confirmation recorded in the original amendments
 
-**Before** A research-only directory had no way to start requirements.
+**Before** Release 0.1.0 allowed research to start a spec. In the first build under review, `faber spec new` refused the existing directory and no command could add its requirements.
 
-**After** Offer `faber requirements new`.
+**After** Use `faber requirements new` to add the draft to the same spec without disturbing its research.
 
-**Why** `faber requirements new` was added when the independent review found the dead end that AC-03 describes.
+**Why** The first evaluation found the dead end in REV-004. Starting another spec with the same slug made the slug ambiguous.
 
-**Impact** The command must preserve research and cover the new entry point.
+**Impact** [EVAL-002](review.md#eval-002) verified the new entry point and its refusal paths. AC-03 later captured the behavior.
 
 #### AMD-02
 
@@ -174,13 +174,13 @@ Three decisions came later and the owner confirmed each before the release.
 - **Confirmed** Before release
 - **Source** Owner confirmation recorded in the original amendments
 
-**Before** The treatment of existing `spec.md` records was unspecified.
+**Before** The upgrade guide promised to preserve existing records. The files survived the update, but `faber status` stopped recognizing `spec.md`. It reported missing requirements and invalid plans and reviews. A directory containing only `spec.md` disappeared from the list. The guide gave no rename instructions.
 
-**After** Records named `spec.md` get documentation and no migration code.
+**After** Document the manual rename from `spec.md` to `requirements.md` and the change to its first-line marker. The owner chose documentation without migration code.
 
-**Why** The break removes the retired name from command paths.
+**Why** REV-003 exposed the gap between the upgrade promise and the new command vocabulary. NFR-02 later recorded the decision to retire the old path.
 
-**Impact** Upgrade guidance carries the rename. No conversion command is implied.
+**Impact** [EVAL-002](review.md#eval-002) verified that both steps restored recognition. The rename alone left the record unrecognized. The review kept the remaining guidance issues open at that point.
 
 #### AMD-03
 
@@ -188,15 +188,15 @@ Three decisions came later and the owner confirmed each before the release.
 
 - Changes NFR-04
 - **Origin** Historical
-- **Changed** Before release
+- **Changed** 2026-12-14
 - **Confirmed by** Owner
 - **Confirmed** Before release
 - **Source** Owner confirmation recorded in the original amendments
 
 **Before** Earlier specs used the vocabulary of their day.
 
-**After** Use the new names in the four prior records.
+**After** Update the vocabulary in the twelve records of the four earlier specs. Each header carries the dated note.
 
-**Why** The earlier specsof this repository take the new names (NFR-04): the owner chose one vocabulary across the repository over records that keep the words of their day, and the fourth evaluation of the review objected (REV-019). The dated note and the new wording of rule 7 answer that objection.
+**Why** The earlier specs of this repository take the new names (NFR-04). The owner chose one vocabulary across the repository over records that keep the words of their day, and the fourth evaluation of the review objected (REV-019). The dated note and the new wording of rule 7 answer that objection.
 
-**Impact** Rule 7 and the dated notes retain the context for REV-019.
+**Impact** [EVAL-005](review.md#eval-005) verified the twelve notes and the vocabulary changes against `d96b230`. The decisions, results, verdicts and dates stayed as first written.
