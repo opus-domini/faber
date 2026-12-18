@@ -16,7 +16,7 @@ function lineTarget(root: Element, line: number): Element | undefined {
     }
   }
   // A loose list also marks the first paragraph on the declaration line.
-  const requirement = target?.closest("li[data-requirement]");
+  const requirement = target?.closest("li[data-requirement],li[data-response]");
   return requirement && requirement.getAttribute("data-line") === target?.getAttribute("data-line")
     ? requirement
     : target;
@@ -92,7 +92,11 @@ export function useRecordPosition(
   const { html, choices } = record;
   const { revealLater, returnFocus } = useNavigation();
   const switchedAt = useRef<number | undefined>(undefined);
-  const { body, bindBody, targets } = useDeclarationTargets(source ? "" : html, choices);
+  const { body, bindBody, targets } = useDeclarationTargets(
+    source ? "" : html,
+    choices,
+    record.scope,
+  );
   useEffect(() => {
     if (!source && body.current && returnFocus && html.includes("language-")) {
       return keepReturnVisible(body.current, returnFocus);

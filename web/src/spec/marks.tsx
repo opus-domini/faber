@@ -96,7 +96,10 @@ export function declarationStyle(id: string) {
   if (id.startsWith("NFR-") || id.startsWith("Q-")) {
     return { tone: "context", ink: "text-context" } as const;
   }
-  if (id.startsWith("AMD-")) return { tone: "amber", ink: inkClass.amber } as const;
+  if (id.startsWith("G-")) return { tone: "green", ink: inkClass.green } as const;
+  if (id.startsWith("NG-")) return { tone: "grey", ink: inkClass.grey } as const;
+  if (id.startsWith("RISK-") || id.startsWith("AMD-"))
+    return { tone: "amber", ink: inkClass.amber } as const;
   return { tone: "accent", ink: "text-accent" } as const;
 }
 

@@ -502,6 +502,52 @@ addresses() {
 	check "location.pathname === '$busy' && document.querySelector('[data-notice=missing]').textContent === 'No view at $busy/nowhere in this spec.' && document.querySelector('#tab-overview').closest('nav').querySelectorAll('[aria-current=page]').length === 1 && document.querySelector('#tab-overview').getAttribute('aria-current') === 'page'" 'An address that names no view opens the Overview of its spec with its notice'
 }
 
+read_scope() {
+	local address width theme id=2026-12/14-reserve-seat
+	new_project scope en
+	scope_record "$id"
+	expect_state "$id" requirements.md recognized
+	serve address
+	open_page "$address/specs/$id/read/requirements"
+	until_true 'document.querySelectorAll("[data-response]").length === 3' 'All three responses belong to the first risk'
+	check '!document.querySelector("[data-response] img, [data-requirement=RISK-02] [data-response]")' 'No image loads and no response leaks to the other risk'
+	for width in 1280 360; do
+		browser set viewport "$width" 900 >/dev/null
+		for theme in dark light; do
+			browser set media "$theme" >/dev/null
+			check '(() => {
+				const rows = [...document.querySelectorAll("[data-response]")];
+				const ids = row => [...row.querySelectorAll("a")].map(a => a.innerText).join(",");
+				const box = el => el.getBoundingClientRect();
+				const first = rows[0], [a,b] = first.querySelectorAll("a");
+				const label = id => box(document.querySelector("[data-requirement=" + id + "] [data-pill]"));
+				return ids(first) === "FR-01,NFR-01" && !ids(rows[1]) && ids(rows[2]) === "AC-01,AC-02" &&
+					document.documentElement.scrollWidth <= innerWidth && rows.every(r => r.scrollWidth <= r.clientWidth + 1) &&
+					(innerWidth === 360 || (label("G-01").left === label("FR-01").left &&
+						label("RISK-01").height === label("FR-01").height && box(a).bottom <= box(b).top &&
+						box(first.querySelector("div")).right <= box(a).left));
+			})()' "Scope and response targets fit at $width under $theme"
+		done
+	done
+	browser click '#read-G-01-to-FR-01' >/dev/null
+	until_true 'document.activeElement.dataset.requirement === "FR-01"' 'The goal opens its rule'
+	browser click '#read-FR-01-to-RISK-01' >/dev/null
+	until_true 'document.activeElement.dataset.requirement === "RISK-01"' 'The rule leads back to the risk'
+	browser press Tab >/dev/null
+	check 'document.activeElement.id === "read-source-RISK-01"' 'The first link opens the source'
+	browser press Tab >/dev/null
+	until_true 'document.querySelector("[role=tooltip]:popover-open")?.textContent.includes("Mitigated by Check the deadline")' 'The focused response explains its link'
+	browser press Enter >/dev/null
+	until_true 'document.activeElement.dataset.requirement === "FR-01"' 'Keyboard navigation follows the mitigation'
+	browser back >/dev/null
+	until_true 'document.activeElement.matches("[data-response] a") && document.activeElement.innerText === "FR-01" && document.activeElement.getBoundingClientRect().top > 0' 'Back restores the visible response link'
+	browser click '[data-response=Check] a[href][id$="-AC-02"]' >/dev/null
+	until_true 'document.querySelector("dialog[open]")?.innerText.includes("Check both clients")' 'A check previews the selected criterion'
+	browser press Escape >/dev/null
+	browser click '#read-source-RISK-01' >/dev/null
+	until_true 'document.activeElement.matches("[data-source-of] [data-chosen]") && document.activeElement.textContent.includes("RISK-01:")' 'The risk opens at its original line'
+}
+
 read_choices() {
 	local width theme
 	open_page "$orders/specs/2026-12/14-rotate-keys/read/requirements"
@@ -2071,6 +2117,7 @@ run pills
 run standing
 run addresses
 run read_record
+run read_scope
 run read_choices
 run read_choice_history
 run reading_column

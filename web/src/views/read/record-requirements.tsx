@@ -4,7 +4,8 @@ import type { Criterion } from "../../api.gen";
 import { DeclarationPill } from "../../spec/marks";
 import { useLabels } from "../../i18n/labels";
 import { ChoiceBacklinks } from "./record-choices";
-import { RelatedLink } from "./related-link";
+import { ScopeLinks, RiskResponses } from "./record-scope";
+import { DeclarationSource, RelatedLink } from "./related-link";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
 type Preview = (id: string) => void;
@@ -29,7 +30,14 @@ export function RecordRequirements({
   }
   return [...targets.requirements].map(([id, target]) => (
     <Fragment key={id}>
-      {createPortal(<DeclarationPill id={id} />, target.label)}
+      {createPortal(
+        targets.scope.has(id) ? (
+          <DeclarationSource item={targets.scope.get(id)!} />
+        ) : (
+          <DeclarationPill id={id} />
+        ),
+        target.label,
+      )}
       {createPortal(
         <>
           {related.get(id)?.map((criterion) => (
@@ -45,11 +53,14 @@ export function RecordRequirements({
               }}
               preview={preview}
             />
-          )) ?? <span className="text-sm text-muted">{l.noLinkedAC}</span>}
+          )) ??
+            (!targets.scope.has(id) && <span className="text-sm text-muted">{l.noLinkedAC}</span>)}
+          <ScopeLinks id={id} />
           <ChoiceBacklinks id={id} />
         </>,
         target.links,
       )}
+      <RiskResponses item={targets.scope.get(id)} targets={targets} preview={preview} />
     </Fragment>
   ));
 }

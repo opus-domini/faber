@@ -1,4 +1,4 @@
-import type { Choice } from "../../api.gen";
+import type { Choice, ScopeItem } from "../../api.gen";
 import { useCallback, useRef, useState } from "react";
 import { linkedLines } from "./criterion-links";
 
@@ -7,12 +7,14 @@ type RequirementTarget = { label: HTMLElement; links: HTMLElement };
 export type DeclarationTargets = {
   criteria: Map<string, CriterionTarget>;
   choices: Map<string, ChoiceTarget>;
+  scope: Map<string, ScopeItem>;
+  responses: Map<number, RequirementTarget>;
   requirements: Map<string, RequirementTarget>;
 };
 
 // The server marks only inspected declarations. Keep the original list items
 // as line anchors and restore their content when React releases the portals.
-export function useDeclarationTargets(html: string, choices: Choice[]) {
+export function useDeclarationTargets(html: string, choices: Choice[], scope: ScopeItem[]) {
   const body = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState<{ html: string; targets: DeclarationTargets }>();
   const bindBody = useCallback(
@@ -24,6 +26,8 @@ export function useDeclarationTargets(html: string, choices: Choice[]) {
       }
       const targets: DeclarationTargets = {
         criteria: new Map(),
+        scope: new Map(scope.map((item) => [item.id, item])),
+        responses: new Map(),
         requirements: new Map(),
         choices: new Map(),
       };
@@ -38,25 +42,16 @@ export function useDeclarationTargets(html: string, choices: Choice[]) {
       }
       for (const item of root.querySelectorAll<HTMLElement>("li[data-requirement]")) {
         const id = item.dataset.requirement!;
-        // A loose list wraps its first line in a paragraph. Move the original
-        // nodes intact so tables, links, code and later paragraphs still work.
-        const first = (item.querySelector(":scope > p:first-child") ?? item).firstChild;
-        if (!(first instanceof Text) || !first.data.startsWith(id + ":")) continue;
-        const full = first.data;
-        first.data = full.slice(id.length + 1).trimStart();
-        const label = document.createElement("span");
-        const prose = document.createElement("div");
-        const links = document.createElement("div");
-        prose.dataset.requirementBody = "";
-        links.dataset.requirementLinks = "";
-        links.className = "declaration-links";
-        prose.append(...item.childNodes);
-        item.replaceChildren(label, prose, links);
-        targets.requirements.set(id, { label, links });
-        restore.push(() => {
-          first.data = full;
-          item.replaceChildren(...prose.childNodes);
-        });
+        const risk = targets.scope.get(id);
+        if (risk) {
+          for (const response of risk.responses) {
+            const row = item.querySelector<HTMLElement>(
+              `:scope > ul > li[data-line="${response.line}"]`,
+            );
+            if (row) mountRow(row, response.kind, targets.responses, response.line, restore);
+          }
+        }
+        mountRow(item, id, targets.requirements, id, restore);
       }
       for (const choice of choices) {
         const heading = root.querySelector<HTMLElement>(`.record > h4[data-line="${choice.line}"]`);
@@ -68,9 +63,44 @@ export function useDeclarationTargets(html: string, choices: Choice[]) {
         for (const release of restore) release();
       };
     },
-    [html, choices],
+    [html, choices, scope],
   );
   return { body, bindBody, targets: mounted?.html === html ? mounted.targets : undefined };
+}
+
+// Keep Markdown nodes (including loose paragraphs and inline code) intact.
+// Only the inspected prefix up to the first colon becomes a label.
+function mountRow<T extends string | number>(
+  item: HTMLElement,
+  prefix: string,
+  targets: Map<T, RequirementTarget>,
+  key: T,
+  restore: (() => void)[],
+) {
+  const first = (item.querySelector(":scope > p:first-child") ?? item).firstChild;
+  if (!(first instanceof Text) || !first.data.startsWith(prefix)) return;
+  const full = first.data;
+  const original = [...item.childNodes];
+  first.data = full.slice(full.indexOf(":") + 1).trimStart();
+  const label = document.createElement("span");
+  const prose = document.createElement("div");
+  const links = document.createElement("div");
+  links.className = "declaration-links";
+  if (typeof key === "number") {
+    item.dataset.response = prefix;
+  } else {
+    prose.dataset.requirementBody = "";
+    links.dataset.requirementLinks = "";
+  }
+  const responses = [...item.querySelectorAll(":scope > ul:has(> li[data-response])")];
+  prose.append(...original);
+  item.replaceChildren(label, prose, links, ...responses);
+  targets.set(key, { label, links });
+  restore.push(() => {
+    first.data = full;
+    delete item.dataset.response;
+    item.replaceChildren(...original);
+  });
 }
 
 type ChoiceTarget = {

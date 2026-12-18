@@ -9,6 +9,7 @@ import { DeclarationLink } from "../../spec/requirement-links";
 import { useSpec } from "../../spec/context";
 import { CriterionBody, CriterionLines, CriterionTitle } from "../../spec/criterion";
 import { RelatedLink, reference } from "./related-link";
+import { ScopeLinks } from "./record-scope";
 import { ChoiceBacklinks } from "./record-choices";
 import { renderLinkedLines } from "./criterion-links";
 import { DeclarationPill } from "../../spec/marks";
@@ -115,6 +116,7 @@ function ReadCriterion({
             )
           );
         })}
+        {!preview && <ScopeLinks id={criterion.id} />}
         {!preview && <ChoiceBacklinks id={criterion.id} />}
         {trace && (
           <Link
