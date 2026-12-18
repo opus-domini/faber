@@ -83,7 +83,7 @@
   font-weight: 700;
 }
 
-.workflow-comparison td[data-support="no"] {
+.workflow-comparison td[data-support="unknown"] {
   color: var(--text-muted);
   font-weight: 400;
 }
@@ -120,6 +120,6 @@
   }
 }
 
-.markdown-section .workflow-comparison table [hidden] {
+.markdown-section :is(.workflow-comparison, .comparison-progress) table [hidden] {
   display: none;
 }
