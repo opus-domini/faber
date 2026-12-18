@@ -54,8 +54,7 @@ No `faber docs update` command. No code that adopts or converts a portal created
 - FR-05: `faber check` fails on an edited or missing portal file as it does for a skill. A repository with no recorded portal passes as today.
 - FR-06: The customization lives in starter files, which the manifest never records. `faber docs init` writes them with the defaults a new portal has today: a site name, a title and a description taken from the directory name.
 - FR-07: `faber docs init` restores a missing starter file and never replaces an existing one. No other command creates the customization.
-- FR-08: The customization holds every choice listed in section 1, and `faber update` leaves it byte for byte as it found it, with and without `--force`.
-  - Note of 2026-12-14: the owner added one choice after the independent review (REV-008). The loader requests the two web fonts, and `portal.fonts: false` in `docs/index.html` turns the request off. The plan had put the request inside the managed theme, where a team could only remove it by ejecting the portal.
+- FR-08: The customization holds every choice listed in section 1, and `faber update` leaves it byte for byte as it found it, with and without `--force`. The loader requests the two web fonts by default. A team can disable the requests with `portal.fonts: false` in `docs/index.html`.
 - FR-09: `faber docs eject` hands the portal back to the team. It stops recording the portal files and leaves every file in place. From then on `faber update` and `faber check` ignore the portal.
 - FR-10: When `faber docs init` stops on a file that differs and that the manifest does not record, its message says how to hand the portal to Faber.
 - FR-11: The upgrade guide gives the steps for a portal created by 0.0.1 through 0.2.0: remove its old portal files, run `faber docs init` and move the customization.
@@ -303,3 +302,22 @@ The plan and its decision record decide which of today's files are portal files 
 **Why** A fixed list could forget retired files and would couple the manifest to the templates. Note of 2026-12-14: the plan replaced the fixed list with one directory. The manifest accepts a file directly inside `docs/assets/faber/` and no other path under `docs/`. Section 2 of `plan.md` gives the two reasons, and ADR 0009 lists the fixed list among the alternatives. The guard of the first risk in section 9 reads the same way: the manifest refuses any path under `docs/` outside that directory. The review of this spec (REV-004) names what the directory rule gives up: a manifest edited by hand can name a team's file inside that directory.
 
 **Impact** 2026-12-14 · The original note under NFR-02 records the directory rule from [the plan](plan.md). The independent [review](review.md) tracks the change as REV-004. A hand-edited manifest inside the reserved directory remains a risk.
+
+#### AMD-02
+
+**Let teams disable web fonts without ejecting the portal**
+
+- Changes FR-08
+- **Origin** Historical
+- **Changed** 2026-12-14
+- **Confirmed by** Owner
+- **Confirmed** 2026-12-14
+- **Source** Dated note under the original FR-08 and REV-008 in evaluations 3 and 4
+
+**Before** [DEC-09](plan.md#dec-09) placed the font request in the managed theme as an `@import`. A team could only remove it permanently by ejecting the portal.
+
+**After** The owner added a switch to the team's customization. The loader now controls both web fonts and honors `portal.fonts: false`.
+
+**Why** REV-008 identified teams that cannot contact Google Fonts. [EVAL-003](review.md#eval-003) left the choice to the owner. [EVAL-004](review.md#eval-004) recorded the owner's choice later that day.
+
+**Impact** Commit `ee62645` moved the request to the loader. The reviewer found no request to Google with fonts disabled. [EV-008](execution.md#ev-008) records the repeated final checks on `48f69b1`.

@@ -95,14 +95,18 @@ The fills that are a dark wash of a hue are not variables of their own: they are
 
 #### DEC-08
 
-**From a variable to a color Mermaid reads (FR-04).**
+**Replace canvas readback with computed sRGB values**
 
 - Affects FR-04
 - **Origin** Historical
 - **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Date** 2026-12-14
 
-Mermaid's color engine reads hex, `rgb()` and `hsl()`, and no CSS variable. The browser reports a computed `color-mix()` as `color(srgb …)` and an `oklch()` as `oklch(…)`, and the canvas `fillStyle` getter returns the same text. The script therefore sets the value on a probe element as `color-mix(in srgb, <value> 100%, transparent)`, which the browser computes as `color(srgb r g b / a)` whatever the notation, and turns the channels of that text into hex, clamped to sRGB. Measured in Chromium: `hsl(160 64% 52%)` gave `#36d39f`, `rebeccapurple` gave `#663399`, `color-mix(in srgb, #f59e0b 60%, white)` gave `#f9c56d`, `oklch(70% 0.15 200)` gave `#00b9c3`, and `#F59E0B` gave `#f59e0b`. An opaque color reaches Mermaid as `#rrggbb`, a translucent one as `rgba()`. Rejected: handing the text to Mermaid (fails AC-04), parsing every serialization in the script (a parser per color space), and the `fillStyle` getter (returns `color(srgb …)`). A pixel painted on a canvas and read back with `getImageData` was the first choice; on 2026-12-14 (review) it gave the same hex as the text on 37 values, defaults, mixes and notations, and was dropped because a browser that resists fingerprinting, such as Tor Browser or LibreWolf, hides or alters what a canvas returns (REV-005).
+**Initial approach.** The first design painted a pixel on a canvas and read it back with `getImageData`. Its selection date and decision maker were not recorded.
+
+**Review change.** On 2026-12-14 the two methods gave the same hex on 37 values covering defaults, mixes and notations. REV-005 showed why the canvas result was unreliable. Browsers that resist fingerprinting, such as Tor Browser and LibreWolf, can hide or alter it. The review fix switched to the computed text.
+
+**Conversion.** Mermaid's color engine reads hex, `rgb()` and `hsl()`, and no CSS variable. The browser reports a computed `color-mix()` as `color(srgb …)` and an `oklch()` as `oklch(…)`, and the canvas `fillStyle` getter returns the same text. The script therefore sets the value on a probe element as `color-mix(in srgb, <value> 100%, transparent)`, which the browser computes as `color(srgb r g b / a)` whatever the notation, and turns the channels of that text into hex, clamped to sRGB. Measured in Chromium: `hsl(160 64% 52%)` gave `#36d39f`, `rebeccapurple` gave `#663399`, `color-mix(in srgb, #f59e0b 60%, white)` gave `#f9c56d`, `oklch(70% 0.15 200)` gave `#00b9c3`, and `#F59E0B` gave `#f59e0b`. An opaque color reaches Mermaid as `#rrggbb`, a translucent one as `rgba()`. Rejected: handing the text to Mermaid (fails AC-04), parsing every serialization in the script (a parser per color space), and the `fillStyle` getter (returns `color(srgb …)`).
 
 #### DEC-09
 
