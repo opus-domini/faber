@@ -948,6 +948,56 @@ scope_record() {
 MD
 }
 
+# Exercise table headers in the first paragraph of both a declaration and its responses.
+scope_tables() {
+	local dir="$project/specs/$1" token
+	mkdir -p "$dir"
+	printf -v token '%0900d' 0
+	cat >"$dir/requirements.md" <<MD
+<!-- faber:requirements v5 -->
+# Requirements — Seat limits
+
+> Track: standard (compact)
+> Decision: PENDING
+
+## 1. Scope
+
+- G-01: Keep seats available | Time
+  --- | ---
+  One seat | At noon
+
+## 2. Requirements
+
+- FR-01 (G-01): Check the deadline | Time
+  --- | ---
+  Deadline | Noon
+$(printf -- '- FR-%02d (G-01): Verify the reservation on the specified day.\n' {2..53})
+- FR-${token:0:48}54 (G-01): Check the time zone.
+- NFR-01 (G-01): Never extend a reservation
+  except on weekends. $token
+  - Note: This is a separate paragraph.
+
+## 3. Criteria
+
+- AC-01 (FR-01, NFR-01): Refuse a late reservation
+  - Constraint: Reject at the deadline.
+- AC-02 (FR-01): Check both clients
+  - Constraint: Both clients must refuse.
+
+## 4. Risks
+
+- RISK-01: A late request | Consequence
+  --- | ---
+  Too late | Double booking
+  - Mitigation (FR-01, NFR-01): Check the deadline | Protect the seat
+    --- | ---
+    On time | Keep the original booking.
+  - Check (AC-01, AC-02): Compare both callers | Result
+    --- | ---
+    Late | Refused
+MD
+}
+
 # A spec with requirements alone.
 rotate_keys() {
 	requirements 2026-12/14-rotate-keys "Rotate keys" 2

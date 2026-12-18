@@ -74,14 +74,14 @@ func markLines(doc ast.Node, source []byte, first int, declarations map[int]stri
 		line := first + bytes.Count(source[:n.Pos()], []byte("\n"))
 		n.SetAttribute("data-line", text.NewMultiLineValue(strconv.Itoa(line), nil))
 		if item, ok := n.(*ast.ListItem); ok && item.Parent().Parent().Kind() == ast.KindDocument {
-			if p, ok := item.FirstChild().(*ast.Paragraph); ok {
-				if id := declarations[first+bytes.Count(source[:p.Pos()], []byte("\n"))]; id != "" {
-					attr := "data-requirement"
-					if strings.HasPrefix(id, "AC-") {
-						attr = "data-criterion"
-					}
-					item.SetAttribute(attr, text.NewMultiLineValue(id, nil))
+			// The table extension can turn the first paragraph into a table.
+			// The list marker still belongs to the inspected source line.
+			if id := declarations[line]; id != "" {
+				attr := "data-requirement"
+				if strings.HasPrefix(id, "AC-") {
+					attr = "data-criterion"
 				}
+				item.SetAttribute(attr, text.NewMultiLineValue(id, nil))
 			}
 		}
 		return ast.WalkContinue, nil
