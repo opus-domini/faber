@@ -272,6 +272,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 
 func TestDocumentedChoices(t *testing.T) {
 	const page = "project/specs"
+	scope := guideRecord(t, page, "## 1. Summary and Problem")
 	full := guideRecord(t, page, "### Questions")
 	compact := guideRecord(t, page, "#### Q-01")
 	design := guideRecord(t, page, "#### DEC-01")
@@ -283,7 +284,7 @@ func TestDocumentedChoices(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, example := range []string{full, compact, design, amendment} {
+			for _, example := range []string{scope, full, compact, design, amendment} {
 				if !strings.Contains(string(installed), example) {
 					t.Fatalf("missing installed example %s", example)
 				}
@@ -300,6 +301,13 @@ func TestDocumentedChoices(t *testing.T) {
 					t.Fatal(status)
 				}
 			} else {
+				header, _, _ := strings.Cut(req, "## 1.")
+				putFile(t, workflowDir+"requirements.md", header+scope)
+				cliResult(t, 0, "requirements", "check", workflowID)
+				status := cliResult(t, 0, "status", workflowID, "--json")
+				if !strings.Contains(status, `"RISK-02"`) || !strings.Contains(status, `"Checks"`) {
+					t.Fatal(status)
+				}
 				putFile(t, workflowDir+"requirements.md", req+"\n"+full+"\n"+amendment)
 				if status := cliResult(t, 0, "requirements", "check", workflowID); !strings.Contains(status, "deferred") || !strings.Contains(status, "Both clients finish the pilot.") {
 					t.Fatal(status)

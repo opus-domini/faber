@@ -27,6 +27,86 @@ Run `faber status` to list the specs and `faber status <id>` to see where one st
 
 Markdown is authoritative. Keep generated markers and numbered headings. Preserve stable ID prefixes, track, review fields and verdict tokens in every language. A check validates structure only. An earlier format requires an explicit conversion. Changing a marker alone loses the contract.
 
+## Trace goals and risks
+
+Give a goal, a non-goal or a risk an ID when someone will refer to it again. Plain prose is enough for the problem, context and incidental observations. Every family is optional. Keep the ID when editing or moving a declaration. Use uppercase letters and at least two digits. Gaps are fine.
+
+| Declaration | Full section | Compact section | What it tells the reader |
+|---|---|---|---|
+| `G-01` | 3 | 1 | The outcome a rule supports |
+| `NG-01` | 4 | 1 | A boundary of this delivery |
+| `RISK-01` | 9 | 4 | What could happen and why it matters |
+
+Keep each declaration at the top level. In compact section 4 put risks before the choice entries. Keep obligations in FRs or NFRs. For example, leaving the cleanup schedule alone sets a boundary. Rejecting an expired reservation even when cleanup runs late is an invariant that needs a criterion.
+
+The following full example illustrates the notation. The people, dates and choices belong to the example. Keep the header and numbered headings of your own draft.
+
+```markdown
+## 1. Summary and Problem
+
+A late checkout can take a seat that someone else reserved.
+
+## 2. Current Context (Repository Evidence)
+
+Checkout and the API both read a reservation until cleanup removes it.
+
+## 3. Goals
+
+- G-01: Keep the seat available after expiry.
+- G-02: Give callers the same answer at the deadline.
+
+## 4. Out of Scope (Non-Goals)
+
+- NG-01: Changing the cleanup schedule is outside this release.
+
+## 5. Functional Requirements
+
+- FR-01 (G-01, G-02): Reject reservations at or after expiry in both callers.
+
+## 6. Non-Functional Requirements and Invariants
+
+- NFR-01 (G-01): Delayed cleanup must never extend a reservation.
+
+## 7. Acceptance Criteria
+
+- AC-01 (FR-01, NFR-01): Apply the cutoff to a stale row
+  - Given a stored reservation that expired at noon
+  - When checkout and the API read it at noon
+  - Then both reject the reservation
+
+## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
+
+Document the cutoff for both callers.
+
+## 9. Risks and Mitigations
+
+- RISK-01: A stale row can let two customers claim a seat.
+  - Mitigation (FR-01, NFR-01): Compare the deadline even when the row exists.
+  - Check (AC-01): Exercise both callers at the deadline.
+- RISK-02: A customer can still see an expired reservation.
+  - Mitigation (FR-01): Reject the stale reservation at checkout.
+  - Mitigation: Explain the delay in the help text.
+- RISK-03: A slow clock on one client can shift its cutoff.
+
+## 10. Decisions and Open Questions
+
+#### DEC-01
+
+**Keep the current cleanup schedule**
+
+- Affects NG-01, RISK-02
+- **Decided by** Owner
+- **Date** 2026-12-13
+
+The owner accepts a delay in removing the expired row for this release.
+```
+
+The example leaves `RISK-03` unanswered. `DEC-01` accepts only the delay described in `RISK-02`. If you add links while converting earlier records, identify them as editorial additions and preserve the original decisions.
+
+FRs and NFRs can name one or more goals. Criteria cite only FRs and NFRs. Indent each response under its risk by two spaces. Keep the words `Mitigation` and `Check` in English. A mitigation can stand alone or cite rules. A check names one or more criteria. Give each response its own explanation. A risk can have no response yet.
+
+A rule can support several goals or mitigate several risks. Write it once. List each target once per response. `Affects` on a decision or question and `Changes` on an amendment can also name goals, non-goals and risks. A link records a relationship. Only an explicit decision identifies who accepted a consequence. A check describes the example tested. Follow the criterion to its validation, evidence and review for the actual result.
+
 ## Acceptance criteria
 
 An acceptance criterion has a short title and links to its requirements. The indented body describes the behavior. Write the title and steps in the language of the record and keep the keywords as shown. Use two spaces of indentation and one line per step.

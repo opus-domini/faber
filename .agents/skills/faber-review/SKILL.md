@@ -27,6 +27,8 @@ When invoking this skill:
 
 ## What to audit
 
+Follow declared goals and non-goals to check scope. For each risk, compare the safeguard with the actual rule, the example with the validation and the outcome with the reviewed revision. Report uncovered cases. A passing criterion alone cannot establish that a risk has disappeared or that anyone accepted it. Check the original decision, authority and date.
+
 1. **Requirements:** are all requirements (`FR-*`, `NFR-*`) and acceptance criteria (`AC-*`) provably satisfied and mapped to named checks executed after the last edit? Was there unauthorized scope creep?
 2. **Architecture and boundaries:** compliance with the project’s import rules, separation of domain from transport and adapters, clean contracts, idiomatic error propagation.
 3. **Correctness and edge cases:** concurrency and races, empty and zero values, timeouts, resource cleanup, exit codes, idempotency.
