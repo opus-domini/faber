@@ -3,6 +3,8 @@ package ui
 import (
 	"encoding/json"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -10,6 +12,67 @@ import (
 
 	"github.com/opus-domini/faber/internal/spec"
 )
+
+func TestRenderedRequirementDeclarations(t *testing.T) {
+	h, dir := handler(t)
+	path := filepath.Join(dir, "specs", expireID, "requirements.md")
+	read := func(source string) Document {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(source), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		var answer Spec
+		decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
+		return answer.Records.Requirements
+	}
+	source := `<!-- faber:requirements v3 -->
+# Requirements — Checkout
+
+> Track: standard (compact)
+> Decision: PENDING
+
+## 1. Problem
+
+~~~markdown
+- FR-01: Example in a fence.
+~~~
+
+## 2. Rules
+
+- FR-01: Read the **plan**.
+  - NFR-02: Nested example.
+- NFR-01: Read it offline.
+
+## 3. Criteria
+
+- AC-01 (FR-01): Read the plan
+  - Constraint: Show the whole plan.
+
+## 4. Risks
+
+The reader may have no network.
+`
+	source = strings.ReplaceAll(source, "\n", "\r\n")
+	record := read(source)
+	if record.Source != source || len(record.RequirementLines) != 2 || record.RequirementLines["FR-01"] != 15 ||
+		record.RequirementLines["NFR-01"] != 17 || strings.Count(record.HTML, "data-requirement=") != 2 ||
+		!strings.Contains(record.HTML, `data-line="15" data-requirement="FR-01">FR-01: Read the <strong>plan</strong>`) ||
+		!strings.Contains(record.HTML, `data-line="17" data-requirement="NFR-01"`) ||
+		!strings.Contains(record.HTML, `data-line="21" data-criterion="AC-01"`) {
+		t.Fatalf("marked the wrong declarations: %+v", record)
+	}
+	for _, broken := range []string{
+		strings.Replace(source, "NFR-01: Read it offline.", "NFR-01: ...", 1),
+		strings.Replace(source, "AC-01 (FR-01)", "AC-01 (FR-99)", 1),
+		strings.Replace(source, "requirements v3", "requirements v1", 1),
+	} {
+		got := read(broken)
+		if got.Source != broken || len(got.RequirementLines) != 0 || strings.Contains(got.HTML, "data-requirement=") ||
+			strings.Contains(got.HTML, "data-criterion=") || !strings.Contains(got.HTML, "FR-01: Read") {
+			t.Fatalf("expected plain record with no declaration markers: %+v", got)
+		}
+	}
+}
 
 // hostile holds what a record may carry and the interface must only show.
 const hostile = `<!-- faber:requirements v1 -->
@@ -51,8 +114,7 @@ Literal </template> <b>text</b> <https://example.invalid> ![remote](https://exam
 `
 
 func TestRecordsStayInert(t *testing.T) {
-	criteria := []spec.Criterion{{ID: "AC-01", Text: "Read this offline.", Line: 32}}
-	body, err := formatRecord([]byte(hostile), 1, criteria)
+	body, err := formatRecord([]byte(hostile), 1, map[int]string{32: "AC-01"})
 	if err != nil {
 		t.Fatal(err)
 	}

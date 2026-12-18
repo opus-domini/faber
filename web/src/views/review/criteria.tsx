@@ -7,6 +7,7 @@ import { resultsOf } from "../../domain/verdicts";
 import { count, useLabels } from "../../i18n/labels";
 import { useSpec, type SpecParams } from "../../spec/context";
 import { CriterionDetails } from "../../spec/criterion";
+import { returningToCriterion } from "../../spec/requirement-links";
 import { LineLink } from "../../spec/line-link";
 import { CriterionChip, Status } from "../../spec/marks";
 import { useNavigation } from "../../navigation/place";
@@ -22,8 +23,10 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
   const results = resultsOf(evaluation.results);
   const navigation = useNavigation();
   const [passes, setPasses] = useState(() =>
-    results.passes.some((result) =>
-      navigation.returnFocus.startsWith(`proof-result-${result.line}-`),
+    results.passes.some(
+      (result) =>
+        navigation.returnFocus.startsWith(`proof-result-${result.line}-`) ||
+        returningToCriterion(navigation.returnFocus, result.id),
     ),
   );
   return (

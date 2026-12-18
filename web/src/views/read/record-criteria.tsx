@@ -1,90 +1,105 @@
 import { Link } from "@tanstack/react-router";
-import { useCallback, useRef, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { Document } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { locks } from "../../domain/facts";
 import { useLabels } from "../../i18n/labels";
+import { DeclarationLink } from "../../spec/requirement-links";
 import { useSpec } from "../../spec/context";
 import { CriterionBody, CriterionLines, CriterionTitle } from "../../spec/criterion";
-import { linkedLines, renderLinkedLines } from "./criterion-links";
+import { renderLinkedLines } from "./criterion-links";
+import { RecordRequirements } from "./record-requirements";
+import type { DeclarationTargets } from "./use-declaration-targets";
 
-type Target = { slot: HTMLElement; lines: ReturnType<typeof linkedLines> };
-
-// Only the inspector can identify a declaration. Keep its original list item
-// as the anchor. Prose, fenced examples and unrecognized records stay intact.
-export function useCriterionTargets(html: string) {
-  const body = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState<{ html: string; slots: Map<string, Target> }>();
-  const bindBody = useCallback(
-    (root: HTMLDivElement | null) => {
-      body.current = root;
-      if (!root || !html.includes("data-criterion=")) {
-        setMounted(undefined);
-        return;
-      }
-      const slots = new Map<string, Target>();
-      const restore: (() => void)[] = [];
-      for (const item of root.querySelectorAll<HTMLElement>("li[data-criterion]")) {
-        const slot = document.createElement("div");
-        const original = [...item.childNodes];
-        const lines = linkedLines(item);
-        item.replaceChildren(slot);
-        slots.set(item.dataset.criterion!, { slot, lines });
-        restore.push(() => item.replaceChildren(...original));
-      }
-      setMounted({ html, slots });
-      return () => {
-        body.current = null;
-        for (const release of restore) release();
-      };
-    },
-    [html],
-  );
-  return { body, bindBody, targets: mounted?.html === html ? mounted.slots : undefined };
+// A stable ref opens the dialog once, even if a refresh or a route change
+// renders the record again before the browser delivers the close event.
+function openPreview(dialog: HTMLDialogElement | null) {
+  dialog?.showModal();
 }
 
 export function RecordCriteria({
-  document,
+  document: record,
   targets,
 }: {
   document: Document;
-  targets: Map<string, Target>;
+  targets: DeclarationTargets;
 }) {
   const { params, data } = useSpec();
   const l = useLabels();
   const trace = !locks(data).trace;
-  return document.criteria.map((criterion) => {
-    const target = targets.get(criterion.id);
-    return (
-      target &&
-      createPortal(
-        <CriterionLines value={renderLinkedLines(target.lines, data.records, params)}>
-          <div className="space-y-3">
-            <CriterionTitle
-              criterion={criterion}
-              action={
-                trace && (
-                  <Link
-                    to="/specs/$month/$day/trace"
-                    params={params}
-                    search={{ ac: criterion.id }}
-                    id={`read-trace-${criterion.id}`}
-                    className="inline-flex min-h-target items-center gap-1 text-sm text-accent hover:underline desk:min-h-6"
-                  >
-                    <Icon name="waypoints" />
-                    {l.trace}
-                    <span className="sr-only"> {criterion.id}</span>
-                  </Link>
-                )
-              }
-            />
-            <CriterionBody criterion={criterion} />
-          </div>
-        </CriterionLines>,
-        target.slot,
-        criterion.id,
-      )
-    );
-  });
+  const [preview, setPreview] = useState<string>();
+  const selected = record.criteria.find((c) => c.id === preview);
+  const target = selected && targets.criteria.get(selected.id);
+  return (
+    <>
+      <RecordRequirements criteria={record.criteria} targets={targets} preview={setPreview} />
+      {record.criteria.map((criterion) => {
+        const mount = targets.criteria.get(criterion.id);
+        return (
+          mount &&
+          createPortal(
+            <CriterionLines value={renderLinkedLines(mount.lines, data.records, params)}>
+              <div className="space-y-3">
+                <CriterionTitle
+                  criterion={criterion}
+                  action={
+                    trace && (
+                      <Link
+                        to="/specs/$month/$day/trace"
+                        params={params}
+                        search={{ ac: criterion.id }}
+                        id={`read-trace-${criterion.id}`}
+                        className="inline-flex min-h-target items-center gap-1 text-sm text-accent hover:underline desk:min-h-6"
+                      >
+                        <Icon name="waypoints" />
+                        {l.trace}
+                        <span className="sr-only"> {criterion.id}</span>
+                      </Link>
+                    )
+                  }
+                />
+                <CriterionBody criterion={criterion} />
+              </div>
+            </CriterionLines>,
+            mount.slot,
+            criterion.id,
+          )
+        );
+      })}
+      {selected &&
+        target &&
+        createPortal(
+          <CriterionLines value={renderLinkedLines(target.lines, data.records, params, "preview")}>
+            <dialog
+              ref={openPreview}
+              onClose={() => setPreview(undefined)}
+              aria-label={`${selected.id} · ${selected.text}`}
+              closedby="any"
+              className="m-auto max-h-[88dvh] w-[min(54rem,calc(100vw-1rem))] overscroll-contain rounded-panel border border-line bg-panel text-ink backdrop:bg-page/80"
+            >
+              <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-line bg-panel py-1 pr-1 pl-4 desk:pl-6">
+                <DeclarationLink line={selected.line}>
+                  <Icon name="book-open" /> {l.readInContext} · L{selected.line}
+                </DeclarationLink>
+                <button
+                  type="button"
+                  onClick={(event) => event.currentTarget.closest("dialog")?.close()}
+                  aria-label={l.close}
+                  title={l.close}
+                  className="flex size-target items-center justify-center rounded-control hover:bg-hover"
+                >
+                  <Icon name="x" />
+                </button>
+              </div>
+              <div className="space-y-4 p-4 wrap-anywhere desk:p-6">
+                <CriterionTitle criterion={selected} preview />
+                <CriterionBody criterion={selected} />
+              </div>
+            </dialog>
+          </CriterionLines>,
+          document.body,
+        )}
+    </>
+  );
 }

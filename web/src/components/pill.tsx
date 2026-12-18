@@ -10,18 +10,23 @@ const sizes = {
 type PillProps = Omit<ComponentPropsWithoutRef<"span">, "className" | "style"> & {
   children: ReactNode;
   icon?: IconName;
-  tone?: Tone | "accent";
+  tone?: Tone | "accent" | "context";
   size?: keyof typeof sizes;
+};
+
+const colors = {
+  ...toneClass,
+  accent: "bg-selected text-accent",
+  context: "bg-context/15 text-context",
 };
 
 // The label stays readable when a narrow cell needs a second line.
 export function Pill({ children, icon, tone = "grey", size = "md", ...props }: PillProps) {
-  const colors = tone === "accent" ? "bg-selected text-accent" : toneClass[tone];
   return (
     <span
       {...props}
       data-pill={size}
-      className={`inline-flex max-w-full min-w-0 items-center gap-1 rounded-xl align-middle font-medium wrap-anywhere whitespace-normal ${sizes[size]} ${colors}`}
+      className={`inline-flex max-w-full min-w-0 items-center gap-1 rounded-xl align-middle font-medium wrap-anywhere whitespace-normal ${sizes[size]} ${colors[tone]}`}
     >
       {icon && <Icon name={icon} />}
       {children}

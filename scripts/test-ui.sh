@@ -620,6 +620,35 @@ PY
 	until_true "((r, edge) => r && r.top >= edge && r.top < edge + 32)(document.querySelector('[data-source-of] [data-line=\"$line\"]')?.getBoundingClientRect(), document.querySelector('[data-record-head]').getBoundingClientRect().bottom)" 'Switching in the gap keeps the next criterion at the reading edge'
 }
 
+# A criterion can be inspected without leaving the requirement. Following
+# either declaration moves to its line, and Back restores the original link.
+requirement_navigation() {
+	local size line
+	line="$(line_of "$long_dir/requirements.md" '- FR-01:')"
+	for size in "1366 768" "360 640"; do
+		# shellcheck disable=SC2086
+		browser set viewport $size >/dev/null
+		open_page "$orders$long/read/requirements?line=$line"
+		browser click '[data-requirement=FR-01] button' >/dev/null
+		check 'document.querySelectorAll("#read-criteria-FR-01 a").length === 6 && document.documentElement.scrollWidth === innerWidth' 'The six related criteria fit the reading column'
+		browser focus '#read-FR-01-to-AC-04' >/dev/null
+		browser press Enter >/dev/null
+		until_true 'document.querySelector("dialog[open] [data-acceptance=AC-04] [data-examples]") !== null' 'The linked outline opens in a dialog'
+		check "location.search === '?line=$line' && document.querySelector('dialog[open]').scrollWidth <= document.querySelector('dialog[open]').clientWidth" 'The dialog fits the screen and keeps the requirement address'
+		browser press Escape >/dev/null
+		until_true 'document.activeElement.id === "read-FR-01-to-AC-04" && !document.querySelector("dialog[open]")' 'Escape returns to the exact criterion link'
+		browser press Enter >/dev/null
+		browser click 'dialog[open] > div:first-child a' >/dev/null
+		until_true 'document.activeElement.dataset.criterion === "AC-04" && document.activeElement.querySelector("[data-chosen]") !== null' 'Read in context moves to the criterion'
+		browser click '#requirement-AC-04-NFR-01' >/dev/null
+		until_true 'document.activeElement.matches("[data-requirement=NFR-01][data-chosen]")' 'The criterion links to its non-functional requirement'
+		browser back >/dev/null
+		until_true 'document.activeElement.id === "requirement-AC-04-NFR-01"' 'Back restores focus on the requirement link'
+		browser back >/dev/null
+		until_true 'document.activeElement.id === "read-FR-01-to-AC-04"' 'Back restores the link in the expanded group'
+	done
+}
+
 # An example fills only the current scenario. Its line remains addressable in
 # Read, and the result in Trace still belongs to the whole criterion.
 structured_criteria() {
@@ -1870,6 +1899,7 @@ run standing
 run addresses
 run read_record
 run reading_column
+run requirement_navigation
 run structured_criteria
 run criterion_navigation
 run record_links

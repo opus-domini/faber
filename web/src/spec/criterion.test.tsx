@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { copy, goldens } from "../testing/test-goldens";
 import { serve } from "../testing/test-serve";
@@ -115,7 +115,12 @@ describe("structured acceptance criteria", () => {
     fireEvent.click(one(`${row} summary`));
     expect(detail.hasAttribute("open")).toBe(true);
     expect(text(`${row} [data-phase=Then]`)).toContain("its seat stays taken");
-    expect(text(`${row} details`)).toContain("FR-02 · NFR-01");
+    expect(one(`${row} #requirement-AC-02-FR-02`).getAttribute("href")).toBe(
+      at(spec, "/read/requirements?line=20"),
+    );
+    expect(one(`${row} #requirement-AC-02-NFR-01`).getAttribute("href")).toBe(
+      at(spec, "/read/requirements?line=22"),
+    );
   });
 
   it.each(["/plan?m=M02&item=M02.VAL01", "/review?rv=EVAL-001"])(
@@ -170,6 +175,30 @@ describe("structured acceptance criteria", () => {
       expect(link.getAttribute("href")).toBe(at(spec, "/read/plan"));
       fireEvent.click(link);
       await waitFor(() => expect(app.router.state.location.pathname).toBe(at(spec, "/read/plan")));
+    },
+  );
+});
+
+describe("links from a criterion to its requirements", () => {
+  it.each(["/trace?ac=AC-01", "/plan?m=M01&item=M01.VAL01", "/review?rv=EVAL-001"])(
+    "shows the declaration in Read, then restores the criterion and focus in %s",
+    async (route) => {
+      const spec = goldens.expire;
+      const { app } = openSpec(at(spec, route), spec);
+      await drawn();
+      if (route.startsWith("/review")) fireEvent.click(one("#review-passes"));
+      const detail = "[data-criterion-details=AC-01]";
+      if (document.querySelector(detail)) fireEvent.click(one(detail + " summary"));
+      const link = "#requirement-AC-01-NFR-01";
+      one(link).focus();
+      fireEvent.click(one(link));
+      await waitFor(() =>
+        expect(one("[data-requirement][data-chosen]").dataset.requirement).toBe("NFR-01"),
+      );
+      expect(app.router.state.location.href).toBe(at(spec, "/read/requirements?line=22"));
+      act(() => app.router.history.back());
+      await waitFor(() => expect(document.activeElement).toBe(one(link)));
+      if (!route.startsWith("/trace")) expect(one(detail).hasAttribute("open")).toBe(true);
     },
   );
 });

@@ -105,13 +105,14 @@ type Document struct {
 	Lines       int          `json:"lines"`
 	// Source is the text of the file. Bytes that are not UTF-8 read as U+FFFD,
 	// and InvalidUTF8 says so; the digest is always that of the bytes.
-	Source      string           `json:"source"`
-	InvalidUTF8 bool             `json:"invalid_utf8"`
-	HTML        string           `json:"html"`
-	Criteria    []spec.Criterion `json:"criteria"`
-	Milestones  []Passage        `json:"milestones"`
-	Items       []Item           `json:"items"`
-	Final       []Item           `json:"final"`
+	Source           string           `json:"source"`
+	InvalidUTF8      bool             `json:"invalid_utf8"`
+	HTML             string           `json:"html"`
+	RequirementLines map[string]int   `json:"requirement_lines"`
+	Criteria         []spec.Criterion `json:"criteria"`
+	Milestones       []Passage        `json:"milestones"`
+	Items            []Item           `json:"items"`
+	Final            []Item           `json:"final"`
 
 	Events      []Event      `json:"events"`
 	Evaluations []Evaluation `json:"evaluations"`
@@ -269,7 +270,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	r := Document{
 		Kind: kind, Path: d.Path, State: d.State, Digest: d.Digest, Diagnostics: []Diagnostic{},
 		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
-		Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
+		RequirementLines: map[string]int{}, Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
 		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
 	}
 	for _, issue := range d.Issues {
@@ -278,8 +279,19 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	if d.State == markdown.Absent {
 		return r, nil
 	}
+	var declarations map[int]string
 	if d.Valid() {
-		r.Criteria = append(r.Criteria, d.Declarations...)
+		if kind == spec.Requirements {
+			r.RequirementLines = d.RequirementLines
+			r.Criteria = append(r.Criteria, d.Declarations...)
+			declarations = make(map[int]string, len(r.RequirementLines)+len(r.Criteria))
+			for id, line := range r.RequirementLines {
+				declarations[line] = id
+			}
+			for _, criterion := range r.Criteria {
+				declarations[criterion.Line] = criterion.ID
+			}
+		}
 		r.Milestones = passages(d.Milestones)
 		work, final, known := d.PlanDeclarations()
 		r.Items = items(work, known)
@@ -301,7 +313,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 			r.Findings = append(r.Findings, Finding{ID: f.ID, Title: f.Text, Severity: f.Severity, Line: f.Line, End: f.End, Passage: Fragment{Line: f.Line + 1, HTML: passage}})
 		}
 	}
-	body, err := formatRecord(source, 1, r.Criteria)
+	body, err := formatRecord(source, 1, declarations)
 	if err != nil {
 		return Document{}, err
 	}
