@@ -229,7 +229,7 @@ func TestCopiesOfAVersionAgree(t *testing.T) {
 	t.Run("in this repository", func(t *testing.T) {
 		listed := mustRead(t, repository(), Inventory())
 		expect(t, Disagreements(listed))
-		for _, name := range []string{"Docsify", "Go", "golangci-lint", "govulncheck", "agent-browser"} {
+		for _, name := range []string{"Docsify", "Mermaid", "Go", "golangci-lint", "govulncheck", "agent-browser"} {
 			i := slices.IndexFunc(listed, func(l Listed) bool { return l.Entry.Name == name })
 			if i < 0 || len(listed[i].Written) < 2 {
 				t.Errorf("%s: the inventory must read its copy too, so that this test compares something", name)

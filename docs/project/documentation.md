@@ -34,6 +34,8 @@ Faber works beside any documentation system. Keep yours and use your own preview
 
 If the project has no site yet, Faber can add one: a [Docsify](https://docsify.js.org/) portal with search, Mermaid diagrams, code copying and a decision catalog. This site is that portal.
 
+Use `faber docs serve` to read the guides and decisions in `docs/`. To follow a change in `specs/`, run [`faber ui`](../guides/spec-ui.md) instead. The local UI works even if your team never sets up the portal.
+
 ```console
 $ faber docs init
 Faber docs init · /home/you/service
@@ -94,7 +96,7 @@ Both places are in `docs/index.html`:
 
 An entry of `portal.plugins` or `portal.languages` is a path in your site, or an object with `src` and `integrity` for a file on a CDN. Take a Prism component from the Prism version that `docs/assets/faber/portal.js` names.
 
-The Docsify, Prism and Mermaid versions are Faber's part. Faber keeps each on its latest stable release, as it does every version it pins ([ADR 0010](../internals/adr/0010-latest-stable-versions.md)), and a release moves them, with their integrity hashes, in every recorded portal at once. A Prism component of your own keeps the version written in its address until you move it, with a new address and a new hash, to the Prism that `docs/assets/faber/portal.js` names. A plugin of your own is yours to check against a new Docsify.
+Faber pins Docsify, Prism and Mermaid in the managed files ([ADR 0010](../internals/adr/0010-latest-stable-versions.md)). The portal loads Docsify and Prism with integrity hashes and imports Mermaid from a versioned URL. When you run `faber update`, check your plugins against the new Docsify. For each Prism component you added, update its URL and hash to match the version in `docs/assets/faber/portal.js`.
 
 ### Write notices and diagrams
 
@@ -105,16 +107,19 @@ A quote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or
 > The import replaces every row of the table.
 ```
 
-A code block marked `mermaid` becomes a diagram the reader can pan, zoom and open in full screen. The portal keeps the defaults of Mermaid, so ELK lays out a flowchart, a state diagram and a class diagram. The preview of GitHub can lay out the same diagram differently. To keep the layout of earlier Mermaid releases for one diagram, start its block with this frontmatter:
+A code block marked `mermaid` becomes a diagram the reader can pan, zoom and open in full screen. If Mermaid cannot load, the source stays visible. The [spec UI](../guides/spec-ui.md) bundles the same version for local use. It reads diagrams in spec records independently of this portal.
+
+The portal uses Mermaid's built-in layered layout. GitHub can arrange the same graph differently. Start with short labels and check the result at laptop width. If a flowchart is too wide, try `flowchart TB` to put successive steps below one another. To give each step more room, put this frontmatter before the `flowchart` line inside the block.
 
 ```yaml
 ---
 config:
-  layout: dagre
+  flowchart:
+    rankSpacing: 96
 ---
 ```
 
-Mermaid needs a browser that runs ES2024, such as Safari 17.4 or later. When Mermaid cannot load, each diagram stays on the page as the text of its source.
+Add `accTitle` and `accDescr` to name the diagram and explain the relationship a reader should take away from it.
 
 ### Color the diagrams
 
@@ -131,7 +136,7 @@ A diagram takes its colors from the theme. `--accent` gives the border of a node
 |---|---|---|
 | `--diagram-node-fill` | The fill of a node, under its text | `#1e293b` |
 | `--diagram-text` | The text of a node, the title of a group, an edge label, an actor, a message, a note and the name of a loop. The text of a class diagram, of a state transition and of a chart is a softer shade of it. | `var(--text-strong)` |
-| `--diagram-group-fill` | The fill of a group (a subgraph) and of the box behind its title | `#0f172a` |
+| `--diagram-group-fill` | The fill of a group (a subgraph) and the outline behind its title | `#0f172a` |
 | `--diagram-group-border` | The border of a group | `#334155` |
 | `--diagram-edge` | An edge, its arrowhead and the line of a message | `#94a3b8` |
 | `--diagram-edge-label-fill` | The box behind the label of an edge, under its text | `var(--code-bg)` |

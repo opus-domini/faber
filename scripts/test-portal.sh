@@ -15,7 +15,15 @@ browser() {
 }
 server=""
 late=""
-trap 'browser close >/dev/null 2>&1 || true; for job in $server $late; do kill "$job" 2>/dev/null || true; done; rm -rf "$work"' EXIT
+cleanup() {
+	local job
+	browser close >/dev/null 2>&1 || true
+	for job in "$server" "$late"; do
+		if [ -n "$job" ]; then kill "$job" 2>/dev/null || true; fi
+	done
+	rm -rf "$work"
+}
+trap cleanup EXIT
 
 make build-go BIN_DIR="$work/bin"
 faber="$work/bin/faber"
@@ -32,15 +40,20 @@ git -C "$project" init -q
 # take for a tag, and the command has an option with a hyphen in its name.
 "$faber" -C "$project" adr new prazo-rigido --title "Recusar reservas no prazo"
 "$faber" -C "$project" adr new fila-unica --title "Usar uma fila única"
+catalog="$project/docs/internals/adr"
+sed -i '/^| 0001 |/s/Proposed/Substituída por 0002/' "$catalog/README.md"
+sed -i 's/Proposed/Substituída por 0002/' "$catalog/0001-prazo-rigido.md"
 mkdir -p "$project/docs/assets/images"
 printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#38bdf8"/></svg>\n' >"$project/docs/assets/images/marca.svg"
+# shellcheck disable=SC2016 # Keep Markdown fences and shell examples literal.
 {
 	printf '# Guia\n\nComo um pedido anda.\n\n## Primeira parte\n\n'
 	printf '```go\npackage main\n\nfunc main() { println("pedido") }\n```\n\n'
 	printf '```console\n$ git log --oneline -1\n<id> pedido criado\n```\n\n'
 	printf '```bash\nfaber update --force --dry-run\n```\n\n'
+	printf '```markdown\n**Reaberto** _2026-12-14_\n```\n\n'
 	printf '```mermaid\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
-	printf '```mermaid\n---\nconfig:\n  layout: dagre\n---\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
+	printf '```mermaid\n---\nconfig:\n  flowchart:\n    rankSpacing: 96\n---\nflowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]\n```\n\n'
 	printf "![Marca](assets/images/marca.svg ':size=120')\n\n"
 	for _ in $(seq 1 25); do printf 'Um pedido entra, é separado e sai para entrega.\n\n'; done
 	printf '## Custos & prazos\n\nA palavra sinalizador aparece só nesta parte.\n\n'
@@ -135,7 +148,7 @@ navigation() {
 
 # The palette page once its pass ended, with its three diagrams drawn.
 palette_drawn() {
-	browser wait --fn 'document.querySelectorAll("#main pre.mermaid").length === 3 && !document.querySelector("#main pre.mermaid.is-pending")'
+	browser wait --fn 'document.querySelectorAll("#main pre.mermaid").length === 3'
 	browser eval '(() => {
 		const failed = document.querySelectorAll("#main pre.mermaid.is-failed").length;
 		if (failed) throw Error(failed + " diagrams of the palette page were not drawn");
@@ -144,7 +157,7 @@ palette_drawn() {
 }
 
 # The colors a diagram shows, as the channels of one painted pixel, so that any notation of
-# a color compares with any other. "shipped" holds the 32 colors the portal gives Mermaid
+# a color compares with any other. "shipped" holds the 36 colors the portal gives Mermaid
 # when a site sets none of them.
 palette_js='
 	const pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -152,8 +165,8 @@ palette_js='
 	const computed = css => { const probe = document.body.appendChild(document.createElement("span")); probe.style.color = css; const value = getComputedStyle(probe).color; probe.remove(); return rgb(value); };
 	const [flow, sequence, classes] = document.querySelectorAll("#main .mermaid-frame .mermaid > svg");
 	const paint = (root, selector, property) => { const element = root.querySelector(selector); if (!element) throw Error("no " + selector); return rgb(getComputedStyle(element)[property]); };
-	const shipped = { primaryColor: "#1e293b", primaryTextColor: "#f8fafc", primaryBorderColor: "#38bdf8", secondaryColor: "#1e1b4b", secondaryTextColor: "#f8fafc", secondaryBorderColor: "#818cf8", tertiaryColor: "#0f172a", tertiaryTextColor: "#cbd5e1", tertiaryBorderColor: "#475569", lineColor: "#94a3b8", textColor: "#e2e8f0", mainBkg: "#1e293b", nodeBorder: "#38bdf8", clusterBkg: "#0f172a", clusterBorder: "#334155", titleColor: "#f8fafc", edgeLabelBackground: "#0d1422", actorBkg: "#123650", actorBorder: "#51bded", actorTextColor: "#f8fafc", actorLineColor: "#475569", signalColor: "#94a3b8", signalTextColor: "#f8fafc", noteBkgColor: "#243448", noteTextColor: "#f8fafc", noteBorderColor: "#9baec7", labelBoxBkgColor: "#123650", labelBoxBorderColor: "#64748b", labelTextColor: "#f8fafc", loopTextColor: "#cbd5e1", activationBkgColor: "#302d60", activationBorderColor: "#a6a1ff" };
-	const held = async () => (await window.mermaidReady).mermaidAPI.getSiteConfig().themeVariables;
+	const shipped = { primaryColor: "#1e293b", primaryTextColor: "#f8fafc", primaryBorderColor: "#38bdf8", secondaryColor: "#1e1b4b", secondaryTextColor: "#f8fafc", secondaryBorderColor: "#818cf8", tertiaryColor: "#0f172a", tertiaryTextColor: "#cbd5e1", tertiaryBorderColor: "#475569", lineColor: "#94a3b8", textColor: "#e2e8f0", classText: "#e2e8f0", transitionLabelColor: "#e2e8f0", nodeTextColor: "#f8fafc", flowchartEdgeLabelColor: "#f8fafc", mainBkg: "#1e293b", nodeBorder: "#38bdf8", clusterBkg: "#0f172a", clusterBorder: "#334155", titleColor: "#f8fafc", edgeLabelBackground: "#0d1422", actorBkg: "#123650", actorBorder: "#51bded", actorTextColor: "#f8fafc", actorLineColor: "#475569", signalColor: "#94a3b8", signalTextColor: "#f8fafc", noteBkgColor: "#243448", noteTextColor: "#f8fafc", noteBorderColor: "#9baec7", labelBoxBkgColor: "#123650", labelBoxBorderColor: "#64748b", labelTextColor: "#f8fafc", loopTextColor: "#cbd5e1", activationBkgColor: "#302d60", activationBorderColor: "#a6a1ff" };
+	const held = async () => (await (await window.mermaidReady).prepare("flowchart LR\nA --> B")).config.themeVariables;
 	const differences = (got, want) => Object.keys(want).filter(key => got[key] !== want[key]).map(key => key + " " + got[key] + " instead of " + want[key]);
 	const luminance = channels => { const [r, g, b] = channels.split(", ").map(value => { const c = value / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 	const contrast = (text, back) => { const [high, low] = [luminance(text), luminance(back)].sort((a, b) => b - a); return (high + 0.05) / (low + 0.05); };
@@ -167,6 +180,23 @@ team_sheet() {
 	browser open about:blank
 	browser open "$site/#/paleta"
 	palette_drawn
+}
+
+# Prism uses "content" inside Markdown emphasis. Only the article container
+# should get the sidebar offset and the fixed bar above the mobile drawer.
+markdown_emphasis() {
+	browser eval '{
+		const words = [...document.querySelectorAll("pre[data-lang=markdown] .token.content")];
+		if (words.map(word => word.textContent).join(" ") !== "Reaberto 2026-12-14")
+			throw Error("Expected both bold and italic Markdown tokens");
+		for (const word of words) {
+			const marker = word.previousElementSibling.getBoundingClientRect();
+			const gap = word.getBoundingClientRect().left - marker.right;
+			if (Math.abs(gap) > 1) throw Error(word.textContent + " is " + gap + " px from its marker");
+			if (getComputedStyle(word, "::before").position === "fixed")
+				throw Error("A Markdown token creates an extra mobile bar");
+		}
+	}'
 }
 
 # What a reader does on a site, at the width of a desk and then of a phone. Called with
@@ -232,6 +262,7 @@ reader() {
 	landed custos--prazos
 
 	# Code in a shipped language is highlighted and its button copies it.
+	markdown_emphasis
 	browser eval 'if (!document.querySelectorAll("pre[data-lang=\"go\"] code .token").length) throw Error("the shipped language is not highlighted")'
 	browser click 'pre[data-lang="go"] .code-copy-btn'
 	browser wait --fn 'document.querySelector("pre[data-lang=\"go\"] .code-copy-btn").getAttribute("aria-label") === "Copiado"'
@@ -242,7 +273,7 @@ reader() {
 		browser eval '{
 			const flow = "flowchart LR\n  A[Pedido] --> B[Separação] --> C[Entrega]";
 			const shown = [...document.querySelectorAll("#main pre.mermaid")].map(source => source.querySelector("svg") || !source.getBoundingClientRect().height ? "nothing" : source.textContent.trim());
-			if (shown.join("|") !== flow + "|---\nconfig:\n  layout: dagre\n---\n" + flow) throw Error("without Mermaid the diagrams show " + shown.join("|"));
+			if (shown.join("|") !== flow + "|---\nconfig:\n  flowchart:\n    rankSpacing: 96\n---\n" + flow) throw Error("without Mermaid the diagrams show " + shown.join("|"));
 			if (document.querySelector("#main .mermaid-frame")) throw Error("a diagram got its controls without a drawing");
 		}'
 	else
@@ -259,6 +290,31 @@ reader() {
 	# while the tab stays open, and its own control clears it.
 	browser click '.sidebar-nav a[data-adr-index]'
 	browser wait --fn 'document.querySelectorAll(".adr-catalog-table tbody tr").length === 2'
+	# The replacement stays on the status line. Its link works even when the
+	# destination is filtered out, and the original wording is still searchable.
+	browser eval '{
+		const link = document.querySelector(".adr-col-status a");
+		const target = document.querySelector(".adr-decision-link[href*=\"/0002-\"]");
+		if (!link || link.hash !== target.hash || link.getAttribute("aria-label") !== "Substituída por 0002")
+			throw Error("Missing replacement link or accessible status");
+		// Only the last row omits its bottom border. Compare the cells inside that border.
+		if (!link.innerText.includes("0002") || link.closest("td").clientHeight !== target.closest("td").clientHeight)
+			throw Error("The replacement ID is hidden or adds a line to the row");
+	}'
+	browser fill '.adr-filter-input' 'substituída por 0002'
+	browser wait --fn 'document.querySelectorAll(".adr-catalog-table tbody tr").length === 1'
+	browser set viewport 320 844
+	browser wait --fn 'document.querySelector(".content").getBoundingClientRect().left === 0'
+	browser eval '{
+		const link = document.querySelector(".adr-col-status a").getBoundingClientRect();
+		const date = document.querySelector(".adr-col-date").getBoundingClientRect();
+		if (link.right >= date.left || date.right > innerWidth) throw Error("The replacement overlaps the date on a narrow card");
+	}'
+	browser click '.adr-col-status a'
+	browser wait --fn 'location.hash.endsWith("/0002-fila-unica") && !!document.querySelector(".adr-breadcrumb-back")'
+	browser set viewport 1440 900
+	browser click '.adr-breadcrumb-back'
+	browser wait --fn 'document.querySelector(".adr-filter-input")?.value === "substituída por 0002"'
 	browser fill '.adr-filter-input' 'fila'
 	browser wait --fn 'document.querySelectorAll(".adr-catalog-table tbody tr").length === 1'
 	browser eval '{
@@ -276,7 +332,7 @@ reader() {
 		if (hint !== "Pressione \\ para alternar") throw Error("the hint of the control of the navigation says " + hint);
 		document.activeElement.blur();
 	}'
-	browser press '\'
+	browser press "\\"
 	navigation 'side.right <= 0' 'Mostrar navegação, false, false'
 	browser click '.sidebar-toggle'
 	navigation 'side.left === 0' 'Ocultar navegação, true, true'
@@ -319,6 +375,7 @@ reader() {
 	browser click '.sidebar-nav a[href="#/guia"]'
 	browser wait --fn 'document.querySelector(".markdown-section h1")?.textContent.trim() === "Guia"'
 	navigation 'side.right <= 0' 'Mostrar navegação, false, false'
+	markdown_emphasis
 	browser click '.sidebar-toggle'
 	navigation 'side.left === 0' 'Ocultar navegação, true, true'
 	browser click '.sidebar-nav a[href$="?id=terceira-parte--o-fim"]'
@@ -333,19 +390,20 @@ reader() {
 	browser set viewport 1440 900
 }
 
-# Mermaid chooses the layout of a diagram. ELK draws the first one in straight runs. The
-# second one asks for dagre in its frontmatter and gets its curves. Then a diagram follows
-# the pointer, grows and opens in full screen.
+# Verify the built-in layout and a per-diagram spacing override, then
+# drag the drawing, resize it and open it in full screen.
 diagrams() {
 	browser wait --fn 'document.querySelectorAll("#main .mermaid-frame .mermaid > svg").length === 2'
 	browser eval '(async () => {
-		const curved = [...document.querySelectorAll("#main .mermaid-frame .mermaid > svg")].map(svg => {
-			const edges = [...svg.querySelectorAll(".edgePaths path")];
-			return edges.filter(edge => /C/.test(edge.getAttribute("d"))).length + " of " + edges.length;
-		});
-		if (curved.join(", ") !== "0 of 2, 2 of 2") throw Error("curved edges of the two diagrams: " + curved.join(", "));
-		const layout = (await window.mermaidReady).mermaidAPI.getSiteConfig().layout;
-		if (layout !== "elk") throw Error("the layout of a diagram that names none: " + layout);
+		const drawings = [...document.querySelectorAll("#main .mermaid-frame pre.mermaid > svg")];
+		const layout = (await (await window.mermaidReady).prepare("flowchart LR\nA --> B")).config.layout;
+		if (layout !== "layered") throw Error("default diagram layout: " + layout);
+		for (const svg of drawings) {
+			if (svg.querySelectorAll(".flowchart-link").length !== 2 || svg.querySelectorAll(".node text").length !== 3)
+				throw Error("the order, packing and delivery flow is incomplete");
+		}
+		if (drawings[1].viewBox.baseVal.width <= drawings[0].viewBox.baseVal.width)
+			throw Error("frontmatter did not increase the space between ranks");
 	})()'
 	browser eval '
 		window.diagram = document.querySelector("#main .mermaid-frame .mermaid");
@@ -426,10 +484,43 @@ palette_drawn
 browser eval "(async () => {$palette_js"'
 	const wrong = differences(await held(), shipped);
 	if (wrong.length) throw Error("the shipped palette changed: " + wrong.join("; "));
-	if (paint(flow, ".node:not(.entry) .label-container", "stroke") !== rgb("#38bdf8")) throw Error("the border of a node is not the shipped accent");
+	if (paint(flow, ".node:not(.entry) rect", "stroke") !== rgb("#38bdf8")) throw Error("the border of a node is not the shipped accent");
 })()'
 clean_console
 reader
+clean_console
+
+# If the CDN module arrives after window.load, it scans the page before the
+# portal can configure it. Start the real plugin at that point with two blocks
+# already present. Both should get the site's theme, including the first one.
+cat >"$project/docs/late-diagrams.html" <<'EOF'
+<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="assets/faber/theme.css">
+<main id="main">
+  <pre data-lang="mermaid"><code>flowchart LR
+  A[Pedido] --> B[Entrega]</code></pre>
+  <pre data-lang="mermaid"><code>flowchart LR
+  A[Compra] --> B[Pagamento]</code></pre>
+</main>
+<script>
+  window.addEventListener("load", () => {
+    const script = document.createElement("script");
+    script.src = "assets/faber/mermaid.js";
+    script.onload = () => window.$docsify.plugins[0]({ doneEach: draw => draw() });
+    document.head.append(script);
+  });
+</script>
+EOF
+browser open "$site/late-diagrams.html"
+browser wait --fn 'document.querySelectorAll(".mermaid-frame pre > svg").length === 2'
+browser eval '
+	for (const svg of document.querySelectorAll(".mermaid-frame pre > svg")) {
+		const nodes = svg.querySelectorAll(".node rect");
+		if (nodes.length !== 2 || getComputedStyle(nodes[0]).stroke !== "rgb(56, 189, 248)")
+			throw Error("a late Mermaid import missed the portal theme: " + svg.textContent.slice(-200));
+	}
+'
 clean_console
 
 # The team makes the site its own. Every choice lives in docs/index.html or in a file it
@@ -491,6 +582,7 @@ if [ ! -s "$work/late.port" ]; then
 	printf 'The server of the late language did not start.\n' >&2
 	exit 1
 fi
+# shellcheck disable=SC2016 # Markdown code fences.
 printf '# Exemplo\n\n```pedido\npedido 42 item 7\n```\n\n```c\nint main(void) { return 0; }\n```\n\n```console\n$ pedido 42\n```\n\n?> Uma nota do time.\n\n!> Um aviso do time.\n\n> [!WARNING]\n> Um alerta do time.\n\n> ### Um título que abre a citação\n> O texto da citação.\n\n> [!NOTE]\n> ### Um título depois do rótulo\n> O texto da nota.\n\n```\nsem linguagem\n```\n' >"$project/docs/exemplo.md"
 cat >"$project/docs/index.html" <<'EOF'
 <!DOCTYPE html>
@@ -556,6 +648,7 @@ sed -i "s/LATE_PORT/$(cat "$work/late.port")/" "$project/docs/index.html"
 browser open about:blank
 browser open "$site/#/exemplo"
 browser wait --fn 'document.querySelector(".markdown-section h1") !== null'
+# shellcheck disable=SC2016 # JavaScript interpolates the language in the selector.
 browser eval '
 	const expect = (what, got, want) => { if (got !== want) throw Error(what + ": " + got); };
 	const tokens = language => document.querySelectorAll(`pre[data-lang="${language}"] code .token`).length;
@@ -610,15 +703,16 @@ browser eval '
 	const shipped = prism(asked.find(name => prism(name)?.[2] === "go"))[1];
 	const others = asked.filter(name => prism(name) && prism(name)[1] !== shipped).map(name => prism(name)[2]);
 	if (others.join() !== "c") throw Error("languages from another version of Prism: " + others.join());
-	// Mermaid comes in several files, all of one version, and none of them is Mermaid 11.
+	// Mermaid and its diagram modules must all use the same release.
 	const mermaid = [...new Set(asked.map(name => name.match(/\/mermaid@([^/]+)\//)?.[1]).filter(Boolean))];
-	if (mermaid.length !== 1 || mermaid[0].startsWith("11.")) throw Error("versions of Mermaid requested: " + mermaid.join(", "));
+	if (mermaid.length !== 1 || !mermaid[0].startsWith("13.")) throw Error("versions of Mermaid requested: " + mermaid.join(", "));
 '
 clean_console
 
 # The cases of the contract tests, compiled by the Docsify this page loaded. A heading gets
 # the anchor the file names, and a link or an image reaches the file and the heading the
 # file names. The Go port answers from the same file, so the two agree.
+# shellcheck disable=SC2016 # $1 is the capture in a JavaScript replacement.
 browser eval '(async () => {
 	const docsify = window.docsifyOfThePage;
 	const cases = await (await fetch("assets/docsify.json")).json();
@@ -665,7 +759,7 @@ browser open "$site/#/paleta"
 palette_drawn
 browser eval "(async () => {$palette_js"'
 	const expect = (what, got, want) => { if (got !== want) throw Error(what + ": " + got + " instead of " + want); };
-	expect("border of a node", paint(flow, ".node:not(.entry) .label-container", "stroke"), computed("#f59e0b"));
+	expect("border of a node", paint(flow, ".node:not(.entry) rect", "stroke"), computed("#f59e0b"));
 	expect("border of an actor", paint(sequence, "rect.actor", "stroke"), computed("color-mix(in srgb, #f59e0b 80%, #b5bdc1)"));
 	expect("fill of an actor", paint(sequence, "rect.actor", "fill"), computed("color-mix(in srgb, #f59e0b 25%, #050918)"));
 	expect("fill of a label box", paint(sequence, ".labelBox", "fill"), computed("color-mix(in srgb, #f59e0b 25%, #050918)"));
@@ -677,9 +771,9 @@ browser eval "(async () => {$palette_js"'
 			}
 		}
 	}
-	expect("fill of the classDef node", paint(flow, ".node.entry .label-container", "fill"), rgb("#123650"));
-	expect("border of the classDef node", paint(flow, ".node.entry .label-container", "stroke"), rgb("#58bff2"));
-	expect("text of the classDef node", paint(flow, ".node.entry .nodeLabel", "color"), rgb("#f8fafc"));
+	expect("fill of the classDef node", paint(flow, ".node.entry rect", "fill"), rgb("#123650"));
+	expect("border of the classDef node", paint(flow, ".node.entry rect", "stroke"), rgb("#58bff2"));
+	expect("text of the classDef node", paint(flow, ".node.entry text", "fill"), rgb("#f8fafc"));
 })()'
 
 # The palette is read before each page. A color that changes after the first drawing reaches
@@ -688,14 +782,14 @@ browser eval 'document.documentElement.style.setProperty("--accent", "#22c55e")'
 browser click '.sidebar-nav a[href="#/guia"]'
 browser wait --fn 'document.querySelector(".markdown-section h1")?.textContent.trim() === "Guia" && document.querySelectorAll("#main .mermaid-frame .mermaid > svg").length === 2'
 browser eval "(async () => {$palette_js"'
-	if (paint(flow, ".node .label-container", "stroke") !== rgb("#22c55e")) throw Error("the second page kept the earlier accent: " + paint(flow, ".node .label-container", "stroke"));
+	if (paint(flow, ".node rect", "stroke") !== rgb("#22c55e")) throw Error("the second page kept the earlier accent: " + paint(flow, ".node rect", "stroke"));
 	flow.closest(".mermaid-frame").scrollIntoView({block: "center", behavior: "instant"});
 })()'
 browser find role button click --name "Abrir em tela cheia com zoom"
 browser wait --fn 'document.querySelector(".mermaid-lightbox:not([hidden]) .mermaid-lightbox-canvas svg") !== null'
 browser eval "(async () => {$palette_js"'
 	const view = document.querySelector(".mermaid-lightbox-canvas svg");
-	if (paint(view, ".node .label-container", "stroke") !== rgb("#22c55e")) throw Error("the full-screen view kept another accent");
+	if (paint(view, ".node rect", "stroke") !== rgb("#22c55e")) throw Error("the full-screen view kept another accent");
 })()'
 browser press Escape
 browser wait --fn 'document.querySelector(".mermaid-lightbox:not([hidden])") === null'
@@ -720,37 +814,35 @@ team_sheet '  --diagram-group-fill: #14532d;\n  --diagram-text: #fde68a;'
 browser eval "(async () => {$palette_js"'
 	const expect = (what, got, want) => { if (got !== want) throw Error(what + ": " + got + " instead of " + want); };
 	expect("fill of a group", paint(flow, ".cluster rect", "fill"), rgb("#14532d"));
-	expect("box behind the title of a group", paint(flow, ".cluster-label span", "backgroundColor"), rgb("#14532d"));
-	expect("title of a group", paint(flow, ".cluster-label .nodeLabel", "color"), rgb("#fde68a"));
-	expect("text of a node", paint(flow, ".node:not(.entry) .nodeLabel", "color"), rgb("#fde68a"));
-	expect("text of a class", paint(classes, ".node .nodeLabel", "color"), computed("color-mix(in srgb, #fde68a 85%, #6582ac)"));
+	expect("outline behind the title of a group", paint(flow, ".cluster-label", "stroke"), rgb("#14532d"));
+	expect("title of a group", paint(flow, ".cluster-label", "fill"), rgb("#fde68a"));
+	expect("text of a node", paint(flow, ".node:not(.entry) text", "fill"), rgb("#fde68a"));
+	expect("text of a class", paint(classes, ".node .title", "fill"), computed("color-mix(in srgb, #fde68a 85%, #6582ac)"));
 	const frame = rgb(getComputedStyle(flow.closest(".mermaid-frame")).backgroundColor);
 	const roles = [
-		["title of a group", paint(flow, ".cluster-label .nodeLabel", "color"), paint(flow, ".cluster-label span", "backgroundColor")],
-		["text of a node", paint(flow, ".node:not(.entry) .nodeLabel", "color"), paint(flow, ".node:not(.entry) .label-container", "fill")],
-		["label of an edge", paint(flow, ".edgeLabel p", "color"), paint(flow, ".edgeLabel p", "backgroundColor")],
-		["text of an actor", paint(sequence, "text.actor > tspan", "fill"), paint(sequence, "rect.actor", "fill")],
+		["title of a group", paint(flow, ".cluster-label", "fill"), paint(flow, ".cluster-label", "stroke")],
+		["text of a node", paint(flow, ".node:not(.entry) text", "fill"), paint(flow, ".node:not(.entry) rect", "fill")],
+		["label of an edge", paint(flow, ".edgeLabel text", "fill"), paint(flow, ".edgeLabel rect", "fill")],
+		["text of an actor", paint(sequence, "text.actor", "fill"), paint(sequence, "rect.actor", "fill")],
 		["text of a note", paint(sequence, ".noteText", "fill"), paint(sequence, "rect.note", "fill")],
 		["name of a loop", paint(sequence, ".labelText", "fill"), paint(sequence, ".labelBox", "fill")],
 		["condition of a loop", paint(sequence, ".loopText", "fill"), frame],
 		["text of a message", paint(sequence, ".messageText", "fill"), frame],
-		["text of a class", paint(classes, ".node .nodeLabel", "color"), paint(classes, ".node path", "fill")],
+		["text of a class", paint(classes, ".node .title", "fill"), paint(classes, ".node .outer-path", "fill")],
 	];
 	const low = roles.filter(([, text, back]) => contrast(text, back) < 4.5).map(([what, text, back]) => what + " " + contrast(text, back).toFixed(2));
 	if (low.length) throw Error("text below 4.5:1: " + low.join("; "));
 })()'
 clean_console
 
-# The accent and the fill of a node in any notation a browser reads. Mermaid reads hsl() and a
-# named color, and computes other colors from the fill of a node, so a color-mix() or an
-# oklch() that reaches it as written stops every diagram.
+# Color conversion must preserve the rendered accent and fill in each CSS notation.
 while IFS='|' read -r accent fill; do
 	team_sheet "  --accent: $accent;\n  --diagram-node-fill: $fill;"
 	browser eval "(async () => {$palette_js"'
 		const accent = "'"$accent"'", fill = "'"$fill"'";
 		const style = getComputedStyle(document.documentElement);
 		if (style.getPropertyValue("--accent").trim() !== accent) throw Error("the sheet of the team did not load: " + style.getPropertyValue("--accent"));
-		const node = ".node:not(.entry) .label-container";
+		const node = ".node:not(.entry) rect";
 		if (paint(flow, node, "stroke") !== computed(accent)) throw Error("with --accent: " + accent + " the border of a node is " + paint(flow, node, "stroke") + " instead of " + computed(accent));
 		if (paint(flow, node, "fill") !== computed(fill)) throw Error("with --diagram-node-fill: " + fill + " the fill of a node is " + paint(flow, node, "fill") + " instead of " + computed(fill));
 	})()'
@@ -785,7 +877,7 @@ clean_console
 for accent in '#fde68a' '#1e3a8a'; do
 	team_sheet "  --accent: $accent;"
 	browser eval "(async () => {$palette_js"'
-		const ratio = contrast(paint(sequence, "text.actor > tspan", "fill"), paint(sequence, "rect.actor", "fill"));
+		const ratio = contrast(paint(sequence, "text.actor", "fill"), paint(sequence, "rect.actor", "fill"));
 		if (!(ratio >= 4.5)) throw Error("with --accent: '"$accent"' the text of an actor has a contrast of " + ratio.toFixed(2));
 	})()'
 	clean_console

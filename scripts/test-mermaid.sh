@@ -19,7 +19,7 @@ browser eval '
 	window.fullscreen = () => Boolean(document.querySelector(".mermaid-lightbox:not([hidden])"));
 	window.cursor = () => getComputedStyle(document.elementFromPoint(start.x + start.width/2, start.y + start.height/2)).cursor;
 	if (cursor() !== "grab") throw Error("Expected a grab cursor");
-	if (!getComputedStyle(diagram.querySelector(".nodeLabel")).fontFamily.includes("Inter"))
+	if (!getComputedStyle(diagram.querySelector(".node text")).fontFamily.includes("Inter"))
 		throw Error("The diagram was drawn without the site theme");
 '
 x="$(browser eval 'Math.round(start.x + start.width/2)')"
@@ -142,6 +142,15 @@ browser eval '
 		throw Error("The introduction and the workflow diagram must fit in one laptop viewport");
 '
 
+# The UI walkthrough should be reachable from the landing page. Check the pictures
+# after Docsify has resolved their paths from both the root and a nested guide.
+browser wait --fn 'document.querySelector("#main img[src$=\"reservation-overview.png\"]")?.naturalWidth > 0'
+browser click '#main .learning-paths a[href="#/guides/spec-ui"]'
+browser wait --fn 'document.querySelector("#check-the-reservation-rule") && document.querySelector("#follow-a-repair-through-review")'
+for view in trace review; do
+	browser wait --fn "document.querySelector('#main img[src$=\"reservation-$view.png\"]')?.naturalWidth > 0"
+done
+
 # The exercise should expose the decision before the reader opens the draft.
 browser open "$1/#/guides/first-feature"
 browser reload
@@ -163,6 +172,7 @@ browser eval '
 		throw Error("The decision should stand out as a notice");
 '
 browser press Tab
+# shellcheck disable=SC2016 # JavaScript interpolates the labels in the error message.
 browser eval '
 	const skip = document.activeElement;
 	if (!skip.matches("#skip-to-content") || skip.getBoundingClientRect().top < 0)
@@ -196,43 +206,45 @@ browser reload
 browser wait --fn 'document.querySelector("#main .mermaid-frame .mermaid > svg") && document.fonts.status === "loaded"'
 browser eval '
 	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) throw Error("Reduced motion is not emulated");
-	const labels = [...document.querySelectorAll("#main .mermaid-frame .mermaid > svg .nodeLabel")];
+	const labels = [...document.querySelectorAll("#main .mermaid-frame .mermaid > svg .node text")];
 	if (!labels.length || labels.some(label => label.getBoundingClientRect().height < 10))
 		throw Error("Reduced motion left a diagram too small to read");
 '
 
 # Every diagram of the documentation is drawn at full size in its column on a laptop, with every
-# label inside its node. A flowchart or a state diagram that names no layout has the straight
-# runs of ELK, the layout Mermaid chooses.
+# label inside its node. Verify the actual SVG version against the UI dependency.
+version="$(sed -n 's/.*"mermaid": "\([^"]*\)".*/\1/p' web/package.json)"
+test -n "$version"
 browser set viewport 1366 768
 while read -r file; do
 	route="${file#docs}"
 	route="${route%README.md}"
 	browser open about:blank
 	browser open "$1/#${route%.md}"
-	browser wait --fn 'document.fonts.status === "loaded" && document.querySelector("#main .mermaid") && !document.querySelector("#main pre[data-lang=mermaid], #main .mermaid.is-pending")'
+	browser wait --fn 'document.fonts.status === "loaded" && document.querySelector("#main pre.mermaid") && !document.querySelector("#main pre[data-lang=mermaid], #main pre.mermaid-pending")'
 	browser eval "(async () => {
 		const page = await (await fetch('${file#docs/}')).text();
 		const sources = [...page.matchAll(/^\`\`\`mermaid\n([^]*?)^\`\`\`/gm)].map(block => block[1]);
-		const diagrams = [...document.querySelectorAll('#main .mermaid')];
+		const diagrams = [...document.querySelectorAll('#main pre.mermaid')];
 		if (diagrams.length !== sources.length) throw Error('$file: ' + diagrams.length + ' diagrams for ' + sources.length + ' sources');
 		for (const [index, diagram] of diagrams.entries()) {
 			const where = '$file, diagram ' + (index + 1) + ': ';
 			const svg = diagram.querySelector('svg');
-			if (!svg) throw Error(where + 'not drawn');
+			if (!svg || svg.classList.contains('mermaid-error')) throw Error(where + 'not drawn: ' + diagram.textContent.slice(-200));
+			if (svg.dataset.mermaidVersion !== '$version') throw Error(where + 'unexpected Mermaid ' + svg.dataset.mermaidVersion);
+			if (getComputedStyle(svg).padding !== '0px') throw Error(where + 'the frame padding was also applied to the SVG');
 			const natural = svg.viewBox.baseVal.width, shown = svg.getBoundingClientRect().width;
 			if (Math.abs(shown - natural) > 1) throw Error(where + Math.round(natural) + ' px wide, drawn at ' + Math.round(100 * shown / natural) + '%');
 			const out = [...svg.querySelectorAll('g.node')].filter(node => {
-				const shape = node.querySelector('rect, polygon, circle, path, ellipse'), label = node.querySelector('.nodeLabel, text');
+				const shape = node.querySelector('rect, polygon, circle, path, ellipse'), label = node.querySelector('text');
 				if (!shape || !label || !label.getBoundingClientRect().width) return false;
 				const box = shape.getBoundingClientRect(), text = label.getBoundingClientRect();
 				return text.left < box.left - 1 || text.right > box.right + 1 || text.top < box.top - 1 || text.bottom > box.bottom + 1;
 			}).map(node => node.textContent.trim());
 			if (out.length) throw Error(where + 'a label leaves its node: ' + out.join(', '));
-			if (!/^\s*(flowchart|stateDiagram)/m.test(sources[index]) || /^\s*layout:/m.test(sources[index])) continue;
-			const edges = [...svg.querySelectorAll('.edgePaths path')];
-			const curved = edges.filter(edge => /C/.test(edge.getAttribute('d'))).length;
-			if (!edges.length || curved) throw Error(where + curved + ' of ' + edges.length + ' edges are curves, so ELK did not lay it out');
+			// Invisible links (~~~) arrange the ownership chart without drawing arrows.
+			if (/^\s*(flowchart|stateDiagram)/m.test(sources[index]) && /-->|-\.->|==>/.test(sources[index]) && !svg.querySelector('.edgePaths path:not(.marker)'))
+				throw Error(where + 'no edges drawn');
 		}
 	})()"
 done < <(grep -rl '^```mermaid' docs --include='*.md' | sort)
