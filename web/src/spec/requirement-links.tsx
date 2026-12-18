@@ -15,14 +15,14 @@ const inlineLink =
   "inline-flex min-h-target items-center gap-1 rounded-control text-sm hover:underline desk:min-h-6";
 
 export function RequirementLinks({ criterion }: { criterion: Criterion }) {
-  const lines = useSpec().data.records.requirements.requirement_lines;
+  const rules = useSpec().data.records.requirements.rules;
   return (
     <span className="flex flex-wrap items-center gap-x-3 font-mono text-sm" translate="no">
       {criterion.requirements.map((id) => (
         <DeclarationLink
           key={id}
           ink={declarationStyle(id).ink}
-          line={lines[id]!}
+          line={rules[id]!.line}
           id={`requirement-${criterion.id}-${id}`}
         >
           {id} <Icon name="arrow-up" />

@@ -106,17 +106,17 @@ type Document struct {
 	Lines       int          `json:"lines"`
 	// Source is the text of the file. Bytes that are not UTF-8 read as U+FFFD,
 	// and InvalidUTF8 says so; the digest is always that of the bytes.
-	Source           string                       `json:"source"`
-	InvalidUTF8      bool                         `json:"invalid_utf8"`
-	HTML             string                       `json:"html"`
-	RequirementLines map[string]int               `json:"requirement_lines"`
-	Scope            []spec.ScopeItem             `json:"scope"`
-	ScopeLinks       map[string][]spec.ChoiceLink `json:"scope_links"`
-	Choices          []spec.Choice                `json:"choices"`
-	Criteria         []spec.Criterion             `json:"criteria"`
-	Milestones       []Passage                    `json:"milestones"`
-	Items            []Item                       `json:"items"`
-	Final            []Item                       `json:"final"`
+	Source      string                       `json:"source"`
+	InvalidUTF8 bool                         `json:"invalid_utf8"`
+	HTML        string                       `json:"html"`
+	Rules       map[string]spec.Rule         `json:"rules"`
+	Scope       []spec.ScopeItem             `json:"scope"`
+	ScopeLinks  map[string][]spec.ChoiceLink `json:"scope_links"`
+	Choices     []spec.Choice                `json:"choices"`
+	Criteria    []spec.Criterion             `json:"criteria"`
+	Milestones  []Passage                    `json:"milestones"`
+	Items       []Item                       `json:"items"`
+	Final       []Item                       `json:"final"`
 
 	Events      []Event      `json:"events"`
 	Evaluations []Evaluation `json:"evaluations"`
@@ -275,7 +275,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		Kind: kind, Path: d.Path, State: d.State, Digest: d.Digest, Diagnostics: []Diagnostic{},
 		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
 		Scope: []spec.ScopeItem{}, ScopeLinks: map[string][]spec.ChoiceLink{},
-		RequirementLines: map[string]int{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
+		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
 		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
 	}
 	for _, issue := range d.Issues {
@@ -287,13 +287,13 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	var declarations map[int]string
 	if d.Valid() {
 		if kind == spec.Requirements {
-			r.RequirementLines = d.RequirementLines
+			r.Rules = d.Rules
 			r.Scope = append(r.Scope, d.Scope...)
 			maps.Copy(r.ScopeLinks, d.ScopeLinks)
 			r.Criteria = append(r.Criteria, d.Declarations...)
-			declarations = make(map[int]string, len(r.RequirementLines)+len(r.Criteria))
-			for id, line := range r.RequirementLines {
-				declarations[line] = id
+			declarations = make(map[int]string, len(r.Rules)+len(r.Scope)+len(r.Criteria))
+			for id, rule := range r.Rules {
+				declarations[rule.Line] = id
 			}
 			for _, item := range r.Scope {
 				declarations[item.Line] = item.ID

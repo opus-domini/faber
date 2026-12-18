@@ -104,8 +104,16 @@ func TestScopeInvalid(t *testing.T) {
 	p := newProject(t)
 	base := scopeDraft(p) + question + amendment
 	for _, edit := range [][2]string{
+		{"- NFR-01 (G-03): Confirm timeouts", "- NFR-01 (G-03): Confirm timeouts\n  ===="},
+		{"- NFR-01 (G-03):", "- FR-03 (G-01): A rule without an AC.\n  ----\n- NFR-01 (G-03):"},
 		{"G-01: Let", "G-03: Let"}, {"NG-01:", "NG-1:"}, {"NG-01:", "ng-01:"}, {"NG-01:", "NG-abc:"},
+		{"NG-01:", "NG-O1:"}, {"NG-01:", "NG-1O:"}, {"NG-01:", "NG_01:"}, {"G-01: Let", "G-O1: Let"},
+		{"NG-01:", "NG 01:"}, {"NG-01:", "NG -01:"}, {"G-01: Let", "G 01: Let"}, {"RISK-05:", "RISK 05:"},
+		{"RISK-05:", "RISK-XX5:"}, {"RISK-05:", "RISK-0S:"}, {"- RISK-05: Export is lost.", "- RISK-05: Export is lost.\n  ----"},
+		{"Keep the last reading.", "Keep the last reading.\n    ===="}, {"Disconnect\n    while reading.", "Disconnect.\n    ----"},
 		{"NG-01:", "RISK-03:"}, {"No export.", "<!-- later -->"}, {"  - Mitigation: Explain the limit.", "  - Mitigation: "},
+		{"  - Check (AC-01):", "- Check (AC-01)"}, {"  - Check (AC-01):", "- Check (AC-01:"},
+		{"  - Mitigation (FR-01):", "- Mitigation (FR-01)"}, {"  - Check (AC-01):", "- Check ():"},
 		{"  - Check (AC-01)", "- Check (AC-01)"}, {"  - Check (AC-01)", "   - Check (AC-01)"},
 		{"Check (AC-01)", "Check"}, {"Check (AC-01)", "Check (FR-01)"}, {"Check (AC-01)", "Check (AC-99)"},
 		{"Check (AC-01)", "Check (AC-01, AC-01)"}, {"Mitigation (FR-01, NFR-01)", "Mitigation (AC-01)"},
@@ -175,6 +183,78 @@ func TestScopeOptionalFamilies(t *testing.T) {
 	}
 	p.write(spec.Requirements, base+question+"\n- RISK-04: Still part of the question.\n")
 	if d := p.document(spec.Requirements); d.Valid() || len(d.Scope) != 0 {
+		t.Fatal(d.Issues, d.Scope)
+	}
+}
+
+func TestScopeParagraphs(t *testing.T) {
+	p := newProject(t)
+	draft := scopeDraft(p)
+	draft = strings.NewReplacer("FR-01 (G-01, G-03): Confirm timeouts", "FR-01 (G-01, G-03): Read the row.",
+		"NFR-01 (G-03): Confirm timeouts", "NFR-01 (G-03): Use one request.").Replace(draft)
+	for _, ending := range []string{"\n", "\r\n"} {
+		for _, field := range []string{"Read the row.", "Use one request.", "Preserve context.", "No export.", "Export is lost.", "Keep the last reading.", "Disconnect\n    while reading."} {
+			start := strings.Index(draft, field)
+			if start == -1 {
+				t.Fatal(field)
+			}
+			line := strings.Count(draft[:start], "\n") + 1
+			indent := "  "
+			if strings.HasPrefix(draft[strings.LastIndex(draft[:start], "\n")+1:], "  -") {
+				indent = "    "
+			}
+			for _, value := range []string{"<!-- hidden\n" + indent + "only -->", "<!-- first --> <!-- second -->"} {
+				source := strings.Replace(draft, field, value, 1)
+				p.write(spec.Requirements, strings.ReplaceAll(source, "\n", ending))
+				d := p.document(spec.Requirements)
+				if d.State != markdown.Partial || len(d.Scope) != 0 || len(d.ScopeLinks) != 0 ||
+					!slices.ContainsFunc(d.Issues, func(i markdown.Issue) bool { return i.Line == line && i.Code == "incomplete" }) {
+					t.Fatalf("comment in %q: %s %v", field, d.State, d.Issues)
+				}
+			}
+		}
+		visible := strings.NewReplacer("Preserve context.", "<!-- hidden\n  note --> Keep reading.",
+			"No export.", "<https://example.com>",
+			"Export is lost.", "`[`",
+			"Keep the last reading.", "`<!-- a literal -->`",
+			"Explain the limit.", "<!-- why -->\n    [Read the limit](plan.md).").Replace(draft)
+		p.write(spec.Requirements, strings.ReplaceAll(visible, "\n", ending))
+		d := p.document(spec.Requirements)
+		if !d.Valid() || len(d.Scope) != 6 || d.Scope[3].Responses[0].Text != "`<!-- a literal -->`" ||
+			!strings.Contains(d.Scope[3].Responses[1].Text, "Read the limit") {
+			t.Fatal(d.Issues, d.Scope)
+		}
+	}
+}
+
+func TestScopeDiscussion(t *testing.T) {
+	p := newProject(t)
+	draft := scopeDraft(p) + `
+### Challenge
+
+- Risk-based: test refunds more often.
+- Check (before launch) whether the users have access.
+- Check (before launch): users should have access.
+- Mitigation (short-term): send a reminder.
+- Check (risk-based) if a refund is overdue.
+- Check (AC-powered) devices before release.
+- Check (UTF-8) input in the parser.
+- Check (SHA-256) hashes.
+- Mitigation (risk-averse) remains under discussion.
+- G20 leaders seek refunds.
+- Risk - 20% chance of a delay.
+- Mitigation (Q1 2027): send a reminder.
+- Mitigation (if needed) depends on the policy.
+- Risk-aware: revisit the default.
+
+- RISK-08: A second charge.
+  - Check (AC-01): Repeat the request.
+`
+	p.write(spec.Requirements, draft)
+	d := p.document(spec.Requirements)
+	before, _, _ := strings.Cut(draft, "- RISK-08:")
+	if !d.Valid() || len(d.Scope) != 7 || d.Scope[6].ID != "RISK-08" ||
+		d.Scope[6].Line != strings.Count(before, "\n")+1 {
 		t.Fatal(d.Issues, d.Scope)
 	}
 }

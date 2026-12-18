@@ -98,7 +98,7 @@ describe("requirements in Read", () => {
       "</ul>",
       '<li data-line="23" data-requirement="NFR-20">NFR-20: Read <code>this</code> <span data-record-link="plan.md">plan</span>.<table data-line="24"><tbody><tr><td>FR-02: example</td></tr></tbody></table></li><li>FR-01: only prose</li></ul>',
     );
-    req.requirement_lines["NFR-20"] = 23;
+    req.rules["NFR-20"] = { line: 23, text: "Read `this` plan." };
     openSpec(at(spec, "/read/requirements"), spec);
     await drawn();
     const item = "[data-requirement=NFR-20]";
@@ -128,7 +128,7 @@ describe("requirements in Read", () => {
       state: "invalid",
       digest: "changed",
       criteria: [],
-      requirement_lines: {},
+      rules: {},
       html: '<ul><li data-line="14">FR-01: Broken.</li></ul>',
     });
     serve({ "/api/project": english, [`/api/specs/${spec.id}`]: update });

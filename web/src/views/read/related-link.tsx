@@ -36,11 +36,8 @@ export function reference(records: Records, id: string): Reference | undefined {
   const { requirements } = records;
   const item = requirements.scope.find((item) => item.id === id);
   if (item) return { id, record: "requirements", line: item.line, title: item.text };
-  const line = requirements.requirement_lines[id];
-  if (line) {
-    const text = requirements.source.split("\n")[line - 1]!;
-    return { id, record: "requirements", line, title: text.slice(text.indexOf(":") + 1).trim() };
-  }
+  const rule = requirements.rules[id];
+  if (rule) return { id, record: "requirements", line: rule.line, title: rule.text };
   const criterion = requirements.criteria.find((c) => c.id === id);
   if (criterion) return { id, record: "requirements", line: criterion.line, title: criterion.text };
   for (const record of ["requirements", "plan"] as const) {

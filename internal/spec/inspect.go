@@ -29,7 +29,7 @@ type Document struct {
 	Final              []Item                  `json:"final_checks,omitempty"`
 	Evaluations        []Evaluation            `json:"evaluations,omitempty"`
 	Declarations       []Criterion             `json:"declarations,omitempty"`
-	RequirementLines   map[string]int          `json:"-"` // FR and NFR declarations by ID.
+	Rules              map[string]Rule         `json:"-"` // FR and NFR declarations by ID.
 	Milestones         []Passage               `json:"-"`
 	Evidence           []Event                 `json:"events,omitempty"`
 	marks              map[string]mark

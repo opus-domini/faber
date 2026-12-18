@@ -30,10 +30,20 @@ type Response struct {
 const localID = `(?:N?FR|AC|G|NG|RISK)-[0-9]{2,}`
 const localTargets = localID + `(?:, *` + localID + `)*`
 
+// These prefixes recognize intent even when the exact grammar below fails.
+// With no separator, require a colon to distinguish "NG 01:" from "G20 leaders".
+// Parenthetical prose after "Check" is ordinary text unless it starts a target list.
+const (
+	listPrefix = `^\s*(?:[-*+]|\d+[.)])\s+`
+	numbered   = `[-_][^:(),\s]*[0-9]`
+)
+
 var (
-	scopeStart       = regexp.MustCompile(`(?i)^\s*(?:[-*+]|\d+[.)])\s+(?:G|NG|RISK)(?:-(?:[^a-z]|[a-z]+:|$)|\s*[0-9])`)
+	scopeStart = regexp.MustCompile(listPrefix +
+		`(?:(?i:G|NG|RISK)(?:` + numbered + `|\s*[-_]?\s*[0-9]+\s*:)|(?:G|NG|RISK)-(?:[A-Za-z]*:|\s|$))`)
+	responseStart = regexp.MustCompile(listPrefix +
+		`(?i)(?:Mitigation|Check)\s*(?::|\(\s*(?:\)|(?:N?FR|AC|G|NG|RISK|REF|DEC|Q|AMD)` + numbered + `))`)
 	scopeDeclaration = regexp.MustCompile(`^- ((G|NG|RISK)-[0-9]{2,}): *(.*)$`)
-	responseStart    = regexp.MustCompile(`(?i)^\s*(?:[-*+]|\d+[.)])\s+(?:Mitigation|Check)\s*[:(]`)
 	riskResponse     = regexp.MustCompile(`^  - (Mitigation|Check)(?: \((` + localTargets + `)\))?: *(.*)$`)
 )
 
@@ -55,15 +65,18 @@ func (d *Document) readScope(lines []markdown.Line, compact bool) {
 		if l.Level != 0 {
 			choice = choiceHeading.MatchString(l.Raw)
 		}
-		if (l.List || l.Nested) && responseStart.MatchString(l.Raw) {
+		if (!l.List && !l.Nested) || l.Continued {
+			continue
+		}
+		if responseStart.MatchString(l.Raw) {
 			d.Problem(l.Number, "response", "Indent the response under its risk")
 			continue
 		}
-		if l.ItemLines == 0 || !scopeStart.MatchString(l.Raw) {
+		if !scopeStart.MatchString(l.Raw) {
 			continue
 		}
 		m := scopeDeclaration.FindStringSubmatch(l.Raw)
-		if m == nil {
+		if l.ItemLines == 0 || m == nil {
 			d.Problem(l.Number, "scope", "Use - G-01:, - NG-01: or - RISK-01: followed by text")
 			continue
 		}
@@ -75,27 +88,34 @@ func (d *Document) readScope(lines []markdown.Line, compact bool) {
 		if choice || sections[kind] != section {
 			d.Problem(l.Number, "location", "Move "+id+" to its numbered section outside a choice")
 		}
-		if emptyCriterionValue(m[3]) {
-			d.Incomplete(l.Number, id)
-		}
 		d.addScope(lines[i:i+l.ItemLines], id, kind, m[3])
 		i += l.ItemLines - 1
 	}
 }
 
+// The inline reader sees the whole paragraph, including link labels and
+// literal code, but omits HTML comments even across soft line breaks.
+func emptyDescription(l markdown.Line) bool {
+	_, text, _ := strings.Cut(l.WithLabels, ":")
+	return !l.HasLiteral && markdown.Empty(text)
+}
+
 func (d *Document) addScope(lines []markdown.Line, id, kind, title string) {
+	if emptyDescription(lines[0]) {
+		d.Incomplete(lines[0].Number, id)
+	}
 	item := ScopeItem{ID: id, Kind: kind, Line: lines[0].Number, Text: paragraphValue(title, lines[1:]), Responses: []Response{}}
 	for i, l := range lines[1:] {
 		if l.Continued {
 			continue
 		}
 		match := riskResponse.FindStringSubmatch(l.Raw)
-		if kind != "RISK" || !l.Nested || match == nil {
+		if kind != "RISK" || !l.NestedItem || match == nil {
 			d.Problem(l.Number, "response", "Expected a two-space Mitigation or Check item under a risk")
 			continue
 		}
 		response := Response{Kind: match[1], Line: l.Number, Text: paragraphValue(match[3], lines[i+2:]), Targets: []string{}}
-		if emptyCriterionValue(match[3]) {
+		if emptyDescription(l) {
 			d.Incomplete(l.Number, match[1]+" text")
 		}
 		if match[2] != "" {
@@ -133,7 +153,7 @@ func (d *Document) checkResponses() {
 						continue
 					}
 					d.scopeLink(id, "Checks", item.ID, response.Line)
-				case d.RequirementLines[id] != 0:
+				case d.Rules[id].Line != 0:
 					d.scopeLink(id, "Mitigates", item.ID, response.Line)
 				default:
 					d.Problem(response.Line, "response", "Expected a declared FR or NFR in Mitigation, got "+id)

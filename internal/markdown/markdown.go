@@ -76,11 +76,16 @@ type Line struct {
 	Prose string
 	// WithLabels also includes the text of inline links, in reading order.
 	WithLabels string
+	// HasLiteral includes visible autolinks and code that the citation
+	// reader deliberately excludes from explanatory prose.
+	HasLiteral bool
 	Links      []Link
 	Continued  bool
 	// Nested marks text below the top level, such as a list under a list item.
 	// It counts as content and is never an editable item.
 	Nested bool
+	// NestedItem marks the opening paragraph of a nested list item, excluding headings.
+	NestedItem bool
 	// Opaque marks a code or HTML block. It counts as content and exposes no text.
 	Opaque bool
 }
@@ -147,6 +152,7 @@ func (r *reader) text(n ast.BlockNode, kind Line) {
 	for _, line := range n.Source() {
 		r.emit(line.Start, kind, true)
 		kind.Prose, kind.WithLabels, kind.Links, kind.Continued = "", "", nil, true
+		kind.HasLiteral = false
 	}
 }
 
@@ -171,7 +177,8 @@ func (r *reader) nested(n ast.Node) {
 			r.opaque(b.Value)
 		}
 	case *ast.Paragraph:
-		r.text(b, Line{Nested: true})
+		item, ok := b.Parent().(*ast.ListItem)
+		r.text(b, Line{Nested: true, NestedItem: ok && item.FirstChild() == b})
 	case *ast.Heading:
 		r.text(b, Line{Nested: true})
 	default:
@@ -266,7 +273,10 @@ func (r *reader) inline(n ast.Node, line *Line) {
 			return
 		case *ast.Text:
 			text.WriteString(node.Value.Value(r.data))
+		case *ast.AutoLink:
+			line.HasLiteral = true
 		case *ast.CodeSpan:
+			line.HasLiteral = line.HasLiteral || !node.IsBlank(r.data)
 			// Preserve the explanatory text, never interpret a code sample as a citation.
 			text.WriteString(strings.ReplaceAll(node.Value.Value(r.data), "[", " "))
 		}

@@ -67,11 +67,17 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 	if compact {
 		sections = map[string]int{"FR": 2, "NFR": 2, "AC": 3}
 	}
-	d.RequirementLines = make(map[string]int)
+	d.Rules = make(map[string]Rule)
 	d.readScope(lines, compact)
 	d.declarations(lines, sections)
 	d.checkResponses()
 	d.readChoices(lines, len(form(Requirements, compact, false).sections), false)
+}
+
+// A Setext underline makes a list item's first paragraph a heading. Its
+// top-level marker still needs a diagnostic at the declaration itself.
+func declarationCandidate(l markdown.Line) bool {
+	return l.ItemLines > 0 || l.Nested && !l.Continued && strings.HasPrefix(l.Raw, "- ")
 }
 
 func (d *Document) declarations(lines []markdown.Line, sections map[string]int) {
@@ -86,11 +92,11 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 			d.checkCriterionBoundary(l)
 		}
 		prefix := declarationStart.FindStringSubmatch(l.Raw)
-		if l.ItemLines == 0 || prefix == nil || sections[prefix[1]] == 0 {
+		if prefix == nil || sections[prefix[1]] == 0 || !declarationCandidate(l) {
 			continue
 		}
 		parts := declaration.FindStringSubmatch(l.Raw)
-		if parts == nil {
+		if l.ItemLines == 0 || parts == nil {
 			d.Problem(l.Number, "requirement", "Use - "+prefix[1]+"-01: followed by a description")
 			continue
 		}
@@ -107,10 +113,7 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 			i += l.ItemLines - 1
 			continue
 		}
-		if markdown.Empty(parts[4]) {
-			d.Incomplete(l.Number, id)
-		}
-		d.addRequirement(l, kind, id, parts[3])
+		d.addRequirement(lines[i:i+l.ItemLines], kind, id, parts[3], parts[4])
 	}
 	for _, kind := range slices.Sorted(maps.Keys(sections)) {
 		if !seen[kind] {
@@ -309,7 +312,7 @@ func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string) {
 	}
 	for ref := range strings.SplitSeq(refs, ",") {
 		ref = strings.TrimSpace(ref)
-		if d.RequirementLines[ref] == 0 || slices.Contains(d.Coverage[id], ref) {
+		if d.Rules[ref].Line == 0 || slices.Contains(d.Coverage[id], ref) {
 			d.Problem(l.Number, "coverage", "Link "+id+" to distinct declared FR or NFR IDs")
 			continue
 		}
@@ -342,11 +345,25 @@ func (d *Document) addMilestone(l markdown.Line, seen map[string]bool) string {
 	return current
 }
 
-func (d *Document) addRequirement(l markdown.Line, kind, id, refs string) {
+// Rule locates a requirement and preserves its opening paragraph, excluding
+// later notes, nested examples and the next declaration.
+type Rule struct {
+	Line int    `json:"line"`
+	Text string `json:"text"`
+}
+
+func (d *Document) addRequirement(lines []markdown.Line, kind, id, refs, text string) {
+	l := lines[0]
 	if kind == "REF" {
+		if markdown.Empty(text) {
+			d.Incomplete(l.Number, id)
+		}
 		d.References = append(d.References, id)
 	} else {
-		d.RequirementLines[id] = l.Number
+		if emptyDescription(l) {
+			d.Incomplete(l.Number, id)
+		}
+		d.Rules[id] = Rule{Line: l.Number, Text: paragraphValue(text, lines[1:])}
 	}
 	if refs == "" {
 		return
