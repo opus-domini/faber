@@ -1,6 +1,6 @@
 # Install Faber
 
-Faber is one static binary for Linux and macOS, on amd64 and arm64. It needs no runtime. The repository you adopt needs no particular language or toolchain.
+Faber ships one static binary for Linux and macOS, on amd64 and arm64. The [browser UI](../guides/spec-ui.md) is built in. You need no Go or Node installation to use it, and the repository you adopt can use any toolchain.
 
 ## Install the latest release
 
@@ -46,14 +46,17 @@ Each release publishes checksums signed with Sigstore. The installer checks the 
 
 ## Build from source
 
-Contributors build with Go, Node and Make. The versions are pinned in `mise.toml`. Node builds the interface of [`faber ui`](../reference/cli.md#faber-ui) and nothing else.
+Contributors build with Go, Node and Make. See `mise.toml` for the Go and Node versions. When reading documentation from a development branch, build from that same checkout to try changes that have yet to ship.
 
 ```bash
 git clone https://github.com/opus-domini/faber.git
 cd faber
-make install
+make build
+bin/faber ui --port 0
 ```
 
-`make install` builds the interface, then `bin/faber` with the interface inside it, and copies the binary to `~/.local/bin`. A binary built by `go install`, or by `go build` where `make build` never ran, lacks the interface: it refuses `faber ui` and runs every other command.
+Open the printed address to explore Faber's own specs. Stop the server with Ctrl+C. Run `make install` to build and copy the binary to `~/.local/bin`.
+
+The build uses Node to bundle the UI before Go embeds it in the binary. A Go-only build from a clean checkout lacks that bundle. Other commands still work, but `faber ui` will ask for a release binary or a full build.
 
 **Next:** [Adopt a repository](adoption.md) or [try the tutorial](quickstart.md) in an empty directory.

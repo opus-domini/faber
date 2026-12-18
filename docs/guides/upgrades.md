@@ -94,7 +94,7 @@ A team file in the same directory stays, and so does the directory. Links that y
 
 ## When a release renames a record
 
-Faber finds a record by its file name and by the marker on its first line. A release that renames a record changes both, and `faber update` never edits a record of yours. The older file stays on disk and is no longer read.
+Faber looks for each record by file name, then checks the marker on its first line. When a release changes the name, the older file stays on disk. `faber update` leaves your records untouched.
 
 | What `faber status` shows after the upgrade | Why |
 |---|---|
@@ -102,7 +102,7 @@ Faber finds a record by its file name and by the marker on its first line. A rel
 | The renamed record is `absent` | Faber looks for the new file name. |
 | A plan or a review that was `recognized` is `invalid` | It traces criteria that Faber no longer finds. |
 
-`faber check` and `faber update` stay green through all of this, because neither one reads a record.
+Neither `faber check` nor `faber update` checks record structure. Run `faber status` to see what the new binary recognizes.
 
 The current [record formats](../reference/cli.md#record-states) require a structural conversion. A marker change alone cannot recover the links between requirements, planned items, execution events and review rounds. `faber update` only refreshes managed files. It never converts the history of a project. Check the converted records individually and compare the IDs, marks, evidence, verdicts and open findings against the originals.
 
@@ -144,11 +144,10 @@ Faber keeps Docsify, Prism and Mermaid on their latest stable releases ([ADR 001
 
 - **Links to headings.** When the release notes name a change to anchors, follow the links of your pages that point at a heading.
 - **Your own Prism components and plugins.** An entry of `portal.languages` keeps the version written in its address until you move it to the Prism that `docs/assets/faber/portal.js` names, with its new integrity hash. A plugin of `portal.plugins` is yours to try against the new Docsify.
-- **Your diagrams.** Read the pages that have one after the update.
+- **Your diagrams.** The portal now uses Mermaid's built-in layered layout and renders labels as SVG text. Check long labels, arrows and group titles at laptop width and in full screen. A team style sheet that targets HTML labels may need new selectors. [Write notices and diagrams](../project/documentation.md#write-notices-and-diagrams) shows how to adjust spacing.
 
-The release 0.4.0 moved the portal to Docsify 5 and Mermaid 12. A reader of a site sees this:
+If you are upgrading from before Faber 0.4.0, check these Docsify changes as well.
 
-- A flowchart, a state diagram and a class diagram are laid out by ELK, the layout Mermaid now chooses, with straight edges and each edge label on a row or a column of its own. A diagram drawn for the earlier layout can get wider or taller. One line of frontmatter keeps the earlier layout for one diagram, as [Write notices and diagrams](../project/documentation.md#write-notices-and-diagrams) shows. Mermaid now needs a browser that runs ES2024, such as Safari 17.4 or later.
 - The anchor of a heading is made from the heading as written, and a sign taken out between two spaces, such as an em dash or an ampersand, leaves two hyphens: `A — B` was `#a-b` and is `#a--b`. A link to such a heading must be written again.
 - A quote that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` becomes a notice with its kind written above it. A paragraph of raw HTML with the class of an earlier notice loses its look: `tip` becomes `callout important`, and `warn` becomes `callout tip`.
 - A link to a section scrolls smoothly and moves the focus to the heading. The `\` key hides and shows the navigation when the focus is outside a field, and on a phone the page behind the open navigation waits until it closes.

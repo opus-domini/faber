@@ -7,7 +7,7 @@ A checkout bug resurfaces a week after a change. The diff shows a comparison. Wh
 | Question | What to leave for the next session |
 |---|---|
 | Why reject at noon? | Requirements with the exact boundary and a reference to the owner's decision. |
-| Can checkout ship? | A plan that separates the tested rule from the untested client paths. |
+| Can checkout ship? | Separate checks for the rule and its callers in the plan, with results and revisions in the execution record. |
 | What failed in review? | A finding with a reproducible failure and a later assessment of the fix. |
 | What should users rely on today? | A maintained guide that describes the current behavior. |
 
@@ -19,14 +19,17 @@ sequenceDiagram
   participant R as Repository
   participant B as Next session
   A->>R: requirements.md · the boundary and who decided it
-  A->>R: plan.md · the tested rule, the untested clients
+  A->>R: plan.md · checks for the rule and its callers
+  A->>R: execution.md · the isolated test passed
   A->>R: review.md · the finding and its repair
   Note over A: The conversation ends
   B->>R: faber status
   R-->>B: What passed and what is still open
 ```
 
-Faber supplies the conventions and the checks for these records. Your team still pays the cost of writing decisions down and keeping evidence current.
+A Markdown checklist can tell the next engineer that a task is done. To understand what that means, they need the rule, the check and the revision it ran on. Faber checks the links between those records. Your team still has to write down the decisions and keep the evidence current.
+
+Try a handoff with the [browser UI](../guides/spec-ui.md#check-the-reservation-rule). Ask someone who missed the conversation to find the untested caller. They can inspect the result in **Trace** and read the exact lines in **Read**. An agent can get the same open items from `faber status`.
 
 ## Is the cost justified?
 

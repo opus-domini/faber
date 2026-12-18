@@ -1,6 +1,8 @@
 # How Faber works
 
-Faber is one Go binary with the skills embedded in it. It reads and writes Markdown and JSON, so the repository it works on can contain any kind of software.
+A Faber release is one Go binary. It embeds the shared workflow, the optional documentation portal's starter files and assets, and the [spec interface](#the-interface). The [records](#how-records-fit-together) remain Markdown in the project. Reading them needs no application toolchain.
+
+## Managed updates
 
 ```mermaid
 sequenceDiagram
@@ -25,17 +27,22 @@ sequenceDiagram
   end
 ```
 
+`faber update` checks the whole batch for [conflicts](../reference/manifest.md#how-an-update-decides) before the first write. Each managed file is replaced atomically, and the manifest is written last. An I/O failure can interrupt the batch. Inspect the working diff and repeat `faber update --dry-run` before retrying.
+
 ## Package map
 
 | Location | Responsibility |
 |---|---|
 | `cmd/faber` and `internal/cli` | Entrypoint, command groups, exit status and JSON |
+| `pkg/faber` | Public version, commit and sentinel errors |
 | `internal/templates` | Embedded skills, records guide, portal files and the starter files of a site |
 | `internal/updater` and `internal/manifest` | Adoption, updates, the record of the portal, hash comparison and version ordering |
+| `internal/lang` | Language tags and choice of template language |
 | `internal/workspace` and `internal/audit` | Workspace protection, cleanup and shared verification |
 | `internal/markdown` | Top-level source lines, numbered sections and structural diagnostics |
-| `internal/spec` | Dated identity, traceability and guarded edits |
-| `internal/ui` | [The interface of `faber ui`](adr/0012-serve-specs-on-loopback.md): the embedded bundle, a server on loopback and a read-only JSON API over the inspected records |
+| `internal/spec` | Dated identity, criteria, evidence history, evaluation rounds, summaries and guarded edits |
+| `internal/ui` | The embedded interface bundle, loopback server, read-only JSON API and inert rendering of records |
+| `web/` | Browser application, views, navigation and interface tests |
 | `internal/portal` | The team's starter files, navigation, decision catalogs, preview checks and local server |
 | `internal/safefs` | Confined paths, symlink checks and atomic file replacement |
 
@@ -77,24 +84,40 @@ Outside its tests, a package imports only from layers below it, or along an arro
 
 `depguard` holds one strict allow-list per package, so an import that is not listed fails `make lint`. A new dependency between packages is always a visible edit to `.golangci.yml`.
 
+## How records fit together
+
+The [Markdown records](adr/0005-executable-engineering-workflow.md) are the source for `faber status <id>`, record checks, guarded edits and the interface. `internal/markdown` identifies source lines and blocks. `internal/spec` inspects the five records together, ignoring declarations in fenced examples.
+
+| Record | What the inspection uses |
+|---|---|
+| `research.md` | Registered `REF-` sources for citations in the requirements and plan. |
+| `requirements.md` | Each [criterion](adr/0014-structured-acceptance-criteria.md) links to requirement IDs and owns its constraints, scenarios and examples. The inspector preserves each step's keyword and the phase that `And` or `But` continues. |
+| `plan.md` | Milestone tasks, validations linked to criteria, closure criteria and final checks grouped by phase. Each declaration has a stable ID and a source line. |
+| `execution.md` | The [execution history](adr/0013-separate-execution-record.md) records digests of the plan and requirements. Faber replays events in ID order and compares the resulting marks with the checklist. |
+| `review.md` | Each evaluation judges one phase and revision. It gives a result per AC and a decision on each prior open finding. A pending draft leaves the latest complete verdict and prior unresolved findings visible. |
+
+With a recognized plan and no execution, all items start open. A valid execution supplies their marks. A broken execution makes progress unknown. In this case [status JSON](../reference/cli.md#status) omits the item lists. The interface API retains the plan declarations and source lines with `checked: null` so **Read** can still link to them.
+
+The [execution writer](../reference/cli.md#faber-execution-record) updates the checklist and appends evidence in one file. The review writers [refresh the index](../reference/cli.md#faber-review-index) or [append an evaluation](../reference/cli.md#faber-review-reassess) without rewriting earlier evaluation bodies. These commands check the target digest, validate the proposed record and recheck the inputs before replacing the file.
+
 ## The interface
 
-`faber ui` serves the interface from a bundle the binary embeds. Every request reads the records again, through the same inspection as `faber status`, and nothing is written.
+[`faber ui`](../guides/spec-ui.md) serves pages and assets from the binary on `127.0.0.1`. The server reads the project through a confined root and writes nothing. Each request for a spec or the list inspects the current files. A selector changes only the [opening address](../reference/cli.md#view-addresses).
 
 ```mermaid
 sequenceDiagram
   accTitle: What a page of faber ui reads
-  accDescr: The browser asks for a page, then for the data of a spec. The guard refuses another host, another site and any write before anything reads the project. A page comes from the bundle embedded in the binary. The data of a spec comes from the records on disk, inspected again at every request, with their content rendered inert. Nothing is written.
+  accDescr: The browser asks for a page, then for the data of a spec. The guard checks the host, site and method before the server reads the project. A page comes from the embedded bundle. Each spec request reads the records on disk and returns JSON with inert record content. Nothing is written.
   participant B as Browser
   participant G as Guard
   participant S as faber ui
   participant R as Records on disk
   B->>G: GET a page, or /api/…
-  alt Another host, another site, or a write
+  alt Host, site or method refused
     G--xB: 403 or 405 · nothing is read
   else A page
     G->>S: The embedded bundle
-    S-->>B: HTML, script and sheet under the policy
+    S-->>B: HTML, JavaScript and CSS
   else The data of a spec
     G->>S: /api/specs/<YYYY-MM>/<DD-slug>
     S->>R: Inspect, as faber status does
@@ -102,19 +125,38 @@ sequenceDiagram
   end
 ```
 
-The source of the interface is in `web/`: React, with TanStack Router and Query, and Tailwind, built by Vite+ with the Node the `Makefile` pins. `make build` writes the bundle to `internal/ui/dist/app/` before it compiles. Git never carries that directory, so `go install`, and a `go build` where `make build` never ran, give a binary that refuses `faber ui` and runs every other command. The bundle carries `licenses.txt`, the license notices of every package it holds and of the icons copied into `web/src/components/icons.tsx`, which the server answers at `/licenses.txt`. `TestAPIContract` writes the types the interface reads from the Go structs of the API, and fails when they drift. [ADR 0012](adr/0012-serve-specs-on-loopback.md) explains the choices, and [releases](releasing.md) how the bundle reaches an archive.
+The [request guard](../reference/cli.md#errors-and-refusals) accepts `GET` and `HEAD` on the server's own host and port. Following a link from another site can open a page. A browser request marked as coming from another site cannot read the API. Local processes can read it while the server runs.
 
-Preflight rejects known conflicts across the whole batch before the first write. Each managed file is replaced atomically, and the manifest is written last. The `.gitignore` rule is appended, never rewritten. If an I/O failure interrupts a batch, inspect the working diff and repeat the preview before retrying.
+| Request | Response |
+|---|---|
+| `GET /api/project` | Directory name, template language for specs, and Git branch or short detached commit when available. |
+| `GET /api/specs` | Specs in reverse ID order, each with record states, separate milestone and final counts, and the latest completed verdict and pending status. |
+| `GET /api/specs/<YYYY-MM>/<DD-slug>` | One spec with summary, purpose, source, rendered records, diagnostics and inspected declarations, events and evaluations. |
 
-The [workflow decision](adr/0005-executable-engineering-workflow.md) explains why the Markdown records are authoritative. The CLI parses top-level Markdown blocks, reports source lines and ignores checklist examples in code blocks.
+The API sends `Cache-Control: no-store`. `TestAPIContract` checks the TypeScript types in `web/src/api.gen.ts` against the Go response structs and compares sample responses with the committed fixtures. The CLI and API share the inspection. Their JSON shapes serve different readers.
+
+The renderer keeps raw HTML, images and external links inert. **Read** turns supported references into local links using known records and declarations. The browser draws Mermaid fences with the bundled renderer and displays each SVG as an image. A diagram that fails to render leaves its source visible.
+
+The portal imports Mermaid from a versioned URL. The UI bundles it from `web/package.json` so it can draw diagrams offline. One entry in `internal/versions/inventory.go` covers both locations. `TestCopiesOfAVersionAgree` catches a version change made on just one side.
+
+### Building the interface
+
+The React application in `web/` uses TanStack Router, Query and Table, with Tailwind CSS. `make build` uses Vite+ and the Node version pinned in the `Makefile` to write `internal/ui/dist/app/`, then compiles the Go binary. Scripts are stored compressed. The server serves their public JavaScript URLs with gzip when accepted and decompresses them otherwise. `/licenses.txt` carries the package and icon notices.
+
+Git excludes the generated bundle. A Go-only build in a fresh clone or after `make clean` runs the other commands and refuses `faber ui`. The [release build](releasing.md#published-artifacts) requires the bundle. [ADR 0012](adr/0012-serve-specs-on-loopback.md) explains the separation from the [Docsify portal](../project/documentation.md), whose scripts and theme live in the project.
 
 ## Claims and their proofs
 
-Every claim this documentation makes about the mechanics has a test that would fail if it stopped being true.
+These tests cover the main contracts of the CLI, records, interface and portal.
 
 | Claim | Proof |
 |---|---|
 | Dated records preserve task references, checked work and prior reviews | `TestPlanTrace`, `TestRecordGuardedBatch` and `TestIndependentReview` (`internal/cli`) |
+| Criteria own their scenarios and examples, and each step keeps its phase and source line | `TestCriterionTrace`, `TestCriterionBoundaries` and `TestCriterionOwnership` (`internal/spec`) |
+| The plan holds declarations, and execution replays changes to marks across milestones | `TestPlanDeclaresGroupedWorkWithoutProgress`, `TestExecutionHistory` and `TestExecutionRejectsInvalidTransitions` (`internal/spec`) |
+| A shared observation appears once and corrections preserve its scope | `TestSharedObservation` (`internal/spec`) |
+| Reassessment preserves prior bodies, checks citations and leaves draft resolutions pending | `TestReviewRoundTrip` and `TestReviewRechecksSnapshot` (`internal/spec`) |
+| The summary counts final checks separately and keeps the latest complete evaluation beside a draft | `TestSummarizeCountsAndTheLatestEvaluation` (`internal/spec`) |
 | Published examples become valid records and expose open client checks | `TestDocumentedWorkflow` (`internal/cli`) |
 | The output shown in the README and the guides is what the commands print | `TestDocumentedWorkflow` (`internal/cli`) |
 | Every report has one layout: title, aligned rows, result, hints | `TestReportLayout` and `TestAlignRows` (`internal/cli`) |
@@ -130,6 +172,9 @@ Every claim this documentation makes about the mechanics has a test that would f
 | A rendered record leaves out its comments, code wraps only at a space or after a slash, and a block of code carries its line | `TestRenderedRecordsLeaveOutComments`, `TestRenderedCodeBreaksOnlyAfterASlashOrAtASpace` and `TestRenderedBlocksCarryTheirLine` (`internal/ui`) |
 | Cleaning removes only a `.work/tmp/` that Faber prepared and Git ignores | `TestCleanGuardsOnlyTheDeletion` (`internal/workspace`) |
 | The interface answers loopback alone and reads without writing | `TestServerAnswersLoopbackHostsAlone` and `TestServingWritesNothing` (`internal/ui`) |
+| Browser navigation to a page can come from another site, while cross-site API reads and write methods are refused | `TestServerRefusesOtherSites` and `TestServerRefusesEveryOtherMethod` (`internal/ui`) |
+| Compressed scripts keep the same URL for clients with or without gzip support | `TestBundleServesCompressedScripts` (`internal/ui`) |
+| The API agrees with status and keeps declarations readable when progress is unknown | `TestAPIAgreesWithStatus` and `TestIncompleteReviewAndInvalidExecution` (`internal/ui`) |
 | The answers of the API and the types the interface reads are one contract | `TestAPIContract` (`internal/ui`) |
 | `faber ui` refuses before it listens, and a binary without the interface runs every other command | `TestUIRefusesBeforeListening` and `TestUIRefusesWithoutInterface` (`internal/cli`) |
 | A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestEmbeddedPreview` (`internal/cli`) |

@@ -1,0 +1,62 @@
+# Follow a spec in the browser
+
+**The deadline test passed. Can checkout still accept an expired reservation?** Use `faber ui` to see which callers the test covered and what the reviewer found. The browser reads the Markdown in your checkout. It never runs a test or changes a record.
+
+## Open the project
+
+The [release binary](../getting-started/installation.md) includes the interface. From an [adopted repository](../getting-started/adoption.md), run this command to list the project's specs.
+
+```bash
+faber ui
+```
+
+To start on one spec, supply its full ID or a unique slug, as in `faber ui expire-stale-reservations`. If the port is busy, add `--port 0`. Open the printed address and leave the server running. The UI works offline and needs no documentation portal.
+
+Check the project in the header. In a Git checkout you can also see the branch or detached commit when Git is available. The **Theme** menu offers **System**, **Light** and **Dark**. This guide uses the English labels. The interface follows the project's [specs language](../reference/cli.md#languages).
+
+## Find work that needs attention
+
+**Specifications** lists the newest specs first. Select **Date** to put the oldest first. Search by title or ID and narrow the results with the month, plan and review filters. Sorting and filtering cover every page.
+
+For the [reservation lab](record-evidence.md#read-the-handoff), try `stale reservations`, the month you started it, **In progress** and **Not reviewed**. Select its title to open it. The Faber logo returns to the filtered list.
+
+Before a team handoff, choose **Clear filters** and check the whole project.
+
+| Question | What to check |
+|---|---|
+| Which plans have all milestone items marked but lack approval? | Choose **Complete** and **Not approved**. This includes unreviewed specs. In **Overview**, check **Final checks** separately. |
+| Which evaluations are still in progress? | Choose **All plans** and **Pending review**. A clock beside **Approved** means a new evaluation is pending. Expand the row to see which revision earned approval. |
+
+## Check the reservation rule
+
+Open the lab after [recording the local result](record-evidence.md#record-the-result). On a narrow screen, use the back arrow above a detail to return to its list and filters.
+
+1. In **Overview**, compare the counts. Two of five milestone items are marked. Both final checks are open. **Review** is locked because the lab has no evaluation.
+2. Choose **Read the requirements**. In **Read**, use **Sections** to find the acceptance criteria. Under `AC-01`, select `12:00:00` to see the steps say `reject`, then `11:59:59` for `accept`. **Show template** restores the placeholders. Selecting a row changes only that outline, leaving the address and review result unchanged.
+3. Follow **Trace** beside `AC-01`. Validation `M01.VAL01` has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, has no evidence. **Not passing** includes both criteria because neither has a pass from a completed evaluation.
+4. Select `M01.VAL02` to open **Plan**. The `plan.md` line link opens the declaration in **Read**, where **Source** shows the Markdown. In **Plan**, choose **Open** for `M01` to see the work left to connect and test both callers and close the milestone.
+5. In **Evidence**, open `EV-001`. Check its phase, revision and **What was verified**. The script caught an inclusive comparison at noon. The item links lead to the task and validation that share this result.
+
+![Trace shows the noon example selected for AC-01. Its planned check has one local test result and no review.](../assets/ui/reservation-trace.png)
+
+**Handoff** · The rule passed in isolation. Checkout could still bypass it. Leave the row in storage and test both callers at all three times.
+
+## Follow a repair through review
+
+The lab ends before integration. The [service example](../workflow/review.md#record-a-verdict) illustrates two later evaluations on a project with both callers.
+
+In **Review**, select the first evaluation. On service diff A, `AC-01` passed and `AC-02` failed. Open `REV-001` to see how checkout accepted a stale row. The selected evaluation keeps the verdict for its own revision. Find the latest completed verdict in **Overview** or in the desktop header.
+
+![Review shows the blocker on service diff A and the decision that resolved it in evaluation 2.](../assets/ui/reservation-review.png)
+
+In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. Read an item's **History** from oldest to newest. In **Evidence**, filter by **Phase** and **Action** when multiple values exist. Open a **Reopened** event to read the reason and follow any linked finding to its original evaluation.
+
+Recording a fix leaves the finding open. In **Review**, compare the phases and revisions. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Resolved at this evaluation**. Expand the passing criteria to see why the reviewer approved service diff B locally. CI still needs its own evidence.
+
+## Return to the same place
+
+Select an item or event before copying the address. A teammate can reuse the path and query on their own server to open the same selection and filters. Include the revision in the handoff because each server reads its own checkout.
+
+**Auto** checks for changes every 30 seconds by default while the tab is visible. Returning to the window or choosing **Read again** also refreshes it. If a refresh fails, the previous data and time stay visible. If a view locks, check the record states in **Sources**. Each diagnostic links to its line in **Read**.
+
+The [local server](../reference/cli.md#faber-ui) listens on `127.0.0.1`. Choosing a spec only sets the opening page. Other local processes can read all the project's specs while the server runs. Stop it with Ctrl+C when you finish.

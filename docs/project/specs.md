@@ -43,13 +43,13 @@ flowchart LR
     REV("<b>REV-001</b><br/>A finding to fix"):::stop
   end
   subgraph PLAN["plan.md"]
-    VAL("<b>M01.VAL01 (AC-01)</b><br/>The check that proves it"):::action
+    VAL("<b>M01.VAL01 (AC-01)</b><br/>The planned check"):::action
   end
   subgraph EXEC["execution.md"]
-    EV("<b>Evidence</b><br/>What ran, on which revision"):::core
+    EV("<b>EV-001</b><br/>Test and revision"):::core
   end
-  AC -->|plan check| VAL -->|execution record| EV
-  AC -->|review check| RES -.->|If it fails| REV
+  AC --> VAL --> EV
+  AC --> RES -.->|If it fails| REV
   class REQ,PLAN,EXEC,REVIEW group
   classDef entry fill:#123650,stroke:#58bff2,color:#f8fafc,stroke-width:1.5px
   classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
@@ -57,6 +57,8 @@ flowchart LR
   classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
   classDef group fill:none,stroke:#64748b,stroke-width:1px,stroke-dasharray:4 4
 ```
+
+A completed validation and a passing review answer different questions. The event says what ran on a revision. The reviewer decides whether the criterion holds on the revision under review. [Open Trace in the UI](../guides/spec-ui.md#check-the-reservation-rule) to see an example with evidence and no verdict yet.
 
 `faber plan new` and `faber review new` need requirements that pass their check. A spec that has none gets the draft from `faber requirements new`. Architecture decisions live elsewhere, in a [numbered catalog](documentation.md#give-a-decision-a-permanent-address).
 
