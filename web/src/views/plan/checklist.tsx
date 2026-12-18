@@ -16,7 +16,7 @@ import {
 import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
-import { CriterionChip, Phase, ReopenedChip, StateIcon } from "../../spec/marks";
+import { DeclarationPill, Phase, ReopenedChip, StateIcon } from "../../spec/marks";
 import { final, type Chosen } from "./selection";
 
 const groupWords: Record<Kind, keyof Labels> = {
@@ -160,7 +160,7 @@ function Row({
           <code className="text-xs font-semibold">{row.id}</code>
           {row.phase && <Phase phase={row.phase} />}
           {row.criteria.map((id) => (
-            <CriterionChip key={id} id={id} />
+            <DeclarationPill size="sm" key={id} id={id} />
           ))}
           {n > 0 && <ReopenedChip n={n} compact />}
           {nested && nested.count > 0 && (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { isPlainClick } from "../../navigation/place";
+import { focusPassage } from "./use-record-links";
 
 export interface Heading {
   level: number;
@@ -87,7 +88,11 @@ export function useCurrentSection(
       event.preventDefault();
       pinned.current = requested;
       setCurrent(requested);
-      body.current?.querySelector("[data-line][data-chosen]")?.scrollIntoView({ block: "start" });
+      const selected = body.current?.querySelector("[data-line][data-chosen]");
+      if (selected) {
+        focusPassage(selected);
+        selected.scrollIntoView({ block: "start" });
+      }
     }
   }
 

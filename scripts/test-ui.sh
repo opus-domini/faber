@@ -507,6 +507,9 @@ read_choices() {
 	open_page "$orders/specs/2026-12/14-rotate-keys/read/requirements"
 	until_true 'document.querySelectorAll("[data-choice]").length === 3' 'Read shows the inspected choices'
 	check 'document.querySelector("[data-outstanding]").textContent.includes("Both clients") && !document.querySelector("[data-choice] img")' 'The deferral stays visible and the amendment stays inert'
+	browser click '[data-outstanding] summary' >/dev/null
+	until_true 'document.querySelector("[data-outstanding]").open' 'The list of outstanding questions opens'
+	check '["#read-outstanding-Q-01", "[data-choice=Q-01] header", "[data-choice=DEC-01] [data-choice-field]"].every(s => document.querySelector(s).textContent.replace(/\s+/g, " ").includes("Both clients accept the new key and approve sha256:"))' 'Both lines of the condition reach the decision, question and attention panel'
 	for width in 1309 360; do
 		browser set viewport "$width" 850 >/dev/null
 		for theme in dark light system; do
@@ -515,6 +518,16 @@ read_choices() {
 			browser click "#theme-menu label:has(input[value=$theme])" >/dev/null
 			check "document.querySelector('#theme-menu input:checked').value === '$theme'" "Selected $theme in Read"
 			browser press Escape >/dev/null
+			check '((p) => p.open && [...p.querySelectorAll("a, a *")].every(child => { const box = child.getBoundingClientRect(); return box.left >= p.getBoundingClientRect().left && box.right <= p.getBoundingClientRect().right && child.scrollWidth <= child.clientWidth + 1; }))(document.querySelector("[data-outstanding]"))' "The full revision fits inside the attention panel at $width under $theme"
+			check '(() => {
+				const ink = node => getComputedStyle(node).color;
+				const codes = document.querySelectorAll("[data-rendered-of] [data-pill] code");
+				const colors = new Map([...codes].map(code => [code.textContent, ink(code)]));
+				const links = [...document.querySelectorAll(".declaration-links a[aria-describedby]")];
+				return new Set(colors.values()).size >= 3 &&
+					["FR-01", "NFR-01", "AC-01", "Q-01", "DEC-01", "AMD-01"].every(id => links.some(link => link.textContent === id)) &&
+					links.every(link => ink(link) === colors.get(link.textContent));
+			})()' "Every reference matches its destination ID at $width under $theme"
 			check 'document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("[data-choice] a")].every(a => a.getBoundingClientRect().right <= innerWidth) && document.querySelector("[data-choice=AMD-01]").textContent.includes("2026-12-15")' "Choice links and dates fit at $width under $theme"
 		done
 	done
@@ -526,6 +539,63 @@ read_choices() {
 	until_true 'document.querySelector("[data-choice=AMD-01][data-chosen]") !== null' 'The amendment is reachable from its rule'
 	browser click "#read-source-AMD-01" >/dev/null
 	until_true 'document.querySelector("[data-source-of] [data-chosen]")?.textContent.includes("#### AMD-01")' 'Source opens on the exact amendment'
+}
+
+read_choice_history() {
+	local address width visible
+	new_project history pt-BR
+	delegated_rotation
+	expect_state 2026-12/14-rotate-keys plan.md recognized
+	serve address
+	visible='((b) => b.top >= Math.max(0, document.querySelector("[data-record-head]").getBoundingClientRect().bottom) && b.bottom <= innerHeight && document.activeElement.contains(document.elementFromPoint(b.x+b.width/2, b.y+b.height/2)))(document.activeElement.getBoundingClientRect())'
+	for width in 1309 360; do
+		browser set viewport "$width" 720 >/dev/null
+		open_page "$address/specs/2026-12/14-rotate-keys/read/requirements"
+		until_true 'document.querySelectorAll("[data-outstanding] a").length === 4' 'Read lists four choices'
+		check '["Plan","Plano","Plano"].every((name,i) => document.querySelector("[data-choice=Q-0"+(i+2)+"] header b").textContent === name)' 'Only a reserved delegation is translated'
+		browser click '[data-outstanding] summary' >/dev/null
+		browser focus '#read-outstanding-Q-04' >/dev/null
+		browser press Enter >/dev/null
+		until_true 'document.activeElement.dataset.choice === "Q-04"' 'Enter moves to the deferred question'
+		browser press Tab >/dev/null
+		check 'document.activeElement.id === "read-source-Q-04" && document.activeElement.innerText === "Q-04"' 'The identifier opens the source'
+		browser press Enter >/dev/null
+		until_true "document.activeElement.matches('[data-source-of] [data-chosen]') && document.activeElement.textContent.includes('#### Q-04') && $visible" 'The declaration line receives focus'
+		browser back >/dev/null
+		until_true "document.activeElement.id === 'read-source-Q-04' && $visible" 'Back returns to the question ID'
+		check 'document.querySelector("[data-choice=Q-04] .declaration-links").innerText.trim() === "DEC-02"' 'Only the related ID is visible on the right'
+		check '(() => {
+			const link = document.getElementById("read-Q-04-to-DEC-02");
+			const hint = document.getElementById(link.getAttribute("aria-describedby"));
+			link.dispatchEvent(new PointerEvent("pointerover", {pointerType: "touch", bubbles: true}));
+			const shown = hint.matches(":popover-open") && hint.innerText.includes("Em vigor") && hint.innerText.includes("Wait for the first pilot");
+			link.dispatchEvent(new PointerEvent("pointercancel", {pointerType: "touch", bubbles: true}));
+			return shown && !hint.matches(":popover-open");
+		})()' 'A touch previews the relation and title before activation, and a cancelled gesture closes it'
+		browser press Tab >/dev/null
+		until_true 'document.activeElement.id === "read-Q-04-to-DEC-02" && document.querySelector("#read-Q-04-to-DEC-02-title:popover-open")?.innerText.includes("Em vigor")' 'Tab identifies the effective decision in the hint'
+		browser press Enter >/dev/null
+		until_true 'location.pathname.endsWith("/read/plan") && document.activeElement.dataset.choice === "DEC-02"' 'The delegated decision opens in the plan'
+		browser back >/dev/null
+		until_true "document.activeElement.id === 'read-Q-04-to-DEC-02' && document.querySelector('[data-outstanding]').open && $visible" 'Back keeps the outgoing decision link visible'
+		browser focus '#read-outstanding-Q-04' >/dev/null
+		browser press Enter >/dev/null
+		until_true 'document.activeElement.dataset.choice === "Q-04" && document.activeElement.getBoundingClientRect().top < innerHeight' 'Activating the current question again brings it back into view'
+		browser back >/dev/null
+		until_true "document.activeElement.id === 'read-outstanding-Q-04' && $visible" 'The second Back reaches the link in the expanded list'
+		browser focus '#read-AMD-01-to-AC-01' >/dev/null
+		browser press Enter >/dev/null
+		until_true 'document.activeElement.dataset.criterion === "AC-01"' 'The criterion receives focus from the amendment'
+		browser press Tab >/dev/null
+		check 'document.activeElement.id === "requirement-AC-01-FR-01"' 'Tab continues inside the selected criterion'
+		browser focus '#read-trace-AC-01' >/dev/null
+		browser press Enter >/dev/null
+		until_true 'location.pathname.endsWith("/trace") && location.search.includes("AC-01")' 'The criterion leads to Trace'
+		browser back >/dev/null
+		until_true "document.activeElement.id === 'read-trace-AC-01' && $visible" 'Back returns to the trace link'
+		browser back >/dev/null
+		until_true "document.activeElement.id === 'read-AMD-01-to-AC-01' && $visible" 'Back reaches the initiating amendment'
+	done
 }
 
 # AC-16: the outline leads to each heading, the source is the file, a diagnostic leads to its
@@ -557,7 +627,7 @@ record_links() {
 	line="$(line_of "$orders_dir$busy/review.md" '## EVAL-002')"
 	open_page "$orders$busy/read/review"
 	browser click 'table [data-record-link="#eval-002"] a' >/dev/null
-	until_true "location.search === '?line=$line' && document.querySelector('h2[data-chosen]')?.dataset.line === '$line'" 'The Markdown index leads to the evaluation itself'
+	until_true "location.search === '?line=$line' && document.activeElement.matches('h2[data-chosen]') && document.activeElement.dataset.line === '$line'" 'The Markdown index leads to the evaluation itself'
 	line="$(line_of "$orders_dir$busy/plan.md" '- M01.VAL01 ')"
 	open_page "$orders$busy/read/execution"
 	browser click '[data-record-link="plan.md#m01-validations"] a' >/dev/null
@@ -565,7 +635,7 @@ record_links() {
 }
 
 reading_sections() {
-	local file="$long_dir/plan.md" first section sub last
+	local file="$long_dir/plan.md" first section sub last attempt
 	first="$(line_of "$file" '## 1.')"
 	section="$(line_of "$file" '## 2.')"
 	sub="$(line_of "$file" '### M01:')"
@@ -601,6 +671,17 @@ reading_sections() {
 	until_true "document.querySelector('[data-source-of] [data-chosen]')?.dataset.line === '$section'" 'Source opens on the linked line'
 	browser eval "document.querySelector('[data-source-of] [data-line=\"$sub\"]').scrollIntoView({block: 'start'})" >/dev/null
 	until_true "document.querySelector('#outline-desk-${sub}[data-chosen]') !== null" 'The outline tracks the source too'
+
+	browser set viewport 360 720 >/dev/null
+	open_page "$orders$long/read/plan"
+	browser click 'details:has([data-outline=phone]) summary' >/dev/null
+	for attempt in 1 2; do
+		browser focus "#outline-phone-$section" >/dev/null
+		browser press Enter >/dev/null
+		until_true "document.activeElement.matches('h2[data-chosen]') && document.activeElement.dataset.line === '$section' && document.activeElement.getBoundingClientRect().top < innerHeight" "The phone outline moves focus to the section on visit $attempt"
+	done
+	browser back >/dev/null
+	until_true "document.activeElement.id === 'outline-phone-$section'" 'Back returns to the phone outline link'
 }
 
 # Read restores a link after diagrams above it settle. The gap before the
@@ -665,13 +746,13 @@ requirement_navigation() {
 					: link.bottom <= body.top && link.left >= 0 && link.right <= innerWidth));
 		})()' 'All six criterion links are visible and stack beside the requirement on desktop'
 		browser hover '#read-FR-01-to-AC-02' >/dev/null
-		check 'document.querySelector("[role=tooltip]:popover-open")?.textContent === "Keep every seated party in place"' 'Hover shows the criterion title'
+		check 'document.querySelector("[role=tooltip]:popover-open")?.textContent === "Covered by Keep every seated party in place"' 'Hover shows the criterion title'
 		browser hover '#read-FR-01-to-AC-04' >/dev/null
 		check '(() => {
 			const hints = document.querySelectorAll("[role=tooltip]:popover-open");
 			const box = hints[0]?.getBoundingClientRect();
 			const links = document.querySelectorAll("[data-requirement=FR-01] a[aria-haspopup=dialog]");
-			return hints.length === 1 && hints[0].textContent === "Answer within one second" &&
+			return hints.length === 1 && hints[0].textContent === "Covered by Answer within one second" &&
 				box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight &&
 				[...links].every(link => {
 					const rect = link.getBoundingClientRect();
@@ -682,7 +763,7 @@ requirement_navigation() {
 		check '!document.querySelector("[role=tooltip]:popover-open")' 'Leaving the link hides the title'
 		browser focus '#read-FR-01-to-AC-03' >/dev/null
 		browser press Tab >/dev/null
-		check 'document.querySelector("[role=tooltip]:popover-open")?.textContent === "Answer within one second"' 'Keyboard focus shows the same title'
+		check 'document.querySelector("[role=tooltip]:popover-open")?.textContent === "Covered by Answer within one second"' 'Keyboard focus shows the same title'
 		browser press Escape >/dev/null
 		check 'document.activeElement.id === "read-FR-01-to-AC-04" && !document.querySelector("[role=tooltip]:popover-open")' 'Escape dismisses the title without moving focus'
 		browser press Enter >/dev/null
@@ -697,12 +778,22 @@ requirement_navigation() {
 			return Math.abs(title.left - examples.left) < 1 && Math.abs(title.right - examples.right) < 1 &&
 				(innerWidth > 760 ? id.right < title.left : id.bottom <= title.top);
 		})()' 'The preview aligns its title and examples beside or below the ID'
+		browser hover '#preview-requirement-AC-04-NFR-01' >/dev/null
+		check '(() => {
+			const hint = document.querySelector("dialog[open] [role=tooltip]:popover-open");
+			const box = hint?.getBoundingClientRect();
+			return hint?.textContent === "Covers · Non-functional requirement Answer the host in under one second with forty parties on the list." &&
+				box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+		})()' 'The preview names and describes the non-functional requirement inside the dialog'
+		browser hover 'dialog[open] [data-pill]' >/dev/null
 		browser press Escape >/dev/null
 		until_true 'document.activeElement.id === "read-FR-01-to-AC-04" && !document.querySelector("dialog[open]")' 'Escape returns to the exact criterion link'
 		browser press Enter >/dev/null
 		browser click 'dialog[open] > div:first-child a' >/dev/null
 		until_true 'document.activeElement.dataset.criterion === "AC-04" && document.activeElement.querySelector("[data-chosen]") !== null' 'Read in context moves to the criterion'
 		until_true 'document.activeElement.querySelector("[data-pill]").getBoundingClientRect().top >= Math.max(0, document.querySelector("[data-record-head]").getBoundingClientRect().bottom)' 'Read in context keeps the criterion ID above the title in view'
+		browser hover '#requirement-AC-04-FR-01' >/dev/null
+		check 'document.querySelector("[role=tooltip]:popover-open")?.textContent.startsWith("Covers · Functional requirement Assign each party")' 'The criterion names and describes its functional requirement'
 		browser click '#requirement-AC-04-NFR-01' >/dev/null
 		until_true 'document.activeElement.matches("[data-requirement=NFR-01][data-chosen]")' 'The criterion links to its non-functional requirement'
 		browser back >/dev/null
@@ -1981,6 +2072,7 @@ run standing
 run addresses
 run read_record
 run read_choices
+run read_choice_history
 run reading_column
 run requirement_navigation
 run structured_criteria

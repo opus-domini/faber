@@ -4,6 +4,7 @@ import type { Criterion } from "../api.gen";
 import { Icon } from "../components/icons";
 import { isPlainClick } from "../navigation/place";
 import { useSpec } from "./context";
+import { declarationStyle } from "./marks";
 
 // Back needs to reopen the criterion and, in Review, its group of results.
 export function returningToCriterion(focus: string, id: string) {
@@ -11,37 +12,18 @@ export function returningToCriterion(focus: string, id: string) {
 }
 
 const inlineLink =
-  "inline-flex min-h-target items-center gap-1 rounded-control text-sm text-accent hover:underline desk:min-h-6";
+  "inline-flex min-h-target items-center gap-1 rounded-control text-sm hover:underline desk:min-h-6";
 
-export function RequirementLinks({
-  criterion,
-  mode = "inline",
-}: {
-  criterion: Criterion;
-  mode?: "inline" | "read" | "preview";
-}) {
+export function RequirementLinks({ criterion }: { criterion: Criterion }) {
   const lines = useSpec().data.records.requirements.requirement_lines;
   return (
-    <span
-      className={
-        mode === "inline"
-          ? "flex flex-wrap items-center gap-x-3 font-mono text-sm"
-          : "contents font-mono"
-      }
-      translate="no"
-    >
+    <span className="flex flex-wrap items-center gap-x-3 font-mono text-sm" translate="no">
       {criterion.requirements.map((id) => (
         <DeclarationLink
           key={id}
+          ink={declarationStyle(id).ink}
           line={lines[id]!}
-          id={`${mode === "preview" ? "preview-" : ""}requirement-${criterion.id}-${id}`}
-          className={
-            mode === "inline"
-              ? inlineLink
-              : id.startsWith("NFR-")
-                ? "font-semibold text-context"
-                : "font-semibold text-accent"
-          }
+          id={`requirement-${criterion.id}-${id}`}
         >
           {id} <Icon name="arrow-up" />
         </DeclarationLink>
@@ -54,12 +36,12 @@ export function DeclarationLink({
   line,
   children,
   id,
-  className = inlineLink,
+  ink = "text-accent",
 }: {
   line: number;
   children: ReactNode;
   id?: string;
-  className?: string;
+  ink?: string;
 }) {
   const { params } = useSpec();
   return (
@@ -69,7 +51,7 @@ export function DeclarationLink({
       search={{ line }}
       id={id}
       resetScroll={false}
-      className={className}
+      className={`${inlineLink} ${ink}`}
       onClick={(event) => {
         if (!isPlainClick(event)) return;
         event.currentTarget.closest("dialog")?.close();

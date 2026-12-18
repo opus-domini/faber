@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { goldens } from "../../testing/test-goldens";
+import { copy, goldens } from "../../testing/test-goldens";
 import { at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
 
 afterEach(cleanup);
@@ -20,6 +20,71 @@ describe("Read", () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(one('table [data-record-link="#eval-002"] a')),
     );
+  });
+
+  it("follows exact citations across records without adding choice relationships", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.plan.html += `<p>
+      <span data-record-link="#dec-01">DEC-01</span>
+      <span data-record-link="requirements.md#dec-01">DEC-01</span>
+      <span data-record-link="review.md#eval-002">EVAL-002</span>
+      <span data-record-link="requirements.md#dec-02">DEC-01</span>
+      <span data-record-link="plan.md#dec-01">DEC-01</span>
+      <span data-record-link="requirements.md#amd-01">AMD-01</span>
+    </p>`;
+    const { app } = openSpec(at(spec, "/read/plan"), spec);
+    await drawn();
+    const citations = document.querySelectorAll("[data-record-link] a");
+    expect(citations).toHaveLength(2);
+    expect(citations[1]!.getAttribute("href")).toBe(at(spec, "/read/review?line=57"));
+    one('[data-record-link="review.md#eval-002"] a').focus();
+    fireEvent.click(citations[1]!);
+    await waitFor(() =>
+      expect(document.activeElement).toBe(one('[data-rendered-of="review"] [data-chosen]')),
+    );
+    act(() => app.router.history.back());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(one('[data-record-link="review.md#eval-002"] a')),
+    );
+    fireEvent.click(one('[data-record-link="requirements.md#dec-01"] a'));
+    await waitFor(() => expect(app.router.state.location.pathname).toContain("/read/requirements"));
+    expect(one("[data-choice][data-chosen]").dataset.choice).toBe("DEC-01");
+    expect(document.querySelectorAll("[data-choice]")).toHaveLength(2);
+    const source = one("#read-source-DEC-01");
+    source.focus();
+    fireEvent.click(source);
+    await waitFor(() => expect(document.activeElement).toBe(one("[data-source-of] [data-chosen]")));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.activeElement).toBe(one("#read-source-DEC-01")));
+  });
+
+  it("keeps local prose citations in their own record and rejects contradictory IDs", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.requirements.html =
+      `<p>
+      <span data-record-link="#dec-01">accepted layout</span>
+      <span data-record-link="#q-01">Q-01</span>
+      <span data-record-link="#dec-01">Q-01</span>
+      <span data-record-link="#dec-01">DEC-02</span>
+      <span data-record-link="#dec-01">M01</span>
+      <span data-record-link="#dec-01">M01.VAL01</span>
+      <span data-record-link="#dec-01">FINAL01</span>
+      <span data-record-link="#dec-03">unknown decision</span>
+    </p>` + spec.records.requirements.html;
+    const { app } = openSpec(at(spec, "/read/requirements"), spec);
+    await drawn();
+    const links = document.querySelectorAll<HTMLAnchorElement>("[data-record-link] a");
+    expect([...links].map((link) => link.textContent)).toEqual(["accepted layout", "Q-01"]);
+    links[0]!.focus();
+    fireEvent.click(links[0]!);
+    const selected = one('[data-choice="DEC-01"]');
+    await waitFor(() => expect(document.activeElement).toBe(selected));
+    const citation = one('[data-record-link="#dec-01"] a');
+    citation.focus();
+    fireEvent.click(citation);
+    await waitFor(() => expect(document.activeElement).toBe(selected));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.activeElement).toBe(one('[data-record-link="#dec-01"] a')));
   });
 
   it("takes a checked item back to its exact declaration in the plan", async () => {

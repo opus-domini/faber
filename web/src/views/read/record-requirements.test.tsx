@@ -20,7 +20,9 @@ describe("requirements in Read", () => {
     expect(one("[data-requirement][data-chosen]")).toBe(one(first));
     const link = one(first + " [aria-haspopup=dialog]");
     expect(link.getAttribute("href")).toBe(at(spec, "/read/requirements?line=26"));
-    expect(text("#" + link.getAttribute("aria-describedby"))).toBe("Release stale seats");
+    expect(text("#" + link.getAttribute("aria-describedby"))).toBe(
+      "Covered by Release stale seats",
+    );
     expect(link.hasAttribute("title")).toBe(false);
     fireEvent.click(link);
     expect(app.router.state.location.search).toEqual({ line: 19 });
@@ -52,18 +54,41 @@ describe("requirements in Read", () => {
     const links = [...document.querySelectorAll(list + " a")];
     expect(links.map((link) => link.textContent)).toEqual(["AC-01", "AC-02"]);
     expect(links.map((link) => text("#" + link.getAttribute("aria-describedby")))).toEqual([
-      "Release stale seats",
-      "Keep confirmed seats",
+      "Coberto por Release stale seats",
+      "Coberto por Keep confirmed seats",
     ]);
     expect(document.querySelector(list + " button")).toBeNull();
     fireEvent.click(one("#read-NFR-01-to-AC-02"));
     expect(text("dialog[open] [data-pill]")).toBe("AC-02");
     expect(text("dialog[open] a")).toContain("Ler no documento");
+    expect(text("#preview-requirement-AC-02-FR-02-title")).toContain("Cobre · Requisito funcional");
+    expect(text("#requirement-AC-02-NFR-01-title")).toContain("Cobre · Requisito não funcional");
     fireEvent.click(one("#preview-requirement-AC-02-FR-02"));
     await waitFor(() =>
       expect(one("[data-requirement][data-chosen]").dataset.requirement).toBe("FR-02"),
     );
     expect(one("#read-NFR-01-to-AC-02")).toBe(links[1]);
+  });
+
+  it("uses the same requirement descriptions in the record and its dialog", async () => {
+    const spec = goldens.expire;
+    openSpec(at(spec, "/read/requirements"), spec);
+    await drawn();
+    fireEvent.click(one("#read-FR-01-to-AC-01"));
+    for (const [id, kind] of [
+      ["FR-01", "Functional"],
+      ["NFR-01", "Non-functional"],
+    ]) {
+      const href = "#requirement-AC-01-" + id;
+      const detail = text(href + "-title");
+      expect(detail).toBe(
+        `Covers · ${kind} requirement ${text(`[data-requirement=${id}] [data-requirement-body]`).trim()}`,
+      );
+      const preview = "#preview-requirement-AC-01-" + id;
+      expect(text(preview + "-title")).toBe(detail);
+      expect(one(preview).getAttribute("aria-describedby")).toBe(preview.slice(1) + "-title");
+      expect(one(href).getAttribute("aria-describedby")).toBe(href.slice(1) + "-title");
+    }
   });
 
   it("leaves prose intact and retains code, tables and links within an unlinked requirement", async () => {

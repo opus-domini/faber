@@ -91,9 +91,18 @@ export function StateChip({ state }: { state: ItemState }) {
   );
 }
 
-export function CriterionChip({ id }: { id: string }) {
+// A declaration keeps its own color wherever another record refers to it.
+export function declarationStyle(id: string) {
+  if (id.startsWith("NFR-") || id.startsWith("Q-")) {
+    return { tone: "context", ink: "text-context" } as const;
+  }
+  if (id.startsWith("AMD-")) return { tone: "amber", ink: inkClass.amber } as const;
+  return { tone: "accent", ink: "text-accent" } as const;
+}
+
+export function DeclarationPill({ id, size = "md" }: { id: string; size?: "sm" | "md" }) {
   return (
-    <Pill size="sm" tone="accent">
+    <Pill size={size} tone={declarationStyle(id).tone}>
       <code translate="no">{id}</code>
     </Pill>
   );

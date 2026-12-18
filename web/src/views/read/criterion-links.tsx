@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
 import type { Records } from "../../api.gen";
 import type { SpecParams } from "../../spec/context";
-import { resolveRecordLink } from "./use-record-links";
+import { declarationStyle } from "../../spec/marks";
+import { resolveRecordLink, revisitLine } from "./use-record-links";
 
 // Save the inline parts of linked lines before the React card replaces the
 // list item. Only a reference annotated by the server can become a link.
@@ -36,14 +37,15 @@ export function renderLinkedLines(
         if (node.hasAttribute("data-line")) return null;
         const label = node.textContent;
         if (node.dataset.recordLink) {
-          const target = resolveRecordLink(records, label, node.dataset.recordLink);
+          const target = resolveRecordLink(records, "requirements", label, node.dataset.recordLink);
           return target ? (
             <Link
               key={key}
               id={`read-${scope}-link-${line}-${key}`}
-              className="text-accent hover:underline"
+              className={`${declarationStyle(target.id ?? label).ink} hover:underline`}
               to="/specs/$month/$day/read/$record"
               params={{ ...params, record: target.record }}
+              onClick={(event) => revisitLine(event, target.record, target.line)}
               search={target.line ? { line: target.line } : {}}
             >
               {fill(label)}

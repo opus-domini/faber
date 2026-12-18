@@ -1,5 +1,6 @@
 import type { Document } from "../../api.gen";
 import { useEffect, useRef, type MouseEvent } from "react";
+import { focusPassage, readingAnchor } from "./use-record-links";
 import { useDeclarationTargets } from "./use-declaration-targets";
 import type { RecordKind } from "../../domain/facts";
 import { isPlainClick, useNavigation } from "../../navigation/place";
@@ -49,15 +50,6 @@ function topLine(root: Element | null): number | undefined {
     crossing = element;
   }
   return crossing ? Number(crossing.getAttribute("data-line")) : undefined;
-}
-
-// In narrow columns the ID and links are above the title. Scroll to the
-// whole criterion when returning to that line, keeping the title selected.
-function readingAnchor(target: Element) {
-  const criterion = target.closest("li[data-criterion]");
-  return criterion && criterion.getAttribute("data-line") === target.getAttribute("data-line")
-    ? criterion
-    : target;
 }
 
 // Back restores the scroll offset before asynchronous diagrams above the
@@ -133,14 +125,11 @@ export function useRecordPosition(
     // The router places the page once the view is drawn; the line comes after.
     // A row near the start also brings the column names and example controls.
     return revealLater(() => {
-      if (
-        target instanceof HTMLElement &&
-        target.matches("article[data-choice], li[data-requirement]")
-      ) {
-        target.tabIndex = -1;
-        target.focus({ preventScroll: true });
-      }
-      if (target.tagName !== "TR") return readingAnchor(target);
+      const anchor = readingAnchor(target);
+      // Start the next Tab at the selected passage, including an event,
+      // evaluation or line of source. Back restores the referring link.
+      focusPassage(anchor);
+      if (target.tagName !== "TR") return anchor;
       const table = target.closest("[data-examples]") ?? target.closest("table");
       return table &&
         target.getBoundingClientRect().bottom - table.getBoundingClientRect().top <

@@ -12,7 +12,7 @@ import { BackRow, useScreen } from "../../navigation/screen";
 import { planAt } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
-import { CriterionChip, Phase, StateChip, Status } from "../../spec/marks";
+import { DeclarationPill, Phase, StateChip, Status } from "../../spec/marks";
 import { ItemContent } from "../../spec/record-content";
 import { Timeline } from "../../spec/timeline";
 import type { Chosen } from "./selection";
@@ -142,7 +142,7 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted">{l.proves}</span>
-        <CriterionChip id={id} />
+        <DeclarationPill size="sm" id={id} />
         {result ? (
           <span className="ml-auto flex items-center gap-1.5" data-result={result.status}>
             <Status token={result.status} />

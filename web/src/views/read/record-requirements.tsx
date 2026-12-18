@@ -1,21 +1,13 @@
 import { Fragment } from "react";
 import { createPortal } from "react-dom";
 import type { Criterion } from "../../api.gen";
-import { Pill } from "../../components/pill";
+import { DeclarationPill } from "../../spec/marks";
 import { useLabels } from "../../i18n/labels";
 import { ChoiceBacklinks } from "./record-choices";
 import { RelatedLink } from "./related-link";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
 type Preview = (id: string) => void;
-
-export function DeclarationPill({ id }: { id: string }) {
-  return (
-    <Pill tone={id.startsWith("NFR-") ? "context" : "accent"}>
-      <code translate="no">{id}</code>
-    </Pill>
-  );
-}
 
 export function RecordRequirements({
   criteria,
@@ -43,7 +35,8 @@ export function RecordRequirements({
           {related.get(id)?.map((criterion) => (
             <RelatedLink
               key={criterion.id}
-              origin={id}
+              id={`read-${id}-to-${criterion.id}`}
+              relation={l.coveredByCriterion}
               target={{
                 record: "requirements",
                 id: criterion.id,
