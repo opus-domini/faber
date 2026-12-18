@@ -7,13 +7,14 @@
 
       const [feature, faber, ...products] = table.tHead.rows[0].cells;
       const rows = Array.from(table.tBodies[0].rows);
+      const progress = document.querySelectorAll('.comparison-progress tbody tr');
       const notes = document.querySelectorAll('.comparison-notes li');
       const heading = feature.textContent;
       feature.setAttribute('aria-live', 'polite');
       const views = document.createElement('div');
       views.className = 'comparison-views';
       views.setAttribute('role', 'group');
-      views.setAttribute('aria-label', 'Show all features or only differences with Faber');
+      views.setAttribute('aria-label', 'Show all features or hide matching entries when comparing with Faber');
       table.setAttribute('aria-label', 'Engineering workflow features');
 
       for (const row of rows) {
@@ -21,8 +22,8 @@
         for (const cell of Array.from(row.cells).slice(1)) {
           const value = cell.textContent.trim();
           if (value === '✓' || value === '—') {
-            cell.dataset.support = value === '✓' ? 'yes' : 'no';
-            cell.setAttribute('aria-label', value === '✓' ? 'Included' : 'Outside the documented workflow');
+            cell.dataset.support = value === '✓' ? 'yes' : 'unknown';
+            cell.setAttribute('aria-label', value === '✓' ? 'Included' : 'Unconfirmed by the sources below');
           }
         }
       }
@@ -37,11 +38,15 @@
           row.hidden = selected !== null &&
             row.cells[faber.cellIndex].textContent.trim() === row.cells[selected.cellIndex].textContent.trim();
         }
+        for (const row of progress) {
+          const name = row.cells[0].textContent;
+          row.hidden = selected !== null && name !== faber.textContent && name !== selected.textContent;
+        }
         for (const note of notes) {
           note.hidden = selected !== null && note.querySelector('strong').textContent !== selected.textContent;
         }
         const count = rows.filter(row => !row.hidden).length;
-        feature.textContent = selected ? count + ' differences' : heading;
+        feature.textContent = selected ? count + ' rows shown' : heading;
       }
 
       for (const product of [null, ...products]) {
