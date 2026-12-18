@@ -160,7 +160,7 @@ describe("the language", () => {
       "/api/project": { name: "reservas", language: "pt-BR" },
     });
     await drawn();
-    expect(text('[data-read-record="research"] [data-tone]')).toBe("Ausente");
+    expect(text('[data-read-record="research"] > span')).toBe("Ausente");
     expect(text("[data-record-head] [data-tone]")).toBe("Ausente");
     fireEvent.click(one("#sources-button"));
     expect(

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { goldens } from "../../testing/test-goldens";
-import { at, drawn, one, openSpec, text } from "../../testing/test-view";
+import { at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
 
 afterEach(cleanup);
 
@@ -77,6 +77,8 @@ describe("Read", () => {
   it("says that a record is absent, that a record does not exist, and that a line is beyond the file", async () => {
     openSpec(at(goldens.expire, "/read/research"), goldens.expire);
     await drawn();
+    expect(text("#read-record-research")).toContain("Absent");
+    expect(ids("#read-record-research [data-icon]", "data-icon")).toEqual(["file-text"]);
     expect(text("[data-absent]")).toBe("research.md does not exist in this spec.");
     cleanup();
     openSpec(at(goldens.expire, "/read/notes"), goldens.expire);

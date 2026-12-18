@@ -6,7 +6,6 @@ import { pinned } from "../../components/layout";
 import { recordKinds, type RecordKind } from "../../domain/facts";
 import { count, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
-import { RecordState } from "../../spec/marks";
 import { useCurrentSection, type Heading } from "./use-current-section";
 
 // outlineOf gives the headings of a rendered record, sections and their parts,
@@ -71,11 +70,7 @@ export function RecordNavigation({
                     {each}.md
                   </code>
                   <span className="ml-auto pl-2 text-xs whitespace-nowrap text-muted">
-                    {other.state === "absent" ? (
-                      <RecordState state={other.state} ground={false} />
-                    ) : (
-                      count(l, "lines", other.lines)
-                    )}
+                    {other.state === "absent" ? l.recordAbsent : count(l, "lines", other.lines)}
                   </span>
                 </Link>
               </li>
