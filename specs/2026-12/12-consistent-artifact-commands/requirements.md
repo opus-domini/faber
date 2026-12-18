@@ -92,8 +92,9 @@ Update record resolution, CLI output, Markdown diagnostics, the marked ADR catal
 
 - RISK-01: Silent retargeting is worse than an explicit conflict.
   - Mitigation (FR-01): Surface all candidate IDs.
-  - Mitigation: Use structure-aware parsing to exclude code samples from validation.
   - Check (AC-01): Resolve a dated ID when a slug has several candidates.
+
+Use structure-aware parsing to exclude code samples from validation.
 
 ## 10. Decisions and Open Questions
 

@@ -657,8 +657,14 @@ When a reading fails:
   - Mitigation (NFR-04): Let the page run only what the binary serves.
 
 - RISK-06: **A server on a developer's machine can be reached by a page of another site.**
-  - Mitigation (FR-02): The server answers loopback alone, checks `Host`, refuses every method but `GET` and `HEAD`, sends no cross-origin permission and can write nothing.
-  - Check (AC-03): Check each of these with a request that must fail.
+  - Mitigation (FR-02, NFR-05): Listen on loopback, check `Host`, accept only `GET` and `HEAD` and grant no cross-origin access.
+  - Check (AC-03): Verify that a non-loopback connection is refused. Under `/api/specs` expect 403 for a foreign host, 405 for disallowed methods and 404 for a spec ID with a plain or encoded `..` segment. A `GET` with a foreign `Origin` can succeed. Its response must omit `Access-Control-Allow-Origin`.
+  - Mitigation (FR-03): Serve the records without preparing or writing to the checkout.
+  - Check (AC-04): Open every view of two specs in a fresh clone. Verify a clean `git status --porcelain` and no new or changed files in the project or `.work/`.
+
+> **Historical wording from 2026-12-15.** The original summary grouped the access and write checks. The [first evaluation](review.md#eval-001) assessed them separately.
+>
+> **A server on a developer's machine can be reached by a page of another site.** The server answers loopback alone, checks `Host`, refuses every method but `GET` and `HEAD`, sends no cross-origin permission and can write nothing. AC-03 checks each of these with a request that must fail.
 
 - RISK-07: **A plan can hold private working evidence.**
   - Mitigation (NFR-05): Nothing leaves the machine and the interface has no way to publish.
