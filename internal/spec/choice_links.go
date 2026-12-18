@@ -33,6 +33,23 @@ func (d *Document) resolveChoices(scope *Document) {
 		}
 	}
 	d.setOutcomes(index, next)
+	if d.Valid() && scope.Valid() {
+		d.linkScopeChoices(scope)
+	}
+}
+
+func (d *Document) linkScopeChoices(scope *Document) {
+	for _, c := range d.Choices {
+		for _, l := range c.Links {
+			if (l.Relation == affects || l.Relation == changes) && scope.hasScope(l.ID, "") {
+				relation := "Affected by"
+				if l.Relation == changes {
+					relation = "Changed by"
+				}
+				scope.scopeLink(l.ID, relation, c.ID, l.Line)
+			}
+		}
+	}
 }
 
 func (d *Document) replacement(prior *Choice, c Choice, l ChoiceLink, next map[string]string) {
@@ -113,7 +130,7 @@ func (d *Document) checkTarget(scope *Document, c Choice, l ChoiceLink, target *
 		if l.Relation == changes && local[l.ID] != nil && local[l.ID].kind() == decisionKind {
 			return
 		}
-		if scope.RequirementLines[l.ID] == 0 && !slices.Contains(scope.Criteria, l.ID) {
+		if scope.RequirementLines[l.ID] == 0 && !slices.Contains(scope.Criteria, l.ID) && !scope.hasScope(l.ID, "") {
 			d.Problem(l.Line, "choice", "Unknown rule "+l.ID)
 		}
 	}

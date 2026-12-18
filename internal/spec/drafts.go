@@ -58,7 +58,7 @@ func form(kind string, compact, pt bool) layout {
 
 func marker(kind string) string {
 	if kind == Plan || kind == Requirements {
-		return "<!-- faber:" + kind + " v4 -->"
+		return "<!-- faber:" + kind + " v5 -->"
 	}
 	return "<!-- faber:" + kind + " v2 -->"
 }

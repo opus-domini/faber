@@ -25,7 +25,7 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 		decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
 		return answer.Records.Requirements
 	}
-	source := `<!-- faber:requirements v4 -->
+	source := `<!-- faber:requirements v5 -->
 # Requirements — Checkout
 
 > Track: standard (compact)
@@ -61,10 +61,25 @@ The reader may have no network.
 		!strings.Contains(record.HTML, `data-line="21" data-criterion="AC-01"`) {
 		t.Fatalf("marked the wrong declarations: %+v", record)
 	}
+	withScope := strings.NewReplacer("## 1. Problem", "## 1. Problem\r\n\r\n- G-01: Resume work.",
+		"FR-01: Read", "FR-01 (G-01): Read").Replace(source) +
+		"\r\n- RISK-01: Offline.\r\n  - Mitigation (FR-01): Keep the **plan**.\r\n  - Check (AC-01): Disconnect.\r\n"
+	scoped := read(withScope)
+	if scoped.Source != withScope || len(scoped.Scope) != 2 || len(scoped.Scope[1].Responses) != 2 ||
+		len(scoped.ScopeLinks["AC-01"]) != 1 || scoped.ScopeLinks["AC-01"][0].ID != "RISK-01" ||
+		!strings.Contains(scoped.HTML, `data-requirement="G-01"`) || !strings.Contains(scoped.HTML, `data-requirement="RISK-01"`) ||
+		!strings.Contains(scoped.HTML, `Keep the <strong>plan</strong>`) {
+		t.Fatalf("scope and Markdown disagree: %+v", scoped)
+	}
+	badCheck := read(strings.Replace(withScope, "Check (AC-01)", "Check (AC-99)", 1))
+	if len(badCheck.Scope) != 0 || len(badCheck.ScopeLinks) != 0 || strings.Contains(badCheck.HTML, "data-requirement=") ||
+		len(badCheck.Diagnostics) == 0 || badCheck.Diagnostics[0].Line != scoped.Scope[1].Responses[1].Line {
+		t.Fatalf("invalid risk still linked: %+v", badCheck)
+	}
 	for _, broken := range []string{
 		strings.Replace(source, "NFR-01: Read it offline.", "NFR-01: ...", 1),
 		strings.Replace(source, "AC-01 (FR-01)", "AC-01 (FR-99)", 1),
-		strings.Replace(source, "requirements v4", "requirements v1", 1),
+		strings.Replace(source, "requirements v5", "requirements v1", 1),
 	} {
 		got := read(broken)
 		if got.Source != broken || len(got.RequirementLines) != 0 || strings.Contains(got.HTML, "data-requirement=") ||

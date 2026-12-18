@@ -1,4 +1,4 @@
-<!-- faber:plan v4 -->
+<!-- faber:plan v5 -->
 # Implementation plan — expire stale reservations
 
 > Record · en · `specs/2026-12/15-expire-stale-reservations/plan.md`

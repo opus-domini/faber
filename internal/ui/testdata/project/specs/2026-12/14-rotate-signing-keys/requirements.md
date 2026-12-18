@@ -1,4 +1,4 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — rotate signing keys
 
 > Record · en · `specs/2026-12/14-rotate-signing-keys/requirements.md`
