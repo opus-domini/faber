@@ -8,10 +8,17 @@
 
 /* A linked heading uses only its text color. The rule beneath it stays
    neutral and the active color follows the reader. */
+.record article[data-choice][data-chosen],
 .record :is(h1, h2, h3, h4, h5, h6)[data-chosen] {
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
+}
+.record article[data-choice][data-chosen] {
+  color: inherit;
+  & h4 {
+    color: var(--color-accent);
+  }
 }
 .record :is(h2, h3)[data-chosen]:not([data-reading]) {
   color: inherit;
@@ -289,6 +296,7 @@
   /* Keep both edges of the reading column aligned across FR, NFR and AC.
      The dialog uses its own available width for the same layout. */
   .record[data-rendered-of] li[data-requirement],
+  .record article[data-choice],
   .read-criterion {
     display: grid;
     align-items: start;
@@ -328,7 +336,7 @@
 
   /* A wrapped group needs room for every link, even when the title
      flips below the group near the top of the viewport. */
-  [data-requirement-links] {
+  .declaration-links {
     anchor-name: --related-criteria;
     anchor-scope: --related-criteria;
   }
@@ -358,6 +366,59 @@
       align-self: end;
       margin-inline: 0.5rem;
       padding: 0.5rem 0;
+    }
+  }
+
+  .record [data-choice] {
+    overflow-wrap: anywhere;
+    padding-block: 1rem;
+    & + [data-choice] {
+      margin-top: 0;
+      border-top: 1px solid var(--color-line);
+    }
+    & h4 {
+      margin: 0 0 0.375rem;
+      font-size: 1em;
+      line-height: 1.5;
+    }
+    & header p {
+      margin-top: 0.5rem;
+    }
+    & [data-choice-body] {
+      min-width: 0;
+      grid-column: 1 / -1;
+      @container (min-width: 42rem) {
+        grid-column: 2;
+      }
+      & > * + * {
+        margin-top: 0.625rem;
+      }
+      & > p {
+        text-wrap: pretty;
+        @container (min-width: 42rem) {
+          text-align: justify;
+        }
+      }
+    }
+    & .declaration-links {
+      align-items: center;
+      @container (min-width: 42rem) {
+        align-items: flex-end;
+      }
+    }
+    & [data-choice-field] > strong {
+      margin-right: 0.25rem;
+    }
+    & [data-choice-field="Suggested"],
+    & [data-choice-field="Before"],
+    & [data-choice-field="After"] {
+      @apply rounded-panel bg-sunk px-3 py-2;
+    }
+    & [data-choice-field="Before"] > strong {
+      color: var(--color-muted);
+    }
+    & [data-choice-field="After"] > strong {
+      color: var(--color-accent);
     }
   }
 

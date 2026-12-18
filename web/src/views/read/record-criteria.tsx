@@ -8,6 +8,7 @@ import { useLabels } from "../../i18n/labels";
 import { DeclarationLink, RequirementLinks } from "../../spec/requirement-links";
 import { useSpec } from "../../spec/context";
 import { CriterionBody, CriterionLines, CriterionTitle } from "../../spec/criterion";
+import { ChoiceBacklinks } from "./record-choices";
 import { renderLinkedLines } from "./criterion-links";
 import { DeclarationPill, RecordRequirements } from "./record-requirements";
 import type { DeclarationTargets } from "./use-declaration-targets";
@@ -100,6 +101,7 @@ function ReadCriterion({
       <CriterionTitle criterion={criterion} />
       <div className="declaration-links">
         <RequirementLinks criterion={criterion} mode={preview ? "preview" : "read"} />
+        {!preview && <ChoiceBacklinks id={criterion.id} />}
         {trace && (
           <Link
             to="/specs/$month/$day/trace"

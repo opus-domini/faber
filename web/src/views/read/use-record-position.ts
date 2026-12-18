@@ -1,3 +1,4 @@
+import type { Document } from "../../api.gen";
 import { useEffect, useRef, type MouseEvent } from "react";
 import { useDeclarationTargets } from "./use-declaration-targets";
 import type { RecordKind } from "../../domain/facts";
@@ -94,11 +95,12 @@ export function useRecordPosition(
   kind: RecordKind,
   line: number | undefined,
   source: boolean,
-  html: string,
+  record: Document,
 ) {
+  const { html, choices } = record;
   const { revealLater, returnFocus } = useNavigation();
   const switchedAt = useRef<number | undefined>(undefined);
-  const { body, bindBody, targets } = useDeclarationTargets(source ? "" : html);
+  const { body, bindBody, targets } = useDeclarationTargets(source ? "" : html, choices);
   useEffect(() => {
     if (!source && body.current && returnFocus && html.includes("language-")) {
       return keepReturnVisible(body.current, returnFocus);
@@ -106,7 +108,10 @@ export function useRecordPosition(
   }, [body, html, returnFocus, source, targets]);
   useEffect(() => {
     const root = body.current;
-    if (!root || (!source && root.querySelector("li[data-criterion]") && !targets)) {
+    if (
+      !root ||
+      (!source && (root.querySelector("li[data-criterion]") || choices.length) && !targets)
+    ) {
       return;
     }
     for (const chosen of root.querySelectorAll("[data-chosen]")) {
@@ -128,6 +133,13 @@ export function useRecordPosition(
     // The router places the page once the view is drawn; the line comes after.
     // A row near the start also brings the column names and example controls.
     return revealLater(() => {
+      if (
+        target instanceof HTMLElement &&
+        target.matches("article[data-choice], li[data-requirement]")
+      ) {
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
       if (target.tagName !== "TR") return readingAnchor(target);
       const table = target.closest("[data-examples]") ?? target.closest("table");
       return table &&
@@ -136,7 +148,7 @@ export function useRecordPosition(
         ? table
         : target;
     }, "start");
-  }, [body, line, source, kind, html, targets, revealLater]);
+  }, [body, line, source, kind, html, choices, targets, revealLater]);
 
   const switchMode = (event: MouseEvent<HTMLAnchorElement>, toSource: boolean) => {
     switchedAt.current =

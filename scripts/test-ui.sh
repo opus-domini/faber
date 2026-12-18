@@ -502,6 +502,32 @@ addresses() {
 	check "location.pathname === '$busy' && document.querySelector('[data-notice=missing]').textContent === 'No view at $busy/nowhere in this spec.' && document.querySelector('#tab-overview').closest('nav').querySelectorAll('[aria-current=page]').length === 1 && document.querySelector('#tab-overview').getAttribute('aria-current') === 'page'" 'An address that names no view opens the Overview of its spec with its notice'
 }
 
+read_choices() {
+	local width theme
+	open_page "$orders/specs/2026-12/14-rotate-keys/read/requirements"
+	until_true 'document.querySelectorAll("[data-choice]").length === 3' 'Read shows the inspected choices'
+	check 'document.querySelector("[data-outstanding]").textContent.includes("Both clients") && !document.querySelector("[data-choice] img")' 'The deferral stays visible and the amendment stays inert'
+	for width in 1309 360; do
+		browser set viewport "$width" 850 >/dev/null
+		for theme in dark light system; do
+			browser click 'button[popovertarget="theme-menu"]' >/dev/null
+			until_true 'document.querySelector("#theme-menu").matches(":popover-open")' 'The theme picker opens'
+			browser click "#theme-menu label:has(input[value=$theme])" >/dev/null
+			check "document.querySelector('#theme-menu input:checked').value === '$theme'" "Selected $theme in Read"
+			browser press Escape >/dev/null
+			check 'document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll("[data-choice] a")].every(a => a.getBoundingClientRect().right <= innerWidth) && document.querySelector("[data-choice=AMD-01]").textContent.includes("2026-12-15")' "Choice links and dates fit at $width under $theme"
+		done
+	done
+	browser click "#read-Q-01-to-DEC-01" >/dev/null
+	until_true 'document.querySelector("[data-choice=DEC-01][data-chosen]") && document.activeElement.dataset.choice === "DEC-01"' 'The deferral receives focus'
+	browser click "#read-DEC-01-to-FR-01" >/dev/null
+	until_true 'document.querySelector("[data-requirement=FR-01][data-chosen]") !== null' 'A decision leads to its requirement'
+	browser click "#read-FR-01-to-AMD-01" >/dev/null
+	until_true 'document.querySelector("[data-choice=AMD-01][data-chosen]") !== null' 'The amendment is reachable from its rule'
+	browser click "#read-source-AMD-01" >/dev/null
+	until_true 'document.querySelector("[data-source-of] [data-chosen]")?.textContent.includes("#### AMD-01")' 'Source opens on the exact amendment'
+}
+
 # AC-16: the outline leads to each heading, the source is the file, a diagnostic leads to its
 # line, and an absent research says so.
 read_record() {
@@ -1954,6 +1980,7 @@ run pills
 run standing
 run addresses
 run read_record
+run read_choices
 run reading_column
 run requirement_navigation
 run structured_criteria
