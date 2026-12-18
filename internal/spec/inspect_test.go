@@ -49,7 +49,29 @@ A deadline.
 
 ## 4. Risks
 
-Clock drift.`)
+Clock drift.
+
+#### Q-01
+
+**Which clock?**
+
+- **For** Owner
+
+**Impact** Callers need one deadline.
+
+#### DEC-01
+
+**Wait for the pilot**
+
+- Defers [Q-01](#q-01)
+- Affects FR-01
+- **Decided by** Owner
+- **Date** 2026-12-18
+
+Measure drift in the pilot.
+
+**Revisit when** Both clocks
+have been measured.`)
 
 	for _, s := range []string{"", "### M01: step\r\n- [ ] M01.TASK01: read\r\n", "- [ ] broken", "~~~\n- [x] M01.TASK01: skip", "<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n> Date: 2026-12-12\n> Phase: local", "<div>\n- [ ] item\n</div>", "- [ ] item\n===\n", "## 5. Milestones\n\n### M01: Work\n- [X] M01.VAL01 (AC-01): check"} {
 		f.Add(s)

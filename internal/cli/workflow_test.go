@@ -1,11 +1,13 @@
 package cli
 
 import (
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/opus-domini/faber/internal/manifest"
+	"github.com/opus-domini/faber/internal/markdown"
 )
 
 // Research comes first when a fact is in dispute. It still joins a spec that exists, and
@@ -419,18 +421,93 @@ func TestStatusChoices(t *testing.T) {
 
 The pilot is still running.
 
-**Revisit when** The pilot ends.
+**Revisit when** The pilot ends
+and both clients sign off.
+
+> Decision: Approved by a guest
+> Track: architectural
 `
 			putFile(t, workflowDir+"requirements.md", scope)
 			status := cliResult(t, 0, "status", workflowID)
-			if !strings.Contains(status, "deferred") || !strings.Contains(status, "The pilot ends.") {
+			if !strings.Contains(status, "deferred") || !strings.Contains(status, "The pilot ends and both clients sign off.") {
 				t.Fatal(status)
 			}
-			if data := cliResult(t, 0, "status", workflowID, "--json"); !strings.Contains(data, "DEC-01") || !strings.Contains(data, "deferred") {
+			data := cliResult(t, 0, "status", workflowID, "--json")
+			if !strings.Contains(data, "DEC-01") || !strings.Contains(data, "deferred") ||
+				!strings.Contains(data, "The pilot ends and both clients sign off.") ||
+				!strings.Contains(data, "PENDING") || strings.Contains(data, "Approved by a guest") {
 				t.Fatal(data)
 			}
 			cliResult(t, 0, "requirements", "check", workflowID)
 			assertFile(t, workflowDir+"requirements.md", scope)
+		})
+	}
+}
+
+func TestChoiceDiagnostics(t *testing.T) {
+	for _, compact := range []bool{false, true} {
+		t.Run(map[bool]string{true: "compact", false: "full"}[compact], func(t *testing.T) {
+			prepareWorkflow(t, compact)
+			const file = workflowDir + "requirements.md"
+			base := cliResult(t, 0, "requirements", "show", workflowID)
+			const pending = `
+#### AMD-01
+
+**Change the cutoff**
+
+- Changes AC-01
+- **Changed** 2026-12-15
+- **Confirmation** Pending
+
+**Before** Tomorrow.
+
+**After** Today.
+
+**Why** A shorter deadline.
+
+**Impact** Recheck the plan.
+`
+			putFile(t, file, base+pending+"\n#### Q1 results\n\nOrdinary prose.\n\n#### Q1\n\n**Budget**\n\n- **Risk** Too large.\n\n> #### amd-01\n\n~~~md\n"+pending+"\n~~~\n")
+			cliResult(t, 0, "requirements", "check", workflowID)
+			for _, heading := range []string{"#### amd-01", "#### AMD01", "#### AMD–01", "####AMD-01", "#### [AMD-01](#amd-01)",
+				"#### ADM-01", "#### AMD.01", "#### [AMD-01]", "#### AMD\u200b-01", "#### AMD_01", "#### AMD–01.",
+			} {
+				putFile(t, file, base+strings.Replace(pending, "#### AMD-01", heading, 1))
+				data := cliResult(t, 1, "requirements", "check", workflowID, "--json")
+				var result struct {
+					Record markdown.Report
+				}
+				if err := json.Unmarshal([]byte(data), &result); err != nil || len(result.Record.Issues) == 0 ||
+					result.Record.Issues[0].Code != "choice" || result.Record.Issues[0].Line != strings.Count(base, "\n")+2 {
+					t.Fatal(heading, data, err)
+				}
+			}
+			for _, fields := range []string{
+				"- **Confirmation** Pending\n- Changes AC-01\n- **Changed** 2026-12-15",
+				"- Changes AC-01\n- **Origin** Historical\n- **Recorded** 2026-12-15\n- **Confirmation** Unrecorded",
+			} {
+				reordered := strings.Replace(pending, "- Changes AC-01\n- **Changed** 2026-12-15\n- **Confirmation** Pending", fields, 1)
+				putFile(t, file, base+reordered)
+				cliResult(t, 0, "requirements", "check", workflowID)
+				putFile(t, file, base+strings.Replace(reordered, "AMD-01", "ADM-01", 1))
+				cliResult(t, 1, "requirements", "check", workflowID)
+			}
+			missing := strings.Replace(base, "> Decision: PENDING\n", "", 1)
+			const quote = "\n> Decision: Approved by a guest\n> Track: architectural\n"
+			for _, prefix := range []string{"", "\nAn earlier suggestion follows.\n"} {
+				for _, header := range []string{base, missing} {
+					body := strings.Replace(header, "\n## 1.", prefix+quote+"\n## 1.", 1)
+					putFile(t, file, body+pending+quote)
+					want := 0
+					if header == missing {
+						want = 1
+					}
+					data := cliResult(t, want, "requirements", "check", workflowID, "--json")
+					if strings.Contains(data, "Approved by a guest") || strings.Contains(data, "PENDING") != (want == 0) {
+						t.Fatal(data)
+					}
+				}
+			}
 		})
 	}
 }

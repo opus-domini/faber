@@ -194,3 +194,69 @@ func TestChoiceAuthorization(t *testing.T) {
 		t.Fatal(d.Issues)
 	}
 }
+
+func TestChoiceAuthorityMetadata(t *testing.T) {
+	p := newProject(t)
+	base := p.draft(spec.Requirements)
+	plan := p.draft(spec.Plan)
+	delegation := strings.Replace(question, "**For** Owner", "**Delegated to** Plan", 1)
+	delegated := strings.Replace(answer, "(#q-01)", "(requirements.md#q-01)", 1)
+	direct := strings.Replace(answer, "- Answers [Q-01](#q-01)\n", "- **Origin** Historical\n", 1)
+	authorized := strings.Replace(amendment, "**Confirmation** Pending", "Authorized by [DEC-01](#dec-01)", 1)
+	const source = "[Owner approval](review.md#approval)"
+	confirmed := strings.Replace(amendment, "**Confirmation** Pending", "**Confirmed by** Owner\n- **Confirmed** 2026-12-15\n- **Source** "+source, 1)
+	for _, unknown := range []string{
+		"Unrecorded  ", " Unrecorded", "Unrecorded <!-- check -->", "**Unrecorded**",
+		"`Unrecorded`", "[Unrecorded](review.md)", "Un<!-- hidden -->recorded", "Unrecorded\u200b", "Unrec&#111;rded",
+		"Unrecorded\ufe0f", "Unrecorded\u034f", "Unrecorded\u3164", "Un[recorded](review.md)",
+		"[Un](review.md)recorded", "Unrec[ord](a)[ed](b)", "P[ending](review.md)", "Unrecorded.",
+	} {
+		t.Run(unknown, func(t *testing.T) {
+			for _, body := range []string{
+				strings.Replace(confirmed, "by** Owner", "by** "+unknown, 1),
+				strings.Replace(confirmed, source, unknown, 1),
+				strings.Replace(direct, "Owner", unknown, 1) + authorized,
+				strings.ReplaceAll(question+answer, "Owner", unknown),
+			} {
+				p.write(spec.Requirements, base+body)
+				if d := p.document(spec.Requirements); d.Valid() || len(d.Choices) != 0 {
+					t.Fatalf("accepted ambiguous authority in %s", body)
+				}
+			}
+			p.write(spec.Requirements, base+delegation)
+			bad := strings.Replace(delegated, "Owner", unknown, 1)
+			p.write(spec.Plan, strings.Replace(plan, "\n## 3.", bad+"\n## 3.", 1))
+			r := p.inspect()
+			req := r.Records[spec.Requirements]
+			if r.Records[spec.Plan].Valid() || !req.Valid() || req.Choices[0].State != "delegated" {
+				t.Fatal("ambiguous plan decision changed the delegation")
+			}
+		})
+	}
+	for _, citation := range []string{source, source + ".", source + ", [Late confirmation](execution.md#ev-001)"} {
+		p.write(spec.Requirements, base+strings.Replace(confirmed, source, citation, 1))
+		if d := p.document(spec.Requirements); !d.Valid() || d.Choices[0].Fields["Source"] != citation || d.Choices[0].State != "confirmed" {
+			t.Fatal(citation, d.Issues, d.Choices)
+		}
+	}
+}
+
+func TestChoiceParagraphs(t *testing.T) {
+	p := newProject(t)
+	base := p.draft(spec.Requirements)
+	body := strings.NewReplacer("Border.", "Border\nonly.", "Fill.", "Fill\nonly.", "passed even", "passed\neven",
+		"and review.", "and\nreview.", "Keep dagre.", "Keep\ndagre.").Replace(question + amendment)
+	p.write(spec.Requirements, base+body)
+	d := p.document(spec.Requirements)
+	if !d.Valid() || d.Choices[0].Fields["Suggested"] != "Keep dagre." {
+		t.Fatal(d.Issues, d.Choices)
+	}
+	for key, want := range map[string]string{
+		"Before": "Border only.", "After": "Fill only.",
+		"Why": "The old check passed even without conversion.", "Impact": "Repeat the check and review.",
+	} {
+		if got := d.Choices[1].Fields[key]; got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+}

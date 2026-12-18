@@ -1,10 +1,12 @@
 package spec
 
 import (
+	"html"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/opus-domini/faber/internal/markdown"
 )
@@ -49,6 +51,7 @@ const (
 )
 
 var (
+	choiceTypo     = regexp.MustCompile(`(?i)^[^\pL\pN]*(Q|DEC|AMD)[^\pL\pN]*\pN+[^\pL\pN]*$`)
 	choiceStart    = regexp.MustCompile("^(Q|DEC|AMD)-")
 	choiceHeading  = regexp.MustCompile("^#### (Q|DEC|AMD)-[0-9]{2,}$")
 	choiceField    = regexp.MustCompile("^[*][*]([^*]+)[*][*] (.+)$")
@@ -70,13 +73,67 @@ func (c Choice) has(relation string) bool {
 	return slices.ContainsFunc(c.Links, func(l ChoiceLink) bool { return l.Relation == relation })
 }
 
+// Treat near misses as declarations only when followed by the entry structure.
+// A heading such as "Q1" on its own is ordinary prose.
+func startsChoice(lines []markdown.Line) bool {
+	l := lines[0]
+	if l.Level != 0 && choiceStart.MatchString(strings.TrimSpace(l.Prose)) {
+		return true
+	}
+	if len(lines) < 3 || !lines[2].List || invalidTitle(lines[1:]) || l.Quote || l.Nested || l.Opaque {
+		return false
+	}
+	item := strings.TrimPrefix(lines[2].Raw, "- ")
+	if !choiceRelation.MatchString(item) {
+		field := choiceField.FindStringSubmatch(item)
+		if field == nil || !knownChoiceField(field[1]) {
+			return false
+		}
+	}
+	id := l.WithLabels
+	if l.Level == 0 {
+		if !strings.HasPrefix(l.Raw, "####") {
+			return false
+		}
+		id = strings.TrimSpace(strings.TrimPrefix(l.Raw, "####"))
+	}
+	return choiceTypo.MatchString(id) || amendmentFields(lines[2:])
+}
+
+// The change list and its date identify an amendment even if the author
+// mistyped the prefix itself (for example, ADM-01).
+func amendmentFields(items []markdown.Line) bool {
+	var changed, dated bool
+	for _, item := range items {
+		if !item.List {
+			break
+		}
+		switch {
+		case strings.HasPrefix(item.Raw, "- Changes "):
+			changed = true
+		case strings.HasPrefix(item.Raw, "- **Changed** "), strings.HasPrefix(item.Raw, "- **Recorded** "):
+			dated = true
+		}
+	}
+	return changed && dated
+}
+
+func knownChoiceField(name string) bool {
+	for _, fields := range choiceFields {
+		if slices.Contains(fields, name) {
+			return true
+		}
+	}
+	return false
+}
+
 func (d *Document) readChoices(lines []markdown.Line, section int, plan bool) {
 	current := 0
 	for i, l := range lines {
 		if l.Level == 2 {
 			current++
 		}
-		if l.Level == 0 || !choiceStart.MatchString(strings.TrimSpace(l.Prose)) {
+		if !startsChoice(lines[i:]) {
 			continue
 		}
 		if current != section || !choiceHeading.MatchString(l.Raw) || (plan && !strings.HasPrefix(l.Prose, "DEC-")) {
@@ -104,7 +161,7 @@ func (d *Document) readChoice(c *Choice, lines []markdown.Line, plan bool) {
 	c.Title = strings.TrimSuffix(strings.TrimPrefix(lines[0].Raw, "**"), "**")
 	c.Body = lines[0].Number + 1
 	prose := false
-	for _, l := range lines[1:] {
+	for i, l := range lines[1:] {
 		if l.Nested || l.Quote || l.Opaque || l.Continued {
 			continue
 		}
@@ -116,10 +173,23 @@ func (d *Document) readChoice(c *Choice, lines []markdown.Line, plan bool) {
 			prose = true
 		}
 		if field := choiceField.FindStringSubmatch(l.Raw); field != nil && slices.Contains([]string{"Impact", "Suggested", "Why", "Alternative", "Before", "After", revisit}, field[1]) {
-			d.setChoiceField(c, l, field[1], field[2])
+			d.setChoiceField(c, l, field[1], paragraphValue(field[2], lines[i+2:]))
 		}
 	}
 	d.checkChoice(c, prose)
+}
+
+// Soft wraps belong to the same value. Preserve inline Markdown and stop at
+// the paragraph boundary that the Markdown parser identified.
+func paragraphValue(first string, rest []markdown.Line) string {
+	parts := []string{strings.TrimSpace(first)}
+	for _, line := range rest {
+		if !line.Continued {
+			break
+		}
+		parts = append(parts, strings.TrimSpace(line.Raw))
+	}
+	return strings.Join(parts, " ")
 }
 
 func (d *Document) readField(c *Choice, l markdown.Line) {
@@ -132,11 +202,44 @@ func (d *Document) readField(c *Choice, l markdown.Line) {
 }
 
 func (d *Document) setChoiceField(c *Choice, l markdown.Line, label, value string) {
-	if _, ok := c.Fields[label]; ok || emptyCriterionValue(value) || emptyCriterionValue(strings.TrimPrefix(l.Prose, label)) {
+	value = strings.TrimSpace(value)
+	visible := strings.TrimSpace(strings.TrimPrefix(l.Prose, label))
+	// A source may consist entirely of one or more citations and punctuation.
+	if label == "Source" && len(l.Links) != 0 && authorityName(visible) == "" &&
+		!slices.ContainsFunc(l.Links, func(link markdown.Link) bool { return link.Target == "" }) {
+		visible = strings.TrimSpace(strings.TrimPrefix(l.WithLabels, label))
+	}
+	if _, ok := c.Fields[label]; ok || emptyCriterionValue(value) || emptyCriterionValue(visible) {
 		d.Problem(l.Number, "choice", "Expected one nonempty "+label+" for "+c.ID)
 		return
 	}
+	switch label {
+	case "For", "Decided by", confirmedBy, "Source":
+		// A comment, emphasis or an entity cannot turn a missing authority
+		// into a name. Keep the actual citation intact for the reader.
+		withLabels := strings.TrimPrefix(l.WithLabels, label)
+		if missingAuthority(visible, value) || missingAuthority(withLabels, value) {
+			d.Problem(l.Number, "choice", "Expected an unambiguous "+label+" for "+c.ID)
+			return
+		}
+	}
 	c.Fields[label] = value
+}
+
+// Compare only the letters and digits of a name. Formatting, punctuation
+// and invisible characters cannot distinguish a name from a reserved token.
+func authorityName(text string) string {
+	return strings.Map(func(r rune) rune {
+		if (unicode.IsLetter(r) || unicode.IsNumber(r)) && !unicode.Is(unicode.Other_Default_Ignorable_Code_Point, r) {
+			return r
+		}
+		return -1
+	}, html.UnescapeString(text))
+}
+
+func missingAuthority(text, value string) bool {
+	name := authorityName(text)
+	return name == "" || strings.EqualFold(name, "Pending") || strings.EqualFold(name, unrecorded) && value != unrecorded
 }
 
 func (d *Document) readRelation(c *Choice, l markdown.Line, name, value string, plan bool) {
