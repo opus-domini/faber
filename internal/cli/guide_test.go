@@ -269,3 +269,42 @@ func TestDocumentedWorkflow(t *testing.T) {
 	pages.shows(t, cliResult(t, 0, "work", "prepare"),
 		example{page: "docs/project/workspace.md", marker: "$ faber work prepare"})
 }
+
+func TestDocumentedChoices(t *testing.T) {
+	const page = "project/specs"
+	full := guideRecord(t, page, "### Questions")
+	compact := guideRecord(t, page, "#### Q-01")
+	design := guideRecord(t, page, "#### DEC-01")
+	amendment := guideRecord(t, page, "#### AMD-01")
+	for _, short := range []bool{false, true} {
+		t.Run(map[bool]string{true: "compact", false: "full"}[short], func(t *testing.T) {
+			plan := prepareWorkflow(t, short)
+			installed, err := os.ReadFile("specs/README.md")
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, example := range []string{full, compact, design, amendment} {
+				if !strings.Contains(string(installed), example) {
+					t.Fatalf("missing installed example %s", example)
+				}
+			}
+			req := cliResult(t, 0, "requirements", "show", workflowID)
+			if short {
+				putFile(t, workflowDir+"requirements.md", req+"\n"+compact)
+				if status := cliResult(t, 0, "requirements", "check", workflowID); !strings.Contains(status, "delegated") {
+					t.Fatal(status)
+				}
+				putFile(t, workflowDir+"plan.md", strings.Replace(plan, "\n## 3.", "\n"+design+"\n## 3.", 1))
+				cliResult(t, 0, "plan", "check", workflowID)
+				if status := cliResult(t, 0, "status", workflowID); strings.Contains(status, "delegated") {
+					t.Fatal(status)
+				}
+			} else {
+				putFile(t, workflowDir+"requirements.md", req+"\n"+full+"\n"+amendment)
+				if status := cliResult(t, 0, "requirements", "check", workflowID); !strings.Contains(status, "deferred") || !strings.Contains(status, "Both clients finish the pilot.") {
+					t.Fatal(status)
+				}
+			}
+		})
+	}
+}

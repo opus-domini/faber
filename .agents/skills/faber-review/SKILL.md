@@ -11,6 +11,8 @@ Act as an independent technical reviewer (ideally in a fresh session/context) to
 
 This skill writes **exclusively** to the review record that `faber review new` creates. It is strictly read-only across the rest of the repository: never edit product code, tests, `docs/`, `plan.md`, commits, or branches.
 
+Check the scope header separately from design approval. Follow declared questions to their effective decisions and verify authority, delegation limits and outstanding amendments. A suggestion, an observation or a resolved finding supplies no approval by itself. Preserve the dates of change and confirmation.
+
 ## Ground rules
 
 When invoking this skill:

@@ -50,6 +50,8 @@ Complete the generated sections. State target state, boundaries, alternatives, p
 - VAL items link to declared criteria, for example `M01.VAL01 (AC-01, AC-02)`. Give each an exact native command, the expected behavior and a failure case. Verify that the test runner will run at least one relevant test.
 - State the conditions for closure, including reviewed scope, any documentation deferral, fast checks and evidence. Group final checks by the phase that can prove them, under headings such as `### Local` and `### CI`. Give them stable IDs such as `- FINAL01: Check both callers.` Leave all checkboxes, results and reopening history to `execution.md`.
 
+Write citable technical choices in section 2 with `#### DEC-01` headings and the next unused IDs across the whole spec. Follow the examples in `specs/README.md`. Answer only bounded delegations to the plan. Use `- Answers [Q-01](requirements.md#q-01)`. Preserve a deferral and its condition until explicitly superseded. Refer new scope or a pending amendment back to the responsible person before treating it as approved.
+
 ## Ask for design approval
 
 Run `faber plan check <id>` and inspect every criterion-to-check mapping for actual coverage. Report the path, decisions, sequence, risks and deferred conditions. Recover authorization for this design revision or ask the owner before implementation.

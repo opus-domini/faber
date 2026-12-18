@@ -27,6 +27,10 @@ Give each requirement and criterion one top-level declaration. Use `- AC-01 (FR-
 
 Leave `> Decision: PENDING` in place until the owner decides. Then name who decided what, when and for which scope. Keep decisions, open questions and amendments separate. A suggested default remains a proposal. Date each amendment, identify the changed IDs, rationale, authorizing person and impact on the plan, execution and review. Keep the previous decision readable. Once execution has started, use a new dated spec for a changed baseline.
 
+Record only choices worth citing. Follow the examples in `specs/README.md`. In section 10 or compact section 4 give each question, decision or amendment its own heading such as `#### Q-01`, bold title and metadata list. Keep the field names in English. Name the party in `For` or bound a technical delegation to `Plan` in `Impact`. A decision may stand alone. Record `Answers` or `Defers` with explicit question links, and a revisit condition for a deferral. Supersede decisions explicitly, preserving their history. Keep decision IDs unique across both files.
+
+Keep the operative rule once. An `AMD-01` entry explains the prior and new meanings, reason, date and downstream impact. Record a pending confirmation until the responsible party and source establish it. Revisit affected approvals. When converting history, verify original execution pins first. Preserve uncertainty, prior wording and the distinction between disclosure, review and confirmation.
+
 Keep the structural keywords below in English in every language. Write the content in the record's language. Indent every body line by two spaces and keep each step on one line.
 
 - For one behavior, write an optional `- Given ...` context, a `- When ...` action and a measurable `- Then ...` outcome. Use `- And ...` and `- But ...` to continue the current phase. For another action in the same flow, repeat When and Then.

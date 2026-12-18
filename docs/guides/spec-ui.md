@@ -41,6 +41,14 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 
 **Handoff** · The rule passed in isolation. Checkout could still bypass it. Leave the row in storage and test both callers at all three times.
 
+## Trace a decision
+
+Open `requirements.md` in **Read**. When there is outstanding work on a choice, **Needs attention** lists its ID and state and links to the passage. A proposed default may still be open. A deferral shows the condition for returning to it. Draft questions of uncertain outcome stay in the document, outside current work.
+
+Hover or focus a linked ID for its title. Follow the effective decision, even when it lives in `plan.md`. Follow an affected requirement to its acceptance criteria and use **Trace** for the validations and evidence. Back returns to the original link. The line number opens the exact declaration in **Source**. For an amendment, compare the date of the change with the date of confirmation. A resolved finding alone says nothing about scope approval.
+
+The server reads the directory it started with. Check the branch in the header when working in several checkouts. `faber -C <directory> ui --port 0` opens a separate listener for that checkout.
+
 ## Follow a repair through review
 
 The lab ends before integration. The [service example](../workflow/review.md#record-a-verdict) illustrates two later evaluations on a project with both callers.
