@@ -1,13 +1,16 @@
-import { Link } from "@tanstack/react-router";
-import { Fragment } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { Fragment, useCallback } from "react";
 import { createPortal } from "react-dom";
-import type { Choice, Document, Records } from "../../api.gen";
+import type { Choice, Document } from "../../api.gen";
 import { Inline } from "../../components/inline";
 import { Pill } from "../../components/pill";
 import type { Look } from "../../components/states";
 import { useLabels, type Labels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
-import { RelatedLink, type Reference } from "./related-link";
+import { DeclarationPill, declarationStyle } from "../../spec/marks";
+import { useNavigation } from "../../navigation/place";
+import { RelatedLink, reference } from "./related-link";
+import { revisitLine } from "./use-record-links";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
 const states: Record<string, Look & { label: keyof Labels; attention?: boolean }> = {
@@ -62,10 +65,32 @@ function State({ choice }: { choice: Choice }) {
 
 export function OutstandingChoices({ document }: { document: Document }) {
   const l = useLabels();
+  const navigation = useNavigation();
+  const entry = useLocation({
+    select: (location) => location.state.__TSR_key ?? location.state.key,
+  });
+  // Keep the height of the document for each history entry. Restore it
+  // before the router places the page and focuses the returning link.
+  const remember = useCallback(
+    (panel: HTMLDetailsElement | null) => {
+      if (!panel || !entry) return;
+      if (navigation.traversed) panel.open = navigation.expandedAttention.has(entry);
+      return () => {
+        if (panel.open) navigation.expandedAttention.add(entry);
+        else navigation.expandedAttention.delete(entry);
+      };
+    },
+    [entry, navigation],
+  );
   const pending = document.choices.filter((c) => states[c.state]?.attention);
   if (!pending.length) return null;
   return (
-    <details className="record-inset border-b border-line py-2 text-sm" data-outstanding="">
+    <details
+      key={document.path}
+      ref={remember}
+      className="record-inset border-b border-line py-2 text-sm"
+      data-outstanding=""
+    >
       <summary className="cursor-pointer font-semibold text-warning">
         {l.choiceAttention} · {pending.length}
       </summary>
@@ -74,9 +99,10 @@ export function OutstandingChoices({ document }: { document: Document }) {
           key={c.id}
           from="/specs/$month/$day/read/$record"
           search={{ line: c.line }}
+          onClick={(event) => revisitLine(event, document.kind, c.line)}
           resetScroll={false}
           id={`read-outstanding-${c.id}`}
-          className="flex flex-wrap items-center gap-2 py-1 text-accent hover:underline"
+          className={`flex flex-wrap items-center gap-2 py-1 hover:underline ${declarationStyle(c.id).ink}`}
         >
           <code>{c.id}</code>
           <State choice={c} />
@@ -84,8 +110,8 @@ export function OutstandingChoices({ document }: { document: Document }) {
             <Inline text={c.title} />
           </span>
           {c.condition && (
-            <span className="text-muted">
-              {l.choiceRevisit} {c.condition}
+            <span className="min-w-0 wrap-anywhere text-muted">
+              {l.choiceRevisit} <Inline text={c.condition} />
             </span>
           )}
         </Link>
@@ -94,13 +120,18 @@ export function OutstandingChoices({ document }: { document: Document }) {
   );
 }
 
+function fieldValue(key: string, value: string, l: Labels) {
+  if (key === "Delegated to" && value === "Plan") return l.plan;
+  if (["Date", "Changed", "Recorded", "Confirmed"].includes(key)) {
+    if (value === "Before release") return l.choiceRelease;
+    if (value === "Unrecorded") return l.choiceNoData;
+  }
+  if (key === "Decided by" && value === "Unrecorded") return l.choiceNoData;
+  return value;
+}
+
 function Header({ choice: c }: { choice: Choice }) {
   const l = useLabels();
-  const values: Record<string, string> = {
-    Unrecorded: l.choiceNoData,
-    "Before release": l.choiceRelease,
-    Plan: l.plan,
-  };
   return (
     <>
       <h4 id={`choice-${c.id}`}>
@@ -126,7 +157,7 @@ function Header({ choice: c }: { choice: Choice }) {
             <span key={key}>
               {l[fields[key]!]}{" "}
               <b className="font-medium text-ink">
-                <Inline text={Object.hasOwn(values, value) ? values[value]! : value} />
+                <Inline text={fieldValue(key, value, l)} />
               </b>
             </span>
           );
@@ -144,77 +175,72 @@ function Header({ choice: c }: { choice: Choice }) {
   );
 }
 
-function reference(records: Records, id: string): Reference | undefined {
-  const { requirements } = records;
-  const line = requirements.requirement_lines[id];
-  if (line) {
-    const text = requirements.source.split("\n")[line - 1]!;
-    return { id, record: "requirements", line, title: text.slice(text.indexOf(":") + 1).trim() };
-  }
-  const criterion = requirements.criteria.find((c) => c.id === id);
-  if (criterion) return { id, record: "requirements", line: criterion.line, title: criterion.text };
-  for (const record of ["requirements", "plan"] as const) {
-    const choice = records[record].choices.find((c) => c.id === id);
-    if (choice) return { id, record, line: choice.line, title: choice.title };
-  }
-  return undefined;
+const reverseRelations: Record<string, keyof Labels> = {
+  Answers: "choicePrior",
+  Defers: "choicePrior",
+  Supersedes: "choiceReplacedBy",
+  Changes: "choiceAmendedBy",
+  Affects: "choiceAffectedBy",
+  "Authorized by": "choiceAuthorizes",
+};
+
+function LinkGroups({
+  origin,
+  links,
+}: {
+  origin: string;
+  links: { label: keyof Labels; id: string }[];
+}) {
+  const {
+    data: { records },
+  } = useSpec();
+  const l = useLabels();
+  return [...Map.groupBy(links, (link) => link.label)].map(([label, group]) => (
+    <span key={label} className="choice-links" role="group" aria-label={l[label]}>
+      {group.map(({ id }) => {
+        const target = reference(records, id);
+        return (
+          target && (
+            <RelatedLink
+              key={id}
+              id={`read-${origin}-to-${id}`}
+              target={target}
+              relation={l[label]}
+            />
+          )
+        );
+      })}
+    </span>
+  ));
 }
 
 export function ChoiceBacklinks({ id, effective }: { id: string; effective?: string }) {
   const {
     data: { records },
   } = useSpec();
-  const l = useLabels();
-  const incoming = [...records.requirements.choices, ...records.plan.choices].filter((c) =>
-    c.links.some((link) => link.id === id),
-  );
-  const current = effective && reference(records, effective);
-  return (
-    <>
-      {current && (
-        <>
-          <span className="text-xs font-medium text-muted">{l.choiceEffective}</span>
-          <RelatedLink origin={id} target={current} />
-        </>
-      )}
-      {incoming.map((c) =>
-        c.id === effective ? null : (
-          <RelatedLink key={c.id} origin={id} target={reference(records, c.id)!} />
-        ),
-      )}
-    </>
-  );
+  const links: { label: keyof Labels; id: string }[] = [];
+  if (effective) links.push({ label: "choiceEffective", id: effective });
+  for (const choice of [...records.requirements.choices, ...records.plan.choices]) {
+    if (choice.id === effective) continue;
+    const link = choice.links.find((link) => link.id === id);
+    if (!link) continue;
+    const prior = link.relation === "Affects" && choice.state === "superseded";
+    links.push({ label: prior ? "choicePrior" : reverseRelations[link.relation]!, id: choice.id });
+  }
+  return <LinkGroups origin={id} links={links} />;
 }
 
 function Links({ choice: c }: { choice: Choice }) {
-  const {
-    data: { records },
-  } = useSpec();
-  const l = useLabels();
   return (
     <>
-      {c.links.map((link, i) => {
-        const target = reference(records, link.id);
-        if (!target) return null;
-        return (
-          <Fragment key={link.id}>
-            {c.links[i - 1]?.relation !== link.relation && (
-              <span className="text-xs font-medium text-muted">{l[relations[link.relation]!]}</span>
-            )}
-            <RelatedLink origin={c.id} target={target} />
-          </Fragment>
-        );
-      })}
+      <LinkGroups
+        origin={c.id}
+        links={c.links.map((link) => ({
+          label: relations[link.relation]!,
+          id: link.id,
+        }))}
+      />
       <ChoiceBacklinks id={c.id} effective={c.effective} />
-      <Link
-        from="/specs/$month/$day/read/$record"
-        search={{ line: c.line, source: true }}
-        id={`read-source-${c.id}`}
-        className="font-mono text-muted"
-        aria-label={`${l.source} ${c.id}`}
-      >
-        L{c.line}
-      </Link>
     </>
   );
 }
@@ -233,11 +259,16 @@ export function RecordChoices({
     return (
       <Fragment key={c.id}>
         {createPortal(
-          <Pill
-            tone={c.id.startsWith("Q-") ? "context" : c.id.startsWith("AMD-") ? "amber" : "accent"}
+          <Link
+            from="/specs/$month/$day/read/$record"
+            search={{ line: c.line, source: true }}
+            id={`read-source-${c.id}`}
+            className="inline-flex max-w-full rounded-xl hover:[&_code]:underline"
+            aria-label={`${l.source} ${c.id}`}
+            title={`${l.source} · ${c.id}`}
           >
-            <code translate="no">{c.id}</code>
-          </Pill>,
+            <DeclarationPill id={c.id} />
+          </Link>,
           target.label,
         )}
         {createPortal(<Header choice={c} />, target.head)}

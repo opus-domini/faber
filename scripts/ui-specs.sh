@@ -936,7 +936,8 @@ rotate_keys() {
 
 A second key may still be in use.
 
-**Revisit when** Both clients accept the new key.
+**Revisit when** Both clients accept the new key
+and approve sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.
 
 #### AMD-01
 
@@ -956,6 +957,78 @@ A second key may still be in use.
 
 **Impact** Exercise both clients and review the overlap.
 CHOICES
+}
+
+# Four outstanding entries. The last one leads to another record.
+delegated_rotation() {
+	local id=2026-12/14-rotate-keys
+	rotate_keys
+	cat >>"$project/specs/$id/requirements.md" <<'MD'
+
+#### Q-02
+
+**Should the application notify the client?**
+
+- **For** Plan
+
+**Impact** Notifications need consent.
+
+#### Q-03
+
+**Should we log the notification?**
+
+- **For** Plano
+
+**Impact** Logs require a retention policy.
+
+#### Q-04
+
+**Which test will exercise the second key?**
+
+- **Delegated to** Plan
+
+**Impact** Keep the old key until the test passes.
+MD
+	{
+		plan_head "$id" "Rotate keys" | sed '/^## 3\./,$d'
+		cat <<'MD'
+#### DEC-02
+
+**Wait for the first pilot**
+
+- Defers [Q-04](requirements.md#q-04)
+- Affects FR-01
+- **Decided by** Designer
+- **Date** 2026-12-14
+
+The second client needs the pilot key.
+
+**Revisit when** The first pilot ends.
+
+MD
+		plan_head "$id" "Rotate keys" | sed -n '/^## 3\./,$p'
+		cat <<'MD'
+### M01: Rotate both keys
+
+#### M01 Tasks
+
+- M01.TASK01: Rotate the key.
+
+#### M01 Validations
+
+- M01.VAL01 (AC-01, AC-02): Check both keys.
+
+#### M01 Closure criteria
+
+- M01.CLOSE01: Run the checks.
+
+## 6. Final Integrated Validation
+
+### Local
+
+- FINAL01: Retest both clients.
+MD
+	} >"$project/specs/$id/plan.md"
 }
 
 # The second spec of AC-23: recognized requirements and review beside a plan that lost its

@@ -5,12 +5,14 @@ import type { Criterion, Document } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { locks } from "../../domain/facts";
 import { useLabels } from "../../i18n/labels";
-import { DeclarationLink, RequirementLinks } from "../../spec/requirement-links";
+import { DeclarationLink } from "../../spec/requirement-links";
 import { useSpec } from "../../spec/context";
 import { CriterionBody, CriterionLines, CriterionTitle } from "../../spec/criterion";
+import { RelatedLink, reference } from "./related-link";
 import { ChoiceBacklinks } from "./record-choices";
 import { renderLinkedLines } from "./criterion-links";
-import { DeclarationPill, RecordRequirements } from "./record-requirements";
+import { DeclarationPill } from "../../spec/marks";
+import { RecordRequirements } from "./record-requirements";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
 // A stable ref opens the dialog once, even if a refresh or a route change
@@ -93,14 +95,26 @@ function ReadCriterion({
   trace?: boolean;
   preview?: boolean;
 }) {
-  const { params } = useSpec();
+  const { params, data } = useSpec();
   const l = useLabels();
   return (
     <div className="read-criterion">
       <DeclarationPill id={criterion.id} />
       <CriterionTitle criterion={criterion} />
       <div className="declaration-links">
-        <RequirementLinks criterion={criterion} mode={preview ? "preview" : "read"} />
+        {criterion.requirements.map((id) => {
+          const target = reference(data.records, id);
+          return (
+            target && (
+              <RelatedLink
+                key={id}
+                id={`${preview ? "preview-" : ""}requirement-${criterion.id}-${id}`}
+                target={target}
+                relation={id.startsWith("NFR-") ? l.coversNonFunctional : l.coversFunctional}
+              />
+            )
+          );
+        })}
         {!preview && <ChoiceBacklinks id={criterion.id} />}
         {trace && (
           <Link

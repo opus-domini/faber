@@ -334,6 +334,19 @@
     }
   }
 
+  .choice-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    max-width: 100%;
+    gap: 0.125rem 0.375rem;
+    @container (min-width: 42rem) {
+      flex-direction: column;
+      align-items: flex-end;
+    }
+  }
+
   /* A wrapped group needs room for every link, even when the title
      flips below the group near the top of the viewport. */
   .declaration-links {
@@ -356,7 +369,7 @@
     padding-right: 0.5rem;
     background: transparent;
     & > span {
-      @apply block rounded-panel border border-line bg-sunk px-3 py-2 text-left text-sm leading-5 font-medium text-ink shadow-lg;
+      @apply block rounded-panel border border-line bg-sunk px-3 py-2 text-left text-sm leading-5 font-medium wrap-anywhere text-ink shadow-lg;
     }
     @container (width < 42rem) {
       position-anchor: --related-criteria;
@@ -490,7 +503,7 @@
     @container (width < 22rem) {
       /* Leave the Trace icon and its accessible name when three or more
          references share the row with the criterion ID. */
-      & .declaration-links:has(a:nth-child(3)) > a {
+      & .declaration-links:has(> span:nth-child(3)) > a {
         @apply min-w-6 justify-center;
         & > span {
           @apply sr-only;

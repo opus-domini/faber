@@ -10,7 +10,7 @@ import { milestoneOf } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { LineLink } from "../../spec/line-link";
-import { CriterionChip, Status } from "../../spec/marks";
+import { DeclarationPill, Status } from "../../spec/marks";
 import { RequirementLinks } from "../../spec/requirement-links";
 import { nestedContent } from "../../spec/nested";
 import { CheckCard, JudgementCard } from "./cards";
@@ -91,7 +91,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
             className="flex flex-wrap items-center gap-x-2 gap-y-1 text-left"
             data-step="criterion"
           >
-            <CriterionChip id={criterion.id} />
+            <DeclarationPill size="sm" id={criterion.id} />
             <CriterionTitle criterion={criterion} />
             <RequirementLinks criterion={criterion} />
           </div>

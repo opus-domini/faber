@@ -23,7 +23,13 @@ function shown(element: Element): boolean {
 // Each router owns its scroll decisions. Back and Forward restore a saved
 // position, while a new address reveals the chosen element.
 export function createNavigation() {
-  const navigation = { returnFocus: "", traversed: false, revealLater, revealInColumn };
+  const navigation = {
+    returnFocus: "",
+    traversed: false,
+    expandedAttention: new Set<string>(),
+    revealLater,
+    revealInColumn,
+  };
   function afterPlacement(reveal: () => void) {
     if (navigation.traversed) return () => {};
     const frame = requestAnimationFrame(reveal);
@@ -107,6 +113,8 @@ function besideShown(): boolean {
 }
 
 // A click opening a different tab must not move this one.
-export function isPlainClick(event: MouseEvent<HTMLAnchorElement>): boolean {
+export function isPlainClick(
+  event: MouseEvent<HTMLAnchorElement> | globalThis.MouseEvent,
+): boolean {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }

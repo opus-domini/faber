@@ -9,7 +9,7 @@ import { useSpec, type SpecParams } from "../../spec/context";
 import { CriterionDetails } from "../../spec/criterion";
 import { returningToCriterion } from "../../spec/requirement-links";
 import { LineLink } from "../../spec/line-link";
-import { CriterionChip, Status } from "../../spec/marks";
+import { DeclarationPill, Status } from "../../spec/marks";
 import { useNavigation } from "../../navigation/place";
 import { Proof } from "../../spec/proof";
 import type { Chosen } from "./selection";
@@ -99,7 +99,7 @@ function ResultRow({ params, result }: { params: SpecParams; result: Result }) {
       data-criterion-result={result.id}
     >
       <span className="flex items-center justify-items-start max-desk:gap-2 desk:col-span-2 desk:grid desk:grid-cols-subgrid">
-        <CriterionChip id={result.id} />
+        <DeclarationPill size="sm" id={result.id} />
         <Status token={result.status} />
       </span>
       <div className="min-w-0 flex-1 basis-60 text-sm break-words">

@@ -113,6 +113,24 @@ Literal </template> <b>text</b> <https://example.invalid> ![remote](https://exam
 {#chosen-id} Read only.
 `
 
+func TestRecordCitations(t *testing.T) {
+	const source = `[DEC-03](requirements.md#dec-03) [AMD-01](requirements.md#amd-01) [DEC-09](plan.md#dec-09) [EVAL-004](review.md#eval-004)
+[DEC-02](#dec-02) [accepted layout](#dec-01) [Q-01](#q-01) [AMD-01](#amd-01)
+[DEC-02](#dec-02/other) [Q-01](other.md#q-01) [DEC-03](../requirements.md#dec-03) [DEC-03](https://example.invalid/requirements.md#dec-03)`
+	body, err := formatRecord([]byte(source), 1, nil)
+	if err != nil || strings.Contains(body, "<a ") || strings.Count(body, "data-record-link=") != 8 {
+		t.Fatal(body, err)
+	}
+	for _, target := range []string{
+		"requirements.md#dec-03", "requirements.md#amd-01", "plan.md#dec-09", "review.md#eval-004",
+		"#dec-02", "#dec-01", "#q-01", "#amd-01",
+	} {
+		if !strings.Contains(body, `data-record-link="`+target+`"`) {
+			t.Errorf("missing citation %s in %s", target, body)
+		}
+	}
+}
+
 func TestRecordsStayInert(t *testing.T) {
 	body, err := formatRecord([]byte(hostile), 1, map[int]string{32: "AC-01"})
 	if err != nil {
