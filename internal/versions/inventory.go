@@ -48,7 +48,10 @@ func Inventory() []Entry {
 		},
 		{
 			Name: "Mermaid", Kind: NPM, Package: "mermaid", Repository: "mermaid-js/mermaid", Browser: true,
-			Places: []Place{{File: portalMermaid, Before: "cdn.jsdelivr.net/npm/mermaid@"}},
+			Places: []Place{
+				{File: portalMermaid, Before: "cdn.jsdelivr.net/npm/mermaid@"},
+				{File: webManifest, Before: `"mermaid": "`},
+			},
 		},
 		{
 			Name: "Go", Kind: GoToolchain,
@@ -111,8 +114,6 @@ func Inventory() []Entry {
 		webPackage("@tanstack/react-router", "TanStack/router", true),
 		webPackage("@tanstack/react-query", "TanStack/query", true),
 		webPackage("@tanstack/react-table", "TanStack/table", true),
-		// The interface uses the DOM-free renderer. The portal loads its own bundle.
-		webPackage("mermaid", "mermaid-js/mermaid", true),
 		webPackage("vite-plus", "voidzero-dev/vite-plus", false),
 		webPackage("@vitejs/plugin-react", "vitejs/vite-plugin-react", false),
 		webPackage("@tanstack/router-plugin", "TanStack/router", false),
