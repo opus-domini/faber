@@ -1,5 +1,77 @@
 # Changelog
 
+## [0.5.0](https://github.com/opus-domini/faber/compare/v0.4.4...v0.5.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **spec:** requirements v3 replaces single-line criteria with titled scenarios, outlines, constraints and notes. Each criterion keeps one ID for traceability and review.
+* **skills:** replace faber-implement with faber-execution in the shipped workflow.
+* **records:** replace plan record with execution record and require the new Markdown formats.
+
+### Features
+
+* **portal:** render diagrams with Mermaid 13 and link superseding decisions ([54d22f0](https://github.com/opus-domini/faber/commit/54d22f07301d1cad562a2926c117fbb5014a4b50))
+* **records:** separate execution and index independent evaluations ([249ae40](https://github.com/opus-domini/faber/commit/249ae40567f8c28160664c4cc9f5dbf0cef0e810))
+* **skills:** align the harness and guides with execution records ([829e999](https://github.com/opus-domini/faber/commit/829e9999dd298e47c2651810f78ae88899b7de22))
+* **spec:** require structured acceptance criteria and expose them to the UI ([fa64100](https://github.com/opus-domini/faber/commit/fa641009ae8fd2e574db5ed622584a0321dd830d))
+* **ui:** add a reusable keyboard-accessible select ([d2dcd8f](https://github.com/opus-domini/faber/commit/d2dcd8ff28cffed59f498394bbc2ea9f4d803dbf))
+* **ui:** drive spec filtering, sorting and pagination from the URL ([a855c77](https://github.com/opus-domini/faber/commit/a855c77c6d5a336aae3503f188f9a74d20e82b1f))
+* **ui:** expose the current branch or detached commit in project metadata ([903f28f](https://github.com/opus-domini/faber/commit/903f28f78041664d6811e9040f2c9043c28c8c88))
+* **ui:** follow execution events and review decisions across records ([ff311ee](https://github.com/opus-domini/faber/commit/ff311ee4288a834d685f2efcec0046425279cd96))
+* **ui:** improve record typography and track the current section ([1c3007f](https://github.com/opus-domini/faber/commit/1c3007f237f41e4ff850dad2a8b894ec75501209))
+* **ui:** render Mermaid diagrams locally in spec records ([8fcc86c](https://github.com/opus-domini/faber/commit/8fcc86c6ed2aca6b066d0b9a9425e3d082fb89db))
+* **ui:** render structured criteria and explore scenario examples ([62067c2](https://github.com/opus-domini/faber/commit/62067c21b3cff5a8a677b07738e2552117e7624b))
+* **ui:** replace the spec list with a responsive table ([77f5214](https://github.com/opus-domini/faber/commit/77f5214ea1b75c4ba2e7d00af0125d31544aa320))
+* **ui:** standardize pills and localize status labels ([8295c7c](https://github.com/opus-domini/faber/commit/8295c7c9522a037714b67f17e5241c3b927d7595))
+* **ui:** unify the project header and add configurable auto-refresh ([553a917](https://github.com/opus-domini/faber/commit/553a91723bb1bbdb018746c6ddf7e99f6a10b9f6))
+
+
+### Bug Fixes
+
+* **harness:** align skills and guides with record validation ([b98df9f](https://github.com/opus-domini/faber/commit/b98df9f4669eecb368baeaa5ad9a78d23f8b016d))
+* **records:** recheck dependencies before publishing drafts and edits ([c2023be](https://github.com/opus-domini/faber/commit/c2023beaf98ab3ecfd8ac46c9680016895c3920d))
+* **records:** validate review proofs and preserve execution evidence ([4d0fa17](https://github.com/opus-domini/faber/commit/4d0fa17cbe2f348ffe1fe6a5338449c1323c15ca))
+* **spec:** detect orphaned criteria and validate outline parameters ([bee26db](https://github.com/opus-domini/faber/commit/bee26db8ce460677e6a11e1d26882fe078863707))
+* **specs:** restore historical evidence order, scope and traceability ([86bbf35](https://github.com/opus-domini/faber/commit/86bbf35bd0c822c47b83b2e85bb205da8dd70e1d))
+* **specs:** restore required cases and outcomes in historical criteria ([c0deb70](https://github.com/opus-domini/faber/commit/c0deb7076bb1663c4a1708322ebc6dc24136d37c))
+* **ui:** announce active filters and restore focus across breakpoints ([ada0c7b](https://github.com/opus-domini/faber/commit/ada0c7b4d29c3e5c04fbdf44ed58794cddaa6e8d))
+* **ui:** keep redirect notices within their own history entry ([b52db51](https://github.com/opus-domini/faber/commit/b52db514ea01f2fb8081182c7ede19a049992f40))
+* **ui:** keep review status, progress and navigation faithful to the records ([e5ed64a](https://github.com/opus-domini/faber/commit/e5ed64accde2cb53dc7620696361dc55e6ff6da8))
+* **ui:** keep reviews navigable when a finding link is stale ([8d5e2fe](https://github.com/opus-domini/faber/commit/8d5e2fe8fc5209fde6bb69c2c881586ee793e7d1))
+* **ui:** keep the active theme across pages when storage refuses writes ([ef9fe5a](https://github.com/opus-domini/faber/commit/ef9fe5ab39826e8f93c946fde70c86c5d7884aa8))
+* **ui:** preserve criterion links, reading position and example focus ([4036fda](https://github.com/opus-domini/faber/commit/4036fda21a3cb62b35406e2824a1629520699c84))
+* **ui:** show pending re-evaluations beside the latest verdict ([77c7891](https://github.com/opus-domini/faber/commit/77c78919e7a4a773f0ea88fa716fd5bf6bf7d61f))
+
+
+### Performance
+
+* **ui:** embed and serve compressed JavaScript assets ([85dc9ef](https://github.com/opus-domini/faber/commit/85dc9efbb1b88de56604781e74145fd1a791a657))
+
+
+### Refactors
+
+* **specs:** convert historical criteria and refresh execution baselines ([4ac8446](https://github.com/opus-domini/faber/commit/4ac8446b06875f507cdb8f240a77ccbea61802c7))
+* **ui:** define semantic tokens for themes, type and layout ([d90c4a0](https://github.com/opus-domini/faber/commit/d90c4a0e25b15e502241e89bd762decf7ac162e9))
+* **ui:** group core modules by responsibility and update bundle tooling ([0a648ab](https://github.com/opus-domini/faber/commit/0a648aba65a6c46f30475dfd5ee46e0cb8bbe099))
+* **ui:** isolate record navigation and keep scroll local to each reader ([7eab15f](https://github.com/opus-domini/faber/commit/7eab15f4496a2e00a993d64016c42bb056add60d))
+* **ui:** reuse list detail panels, status chips and progress meters ([0cdbcaf](https://github.com/opus-domini/faber/commit/0cdbcafd8fc950ed8226dde3d0ba34ed5cebe038))
+* **ui:** scope list memory and scroll restoration to one interface ([9a1e267](https://github.com/opus-domini/faber/commit/9a1e267236e2762d2c796d40d31f23d05694abff))
+* **ui:** separate overview panels, trace steps and evidence filters ([4537984](https://github.com/opus-domini/faber/commit/453798429ca79bc1b16160823cf15bcc55654c99))
+* **ui:** separate presentation, route loaders and spec composition ([f42ba49](https://github.com/opus-domini/faber/commit/f42ba496398f1be7d84e97c8c3467ad172203ed2))
+* **ui:** share project and spec readings at route boundaries ([c8c52a6](https://github.com/opus-domini/faber/commit/c8c52a62a7cf2d92bfd30ffaeff6aae1860b2941))
+* **ui:** share select controls across spec filters and pagination ([88b09f4](https://github.com/opus-domini/faber/commit/88b09f45eeea2b6c18dd38be6b1c8229e73922ce))
+* **ui:** split plan sections and test milestone selection independently ([7db6a92](https://github.com/opus-domini/faber/commit/7db6a92be8b961d021f1a84ef3e60e1512be9bf1))
+
+
+### Documentation
+
+* **comparison:** update workflow comparisons and product filters ([a136357](https://github.com/opus-domini/faber/commit/a136357bc74ef654f22b365caf0337531f6ed8a4))
+* **specs:** convert the ten recorded initiatives and preserve review history ([78b4e95](https://github.com/opus-domini/faber/commit/78b4e951044301a793da1691e23faeb91a2282bb))
+* **ui:** explain spec table filters and review status ([91006fa](https://github.com/opus-domini/faber/commit/91006fafc000eae635db59ffcf9980be08842913))
+* **ui:** walk through a spec and align the guides with the record lifecycle ([ad367d7](https://github.com/opus-domini/faber/commit/ad367d724353e474d288ea842cedc2b3efd93095))
+* **workflow:** teach structured criteria in the harness and reference ([ae74b3c](https://github.com/opus-domini/faber/commit/ae74b3cb46d9c4da79a0231af12b6f0c31ca88eb))
+
 ## [0.4.4](https://github.com/opus-domini/faber/compare/v0.4.3...v0.4.4) (2026-12-16)
 
 This release fits `faber ui` to a desk, from 1024 to 1920 px, with specs at the length of real ones. A phone reads as before.
