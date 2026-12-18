@@ -1438,6 +1438,16 @@ review_groups() {
 	check 'document.querySelector("#review-passes").textContent === "Show 22 passing criteria" && document.querySelector("[data-passes]") === null' 'The 22 passes stand behind their count'
 	browser click '#review-passes' >/dev/null
 	until_true 'document.querySelectorAll("[data-passes] [data-criterion-result]").length === 22' 'The passes open on request'
+	check '(() => {
+	  const center = pill => {
+	    const box = pill.getBoundingClientRect();
+	    return box.top + box.height / 2;
+	  };
+	  return [...document.querySelectorAll("[data-criterion-result]")].every(row => {
+	    const [id, status] = row.querySelectorAll("[data-pill]");
+	    return Math.abs(center(id) - center(status)) <= 0.5;
+	  });
+	})()' 'Criterion IDs and their results share a vertical center for both passes and failures'
 	browser click '[id="review-finding-REV-019"]' >/dev/null
 	until_true "(p => p !== null && (h => { const d = document.createElement('div'); d.innerHTML = h; return d.innerHTML === p.innerHTML; })($passage))(document.querySelector('[data-finding-detail=\"REV-019\"] [data-passage]'))" 'An opened row shows the passage of the finding as the record wrote it'
 	browser click '[id="review-finding-REV-003"]' >/dev/null
