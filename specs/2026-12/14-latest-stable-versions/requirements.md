@@ -327,10 +327,17 @@ The change replaces two major versions of what a team's site runs. It is a break
 - RISK-05: The Go port can pass with the new version string and the old rules.
   - Check (AC-13): Use a case that tells the two versions apart.
 - RISK-06: A release can be blocked by a library published an hour earlier, or by one that breaks the portal.
-  - Mitigation (FR-19): Keep a release of less than seven days from counting.
+  - Mitigation (FR-19): Wait seven days before counting a release, except when it fixes a published advisory affecting the pinned version. Such a fix counts immediately for any pin.
   - Mitigation (FR-16): Give a hold with a date.
 - RISK-07: A hold can become permanent.
-  - Mitigation (FR-16, FR-17): Its date fails the comparison, and FR-17 never lets it cover an advisory.
+  - Mitigation (FR-16, FR-17): Fail the comparison on the review date. An advisory affecting a portal pin ends its hold immediately. For other pins, report the advisory and keep the hold until its date.
+
+> **Historical wording from 2026-12-14.** The original summaries below omit the exceptions recorded in FR-16, FR-17 and FR-19.
+>
+> A release can be blocked by a library published an hour earlier, or by one that breaks the portal. FR-19 keeps a release of less than seven days from counting, and FR-16 gives a hold with a date.
+>
+> A hold can become permanent. Its date fails the comparison, and FR-17 never lets it cover an advisory.
+
 - RISK-08: The comparison can rot into a check that always passes.
   - Mitigation (NFR-02): Make missing data a failure.
   - Check (AC-02, AC-03): Exercise a stale pin and an unreachable source.
