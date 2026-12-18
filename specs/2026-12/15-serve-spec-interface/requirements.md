@@ -1,9 +1,10 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — serve spec interface
 
 > Record · en · `specs/2026-12/15-serve-spec-interface/requirements.md`
 > Track: architectural
 > Decision: The owner chose the local interface on 2026-12-15. Section 10 preserves the proposed defaults.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 
@@ -38,12 +39,12 @@ The facts below are those of `main` at `164d559`.
 
 ## 3. Goals
 
-1. **One command opens every spec of the project in a browser.**
-2. **The reader sees the records as they are now**, without rendering anything again.
-3. **A spec reads in the six views the owner approved**: Overview, Read, Plan, Trace, Evidence and Review.
-4. **The interface is made of typed components with tests of their own.**
-5. **An adopter still needs one binary and nothing else**: no Node, no network, no file beside it.
-6. **There is one way to read a spec in a browser.** The snapshot and its command go.
+- G-01: **One command opens every spec of the project in a browser.**
+- G-02: **The reader sees the records as they are now**, without rendering anything again.
+- G-03: **A spec reads in the six views the owner approved**: Overview, Read, Plan, Trace, Evidence and Review.
+- G-04: **The interface is made of typed components with tests of their own.**
+- G-05: **An adopter still needs one binary and nothing else**: no Node, no network, no file beside it.
+- G-06: **There is one way to read a spec in a browser.** The snapshot and its command go.
 
 ```mermaid
 flowchart LR
@@ -69,50 +70,50 @@ The project                                One spec, every view
 
 ## 4. Out of Scope (Non-Goals)
 
-- **An offline file.** The interface exports nothing in this spec. A later spec can add an export of one spec as one file.
-- **Writing.** The interface changes no record, no mark and no file. Marking an item stays with `faber plan record`.
-- **Anything beyond loopback.** No other network interface, no authentication, no TLS. A reader on another machine forwards the port.
-- **A background service.** The command serves while it runs. Nothing installs, starts or stops a daemon, and the command opens no browser.
-- **More than one project in one process.**
-- **The portal.** `faber docs serve` and the Docsify site stay as they are. Neither server links to the other.
-- **Mockups.** `faber preview check` and the mockups of the skill stay as they are.
-- **Search in the text of the records, pushed updates, notifications.** The interface reads again when asked. No watcher follows the files.
-- **A print layout or a PDF.**
-- **The addresses of the snapshot.** No release carried `#plan?m=...`, so the interface does not read them.
-- **The grammar of the records** and what `internal/spec` reads from them, apart from the three facts of FR-06.
+- NG-01: **An offline file.** The interface exports nothing in this spec. A later spec can add an export of one spec as one file.
+- NG-02: **Writing.** The interface changes no record, no mark and no file. Marking an item stays with `faber plan record`.
+- NG-03: **Anything beyond loopback.** No other network interface, no authentication, no TLS. A reader on another machine forwards the port.
+- NG-04: **A background service.** The command serves while it runs. Nothing installs, starts or stops a daemon, and the command opens no browser.
+- NG-05: **More than one project in one process.**
+- NG-06: **The portal.** `faber docs serve` and the Docsify site stay as they are. Neither server links to the other.
+- NG-07: **Mockups.** `faber preview check` and the mockups of the skill stay as they are.
+- NG-08: **Search in the text of the records, pushed updates, notifications.** The interface reads again when asked. No watcher follows the files.
+- NG-09: **A print layout or a PDF.**
+- NG-10: **The addresses of the snapshot.** No release carried `#plan?m=...`, so the interface does not read them.
+- NG-11: **The grammar of the records** and what `internal/spec` reads from them, apart from the three facts of FR-06.
 
 ## 5. Functional Requirements
 
 The command and the server:
 
-- FR-01: Add `faber ui [id-or-slug]` to the spec commands. It finds the adopted project as every command does, serves the interface on `127.0.0.1` until interrupted and prints one line, `Serving the interface at <address>`. `--port` chooses the port as in `faber docs serve`: a number, or 0 for a free one. With an ID or a unique slug, resolved by the rules of `faber status`, the printed address is that of the spec. An argument that resolves to no spec is refused with the message of `faber status` before anything listens. An interruption stops the server and exits 0. Like `faber docs serve`, the command refuses `--json`.
-- FR-02: The server answers `GET` and `HEAD` alone, and only a request whose `Host` is `127.0.0.1` or `localhost` at the port it listens on. It refuses every other request before it reads anything of the project. It sends no header that lets a page of another origin read an answer.
-- FR-03: The server reads the project and writes nothing: no file in the project or under `.work/`, and no Git operation. It needs no prepared workspace. It reads through the confined root the other commands use, and rejects a symlink in a path it reads.
-- FR-04: A binary built without the interface refuses `faber ui` with one message that says how to get one that has it, exits 1 and listens on nothing. Every other command of that binary works.
-- FR-05: Remove `faber preview render`, the page of the snapshot and its files. `faber preview` keeps `check`, and its help no longer describes a snapshot.
+- FR-01 (G-01): Add `faber ui [id-or-slug]` to the spec commands. It finds the adopted project as every command does, serves the interface on `127.0.0.1` until interrupted and prints one line, `Serving the interface at <address>`. `--port` chooses the port as in `faber docs serve`: a number, or 0 for a free one. With an ID or a unique slug, resolved by the rules of `faber status`, the printed address is that of the spec. An argument that resolves to no spec is refused with the message of `faber status` before anything listens. An interruption stops the server and exits 0. Like `faber docs serve`, the command refuses `--json`.
+- FR-02 (G-01): The server answers `GET` and `HEAD` alone, and only a request whose `Host` is `127.0.0.1` or `localhost` at the port it listens on. It refuses every other request before it reads anything of the project. It sends no header that lets a page of another origin read an answer.
+- FR-03 (G-01): The server reads the project and writes nothing: no file in the project or under `.work/`, and no Git operation. It needs no prepared workspace. It reads through the confined root the other commands use, and rejects a symlink in a path it reads.
+- FR-04 (G-05): A binary built without the interface refuses `faber ui` with one message that says how to get one that has it, exits 1 and listens on nothing. Every other command of that binary works.
+- FR-05 (G-06): Remove `faber preview render`, the page of the snapshot and its files. `faber preview` keeps `check`, and its help no longer describes a snapshot.
 
 The data:
 
-- FR-06: Serve the list of the specs and each spec as JSON under `/api/`, from the same inspection as `faber status` and the checks. A spec carries what the snapshot carried: for each record its path, state, digest, diagnostics, title, sections, rendered content and source text; the criteria; the milestones, the items and the final checks with their marks, lines and declared criteria; the evidence entries; the evaluations with verdict, phase, revision, results and findings. It also carries three facts the inspection gains: the purpose of the spec, which is the first paragraph of the summary of its requirements, with its line; the decisions each evaluation records for earlier findings; and the passage of each finding. A path under `/api/` that names nothing answers 404 as JSON.
-- FR-07: Every answer reflects the files as they are when the request arrives. The interface shows the time it last read a spec. It reads again when the reader asks with one control, and when the window gets the attention of the reader back. Reading again keeps the view, the selection and the filters.
+- FR-06 (G-01): Serve the list of the specs and each spec as JSON under `/api/`, from the same inspection as `faber status` and the checks. A spec carries what the snapshot carried: for each record its path, state, digest, diagnostics, title, sections, rendered content and source text; the criteria; the milestones, the items and the final checks with their marks, lines and declared criteria; the evidence entries; the evaluations with verdict, phase, revision, results and findings. It also carries three facts the inspection gains: the purpose of the spec, which is the first paragraph of the summary of its requirements, with its line; the decisions each evaluation records for earlier findings; and the passage of each finding. A path under `/api/` that names nothing answers 404 as JSON.
+- FR-07 (G-02): Every answer reflects the files as they are when the request arrives. The interface shows the time it last read a spec. It reads again when the reader asks with one control, and when the window gets the attention of the reader back. Reading again keeps the view, the selection and the filters.
 - FR-08: Record content stays data. The server renders it as the snapshot does, with links, images and raw HTML as literal text, and the interface shows it without running or loading anything a record names.
 
 The project:
 
-- FR-09: The address `/` lists the specs of the project, newest first. Each row shows the dated ID, the title, the state of each record, the marked and total items of the plan, and the latest verdict with its revision, wherever the inspection gives them. A text filter narrows the list by ID or title. A spec whose records are not recognized is listed with the state of each record and no count. A project with no spec says so and names `faber spec new`. Each row opens its spec.
+- FR-09 (G-01): The address `/` lists the specs of the project, newest first. Each row shows the dated ID, the title, the state of each record, the marked and total items of the plan, and the latest verdict with its revision, wherever the inspection gives them. A text filter narrows the list by ID or title. A spec whose records are not recognized is listed with the state of each record and no count. A project with no spec says so and names `faber spec new`. Each row opens its spec.
 
 One spec:
 
 - FR-10: Draw the same frame above every view of a spec: the bar of the page (the brand, which leads to the list; the dated ID; the time of the last reading with the control to read again; Sources; Theme), one line for the spec (its title and four indicators: Criteria, Plan, Final checks, Review) and the tabs. Each indicator shows its count or its verdict and leads to its view. Nothing else sits between the top of the page and the view.
-- FR-11: Open a spec on the Overview. It shows, in this order: one sentence on the latest evaluation, with its verdict, revision and open findings; the purpose of the spec with the line it comes from; each milestone with its marked and open counts and how many times it was reopened; the final checks, apart from the milestones; each record with its path and what the inspection counted in it; every evaluation with its verdict, revision, findings and results; and the latest four evidence entries with a way to all of them. Every part leads to the view that holds its detail.
+- FR-11 (G-03): Open a spec on the Overview. It shows, in this order: one sentence on the latest evaluation, with its verdict, revision and open findings; the purpose of the spec with the line it comes from; each milestone with its marked and open counts and how many times it was reopened; the final checks, apart from the milestones; each record with its path and what the inspection counted in it; every evaluation with its verdict, revision, findings and results; and the latest four evidence entries with a way to all of them. Every part leads to the view that holds its detail.
 - FR-12: When the latest completed evaluation left findings open, list them on the Overview before the purpose, each with its ID, severity and title. When the latest evaluation is pending, say so and show the last completed one beside it, without lending it the pending revision.
-- FR-13: Order the tabs as Overview, Read, Plan, Trace, Evidence and Review, for the pointer and for the keyboard. Every view has an address under `/specs/<YYYY-MM>/<DD-slug>`: the Overview at that address, then `/read/<record>`, `/plan`, `/trace`, `/evidence` and `/review`. The address also carries every selection and every filter. Opening an address in another tab shows the same view, selection and filters, and so does reloading. The Back and Forward of the browser undo and redo each choice, and restore the place and the focus the reader left. An address that names a spec, an item, a criterion, an entry or an evaluation that does not exist opens the nearest view that does, with one notice that says what was not found.
-- FR-14: In Read, show each record in full: headings, lists, tables, quotations and code blocks, with an outline of its headings and the source Markdown on request. A diagnostic and every reference to a line lead to that line. A record that is absent says so.
-- FR-15: In the Plan, at a width that holds them, set the milestone index, the checklist of the chosen milestone and the detail of the chosen item side by side: three columns while the checklist keeps at least 420 px, and two with the index as a searchable selector under that. The page has one vertical scroll. A column scrolls on its own only when it is taller than the room under the frame, and the detail of the chosen item stays on the screen wherever its row is.
+- FR-13 (G-03): Order the tabs as Overview, Read, Plan, Trace, Evidence and Review, for the pointer and for the keyboard. Every view has an address under `/specs/<YYYY-MM>/<DD-slug>`: the Overview at that address, then `/read/<record>`, `/plan`, `/trace`, `/evidence` and `/review`. The address also carries every selection and every filter. Opening an address in another tab shows the same view, selection and filters, and so does reloading. The Back and Forward of the browser undo and redo each choice, and restore the place and the focus the reader left. An address that names a spec, an item, a criterion, an entry or an evaluation that does not exist opens the nearest view that does, with one notice that says what was not found.
+- FR-14 (G-03): In Read, show each record in full: headings, lists, tables, quotations and code blocks, with an outline of its headings and the source Markdown on request. A diagnostic and every reference to a line lead to that line. A record that is absent says so.
+- FR-15 (G-03): In the Plan, at a width that holds them, set the milestone index, the checklist of the chosen milestone and the detail of the chosen item side by side: three columns while the checklist keeps at least 420 px, and two with the index as a searchable selector under that. The page has one vertical scroll. A column scrolls on its own only when it is taller than the room under the frame, and the detail of the chosen item stays on the screen wherever its row is.
 - FR-16: The checklist of a milestone is one list in three sections, tasks, validations and closure checks, each with its count, under a filter of all, open and reopened items that shows how many each choice holds. The final checks use the same rows, outside the count of the milestones. The detail of an item shows its mark, its text and its line; each criterion it declares, with the result the latest completed evaluation gave it, the revision of that evaluation and a way to its trace; and its evidence entries in record order, with the reason of a reopening in full. An item that declares no criterion or has no entry says so.
-- FR-17: Show the trace of a criterion as one view, in four steps: the criterion, the validations that declare it, the evidence entries of each validation, and the results each evaluation gave the criterion. Every entry shows its action in words, its line and its phase. The results stand apart from the entries, each with its revision and its verdict, and no line connects a result to an entry.
-- FR-18: Show the evidence as a table in record order, with the line, the action, the items, the phase, the revision and the start of the text of each entry. Two filters narrow it, by phase and by action, and each choice shows how many entries it holds. The chosen entry opens beside the table with its whole text and the items it names, each leading to the Plan. An entry that is not in the form `faber plan record` writes stays in the table under no action.
-- FR-19: In the Review, list the evaluations in record order and show one at a time. Its findings are rows of one line, with ID, severity and title, in two groups: the findings open at that evaluation and the findings it decided, each with its decision. A row opens the passage of the finding and the text of the decision. Of the criteria, the results that are not a pass are listed with their explanation. The passes stand behind their count and open on request.
+- FR-17 (G-03): Show the trace of a criterion as one view, in four steps: the criterion, the validations that declare it, the evidence entries of each validation, and the results each evaluation gave the criterion. Every entry shows its action in words, its line and its phase. The results stand apart from the entries, each with its revision and its verdict, and no line connects a result to an entry.
+- FR-18 (G-03): Show the evidence as a table in record order, with the line, the action, the items, the phase, the revision and the start of the text of each entry. Two filters narrow it, by phase and by action, and each choice shows how many entries it holds. The chosen entry opens beside the table with its whole text and the items it names, each leading to the Plan. An entry that is not in the form `faber plan record` writes stays in the table under no action.
+- FR-19 (G-03): In the Review, list the evaluations in record order and show one at a time. Its findings are rows of one line, with ID, severity and title, in two groups: the findings open at that evaluation and the findings it decided, each with its decision. A row opens the passage of the finding and the text of the decision. Of the criteria, the results that are not a pass are listed with their explanation. The passes stand behind their count and open on request.
 - FR-20: Give every state one tone, one icon and its own word, as the table below sets. A token of a record is printed as the record writes it. A tone is never the only sign of a state.
 
   | Tone | Meaning | States |
@@ -126,32 +127,32 @@ One spec:
 - FR-21: Mark a selection in one way everywhere: a tinted ground with blue ink, for a row, an entry, a node, an evaluation and a segment of a filter. A tab is marked by an underline. No state or selection is marked by a colored stripe along one edge.
 - FR-22: Lock a view when the inspection gives it nothing to show. Plan and Evidence need a recognized plan. Trace needs recognized requirements and a recognized plan. Review needs at least one evaluation. The Overview is locked when no record is recognized, and the spec then opens in Read. A locked tab is not a link, carries a lock beside its name and says why in words. One notice says which views are locked and why, and leads to the diagnostics in Sources. An address that names a locked view opens the entry of the spec with that notice.
 - FR-23: At 760 px and under, keep the six views in a bar fixed to the bottom of the screen and the time of the last reading in the bar of the page. A view shows its list first. Choosing an item of a milestone, an evidence entry, a finding or a node opens its detail as a screen of its own, with a way back and a way to the previous and the next of the same list, within its filter. Going back restores the place and the focus the reader left. Every control is at least 44 px wide and 44 px tall.
-- FR-24: Sources shows the path, state, digest, lines and diagnostics of each record, with the state marks of the views. Theme offers System, Light and Dark, changes nothing else on the screen and is remembered for the next visit.
+- FR-24 (G-02): Sources shows the path, state, digest, lines and diagnostics of each record, with the state marks of the views. Theme offers System, Light and Dark, changes nothing else on the screen and is remembered for the next visit.
 - FR-25: Write every label of the interface in English and in Brazilian Portuguese. The interface follows the language of the specs of the project, as the template of the records does.
 
 The build:
 
-- FR-26: Keep the source of the interface in `web/`: React, TypeScript in strict mode and Tailwind, built by Vite into the directory that the binary embeds. The built bundle is generated and never committed, and a placeholder keeps the Go package compiling in a clone that has not built it. `make build` builds the interface and then the binary, and a release is built the same way.
-- FR-27: `make ci-fast` also checks the types, the lint, the format and the unit tests of the interface, with a minimum of coverage. A browser suite drives the served interface with `agent-browser` in place of `make test-preview`, and every pull request runs it as a required check.
+- FR-26 (G-04): Keep the source of the interface in `web/`: React, TypeScript in strict mode and Tailwind, built by Vite into the directory that the binary embeds. The built bundle is generated and never committed, and a placeholder keeps the Go package compiling in a clone that has not built it. `make build` builds the interface and then the binary, and a release is built the same way.
+- FR-27 (G-04): `make ci-fast` also checks the types, the lint, the format and the unit tests of the interface, with a minimum of coverage. A browser suite drives the served interface with `agent-browser` in place of `make test-preview`, and every pull request runs it as a required check.
 
 When a reading fails:
 
-- FR-28: A reading that fails keeps the view, the selection, the last facts and the time they were read, and says why in one notice: the server does not answer, with the command that starts it again, or the inspection failed, with its message. The notice goes when a reading succeeds. A failed reading never leads elsewhere. Only the first reading of an address that names no spec leads to the list (FR-13).
+- FR-28 (G-02): A reading that fails keeps the view, the selection, the last facts and the time they were read, and says why in one notice: the server does not answer, with the command that starts it again, or the inspection failed, with its message. The notice goes when a reading succeeds. A failed reading never leads elsewhere. Only the first reading of an address that names no spec leads to the list (FR-13).
 
 ## 6. Non-Functional Requirements and Invariants
 
-- NFR-01: A release binary carries the whole interface. Running it needs no Node, no file beside the binary and no network. A page of the interface requests nothing outside the address it was served from: no script, style, font or image of another origin.
-- NFR-02: The interface derives nothing from Markdown. Every count, link and state on it comes from the inspection that `faber status` and the checks share, and for the same files the API and `faber status --json` agree. Two readings of unchanged records give the same answer, apart from the time of the reading.
+- NFR-01 (G-05): A release binary carries the whole interface. Running it needs no Node, no file beside the binary and no network. A page of the interface requests nothing outside the address it was served from: no script, style, font or image of another origin.
+- NFR-02 (G-02): The interface derives nothing from Markdown. Every count, link and state on it comes from the inspection that `faber status` and the checks share, and for the same files the API and `faber status --json` agree. Two readings of unchanged records give the same answer, apart from the time of the reading.
 - NFR-03: A checkbox reports a mark, a validation link reports coverage and a verdict belongs to its stated revision. The interface never infers that a test ran, that the current checkout is approved, that work may proceed, or a percentage of completion for a spec.
 - NFR-04: Nothing a record contains runs or loads in the browser. The server sends a content security policy that allows scripts and styles of its own origin alone, and no inline script.
-- NFR-05: Nothing about the project leaves the machine. The server listens on loopback alone, and neither it nor the interface sends a request elsewhere.
+- NFR-05 (G-05): Nothing about the project leaves the machine. The server listens on loopback alone, and neither it nor the interface sends a request elsewhere.
 - NFR-06: In both themes, the ink and the icon of every state have a contrast of at least 4.5 to 1 against their ground, and the ring of the focus at least 3 to 1 against what surrounds it.
 - NFR-07: Every control is reachable by keyboard in the order it is read. After every choice the focus is visible and inside the screen, at 360 × 640, 360 × 900, 1366 × 768 and 1440 × 900.
 - NFR-08: No view scrolls sideways at 360 or at 1440 px. A wide table or a block of code scrolls inside its own box.
 - NFR-09: Nothing on a page moves on its own. A transition is off for a reader who asks for reduced motion.
 - NFR-10: ADR 0010 holds for the interface. Every direct dependency in `web/package.json` is written as an exact version, listed in the inventory and compared by `make versions-check`, and a dependency the bundle carries counts as one a browser loads. The lockfile is committed and every build installs from it alone. Node is pinned where the other tools are. Dependabot reads the npm manifest with the same cooldown.
-- NFR-11: The plan names every direct dependency of the interface and what it is for. The binary grows by at most 2 MB over the 11.9 MB of today.
-- NFR-12: A test of the interface asserts what a reader can observe. Each check of the browser suite is shown to fail when the behavior it names is taken away.
+- NFR-11 (G-05): The plan names every direct dependency of the interface and what it is for. The binary grows by at most 2 MB over the 11.9 MB of today.
+- NFR-12 (G-04): A test of the interface asserts what a reader can observe. Each check of the browser suite is shown to fail when the behavior it names is taken away.
 
 ## 7. Acceptance Criteria
 
@@ -638,25 +639,40 @@ When a reading fails:
 
 ## 9. Risks and Mitigations
 
-**A second toolchain in a repository that builds with Go alone.** A contributor now needs Node to build the interface. `mise.toml` pins it, `go build` still compiles without it, and FR-04 makes the missing interface a clear refusal, not a broken page.
+- RISK-01: **The server stops while the page stays open.** A reader who pressed Ctrl+C, or whose checkout is in the middle of a `git checkout`, comes back to a page that can no longer read.
+  - Mitigation (FR-28): Keep what the page last read and say why it cannot read again, instead of an error page or a jump to the list.
+  - Check (AC-33): Stop the server with the Plan already open and try to read again.
 
-**Dependencies that move every week.** ADR 0010 refuses a release with a pin behind, and the libraries of a React application release often. NFR-11 keeps the direct dependencies few and named. Dependabot proposes them grouped, and a hold remains the one exception.
+- RISK-02: **The file that could be sent to someone is gone.** The owner accepts it for now. The export of section 4 is the way back, and the new ADR records it.
 
-**Code from npm runs at build time and in the reader's browser.** The lockfile carries an integrity hash for every package and a build installs from it alone. A release counts after seven days. The policy of NFR-04 lets the page run only what the binary serves.
+- RISK-03: **A second toolchain in a repository that builds with Go alone.** A contributor now needs Node to build the interface.
+  - Mitigation (FR-04): `mise.toml` pins Node, `go build` still compiles without it, and a missing interface produces a clear refusal.
+  - Check (AC-05): Run a binary built without the interface.
 
-**A server on a developer's machine can be reached by a page of another site.** The server answers loopback alone, checks `Host`, refuses every method but `GET` and `HEAD`, sends no cross-origin permission and can write nothing. AC-03 checks each of these with a request that must fail.
+- RISK-04: **Dependencies that move every week.** ADR 0010 refuses a release with a pin behind, and the libraries of a React application release often.
+  - Mitigation (NFR-11): Keep the direct dependencies few and named. Dependabot proposes them grouped, and a hold remains the one exception.
 
-**A plan can hold private working evidence.** Nothing leaves the machine, by NFR-05, and the interface has no way to publish.
+- RISK-05: **Code from npm runs at build time and in the reader's browser.**
+  - Mitigation: The lockfile carries an integrity hash for every package and a build installs from it alone. A release counts after seven days.
+  - Mitigation (NFR-04): Let the page run only what the binary serves.
 
-**A rewrite can lose behavior that was verified.** The acceptance criteria of the views are those of the approved redesign, and NFR-12 asks each check of the browser suite to fail on the behavior it names.
+- RISK-06: **A server on a developer's machine can be reached by a page of another site.**
+  - Mitigation (FR-02): The server answers loopback alone, checks `Host`, refuses every method but `GET` and `HEAD`, sends no cross-origin permission and can write nothing.
+  - Check (AC-03): Check each of these with a request that must fail.
 
-**A page can look current and be stale.** FR-07 shows the time of the last reading beside the control to read again, and reads again when the reader comes back to the window.
+- RISK-07: **A plan can hold private working evidence.**
+  - Mitigation (NFR-05): Nothing leaves the machine and the interface has no way to publish.
 
-**The server stops while the page stays open.** A reader who pressed Ctrl+C, or whose checkout is in the middle of a `git checkout`, comes back to a page that can no longer read. FR-28 keeps what the page last read and says why it cannot read again, instead of an error page or a jump to the list.
+- RISK-08: **A rewrite can lose behavior that was verified.**
+  - Mitigation (NFR-12): The acceptance criteria of the views are those of the approved redesign, and NFR-12 asks each check of the browser suite to fail on the behavior it names.
 
-**The file that could be sent to someone is gone.** The owner accepts it for now. The export of section 4 is the way back, and the new ADR records it.
+- RISK-09: **A page can look current and be stale.**
+  - Mitigation (FR-07): Show the time of the last reading beside the control to read again. Read again when the reader comes back to the window.
+  - Check (AC-08): Refresh the Plan in place.
 
-**The binary grows.** NFR-11 sets the ceiling and AC-31 measures it.
+- RISK-10: **The binary grows.**
+  - Mitigation (NFR-11): Set the ceiling.
+  - Check (AC-31): Measure binary growth.
 
 ## 10. Decisions and Open Questions
 
@@ -666,7 +682,7 @@ When a reading fails:
 
 **Replace the snapshot with a local interface**
 
-- Affects FR-01
+- Affects FR-01, NG-01, RISK-02
 - **Origin** Historical
 - **Decided by** Owner
 - **Date** 2026-12-15

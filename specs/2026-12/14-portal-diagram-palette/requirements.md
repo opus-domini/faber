@@ -1,9 +1,10 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — portal diagram palette
 
 > Record · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
 > Track: standard
 > Decision: The owner approved the scope on 2026-12-14 and confirmed the AC-04 amendment on 2026-12-15.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 
@@ -32,34 +33,36 @@ Read on 2026-12-14 at `391f499`. Paths are under `internal/templates/assets/base
 
 ## 3. Goals
 
-A team that sets `--accent` gets a site of one color, diagrams included, with no second setting.
+- G-01: A team that sets `--accent` gets a site of one color, diagrams included, with no second setting.
 
-A team can change any color the portal gives a diagram, in the style sheet where it already sets the others, by a name that says what the color is for.
+- G-02: A team can change any color the portal gives a diagram, in the style sheet where it already sets the others, by a name that says what the color is for.
 
-A site that sets nothing draws every diagram as it does today.
+- G-03: A site that sets nothing draws every diagram as it does today.
 
 ## 4. Out of Scope (Non-Goals)
 
-No light theme, and no change to the frame of a diagram or to the dark surfaces of the theme.
+- NG-01: No light theme, and no change to the frame of a diagram or to the dark surfaces of the theme.
 
-No second place for colors: no setting in `window.$docsify` for the palette of a diagram.
+- NG-02: No second place for colors: no setting in `window.$docsify` for the palette of a diagram.
 
-No change to how an author colors a node. A `classDef` stays literal in the Markdown, and it keeps winning over the palette for the nodes that use it.
+- NG-03: No change to how an author colors a node.
 
-No change to the layout, the fonts or the sizes of a diagram, and none to what a printed page shows.
+A `classDef` stays literal in the Markdown, and it keeps winning over the palette for the nodes that use it.
 
-No reading of the palette by the `faber` binary: `faber check` verifies the files, not the colors.
+- NG-04: No change to the layout, the fonts or the sizes of a diagram, and none to what a printed page shows.
+
+- NG-05: No reading of the palette by the `faber` binary: `faber check` verifies the files, not the colors.
 
 ## 5. Functional Requirements
 
-- FR-01: Every color the portal gives Mermaid comes from a variable of the theme. The script that draws the diagrams holds no color literal.
-- FR-02: The colors that belong to the accent today follow `--accent`: the border of a node, the border of a sequence actor, and the fill of an actor and of a label box.
-- FR-03: The theme declares one variable for each other role of the palette, named for what it colors. A team sets it in its own style sheet, as it sets `--accent`.
-- FR-04: A variable of the palette accepts any color a browser accepts: hex, `rgb()`, `hsl()`, a named color and `color-mix()`.
-- FR-05: The value a team's sheet sets wins over the theme's on the first drawing of the first page, after a navigation, and in the full-screen view.
-- FR-06: With no variable set by the team, every diagram is drawn with the colors of today.
+- FR-01 (G-02): Every color the portal gives Mermaid comes from a variable of the theme. The script that draws the diagrams holds no color literal.
+- FR-02 (G-01): The colors that belong to the accent today follow `--accent`: the border of a node, the border of a sequence actor, and the fill of an actor and of a label box.
+- FR-03 (G-02): The theme declares one variable for each other role of the palette, named for what it colors. A team sets it in its own style sheet, as it sets `--accent`.
+- FR-04 (G-02): A variable of the palette accepts any color a browser accepts: hex, `rgb()`, `hsl()`, a named color and `color-mix()`.
+- FR-05 (G-02): The value a team's sheet sets wins over the theme's on the first drawing of the first page, after a navigation, and in the full-screen view.
+- FR-06 (G-03): With no variable set by the team, every diagram is drawn with the colors of today.
 - FR-07: A node that carries a `classDef` keeps the colors of its `classDef`, whatever the palette.
-- FR-08: The documentation page lists the variables of the palette with what each one colors, and loses the sentence that says the variables do not reach a diagram.
+- FR-08 (G-02): The documentation page lists the variables of the palette with what each one colors, and loses the sentence that says the variables do not reach a diagram.
 - FR-09: When a variable of the palette holds a value that is not a color, the diagram is drawn with the shipped color for that role and the console names the variable.
 
 ## 6. Non-Functional Requirements and Invariants
@@ -191,12 +194,19 @@ The `faber-docs` skill keeps its advice on `classDef`. No ADR: the rule that Fab
 
 ## 9. Risks and Mitigations
 
-- The colors Mermaid derives from a base color can shift when the base arrives in another notation. AC-02 compares the drawing of this repository's site, and AC-04 covers the notations.
-- The script can read the palette before the team's sheet applies, and then show the shipped colors on the first page alone. AC-05 reads the first page, a second one and the full-screen view.
-- A team can pick a color that makes a label unreadable. The theme stays dark by design, the documentation says which roles sit under text, and the choice is the team's.
-- The list of variables can grow into an interface that no release can change. FR-03 asks for one variable per role of today's palette and no more, and the plan justifies each name.
-- The accent of a team now reaches a sequence actor whose fill was tuned for the shipped blue. AC-01 reads both kinds of diagram, and the plan checks the contrast of the text of an actor against a light and a dark accent.
-- The spec `2026-12/14-latest-stable-versions` changes the same script, moves Mermaid to a new major version and makes ELK the layout engine. It is implemented first, so this spec is planned and verified on the script it leaves.
+- RISK-01: The colors Mermaid derives from a base color can shift when the base arrives in another notation.
+  - Check (AC-02, AC-04): Compare the drawing of this repository's site and exercise the supported notations.
+- RISK-02: The script can read the palette before the team's sheet applies, and then show the shipped colors on the first page alone.
+  - Check (AC-05): Read the first page, a second one and the full-screen view.
+- RISK-03: A team can pick a color that makes a label unreadable.
+  - Mitigation: The theme stays dark by design, the documentation says which roles sit under text, and the choice is the team's.
+- RISK-04: The list of variables can grow into an interface that no release can change.
+  - Mitigation (FR-03): Limit the variables to one per role of today's palette. Justify each name in the plan.
+- RISK-05: The accent of a team now reaches a sequence actor whose fill was tuned for the shipped blue.
+  - Check (AC-01): Read both kinds of diagram.
+  - Mitigation: The plan checks the contrast of the text of an actor against a light and a dark accent.
+- RISK-06: The spec `2026-12/14-latest-stable-versions` changes the same script, moves Mermaid to a new major version and makes ELK the layout engine.
+  - Mitigation: It is implemented first, so this spec is planned and verified on the script it leaves.
 
 ## 10. Decisions and Open Questions
 
@@ -208,7 +218,7 @@ No question of scope is open. The owner decided each point on 2026-12-14 and app
 
 **Follow the site accent**
 
-- Affects FR-02
+- Affects FR-02, G-01
 - **Origin** Historical
 - **Decided by** Owner
 - **Date** 2026-12-14
@@ -219,7 +229,7 @@ The diagrams follow `--accent` by default (FR-02). A team that set one color exp
 
 **Expose independent color roles**
 
-- Affects FR-03
+- Affects FR-03, G-02
 - **Origin** Historical
 - **Decided by** Owner
 - **Date** 2026-12-14
@@ -230,7 +240,7 @@ The palette exposes one variable per role of today's palette that is not derived
 
 **Compare the new palette after the Mermaid upgrade**
 
-- Affects AC-02
+- Affects AC-02, G-03
 - **Origin** Historical
 - **Decided by** Owner
 - **Date** 2026-12-14

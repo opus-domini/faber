@@ -1,4 +1,4 @@
-<!-- faber:plan v4 -->
+<!-- faber:plan v5 -->
 # Implementation plan — trace spec decisions
 
 > Record · en · `specs/2026-12/18-trace-spec-decisions/plan.md`

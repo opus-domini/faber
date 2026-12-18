@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:cc9a9b6524c94e109eb31cf7a3ea849ecac95360c996cd9a68adcfdf8576ce9f
-     requirements.md sha256:e0a7c9e629ad84aa5dc1ac9d90c6bfc2298d8880541ac8f5e129fef39fd6bf06 -->
+<!-- plan.md sha256:c4871f58fc7a939b6078f0ae5ad3fa4701d81936d7d54f495ea08be0f05cef11
+     requirements.md sha256:cadb241ff5a5eb19ae218717a09398069385b413ec154c098f905f8da3aa2295 -->
 
 ## M01: Teach a verifiable workflow
 

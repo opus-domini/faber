@@ -1,4 +1,4 @@
-<!-- faber:plan v4 -->
+<!-- faber:plan v5 -->
 # Implementation plan — portal diagram palette
 
 > Record · en · `specs/2026-12/14-portal-diagram-palette/plan.md`

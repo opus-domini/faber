@@ -1,9 +1,10 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — one word per record
 
 > Record · en · `specs/2026-12/14-one-word-per-record/requirements.md`
 > Track: architectural
 > Decision: The owner approved the vocabulary and breaking change on 2026-12-14.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 
@@ -21,27 +22,33 @@ Release 0.1.0 was published on 2026-12-14 and no public adopter is known. A brea
 
 ## 3. Goals
 
-One word for each thing in speech, commands, skills and files. A spec that is created once, on purpose. An upgrade from 0.1.0 that leaves no retired skill behind and tells the adopter what to do with existing records.
+- G-01: One word for each thing in speech, commands, skills and files.
+- G-02: A spec that is created once, on purpose.
+- G-03: An upgrade from 0.1.0 that leaves no retired skill behind and tells the adopter what to do with existing records.
 
 ## 4. Out of Scope (Non-Goals)
 
-No alias for a retired name. No code that migrates existing records. No rename of the `specs/` directory. No new record such as an overview file. No change to a record format beyond the marker of the renamed one.
+- NG-01: No alias for a retired name.
+- NG-02: No code that migrates existing records.
+- NG-03: No rename of the `specs/` directory.
+- NG-04: No new record such as an overview file.
+- NG-05: No change to a record format beyond the marker of the renamed one.
 
 ## 5. Functional Requirements
 
-- FR-01: Call the unit of work a spec: one dated directory under `specs/`. `faber spec new` creates it once, with the draft of its requirements, and answers a slug in use by naming the spec that has it.
-- FR-02: Give each record one word, shared by its skill, its command and its file: requirements, research, plan and review.
-- FR-03: Make `new` on a record add it to a spec that exists and never start one. A spec without requirements gets the draft from `faber requirements new`.
-- FR-04: Make `faber update` remove a managed file that the release no longer ships, under the conflict rule of a replacement.
-- FR-05: Keep `faber check` passing on an intact harness of an earlier release, and failing on a damaged harness of the binary's own release.
-- FR-06: Teach the vocabulary in help, skills, living documentation and a decision record, and tell an adopter of 0.1.0 how to upgrade.
+- FR-01 (G-01, G-02): Call the unit of work a spec: one dated directory under `specs/`. `faber spec new` creates it once, with the draft of its requirements, and answers a slug in use by naming the spec that has it.
+- FR-02 (G-01): Give each record one word, shared by its skill, its command and its file: requirements, research, plan and review.
+- FR-03 (G-02): Make `new` on a record add it to a spec that exists and never start one. A spec without requirements gets the draft from `faber requirements new`.
+- FR-04 (G-03): Make `faber update` remove a managed file that the release no longer ships, under the conflict rule of a replacement.
+- FR-05 (G-03): Keep `faber check` passing on an intact harness of an earlier release, and failing on a damaged harness of the binary's own release.
+- FR-06 (G-01, G-03): Teach the vocabulary in help, skills, living documentation and a decision record, and tell an adopter of 0.1.0 how to upgrade.
 
 ## 6. Non-Functional Requirements and Invariants
 
-- NFR-01: An update writes and deletes only files that Faber installs, whatever the manifest lists.
-- NFR-02: No command keeps a path for a retired name: no alias, no fallback and no migration code.
-- NFR-03: The words "initiative", `faber-specify` and `spec.md` appear in code, skills and living documentation only where the upgrade from 0.1.0 is explained.
-- NFR-04: The four specs this repository held before the change carry the new names, each under a dated note in the header of every record. Their decisions, results, verdicts and dates stay as first written.
+- NFR-01 (G-03): An update writes and deletes only files that Faber installs, whatever the manifest lists.
+- NFR-02 (G-01): No command keeps a path for a retired name: no alias, no fallback and no migration code.
+- NFR-03 (G-01): The words "initiative", `faber-specify` and `spec.md` appear in code, skills and living documentation only where the upgrade from 0.1.0 is explained.
+- NFR-04 (G-03): The four specs this repository held before the change carry the new names, each under a dated note in the header of every record. Their decisions, results, verdicts and dates stay as first written.
 
 ## 7. Acceptance Criteria
 
@@ -117,13 +124,19 @@ Rename `internal/initiative` to `internal/spec` and the language package to `int
 
 ## 9. Risks and Mitigations
 
-A removal is the first destructive act of `faber update`. Confine it to the paths Faber owns and refuse a manifest that names anything else.
+- RISK-01: A removal is the first destructive act of `faber update`.
+  - Mitigation (NFR-01): Confine it to the paths Faber owns and refuse a manifest that names anything else.
+  - Check (AC-06): Refuse a manifest outside the managed paths.
 
-An adopter of 0.1.0 stops seeing records named `spec.md`. Document the rename and what `faber status` shows until it is done.
+- RISK-02: An adopter of 0.1.0 stops seeing records named `spec.md`.
+  - Mitigation (FR-06): Document the rename and what `faber status` shows until it is done.
 
-Leniency toward an earlier harness could hide damage. Require an exact match once the manifest names the release of the binary.
+- RISK-03: Leniency toward an earlier harness could hide damage.
+  - Mitigation (FR-05): Require an exact match once the manifest names the release of the binary.
+  - Check (AC-07): Distinguish a previous release from a damaged harness.
 
-A skill and a command now share a word. State the difference where the skills are listed.
+- RISK-04: A skill and a command now share a word.
+  - Mitigation (FR-06): State the difference where the skills are listed.
 
 ## 10. Decisions and Open Questions
 

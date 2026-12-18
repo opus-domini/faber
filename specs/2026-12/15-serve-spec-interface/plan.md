@@ -1,4 +1,4 @@
-<!-- faber:plan v4 -->
+<!-- faber:plan v5 -->
 # Implementation plan — serve spec interface
 
 > Record · en · `specs/2026-12/15-serve-spec-interface/plan.md`
@@ -370,7 +370,7 @@ Keep the workflow independent of interface details.
 
 **Readings of the requirements.**
 
-- Affects FR-28, AC-33
+- Affects FR-28, AC-33, RISK-01
 - **Origin** Historical
 - **Decided by** Unrecorded
 - **Date** Unrecorded

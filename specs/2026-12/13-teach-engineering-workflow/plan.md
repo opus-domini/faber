@@ -1,4 +1,4 @@
-<!-- faber:plan v4 -->
+<!-- faber:plan v5 -->
 # Implementation plan — Teach a portable engineering workflow
 
 > Record · en · `specs/2026-12/13-teach-engineering-workflow/plan.md`

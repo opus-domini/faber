@@ -1,9 +1,10 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — trace spec decisions
 
 > Record · en · `specs/2026-12/18-trace-spec-decisions/requirements.md`
 > Track: architectural
 > Decision: On 2026-12-18 the owner approved the reviewed pattern, its UI and explicit conversion of all Faber records without backward compatibility.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 
@@ -27,39 +28,39 @@ At `828a2e9` all ten earlier requirements records have a Decisions section. Two 
 
 ## 3. Goals
 
-- Let a reader distinguish a proposal, a recorded choice, a deferred question and an authorized change without the original chat.
-- Preserve a readable explanation beside the relevant scope or design. Make references survive reordering and keep simple specs short.
-- Give Markdown readers, CLI users, agents and the read-only interface the same account of explicit relationships, their sources and any uncertainty.
+- G-01: Let a reader distinguish a proposal, a recorded choice, a deferred question and an authorized change without the original chat.
+- G-02: Preserve a readable explanation beside the relevant scope or design. Make references survive reordering and keep simple specs short.
+- G-03: Give Markdown readers, CLI users, agents and the read-only interface the same account of explicit relationships, their sources and any uncertainty.
 
 ## 4. Out of Scope (Non-Goals)
 
-Keep the five existing records. Exclude a separate decision log, a general issue tracker, automatic approval, identity verification, deadline automation, commands for each state transition, edits from the UI and inference from conversations or prose. Leave repository-wide architectural decisions in the ADR catalog. Leave execution events and evaluation verdicts in their respective records. No change to the judgment unit of an AC or the meaning of a completed item.
+- NG-01: Keep the five existing records. Exclude a separate decision log, a general issue tracker, automatic approval, identity verification, deadline automation, commands for each state transition, edits from the UI and inference from conversations or prose. Leave repository-wide architectural decisions in the ADR catalog. Leave execution events and evaluation verdicts in their respective records. No change to the judgment unit of an AC or the meaning of a completed item.
 
-This change covers the repository's own records. Publication, local installation and edits to other projects remain separate operations.
+- NG-02: This change covers the repository's own records. Publication, local installation and edits to other projects remain separate operations.
 
 ## 5. Functional Requirements
 
-- FR-01: Offer the same optional question, decision and amendment entries in requirements section 10 and compact section 4. Permit technical decisions in plan section 2. Preserve ordinary explanatory prose and allow any group to be empty.
-- FR-02: Give each entry one stable ID within its dated spec, using Q-01, DEC-01 and AMD-01 as the first examples. Expose its title, record and exact source line. Keep the ID when its title, position or line changes. Never reuse an ID for a different choice.
-- FR-03: A current question states the choice, impact and who should answer. It can include a suggested default with its rationale. A question with only a suggestion remains open. Distinguish unanswered scope questions from bounded technical questions delegated to the plan.
-- FR-04: A decision records the choice, rationale, responsible party, date and affected scope or IDs. Permit direct decisions without a question. Distinguish an explicit answer from a reference for context. One choice may answer several questions if it has authority for each.
-- FR-05: Permit a plan decision to answer only questions explicitly delegated to the plan within stated limits. The answer points back to the question. The requirements remain independently valid before a plan exists. A design choice cannot approve new scope.
-- FR-06: An explicit deferral names the question and a condition for reconsideration. Keep that condition visible until a subsequent decision explicitly replaces the deferral. Preserve prior decisions and show the effective one. A later paragraph or a passing date alone has no effect.
-- FR-07: An amendment identifies the affected rule or decision, its prior meaning, the change, reason, date and impact on plan, execution and review. Record authorization separately with its source, responsible party and date when established. Allow a reference to an existing authorizing decision. The affected declaration contains the current rule once. Preserve the former rule with the amendment.
-- FR-08: Keep the human scope decision in the existing header and keep design approval separate. Surface pending confirmation and the need to revisit approval of affected scope or design after a material change. A check, decision entry, review result or observation alone grants no authority.
-- FR-09: Derive open, delegated, deferred and answered states from explicit declarations and active relationships. Report historical questions with uncertain outcomes separately. Exclude examples, comments, quoted material, unstructured notes and references in free text from the counts and relationships.
-- FR-10: Diagnose malformed declarations, duplicate IDs, unresolved or mismatched targets, missing deferral conditions, unauthorized answers, competing dispositions and cycles in replacement chains. Identify the responsible file and line. Withhold disputed conclusions. A faulty plan link must leave the earlier requirements check intact.
-- FR-11: Expose the same facts to record checks, text and JSON status, and the UI. Text status calls out open choices, delegated choices awaiting design, deferrals and outstanding confirmations with source locations. Machine-readable output also carries explicit relations, effective results, historical uncertainty and diagnostics. Unknown or invalid data cannot yield a clean zero.
-- FR-12: In Read, present IDs, titles, rationale, state, relevant dates and linked targets in the reading flow of requirements and criteria. Distinguish suggestions, effective decisions, prior choices and pending confirmations with words. Make unanswered and deferred questions easy to find without hiding their context.
-- FR-13: Follow a declared relationship in either direction, including across records. Offer the target's title before opening it, show its context, open the exact declaration in source and return to the originating position. Keep existing links from requirements to criteria, validations and evidence usable.
-- FR-14: Teach authors and agents to capture only choices worth citing, separate suggestions from approvals and preserve earlier decisions. Give full and compact examples in the shared workflow, including a direct decision, delegation, deferral and late confirmation.
+- FR-01 (G-02): Offer the same optional question, decision and amendment entries in requirements section 10 and compact section 4. Permit technical decisions in plan section 2. Preserve ordinary explanatory prose and allow any group to be empty.
+- FR-02 (G-02): Give each entry one stable ID within its dated spec, using Q-01, DEC-01 and AMD-01 as the first examples. Expose its title, record and exact source line. Keep the ID when its title, position or line changes. Never reuse an ID for a different choice.
+- FR-03 (G-01): A current question states the choice, impact and who should answer. It can include a suggested default with its rationale. A question with only a suggestion remains open. Distinguish unanswered scope questions from bounded technical questions delegated to the plan.
+- FR-04 (G-01): A decision records the choice, rationale, responsible party, date and affected scope or IDs. Permit direct decisions without a question. Distinguish an explicit answer from a reference for context. One choice may answer several questions if it has authority for each.
+- FR-05 (G-01): Permit a plan decision to answer only questions explicitly delegated to the plan within stated limits. The answer points back to the question. The requirements remain independently valid before a plan exists. A design choice cannot approve new scope.
+- FR-06 (G-01): An explicit deferral names the question and a condition for reconsideration. Keep that condition visible until a subsequent decision explicitly replaces the deferral. Preserve prior decisions and show the effective one. A later paragraph or a passing date alone has no effect.
+- FR-07 (G-01): An amendment identifies the affected rule or decision, its prior meaning, the change, reason, date and impact on plan, execution and review. Record authorization separately with its source, responsible party and date when established. Allow a reference to an existing authorizing decision. The affected declaration contains the current rule once. Preserve the former rule with the amendment.
+- FR-08 (G-01): Keep the human scope decision in the existing header and keep design approval separate. Surface pending confirmation and the need to revisit approval of affected scope or design after a material change. A check, decision entry, review result or observation alone grants no authority.
+- FR-09 (G-01, G-03): Derive open, delegated, deferred and answered states from explicit declarations and active relationships. Report historical questions with uncertain outcomes separately. Exclude examples, comments, quoted material, unstructured notes and references in free text from the counts and relationships.
+- FR-10 (G-03): Diagnose malformed declarations, duplicate IDs, unresolved or mismatched targets, missing deferral conditions, unauthorized answers, competing dispositions and cycles in replacement chains. Identify the responsible file and line. Withhold disputed conclusions. A faulty plan link must leave the earlier requirements check intact.
+- FR-11 (G-03): Expose the same facts to record checks, text and JSON status, and the UI. Text status calls out open choices, delegated choices awaiting design, deferrals and outstanding confirmations with source locations. Machine-readable output also carries explicit relations, effective results, historical uncertainty and diagnostics. Unknown or invalid data cannot yield a clean zero.
+- FR-12 (G-03): In Read, present IDs, titles, rationale, state, relevant dates and linked targets in the reading flow of requirements and criteria. Distinguish suggestions, effective decisions, prior choices and pending confirmations with words. Make unanswered and deferred questions easy to find without hiding their context.
+- FR-13 (G-02, G-03): Follow a declared relationship in either direction, including across records. Offer the target's title before opening it, show its context, open the exact declaration in source and return to the originating position. Keep existing links from requirements to criteria, validations and evidence usable.
+- FR-14 (G-03): Teach authors and agents to capture only choices worth citing, separate suggestions from approvals and preserve earlier decisions. Give full and compact examples in the shared workflow, including a direct decision, delegation, deferral and late confirmation.
 
 ## 6. Non-Functional Requirements and Invariants
 
-- NFR-01: Markdown remains authoritative and readable in a plain editor. The same structural vocabulary works with English and Portuguese content. Localize UI labels independently of record text. Require no duplicated status, backlink or manually maintained counter.
-- NFR-02: Keep inspection deterministic and read-only. A source line is a location at the inspected revision. Resolve references by identity within the spec, independently of ordering and repeated mentions in examples.
+- NFR-01 (G-02): Markdown remains authoritative and readable in a plain editor. The same structural vocabulary works with English and Portuguese content. Localize UI labels independently of record text. Require no duplicated status, backlink or manually maintained counter.
+- NFR-02 (G-03): Keep inspection deterministic and read-only. A source line is a location at the inspected revision. Resolve references by identity within the spec, independently of ordering and repeated mentions in examples.
 - NFR-03: Preserve complete requirements and plan digests from the creation of execution, including before its first event. A changed baseline requires a linked, dated spec. A scoped observation may preserve a later fact without changing the baseline, marks or verdicts.
-- NFR-04: Preserve dates, authorship, decisions, uncertainty, criteria, evidence and evaluations through any explicit format conversion. Require verifiable input digests before converting frozen records. Never infer a missing date, owner, delegation or consent. Keep one contract per record kind.
+- NFR-04 (G-03): Preserve dates, authorship, decisions, uncertainty, criteria, evidence and evaluations through any explicit format conversion. Require verifiable input digests before converting frozen records. Never infer a missing date, owner, delegation or consent. Keep one contract per record kind.
 - NFR-05: Keep content inert and the UI read-only. Preserve keyboard access, focus return, readable light and dark themes, and the system preference. Long titles and multiple references must fit a narrow viewport without clipping the reading column.
 
 ## 7. Acceptance Criteria

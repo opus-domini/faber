@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:650bdf6f516e53b44911a1321fc20197c9c632a9e3bc4e061c356d79cd7394a1
-     requirements.md sha256:d3b9343c50e751b3a3e8084f3da81e43871cc461ace2c5f6c2a4d81bf66ca2c7 -->
+<!-- plan.md sha256:54d842af13befb0a368f113939520b7964b12664437c6e0af250bb2695d346b5
+     requirements.md sha256:533e29892c11638703e8d5a4f36c3a1582df1fa2f4278b3d6eed62345bac7f77 -->
 
 ## M01: Spec records
 

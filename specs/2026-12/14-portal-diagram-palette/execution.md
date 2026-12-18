@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:aa974d3ecd47502ec6577d18f2dacf912a3fab7b18228781af69bbdaa14013e1
-     requirements.md sha256:e7b4ffc5968befbedddbaaacf424d41927638642563f37cd0efbf74dc19180ad -->
+<!-- plan.md sha256:ba6383d548cd42e5ba5bd39dcea19009582050624021ed44c628db2a59c50de2
+     requirements.md sha256:994a4c4940221ac27a82dc8d4b6910f306ad641b94fda4623da39cd2af54f97b -->
 
 ## M01: Move every color of a diagram into the theme
 

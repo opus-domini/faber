@@ -1,4 +1,4 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — Consistent artifact commands
 
 > Record · en · `specs/2026-12/12-consistent-artifact-commands/requirements.md`
@@ -6,6 +6,7 @@
 > Track: architectural
 > Decision: The user approved the command grammar and the explicit-date rule.
 > Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 
@@ -17,17 +18,17 @@ The CLI already creates, reads and checks records, but six of the twenty kind-an
 
 ## 3. Goals
 
-Keep a single resource-first grammar and stable identifiers across human and machine interfaces.
+- G-01: Keep a single resource-first grammar and stable identifiers across human and machine interfaces.
 
 ## 4. Out of Scope (Non-Goals)
 
-No automatic approvals, command aliases, new workflow engine, rewriting of existing records, installation or publication.
+- NG-01: No automatic approvals, command aliases, new workflow engine, rewriting of existing records, installation or publication.
 
 ## 5. Functional Requirements
 
-- FR-01: Resolve shared spec identity before selecting a record. Preserve an explicit date as a deliberate choice.
-- FR-02: Offer new, list, show and check for requirements, research, plan, review and adr with a common JSON contract.
-- FR-03: Keep domain-specific operations and teach the grammar through help, skills and living documentation.
+- FR-01 (G-01): Resolve shared spec identity before selecting a record. Preserve an explicit date as a deliberate choice.
+- FR-02 (G-01): Offer new, list, show and check for requirements, research, plan, review and adr with a common JSON contract.
+- FR-03 (G-01): Keep domain-specific operations and teach the grammar through help, skills and living documentation.
 
 ## 6. Non-Functional Requirements and Invariants
 
@@ -89,7 +90,10 @@ Update record resolution, CLI output, Markdown diagnostics, the marked ADR catal
 
 ## 9. Risks and Mitigations
 
-Silent retargeting is worse than an explicit conflict. Surface all candidate IDs. Use structure-aware parsing to exclude code samples from validation.
+- RISK-01: Silent retargeting is worse than an explicit conflict.
+  - Mitigation (FR-01): Surface all candidate IDs.
+  - Mitigation: Use structure-aware parsing to exclude code samples from validation.
+  - Check (AC-01): Resolve a dated ID when a slug has several candidates.
 
 ## 10. Decisions and Open Questions
 

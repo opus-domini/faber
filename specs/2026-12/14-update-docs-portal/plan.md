@@ -1,4 +1,4 @@
-<!-- faber:plan v4 -->
+<!-- faber:plan v5 -->
 # Implementation plan — update docs portal
 
 > Record · en · `specs/2026-12/14-update-docs-portal/plan.md`

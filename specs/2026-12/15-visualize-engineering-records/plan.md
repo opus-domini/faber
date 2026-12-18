@@ -1,4 +1,4 @@
-<!-- faber:plan v4 -->
+<!-- faber:plan v5 -->
 # Implementation plan — visualize engineering records
 
 > Record · en · `specs/2026-12/15-visualize-engineering-records/plan.md`

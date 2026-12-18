@@ -1,9 +1,10 @@
-<!-- faber:requirements v4 -->
+<!-- faber:requirements v5 -->
 # Requirements — visualize engineering records
 
 > Record · en · `specs/2026-12/15-visualize-engineering-records/requirements.md`
 > Track: architectural
 > Decision: The owner accepted a single overview. Section 9 records the desktop design decisions.
+> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 
@@ -32,48 +33,48 @@ The `faber-preview` skill builds a prototype from requirements or a plan before 
 
 From one browser tab, let a reader answer three questions.
 
-1. What is open in each milestone and in final validation?
-2. Which validations cover this criterion, and what evidence did the author record or revisit?
-3. What did the reviewer decide for each phase and revision, and which findings remained open then?
+- G-01: What is open in each milestone and in final validation?
+- G-02: Which validations cover this criterion, and what evidence did the author record or revisit?
+- G-03: What did the reviewer decide for each phase and revision, and which findings remained open then?
 
-Use the same presentation whether a person or an agent invokes the CLI. A reader needs only a browser from the first draft through the last review. Deleting the page must cost no decision, evidence or ability to resume work.
+- G-04: Use the same presentation whether a person or an agent invokes the CLI. A reader needs only a browser from the first draft through the last review. Deleting the page must cost no decision, evidence or ability to resume work.
 
-The owner chose a single view of the spec for daily use. Keep requirements, planning, execution and review in context while inspecting one detail at a time. Developers are the primary readers. Make the first screen understandable to someone who does not know the record IDs. Reading, progress and tracing are complementary activities within this view.
+- G-05: The owner chose a single view of the spec for daily use. Keep requirements, planning, execution and review in context while inspecting one detail at a time. Developers are the primary readers. Make the first screen understandable to someone who does not know the record IDs. Reading, progress and tracing are complementary activities within this view.
 
-Design for desktop work first. Keep the summary of requirements, plan, final checks and review at the top. An engineer sharing the screen with a product colleague should be able to point to the selected milestone, the remaining work and the reason for revisiting a validation without searching below its checklist.
+- G-06: Design for desktop work first. Keep the summary of requirements, plan, final checks and review at the top. An engineer sharing the screen with a product colleague should be able to point to the selected milestone, the remaining work and the reason for revisiting a validation without searching below its checklist.
 
 Test the remaining layout choices **before technical planning**. Compare the same spec at the same revision, with identical theme, selected item and filters. Clearly distinguish simulated scale tests from historical records.
 
 ## 4. Out of Scope (Non-Goals)
 
-Defer the repository catalog, HTTP server, automatic refresh and monitoring of agent sessions. Leave `docs serve` and the published portal independent.
+- NG-01: Defer the repository catalog, HTTP server, automatic refresh and monitoring of agent sessions. Leave `docs serve` and the published portal independent.
 
-No editing, approvals, task management, command execution, AI summaries, progress database or new record format. Exclude project-defined templates, configurable palettes, PDF and separate file exports per record. Consider a plan-only export after evaluating the common view. A focused plan inside the snapshot still includes the whole spec. Mermaid source stays readable as code in this delivery.
+- NG-02: No editing, approvals, task management, command execution, AI summaries, progress database or new record format. Exclude project-defined templates, configurable palettes, PDF and separate file exports per record. Consider a plan-only export after evaluating the common view. A focused plan inside the snapshot still includes the whole spec. Mermaid source stays readable as code in this delivery.
 
 ## 5. Functional Requirements
 
-- FR-01: Resolve one dated ID or unique slug in the selected project using the rules of `faber status`. Render the records present under that ID into `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html`. Repeating the command replaces that snapshot at the same address.
+- FR-01 (G-04): Resolve one dated ID or unique slug in the selected project using the rules of `faber status`. Render the records present under that ID into `.work/tmp/previews/<YYYY-MM>/<DD-slug>/index.html`. Repeating the command replaces that snapshot at the same address.
 - FR-02: Print the `file://` URL on success. With `--json`, return one object with `id`, project-relative `path`, `dry_run` and `url`. With `--dry-run`, check the inputs and destination, report the intended path and omit the URL in both formats. Never launch a browser or server.
-- FR-03: Identify the page as a disposable snapshot of the whole spec. Show its dated ID, generation time with time zone and included files. Make each source's relative path and full SHA-256 digest available. Explain how to regenerate with the dated ID and reload to see later edits.
-- FR-04: Open on an overview of record states, diagnostics, open work and review history. Support direct navigation to `#requirements`, `#research`, `#plan`, `#evidence` and `#review`. A fragment changes the initial view only. Keep the scope of the file visible from every view.
+- FR-03 (G-04): Identify the page as a disposable snapshot of the whole spec. Show its dated ID, generation time with time zone and included files. Make each source's relative path and full SHA-256 digest available. Explain how to regenerate with the dated ID and reload to see later edits.
+- FR-04 (G-01): Open on an overview of record states, diagnostics, open work and review history. Support direct navigation to `#requirements`, `#research`, `#plan`, `#evidence` and `#review`. A fragment changes the initial view only. Keep the scope of the file visible from every view.
 - FR-05: Present complete records with navigable headings, lists, tables, quotations and code blocks. Make the original Markdown available inside the file. Link diagnostics and reported items to their source lines. Identify missing records explicitly.
-- FR-06: For a recognized plan, group tasks, validations and closure items under their milestone titles. Show marked and open counts, let the reader isolate open items and keep unnumbered final checks separate. Link each criterion to all its declared validations and back.
-- FR-07: Preserve all `## Evidence` sections in file order. Link an item to each `Completed` or `Reopened` entry in the form written by `faber plan record` that explicitly lists its ID. Keep other entries readable. A mention in the explanation creates no association.
-- FR-08: Show evaluations in file order, including same-day re-evaluations. Keep each verdict with its phase, revision, criterion results and findings open at that evaluation. Link results to their criteria and original explanations. Show pending re-evaluations alongside earlier decisions.
+- FR-06 (G-01): For a recognized plan, group tasks, validations and closure items under their milestone titles. Show marked and open counts, let the reader isolate open items and keep unnumbered final checks separate. Link each criterion to all its declared validations and back.
+- FR-07 (G-02): Preserve all `## Evidence` sections in file order. Link an item to each `Completed` or `Reopened` entry in the form written by `faber plan record` that explicitly lists its ID. Keep other entries readable. A mention in the explanation creates no association.
+- FR-08 (G-03): Show evaluations in file order, including same-day re-evaluations. Keep each verdict with its phase, revision, criterion results and findings open at that evaluation. Link results to their criteria and original explanations. Show pending re-evaluations alongside earlier decisions.
 - FR-09: Show the same record states and diagnostics as `status`. Preserve the text of partial, invalid and unrecognized records. Suppress counts and links that depend on incomplete or ambiguous data. A problem in one record must leave independent records readable.
-- FR-10: Have `faber-preview` delegate requests to read existing work to `preview render` and return the URL with the requested fragment. Reserve agent-authored HTML for hypothetical designs, comparisons and mockups. Keep those separate from the snapshot and subject to `preview check`.
-- FR-11: Start with a single overview of the spec. Show its purpose from the available source, access to requirements and research, the plan, execution progress, separate final checks and the latest review with any open findings at that revision. Use plain language alongside IDs. Let a reader focus on one record, chapter or milestone and return without losing context.
-- FR-12: Pair visual progress with marked and open counts. Let a reader locate a milestone by title or identifier, show only outstanding work and inspect a selected item without scrolling through other milestones. Keep final checks outside the milestone sequence.
-- FR-13: Offer an interactive diagram for one selected criterion. Show all declared validations with their milestone and evidence in record order. Show review results separately, with the verdict for the reviewed revision. Each branch leads to the corresponding passage. Provide equivalent text navigation. Never imply that a review confirmed a particular evidence entry by proximity or sequence.
+- FR-10 (G-04): Have `faber-preview` delegate requests to read existing work to `preview render` and return the URL with the requested fragment. Reserve agent-authored HTML for hypothetical designs, comparisons and mockups. Keep those separate from the snapshot and subject to `preview check`.
+- FR-11 (G-05, G-06): Start with a single overview of the spec. Show its purpose from the available source, access to requirements and research, the plan, execution progress, separate final checks and the latest review with any open findings at that revision. Use plain language alongside IDs. Let a reader focus on one record, chapter or milestone and return without losing context.
+- FR-12 (G-01, G-05): Pair visual progress with marked and open counts. Let a reader locate a milestone by title or identifier, show only outstanding work and inspect a selected item without scrolling through other milestones. Keep final checks outside the milestone sequence.
+- FR-13 (G-02, G-05): Offer an interactive diagram for one selected criterion. Show all declared validations with their milestone and evidence in record order. Show review results separately, with the verdict for the reviewed revision. Each branch leads to the corresponding passage. Provide equivalent text navigation. Never imply that a review confirmed a particular evidence entry by proximity or sequence.
 - FR-14: Provide one appearance control with System, Light and Dark. Start in System and follow changes to the device preference in that mode. An explicit choice applies across the open snapshot without changing location, selection or filters. Theme changes leave project files untouched.
-- FR-15: Within a milestone, give tasks, validations and closure checks their own marked and open counts. Preserve each item's identifier, source and evidence. When tasks or validations remain open, explain why every closure check must remain open. Distinguish these checks from final validation of the entire plan.
-- FR-16: Keep the selected item's description, current mark, declared links, event sequence and most recent reopening reason accessible independently of checklist length. Give the reason a direct source link even after a subsequent completion. Offer the full criterion diagram in one action. Preserve a filter when following a link to an item outside it and make the exception apparent.
+- FR-15 (G-01, G-06): Within a milestone, give tasks, validations and closure checks their own marked and open counts. Preserve each item's identifier, source and evidence. When tasks or validations remain open, explain why every closure check must remain open. Distinguish these checks from final validation of the entire plan.
+- FR-16 (G-02, G-06): Keep the selected item's description, current mark, declared links, event sequence and most recent reopening reason accessible independently of checklist length. Give the reason a direct source link even after a subsequent completion. Offer the full criterion diagram in one action. Preserve a filter when following a link to an item outside it and make the exception apparent.
 
 ## 6. Non-Functional Requirements and Invariants
 
-- NFR-01: Faber supplies the presentation in the binary. The HTML opens offline as one file without an agent, project toolchain, portal or adjacent assets.
-- NFR-02: For each record, use the same bytes for content, line references, digest and interpretation. Apply the structural rules of checks and guarded edits. For identical inputs and binary, only the generation time may vary in the page.
-- NFR-03: A checkbox reports a mark, a validation link reports coverage and a verdict belongs to its stated revision. Never infer test execution, approval of the current checkout, permission to proceed or an overall completion percentage.
+- NFR-01 (G-04): Faber supplies the presentation in the binary. The HTML opens offline as one file without an agent, project toolchain, portal or adjacent assets.
+- NFR-02 (G-04): For each record, use the same bytes for content, line references, digest and interpretation. Apply the structural rules of checks and guarded edits. For identical inputs and binary, only the generation time may vary in the page.
+- NFR-03 (G-03): A checkbox reports a mark, a validation link reports coverage and a verdict belongs to its stated revision. Never infer test execution, approval of the current checkout, permission to proceed or an overall completion percentage.
 - NFR-04: Treat record content as data. Rendering and opening the page must neither execute project content nor load external or linked local resources. Only navigation within the snapshot is active. Preserve literal examples, including raw HTML and commands, as readable text.
 - NFR-05: Require the protected, prepared workspace of ADR 0004. Confine output to the dated preview directory, reject symlinks in source and destination paths and publish the file atomically. Preserve the prior snapshot on failure. Never modify records, Git policy, the manifest, the portal or other previews.
 - NFR-06: Provide keyboard navigation, visible focus and text labels for states. Fit narrow and wide screens. Preserve each record's language, identifiers and verdict tokens. Use the project's existing specs template language for the surrounding navigation.
@@ -390,9 +391,17 @@ Update the shipped skill and records guide together with their managed copies. C
 
 ## 9. Risks and Mitigations
 
-The most misleading view would combine a current checklist with an old verdict and call the change complete. Keep the revision, phase and source passage next to each claim. The snapshot records what Faber read from each file. It cannot promise that an external editor saved every file at the same instant.
+- RISK-01: The most misleading view would combine a current checklist with an old verdict and call the change complete.
+  - Mitigation (FR-08, NFR-03): Keep the revision, phase and source passage next to each claim.
+  - Check (AC-07, AC-08): Read distinct evaluations and an approval with an open finding.
 
-A reader sharing just the plan could send the whole history by mistake. List the included records on the page and explain the scope of fragment links in the skill. A static guard alone cannot prove safe rendering. Verify actual browser behavior as well as the guard.
+The snapshot records what Faber read from each file. It cannot promise that an external editor saved every file at the same instant.
+
+- RISK-02: A reader sharing just the plan could send the whole history by mistake.
+  - Mitigation (FR-03, FR-10): List the included records on the page and explain the scope of fragment links in the skill.
+- RISK-03: A static guard alone cannot prove safe rendering.
+  - Mitigation (NFR-04): Verify actual browser behavior as well as the guard.
+  - Check (AC-11): Read an inert snapshot offline.
 
 ### Adversarial Consensus Summary
 
