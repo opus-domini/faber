@@ -105,7 +105,7 @@ Faber status · 2026-12/13-expire-stale-reservations
   review.md        absent
 ```
 
-This is what the next session finds, with no chat history: the rule is tested, both callers are not, and nothing has been reviewed. `faber execution show expire-stale-reservations` shows the result below the work it verifies.
+The next session can see that the rule passed in isolation. Neither caller has been tested and no one has reviewed the change. Read the result with `faber execution show expire-stale-reservations` or open [the same handoff in the UI](spec-ui.md#check-the-reservation-rule) with `faber ui expire-stale-reservations`. In **Trace**, compare the evidence for `AC-01` with the missing check result for `AC-02`.
 
 **The lab ends here.** It has no checkout and no API, so the remaining items stay open on purpose.
 
@@ -122,9 +122,9 @@ sequenceDiagram
   participant O as Another session
   Y->>P: faber status
   P-->>Y: sha256:7e1883e4…
-  O->>P: faber execution record --expect sha256:7e1883e4…
-  Note over P: The execution record changed. Its digest is new.
-  Y->>P: faber execution record --expect sha256:7e1883e4…
+  O->>P: Record with --expect sha256:7e1883e4…
+  Note over P: New evidence changes the digest
+  Y->>P: Record with --expect sha256:7e1883e4…
   P--xY: Stale digest · nothing is written
   Y->>P: faber status, read the change, record again
 ```

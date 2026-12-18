@@ -4,14 +4,14 @@
 faber <resource> <action> [id-or-slug] [flags]
 ```
 
-Every command prints its own help with `--help`. This page lists all of them, then the JSON each one returns.
+Every command prints its own help with `--help`. Jump to the [command list](#commands), [record states](#record-states), [spec interface](#faber-ui) or [JSON output](#json-output).
 
 ## Conventions
 
 | Topic | Rule |
 |---|---|
 | Project | Commands work on the nearest directory, from the current one upwards, that holds `.faber.json`. `-C <dir>` (or `--dir`) names another project. `faber init` adopts exactly the directory it is given. |
-| Output | Text by default, in [one layout](#text-output). `--json` prints one JSON document on stdout, also for errors. |
+| Output | [Text](#text-output) by default. Commands with [JSON output](#json-output) accept `--json` before or after the command. |
 | Dry run | Every command that writes accepts `--dry-run` and then writes nothing. |
 | Writes | One command writes to a project at a time. A command that writes waits up to half a second for another one, then fails and asks to be run again. A dry run and a command that only reads never wait. |
 | Specs | `<id-or-slug>` is the full spec ID, or the slug alone while only one spec uses it. |
@@ -32,8 +32,8 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | [`faber config`](#faber-config) | Show or change the languages of `docs/` and `specs/`. |
 | [`faber status`](#faber-status) | List specs, or show where one stands. |
 | [`faber spec new`](#start-a-spec) | Start a spec: one change, with the draft of its requirements. |
-| [`faber requirements`](#record-commands) · `research` · `plan` · `execution` · `review` | List, read and check each record of a spec. Add research, a plan or a review. |
-| [`faber execution record`](#faber-execution-record) | Mark plan items done with their evidence, or reopen them. |
+| [`faber requirements`](#record-commands) · `research` · `plan` · `execution` · `review` | Create, list, read and check each record of a spec. |
+| [`faber execution record`](#faber-execution-record) | Complete or reopen items, record an observation or correct earlier evidence. |
 | [`faber review index`](#faber-review-index) | Refresh the Markdown index after editing a review. |
 | [`faber review reassess`](#faber-review-reassess) | Append a new evaluation to a review. |
 | [`faber ui`](#faber-ui) | Serve the specs on `127.0.0.1` in an interface that reads them as they are on disk. |
@@ -41,7 +41,8 @@ Every command prints its own help with `--help`. This page lists all of them, th
 | [`faber docs`](#faber-docs) | Set up, check and serve the documentation portal. |
 | [`faber preview check`](#faber-preview-check) | Check a disposable HTML mockup. |
 | [`faber work`](#faber-work) | Prepare `.work/` in a new clone, or remove `.work/tmp/`. |
-| `faber version` · `faber completion <shell>` | Print the version, or a completion script for bash, zsh or fish. |
+| `faber version` · `faber --version` · `faber -v` | Print the version and the commit when available. |
+| `faber completion <shell>` · `faber help [command]` | Print a completion script for bash, zsh or fish, or the help for a command. |
 
 ## Setup commands
 
@@ -139,7 +140,7 @@ faber spec new expire-stale-reservations --compact
 | `--track <name>` | `standard` (default) or `architectural`, which uses the full template. |
 | `--date <YYYY-MM-DD>` | Date the spec on this day instead of today. It is also how a second spec starts under a slug that an earlier one uses. |
 
-A slug is 3 to 6 lowercase words joined by hyphens, such as `expire-stale-reservations`.
+A new slug has 3 to 6 words joined by hyphens, such as `expire-stale-reservations`. Use lowercase ASCII letters and digits, up to 200 characters including the hyphens.
 
 Every other `new` adds a record to a spec that exists. A mistyped slug is an error, never a second spec. When two specs share a slug, use the full ID.
 
@@ -155,7 +156,7 @@ Every other `new` adds a record to a spec that exists. A mistyped slug is an err
 ```mermaid
 stateDiagram-v2
   accTitle: The states of a record
-  accDescr: A record starts absent. A generated execution starts recognized. The other drafts start partial. Completing every section makes it recognized. A duplicate ID or a broken reference makes it invalid until the named lines are fixed. A file without the format marker is unrecognized.
+  accDescr: A record starts absent. A generated execution starts recognized. The other drafts start partial. Completing every section makes it recognized. A duplicate ID or a broken reference makes it invalid until the named lines are fixed. A missing or outdated format marker makes a file unrecognized.
   direction LR
   [*] --> absent
   absent --> partial: New draft
@@ -163,7 +164,7 @@ stateDiagram-v2
   partial --> recognized: Complete<br/>every section
   recognized --> invalid: Break an ID<br/>or a reference
   invalid --> recognized: Fix the<br/>named lines
-  absent --> unrecognized: No format<br/>marker
+  absent --> unrecognized: Missing or<br/>old marker
   classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
   classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
   classDef stop fill:#522137,stroke:#fd8095,color:#f8fafc,stroke-width:1.5px
@@ -177,18 +178,19 @@ stateDiagram-v2
 | State | Meaning |
 |---|---|
 | `absent` | The file does not exist. Optional records can stay absent. |
-| `unrecognized` | The file lacks the format marker. Faber does not interpret it. Read it directly. |
+| `unrecognized` | The first line lacks the current marker for this record, including when it names an older version. Read the Markdown directly. |
 | `partial` | The structure is there and a section or value still needs content. |
 | `invalid` | The structure or a reference is inconsistent. The issues name the lines. |
 | `recognized` | Complete and consistent. Open work and a blocked verdict are still possible. |
 
-Keep the marker generated by `new`. Requirements and plan use v3. Research, execution and review use v2. An earlier format has no compatibility reader. Faber ignores examples inside code fences.
+Keep the first line generated by `new`, such as `<!-- faber:requirements v3 -->`. Requirements and plan use v3. Research, execution and review use v2. An earlier format needs [explicit conversion](../guides/upgrades.md#when-a-release-renames-a-record). Faber ignores examples inside code fences.
 
-- Requirements link each criterion to one or more declared IDs. Under `- AC-01 (FR-01, NFR-01): Title`, indent the [scenario, examples or constraints](../project/specs.md#write-an-acceptance-criterion) by two spaces. A title alone leaves the record incomplete. The `Decision` header reports the owner’s decision. A successful structural check grants no authorization.
+- Requirements link each criterion to one or more declared IDs. Under `- AC-01 (FR-01, NFR-01): Title`, indent the [scenarios, examples and constraints](../project/specs.md#write-an-acceptance-criterion) by two spaces. Include at least one scenario or constraint. An outline and all its example rows share one AC ID, which validations and review results use. The `Decision` header reports the owner's decision. A structural check grants no authorization.
 - Research registers `- REF-01: ...` in section 2. Requirements and plans can cite `[REF-01](research.md)`.
 - A milestone such as `### M01: Release a seat` has three groups. Keep the prefix in `#### M01 Tasks`, `#### M01 Validations` and `#### M01 Closure criteria`. Write a short title after each item ID. Indent any additional instructions. The final section groups `- FINAL01: ...` and subsequent checks by phase under level-three headings.
 - Each execution group has a checklist generated from these titles and links. Each result has a heading such as `#### EV-001`. An `Archived` entry records a historical mark whose individual result was unavailable. New runs cannot use the reserved `archive` phase.
-- Each `## EVAL-001` in a review carries its own date, phase, revision, verdict and five sections. Findings have level-four headings, for example `#### REV-001: Boundary error [MAJOR]`. A named prior result such as `[EV-003](execution.md#ev-003)` or `[EVAL-001](#eval-001)` needs an explanation. The explanation may wrap onto another line in the same paragraph. A link alone, even with punctuation, leaves a result pending. An archived mark or an event dated after the evaluation cannot serve as its proof. Until the evaluation is complete, its proposed verdict, results and resolutions remain in the source and cannot close earlier findings.
+- A [review](../workflow/review.md#record-a-verdict) starts with `## EVAL-001`. Each evaluation carries its own date, phase, revision, verdict and five sections. Section 3 gives one result per AC. Section 4 holds new findings under level-four headings such as `#### REV-001: Boundary error [MAJOR]` and one decision per previously open finding.
+- To cite proof for a result or decision, link to a recorded event such as `[EV-003](execution.md#ev-003)` or a previous complete evaluation such as `[EVAL-001](#eval-001)`. Explain why it applies in the same paragraph. A link alone, even with punctuation, leaves a result pending. An archived mark or an event dated after the evaluation cannot serve as its proof.
 
 ### faber status
 
@@ -197,7 +199,11 @@ faber status                              # every spec and its files
 faber status expire-stale-reservations    # one spec in detail
 ```
 
-For one spec, `status` prints each record's state and digest, the issues its check would report, the review evaluations and the plan items still open. Start every session with it. Use the digest of the record you are editing as `--expect`. The open items point to their plan declarations. Their marks come from the execution history.
+For one spec, `status` prints each record's state and digest, diagnostics, review evaluations and open plan items. Start every session with it. A successful read can show invalid records. Run the individual [record checks](#record-commands) when the exit code matters.
+
+The lines beside open items point to declarations in `plan.md`. Their marks come from `execution.md`. With no execution record, every item starts open. An existing execution record that fails its check makes progress unknown. In that case `status` omits the item lists even if the plan itself is recognized.
+
+Use the digest of the file you are editing as `--expect`. Use the execution digest for `execution record` and the review digest for `review index` or `review reassess`.
 
 Writers hold the project lock and recheck the records after staging each edit. A changed dependency or target stops publication. An editor that ignores the lock can still replace a file between the final check and rename. Avoid simultaneous manual saves while recording results. If a review already cites the next event ID, fix that reference before recording. A new event must never turn an unrelated earlier claim into a verified result.
 
@@ -207,11 +213,11 @@ After `faber execution new <id>`, record one action under a milestone or the fin
 
 | Flag | Required | Value |
 |---|---|---|
-| `--done <ids>` | Choose one action | Comma-separated IDs from one milestone or the final checks. |
+| `--done <ids>` | Choose one action | Distinct open IDs from one milestone or the final checks, separated by commas. To mark a closure criterion, complete every task and validation in that milestone first or in this same edit. |
 | `--reopen <ids>` | Choose one action | Checked IDs to reopen. Include all marked closure criteria if a task or validation reopens. |
 | `--observe <group,...>` | Choose one action | Observe a milestone, several milestones (`M01,M02`) or `FINAL` without changing marks. A shared observation appears once under the first milestone and names every milestone it covers. |
 | `--correct <event>` | Choose one action | Add a correction to an earlier event such as `EV-001`. The original and the marks remain intact. |
-| `--finding <ids>` | No | Comma-separated, distinct review finding IDs that motivated this event. The reviewer decides whether the repair resolves them. |
+| `--finding <ids>` | No | Comma-separated, distinct finding IDs declared in `review.md` that motivated this event. The reviewer decides whether the repair resolves them. |
 | `--evidence <text>` | Yes | The command and result, reason or observation. Multiple lines and paragraph breaks are allowed. Faber never runs this text. |
 | `--expect <digest>` | Yes | The execution digest from `faber status`. |
 | `--phase <name>` | Yes | Where the verification ran, such as `local` or `ci`. |
@@ -220,7 +226,9 @@ After `faber execution new <id>`, record one action under a milestone or the fin
 
 `record` keeps every word of the phase, the revision and the evidence. Quotes and names like `FUZZ_TIME` remain readable in the Markdown source. The writer escapes markup so the text cannot become a link, a tag or a second item. A middle dot (`·`) separates the metadata fields, so one inside a phase or revision is written as `&#183;`. Rendered Markdown and [`faber ui`](#faber-ui) show the characters that were typed.
 
-Use `--done FINAL01` after integrated verification. Run `faber execution check <id>` to check the descriptions, event order, item transitions and marks. When execution is absent, plan items start open. Invalid execution withholds progress. `faber status <id> --json` lists the events in `records.execution.events` in event order, with lines in `execution.md`. Declarations and their joined marks are in `records.plan.items` and `records.plan.final_checks`.
+Record final checks separately, for example with `--done FINAL01` after integrated verification. Reopening a milestone leaves the final checks untouched. Reopen any affected final checks in their own edit.
+
+Run `faber execution check <id>` to check the descriptions, baselines, event order, item transitions and marks. The file groups evidence by milestone. [Status JSON](#status) returns events in `EV-` order across all groups, even when a later event appears earlier in the file.
 
 ### faber review index
 
@@ -230,7 +238,9 @@ Run `faber review index <id> --expect <digest>` after hand-editing the current e
 
 ### faber review reassess
 
-Appends a new evaluation with the verdict `PENDING`, the criteria to trace and every finding still open. Earlier evaluations are never rewritten. [See it in use](../workflow/review.md#close-the-loop).
+Requires a recognized review. Appends a new evaluation with the verdict `PENDING`, the criteria to trace and every finding still open. Earlier evaluation bodies stay intact. Complete the draft, refresh the [index](#faber-review-index) with the current digest and run `faber review check <id>`. [See it in use](../workflow/review.md#close-the-loop).
+
+While the draft is incomplete, its proposed results and decisions remain in the Markdown. The last complete verdict still applies to its own revision. Only a completed evaluation with a `RESOLVED` decision closes a prior finding.
 
 | Flag | Required | Value |
 |---|---|---|
@@ -242,46 +252,70 @@ Appends a new evaluation with the verdict `PENDING`, the criteria to trace and e
 ### faber ui
 
 ```bash
-faber ui                              # the list of the specs
-faber ui expire-stale-reservations    # one spec, from its Overview
+faber ui                              # list all specs
+faber ui expire-stale-reservations    # start on one spec
 faber ui --port 0                     # a free port
 ```
 
-`faber ui` serves the **interface** of the specs. Open the printed address. The server listens on `127.0.0.1` alone, on port 3100 unless `--port` names another, and `--port 0` picks a free one. It stops with Ctrl+C. Every page reads the records as they are on disk at that moment, and the server writes nothing, not even under `.work/`. The interface is part of the binary and loads nothing from the network.
+`faber ui [id-or-slug] [--port <n>]` serves [the spec interface](../guides/spec-ui.md) on `127.0.0.1`. The default port is 3100. Open the printed address and stop the server with Ctrl+C. A selector chooses the starting page. **Every spec in the project remains available on that port.**
+
+The release binary includes the interface and its diagram renderer. It needs no prepared `.work/`, [documentation portal](#faber-docs) or internet connection. The server reads the files on disk for each spec request and writes nothing. For automation, use [`faber status <id> --json`](#status).
 
 The header names the project directory and shows its current Git branch. With a detached HEAD it shows the short commit ID. If Git is unavailable or the project is outside a checkout, only the project name appears.
 
-**Auto** checks the project and the open list or spec every 30 seconds while the tab is visible. Choose 10, 30 or 60 seconds, or **Off** to stop periodic checks. The browser remembers this choice for the same address when local storage is available. **Read again** and returning to the window still refresh the page. The time in the header is the last successful reading of the list or spec.
+By default, **Auto** checks the project and the open list or spec every 30 seconds while the tab is visible. Choose 10, 30 or 60 seconds, or **Off** to stop periodic checks. The browser remembers this choice for the same address when local storage is available. **Read again** and returning to the window still refresh the page. The time in the header is the last successful reading of the list or spec.
 
-Refreshing keeps the view, its choices and the address. If the new records lock a view, the page explains why in place. If a reading fails, the page keeps its last data and time. When the server stops answering, a notice gives the command to start it on the same port.
+Refreshing keeps the current view and filters. If the spec list shrinks past the current page, the address moves to the last available page. If the new records lock a view, the page explains why in place. A failed refresh leaves the last data and time visible. When the server stops answering, a notice gives the command to start it on the same port.
+
+#### View addresses
+
+Replace `…` with `/specs/<YYYY-MM>/<DD-slug>`. An address keeps the view, filters and explicit selection. A teammate can open the same path and query on their own server to read their checkout.
 
 | Address | What it shows |
 |---|---|
-| `/` | The table of specs, newest first. Sort by title, spec date, number of milestones, plan progress or latest review. Expand a row for the full ID, record states and reviewed revision. Select the title to open the spec. |
-| `/specs/<YYYY-MM>/<DD-slug>` | **Overview**: the purpose, the criteria, the milestones and the final checks, the records, the evaluations and the latest evidence. |
-| `…/read/<record>` | **Read**: one record with its outline. `?line=<n>` opens it at a line, and `?source=true` shows its Markdown. |
-| `…/plan` | **Plan**: the milestones, the checklist of one, and the chosen item with its criteria and its history. `?m=M02`, `?item=M02.VAL02`, and `?filter=open` or `?filter=reopened`. |
-| `…/trace` | **Trace**: a criterion, the validations that declare it, their entries, and the result each evaluation gave it. `?ac=AC-02` and `?filter=failing`. |
-| `…/evidence` | **Evidence**: events in chronological order with filters by phase and action. Use `?phase=local`, `?action=Reopened` or `?entry=EV-001`. The event ID stays stable when earlier milestones gain evidence.
-| `…/review` | **Review**: one evaluation at a time, the findings open at it and those it resolved, and the criteria that do not pass. Only `RESOLVED` closes a finding. `?rv=EVAL-002` and `?finding=REV-007`. |
-| `/licenses.txt` | The license notices of the code the interface carries: each package of the bundle, and the icons copied into it. |
+| `/` | The [spec table](#spec-table-filters), newest first. Expand a row for the full ID, record states and reviewed revision. Select the title to open the spec. |
+| `/specs/<YYYY-MM>/<DD-slug>` | **Overview** shows purpose, criteria, milestones, final checks, records, evaluations and recent evidence. A spec with no recognized record opens in **Read**. |
+| `…/read/<record>` | **Read** opens `requirements`, `research`, `plan`, `execution` or `review`. Use `?line=42&source=true` to read the Markdown at line 42. |
+| `…/plan` | **Plan** shows a milestone (`?m=M02`), the final checks (`?m=final`) or an item with its history (`?item=M02.VAL02`). Use `?filter=open` for unchecked items or `?filter=reopened` for items ever reopened, including those completed again. |
+| `…/trace` | **Trace** follows a criterion (`?ac=AC-02`) through validations, events and review results. `?filter=failing` includes every criterion without a `PASS` in the latest complete evaluation, even those still awaiting review. |
+| `…/evidence` | **Evidence** lists events in ID order. Filter by phase and action (`?phase=local&action=Reopened`) or link to an event (`?entry=EV-001`). The ID stays stable when earlier milestones gain evidence. |
+| `…/review` | **Review** shows results, open findings and resolutions for one evaluation. Use `?rv=EVAL-002&finding=REV-007` to select a finding in that round. By default it opens the latest complete evaluation, or the draft if none is complete. |
+| `/licenses.txt` | License notices for the packages and icons in the interface. |
 
-The table searches for every word of `q` in the title or ID, ignoring case and accents. Combine the search with a month, plan progress and review result, as in `/?q=orders&month=2026-12&plan=in-progress&review=changes`. The date comes from the spec ID. `?dir=asc` starts with the oldest spec. `?sort=progress&dir=desc&page=2&size=25` shows the second page by share of plan items marked. Choose 10, 25 or 50 rows per page. Filtering and sorting happen before pagination. The Faber logo returns to the table with the same selection.
+**Sources** lists each record's path and state. For a file that exists it also shows the digest, line count and diagnostics. A locked view identifies the record it needs. See [Troubleshooting](../guides/troubleshooting.md#spec-interface) for missing progress or a view that stays locked.
 
-**Approved** uses the last completed evaluation. **Not approved** includes specs that have no approval, even those without a review. A clock beside the verdict means a re-evaluation is pending. Select the clock to open the row details. The previous verdict still applies to the reviewed revision, so a spec can match both **Approved** and **Pending review**.
+#### Spec table filters
 
-The address records the view, filters and selected record or item. Copy it to share that location. Back returns to the previous location. Selecting an example temporarily fills its outline in the current view. It leaves the address, the source line and the review result unchanged. **Show template** clears the example. A new requirements revision clears it too. On a screen wider than 760 px, a view whose address chooses nothing opens its first row beside the list, in sight: the first open item of the milestone, the first criterion that does not pass, the latest entry. An address that names a spec, a view or a choice that does not exist opens the nearest view that does, with one notice that names what was not found. A view whose record Faber does not recognize is locked and says which record it needs. **Sources** lists the path, state, SHA-256 digest, lines and diagnostics of each record. The labels follow the specs language. In Read, Faber resolves supported references to records and declarations within the current spec. Other links, images and HTML in Markdown stay inert. Comments such as the format marker appear only in **Source**.
+Combine filters, for example `/?q=orders&month=2026-12&plan=in-progress&review=changes`. The table filters and sorts before pagination. The Faber logo returns to the same list.
+
+| Query | Accepted values |
+|---|---|
+| `q`, `month` | Every word in `q` must occur in the title or ID, ignoring case and accents. `month` is the `YYYY-MM` of the spec ID. |
+| `plan` | `none`, `unavailable`, `not-started`, `in-progress` or `complete`. The count includes tasks, validations and closure criteria across milestones. Final checks have a separate count. |
+| `review` | `approved`, `not-approved`, `changes`, `blocked`, `pending` or `unreviewed`. The last complete verdict and a pending evaluation can both match the same spec. `not-approved` includes specs without a review. |
+| `sort`, `dir` | `title`, `date`, `milestones`, `progress` or `review`. Direction is `asc` or `desc`. Dates default to descending, other columns to ascending. |
+| `page`, `size` | Pages start at 1. Show 10 (default), 25 or 50 rows. |
+
+#### Reading records
+
+The labels follow the [specs language](#languages). In **Read**, Faber resolves supported references to records and declarations within the current spec. Other links, images and HTML in Markdown stay inert. Comments such as the format marker appear only in **Source**.
+
+If the record contains invalid UTF-8, **Read** warns you and displays each invalid byte as `�`. The digest covers the original bytes. Use `faber <record> show <id>` without `--json` to capture those bytes.
+
+Selecting an example temporarily fills its outline in the current view. The address, source line and review result stay unchanged. **Show template** or a new requirements revision clears the example.
 
 In **Read**, the **Sections** list follows the current heading or subheading in both **Rendered** and **Source**. Selecting a heading puts its line in the address. Scrolling updates the highlight and leaves the address and browser history unchanged.
 
 The interface draws fenced `mermaid` blocks locally as images in the current theme. Use **+** and **−** to zoom, select the percentage to reset, or expand a diagram and press **Esc** to return. Drag a magnified diagram to pan. If a diagram cannot be drawn, its code stays visible. **Read → Source** shows the original Markdown.
 
+#### Errors and refusals
+
 | Refusal | When |
 |---|---|
-| Exit `1` before it listens | No spec matches the selector, the port is taken (the message names the address of a server that may already serve the project), or the binary was built without the interface: by `go build`, `go install` or `make build-go` where `make build` never built it, or after `make clean`. |
-| Exit `64` | More than one selector, a port outside 0 to 65535, or `--json`: the command serves pages and prints one line. |
-| `403` | A request names a host other than `127.0.0.1` or `localhost` on the port of the server, or another site sends it anything but the opening of a page. |
-| `405` | A request that does not read: anything but `GET` and `HEAD`. |
+| Exit `1` before listening | The project cannot be read, the selector matches zero or multiple specs, the port is taken, or the [binary lacks the interface](../guides/troubleshooting.md#spec-interface). |
+| Exit `64` | More than one selector, a malformed dated ID, a port outside 0 to 65535, or `--json`. |
+| HTTP `403` | A request names a host other than `127.0.0.1` or `localhost` on this port. Requests marked `same-site` or `cross-site` by `Sec-Fetch-Site` are also refused except for top-level navigation outside `/api/` with `GET` or `HEAD`. |
+| HTTP `405` | A request passes the host and site checks but uses a method other than `GET` or `HEAD`. |
 
 ## Documentation and workspace commands
 
@@ -300,7 +334,7 @@ Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- ad
 
 | Command | Behavior |
 |---|---|
-| `faber docs init` | Add a [Docsify portal](../project/documentation.md) under `docs/` in [two parts](../project/documentation.md#know-which-part-is-yours). Your part is `docs/index.html`, the sidebar, the home page and an empty decision catalog: a file that exists is never replaced, and a missing one returns with its defaults. Faber's part is `docs/assets/faber/`, which it records in `.faber.json`. Lists existing pages the sidebar does not link yet. Accepts `--dry-run`. |
+| `faber docs init` | Add a [Docsify portal](../project/documentation.md) under `docs/` in [two parts](../project/documentation.md#know-which-part-is-yours). Faber creates missing starter files for your team, including `docs/index.html`, the sidebar, the home page and an empty decision catalog. It records the assets under `docs/assets/faber/` in `.faber.json` and lists existing pages the sidebar does not link yet. Accepts `--dry-run`. |
 | `faber docs check` | Check sidebar links, linked directory indexes and pages nothing links to. |
 | `faber docs serve` | Serve `docs/` on `127.0.0.1`. `--port <n>` changes the port from 3000, and `--port 0` picks a free one. It answers a request that names `127.0.0.1` or `localhost` on its port and reads, with `GET` or `HEAD`, and refuses the rest. Stop with Ctrl+C. |
 | `faber docs eject` | [Take the portal back](../project/documentation.md#take-the-portal-back): `.faber.json` stops recording the files in `docs/assets/faber/`, and no file is deleted or changed. A binary newer than the harness may eject. An older one and a development build over a release are refused, in a dry run as well. Accepts `--dry-run`. |
@@ -323,7 +357,7 @@ faber preview check .work/tmp/previews/<name>.html
 
 A **preview** is a disposable HTML mockup under `.work/tmp/previews/`: a person or an agent writes it to show a proposal the records do not hold. To read what the records hold, use [`faber ui`](#faber-ui).
 
-The command checks that a preview lives under `.work/tmp/previews/`, carries the disposable banner, names the record it comes from and loads nothing from the network. It refuses when Git does not ignore `.work/`, so a preview never reaches a commit. It prints the `file://` URL to open. The guard needs `/bin/sh` and standard Unix tools, and it never runs the HTML.
+The command requires a protected `.work/` and a nonempty `.html` or `.htm` file under `.work/tmp/previews/`. It checks for the disposable banner, rejects the source path placeholder and flags common network references and module scripts. The embedded guard uses `/bin/sh` and standard Unix tools. It never runs the HTML. Open the printed `file://` URL to verify the mockup works offline.
 
 ### faber work
 
@@ -350,7 +384,7 @@ The environment variables only choose defaults for an adoption. They never chang
 
 ## Text output
 
-Every report has the same parts, in the same order.
+Reports use the following layout, skipping parts that do not apply.
 
 ```text
 Faber check · /home/you/faber-lab
@@ -372,11 +406,11 @@ Hint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outpu
 | Result | One line without indentation, such as `5 passed, 1 failed` or `Dry run. No files written.` |
 | Hint | `Hint:` and the next step, with the command in backticks. |
 
-Three actions print only a value, so a script can capture it: `new` prints the ID, `list` prints one record per line and `show` prints the Markdown or, for `config show`, the settings. An error goes to stderr as `Error:`, followed by `Hint:` when Faber knows the next step.
+On success, `new` prints the ID, `list` prints one record per line and `show` prints the Markdown or, for `config show`, the settings. With `--dry-run`, `new` prints a report showing the proposed path. An error goes to stderr as `Error:`, followed by `Hint:` when Faber knows the next step.
 
 ## JSON output
 
-`--json` prints exactly one document on stdout. Help, completion scripts and `docs serve` have no JSON form.
+`--json` prints one document on stdout, including for errors. Help is text. The commands `ui`, `docs serve` and `completion` reject `--json` with exit code 64.
 
 ### Errors
 
@@ -396,32 +430,34 @@ Three actions print only a value, so a script can capture it: `new` prints the I
 
 ### Records
 
-Every record command returns `kind`, `id` and a project-relative `path`. Keep IDs as strings, so `0006` keeps its zeros.
+The four actions below return `kind`, `id` and a project-relative `path` for each record. ADRs also include `title`, `status` and `date` when present. Keep IDs as strings, so `0006` keeps its zeros. See [edits](#edits) for the other actions.
 
 | Action | Document |
 |---|---|
-| `new` | One object, plus `dry_run`, `language` and `template_language`. |
+| `new` | One object, plus `dry_run`, `language` and `template_language`. Compact requirements include `compact: true`. The record created by `spec new` has `kind` set to `requirements`. |
 | `list` | An array of objects in ID order, or `[]`. |
 | `show` | One object, plus the Markdown in `content`. |
 | `check` | One object, plus `ok` and `record`. Read `record.state` and `record.diagnostics`. |
 
 ### Status
 
-`faber status --json` returns an array of `{id, files}`. `faber status <id> --json` returns `id` and `records`, keyed by `research`, `requirements`, `plan`, `execution` and `review`.
+`faber status --json` returns an array of `{id, files}` in ID order. `faber status <id> --json` returns `id` and `records`, keyed by `research`, `requirements`, `plan`, `execution` and `review`. Every record has a project-relative `path` and a `state`. Empty optional fields can be absent.
 
 | Field | Content |
 |---|---|
 | `records.<kind>.state` | One of the [record states](#record-states). Read it before anything else. |
 | `records.<kind>.digest` | `sha256:` digest of the file. The `--expect` value for an edit. |
 | `records.<kind>.diagnostics` | Issues, each with `line`, `code` and `message`. |
+| `records.research.references` | Registered source IDs such as `REF-01`. |
 | `records.requirements.criteria` | The acceptance criteria IDs. `coverage` maps each to its requirements. `decision` preserves the header as written. |
 | `records.requirements.declarations` | Each AC has an `id`, title in `text`, source `line`, `requirements`, `constraints`, `scenarios` and `notes`. Each scenario holds `steps` with the written keyword and inherited phase. An outline also has `examples` with ordered columns and rows. |
 | `records.plan.items` | Each item has `id`, `text`, `line`, `checked` and, for a validation, `criteria`. |
 | `records.plan.final_checks` | Checks with an `id`, declared `phase`, `text`, `line` and joined `checked` state. |
-| `records.execution.events` | The ordered history with IDs, groups, affected items, action, date, phase, revision, evidence and applicable `findings` or `corrects`. Shared observations and their corrections also include `milestones`. |
-| `records.review.evaluations` | Each has an `id`, `date`, `phase`, `revision`, `verdict`, `complete`, `open_findings` and `line`. Results, decisions and cited sources accompany the evaluation when present. |
+| `records.execution.events` | Events in ID order with `id`, `group`, `line`, `action`, affected `ids`, `date`, `phase`, `revision`, evidence in `text` and applicable `findings` or `corrects`. Shared observations and their corrections also include `milestones`. |
+| `records.review.evaluations` | Each has an `id`, `date`, `phase`, `revision`, `verdict`, `complete`, `open_findings` and `line`. Completed rounds include `results` and any `decisions`. When present, `sources` maps each criterion or finding ID to its cited events and evaluations. |
+| `records.review.findings` | Findings in declaration order with each ID, title in `text`, severity and source location. Consult the evaluation's `open_findings` for its outcome at that revision. |
 
-**A successful read can return `unrecognized`.** Missing `items` do not mean the work is complete. Read the Markdown and recover the [decision that covers this revision](../workflow/sessions.md#resume-without-guessing).
+**A successful read can return `unrecognized`.** To report progress, require a recognized plan and an execution that is either absent or recognized. A broken execution suppresses `items`, `final_checks` and `events`. To report a verdict, check `complete` and the revision of the evaluation. Recover the [decision that covers this revision](../workflow/sessions.md#resume-without-guessing) before acting.
 
 ### Edits
 
@@ -437,13 +473,14 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 
 | Field | Content |
 |---|---|
-| `ok` | Whether the run succeeded. A dry run without conflicts is `ok`. |
-| `project` | Only for `init`: the `docs_lang` and `specs_lang` it stores. |
+| `ok` | Whether the run succeeded. A dry run can fail on conflicts or other blockers. |
+| `path`, `target_version`, `previous_version` | The project, the binary's version and the previous harness version when one exists. |
+| `project`, `custom_skills` | For `init`, the `docs_lang` and `specs_lang` to store and any team skills found. |
 | `dry_run`, `can_apply` | Whether this was a preview, and whether the plan could be applied. |
 | `portal` | Whether the manifest records the portal, so that its files are part of the plan. |
-| `planned` | Counts, `workspace` paths, the file `changes` and `manifest_updated`. Each change has `path`, `action` and `reason`. An `action` is `created`, `updated`, `removed`, `unchanged` or `conflict`. |
+| `planned` | Counts, `workspace` paths, file `changes` and `manifest_updated`. Each change has `path`, `action` and an optional `reason`. An `action` is `created`, `updated`, `removed`, `unchanged` or `conflict`. |
 | `blockers` | Reasons the plan cannot run. |
-| `applied` | Paths actually written, including progress before an interruption. |
+| `applied`, `failure` | Paths actually written, including progress before an interruption, and the failure message when present. |
 | `verification` | The final check report, or `null` when it did not run. |
 | `next_action` | What to do next, when Faber knows. |
 
@@ -451,7 +488,7 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 
 | Command | Fields |
 |---|---|
-| `docs init` | `ok`, `dry_run`, `files`, `recorded`, `language`, `template_language` and `unlinked`. `files` are the ones created, `recorded` the portal files the manifest now records, and `unlinked` the existing pages the sidebar does not link yet. |
+| `docs init` | `ok`, `dry_run`, `files`, `recorded`, `language`, `template_language` and `unlinked`. `files` lists created paths, `recorded` the portal assets added to the manifest and `unlinked` the existing pages the sidebar does not link yet. An interrupted write reports the files created so far and a `failure` message. |
 | `docs eject` | `ok`, `dry_run` and `ejected`: the portal files the manifest stops recording. |
 | `docs check` | `ok` and `issues`. |
 | `preview check` | `ok`, `path` and the `file://` `url` to open. |
@@ -460,4 +497,4 @@ Every record command returns `kind`, `id` and a project-relative `path`. Keep ID
 
 ### Version
 
-`faber version --json` returns `version`, `go_version`, `schema_version` and `capabilities`, the list of commands this binary supports. A release build adds `commit`. A script can read the list before relying on a command.
+`faber version --json` returns `version`, `go_version`, `schema_version` and `capabilities`. Builds stamped with a commit also return `commit`. The list of capabilities names registered commands except help and completion. It includes `ui` even in a [build without the interface](../guides/troubleshooting.md#spec-interface).

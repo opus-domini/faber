@@ -13,11 +13,12 @@
     <p>
         <a href="https://opus-domini.github.io/faber/"><strong>Documentation</strong></a> ·
         <a href="https://opus-domini.github.io/faber/#/getting-started/quickstart">Tutorial</a> ·
+        <a href="https://opus-domini.github.io/faber/#/guides/spec-ui">Browser UI</a> ·
         <a href="https://opus-domini.github.io/faber/#/getting-started/comparison">Compare workflows</a>
     </p>
 </div>
 
-Faber is a small CLI and eight agent skills for changing software on purpose: **define requirements, plan, implement, review, document**. Each decision and each test result is written to the repository as plain Markdown, so the next engineer or the next agent session can continue without the chat that produced the change.
+Faber helps engineers and AI agents **define requirements, plan, implement, review and document** a change. Eight agent skills guide the work. A CLI checks the records and a local browser UI shows what passed, what remains open and which revision a reviewer examined. The records are plain Markdown in your repository, so the next session can continue without the original conversation.
 
 It runs in any repository, with any agent. Your language, build and CI stay yours. Starting a brand-new Go or TypeScript project from scratch? [Sator](https://opus-domini.github.io/sator/) generates a tested starter with Faber pre-initialized.
 
@@ -72,6 +73,7 @@ flowchart TB
 | **Skills** | Eight Markdown instruction files in `.agents/skills/`. They tell an agent how to do each step and where to stop for a human decision. |
 | **Specs** | A spec is one directory per change, `specs/YYYY-MM/DD-slug/`. It holds `requirements.md`, `plan.md`, `execution.md`, `review.md` and an optional `research.md`. |
 | **CLI** | `faber` creates the spec and its records, checks their structure, guards every edit to evidence and reports what is still open. |
+| **Browser UI** | `faber ui` reads the same records. Filter specs, follow a milestone or trace an acceptance criterion back to its evidence. |
 
 The steps scale with the change. A typo takes the [fast track](https://opus-domini.github.io/faber/#/workflow/lifecycle?id=proportionality-tracks) and skips the records.
 
@@ -137,9 +139,15 @@ Faber status · 2026-12/13-expire-stale-reservations
   review.md        absent
 ```
 
-To follow the same work in a browser, run `faber ui expire-stale-reservations` and open the printed address. Pick a milestone, inspect a reopened validation or trace a criterion to its evidence. The [interface](https://opus-domini.github.io/faber/#/reference/cli?id=faber-ui) reads the records as they are on disk, writes nothing and stops with Ctrl+C.
-
 The [tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart) takes this example from an empty directory to recorded evidence in about fifteen minutes.
+
+## Follow a spec in the browser
+
+Run `faber ui` to browse the project or `faber ui expire-stale-reservations` to open this spec directly. Open the printed address and choose **Trace**. The deadline rule passed its isolated test. The checks for checkout and the API are still open.
+
+The [UI walkthrough](https://opus-domini.github.io/faber/#/guides/spec-ui) continues with an example service. A reviewer blocked the first revision after finding that checkout bypassed the rule. The second revision earned local approval. Two final checks still need evidence.
+
+![The example service in Faber. Overview shows both reviews and the history of the reopened validation.](docs/assets/ui/reservation-overview.png)
 
 ## Skills
 
@@ -182,6 +190,7 @@ This repository follows its own workflow. The [`specs/`](specs) directory holds 
 |---|---|
 | Decide whether this fits my team | [Why Faber?](https://opus-domini.github.io/faber/#/getting-started/why) · [Compare workflows](https://opus-domini.github.io/faber/#/getting-started/comparison) |
 | Try it in fifteen minutes | [Tutorial](https://opus-domini.github.io/faber/#/getting-started/quickstart) |
+| Browse specs and trace a review | [Browser UI](https://opus-domini.github.io/faber/#/guides/spec-ui) |
 | Adopt it in an existing repository | [Adopt a repository](https://opus-domini.github.io/faber/#/getting-started/adoption) |
 | Hand work to another person or agent | [Working across sessions](https://opus-domini.github.io/faber/#/workflow/sessions) |
 | Look up a command or a JSON field | [CLI reference](https://opus-domini.github.io/faber/#/reference/cli) |

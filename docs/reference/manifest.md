@@ -62,11 +62,13 @@ flowchart TB
   classDef group fill:none,stroke:#64748b,stroke-width:1px,stroke-dasharray:4 4
 ```
 
-Faber writes only its managed files, the manifest and, at adoption, one `.gitignore` line that protects `.work/`. Everything else is yours, and no update touches it.
+Adoption installs the managed files, writes the manifest and protects `.work/` with a root ignore rule. `faber work prepare` can restore that rule in a later checkout. Your team owns the dated records and the portal's starter files, including the ones Faber creates on request. An update leaves them intact.
 
 The manifest itself cannot widen that boundary. `managed_files` accepts a file of a `faber-*` skill, `specs/README.md` or a file directly inside `docs/assets/faber/`, and nothing else. Faber refuses a manifest that lists any other path, so an edit to `.faber.json` cannot point an update at your code or at a page of your site.
 
-Under `docs/` the boundary is one directory. [The portal has two parts](../project/documentation.md#know-which-part-is-yours): `docs/index.html`, the sidebar and every Markdown page are yours, and the files in `docs/assets/faber/` are Faber's once `faber docs init` records them. A site the manifest does not record is yours as a whole.
+Under `docs/` the [portal has two owners](../project/documentation.md#know-which-part-is-yours). Your team owns `docs/index.html`, the sidebar and every Markdown page. Faber manages the files directly inside `docs/assets/faber/` once `faber docs init` records them. A site the manifest does not record is yours as a whole.
+
+The [spec interface](../guides/spec-ui.md) comes with the binary. Its scripts, styles and Mermaid renderer have no entries in `managed_files`. [Installing a release](../getting-started/installation.md) updates the interface. Running `faber update` updates the harness and any recorded portal assets in the project.
 
 ## How an update decides
 
@@ -91,7 +93,7 @@ Every adopted repository has the first eleven: eight skills, two preview resourc
 |---|---|
 | `.agents/skills/faber-challenge/SKILL.md` | Optional skill: bounded adversarial review of decisions that are expensive to reverse |
 | `.agents/skills/faber-docs/SKILL.md` | Core skill: sync `docs/` and ADRs with the code |
-| `.agents/skills/faber-execution/SKILL.md` | Core skill: execute `plan.md` milestone by milestone |
+| `.agents/skills/faber-execution/SKILL.md` | Execute the approved plan and record verification in `execution.md` |
 | `.agents/skills/faber-plan/SKILL.md` | Core skill: write `plan.md` |
 | `.agents/skills/faber-preview/SKILL.md` | Read a spec in the interface of `faber ui` or compare hypothetical designs |
 | `.agents/skills/faber-preview/assets/preview-shell.html` | HTML shell for custom mockups |

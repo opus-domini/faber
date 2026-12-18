@@ -22,20 +22,22 @@ flowchart LR
 |---|---|---|
 | `faber-requirements` | Agree on the problem, the scope and testable acceptance criteria. | `requirements.md` |
 | `faber-research` | Compare external references with the current code before deciding. | `research.md` |
-| `faber-plan` | Turn approved requirements into milestones, each with the check that proves it. | `plan.md` |
-| `faber-execution` | Build one milestone at a time and record the evidence. | Code, tests and `execution.md` |
-| `faber-review` | Have the diff audited independently and get a verdict. | `review.md` |
+| `faber-plan` | Turn approved requirements into tasks, validations and closure criteria per milestone, then final checks by phase. | `plan.md` |
+| `faber-execution` | Build one milestone at a time and [record evidence](../guides/record-evidence.md) against the approved plan. | Code, tests and `execution.md` |
+| `faber-review` | Audit a revision independently or [reassess a repair](../workflow/review.md#close-the-loop) while preserving earlier evaluations. | `review.md` |
 | `faber-docs` | Bring documentation and decision records in line with what was built. | `docs/` and `README.md` |
-| `faber-preview` | Read existing work in the interface of `faber ui`, or compare proposed designs. Optional. | Disposable HTML mockups |
+| `faber-preview` | Read a spec in [`faber ui`](../guides/spec-ui.md) or compare proposed designs. Optional. | Nothing for a spec. Disposable HTML for a mockup. |
 | `faber-challenge` | Have a hard-to-reverse decision attacked before it is made. Optional. | Nothing |
 
 **One word per record.** A skill that writes a record shares its word with the command that acts on it and with the file: `faber-plan`, `faber plan` and `plan.md`. [Specs](../project/specs.md#one-word-per-record) lists all five.
 
 **The skill carries the judgment. The command acts on the file.** Ask `faber-review` to challenge an implementation. Run `faber review check <id>` to check the structure of its report. A well-formed report can still [block the change](../workflow/review.md#record-a-verdict). ADRs [0007](../internals/adr/0007-skill-namespace.md) and [0008](../internals/adr/0008-one-word-per-record.md) explain the naming.
 
+**One [criterion](../project/specs.md#write-an-acceptance-criterion) can cover several cases.** The planner links validations to the AC ID. The implementer verifies each assigned scenario, example row and constraint. The reviewer gives one result for the AC and names any case that failed or remains unverified.
+
 ## Ask for a preview
 
-“Show me the plan” sends the agent to [`faber ui`](cli.md#faber-ui). It serves the spec and returns the printed address followed by `/plan`. Every page reads the records as they are on disk, so a later change shows without asking again. The agent stops the server when you are done with it.
+“Show me the plan” sends the agent to [`faber ui <id> --port 0`](cli.md#faber-ui). The agent reuses a running server for the project when possible. It returns the spec address followed by `/plan` while the server is running, or gives you the command if it cannot keep the server running. Use **Read again** to refresh after an edit. The agent stops the server it started when you are done.
 
 “Compare two possible checkout screens” calls for a custom mockup with clearly labeled sample data. The agent keeps it apart from the interface and runs [`faber preview check`](cli.md#faber-preview-check). Record the choice in Markdown before approval.
 
@@ -49,8 +51,8 @@ flowchart LR
 | `faber-execution` | Code, tests, `execution.md` checkboxes and evidence | Anything outside the approved plan |
 | `faber-review` | `review.md` | Everything else, including the diff under review |
 | `faber-docs` | `docs/`, ADRs, `README.md` | Product code and tests |
-| `faber-preview` | `.work/tmp/previews/` | Code, `specs/`, `docs/` |
-| `faber-challenge` | Scratch notes in `.work/tmp/` | Code, `specs/`, `docs/`. The caller records the outcome. |
+| `faber-preview` | Mockups in `.work/tmp/previews/` and local screenshots in `.work/tmp/screenshots/` | Code, `specs/`, `docs/` |
+| `faber-challenge` | Scratch notes in `.work/tmp/challenge/<slug>/` | Code, `specs/`, `docs/`. The caller records the outcome. |
 
 These are instructions, and an agent can ignore instructions. **Use your agent's own permission settings to enforce file access.**
 
@@ -85,7 +87,8 @@ What a skill writes follows your project. No skill opens `.faber.json` to find o
 
 | What the skill writes | Language |
 |---|---|
-| `requirements.md`, `research.md`, `plan.md`, `execution.md`, `review.md` | The configured language of the spec |
+| `requirements.md`, `research.md`, `plan.md`, `review.md` | The language in the draft header, set from `specs-lang` at creation |
+| Evidence in `execution.md` | The language of the plan |
 | A page or a decision that already exists | The one it is written in |
 | A new page under `docs/` or a new ADR | The `docs-lang` that [`faber config show`](cli.md#faber-config) prints |
 
@@ -99,7 +102,8 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 |---|---|
 | Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
 | Build a record's path | `faber spec new` and `faber <record> new` create the file and print the spec ID. |
-| Mark an item in a recognized execution | [`faber execution record`](cli.md#faber-execution-record) updates progress and adds an event under the same milestone. |
+| Edit progress marks by hand | [`faber execution record`](cli.md#faber-execution-record) updates marks and adds the event under the same milestone or the final checks. |
+| Rebuild the review index by hand | [`faber review index`](cli.md#faber-review-index) refreshes the table after the reviewer edits a draft. |
 | Compute milestone counts or trace a criterion to its evidence | [`faber ui`](cli.md#faber-ui) shows them from the same inspection as `faber status`. |
 | Decide whether `.work/` is safe | The `work-gitignored` rule of `faber check` does, and `faber preview check` refuses when it fails. |
 | Repeat how a command works | `faber <command> --help` is the reference. |

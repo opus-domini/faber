@@ -11,6 +11,7 @@
   - [Working across sessions](/workflow/sessions.md)
   - [Adversarial review](/workflow/review.md)
 - Practical guides
+  - [Follow a spec in the UI](/guides/spec-ui.md)
   - [Write the requirements](/guides/first-feature.md)
   - [Plan the work](/guides/plan-a-feature.md)
   - [Test and record evidence](/guides/record-evidence.md)

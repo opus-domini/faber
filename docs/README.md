@@ -1,12 +1,12 @@
 # One engineering workflow across repositories
 
-Faber gives engineers and AI agents a shared way to define requirements, plan, test and review a change. Decisions and evidence stay in the repository as Markdown. Switch agents or languages, and the next session can still read the rule, the test result and the work left open.
+Faber gives engineers and AI agents a shared way to plan, test and review a change. The CLI checks the Markdown records in your repository. Open the local UI to see what passed, what remains open and which revision a reviewer examined.
 
 <nav class="learning-paths" aria-label="Choose a starting point">
 
 - [**Try it** Take one decision from request to evidence in an empty directory.](getting-started/quickstart.md)
 - [**Adopt it** Run one command in an existing repository.](getting-started/adoption.md)
-- [**Resume work** Find what is open and what you may do next.](workflow/sessions.md#resume-without-guessing)
+- [**Open the UI** Follow a requirement to its test result and review.](guides/spec-ui.md)
 
 </nav>
 
@@ -27,13 +27,12 @@ flowchart LR
   classDef data fill:#243448,stroke:#9baec7,color:#f8fafc,stroke-width:1.5px
 ```
 
-Three parts make it work.
-
 | Part | Role |
 |---|---|
 | [Skills](reference/skills.md) | Eight instruction files that tell an agent how to do each step and where to stop for a person. |
 | [Specs](project/specs.md) | A spec is one dated directory per change. It holds `requirements.md`, `plan.md`, `execution.md`, `review.md` and an optional `research.md`. |
 | [CLI](reference/cli.md) | `faber` creates the spec and its records, checks their structure, guards edits to evidence and reports open work. |
+| [Browser UI](guides/spec-ui.md) | `faber ui` lets you filter specs, follow progress and read the source behind each result. It leaves the files untouched. |
 
 A typo does not need all of this. [Pick the track](workflow/lifecycle.md#proportionality-tracks) that fits the change.
 
@@ -64,7 +63,13 @@ $ faber status expire-stale-reservations
     L37  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
 ```
 
-The [tutorial](getting-started/quickstart.md) builds this exact state from an empty directory.
+The [tutorial](getting-started/quickstart.md) builds this exact state from an empty directory. Run `faber ui expire-stale-reservations` and open [**Trace**](guides/spec-ui.md#check-the-reservation-rule) to see which check ran. A teammate can [resume the work](workflow/sessions.md#resume-without-guessing) from those same files.
+
+## What happens after a fix?
+
+In the [service example](workflow/review.md#record-a-verdict), checkout still accepts a stale reservation. A reviewer blocks the first revision. The team reopens the check, fixes the caller and tests both paths. **Overview** shows the approval on the second revision alongside two final checks that are still open.
+
+![Faber Overview for the example service. One milestone was reopened, five items are now marked, and two final checks remain open after local approval.](assets/ui/reservation-overview.png)
 
 ## Who owns each decision?
 
