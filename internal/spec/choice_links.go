@@ -130,7 +130,7 @@ func (d *Document) checkTarget(scope *Document, c Choice, l ChoiceLink, target *
 		if l.Relation == changes && local[l.ID] != nil && local[l.ID].kind() == decisionKind {
 			return
 		}
-		if scope.RequirementLines[l.ID] == 0 && !slices.Contains(scope.Criteria, l.ID) && !scope.hasScope(l.ID, "") {
+		if scope.Rules[l.ID].Line == 0 && !slices.Contains(scope.Criteria, l.ID) && !scope.hasScope(l.ID, "") {
 			d.Problem(l.Line, "choice", "Unknown rule "+l.ID)
 		}
 	}

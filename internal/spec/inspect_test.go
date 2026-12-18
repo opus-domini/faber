@@ -25,9 +25,11 @@ func FuzzRecordInspection(f *testing.F) {
 
 A deadline.
 
+- G-01: Free up seats.
+
 ## 2. Rules
 
-- FR-01: Reject an expired row.
+- FR-01 (G-01): Reject an expired row.
 - NFR-01: Read the clock once.
 
 ## 3. Criteria
@@ -50,6 +52,10 @@ A deadline.
 ## 4. Risks
 
 Clock drift.
+
+- RISK-01: Late checkout.
+  - Mitigation (FR-01): Check the clock.
+  - Check (AC-01): Include the boundary.
 
 #### Q-01
 

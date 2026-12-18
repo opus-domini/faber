@@ -79,7 +79,7 @@ export interface Document {
   source: string;
   invalid_utf8: boolean;
   html: string;
-  requirement_lines: { [key: string]: number };
+  rules: { [key: string]: Rule };
   scope: ScopeItem[];
   scope_links: { [key: string]: ChoiceLink[] };
   choices: Choice[];
@@ -96,6 +96,11 @@ export interface Diagnostic {
   line: number;
   code: string;
   message: string;
+}
+
+export interface Rule {
+  line: number;
+  text: string;
 }
 
 export interface ScopeItem {
