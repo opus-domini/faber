@@ -225,8 +225,9 @@ func WriteFileAtomic(root *os.Root, rel string, data []byte, perm os.FileMode) e
 	return WriteFileAtomicIf(root, rel, data, perm, nil)
 }
 
-// WriteFileAtomicIf calls verify after syncing the temporary file, immediately
-// before replacing rel. A failed verification leaves the destination intact.
+// WriteFileAtomicIf calls verify after syncing the temporary file. For a
+// guarded replacement, both files must have the same access permissions.
+// A failed verification leaves the destination intact.
 // Writers that require mutual exclusion must also use the project lock.
 func WriteFileAtomicIf(root *os.Root, rel string, data []byte, perm os.FileMode, verify func() error) error {
 	return writeFile(root, rel, data, perm, true, verify)
@@ -275,7 +276,7 @@ func writeFile(root *os.Root, rel string, data []byte, perm os.FileMode, replace
 		}
 	}
 
-	tmpRel, tmpFile, err := createUniqueTemp(root, parent, filepath.Base(clean), perm)
+	tmpRel, tmpFile, err := createUniqueTemp(root, parent, filepath.Base(clean))
 	if err != nil {
 		return fmt.Errorf("create temp file for %s: %w", slashRel, err)
 	}
@@ -293,11 +294,16 @@ func publishTemp(root *os.Root, path string, file *os.File, dest string, data []
 	moved := false
 	defer func() {
 		if !moved {
-			if current, err := StatRegularNoSymlink(root, path); err == nil && os.SameFile(original, current) {
-				_ = root.Remove(path)
-			}
+			removeTemp(root, path, original)
 		}
 	}()
+	var target os.FileInfo
+	if replace && verify != nil {
+		target, err = checkReplacement(root, dest, file, original, perm)
+		if err != nil {
+			return err
+		}
+	}
 	if err := syncTemp(file, data, perm); err != nil {
 		return fmt.Errorf("write %s: %w", dest, err)
 	}
@@ -312,11 +318,26 @@ func publishTemp(root *os.Root, path string, file *os.File, dest string, data []
 	if !replace {
 		return root.Link(path, dest)
 	}
+	if target != nil {
+		current, err := checkReplacement(root, dest, file, original, perm)
+		if err != nil {
+			return err
+		}
+		if !SameFileMetadata(target, current) {
+			return fmt.Errorf("destination changed before replacing %s", dest)
+		}
+	}
 	if err := root.Rename(path, dest); err != nil {
 		return fmt.Errorf("rename temp file to %s: %w", dest, err)
 	}
 	moved = true
 	return nil
+}
+
+func removeTemp(root *os.Root, path string, original os.FileInfo) {
+	if current, err := StatRegularNoSymlink(root, path); err == nil && os.SameFile(original, current) {
+		_ = root.Remove(path)
+	}
 }
 
 func checkTemp(root *os.Root, path string, file *os.File, original os.FileInfo, data []byte, perm os.FileMode) error {
@@ -331,13 +352,13 @@ func checkTemp(root *os.Root, path string, file *os.File, original os.FileInfo, 
 	if err != nil {
 		return err
 	}
-	if !os.SameFile(original, current) || current.Mode() != perm || current.Size() != int64(len(data)) || !bytes.Equal(body, data) {
+	if !os.SameFile(original, current) || !sameOwner(original, current) || current.Mode() != perm || current.Size() != int64(len(data)) || !bytes.Equal(body, data) {
 		return errors.New("staged file changed before publication")
 	}
 	return nil
 }
 
-func createUniqueTemp(root *os.Root, parent, base string, perm os.FileMode) (string, *os.File, error) {
+func createUniqueTemp(root *os.Root, parent, base string) (string, *os.File, error) {
 	const maxAttempts = 8
 	var rnd [8]byte
 	for range maxAttempts {
@@ -349,7 +370,7 @@ func createUniqueTemp(root *os.Root, parent, base string, perm os.FileMode) (str
 		if parent != "." {
 			tmpRel = filepath.Join(parent, name)
 		}
-		f, err := root.OpenFile(tmpRel, os.O_CREATE|os.O_EXCL|os.O_RDWR, perm)
+		f, err := root.OpenFile(tmpRel, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
 		if err != nil {
 			if errors.Is(err, fs.ErrExist) {
 				continue

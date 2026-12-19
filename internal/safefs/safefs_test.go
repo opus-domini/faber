@@ -333,7 +333,7 @@ func TestLockWaitsForAnotherWriter(t *testing.T) {
 }
 
 func TestGuardRunsAfterStaging(t *testing.T) {
-	for _, action := range []string{"replace", "rewrite", "chmod", "symlink", "replace-fail"} {
+	for _, action := range []string{"replace", "rewrite", "chmod", "special-stage", "special-target", "symlink", "replace-fail"} {
 		t.Run(action, func(t *testing.T) {
 			dir := t.TempDir()
 			root, err := os.OpenRoot(dir)
@@ -356,6 +356,18 @@ func TestGuardRunsAfterStaging(t *testing.T) {
 					return root.WriteFile(stage, []byte("BAD"), 0600)
 				case "chmod":
 					return root.Chmod(stage, 0644)
+				case "special-stage", "special-target":
+					path := stage
+					if action == "special-target" {
+						path = "file"
+					}
+					if err := root.Chmod(path, os.ModeSetgid|0o600); err != nil {
+						t.Fatal(err)
+					}
+					if info, err := root.Lstat(path); err != nil || info.Mode() != os.ModeSetgid|0o600 {
+						t.Fatal("expected setgid without changing ordinary permissions", info, err)
+					}
+					return nil
 				}
 				if err := root.Remove(stage); err != nil {
 					t.Fatal(err)
@@ -372,15 +384,20 @@ func TestGuardRunsAfterStaging(t *testing.T) {
 				return nil
 			})
 			if err == nil || stage == "" {
-				t.Fatal("guard did not refuse a changed stage")
+				t.Fatal("guard did not refuse a changed file")
 			}
 			if data, err := root.ReadFile("file"); err != nil || string(data) != "old" {
 				t.Fatal(string(data), err)
 			}
 			_, err = root.Lstat(stage)
-			if action == "rewrite" || action == "chmod" {
+			if action == "rewrite" || action == "chmod" || action == "special-stage" || action == "special-target" {
 				if !errors.Is(err, os.ErrNotExist) {
 					t.Fatal(err)
+				}
+				if action == "special-target" {
+					if info, err := root.Lstat("file"); err != nil || info.Mode() != os.ModeSetgid|0o600 {
+						t.Fatal("lost the peer's special permissions", info, err)
+					}
 				}
 			} else if err != nil {
 				t.Fatalf("lost peer replacement: %v", err)

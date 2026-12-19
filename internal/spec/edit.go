@@ -118,7 +118,7 @@ func (r Report) publish(root *os.Root, d *Document, data []byte, appended string
 		if err != nil {
 			return err
 		}
-		if !os.SameFile(info, current) || info.Mode() != current.Mode() || info.Size() != current.Size() || !info.ModTime().Equal(current.ModTime()) {
+		if !safefs.SameFileMetadata(info, current) {
 			return conflict(d.Path)
 		}
 		return nil
@@ -143,7 +143,7 @@ func (d *Document) unchanged(root *os.Root) error {
 		if err != nil {
 			return err
 		}
-		if !os.SameFile(info, d.original) || info.Mode() != d.original.Mode() || !info.ModTime().Equal(d.original.ModTime()) {
+		if !safefs.SameFileMetadata(d.original, info) {
 			return conflict(d.Path)
 		}
 	}
@@ -175,8 +175,14 @@ func InspectRequirementsEdit(root *os.Root, id string) (Report, error) {
 	}
 	adoption.Digest = manifest.HashContent(adoption.source)
 	origins := map[string]os.FileInfo{}
+	target := Record{e.ID, Requirements}.Path()
 	for _, path := range e.Files {
-		info, err := safefs.StatRegularNoSymlink(root, path)
+		var info os.FileInfo
+		if path == target {
+			info, err = safefs.StatForReplacement(root, path)
+		} else {
+			info, err = safefs.StatRegularNoSymlink(root, path)
+		}
 		if err != nil {
 			return Report{}, err
 		}
