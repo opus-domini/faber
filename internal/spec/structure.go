@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"regexp"
@@ -349,6 +350,27 @@ func (d *Document) addMilestone(l markdown.Line, seen map[string]bool) string {
 	}
 	seen[current] = true
 	return current
+}
+
+// RuleLocation identifies a declared rule without judging its test coverage.
+type RuleLocation struct {
+	ID   string `json:"id"`
+	Line int    `json:"line"`
+}
+
+func (d *Document) findUncoveredRules() {
+	linked := make(map[string]bool)
+	for _, ids := range d.Coverage {
+		for _, id := range ids {
+			linked[id] = true
+		}
+	}
+	for id, rule := range d.Rules {
+		if !linked[id] {
+			d.UncoveredRules = append(d.UncoveredRules, RuleLocation{id, rule.Line})
+		}
+	}
+	slices.SortFunc(d.UncoveredRules, func(a, b RuleLocation) int { return cmp.Compare(a.Line, b.Line) })
 }
 
 // Rule locates a requirement and preserves its opening paragraph, excluding

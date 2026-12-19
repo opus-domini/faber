@@ -9,20 +9,26 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/opus-domini/faber/internal/markdown"
 	"github.com/opus-domini/faber/internal/portal"
 	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
 func newStatusCmd() *cobra.Command {
-	return &cobra.Command{Use: "status [id-or-slug]", Short: "List specs, or show where one stands",
+	var summary bool
+	cmd := &cobra.Command{Use: "status [id-or-slug]", Short: "List specs, or show where one stands",
 		Long: "Without an argument, list every spec under specs/ with its records.\n\n" +
 			"With an ID or a unique slug, show each record's state and digest, the issues\n" +
 			"its check reports, the review verdicts and the plan items still open.\n\n" +
 			"Start every session here. The digest printed for a record is the --expect\n" +
-			"value that faber execution record and faber review reassess require.",
-		Example: "  faber status\n  faber status expire-stale-reservations\n  faber status 2026-12/13-expire-stale-reservations --json",
+			"value that faber execution record and faber review reassess require.\n" +
+			"Use --summary --json with a spec for digests, diagnostics, unlinked rules,\nopen IDs and the latest complete and pending reviews.",
+		Example: "  faber status\n  faber status expire-stale-reservations --summary --json\n  faber status 2026-12/13-expire-stale-reservations --json",
 		Args: func(cmd *cobra.Command, args []string) error {
+			if summary && (len(args) != 1 || !asJSON(cmd)) {
+				return fmt.Errorf("%w: use status <id-or-slug> --summary --json", faber.ErrUsage)
+			}
 			if len(args) > 1 {
 				return fmt.Errorf("%w: expected %s", faber.ErrUsage, cmd.Use)
 			}
@@ -58,6 +64,9 @@ func newStatusCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
+				if summary {
+					return writeJSON(cmd.OutOrStdout(), sessionStatus(r))
+				}
 				if asJSON(cmd) {
 					return writeJSON(cmd.OutOrStdout(), r)
 				}
@@ -69,6 +78,51 @@ func newStatusCmd() *cobra.Command {
 				return nil
 			})
 		}}
+	cmd.Flags().BoolVar(&summary, "summary", false, "Show session state without full records (requires a spec and --json)")
+	return cmd
+}
+
+type sessionReport struct {
+	ID             string                     `json:"id"`
+	Records        map[string]markdown.Report `json:"records"`
+	UncoveredRules []spec.RuleLocation        `json:"uncovered_rules,omitempty"`
+	OpenItems      []string                   `json:"open_items"`
+	Latest         *spec.Evaluation           `json:"latest_complete"`
+	Pending        *spec.Evaluation           `json:"pending"`
+}
+
+func sessionStatus(r spec.Report) sessionReport {
+	out := sessionReport{ID: r.ID, Records: make(map[string]markdown.Report), UncoveredRules: r.Records[spec.Requirements].UncoveredRules}
+	for kind, doc := range r.Records {
+		out.Records[kind] = doc.Report
+	}
+	s := spec.Summarize(r)
+	// A null list means progress is unavailable. An empty array means all marked.
+	if s.Plan {
+		out.OpenItems = []string{}
+		plan := r.Records[spec.Plan]
+		for _, item := range slices.Concat(plan.Items, plan.Final) {
+			if !item.Checked {
+				out.OpenItems = append(out.OpenItems, item.ID)
+			}
+		}
+	}
+	evaluations := r.Records[spec.Review].Evaluations
+	if s.Latest >= 0 {
+		out.Latest = reviewHeader(evaluations[s.Latest])
+	}
+	if s.Pending {
+		out.Pending = reviewHeader(evaluations[len(evaluations)-1])
+	}
+	return out
+}
+
+func reviewHeader(e spec.Evaluation) *spec.Evaluation {
+	e.Sources, e.Results, e.Decisions = nil, nil, nil
+	if !e.Complete {
+		e.Verdict = "PENDING"
+	}
+	return &e
 }
 
 func inspect(root *os.Root, query string) (spec.Report, error) {
@@ -138,9 +192,15 @@ func printDetails(w io.Writer, d *spec.Document) {
 	for _, c := range d.Choices {
 		widest = max(widest, c.Line)
 	}
+	for _, rule := range d.UncoveredRules {
+		widest = max(widest, rule.Line)
+	}
 	issues := make([][]string, len(d.Issues))
 	for i, issue := range d.Issues {
 		issues[i] = []string{lineRef(issue.Line, widest), issue.Code, issue.Message}
+	}
+	for _, rule := range d.UncoveredRules {
+		issues = append(issues, []string{lineRef(rule.Line, widest), rule.ID, "No declared AC link"})
 	}
 	printRows(w, detailIndent, issues)
 	printChoices(w, d, widest)
