@@ -76,6 +76,26 @@ _2026-12-18 · local · 65d2842 working diff M02 147a28108abc_
 
 TestRequirementsEligibility and TestRequirementsFocus pass after rejecting multiple decision labels in the opening quotation, including lazy continuation, compact notation and case variations. A later quoted example remains eligible. Existing inspection and projection tests pass in make test-short.
 
+#### EV-025
+
+**Reopened** `M02.TASK01`, `M02.TASK02`, `M02.TASK03`, `M02.VAL01`, `M02.VAL02`, `M02.CLOSE01`
+
+_2026-12-18 · local · 7c5648f reviewing 5ba84ae_
+
+**Findings** REV-002, REV-003, REV-006, REV-007, REV-008, REV-009, REV-011, REV-012
+
+EVAL-001 identified gaps in opening quote boundaries, choice protection, eligibility, focused errors and safe rendering. Recheck read and write decisions together.
+
+#### EV-033
+
+**Completed** `M02.TASK01`, `M02.TASK02`, `M02.TASK03`, `M02.VAL01`, `M02.VAL02`, `M02.CLOSE01`
+
+_2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements_
+
+**Findings** REV-002, REV-003, REV-006, REV-007, REV-008, REV-009, REV-011, REV-012
+
+TestRequirementsFocus, TestRequirementsOpeningQuote, TestRequirementsVisibleMetadata, TestRequirementsDraftNumbers, TestRequirementsIncompleteChoiceLinks, TestRequirementsBinaryDraft and the focused CLI checks passed with -race. In 120 quotation variants the index reported the expected eligibility and location. Both modes refused 24 hidden metadata cases. Direct headings and formatted conflicts locked the file. Separate examples remained editable. Raw show matched the source. FR-09, G-01 and AC-11 in the interface spec agreed across focused reads. A 3,000-rule index with a wide suffix returned 64 with empty stdout. ESC, C1, BEL and BiDi controls were escaped only in formatted text.
+
 ## M03: Decode one strict request before any write lock
 
 ### Tasks
@@ -102,6 +122,26 @@ TestRequirementsEligibility and TestRequirementsFocus pass after rejecting multi
 _2026-12-18 · local · 65d2842 working diff M03 4724ea6df3bf_
 
 Focused TestRequirementsInput, TestRequirementsModes and the FuzzRequirementsInput seed corpus passed through scripts/go-test-nonempty.sh. Checked whitespace at 1 MiB, 127 to 129 operations, invalid UTF-8 and surrogates, duplicate escaped names, nested selectors, field types, digest guards, zero-based errors and the 4 MiB response boundary. Rejected input returned no operations. make lint, make test-short and git diff --check passed. Process-level delivery and extended fuzzing remain separate.
+
+#### EV-026
+
+**Reopened** `M03.TASK01`, `M03.TASK03`, `M03.VAL02`, `M03.CLOSE01`
+
+_2026-12-18 · local · 7c5648f reviewing 5ba84ae_
+
+**Findings** REV-005, REV-009, REV-011, REV-019
+
+The invalid final operation can blame a previous correction. Focused read errors and preview budgets need paired checks.
+
+#### EV-034
+
+**Completed** `M03.TASK01`, `M03.TASK03`, `M03.VAL02`, `M03.CLOSE01`
+
+_2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements_
+
+**Findings** REV-005, REV-009, REV-011, REV-019
+
+TestRequirementsInput, TestRequirementsModes, TestFocusedReadErrors, TestOutputFlagOrdering, TestRequirementsDiagnosticLocation, TestWideRequirementsIndex and TestRequirementsReceiptLimit passed individually under -race. Invalid flags on either side of a selector produced a typed failure even with --json last. A genuine flag value spelled --json remained data. Preview checked the larger receipt before returning a result. A final outline diagnostic pointed to the invalid body.
 
 ## M04: Allocate and link additions in one candidate
 
@@ -146,6 +186,26 @@ An independent domain challenge found that a compact subheading above the first 
 _2026-12-18 · local · 65d2842 working diff M04 147a28108abc_
 
 TestRequirementsAdd now rejects ambiguous placement of the first NG or NFR before a compact group subheading. TestRequirementsCandidate and TestRequirementsLinks pass with the existing full, compact and editorial cases. make test-short passed.
+
+#### EV-027
+
+**Reopened** `M04.TASK02`, `M04.TASK03`, `M04.VAL02`, `M04.CLOSE01`
+
+_2026-12-18 · local · 7c5648f reviewing 5ba84ae_
+
+**Findings** REV-005, REV-010
+
+The add path rejects a code literal in an AC and can associate a candidate diagnostic with the wrong declaration.
+
+#### EV-035
+
+**Completed** `M04.TASK02`, `M04.TASK03`, `M04.VAL02`, `M04.CLOSE01`
+
+_2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements_
+
+**Findings** REV-005, REV-010
+
+TestRequirementsAdd, TestRequirementsCandidate, TestRequirementsLinks, TestRequirementsLiteralMarkdown and TestOutlineErrorLocation passed individually with -race. A literal comment inside a code span survived addition. Active comments and unowned blocks were refused. In both request orders the malformed outline identified the bad AC, input index, body and shifted column line. The batch published nothing on failure.
 
 ## M05: Correct prose and one example cell precisely
 
@@ -207,6 +267,26 @@ _2026-12-18 · local · 65d2842 working diff M05 ff9781b31de5_
 
 Fuzzing exposed both &#95;0&#95; and A-&#95;0&#95;- as markup. TestRequirementsCellBatch explicitly rejects them in old, new and where. FuzzRequirementsCell now constructs a plain word and the same word between emphasis delimiters, checks exact surrounding bytes for the former and rejects the latter. Its 15-second fuzz run passed 926148 executions. make test-short and make ci-fast passed after the test change.
 
+#### EV-028
+
+**Reopened** `M05.TASK01`, `M05.TASK02`, `M05.VAL01`, `M05.VAL02`, `M05.CLOSE01`
+
+_2026-12-18 · local · 7c5648f reviewing 5ba84ae_
+
+**Findings** REV-003, REV-004, REV-010
+
+Recheck deferred questions, punctuation at both ends of protected tokens and literal comparison values in example rows.
+
+#### EV-036
+
+**Completed** `M05.TASK01`, `M05.TASK02`, `M05.VAL01`, `M05.VAL02`, `M05.CLOSE01`
+
+_2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements_
+
+**Findings** REV-003, REV-004, REV-010
+
+TestRequirementsDeferredTargets, TestProtectedIdentifierBoundaries, TestRequirementsProse, TestRequirementsCell and TestRequirementsCellBatch passed with -race. Deferral protected text and cells until an effective answer superseded it. Both ID boundaries resisted punctuation changes and accented letters. Comparison signs, multiplication and paired underscores survived single-cell edits. A reference activated by a definition elsewhere in the document failed the literal check.
+
 ## M06: Publish the reviewed bytes and expose the candidate command
 
 ### Tasks
@@ -253,6 +333,26 @@ _2026-12-18 · local · 65d2842 working diff M06 147a28108abc_
 
 TestRequirementsPublication exercises a held lock and requires inspection guidance. The editor no longer advises immediate replay. TestRequirementsRefusal rejected the contradictory opening metadata. All 14 focused authoring tests passed with no skipped subcases, including delivery and contention. make build-go, lint and test-short passed. Local candidate a0a51fd6c884.
 
+#### EV-029
+
+**Reopened** `M06.TASK01`, `M06.TASK02`, `M06.VAL01`, `M06.VAL02`, `M06.VAL03`, `M06.VAL05`, `M06.CLOSE01`
+
+_2026-12-18 · local · 7c5648f reviewing 5ba84ae_
+
+**Findings** REV-001, REV-002, REV-005, REV-008, REV-009, REV-019
+
+A saved change lost access restrictions. Retest publication, state refusals and the complete receipt before publishing.
+
+#### EV-037
+
+**Completed** `M06.TASK01`, `M06.TASK02`, `M06.VAL01`, `M06.VAL02`, `M06.VAL03`, `M06.VAL05`, `M06.CLOSE01`
+
+_2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements_
+
+**Findings** REV-001, REV-002, REV-005, REV-008, REV-009, REV-019
+
+TestRequirementsEdit, TestRequirementsRefusal, TestRequirementsPublication, TestGuardRunsAfterStaging, TestGuardedReplacementACL, TestGuardedReplacementOwnership and TestRequirementsPermissions passed with -race on Linux amd64. Eleven process cases covered initial and inherited permissions, ACLs, groups and special bits. Refusals retained the inode, owner, group, permissions and bytes. An ordinary save and a compatible inherited group succeeded. Preview at 4,194,303 bytes saved a 4,194,304-byte receipt. One byte more failed before writing. make build-go succeeded for Linux and Darwin on amd64 and arm64. Only Linux amd64 ran. Changing the real UID required privileges unavailable here.
+
 ## M07: Verify agent recovery and the human reading experience
 
 ### Tasks
@@ -288,6 +388,26 @@ Three fresh coding agents exercised 18 isolated Bash cases. An independent skept
 _2026-12-18 · local · 65d2842 working diff M07 ff9781b31de5_
 
 The Bash guide accepted a 158135-byte preview and 158136-byte reply, rejected a same-sized false identity, contradictory check path, decision, status and boolean, and stopped on the older binary. make docs-check, make test-upgrade, make test-ui (47 checks), make test-short and make ci-fast passed. The guarded deadline fixture matched the exact expected source and rendered cells. A separate AC-10 trial verified eight rendered rows, five links and unchanged source outside the NG-1 value. The proposed ADR 0017 and command reference opened on the desktop portal with make docs-serve. make test-adr, bin/faber docs check and bin/faber adr check 0017 passed. Both managed copies and manifest hashes match. DEC-09 approves the input contract. DEC-10 sets conditions for evaluation. The editor is opt-in and direct Markdown remains the default.
+
+#### EV-030
+
+**Reopened** `M07.TASK03`, `M07.VAL01`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-18 · local · 7c5648f reviewing 5ba84ae_
+
+**Findings** REV-013
+
+The guide can miss a CRLF save and accept contradictory item data. Verify both line endings and damaged responses.
+
+#### EV-038
+
+**Completed** `M07.TASK03`, `M07.VAL01`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements_
+
+**Findings** REV-013
+
+Executed both Bash blocks on 19 cases. Four fresh shapes and line endings plus a response over 128 KiB succeeded. Thirteen faulty responses or statuses required reconciliation. The older binary stopped at discovery. Replayed the commands of the 17 assisted cases in EV-017 on disposable projects. All 245 exit statuses and comparable file states agreed, including the running writer and broken pipes. This checks the old decisions against current behavior. No new operator judgment was inferred. make docs-check, make test-upgrade, make test-short and make test-ui passed. In a separate browser check AC-10 kept eight rendered rows, five links and the exact expected file and source.
 
 ## M08: Compare the candidate with equally protected alternatives
 
@@ -347,6 +467,26 @@ _2026-12-18 · local · 65d2842 working diff M08 ff9781b31de5_
 
 A CLI domain specialist and an independent skeptic both recommend stopping at 180 under DEC-10. Only one of nine tasks had a productive safe Markdown control. For lookup, JSON and guarded direct Markdown each completed two of four with zero correct first attempts. Median total tokens were 12342 and 14465.5, a 14.68% reduction that reversed between shells. No expansion or adoption follows. M08 and AC-17 remain open. The lab advertised requirements list and new without routing them. It rejected 48 valid list calls in 41 Gemma sessions. Both list forms succeeded on an independent draft with the measured binary. Example IDs appeared in failed lookups in 51 sessions. FINAL appeared in shell scripts in 116 sessions, 95 without an accepted final report. These results apply to this broker, help and operator panel. A new comparison needs accurate command discovery, a tested shell and reporting channel, calibration of recovery and new held-out cases under a separate protocol. Direct Markdown remains the skill default.
 
+#### EV-031
+
+**Reopened** `M08.TASK02`
+
+_2026-12-18 · local · 7c5648f reviewing 5ba84ae_
+
+**Findings** REV-014, REV-015, REV-016, REV-017, REV-018
+
+The observed controls diverged from the native interface. Recheck controls on separate calibration inputs. Preserve all frozen screening observations.
+
+#### EV-039
+
+**Completed** `M08.TASK02`
+
+_2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements_
+
+**Findings** REV-014, REV-015, REV-016, REV-017, REV-018
+
+Ran python3 -B .work/tmp/challenge/author-requirements-with-agents/paired-v2/calibrate.py on local binary 1bdf3ff7ca4b. The calibration-0e96zpxo snapshot matched all 264 native replays, 44 inventory checks, 22 counter and response mutations, 20 authority trials and 30 invalid publications without fault injection. All 90 scripted cases and 20 complete help examples ran across the five arms and both shells, including 20 scheduled faults. Recorded per-session identities using pinned artifacts served offline with llama-server. The model preflight bound weights and checked the serialized input and remaining context. Four assisted recoveries reached their operators. Two operators reported and none completed the whole recovery. No operator issued an edit. The two lost-response saves belong to setup. All 16,488 frozen files were unchanged. This verifies the controls only. The original 180 sessions remain inconclusive and no further assignments ran under that protocol.
+
 ## FINAL: Final Integrated Validation
 
 ### Local
@@ -367,3 +507,23 @@ A CLI domain specialist and an independent skeptic both recommend stopping at 18
 _2026-12-18 · local · 65d2842 working diff FINAL ff9781b31de5_
 
 Scope and evidence audit on codex/ui-refinements. bin/faber status --json and the requirements, research, plan and execution checks recognized all four records. Q-01, Q-02 and Q-03 resolve to DEC-09, DEC-02 and DEC-10 respectively. AMD-01 is confirmed. The pinned plan and requirements digests match. No historical record or existing evidence pin changed. Both managed copies and manifest digests passed bin/faber check. bin/faber docs check, bin/faber adr check 0017, make test-short, make docs-check and git diff --check passed after screening. The tested editor still matches a0a51fd6c884. The local validation and rejection cases for M01 through M07 cover 29 criteria. AC-17 still lacks a productive comparison. M08 validation and closure, integrated acceptance and the study gate remain open. No installation, remote CI, publication or independent implementation verdict is claimed.
+
+#### EV-032
+
+**Reopened** `FINAL02`
+
+_2026-12-18 · local · 7c5648f reviewing 5ba84ae_
+
+**Findings** REV-001, REV-013, REV-014
+
+Reconcile the corrected implementation, the study limitations and the evidence at a fresh revision.
+
+#### EV-040
+
+**Completed** `FINAL02`
+
+_2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements_
+
+**Findings** REV-001, REV-013, REV-014
+
+Compared the working files and untracked sources against the isolated review checkout. make ci-fast passed with 93.4% Go coverage and 314 web tests. make test-upgrade, make test-short, make test-ui (47 browser checks), make fuzz FUZZ_TIME=15s (10 targets including FuzzRequirementsInput and FuzzRequirementsCell), 37 nonempty named tests with -race and git diff --check passed. bin/faber status and all five record checks agreed with the pinned documents. Q-01, Q-02 and Q-03 resolve to DEC-09, DEC-02 and DEC-10. AMD-01 is confirmed. No earlier spec, dependency pin or managed artifact changed. AC-17, the M08 comparison and final acceptance remain open.
