@@ -1,0 +1,199 @@
+package spec
+
+import (
+	"regexp"
+	"slices"
+	"strings"
+	"unicode"
+
+	"github.com/opus-domini/faber/internal/markdown"
+)
+
+const (
+	noMatch          = "no_match"
+	ambiguousPassage = "ambiguous_passage"
+)
+
+func (b *draftBatch) correction(i int) (RequirementChange, error) {
+	op := b.ops[i]
+	item := b.index.byID[op.ID]
+	if item == nil {
+		return RequirementChange{}, op.failure(i, unknownID, "id", "Use the index to find an existing item.")
+	}
+	if !item.Complete || len(item.ProtectedBy) > 0 {
+		return RequirementChange{}, op.blocked(i, "id", item)
+	}
+	c := RequirementChange{Index: i, Op: op.Op, ID: op.ID, Kind: item.Kind, Old: op.Old, New: op.New}
+	var err *RequirementError
+	if op.Op == replaceCell {
+		c.Offset, c.Cell, err = op.cell(i, item)
+	} else {
+		if b.plain == nil {
+			b.plain = markdown.PlainText(b.index.doc.source)
+		}
+		c.Offset, err = op.prose(i, item, b.plain)
+	}
+	if err != nil {
+		if err.Line == 0 {
+			err.Line = item.Line
+		}
+		return RequirementChange{}, err
+	}
+	at := c.Offset - item.start
+	if at < 0 || at >= len(item.Block) || !strings.HasPrefix(item.Block[at:], op.Old) {
+		return RequirementChange{}, op.failure(i, lockedDraft, "old", "Inspect the original source range.")
+	}
+	c.expected = item.Block[:at] + op.New + item.Block[at+len(op.Old):]
+	for _, l := range item.Links {
+		if l.Relation != "Cites" {
+			c.targets = append(c.targets, l.ID)
+		}
+	}
+	return c, nil
+}
+
+// Work from the clauses already recognized by the record grammar, not
+// every paragraph below the declaration. A second paragraph is editorial.
+func (item *draftItem) proseLines() map[int]int {
+	offsets := map[int]int{item.Line: strings.IndexByte(item.lines[0].Raw, ':') + 1}
+	if c := item.criterion; c != nil {
+		for _, a := range c.Constraints {
+			offsets[a.Line] = len("  - Constraint:")
+		}
+		for _, a := range c.Notes {
+			if strings.HasPrefix(a.Text, "Note:") {
+				offsets[a.Line] = len("  - Note:")
+			}
+		}
+		for _, s := range c.Scenarios {
+			for _, step := range s.Steps {
+				offsets[step.Line] = len("  - ") + len(step.Keyword) + 1
+			}
+		}
+	} else {
+		for _, l := range item.lines[1:] {
+			if !l.Continued {
+				break
+			}
+			offsets[l.Number] = 0
+		}
+	}
+	return offsets
+}
+
+// Compare how much unmodified text on either side remains in the same
+// literal run. Replacing a letter can turn adjacent underscores into emphasis.
+func literalContext(spans []markdown.Span, at, size int) ([2]int, bool) {
+	i, _ := slices.BinarySearchFunc(spans, at, func(s markdown.Span, pos int) int { return s.End - 1 - pos })
+	if i == len(spans) || spans[i].Start > at || at+size > spans[i].End {
+		return [2]int{}, false
+	}
+	return [2]int{at - spans[i].Start, spans[i].End - at - size}, true
+}
+
+var protectedProse = regexp.MustCompile(parameter.String() + `|\b(?:` + localID + `|(?:Q|DEC|AMD|REF|REV|EV|EVAL)-[0-9]{2,}|M[0-9]{2,}(?:\.(?:TASK|VAL|CLOSE)[0-9]{2,})?|FINAL[0-9]{2,})\b`)
+
+func plainPassage(protected [][]int, at, size int) bool {
+	i, _ := slices.BinarySearchFunc(protected, at, func(m []int, pos int) int { return m[1] - 1 - pos })
+	return i == len(protected) || at+size <= protected[i][0]
+}
+
+func (op RequirementOperation) prose(i int, item *draftItem, spans []markdown.Span) (int, *RequirementError) {
+	found := -1
+	starts := item.proseLines()
+	for _, l := range item.lines {
+		start, ok := starts[l.Number]
+		if !ok {
+			continue
+		}
+		protected := protectedProse.FindAllStringIndex(l.Raw, -1)
+		for start < len(l.Raw) {
+			n := strings.Index(l.Raw[start:], op.Old)
+			if n < 0 {
+				break
+			}
+			at := start + n
+			start = at + 1 // Count overlapping literals, such as ana in banana.
+			if _, ok := literalContext(spans, l.Offset+at, len(op.Old)); !ok || !plainPassage(protected, at, len(op.Old)) {
+				continue
+			}
+			if found >= 0 {
+				return 0, op.failure(i, ambiguousPassage, "old", "Name a longer unique passage.")
+			}
+			found = l.Offset + at
+		}
+	}
+	if found < 0 {
+		return 0, op.failure(i, noMatch, "old", "Select one exact occurrence in editable prose.")
+	}
+	return found, nil
+}
+
+func (op RequirementOperation) cell(i int, item *draftItem) (int, *ExampleEdit, *RequirementError) {
+	var table *Examples
+	for _, s := range item.criterion.Scenarios {
+		if s.Examples == nil || s.Title != op.Outline {
+			continue
+		}
+		if table != nil {
+			return 0, nil, op.failure(i, ambiguousPassage, "outline", "More than one outline has that title.")
+		}
+		table = s.Examples
+	}
+	if table == nil {
+		return 0, nil, op.failure(i, noMatch, "outline", "Read the exact outline title.")
+	}
+	col := slices.Index(table.Columns, op.Column)
+	if col < 0 {
+		return 0, nil, op.failure(i, noMatch, "column", "Read the available example columns.")
+	}
+	row, err := op.row(i, table, col)
+	if err != nil {
+		return 0, nil, err
+	}
+	loc := table.HeaderLine + 2 + row
+	selectors := &ExampleEdit{Outline: op.Outline, Column: op.Column, Columns: table.Columns, Row: table.Rows[row]}
+	if op.Where != nil {
+		selectors.Where = map[string]string{op.Where.Column: op.Where.Value}
+	}
+	for _, l := range item.lines {
+		if l.Number == loc {
+			// readExamples has already checked the row, delimiters and width.
+			raw := l.Raw[3:]
+			for range col {
+				_, raw, _ = strings.Cut(raw, "|")
+			}
+			return l.Offset + len(l.Raw) - len(strings.TrimLeftFunc(raw, unicode.IsSpace)), selectors, nil
+		}
+	}
+	return 0, nil, op.failure(i, lockedDraft, "column", "The original row is unavailable.")
+}
+
+func (op RequirementOperation) row(i int, table *Examples, col int) (int, *RequirementError) {
+	lookup, value, field := col, op.Old, "old"
+	if w := op.Where; w != nil {
+		lookup, value, field = slices.Index(table.Columns, w.Column), w.Value, "where"
+		if lookup < 0 {
+			return 0, op.failure(i, noMatch, field, "The key column is absent.")
+		}
+	}
+	found := -1
+	for n, row := range table.Rows {
+		if row[lookup] != value {
+			continue
+		}
+		if found >= 0 {
+			return 0, op.failure(i, ambiguousPassage, field, "The selector matches multiple rows.")
+		}
+		found = n
+	}
+	if found < 0 {
+		return 0, op.failure(i, noMatch, field, "No complete value matches the selector.")
+	}
+	if table.Rows[found][col] != op.Old {
+		problem := op.failure(i, "old_mismatch", "old", "The selected row holds a different value.")
+		problem.Line = table.HeaderLine + 2 + found
+		return 0, problem
+	}
+	return found, nil
+}

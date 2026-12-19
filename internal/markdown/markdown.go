@@ -71,6 +71,9 @@ type Line struct {
 	List, Quote           bool
 	// ItemLines counts emitted lines belonging to this top-level list item, including its opener.
 	ItemLines int
+	// ItemEnd is the byte after the last content line, excluding its line ending.
+	// Nested blocks and unreported comments still belong to this range.
+	ItemEnd int
 	// The first line of a paragraph carries its visible explanation and
 	// links, resolved in the context of the original document.
 	Prose string
@@ -129,6 +132,7 @@ func Parse(data []byte) []Line {
 				}
 				if start < len(r.out) && r.out[start].List {
 					r.out[start].ItemLines = len(r.out) - start
+					r.out[start].ItemEnd = r.itemEnd(r.out[start].Offset, item)
 				}
 			}
 		case *ast.Blockquote:
@@ -144,6 +148,24 @@ func Parse(data []byte) []Line {
 		}
 	}
 	return r.out
+}
+
+func (r *reader) itemEnd(start int, item ast.Node) int {
+	next := item.NextSibling()
+	if next == nil {
+		next = item.Parent().NextSibling()
+	}
+	stop := len(r.data)
+	if next != nil && next.Pos() > start {
+		line := sort.Search(len(r.starts), func(i int) bool { return r.starts[i] > next.Pos() })
+		stop = r.starts[line-1]
+	}
+	trimmed := bytes.TrimRight(r.data[start:stop], " \t\r\n")
+	end := start + len(trimmed)
+	if i := bytes.IndexByte(r.data[end:stop], '\n'); i >= 0 {
+		return end + len(bytes.TrimSuffix(r.data[end:end+i], []byte("\r")))
+	}
+	return stop
 }
 
 // text emits every source line of one heading or paragraph.

@@ -108,12 +108,8 @@ func (r Report) publish(root *os.Root, d *Document, data []byte, appended string
 		return Edit{}, err
 	}
 	err = safefs.WriteFileAtomicIf(root, d.Path, data, info.Mode().Perm(), func() error {
-		for _, kind := range kinds {
-			if doc := r.Records[kind]; doc != nil && doc != d {
-				if err := doc.unchanged(root); err != nil {
-					return err
-				}
-			}
+		if err := r.checkOtherInputs(root, d); err != nil {
+			return err
 		}
 		if err := d.unchanged(root); err != nil {
 			return err
@@ -122,7 +118,7 @@ func (r Report) publish(root *os.Root, d *Document, data []byte, appended string
 		if err != nil {
 			return err
 		}
-		if !os.SameFile(info, current) || info.Size() != current.Size() || !info.ModTime().Equal(current.ModTime()) {
+		if !os.SameFile(info, current) || info.Mode() != current.Mode() || info.Size() != current.Size() || !info.ModTime().Equal(current.ModTime()) {
 			return conflict(d.Path)
 		}
 		return nil
@@ -142,8 +138,84 @@ func (d *Document) unchanged(root *os.Root) error {
 	if err != nil {
 		return err
 	}
+	if d.original != nil {
+		info, err := safefs.StatRegularNoSymlink(root, d.Path)
+		if err != nil {
+			return err
+		}
+		if !os.SameFile(info, d.original) || info.Mode() != d.original.Mode() || !info.ModTime().Equal(d.original.ModTime()) {
+			return conflict(d.Path)
+		}
+	}
 	if d.Digest == "" || !bytes.Equal(body, d.source) {
 		return conflict(d.Path)
+	}
+	return nil
+}
+
+// InspectRequirementsEdit captures the project adoption and document
+// identities before interpreting any draft. The caller holds the writer
+// lock through publication unless this is a preview.
+func InspectRequirementsEdit(root *os.Root, id string) (Report, error) {
+	e, err := Resolve(root, id, Requirements)
+	if err != nil {
+		return Report{}, err
+	}
+	adoption := &Document{Report: markdown.Report{Path: manifest.FileName}}
+	adoption.original, err = safefs.StatRegularNoSymlink(root, manifest.FileName)
+	if err != nil {
+		return Report{}, err
+	}
+	adoption.source, err = safefs.ReadRegularNoSymlink(root, manifest.FileName)
+	if err != nil {
+		return Report{}, err
+	}
+	if _, err := manifest.Parse(adoption.source); err != nil {
+		return Report{}, err
+	}
+	adoption.Digest = manifest.HashContent(adoption.source)
+	origins := map[string]os.FileInfo{}
+	for _, path := range e.Files {
+		info, err := safefs.StatRegularNoSymlink(root, path)
+		if err != nil {
+			return Report{}, err
+		}
+		origins[path] = info
+	}
+	r, err := Inspect(root, e)
+	if err != nil {
+		return Report{}, err
+	}
+	r.adoption = adoption
+	for _, doc := range r.Records {
+		doc.original = origins[doc.Path]
+	}
+	return r, nil
+}
+
+// PublishRequirements replaces exactly the candidate computed in the
+// current guarded inspection. No write is attempted on a preview.
+func (r Report) PublishRequirements(root *os.Root, edit RequirementsEdit) error {
+	d := r.Records[Requirements]
+	if r.adoption == nil || d.original == nil || edit.Before != d.Digest || r.ID != edit.ID || edit.DryRun || edit.data == nil || edit.After != manifest.HashContent(edit.data) {
+		return conflict(d.Path)
+	}
+	_, err := r.publish(root, d, edit.data, "", false)
+	return err
+}
+
+func (r Report) checkOtherInputs(root *os.Root, d *Document) error {
+	if r.adoption != nil {
+		if err := r.adoption.unchanged(root); err != nil {
+			return err
+		}
+	}
+	for _, kind := range kinds {
+		if doc := r.Records[kind]; doc != nil && doc != d {
+			if err := doc.unchanged(root); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }

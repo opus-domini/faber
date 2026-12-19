@@ -27,6 +27,7 @@ type Response struct {
 }
 
 // A rule citing a boundary should report the wrong family at the rule.
+const riskKind = "RISK"
 const localID = `(?:N?FR|AC|G|NG|RISK)-[0-9]{2,}`
 const localTargets = localID + `(?:, *` + localID + `)*`
 
@@ -50,9 +51,9 @@ var (
 // Scope families are optional, unlike the families checked by declarations.
 // Build the scope before reading rules and resolve responses after criteria.
 func (d *Document) readScope(lines []markdown.Line, compact bool) {
-	sections := map[string]int{"G": 3, "NG": 4, "RISK": 9}
+	sections := map[string]int{"G": 3, "NG": 4, riskKind: 9}
 	if compact {
-		sections = map[string]int{"G": 1, "NG": 1, "RISK": 4}
+		sections = map[string]int{"G": 1, "NG": 1, riskKind: 4}
 	}
 	section := 0
 	choice := false
@@ -110,7 +111,7 @@ func (d *Document) addScope(lines []markdown.Line, id, kind, title string) {
 			continue
 		}
 		match := riskResponse.FindStringSubmatch(l.Raw)
-		if kind != "RISK" || !l.NestedItem || match == nil {
+		if kind != riskKind || !l.NestedItem || match == nil {
 			d.Problem(l.Number, "response", "Expected a two-space Mitigation or Check item under a risk")
 			continue
 		}
