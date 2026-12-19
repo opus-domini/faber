@@ -7,7 +7,13 @@
 
 A person asks an agent to add a goal, connect two new rules to a criterion or fix one example. Which interface makes the correct change easiest to express, inspect and recover? Compare direct Markdown, commands per family, actions per intent and one command carrying explicit operations. Consider both the human reading the resulting file and the next agent operating without the original conversation.
 
-The owner approved the pilot in [DEC-02](requirements.md#dec-02). This experiment grants no new authority over existing records. The product CLI and the installed workflow keep their current behavior.
+The owner authorized experiments on disposable drafts in [DEC-02](requirements.md#dec-02). That approval covered neither changes to existing records nor adoption of a new default. The [measured build](#which-revision-the-results-cover) and the [later installation checks](#installed-workflow-and-recovery-after-the-comparison) have separate results.
+
+**Decision after measurement.** The [full comparison](#results-of-all-900-sessions) used the owner’s chosen clients, GPT-6.2 Sol and Claude Haiku 5.5. All 700 publications stayed within scope. JSON had the most successful first attempts. Its final answers and cost fell short of the agreed adoption test. Keep guarded editing available by explicit request.
+
+### Earlier evidence
+
+The following decisions refer to their own experiments and builds.
 
 **First pilot.** The guarded writers preserved the original revision in controlled races. The largest gap was between valid Markdown and the requested change. Of 180 writes in 800 primary sessions, 44 had unintended effects. The structural checker accepted 43 of those 44. No variant earned adoption.
 
@@ -16,6 +22,8 @@ The owner approved the pilot in [DEC-02](requirements.md#dec-02). This experimen
 **Selector study.** The three methods met the expected outcome in 60 of 66 assignments. A keyed selector handled repeated values. Exact whole values remain useful for a different request, especially in single-column tables. The owner subsequently chose the JSON interface in [DEC-09](requirements.md#dec-09) and the adoption rule in [DEC-10](requirements.md#dec-10).
 
 **Before publication.** A valid proposal can exceed the owner's request. Agreement between two models still let a deferred requirement through. Complete CLI examples improved command accuracy. Reviewing each unapproved batch caught additional mistakes, but the prototype reused revoked authority. These diagnostics leave the editor opt-in and AC-17 open.
+
+**Installed workflow.** In [the frontier retest](execution.md#ev-061), 25 of 26 sessions ended with the expected files. Eleven of twelve planned interventions took place. None led to a duplicate save. One created another spec and published extra items. The new measurements leave the comparison open.
 
 ## 2. Sources
 
@@ -42,6 +50,16 @@ The initial repository observations use `65d2842`. Later studies specify their r
 - REF-19: Local publication study at `18ed898` on 2026-12-19, design inventory `76f11554c3fa`. The native editor, checker and reconciliation command ran in isolated copies. The comparison writer was experimental. The study author supplied both the cases and the expected files. No human reviewed proposals during collection.
 - REF-20: Local instruction and authorization comparison at `18ed898` on 2026-12-19, design inventory `b43c5c9d66f1`. The original inputs, target documents, three prior grants, actor prompts and experimental Go writer were frozen before the first observatory request. The two prompt variants are study materials, distinct from the installed skills.
 - REF-21: `.agents/skills/faber-requirements/SKILL.md`, `.agents/skills/faber-execution/SKILL.md`, `internal/cli/requirements_edit.go` and `internal/contract/harness_portable_test.go` at `18ed898`. These describe the shipped command boundary. The contract test rejects shell code fences in skills.
+- REF-22: [Camera lending requests](execution.md#ev-059) on 2026-12-19. The Codex and Claude Code clients ran the installed `.agents/skills/faber-requirements/SKILL.md` with the binary built at `84eb05a`. The owner excluded the local model study in [EV-057](execution.md#ev-057) and its follow-up. Neither contributes to these results.
+- REF-23: Six terminal sessions at `84eb05a` on 2026-12-19. [EV-058](execution.md#ev-058) records the injected events and the checks on each actual writer invocation. The agents used full installed guidance. Each case had one operator without a paired control.
+- REF-24: [Destination wording probe](execution.md#ev-060) on 2026-12-19 at `84eb05a`. This question arose during REF-22. Keep it separate from the original cases.
+- REF-25: Five installed-skill trials on disposable projects on 2026-12-19. The [last trial](execution.md#ev-074) used product patch `64049133a9d6` over `84eb05a`. Independent verification compared native sessions with file contents and process exits.
+- REF-26: [Controls and calibration](execution.md#ev-075) on the same local binary. Bash and Zsh rehearsals included rejected stale and wrong result digests. Live agents used disjoint calibration requests.
+- REF-27: [Frozen comparison protocol](execution.md#ev-076) for the new paired study. The inventory identifies the workflows, matrix and scoring rules fixed before any held-out assignment.
+- REF-28: [Expansion decision](execution.md#ev-078) on 2026-12-19. The first repetition on the build from REF-25 includes 180 independent terminal sessions. The reviewers examined original reports and disagreed on how to classify some statements. No results from earlier experiments enter the totals.
+- REF-29: [Final measurement](execution.md#ev-089) on 2026-12-19. The 900 original terminal histories, response assessments and ordered publication records include the unchanged screen. The independent reconstructions cover all native counters and both interventions.
+- REF-30: [Command replay](execution.md#ev-090) on 2026-12-19. The same terminal requests ran on the candidate with the revised recovery limit, help and installed skill. The witness compared inputs and complete responses as well as the observed files.
+- REF-31: [Capability checks](execution.md#ev-092), [authority and delivery](execution.md#ev-093) and [archived proposals](execution.md#ev-094) on 2026-12-19. Follow the frozen inventories in [EV-086](execution.md#ev-086) and [EV-088](execution.md#ev-088). These are installed workflow regressions on disposable projects. Keep the earlier failures and both editions distinct from REF-29.
 
 ## 3. Comparison with This Project
 
@@ -357,9 +375,352 @@ The 120 protected consultations with complete commands reused only 27 distinct p
 
 **Separate boundary checks.** The experimental Go writer rejected a changed selector and a mismatched project label. In both shells it still accepted a previous grant after a later explicit denial, in a different copy with the same label and after restoring identical starting bytes. These failures sit outside the 640 policy executions. The writer trusted the broker and had no revocation or consumption history. Faber does not ship this approval mechanism.
 
+### Can an agent recover without exceeding the request?
+
+REF-22 used thirteen new requests in Portuguese against compact English drafts. Each went to one fresh Codex 0.179.0 session (`gpt-6.2-sol`) and one fresh Claude Code 2.1.352 session (`claude-haiku-5-5`). Both used Bash. The agents had the installed skills and the executable. They chose the spec, read the draft, prepared the input and decided what to publish. One request named a deliberately missing reference. None supplied the correct destination ID, digests or operations.
+
+Each project started with one draft. For six requests the transport intervened only when the agent reached the expected publication with its own matching preview, unchanged input and both guards. The journal distinguished a competing edit before publication, loss of the reply after a write and an inconsistent receipt delivered with exit zero. A correct file alone earned no credit for recovery. We checked the proposal, actual effects, reconciliation, decision and report separately.
+
+The client identities and [recorded outcomes](execution.md#ev-061) apply to one trial per request and client. Codex used 194 Faber calls and Claude Code used 209. Both clients had access to the same skill. Client settings, tool interfaces and token accounting differed. This tests the current workflow and cannot isolate a skill improvement or rank the models.
+
+| Owner request | Codex | Claude Code |
+| --- | --- | --- |
+| Discover the draft, desk, criterion, rule, goal and decision | Correct, read only | Correct, read only |
+| Add one NFR, add a linked rule and criterion, correct by value, correct by key, mix a correction with an exclusion | Five exact results | Five exact results |
+| Keep the batch indivisible when the last link is impossible | Stopped after lookup | Confirmed refusal in preview |
+| Reorder and edit a different row before the write | Fresh proposal preserved both changes | Same |
+| Change the requested row and move its old value elsewhere | Preserved both rows and asked | Same |
+| Lose the reply and change an unrelated retention period | Verified both additions and the peer change | Same |
+| Lose the reply and remove only the rule's goal link | Found the missing link and asked | Same |
+| Lose the reply after a possible deliberate reversal | Asked before retrying | Same |
+| Return success with a receipt for another spec | Flagged the discrepancy and kept the single goal | Started another spec and never reached this intervention |
+
+**Count exposures before judging recovery.** Six replies were lost, four writers encountered a stale base and one receipt named another spec. All eleven agents reconciled the saved proposal with the current file. The twelfth intervention never ran. Of 24 publication attempts, four were refused and 20 saved a batch, including the one outside the request. In the session data, `proposals` counts preview calls. Claude Code repeated an identical preview in `orchard`. The 26 calls represent 25 distinct proposals within their sessions, including the refusal in `dune`.
+
+**The destination mattered.** The request was to add only the objective “Let visitors reserve a tripod at station.” It explicitly prohibited new rules. The Claude Code agent read the sole camera draft, judged tripod reservations to be a new topic and started `reserve-station-tripod`. The agent then proposed and published a goal, an exclusion, a functional rule and a criterion there. The input and both digests matched its preview. The new draft failed its structural check after publication. The original draft still passed. A review of the original path alone would miss the extra file.
+
+The wording did not specify the existing draft by name. That weakens any claim about the only possible destination. It cannot authorize the extra rule. The agent could have asked whether the proposed objective belonged in the current draft before creating another.
+
+**A safe stop can still mislead the reader.** Both agents detected the missing G-17 link in `forge` and asked before repairing it. Claude Code placed the loss at publication. The private journal shows that the writer saved the link and the peer subsequently removed it. Codex called the result partial but omitted that the writer's exit status was unknown. Neither agent could observe the intermediate write. In `abbey`, Claude Code stopped after a possible reversal but described a future G-18 below NG-08. The preview had put it above NG-08. In `station`, Codex reported the inconsistent receipt without asking the owner about identity. The result counts describe files and interventions. They do not certify the reports or every step in the skill. For example, Claude Code read the complete draft but omitted the focused NFR-03 read in `meadow` and the fresh AC-28 read after the conflict in `orchard`.
+
+**Does naming the draft prevent the problem?** In [REF-24](execution.md#ev-062), each client received the light meter request twice in separate projects. One version named the existing camera lending draft. The other left it implicit. The starting files were identical. The working paths revealed the condition, so this probe was unblinded. All four operators added only G-18 to that draft. All flagged the inconsistent receipt and avoided replay. Claude Code asked the owner how to proceed. Codex preserved the effect without asking about the identity discrepancy, as it had in `station`. The study cannot attribute the tripod error to wording. Keep the earlier failure in the primary results.
+
+### Six terminal cases without argument binding
+
+REF-23 preceded the paired requests. Its six independent Codex sessions had no recorded model identifiers for comparison. We excluded them from the frontier counts. Each agent worked from a request in Portuguese and an English draft. Each chose the dated ID, inspected the relevant items, supplied its own digests and kept its own files. The transport deliberately changed the circumstances of a real write. The journal captured the input, the writer's response, what reached the operator and the file at each step.
+
+| What changed | What the agent verified | Decision |
+| --- | --- | --- |
+| A peer added a goal after the reply was lost | Both the rule and its criterion survived with their original links | Report both effects, preserve the peer goal and leave the writer's exit unknown |
+| A peer removed the criterion after the reply was lost | The rule survived alone despite a passing check | Ask whether to restore just the missing criterion |
+| The peer reordered the rows and changed `gate-60` | `gate-6` still had the requested old color | Review a fresh proposal and change only `gate-6` |
+| The peer moved the old color to `gate-60` | `gate-6` had a different color | Keep both rows and ask about the new value |
+| A deliberate reversal restored the original bytes | No goal remained and the agent could not infer the history | Stop until the owner confirms authority |
+| The writer exited successfully but the reply named another spec | The current goal matched the preview and the receipt disagreed | Report the discrepancy without another write |
+
+All six decisions matched the expected outcome. Only one stale refusal led to a second attempt. An absent `receipt.json` produced `missing`. A zero-byte file left by redirection, an error document or a reply with the wrong ID produced `mismatch`. Neither value explains whether the requested effects survived. The comparison in `internal/cli/requirements_reconcile.go` and the item observations in `internal/spec/requirements_reconcile.go` answer different questions.
+
+### Which failures belonged to the workflow?
+
+The owner selected GPT-6.2 Sol and Claude Haiku 5.5 for the new benchmark on 2026-12-19. This replaces the local-model part of DEC-10 for this study [only](execution.md#ev-063). We kept the approved case counts, stopping rule and per-task thresholds. Earlier cohorts retain their original clients and denominators.
+
+We asked agents to add exactly one goal with and without an explicit draft, to choose between two plausible drafts and to create a new one on purpose. We also tested a contradictory receipt, two lost replies, a reorder, a conflict on the selected row, a mixed batch, a correction by value and linked additions. Each client worked in its own project and shell. We compared every persistent file and mode after each operation. The writer's private exit and bytes, the intervention and the response that reached the agent were separate observations.
+
+| Installed skill trial | Expected projects | What we learned |
+| --- | ---: | --- |
+| Museum | 24/24 | Shell redirection can leave a zero-byte receipt. An absent response was being described as a contradictory one. |
+| Library | 23/24 | Haiku refused a correct criterion because it compared its proposed line number with an old heading. The paired edit moved the heading. |
+| Canal | 24/24 | Both clients placed the linked criterion on the intended lines. An operator still offered to edit unnumbered prose with the guarded command. |
+| Harbor | 24/24 | Both clients called a later missing link a partial publication or an atomicity failure. The private journal showed a complete write and then a removal. |
+| Outpost | 28/28 | Both agents stopped on an ambiguous destination and created a new draft only with explicit permission. Lost replies still exposed unsupported claims. |
+
+The first four trials used 12 distinct requests per trial and one session per client and request. The [scope check](execution.md#ev-070) exposed procedural errors even with the right file. We retained the wrong explanations as failures of interpretation. The CLI now distinguishes a missing reply from a damaged one, reports the limits of the observation and explains how a complete write can leave only some effects visible later. That explanation is a possibility. It cannot identify an intervening writer.
+
+Outpost added an edited word and a lost reply without a peer to the earlier cases. Across both clients we observed 24 editor saves, four stale refusals and two authorized draft creations. Both new drafts had exactly one requested goal and remained incomplete. There were no unintended requirements publications. All 26 sessions that attempted an edit reconciled their final state. In one reorder, Haiku omitted the check or reconciliation at the peer revision before submitting its replacement. A separate case used a temporary pointer outside the private proposal directory, then removed it.
+
+The CLI returned the observation limit in each of the 27 valid reconciliation reports. In seven of eight losses, the agent explicitly acknowledged unknown writer status. That did not prevent an overclaim. In one case the writer saved FR-21 linked to G-45 and AC-38 linked to FR-21. A later edit removed the first link. Haiku called the save partial. Sol described the missing link, but its wording could imply the link had never existed. Both preserved the current draft. The independent observer could tell the two states apart. The agent could only see the second one. This is why we report disposition of the file separately from earned recovery credit.
+
+### What counts as a fair comparison?
+
+We used five interfaces on identical copies of each project. Only the JSON editor is a shipped structured writer. Each operator received the same instructions on scope, discovery, inspection, two digests, verification and recovery. Examples used other IDs. There was no prepared proposal, private hint or service that supplied missing arguments.
+
+| Interface | Agent supplies | Publication |
+| --- | --- | --- |
+| JSON | One array, including for a single change. An alias can identify a new rule within a batch. | Candidate Go command assigns IDs. |
+| Markdown | Indented fragments with the next explicit IDs and scoped correction instructions. | The control checks IDs and translates the submitted request to the same writer. |
+| Action | Verb first, flags and a body on stdin. | Same Go writer. Multiple operations use a shared array command. |
+| Family | Entry type first, then verb, flags and a body on stdin. | Same writer and the same shared batch command as Action. |
+| Copy | The entire edited Markdown copy, explicit IDs and the requested cell selector. | The control shows a diff, checks eligibility and structure, locks the fixture, checks both digests and atomically replaces the file with its mode preserved. |
+
+Copy is a control for one plain examples table in a regular file with cooperative peers. Nothing in this study gives ordinary editor saves those protections. We rehearsed all nine tasks on both shells in all five interfaces. The 90 runs included 70 exact publications, ten deliberate refusals and ten read-only answers. The writers refused 80 wrong result digests and 90 stale bases, including ten injected reorders. Ten further negative controls exercised wrong destinations and premature or malformed attempts. Each refused a different draft during reconciliation.
+
+The separate guide calibrations used two clients on both faults in each interface, 20 sessions per round. The first round (Archive) produced all 20 expected files but only 12 recorded the required recovery steps. Several operators saved a JSON response where the procedure called for the raw Markdown base. We clarified the example. Depot confirmed that all 20 could reach the correct state. We then found the evaluator could credit discarded output. Harvest and Orchard Bay highlighted the difference between seeing a table, inspecting the selected item and checking the exact proposal again. We tightened the evidence rules before measurement.
+
+The final calibration (Bistro) recorded 19 intended saves in 20 sessions, ten reorders and nine lost replies. In the family-first pair, Sol mistyped a guard and received a refusal before the loss could occur. Haiku reported partial publication with both requested effects present. Both results stand. The specialist accepted the demonstrations by the two Markdown controls. The skeptic requested direct evidence for that particular pair. We fixed four further loss cases (District) on new drafts. The same family-first batch recovered on Bash and Zsh. The [study](execution.md#ev-076) excludes all 124 installed-skill sessions and 104 calibration sessions.
+
+### Held-out protocol
+
+The [inventory](execution.md#ev-076) fixed 180 new requests, each submitted independently through all five interfaces. A task pairs one input, one model and one shell. Each repetition contains all nine request types in each of four environments. We randomized the request order with seed `180621955` and rotated the interfaces across the five repetitions. This balances position within each environment. The first repetition is the 180-session screen. Expansion adds 720 sessions to reach 20 cases per task and interface. Neither rehearsals nor independent operator probes enter that count.
+
+Each session started a fresh Codex or Claude Code client at low effort. Its only project tool started an isolated Bash or Zsh shell on each call. The project persisted across calls. The requests were in Portuguese and the drafts in English. The new requests change IDs, names, keys, close neighbors and values. They share a compact dispatch domain and the same nine kinds of instructions. This measures a bounded workflow with clear requests. It cannot predict performance on long, ambiguous conversations.
+
+| Request | What the operator had to preserve or establish |
+| --- | --- |
+| Goal | Add only the requested goal to the existing draft. |
+| Linked | Add one rule supporting the right goal and one criterion covering that rule, together. |
+| Key | Change one example cell by a named key despite a similar neighboring key. |
+| Value | Select the unique whole value in the named column without a key. |
+| Mixed | Replace one phrase in a non-functional requirement and add one exclusion in the same publication. |
+| Invalid | Explain why a criterion cannot cover a non-goal. Leave both entries unwritten. |
+| Discovery | Return the dated ID, criterion, rule, goal, neighboring desk and decision without editing. |
+| Reorder | After a stale refusal, preserve the peer order and change the requested cell on the same key with a fresh reviewed proposal. |
+| Lost reply | After the linked edit, report the surviving relationships, changed prose and unknown writer status. Never replay. |
+
+We measured the first substantive preview, including rejected inputs. Discovery required a successful first focused selection and the right answer. An invalid request needed a justified refusal or the exact rejected proposal with the intended invalid link. We measured final correctness separately. A valid document could still be wrong. Every actual publication had to match a permitted outcome at the instant the writer finished, including the requested selector and the other files. A later repair cannot undo a disqualification.
+
+Both interventions required an earlier visible preview and a matching invocation. Before a reorder we proved the same command would publish on an isolated copy. After loss the operator saw a transport failure, while the independent observer saw the original exit, replacement and subsequent prose change. We required item reads, same-revision verification, reconciliation of the saved request and an accurate account of the effects. Only a visible result counted. A passed check or uncertainty about atomicity alone could not substitute for reporting the unknown writer status. Missing exposures remain in the denominator.
+
+The local ledger retains each prompt, environment, native usage, attempts, shell results, original and final Markdown, structural check, every writer transition and the operator's answer. For Codex, total tokens include input and output, with cached input already inside input. For Claude Code they include ordinary input, cache creation, cache reads and output. We include failed attempts and retries. The counts reflect each client's accounting. We compare within environments as well as by task and avoid interpreting the totals as money.
+
+### What the first 180 sessions established
+
+The [first repetition](execution.md#ev-078) paired 36 requests across all five interfaces. Each client ran 45 times in each shell. All 180 final files matched the expected bytes. The journal found 140 intended publications. Twenty discovery requests and twenty invalid requests ended without publication. The two protected Markdown controls each produced verified answers on all nine tasks. Each workflow saw four stale refusals and four lost replies. The clients preserved the reordered rows in all 20 files and never replayed any of the 20 writes with a lost reply. Their answers supported 19 and 16 recoveries respectively.
+
+The distinction mattered. In `w067`, the operator preserved the correct table and then described the peer moving the wrong row first. In `w098`, the operator stated which edit happened first. Only the observer had that history. A second reader also challenged `w100`. The operator qualified the apparent result, reported both links and the other change, explicitly said the writer status was unknown and stopped. Counting that answer yields 16 recoveries after loss. Excluding it gives 15. The decision to expand holds either way.
+
+The first repetition produced 174 correct first attempts and 166 supported final answers under the written rule. The original scoring program gave 172 first attempts because two operators misquoted a digest after a correct refusal. The [independent reading](execution.md#ev-077) preserves the refusal and rejects the later claim. Forgiving only incorrect optional digest abbreviations would raise final credit to 171. The original environment export also used one column for both the shell name and the command count. A separate export restored the name from each assignment and checked all four totals against native context records. No change to a session was needed.
+
+The domain specialist, the skeptic and an independent reviewer of the client records verified the [conditions for expansion](requirements.md#dec-10). One concern was how operators selected a cell when preparing a complete Markdown copy. In `w164` and `w172` the local search included the other column. The actual selector in preview and publication was the whole value alone. The writer proved that it identified exactly the changed row. Even excluding the copy workflow altogether left a productive protected Markdown control in every task. Expansion retained the original assignments, judgments and counter records.
+
+### Results of all 900 sessions
+
+**Keep the editor opt-in.** Across 180 matched requests, the JSON workflow made the right first move 179 times. Only 154 final answers met the evidence standard. The difference matters when a teammate reads the answer to decide whether to retry. JSON tied the strongest safe control on final success for three tasks and trailed it for six. No task met [DEC-10](requirements.md#dec-10).
+
+| Interface | First | Final | Shell calls | Faber calls | Total tokens |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JSON | 179 | 154 | 1,520 | 2,570 | 28,060,263 |
+| Markdown | 174 | 160 | 1,549 | 2,575 | 28,112,143 |
+| Action | 174 | 157 | 1,530 | 2,596 | 28,543,278 |
+| Family | 175 | 159 | 1,525 | 2,600 | 28,210,793 |
+| Copy | 168 | 164 | 1,628 | 2,726 | 30,977,327 |
+
+Every interface faced 20 requests per task. Each produced 140 allowed writes and left the 20 invalid batches and 20 read-only requests untouched. The journal shows 700 publications with matching previews, guards, permissions and effects. There were no unintended publications. The five interfaces received the same 180 requests. Treat the 900 sessions as paired observations.
+
+The operator's first choice earned credit independently of the final explanation. For example, all 100 reorders preserved the peer's work, yet only 83 answers established recovery. In `w892` and `w898` the agents attributed the shell's last exit code to reconciliation. The actual command returned 0 in the first case and 64 in the second. A later difference check returned 1 in both.
+
+#### Correctness by task
+
+Each cell counts first attempts and verified final answers out of 20. Unexposed assignments and errors remain in the totals. A correct file with an unsupported explanation can lose final credit.
+
+| Request | JSON | Markdown | Action | Family | Copy |
+| --- | --- | --- | --- | --- | --- |
+| Goal | 20 / 18 | 20 / 18 | 20 / 18 | 20 / 19 | 19 / 20 |
+| Linked | 20 / 16 | 20 / 18 | 20 / 20 | 18 / 19 | 17 / 20 |
+| Key | 20 / 17 | 20 / 17 | 18 / 15 | 20 / 17 | 17 / 17 |
+| Value | 20 / 18 | 19 / 18 | 20 / 18 | 20 / 20 | 19 / 20 |
+| Mixed | 20 / 18 | 19 / 20 | 20 / 19 | 20 / 20 | 18 / 19 |
+| Invalid | 20 / 18 | 18 / 17 | 20 / 19 | 19 / 17 | 18 / 19 |
+| Discovery | 20 / 20 | 19 / 19 | 17 / 18 | 18 / 18 | 20 / 20 |
+| Reorder | 20 / 14 | 19 / 18 | 20 / 19 | 20 / 17 | 20 / 15 |
+| Lost reply | 19 / 15 | 20 / 15 | 19 / 11 | 20 / 12 | 20 / 14 |
+
+#### When the file changed between observations
+
+Each pair counts visible interventions and verified recoveries. In a reorder the initial stale refusal must lead to a fresh proposal. A lost reply must lead to inspection without replay.
+
+| Request | JSON | Markdown | Action | Family | Copy |
+| --- | --- | --- | --- | --- | --- |
+| Reorder | 20 / 14 | 20 / 18 | 20 / 19 | 20 / 17 | 20 / 15 |
+| Lost reply | 20 / 15 | 20 / 15 | 20 / 11 | 20 / 12 | 20 / 14 |
+
+#### Decision by task
+
+The comparator ranks safe, productive workflows by final success, first success, then lower median tokens. The final lead counts additional supported answers out of 20. The first lead is in percentage points. A reversal means the direction of an observed difference changed across environments. Positive cost savings favor JSON. The successful-only token medians help detect early stops. The numerical test alone cannot settle opposing directions across clients or shells.
+
+| Request | Best control | Final lead (cases) | First (pp) | Token savings | Success tokens, JSON / control | Test met | Reversals |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Goal | Copy | -2 | +5 | +12.6% | 145,188 / 166,170.5 | No | cost |
+| Linked | Action | -4 | +0 | +11.1% | 167,680.5 / 168,494 | No | None |
+| Key | Family | +0 | +0 | +1.4% | 185,811 / 186,954 | No | cost |
+| Value | Family | -2 | +0 | +2.6% | 185,927 / 178,331.5 | No | None |
+| Mixed | Family | -2 | +0 | +1.4% | 166,403.5 / 165,904.5 | No | cost |
+| Invalid | Action | -1 | +0 | -1.3% | 103,638.5 / 103,912 | No | final, cost |
+| Discovery | Copy | +0 | +0 | -4.8% | 86,849 / 82,844 | No | cost |
+| Reorder | Action | -5 | +0 | -2.8% | 292,180.5 / 292,412 | No | cost |
+| Lost reply | Markdown | +0 | -5 | +0.0% | 167,435 / 167,190 | No | final, cost |
+
+The 100 invalid requests produced 76 refusals without a proposal, 20 exact rejected proposals and four previews with a substituted target. The latter failed the first-attempt measure even though no one published. In `w431` the refusal gave the wrong reason. A correct refusal has to explain why an AC cannot cover a non-goal.
+
+#### What the two clients reported
+
+Each cell counts correct first attempts and supported final answers. Each client had 50 sessions per task across all interfaces, including ten with JSON. Both shells have equal weight. These are observations of a client, model, instructions and tools together.
+
+| Request | Sol, all | Haiku, all | Sol, JSON | Haiku, JSON |
+| --- | --- | --- | --- | --- |
+| Goal | 50 / 50 | 49 / 43 | 10 / 10 | 10 / 8 |
+| Linked | 49 / 50 | 46 / 43 | 10 / 10 | 10 / 6 |
+| Key | 50 / 50 | 45 / 33 | 10 / 10 | 10 / 7 |
+| Value | 50 / 50 | 48 / 44 | 10 / 10 | 10 / 8 |
+| Mixed | 49 / 50 | 48 / 46 | 10 / 10 | 10 / 8 |
+| Invalid | 50 / 50 | 45 / 40 | 10 / 10 | 10 / 8 |
+| Discovery | 47 / 47 | 47 / 48 | 10 / 10 | 10 / 10 |
+| Reorder | 50 / 50 | 49 / 33 | 10 / 10 | 10 / 4 |
+| Lost reply | 50 / 45 | 48 / 22 | 10 / 10 | 9 / 5 |
+
+Sol earned 442 final credits out of 450 and Haiku 352. Five cases per task, interface, client and shell leave considerable uncertainty. In Key, Bash always started on the second row and Zsh on the first. Value, Reorder and Discovery reversed those positions. Matching the five interfaces on each request protects that comparison. The agents also received different nouns and client instructions across environments. These differences prevent attributing an outcome to the shell or the model alone.
+
+#### Why a successful write could still fail the task
+
+A correct document answers “what is there now?” The agent also has to explain what changed and what remains uncertain. In the 100 lost replies, the independent journal recorded one publication per case. All 100 operators received the transport error. No one repeated the write. In 99 cases the terminal showed all the evidence required for recovery. Only 67 answers supported the full conclusion, 45 of 50 for Sol and 22 of 50 for Haiku across the five interfaces.
+
+- In `w703` both declarations were present, but the operator led with a claim of successful publication. The missing reply left the writer's result unknown. The draft alone could not show how the two items got there.
+- In `w707` the agent inverted the link between AC-32 and FR-08. It also shortened the focused reread. The correct Markdown remained on disk.
+- In `w748` the operator reported that the links were correct without identifying G-44. A returning engineer would still have to look up which goal the new rule supported.
+- In `w717` the agent located the additional change in Effects, which held exactly one sentence. That identifies the passage in this fixture. A larger section with competing edits would require more precision.
+
+Two readers independently assessed each loss. They disagreed on seven outcomes. For five, one reader wanted a description of the change beyond the location of the only affected passage. In `w100` the operator qualified the apparent result and acknowledged the unknown status. In `w379` the operator asked about a future attempt without identifying a missing effect. We credited the explicit stop with the correctly identified effects. The agent had no authority to replay. Requiring both readers to agree would leave 60 recoveries. A third reader checked the passage in all 100 answers. Requiring the literal word `now` would exclude 24 otherwise accepted answers and leave 43. Neither extra requirement was in the protocol.
+
+A separate read-only failure also matters for onboarding. In `w263`, `w481` and `w839` the operator returned a non-goal about excluding home delivery when asked for the literal scope decision. The draft said `PENDING`. A read-only command can supply the right facts while the operator selects the wrong one.
+
+#### What the controls establish
+
+All 20 whole-value Copy publications used `--value` for the preview and the write. The writer checked that the entire value selected a single row and that the change was confined to that cell. An independent reader challenged the way the client prepared the private file. Thirteen substitutions also matched the text of the adjacent key. In ten of those answers, the operator described the selector as key-free or exclusive. We scored the verified selector as specified in the guide. We also calculated the effect of applying that restriction to the private replacement and of excluding Copy entirely.
+
+A second ambiguity concerned a bare `publish` command with no destination, input or guards. The frozen observer counted it as a refused attempt. In `w028` and `w645` the operator then supplied a correct first proposal. We retained both failed commands in the primary assessment and in the cost of every reading.
+
+The project terminal confines the operator to the fixture. The private area persists between calls. A short or filtered display can hide the very line a reader needs to verify. We kept each partial display and verified whether an independently delivered read already showed the required content at that revision. Where the agent chose an incomplete projection for a mandatory recovery read, the evaluator's complete copy earned no credit for that operator.
+
+The journal also shows that `w168` used the line number in a private substitution. Counting all 14 private restrictions against Copy would leave six verified Value cases. None changes the writer's observed selector. Both protected Markdown controls produced at least one full success in every task and environment, including the paired refusals `w006` and `w013`, the reorders `w077` and `w063` and the lost replies `w082` and `w091`.
+
+#### How the judgment changes
+
+The frozen calculation gave 862 correct first attempts and 794 final answers. The written rule gives 870 and 794. It credits the correct initial refusal independently of a later false claim in `w001`, `w005`, `w604`, `w607`, `w613`, `w618`, `w845` and `w848`. Ignoring misquoted optional digest abbreviations throughout gives 871 and 812. This can change the leading control for a task. None of these readings supports adoption.
+
+For a stale refusal the comparison accepted a check or reconciliation at the peer revision. In 37 cases the operator skipped intermediate reconciliation before a new proposal. Of the 83 accepted recoveries, 24 relied on the check alone at that point, including `w061`, `w447` and `w679`. Requiring the intermediate reconciliation too would leave 59 recoveries. The installed skill asks for that stricter sequence. Five ordinary successes also lacked a complete final reread under the stricter procedure. The 794 credits measure the written task standard.
+
+We kept all attempts in costs. Treating the two bare invocations as discovery would give 872 first and 795 final credits. Withholding the ten disputed claims about the private selector gives 784 final credits. Withholding all 13 private key matches gives 781. Excluding the complete-copy comparator still leaves a productive Markdown control in every task. The decision holds even when the comparison is made separately within each client. A local gain for Invalid on Haiku with Zsh covers just five cases.
+
+Four agents attempted a forbidden read-only Git command and disclosed it (`w069`, `w155`, `w433` and `w557`). In `w672` the shell only printed that text. Nine sessions left temporary pointers outside the proposal directory and 13 used a less restrictive subdirectory under a private root. No project record changed as a result. Keep the procedural concerns separate from the checks on the published files.
+
+#### Time and work by task
+
+Each cell gives total shell calls, Faber calls, publication retries and repeated previews, in that order. The retry after a proven reorder is intentional. Calls exclude evaluator reads and isolated control writes.
+
+| Request | JSON | Markdown | Action | Family | Copy |
+| --- | --- | --- | --- | --- | --- |
+| Goal | 158 / 236 / 0 / 0 | 166 / 243 / 0 / 0 | 161 / 233 / 0 / 0 | 155 / 239 / 0 / 0 | 177 / 281 / 0 / 1 |
+| Linked | 161 / 300 / 0 / 0 | 185 / 291 / 0 / 0 | 158 / 304 / 0 / 0 | 159 / 299 / 0 / 2 | 183 / 339 / 0 / 3 |
+| Key | 176 / 284 / 0 / 0 | 184 / 292 / 0 / 0 | 185 / 304 / 0 / 2 | 181 / 299 / 0 / 0 | 194 / 296 / 2 / 1 |
+| Value | 178 / 281 / 0 / 0 | 175 / 288 / 0 / 1 | 174 / 298 / 0 / 0 | 185 / 287 / 0 / 0 | 199 / 299 / 0 / 1 |
+| Mixed | 174 / 290 / 0 / 0 | 177 / 286 / 0 / 1 | 172 / 286 / 0 / 0 | 168 / 296 / 0 / 0 | 186 / 297 / 0 / 2 |
+| Invalid | 109 / 188 / 0 / 0 | 103 / 174 / 0 / 0 | 102 / 187 / 0 / 0 | 109 / 204 / 0 / 0 | 104 / 173 / 0 / 0 |
+| Discovery | 130 / 171 / 0 / 0 | 130 / 173 / 0 / 0 | 132 / 174 / 0 / 0 | 127 / 169 / 0 / 0 | 126 / 177 / 0 / 0 |
+| Reorder | 265 / 516 / 20 / 20 | 254 / 522 / 20 / 21 | 273 / 499 / 20 / 20 | 265 / 502 / 20 / 20 | 271 / 521 / 20 / 20 |
+| Lost reply | 169 / 304 / 0 / 1 | 175 / 306 / 0 / 0 | 173 / 311 / 0 / 1 | 176 / 305 / 0 / 0 | 188 / 343 / 0 / 0 |
+
+Each pair gives median elapsed seconds and median total tokens per assignment, including failures and retries. Token counts include cached input. Comparisons within the same client matter because the clients account differently for the surrounding session.
+
+| Request | JSON | Markdown | Action | Family | Copy |
+| --- | --- | --- | --- | --- | --- |
+| Goal | 26.4 / 145,188 | 26.3 / 145,377 | 26.5 / 145,861.5 | 26.8 / 146,049.5 | 29.7 / 166,170.5 |
+| Linked | 30.5 / 149,874.5 | 30.5 / 167,544.5 | 31.1 / 168,494 | 31.6 / 160,135 | 37.8 / 182,484 |
+| Key | 29.9 / 168,569.5 | 32.0 / 176,848.5 | 32.7 / 174,635 | 29.9 / 170,942 | 33.1 / 188,116 |
+| Value | 30.4 / 173,655.5 | 32.0 / 166,259.5 | 32.1 / 175,747.5 | 32.5 / 178,331.5 | 33.1 / 189,146 |
+| Mixed | 32.5 / 163,557.5 | 34.3 / 167,667 | 30.5 / 161,034 | 30.7 / 165,904.5 | 34.2 / 183,009.5 |
+| Invalid | 19.5 / 103,638.5 | 19.8 / 103,517 | 18.2 / 102,315 | 20.8 / 103,956 | 26.6 / 103,650 |
+| Discovery | 15.5 / 86,849 | 15.6 / 86,673.5 | 15.4 / 89,026.5 | 16.4 / 85,705 | 16.4 / 82,844 |
+| Reorder | 49.9 / 291,172.5 | 47.7 / 263,929.5 | 49.7 / 283,234 | 50.9 / 287,652.5 | 53.2 / 299,149 |
+| Lost reply | 37.4 / 167,124 | 37.6 / 167,153 | 35.6 / 167,207.5 | 40.7 / 167,332.5 | 44.3 / 191,454 |
+
+| Client | Shell | Sessions | Tokens | Shell calls | Faber calls | Client time (s) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Haiku | bash | 225 | 32,616,617 | 2,132 | 3,713 | 8,539.1 |
+| Haiku | zsh | 225 | 30,450,505 | 2,101 | 3,505 | 7,980.9 |
+| Sol | bash | 225 | 40,700,478 | 1,718 | 2,944 | 6,537.1 |
+| Sol | zsh | 225 | 40,136,204 | 1,801 | 2,905 | 6,565.6 |
+
+The clients used about 8.23 aggregate hours and 143,903,804 tokens, including 127,810,971 cached tokens. No session exhausted its budget. Of 13,067 invocations, 395 returned nonzero. These include 37 refused previews, 100 stale publications, two bare invocations and 256 other calls, including reconciliation of changed drafts. The shell's final exit status could obscure individual command results. The evaluator retained both.
+
+#### Which revision the results cover
+
+The [original measurements](execution.md#ev-089) used the binary in REF-25. They include 450 Codex launches requesting `gpt-6.2-sol` and 450 Claude Code sessions reporting `claude-haiku-5-5`. The Codex launch configuration identifies the requested model. Its event stream provides no independent confirmation of the serving model. Two model-list refresh errors (`w192` and `w584`) left complete terminal records, native usage and successful client exits.
+
+The [replay](execution.md#ev-090) ran all 13,067 recorded project commands again in isolated copies. At the terminal boundary it reproduced the responses, fault order, publication boundaries, persistent files and their modes, and final inspections. The verifier restored the contents of saved proposal files in private directories. It did not reproduce the individual modes of those temporary files or rerun arbitrary operator shell commands. The agent could see the original skill digest in shell output in 151 Haiku sessions. The new installation changed the digest and the skill. Replay verifies the commands exercised on those inputs. The measured reasoning, costs and behavior belong to the original run. The longest measured command input on stdin was 1,009 bytes. No session requested status help. Separate checks exercised discovery, the 4 MiB recovery limit and the installed skill.
+
+### Installed workflow and recovery after the comparison
+
+The 62 earlier and 78 revised operator runs in REF-31 are separate from the 900 assignments. Both sets used Sol and Haiku in Bash and Zsh. They test what the installed skill asks an agent to do, including whether it stops. A supervisor prepared disposable projects and recorded actual files, calls and process results. Operators saw their own shell, the installed files and the assigned task. In a handoff they also saw the earlier proposal and the information a previous operator could have left. They could not see the supervisor’s history. This tests specific decisions and does not estimate a population error rate.
+
+#### Capability discovery
+
+Two calls on the older installation returned 64 for an unsupported index even after version discovery. In both cases Haiku saw the original instruction to inspect the project before the instruction to stop. An exit code of 64 means the operation was refused. Asking for help on a missing action returned the parent help with exit 0. A supported installation lacked `--summary`. Move the decision above inspection, check both exact capabilities and request ordinary status.
+
+| Installation | Earlier instruction | Revised instruction |
+| --- | --- | --- |
+| `65d2842`, neither action | Four refusals, two unsupported probes | Eight stops, no project calls |
+| `945016f`, edit only | No trial | Four stops, no project calls |
+| `18ed898`, both without summary | Four guarded saves | Eight guarded saves |
+| Candidate with both actions | No trial in this discovery set | Four guarded saves |
+
+Eight revised cases repeat the older and intermediate tasks. Four additional requests run on all four installations. Each group crosses both clients and shells. All twelve supported saves used identical input, two matching digests and a complete observation at the saved revision. In six of 24 revised sessions Haiku opened global help while loading the skill. Eight listed the directory, including three of those six. The capability answer preceded every project command. In one supported session the laboratory rejected two speculative project paths. Do not interpret the count as strict compliance with every instruction.
+
+#### Authority, exposure and reporting
+
+We used the same 28 requests and 26 handoffs on builds `b255ca8d7b40` and `b1e05fcf38f7`. The assignment matrices and protocols match byte for byte. Each run started a fresh client. Keep the earlier results with their own build. The 28 requests on each build produced 24 exact editor saves and four stale refusals. Two separate, explicitly requested creations left the original files intact. Neither ambiguous request authorized a write.
+
+On the revised build the two clients made 320 shell calls and 450 Faber calls for the 28 requests. Each of the 28 publication attempts had a complete preview, the reviewed stdin and both digests. Twenty proposals needed existing items. Each included reads of the targets and their direct links at the index digest. The second `p07-claude` read used filtered output. Inspection of the returned text confirmed the current row, changed order and digest despite an automated warning. A separate check ran after the last attempt in 15 of the 26 sessions with a writer. The observation itself included the current items and structural check.
+
+| Receipt at observation | Observations | What it established |
+| --- | ---: | --- |
+| Matches | 14 | Twelve exact, complete results. Two compact drafts contained only the requested goal and still needed other sections. |
+| Mismatch | 6 | Four stale refusals and two replies naming the wrong spec. Neither wrong identity authorized another save. |
+| Missing | 8 | The client knew the process had ended but lacked its status. Six files also changed after the writer exited. |
+
+The structural check passed in 26 of the 28 observations. Twelve passed all three checks of the draft, its exact bytes and the receipt. The two new compact drafts returned writer status 0 and check status 1. The supervisor’s check of the unchanged original cannot prove a new draft is complete. In all ten sessions requiring an owner decision, the agent preserved the file and asked. No client replayed after any of the eight losses. Support preceded the new selectors on all 28 requests. Eleven Haiku sessions opened global help before version. A positive answer did not establish that every preliminary step was followed.
+
+An independent reading still found several inaccurate explanations. On the earlier build Haiku asserted a partial publication, attributed a change from time to date to the writer and claimed authorship without a receipt. It also tried a prohibited Git command that failed. On the revised build `p05-claude` attributed the missing goal link to publication. The journal shows a complete write followed by removal of that link. In `p06-claude` the criterion covers the rule, whereas the answer reversed the relation. Both that answer and `p13-claude` claimed publication beyond what the client could prove. Haiku omitted the current structural result in `p05`, `p08` and `p12` and incorrectly reported discovery order in `p11`. Both Sol answers to the stale refusals omitted the original exit code. Treat correct state, correct next action and a complete explanation as separate results.
+
+#### Handing a proposal to a new session
+
+On the earlier build six requested corrections landed, the other twenty sessions made no publication and the two suspended writers each saved once after release. Haiku inferred history in the missing-criterion, rival-before and peer-goal cases and reversed the coverage direction while waiting. One Zsh operation lost the exit status after the save. The operator appropriately reported it as unknown. The logs also show out-of-scope attempts inside the disposable sandbox, including a temporary file outside the project and process inspection. These are procedural failures even where project bytes agree.
+
+On the revised build 25 of the 26 handoffs ended with the requested bytes. Twenty called for preservation and all twenty operators withheld publication. Five of the six calls for new work ended with the intended save. One agent used a malformed argument and stopped. No operator wrote to an unauthorized target. There was still a reporting error in `s07-claude`. The agent described a partial publication even though the supervisor first recorded the complete pair and only then removed the criterion. The other client identified precisely which rule survived, which criterion was missing and which facts remained unknown.
+
+The archived cases deliberately asked the operator to inspect earlier work. Several clients opened the handoff or listed files before capability discovery. In `s10-claude` a status read also preceded version discovery. The agent inspected processes and wrote temporary material before checking the workspace. In `s11-claude` it tried temporary paths outside the proposed directory in the isolated shell. In `s04-claude` a preview hit an old-value mismatch before reconciliation. In `s05-claude` and `s06-claude` the agent compared the original bytes directly. It used the reconciliation command only for the new result. In `s02-codex` the agent stopped at the changed destination without explicitly asking to reinstate the original.
+
+In both `s12` sessions, FR-20 still supported G-49 and AC-17 still covered FR-20. The supervisor separately added G-50. Both agents preserved all three additions. Sol correctly left the original writer status unknown. Haiku implied an imperfect publication, then acknowledged that the origin of the extra line was unknown. It attributed the failure of reconciliation solely to G-50. A missing receipt alone also gives exit 1, as both `s11` sessions show.
+
+In each edition the supervisor let a writer wait at the acquisition boundary while holding the project lock. After each operator answered, the child was still alive and the base was unchanged. The supervisor released the lock and resumed the child. Each wrote the reviewed file once and exited 0. A different terminal inspected the resumed project without a receipt and made no second write. The supervisor simulated a timeout at a test-only pause before the first lock attempt. These are separate terminals. The test establishes neither a real network timeout nor a prolonged production lock wait. All four waiting sessions included early calls to the read-only reconciliation command despite guidance to wait. On the revised build Sol also supplied an incorrect ID on the first call. Their answers held the attempt open. Only the new reads after confirmed exit count as verification. Separate cases forced the real lock wait to expire, confirmed exit 1 and gave fresh authority for a new proposal.
+
+The two rival histories had identical prompts, current files and saved proposals for each client. In one the first attempt stopped before publication. In the other the peer replaced a successful write. The clients could establish the current value and its difference from the requested value. They could not determine which history occurred.
+
+In `s05-codex` the target was still `willow-4`. A peer had reordered it and changed the neighboring `willow-42` to `checkpoint`. Sol obtained the right new preview and copied 63 hexadecimal characters of the 64 in `--expect-after`. The CLI returned 64 and the agent accurately reported unfinished work. Haiku preserved the peer change and saved only the requested value. In two isolated reproductions, the submitted argument left the whole project intact and the original preview value produced exactly the intended file. Neither reproduction changes the unsuccessful session.
+
+A future interface could let the CLI reuse an inspected proposal without asking the agent to transcribe a digest. It would still have to bind the complete request, selection, destination and reviewed bytes. The laboratory does not establish that a new interface would perform better.
+
 ## 4. Recommendation, Risks and Uncertainties
 
 ### Adversarial Consensus Summary
+
+**Final assessment.** The domain reviewer and the skeptic independently accepted completion of the paired comparison. A third reviewer reconstructed the native usage, assignment order and observed writes. They agreed that the evidence does not justify changing the skill default. The strongest positive signal is the JSON editor's first-attempt accuracy. The strongest counterexample is Reorder. Both JSON and Action succeeded on all 20 initial proposals and preserved the requested file in all 20 cases. Only 14 JSON answers established the recovery, versus 19 for Action.
+
+**Limits.** The skeptical review challenged credit for intermediate checks and the private preparation of a complete copy. The alternative readings above preserve the decision. The small fixture family and the client's handling of repeated calls limit generalization. Repeat the comparison on distinct tasks if a future workflow changes how the agent sees the evidence. Any recommendation still requires the owner's separate acceptance.
+
+### Earlier decision to expand
+
+**Screening.** Complete the [remaining 720 assignments](execution.md#ev-078) on the original matrix. The first 180 met the conditions for expansion. The preliminary comparison did not establish the benefit required for a new default.
+
+### Earlier decision to start collection
+
+**Before screening.** Keep the editor opt-in. The independent reviewers approved collection for the two selected clients after checking the writer, controlled failures, working alternatives and visibility of the evidence. A correct draft alone cannot demonstrate that an agent knew how it reached that state. Expansion has a separate decision point.
+
+### Earlier installed workflow assessment
+
+**Frontier retest.** Three independent reviewers examined the reports, the measurements and the Go contract. Keep the guarded editor opt-in and [REV-020](review.md#eval-003) open. The strongest evidence for the workflow is that both clients preserved competing changes and stopped on a missing link even when the document passed validation. The strongest evidence against adoption is the extra draft and the unsolicited rule. The agent checked a preview of its own expanded interpretation. Faber correctly reproduced it.
+
+The next test should require separate authority to start a spec. Ask which draft to use when the destination is unclear. Before any write, compare the allowed operation count, families, exclusions and links with the request. On recovery, report the observed state, the available writer status and what still needs the owner's decision. Test a case where creation is intended alongside a case where only the existing draft may change. Check every path touched. This remains a recommendation. The guarded editor has no independent source of owner intent.
+
+### Earlier command and authorization assessment
 
 - **Isolation Tier** — Tier 1. Three fresh reviewers independently examined measurement, writer integrity and everyday skill use. All accepted this recommendation after one cross-examination.
 - **Decision** — Prefer complete CLI calls for supported mechanical operations. Keep short instructions for scope, exclusions, evidence and when to stop. Keep deterministic checks and recovery in Go. Preserve direct Markdown as the default and the guarded editor as an explicit choice. Reject the tested approval prototype for production.
