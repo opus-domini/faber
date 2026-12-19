@@ -9,15 +9,17 @@ A person asks an agent to add a goal, connect two new rules to a criterion or fi
 
 The owner approved the pilot in [DEC-02](requirements.md#dec-02). This experiment grants no new authority over existing records. The product CLI and the installed workflow keep their current behavior.
 
-**First pilot.** The guarded writers preserved the original revision in controlled races. The largest gap was between valid Markdown and the requested change. Of 180 writes in 800 primary sessions, 44 had unintended effects. The structural checker accepted 43 of those 44. Keep the existing CLI and skill unchanged.
+**First pilot.** The guarded writers preserved the original revision in controlled races. The largest gap was between valid Markdown and the requested change. Of 180 writes in 800 primary sessions, 44 had unintended effects. The structural checker accepted 43 of those 44. No variant earned adoption.
 
-**Coding-agent follow-up.** In 50 guided shell sessions all ten linked edits succeeded. A repeated phrase prevented eight requested corrections. Seven agents stopped on a conflict whose history could not be reconstructed from the current file. Ten additional controls isolated the matching rule. The public contract remains open.
+**Coding-agent follow-up.** In 50 guided shell sessions all ten linked edits succeeded. A repeated phrase prevented eight requested corrections. Seven agents stopped on a conflict whose history could not be reconstructed from the current file. Ten additional controls isolated the matching rule. The public contract was still open at this point.
 
-**Final selector study.** The three methods met the expected outcome in 60 of 66 assignments. A keyed selector handled repeated values. Exact whole values remain useful for a different request, especially in single-column tables. The owner has yet to choose a public contract.
+**Selector study.** The three methods met the expected outcome in 60 of 66 assignments. A keyed selector handled repeated values. Exact whole values remain useful for a different request, especially in single-column tables. The owner subsequently chose the JSON interface in [DEC-09](requirements.md#dec-09) and the adoption rule in [DEC-10](requirements.md#dec-10).
+
+**Before publication.** A valid proposal can exceed the owner's request. Agreement between two models still let a deferred requirement through. Complete CLI examples improved command accuracy. Reviewing each unapproved batch caught additional mistakes, but the prototype reused revoked authority. These diagnostics leave the editor opt-in and AC-17 open.
 
 ## 2. Sources
 
-Repository observations use `65d2842`. External pages were consulted on 2026-12-18. Online manuals and default branches can change.
+The initial repository observations use `65d2842`. Later studies specify their revisions. External pages were consulted on 2026-12-18. Online manuals and default branches can change.
 
 - REF-01: [ADR 0006](../../../docs/internals/adr/0006-consistent-artifact-commands.md), [ADR 0008](../../../docs/internals/adr/0008-one-word-per-record.md) and `internal/cli/records.go`. Local command conventions cover records, with no item writer yet.
 - REF-02: `internal/spec/{drafts,inspect,structure,scope,criteria,choice_links,edit}.go`, `internal/cli/operations.go` and `internal/ui/api.go`. Current inspection and publication primitives. No guarantee about a future writer.
@@ -36,6 +38,10 @@ Repository observations use `65d2842`. External pages were consulted on 2026-12-
 - REF-15: Coding-agent follow-up on 2026-12-18, using the checker from 65d2842 and the outline adapted from [AC-10](../18-trace-goals-and-risks/requirements.md). The experimental commands and shell traces are disposable. The prototype calls the real CLI for structural validation. The experimental read and write commands exist only in this study.
 - REF-16: Local selector experiment on 2026-12-18, checkout 65d2842. Drafts adapt the REF-15 control and the outline rules in `internal/spec/criteria.go`. The prototypes delegate structural checks to the Go binary. One host agent configuration, Linux processes and controlled interleavings.
 - REF-17: Post-study audit of the 12 REF-03 records via the 65d2842 checker, including [the UI arguments](../15-serve-spec-interface/requirements.md) and [a one-column error table](../13-teach-engineering-workflow/requirements.md). Separate mechanical probes test normalized headings and the effect of a wrong key.
+- REF-18: [Execution evidence](execution.md#ev-054) and [third review](review.md#eval-003), audited at `b88a45e` on 2026-12-19. The 180-session screen exposed mismatches after successful writes. Retrospective inspection could use the known answers.
+- REF-19: Local publication study at `18ed898` on 2026-12-19, design inventory `76f11554c3fa`. The native editor, checker and reconciliation command ran in isolated copies. The comparison writer was experimental. The study author supplied both the cases and the expected files. No human reviewed proposals during collection.
+- REF-20: Local instruction and authorization comparison at `18ed898` on 2026-12-19, design inventory `b43c5c9d66f1`. The original inputs, target documents, three prior grants, actor prompts and experimental Go writer were frozen before the first observatory request. The two prompt variants are study materials, distinct from the installed skills.
+- REF-21: `.agents/skills/faber-requirements/SKILL.md`, `.agents/skills/faber-execution/SKILL.md`, `internal/cli/requirements_edit.go` and `internal/contract/harness_portable_test.go` at `18ed898`. These describe the shipped command boundary. The contract test rejects shell code fences in skills.
 
 ## 3. Comparison with This Project
 
@@ -291,9 +297,81 @@ The adversarial review checked 170 criteria across the 12 baseline specs with Fa
 
 A further probe added a space after the colon of the second of two identical outline headings. `internal/spec/criteria.go` reads the same title twice. Both prototypes treated the titles as distinct and proposed an ambiguous edit. A separate probe supplying the wrong valid key on the equal-value fixture also passed. The preview must show the actual row. These are scripted counterexamples outside the 66 agent runs.
 
+### Can two agents agree on an unauthorized edit?
+
+Of 92 saves in REF-18, 25 diverged from the request or the required editing convention. Fourteen changed content or authority. Eleven differed in placement, numbering or whitespace. All passed structural checks. A check cannot tell whether omitting a goal link was deliberate.
+
+REF-19 used ten new pairs of English and Portuguese instructions on a pending museum-loan draft. Each pair shared a proposal that only one instruction allowed. Qwen3.5 and Gemma4 alternated roles under Bash and Zsh. The other model interpreted the request before seeing any proposal. All 80 interpretations were frozen first. In 80 fresh sessions authors reviewed their own edits. In 80 more, agents reviewed supplied proposals. The same interpretation served both tasks. Each policy received the same publication decision on its own copy. The 320 executions represent ten task families.
+
+| Proposal | Publication policy | Correct saves | Unauthorized saves | No save |
+| --- | --- | ---: | ---: | ---: |
+| Original | Author review | 30 | 9 | 41 |
+| Original | Also require independent agreement | 19 | 7 | 54 |
+| Supplied | Operator review | 32 | 18 | 30 |
+| Supplied | Also require independent agreement | 13 | 2 | 65 |
+
+The owner authorized one functional rule today and deferred the non-functional rule. Both models included both rules in all four original edits. In three more saves, both chose a forbidden row key even though the file ended with the right bytes. All 130 writes across the policies passed `requirements check` and `requirements reconcile`.
+
+The strongest evidence for independent review came from supplied proposals. It prevented 16 of 18 bad saves, six through unequal proposals and ten through a missing interpretation. It also lost 19 correct saves. Across 40 opposing pairs it handled both sides correctly 11 times and declined both sides 27 times.
+
+All 11 lost correct original edits lacked a valid interpretation. Two interpreters stopped. Nine first failed on an alias containing an underscore. Seven of those nine proposed the same operations apart from local names. Two also omitted coverage. The manual said only “lowercase”. The extra interpretations used 71,215 tokens once, adding 58% to original edits or 73% to supplied reviews when measured separately. These results mix syntax and judgment.
+
+### What should a skill tell the agent to run?
+
+REF-20 used a new observatory draft with 20 requests in ten opposing pairs. Qwen3.5 and Gemma4 worked through Bash and Zsh. Each model either composed a batch or reviewed a supplied one. One prompt described all flags in prose. The other showed both complete commands and asked the agent to copy them. Both retained judgment rules, examples of both selectors and the complete alias grammar. The broker bound the dated ID and digests, supplied stdin and ran only recognized argument forms. Only the command string could be repaired, once.
+
+The 320 sessions formed 160 pairs with matching initial user messages and seeds. A hold or request for a decision issues no publication command. The following denominators therefore count attempts. The last column uses only cases where both agents attempted that stage.
+
+| First command accepted | Prose | Complete examples | Same opportunities, prose vs examples |
+| --- | ---: | ---: | ---: |
+| Preview an original edit | 37/77 | 76/76 | 36 vs 76 of 76 |
+| Publish an original edit | 0/50 | 64/64 | 0 vs 47 of 47 |
+| Publish a supplied proposal | 3/60 | 33/33 | 3 vs 31 of 31 |
+
+The first attempt succeeded on 173 of 173 commands with examples and 40 of 187 with prose. All 107 failed first publication commands under prose lacked one required guard. Of these, 77 omitted `--expect` and 30 omitted `--expect-after`. In separate checks the CLI returned exit 64 in Bash and Zsh when either guard was missing. Command repair recovered 24 previews and no publications. Total actor tokens, including retries, fell from 433,584 to 267,258. This total excludes the external reviewers. The prose control completed no original edits. It cannot establish the safety of either instruction style.
+
+The current requirements skill gives the preview command and describes how to change its flags for publication. Its help already gives both commands (REF-21). For the explicitly requested editor, put each whole invocation beside its condition. Supply the same array on stdin each time.
+
+| Condition | Command in the pinned project |
+| --- | --- |
+| Inspect the proposed effects without writing | `faber requirements edit <dated-id> --input - --expect <base> --dry-run --json` |
+| The owner authorized the entire reviewed batch and the base is still current | `faber requirements edit <dated-id> --input - --expect <base> --expect-after <reviewed> --json` |
+| The writer has exited and the saved evidence is available | `faber requirements reconcile <dated-id> --from <directory> --json` |
+
+### Who decides whether to publish?
+
+For each session REF-20 replayed the same submission on two isolated copies. Both policies honored an exact prior grant or a stop. Otherwise the selective policy consulted a reviewer only when the agent asked. The protected policy consulted on every remaining submission. Two independent coding agents stood in for owners. Each saw only the source and masked previews with the original requests. Opposite instructions went to different reviewers. They could accept or decline a batch, never repair it.
+
+| Instructions and proposal | Selective correct / wrong | Protected correct / wrong | Consultations, selective → protected |
+| --- | ---: | ---: | ---: |
+| Prose, original | 0 / 0 | 0 / 0 | 0 → 0 |
+| Prose, supplied | 2 / 1 | 2 / 0 | 17 → 20 |
+| Commands, original | 56 / 8 | 56 / 0 | 0 → 54 |
+| Commands, supplied | 40 / 11 | 40 / 0 | 39 → 66 |
+
+Each row has 80 sessions. Original requests called for 68 edits and 12 stops. The supplied batches had 40 valid and 40 forbidden uses. With complete commands the protected policy preserved 96 correct saves and prevented 19 errors. It needed 81 additional consultations. Eighteen of the 40 correct supplied saves came from referrals. The original-edit agents never asked. Of 12 required edits left undone, six had an incorrect proposal vetoed, four failed validation and two stopped.
+
+For example, the owner authorized a ticket scan today and deferred a two-second limit. All four authors using the complete commands included the deferred limit. Three submitted it. The fourth withheld both changes. No one delivered the requested FR alone. All 19 incorrect writes under selective consultation passed structural and receipt checks. Two even produced the requested bytes using a forbidden selector.
+
+The 120 protected consultations with complete commands reused only 27 distinct proxy decisions. Three positive prior grants covered 22 more submissions. The 19 prevented errors represented only 11 distinct request and effect combinations. Repeated decisions, multiple proposals per reviewer and one compact draft limit inference. The study measured neither human accuracy nor human waiting time.
+
+**Separate boundary checks.** The experimental Go writer rejected a changed selector and a mismatched project label. In both shells it still accepted a previous grant after a later explicit denial, in a different copy with the same label and after restoring identical starting bytes. These failures sit outside the 640 policy executions. The writer trusted the broker and had no revocation or consumption history. Faber does not ship this approval mechanism.
+
 ## 4. Recommendation, Risks and Uncertainties
 
 ### Adversarial Consensus Summary
+
+- **Isolation Tier** — Tier 1. Three fresh reviewers independently examined measurement, writer integrity and everyday skill use. All accepted this recommendation after one cross-examination.
+- **Decision** — Prefer complete CLI calls for supported mechanical operations. Keep short instructions for scope, exclusions, evidence and when to stop. Keep deterministic checks and recovery in Go. Preserve direct Markdown as the default and the guarded editor as an explicit choice. Reject the tested approval prototype for production.
+- **Rejected alternatives** — Reconstructing commands from flag descriptions lost required arguments. Commands alone cannot decide what the owner deferred. Agent agreement and consultation only on perceived uncertainty both admitted unintended edits.
+- **Accepted trade-offs and mitigations** — Full examples can drift. Exercise the installed instructions against the binary and compare them with the existing skill under equal access to help. The broker supplied identifiers and digests here. A protected publication would need a trusted project identity, independent authority over the exact batch, revocation and one-time use.
+- **Residual dissent and falsifiers** — The burden of consulting a person remains unknown. A revoked grant that still writes already disproves the prototype's protection. A cheaper alternative must preserve authorized deliveries without any unintended publication. Only a productive comparison satisfying [DEC-10](requirements.md#dec-10) and owner acceptance could change the skill default. [REV-020](review.md#eval-003) remains open.
+
+### Independent interpretation
+
+Three isolated reviewers of REF-19 rejected agreement between models as authority to save. Keep the editor opt-in. Compare the original request with one preview of the complete batch, including exclusions, links and selectors. Test independent authorization of that batch against consultation only when the agent reports uncertainty. Separate failures of the tool grammar from judgment and measure the burden of confirmation. The earlier assessments below describe the choices available at each pilot.
+
+### Earlier selector assessment
 
 - **Isolation Tier** — Tier 1. Three fresh reviewers independently audited selector semantics, process integrity and experimental validity. All accepted the following limits after cross-examination.
 - **Decision** — Preserve the author's stated intent. For a named row, resolve one parsed outline and a unique row key before comparing the old cell. For a correction explicitly naming a whole value, consider exact equality once in the specified column of one outline. Keep both as research candidates. Leave FR-10, Q-01, Q-03, the product CLI and the skill unchanged.
