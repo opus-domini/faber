@@ -44,16 +44,23 @@ can be saved and still fail check. Never repeat additions to fix a check.
 
 Exit 64 means usage or input trouble. Exit 1 means a file or operational
 problem. Inspect error.reason, index (zero-based), field, id, line and hint.
-On a conflict or missing reply stop. Establish termination before checking
-the current effects. Preserve peer edits. If meaning or authority is in
-doubt, ask the owner. Never replay by refreshing the digest.`
+On conflict or lost output, stop until the writer has terminated. Keep the
+original base and preview. Compare a fresh index and Markdown with the base.
+Use each changes[].id as the item ID, not the dated spec ID. Inspect the
+actual text, links and selected rows. Check the same revision.
+  faber requirements show <spec> --item <ID> --json
+  faber requirements check <spec> --json
+Report surviving effects without replay. If only some survive or a revert,
+meaning or authority is in doubt, ask the owner. Only propose again if all
+effects are absent and authorized. Preserve peer edits and review a fresh
+preview. Never replay by refreshing the digest.`
 
 const requirementsExamples = `  faber requirements show "$id" --index --json
   faber requirements show "$id" --item FR-01 --json
 
-  # Set id and base from that index. Choose one request for the current draft.
+  # Set id and base from that index. Choose one request and verify its targets.
   request='[{"op":"add","kind":"G","text":"Use one deadline."}]'
-  request='[{"op":"add","kind":"FR","as":"expiry","text":"Reject expired bookings."},{"op":"add","kind":"AC","covers":["@expiry"],"title":"Deadline","body":"- When I pay after expiry\n- Then payment is refused"}]'
+  request='[{"op":"add","kind":"FR","as":"expiry","goals":["G-01"],"text":"Reject expired bookings."},{"op":"add","kind":"AC","covers":["@expiry"],"title":"Deadline","body":"- When I pay after expiry\n- Then payment is refused"}]'
   request='[{"op":"replace-text","id":"FR-03","old":"behavior checks","new":"behavioral checks"}]'
   request='[{"op":"replace-cell","id":"AC-10","outline":"Reject an invalid edit","column":"reason","where":{"edit":"NG-1"},"old":"malformed ID","new":"malformed identifier"}]'
   request='[{"op":"replace-cell","id":"AC-01","outline":"Check the example before and after an error","column":"error","old":"an unknown reference","new":"an unknown criterion reference"}]'
