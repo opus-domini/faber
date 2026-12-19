@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"iter"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -46,14 +48,22 @@ func printHint(w io.Writer, s styler, hint string) {
 }
 
 func printRows(w io.Writer, indent string, rows [][]string) {
-	for _, line := range alignRows(indent, rows) {
-		_, _ = fmt.Fprintln(w, line)
+	for line := range rowLines(indent, rows) {
+		if _, err := fmt.Fprintln(w, line); err != nil {
+			return
+		}
 	}
 }
 
 // alignRows renders rows as a table. Each column is as wide as its widest cell, a column
 // that is empty in every row is left out, and no line ends in spaces.
 func alignRows(indent string, rows [][]string) []string {
+	return slices.Collect(rowLines(indent, rows))
+}
+
+// Pad only one row at a time. A bounded report can stop rendering before
+// a long identifier multiplies the size of every other row in the index.
+func rowLines(indent string, rows [][]string) iter.Seq[string] {
 	var widths []int
 	for _, row := range rows {
 		for i, cell := range row {
@@ -63,20 +73,22 @@ func alignRows(indent string, rows [][]string) []string {
 			widths[i] = max(widths[i], cellWidth(cell))
 		}
 	}
-	lines := make([]string, len(rows))
-	for r, row := range rows {
-		var line strings.Builder
-		line.WriteString(indent)
-		for i, cell := range row {
-			if widths[i] == 0 {
-				continue
+	return func(yield func(string) bool) {
+		for _, row := range rows {
+			var line strings.Builder
+			line.WriteString(indent)
+			for i, cell := range row {
+				if widths[i] == 0 {
+					continue
+				}
+				line.WriteString(cell)
+				line.WriteString(strings.Repeat(" ", widths[i]-cellWidth(cell)+2))
 			}
-			line.WriteString(cell)
-			line.WriteString(strings.Repeat(" ", widths[i]-cellWidth(cell)+2))
+			if !yield(strings.TrimRight(line.String(), " ")) {
+				return
+			}
 		}
-		lines[r] = strings.TrimRight(line.String(), " ")
 	}
-	return lines
 }
 
 // cellWidth counts the characters a cell shows, without the color codes around them.

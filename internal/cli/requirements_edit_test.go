@@ -246,7 +246,7 @@ func TestRequirementsRefusal(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, src := range []string{completeDraft + "\xff", strings.Replace(completeDraft, "PENDING", "PENDING\n>Decision: Approved", 1), strings.Replace(completeDraft, "PENDING", "Approved", 1), strings.Replace(completeDraft, "Reject late payments.", "...", 1)} {
+	for _, src := range []string{completeDraft + "\xff", strings.Replace(completeDraft, "customer", "cus\x00tomer", 1), strings.Replace(completeDraft, "PENDING", "PENDING\n>\n> Decision: Approved", 1), strings.Replace(completeDraft, "PENDING", "PENDING\n>Decision: Approved", 1), strings.Replace(completeDraft, "PENDING", "Approved", 1), strings.Replace(completeDraft, "Reject late payments.", "...", 1)} {
 		putFile(t, scopeFile, src)
 		refusedEdit(t, 1, "draft_locked", `[{"op":"add","kind":"FR","text":"New."}]`, editArgs(src, "--dry-run")...)
 	}
@@ -317,5 +317,44 @@ func testCellFailures(t *testing.T) {
 		if p.Index == nil || *p.Index != 1 || p.Field != tc.field {
 			t.Fatal(tc, p)
 		}
+	}
+}
+
+func TestRequirementsDiagnosticLocation(t *testing.T) {
+	draftProject(t, completeDraft)
+	const ac = `{"op":"add","kind":"AC","title":"Assess","covers":["FR-01"],"body":"#### Scenario Outline: Bad\n\n- When I pay at <time>\n- Then it works\n\n##### Examples:\n\n| amount |\n| --- |\n| 12 |"}`
+	request := "[" + keyCell + "," + ac + "]"
+	for _, mode := range [][]string{{"--dry-run"}, {"--expect-after", digest("irrelevant")}} {
+		detail := refusedEdit(t, 64, "invalid_input", request, editArgs(completeDraft, mode...)...)
+		if detail.Index == nil || *detail.Index != 1 || detail.Field != "body" || detail.ID != "AC-11" || detail.Line != 43 || !strings.Contains(detail.Message, "amount") {
+			t.Fatal(detail.Message)
+		}
+	}
+}
+
+func TestRequirementsReceiptLimit(t *testing.T) {
+	draftProject(t, completeDraft)
+	const text = "A goal."
+	request := "[" + addGoal + "]"
+	args := editArgs(completeDraft, "--dry-run")
+	size := len(callEdit(t, 0, request, args...)) - len(text)
+	// Each greater-than sign uses six ASCII bytes in the JSON response.
+	makeInput := func(budget int) string {
+		n := budget - size
+		return strings.Replace(request, text, strings.Repeat(">", n/6)+strings.Repeat("x", n%6), 1)
+	}
+	failure := refusedEdit(t, 64, "invalid_input", makeInput(requirementsOutputLimit), args...)
+	if failure.Field != "output" {
+		t.Fatal(failure)
+	}
+	input := makeInput(requirementsOutputLimit - 1)
+	preview := callEdit(t, 0, input, args...)
+	var e spec.RequirementsEdit
+	if err := json.Unmarshal([]byte(preview), &e); err != nil || len(preview) != requirementsOutputLimit-1 {
+		t.Fatal(err, len(preview))
+	}
+	reply := callEdit(t, 0, input, editArgs(completeDraft, "--expect-after", e.After)...)
+	if len(reply) != requirementsOutputLimit {
+		t.Fatal(len(reply))
 	}
 }

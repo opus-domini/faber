@@ -267,6 +267,9 @@ func TestOutputFlagOrdering(t *testing.T) {
 		{[]string{"adr", "new", "x", "--title", "--json"}, []string{"adr", "new", "x", "--title", "--json"}},
 		{[]string{"docs", "serve", "--port", "--json"}, []string{"docs", "serve", "--port", "--json"}},
 		{[]string{"spec", "new", "x", "--dry-run", "--json"}, []string{"--json", "spec", "new", "x", "--dry-run"}},
+		{[]string{"requirements", "show", "--index", "--expect", "--json"}, []string{"--json", "requirements", "show", "--index", "--expect"}},
+		{[]string{"requirements", "show", "--item", "--json"}, []string{"requirements", "show", "--item", "--json"}},
+		{[]string{"requirements", "edit", "--input", "--json"}, []string{"requirements", "edit", "--input", "--json"}},
 		{[]string{"requirements", "show", "--", "--json"}, []string{"requirements", "show", "--", "--json"}},
 	} {
 		if got := outputFlagsFirst(root, tc.args); !slices.Equal(got, tc.want) {

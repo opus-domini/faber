@@ -218,7 +218,11 @@ Use this optional command to change items in a **pending draft**. Creating a spe
 
 Check `faber version --json` for `requirements edit` before using either selector. Read `requirements show <spec> --index --json` for the dated ID, path, state, digest, eligibility and item summaries. Use `--item FR-01` instead of `--index` for a full block, lines, outgoing and incoming links. Check `complete` and `protected_by`. An unavailable relationship is unknown. An empty list means none were found.
 
-The writer requires an adopted project, the dated ID, a v5 draft with `PENDING` and no plan, execution or review. Finish numbered placeholders by hand. An item protected by a decision or amendment cannot be corrected here. Supply one UTF-8 JSON array through `--input -`, up to 1 MiB, 128 operations and three container levels. The output limit is 4 MiB. `--json` controls the response.
+The writer requires an adopted project, the dated ID, a UTF-8 v5 draft without NUL bytes, a single `PENDING` decision and no plan, execution or review. Finish numbered placeholders by hand. Decisions, amendments and unresolved questions can protect an item. Deferring a question keeps its protection in place.
+
+The replacement must retain the owner, group and ordinary mode bits. Special mode bits, extended access lists, Linux file capabilities or an inability to verify access permissions prevent replacement. A preview can catch existing restrictions. The writer also checks the actual temporary file before publication.
+
+Supply one UTF-8 JSON array through `--input -`, up to 1 MiB, 128 operations and three container levels. The output limit is 4 MiB. `--json` controls the response.
 
 | Operation | Fields beyond `op` |
 |---|---|
@@ -276,20 +280,33 @@ if (( writer_rc != 0 )) || ! jq -es --slurpfile p "$dir/preview" '
   echo "Stop and reconcile the current draft." >&2
   exit 1
 fi
-"${read_draft[@]}" --item G-01 >"$dir/goal"
+if ! "${read_draft[@]}" --item G-01 >"$dir/goal"; then
+  echo "Stop and reconcile the current draft. Do not repeat the write." >&2
+  exit 1
+fi
 check_rc=0
 faber -C "$project" requirements check "$id" --json >"$dir/check" || check_rc=$?
-jq -es --argjson rc "$check_rc" --slurpfile p "$dir/preview" --slurpfile g "$dir/goal" '
-  select(length == 1 and ($g | length) == 1) | .[0] |
+if ! jq -es --argjson rc "$check_rc" --slurpfile p "$dir/preview" --slurpfile g "$dir/goal" --slurpfile req "$dir/request" '
+  select(length == 1 and ($g | length) == 1 and ($p | length) == 1 and ($req | length) == 1) | .[0] |
   select(all((., $g[0]); .id == $p[0].id and .path == $p[0].path and .kind == "requirements")) |
   select(.record.path == .path and .record.decision == "PENDING" and
          $g[0].digest == $p[0].after and .record.digest == $p[0].after and
          $g[0].state == .record.state and .record.state == $p[0].state and
          $g[0].item.id == "G-01" and $g[0].item.kind == "G" and
-         $g[0].item.complete and $g[0].item.block == ($p[0].changes[0].new | ltrimstr("\n\n"))) |
-  select(($rc == 0 and .ok == true and .record.state == "recognized") or ($rc == 1 and .ok == false and .record.state == "partial")) |
+         $g[0].item.line == $p[0].changes[0].line and $g[0].item.end_line == $p[0].changes[0].end_line and
+         $g[0].item.complete == true and $g[0].item.links == [] and
+         $g[0].item.links == $p[0].changes[0].links and
+         $g[0].item.block == ("- G-01: " + $req[0][0].text) and
+         ($p[0].changes[0].new == ("\n\n" + $g[0].item.block) or
+          $p[0].changes[0].new == ("\r\n\r\n" + $g[0].item.block))) |
+  select(($rc == 0 and .ok == true and .record.state == "recognized") or
+         ($rc == 1 and .ok == false and .record.state == "partial" and
+          (.record.diagnostics | type == "array" and length > 0 and all(.[]; .message | type == "string" and length > 0)))) |
   {goal: $g[0].item.block, state: .record.state, remaining: .record.diagnostics}
-' "$dir/check"
+' "$dir/check"; then
+  echo "Stop and reconcile the current draft. Do not repeat the write." >&2
+  exit 1
+fi
 ```
 
 The goal is saved. A fresh draft still reports `partial` and check exits 1 until you complete the missing sections. Keep the goal and finish those sections. For another operation, verify every affected item against the reviewed edits and links. Restart inspection if the digest changes.
