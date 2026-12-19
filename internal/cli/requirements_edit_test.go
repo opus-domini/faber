@@ -171,6 +171,16 @@ func TestRequirementsEdit(t *testing.T) {
 				}
 			case "shift":
 				expected = strings.NewReplacer("Protect the customer.", "Protect the customer.\n- G-02: A goal.", "NG-1 |  malformed ID", "NG-1 |  malformed identifier").Replace(tc.source)
+				cell := e.Changes[1]
+				// The earlier goal shifts AC-10 and the second example by one line.
+				if cell.Line != 21 || cell.EditLine != 33 || cell.Offset != strings.LastIndex(tc.source, "malformed ID") {
+					t.Fatal(cell)
+				}
+				args := slices.Delete(editArgs(tc.source, "--dry-run"), 7, 8)
+				text := callEdit(t, 0, tc.request, args...)
+				if !strings.Contains(text, "result L21–") || !strings.Contains(text, "edit L33  base byte") {
+					t.Fatal(text)
+				}
 			}
 			if e.After != digest(expected) {
 				t.Fatal(e, expected)
@@ -370,6 +380,30 @@ func TestTextEditReservesJSONReceipt(t *testing.T) {
 	after := strings.Replace(base, old, "malformed identifier", 1)
 	draftProject(t, base)
 	cliResult(t, 0, "requirements", "show", workflowID, "--item", "AC-10", "--json")
+	assertOutputRefused(t, base, input, after)
+}
+
+func TestRequirementsInterruptedBudget(t *testing.T) {
+	// Two small insertions can put a large unchanged paragraph between the
+	// first and last differences. Recovery needs both copies before a save.
+	base := strings.Replace(completeDraft, "## 2. Requirements\n", "## 2. Requirements\n\n"+strings.Repeat("x", 2_200_000)+"\n", 1)
+	draftProject(t, base)
+	after := strings.NewReplacer(
+		"Protect the customer.", "Protect the customer.\n- G-02: Protect the deadline.",
+		"Verify behavior checks.", "Verify behavior checks.\n- FR-04 (G-02): Stop at noon.",
+	).Replace(base)
+	assertOutputRefused(t, base, linkedEdit, after)
+
+	// A single insertion in the same draft has a small exact difference.
+	savePreview(t, base, "["+addGoal+"]")
+	before := observeEdit(t, 1, "missing_from_index")
+	if !before.MatchesBase || before.Difference == nil || before.Difference.Reviewed != "- G-02: A goal.\n" {
+		t.Fatal("lost the exact pre-publication difference")
+	}
+}
+
+func assertOutputRefused(t *testing.T, base, input, after string) {
+	t.Helper()
 	for _, mode := range [][]string{{"--dry-run"}, {"--expect-after", digest(after)}} {
 		args := editArgs(base, mode...)
 		if refusal := refusedEdit(t, 64, "invalid_input", input, args...); refusal.Field != "output" {

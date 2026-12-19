@@ -17,8 +17,11 @@ var errResponseDelivery = errors.New("response delivery failed")
 
 const requirementsEditHelp = `Edit only a PENDING v5 draft before a plan, execution or review exists.
 Resolve the dated ID and base digest with requirements show <spec> --index
---json. Read affected items with --item ID. A project must be adopted.
-Check authority first. Deferring a question keeps its targets protected.
+--json. Use --item ID for each target and linked item in that index.
+Read cited REF entries with research show <spec>.
+Confirm the adopted project, draft and requested scope. An item edit
+never requires a new spec. Keep unrelated work intact even in a partial
+draft. Deferring a question keeps its targets protected.
 Resolve numbered placeholders by hand. Access permissions must survive
 replacement. Extended ACLs and special mode bits prevent publication.
 
@@ -32,12 +35,17 @@ limit before publication. The --json flag controls output only. Fields are exact
                 assigns IDs. Use optional as (lowercase name starting with
                 a letter, digits and hyphens allowed) and refer to @name.
   replace-text  id, old, new. Match one unique literal in editable prose.
+                This cannot change links, delete declarations or edit
+                prose outside the identified item.
   replace-cell  AC id, outline, column, old, new. For a named row include
                 where with one other column and its exact value. Omit where
                 only to select a unique whole value in the target column.
 
 Use --dry-run first. Review every ID, link, selector, row and exact edit
 against the original request. Stop on missing or substituted targets.
+In changes, line, end_line and edit_line start at 1 in the result of
+the whole batch. Earlier insertions can move headings. The byte offset
+starts at 0 in the original draft.
 Keep base.md, request.json and preview.json in one private directory.
 Publish the identical input with the same --expect and --expect-after set
 to the preview's after digest. Do not change project, ID or request.
@@ -48,7 +56,8 @@ problem. Inspect error.reason, index (zero-based), field, id, line and hint.
 Wait for writer termination, including after a conflict or lost response.
 Run requirements reconcile to verify the receipt, effects and structural
 check at one revision. A partial draft can still contain every edit.
-Do not replay. Ask the owner about mixed effects or a possible revert.
+Do not replay. Ask the owner about a conflicting receipt identity,
+mixed effects or a possible revert.
 Only propose again if all effects are absent and authority remains clear.`
 
 const requirementsExamples = `  faber requirements show <id> --index --json
@@ -157,14 +166,18 @@ func checkRecoveryBudget(edit spec.RequirementsEdit, jsonReply bool) error {
 			return outputLimitError()
 		}
 	}
-	report := reconciliation{RequirementsObservation: edit.Recovery, Receipt: "mismatch"}
-	var machine, text requirementBuffer
-	if err := writeJSON(&machine, report); err != nil && !machine.full {
-		return err
-	}
-	printReconciliation(&text, report)
-	if machine.full || text.full {
-		return inputError("output", "The recovery report would exceed 4 MiB. No changes written.")
+	// Before publication the difference can span almost the entire draft.
+	// After publication the new blocks and links can dominate instead.
+	for i := range edit.Recovery {
+		report := reconciliationReport(edit.Recovery[i], "mismatch")
+		var machine, text requirementBuffer
+		if err := writeJSON(&machine, report); err != nil && !machine.full {
+			return err
+		}
+		printReconciliation(&text, report)
+		if machine.full || text.full {
+			return inputError("output", "The recovery report would exceed 4 MiB. No changes written.")
+		}
 	}
 	return nil
 }
@@ -183,7 +196,7 @@ func printRequirementsEdit(w io.Writer, cmd *cobra.Command, e spec.RequirementsE
 	printTitle(w, commandName(cmd), e.ID)
 	printRows(w, rowIndent, [][]string{{e.Path, e.State}, {"Before", e.Before}, {"After", e.After}})
 	for _, c := range e.Changes {
-		_, _ = fmt.Fprintf(w, "\n  [%d] %s %s %s  L%d–L%d  edit L%d  byte %d\n", c.Index, c.Op, c.Kind, c.ID, c.Line, c.EndLine, c.EditLine, c.Offset)
+		_, _ = fmt.Fprintf(w, "\n  [%d] %s %s %s  result L%d–L%d  edit L%d  base byte %d\n", c.Index, c.Op, c.Kind, c.ID, c.Line, c.EndLine, c.EditLine, c.Offset)
 		if c.As != "" {
 			_, _ = fmt.Fprintf(w, "    @%s → %s\n", c.As, c.ID)
 		}

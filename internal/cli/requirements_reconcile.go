@@ -25,7 +25,7 @@ dated ID. Keep these files in a private project-relative directory:
   base.md       original requirements show output
   request.json  exact input array sent to requirements edit
   preview.json  original --dry-run --json output
-  receipt.json  writer's --json reply, if available
+  receipt.json  writer's --json reply, if available (zero bytes means missing)
 
 Faber rebuilds the preview, verifies all changes including row selectors,
 then reports each current declaration, its links and any difference from
@@ -34,7 +34,9 @@ A missing ID does not establish absence. Look for moved or renamed text.
 
 Exit 0 requires a matching receipt, exact result and passing structural
 check. Exit 1 can still mean the changes are present. Read the report.
-Never infer writer status, authorship or authority to retry from the file.`
+Report an unknown writer status separately from the transport failure.
+If the reply names a different draft, ask the owner even if all effects
+match. Never infer authorship or authority to retry from the file.`
 
 func newRequirementsReconcileCmd() *cobra.Command {
 	var dir string
@@ -56,9 +58,19 @@ func newRequirementsReconcileCmd() *cobra.Command {
 }
 
 type reconciliation struct {
+	Receipt       string `json:"receipt"`
+	EvidenceLimit string `json:"evidence_limit"`
 	spec.RequirementsObservation
-	Receipt string `json:"receipt"`
-	OK      bool   `json:"ok"`
+	OK bool `json:"ok"`
+}
+
+func reconciliationReport(observed spec.RequirementsObservation, receipt string) reconciliation {
+	return reconciliation{
+		RequirementsObservation: observed,
+		Receipt:                 receipt,
+		EvidenceLimit:           "These effects describe the current draft. A complete atomic write followed by another edit can leave only some effects visible. The draft alone cannot establish a partial write, authorship or writer status.",
+		OK:                      observed.CheckOK && observed.MatchesReviewedResult && receipt == "matches",
+	}
 }
 
 func reconcileRequirements(cmd *cobra.Command, root *os.Root, id, dir string) error {
@@ -96,8 +108,7 @@ func reconcileRequirements(cmd *cobra.Command, root *os.Root, id, dir string) er
 	if err != nil {
 		return err
 	}
-	report := reconciliation{RequirementsObservation: observed, Receipt: receipt}
-	report.OK = report.CheckOK && report.MatchesReviewedResult && report.Receipt == "matches"
+	report := reconciliationReport(observed, receipt)
 	data, err := requirementsReport(cmd, report, func(w io.Writer) { printReconciliation(w, report) })
 	if err != nil {
 		return err
@@ -118,6 +129,10 @@ func compareReceipt(root *os.Root, dir string, preview spec.RequirementsEdit) (s
 	}
 	if err != nil {
 		return "", err
+	}
+	// Output redirection can create an empty file before the writer starts.
+	if len(receipt) == 0 {
+		return "missing", nil
 	}
 	preview.DryRun = false
 	if !matchesEdit(receipt, preview) {
@@ -159,6 +174,7 @@ func printReconciliation(w io.Writer, report reconciliation) {
 		{"Matches base", fmt.Sprint(report.MatchesBase)}, {"Matches reviewed result", fmt.Sprint(report.MatchesReviewedResult)},
 		{"Receipt", report.Receipt}, {"Structural check", fmt.Sprint(report.CheckOK)},
 	})
+	_, _ = fmt.Fprintln(w, report.EvidenceLimit)
 	for _, issue := range report.Issues {
 		_, _ = fmt.Fprintf(w, "  L%d %s  %s\n", issue.Line, issue.Code, terminalText(issue.Message))
 	}
@@ -171,5 +187,5 @@ func printReconciliation(w io.Writer, report reconciliation) {
 	if diff := report.Difference; diff != nil {
 		_, _ = fmt.Fprintf(w, "\n  Difference from reviewed result at L%d\n    - %q\n    + %q\n", diff.Line, diff.Reviewed, diff.Current)
 	}
-	_, _ = fmt.Fprintln(w, "Observed state only. Verify writer status separately. Do not replay.")
+	_, _ = fmt.Fprintln(w, "Do not replay.")
 }
