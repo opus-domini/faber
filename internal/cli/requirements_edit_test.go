@@ -162,8 +162,10 @@ func TestRequirementsEdit(t *testing.T) {
 					}
 				}
 			case "linked":
-				expected = strings.NewReplacer("Verify behavior checks.", "Verify behavior checks.\n- FR-04: Reject expired bookings.", "## 3. Criteria", "## 3. Criteria\n\n- AC-01 (FR-04): Deadline\n  - When I pay after expiry\n  - Then payment is refused").Replace(tc.source)
-				if e.Aliases["expiry"] != "FR-04" || e.Changes[1].Links[0].ID != "FR-04" || e.State != "partial" {
+				expected = strings.NewReplacer("Verify behavior checks.", "Verify behavior checks.\n- FR-04 (G-01): Reject expired bookings.", "## 3. Criteria", "## 3. Criteria\n\n- AC-01 (FR-04): Deadline\n  - When I pay after expiry\n  - Then payment is refused").Replace(tc.source)
+				if e.Aliases["expiry"] != "FR-04" || e.State != "partial" || len(e.Changes) != 2 ||
+					len(e.Changes[0].Links) != 1 || e.Changes[0].Links[0].ID != "G-01" ||
+					len(e.Changes[1].Links) != 1 || e.Changes[1].Links[0].ID != "FR-04" {
 					t.Fatal(e)
 				}
 			case "shift":
