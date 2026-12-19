@@ -18,7 +18,9 @@ var errResponseDelivery = errors.New("response delivery failed")
 const requirementsEditHelp = `Edit only a PENDING v5 draft before a plan, execution or review exists.
 Resolve the dated ID and base digest with requirements show <spec> --index
 --json. Read affected items with --item ID. A project must be adopted.
-Check authority first. A protected item or numbered placeholder needs review.
+Check authority first. Deferring a question keeps its targets protected.
+Resolve numbered placeholders by hand. Access permissions must survive
+replacement. Extended ACLs and special mode bits prevent publication.
 
 Pipe one JSON array to --input -, including for one operation. Use UTF-8,
 at most 1 MiB, 128 operations and three container levels. Responses are
@@ -90,6 +92,8 @@ func newRequirementsEditCmd() *cobra.Command {
 	return cmd
 }
 
+const savedRequirements = "Updated requirements.md. Verify the affected items and run requirements check."
+
 func runRequirementsEdit(cmd *cobra.Command, req spec.RequirementsRequest) error {
 	var reply []byte
 	err := withProject(cmd, req.Preview, func(root *os.Root, _ manifest.ProjectInfo) error {
@@ -102,8 +106,19 @@ func runRequirementsEdit(cmd *cobra.Command, req spec.RequirementsRequest) error
 			return err
 		}
 		reply, err = requirementsReport(cmd, edit, func(w io.Writer) { printRequirementsEdit(w, cmd, edit) })
-		if err != nil || req.Preview {
+		if err != nil {
 			return err
+		}
+		if req.Preview {
+			// A preview must leave room for the receipt in the same format.
+			extra := len(savedRequirements) - len(dryRunResult)
+			if asJSON(cmd) {
+				extra = len("false") - len("true")
+			}
+			if len(reply) > requirementsOutputLimit-extra {
+				return outputLimitError()
+			}
+			return nil
 		}
 		return r.PublishRequirements(root, edit)
 	})
@@ -154,6 +169,6 @@ func printRequirementsEdit(w io.Writer, cmd *cobra.Command, e spec.RequirementsE
 	if e.DryRun {
 		_, _ = fmt.Fprintln(w, dryRunResult)
 	} else {
-		_, _ = fmt.Fprintln(w, "Updated requirements.md. Verify the affected items and run requirements check.")
+		_, _ = fmt.Fprintln(w, savedRequirements)
 	}
 }

@@ -108,10 +108,13 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 		if !errors.Is(err, faber.ErrCheckFailed) && !errors.Is(err, errResponseDelivery) {
 			errCode, hint := errorCodeAndHint(err, command)
 			var problem *spec.RequirementError
-			if command != nil && commandName(command) == "requirements edit" && !errors.As(err, &problem) {
-				if code == exitUsage {
+			if !errors.As(err, &problem) && requirementsInvocation(command, args) {
+				switch {
+				case code == exitUsage:
 					err = inputError("arguments", err.Error())
-				} else {
+				case commandName(command) == "requirements show" && errors.Is(err, spec.ErrNoSpec):
+					err = &spec.RequirementError{Reason: "unknown_id", Field: "id", Detail: err.Error()}
+				default:
 					err = &spec.RequirementError{Reason: "draft_locked", Detail: err.Error()}
 				}
 			}
@@ -146,9 +149,37 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 	return exitOK
 }
 
+// Argument and flag errors can occur before Cobra has set either selector.
+// Leave the contract for ordinary (unfiltered) show unchanged.
+func requirementsInvocation(cmd *cobra.Command, args []string) bool {
+	if cmd == nil {
+		return false
+	}
+	switch commandName(cmd) {
+	case "requirements edit":
+		return true
+	case "requirements show":
+		for i := 0; i < len(args); i++ {
+			name, _, assigned := strings.Cut(args[i], "=")
+			switch name {
+			case "--":
+				return false
+			case "--index", "--item":
+				return true
+			}
+			if !assigned && takesValue(cmd, name) {
+				i++
+			}
+		}
+	}
+	return false
+}
+
 // Parse the output flag before other flags so even an early parser error has
 // the requested format. Cobra remains the sole parser for boolean values.
 func outputFlagsFirst(root *cobra.Command, args []string) []string {
+	// Find returns the matched command even if argument validation fails.
+	cmd, _, _ := root.Find(args)
 	var flags, rest []string
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -161,7 +192,7 @@ func outputFlagsFirst(root *cobra.Command, args []string) []string {
 			continue
 		}
 		rest = append(rest, arg)
-		if takesValue(root, arg) && i+1 < len(args) {
+		if takesValue(cmd, arg) && i+1 < len(args) {
 			i++
 			rest = append(rest, args[i])
 		}
@@ -169,29 +200,18 @@ func outputFlagsFirst(root *cobra.Command, args []string) []string {
 	return append(flags, rest...)
 }
 
-// takesValue reports whether any command declares arg as a flag that consumes
-// the next argument, so a value spelled --json is never read as the flag.
+// Only a value flag on the selected command can consume a literal --json.
 func takesValue(cmd *cobra.Command, arg string) bool {
-	local, inherited := cmd.Flags(), cmd.PersistentFlags()
 	if name, ok := strings.CutPrefix(arg, "--"); ok {
-		if f := local.Lookup(name); f != nil && f.NoOptDefVal == "" {
-			return true
-		}
-		if f := inherited.Lookup(name); f != nil && f.NoOptDefVal == "" {
-			return true
-		}
-	} else if len(arg) == 2 && arg[0] == '-' {
-		if f := local.ShorthandLookup(arg[1:]); f != nil && f.NoOptDefVal == "" {
-			return true
-		}
-		if f := inherited.ShorthandLookup(arg[1:]); f != nil && f.NoOptDefVal == "" {
-			return true
-		}
+		f := cmd.Flag(name)
+		return f != nil && f.NoOptDefVal == ""
 	}
-	for _, child := range cmd.Commands() {
-		if takesValue(child, arg) {
-			return true
+	if len(arg) == 2 && arg[0] == '-' {
+		f := cmd.Flags().ShorthandLookup(arg[1:])
+		if f == nil {
+			f = cmd.InheritedFlags().ShorthandLookup(arg[1:])
 		}
+		return f != nil && f.NoOptDefVal == ""
 	}
 	return false
 }

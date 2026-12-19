@@ -5,28 +5,66 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/spf13/cobra"
 
+	"github.com/opus-domini/faber/internal/safefs"
 	"github.com/opus-domini/faber/internal/spec"
 )
 
 const requirementsOutputLimit = 4 << 20
 
+type requirementBuffer struct {
+	buf  bytes.Buffer
+	full bool
+}
+
+func (b *requirementBuffer) Write(data []byte) (int, error) {
+	if b.full || len(data) > requirementsOutputLimit-b.buf.Len() {
+		b.full = true
+		return 0, io.ErrShortWrite
+	}
+	return b.buf.Write(data)
+}
+
+func outputLimitError() error {
+	return &spec.RequirementError{Reason: "invalid_input", Field: "output", Detail: "The response would exceed 4 MiB. Inspect the original Markdown."}
+}
+
 func requirementsReport(cmd *cobra.Command, value any, render func(io.Writer)) ([]byte, error) {
-	var buf bytes.Buffer
+	var b requirementBuffer
 	if asJSON(cmd) {
-		if err := writeJSON(&buf, value); err != nil {
+		if err := writeJSON(&b, value); err != nil && !b.full {
 			return nil, err
 		}
 	} else {
-		render(&buf)
+		render(&b)
 	}
-	if buf.Len() > requirementsOutputLimit {
-		return nil, &spec.RequirementError{Reason: "invalid_input", Field: "output", Detail: "The response would exceed 4 MiB. Inspect the original Markdown."}
+	if b.full {
+		return nil, outputLimitError()
 	}
-	return buf.Bytes(), nil
+	return b.buf.Bytes(), nil
+}
+
+// Only formatted text is for terminal display. Preserve source bytes in
+// unfiltered show and the decoded contents of machine-readable fields.
+func terminalText(s string) string {
+	var out strings.Builder
+	for _, r := range strings.ReplaceAll(s, "\r\n", "\n") {
+		switch {
+		case r == '\n' || r == '\t':
+			out.WriteRune(r)
+		case unicode.IsControl(r) || unicode.In(r, unicode.Bidi_Control):
+			quoted := strconv.QuoteRuneToASCII(r)
+			out.WriteString(quoted[1 : len(quoted)-1])
+		default:
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
 }
 
 func showRequirements(cmd *cobra.Command, root *os.Root, query, item string) error {
@@ -42,16 +80,22 @@ func showRequirements(cmd *cobra.Command, root *os.Root, query, item string) err
 		focus.Eligible = false
 		focus.Reasons = append(focus.Reasons, err.Error())
 	}
+	if focus.Eligible {
+		if _, err := safefs.StatForReplacement(root, focus.Path); err != nil {
+			focus.Eligible = false
+			focus.Reasons = append(focus.Reasons, err.Error())
+		}
+	}
 	data, err := requirementsReport(cmd, focus, func(w io.Writer) {
 		printTitle(w, commandName(cmd), focus.ID)
 		printRows(w, rowIndent, [][]string{{focus.Path, focus.State, focus.Digest}, {"Eligible", fmt.Sprint(focus.Eligible)}})
 		for _, reason := range focus.Reasons {
-			_, _ = fmt.Fprintln(w, rowIndent+reason)
+			_, _ = fmt.Fprintln(w, rowIndent+terminalText(reason))
 		}
 		if focus.Items != nil {
 			rows := [][]string{}
 			for _, i := range *focus.Items {
-				title := i.Summary
+				title := terminalText(i.Summary)
 				if i.Truncated {
 					title += "…"
 				}
@@ -61,7 +105,7 @@ func showRequirements(cmd *cobra.Command, root *os.Root, query, item string) err
 			return
 		}
 		i := focus.Item
-		_, _ = fmt.Fprintf(w, "\nL%d–L%d %s\n%s\n", i.Line, i.EndLine, restriction(i.RequirementSummary), i.Block)
+		_, _ = fmt.Fprintf(w, "\nL%d–L%d %s\n%s\n", i.Line, i.EndLine, restriction(i.RequirementSummary), terminalText(i.Block))
 		for n, group := range [][]spec.ChoiceLink{i.Links, i.Incoming} {
 			label := []string{"Outgoing", "Incoming"}[n]
 			if group == nil {
