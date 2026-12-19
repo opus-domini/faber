@@ -240,6 +240,6 @@ These tests prove the mechanics. They cannot prove that a handoff works between 
 
 ## Reproduce an upgrade
 
-Run `make test-upgrade`. The exercise builds binaries of three releases and a development build, changes managed files in isolated repositories and tests conflict detection, safe replacement, the removal of a retired file, repeat updates and downgrade refusal. It moves a recorded portal in one batch with the skills, runs the portal commands as an older and as a newer binary, and leaves alone a site the manifest does not record.
+Run `make test-upgrade`. The exercise builds binaries of three releases and a development build, changes managed files in isolated repositories and tests conflict detection, safe replacement, the removal of a retired file, repeat updates and downgrade refusal. It moves a recorded portal in one batch with the skills, runs the portal commands as an older and as a newer binary, and leaves alone a site the manifest does not record. It also runs the installed recovery example with `jq` and `sha256sum` before and after a guarded edit, then checks that a mismatched base stops inspection.
 
 Next: [Releasing and verification](releasing.md)

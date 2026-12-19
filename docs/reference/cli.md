@@ -237,7 +237,7 @@ For instance, change only the noon answer. The same answer at 11:59 stays intact
   "where":{"time":"12:00"},"column":"result","old":"accepted","new":"rejected"}]
 ```
 
-**Preview one goal.** In a dedicated Bash shell with `jq`, start in the project and set `id` to a fresh draft's dated ID. Keep the private directory until you have verified the outcome. The files keep even large responses out of shell arguments.
+**Preview one goal.** In a dedicated Bash shell with `jq` and `sha256sum`, start in the project and set `id` to a fresh draft's dated ID. Keep the private directory until you have verified the outcome. The files keep even large responses out of shell arguments.
 
 ```bash
 set -euo pipefail
@@ -254,6 +254,12 @@ base=$(jq -ers --arg id "$id" --arg path "$path" '
   select(.id == $id and .kind == "requirements" and .path == $path and .eligible == true and .items == []) |
   .digest | select(test("^sha256:[0-9a-f]{64}$"))
 ' "$dir/index")
+faber -C "$project" requirements show "$id" >"$dir/base.md"
+hash=$(sha256sum <"$dir/base.md")
+if [[ "sha256:${hash%% *}" != "$base" ]]; then
+  echo "The draft changed during inspection. Start again." >&2
+  exit 1
+fi
 printf '%s\n' '[{"op":"add","kind":"G","text":"Give customers the same cutoff."}]' >"$dir/request"
 chmod 400 "$dir/request"
 edit=(faber -C "$project" requirements edit "$id" --expect "$base" --input - --json)
@@ -311,7 +317,7 @@ fi
 
 The goal is saved. A fresh draft still reports `partial` and check exits 1 until you complete the missing sections. Keep the goal and finish those sections. For another operation, verify every affected item against the reviewed edits and links. Restart inspection if the digest changes.
 
-Both edit modes report `id`, `kind`, `path`, `before`, `after`, `dry_run`, `state`, `aliases` and ordered `changes`. Each change identifies its input index, operation, family, ID, links, location and exact replacement. A cell also returns the outline, selector and row. Input errors exit 64. File and operational failures exit 1. Inspect `error.reason`, `hint` and any operation index, field, ID or line. A lost reply can follow a successful write.
+Both edit modes report `id`, `kind`, `path`, `before`, `after`, `dry_run`, `state`, `aliases` and ordered `changes`. Each change identifies its input index, operation, family, ID, links, location and exact replacement. A cell also returns the outline, selector and row. Input errors exit 64. File and operational failures exit 1. Inspect `error.reason`, `hint` and any operation index, field, ID or line. A lost reply can follow a successful write. [Reconcile the current draft](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) before proposing anything else.
 
 ### faber execution record
 
