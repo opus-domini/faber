@@ -11,10 +11,12 @@
 package safefs
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path"
@@ -63,6 +65,9 @@ func OpenDir(dir string) (string, *os.Root, error) {
 // write at the same moment and still fails soon when a command hangs.
 const LockWait = 500 * time.Millisecond
 
+// ErrWriterBusy distinguishes contention from a failed filesystem operation.
+var ErrWriterBusy = errors.New("cannot lock project for writing: another faber command is writing to it. Run this command again")
+
 // Lock serializes Faber writers without creating a lock file in the project.
 // The kernel releases the advisory lock when the caller closes the directory.
 func Lock(root *os.Root) (*os.File, error) {
@@ -82,7 +87,7 @@ func Lock(root *os.Root) (*os.File, error) {
 		}
 		if !time.Now().Before(deadline) {
 			_ = dir.Close()
-			return nil, errors.New("cannot lock project for writing: another faber command is writing to it. Run this command again")
+			return nil, ErrWriterBusy
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
@@ -274,24 +279,60 @@ func writeFile(root *os.Root, rel string, data []byte, perm os.FileMode, replace
 	if err != nil {
 		return fmt.Errorf("create temp file for %s: %w", slashRel, err)
 	}
-	if err := writeCloseTemp(tmpFile, data, perm); err != nil {
-		_ = root.Remove(tmpRel)
-		return fmt.Errorf("write %s: %w", slashRel, err)
+	return publishTemp(root, tmpRel, tmpFile, clean, data, perm, replace, verify)
+}
+
+// Keep the descriptor open through verification and cleanup. This pins
+// the inode even when another process unlinks or substitutes the path.
+func publishTemp(root *os.Root, path string, file *os.File, dest string, data []byte, perm os.FileMode, replace bool, verify func() error) error {
+	defer func() { _ = file.Close() }()
+	original, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	moved := false
+	defer func() {
+		if !moved {
+			if current, err := StatRegularNoSymlink(root, path); err == nil && os.SameFile(original, current) {
+				_ = root.Remove(path)
+			}
+		}
+	}()
+	if err := syncTemp(file, data, perm); err != nil {
+		return fmt.Errorf("write %s: %w", dest, err)
 	}
 	if verify != nil {
 		if err := verify(); err != nil {
-			_ = root.Remove(tmpRel)
+			return err
+		}
+		if err := checkTemp(root, path, file, original, data, perm); err != nil {
 			return err
 		}
 	}
 	if !replace {
-		err := root.Link(tmpRel, clean)
-		_ = root.Remove(tmpRel)
+		return root.Link(path, dest)
+	}
+	if err := root.Rename(path, dest); err != nil {
+		return fmt.Errorf("rename temp file to %s: %w", dest, err)
+	}
+	moved = true
+	return nil
+}
+
+func checkTemp(root *os.Root, path string, file *os.File, original os.FileInfo, data []byte, perm os.FileMode) error {
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		return err
 	}
-	if err := root.Rename(tmpRel, clean); err != nil {
-		_ = root.Remove(tmpRel)
-		return fmt.Errorf("rename temp file to %s: %w", slashRel, err)
+	body, err := io.ReadAll(io.LimitReader(file, int64(len(data))+1))
+	if err != nil {
+		return err
+	}
+	current, err := StatRegularNoSymlink(root, path)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(original, current) || current.Mode() != perm || current.Size() != int64(len(data)) || !bytes.Equal(body, data) {
+		return errors.New("staged file changed before publication")
 	}
 	return nil
 }
@@ -308,7 +349,7 @@ func createUniqueTemp(root *os.Root, parent, base string, perm os.FileMode) (str
 		if parent != "." {
 			tmpRel = filepath.Join(parent, name)
 		}
-		f, err := root.OpenFile(tmpRel, os.O_CREATE|os.O_EXCL|os.O_WRONLY, perm)
+		f, err := root.OpenFile(tmpRel, os.O_CREATE|os.O_EXCL|os.O_RDWR, perm)
 		if err != nil {
 			if errors.Is(err, fs.ErrExist) {
 				continue
@@ -320,19 +361,13 @@ func createUniqueTemp(root *os.Root, parent, base string, perm os.FileMode) (str
 	return "", nil, errors.New("exhausted unique temporary filename attempts")
 }
 
-func writeCloseTemp(f *os.File, data []byte, perm os.FileMode) error {
+func syncTemp(f *os.File, data []byte, perm os.FileMode) error {
 	if _, err := f.Write(data); err != nil {
-		_ = f.Close()
 		return err
 	}
 	if err := f.Chmod(perm); err != nil {
-		_ = f.Close()
 		return err
 	}
 	// Without this a crash after the rename can leave an empty file under the final name.
-	if err := f.Sync(); err != nil {
-		_ = f.Close()
-		return err
-	}
-	return f.Close()
+	return f.Sync()
 }
