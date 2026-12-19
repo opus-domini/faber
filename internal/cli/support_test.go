@@ -133,7 +133,7 @@ func TestShippedSkillOperations(t *testing.T) {
 	}
 	root := newRoot(defaultDeps())
 	supported := capabilities(root)
-	commands := regexp.MustCompile("(?m)(?:^|`)faber ([a-z]+(?: [a-z]+)?)([^`\\n]*)")
+	commands := regexp.MustCompile("(?m)(?:^|`)faber (?:-C \"<root>\" )?([a-z]+(?: [a-z]+)?)([^`\\n]*)")
 	flags := regexp.MustCompile(`(?:^| )--([a-z-]+)`)
 	used := map[string]bool{}
 	for _, file := range files {
@@ -170,7 +170,8 @@ func TestShippedSkillOperations(t *testing.T) {
 			}
 		}
 	}
-	for _, op := range []string{"spec new", "execution record", "review reassess", "preview check", "status", "ui", "check", "config show", "work prepare"} {
+	for _, op := range []string{"spec new", "requirements edit", "requirements reconcile", "execution record", "review reassess", "review index",
+		"docs init", "docs serve", "docs check", "adr list", "adr show", "adr new", "adr check", "preview check", "status", "ui", "check", "config show", "work prepare"} {
 		if !used[op] {
 			t.Errorf("missing skill operation %s", op)
 		}

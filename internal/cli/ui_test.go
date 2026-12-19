@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -62,7 +63,11 @@ func serving(t *testing.T, ctx context.Context, deps runtimeDeps, args ...string
 		t.Fatalf("no address: %v %s", err, diag.String())
 	}
 	go func() { _, _ = io.Copy(io.Discard, out) }()
-	address, found := strings.CutPrefix(strings.TrimSuffix(line, "\n"), "Serving the interface at ")
+	prefix := "Serving the interface at "
+	if slices.Contains(args, "serve") {
+		prefix = "Serving documentation at "
+	}
+	address, found := strings.CutPrefix(strings.TrimSuffix(line, "\n"), prefix)
 	if !found {
 		t.Fatalf("printed %q", line)
 	}

@@ -9,6 +9,8 @@ Turn `requirements.md` (and current repository context) into a complete, traceab
 
 This skill **plans only**. It does not implement code or create commits during the same invocation.
 
+Use the adopted project directory for `<root>` and the resolved dated spec ID for `<id>`. Substitute each placeholder as one argument.
+
 ## Ground rules
 
 When invoking this skill:
@@ -19,7 +21,7 @@ When invoking this skill:
 - inspect interfaces, callers, import rules, tests, project automation and documentation before naming files or commands;
 - lock architectural decisions wherever evidence supports it, and flag when the change requires a new ADR in the project's decision catalog;
 - convert current limitations into explicit enabling prerequisites rather than quietly shrinking the target state;
-- write only the file `faber plan new` creates, as plain text and Mermaid;
+- write only the plan file, as plain text and Mermaid;
 - for an `architectural` change or any hard-to-reverse decision, optionally invoke `faber-challenge` before locking section 2 and copy its decision summary there;
 - when seeing a layout, flow or architecture would help the design approval, optionally invoke `faber-preview` and write accepted changes back into `plan.md` before asking for approval;
 - do not implement code, edit `docs/`, or create commits or branches during this invocation.
@@ -44,16 +46,18 @@ Unless the project says otherwise:
 
 ## Design a plan that another session can execute
 
-Find prior plans with `faber plan list`. Run `faber status <id>`, then read the requirements completely with `faber requirements show <id>`, and the research with `faber research show <id>` when the spec has one. Use `faber plan new <id>` once. If a plan exists, read `faber plan show <id>`. Preserve earlier decisions and verification history.
+Find prior plans with `faber -C "<root>" plan list`. Check `faber -C "<root>" status <id> --summary --json`. Read `faber -C "<root>" requirements show <id>` and check `faber -C "<root>" requirements check <id>`. Review any rules without explicit AC links. If present, read `faber -C "<root>" research show <id>`.
+
+Use `faber -C "<root>" plan new <id> --json` only if absent. Otherwise read `faber -C "<root>" plan show <id>`. Once execution exists, preserve the frozen requirements and plan. Use a linked dated spec for a baseline change.
 
 Complete the generated sections. State target state, boundaries, alternatives, prerequisites, affected paths, documentation decisions, branch and validation order. Use an optional challenge for an expensive or contested decision.
 
 - Split the initial milestone into coherent increments. Link a source behind a design choice as `[REF-01](research.md)`. Keep stable two-digit or longer IDs under each `### M01: Title`. Keep the milestone ID in the three level-four headings, such as `#### M01 Tasks`. Use the generated order with blank lines around them. Group TASK items under Tasks, VAL under Validations and CLOSE under Closure criteria. Write a short, self-contained action on the first line, such as `- M01.TASK01: Implement the cutoff.` Indent details, commands and failure cases below that bullet. Only the first line and the criterion IDs appear in the execution checklist.
-- VAL items link to declared criteria, for example `M01.VAL01 (AC-01, AC-02)`. Give each an exact native command, the expected behavior and a failure case. Verify that the test runner will run at least one relevant test.
+- VAL items link to declared criteria, for example `- M01.VAL01 (AC-01, AC-02): Verify the cutoff at noon.` Give each an exact native command, the expected behavior and a failure case. Verify that the test runner will run at least one relevant test.
 - State the conditions for closure, including reviewed scope, any documentation deferral, fast checks and evidence. Group final checks by the phase that can prove them, under headings such as `### Local` and `### CI`. Give them stable IDs such as `- FINAL01: Check both callers.` Leave all checkboxes, results and reopening history to `execution.md`.
 
 Write citable technical choices in section 2 with `#### DEC-01` headings and the next unused IDs across the whole spec. Follow the examples in `specs/README.md`. Answer only bounded delegations to the plan. Use `- Answers [Q-01](requirements.md#q-01)`. Preserve a deferral and its condition until explicitly superseded. Refer new scope or a pending amendment back to the responsible person before treating it as approved.
 
 ## Ask for design approval
 
-Run `faber plan check <id>` and inspect every criterion-to-check mapping for actual coverage. Report the path, decisions, sequence, risks and deferred conditions. Recover authorization for this design revision or ask the owner before implementation.
+Run `faber -C "<root>" plan check <id> --json`. Follow `record.items[].criteria` and inspect every criterion-to-check mapping for actual coverage. Report the path, decisions, sequence, risks and deferred conditions. Recover authorization for this design revision or ask the owner before implementation.

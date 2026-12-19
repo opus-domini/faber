@@ -34,7 +34,7 @@ printf '# Existing site\n' >"$project/docs/README.md"
 # Simulate a previous distribution: one managed file with other content, one that the
 # current distribution no longer ships, and one skill it did not have yet.
 skill=.agents/skills/faber-preview/SKILL.md
-grep -Fq 'faber ui <id-or-slug> --port 0' "$project/$skill"
+grep -Fq 'faber -C "<root>" ui <id> --port 0' "$project/$skill"
 grep -Fq '`/plan`' "$project/$skill"
 retired=.agents/skills/faber-retired/SKILL.md
 added=.agents/skills/faber-docs/SKILL.md
@@ -84,7 +84,7 @@ cp "$work/before/specs/README.md" "$project/specs/README.md"
 "$current" -C "$project" check
 cmp "$skill" "$project/$skill"
 cmp "$added" "$project/$added"
-grep -Fq 'faber requirements reconcile <dated-id> --from' "$project/.agents/skills/faber-requirements/SKILL.md"
+grep -Fq 'faber -C "<root>" requirements reconcile <id> --from .work/tmp/<proposal> --json' "$project/.agents/skills/faber-requirements/SKILL.md"
 "$current" -C "$project" requirements reconcile --help >"$work/reconcile"
 grep -Fq -- '--from' "$work/reconcile"
 test ! -e "$project/$(dirname "$retired")"
