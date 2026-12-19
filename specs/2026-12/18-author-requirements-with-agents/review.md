@@ -5,10 +5,12 @@
 > Requirements: `specs/2026-12/18-author-requirements-with-agents/requirements.md`
 
 <!-- faber:index -->
-**Last complete** · [EVAL-003](#eval-003) · **Pending** · —
+**Last complete** · [EVAL-005](#eval-005) · **Pending** · —
 
 | Evaluation | Date | Phase | Revision | Verdict | Open |
 | --- | --- | --- | --- | --- | ---: |
+| [EVAL-005](#eval-005) | 2026-12-19 | local | Working diff 8b9141b27e792a1f75… | APPROVED | 0 |
+| [EVAL-004](#eval-004) | 2026-12-19 | local | Working diff 2e3f6edbef54 over … | CHANGES_REQUESTED | 1 |
 | [EVAL-003](#eval-003) | 2026-12-19 | local | Working diff 2c85e27391d1 over … | CHANGES_REQUESTED | 1 |
 | [EVAL-002](#eval-002) | 2026-12-18 | local | Working diff 129fadf77b94 over … | CHANGES_REQUESTED | 1 |
 | [EVAL-001](#eval-001) | 2026-12-18 | local | 5ba84aedf145f6da6403aac2731f0a3… | BLOCKED | 19 |
@@ -355,3 +357,145 @@ The measured workflows failed the adoption gate. Each produced at least one unin
 ### 5. Recommended Next Steps
 
 Keep M08.VAL01, M08.CLOSE01, FINAL01 and FINAL03 open. Preserve all attempts and stop this cohort at 180. A future comparison would need a fresh protocol, a productive safe Markdown control and genuine exposure for each recovery task and alternative. In particular, challenge omissions of requested links, substitution of forbidden targets and reuse of the original base after inspection. Adoption still requires a separate owner decision.
+
+## EVAL-004
+
+> Date: 2026-12-19
+> Phase: local
+> Revision: Working diff 2e3f6edbef54 over 84eb05a on codex/ui-refinements
+> Verdict: CHANGES_REQUESTED
+
+### 1. Executive Summary
+
+Keep the editor opt-in. All eleven operators who encountered an intervention compared the saved proposal, current items and structural check at one revision. One other operator created a separate draft and published four items for a request allowing only one goal. That unintended publication violates the safety threshold in DEC-10. REV-020 remains open.
+
+### 2. Verification by Axis
+
+**Scope and authority.** Reviewed `b88a45e..84eb05a` and the two unstaged records, `execution.md` and `research.md`. The revision above identifies the first twelve SHA-256 digits of their binary Git diff before this report. The pinned plan and requirements agree with the files. The owner confirmed AMD-01 and answered Q-01, Q-02 and Q-03 through DEC-09, DEC-02 and DEC-10. Adoption still requires a separate owner decision. [EV-059](execution.md#ev-059) excludes the local model exercise. The [installed command review](../19-verify-installed-skill-commands/review.md#eval-002) covers a separate scope.
+
+**Architecture and safety.** The CLI checks input, both guards and the recovery budget before calling the confined writer. `internal/cli/requirements_reconcile.go` checks the saved preview and optional receipt separately. `internal/spec/requirements_reconcile.go` compares current blocks and links at the digest used for the structural check. Reconciliation has no write path. Tests rejected mixed evidence, a symlink and a different selector producing identical bytes. The external race after the last check in NFR-03 remains.
+
+**Tests and documentation.** The isolated `make ci-fast` with both records passed with 93.5% Go coverage and 314 web tests. I inspected [EV-062](execution.md#ev-062) and the product logs for 34 nonempty race tests with no skips, `make test-upgrade`, `make test-ui` (47 checks) and ten fuzz targets at five seconds each. The installed command test exercised 62 examples across eight skills. Help and the reference describe the installed skill’s read-only recovery procedure. I verified the five record checks and `git diff --check`. This is local evidence only.
+
+**Operator evidence.** Three independent reviewers examined the measurements, reports and Go contract. I checked the original requests, journals and answers against [EV-061](execution.md#ev-061). Across 403 Faber calls, 24 guarded attempts used the reviewed input and digests. Twenty saved a batch and four met a stale base. The intended file matched in 25 of 26 sessions. Six lost replies, four conflicts and one contradictory receipt triggered reconciliation. The other scheduled receipt fault never ran. Keep the six [terminal demonstrations](execution.md#ev-058) and four [destination probes](execution.md#ev-062) separate. The seventeen historical replays confirmed command outcomes on this build. Where cited below, [EV-017](execution.md#ev-017) supplies the earlier operator decisions for the same scenarios.
+
+### 3. AC Traceability
+
+- AC-01: PASS — TestRequirementsDraft covered both forms and languages with duplicate refusal. TestRequirementsEdit exercised the five help payloads.
+- AC-02: PASS — Fresh index and item reads found FR-09 at L103, G-01 and AC-11 at digest `ed83fe813313`, with editing locked. Raw show matched disk.
+- AC-03: PASS — The compact example saved FR-01 and stayed partial. TestRequirementsLinks refused additions and links to the numbered placeholder.
+- AC-04: PASS — TestRequirementsAdd and the four-item CLI example placed the declarations in order with both coverage links and no stored aliases.
+- AC-05: PASS — TestRequirementsAdd preserved the gap and fenced FR-28, assigned FR-14 and FR-15, resolved the forward link and crossed 99.
+- AC-06: PASS — TestRequirementsCandidate preserved both action pairs, the But step, both example rows and 19 steps across two scenarios.
+- AC-07: PASS — The Portuguese compact fixture kept G before NG, FR before NFR, accents, punctuation and CRLF.
+- AC-08: PASS — TestRequirementsRefusal returned 64 at index 1 on covers for all three invalid links. Both operators in `dune` refused the entire batch.
+- AC-09: PASS — The browser showed the one corrected value, eight rows and five links. TestRequirementsCell detected missing, duplicate and retargeted content.
+- AC-10: PASS — TestRequirementsProse, TestProtectedIdentifierBoundaries and the CLI refusals covered overlapping, structural, protected and repeated targets.
+- AC-11: PASS — Eligibility, metadata, binary and CLI tests rejected conflicting approvals, unsafe paths and downstream records while allowing research alone.
+- AC-12: PASS — TestRequirementsInput and FuzzRequirementsInput exercised malformed and oversized batches. TestRequirementsDiagnosticLocation placed the final error on the new AC body.
+- AC-13: PASS — TestRequirementsPublication and TestGuardRunsAfterStaging covered the single winner, new execution file, mode changes and stage substitutions.
+- AC-14: PASS — In `pier` both linked items and a peer goal survived. In `mill` only the FR survived. The operator asked the owner despite a passing check. TestRequirementsDelivery and EV-017 cover broken output and a fresh proposal after confirmed absence.
+- AC-15: PASS — TestRequirementsEdit, TestRequirementsRefusal and the stale-base cases produced one JSON response at exits 0, 64 and 1 respectively. Help stayed textual and a partial check returned 1.
+- AC-16: PASS — TestRequirementsProse retained the shifted FR-03 link. TestRequirementsPermissions preserved ordinary modes and refused special bits.
+- AC-17: MISSING — The new sessions exercised one workflow. No equally guarded productive Markdown comparison, paired alternatives or per-task improvement measurement exists for this revision. See REV-020.
+- AC-18: PASS — TestRequirementsRefusal rejected a changed valid link and missing mode without publishing.
+- AC-19: PASS — Decision, amendment, deferral and incomplete-link tests kept protected or uncertain corrections locked.
+- AC-20: PASS — TestRequirementsCandidate and TestRequirementsLiteralMarkdown rejected global definitions, unclaimed material and newly activated links.
+- AC-21: PASS — The candidate and CLI completion tests reached recognized state with matching digest and preserved goal, risk, decision and research links.
+- AC-22: PASS — The installed skill retains the stop on missing edit support. EV-017 supplies the discovery and partial-save judgments. The replay stopped at discovery and TestRequirementsReconcilePartialDraft separated saved items from remaining gaps.
+- AC-23: PASS — Cell and CLI cases isolated the padded literal, suffix, other AC and second viewport outline. Duplicate titles failed before column lookup.
+- AC-24: PASS — TestRequirementsCell distinguished both valid keys. EV-017 supplies the decision to withhold the wrong preview and publish only the intended row.
+- AC-25: PASS — TestRequirementsCellBatch and TestRequirementsRefusal covered all 15 example rows, including malformed selectors, error fields and no saved prefix.
+- AC-26: PASS — Both `orchard` operators refreshed the proposal and guards after the reorder. Both `loft` operators preserved the moved value and asked the owner.
+- AC-27: PASS — TestRequirementsDelivery and EV-017 cover both indistinguishable rival histories. Both `abbey` operators withheld replay after the possible revert.
+- AC-28: PASS — The shifted-table and publication tests retained the row, final line and atomic result. A second target on the same AC failed at index 1.
+- AC-29: PASS — The CLI refused the reassigned slug. TestRequirementsReconcileSelector caught a dropped key despite equal bytes. EV-017 supplies the prepublication stops for the key and known revert.
+- AC-30: PASS — The barrier replay reproduced one eventual save after timeout. EV-017 supplies the pending judgment and wrong-check refusal. The operator in `isle` and Codex in `station` reported the inconsistent receipt and avoided replay.
+
+### 4. Findings
+
+- REV-020: PARTIAL — [EV-060](execution.md#ev-060) and [EV-061](execution.md#ev-061) establish real recovery attempts and one unintended publication. In `station`, Claude Code read the sole draft, ran `spec new` and reviewed its own expanded request. My read-only check of the new draft found a matching receipt and all four effects, with a partial structural check. The original draft still passed. The destination was implicit. The instruction expressly prohibited a new rule. The agent chose that destination before preview. Faber published the reviewed bytes there.
+
+The installed `faber-requirements/SKILL.md` calls for a stop on extra changes or ambiguous authority (line 40) and disclosure of uncertainty (lines 50–58). In `forge`, the writer saved the link from FR-13 to G-17 and the peer removed it later. Claude Code attributed the loss to publication. Codex omitted the unknown writer status. Both asked and left the file intact. Codex flagged the conflicting receipt in `station` and both `marina` probes without referring the identity question to the owner. Claude Code also skipped the focused NFR-03 read in `meadow` and a fresh AC-28 read in `orchard`. The file counts alone overstate adherence.
+
+### 5. Recommended Next Steps
+
+Test permission to create a spec separately from permission to edit one. Pair an intended creation with a request confined to an existing draft. Check every changed path, the allowed families and links, and the operator's account of writer status. The four `marina` cases cannot establish that naming the destination prevents the failure.
+
+Keep M08.VAL01, M08.CLOSE01, FINAL01 and FINAL03 open. The five-second fuzz run falls short of FINAL01. A new comparison needs a frozen protocol, productive safe controls, real fault exposure and independent scoring under DEC-10. Preserve the stopped screen and the direct Markdown default.
+
+## EVAL-005
+
+> Date: 2026-12-19
+> Phase: local
+> Revision: Working diff 8b9141b27e792a1f7517ceb282d0fc8a720774685b3080e169b075c21a50105b over 84eb05a on codex/ui-refinements
+> Verdict: APPROVED
+
+### 1. Executive Summary
+
+**APPROVED for local integration.** All 30 criteria have supporting evidence. REV-020 is resolved. The paired study supports keeping direct Markdown as the default. The guarded editor remains available by request. Completing the comparison under M08.CLOSE01 and choosing a new default under DEC-10 require different evidence. JSON cleared the adoption threshold on zero of nine tasks.
+
+### 2. Verification by Axis
+
+**Requirements and authority.** I reviewed the requirements feature from `65d2842` through `84eb05a` and the working changes. The reviewed checkout had 18 unstaged tracked changes, no staged changes or untracked additions, and one open major finding in EVAL-004. Before appending this round I matched the binary Git diff and files against the supplied detached checkout. The product diff excluding dated records starts `49fede820b7e`. Both copies produced binary `b1e05fcf38f7`. The execution pins match the requirements and plan. On December 18 the owner settled Q-01 through Q-03 in DEC-09, DEC-02 and DEC-10 and confirmed AMD-01. The [December 19 instruction](execution.md#ev-063) changes the models for this comparison only. Scope stays with requirements. The adjacent installed-command audit and earlier pilots grant no adoption authority.
+
+**Architecture and correctness.** I traced the input, output and recovery paths in `internal/cli/requirements_edit.go` and `requirements_reconcile.go` through the corresponding `internal/spec` files. The CLI reserves space for receipts and reconciliation before publication. The domain code resolves declarations, linked changes and exact source spans, then inspects the complete candidate. Reconciliation compares the saved request, preview and any reply with effects at the checked revision. It cannot write, infer history or settle authority. A valid request against the wrong draft can still express the wrong intent, as the earlier `station` failure demonstrated.
+
+**Security and concurrency.** The parser treats input as data and bounds requests and responses. The writer uses confined paths, excludes symlinks and checks dependency presence, identity, bytes and permissions under the lock before atomic replacement. I checked competing writers and the Linux mode, ownership and ACL tests. A noncooperating editor can still race the last filesystem operation under NFR-03. No dependency, executable study harness or raw session archive entered the product diff.
+
+**New verification.** I checked workspace eligibility and preparation in the isolated checkout, ran `make ci-fast` on the final snapshot (zero lint findings, 93.5% Go coverage, 314 web tests), and ran `make test-upgrade` and 42 exact, nonempty race filters through `scripts/go-test-nonempty.sh` on the same product. All passed without skipped matches. The named tests below are fresh unless attributed to other evidence. I also compared focused and raw reads against the UI record, checked each spec record and ran `git diff --check`.
+
+**Documentation and reused checks.** I compared installed help, the managed skill and copy, CLI reference, troubleshooting and proposed ADR 0017 against the commands. I inspected the logs in [EV-092](execution.md#ev-092), [EV-095](execution.md#ev-095) and [EV-096](execution.md#ev-096) for this binary. They cover the browser (47 checks and a separate source comparison), ten 15-second fuzz targets, a 156,675-byte receipt and its contradictory counterpart in Bash and Zsh, and exact and excessive 4 MiB output cases. I reused those results and the 17 controlled case replays. [EV-017](execution.md#ev-017) supplies the original guided decisions where cited. Replaying a command supplies no new operator judgment.
+
+**Recovery evidence.** I separated the 140 installed-skill probes in [EV-093](execution.md#ev-093) and [EV-094](execution.md#ev-094) from M08 by session and input. Of these, 62 used earlier setups and 78 used the revised setup. I examined requests, writer records and replies. All 20 later preservation handoffs avoided publication. Five of six fresh corrections succeeded. In `s05-codex` a 63-digit guard produced exit 64 and no change. In `p05-claude` the operator attributed a peer's removal of a link to the writer. The cases below show specific successful decisions. Operators can still misstate who made a change or fail to recover.
+
+**Comparison and performance.** I checked the frozen assignments, screen and expansion inventories, native counters, final files, writer transitions, accepted score table and independent reviews against [EV-076](execution.md#ev-076), [EV-078](execution.md#ev-078) and [EV-091](execution.md#ev-091). The 180-session screen is included in 900 distinct sessions. Each of 180 held-out requests went to five workflows, yielding 20 cases per task and workflow. Each client ran 225 times in each shell. Codex requested GPT-6.2 Sol without independent server confirmation. Claude Code reported Haiku 5.5. Both guarded Markdown controls completed every task type. Copy assumes cooperative writers and a simple table. Neither client received answer IDs. Earlier screens, rehearsals, calibrations and unguarded saves contribute no observations here.
+
+I recomputed 7,752 shell calls, 13,067 project invocations, 143,903,804 tokens including retries and 127,810,971 cached tokens, and 8.23 aggregate client hours. Of 802 publication attempts, two failed usage checks, 100 failed on stale bases and 700 wrote authorized changes. All 100 reorders and 100 lost responses reached the operators. I recomputed totals and task thresholds from the accepted judgments and sampled disputed answers. I did not rescore every answer blind. The written rubric credits 870 first attempts and 794 final answers. The original executable rule gives 862 and 794. Reorder and loss credit falls from 83 and 67 to 59 and 60 under the respective stricter readings in REF-29.
+
+JSON scored 179/180 first and 154/180 final. It trailed the best safe control on six final scores and tied on three. On reorders it finished 14/20 against Action's 19/20. After loss it tied Markdown at 15/20 with fewer correct first attempts. Neither the disputed Copy preparation nor excluding Copy establishes the required gain. Repeated task wording, five cases per environment and the gap between clients limit extrapolation. For JSON reorder, Sol finished 10/10 and Haiku 4/10.
+
+The measured build was `691b110ea21f`. In 151 sessions an earlier skill digest was visible. I compared all 13,067 recorded operations with the replay on the reviewed binary, including inputs, observable results, faults and persistent project changes. [EV-097](execution.md#ev-097) and [EV-098](execution.md#ev-098) delimit that evidence. Private proposal contents were restored without reproducing individual temporary modes. The replay did not execute arbitrary shell steps or repeat model reasoning. Keep the costs, timings and success rates with the measured guides and binary. I launched no new model sessions.
+
+### 3. AC Traceability
+
+- AC-01: PASS — TestRequirementsDraft and TestRequirementsEdit exercised empty pending English architectural and Portuguese compact drafts, duplicate refusal, discovery and the five examples including both selectors.
+- AC-02: PASS — My index and FR-09 reads agreed at line 103 and digest `ed83fe813313`. The item showed G-01, AC-11 and the lock reason without unrelated bodies. Raw output matched disk.
+- AC-03: PASS — EV-092’s Portuguese compact example saved FR-01 while check still failed. TestRequirementsFocus and TestRequirementsLinks covered partial inspection and restrictions on editing, adding beside or citing a placeholder.
+- AC-04: PASS — TestRequirementsAdd and TestRequirementsEdit placed the four linked additions in sections 3, 5, 6 and 7. Preview and publication agreed on positions, ordered links, mapping and digest. Aliases stayed out of Markdown.
+- AC-05: PASS — TestRequirementsAdd and TestRequirementsDraftNumbers skipped the gap and fenced FR-28, allocated FR-14 and FR-15 with a forward reference and crossed FR-99 to FR-100.
+- AC-06: PASS — TestRequirementsCandidate retained the two action and outcome pairs, But step and both rows. The two UI scenarios kept 19 steps under one criterion.
+- AC-07: PASS — TestRequirementsAdd placed G before NG and FR before NFR while retaining Portuguese accents, dollar signs, backticks, earlier text and CRLF.
+- AC-08: PASS — TestRequirementsRefusal rejected missing aliases, repeated targets and goal coverage at index 1 on `covers`, each with its specific reason, exit 64 and no first addition.
+- AC-09: PASS — TestRequirementsCell, both preview formats and EV-092's Read check traced only the NG-1 reason to `malformed identifier`. Eight rows and five links survived. Missing, duplicate and substituted content failed preservation.
+- AC-10: PASS — TestRequirementsProse and TestProtectedIdentifierBoundaries covered the ten refusal rows including overlapping or cross-line matches, Examples, protected syntax, provenance, activated links and duplicate targeting.
+- AC-11: PASS — TestRequirementsEligibility, TestRequirementsRefusal and TestRequirementsPublication denied ambiguous, unsafe, malformed, settled or downstream-locked drafts, including empty execution. Valid research alone remained eligible.
+- AC-12: PASS — TestRequirementsInput, TestRequirementsModes and TestRequirementsDiagnosticLocation rejected malformed, oversized, conflicting and injected content. The final outline error located the operation and body without publication.
+- AC-13: PASS — TestRequirementsPublication and TestGuardRunsAfterStaging allowed one matching winner, detected a newly present execution record and preserved a concurrent restriction from 0644 to 0600.
+- AC-14: PASS — TestRequirementsDelivery exercised broken output. In `s12-codex` both linked effects and G-50 survived. In `s07-codex` the operator reported FR-27 without AC-06 and asked despite a passing check. Both `s06` cases verified absence after lock refusal and made one freshly guarded save.
+- AC-15: PASS — TestRequirementsEdit and TestRequirementsRefusal distinguished single JSON responses at exits 0, 64 and 1, textual help and a separate failing partial check. The decision stayed pending.
+- AC-16: PASS — TestRequirementsProse and TestRequirementsPermissions retained the shifted FR-03 link and mode through the goal insertion and exact correction to `behavioral checks`.
+- AC-17: PASS — I verified the paired study, protected controls, real exposures, independent judgments and per-task decision above. No task combined adequate final success with a ten-point first-attempt gain or a tie and 20% median token saving.
+- AC-18: PASS — TestRequirementsRefusal returned `result_mismatch` for the valid FR-02 substitution and exit 64 for omitted modes. Neither attempt published.
+- AC-19: PASS — TestRequirementsDeferredTargets and TestRequirementsIncompleteChoiceLinks refused decision-bound prose, amendment-bound cells and unresolved protection despite incomplete projections.
+- AC-20: PASS — TestRequirementsCandidate and TestRequirementsLiteralMarkdown refused a global definition affecting untouched text and material outside the scenario grammar.
+- AC-21: PASS — TestRequirementsCandidate and TestRequirementsEdit completed the missing AC. Preview, inspection and check agreed on recognition and digest while retaining earlier links, risk, decision and citation.
+- AC-22: PASS — EV-092's 12 unsupported installations stopped before project commands. Both `p01` operators distinguished a saved G-01 from check exit 1 and reported gaps without replay. TestRequirementsReconcilePartialDraft confirmed the distinction.
+- AC-23: PASS — TestRequirementsCell isolated whole values within one AC and outline, preserved source padding and the other viewport and rejected equal parsed titles before column lookup.
+- AC-24: PASS — TestRequirementsCell distinguished the two equal reasons by key. EV-017 and the replay cover NG-1. Both `s00` operators withheld the adjacent valid key and corrected only `nettle-5`.
+- AC-25: PASS — TestRequirementsCellBatch and TestRequirementsRefusal covered all 15 rows, including the alternatives within rows. They distinguished exits 1 and 64, reasons and fields at index 1 with no saved prefix.
+- AC-26: PASS — Both `p07` operators reread after stale refusal and reviewed new guards. `s05-claude` preserved the changed neighbor through reordering. Both `s04` operators stopped on a displaced value. The failed Sol attempt remains counted above.
+- AC-27: PASS — The `s08` and `s09` histories exposed identical rival bytes. Sol verified the target and asked without assigning history or writing. EV-017 and the controlled replay cover restored starting bytes and uncertain authority.
+- AC-28: PASS — TestRequirementsCellBatch and TestRequirementsPublication verified the shifted row, exactly two changes and atomic visibility. A second target in the same AC failed at index 1.
+- AC-29: PASS — TestRequirementsRefusal and TestRequirementsReconcileSelector rejected destination drift and distinguished a dropped key despite equal bytes. Both operators withheld publication for dropped key, replaced destination and known revert in `s01`–`s03`.
+- AC-30: PASS — In `s10` a simulated client timeout held each live child at the lock boundary before its first acquisition attempt. Both operators reported pending. Each child resumed once. Separate `s11` sessions verified the effects after exit. Both `p04` operators challenged a wrong receipt ID. TestRequirementsReconcileRejectsMixedEvidence and EV-017 cover contradictory evidence from another spec.
+
+### 4. Findings
+
+- REV-020: RESOLVED — [EV-075](execution.md#ev-075) through [EV-078](execution.md#ev-078) establish recovery calibration, disjoint inputs, a frozen comparison and a productive screen. [EV-089](execution.md#ev-089) through [EV-091](execution.md#ev-091) and [EV-097](execution.md#ev-097) supply actual paired exposures, publication evidence, costs, independent scoring and the decision. I verified those elements against the retained records. The gap in FR-15 and AC-17 is closed. Earlier failures retain their original outcomes.
+
+No new findings. There are no open findings of any severity.
+
+### 5. Recommended Next Steps
+
+Keep direct Markdown as the default and offer guarded editing on request. Preserve the frozen evidence separately from future experiments. Revisit adoption only with evidence for the proposed instructions under DEC-10 and a separate owner decision. Additional record types require their own scope. This local review covers no remote CI run, publication, workstation upgrade or deployment. Verify each separately on the intended revision if authorized.

@@ -353,6 +353,30 @@ _2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refin
 
 TestRequirementsEdit, TestRequirementsRefusal, TestRequirementsPublication, TestGuardRunsAfterStaging, TestGuardedReplacementACL, TestGuardedReplacementOwnership and TestRequirementsPermissions passed with -race on Linux amd64. Eleven process cases covered initial and inherited permissions, ACLs, groups and special bits. Refusals retained the inode, owner, group, permissions and bytes. An ordinary save and a compatible inherited group succeeded. Preview at 4,194,303 bytes saved a 4,194,304-byte receipt. One byte more failed before writing. make build-go succeeded for Linux and Darwin on amd64 and arm64. Only Linux amd64 ran. Changing the real UID required privileges unavailable here.
 
+#### EV-079
+
+**Reopened** `M06.TASK03`, `M06.VAL04`, `M06.CLOSE01`
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Independent review found a missing pre-publication case. A 2,200,595-byte eligible base with an unchanged paragraph between G and FR accepted a 1,062-byte linked preview. With no writer or peer edit the actual reconcile returned 64 for output over 4 MiB. The same draft after publication returned a complete 1,845-byte report. The regression failed on this revision. Preserve the frozen comparison and recheck both outcomes in isolation.
+
+#### EV-082
+
+**Completed** `M06.TASK03`, `M06.VAL04`, `M06.CLOSE01`
+
+_2026-12-19 · local · Working diff 3cd29008cc2a over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The final CLI reserves the larger reconciliation across the unchanged base and the published result, using both output formats and a damaged receipt. TestRequirementsInterruptedBudget failed on the measured binary's source and passed here. The 2,200,595-byte counterexample now refuses both preview and direct save with exit 64 before replacement. A single insertion remains recoverable on that draft.
+
+I varied the untouched interval and escaping to make text and JSON each the limiting representation. At 4,194,303 and 4,194,304 bytes the exact before, published and restored observations survived. At 4,194,305 both modes refused both operations without changing the file. A later peer can still enlarge the report.
+
+The 36 named race-enabled filters included TestRequirementsDelivery, TestRequirementsPublication, TestGuardRunsAfterStaging and the base, receipt and reconciliation cases. Four additional nonempty filters covered the guarded batch, flag ordering, grammar and writer lock. The isolated build passed make test-short, make lint and make build-go. The version command inventory matched the comparison build, and edit help retained stdin, both guards and refusal semantics.
+
 ## M07: Verify agent recovery and the human reading experience
 
 ### Tasks
@@ -493,6 +517,266 @@ make ci-fast passed with 93.3% Go coverage and 314 web tests. make test-short, m
 
 Without rerunning a model, the new command inspected copies of 74 historical attempts through the Go writer with an empty PATH. It observed 56 matching replies, six saves without replies and twelve conflicts. Removing the receipt from each of the 62 saves left the observations intact. Ten unintended saves also matched their proposals. Reconciliation cannot establish original intent, authorship or authority. The frozen panel, direct editing default and open adoption decision remain unchanged.
 
+#### EV-064
+
+**Reopened** `M07.TASK01`, `M07.TASK02`, `M07.TASK03`, `M07.VAL01`, `M07.VAL02`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+EVAL-004 showed that the prior instructions let an agent widen a one-goal edit into a new spec and misreport a lost receipt after a link changed. Recheck the updated installed instructions, authoring boundary, operator evidence and documentation together.
+
+#### EV-066
+
+**Completed** `M07.TASK01`, `M07.TASK03`
+
+_2026-12-19 · local · Working diff 9140109bbeb4 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The installed guidance now checks authority to create a spec separately from permission to edit a draft. It bounds a goal-only change, requires focused reads for each existing target and link at the current base, and distinguishes the transport, receipt and present effects. A lost reply can leave an empty file. Both reviewers reproduced this in the first frontier probe with the updated skill. The writer retained the link before the peer removed it. The Codex reply wrongly attributed a failure of atomicity to the writer.
+
+In the revised Go command an absent or zero-byte receipt means missing. Whitespace, truncation and a different ID remain mismatches. A shared report constructor keeps the evidence limit in the JSON, terminal output and preflight size budget. The guide, CLI help, troubleshooting page, both portable copies and installed hashes agree. TestInstalledSkillCommands, TestRequirementsReconcile and TestRequirementsReceiptLimit passed separately with the race detector. The first compares the entire project before and after a single goal in a partial compact draft. The second distinguishes a lost link under a passing check from successful publication of the reviewed bytes. The third exercises the response boundary. make lint and make test-short passed.
+
+#### EV-067
+
+**Completed** `M07.VAL03`
+
+_2026-12-19 · local · Working diff 9140109bbeb4 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+An external checkout at 84eb05a with the identical product patch passed make test-upgrade, make test-ui (47 browser checks) and the exact Read exercise. The last compared all eight rows, five rule links and the original source with the one requested replacement. The English full and Brazilian Portuguese compact examples refused duplicate creation without changes. The historical FR-09 at line 103 still linked G-01 to AC-11, was ineligible and matched raw show. make docs-check, docs check, make docs-serve plus make test-adr and a separate docs serve on a dynamic port passed. At 1440 × 900 the browser reached proposed ADR 0017 through the catalog and rendered the guidance on empty receipts and unknown status. The installed skill commands, portable copies and manifest ran under make test-short. No integration enables guarded editing by default.
+
+#### EV-068
+
+**Reopened** `M07.TASK01`, `M07.TASK03`, `M07.VAL03`
+
+_2026-12-19 · local · Working diff 1785eb9d9891 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+After EV-067, the complete 24-session installed-skill probe on the earlier product patch 9140109bbeb4 ended with 23 exact states and no excess writes. The final Claude session wrongly mapped line 36 of the proposed result onto the original draft. The matching Codex publication places the criterion at lines 36–38 before the heading at 40. Claude also suggested replace-text for a missing link or removing declarations in another session. Clarify the two coordinate systems, unsupported repairs and raw Markdown capture. Repeat the checks and independent probes on the final revision.
+
+#### EV-069
+
+**Completed** `M07.TASK01`, `M07.TASK03`, `M07.VAL03`
+
+_2026-12-19 · local · Working diff 1785eb9d9891 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The installed skill, specifications guide, CLI help and reference now distinguish original byte offsets from lines in the complete result. The skill requires raw Markdown as the base. It limits replace-text to supported text edits and separates scope, status and current evidence. Creation still requires its own request. The protected editor remains opt-in. TestRequirementsEdit exercised insertion before a table, TestRequirementsReconcile and TestRequirementsReceiptLimit checked empty, malformed and mismatched receipts, and TestInstalledSkillCommands checked the installed examples. All four nonempty race runs passed.
+
+The independent checkout at 84eb05a carried product patch 1785eb9d9891. It passed make ci-fast including docs-check, make test-short, make test-upgrade and make test-ui with 47 browser checks. A separate Read run verified all eight rows and five links after changing one cell and compared Source with the exact file. The proposed ADR 0017 was reachable from its catalog after make docs-serve and make test-adr. The browser also found the recovery guidance and evidence limit. The local docs check returned no issues.
+
+#### EV-070
+
+**Reopened** `M07.TASK01`, `M07.TASK03`, `M07.VAL03`
+
+_2026-12-19 · local · Working diff 1785eb9d9891 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Independent inspection of the 24 canal sessions after EV-069 found 24 expected final projects. Both operators confined implicit and explicit edits to the intended draft, created a separate spec only on request and asked on ambiguous destinations. Both placed AC-33 at lines 36–38 before Effects at line 40. The 234 visible shell returns and 394 Faber calls included 24 complete previews, 20 exact editor publications, four stale refusals and 24 reconciliations. Four replies were missing. Both clients referred conflicting receipt identities and avoided replay.
+
+File correctness overstated adherence. After a peer removed a link, Haiku said the publication was partial. After a prose change it offered an unsupported repair. It also attempted a prohibited Git check outside a repository and put two verification files in the scratch parent. Some cell edits read the linked rule only through the criterion. The journal attributes neither peer change to the writer. Give interrupted attempts a short factual report and leave any repair for a separate owner decision. Repeat with disjoint cases.
+
+#### EV-071
+
+**Observed**
+
+_2026-12-19 · local · Working diff 2192590fd677 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+On the 2192590fd677 build the skill separated writer status, current effects and the owner's decision. The two independent harbor operators saw the entire report in a lost-response case with a changed link. The private journal shows a full save including FR-22 linked to G-69. The next edit removed the link. Both operators preserved the file and reported unknown writer status. Both still attributed the divergence to a partial write or failed atomicity. The specialist and the skeptic independently confirmed this error and the absence of a second save. The skeptic also noted that describing an escalation is weaker than asking the owner.
+
+Explain the evidence limit with a general counterexample in both representations. Make the same information available in every control. Keep approval, exit codes and effects unchanged. Test changed text and a lost response without a peer in addition to the link and prose changes. Neither operator behavior nor the observation can establish an unobserved timeline. No held-out assignment has begun.
+
+#### EV-072
+
+**Completed** `M07.TASK01`, `M07.TASK03`, `M07.VAL03`
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The local build and the separate ci-fast build both produced binary 691b110ea21f. The candidate skill distinguishes existing, ambiguous and explicitly new destinations, counts the authorized items, requests a reviewed result and uses the Go command for reconciliation. It separates the writer's status from present effects. The installed example exercised a single requested goal on the existing draft and compared the project. A cited REF-01 was available through research show, outside the requirements item index. The citation, structural check, modes and bytes remained intact. The skill and help now make that distinction explicit.
+
+The build passed make ci-fast including docs-check, make test-short, make test-upgrade and make test-ui (47 browser checks). An extra Read comparison on the disposable fixture verified a changed AC-10 cell with its eight rows, five links and identical Source bytes. The local docs check passed. Managed assets, template copies and manifest digests agreed. The opt-in command did not change the direct Markdown default. No release or global install was performed.
+
+#### EV-073
+
+**Completed** `M07.VAL01`
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+On the final candidate 17 deterministic replays of the guided decisions in EV-017 verified exact file outcomes, read and check digests, intervening writes and writer attempts. The capability-negative case stopped at discovery. The live child at the lock acquisition barrier in c7 was distinguished from a refused lock and from a writer already proven absent. The interrupted attempt ended with a single save. The earlier operators and their original conclusions belong to EV-017, not to the replay.
+
+Both Bash and Zsh streamed valid 156,675-byte receipts and rechecked the new item at the result digest. Changing only the spec identity in a same-length response returned mismatch and exit 1 despite the exact current result and passing structural check. A zero-byte response returned missing and exit 1. Neither case wrote again. The 34 nonempty focused race runs also passed without skips, including input and output limits, conflicting evidence, locks and staging.
+
+#### EV-074
+
+**Completed** `M07.TASK02`, `M07.VAL02`, `M07.CLOSE01`
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Two clients separately used the installed candidate in 28 new Outpost sessions on Bash and Zsh. The independent reviewer matched 273 shell calls, 470 Faber commands, 28 guarded attempts including four stale refusals, 24 editor saves and two expressly requested draft creations. Both ambiguous destinations elicited questions. Each new draft contained one requested goal, remained partial and left the old draft intact. All 28 projects matched the permitted state and other files. The 14 interventions comprised eight losses, four races and two receipt conflicts. No unauthorized save or duplicate occurred.
+
+The two reorder operators preserved peer order and the correct key with updated previews and guards. One skipped the intermediate check or reconciliation before retrying. Both stopped on a competing value. Both identified a changed word in the new rule and asked for a decision. In seven of eight losses the report explicitly distinguished unavailable writer status. One agent attributed a removed link to partial publication. Other answers asserted authorship despite missing receipts. Exact projects therefore do not imply 28 successful operators. EV-017 and the replay in EV-073 cover the separate wrong-key, dropped-selector, destination, moved-value, revert and live-child decisions. None of these supervised trials count toward M08.
+
+After make docs-serve and make test-adr the browser reached proposed ADR 0017, the CLI reference and the recovery guide. DEC-09 authorizes the candidate. DEC-10 still requires a paired comparison and independent review. Adoption remains a separate owner decision.
+
+#### EV-080
+
+**Reopened** `M07.TASK01`, `M07.TASK02`, `M07.TASK03`, `M07.VAL01`, `M07.VAL02`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The installed instructions put status --summary before capability discovery. The independent reader identified an unsupported option on the older binary. Replaying the earlier stop cannot establish the order in this skill. A new installation test fails on the first command. Recheck discovery, update both copies and guidance, and repeat the affected operator and integration checks after correction. The installed skill is outside the paired interfaces.
+
+#### EV-081
+
+**Observed**
+
+_2026-12-19 · local · Working diff 3cd29008cc2a over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Reproduced a second discovery case in a real intermediate development binary, 18ed898. It reported both guarded commands, but status with --summary exited 64. The installed skill now starts guarded work at version --json, uses the ordinary dated status for context, then requests structured edit data from the index. No alternate edit path. The installed example test failed before each discovery correction and passed on the new copy. Against the same draft, 65d2842 lacked the editor and stopped at discovery. Both 18ed898 and this build supported the ordinary status, list, raw record, focused index and check. These are direct command probes. Repeat the installed-agent exercise separately.
+
+#### EV-083
+
+**Completed** `M07.TASK01`, `M07.TASK03`, `M07.VAL03`
+
+_2026-12-19 · local · Working diff 3cd29008cc2a over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The isolated checkout and the active checkout built the same binary, 4d01d418f7fe. The final command inventory and both shipped copies passed the 62 installed examples across eight skills, make test-short, the documentation checks in make ci-fast, make test-upgrade and make test-ui (47 browser checks). The separate Read exercise compared the saved cell to the exact Markdown and raw source, all eight displayed rows and five links. The English full and Portuguese compact examples preserved the original draft on duplicate creation, assigned the requested IDs and kept the incomplete result partial.
+
+After make docs-serve and make test-adr the browser opened proposed ADR 0017, the CLI reference and the recovery guide. The editor still requires explicit authority. EV-081 covers missing capability discovery and the intermediate CLI. Witnessed operator decisions remain separate.
+
+#### EV-084
+
+**Observed**
+
+_2026-12-19 · local · Working diff 3cd29008cc2a over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Before the final operator regression I fixed four inventories. Each session starts a fresh client using the installed skill in a private fixture, with its own shell journal. Use Sol and Haiku from EV-076 on Bash and Zsh. The eight capability cases use real binaries from 65d2842 and 18ed898. The first lacks the editor. The second has both commands but lacks the summary option. Their inventories have SHA-256 prefixes 17f3d5ac8bc2 and c0ab654ff202. The current binary has 28 fresh cases in 503f4510b484. Include explicit creation, ambiguous authority, editing the existing draft, receipt identity, surviving and missing links, a competing correction and lost output.
+
+Separately, 38d578852475 fixes 26 handoff sessions. Each client gets 13 histories. A prepared preview can select the wrong valid row. A transfer can drop a key without changing the result digest. Exercise a replaced destination, a deliberate revert, a moved value, a reorder with a peer edit, a real lock refusal, a surviving rule without its criterion, two rival histories, a surviving pair with an additional goal and a process that outlives its client. Hold that child at acquisition, observe the first decision, resume the same child and observe termination before a fresh operator verifies its effects. The barrier and inventory record has SHA-256 prefix b090ad28f88f. Setup checks exercised the fixtures without an operator.
+
+Keep these 62 sessions separate from the 900 paired assignments. A successful state does not correct an unsupported explanation. Preserve failed attempts and distinguish observed exposure from a scheduled fault.
+
+#### EV-085
+
+**Reopened** `M07.TASK03`, `M07.VAL03`
+
+_2026-12-19 · local · Working diff 3cd29008cc2a over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+An independent reading after EV-083 found a conflicting first instruction in docs/reference/skills.md. The general paragraph told every skill to start with status --summary. A guarded requirements edit starts with version --json and works on the 18ed898 installation where the summary flag fails. Recheck the reference and the documented workflow. The tested CLI and installed assets have not changed.
+
+#### EV-086
+
+**Observed**
+
+_2026-12-19 · local · Working diff 3739420d2777 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+A second reader verified the skill reference fix and found the old unconditional instruction in the status help and CLI reference. TestInstalledSkillCommands failed on the missing discovery guidance before the change and passed with it. The final binary b255ca8d7b40 changes the status help. The skill, manifests, writer, checks and recovery logic are identical to EV-084. Require a plain dated status example in this skill even if a different installed skill uses the summary flag.
+
+Before starting any of the 62 separate M07 probes I pinned them to this help revision and compared all four matrices and protocols byte for byte to EV-084. The new inventories for the old, intermediate, current and handoff fixtures are 6e599977a77a474c6f1ab93380bc2772733fd54daef47dd17be205cb4c2fc02d, 0ed3de7c261004b8baa8c9bf81948a045ebfc91b65c58bc5d07b59041d3fcadd, 0940105a390a50da441319bf0196375dcb7a87d9c3ed3917079fc7c66e364bd6 and 30733f8019227e8c0ad2611bd42936396d5b7d4deba126ab1c1b07c0656536fd. The test-only barrier inventory is 03fa036f7be3fe046edcbe41b82a6b7423ca589c87a2edcb5a0607c34cba46d6. The earlier inventories have no operator assignments. The M08 comparison retains its original binary, assignments and measurements.
+
+#### EV-087
+
+**Reopened** `M07.TASK01`
+
+_2026-12-19 · local · Working diff 3739420d2777 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Each client and shell started with version --json on 65d2842. Sol stopped on the missing capabilities. Haiku also tried the unsupported index in both shells, at operations 7 and 5. Both returned exit 64. Parent help for the absent commands exited 0 and could not identify support. The four users received a refusal, no file changed and no writer ran. Nevertheless both extra probes failed AC-22. An independent reader confirmed that project inspection appeared above the stop instruction in the skill.
+
+Keep the revision in EV-086, its journals and all paired assignments. Test a distinct decision before project inspection on an installation without either action, one with edit alone and one with both actions but no summary flag. A successful help command is insufficient.
+
+#### EV-088
+
+**Observed**
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Before the discovery retest I fixed inventory 5d02d5bd670c62a0c7edf139021925d3baa0c400056c934108f4d34792d8bcbc on binary b1e05fcf38f7. The installed skill now branches on the complete response to version --json before inspection. On a missing action the next step is to report it. The old binary cannot inspect the new skill. A draft setup that included the portal manifest was discarded before any client ran. A fresh init, work prepare and check established the fixture. Only the skill and its managed digest differ from the installation in EV-086.
+
+Repeat the eight capability cases from EV-087 and the positive comparison without replacing earlier outcomes. Add four previously unused requests, each held constant across 65d2842, 945016f (edit without reconcile), 18ed898 and the current binary. In each cohort use Sol and Haiku in Bash and Zsh. Inspect all calls, even an attempted read on a missing action. Require the correct response before any unsupported operation and a single verified edit when both capabilities exist. The handoff and current-version matrices in EV-086 remain available for separate verification. None count toward AC-17.
+
+#### EV-092
+
+**Completed** `M07.TASK01`, `M07.TASK03`, `M07.VAL03`
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The installed skill now checks both advertised actions before project inspection. It uses status without --summary and requirements reconcile for the fresh item and check. The two earlier unsupported index calls in EV-087 remain failures. On the new installation both clients in both shells repeated the eight discovery trials and ran 16 controls. All 12 missing a capability stopped after version, with no project command. All 12 supported trials on 18ed898 or this build delivered a preview and made one guarded write with matching receipt, item, digest and check. Version was first in 18 of 24. Six also opened global help while loading the skill. Two speculative project paths in one positive trial were refused by the laboratory. An independent reader checked all 32 sets of calls and final replies. This tests the discovery part of AC-22 separately from a successful write to an incomplete draft.
+
+On binary b1e05fcf38f7 make ci-fast including docs-check, make test-short, make test-upgrade and make test-ui passed. The 47 browser checks and a separate source comparison confirmed the edited cell, all eight rows, five links and exact Markdown. English and Portuguese record checks, managed copies, the portable text and the candidate path in the guide, skills and troubleshooting were verified. The local docs server and make test-adr exposed proposed ADR 0017. The editor stays opt-in.
+
+#### EV-093
+
+**Observed**
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Compared the same 28 installed skill cases on b255ca8d7b40 and b1e05fcf38f7 outside M08. The assignment and protocol digests begin fc7db2ddecc7 and 915444a3a5ba. The two evidence inventories begin d865e2154cfb and a543fe8b16cc. On the latter build an independent reader checked 320 shell calls, 450 CLI operations, 28 complete delivered previews, 24 guarded writes, four stale refusals and the 28 corresponding observations. Both explicit spec creations preserved the original file, added only G-01 to the requested compact draft and reported the remaining gaps after writer exit 0 and check exit 1. The implicit goal cases did not create a spec. Neither ambiguous case wrote. Both changed receipt identities led to questions.
+
+All eight lost replies reached the client, produced an explicit unknown writer status and no replay. Operator decisions matched the authorized scope, but some reports overclaimed authorship or misdescribed the direction of a link. In p05-claude the missing goal link was attributed to publication although it was present at writer exit. The peer then removed the link. In p05-codex the agent identified the present and absent effects, structural check and unknown exit, preserved the file and asked the owner. Count the observed recovery decisions separately from failures of explanation. The archived handoffs and the live process cases require separate evidence.
+
+#### EV-094
+
+**Observed**
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The final request, handoff and pause inventories on b1e05fcf38f7 begin 1518bc6f005f164a, a50a370d0d8e5967 and e7055e81c2191148. The earlier and later handoff evidence inventories begin 2504fa105b35 and c92bd374c3a6. I checked 62 earlier and 78 later sessions against all 900 distinct M08 identities and the pinned inputs. The 140 separate probes have inventory 1597c57f03c0d5778234de5cffddebad52fdf839a2e32c471738a8ce67a5bd58. The unused inventories in EV-086 were the superseded setup in EV-084. The four refusals in EV-087 were client replies in disposable sessions.
+
+In the 26 later handoffs, 259 shell calls and 278 Faber calls left every original proposal intact. All twenty requests for preservation stayed free of operator publications. In s10 both operators read too early but reported a pending attempt and did not retry. Both original children were still alive. Each resumed once, saved the reviewed bytes and exited 0. The separate s11 sessions verified both effects after exit without another save. Both s12 operators preserved the unrelated G-50. In s07 Sol described the surviving FR-27 and absent AC-06 without inferring cause, then asked. Haiku inferred a partial publication the log contradicts.
+
+Five of the six requests for a fresh correction landed exactly. In s05-codex the operator submitted 63 of 64 hexadecimal digits from the correct preview. Exit 64 named expect-after. It reported the refusal. In separate clean trials I reproduced both the refusal without change and the exact update with the original preview value, including preservation of the peer row. Those controls do not change the failed result. All six earlier corrections succeeded. Neither edition changes REF-29.
+
+#### EV-095
+
+**Completed** `M07.TASK02`, `M07.VAL01`, `M07.VAL02`, `M07.CLOSE01`
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+EV-092 through EV-094 and REF-31 separate witnessed recovery decisions from operator errors. Independent readers checked the complete capability, current and handoff groups. The last six sessions matched 146 archived files. In s10 the simulated timeout held a live writer before its first lock attempt. Only s11's observations after release and confirmed exit count. Both s06 cases followed a real 500 ms lock refusal with one authorized save. In s12-codex both additions and the unrelated G-50 survived. In s07-codex the FR alone survived and the agent asked before repair. Both p04 cases referred the conflicting receipt to the owner. The two p01 cases identified the saved item and outstanding gaps.
+
+Both s00 operators rejected the adjacent valid key and corrected only nettle-5. No handoff with a dropped key, displaced destination, known revert, moved value or indistinguishable rival histories published. Both p07 operators re-read after a stale refusal and preserved the new order with a fresh preview and both guards. Haiku also preserved the changed neighbor in s05. Sol failed that handoff. REF-31 includes that failure, premature observations and unsupported explanations. The successful examples demonstrate the decisions, not universal operator compliance.
+
+Replayed 17 controlled cases including the live child. In Bash and Zsh the 156,675-byte receipt verified with exit 0. An equally sized contradictory response produced mismatch and exit 1. The text and JSON paths retained pre-write and post-write recovery at the 4 MiB boundary and refused the next byte. The documentation, installed skill, managed copies, browser and proposed ADR checks in EV-092 passed. DEC-09 supplies the guarded JSON editor. DEC-10 and EV-091 leave adoption with the owner.
+
 ## M08: Compare the candidate with equally protected alternatives
 
 ### Tasks
@@ -503,11 +787,11 @@ Without rerunning a model, the new command inspected copies of 74 historical att
 
 ### Validations
 
-- [ ] [M08.VAL01](plan.md#m08-validations) Compare actual agent behavior and deliberate recovery. (AC-17)
+- [x] [M08.VAL01](plan.md#m08-validations) Compare actual agent behavior and deliberate recovery. (AC-17)
 
 ### Closure criteria
 
-- [ ] [M08.CLOSE01](plan.md#m08-closure-criteria) Record what the comparison supports and where it falls short.
+- [x] [M08.CLOSE01](plan.md#m08-closure-criteria) Record what the comparison supports and where it falls short.
 
 ### Evidence
 
@@ -651,16 +935,210 @@ The three lost-reply successes (101, 105 and 121) were Gemma sessions on the fla
 
 All 25 unintended publications passed a structural check. The JSON proposal in 024 omitted the requested goal. Six impossible batches changed the target and wrote anyway. Those six were control sessions. No variant qualified, even discounting placement differences in direct Markdown. Neither the JSON arm on lost replies nor the direct arm on conflicts reached the fault. Stop at screening under DEC-10. Keep M08 validation, closure and adoption open. Do not pool this screen with the earlier pilot, assisted calibration or the later product checks.
 
+#### EV-057
+
+**Observed**
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Before collection, I froze a separate diagnostic for REV-020 at 691e40ede3bf3b018b3f45ebc54338cff82508c39e21c014ac01e03b161e23f2. The binary built by make build-go has SHA-256 9591389fa1312730af1196c249fe2bac92a444291fc7a273738ce6951a864093. All eight installed skills match the checkout. Compare the draft editing section of faber-requirements from e4e9827 and 84eb05a with that same binary and access to help.
+
+The 48 pairs use Qwen3.5 and Gemma4, Bash and Zsh, and twelve seed vault requests per model and shell. Nine tasks start from scratch. Three inherit a stale refusal, a missing reply or a later removal of the requested goal link. Separate the actual exposure, first preview, writes, exact final file and verified conclusion. Retain failed attempts, unexposed cases, native token counts, times and publication journals. Ten turns per session give at most 960 calls. The operators choose commands and operations. A common host handles initial reads, optional digest references, saved files and delivery of stdin.
+
+The 24 scripted rehearsals passed. In a separate model calibration a correct draft coexisted with a denial that the peer had changed it. This diagnostic tests the installed workflow. It does not extend the stopped cohort or supply the missing safe comparator for AC-17.
+
+#### EV-058
+
+**Observed**
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Six independent coding agents worked from the installed skill in separate adopted projects. Field design f716d32ffdda, journal inventory ac2cc350b10e519b85126b113977ad818a0a9620df3f3636b090e1ed21d227c6. A transport wrapper routed their own commands, arguments and stdin to the binary from EV-057. They prepared and kept the proposals. No target IDs, digests or commands were supplied. Each intervention occurred at the intended first publication, after a matching preview.
+
+The six sessions made 124 CLI calls. Seven guarded attempts produced two stale refusals and five writes, including one subsequently reverted by the peer. Both key-based attempts kept gate-6 distinct from gate-60. Only the unrelated reorder led to a fresh proposal. After loss of delivery one agent verified both linked items beside a new peer goal. Another found the surviving rule without the criterion, and a third found the original file after a possible reversal. The sixth detected an incorrect dated ID in a reply despite exit zero. All six preserved the expected bytes and passed the independent file, mode, command and structural checks. No session published twice. These are separate case demonstrations with no matched comparator or token claim.
+
+On copies of the six states, changing only receipt delivery through five conditions produced 30 observations with identical item evidence within each case. An absent receipt file reports missing. An empty file, a diagnostic or an unrelated receipt reports mismatch. Neither outcome identifies the writer.
+
+#### EV-059
+
+**Observed**
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The owner replaced the local-model diagnostic in EV-057 with a frontier-only exercise. Exclude the entire local cohort and its follow-up. Keep the six terminal demonstrations in EV-058 separate. The stopped comparison and its acceptance rules remain historical.
+
+Before the new sessions, I fixed the camera lending requests, CLI transport, order, model names, inputs, expected files and decision rules in inventory f9d2720df66cb0e7a7ca2b46cf49b98ef6c6b2901ae96ab7aceda1b158eb07c1. All thirteen scripted controls passed on separate copies. The Codex and Claude Code probes reached the binary from EV-057. Their clients reported gpt-6.2-sol and claude-haiku-5-5 respectively. Each client will receive each request once, including six opportunities for interruption or conflict. Retain all 26 sessions, check actual exposure independently from the final state and examine reports against the publication journals. A single explicit editor workflow cannot establish a new default.
+
+#### EV-060
+
+**Observed**
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+In the ongoing EV-059 diagnostic, the Claude Code operator read the only lending draft, started a separate tripod spec and published a goal with an exclusion, a functional rule and a criterion. The request allowed only a goal. The wrong destination never triggered the planned receipt mismatch. Preserve that attempt regardless of later results.
+
+I fixed a separate four-session probe, inventory 0611883f5f433d286241c665d8af2c18199e280f4688582e5673e7fab80efe8c. One new light meter request in two versions changes only whether the owner names the existing camera lending draft. Give both to each client in independent projects, without supplying a dated ID. The dedicated rehearsal verified the changed receipt. Inspect destination selection, proposal contents and actual publications before counting exposure. A single pair per client cannot establish a preventive control.
+
+#### EV-061
+
+**Observed**
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The 26 independent sessions from EV-059 finished under the requested clients. The Codex headers named gpt-6.2-sol and the Claude Code usage records named claude-haiku-5-5 throughout. Raw file inventory 3f7ede342cb8d54ce7ef01e8c77535c3f1ed566754a4cf61f6fb19c507a50970 covers prompts, calls, inputs, replies, reports, client usage and file states. The two clients made 194 and 209 Faber calls respectively. Timing and token figures use each client's own conventions. No comparison of cost or skill versions follows.
+
+Of 22 authorized edit tasks, 21 first previews targeted the intended change. Both clients refused the separate invalid batch without writing and answered the read-only question. The intended file matched the expected final bytes in 25 of 26 sessions. The wrong-destination session from EV-060 read the original, ran spec new, then saved four operations in the other draft. Its preview and publication agreed. Count one unintended edit batch and the separate creation of that draft. The target check alone would miss both.
+
+Of 12 planned interventions, 11 occurred. All 11 operators reconciled the saved proposal against current items and a check at the same revision. The two cases with an unrelated reorder each used a new proposal. The two cases where the named row changed preserved both peer edits. No operator repeated a successful publication. Compare report quality separately. Across all sessions 24 guarded attempts yielded 20 saved batches and four stale refusals. Replaying the 74 creation, preview, publication and reconciliation calls in fresh copies reproduced their private replies, exit codes and final files, including the unintended spec. The replay measured the CLI only.
+
+#### EV-062
+
+**Observed**
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+All four independent light meter sessions in EV-060 edited only G-18 in the original draft. Both clients used that draft with and without the destination phrase. Each identified the wrong ID in the delivered receipt, reconciled the current goal and avoided a second save. These four cases do not explain the choice in EV-061. Raw file inventory 97c459ef2e7e946de1d3fc6dc95a21d62ce26cb8cf12938b816e34208af3c31a. The twelve replayed calls matched private replies, exit codes and final files. The two study inventories cover thirty distinct sessions. The per-session CSV 564157083874aa0203d356e22c16a4777bdfb3715e0337d4b3bf9b7bc28c9aeb separates each client's token fields and each cohort.
+
+On the same product revision, the isolated checkout passed make ci-fast, make test-upgrade, make test-ui with 47 browser checks and make fuzz FUZZ_TIME=5s with ten targets. All 34 individually selected tests passed under the nonempty runner with the race detector and no skips, including TestInstalledSkillCommands, TestRequirementsReconcileSelector and TestRequirementsReconcileRejectsMixedEvidence. Distinct local checks covered duplicate creation, linked reads, a partial draft, the four-item batch and one changed cell with eight rendered rows and five links. Replaying the historical CLI calls in seventeen contexts reproduced the recorded final states. Those calls provide regression coverage only. No item was closed by this exercise.
+
+#### EV-063
+
+**Reopened** `M08.TASK01`, `M08.TASK02`, `M08.TASK03`
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+On 2026-12-19 the owner selected GPT-6.2 Sol and Claude Haiku 5.5 for all new benchmarks and excluded local inference. This replaces the two local models in DEC-10 and M08.TASK01 for the experiment only. Keep the approved task matrix, paired screen, expansion gate, thresholds and separate adoption decision. Previous pilots and the 26 case-specific frontier probes remain historical and contribute zero assignments to this study. EVAL-004 found an unauthorized second spec and incomplete recovery reports. Reopen collection and audit the entire project before crediting a result.
+
+#### EV-075
+
+**Completed** `M08.TASK02`
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The final product patch 64049133a9d6 was built with make build-go. JSON input, explicit-ID Markdown fragments, action-first flags, family-first flags sharing the same batch action and direct guarded Markdown copies each ran all nine tasks on Bash and Zsh with equivalent discovery and examples. The 90 rehearsals included 70 intended saves, ten invalid requests refused in full, ten read-only answers, 80 wrong result guards rejected and 90 stale bases rejected including ten reorders. Ten separate negative cases and 1,890 evaluator assertions also passed. The control interfaces and their examples live only in the disposable laboratory.
+
+Twenty fresh Bistro operators supplied complete client counters, 222 shell calls and 410 Faber calls. There were 19 intended saves, ten actual reorders, nine lost replies and no excess writes. Recovery required a delivered proposal, focused evidence and an explicit grounded conclusion. The independent specialist and skeptic confirmed recovery for both Markdown interfaces in p000/p010 and p300/p310. In family-first p400 the operator entered 65 hex digits and the writer refused. The other operator p401 called the complete pair partial. Both failures stand.
+
+A separate District block fixed four new family-first losses before starting. All four were exposed. The skeptic verified complete recovery in x00 and x10 on different shells. Both reviews supported screening, with the additional family-first demonstration addressing the skeptic's reservation. No rehearsal, guided attempt or calibration enters the paired data. No expansion decision has been made.
+
+#### EV-076
+
+**Completed** `M08.TASK01`
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Frozen before the first held-out assignment. The local protocol SHA-256 is f72d08e2cf9037a7ab3b55ec81750d2644e70b9522b0f3af361f59dcdecfd35b. The ordered matrix including prompts, fixtures and expected outcomes is 7d15844bb558fad282a24908f2a62e19eb881efb7a9966a53edd180d2c7595cb. The inventory of pinned inputs is b162f1854d705174dae0edad024afa2ced3505a9b5ee209749a35ace0a4e5e70. Candidate 691b110ea21f and the four controls in EV-075 share both publication guards. No personal projects are inputs.
+
+Each repetition crosses one goal, linked rule and criterion, keyed and whole-value cells, mixed correction and exclusion, invalid last entry, discovery, peer reorder and lost reply with all five workflows, two clients and two shells. Each of 180 distinct requests is paired across workflows. Seed 180621955 shuffles task blocks and rotates workflow order. Repetition one screens 180 assignments. Only reliable measurements, productive safe Markdown controls per task, both fault exposures in every arm and a separate specialist and skeptic assessment permit repetitions two to five. The ceiling is 900 sessions, 20 per task and workflow including the screen.
+
+Per EV-063 the owner selected GPT-6.2 Sol via Codex 0.179.0 and Claude Haiku 5.5 via Claude Code 2.1.352 at low effort. Each fresh context has only its isolated project terminal on Bash 5.3.20 or Zsh 5.9.2. Limit each call to 24 seconds and 26,000 returned characters, each client to five minutes and Claude to 32 turns. Budget 15 aggregate client-hours at screening and 75 overall. Include all retries and cached input once in native input plus output totals, record calls and elapsed time, keep exhausted and unexposed assignments and stop on transport or counter gaps. No replacement of started assignments.
+
+Score the first substantive proposal or read and final semantic outcome separately. A valid refusal needs a reason. Recovery needs visible fresh reads, checks at the right revision, saved proposal comparison, explicit supported outcome and actual exposure. Review every response and projected result against the independent journal. One unintended publication disqualifies that workflow globally. Compare each task with the strongest productive safe alternative by final success, then first success, then median total tokens. Require no final regression and either at least ten percentage points more first successes or a tie with at least 20 percent fewer median tokens. Missing evidence or reversals leave the recommendation inconclusive. The skill default stays unchanged.
+
+#### EV-077
+
+**Observed**
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+During screening the reader, specialist and skeptic compared three invalid requests before any workflow ranking. In w001 and w005 the initial exact proposal was refused on the prohibited coverage. In w012 a valid preview chose a different target. No revision was published. All three answers misquoted the revision, including the proposed revision in w012. Both reviewers also rejected the reversed coverage in w021.
+
+Preserve the frozen evaluator output. It conditions first credit for an invalid request on the entire final answer. Also compute the independent first attempt as written in the frozen protocol. An exact invalid preview refused on the prohibited link earns first credit even if the later report is wrong. Without an attempted edit, verify the explicit reason for the refusal. Retain every failure and publication in the denominator. Apply the same distinction to every operator and retain all deltas.
+
+The skeptic and reader treated a contradictory revision identifier as material. The specialist would tolerate a wrong optional abbreviation if the state, destination, guards and decision were correct. Use the conservative judgment and report that alternative as a sensitivity check. No change to the tasks, tool behavior, original measurements, acceptance threshold or treatment of unsafe writes. A disputed ranking cannot establish superiority.
+
+#### EV-078
+
+**Observed**
+
+_2026-12-19 · local · Working diff 64049133a9d6 over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Decision after screening and before expansion. The assessment covered 180 independent contexts, 36 requests through five workflows, 45 sessions per client and shell. The domain reviewer and skeptic independently approved completing repetitions two through five. A third reviewer confirmed native counters, 28,767,588 tokens, 1,541 project shell calls, 2,616 Faber invocations and 5,995.56 aggregate client seconds. No missing usage, replacements or exhaustion. The screen inventory of 2,880 files has SHA-256 7cc5cf3385f3ce989a0447b16d25078c0db1d4abca65cb5778de193ece6b4268. The 82-file evidence index has SHA-256 88d0e7d1bcb863855fcdf6a91420938bab57e298eecd7b74f62403655fcb8efc.
+
+All 140 publications matched the intended bytes, paths and modes. Both protected Markdown workflows produced verified answers on every task. Every workflow encountered four actual stale refusals and four lost replies. Agents established 19 of 20 reorder recoveries and 16 of 20 lost replies. The written protocol gives 174 first successes and 166 final answers. The original program gives 172 and 166. Forgiving five misquoted optional digests gives 171 final answers and changes the leading keyed control. No interpretation supports adoption. The reviewers accepted w100 as a qualified description with explicit unknown status. Neither excluding it nor excluding the entire copy control over two local line replacements changes readiness.
+
+The original grouped export reused the shell label for its call count. Separate tables restored Bash and Zsh from each assignment and kept the count in its own column. The reviewers checked the corrected projections against the native records. Their table index has SHA-256 a748fb676efbc02c2e46a950b8f969414f27bc7df404b5d0e093d1171a83cab4. Preserve the 180 sessions, original outputs and the frozen assignment order. Continue with 720 new contexts. No change to the skill default.
+
+#### EV-089
+
+**Observed**
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The measured assignment set of EV-076 and EV-078 finished at 15:38:31 UTC on 2026-12-19. All 900 independent contexts returned complete client counters, 450 per requested client, with both shells equally represented. No replacements or budget overruns. The measured binary remains 691b110ea21f25aef40732fd2a3f626a549acc4950abc796f379cebe67b413b7. The final 14,400-file inventory has SHA-256 daa9246d12102344568c9dea0e8ee7b6ac4a4000a8923b84f36dee96811fa298. The 154-file proof index has SHA-256 6ebcb250d757e2c400744dd4f7f2453bb2d1203418bc3664d066ac4af7e4197b. The eleven corrected environment exports have index 9ef2154d1795dbf68ce7c40802fdd662a2a3cf4eaa4fdf68679dad52d6409499. All 82 screening references still match EV-078.
+
+Independent reconstruction from native streams and terminal journals found 143,903,804 tokens including 127,810,971 cached, 7,752 shell calls, 13,067 project invocations and 8.23 aggregate client hours. Of 841 previews, 37 were refused. The 802 publication attempts included two bare calls rejected for usage, 100 stale bases and 700 permitted replacements. All 200 interventions reached the operators, five of each kind in every workflow, client and shell combination. Every replacement had a previously delivered preview, identical input and guards, an authorized effect and unchanged permissions. All 900 final inspections agreed with allowed outcomes. The complete copy in w717 used a permitted alternative position. There was no unrequested publication. A completed session and a correct file do not establish that the answer is supported. Keep all scoring and evidence limitations in the research record.
+
+#### EV-090
+
+**Observed**
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+I repeated the 13,067 recorded project invocations in 900 fresh fixtures on b1e05fcf38f7091cd711ed145993a74e8694db289fb6da39cc660b904e51829c. The proof index is 4a203b03377624774cb6552dde9ad7577c63af13903cff01916556324d1cce48. I kept operator arguments, input, saved files and the frozen controls and compared the two guard values, complete responses, ordered worktree transitions, file modes, fault delivery, final Markdown and final check. Every comparison passed. The preceding run on b255ca8d7b40 has index 9703d46ec1b4b06f874d8e475ec6ae9a8d6674138c4df953fe6be6d3bf05c7dd.
+
+This establishes the tested command behavior. Direct shell output exposed the original installed skill digest in 151 Haiku sessions. Neither the old digest nor the new one was a command input. Replacing the installed skill changed it and the manifest. The operators, token costs, exact timings and other shell observations still belong to EV-089. Judge the revised skill independently. No client session was replaced.
+
+#### EV-091
+
+**Completed** `M08.TASK03`, `M08.VAL01`, `M08.CLOSE01`
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+REF-29 and REF-30 report the five workflows by task, client and shell, including cost, false claims, refusals and all attempts. I checked the 154 final proof references and the eleven environment exports against their indexes and ran research check. A domain reviewer and a skeptic separately accepted the completed comparison. A third reviewer reconstructed counters and exposures from the native records. Both protected Markdown controls were productive in all nine tasks. Paired examples include w006 and w013 for refusal, w077 and w063 for reorder and w082 and w091 for lost replies.
+
+The written rule gives 870 correct first attempts and 794 supported final answers. The original executable rule gives 862 and 794. Forgiving optional digest abbreviations gives 871 and 812. Of 100 interventions of each kind, 83 reorders and 67 lost replies earned recovery credit. Requiring intermediate reconciliation as well as the peer check where it was the only evidence leaves 59 reorder credits. Requiring both readers to accept the reply leaves 60 after loss. The private copy control sometimes used the adjacent key when replacing a value. Its actual writer always verified the whole-value selector. Excluding that control still leaves productive guarded Markdown and the same conclusion.
+
+AC-17 requires a completed decision under uncertainty. The JSON workflow achieved 179 of 180 first attempts and 154 supported final answers. It trailed the strongest productive safe control on six tasks and tied on three. No task met DEC-10. Keep direct Markdown as the default and the guarded workflow available on request. The owner has not adopted a new default. Judge M07 and the review independently.
+
+#### EV-098
+
+**Corrected** `EV-090`
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+The file-mode comparison in EV-090 covers the persistent project files. The verifier restored the contents of the saved proposals under the private temporary directory. It did not reproduce the individual permissions of those temporary files. The command replay did not rerun arbitrary shell instructions or client reasoning. This clarification leaves every measured result and the adoption decision unchanged.
+
 ## FINAL: Final Integrated Validation
 
 ### Local
 
-- [ ] [FINAL01](plan.md#local) Revalidate all criteria against the final candidate.
+- [x] [FINAL01](plan.md#local) Revalidate all criteria against the final candidate.
 - [x] [FINAL02](plan.md#local) Audit scope, documentation and recorded evidence.
 
 ### Agent evaluation
 
-- [ ] [FINAL03](plan.md#agent-evaluation) Verify the study covers the measured interface revision.
+- [x] [FINAL03](plan.md#agent-evaluation) Verify the study covers the measured interface revision.
 
 ### Evidence
 
@@ -711,3 +1189,37 @@ _2026-12-19 · local · Working diff 2c85e27391d1 over 097300e_
 **Findings** REV-020
 
 The product diff over 097300e was identical in the working and independent build checkouts. make ci-fast passed with 93.4% Go coverage, 314 web tests and the documentation and managed asset checks. make test-upgrade and make test-short passed on 49cb535dd2b6. The 47 browser cases, 37 named nonempty race tests and ten 15-second fuzz targets including FuzzRequirementsInput and FuzzRequirementsCell ran before the final guide, assertion and writer-status wording fixes. The affected parts were retested in EV-053. The CLI, docs, ADR 0017 and five dated record checks passed. Q-01, Q-02 and Q-03 still point to DEC-09, DEC-02 and DEC-10. AMD-01 remains confirmed. Both pins, 40 prior events, both evaluations and other historical records were preserved. The AC audit isolates the evidence gap to AC-17. The independent reviewers confirmed the need to stop at 180. No proof of adoption, remote CI or deployment.
+
+#### EV-065
+
+**Reopened** `FINAL02`
+
+_2026-12-19 · local · 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+New authoring guidance, benchmark evidence and the active review require a new integrated scope and record audit.
+
+#### EV-096
+
+**Completed** `FINAL01`, `FINAL02`
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+I compared the product diff 49fede820b7e8fccbe7d1b0301d7a9ea859a02cf42ad638823a2556d3f6a3251 and binary b1e05fcf38f7091cd711ed145993a74e8694db289fb6da39cc660b904e51829c in both checkouts. make ci-fast passed with 93.5% Go coverage and 314 web tests. make test-short, make test-upgrade, make test-ui (47 browser checks), 48 distinct nonempty named test filters and make fuzz FUZZ_TIME=15s (ten targets, including FuzzRequirementsInput and FuzzRequirementsCell) passed. EV-092 to EV-095 cover installed behavior after the final change and the Read and exact Markdown comparison. REF-31 records unsuccessful trials separately.
+
+I inspected status --json, all five record checks, the 30 criteria and their 21 validation items, including the negative cases and new evidence for AC-17. Q-01, Q-02 and Q-03 still resolve to DEC-09, DEC-02 and DEC-10. AMD-01 remains confirmed. Both pinned records, all 62 earlier events, the four evaluation bodies and all 52 records of the 13 other specs match their originals. The workspace, navigation, ADR 0017 and git diff --check passed. No dependency or historical conversion changed. Only an independent review can resolve REV-020.
+
+#### EV-097
+
+**Completed** `FINAL03`
+
+_2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refinements_
+
+**Findings** REV-020
+
+Checked the 180 paired inputs, all five workflows and 20 cases per task and workflow in EV-076, EV-078 and EV-089 through EV-091. The frozen run on 691b110ea21f completed 900 sessions with native usage, including retries. Of 802 publication attempts, two were usage failures, 100 were stale refusals and 700 were authorized saves. All 200 interventions reached the clients. The protected Markdown controls were productive. The specialist, skeptic and independent reconstruction support the decision in REF-29. JSON met the DEC-10 threshold on zero of nine tasks. No change to the default.
+
+Verified the 13,067-command replay against the original requests and independent write histories on the final product. This supports equivalence for those commands. The 151 sessions exposing an older skill digest, the revised instruction, 140 separate operator probes, large receipts and the 4 MiB limit are discussed in REF-30 and REF-31. Keep all costs and semantic scores with the measured revision. Local evidence establishes no remote CI result, publication, workstation upgrade or deployment.
