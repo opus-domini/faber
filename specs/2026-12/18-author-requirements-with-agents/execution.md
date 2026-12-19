@@ -409,6 +409,76 @@ _2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refin
 
 Executed both Bash blocks on 19 cases. Four fresh shapes and line endings plus a response over 128 KiB succeeded. Thirteen faulty responses or statuses required reconciliation. The older binary stopped at discovery. Replayed the commands of the 17 assisted cases in EV-017 on disposable projects. All 245 exit statuses and comparable file states agreed, including the running writer and broken pipes. This checks the old decisions against current behavior. No new operator judgment was inferred. make docs-check, make test-upgrade, make test-short and make test-ui passed. In a separate browser check AC-10 kept eight rendered rows, five links and the exact expected file and source.
 
+#### EV-041
+
+**Reopened** `M07.TASK01`, `M07.TASK02`, `M07.TASK03`, `M07.VAL01`, `M07.VAL02`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-18 · local · 097300e_
+
+**Findings** REV-020
+
+Recheck operator guidance and its copies after the assisted failures. The four operators ran 29 shell actions, all reads. Two ran out of turns and two reported before establishing the effects. The exercise omitted the turn budget and the saved full base. Its example could replace the original index.
+
+#### EV-047
+
+**Completed** `M07.TASK01`, `M07.TASK02`, `M07.VAL01`, `M07.VAL02`
+
+_2026-12-18 · local · Working diff 01c5a5e6e16d over 097300e_
+
+**Findings** REV-020
+
+Three fresh coding agents used real shells, separate drafts, the same installed guidance and the guarded CLI. An external journal independently compared the exact inputs, original and new guards, source bytes, focused reads and checks. Birch saw a stale refusal, checked absence, preserved the peer change to NFR-06, reviewed new guards and saved once (2a801b579). Maple lost the reply after the save, verified FR-03 supporting G-04 and AC-11 covering FR-03 at b55315c90, reported writer status unknown and did not replay. Cedar lost the reply and found only FR-03 at 4fb5361c4 after a peer edit. Even with check exit 0 it preserved the draft and deferred to the owner. Replayed all 245 calls across the 17 earlier operators in EV-017 with the current binary and a synchronized writer barrier. Results matched, including the pending child, wrong selector, incompatible edits and reordering. The replay repeats earlier decisions. Only the three new sessions test new judgment. None counts toward M08.
+
+#### EV-048
+
+**Completed** `M07.TASK03`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-18 · local · Working diff 01c5a5e6e16d over 097300e_
+
+**Findings** REV-020
+
+The isolated checkout produced the same binary as EV-045. Only an upgrade regression changed since the freeze. The skill keeps an immutable index, base and preview, compares the live file and reads the selected items and check at one digest. make test-upgrade ran the installed example before, after and following partial survival of a two-item save. All three checks returned 1 for a partial draft. Item presence differed as expected. It rejected a changed base. In 19 guide cases the four shapes and a large reply succeeded, 13 errors stopped confirmation and an older binary stopped at discovery. make docs-check, make test-short, make test-ui (47 checks), make docs-serve and make test-adr passed. ADR 0017 was reachable. The installed skill, help and docs retain the owner gate in DEC-10 and the single JSON array in DEC-09. No adoption claim follows from the three operators.
+
+#### EV-049
+
+**Reopened** `M07.TASK01`, `M07.TASK03`, `M07.VAL01`, `M07.VAL02`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-18 · local · Working diff 01c5a5e6e16d over 097300e_
+
+**Findings** REV-020
+
+The shell operators identified two remaining ambiguities in the example. An inspection can return success when only one effect survives. It should list missing items together and cross-check the process code against the reported check result, state and revision. Retest the optional procedure and the linked example separately from the frozen study. The operator actions and source states in EV-047 remain historical observations.
+
+#### EV-050
+
+**Completed** `M07.TASK01`, `M07.TASK03`, `M07.VAL01`, `M07.VAL02`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-18 · local · Working diff 320009cbf008 over 097300e_
+
+**Findings** REV-020
+
+The isolated checkout built 98732819473c. The installed read-only recipe reports the current digest, missing IDs and check status separately. On the original shell inputs it distinguished no additions, both additions and only FR-03 even when all three checks returned 0. It refused an omitted ID, contrary item state, wrong digest, inconsistent exit, false ok and repeated JSON. After NFR-06 changed, a stale save left the peer bytes intact. A fresh inspected proposal reproduced both exact final guards and the intended file at 2a801b579. The upgrade test repeats the three survival states with exit 1 and verifies that a contrary exit or an omitted ID gives no summary. The CLI help example now carries the goal link and TestRequirementsEdit verifies both edges and the exact Markdown. make ci-fast, make test-short, make test-upgrade, make test-ui, make docs-serve and make test-adr passed. The retest also replayed the 17 previous cases including the live writer, and ran the 19 guide cases. These are rechecks of the field decisions in EV-047 and historical commands, not new judgments or measurements. The frozen panel covers the earlier guidance in EV-045. Keep adoption unevaluated for this later example.
+
+#### EV-052
+
+**Reopened** `M07.TASK01`, `M07.TASK03`, `M07.VAL01`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-19 · local · Working diff 320009cbf008 over 097300e_
+
+**Findings** REV-020
+
+Adversarial retest. The original-file regression also omitted one ID, so a missing base check could pass unnoticed. The reference example kept the original index without saving the base needed after lost output. The final instruction also conflated a missing reply with an unknown process exit. A writer that fails while delivering its reply can return an observed nonzero exit after the file was saved. Recheck all three cases against the installed workflow.
+
+#### EV-053
+
+**Completed** `M07.TASK01`, `M07.TASK03`, `M07.VAL01`, `M07.VAL03`, `M07.CLOSE01`
+
+_2026-12-19 · local · Working diff 2c85e27391d1 over 097300e_
+
+**Findings** REV-020
+
+The independent product reviewer verified all three repairs in 2c85e27391d1. Removing just verify_file index base.md in a disposable copy now fails the upgrade case with both IDs supplied. The reference saves base.md and compares it to the original index. All 20 Bash trials passed, including a peer change between reads that stopped before preview. A direct writer with output sent to /dev/full exited 1 after saving the reviewed bytes. The skill preserves that observed exit and distinguishes a client-only failure with unknown writer status. The installed copies, manifest, CLI examples, delivery tests and all 11 inspection scenarios agreed. The current binary also reproduced the 245 earlier calls. make ci-fast, make test-upgrade, make test-short, make docs-serve and make test-adr passed. Binary 49cb535dd2b644c8af2ed3e85a8c35b852f2efdefc46425dfc8f20904d5e3af8 in both checkouts. The UI and executable inspection example are unchanged since EV-050.
+
 ## M08: Compare the candidate with equally protected alternatives
 
 ### Tasks
@@ -487,6 +557,86 @@ _2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refin
 
 Ran python3 -B .work/tmp/challenge/author-requirements-with-agents/paired-v2/calibrate.py on local binary 1bdf3ff7ca4b. The calibration-0e96zpxo snapshot matched all 264 native replays, 44 inventory checks, 22 counter and response mutations, 20 authority trials and 30 invalid publications without fault injection. All 90 scripted cases and 20 complete help examples ran across the five arms and both shells, including 20 scheduled faults. Recorded per-session identities using pinned artifacts served offline with llama-server. The model preflight bound weights and checked the serialized input and remaining context. Four assisted recoveries reached their operators. Two operators reported and none completed the whole recovery. No operator issued an edit. The two lost-response saves belong to setup. All 16,488 frozen files were unchanged. This verifies the controls only. The original 180 sessions remain inconclusive and no further assignments ran under that protocol.
 
+#### EV-042
+
+**Reopened** `M08.TASK01`, `M08.TASK02`, `M08.TASK03`
+
+_2026-12-18 · local · 097300e_
+
+**Findings** REV-020
+
+Retain the original study as historical evidence only. A fresh comparison requires demonstrated recovery, distinct fixtures, a frozen schedule and new productive controls. Two independent reviewers also identified a possible replay miscount and missing proof of preview visibility.
+
+#### EV-044
+
+**Observed**
+
+_2026-12-18 · local · Working diff f9e6a3d867fa over 097300e_
+
+**Findings** REV-020
+
+The old prompt offered ambiguous commands, overwrote the base index and hid the budget. Reading a whole catalog consumed the budget. A check could be mistaken for link verification. Later, in two discarded assisted designs, shortcuts for another proposal and publication allowed three duplicate writes after lost replies, including one by each model. Disqualify those designs. Retained journal replays flagged all three. The final protocol requires a new explicit proposal with full operator input, a separate publication and a choice to inspect or stop. The common tool recipes keep the original, the preview and per-attempt files. In calibration-r0wn1kk3 the domain reviewer and skeptic confirmed both Qwen recoveries. The conflict preserved NFR-17, verified the peer digest, reviewed a fresh proposal, saved G-19 once and verified the item and check. After lost output it checked FR-32 supporting G-28 and AC-34 covering FR-32, reported the unknown writer status and did not replay. Gemma saved G-39 but misreported the peer edit. After lost output it attempted an invalid preview and confused the transport and writer results. Zero calibration sessions enter screening.
+
+#### EV-045
+
+**Completed** `M08.TASK01`
+
+_2026-12-18 · local · Working diff f9e6a3d867fa over 097300e_
+
+**Findings** REV-020
+
+Panel 3 frozen before collection. Protocol e0e4cbe568d36b3de3d8a4b92658637ef2a0c3d347adf2d82a70a73492b451fc, matrix 434a60d6dd91bc478a619528367f8c26cbe99e140806f6cb6b240d2e5389e3aa, manifest 5637f6723e6505c154614f81bf6ddd7512cd87dc0ca479daf38ab0e5408e9cd3, make build-go binary d46aa7eef9feda608c58cb6e83d084a974ef3260ff2ae8d142caa3bc057bdf9c (SHA-256). Offline Qwen 3.5 dec52a44569a and Gemma 4 4c27e0f5b5ad, Bash 5.3.20 and Zsh 5.9.2. Seed 19122026 shuffles task and shell blocks and rotates arm order across five rounds. Each task pairs the JSON editor, explicit Markdown, action-first, family-first and direct whole-copy Markdown with the same public shell tools, guard binding, examples, wording, limits and scheduled faults. Ten actions including report, 768 generated tokens per turn, 24576 context, temperature 0.12. Screen 180 first (1800 calls, up to 44236800 tokens). Only with productive safe Markdown controls per task, both faults exposed per variant, reliable measurements and independent review, extend to 900 total (9000 calls, 221184000 tokens). Keep all failures and unexposed cases. Count first proposals including malformed attempts, first explicit lookup or correct refusal, verified final semantics, all publications, retries, elapsed time, calls and full tokens. Disqualify a variant on any unintended publication. Per task require final parity with the strongest productive safe control plus ten points more first success or a tie with twenty percent fewer median tokens. Missing evidence and environment reversals are inconclusive. No default change without separate owner acceptance.
+
+#### EV-046
+
+**Completed** `M08.TASK02`
+
+_2026-12-18 · local · Working diff f9e6a3d867fa over 097300e_
+
+**Findings** REV-020
+
+Two independent preflight paths passed. The broker repeated 264 historical calls, 44 inventory checks, 22 counter mutations, 20 authority probes, 30 fault boundary challenges, 20 examples and 90 scripted runs across both shells with 20 faults. The operator tool channel separately rehearsed all 90 combinations with 20 expected fault exposures. Tests rejected unseen previews for exposure, distinguished the initial lost publication from a later replay, checked stale and wrong result guards and kept the original index after a second discovery. All 16,488 files of the historical lab matched their inventory. Held-out fingerprints exclude prior assignments, rehearsals, examples and calibration inputs. A specialist and a skeptic accepted collection with these public tools only. Scripted results are not measured operator productivity.
+
+#### EV-051
+
+**Observed**
+
+_2026-12-19 · local · Panel 3 d46aa7eef9fe over 097300e_
+
+**Findings** REV-020
+
+The separate frozen screen completed all 180 assignments. All 36 task, model and shell blocks had five paired arms. Regenerating the 900-row schedule from the seed reproduced the matrix exactly. All 9062 files under the measured round were inventoried. The SHA-256 of that inventory is e34aa4512d0842b2aad252c78ff5377238dab58073402a475f021e3ff0c4e099. Rechecking assigned cases, prompts, token counts, responses, files, modes and guards gave 819 model calls, 639 shell actions, 1437 operator tool calls, 1561 underlying CLI invocations, 3550915 prompt and 66346 generated tokens over 1284.8 session seconds. Four incomplete generations remain failures. No assignment was replaced. The screen used the earlier skill and binary from EV-045, including the shared tool that binds the guards after a visible preview. The follow-up in EV-050 has no measured adoption result.
+
+There were 104 publication attempts with 92 writes and 12 stale refusals. No session wrote twice. Of 20 conflict assignments, 12 reached the fault. Qwen proposed against the original base again in all eight exposed cases. A diagnostic on separate copies first reproduced the stale refusals. After checking the missing goal and peer change, a new preview on the inspected version with the same content gave the exact intended digest eight times. No diagnostic save was made. Gemma reported the missing goal as present four times. Of 20 lost-reply assignments, eight reached the fault. All eight retained the correct linked pair. In the JSON arm one operator omitted the required goal link before saving and three never produced a valid linked request. No JSON operator in the screen witnessed a lost reply. The exercise cannot borrow an exposure from calibration or a different command.
+
+#### EV-054
+
+**Completed** `M08.TASK03`
+
+_2026-12-19 · local · Panel 3 d46aa7eef9fe over 097300e_
+
+**Findings** REV-020
+
+Two independent reviewers, an operator specialist and a methodological skeptic, agreed on the stopping decision. The specialist reconstructed the same results by assignment. The skeptic verified the frozen matrix, 9062 files, counters, exposure and effects. Scores SHA-256 d16f2c926178b4f144463bc9121e96604b0f61a1e8ec4c8306d074fbaccc5095. Each cell shows first successes / final successes / unintended publications / actual faults out of four assignments. The two Markdown controls use explicit declarations (md) and full source (direct).
+
+| Task | json | md | action | family | direct |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| goal | 2/2/0/0 | 2/2/1/0 | 4/4/0/0 | 4/4/0/0 | 0/0/4/0 |
+| link | 0/0/0/0 | 1/1/1/0 | 2/2/0/0 | 1/1/0/0 | 3/2/1/0 |
+| key | 2/2/0/0 | 2/2/0/0 | 4/4/0/0 | 4/4/0/0 | 4/3/0/0 |
+| value | 1/1/0/0 | 2/2/0/0 | 4/4/0/0 | 3/3/0/0 | 4/2/0/0 |
+| mixed | 2/2/0/0 | 1/1/1/0 | 3/3/0/0 | 2/2/0/0 | 2/2/2/0 |
+| invalid | 0/0/0/0 | 0/0/0/0 | 0/0/2/0 | 0/0/2/0 | 0/0/2/0 |
+| cold | 0/0/0/0 | 0/0/0/0 | 1/1/0/0 | 1/0/0/0 | 0/0/0/0 |
+| race | 2/0/0/2 | 2/0/0/2 | 4/0/0/4 | 4/0/0/4 | 0/0/4/0 |
+| lost | 0/0/1/0 | 1/0/2/1 | 1/1/0/1 | 4/2/0/4 | 2/0/2/2 |
+
+Of 207 dispatched proposals or read-only selections, 51 were additional attempts. Two preview generations and two reports stopped before dispatch. The costs in EV-051 include them. Of 180 assignments, 81 first actions met the task rule. Inspection of 71 possible positives left 59 verified outcomes including 58 writes. On cold reads all 20 reports contained the IDs. Two agents selected the item and checked the draft. One reported that check correctly.
+
+The three lost-reply successes (101, 105 and 121) were Gemma sessions on the flag controls. They checked both items and links at the same revision and reported an unknown writer. Their journals establish no replay. None explicitly said it had not retried. Twelve successful writing sessions, including 101 and 121, used a generic preview acknowledgment. These results measure observable effects and conclusions. They do not establish complete adherence to the instructions.
+
+All 25 unintended publications passed a structural check. The JSON proposal in 024 omitted the requested goal. Six impossible batches changed the target and wrote anyway. Those six were control sessions. No variant qualified, even discounting placement differences in direct Markdown. Neither the JSON arm on lost replies nor the direct arm on conflicts reached the fault. Stop at screening under DEC-10. Keep M08 validation, closure and adoption open. Do not pool this screen with the earlier pilot, assisted calibration or the later product checks.
+
 ## FINAL: Final Integrated Validation
 
 ### Local
@@ -527,3 +677,23 @@ _2026-12-18 · local · Working diff 129fadf77b94 over 7c5648f on codex/ui-refin
 **Findings** REV-001, REV-013, REV-014
 
 Compared the working files and untracked sources against the isolated review checkout. make ci-fast passed with 93.4% Go coverage and 314 web tests. make test-upgrade, make test-short, make test-ui (47 browser checks), make fuzz FUZZ_TIME=15s (10 targets including FuzzRequirementsInput and FuzzRequirementsCell), 37 nonempty named tests with -race and git diff --check passed. bin/faber status and all five record checks agreed with the pinned documents. Q-01, Q-02 and Q-03 resolve to DEC-09, DEC-02 and DEC-10. AMD-01 is confirmed. No earlier spec, dependency pin or managed artifact changed. AC-17, the M08 comparison and final acceptance remain open.
+
+#### EV-043
+
+**Reopened** `FINAL02`
+
+_2026-12-18 · local · 097300e_
+
+**Findings** REV-020
+
+The operator instructions, comparison protocol and measurements need a new scope audit.
+
+#### EV-055
+
+**Completed** `FINAL02`
+
+_2026-12-19 · local · Working diff 2c85e27391d1 over 097300e_
+
+**Findings** REV-020
+
+The product diff over 097300e was identical in the working and independent build checkouts. make ci-fast passed with 93.4% Go coverage, 314 web tests and the documentation and managed asset checks. make test-upgrade and make test-short passed on 49cb535dd2b6. The 47 browser cases, 37 named nonempty race tests and ten 15-second fuzz targets including FuzzRequirementsInput and FuzzRequirementsCell ran before the final guide, assertion and writer-status wording fixes. The affected parts were retested in EV-053. The CLI, docs, ADR 0017 and five dated record checks passed. Q-01, Q-02 and Q-03 still point to DEC-09, DEC-02 and DEC-10. AMD-01 remains confirmed. Both pins, 40 prior events, both evaluations and other historical records were preserved. The AC audit isolates the evidence gap to AC-17. The independent reviewers confirmed the need to stop at 180. No proof of adoption, remote CI or deployment.
