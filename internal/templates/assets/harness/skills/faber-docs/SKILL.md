@@ -9,12 +9,14 @@ Distill permanent engineering knowledge from a spec into the repository's living
 
 This skill edits **documentation only**; never modify product source code or business-logic tests.
 
+Use the adopted project directory for `<root>`. Note `git status --short`, `git diff` and `git diff --cached` before starting.
+
 ## Ground rules
 
 When invoking this skill:
 
 - read the project instructions, the current navigation and ADR catalog, affected source code and the records of the relevant spec;
-- write in the language of the page you edit; for a new page or decision, use the `docs-lang` that `faber config show` prints;
+- write in the language of the page you edit; for a new page or decision, use the `docs-lang` that `faber -C "<root>" config show` prints;
 - use the current implementation as the source of truth. Keep living documentation independent of the records in `specs/`;
 - follow the existing site structure, navigation and decision catalog. Apply the Docsify conventions below only when the project uses that portal;
 - synchronize navigation and decision links with the documentation you change;
@@ -22,7 +24,9 @@ When invoking this skill:
 - run the documented navigation check and preview the affected pages using the team’s own commands;
 - do not create commits or pushes without explicit instruction.
 
-For a Faber Docsify site, run `faber docs check` and use `faber docs serve` for a loopback preview. Also run the project’s own checks. Only add a portal with `faber docs init` when requested. Preserve an existing site and follow its publishing workflow.
+For an existing Faber portal, run `faber -C "<root>" docs check --json` and address navigation issues. Preview with `faber -C "<root>" docs serve --port 0`. Use the printed loopback address and stop your server when done. Follow the team's own checks and publishing workflow for its site.
+
+Only when asked to add a portal, inspect `faber -C "<root>" docs init --dry-run --json`. Confirm the proposed starter pages, managed assets and manifest changes are in scope before running `faber -C "<root>" docs init --json`. Preserve existing pages. Stop on conflicts.
 
 ## Images and diagrams
 
@@ -50,14 +54,16 @@ The portal uses Mermaid's built-in layered layout. GitHub can place the same dia
 
 ## Architecture decisions
 
-For a lasting architectural decision, inspect `faber adr list` and read related decisions with `faber adr show <id>`. Use `faber adr new <slug> --title "<decision>"` with the project's marked Docsify catalog. Preview with `--dry-run`. If the site follows another convention, respect it and explain the difference.
+For a lasting architectural decision on a Faber portal, inspect `faber -C "<root>" adr list --json`. Use a four-digit ID for `<adr>` in `faber -C "<root>" adr show <adr>`. Respect other catalog conventions.
 
-Complete the proposed decision. Include constraints, alternatives rejected on evidence, consequences and links to affected decisions. Use `faber adr check <id>` to check the four sections and catalog metadata. Change the document and catalog status together only after an explicit decision. Keep relative links and use `[ADR Index](./)` for the index. Check navigation with `faber docs check` and inspect the real rendered desktop page.
+For a new proposal, preview `faber -C "<root>" adr new <slug> --title "<decision>" --dry-run --json` with a short slug and descriptive title. Check the path, assigned ID and catalog before running `faber -C "<root>" adr new <slug> --title "<decision>" --json`. If interrupted, inspect the directory and catalog together. Report an unlisted file and reconcile its intended entry before creating another decision.
+
+Complete the proposed decision. Include constraints, alternatives rejected on evidence, consequences and links to affected decisions. Use `faber -C "<root>" adr check <adr> --json` to check the four sections and catalog metadata. Change the document and catalog status together only after an explicit decision. Keep relative links and use `[ADR Index](./)` for the index. Check navigation with `faber -C "<root>" docs check --json` and inspect the real rendered desktop page.
 
 ## Validation
 
 1. Run the project’s documentation check. If none exists, verify every changed link and record the coverage gap.
-2. Review `git diff -- docs/ README.md` to confirm clarity, no nonexistent commands or flags, and no edits outside documentation.
+2. Compare global status, staged and unstaged changes and new files to the starting state to confirm clarity, no nonexistent commands or flags, and no out-of-scope edits. Include any authorized portal manifest change.
 
 ## Final response
 

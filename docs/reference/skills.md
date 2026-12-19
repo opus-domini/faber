@@ -96,7 +96,9 @@ Code, commands and commit messages follow your project's own conventions. [Langu
 
 ## What a skill leaves to the CLI
 
-A skill carries judgment: what to ask, what to doubt, when to stop. Anything that has one right answer belongs to a command, so every agent gets the same answer for the same repository.
+Each skill puts complete commands beside the decisions that lead to them. Substitute the project directory for `<root>` and a dated spec ID for `<id>`. Start with `faber -C "<root>" status <id> --summary --json` to locate the right record and digest. Check the request against the proposed changes before a write. A well-formed result alone cannot establish permission or intent.
+
+Direct Markdown editing is the default. When explicitly requested, the [guarded editor](cli.md#faber-requirements-edit) uses one immutable request across preview and publication. If a reply is lost, the agent checks the saved proposal against the record before deciding what remains.
 
 | The skill does not | Because |
 |---|---|
@@ -105,7 +107,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 | Edit progress marks by hand | [`faber execution record`](cli.md#faber-execution-record) updates marks and adds the event under the same milestone or the final checks. |
 | Rebuild the review index by hand | [`faber review index`](cli.md#faber-review-index) refreshes the table after the reviewer edits a draft. |
 | Compute milestone counts or trace a criterion to its evidence | [`faber ui`](cli.md#faber-ui) shows them from the same inspection as `faber status`. |
-| Decide whether `.work/` is safe | The `work-gitignored` rule of `faber check` does, and `faber preview check` refuses when it fails. |
+| Decide whether `.work/` is safe | Check `work-gitignored` with `faber check` and inspect `faber work prepare --dry-run --json` before writing to a fresh checkout. Prepare only authorized paths. |
 | Repeat how a command works | `faber <command> --help` is the reference. |
 
 [`TestHarnessPortableText`](../internals/architecture.md#claims-and-their-proofs) fails the build when a shipped skill names the manifest or one of its fields.

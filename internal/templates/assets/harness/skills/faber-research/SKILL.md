@@ -9,7 +9,9 @@ Turn external or internal references into an evidence-based comparative analysis
 
 This skill is **read-only** over product code. It does not edit source code, does not edit `docs/`, and does not produce an implementation plan.
 
-Before the first write under `.work/`, run `faber check` and stop if `work-gitignored` fails. `.work/notes/` belongs to the person: never read it as input or write to it.
+Before writing under `.work/`, confirm `work-gitignored` passes in `faber -C "<root>" check --json`. Inspect `faber -C "<root>" work prepare --dry-run --json`. An empty `prepared` list on success means ready. If paths are missing, run `faber -C "<root>" work prepare --json` only for authorized paths. Stop workspace writes on failure or missing authority. Leave existing files and ignore rules intact. Never read or write `.work/notes/`. Read-only analysis can continue in memory.
+
+Use the adopted project directory for `<root>` and the resolved dated spec ID for `<id>`. Substitute each placeholder as one argument.
 
 ## Ground rules
 
@@ -33,7 +35,9 @@ When invoking this skill:
 
 ## Find or start the record
 
-Use `faber research list` to find reports. Research joins a spec: when none exists yet, create it with `faber spec new <slug>`, then run `faber research new <id>`. Read an existing report with `faber research show <id>`. The spec comes with a draft of its requirements. Leave that draft untouched for `faber-requirements`.
+Use `faber -C "<root>" status` to find the spec. `faber -C "<root>" research list` only lists existing reports. If the spec is missing, start it with `faber -C "<root>" spec new <slug> --json`. Leave the requirements draft for `faber-requirements`.
+
+Read `faber -C "<root>" status <id>` and note existing diagnostics. If research is absent, run `faber -C "<root>" research new <id> --json`. Otherwise read `faber -C "<root>" research show <id>` and preserve cited REF IDs.
 
 ## Workflow
 
@@ -45,4 +49,4 @@ Use `faber research list` to find reports. Research joins a spec: when none exis
 
 ## Handoff
 
-Keep the four sections short. State the disputed question, register the sources, compare them with this repository, then give a recommendation with risks and remaining uncertainty. Cite the IDs when a requirement or design relies on a source. Run `faber research check <id>` to verify the outline and reference IDs. Evaluate source quality separately. Return the ID, path, strongest contrary evidence, recommendation and remaining uncertainties. A recommendation does not approve scope or design.
+Keep the four sections short. State the disputed question, register the sources, compare them with this repository, then give a recommendation with risks and remaining uncertainty. Cite the IDs when a requirement or design relies on a source. Run `faber -C "<root>" research check <id>` to verify the outline and reference IDs. Compare `faber -C "<root>" status <id>` with the starting diagnostics. A valid report can leave broken references elsewhere. Check existing dependents with `faber -C "<root>" requirements check <id>` and `faber -C "<root>" plan check <id>`. Report unresolved dependencies without editing those files. Evaluate source quality separately. Return the ID, path, strongest contrary evidence, recommendation and remaining uncertainties. A recommendation does not approve scope or design.

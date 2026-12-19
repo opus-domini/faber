@@ -9,7 +9,7 @@ Stress-test a high-stakes, hard-to-reverse technical decision **before** writing
 
 Use `faber-challenge` for decisions made before implementation; use `faber-review` to audit a diff after it.
 
-Before the first write under `.work/`, run `faber check` and stop if `work-gitignored` fails. `.work/notes/` belongs to the person: never read it as input or write to it.
+Before writing under `.work/`, confirm `work-gitignored` passes in `faber -C "<root>" check --json`. Inspect `faber -C "<root>" work prepare --dry-run --json`. An empty `prepared` list on success means ready. If paths are missing, run `faber -C "<root>" work prepare --json` only for authorized paths. Stop workspace writes on failure or missing authority. Leave existing files and ignore rules intact. Never read or write `.work/notes/`. Read-only analysis can continue in memory.
 
 ## What this skill may write
 
@@ -23,15 +23,19 @@ A challenge costs time and attention. Run one only when the decision justifies i
 - **Or two signs of real tension:** an `architectural` design about to be approved or an ADR about to be accepted; engineering goals that pull against each other (simplicity against extensibility, latency against consistency); or a risky concurrency or migration design.
 - **Skip it** for a fast-track fix, a reversible `standard` change, or any question that a test, linter, fuzz target or benchmark can settle directly.
 
+Use the adopted project directory for `<root>` and the resolved dated spec ID for `<id>`. Substitute each placeholder as one argument.
+
 ## Ground rules
 
 When invoking this skill:
 
 - read the project instructions and the target (`requirements.md`, `research.md`, `plan.md`, an ADR draft, or a problem statement);
-- write the decision summary in the language of the record that receives it; for an ADR, use the `docs-lang` that `faber config show` prints;
+- write the decision summary in the language of the record that receives it; for an ADR, use the `docs-lang` that `faber -C "<root>" config show` prints;
 - use the most independent setup your agent runtime really supports (below), and never present role-play inside one shared context as independent agreement;
 - keep the process bounded: never an open-ended back-and-forth;
 - report remaining disagreement honestly when a trade-off needs a person to decide.
+
+For a spec, inspect `faber -C "<root>" status <id>`. Select the target with `faber -C "<root>" requirements show <id>`, `faber -C "<root>" research show <id>` or `faber -C "<root>" plan show <id>`. Separate reviewer recommendations from the owner's decision.
 
 ## Pick the most independent setup available
 
@@ -63,7 +67,7 @@ When only the current session is available:
 
 ## Write the decision summary
 
-Return the block below to the author. Recommend one existing destination for the author to update: `requirements.md` sections 9 and 10 (section 4 in the compact form), `research.md` sections 3 and 4, `plan.md` section 2, or the alternatives and consequences of an ADR. For an ADR, use the project’s own catalog. On a Faber portal, `faber adr list` shows it. Never commit transcripts or `debate.md` to `specs/`.
+Return the block below to the author. Recommend one existing destination for the author to update: `requirements.md` sections 9 and 10 (section 4 in the compact form), `research.md` sections 3 and 4, `plan.md` section 2, or the alternatives and consequences of an ADR. For an ADR, use the project’s own catalog. On a Faber portal, `faber -C "<root>" adr list --json` lists the catalog. Read the selected decision with `faber -C "<root>" adr show <adr>` using its four-digit ID. Never commit transcripts or `debate.md` to `specs/`.
 
 ```markdown
 ### Adversarial Consensus Summary
