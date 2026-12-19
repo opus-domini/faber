@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -34,6 +35,13 @@ func TestInstalledSkillCommands(t *testing.T) {
 	cliResult(t, 0, "-C", root, "init", "--lang", "en")
 	s := &installedCommands{t, root, map[string][]string{}, map[string]bool{}, map[string]string{"<root>": root}}
 	s.load()
+	if help := cliResult(t, 0, "status", "--help"); !strings.Contains(help, "faber version --json") {
+		t.Fatalf("status help omits the capability check for guarded edits: %s", help)
+	}
+	version := s.run("version --json")
+	if !strings.Contains(version, `"requirements edit"`) || !strings.Contains(version, `"requirements reconcile"`) {
+		t.Fatal("missing editor or reconciliation capability")
+	}
 	s.workspace()
 	s.draft()
 	s.edit()
@@ -56,7 +64,7 @@ func (s *installedCommands) load() {
 	// before sharing a single execution of identical examples.
 	const summary = "status <id> --summary --json"
 	for skill, required := range map[string][]string{
-		"requirements": {"status", summary, "requirements list", "requirements show <id>", "requirements check <id>", "spec new <slug> --json", "requirements edit --help", "version --json"},
+		"requirements": {"status", "status <id>", "requirements list", "requirements show <id>", "research show <id>", "requirements check <id>", "spec new <slug> --json", "requirements edit --help", "version --json"},
 		"research":     {"status", "status <id>", "spec new <slug> --json", "research list", "research show <id>", "research check <id>", "requirements check <id>", "plan check <id>"},
 		"plan":         {summary, "requirements show <id>", "requirements check <id>", "research show <id>", "plan show <id>", "plan check <id> --json"},
 		"execution":    {summary, "plan show <id>", "requirements show <id>", "plan check <id>", "execution show <id>", "execution check <id>", "review show <id>"},
@@ -67,11 +75,18 @@ func (s *installedCommands) load() {
 	} {
 		text := readFile(s.t, s.root+"/.agents/skills/faber-"+skill+"/SKILL.md")
 		matches := command.FindAllStringSubmatch(text, -1)
+		if skill == "requirements" && (len(matches) == 0 || matches[0][1] != "version --json") {
+			s.t.Error("check guarded editor capabilities before issuing project commands")
+		}
 		local := map[string]bool{}
 		for _, m := range matches {
 			key, scoped := strings.CutPrefix(m[1], `-C "<root>" `)
 			if !scoped && key != "version --json" {
 				s.t.Fatalf("unscoped example in %s: %s", skill, key)
+			}
+			// Some installations offer edit and reconcile but lack status --summary.
+			if skill == "requirements" && strings.HasPrefix(key, "status ") && strings.Contains(key, "--summary") {
+				s.t.Errorf("guarded discovery needs plain status: %s", key)
 			}
 			local[key] = true
 			s.examples[key] = strings.Fields(m[1])
@@ -166,6 +181,9 @@ func (s *installedCommands) draft() {
 		if got := s.run("requirements show <id>"); !strings.Contains(got, "> Track: "+tc.track+"\n") {
 			t.Fatal(got)
 		}
+		if tc.track == "standard (compact)" {
+			s.goalOnly()
+		}
 	}
 	id := s.values["<id>"]
 	if !strings.Contains(s.run("status"), id) || !strings.Contains(s.run("requirements list"), id) || strings.Contains(s.run("research list"), id) {
@@ -182,14 +200,40 @@ func (s *installedCommands) draft() {
 	s.run("requirements check <id>")
 }
 
+// A bounded edit may leave a new draft incomplete. Only its requested
+// declaration can change, including when another spec already exists.
+func (s *installedCommands) goalOnly() {
+	t := s.t
+	const request = `[{"op":"add","kind":"G","text":"Explain the deadline."}]`
+	base := s.run("requirements show <id>")
+	s.values["<base>"] = digest(base)
+	before := projectTree(t)
+	var preview spec.RequirementsEdit
+	raw := callEdit(t, 0, request, s.args("requirements edit <id> --input - --expect <base> --dry-run --json")...)
+	if err := json.Unmarshal([]byte(raw), &preview); err != nil || len(preview.Changes) != 1 || preview.Changes[0].ID != "G-01" || preview.State != "partial" {
+		t.Fatal(raw)
+	}
+	if !maps.Equal(before, projectTree(t)) {
+		t.Fatal("preview changed the project")
+	}
+	s.values["<reviewed>"] = preview.After
+	callEdit(t, 0, request, s.args("requirements edit <id> --input - --expect <base> --expect-after <reviewed> --json")...)
+	want := strings.Replace(base, "\n## 2.", "\n- G-01: Explain the deadline.\n\n## 2.", 1)
+	assertFile(t, s.record("requirements"), want)
+	path := filepath.Join(filepath.Base(s.root), "specs", s.values["<id>"], "requirements.md")
+	before[path] = strings.TrimSuffix(before[path], digest(base)) + digest(want)
+	if !maps.Equal(before, projectTree(t)) {
+		t.Fatal("the edit changed more than the intended draft")
+	}
+}
+
 func (s *installedCommands) record(kind string) string {
 	return s.root + "/specs/" + s.values["<id>"] + "/" + kind + ".md"
 }
 
 func (s *installedCommands) edit() {
 	t := s.t
-	version := s.run("version --json")
-	if !strings.Contains(version, `"requirements edit"`) || !strings.Contains(version, `"requirements reconcile"`) || !strings.Contains(s.run("requirements edit --help"), "--expect-after") {
+	if !strings.Contains(s.run("requirements edit --help"), "--expect-after") {
 		t.Fatal("missing editor or publication guard")
 	}
 	base := s.run("requirements show <id>")

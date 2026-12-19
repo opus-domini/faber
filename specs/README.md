@@ -8,13 +8,13 @@ To read a spec in a browser, run `faber ui <id-or-slug>` and open the printed ad
 
 ## Edit a pending draft
 
-Write Markdown directly by default. A fresh draft reserves no IDs. Complete the prose, risks, choices and approval in the file. Keep examples inside code fences.
+Write Markdown directly by default. Confirm the project, draft and scope before writing. Only create a spec when asked to do so. If the destination is unclear, ask first. A fresh draft reserves no IDs. Keep examples inside code fences. Limit a requested edit to its exact scope, even when the draft remains incomplete.
 
-For an explicitly requested guarded edit, first look for `requirements edit` and `requirements reconcile` in `faber version --json`. Stop if absent. In one project, use `faber requirements show <dated-id> --index --json` and `--item <ID>` to check the same pending draft and its links. See `faber requirements edit --help`. Pipe one JSON array to `--input -`. Add goals, non-goals, rules or criteria with generated IDs. Correct a unique phrase or one example. Keep the named row key in `where`.
+For an explicitly requested guarded edit, first look for `requirements edit` and `requirements reconcile` in `faber version --json`. Stop if absent. In one project, use `faber requirements show <dated-id> --index --json` and `--item <ID>` to check each target and linked item in that index on the same pending draft. Read cited REF entries with `faber research show <dated-id>`. See `faber requirements edit --help`. Pipe one JSON array to `--input -`. Add goals, non-goals, rules or criteria with generated IDs. Correct a unique phrase or one example. Keep the named row key in `where`.
 
 In a fresh private project directory under `.work/tmp/` keep the original `requirements show` output as `base.md` and the input as `request.json`. Save the `--expect <digest> --dry-run --json` response as `preview.json`. Review every change against the original request, including links, omissions and row selectors. With authority, publish the same input at the same destination using both `--expect` and `--expect-after`. Capture the writer's status separately and save the reply as `receipt.json` if available.
 
-Wait for the writer to exit. Run `faber requirements reconcile <dated-id> --from <directory> --json`. Review the receipt, current items, differences and structural check together. A partial draft can still contain the full change. Preserve surviving effects. Ask the owner about partial effects, possible reversions or unclear intent. Only propose again after confirming absence, identity and authority, using a fresh preview and both digests.
+Wait for the writer to exit. Run `faber requirements reconcile <dated-id> --from <directory> --json`. Report the writer status (unknown if lost) separately from the receipt, current items, links, differences and structural check. A partial draft can still contain the full change. Preserve surviving effects. Ask the owner about conflicting identities even when every effect survives. Ask about partial effects, possible reversions or unclear intent. Only propose again after confirming absence, identity and authority, using fresh item reads, a new preview and both digests.
 
 ## Structure
 
