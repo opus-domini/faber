@@ -80,6 +80,7 @@ func Execute(ctx context.Context) int {
 }
 
 type cliErrorDetail struct {
+	*spec.RequirementError
 	Code     string `json:"code"`
 	Message  string `json:"message"`
 	ExitCode int    `json:"exit_code"`
@@ -104,16 +105,33 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 	if command, err := root.ExecuteContextC(ctx); err != nil {
 		code := ExitCode(err)
 		// Failed checks and reported operations already emitted their report to stdout.
-		if !errors.Is(err, faber.ErrCheckFailed) {
+		if !errors.Is(err, faber.ErrCheckFailed) && !errors.Is(err, errResponseDelivery) {
 			errCode, hint := errorCodeAndHint(err, command)
+			var problem *spec.RequirementError
+			if command != nil && commandName(command) == "requirements edit" && !errors.As(err, &problem) {
+				if code == exitUsage {
+					err = inputError("arguments", err.Error())
+				} else {
+					err = &spec.RequirementError{Reason: "draft_locked", Detail: err.Error()}
+				}
+			}
+			if errors.As(err, &problem) {
+				safe := *problem
+				safe.Field = diagnosticLabel(safe.Field)
+				safe.ID = diagnosticLabel(safe.ID)
+				safe.Detail = diagnosticLabel(safe.Detail)
+				problem, err = &safe, &safe
+				hint = "Inspect requirements show and requirements check at the current revision before proceeding."
+			}
 			if asJSON(root) {
 				_ = writeJSON(stdout, cliErrorEnvelope{
 					OK: false,
 					Error: cliErrorDetail{
-						Code:     errCode,
-						Message:  err.Error(),
-						ExitCode: code,
-						Hint:     hint,
+						RequirementError: problem,
+						Code:             errCode,
+						Message:          err.Error(),
+						ExitCode:         code,
+						Hint:             hint,
 					},
 				})
 			} else {

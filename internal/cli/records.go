@@ -58,6 +58,7 @@ var recordHelp = map[string]struct{ short, long, example string }{
 			"that has none yet.\n" +
 			"check reports structure only. Approving the content is a human decision.",
 		example: "  faber requirements new expire-stale-reservations --compact\n" +
+			"  faber requirements edit --help\n" +
 			"  faber requirements check expire-stale-reservations\n" +
 			"  faber requirements show expire-stale-reservations\n" +
 			"  faber requirements list --json",
@@ -114,6 +115,8 @@ func newRecordCmd(kind string) *cobra.Command {
 	switch kind {
 	case adrKind:
 		group.AddCommand(newDecisionDraftCmd())
+	case spec.Requirements:
+		group.AddCommand(newDraftCmd(kind), newRequirementsEditCmd())
 	case spec.Execution:
 		group.AddCommand(newDraftCmd(kind), newExecutionRecordCmd())
 	case spec.Review:
@@ -194,8 +197,16 @@ func readArtifact(root *os.Root, kind, query string) (artifact, []byte, error) {
 }
 
 func newShowCmd(kind string) *cobra.Command {
-	return &cobra.Command{Use: "show <id-or-slug>", Short: "Print the record's Markdown", Args: oneArg, RunE: func(cmd *cobra.Command, args []string) error {
+	var item string
+	var index bool
+	cmd := &cobra.Command{Use: "show <id-or-slug>", Short: "Print the record's Markdown", Args: oneArg, RunE: func(cmd *cobra.Command, args []string) error {
 		return readProject(cmd, func(root *os.Root) error {
+			if kind == spec.Requirements && (index || cmd.Flags().Changed("item")) {
+				if cmd.Flags().Changed("item") && (index || item == "") {
+					return &spec.RequirementError{Reason: "invalid_input", Field: "item", Detail: "Choose --index or --item ID."}
+				}
+				return showRequirements(cmd, root, args[0], item)
+			}
 			file, body, err := readArtifact(root, kind, args[0])
 			if err != nil {
 				return err
@@ -210,6 +221,11 @@ func newShowCmd(kind string) *cobra.Command {
 			return err
 		})
 	}}
+	if kind == spec.Requirements {
+		cmd.Flags().BoolVar(&index, "index", false, "List G, NG, FR, NFR and AC declarations with a 120-character summary")
+		cmd.Flags().StringVar(&item, "item", "", "Read a declaration by ID, with its source range and declared links")
+	}
+	return cmd
 }
 
 func createdArtifact(cmd *cobra.Command, file artifact, language string, preview, compact bool) error {
