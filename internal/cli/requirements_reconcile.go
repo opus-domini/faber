@@ -98,7 +98,7 @@ func reconcileRequirements(cmd *cobra.Command, root *os.Root, id, dir string) er
 	}
 	report := reconciliation{RequirementsObservation: observed, Receipt: receipt}
 	report.OK = report.CheckOK && report.MatchesReviewedResult && report.Receipt == "matches"
-	data, err := requirementsReport(cmd, report, func(w io.Writer) { printReconciliation(w, cmd, report) })
+	data, err := requirementsReport(cmd, report, func(w io.Writer) { printReconciliation(w, report) })
 	if err != nil {
 		return err
 	}
@@ -152,8 +152,8 @@ func readEditFile(root *os.Root, dir, name string, limit int) ([]byte, error) {
 	return data, err
 }
 
-func printReconciliation(w io.Writer, cmd *cobra.Command, report reconciliation) {
-	printTitle(w, commandName(cmd), report.ID)
+func printReconciliation(w io.Writer, report reconciliation) {
+	printTitle(w, "requirements reconcile", report.ID)
 	printRows(w, rowIndent, [][]string{
 		{report.Report.Path, report.State}, {"Current", report.Digest}, {"Base", report.Before}, {"Reviewed", report.After},
 		{"Matches base", fmt.Sprint(report.MatchesBase)}, {"Matches reviewed result", fmt.Sprint(report.MatchesReviewedResult)},

@@ -191,3 +191,42 @@ func TestRequirementsReconcileRejectsMixedEvidence(t *testing.T) {
 		t.Fatal(raw)
 	}
 }
+
+func assertRecoverableEdit(t *testing.T, base, request string) {
+	t.Helper()
+	p := savePreview(t, base, request)
+	receipt := callEdit(t, 0, request, editArgs(base, "--expect-after", p.After)...)
+	lost := observeEdit(t, 1, "matches")
+	if lost.Receipt != "missing" || !lost.MatchesReviewedResult || !lost.CheckOK {
+		t.Fatal("lost receipt hid a successful change")
+	}
+	putFile(t, editDir+"/receipt.json", receipt)
+	if got := observeEdit(t, 0, "matches"); got.Digest != p.After || got.Receipt != "matches" {
+		t.Fatal("could not reconcile an accepted publication")
+	}
+}
+
+func TestRequirementsBaseLimit(t *testing.T) {
+	for _, delta := range []int{-1, 0, 1} {
+		base := completeDraft + strings.Repeat("x", requirementsOutputLimit-len(completeDraft)+delta)
+		draftProject(t, base)
+		request := "[" + addGoal + "]"
+		if delta <= 0 {
+			assertRecoverableEdit(t, base, request)
+			continue
+		}
+		after := strings.Replace(base, "Protect the customer.", "Protect the customer.\n- G-02: A goal.", 1)
+		for _, view := range [][]string{{"--index"}, {"--item", "FR-01"}} {
+			raw := cliResult(t, 0, append([]string{"requirements", "show", workflowID, "--json"}, view...)...)
+			var focus spec.RequirementsFocus
+			if err := json.Unmarshal([]byte(raw), &focus); err != nil || focus.Eligible || !strings.Contains(strings.Join(focus.Reasons, " "), "4 MiB") {
+				t.Errorf("Oversized draft in %v: %s", view, raw)
+			}
+		}
+		for _, mode := range [][]string{{"--dry-run"}, {"--expect-after", digest(after)}} {
+			if got := refusedEdit(t, 64, "invalid_input", request, editArgs(base, mode...)...); got.Field != "base.md" {
+				t.Fatal(got)
+			}
+		}
+	}
+}

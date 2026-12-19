@@ -67,6 +67,13 @@ func terminalText(s string) string {
 	return out.String()
 }
 
+func recoveryBaseError(r spec.Report) *spec.RequirementError {
+	if len(r.Records[spec.Requirements].Source()) > requirementsOutputLimit {
+		return inputError("base.md", "The original exceeds the 4 MiB recovery limit. No changes written.")
+	}
+	return nil
+}
+
 func showRequirements(cmd *cobra.Command, root *os.Root, query, item string) error {
 	r, err := inspect(root, query)
 	if err != nil {
@@ -79,6 +86,10 @@ func showRequirements(cmd *cobra.Command, root *os.Root, query, item string) err
 	if _, err := projectInfo(root); err != nil {
 		focus.Eligible = false
 		focus.Reasons = append(focus.Reasons, err.Error())
+	}
+	if problem := recoveryBaseError(r); problem != nil {
+		focus.Eligible = false
+		focus.Reasons = append(focus.Reasons, problem.Detail)
 	}
 	if focus.Eligible {
 		if _, err := safefs.StatForReplacement(root, focus.Path); err != nil {
