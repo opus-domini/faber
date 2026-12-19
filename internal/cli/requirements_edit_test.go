@@ -124,8 +124,8 @@ func TestRequirementsEdit(t *testing.T) {
 	help := cliResult(t, 0, "requirements", "edit", "--help")
 	var examples []string
 	for line := range strings.SplitSeq(help, "\n") {
-		if v, ok := strings.CutPrefix(line, "  request='"); ok {
-			examples = append(examples, strings.TrimSuffix(v, "'"))
+		if v := strings.TrimSpace(line); strings.HasPrefix(v, "[{") {
+			examples = append(examples, v)
 		}
 	}
 	if len(examples) != 5 {

@@ -156,7 +156,7 @@ func requirementsInvocation(cmd *cobra.Command, args []string) bool {
 		return false
 	}
 	switch commandName(cmd) {
-	case "requirements edit":
+	case "requirements edit", "requirements reconcile":
 		return true
 	case "requirements show":
 		for i := 0; i < len(args); i++ {

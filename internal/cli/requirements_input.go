@@ -38,6 +38,10 @@ func readRequirementsInput(in io.Reader, source string) ([]spec.RequirementOpera
 	if len(data) > requirementsBytes {
 		return nil, inputError("input", "Limit the input to 1 MiB.")
 	}
+	return decodeRequirementsInput(data)
+}
+
+func decodeRequirementsInput(data []byte) ([]spec.RequirementOperation, error) {
 	dec := jsontext.NewDecoder(bytes.NewReader(data))
 	if !take(dec, '[') {
 		return nil, inputError("input", "Expected an array of operations.")

@@ -93,9 +93,8 @@ func (r Report) PrepareRequirements(req RequirementsRequest) (RequirementsEdit, 
 	if err != nil {
 		return RequirementsEdit{}, err
 	}
-	result := &Document{Report: markdown.Report{Path: d.Path, Digest: manifest.HashContent(data)}, source: data}
-	candidate := Report{ID: r.ID, Records: map[string]*Document{Requirements: result, Research: r.Records[Research]}}
-	candidate.analyze(Requirements, result)
+	candidate := r.requirementsSnapshot(data)
+	result := candidate.Records[Requirements]
 	if err := b.verify(candidate); err != nil {
 		return RequirementsEdit{}, err
 	}
@@ -103,6 +102,15 @@ func (r Report) PrepareRequirements(req RequirementsRequest) (RequirementsEdit, 
 		return RequirementsEdit{}, &RequirementError{Reason: "result_mismatch", Field: "expect-after", Detail: "Review the proposal again. Its bytes differ."}
 	}
 	return RequirementsEdit{Record: Record{r.ID, Requirements}, Path: d.Path, Before: d.Digest, After: result.Digest, DryRun: req.Preview, State: result.State, Aliases: b.aliases, Changes: b.changes, data: data}, nil
+}
+
+// Interpret saved or proposed bytes without applying later lifecycle records
+// to a draft that predates them. Research links must still resolve.
+func (r Report) requirementsSnapshot(data []byte) Report {
+	d := &Document{Report: markdown.Report{Path: r.Records[Requirements].Path, Digest: manifest.HashContent(data)}, source: data}
+	snapshot := Report{ID: r.ID, Records: map[string]*Document{Requirements: d, Research: r.Records[Research]}}
+	snapshot.analyze(Requirements, d)
+	return snapshot
 }
 
 func (b *draftBatch) resolve() error {

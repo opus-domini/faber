@@ -35,39 +35,35 @@ limited to 4 MiB. The --json flag controls output only. Fields are exact.
                 where with one other column and its exact value. Omit where
                 only to select a unique whole value in the target column.
 
-Use --dry-run first. Review every ID, link, selector, row and exact edit.
+Use --dry-run first. Review every ID, link, selector, row and exact edit
+against the original request. Stop on missing or substituted targets.
+Keep base.md, request.json and preview.json in one private directory.
 Publish the identical input with the same --expect and --expect-after set
 to the preview's after digest. Do not change project, ID or request.
-Capture exit status and compare the reply with the preview. Reread the
-affected items and run requirements check at that digest. A partial draft
-can be saved and still fail check. Never repeat additions to fix a check.
+Save receipt.json if available. Capture the writer's exit status separately.
 
 Exit 64 means usage or input trouble. Exit 1 means a file or operational
 problem. Inspect error.reason, index (zero-based), field, id, line and hint.
-On conflict or lost output, stop until the writer has terminated. Keep the
-original base and preview. Compare a fresh index and Markdown with the base.
-Use each changes[].id as the item ID, not the dated spec ID. Inspect the
-actual text, links and selected rows. Check the same revision.
-  faber requirements show <spec> --item <ID> --json
-  faber requirements check <spec> --json
-Report surviving effects without replay. If only some survive or a revert,
-meaning or authority is in doubt, ask the owner. Only propose again if all
-effects are absent and authorized. Preserve peer edits and review a fresh
-preview. Never replay by refreshing the digest.`
+Wait for writer termination, including after a conflict or lost response.
+Run requirements reconcile to verify the receipt, effects and structural
+check at one revision. A partial draft can still contain every edit.
+Do not replay. Ask the owner about mixed effects or a possible revert.
+Only propose again if all effects are absent and authority remains clear.`
 
-const requirementsExamples = `  faber requirements show "$id" --index --json
-  faber requirements show "$id" --item FR-01 --json
+const requirementsExamples = `  faber requirements show <id> --index --json
+  faber requirements show <id> --item FR-01 --json
+  faber requirements show <id>
 
-  # Set id and base from that index. Choose one request and verify its targets.
-  request='[{"op":"add","kind":"G","text":"Use one deadline."}]'
-  request='[{"op":"add","kind":"FR","as":"expiry","goals":["G-01"],"text":"Reject expired bookings."},{"op":"add","kind":"AC","covers":["@expiry"],"title":"Deadline","body":"- When I pay after expiry\n- Then payment is refused"}]'
-  request='[{"op":"replace-text","id":"FR-03","old":"behavior checks","new":"behavioral checks"}]'
-  request='[{"op":"replace-cell","id":"AC-10","outline":"Reject an invalid edit","column":"reason","where":{"edit":"NG-1"},"old":"malformed ID","new":"malformed identifier"}]'
-  request='[{"op":"replace-cell","id":"AC-01","outline":"Check the example before and after an error","column":"error","old":"an unknown reference","new":"an unknown criterion reference"}]'
+  Choose one request for request.json and verify its targets.
+  [{"op":"add","kind":"G","text":"Use one deadline."}]
+  [{"op":"add","kind":"FR","as":"expiry","goals":["G-01"],"text":"Reject expired bookings."},{"op":"add","kind":"AC","covers":["@expiry"],"title":"Deadline","body":"- When I pay after expiry\n- Then payment is refused"}]
+  [{"op":"replace-text","id":"FR-03","old":"behavior checks","new":"behavioral checks"}]
+  [{"op":"replace-cell","id":"AC-10","outline":"Reject an invalid edit","column":"reason","where":{"edit":"NG-1"},"old":"malformed ID","new":"malformed identifier"}]
+  [{"op":"replace-cell","id":"AC-01","outline":"Check the example before and after an error","column":"error","old":"an unknown reference","new":"an unknown criterion reference"}]
 
-  printf '%s\n' "$request" | faber requirements edit "$id" --input - --expect "$base" --dry-run --json
-  # Only after review, set after from that preview.
-  printf '%s\n' "$request" | faber requirements edit "$id" --input - --expect "$base" --expect-after "$after" --json`
+  faber requirements edit <id> --input - --expect <base> --dry-run --json
+  faber requirements edit <id> --input - --expect <base> --expect-after <reviewed> --json
+  faber requirements reconcile <id> --from <directory> --json`
 
 func newRequirementsEditCmd() *cobra.Command {
 	var req spec.RequirementsRequest
