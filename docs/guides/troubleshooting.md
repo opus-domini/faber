@@ -29,6 +29,18 @@ faber status <slug>      # where does this spec stand?
 | `plan new` or `review new` says the spec has no requirements yet | Look in the directory first. If the spec began from another record and there are no earlier requirements, add the draft with `faber requirements new <slug>`, then complete it. |
 | A record shows `unrecognized` | Inspect the first line with `faber <record> show <slug>`. Both a missing marker and a retired format cause this state. Compare the full structure with the [current format](../reference/cli.md#record-states). Changing the marker alone cannot convert an older record. |
 
+### Did a draft edit reach the file?
+
+Stop writing when the [draft editor](../reference/cli.md#faber-requirements-edit) returns a conflict, a broken reply or contradictory results. A timeout can leave the process alive. Report it as pending until you know it exited. A lock refusal means that attempt could not acquire the project lock.
+
+Once the writer has stopped, read the index, inspect each relevant item and check the same dated spec. Verify the path and digest at each step. Start the inspection again if they change. Compare each intended text, ID, link and example row with the base and preview.
+
+- If all effects survive, report them and any uncertainty about delivery. Leave unrelated edits alone.
+- If only some survive, tell the owner exactly which are present and which are missing. Ask before repairing anything.
+- If none survive, confirm the target and authority. A peer might have undone the change deliberately. Ask if in doubt. Only with a clear mandate, prepare a new preview and review both digests.
+
+A successful check says the current document is structurally sound. It cannot identify the last writer.
+
 ## Spec interface
 
 Start [`faber ui`](spec-ui.md) in the checkout you want to read. The page shows that checkout's files as of its last successful reading.

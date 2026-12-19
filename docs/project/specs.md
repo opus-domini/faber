@@ -361,6 +361,20 @@ List each source as `- REF-01: Clock contract in the checkout API` and keep clon
 
 **Two specs can share a slug.** Use the full ID from `faber status` to address one, and `--date YYYY-MM-DD` to start another on purpose.
 
+### Add linked items
+
+New drafts reserve no IDs. You can write the declarations directly in Markdown. To ask for a [guarded draft edit](../reference/cli.md#faber-requirements-edit), name the behavior and the example together. In the following request `@expiry` refers to the new rule, even if the file already contains other rules.
+
+```json
+[
+  {"op":"add","kind":"FR","as":"expiry","text":"Reject payment at or after expiry."},
+  {"op":"add","kind":"AC","covers":["@expiry"],"title":"Pay at expiry",
+   "body":"- Given a reservation expires at noon\n- When I pay at noon\n- Then payment is refused"}
+]
+```
+
+Only the allocated IDs appear in the file. A fresh draft gets `FR-01` and `AC-01`. Use **Read** in the [spec interface](../reference/cli.md#faber-ui) to follow the links in either direction. Finish the surrounding prose and decisions in Markdown.
+
 ## Read what exists
 
 | I need to… | Command |

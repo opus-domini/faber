@@ -96,6 +96,8 @@ An inclusive comparison would give the same seat to two callers. Confirm that bo
 | `AC-02` | Only observing both callers can prove it. |
 | `DEC-01` | Records why the same cutoff applies to both clients. |
 
+This example uses direct Markdown editing. A fresh draft has no numbered declarations. If you ask an agent to add a rule and its criterion together, it can use the [optional draft editor](../reference/cli.md#faber-requirements-edit) before planning. Review its proposed text and links first. Keep working on the remaining sections after a partial save.
+
 ## Check the structure
 
 ```bash
