@@ -333,6 +333,60 @@ func TestLockWaitsForAnotherWriter(t *testing.T) {
 }
 
 func TestGuardRunsAfterStaging(t *testing.T) {
+	for _, action := range []string{"replace", "rewrite", "chmod", "symlink", "replace-fail"} {
+		t.Run(action, func(t *testing.T) {
+			dir := t.TempDir()
+			root, err := os.OpenRoot(dir)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer root.Close()
+			if err := root.WriteFile("file", []byte("old"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			var stage string
+			err = safefs.WriteFileAtomicIf(root, "file", []byte("new"), 0600, func() error {
+				files, err := os.ReadDir(dir)
+				if err != nil || len(files) != 2 {
+					t.Fatal(err, files)
+				}
+				stage = files[0].Name()
+				switch action {
+				case "rewrite":
+					return root.WriteFile(stage, []byte("BAD"), 0600)
+				case "chmod":
+					return root.Chmod(stage, 0644)
+				}
+				if err := root.Remove(stage); err != nil {
+					t.Fatal(err)
+				}
+				if action == "symlink" {
+					return root.Symlink("file", stage)
+				}
+				if err := root.WriteFile(stage, []byte("new"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				if action == "replace-fail" {
+					return errors.New("changed")
+				}
+				return nil
+			})
+			if err == nil || stage == "" {
+				t.Fatal("guard did not refuse a changed stage")
+			}
+			if data, err := root.ReadFile("file"); err != nil || string(data) != "old" {
+				t.Fatal(string(data), err)
+			}
+			_, err = root.Lstat(stage)
+			if action == "rewrite" || action == "chmod" {
+				if !errors.Is(err, os.ErrNotExist) {
+					t.Fatal(err)
+				}
+			} else if err != nil {
+				t.Fatalf("lost peer replacement: %v", err)
+			}
+		})
+	}
 	dir := t.TempDir()
 	root, err := os.OpenRoot(dir)
 	if err != nil {
