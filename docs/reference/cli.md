@@ -34,6 +34,7 @@ Every command prints its own help with `--help`. Jump to the [command list](#com
 | [`faber spec new`](#start-a-spec) | Start a spec: one change, with the draft of its requirements. |
 | [`faber requirements`](#record-commands) · `research` · `plan` · `execution` · `review` | Create, list, read and check each record of a spec. |
 | [`faber requirements edit`](#faber-requirements-edit) | Preview or publish changes to a pending draft. |
+| [`faber requirements reconcile`](#faber-requirements-reconcile) | Verify a saved proposal and inspect the current draft without writing. |
 | [`faber execution record`](#faber-execution-record) | Complete or reopen items, record an observation or correct earlier evidence. |
 | [`faber review index`](#faber-review-index) | Refresh the Markdown index after editing a review. |
 | [`faber review reassess`](#faber-review-reassess) | Append a new evaluation to a review. |
@@ -216,7 +217,7 @@ Writers hold the project lock and recheck the records after staging each edit. A
 
 Use this optional command to change items in a **pending draft**. Creating a spec still starts with `faber spec new`. Only a missing file calls for `faber requirements new`. Direct Markdown editing remains the default.
 
-Check `faber version --json` for `requirements edit` before using either selector. Read `requirements show <spec> --index --json` for the dated ID, path, state, digest, eligibility and item summaries. Use `--item FR-01` instead of `--index` for a full block, lines, outgoing and incoming links. Check `complete` and `protected_by`. An unavailable relationship is unknown. An empty list means none were found.
+Check `faber version --json` for `requirements edit` and `requirements reconcile` before starting this workflow. Read `requirements show <spec> --index --json` for the dated ID, path, state, digest, eligibility and item summaries. Use `--item FR-01` instead of `--index` for a full block, lines, outgoing and incoming links. Check `complete` and `protected_by`. An unavailable relationship is unknown. An empty list means none were found.
 
 The writer requires an adopted project, the dated ID, a UTF-8 v5 draft without NUL bytes, a single `PENDING` decision and no plan, execution or review. Finish numbered placeholders by hand. Decisions, amendments and unresolved questions can protect an item. Deferring a question keeps its protection in place.
 
@@ -237,87 +238,39 @@ For instance, change only the noon answer. The same answer at 11:59 stays intact
   "where":{"time":"12:00"},"column":"result","old":"accepted","new":"rejected"}]
 ```
 
-**Preview one goal.** In a dedicated Bash shell with `jq` and `sha256sum`, start in the project and set `id` to a fresh draft's dated ID. Keep the private directory until you have verified the outcome. The files keep even large responses out of shell arguments.
+**Preview one goal.** Use a fresh private directory under `.work/tmp/` in the selected project. Save the output of `faber requirements show <dated-id>` as `base.md`. Use the digest from the index as `<base>`. Keep this array as `request.json`.
 
-```bash
-set -euo pipefail
-project=$(pwd -P)
-path="specs/${id:?Set the dated spec ID}/requirements.md"
-faber version --json | jq -es 'length == 1 and (.[0].capabilities | index("requirements edit") != null)'
-faber requirements edit --help
-mkdir -p .work/tmp
-dir=$(mktemp -d "$project/.work/tmp/draft.XXXXXXXX")
-read_draft=(faber -C "$project" requirements show "$id" --json)
-"${read_draft[@]}" --index >"$dir/index"
-base=$(jq -ers --arg id "$id" --arg path "$path" '
-  select(length == 1) | .[0] |
-  select(.id == $id and .kind == "requirements" and .path == $path and .eligible == true and .items == []) |
-  .digest | select(test("^sha256:[0-9a-f]{64}$"))
-' "$dir/index")
-faber -C "$project" requirements show "$id" >"$dir/base.md"
-hash=$(sha256sum <"$dir/base.md")
-if [[ "sha256:${hash%% *}" != "$base" ]]; then
-  echo "The draft changed during inspection. Start again." >&2
-  exit 1
-fi
-printf '%s\n' '[{"op":"add","kind":"G","text":"Give customers the same cutoff."}]' >"$dir/request"
-chmod 400 "$dir/request"
-edit=(faber -C "$project" requirements edit "$id" --expect "$base" --input - --json)
-"${edit[@]}" --dry-run <"$dir/request" >"$dir/preview"
-jq -es --arg id "$id" --arg path "$path" --arg base "$base" '
-  select(length == 1) | .[0] |
-  select(.id == $id and .path == $path and .kind == "requirements" and
-         .before == $base and .dry_run == true and (.changes | length) == 1)
-' "$dir/preview"
+```json
+[{"op":"add","kind":"G","text":"Keep the deadline visible."}]
 ```
 
-**Pause here.** Check the project, file, ID, family, text, links, state and every change. For a cell compare the selector, headings and whole original row. A different request can produce the same bytes. Stop if the input, destination or authority changes or a peer intervenes. Preview reserves nothing.
+Send the file on standard input to `faber requirements edit <dated-id> --input - --expect <base> --dry-run --json`. Save the complete response as `preview.json`. Compare every proposed operation, target, link and value with the original request. Stop on any extra, missing or substituted effect. Preview reserves nothing.
 
-**Publish once.** Only after review, with authority and the identical input, continue in the same shell. Save the writer status immediately. With a transport or wrapper, record its status separately. A client failure can leave the writer status unknown. If the reply is missing or inconsistent, [reconcile before doing anything else](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file).
-
-```bash
-after=$(jq -er '.after | select(test("^sha256:[0-9a-f]{64}$"))' "$dir/preview")
-writer_rc=0
-"${edit[@]}" --expect-after "$after" <"$dir/request" >"$dir/reply" || writer_rc=$?
-printf 'Writer exit %d\n' "$writer_rc"
-if (( writer_rc != 0 )) || ! jq -es --slurpfile p "$dir/preview" '
-  length == 1 and ($p | length) == 1 and .[0] == ($p[0] | .dry_run = false)
-' "$dir/reply"; then
-  echo "Stop and reconcile the current draft." >&2
-  exit 1
-fi
-if ! "${read_draft[@]}" --item G-01 >"$dir/goal"; then
-  echo "Stop and reconcile the current draft. Do not repeat the write." >&2
-  exit 1
-fi
-check_rc=0
-faber -C "$project" requirements check "$id" --json >"$dir/check" || check_rc=$?
-if ! jq -es --argjson rc "$check_rc" --slurpfile p "$dir/preview" --slurpfile g "$dir/goal" --slurpfile req "$dir/request" '
-  select(length == 1 and ($g | length) == 1 and ($p | length) == 1 and ($req | length) == 1) | .[0] |
-  select(all((., $g[0]); .id == $p[0].id and .path == $p[0].path and .kind == "requirements")) |
-  select(.record.path == .path and .record.decision == "PENDING" and
-         $g[0].digest == $p[0].after and .record.digest == $p[0].after and
-         $g[0].state == .record.state and .record.state == $p[0].state and
-         $g[0].item.id == "G-01" and $g[0].item.kind == "G" and
-         $g[0].item.line == $p[0].changes[0].line and $g[0].item.end_line == $p[0].changes[0].end_line and
-         $g[0].item.complete == true and $g[0].item.links == [] and
-         $g[0].item.links == $p[0].changes[0].links and
-         $g[0].item.block == ("- G-01: " + $req[0][0].text) and
-         ($p[0].changes[0].new == ("\n\n" + $g[0].item.block) or
-          $p[0].changes[0].new == ("\r\n\r\n" + $g[0].item.block))) |
-  select(($rc == 0 and .ok == true and .record.state == "recognized") or
-         ($rc == 1 and .ok == false and .record.state == "partial" and
-          (.record.diagnostics | type == "array" and length > 0 and all(.[]; .message | type == "string" and length > 0)))) |
-  {goal: $g[0].item.block, state: .record.state, remaining: .record.diagnostics}
-' "$dir/check"; then
-  echo "Stop and reconcile the current draft. Do not repeat the write." >&2
-  exit 1
-fi
-```
-
-The goal is saved. A fresh draft still reports `partial` and check exits 1 until you complete the missing sections. Keep the goal and finish those sections. For another operation, verify every affected item against the reviewed edits and links. Restart inspection if the digest changes.
+**Publish once.** With authority, use the identical input and project for `faber requirements edit <dated-id> --input - --expect <base> --expect-after <reviewed> --json`. Use the preview's `after` digest as `<reviewed>`. Capture the writer's exit status separately and retain its response as `receipt.json` if available.
 
 Both edit modes report `id`, `kind`, `path`, `before`, `after`, `dry_run`, `state`, `aliases` and ordered `changes`. Each change identifies its input index, operation, family, ID, links, location and exact replacement. A cell also returns the outline, selector and row. Input errors exit 64. File and operational failures exit 1. Inspect `error.reason`, `hint` and any operation index, field, ID or line. A lost reply can follow a successful write. [Reconcile the current draft](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) before proposing anything else.
+
+### faber requirements reconcile
+
+Wait for the writer to exit. In the same project, verify the saved edit with one read-only command. Here the four files from the [edit workflow](#faber-requirements-edit) are in `.work/tmp/expiry`.
+
+```text
+faber requirements reconcile 2026-12/13-expire-stale-reservations --from .work/tmp/expiry --json
+```
+
+Use a project-relative directory. Faber rejects symlinks. The input limit is 1 MiB for `request.json` and 4 MiB each for `base.md`, `preview.json` and the optional `receipt.json`. The report limit is 4 MiB. Keep these files private until verification ends.
+
+Faber reconstructs the proposal from the base and request in memory. The saved preview must match every field, including the spec ID, both digests, change order and example selectors. An invalid preview stops inspection. If research links no longer resolve, preserve the files for review.
+
+| Report | Meaning |
+|---|---|
+| `receipt` | `matches` if the reply agrees with the preview except for `dry_run`. A missing file gives `missing`. A damaged or contradictory reply gives `mismatch`. |
+| `matches_base` and `matches_reviewed_result` | Compare the complete current file with the original and proposed bytes. |
+| `effects` | In request order, compare the full declaration and outgoing links at each reviewed ID. Each status is `matches`, `different`, `missing_from_index` or `unknown`. Inspect missing IDs for moves and unknown results for structural issues. |
+| `difference` | When the file differs from the proposal, the first differing line and the reviewed and current text through the last difference. This includes unrelated edits. |
+| `check_ok`, `state` and `diagnostics` | The structural check of the same revision as the effects. A fresh draft can still be `partial` after the goal was saved. |
+
+Exit 0 and `ok: true` require a matching receipt, exact reviewed bytes and a passing structural check. Exit 1 can accompany a complete observation with `ok: false` or an operational error. Invalid input exits 64. An error without effects leaves the outcome unresolved. Even matching files alone cannot establish who wrote them or whether the original writer finished. [Handle interrupted edits](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) without repeating a write.
 
 ### faber execution record
 

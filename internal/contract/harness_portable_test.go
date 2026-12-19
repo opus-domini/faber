@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -37,6 +38,10 @@ var harnessDenyList = []string{
 	"agents.md",         // one convention's file instead of "the project instructions"
 	"python3", "rm -rf", // one toolchain's server, and a shell recipe faber work clean replaces
 }
+
+// Skills describe decisions and invoke the CLI. A shell program embedded in
+// the instructions would put validation and runtime dependencies on the agent.
+var shellFence = regexp.MustCompile("^ {0,3}(?:`{3,}|~{3,})[ \\t]*(?:sh|shell|bash|zsh|fish|powershell|pwsh)\\b")
 
 // TestHarnessPortableText fails when a text file under the embedded harness
 // contains a harnessDenyList phrase.
@@ -84,6 +89,9 @@ func checkHarnessPortableText(harness fs.FS) (problems []string, scanned int, er
 		}
 		scanned++
 		for i, line := range strings.Split(strings.ToLower(string(raw)), "\n") {
+			if strings.HasSuffix(p, "/SKILL.md") && shellFence.MatchString(line) {
+				problems = append(problems, fmt.Sprintf("%s:%d: put shell logic in the Go CLI", p, i+1))
+			}
 			for _, phrase := range harnessDenyList {
 				if strings.Contains(line, phrase) {
 					problems = append(problems, fmt.Sprintf("%s:%d: contains %q", p, i+1, phrase))
@@ -137,6 +145,17 @@ func TestHarnessPortableTextDetectsLeaks(t *testing.T) {
 				t.Fatalf("got %d scanned, problems %q; want 1 scanned, problems %q", scanned, problems, want)
 			}
 		})
+	}
+}
+
+func TestSkillShellPrograms(t *testing.T) {
+	const file = "skills/faber-demo/SKILL.md"
+	for _, fence := range []string{"```sh", "~~~~ Bash", "  ```shell"} {
+		files := fstest.MapFS{file: {Data: []byte("Run `faber ui`.\n" + fence + "\nset -eu\n")}}
+		problems, _, err := checkHarnessPortableText(files)
+		if err != nil || !slices.Equal(problems, []string{file + ":2: put shell logic in the Go CLI"}) {
+			t.Fatal(fence, problems, err)
+		}
 	}
 }
 

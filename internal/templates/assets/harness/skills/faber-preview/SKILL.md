@@ -11,11 +11,7 @@ Read the project instructions. Use `faber status` to find a dated ID if needed. 
 
 ## Read existing work
 
-When asked to read a spec, follow a plan, inspect evidence or see a review, serve the interface.
-
-```sh
-faber ui <id-or-slug> --port 0
-```
+When asked to read a spec, follow a plan, inspect evidence or see a review, run `faber ui <id-or-slug> --port 0`.
 
 It serves until it is interrupted. Start it in the background when you can, wait for the line `Serving the interface at <address>`, and check that the process still runs before you return the address. If you cannot keep it running, give the person the command to run instead. To open a particular view, append its segment to the address.
 

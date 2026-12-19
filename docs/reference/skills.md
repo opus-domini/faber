@@ -112,7 +112,7 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 
 ### Optional draft editing
 
-`faber-requirements` writes Markdown directly by default. On an explicit request it checks `faber version --json` for `requirements edit` before using the [editor or focused reads](cli.md#faber-requirements-edit). If that capability is missing it reports the gap. It keeps the original input and full preview, compares the actual edits and checks the saved record. A refusal or [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops writing. The skill cannot approve the scope.
+`faber-requirements` writes Markdown directly by default. On an explicit request it checks `faber version --json` for `requirements edit` and `requirements reconcile` before using the [editor or focused reads](cli.md#faber-requirements-edit). If either is missing it reports the gap. It compares the proposal with the original request and uses the [read-only verification command](cli.md#faber-requirements-reconcile) to inspect the current record and receipt. A refusal or [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops writing. The skill cannot approve the scope.
 
 ## Add your own skills
 

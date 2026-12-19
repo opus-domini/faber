@@ -8,6 +8,7 @@
 - **Living documentation (`docs/`):** `en`
 - **Specs (`specs/`):** `en`
 - **Canonical Faber skills (`.agents/skills/`):** single-source English instructions; generated artifacts follow the configured `docs/` and `specs/` languages above (also persisted in `.faber.json`).
+- Keep deterministic validation, comparison and recovery in the Go CLI. Skills describe when to invoke Faber and which decisions require judgment. Use direct CLI examples and keep shell programs out of `SKILL.md`.
 
 ## Architecture & Enforced Boundaries
 

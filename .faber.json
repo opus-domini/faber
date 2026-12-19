@@ -10,10 +10,10 @@
     ".agents/skills/faber-docs/SKILL.md": "sha256:329397723faf2e45f101402ecd8a1770be789dc1b3126071b6541bbbca9438fc",
     ".agents/skills/faber-execution/SKILL.md": "sha256:30f27b2c1582014bb62c230555d98e3df651a078d8dbbeaa9582b1875b995c31",
     ".agents/skills/faber-plan/SKILL.md": "sha256:754f6defcbfe96663be8d4dbd4345abe62b0443b08719ba46885dbbd8db2fff6",
-    ".agents/skills/faber-preview/SKILL.md": "sha256:03e15d6eb963f496a21965c36a43017db621f617313840ea3a7c86259e657909",
+    ".agents/skills/faber-preview/SKILL.md": "sha256:d0ccc04bd307e2400fd930c516d3eb1b3a203c711f9ca52d1da0bc676833715e",
     ".agents/skills/faber-preview/assets/preview-shell.html": "sha256:2207aec404004c467a7dc626e60478956da71e02c41e96dffc1dc134eb57ac84",
     ".agents/skills/faber-preview/scripts/check-preview.sh": "sha256:b7dc1171c9e67ab9f1de6fc1764e91d987dfc607005fb761369813cbdec03eac",
-    ".agents/skills/faber-requirements/SKILL.md": "sha256:d1689ed7cff64623c36168c80f0c0f74e334ddb98f1f9a7a8ea9d930c27a01a9",
+    ".agents/skills/faber-requirements/SKILL.md": "sha256:fa5db77bd1f19407072c44625e4b351d5d85ef3bd81cd80754d2f04e84c21477",
     ".agents/skills/faber-research/SKILL.md": "sha256:900e6468cd204f040445321998600dfe508b0e0d473e1264237beb74272233f9",
     ".agents/skills/faber-review/SKILL.md": "sha256:175d784fcdf7483870ee648e1ade252e89e0a530d75ae626a8258147e6df6ff7",
     "docs/assets/faber/adr.js": "sha256:c91746c22cb79ccfe59b875c803855bd8e01bea4e2fcdef813023bb00f9028be",
@@ -24,6 +24,6 @@
     "docs/assets/faber/sidebar.js": "sha256:2a9581cc17fbeac3382144ffeb7fbc56ed05212644d332b335c3d2d8b70dd003",
     "docs/assets/faber/theme.css": "sha256:6f2f0f42e6146c81116b0048da66bdbb939b73260699e0c22cee5d02386ecf6a",
     "docs/assets/faber/zoom-image.js": "sha256:0f65f6f736fe3820c43847a5bf5b86230965bf5efb6795934158ffc74b91ff21",
-    "specs/README.md": "sha256:0e99e81126bc3e23ce5862de302dbfffe410f6f0738a1b605913ac804d25a310"
+    "specs/README.md": "sha256:bcb99ddd871770b945e74072a5c6deee1216b1548822a3abc416f8385dd759fe"
   }
 }
