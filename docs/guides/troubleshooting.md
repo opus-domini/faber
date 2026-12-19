@@ -33,7 +33,11 @@ faber status <slug>      # where does this spec stand?
 
 Stop writing when the [draft editor](../reference/cli.md#faber-requirements-edit) returns a conflict, a broken reply or contradictory results. A timeout can leave the process alive. Report it as pending until you know it exited. A lock refusal means that attempt could not acquire the project lock.
 
-Once the writer has stopped, read the index, inspect each relevant item and check the same dated spec. Verify the path and digest at each step. Start the inspection again if they change. Compare each intended text, ID, link and example row with the base and preview.
+Keep the original index, Markdown, request, preview and reply. Once the writer has stopped, read a new index into a separate file. Compare the current Markdown with the saved base to identify peer edits.
+
+Use the dated spec ID for `$id`. Each entry in the preview's `changes` names an affected item in `.id`. Read each of those items with `faber requirements show "$id" --item "$item" --json`. Compare text, links and the selected example row with the preview. If an ID is missing, look for the same effect under another ID before calling it absent.
+
+Run `faber requirements check "$id" --json`. Verify the identity, path and digest across these reads and the check. Restart inspection if the revision changes.
 
 - If all effects survive, report them and any uncertainty about delivery. Leave unrelated edits alone.
 - If only some survive, tell the owner exactly which are present and which are missing. Ask before repairing anything.

@@ -242,4 +242,79 @@ cp -a "$project" "$work/claimed"
 expect_refusal 'outside the files Faber installs' "$current" -C "$project" update --force
 expect_refusal 'outside the files Faber installs' "$current" -C "$project" check
 diff -r "$work/claimed" "$project"
+
+# Read an interrupted edit with the exact example installed in a team project.
+(
+	export project="$work/recovery"
+	export PATH="$work/current:$PATH"
+	git init -q "$project"
+	faber -C "$project" init --lang en >/dev/null
+	id="$(faber -C "$project" spec new verify-draft-recovery --compact --date 2026-12-18)"
+	mkdir "$work/inspection"
+	cd "$work/inspection"
+	awk '/^```sh$/ { inside=1; next } /^```$/ && inside { exit } inside' \
+		"$project/.agents/skills/faber-requirements/SKILL.md" >inspect.sh
+	faber -C "$project" requirements show "$id" --index --json >index
+	faber -C "$project" requirements show "$id" >base.md
+	printf '%s\n' '[{"op":"add","kind":"G","text":"Keep the deadline."},{"op":"add","kind":"FR","text":"Stop at noon."}]' >request
+	edit=(faber -C "$project" requirements edit "$id" --expect "$(jq -er .digest index)" --input - --json)
+	"${edit[@]}" --dry-run <request >preview
+	# The check stays partial. It cannot tell us which effects survived.
+	file="$project/specs/$id/requirements.md"
+	inspect_partial() {
+		local code=0
+		sh inspect.sh G-01 FR-01 >"$1" || code=$?
+		test "$code" -eq 1
+		grep -Fq '"state": "partial"' "$1"
+		grep -Fq '"check_exit": 1' "$1"
+		grep -Fq '"check_ok": false' "$1"
+	}
+	inspect_partial before
+	grep -Fq 'G-01 is missing' before
+	grep -Fq 'FR-01 is missing' before
+	grep -Fq '"matches_reviewed_result": false' before
+	"${edit[@]}" --expect-after "$(jq -er .after preview)" <request >/dev/null
+	faber -C "$project" requirements show "$id" >saved.md
+	inspect_partial after
+	grep -Fq '"matches_reviewed_result": true' after
+	test "$(grep -c '"item": {' after)" -eq 2
+	cmp saved.md "$file"
+
+	# A peer removed one addition. Inspection must preserve the remaining text.
+	sed '/^- FR-01:/d' saved.md >peer.md
+	cp peer.md "$file"
+	inspect_partial interrupted
+	grep -Fq 'FR-01 is missing' interrupted
+	test "$(grep -c '"item": {' interrupted)" -eq 1
+	grep -Fq '"matches_reviewed_result": false' interrupted
+	grep -A1 '"missing_from_index": \[' interrupted | grep -Fq '"FR-01"'
+	cmp peer.md "$file"
+
+	# The script must not confirm a subset or trust a contradictory exit.
+	if sh inspect.sh G-01 >subset || grep -q matches_reviewed_result subset; then
+		echo 'Inspection ignored one of the reviewed items' >&2
+		exit 1
+	fi
+	mkdir bin
+	cat >bin/faber <<'SH'
+#!/bin/sh
+"$real_faber" "$@"
+rc=$?
+if [ "$4" = check ]; then exit 0; fi
+exit "$rc"
+SH
+	chmod +x bin/faber
+	if real_faber="$work/current/faber" PATH="$PWD/bin:$PATH" sh inspect.sh G-01 FR-01 >conflict ||
+		grep -q matches_reviewed_result conflict; then
+		echo 'Inspection accepted a contradictory check exit' >&2
+		exit 1
+	fi
+	grep -Fq '"ok": false' conflict
+	printf 'Unobserved change\n' >>base.md
+	if sh inspect.sh G-01 FR-01 >wrong || grep -q matches_reviewed_result wrong; then
+		echo 'Inspection accepted a base different from its index' >&2
+		exit 1
+	fi
+	cmp peer.md "$file"
+)
 printf 'Verified managed updates, retired files, the portal, ownership, idempotence and release ordering.\n'
