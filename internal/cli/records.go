@@ -116,7 +116,7 @@ func newRecordCmd(kind string) *cobra.Command {
 	case adrKind:
 		group.AddCommand(newDecisionDraftCmd())
 	case spec.Requirements:
-		group.AddCommand(newDraftCmd(kind), newRequirementsEditCmd())
+		group.AddCommand(newDraftCmd(kind), newRequirementsEditCmd(), newRequirementsReconcileCmd())
 	case spec.Execution:
 		group.AddCommand(newDraftCmd(kind), newExecutionRecordCmd())
 	case spec.Review:

@@ -104,17 +104,7 @@ func showRequirements(cmd *cobra.Command, root *os.Root, query, item string) err
 			printRows(w, rowIndent, rows)
 			return
 		}
-		i := focus.Item
-		_, _ = fmt.Fprintf(w, "\nL%d–L%d %s\n%s\n", i.Line, i.EndLine, restriction(i.RequirementSummary), terminalText(i.Block))
-		for n, group := range [][]spec.ChoiceLink{i.Links, i.Incoming} {
-			label := []string{"Outgoing", "Incoming"}[n]
-			if group == nil {
-				_, _ = fmt.Fprintln(w, label, "unavailable")
-			}
-			for _, l := range group {
-				_, _ = fmt.Fprintf(w, "%s  %s  %s  L%d\n", label, l.Relation, l.ID, l.Line)
-			}
-		}
+		printRequirementItem(w, focus.Item)
 	})
 	if err != nil {
 		return err
@@ -132,5 +122,18 @@ func restriction(i spec.RequirementSummary) string {
 		return "protected by " + strings.Join(i.ProtectedBy, ", ")
 	default:
 		return ""
+	}
+}
+
+func printRequirementItem(w io.Writer, i *spec.RequirementItem) {
+	_, _ = fmt.Fprintf(w, "\nL%d–L%d %s\n%s\n", i.Line, i.EndLine, restriction(i.RequirementSummary), terminalText(i.Block))
+	for n, group := range [][]spec.ChoiceLink{i.Links, i.Incoming} {
+		label := []string{"Outgoing", "Incoming"}[n]
+		if group == nil {
+			_, _ = fmt.Fprintln(w, label, "unavailable")
+		}
+		for _, l := range group {
+			_, _ = fmt.Fprintf(w, "%s  %s  %s  L%d\n", label, l.Relation, l.ID, l.Line)
+		}
 	}
 }
