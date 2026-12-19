@@ -12,12 +12,14 @@ import (
 
 // Report contains observed facts. It carries neither a workflow state nor authorization.
 type Report struct {
-	ID      string               `json:"id"`
-	Records map[string]*Document `json:"records"`
+	adoption *Document
+	ID       string               `json:"id"`
+	Records  map[string]*Document `json:"records"`
 }
 
 // Document is a read-only interpretation of one revision.
 type Document struct {
+	original                     os.FileInfo
 	unscoredItems, unscoredFinal []Item
 	missingProof                 []string
 	markdown.Report
@@ -43,6 +45,7 @@ type Document struct {
 	// Purpose is the first paragraph of the summary of the requirements.
 	Purpose Section `json:"-"`
 	source  []byte
+	draft   *draftFacts
 }
 
 // Inspect uses the same interpretation for checks, session recovery and guarded edits.
@@ -116,6 +119,7 @@ func (r Report) analyze(kind string, d *Document) {
 	case Requirements:
 		d.inspectRequirements(lines)
 		d.checkSources(lines, r.Records[Research])
+		d.draft.scope, d.draft.choices, d.draft.links = d.Scope, d.Choices, d.ScopeLinks
 		d.resolveChoices(scope)
 		if !d.Valid() {
 			d.Scope, d.ScopeLinks = nil, nil

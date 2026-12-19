@@ -1,6 +1,9 @@
 package spec
 
-import "slices"
+import (
+	"github.com/opus-domini/faber/internal/markdown"
+	"slices"
+)
 
 // Resolve each record as a unit. Until the complete plan is consistent it
 // cannot contribute even a partial answer to an independent scope check.
@@ -88,7 +91,11 @@ func (d *Document) setOutcomes(index map[string]*Choice, next map[string]string)
 	}
 	if !d.Valid() {
 		d.Choices = nil
-		return
+		// An incomplete requirements draft still needs the effective local
+		// decisions. A partial plan must never update the scope's choices.
+		if d.draft == nil || d.State != markdown.Partial {
+			return
+		}
 	}
 	for id, link := range dispositions {
 		q := index[id]
