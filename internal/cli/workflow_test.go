@@ -65,6 +65,27 @@ func filled(s string) string {
 	return b.String()
 }
 
+func completeScope(draft string, compact bool) string {
+	const fr = "- FR-01: Confirm timeouts\n"
+	const nfr = "- NFR-01: Confirm timeouts\n"
+	const ac = "- AC-01 (FR-01, NFR-01): Confirm timeouts\n  - Given a reservation\n  - When the deadline passes\n  - Then it expires\n"
+	var b strings.Builder
+	for line := range strings.SplitSeq(filled(draft), "\n") {
+		switch {
+		case compact && strings.HasPrefix(line, "## 3."):
+			b.WriteString(fr + "\n" + nfr + "\n")
+		case !compact && strings.HasPrefix(line, "## 6."):
+			b.WriteString(fr + "\n")
+		case !compact && strings.HasPrefix(line, "## 7."):
+			b.WriteString(nfr + "\n")
+		case compact && strings.HasPrefix(line, "## 4."), !compact && strings.HasPrefix(line, "## 8."):
+			b.WriteString(ac + "\n")
+		}
+		b.WriteString(line + "\n")
+	}
+	return b.String()
+}
+
 func prepareWorkflow(t *testing.T, compact bool) string {
 	t.Helper()
 	t.Chdir(t.TempDir())
@@ -80,7 +101,7 @@ func prepareWorkflow(t *testing.T, compact bool) string {
 	cliResult(t, 0, args...)
 	cliResult(t, 1, "requirements", "check", workflowID, "--json")
 	cliResult(t, 1, "plan", "new", workflowID)
-	scope := filled(cliResult(t, 0, "requirements", "show", workflowID))
+	scope := completeScope(cliResult(t, 0, "requirements", "show", workflowID), compact)
 	scope = strings.Replace(scope, "AC-01 (FR-01, NFR-01): Confirm timeouts", "AC-01 (FR-01, NFR-01): Confirm timeouts\n  - Constraint: The timeout is checked.\n- AC-02 (FR-01): Reject expired reservations", 1)
 	putFile(t, workflowDir+"requirements.md", scope)
 	cliResult(t, 0, "requirements", "check", workflowID)
@@ -96,7 +117,73 @@ func prepareWorkflow(t *testing.T, compact bool) string {
 	cliResult(t, 0, "plan", "check", workflowSlug)
 	return body
 }
+func TestRequirementsDraft(t *testing.T) {
+	for _, lang := range []string{"en", "pt-BR"} {
+		for _, form := range []string{"compact", "architectural"} {
+			t.Run(lang+"/"+form, func(t *testing.T) {
+				t.Chdir(t.TempDir())
+				cliResult(t, 0, "init", "--lang", lang)
+				opts := []string{"--track", form}
+				sections, track := 10, form
+				if form == "compact" {
+					opts, sections, track = []string{"--compact"}, 4, "standard (compact)"
+				}
+				cliResult(t, 0, append([]string{"spec", "new", workflowSlug, "--date", "2026-01-05"}, opts...)...)
+				file := workflowDir + "requirements.md"
+				first := cliResult(t, 0, "requirements", "show", workflowID)
+				title := map[string]string{"en": "### Questions", "pt-BR": "### Questões"}[lang]
+				if !strings.HasPrefix(first, "<!-- faber:requirements v5 -->\n") || !strings.Contains(first, title) ||
+					!strings.Contains(first, "> Track: "+track+"\n> Decision: PENDING\n") || strings.Count(first, "\n## ") != sections || strings.Contains(first, "\n- ") {
+					t.Fatal(first)
+				}
+				cliResult(t, 0, "research", "new", workflowID)
+				research := cliResult(t, 0, "research", "show", workflowID)
+				if err := os.Remove(file); err != nil {
+					t.Fatal(err)
+				}
+				args := append([]string{"requirements", "new", workflowID}, opts...)
+				cliResult(t, 0, args...)
+				cliResult(t, 1, args...)
+				assertFile(t, file, first)
+				assertFile(t, workflowDir+"research.md", research)
+				out := cliResult(t, 1, "requirements", "check", workflowID, "--json")
+				var check struct {
+					Record struct {
+						State    string
+						Criteria []string
+						Coverage map[string][]string
+					}
+				}
+				if err := json.Unmarshal([]byte(out), &check); err != nil || check.Record.State != "partial" || len(check.Record.Criteria) != 0 || len(check.Record.Coverage) != 0 {
+					t.Fatal(out)
+				}
+				cliResult(t, 1, "plan", "new", workflowID)
+				assertMissing(t, workflowDir+"plan.md")
+			})
+		}
+	}
+}
+
 func TestPlanTrace(t *testing.T) {
+	t.Run("complete with last criterion", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		cliResult(t, 0, "init", "--lang", "en")
+		cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05")
+		full := completeScope(cliResult(t, 0, "requirements", "show", workflowID), false)
+		above, rest, _ := strings.Cut(full, "- AC-01")
+		_, below, _ := strings.Cut(rest, "## 8.")
+		for _, bad := range []string{strings.Replace(full, "- NFR-01: Confirm timeouts", "", 1), strings.Replace(full, "  - Then it expires", "", 1), above + "## 8." + below} {
+			putFile(t, workflowDir+"requirements.md", bad)
+			cliResult(t, 1, "requirements", "check", workflowID)
+			cliResult(t, 1, "plan", "new", workflowID)
+		}
+		putFile(t, workflowDir+"requirements.md", full)
+		cliResult(t, 0, "requirements", "check", workflowID)
+		cliResult(t, 0, "plan", "new", workflowID)
+		if got := cliResult(t, 0, "plan", "show", workflowID); strings.Count(got, "M01.VAL") != 1 || !strings.Contains(got, "M01.VAL01 (AC-01)") {
+			t.Fatal(got)
+		}
+	})
 	body := prepareWorkflow(t, true)
 	example := "\n~~~md\n- [x] M01.TASK01: Example\n~~~\n\n> - [x] M01.TASK01: Quote\n\n<!--\n- [x] M01.TASK01: hidden\n-->\n\n    - [x] M01.TASK01: code\n"
 	putFile(t, workflowDir+"plan.md", exampleWith(body, example))
