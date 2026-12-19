@@ -233,7 +233,7 @@ func TestConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 	before.Project = after.Project
-	if !reflect.DeepEqual(before, after) || len(after.ManagedFiles) != 11 {
+	if !reflect.DeepEqual(before, after) || len(after.ManagedFiles) != 10 {
 		t.Fatalf("config set changed more than the languages:\n%s", now)
 	}
 	cliResult(t, 0, "check")

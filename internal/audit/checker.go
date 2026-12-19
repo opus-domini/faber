@@ -188,7 +188,6 @@ func manifestError(err error) Finding {
 type manifestScan struct {
 	missingOnDisk  []string
 	locallyDrifted []string
-	missingExec    []string
 	// differs lists where the manifest and the binary disagree: a file one has and the
 	// other lacks, or one both have with other content.
 	differs  []string
@@ -223,13 +222,6 @@ func scanManagedFiles(rootFS *os.Root, m manifest.Manifest, canonical []template
 		if manifest.HashContent(data) != recorded {
 			scan.locallyDrifted = append(scan.locallyDrifted, f.Path)
 			continue
-		}
-		if f.Executable {
-			info, statErr := safefs.StatRegularNoSymlink(rootFS, f.Path)
-			if statErr != nil || info.Mode().Perm()&0o111 == 0 {
-				scan.missingExec = append(scan.missingExec, f.Path)
-				continue
-			}
 		}
 		scan.verified++
 	}
@@ -291,15 +283,6 @@ func verifyManifestIntegrity(rootFS *os.Root, m manifest.Manifest, canonical []t
 			Category: categoryHarness,
 			Passed:   false,
 			Message:  fmt.Sprintf("managed files missing on disk: %s", strings.Join(scan.missingOnDisk, ", ")),
-		}
-	}
-	if len(scan.missingExec) > 0 {
-		return Finding{
-			ID:       manifestCheckID,
-			Name:     manifestCheckName,
-			Category: categoryHarness,
-			Passed:   false,
-			Message:  fmt.Sprintf("managed executable files missing +x permission: %s", strings.Join(scan.missingExec, ", ")),
 		}
 	}
 

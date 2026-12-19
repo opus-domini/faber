@@ -100,7 +100,7 @@ grep -Fq '"specs_lang": "pt-BR"' "$project/.faber.json"
 cp -a "$project" "$work/applied"
 "$current" -C "$project" update --json >"$work/repeat.json"
 grep -Fq '"manifest_updated": false' "$work/repeat.json"
-grep -Fq '"unchanged": 11' "$work/repeat.json"
+grep -Fq '"unchanged": 10' "$work/repeat.json"
 expect_refusal 'downgrade' "$baseline" -C "$project" update --force
 expect_refusal 'already uses Faber' "$baseline" -C "$project" init
 expect_refusal 'downgrade' "$baseline" -C "$project" check
@@ -173,7 +173,7 @@ cmp "$work/site-before/docs/index.html" "$site/docs/index.html"
 grep -Fq '"faber_version": "0.0.3"' "$site/.faber.json"
 "$next" -C "$site" update --json >"$work/repeat-portal.json"
 grep -Fq '"manifest_updated": false' "$work/repeat-portal.json"
-grep -Fq '"unchanged": 19' "$work/repeat-portal.json"
+grep -Fq '"unchanged": 18' "$work/repeat-portal.json"
 grep -Fq '"portal": true' "$work/repeat-portal.json"
 expect_refusal 'downgrade' "$current" -C "$site" update --force
 # An older binary never rewrites what a newer one recorded, with any command.

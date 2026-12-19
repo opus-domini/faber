@@ -199,6 +199,8 @@ linters:
           files:
             - "**/internal/portal/**"
           allow:
+            - golang.org/x/net/html
+            - github.com/opus-domini/faber/internal/spec
             - $gostd
             - github.com/opus-domini/faber/internal/manifest
             - github.com/opus-domini/faber/internal/markdown

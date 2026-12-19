@@ -40,6 +40,9 @@ type Record struct {
 // Path returns the project-relative Markdown path.
 func (r Record) Path() string { return "specs/" + r.ID + "/" + r.Kind + ".md" }
 
+// Valid checks a record address without requiring its contents to be complete.
+func (r Record) Valid() bool { return validID(r.ID) && slices.Contains(kinds, r.Kind) }
+
 func validID(id string) bool {
 	if !dated.MatchString(id) {
 		return false
@@ -103,7 +106,7 @@ func datedID(date, slug string) (string, error) {
 
 // Create publishes only the requested draft. It never overwrites prior work.
 func (r Record) Create(root *os.Root, opts Options, preview bool) error {
-	if !validID(r.ID) || !slices.Contains(kinds, r.Kind) {
+	if !r.Valid() {
 		return errors.New("invalid spec record")
 	}
 	if r.Kind == Requirements {

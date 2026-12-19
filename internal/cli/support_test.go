@@ -58,12 +58,13 @@ func TestCatalogCommands(t *testing.T) {
 	cliResult(t, 1, "adr", "new", "more")
 }
 
-func TestEmbeddedPreview(t *testing.T) {
+func TestNativePreview(t *testing.T) {
 	t.Chdir(t.TempDir())
 	const base = ".work/tmp/previews/"
 	const path = base + "check this.html"
 	const banner = `<header data-faber-preview="non-authoritative">Source: specs/2026-12/13-expire-stale-reservations/requirements.md</header>`
 	putFile(t, ".agents/skills/faber-preview/scripts/check-preview.sh", "touch unexpected")
+	putFile(t, "specs/2026-12/13-expire-stale-reservations/requirements.md", "# Scope")
 	putFile(t, path, banner)
 	refusal := func(target string) string {
 		t.Helper()

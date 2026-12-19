@@ -10,7 +10,7 @@ Faber check · /home/you/faber-lab
   PASS  specs-no-binaries            no binary files or HTML previews under specs/
   PASS  faber-skills                 all 8 canonical faber-* skills valid
   PASS  specs-contract               found specs/README.md
-  PASS  faber-manifest               schema v4 (faber X.Y.Z, 11 managed files verified)
+  PASS  faber-manifest               schema v4 (faber X.Y.Z, 10 managed files verified)
 6 passed, 0 failed
 ```
 
@@ -25,7 +25,7 @@ It exits 0 when every rule passes and 1 otherwise. A failed rule prints a `Hint:
 | `specs-no-binaries` | Keep text records only. Faber rejects symlinks, non-regular files, known media, PDF and HTML extensions, and files with NUL bytes or invalid UTF-8 in the first 8 KiB. | Move durable images to `docs/assets/<topic>/` and disposable mockups to `.work/tmp/previews/`. |
 | `faber-skills` | Each shared skill has a `SKILL.md` with the expected name and a description in its frontmatter. | Run `faber update`. |
 | `specs-contract` | `specs/README.md` exists. | Run `faber update`. |
-| `faber-manifest` | [Managed files](manifest.md#managed-files) match the digests in the manifest, including any recorded portal assets. Files the binary ships as executable must also have execute permission. | See [Resolve a conflict](../guides/upgrades.md#resolve-a-conflict). |
+| `faber-manifest` | [Managed files](manifest.md#managed-files) match the digests in the manifest, including any recorded portal assets. | See [Resolve a conflict](../guides/upgrades.md#resolve-a-conflict). |
 
 `faber-skills` and `faber-manifest` use the release named in `.faber.json` to choose the baseline.
 

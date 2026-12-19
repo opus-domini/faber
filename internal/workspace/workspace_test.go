@@ -207,8 +207,8 @@ func TestCleanGuardsOnlyTheDeletion(t *testing.T) {
 		"edited skill": func(root *os.Root) error {
 			return root.WriteFile(".agents/skills/faber-plan/SKILL.md", []byte("team wording\n"), 0o600)
 		},
-		"script without the executable bit": func(root *os.Root) error {
-			return root.Chmod(".agents/skills/faber-preview/scripts/check-preview.sh", 0o644)
+		"missing preview template": func(root *os.Root) error {
+			return root.Remove(".agents/skills/faber-preview/assets/preview-shell.html")
 		},
 		"removed skill":    func(root *os.Root) error { return root.RemoveAll(".agents/skills/faber-docs") },
 		"removed manifest": func(root *os.Root) error { return root.Remove(".faber.json") },

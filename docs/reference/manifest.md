@@ -48,7 +48,7 @@ flowchart TB
   end
   subgraph FABER["Faber writes"]
     direction TB
-    F1("<b>.agents/skills/faber-*/</b><br/>Eight skills, two preview resources"):::entry
+    F1("<b>.agents/skills/faber-*/</b><br/>Eight skills, one preview template"):::entry
     F2("<b>specs/README.md</b><br/>The records guide"):::entry
     F3("<b>.faber.json</b><br/>Version, languages, digests"):::entry
     F4("<b>.gitignore</b><br/>One rule, at adoption"):::entry
@@ -87,7 +87,7 @@ Preview with `faber update --dry-run`. [Resolve a conflict](../guides/upgrades.m
 
 ## Managed files
 
-Every adopted repository has the first eleven: eight skills, two preview resources and the guide to the records in `specs/`. The eight under `docs/assets/faber/` are managed only where `faber docs init` recorded the portal.
+Every adopted repository has the first ten entries. They include eight skills, one preview template and the guide to the records in `specs/`. The eight under `docs/assets/faber/` are managed only where `faber docs init` recorded the portal.
 
 | Path | Role |
 |---|---|
@@ -97,7 +97,6 @@ Every adopted repository has the first eleven: eight skills, two preview resourc
 | `.agents/skills/faber-plan/SKILL.md` | Core skill: write `plan.md` |
 | `.agents/skills/faber-preview/SKILL.md` | Read a spec in the interface of `faber ui` or compare hypothetical designs |
 | `.agents/skills/faber-preview/assets/preview-shell.html` | HTML shell for custom mockups |
-| `.agents/skills/faber-preview/scripts/check-preview.sh` | Executable (`+x`): guard for a preview's location, marker, source record and offline-only content |
 | `.agents/skills/faber-research/SKILL.md` | Core skill: write `research.md` from external references |
 | `.agents/skills/faber-review/SKILL.md` | Core skill: audit the diff into `review.md` |
 | `.agents/skills/faber-requirements/SKILL.md` | Core skill: write `requirements.md` |

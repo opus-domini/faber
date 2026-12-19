@@ -12,9 +12,8 @@ var assetsFS embed.FS
 
 // File is a single path relative to the repository.
 type File struct {
-	Path       string
-	Content    []byte
-	Executable bool
+	Path    string
+	Content []byte
 }
 
 const skillsRoot = "assets/harness/skills"
@@ -43,7 +42,7 @@ func CanonicalHarnessFiles() ([]File, error) {
 			return err
 		}
 		rel := strings.TrimPrefix(name, skillsRoot+"/")
-		files = append(files, File{Path: ".agents/skills/" + rel, Content: data, Executable: strings.Contains(rel, "/scripts/")})
+		files = append(files, File{Path: ".agents/skills/" + rel, Content: data})
 		return nil
 	})
 	if err != nil {
@@ -54,9 +53,4 @@ func CanonicalHarnessFiles() ([]File, error) {
 		return nil, err
 	}
 	return append(files, File{Path: "specs/README.md", Content: contract}), nil
-}
-
-// PreviewGuard returns the exact guard shipped with this binary.
-func PreviewGuard() ([]byte, error) {
-	return assetsFS.ReadFile(skillsRoot + "/faber-preview/scripts/check-preview.sh")
 }

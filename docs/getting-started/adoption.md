@@ -20,7 +20,7 @@ To see the plan without writing anything, run `faber init --dry-run` first.
 
 ```text
 service/
-├── .agents/skills/faber-*/    Eight skills and two preview resources
+├── .agents/skills/faber-*/    Eight skills and one preview template
 ├── .faber.json                Version, languages and file hashes
 ├── .gitignore                 One added rule: /.work/
 ├── .work/                     Local scratch space, ignored by Git
@@ -29,7 +29,7 @@ service/
 
 | Area | Result | Commit it? |
 |---|---|---|
-| Shared workflow | The [eleven managed files](../reference/manifest.md#managed-files): skills, preview resources and `specs/README.md` | Yes |
+| Shared workflow | The [ten managed files](../reference/manifest.md#managed-files): skills, a preview template and `specs/README.md` | Yes |
 | Project settings | `.faber.json` records the version, the languages and a hash of each managed file | Yes |
 | Ignore rule | `/.work/` in the root `.gitignore`, unless a rule already covers it | Yes |
 | Local work | `.work/` with [temporary files and references](../project/workspace.md) | No |

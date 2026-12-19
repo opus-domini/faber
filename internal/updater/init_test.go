@@ -24,7 +24,7 @@ func TestIndependentAdoption(t *testing.T) {
 				}
 			}
 			r, err := updater.Init(dir, updater.InitOptions{DryRun: true})
-			if err != nil || len(r.Applied) != 0 || r.Created != 11 || r.Verification != nil || !r.CanApply || len(r.CustomSkills) != 1 {
+			if err != nil || len(r.Applied) != 0 || r.Created != 10 || r.Verification != nil || !r.CanApply || len(r.CustomSkills) != 1 {
 				t.Fatalf("%+v %v", r, err)
 			}
 			if _, err := os.Stat(filepath.Join(dir, "specs")); !os.IsNotExist(err) {
