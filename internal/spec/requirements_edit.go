@@ -44,14 +44,15 @@ type ExampleEdit struct {
 // RequirementsEdit contains the reviewable result, with no writer or reservation.
 type RequirementsEdit struct {
 	Record
-	Path    string              `json:"path"`
-	Before  string              `json:"before"`
-	After   string              `json:"after"`
-	DryRun  bool                `json:"dry_run"`
-	State   string              `json:"state"`
-	Changes []RequirementChange `json:"changes"`
-	Aliases map[string]string   `json:"aliases"`
-	data    []byte
+	Path     string                  `json:"path"`
+	Before   string                  `json:"before"`
+	After    string                  `json:"after"`
+	DryRun   bool                    `json:"dry_run"`
+	State    string                  `json:"state"`
+	Changes  []RequirementChange     `json:"changes"`
+	Aliases  map[string]string       `json:"aliases"`
+	Recovery RequirementsObservation `json:"-"` // Expected observation immediately after publication.
+	data     []byte
 }
 
 type draftBatch struct {
@@ -95,13 +96,19 @@ func (r Report) PrepareRequirements(req RequirementsRequest) (RequirementsEdit, 
 	}
 	candidate := r.requirementsSnapshot(data)
 	result := candidate.Records[Requirements]
-	if err := b.verify(candidate); err != nil {
+	next, err := candidate.draftIndex()
+	if err != nil {
+		return RequirementsEdit{}, err
+	}
+	if err := b.verify(next); err != nil {
 		return RequirementsEdit{}, err
 	}
 	if !req.Preview && req.After != result.Digest {
 		return RequirementsEdit{}, &RequirementError{Reason: "result_mismatch", Field: "expect-after", Detail: "Review the proposal again. Its bytes differ."}
 	}
-	return RequirementsEdit{Record: Record{r.ID, Requirements}, Path: d.Path, Before: d.Digest, After: result.Digest, DryRun: req.Preview, State: result.State, Aliases: b.aliases, Changes: b.changes, data: data}, nil
+	edit := RequirementsEdit{Record: Record{r.ID, Requirements}, Path: d.Path, Before: d.Digest, After: result.Digest, DryRun: req.Preview, State: result.State, Aliases: b.aliases, Changes: b.changes, data: data}
+	edit.Recovery = next.observe(edit, d.source)
+	return edit, nil
 }
 
 // Interpret saved or proposed bytes without applying later lifecycle records
@@ -200,11 +207,7 @@ func (idx *draftIndex) lineStart(line int) int {
 	return idx.doc.draft.lines[i].Offset
 }
 
-func (b *draftBatch) verify(candidate Report) error {
-	next, err := candidate.draftIndex()
-	if err != nil {
-		return err
-	}
+func (b *draftBatch) verify(next *draftIndex) error {
 	allowed := map[markdown.Issue]bool{}
 	for _, issue := range b.index.doc.Issues {
 		issue.Line = b.shifted(issue.Line)

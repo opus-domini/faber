@@ -223,7 +223,7 @@ The writer requires an adopted project, the dated ID, a UTF-8 v5 draft without N
 
 The replacement must retain the owner, group and ordinary mode bits. Special mode bits, extended access lists, Linux file capabilities or an inability to verify access permissions prevent replacement. A preview can catch existing restrictions. The writer also checks the actual temporary file before publication.
 
-Supply one UTF-8 JSON array through `--input -`, up to 1 MiB, 128 operations and three container levels. The output limit is 4 MiB. `--json` controls the response.
+Supply one UTF-8 JSON array through `--input -`, up to 1 MiB, 128 operations and three container levels. The original draft, JSON receipt and recovery report each have a 4 MiB limit. The editor checks that recovery will fit before accepting the preview or publishing the change. `--json` controls the response.
 
 | Operation | Fields beyond `op` |
 |---|---|

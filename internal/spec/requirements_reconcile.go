@@ -52,6 +52,10 @@ func (r Report) ReconcileRequirements(base []byte, ops []RequirementOperation) (
 	if err != nil {
 		return RequirementsEdit{}, RequirementsObservation{}, err
 	}
+	return preview, current.observe(preview, base), nil
+}
+
+func (current *draftIndex) observe(preview RequirementsEdit, base []byte) RequirementsObservation {
 	d := current.doc
 	result := RequirementsObservation{
 		Record: preview.Record, Report: d.Report, Before: preview.Before, After: preview.After,
@@ -73,7 +77,7 @@ func (r Report) ReconcileRequirements(base []byte, ops []RequirementOperation) (
 		}
 		result.Effects = append(result.Effects, e)
 	}
-	return preview, result, nil
+	return result
 }
 
 func (c RequirementChange) observedStatus(item *RequirementItem) string {

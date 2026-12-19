@@ -24,7 +24,8 @@ replacement. Extended ACLs and special mode bits prevent publication.
 
 Pipe one JSON array to --input -, including for one operation. Use UTF-8,
 at most 1 MiB, 128 operations and three container levels. Responses are
-limited to 4 MiB. The --json flag controls output only. Fields are exact.
+limited to 4 MiB. The saved base and recovery report must each fit that
+limit before publication. The --json flag controls output only. Fields are exact.
 
   add           G or NG with text, FR or NFR with text and optional goals,
                 AC with title, covers and relative Markdown body. Faber
@@ -104,12 +105,18 @@ func runRequirementsEdit(cmd *cobra.Command, req spec.RequirementsRequest) error
 		if err != nil {
 			return err
 		}
+		if problem := recoveryBaseError(r); problem != nil {
+			return problem
+		}
 		edit, err := r.PrepareRequirements(req)
 		if err != nil {
 			return err
 		}
 		reply, err = requirementsReport(cmd, edit, func(w io.Writer) { printRequirementsEdit(w, cmd, edit) })
 		if err != nil {
+			return err
+		}
+		if err := checkRecoveryBudget(edit, asJSON(cmd)); err != nil {
 			return err
 		}
 		if req.Preview {
@@ -132,6 +139,34 @@ func runRequirementsEdit(cmd *cobra.Command, req spec.RequirementsRequest) error
 		return err
 	}
 	return deliverRequirements(cmd.OutOrStdout(), reply)
+}
+
+// Use the same observation and encoders as reconcile, including the current
+// blocks, incoming links and diagnostics. Reserve space even for a lost or
+// damaged receipt. A later concurrent change can still enlarge the report.
+func checkRecoveryBudget(edit spec.RequirementsEdit, jsonReply bool) error {
+	// The saved preview and receipt are JSON even for an agent that also
+	// inspects a text response. Escaping the old value can dominate the size.
+	if !jsonReply {
+		edit.DryRun = false
+		var receipt requirementBuffer
+		if err := writeJSON(&receipt, edit); err != nil && !receipt.full {
+			return err
+		}
+		if receipt.full {
+			return outputLimitError()
+		}
+	}
+	report := reconciliation{RequirementsObservation: edit.Recovery, Receipt: "mismatch"}
+	var machine, text requirementBuffer
+	if err := writeJSON(&machine, report); err != nil && !machine.full {
+		return err
+	}
+	printReconciliation(&text, report)
+	if machine.full || text.full {
+		return inputError("output", "The recovery report would exceed 4 MiB. No changes written.")
+	}
+	return nil
 }
 
 // No second envelope can repair a damaged stream. The write may already

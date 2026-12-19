@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -345,18 +346,40 @@ func TestRequirementsReceiptLimit(t *testing.T) {
 		n := budget - size
 		return strings.Replace(request, text, strings.Repeat(">", n/6)+strings.Repeat("x", n%6), 1)
 	}
-	failure := refusedEdit(t, 64, "invalid_input", makeInput(requirementsOutputLimit), args...)
-	if failure.Field != "output" {
-		t.Fatal(failure)
+	for _, delta := range []int{-1, 0, 1} {
+		input := makeInput(requirementsOutputLimit - 1 + delta)
+		goal := strings.TrimSuffix(strings.TrimPrefix(input, `[{"op":"add","kind":"G","text":"`), `"}]`)
+		after := strings.Replace(completeDraft, "Protect the customer.", "Protect the customer.\n- G-02: "+goal, 1)
+		for _, mode := range [][]string{args, editArgs(completeDraft, "--expect-after", digest(after))} {
+			failure := refusedEdit(t, 64, "invalid_input", input, mode...)
+			if failure.Field != "output" {
+				t.Fatal(failure)
+			}
+		}
 	}
-	input := makeInput(requirementsOutputLimit - 1)
-	preview := callEdit(t, 0, input, args...)
-	var e spec.RequirementsEdit
-	if err := json.Unmarshal([]byte(preview), &e); err != nil || len(preview) != requirementsOutputLimit-1 {
-		t.Fatal(err, len(preview))
-	}
-	reply := callEdit(t, 0, input, editArgs(completeDraft, "--expect-after", e.After)...)
-	if len(reply) != requirementsOutputLimit {
-		t.Fatal(len(reply))
+	// A large but recoverable result still works through the complete sequence.
+	assertRecoverableEdit(t, completeDraft, makeInput(requirementsOutputLimit-4096))
+}
+
+func TestTextEditReservesJSONReceipt(t *testing.T) {
+	// The old cell occurs twice in the receipt. Its JSON escapes exceed the
+	// budget even though the text response and the repaired row both fit.
+	old := strings.Repeat(">", 360000)
+	base := strings.Replace(completeDraft, "NG-1 |  malformed ID", "NG-1 |  "+old, 1)
+	input := "[" + strings.Replace(keyCell, "malformed ID", old, 1) + "]"
+	after := strings.Replace(base, old, "malformed identifier", 1)
+	draftProject(t, base)
+	cliResult(t, 0, "requirements", "show", workflowID, "--item", "AC-10", "--json")
+	for _, mode := range [][]string{{"--dry-run"}, {"--expect-after", digest(after)}} {
+		args := editArgs(base, mode...)
+		if refusal := refusedEdit(t, 64, "invalid_input", input, args...); refusal.Field != "output" {
+			t.Fatal(refusal)
+		}
+		plain := slices.DeleteFunc(args, func(a string) bool { return a == "--json" })
+		var errOut bytes.Buffer
+		if rc := execute(t.Context(), strings.NewReader(input), io.Discard, &errOut, plain, defaultDeps()); rc != 64 || !strings.Contains(errOut.String(), "4 MiB") {
+			t.Errorf("%v exit %d: %s", plain, rc, errOut.String())
+		}
+		assertFile(t, scopeFile, base)
 	}
 }
