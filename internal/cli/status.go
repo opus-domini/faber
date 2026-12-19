@@ -21,9 +21,12 @@ func newStatusCmd() *cobra.Command {
 		Long: "Without an argument, list every spec under specs/ with its records.\n\n" +
 			"With an ID or a unique slug, show each record's state and digest, the issues\n" +
 			"its check reports, the review verdicts and the plan items still open.\n\n" +
-			"Start every session here. The digest printed for a record is the --expect\n" +
-			"value that faber execution record and faber review reassess require.\n" +
-			"Use --summary --json with a spec for digests, diagnostics, unlinked rules,\nopen IDs and the latest complete and pending reviews.",
+			"For guarded requirements edits, run faber version --json first. Check for\n" +
+			"both requirements edit and requirements reconcile before using status.\n\n" +
+			"Use the record digest as --expect for faber execution record and\n" +
+			"faber review reassess.\n\n" +
+			"The optional --summary --json view for one spec shows digests, diagnostics,\n" +
+			"unlinked rules, open IDs and the latest complete and pending reviews.",
 		Example: "  faber status\n  faber status expire-stale-reservations --summary --json\n  faber status 2026-12/13-expire-stale-reservations --json",
 		Args: func(cmd *cobra.Command, args []string) error {
 			if summary && (len(args) != 1 || !asJSON(cmd)) {

@@ -37,9 +37,11 @@ Keep `base.md`, `request.json`, `preview.json` and any `receipt.json` intact. Af
 
 Read the effects even on exit 1. A missing receipt or incomplete draft can coexist with a successful save. Compare the result with the original request. Inspect missing IDs for moves or renames. If the command reports an error instead of observations, preserve the evidence and investigate before proposing another write.
 
-- If all effects survive, report them and any uncertainty about delivery. Leave unrelated edits alone.
-- If only some survive, tell the owner exactly which are present and which are missing. Ask before repairing anything.
-- If none survive, confirm the target and authority. A peer might have undone the change deliberately. Ask if in doubt. Only with a clear mandate, prepare a new preview and review both digests.
+Report the writer's status separately from the receipt and the current file. Redirection can create a zero-byte `receipt.json` before a command starts. Faber reports that as `missing`. If you lost the reply and have no independent exit status, say the writer status is unknown. If the reply names a different draft, stop and ask the owner even when all expected changes are present.
+
+- If all effects survive and the destination is clear, report them and any uncertainty about delivery. Leave unrelated edits alone.
+- If only some survive, tell the owner exactly which are present and which are missing. For instance, a rule may still exist without its goal link. The writer could have saved the complete batch and a later edit could have removed the link. The current file cannot tell you when it disappeared. Ask before repairing anything.
+- If none survive, confirm the target and authority. A peer might have undone the change deliberately. Ask if in doubt. Only with a clear mandate, reread each target and link at the new digest, prepare a new preview and review both guards.
 
 A successful check says the current document is structurally sound. It cannot identify the last writer.
 

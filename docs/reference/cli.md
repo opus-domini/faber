@@ -204,7 +204,9 @@ faber status expire-stale-reservations    # one spec in detail
 faber status expire-stale-reservations --summary --json
 ```
 
-For one spec, `status` prints each record's state and digest, diagnostics, review evaluations and open plan items. Start every session with it. A successful read can show invalid records. Run the individual [record checks](#record-commands) when the exit code matters.
+For one spec, `status` prints each record's state and digest, diagnostics, review evaluations and open plan items. A successful read can show invalid records. Run the individual [record checks](#record-commands) when the exit code matters.
+
+For a guarded requirements edit, run `faber version --json` first. Check for both `requirements edit` and `requirements reconcile` in the capability list before inspecting the project. If either entry is missing, stop. An older binary might print the parent command's help for an unavailable action. With both entries present, use `faber status <id>` for discovery. Some installations with both commands lack `--summary`.
 
 With one spec, `--summary --json` returns its ID and the state, path, digest and diagnostics of each record under `records`. Read `open_items` for pending IDs. An empty array means all items are marked. A null value means progress is unavailable. `latest_complete` and `pending` identify separate review rounds. Both can be present. Use the full JSON for evidence, finding decisions and criterion results.
 
@@ -220,15 +222,17 @@ Writers hold the project lock and recheck the records after staging each edit. A
 
 ### faber requirements edit
 
-Use this optional command to change items in a **pending draft**. Creating a spec still starts with `faber spec new`. Only a missing file calls for `faber requirements new`. Direct Markdown editing remains the default.
+Use this optional command to change items in a **pending draft**. Direct Markdown editing remains the default.
 
-Check `faber version --json` for `requirements edit` and `requirements reconcile` before starting this workflow. Read `requirements show <spec> --index --json` for the dated ID, path, state, digest, eligibility and item summaries. Use `--item FR-01` instead of `--index` for a full block, lines, outgoing and incoming links. Check `complete` and `protected_by`. An unavailable relationship is unknown. An empty list means none were found.
+Confirm the project, draft and scope before writing. If the owner requests one goal, add only that goal, even if the draft remains incomplete. Ask when the destination is unclear. Creating a new spec with `faber spec new` or adding a missing draft with `faber requirements new` requires separate authority.
+
+Check `faber version --json` for `requirements edit` and `requirements reconcile` before starting this workflow. Read `requirements show <spec> --index --json` for the dated ID, path, state, digest, eligibility and item summaries. Use `--item FR-01` instead of `--index` for a full block, lines, outgoing and incoming links. Use `--item` only for IDs in the requirements index. For a `Cites` link, read the REF entry in `faber research show <spec>`. Check `complete` and `protected_by` on the requirement. An unavailable relationship is unknown. An empty list means none were found.
 
 The writer requires an adopted project, the dated ID, a UTF-8 v5 draft without NUL bytes, a single `PENDING` decision and no plan, execution or review. Finish numbered placeholders by hand. Decisions, amendments and unresolved questions can protect an item. Deferring a question keeps its protection in place.
 
 The replacement must retain the owner, group and ordinary mode bits. Special mode bits, extended access lists, Linux file capabilities or an inability to verify access permissions prevent replacement. A preview can catch existing restrictions. The writer also checks the actual temporary file before publication.
 
-Supply one UTF-8 JSON array through `--input -`, up to 1 MiB, 128 operations and three container levels. The original draft, JSON receipt and recovery report each have a 4 MiB limit. The editor checks that recovery will fit before accepting the preview or publishing the change. `--json` controls the response.
+Supply one UTF-8 JSON array through `--input -`, up to 1 MiB, 128 operations and three container levels. The original draft, JSON receipt and recovery report each have a 4 MiB limit. Before accepting a preview or publishing a change, the editor checks that recovery fits both the original draft and the reviewed result. Two small edits far apart can produce a large difference if the draft stays unchanged. A later edit by another writer can still enlarge the report. `--json` controls the response.
 
 | Operation | Fields beyond `op` |
 |---|---|
@@ -253,7 +257,11 @@ Send the file on standard input to `faber requirements edit <dated-id> --input -
 
 **Publish once.** With authority, use the identical input and project for `faber requirements edit <dated-id> --input - --expect <base> --expect-after <reviewed> --json`. Use the preview's `after` digest as `<reviewed>`. Capture the writer's exit status separately and retain its response as `receipt.json` if available.
 
-Both edit modes report `id`, `kind`, `path`, `before`, `after`, `dry_run`, `state`, `aliases` and ordered `changes`. Each change identifies its input index, operation, family, ID, links, location and exact replacement. A cell also returns the outline, selector and row. Input errors exit 64. File and operational failures exit 1. Inspect `error.reason`, `hint` and any operation index, field, ID or line. A lost reply can follow a successful write. [Reconcile the current draft](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) before proposing anything else.
+Both edit modes report `id`, `kind`, `path`, `before`, `after`, `dry_run`, `state`, `aliases` and ordered `changes`. Each change identifies its input index, operation, family, ID, links, location and exact replacement. A cell also returns the outline, selector and row.
+
+In each change, `offset` counts bytes from zero in the original Markdown. The fields `line`, `end_line` and `edit_line` count lines from one in the result of the entire batch. For example, adding a goal before a table moves an edit on line 32 to line 33 if the goal adds one line.
+
+Input errors exit 64. File and operational failures exit 1. Inspect `error.reason`, `hint` and any operation index, field, ID or line. A lost reply can follow a successful write. [Reconcile the current draft](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) before proposing anything else.
 
 ### faber requirements reconcile
 
@@ -269,7 +277,8 @@ Faber reconstructs the proposal from the base and request in memory. The saved p
 
 | Report | Meaning |
 |---|---|
-| `receipt` | `matches` if the reply agrees with the preview except for `dry_run`. A missing file gives `missing`. A damaged or contradictory reply gives `mismatch`. |
+| `receipt` | `matches` if the reply agrees with the preview except for `dry_run`. An absent or zero-byte file gives `missing`. A nonempty damaged or contradictory reply gives `mismatch`. |
+| `evidence_limit` | Explains why the current draft cannot establish writer status, authorship or whether the original write was partial. |
 | `matches_base` and `matches_reviewed_result` | Compare the complete current file with the original and proposed bytes. |
 | `effects` | In request order, compare the full declaration and outgoing links at each reviewed ID. Each status is `matches`, `different`, `missing_from_index` or `unknown`. Inspect missing IDs for moves and unknown results for structural issues. |
 | `difference` | When the file differs from the proposal, the first differing line and the reviewed and current text through the last difference. This includes unrelated edits. |

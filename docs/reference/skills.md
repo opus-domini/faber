@@ -96,9 +96,9 @@ Code, commands and commit messages follow your project's own conventions. [Langu
 
 ## What a skill leaves to the CLI
 
-Each skill puts complete commands beside the decisions that lead to them. Substitute the project directory for `<root>` and a dated spec ID for `<id>`. Start with `faber -C "<root>" status <id> --summary --json` to locate the right record and digest. Check the request against the proposed changes before a write. A well-formed result alone cannot establish permission or intent.
+Each skill puts complete commands beside the decisions that lead to them. Substitute the project directory for `<root>` and a dated spec ID for `<id>`. Check the request against the proposed changes before a write. A well-formed result alone cannot establish permission or intent.
 
-Direct Markdown editing is the default. When explicitly requested, the [guarded editor](cli.md#faber-requirements-edit) uses one immutable request across preview and publication. If a reply is lost, the agent checks the saved proposal against the record before deciding what remains.
+For planning, execution and review, `faber -C "<root>" status <id> --summary --json` locates the records and their digests. [Guarded draft editing](#optional-draft-editing) starts with a capability check.
 
 | The skill does not | Because |
 |---|---|
@@ -114,7 +114,9 @@ Direct Markdown editing is the default. When explicitly requested, the [guarded 
 
 ### Optional draft editing
 
-`faber-requirements` writes Markdown directly by default. On an explicit request it checks `faber version --json` for `requirements edit` and `requirements reconcile` before using the [editor or focused reads](cli.md#faber-requirements-edit). If either is missing it reports the gap. It compares the proposal with the original request and uses the [read-only verification command](cli.md#faber-requirements-reconcile) to inspect the current record and receipt. A refusal or [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops writing. The skill cannot approve the scope.
+`faber-requirements` writes Markdown directly by default. When the owner requests a [guarded edit](cli.md#faber-requirements-edit), the agent runs `faber version --json` alone before any project command. It proceeds only if `capabilities` lists both `requirements edit` and `requirements reconcile`. Otherwise it reports the gap immediately. Even a read with a new selector could fail on an older installation.
+
+The agent locates the draft with `faber -C "<root>" status` and inspects it with `faber -C "<root>" status <id>`. It compares the preview with the owner's request and uses the same input for publication. A refusal or [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes. Once the writer exits, the [read-only verification command](cli.md#faber-requirements-reconcile) compares the saved proposal with the current record and any receipt. The skill cannot approve the scope.
 
 ## Add your own skills
 
