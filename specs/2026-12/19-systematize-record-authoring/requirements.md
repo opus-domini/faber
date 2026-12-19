@@ -3,7 +3,7 @@
 
 > Record · en · `specs/2026-12/19-systematize-record-authoring/requirements.md`
 > Track: architectural
-> Decision: PENDING
+> Decision: The owner approved the scope including DEC-03 and DEC-04 on 2026-12-19.
 
 ## 1. Summary and Problem
 
@@ -13,13 +13,15 @@ Give the consequence its own ID. Let the CLI put it in the right section, preser
 
 Apply that division of work throughout the eight skills. A person or agent supplies the content and makes judgments within their authority. Go owns the repeated work of locating, formatting, validating, publishing and reconciling it. Start with requirements, including safe editing and removal. Then apply the same rules to research, planning, execution and independent review. The docs, preview and challenge skills keep their own boundaries.
 
+Convert all existing Faber specs in the first release of the new format. Each operation needs its own approval before a skill can recommend it by default. For example, an agent could use the CLI to add an impact while the team still tests removal.
+
 ## 2. Current Context (Repository Evidence)
 
 ### What can already be done
 
-At `84eb05a`, `spec new` creates a dated draft. The [authoring pilot](../18-author-requirements-with-agents/requirements.md) lets an agent add G, NG, FR, NFR and AC declarations and correct exact text or one example cell. Its [measured comparison](../18-author-requirements-with-agents/research.md) gave no basis for making the editor the default. Keep its measurements and decision separate from this proposal.
+At `310393e`, `spec new` creates a dated draft. The [authoring pilot](../18-author-requirements-with-agents/requirements.md) lets an agent add G, NG, FR, NFR and AC declarations and correct exact text or one example cell. In the [pilot comparison](../18-author-requirements-with-agents/research.md#results-of-all-900-sessions), agents using JSON made the right first move on 179 of 180 requests. Only 154 final answers met the evidence standard. The editor remains opt-in. Keep the pilot’s measurements and decision separate from this proposal.
 
-The 14 existing specs contain 12 full and two compact requirements records, one research report and 14 plans, execution histories and reviews. Three examples show why a single insertion rule would fail.
+The 14 specs preceding this draft contain 12 full and two compact requirements records, one research report and 14 plans, execution histories and reviews. At that revision all 14 execution histories pin the exact bytes of their requirements and plan. The conversion must account for those 28 references and any others present at the time of conversion. Three examples show why a single insertion rule would fail.
 
 | Existing record | What a reader sees | What a writer must preserve |
 | --- | --- | --- |
@@ -80,7 +82,7 @@ A task in the plan can name an impact in approved requirements. Its author write
 
 - NG-03: No general patch language, line-number writes, blind retries, cascading deletes, global renumbering or writes through Faber UI.
 
-- NG-04: No rewriting completed records, assigning missing historical facts, updating other repositories or automatic repair of records on read.
+- NG-04: No changes to completed records beyond the verified one-time conversion of their format and affected pins. No invented facts, automatic conversion on read, backward compatibility or updates to other repositories.
 
 - NG-05: No background service, database, second source of truth or requirement that a human install Faber to read or edit Markdown.
 
@@ -114,7 +116,7 @@ A task in the plan can name an impact in approved requirements. Its author write
 
 - FR-14 (G-05, G-03): Let an author fill the plan’s named sections, decisions, milestones, grouped tasks, validations, closure criteria and final checks. Preserve scope, criterion links and separate impact responses. Complete or replace template placeholders deliberately. An initial edit may leave gaps and must report them. Never turn a declaration into a mark.
 
-- FR-15 (G-05, G-04): Use execution commands to start from verified pins and to record completion, reopening, observation and correction. Generate event IDs, checklist state, evidence placement and indexes from each accepted operation. Keep prior events and the pinned baselines immutable. Corrections cite the original event. Preserve finding links across repairs.
+- FR-15 (G-05, G-04): Use execution commands to start from verified pins and to record completion, reopening, observation and correction. Generate event IDs, checklist state, evidence placement and indexes from each accepted operation. Execution commands must preserve prior events and both pinned baselines. Corrections cite the original event. Preserve finding links across repairs.
 
 - FR-16 (G-05, G-04): Let the reviewer manage pending findings, per-criterion results, decisions, evidence, revision and verdict. Address each result or decision by evaluation and subject. Regenerate the index with the write. An incomplete round cannot close a finding or displace the latest complete verdict. Reassessment preserves earlier rounds.
 
@@ -132,9 +134,13 @@ A task in the plan can name an impact in approved requirements. Its author write
 
 - FR-23 (G-05): Give all eight installed skills complete, tested invocations for the operations they own. Let the agent supply meaning, examine outcomes and stop at authority boundaries. Let Go handle formatting, saved proposals, validation, reconciliation and generated indexes. Remove manual recipes for supported mechanics as the approved interface takes their place.
 
-- FR-24 (G-04, G-05): Expose allowed operations by role and phase. Require explicit approval of the exact scope and plan before advancing past each gate. Amendments to an approved baseline require authorization and renewed approval of affected work. Creation of `execution.md` freezes both baselines even before the first event. Later baseline changes need a new spec.
+- FR-24 (G-04, G-05): Expose allowed operations by role and phase. Require explicit approval of the exact scope and plan before advancing past each gate. Amendments to an approved baseline require authorization and renewed approval of affected work. Creation of `execution.md` freezes both baselines even before the first event. Later scope or design changes need a new spec. Only the one-time format conversion can update a pin for equivalent content.
 
 - FR-25 (G-01, G-05): Maintain a tested operation matrix by skill, record, field and phase. Cover creation, completion, correction, relationship changes, reordering, removal and lifecycle transitions. Give each applicable case a command and each prohibition a reason. Keep computed fields derived. Return a clear diagnostic on formats outside the active contract.
+
+- FR-26 (G-03, G-04): Convert every affected record in this repository to the new grammar in this delivery, including completed specs and this spec. Map explicit consequences to stable impact IDs in both record shapes. Preserve qualifications and uncertainty. Ship only the new grammar. Reject the previous format in normal commands and the UI without interpreting or rewriting it.
+
+- FR-27 (G-05, G-04): Adopt each operation independently. Require zero unintended writes, correct recovery and accurate reports in every tested environment, an independent review and the owner’s explicit acceptance for that operation. A failing or unevaluated operation keeps its previous guidance. Approval never transfers to another operation in the same skill.
 
 ## 6. Non-Functional Requirements and Invariants
 
@@ -147,6 +153,8 @@ A task in the plan can name an impact in approved requirements. Its author write
 - NFR-04 (G-01): Expose versioned input, output and recovery limits, and actionable text and JSON diagnostics. Refuse a change whose full review or reconciliation would exceed a limit before writing. Keep untrusted content inert and private content out of unrelated diagnostics.
 
 - NFR-05 (G-05, G-04): Verify portable installed copies and actual commands in disposable repositories. Assess the operator’s decision separately from the resulting file, including failures and retries. Require independent review and explicit owner acceptance before recommending a new default. Keep comparison evidence separate from deterministic contract tests.
+
+- NFR-06 (G-04): Preserve recoverable originals and verify all existing execution pins before conversion. Account for every changed passage, ID and link against its source. Require independent comparison of the mapping before updating affected pins. Keep the original and resulting digests traceable. Never change historical judgments or invent a relationship or reason for absence.
 
 ## 7. Acceptance Criteria
 
@@ -423,6 +431,30 @@ A task in the plan can name an impact in approved requirements. Its author write
   - Then it identifies the unsupported format, preserves the raw source and explains which projections are unavailable
   - But it never infers an impact, translates a record in place or rewrites a digest
 
+- AC-35 (FR-26, FR-07, FR-08, NFR-06): Convert the complete repository in one delivery
+  - Given an inventory of every spec, including full and compact records, the pilot and this spec
+  - When the reviewed conversion runs against the verified originals
+  - Then every applicable record passes its checks under the sole supported grammar and opens in Read
+  - And every citable consequence has a stable ID, including explicit statements of stability
+  - And existing IDs, qualifications, open questions, decisions, evidence, review outcomes and pilot measurements retain their meaning
+  - But silence cannot become a declaration of no impact, and an ambiguous mapping requires review before completion
+
+- AC-36 (FR-26, NFR-06, FR-15, FR-24): Prove that a format change preserves the execution baseline
+  - Given a completed spec with both original pins and an independently reviewed mapping
+  - When the verified conversion changes only the requirements format
+  - Then the requirements pin matches the converted bytes and the plan pin remains unchanged
+  - And the original and resulting digests, preserved source and mapping explain every difference
+  - But an original pin mismatch, missing original or changed input stops conversion before writing that spec
+  - And ordinary editing still refuses a change to either pinned record
+
+- AC-37 (FR-27, FR-23, NFR-05, FR-21): Promote one operation while another remains under test
+  - Given adding and removing an impact belong to the same skill
+  - And both have been tested with GPT-6.2 Sol and Claude Haiku 5.5 in both Bash and Zsh
+  - And addition passes independent review while removal reports a lost reply as a confirmed save in one environment
+  - When the owner accepts addition alone
+  - Then only addition becomes the default and removal keeps its previous guidance
+  - But even one unintended write, incorrect recovery, unsupported claim, missing environment or missing approval blocks the affected operation
+
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
 These entries illustrate the proposed notation. The IDs in parentheses name source rules. The current v5 reader treats them as prose.
@@ -432,7 +464,8 @@ These entries illustrate the proposed notation. The IDs in parentheses name sour
 - IMP-03 (FR-03, FR-19, FR-20): **CLI** — Callers need an advertised operation, a reviewable proposal and a way to publish the exact selection they examined without copying digests.
 - IMP-04 (FR-04, FR-12): **Record history** — Retiring a draft ID leaves a short reservation in the same Markdown history so another checkout cannot silently reuse it.
 - IMP-05 (FR-22, NFR-02): **Faber UI** — Read and Trace need consistent labels, link previews, keyboard navigation and source lines. The server remains read-only.
-- IMP-06 (FR-23, NFR-05): **Distribution** — Shipped skills, templates, help, reference pages, tutorials, digests and command tests must agree on the new grammar.
+- IMP-06 (FR-23, FR-27, NFR-05): **Distribution** — Shipped skills, templates, help, reference pages, tutorials, digests and command tests must agree on the new grammar. The skill recommends each new operation only after it earns acceptance.
+- IMP-07 (FR-26, NFR-06): **Historical records** — Readers can follow each converted impact back to its original wording. A reviewer can verify how the original and converted files relate to the same execution history.
 
 An ADR should settle the write boundary, identity and lifecycle rules, proposal storage and coordination across files. Keep the product independent of this repository’s historical examples. Use small, independent fixtures for contract tests.
 
@@ -453,6 +486,12 @@ An ADR should settle the write boundary, identity and lifecycle rules, proposal 
 - RISK-05: A command for every sentence could cost more effort than editing Markdown.
   - Mitigation (FR-05, FR-23, NFR-05): Name useful sections and independently referenced subjects. Give the smaller fields a parent.
   - Check (AC-05, AC-26): Inspect actual installed sessions and the preserved document, including failed attempts.
+- RISK-06: Replacing a digest can conceal a change to what the owner approved.
+  - Mitigation (FR-26, NFR-06): Verify the original pins and have an independent reader compare every mapped passage before changing a pin.
+  - Check (AC-35, AC-36): Compare the entire inventory, then challenge the conversion with a changed input, a missing source and a mismatched pin.
+- RISK-07: A high success rate for additions can hide a damaging removal or a false claim of success after an interruption.
+  - Mitigation (FR-27, NFR-05): Assess the actual file and the agent’s report for each operation in each model and shell combination.
+  - Check (AC-33, AC-37): Pair a successful addition with a removal whose final report claims an unverified save. Verify that only the accepted addition becomes the default.
 
 ### Adversarial Consensus Summary
 
@@ -464,7 +503,7 @@ An ADR should settle the write boundary, identity and lifecycle rules, proposal 
 - **Accepted Trade-offs and Mitigations**
   - More operations will refuse changes when dependency information is missing. Name the blocking record and preserve the draft.
   - A reservation makes a removal visible. A manual edit that erases every trace of a retired ID also removes the evidence available to an offline checker.
-- **Residual Dissent and Falsifiers** — A good editor may remain cheaper for free prose. Loss of a neighbor, invented evidence, a new publication after an uncertain reply or a change of authority invalidates the proposed workflow. The questions below keep the migration and rollout decisions explicit.
+- **Residual Dissent and Falsifiers** — A good editor may remain cheaper for free prose. Loss of a neighbor, invented evidence, a new publication after an uncertain reply or a change of authority invalidates the proposed workflow.
 
 ## 10. Decisions and Open Questions
 
@@ -513,5 +552,27 @@ The owner chose to close the existing pilot with its measurements intact and ope
 - **Date** 2026-12-19
 
 The owner singled out section 8 as an example of information that deserves an identifier and CLI management. Apply the same test to the other records. The proposed prefix, notation, exact commands and adoption policy remain subject to scope review.
+
+#### DEC-03
+
+**Convert every Faber spec in the first release of the new format**
+
+- Answers [Q-01](#q-01)
+- Affects FR-07, FR-08, NG-04, FR-15, FR-24, FR-26, NFR-06
+- **Decided by** Owner
+- **Date** 2026-12-19
+
+Include all historical records in this repository, both full and compact, and ship a single supported format. The owner accepts a breaking change. Preserve what the original authors asserted, including uncertainty and explicit statements about what stays the same. Verify equivalence before updating any execution pin. Ordinary commands and the UI must leave unsupported files untouched.
+
+#### DEC-04
+
+**Approve each operation independently**
+
+- Answers [Q-02](#q-02)
+- Affects G-05, FR-23, NFR-05, FR-27
+- **Decided by** Owner
+- **Date** 2026-12-19
+
+Run each operation in Bash and Zsh with both GPT-6.2 Sol and Claude Haiku 5.5. Require zero unintended writes, correct recovery after interruptions and accurate final reports in all four combinations. After independent review, the owner may accept that operation as the skill’s default while other operations remain under test. This decision alone grants no operation that status.
 
 ### Amendments
