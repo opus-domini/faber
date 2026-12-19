@@ -156,6 +156,9 @@ func (d *Document) readChoices(lines []markdown.Line, section int, plan bool) {
 func (d *Document) readChoice(c *Choice, lines []markdown.Line, plan bool) {
 	if invalidTitle(lines) {
 		d.Incomplete(c.Line, "bold title of "+c.ID)
+		if d.draft != nil {
+			d.draft.keepUntitledTargets(c, lines)
+		}
 		return
 	}
 	c.Title = strings.TrimSuffix(strings.TrimPrefix(lines[0].Raw, "**"), "**")
@@ -177,6 +180,29 @@ func (d *Document) readChoice(c *Choice, lines []markdown.Line, plan bool) {
 		}
 	}
 	d.checkChoice(c, prose)
+}
+
+// A choice without a title cannot participate in v5 resolution. Retain
+// explicit one-line targets for focused reads without assigning an outcome.
+func (f *draftFacts) keepUntitledTargets(c *Choice, lines []markdown.Line) {
+	if f.untitledLinks == nil {
+		f.untitledLinks = map[string][]ChoiceLink{}
+	}
+	for _, l := range lines {
+		if l.ItemLines != 1 {
+			continue
+		}
+		m := choiceRelation.FindStringSubmatch(strings.TrimPrefix(l.Raw, "- "))
+		if m == nil || (m[1] != affects && m[1] != changes) || !c.allows(m[1]) {
+			continue
+		}
+		for part := range strings.SplitSeq(m[2], ",") {
+			id := strings.TrimSpace(part)
+			if itemID.MatchString(id) {
+				f.untitledLinks[id] = append(f.untitledLinks[id], ChoiceLink{m[1], c.ID, l.Number})
+			}
+		}
+	}
 }
 
 // Soft wraps belong to the same value. Preserve inline Markdown and stop at

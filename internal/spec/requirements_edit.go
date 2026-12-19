@@ -3,7 +3,6 @@ package spec
 import (
 	"bytes"
 	"cmp"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -56,11 +55,11 @@ type RequirementsEdit struct {
 }
 
 type draftBatch struct {
-	plain   []markdown.Span
-	index   *draftIndex
-	ops     []RequirementOperation
-	aliases map[string]string
-	changes []RequirementChange
+	plain, cells []markdown.Span
+	index        *draftIndex
+	ops          []RequirementOperation
+	aliases      map[string]string
+	changes      []RequirementChange
 }
 
 // PrepareRequirements computes an entire change against this inspection.
@@ -205,14 +204,13 @@ func (b *draftBatch) verify(candidate Report) error {
 	}
 	for _, issue := range next.doc.Issues {
 		if !allowed[issue] {
-			c := b.atLine(issue.Line)
-			return b.issue(c, fmt.Sprintf("L%d — %s", issue.Line, issue.Message))
+			return b.issueAt(issue.Line, issue.Message)
 		}
 	}
 	if len(next.reasons) != 0 {
 		return b.issue(b.changes[0], "The result would change draft eligibility.")
 	}
-	if err := b.checkProse(next); err != nil {
+	if err := b.checkLiterals(next); err != nil {
 		return err
 	}
 	return b.verifyItems(next)
@@ -241,19 +239,27 @@ func (b *draftBatch) verifyItems(next *draftIndex) error {
 	}
 	for _, item := range next.ordered {
 		if expected[item.ID] != item.Block {
-			return b.issue(b.atLine(item.Line), "The edit would change another item.")
+			return b.issueAt(item.Line, "The edit would change another item.")
 		}
 	}
 	return b.preserved(next.doc.source)
 }
 
-func (b *draftBatch) atLine(line int) RequirementChange {
+// A correction can be near the end of an item. Measure the block from
+// its declaration in the candidate, independently of request order.
+func (b *draftBatch) issueAt(line int, detail string) *RequirementError {
 	for _, c := range b.changes {
-		if line >= c.EditLine && line <= c.EditLine+strings.Count(c.expected, "\n") {
-			return c
+		start := c.EditLine
+		if c.Op != addOperation {
+			start = b.shifted(b.index.byID[c.ID].Line)
+		}
+		if line >= start && line <= start+strings.Count(c.expected, "\n") {
+			problem := b.issue(c, detail)
+			problem.Line = line
+			return problem
 		}
 	}
-	return b.changes[0]
+	return &RequirementError{Reason: invalidInput, Field: "input", Line: line, Detail: detail}
 }
 
 func (b *draftBatch) verifyLinks(c RequirementChange, item *draftItem) error {
@@ -303,10 +309,19 @@ func allLinesOwned(item *draftItem) bool {
 	return n == len(item.lines)
 }
 
-func (b *draftBatch) checkProse(next *draftIndex) error {
-	var plain []markdown.Span
+func (b *draftBatch) checkLiterals(next *draftIndex) error {
+	var plain, cells []markdown.Span
 	for _, c := range b.changes {
-		if c.Op != replaceText {
+		switch c.Op {
+		case replaceCell:
+			if cells == nil {
+				cells = markdown.CellText(next.doc.source)
+			}
+			if _, ok := literalContext(cells, c.resultOffset, len(c.New)); !ok {
+				return b.issue(c, "The new cell would become protected Markdown.")
+			}
+			continue
+		case addOperation:
 			continue
 		}
 		if plain == nil {
@@ -316,8 +331,7 @@ func (b *draftBatch) checkProse(next *draftIndex) error {
 		rest, _, _ := bytes.Cut(next.doc.source[start:], []byte("\n"))
 		before, ok := literalContext(b.plain, c.Offset, len(c.Old))
 		after, literal := literalContext(plain, c.resultOffset, len(c.New))
-		protected := protectedProse.FindAllIndex(rest, -1)
-		if !ok || !literal || before != after || !plainPassage(protected, c.resultOffset-start, len(c.New)) {
+		if !ok || !literal || before != after || !sameProtection(rest, c.resultOffset-start, c.Old, c.New) {
 			return b.issue(c, "The new passage would become protected Markdown.")
 		}
 	}

@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/opus-domini/faber/internal/markdown"
 )
 
 var families = []string{"G", nonGoal, functional, nonfunctional, acceptance}
@@ -197,7 +199,7 @@ func (b *draftBatch) addition(i int) (RequirementChange, error) {
 	if err != nil {
 		return RequirementChange{}, err
 	}
-	if definitionLine.MatchString(op.Body) || strings.Contains(op.Body, "<!--") {
+	if definitionLine.MatchString(op.Body) || markdown.HasComment(op.Body) {
 		return RequirementChange{}, op.failure(i, invalidInput, "body", "Use only steps, clauses, scenario headings and example tables.")
 	}
 	source := b.index.doc.source

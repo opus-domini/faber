@@ -69,6 +69,12 @@ type Line struct {
 	Number, Offset, Level int
 	Raw                   string
 	List, Quote           bool
+	// QuoteLines on the first emitted line spans the whole top-level
+	// blockquote, including later paragraphs and nested blocks.
+	QuoteLines int
+	// QuoteLabel is the visible prefix before a colon on a direct
+	// quotation line. Inline code cannot introduce a metadata label.
+	QuoteLabel string
 	// ItemLines counts emitted lines belonging to this top-level list item, including its opener.
 	ItemLines int
 	// ItemEnd is the byte after the last content line, excluding its line ending.
@@ -136,18 +142,70 @@ func Parse(data []byte) []Line {
 				}
 			}
 		case *ast.Blockquote:
-			for child := n.FirstChild(); child != nil; child = child.NextSibling() {
-				if quoted, ok := child.(*ast.Paragraph); ok {
-					r.text(quoted, Line{Quote: true})
-				} else {
-					r.nested(child)
-				}
-			}
+			r.quotation(b)
 		default:
 			r.nested(n)
 		}
 	}
 	return r.out
+}
+
+func (r *reader) quotation(n *ast.Blockquote) {
+	start := len(r.out)
+	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
+		at := len(r.out)
+		switch quoted := child.(type) {
+		case *ast.Paragraph:
+			r.text(quoted, Line{Quote: true})
+		case *ast.Heading:
+			// An underline in the quotation turns a label into a heading.
+			// Keep it nested for the record grammar.
+			r.text(quoted, Line{Nested: true})
+		default:
+			r.nested(child)
+			continue
+		}
+		r.quoteLabels(child, r.out[at:])
+	}
+	if start < len(r.out) {
+		r.out[start].QuoteLines = len(r.out) - start
+	}
+}
+
+// Read from the resolved tree so reference links, entities and emphasis
+// have the same labels as the rendered document.
+func (r *reader) quoteLabels(n ast.Node, lines []Line) {
+	var visible strings.Builder
+	flush := func() {
+		if len(lines) > 0 {
+			if label, _, ok := strings.Cut(visible.String(), ":"); ok {
+				lines[0].QuoteLabel = strings.TrimSpace(label)
+			}
+			lines = lines[1:]
+		}
+		visible.Reset()
+	}
+	_ = ast.Walk(n, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if entering {
+			// Code spans, link destinations and comments can consume
+			// several lines without a corresponding text break.
+			for len(lines) > 1 && n.Pos() >= lines[1].Offset {
+				flush()
+			}
+			switch node := n.(type) {
+			case *ast.Text:
+				visible.WriteString(node.Value.Value(r.data))
+				if node.HardLineBreak() || node.SoftLineBreak() {
+					flush()
+				}
+			case *ast.CodeSpan:
+				visible.WriteByte('`')
+				return ast.WalkSkipChildren, nil
+			}
+		}
+		return ast.WalkContinue, nil
+	})
+	flush()
 }
 
 func (r *reader) itemEnd(start int, item ast.Node) int {

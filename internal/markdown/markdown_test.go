@@ -92,6 +92,17 @@ func TestNestedAndOpaqueLines(t *testing.T) {
 	}
 }
 
+func TestQuoteBoundaries(t *testing.T) {
+	const source = "> First\r\ncontinued\r\n>\r\n> - Nested\r\n>\r\n> Last\r\n\r\n> Separate\r\n"
+	lines := markdown.Parse([]byte(source))
+	if len(lines) != 5 || lines[0].QuoteLines != 4 || lines[4].QuoteLines != 1 {
+		t.Fatalf("lost blockquote boundaries: %+v", lines)
+	}
+	if !lines[1].Continued || !lines[2].Nested || lines[2].Quote || !lines[3].Quote || lines[3].Continued || lines[3].Number != 6 {
+		t.Fatalf("lost paragraph or nesting information: %+v", lines)
+	}
+}
+
 // kinds names what Parse says about each line it returns.
 func kinds(source string) string {
 	var out []string
@@ -176,6 +187,7 @@ func TestSortKeepsReportingOrderWithinALine(t *testing.T) {
 }
 
 func FuzzParse(f *testing.F) {
+	f.Add("> First\ncontinued\n>\n> - Nested\n>\n> Last\n\n> Separate\n")
 	for _, s := range []string{"", "## 1. A\n\n```mermaid\nA-->B\n```\n", "- a\n  - b\n    - c\n", "> - q\n>   ```\n>   x\n>   ```\n", "<div>\n\n- x\n", "-\n  -\n", "\r\n- [ ] x\r\n\t- [ ] y"} {
 		f.Add(s)
 	}
@@ -185,7 +197,11 @@ func FuzzParse(f *testing.F) {
 		}
 		data := []byte(s)
 		lines := strings.Split(s, "\n")
-		for _, l := range markdown.Parse(data) {
+		parsed := markdown.Parse(data)
+		for i, l := range parsed {
+			if l.QuoteLines > len(parsed)-i {
+				t.Fatalf("quotation outside the source: %+v", l)
+			}
 			if l.Number < 1 || l.Number > len(lines) || l.Offset < 0 || l.Offset > len(data) {
 				t.Fatalf("line outside the source: %+v", l)
 			}

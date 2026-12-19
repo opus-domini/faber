@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"bytes"
 	"fmt"
 	"slices"
 	"strings"
@@ -13,12 +14,12 @@ import (
 // Keep source facts separate from the public projection. An unfinished
 // section can suppress that projection without removing an effective choice.
 type draftFacts struct {
-	compact   bool
-	decisions int
-	lines     []markdown.Line
-	scope     []ScopeItem
-	links     map[string][]ChoiceLink
-	choices   []Choice
+	compact       bool
+	lines         []markdown.Line
+	scope         []ScopeItem
+	links         map[string][]ChoiceLink
+	choices       []Choice
+	untitledLinks map[string][]ChoiceLink
 }
 
 // RequirementError addresses an invocation or a particular source obstacle.
@@ -102,16 +103,17 @@ type draftIndex struct {
 
 func (r Report) draftIndex() (*draftIndex, error) {
 	d := r.Records[Requirements]
-	if d.State == markdown.Absent || !utf8.Valid(d.source) || d.draft == nil {
-		return nil, &RequirementError{Reason: lockedDraft, Detail: "Read the original Markdown. Expected UTF-8 requirements v5."}
+	if d.State == markdown.Absent || !utf8.Valid(d.source) || bytes.IndexByte(d.source, 0) >= 0 || d.draft == nil {
+		return nil, &RequirementError{Reason: lockedDraft, Detail: "Read the original Markdown. Expected UTF-8 requirements v5 without NUL bytes."}
 	}
 	idx := &draftIndex{doc: d, byID: map[string]*draftItem{}, reasons: []string{}}
 	if d.State != markdown.Recognized && d.State != markdown.Partial {
 		idx.reasons = append(idx.reasons, "Invalid structure. Run requirements check.")
 	}
-	if d.Decision != "PENDING" || d.draft.decisions != 1 {
+	if d.Decision != "PENDING" {
 		idx.reasons = append(idx.reasons, "Expected a single explicit pending decision.")
 	}
+	idx.checkHeader()
 	for _, kind := range []string{Plan, Execution, Review} {
 		if rec := r.Records[kind]; rec != nil && rec.State != markdown.Absent {
 			idx.reasons = append(idx.reasons, kind+".md already exists.")
@@ -119,7 +121,41 @@ func (r Report) draftIndex() (*draftIndex, error) {
 	}
 	idx.collect()
 	idx.relations()
+	idx.checkIssues()
 	return idx, nil
+}
+
+// A direct paragraph or heading inside the opening quotation can
+// contradict v5 metadata. Nested lists, code and separate quotes are examples.
+func (idx *draftIndex) checkHeader() {
+	lines := idx.doc.draft.lines
+	if len(lines) == 0 {
+		return
+	}
+	seen := map[string]bool{}
+	header := true
+	for i, l := range lines[:lines[0].QuoteLines] {
+		if i > 0 && !l.Continued {
+			header = false
+		}
+		// The v5 reader uses the raw first paragraph. A comment or code
+		// span can hide its canonical field from the rendered quotation.
+		if header && l.Quote && (l.Raw == "> Decision: PENDING" && l.QuoteLabel != "Decision" ||
+			trackStart.MatchString(l.Raw) && l.QuoteLabel != "Track") {
+			idx.reasons = append(idx.reasons, fmt.Sprintf("L%d — Hidden metadata in the opening quotation.", l.Number))
+			return
+		}
+		for _, name := range []string{"decision", "track"} {
+			if !strings.EqualFold(l.QuoteLabel, name) {
+				continue
+			}
+			if seen[name] {
+				idx.reasons = append(idx.reasons, fmt.Sprintf("L%d — Repeated %s in the opening quotation.", l.Number, name))
+				return
+			}
+			seen[name] = true
+		}
+	}
 }
 
 func (idx *draftIndex) collect() {
@@ -162,12 +198,12 @@ func (idx *draftIndex) collect() {
 		idx.byID[item.ID] = item
 		idx.ordered = append(idx.ordered, item)
 	}
-	idx.checkIssues()
 }
 
 func (idx *draftIndex) checkIssues() {
 	d := idx.doc
 	choices := map[int]bool{}
+	uncertain := false
 	for _, c := range d.draft.choices {
 		choices[c.Line] = true
 	}
@@ -180,7 +216,18 @@ func (idx *draftIndex) checkIssues() {
 			idx.ordered[i].Complete = false
 		}
 		if choices[issue.Line] {
+			uncertain = true
 			idx.reasons = append(idx.reasons, fmt.Sprintf("L%d — %s", issue.Line, issue.Message))
+		}
+	}
+	if uncertain && d.State == markdown.Partial {
+		idx.reasons = append(idx.reasons, "Choice relationships may be incomplete. Review the original Markdown.")
+		for _, item := range idx.ordered {
+			item.Incoming = append(item.Incoming, d.draft.untitledLinks[item.ID]...)
+			if len(item.Incoming) == 0 {
+				item.Incoming = nil
+			}
+			item.ProtectedBy = nil
 		}
 	}
 }
@@ -228,11 +275,18 @@ func (idx *draftIndex) relatedChoices() {
 				continue
 			}
 			idx.edge(c.ID, l.Relation, l.ID, l.Line)
-			if c.State != "superseded" && (c.kind() != "Q" || c.State == "open" || c.State == "delegated") {
+			if c.protectsTarget() {
 				target.ProtectedBy = append(target.ProtectedBy, c.ID)
 			}
 		}
 	}
+}
+
+func (c Choice) protectsTarget() bool {
+	if c.kind() == "Q" {
+		return c.State == "open" || c.State == "delegated" || c.State == "deferred"
+	}
+	return c.State != "superseded"
 }
 
 func (idx *draftIndex) edge(from, rel, to string, line int) {
@@ -249,6 +303,9 @@ func (r Report) FocusRequirements(id string) (RequirementsFocus, error) {
 	idx, err := r.draftIndex()
 	if err != nil {
 		return RequirementsFocus{}, err
+	}
+	if _, err := idx.numbers(); err != nil {
+		idx.reasons = append(idx.reasons, err.Error())
 	}
 	d := idx.doc
 	f := RequirementsFocus{Record: Record{r.ID, Requirements}, Path: d.Path, State: d.State, Digest: d.Digest, Eligible: len(idx.reasons) == 0, Reasons: idx.reasons}

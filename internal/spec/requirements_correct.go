@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/opus-domini/faber/internal/markdown"
 )
@@ -26,7 +27,10 @@ func (b *draftBatch) correction(i int) (RequirementChange, error) {
 	c := RequirementChange{Index: i, Op: op.Op, ID: op.ID, Kind: item.Kind, Old: op.Old, New: op.New}
 	var err *RequirementError
 	if op.Op == replaceCell {
-		c.Offset, c.Cell, err = op.cell(i, item)
+		if b.cells == nil {
+			b.cells = markdown.CellText(b.index.doc.source)
+		}
+		c.Offset, c.Cell, err = op.cell(i, item, b.cells)
 	} else {
 		if b.plain == nil {
 			b.plain = markdown.PlainText(b.index.doc.source)
@@ -98,6 +102,41 @@ func plainPassage(protected [][]int, at, size int) bool {
 	return i == len(protected) || at+size <= protected[i][0]
 }
 
+// Go's regexp word boundaries cover ASCII only. Treat an adjoining
+// letter, number or combining mark from any script as part of the word.
+func wordRune(r rune) bool {
+	return r == '_' || unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r)
+}
+
+// A change to punctuation can join or split an adjacent identifier
+// without touching any of its bytes. Check both sides of the splice.
+func sameProtection(line []byte, at int, old, next string) bool {
+	before := string(line[:at]) + old + string(line[at+len(next):])
+	firstOld, _ := utf8.DecodeRuneInString(old)
+	firstNew, _ := utf8.DecodeRuneInString(next)
+	lastOld, _ := utf8.DecodeLastRuneInString(old)
+	lastNew, _ := utf8.DecodeLastRuneInString(next)
+	original := protectedProse.FindAllStringIndex(before, -1)
+	result := protectedProse.FindAllIndex(line, -1)
+	if len(original) != len(result) || !plainPassage(result, at, len(next)) {
+		return false
+	}
+	for i, token := range original {
+		if before[token[0]] != '<' && (token[1] == at && wordRune(firstOld) != wordRune(firstNew) ||
+			token[0] == at+len(old) && wordRune(lastOld) != wordRune(lastNew)) {
+			return false
+		}
+		shift := 0
+		if token[0] >= at {
+			shift = len(next) - len(old)
+		}
+		if token[0]+shift != result[i][0] || token[1]+shift != result[i][1] {
+			return false
+		}
+	}
+	return true
+}
+
 func (op RequirementOperation) prose(i int, item *draftItem, spans []markdown.Span) (int, *RequirementError) {
 	found := -1
 	starts := item.proseLines()
@@ -129,7 +168,7 @@ func (op RequirementOperation) prose(i int, item *draftItem, spans []markdown.Sp
 	return found, nil
 }
 
-func (op RequirementOperation) cell(i int, item *draftItem) (int, *ExampleEdit, *RequirementError) {
+func (op RequirementOperation) cell(i int, item *draftItem, spans []markdown.Span) (int, *ExampleEdit, *RequirementError) {
 	var table *Examples
 	for _, s := range item.criterion.Scenarios {
 		if s.Examples == nil || s.Title != op.Outline {
@@ -159,11 +198,23 @@ func (op RequirementOperation) cell(i int, item *draftItem) (int, *ExampleEdit, 
 	for _, l := range item.lines {
 		if l.Number == loc {
 			// readExamples has already checked the row, delimiters and width.
-			raw := l.Raw[3:]
-			for range col {
-				_, raw, _ = strings.Cut(raw, "|")
+			offset := func(column int) int {
+				raw := l.Raw[3:]
+				for range column {
+					_, raw, _ = strings.Cut(raw, "|")
+				}
+				return l.Offset + len(l.Raw) - len(strings.TrimLeftFunc(raw, unicode.IsSpace))
 			}
-			return l.Offset + len(l.Raw) - len(strings.TrimLeftFunc(raw, unicode.IsSpace)), selectors, nil
+			if key := op.Where; key != nil {
+				if _, ok := literalContext(spans, offset(slices.Index(table.Columns, key.Column)), len(key.Value)); !ok {
+					return 0, nil, op.failure(i, invalidInput, "where", "Choose a plain key cell.")
+				}
+			}
+			at := offset(col)
+			if _, ok := literalContext(spans, at, len(op.Old)); !ok {
+				return 0, nil, op.failure(i, invalidInput, "old", "Choose a plain value cell.")
+			}
+			return at, selectors, nil
 		}
 	}
 	return 0, nil, op.failure(i, lockedDraft, "column", "The original row is unavailable.")

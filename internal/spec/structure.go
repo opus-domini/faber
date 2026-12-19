@@ -11,14 +11,13 @@ import (
 )
 
 var (
-	validPhase         = regexp.MustCompile(`^[\pL\d]+(?:[ -][\pL\d]+)*$`)
-	scopeDecisionStart = regexp.MustCompile(`(?i)^\s*>?\s*Decision\s*:`)
-	trackStart         = regexp.MustCompile(`^\s*>\s*Track\s*:`)
-	declaration        = regexp.MustCompile(`^- ((FR|NFR|AC|REF)-[0-9]{2,})(?: \((` + localTargets + `)\))?: *(.*)$`)
-	declarationStart   = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+(FR|NFR|AC|REF)-`)
-	milestone          = regexp.MustCompile(`^### (M[0-9]{2,}): *(.*)$`)
-	finalCheck         = regexp.MustCompile(`^(FINAL[0-9]{2,}): *(.*)$`)
-	task               = regexp.MustCompile(`^((M[0-9]{2,})\.(TASK|VAL|CLOSE)[0-9]{2,})(?: \((AC-[0-9]{2,}(?:, *AC-[0-9]{2,})*)\))?: *(.*)$`)
+	validPhase       = regexp.MustCompile(`^[\pL\d]+(?:[ -][\pL\d]+)*$`)
+	trackStart       = regexp.MustCompile(`^\s*>\s*Track\s*:`)
+	declaration      = regexp.MustCompile(`^- ((FR|NFR|AC|REF)-[0-9]{2,})(?: \((` + localTargets + `)\))?: *(.*)$`)
+	declarationStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+(FR|NFR|AC|REF)-`)
+	milestone        = regexp.MustCompile(`^### (M[0-9]{2,}): *(.*)$`)
+	finalCheck       = regexp.MustCompile(`^(FINAL[0-9]{2,}): *(.*)$`)
+	task             = regexp.MustCompile(`^((M[0-9]{2,})\.(TASK|VAL|CLOSE)[0-9]{2,})(?: \((AC-[0-9]{2,}(?:, *AC-[0-9]{2,})*)\))?: *(.*)$`)
 
 	startsMilestone = regexp.MustCompile(`^\s*###\s+M[0-9]`)
 	looksTask       = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s*(?:\[[^]]{0,1}\](?:\s|$)|\[[^]]*\]\s*M[0-9]+\.|M[0-9]+\.|FINAL[0-9]+)`)
@@ -28,10 +27,10 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 	if len(lines) != 0 && lines[0].Level == 1 {
 		lines = lines[1:]
 	}
-	compact, decisions := d.requirementsHeader(lines)
+	compact := d.requirementsHeader(lines)
 	d.CheckSections(lines, len(form(Requirements, compact, false).sections))
 	d.findPurpose(lines)
-	d.draft = &draftFacts{lines: lines, compact: compact, decisions: decisions}
+	d.draft = &draftFacts{lines: lines, compact: compact}
 
 	sections := map[string]int{"FR": 5, "NFR": 6, "AC": 7}
 	if compact {
@@ -44,19 +43,14 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 	d.readChoices(lines, len(form(Requirements, compact, false).sections), false)
 }
 
-// Count variant decision labels for draft eligibility. Only the canonical
-// spelling contributes a decision to the versioned record.
-func (d *Document) requirementsHeader(lines []markdown.Line) (bool, int) {
+// Only the first paragraph of the opening quotation carries v5 metadata.
+// The editor checks for ambiguity in the whole block separately.
+func (d *Document) requirementsHeader(lines []markdown.Line) bool {
 	var compact bool
-	var tracks, decisions int
-	// Only the opening quotation after the title carries scope metadata.
-	// A later quotation can cite a decision without making one.
+	var tracks int
 	for i, l := range lines {
 		if !l.Quote || i > 0 && !l.Continued {
 			break
-		}
-		if scopeDecisionStart.MatchString(l.Raw) {
-			decisions++
 		}
 		if strings.HasPrefix(l.Raw, "> Decision: ") {
 			if d.Decision != "" {
@@ -83,7 +77,7 @@ func (d *Document) requirementsHeader(lines []markdown.Line) (bool, int) {
 	if tracks != 1 {
 		d.Problem(1, "track", "Declare exactly one track")
 	}
-	return compact, decisions
+	return compact
 }
 
 // A Setext underline makes a list item's first paragraph a heading. Its
