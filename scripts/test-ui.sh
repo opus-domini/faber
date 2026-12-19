@@ -713,6 +713,25 @@ read_choice_history() {
 	done
 }
 
+read_edited_draft() {
+	local draft id=2026-12/18-check-the-deadline file
+	new_project deadline en
+	edited_deadline "$id"
+	serve draft
+	open_page "$draft/specs/$id/read/requirements"
+	check '(() => {
+		const rows = document.querySelectorAll("[data-criterion=AC-01] [data-examples] tbody tr");
+		return [...rows].map(r => [...r.querySelectorAll("td")].map(x => x.textContent).join("=")).join(",") ===
+			"11:59=accepted,12:00=rejected,12:01=rejected";
+	})()' 'Read keeps both neighbors of the corrected row'
+	browser click '#read-FR-01-to-AC-01' >/dev/null
+	until_true 'document.querySelector("dialog[open] [data-acceptance=AC-01] [data-examples] tr:nth-child(2) td:last-child")?.textContent === "rejected"' 'The requirement opens the corrected examples'
+	browser press Escape >/dev/null
+	open_page "$draft/specs/$id/read/requirements?source=true"
+	file="$(json_of "$work/expected.md")"
+	check "document.querySelector('[data-source-of=requirements]').textContent === $file" 'Source includes exactly the intended cell change with its original padding'
+}
+
 # AC-16: the outline leads to each heading, the source is the file, a diagnostic leads to its
 # line, and an absent research says so.
 read_record() {
@@ -2186,6 +2205,7 @@ run pills
 run standing
 run addresses
 run read_record
+run read_edited_draft
 run read_scope
 run read_scope_tables
 run read_choices
