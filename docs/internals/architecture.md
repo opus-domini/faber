@@ -61,7 +61,7 @@ flowchart TB
     UPD("<b>updater</b><br/>Adopt and update"):::action --> AUD("<b>audit</b><br/>The six checks"):::action --> WS("<b>workspace</b><br/>.work/ and Git policy"):::action
     UPD --> WS
     UI("<b>ui</b><br/>Interface on loopback"):::action --> SPEC("<b>spec</b><br/>Dated records"):::action
-    SPEC ~~~ POR("<b>portal</b><br/>Site, ADRs, preview checks"):::action
+    POR("<b>portal</b><br/>Site, ADRs, preview checks"):::action --> SPEC
   end
   subgraph FORMATS["Formats"]
     direction LR
@@ -185,7 +185,8 @@ These tests cover the main contracts of the CLI, records, interface and portal.
 | The API agrees with status and keeps declarations readable when progress is unknown | `TestAPIAgreesWithStatus` and `TestIncompleteReviewAndInvalidExecution` (`internal/ui`) |
 | The answers of the API and the types the interface reads are one contract | `TestAPIContract` (`internal/ui`) |
 | `faber ui` refuses before it listens, and a binary without the interface runs every other command | `TestUIRefusesBeforeListening` and `TestUIRefusesWithoutInterface` (`internal/cli`) |
-| A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestEmbeddedPreview` (`internal/cli`) |
+| A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestNativePreview` (`internal/cli`) |
+| Offline mockups name a real source and use confined local assets | `TestPreviewReferences` (`internal/portal`) |
 | Adoption does not require an application toolchain | `TestIndependentAdoption` (`internal/updater`) |
 | Conflicting edits block the batch | `TestUpdateProtectsLocalModificationAndRespectsForce` (`internal/updater`) |
 | A file that changes between the plan and the write is left as it is | `TestFileChangedAfterPlanning` (`internal/updater`) |

@@ -8,7 +8,7 @@ faber update --dry-run     # read the plan
 faber update               # apply it and verify
 ```
 
-`faber update` touches only the [managed files](../reference/manifest.md#managed-files), the ones [a release retires](#when-a-release-retires-a-file) and `.faber.json`. The managed files are the eleven of the harness and, where `faber docs init` recorded the portal, the eight in `docs/assets/faber/`. Your code, your `AGENTS.md`, your team skills, your records and your pages stay as they are. That includes a record whose name a release changed: [renaming it](#when-a-release-renames-a-record) is your edit.
+`faber update` touches only the [managed files](../reference/manifest.md#managed-files), the ones [a release retires](#when-a-release-retires-a-file) and `.faber.json`. The managed files are the ten of the harness and, where `faber docs init` recorded the portal, the eight in `docs/assets/faber/`. Your code, your `AGENTS.md`, your team skills, your records and your pages stay as they are. That includes a record whose name a release changed: [renaming it](#when-a-release-renames-a-record) is your edit.
 
 ```mermaid
 flowchart LR
@@ -146,7 +146,7 @@ faber docs check && faber check
 faber docs serve      # read the site before you commit
 ```
 
-`faber check` now verifies nineteen managed files, and the next `faber update` brings the portal with the skills.
+`faber check` now verifies eighteen managed files, and the next `faber update` brings the portal with the skills.
 
 ## When a release moves the libraries of the portal
 

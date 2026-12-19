@@ -647,9 +647,7 @@ func (c *docsChecker) checkClaimsTable() {
 }
 
 // checkManagedFilesTable requires the Managed files table to list exactly the
-// files a manifest may record, the harness and the portal, marking executable
-// ones with a Role cell that starts with "Executable (`+x`)". .faber.json is
-// not a managed file, so it must not appear as a row.
+// files a manifest may record, the harness and the portal.
 func (c *docsChecker) checkManagedFilesTable(managed []templates.File) {
 	doc, rows, ok := c.sectionTable(manifestPage, managedHeading)
 	if !ok {
@@ -659,9 +657,9 @@ func (c *docsChecker) checkManagedFilesTable(managed []templates.File) {
 		c.problemf("%s:%d: %q table must start with a Path column followed by a Role column", doc.path, rows[0].line, managedHeading)
 		return
 	}
-	executable := map[string]bool{}
+	shipped := map[string]bool{}
 	for _, f := range managed {
-		executable[f.Path] = f.Executable
+		shipped[f.Path] = true
 	}
 	seen := map[string]bool{}
 	for _, row := range rows[2:] {
@@ -676,16 +674,12 @@ func (c *docsChecker) checkManagedFilesTable(managed []templates.File) {
 			continue
 		}
 		seen[p] = true
-		wantExec, shipped := executable[p]
-		if !shipped {
+		if !shipped[p] {
 			c.problemf("%s:%d: `%s` is not a managed file (templates.InstalledFiles)", doc.path, row.line, p)
 			continue
 		}
-		switch gotExec := strings.HasPrefix(row.cells[1], executableLabel); {
-		case wantExec && !gotExec:
-			c.problemf("%s:%d: `%s` is executable (File.Executable), so its Role cell must start with %q", doc.path, row.line, p, executableLabel)
-		case !wantExec && gotExec:
-			c.problemf("%s:%d: `%s` is not executable (File.Executable), so its Role cell must not start with %q", doc.path, row.line, p, executableLabel)
+		if strings.HasPrefix(row.cells[1], executableLabel) {
+			c.problemf("%s:%d: `%s` is not executable", doc.path, row.line, p)
 		}
 	}
 	for _, f := range managed {

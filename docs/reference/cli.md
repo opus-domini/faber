@@ -427,7 +427,7 @@ faber preview check .work/tmp/previews/<name>.html
 
 A **preview** is a disposable HTML mockup under `.work/tmp/previews/`: a person or an agent writes it to show a proposal the records do not hold. To read what the records hold, use [`faber ui`](#faber-ui).
 
-The command requires a protected `.work/` and a nonempty `.html` or `.htm` file under `.work/tmp/previews/`. It checks for the disposable banner, rejects the source path placeholder and flags common network references and module scripts. The embedded guard uses `/bin/sh` and standard Unix tools. It never runs the HTML. Open the printed `file://` URL to verify the mockup works offline.
+The command requires a protected `.work/` and a nonempty `.html` or `.htm` file under `.work/tmp/previews/`. The CLI parses the HTML in Go. Name the existing project-relative Markdown record in the text of a `<header data-faber-preview="non-authoritative">`. Keep scripts and styles inline. Refer to images by relative paths inside the preview tree. The check rejects missing files, symlinks, remote resources, module scripts and common network calls. It never executes page code and cannot predict dynamic requests. Open the printed `file://` URL to verify the mockup works offline.
 
 ### faber work
 
@@ -463,7 +463,7 @@ Faber check · /home/you/faber-lab
   PASS  specs-no-binaries            no binary files or HTML previews under specs/
   PASS  faber-skills                 all 8 canonical faber-* skills valid
   PASS  specs-contract               found specs/README.md
-  PASS  faber-manifest               schema v4 (faber X.Y.Z, 11 managed files verified)
+  PASS  faber-manifest               schema v4 (faber X.Y.Z, 10 managed files verified)
 5 passed, 1 failed
 Hint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outputs after adoption
 ```

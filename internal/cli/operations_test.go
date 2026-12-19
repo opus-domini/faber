@@ -258,7 +258,7 @@ func TestDocsInitRecordsThePortal(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cliResult(t, 0, "init")
 	adopted := readFile(t, ".faber.json")
-	if out := cliResult(t, 0, "check"); !strings.Contains(out, "11 managed files verified") {
+	if out := cliResult(t, 0, "check"); !strings.Contains(out, "10 managed files verified") {
 		t.Fatal(out)
 	}
 	shipped, err := templates.PortalFiles()
@@ -286,7 +286,7 @@ func TestDocsInitRecordsThePortal(t *testing.T) {
 		t.Fatalf("the real run differs from the dry run:\n%+v\n%+v", created, preview)
 	}
 	managed, site := managedFiles(t), siteFiles(t)
-	if len(managed) != 11+len(shipped) || len(site) != len(created.Files)+1 {
+	if len(managed) != 10+len(shipped) || len(site) != len(created.Files)+1 {
 		t.Fatalf("%d managed files, %d site files", len(managed), len(site))
 	}
 	for _, file := range shipped {
@@ -548,10 +548,10 @@ func TestEjectHandsThePortalBack(t *testing.T) {
 			t.Errorf("the manifest still records %s", name)
 		}
 	}
-	if len(managed) != 11 || !maps.Equal(siteFiles(t), site) {
+	if len(managed) != 10 || !maps.Equal(siteFiles(t), site) {
 		t.Fatalf("%d managed files, or a file under docs/ changed", len(managed))
 	}
-	if out := cliResult(t, 0, "check"); !strings.Contains(out, "11 managed files verified") {
+	if out := cliResult(t, 0, "check"); !strings.Contains(out, "10 managed files verified") {
 		t.Fatal(out)
 	}
 	if told := cliError(t, "docs", "eject"); told != nothing {

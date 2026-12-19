@@ -36,9 +36,9 @@ func newPreviewCmd() *cobra.Command {
 		Long: "A preview is disposable HTML under .work/tmp/previews/: a mockup written by\n" +
 			"hand to show a proposal. check verifies one. The Markdown records remain the\n" +
 			"source. To read a spec in a browser, run faber ui."}
-	group.AddCommand(&cobra.Command{Use: "check <path>", Short: "Check that a preview is disposable and works offline",
+	group.AddCommand(&cobra.Command{Use: "check <path>", Short: "Check a disposable preview and its local resources",
 		Long: "Check one file under .work/tmp/previews/: it must carry the disposable\n" +
-			"banner, name the record it comes from and load nothing from the network.\n" +
+			"banner, name an existing spec record and use only local resources.\n" +
 			"Git must ignore .work/, so a preview never reaches a commit.\n" +
 			"Prints the file:// URL to open. A passing check still needs a look in a browser.",
 		Example: "  faber preview check .work/tmp/previews/expire-stale-reservations.html",
@@ -47,7 +47,7 @@ func newPreviewCmd() *cobra.Command {
 				if err := workspace.RequireProtection(root); err != nil {
 					return err
 				}
-				address, err := portal.CheckPreview(cmd.Context(), root, args[0])
+				address, err := portal.CheckPreview(root, args[0])
 				if err != nil {
 					return err
 				}

@@ -81,7 +81,6 @@ type plannedOp struct {
 	file         templates.File
 	change       Change
 	nextHash     string
-	perm         os.FileMode
 }
 
 // Update evolves only the managed baseline of a previously adopted project.
@@ -123,7 +122,6 @@ func planFile(root *os.Root, f templates.File, baseHash string, manifestFound, f
 	}
 
 	targetHash := manifest.HashContent(f.Content)
-	wantPerm := filePerm(f.Executable)
 
 	info, statErr := root.Lstat(rel)
 	if statErr != nil {
@@ -135,7 +133,6 @@ func planFile(root *os.Root, f templates.File, baseHash string, manifestFound, f
 			file:     f,
 			change:   Change{Path: f.Path, Action: ActionCreated, Reason: "new managed file"},
 			nextHash: targetHash,
-			perm:     wantPerm,
 		}, nil
 	}
 
@@ -145,32 +142,21 @@ func planFile(root *os.Root, f templates.File, baseHash string, manifestFound, f
 	if !info.Mode().IsRegular() {
 		return plannedOp{}, fmt.Errorf("expected a regular file at %s", f.Path)
 	}
-	return planExistingFile(root, info, rel, f, baseHash, targetHash, manifestFound, force)
+	return planExistingFile(root, rel, f, baseHash, targetHash, manifestFound, force)
 }
 
-func planExistingFile(root *os.Root, info os.FileInfo, rel string, f templates.File, baseHash, targetHash string, manifestFound, force bool) (plannedOp, error) {
+func planExistingFile(root *os.Root, rel string, f templates.File, baseHash, targetHash string, manifestFound, force bool) (plannedOp, error) {
 	existing, err := root.ReadFile(rel)
 	if err != nil {
 		return plannedOp{}, fmt.Errorf("read existing %s: %w", f.Path, err)
 	}
 
-	wantPerm := filePerm(f.Executable)
 	if bytes.Equal(existing, f.Content) {
-		if !f.Executable || info.Mode().Perm()&0o111 != 0 {
-			return plannedOp{
-				rel:      rel,
-				file:     f,
-				change:   Change{Path: f.Path, Action: ActionUnchanged},
-				nextHash: targetHash,
-			}, nil
-		}
 		return plannedOp{
-			rel:          rel,
-			file:         f,
-			change:       Change{Path: f.Path, Action: ActionUpdated, Reason: "restored executable permission"},
-			nextHash:     targetHash,
-			previousHash: targetHash,
-			perm:         wantPerm,
+			rel:      rel,
+			file:     f,
+			change:   Change{Path: f.Path, Action: ActionUnchanged},
+			nextHash: targetHash,
 		}, nil
 	}
 
@@ -196,7 +182,6 @@ func planExistingFile(root *os.Root, info os.FileInfo, rel string, f templates.F
 		change:       Change{Path: f.Path, Action: ActionUpdated, Reason: reason},
 		previousHash: diskHash,
 		nextHash:     targetHash,
-		perm:         wantPerm,
 	}, nil
 }
 
@@ -254,7 +239,7 @@ func conflictReason(manifestFound bool, baseHash string) string {
 
 func applyOp(root *os.Root, op plannedOp) error {
 	if op.change.Action == ActionCreated {
-		return safefs.CreateFileMode(root, op.rel, op.file.Content, op.perm)
+		return safefs.CreateFile(root, op.rel, op.file.Content)
 	}
 	if op.change.Action != ActionUpdated && op.change.Action != ActionRemoved {
 		return nil
@@ -273,8 +258,8 @@ func applyOp(root *os.Root, op plannedOp) error {
 		pruneSkillDirs(root, path.Dir(op.rel))
 		return nil
 	}
-	// Publish mode repairs through a fresh inode. A chmod could affect a hard link outside the project.
-	return safefs.WriteFileAtomic(root, op.file.Path, op.file.Content, op.perm)
+	// Replace the file without changing any hard link outside the project.
+	return safefs.WriteFileAtomic(root, op.file.Path, op.file.Content, 0o644)
 }
 
 // pruneSkillDirs removes the directories a retired skill leaves empty. A directory that
@@ -288,13 +273,6 @@ func pruneSkillDirs(root *os.Root, dir string) {
 			return
 		}
 	}
-}
-
-func filePerm(executable bool) os.FileMode {
-	if executable {
-		return 0o755
-	}
-	return 0o644
 }
 
 func (p *Plan) tally(change Change) {

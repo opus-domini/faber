@@ -242,7 +242,7 @@ func TestCheckHoldsAReleaseToItsOwnManifest(t *testing.T) {
 			t.Fatalf("an intact harness passes its own release: %+v", rep.Findings)
 		}
 		f := findByID(t, checkAs(t, dir, mine), "faber-manifest")
-		if !strings.Contains(f.Message, "(faber 0.2.0, 11 managed files verified)") || f.Hint != "" {
+		if !strings.Contains(f.Message, "(faber 0.2.0, 10 managed files verified)") || f.Hint != "" {
 			t.Fatalf("manifest: %+v", f)
 		}
 		return dir
@@ -274,7 +274,7 @@ func TestCheckHoldsAReleaseToItsOwnManifest(t *testing.T) {
 		}
 		// A dev build can only preview, and counts what it really verified.
 		rep = checkAs(t, dir, "dev")
-		if f := findByID(t, rep, "faber-manifest"); !rep.Passed || !strings.Contains(f.Message, "(faber 0.2.0, 10 managed files verified, 1 differ from this dev build") {
+		if f := findByID(t, rep, "faber-manifest"); !rep.Passed || !strings.Contains(f.Message, "(faber 0.2.0, 9 managed files verified, 1 differ from this dev build") {
 			t.Fatalf("a dev build: %+v", rep.Findings)
 		}
 		// A build from the tag and a published binary spell one release in two ways.
@@ -345,7 +345,7 @@ func TestCheckHoldsThePortalToItsBaseline(t *testing.T) {
 	// Without a recorded portal the check counts the harness alone, even beside a site.
 	put(t, dir, "docs/index.html", "the team's own site\n")
 	put(t, dir, theme, "the team's own theme\n")
-	if f := manifestOf(t, dir, "dev"); !f.Passed || !strings.Contains(f.Message, "11 managed files verified") {
+	if f := manifestOf(t, dir, "dev"); !f.Passed || !strings.Contains(f.Message, "10 managed files verified") {
 		t.Fatalf("no portal recorded: %+v", f)
 	}
 	if err := os.RemoveAll(filepath.Join(dir, "docs")); err != nil {
@@ -365,7 +365,7 @@ func TestCheckHoldsThePortalToItsBaseline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := fmt.Sprintf("%d managed files verified", 11+len(recorded.Recorded))
+	want := fmt.Sprintf("%d managed files verified", 10+len(recorded.Recorded))
 	if f := manifestOf(t, dir, "dev"); !f.Passed || !strings.Contains(f.Message, want) {
 		t.Fatalf("recorded portal, want %q: %+v", want, f)
 	}
@@ -399,7 +399,7 @@ func TestCheckHoldsThePortalToItsBaseline(t *testing.T) {
 		}
 	})
 	put(t, dir, theme, "the team's own theme\n")
-	if f := manifestOf(t, dir, mine); !f.Passed || !strings.Contains(f.Message, "11 managed files verified") {
+	if f := manifestOf(t, dir, mine); !f.Passed || !strings.Contains(f.Message, "10 managed files verified") {
 		t.Fatalf("a portal nobody records: %+v", f)
 	}
 }
@@ -544,7 +544,7 @@ func TestCheckWorkGitignoredAndSpecsNoBinaries(t *testing.T) {
 	}
 }
 
-func TestCheckStructuredSkillsFrontmatterAndExecutableBit(t *testing.T) {
+func TestCheckStructuredSkillsFrontmatter(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "structured-skills")
 	if _, err := adopt(t, dir); err != nil {
 		t.Fatalf("adopt: %v", err)
@@ -560,23 +560,6 @@ func TestCheckStructuredSkillsFrontmatterAndExecutableBit(t *testing.T) {
 		t.Fatalf("finding %s not found in %+v", id, rep.Findings)
 		return audit.Finding{}
 	}
-
-	t.Run("missing executable bit on managed skill script fails faber-manifest", func(t *testing.T) {
-		scriptPath := filepath.Join(dir, ".agents", "skills", "faber-preview", "scripts", "check-preview.sh")
-		if err := os.Chmod(scriptPath, 0o644); err != nil {
-			t.Fatal(err)
-		}
-		defer func() { _ = os.Chmod(scriptPath, 0o755) }()
-
-		rep, err := audit.Check(dir)
-		if err != nil {
-			t.Fatalf("Check: %v", err)
-		}
-		f := lookupFinding(t, rep, "faber-manifest")
-		if f.Passed || !strings.Contains(f.Message, "check-preview.sh") || !strings.Contains(f.Message, "+x") {
-			t.Fatalf("expected faber-manifest to fail on missing +x for check-preview.sh, got %+v", f)
-		}
-	})
 
 	t.Run("missing description in SKILL.md frontmatter fails faber-skills", func(t *testing.T) {
 		skillPath := filepath.Join(dir, ".agents", "skills", "faber-challenge", "SKILL.md")

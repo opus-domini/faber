@@ -191,7 +191,7 @@ func docsReferencesFixture() (map[string]string, []templates.File) {
 			"",
 			"| Path | Role |",
 			"|---|---|",
-			"| `scripts/run.sh` | Executable (`+x`): runs things |",
+			"| `assets/sample.html` | Sample |",
 			"| `specs/README.md` | Layout and rules |",
 			"",
 			"## Editing Rules",
@@ -211,7 +211,7 @@ func docsReferencesFixture() (map[string]string, []templates.File) {
 		"internal/gamma/gamma_test.go": "package gamma\n\nfunc TestGamma(t *testing.T) {}\n",
 	}
 	harness := []templates.File{
-		{Path: "scripts/run.sh", Executable: true},
+		{Path: "assets/sample.html"},
 		{Path: "specs/README.md"},
 	}
 	return files, harness
@@ -320,7 +320,7 @@ func TestDocsReferencesDetectsBreakage(t *testing.T) {
 		},
 		{
 			name:  "managed file missing from the table",
-			drift: []templates.File{{Path: "scripts/run.sh", Executable: true}, {Path: "specs/README.md"}, {Path: "internal/contract/docs_test.go"}},
+			drift: []templates.File{{Path: "assets/sample.html"}, {Path: "specs/README.md"}, {Path: "internal/contract/docs_test.go"}},
 			want:  []string{"table is missing the managed file `internal/contract/docs_test.go`"},
 		},
 		{
@@ -328,12 +328,11 @@ func TestDocsReferencesDetectsBreakage(t *testing.T) {
 			file: "docs/reference/manifest.md",
 			edit: func(s string) string {
 				s = strings.Replace(s, "| `specs/README.md` | Layout and rules |", "| `specs/README.md` | Executable (`+x`): layout |\n| `.faber.json` | Manifest |", 1)
-				return strings.Replace(s, "| `scripts/run.sh` | Executable (`+x`): runs things |", "| `scripts/run.sh` | Runs things |", 1)
+				return s
 			},
 			want: []string{
 				"`.faber.json` is not a managed file",
-				"`specs/README.md` is not executable (File.Executable)",
-				"`scripts/run.sh` is executable (File.Executable)",
+				"`specs/README.md` is not executable",
 			},
 		},
 		{

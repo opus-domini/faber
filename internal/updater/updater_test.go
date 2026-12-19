@@ -233,47 +233,38 @@ func TestUpdateRejectsFutureSchemaCorruptManifestAndUntrackedKey(t *testing.T) {
 	}
 }
 
-func TestUpdateRestoresExecutableBitAndRejectsAncestorSymlinkTwoPhase(t *testing.T) {
+func TestUpdatePreservesHardLinksAndRejectsAncestorSymlinkTwoPhase(t *testing.T) {
 	target := t.TempDir()
 	if _, err := updater.Init(target, updater.InitOptions{}); err != nil {
 		t.Fatalf("adopt: %v", err)
 	}
 
-	scriptPath := filepath.Join(target, ".agents/skills/faber-preview/scripts/check-preview.sh")
-	if err := os.Chmod(scriptPath, 0o644); err != nil {
-		t.Fatal(err)
-	}
+	const asset = ".agents/skills/faber-preview/assets/preview-shell.html"
+	assetPath := filepath.Join(target, asset)
+	const previous = "prior managed template"
+	retire(t, target, asset, previous, true)
 	external := filepath.Join(t.TempDir(), "team-copy")
-	if err := os.Link(scriptPath, external); err != nil {
+	if err := os.Link(assetPath, external); err != nil {
 		t.Fatal(err)
 	}
-	rep, err := updater.Update(target, updater.Options{})
-	if err != nil {
-		t.Fatalf("Update(chmod): %v", err)
+	if rep, err := updater.Update(target, updater.Options{}); err != nil || rep.Updated != 1 || rep.Conflicts != 0 {
+		t.Fatal(rep, err)
 	}
-	if rep.Updated != 1 || rep.Conflicts != 0 {
-		t.Fatalf("expected 1 permission repair, got %+v", rep)
-	}
-	other, err := os.Stat(external)
-	if err != nil || other.Mode().Perm() != 0o644 {
-		t.Fatalf("affected external hard link: %v %v", other, err)
-	}
-	info, err := os.Stat(scriptPath)
-	if err != nil || info.Mode().Perm()&0o111 == 0 {
-		t.Fatalf("expected executable bit restored, err=%v mode=%v", err, info.Mode())
+	if other, err := os.ReadFile(external); err != nil || string(other) != previous {
+		t.Fatal("modified external hard link", err)
 	}
 
-	// Remove an alphabetically earlier file AND replace `scripts` with a symlink dir.
+	// Remove an earlier file and replace the preview assets with a directory symlink.
 	// Phase 1 preflight must abort BEFORE recreating the earlier file.
 	docsSkill := filepath.Join(target, ".agents", "skills", "faber-docs", "SKILL.md")
 	if err := os.Remove(docsSkill); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.RemoveAll(filepath.Dir(scriptPath)); err != nil {
+	if err := os.RemoveAll(filepath.Dir(assetPath)); err != nil {
 		t.Fatal(err)
 	}
 	externalDir := t.TempDir()
-	if err := os.Symlink(externalDir, filepath.Dir(scriptPath)); err != nil {
+	if err := os.Symlink(externalDir, filepath.Dir(assetPath)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -281,7 +272,7 @@ func TestUpdateRestoresExecutableBitAndRejectsAncestorSymlinkTwoPhase(t *testing
 		t.Fatal("expected ancestor symlink directory to be rejected")
 	}
 	if _, err := os.Stat(docsSkill); !errors.Is(err, fs.ErrNotExist) {
-		t.Fatalf("two-phase violation: earlier file %s was written before preflight rejected scripts symlink", docsSkill)
+		t.Fatalf("two-phase violation: earlier file %s was written before preflight rejected assets symlink", docsSkill)
 	}
 }
 
@@ -626,6 +617,16 @@ func TestUpdateRemovesWhatTheHarnessNoLongerShips(t *testing.T) {
 		_, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(rel)))
 		return err == nil
 	}
+
+	t.Run("retire the old preview checker without removing the template", func(t *testing.T) {
+		const old = ".agents/skills/faber-preview/scripts/check-preview.sh"
+		dir := adopt(t)
+		retire(t, dir, old, "old checker", true)
+		if report, err := updater.Update(dir, updater.Options{}); err != nil || report.Removed != 1 ||
+			exists(dir, old) || managed(t, dir)[old] != "" || !exists(dir, ".agents/skills/faber-preview/assets/preview-shell.html") {
+			t.Fatal(report, err)
+		}
+	})
 
 	t.Run("an untouched skill goes with its directory", func(t *testing.T) {
 		dir := adopt(t)

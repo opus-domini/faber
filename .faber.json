@@ -12,7 +12,6 @@
     ".agents/skills/faber-plan/SKILL.md": "sha256:754f6defcbfe96663be8d4dbd4345abe62b0443b08719ba46885dbbd8db2fff6",
     ".agents/skills/faber-preview/SKILL.md": "sha256:d0ccc04bd307e2400fd930c516d3eb1b3a203c711f9ca52d1da0bc676833715e",
     ".agents/skills/faber-preview/assets/preview-shell.html": "sha256:2207aec404004c467a7dc626e60478956da71e02c41e96dffc1dc134eb57ac84",
-    ".agents/skills/faber-preview/scripts/check-preview.sh": "sha256:b7dc1171c9e67ab9f1de6fc1764e91d987dfc607005fb761369813cbdec03eac",
     ".agents/skills/faber-requirements/SKILL.md": "sha256:fa5db77bd1f19407072c44625e4b351d5d85ef3bd81cd80754d2f04e84c21477",
     ".agents/skills/faber-research/SKILL.md": "sha256:900e6468cd204f040445321998600dfe508b0e0d473e1264237beb74272233f9",
     ".agents/skills/faber-review/SKILL.md": "sha256:175d784fcdf7483870ee648e1ade252e89e0a530d75ae626a8258147e6df6ff7",
