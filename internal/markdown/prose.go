@@ -1,6 +1,8 @@
 package markdown
 
 import (
+	"strings"
+
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/extension"
 	ext "github.com/yuin/goldmark/v2/extension/ast"
@@ -23,16 +25,43 @@ func PlainText(data []byte) []Span {
 	})
 }
 
+// HasComment rejects comment openers outside inline code, including
+// unfinished comments that could swallow the following declaration.
+func HasComment(body string) bool {
+	const opener = "<!--"
+	remaining := strings.Count(body, opener)
+	if remaining == 0 {
+		return false
+	}
+	data := []byte(body)
+	var visit func(ast.Node)
+	visit = func(n ast.Node) {
+		if code, ok := n.(*ast.CodeSpan); ok {
+			remaining -= strings.Count(code.Value.Value(data), opener)
+		}
+		for child := n.FirstChild(); child != nil; child = child.NextSibling() {
+			visit(child)
+		}
+	}
+	visit(rendered.Parse(data))
+	return remaining != 0
+}
+
 // LiteralCell checks one value in table context. Underscores can denote
 // emphasis and an entity can display as a different character.
 func LiteralCell(value string) bool {
 	const prefix = "| key |\n| --- |\n| "
 	data := []byte(prefix + value + " |\n")
-	spans := literalRuns(data, func(n ast.Node) bool {
+	spans := CellText(data)
+	return len(spans) == 2 && spans[1] == (Span{len(prefix), len(prefix) + len(value)})
+}
+
+// CellText returns the literal spans after resolving references in the document.
+func CellText(data []byte) []Span {
+	return literalRuns(data, func(n ast.Node) bool {
 		_, ok := n.(*ext.TableCell)
 		return ok
 	})
-	return len(spans) == 2 && spans[1] == (Span{len(prefix), len(prefix) + len(value)})
 }
 
 func literalRuns(data []byte, parent func(ast.Node) bool) []Span {

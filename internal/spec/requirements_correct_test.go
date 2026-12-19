@@ -62,6 +62,95 @@ func phrase(id, old, next string) RequirementOperation {
 	return RequirementOperation{Op: "replace-text", ID: id, Old: old, New: next}
 }
 
+func TestProtectedIdentifierBoundaries(t *testing.T) {
+	const sentence = "Run behavior checks."
+	for _, tc := range []struct{ text, old, next string }{
+		{"Follow FR-02.", ".", "x"},
+		{"Follow FR-02.", ".", "ç"},
+		{"Follow FR-02ç", "ç", "."},
+		{"Named:AC-10", ":", "é"},
+		{"NamedéAC-10", "é", ":"},
+		{"Follow FR-02x", "x", "."},
+		{"Named:AC-10", ":", "a"},
+		{"NamedxAC-10", "x", ":"},
+		{"See FR-02.MarkAC-10", ".Mark", "Mark."},
+	} {
+		src := strings.Replace(cellDraft, sentence, tc.text, 1)
+		if err := rejected(t, src, phrase("FR-03", tc.old, tc.next)); err.Field != "new" {
+			t.Fatal(tc, err)
+		}
+	}
+	src := strings.Replace(cellDraft, sentence, "See FR-02, then AC-10.", 1)
+	got := mustEdit(t, src, phrase("FR-03", ", then", ", and finally"))
+	if string(got.data) != strings.Replace(src, ", then", ", and finally", 1) {
+		t.Fatal("failed to preserve both identifiers")
+	}
+}
+
+func TestOutlineErrorLocation(t *testing.T) {
+	bad := addCriterion("#### Scenario Outline: Bad\n\n- When I pay at <time>\n- Then it works\n\n##### Examples:\n\n| amount |\n| --- |\n| 12 |", "FR-01")
+	goal := RequirementOperation{Op: "add", Kind: "G", Text: "Keep the ledger."}
+	for _, tc := range []struct {
+		ops          []RequirementOperation
+		index, shift int
+	}{
+		{[]RequirementOperation{keyed(), bad}, 1, 0},
+		{[]RequirementOperation{bad, keyed(), goal}, 0, 1},
+	} {
+		p := rejected(t, cellDraft, tc.ops...)
+		if p.Index == nil || *p.Index != tc.index || p.Field != "body" || p.ID != "AC-11" || p.Line != 53+tc.shift || !strings.Contains(p.Detail, "amount") {
+			t.Fatalf("wrong target: %+v", p)
+		}
+	}
+}
+
+func TestRequirementsLiteralMarkdown(t *testing.T) {
+	for _, body := range []string{
+		"- When I enter `<!-- comment -->`\n- Then show the literal value.",
+		"- When I use ``a ` <!-- -->``\n- Then show it.",
+	} {
+		edit := mustEdit(t, cellDraft, addCriterion(body, "FR-01"))
+		if !strings.Contains(string(edit.data), strings.ReplaceAll(body, "\n", "\n  ")) {
+			t.Fatal(string(edit.data))
+		}
+	}
+	for _, body := range []string{
+		"- When I enter `<!-- -->` <!-- hidden -->\n- Then show it.",
+		"- When I enter `<!-- hidden -->\n- Then show it.",
+	} {
+		rejected(t, cellDraft, addCriterion(body, "FR-01"))
+	}
+	// The same spelling may be a reference only in the containing file.
+	source := cellDraft + "\n[guide]: README.md\n"
+	for _, field := range []string{"old", "new", "where"} {
+		op := keyed()
+		src := source
+		switch field {
+		case "old":
+			src = strings.Replace(src, op.Old, "[guide]", 1)
+			op.Old = "[guide]"
+		case "new":
+			op.New = "[guide]"
+		case "where":
+			src = strings.Replace(src, op.Where.Value, "[guide]", 1)
+			op.Where.Value = "[guide]"
+		}
+		if p := rejected(t, src, op); p.Field != field || p.Reason != "invalid_input" {
+			t.Fatal(p)
+		}
+	}
+	for _, value := range []string{"2 < 3", "2 * 3", "a__b", "[guide]"} {
+		op := keyed()
+		op.New = value
+		b := mustEdit(t, cellDraft, op)
+		op.Old, op.New = value, "1 + 2"
+		got := mustEdit(t, string(b.data), op)
+		if string(got.data) != strings.Replace(cellDraft, "malformed ID", "1 + 2", 1) {
+			t.Fatal(value)
+		}
+	}
+}
+
 func TestRequirementsProse(t *testing.T) {
 	g := RequirementOperation{Op: "add", Kind: "G", Text: "Protect the reader."}
 	fix := phrase("FR-03", "behavior checks", "behavioral checks")

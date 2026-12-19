@@ -139,5 +139,5 @@ func (op RequirementOperation) validateCell(i int) error {
 }
 
 func plainCell(s string) bool {
-	return singleLine(s) && !strings.ContainsAny(s, "|`<>[]*\\") && !strings.Contains(s, "__") && markdown.LiteralCell(s)
+	return singleLine(s) && !strings.Contains(s, "|") && !strings.Contains(s, "<!--") && markdown.LiteralCell(s)
 }
