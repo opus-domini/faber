@@ -1190,3 +1190,56 @@ legacy_notes() {
 	mkdir -p "$project/specs/2026-11/03-legacy-notes"
 	printf '# Notes from before\n\nWritten before the records had a format.\n' >"$project/specs/2026-11/03-legacy-notes/requirements.md"
 }
+
+# Exercise a real guarded correction before serving the read-only record.
+edited_deadline() {
+	local id="$1" file="$project/specs/$1/requirements.md" base after
+	local -a edit=(bin/faber -C "$project" requirements edit "$id" --input - --json)
+	bin/faber -C "$project" spec new check-the-deadline --date 2026-12-18 --compact >/dev/null
+	cat >"$file" <<'MD'
+<!-- faber:requirements v5 -->
+# Check the deadline
+
+> Track: standard (compact)
+> Decision: PENDING
+
+## 1. Scope
+
+Keep reservations fair.
+
+## 2. Requirements
+
+- FR-01: Reject payment at or after noon.
+- NFR-01: Read the clock once.
+
+## 3. Criteria
+
+- AC-01 (FR-01, NFR-01): Charge a reservation
+
+  #### Scenario Outline: Pay at the boundary
+
+  - When I pay at <time>
+  - Then payment is <result>
+
+  ##### Examples:
+
+  | time | result |
+  | --- | --- |
+  | 11:59 | accepted |
+  | 12:00 |  accepted  |
+  | 12:01 | rejected |
+
+## 4. Impacts
+
+Update the checkout guide.
+MD
+	sed 's/12:00 |  accepted/12:00 |  rejected/' "$file" >"$work/expected.md"
+	cat >"$work/request.json" <<'JSON'
+[{"op":"replace-cell","id":"AC-01","outline":"Pay at the boundary","where":{"time":"12:00"},"column":"result","old":"accepted","new":"rejected"}]
+JSON
+	base="$(bin/faber -C "$project" requirements show "$id" --index --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')"
+	after="$("${edit[@]}" --expect "$base" --dry-run <"$work/request.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["after"])')"
+	"${edit[@]}" --expect "$base" --expect-after "$after" <"$work/request.json" >/dev/null
+	cmp "$file" "$work/expected.md"
+	bin/faber -C "$project" requirements check "$id" >/dev/null
+}
