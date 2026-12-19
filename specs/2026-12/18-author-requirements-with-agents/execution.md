@@ -479,6 +479,20 @@ _2026-12-19 · local · Working diff 2c85e27391d1 over 097300e_
 
 The independent product reviewer verified all three repairs in 2c85e27391d1. Removing just verify_file index base.md in a disposable copy now fails the upgrade case with both IDs supplied. The reference saves base.md and compares it to the original index. All 20 Bash trials passed, including a peer change between reads that stopped before preview. A direct writer with output sent to /dev/full exited 1 after saving the reviewed bytes. The skill preserves that observed exit and distinguishes a client-only failure with unknown writer status. The installed copies, manifest, CLI examples, delivery tests and all 11 inspection scenarios agreed. The current binary also reproduced the 245 earlier calls. make ci-fast, make test-upgrade, make test-short, make docs-serve and make test-adr passed. Binary 49cb535dd2b644c8af2ed3e85a8c35b852f2efdefc46425dfc8f20904d5e3af8 in both checkouts. The UI and executable inspection example are unchanged since EV-050.
 
+#### EV-056
+
+**Observed**
+
+_2026-12-19 · local · Working diff 2283a48fc92a over b88a45e_
+
+**Findings** REV-020
+
+The owner requested native recovery in place of the skill's shell program. The local binary 11dcdb6ac09d installed in a disposable directory verified the saved base, request, full preview and optional reply. The read-only command used no external executables. A failed stdout returned exit 1 with exactly one goal saved, no receipt and a partial check. The Go cases rejected changed base data, mixed selectors with identical result bytes and duplicate JSON keys. Missing, moved and changed declarations stayed distinct from structural validity.
+
+make ci-fast passed with 93.3% Go coverage and 314 web tests. make test-short, make test-upgrade, focused CLI and spec fuzzing, docs check and adr check 0017 passed. make test-ui passed 47 browser checks. The local portal displayed the new command. The installation and tests did not replace the user's binary.
+
+Without rerunning a model, the new command inspected copies of 74 historical attempts through the Go writer with an empty PATH. It observed 56 matching replies, six saves without replies and twelve conflicts. Removing the receipt from each of the 62 saves left the observations intact. Ten unintended saves also matched their proposals. Reconciliation cannot establish original intent, authorship or authority. The frozen panel, direct editing default and open adoption decision remain unchanged.
+
 ## M08: Compare the candidate with equally protected alternatives
 
 ### Tasks
