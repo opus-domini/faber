@@ -110,6 +110,10 @@ A skill carries judgment: what to ask, what to doubt, when to stop. Anything tha
 
 [`TestHarnessPortableText`](../internals/architecture.md#claims-and-their-proofs) fails the build when a shipped skill names the manifest or one of its fields.
 
+### Optional draft editing
+
+`faber-requirements` writes Markdown directly by default. On an explicit request it checks `faber version --json` for `requirements edit` before using the [editor or focused reads](cli.md#faber-requirements-edit). If that capability is missing it reports the gap. It keeps the original input and full preview, compares the actual edits and checks the saved record. A refusal or [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops writing. The skill cannot approve the scope.
+
 ## Add your own skills
 
 Keep team skills in `.agents/skills/` beside the shared ones, under a different prefix such as `team-release`.

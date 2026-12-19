@@ -100,6 +100,12 @@ With a recognized plan and no execution, all items start open. A valid execution
 
 The [execution writer](../reference/cli.md#faber-execution-record) updates the checklist and appends evidence in one file. The review writers [refresh the index](../reference/cli.md#faber-review-index) or [append an evaluation](../reference/cli.md#faber-review-reassess) without rewriting earlier evaluation bodies. These commands check the target digest, validate the proposed record and recheck the inputs before replacing the file.
 
+### Writing a pending draft
+
+The [guarded editor](adr/0017-guarded-requirements-authoring.md) uses the same Markdown interpretation as inspection. The CLI validates a bounded request before locking. The spec package resolves aliases and original source spans, applies the edits in memory, checks unchanged ranges and inspects the result in context. An incomplete section outside the edit may remain incomplete.
+
+Preview reserves nothing. Publication repeats inspection under the project lock and checks both byte digests. The writer rechecks adoption, dependencies including missing records, destination identity and permissions, and staged content before atomic replacement. A manual editor can race the last operation. The reply travels after the lock is released. A client that loses it must [reconcile the current file](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file).
+
 ## The interface
 
 [`faber ui`](../guides/spec-ui.md) serves pages and assets from the binary on `127.0.0.1`. The server reads the project through a confined root and writes nothing. Each request for a spec or the list inspects the current files. A selector changes only the [opening address](../reference/cli.md#view-addresses).

@@ -6,6 +6,16 @@ They live beside the code, so decisions, acceptance criteria and verification ev
 
 To read a spec in a browser, run `faber ui <id-or-slug>` and open the printed address. Append `/plan` to follow the milestones. Every page reads the records as they are on disk, and the server stops with Ctrl+C.
 
+## Edit a pending draft
+
+Write Markdown directly by default. A fresh draft reserves no IDs. Complete the prose, risks, choices and approval in the file. Keep examples inside code fences.
+
+For an explicitly requested guarded edit, first look for `requirements edit` in `faber version --json`. Stop if absent. In one project, use `faber requirements show <dated-id> --index --json` and `--item <ID>` to check the same pending draft and its links. See `faber requirements edit --help`. Pipe one JSON array to `--input -`. Add goals, non-goals, rules or criteria with generated IDs. Correct a unique phrase or one example. Keep the named row key in `where`.
+
+Review the full `--expect <digest> --dry-run --json` result against the request, including IDs, links and actual rows. With authority, publish the same input at the same destination using both `--expect` and `--expect-after`. Save the writer's status and compare its reply with the preview. Reread each item and run `faber requirements check <dated-id> --json` at the saved digest. A partial draft can still need work.
+
+If delivery is uncertain, stop writing. A live writer is pending. After it exits, inspect and check one current revision. Report surviving changes without repeating them. Ask the owner about partial effects, possible reversions or unclear intent. Only propose again after confirming absence, identity and authority, using a fresh preview and both digests.
+
 ## Structure
 
 ```text
