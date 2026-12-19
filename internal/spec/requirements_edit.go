@@ -44,14 +44,14 @@ type ExampleEdit struct {
 // RequirementsEdit contains the reviewable result, with no writer or reservation.
 type RequirementsEdit struct {
 	Record
-	Path     string                  `json:"path"`
-	Before   string                  `json:"before"`
-	After    string                  `json:"after"`
-	DryRun   bool                    `json:"dry_run"`
-	State    string                  `json:"state"`
-	Changes  []RequirementChange     `json:"changes"`
-	Aliases  map[string]string       `json:"aliases"`
-	Recovery RequirementsObservation `json:"-"` // Expected observation immediately after publication.
+	Path     string                     `json:"path"`
+	Before   string                     `json:"before"`
+	After    string                     `json:"after"`
+	DryRun   bool                       `json:"dry_run"`
+	State    string                     `json:"state"`
+	Changes  []RequirementChange        `json:"changes"`
+	Aliases  map[string]string          `json:"aliases"`
+	Recovery [2]RequirementsObservation `json:"-"` // Reconcile with the original draft and with the published result.
 	data     []byte
 }
 
@@ -107,7 +107,7 @@ func (r Report) PrepareRequirements(req RequirementsRequest) (RequirementsEdit, 
 		return RequirementsEdit{}, &RequirementError{Reason: "result_mismatch", Field: "expect-after", Detail: "Review the proposal again. Its bytes differ."}
 	}
 	edit := RequirementsEdit{Record: Record{r.ID, Requirements}, Path: d.Path, Before: d.Digest, After: result.Digest, DryRun: req.Preview, State: result.State, Aliases: b.aliases, Changes: b.changes, data: data}
-	edit.Recovery = next.observe(edit, d.source)
+	edit.Recovery = [2]RequirementsObservation{idx.observe(edit, d.source), next.observe(edit, d.source)}
 	return edit, nil
 }
 

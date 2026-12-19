@@ -73,9 +73,19 @@ func TestRequirementsReconcile(t *testing.T) {
 	if !lost.MatchesReviewedResult || lost.Digest != p.After || lost.Difference != nil || lost.Receipt != "missing" {
 		t.Fatal(lost)
 	}
-	putFile(t, editDir+"/receipt.json", receipt[:len(receipt)/2])
-	if damaged := observeEdit(t, 1, "matches", "matches"); damaged.Receipt != "mismatch" || !damaged.MatchesReviewedResult {
-		t.Fatal(damaged)
+	putFile(t, editDir+"/receipt.json", "")
+	if empty := observeEdit(t, 1, "matches", "matches"); !reflect.DeepEqual(empty, lost) {
+		t.Fatal(empty)
+	}
+	for _, data := range []string{" \n", receipt[:len(receipt)/2]} {
+		putFile(t, editDir+"/receipt.json", data)
+		if damaged := observeEdit(t, 1, "matches", "matches"); damaged.Receipt != "mismatch" || !damaged.MatchesReviewedResult {
+			t.Fatal(damaged)
+		}
+	}
+	putFile(t, editDir+"/receipt.json", strings.Replace(receipt, workflowID, "2026-12/01-other-draft", 1))
+	if other := observeEdit(t, 1, "matches", "matches"); other.Receipt != "mismatch" || !other.MatchesReviewedResult || !other.CheckOK {
+		t.Fatal(other)
 	}
 	putFile(t, editDir+"/receipt.json", receipt)
 	saved := observeEdit(t, 0, "matches", "matches")
@@ -95,6 +105,24 @@ func TestRequirementsReconcile(t *testing.T) {
 	if !changed.CheckOK || changed.Effects[1].Item.Links[0].ID != "G-01" {
 		t.Fatal(changed)
 	}
+	putFile(t, scopeFile, strings.Replace(body, "FR-04 (G-02)", "FR-04", 1))
+	unlinked := observeEdit(t, 1, "matches", "different")
+	if !unlinked.CheckOK || unlinked.Receipt != "matches" || unlinked.MatchesReviewedResult || len(unlinked.Effects[1].Item.Links) != 0 {
+		t.Fatal(unlinked)
+	}
+	putFile(t, editDir+"/receipt.json", "")
+	unlinked.Receipt = "missing"
+	lostLink := observeEdit(t, 1, "matches", "different")
+	if !reflect.DeepEqual(lostLink, unlinked) || !strings.Contains(lostLink.EvidenceLimit, "complete atomic write") {
+		t.Fatal(lostLink)
+	}
+	// The writer did publish the entire batch. Losing the reply and a later
+	// edit to one link leave no proof of a partial write in the draft.
+	current := cliResult(t, 1, "requirements", "reconcile", workflowID, "--from", editDir)
+	if !strings.Contains(current, lostLink.EvidenceLimit) || !strings.Contains(current, "different") {
+		t.Fatal(current)
+	}
+	putFile(t, editDir+"/receipt.json", receipt)
 	putFile(t, scopeFile, strings.Replace(peer, "- FR-04 (G-02): Stop at noon.\n", "", 1))
 	if removed := observeEdit(t, 1, "matches", "missing_from_index"); !removed.CheckOK || removed.MatchesReviewedResult {
 		t.Fatal(removed)
