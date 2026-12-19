@@ -33,11 +33,9 @@ faber status <slug>      # where does this spec stand?
 
 Stop writing when the [draft editor](../reference/cli.md#faber-requirements-edit) returns a conflict, a broken reply or contradictory results. A timeout can leave the process alive. Report it as pending until you know it exited. A lock refusal means that attempt could not acquire the project lock.
 
-Keep the original index, Markdown, request, preview and reply. Once the writer has stopped, read a new index into a separate file. Compare the current Markdown with the saved base to identify peer edits.
+Keep `base.md`, `request.json`, `preview.json` and any `receipt.json` intact. After the writer stops, run [`faber requirements reconcile <dated-id> --from <directory> --json`](../reference/cli.md#faber-requirements-reconcile) in the same project. The command verifies the preview and reports the current declarations, links, differences and structural diagnostics at one digest.
 
-Use the dated spec ID for `$id`. Each entry in the preview's `changes` names an affected item in `.id`. Read each of those items with `faber requirements show "$id" --item "$item" --json`. Compare text, links and the selected example row with the preview. If an ID is missing, look for the same effect under another ID before calling it absent.
-
-Run `faber requirements check "$id" --json`. Verify the identity, path and digest across these reads and the check. Restart inspection if the revision changes.
+Read the effects even on exit 1. A missing receipt or incomplete draft can coexist with a successful save. Compare the result with the original request. Inspect missing IDs for moves or renames. If the command reports an error instead of observations, preserve the evidence and investigate before proposing another write.
 
 - If all effects survive, report them and any uncertainty about delivery. Leave unrelated edits alone.
 - If only some survive, tell the owner exactly which are present and which are missing. Ask before repairing anything.

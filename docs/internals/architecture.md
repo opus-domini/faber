@@ -106,6 +106,8 @@ The [guarded editor](adr/0017-guarded-requirements-authoring.md) uses the same M
 
 Preview reserves nothing. Publication repeats inspection under the project lock and checks both byte digests. The writer rechecks adoption, dependencies including missing records, destination identity and permissions, and staged content before atomic replacement. A manual editor can race the last operation. The reply travels after the lock is released. A client that loses it must [reconcile the current file](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file).
 
+[`requirements reconcile`](../reference/cli.md#faber-requirements-reconcile) rebuilds a saved proposal in memory with the editor's parser and checks it against the saved preview. The command compares the reply separately and reads each affected item and the structural diagnostics from one inspection. It cannot publish a change. Skills delegate these checks to Go and leave authority and ambiguous history to the owner.
+
 ## The interface
 
 [`faber ui`](../guides/spec-ui.md) serves pages and assets from the binary on `127.0.0.1`. The server reads the project through a confined root and writes nothing. Each request for a spec or the list inspects the current files. A selector changes only the [opening address](../reference/cli.md#view-addresses).
@@ -240,6 +242,6 @@ These tests prove the mechanics. They cannot prove that a handoff works between 
 
 ## Reproduce an upgrade
 
-Run `make test-upgrade`. The exercise builds binaries of three releases and a development build, changes managed files in isolated repositories and tests conflict detection, safe replacement, the removal of a retired file, repeat updates and downgrade refusal. It moves a recorded portal in one batch with the skills, runs the portal commands as an older and as a newer binary, and leaves alone a site the manifest does not record. It also runs the installed recovery example with `jq` and `sha256sum` before and after a guarded edit, then checks that a mismatched base stops inspection.
+Run `make test-upgrade`. The exercise builds binaries of three releases and a development build, changes managed files in isolated repositories and tests conflict detection, safe replacement, the removal of a retired file, repeat updates and downgrade refusal. It moves a recorded portal in one batch with the skills, runs the portal commands as an older and as a newer binary, and leaves alone a site the manifest does not record. It also checks that the installed requirements skill points to the verification command in the upgraded binary.
 
 Next: [Releasing and verification](releasing.md)
