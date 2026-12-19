@@ -107,15 +107,14 @@ $ faber spec new expire-stale-reservations --compact
 
 $ faber requirements check expire-stale-reservations
 Faber requirements check · 2026-12/13-expire-stale-reservations
-  requirements.md  partial  sha256:f69fc9c8…
+  requirements.md  partial  sha256:4fb580aa…
+    L1   incomplete  Complete at least one AC declaration
+    L1   incomplete  Complete at least one FR declaration
+    L1   incomplete  Complete at least one NFR declaration
     L8   incomplete  Complete the empty section
-    L12  incomplete  Complete FR-01
-    L14  incomplete  Complete NFR-01
-    L18  incomplete  Complete AC-01
-    L19  incomplete  Complete the Given step
-    L20  incomplete  Complete the When step
-    L21  incomplete  Complete the Then step
-    L23  incomplete  Complete the final section
+    L10  incomplete  Complete the empty section
+    L12  incomplete  Complete the empty section
+    L14  incomplete  Complete the final section
 ```
 
 Fill it in by hand, or hand the step to your agent:

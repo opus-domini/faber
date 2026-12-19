@@ -236,7 +236,7 @@ func TestArtifactRoundTrip(t *testing.T) {
 				cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05", "--compact")
 			case "plan", "execution", "review":
 				cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05", "--compact")
-				putFile(t, workflowDir+"requirements.md", filled(cliResult(t, 0, "requirements", "show", workflowID)))
+				putFile(t, workflowDir+"requirements.md", completeScope(cliResult(t, 0, "requirements", "show", workflowID), true))
 				if kind == "execution" {
 					cliResult(t, 0, "plan", "new", workflowID)
 					putFile(t, workflowDir+"plan.md", filled(cliResult(t, 0, "plan", "show", workflowID)))

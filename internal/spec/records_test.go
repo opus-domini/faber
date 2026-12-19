@@ -69,6 +69,14 @@ func (p project) draft(kind string) string {
 		if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ") {
 			b.WriteString("\nUse a fake clock.\n")
 		}
+		if kind == spec.Requirements {
+			switch {
+			case strings.HasPrefix(line, "## 2."):
+				b.WriteString("\n- FR-01: Confirm timeouts\n\n- NFR-01: Confirm timeouts\n")
+			case strings.HasPrefix(line, "## 3."):
+				b.WriteString("\n- AC-01 (FR-01, NFR-01): Confirm timeouts\n" + draftSteps + "\n")
+			}
+		}
 	}
 	p.write(kind, b.String())
 	return b.String()

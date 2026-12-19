@@ -112,20 +112,17 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 		body.WriteString(roundDraft(pt, 1, date, "...", "...", scope.Criteria, nil))
 		return indexedDraft(body.String(), date, pt), inputs, nil
 	}
-	r.writeSections(&body, f, opts, scope, pt)
+	r.writeSections(&body, f, scope, pt)
 	return []byte(body.String()), inputs, nil
 }
-func (r Record) writeSections(body *strings.Builder, f layout, opts Options, scope *Document, pt bool) {
+func (r Record) writeSections(body *strings.Builder, f layout, scope *Document, pt bool) {
 	for i, h := range f.sections {
 		fmt.Fprintf(body, "\n## %d. %s\n", i+1, h)
-		if r.Kind == Requirements {
-			writeRequirements(body, i, opts.Compact)
-			if i == len(f.sections)-1 {
-				if pt {
-					body.WriteString("\n### Questões\n\n### Decisões\n\n### Emendas\n")
-				} else {
-					body.WriteString("\n### Questions\n\n### Decisions\n\n### Amendments\n")
-				}
+		if r.Kind == Requirements && i == len(f.sections)-1 {
+			if pt {
+				body.WriteString("\n### Questões\n\n### Decisões\n\n### Emendas\n")
+			} else {
+				body.WriteString("\n### Questions\n\n### Decisions\n\n### Amendments\n")
 			}
 		}
 		if r.Kind == Plan {
@@ -134,18 +131,6 @@ func (r Record) writeSections(body *strings.Builder, f layout, opts Options, sco
 		if r.Kind == Research && i == 1 {
 			body.WriteString("\n- REF-01: ...\n")
 		}
-	}
-}
-
-func writeRequirements(body *strings.Builder, i int, compact bool) {
-	if i == 4 || compact && i == 1 {
-		body.WriteString("\n- FR-01: ...\n")
-	}
-	if i == 5 || compact && i == 1 {
-		body.WriteString("\n- NFR-01: ...\n")
-	}
-	if i == 6 || compact && i == 2 {
-		body.WriteString("\n- AC-01 (FR-01, NFR-01): ...\n  - Given ...\n  - When ...\n  - Then ...\n")
 	}
 }
 
