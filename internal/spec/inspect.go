@@ -38,6 +38,7 @@ type Document struct {
 	insert             map[string]insertion
 	Findings           []Finding           `json:"findings,omitempty"`
 	Decision           string              `json:"decision,omitempty"`
+	UncoveredRules     []RuleLocation      `json:"uncovered_rules,omitempty"`
 	Coverage           map[string][]string `json:"coverage,omitempty"`
 	References         []string            `json:"references,omitempty"`
 	indexFrom, indexTo int
@@ -123,6 +124,8 @@ func (r Report) analyze(kind string, d *Document) {
 		d.resolveChoices(scope)
 		if !d.Valid() {
 			d.Scope, d.ScopeLinks = nil, nil
+		} else {
+			d.findUncoveredRules()
 		}
 	case Research:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
