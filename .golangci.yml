@@ -76,7 +76,7 @@ linters:
           allow:
             - $gostd
             - github.com/opus-domini/faber/internal/templates
-        # internal/markdown reads structure with goldmark and nothing from this module.
+        # internal/markdown reads structure with goldmark and tokenizes raw HTML.
         markdown:
           list-mode: strict
           files:
@@ -84,6 +84,7 @@ linters:
           allow:
             - $gostd
             - github.com/yuin/goldmark/v2
+            - golang.org/x/net/html
             - github.com/opus-domini/faber/internal/markdown
         # internal/lang validates language tags and reports usage errors.
         lang:

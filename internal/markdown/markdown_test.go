@@ -17,17 +17,19 @@ func check(body string) markdown.Report {
 
 func TestSectionContent(t *testing.T) {
 	for name, body := range map[string]string{
-		"paragraph":            "Use a fake clock.",
-		"mermaid":              "```mermaid\nflowchart LR\n  A --> B\n```",
-		"tilde fence":          "~~~\ngo test ./...\n~~~",
-		"indented code":        "    go test ./...",
-		"quotation":            "> Decided with the platform team.",
-		"quoted list":          "> - Decided with the platform team.",
-		"html block":           "<details>\n<summary>Trace</summary>\n</details>",
-		"table":                "| A | B |\n|---|---|\n| 1 | 2 |",
-		"list":                 "- Keep the reservation table.",
-		"nested under a label": "-\n  - Keep the reservation table.",
-		"code in a list":       "- \n  ```\n  go test ./...\n  ```",
+		"paragraph":             "Use a fake clock.",
+		"mermaid":               "```mermaid\nflowchart LR\n  A --> B\n```",
+		"tilde fence":           "~~~\ngo test ./...\n~~~",
+		"indented code":         "    go test ./...",
+		"quotation":             "> Decided with the platform team.",
+		"quoted list":           "> - Decided with the platform team.",
+		"html block":            "<details>\n<summary>Trace</summary>\n</details>",
+		"mixed markup":          "Read <script>work()</script> safely.",
+		"visible block sibling": "<div><div hidden>Ignore</div>Read this.</div>",
+		"table":                 "| A | B |\n|---|---|\n| 1 | 2 |",
+		"list":                  "- Keep the reservation table.",
+		"nested under a label":  "-\n  - Keep the reservation table.",
+		"code in a list":        "- \n  ```\n  go test ./...\n  ```",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if r := check(body); !r.Valid() {
@@ -36,20 +38,32 @@ func TestSectionContent(t *testing.T) {
 		})
 	}
 	for name, body := range map[string]string{
-		"blank":              "",
-		"ellipsis":           "...",
-		"unicode ellipsis":   "…",
-		"list placeholder":   "- ...",
-		"star placeholder":   "* …",
-		"number placeholder": "1. ...",
-		"quoted placeholder": "> ...",
-		"nested placeholder": "- ...\n  - ...",
-		"empty item":         "-",
-		"comment":            "<!-- describe the decision -->",
-		"empty fence":        "```\n```",
-		"blank fence":        "```\n\n   \n```",
-		"rule":               "---",
-		"subheading":         "### Details",
+		"blank":                 "",
+		"ellipsis":              "...",
+		"formatted placeholder": "- **…**",
+		"empty label":           "[](https://example.org)",
+		"hidden inline":         " <span hidden>No longer shown</span>",
+		"hidden siblings":       "<span hidden>First</span> <span hidden>Second</span>",
+		"hidden nesting":        "<span hidden><span>First</span> Second</span>",
+		"hidden block":          "<div hidden>Tested</div>",
+		"template":              "<template>Tested</template>",
+		"empty block":           "<div></div>",
+		"embedded script":       "<script>work()</script>",
+		"style":                 "<style>body {display:block}</style>",
+		"non-visible example":   "~~~\n\u3164\n~~~",
+		"fillers":               "\u200b\u3164&ZeroWidthSpace;&#xFEFF;",
+		"unicode ellipsis":      "…",
+		"list placeholder":      "- ...",
+		"star placeholder":      "* …",
+		"number placeholder":    "1. ...",
+		"quoted placeholder":    "> ...",
+		"nested placeholder":    "- ...\n  - ...",
+		"empty item":            "-",
+		"comment":               "<!-- describe the decision -->",
+		"empty fence":           "```\n```",
+		"blank fence":           "```\n\n   \n```",
+		"rule":                  "---",
+		"subheading":            "### Details",
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := check(body)
@@ -57,6 +71,37 @@ func TestSectionContent(t *testing.T) {
 				t.Fatalf("expected one empty section at line 1, got %s %+v", r.State, r.Issues)
 			}
 		})
+	}
+}
+
+func TestMixedVisibility(t *testing.T) {
+	for _, body := range []string{
+		"<script>run()</script>",
+		"<span hidden><span>inside</span> tail</span>",
+		"<span aria-hidden='true'>**bold** and [a reference](a.md)</span>",
+		"<img hidden src='a.png'>",
+		"<span style='display: none'>`abc` <https://example.org></span>",
+	} {
+		lines := markdown.Parse([]byte("Before " + body + " after"))
+		if len(lines) != 1 || lines[0].WithLabels != "Before  after" || lines[0].Prose != "Before  after" {
+			t.Errorf("lost visible words or exposed hidden text in %s: %+v", body, lines)
+		}
+		if !markdown.EmptyInline(body) || markdown.EmptyInline(body+" after") || markdown.EmptyInline("Before "+body) {
+			t.Errorf("field visibility does not respect the bounds of %s", body)
+		}
+	}
+}
+
+func TestInlineFieldVisibility(t *testing.T) {
+	for _, value := range []string{"", "…", "**...**", "\u3164", "&#8203;", "\u115f\u1160", "\uffa0", "&nbsp;", "[]()", "<span></span>", "<span hidden>Ready</span>", "<span style='display:none'>Pass</span>", "…\ufe0f", "<!-- label -->"} {
+		if !markdown.EmptyInline(value) {
+			t.Errorf("accepted invisible %q", value)
+		}
+	}
+	for _, value := range []string{"Árvore", "会計", "👩‍💻", "`&#8203;`", "`<!-- literal -->`", "<https://example.com>", "`[`", "[Read this](report.md)", "**100%**", "<!-- note --> Visible"} {
+		if markdown.EmptyInline(value) {
+			t.Errorf("lost visible content in %q", value)
+		}
 	}
 }
 

@@ -9,10 +9,12 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode"
 
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/parser"
 	"github.com/yuin/goldmark/v2/text"
+	"golang.org/x/net/html"
 )
 
 // Report holds structural diagnostics for one Markdown snapshot.
@@ -83,20 +85,22 @@ type Line struct {
 	// The first line of a paragraph carries its visible explanation and
 	// links, resolved in the context of the original document.
 	Prose string
-	// WithLabels also includes the text of inline links, in reading order.
+	// WithLabels includes visible link labels, autolinks and literal code
+	// in reading order. Neither projection includes hidden evidence.
 	WithLabels string
-	// HasLiteral includes visible autolinks and code that the citation
-	// reader deliberately excludes from explanatory prose.
-	HasLiteral bool
 	Links      []Link
-	Continued  bool
+	// LinkLines records each link's opening line in Links order, including
+	// links on continuation lines and those with later definitions.
+	LinkLines []int
+	Continued bool
 	// Nested marks text below the top level, such as a list under a list item.
 	// It counts as content and is never an editable item.
 	Nested bool
 	// NestedItem marks the opening paragraph of a nested list item, excluding headings.
 	NestedItem bool
-	// Opaque marks a code or HTML block. It counts as content and exposes no text.
-	Opaque bool
+	// Opaque marks a code or HTML block. It exposes no structural text.
+	Opaque     bool
+	emptyBlock bool
 }
 
 type reader struct {
@@ -231,13 +235,16 @@ func (r *reader) text(n ast.BlockNode, kind Line) {
 	r.inline(n, &kind)
 	for _, line := range n.Source() {
 		r.emit(line.Start, kind, true)
-		kind.Prose, kind.WithLabels, kind.Links, kind.Continued = "", "", nil, true
-		kind.HasLiteral = false
+		kind.Prose, kind.WithLabels, kind.Links, kind.LinkLines, kind.Continued = "", "", nil, nil, true
 	}
 }
 
+func (r *reader) lineNumber(at int) int {
+	return sort.Search(len(r.starts), func(j int) bool { return r.starts[j] > at })
+}
+
 func (r *reader) emit(at int, l Line, raw bool) {
-	l.Number = sort.Search(len(r.starts), func(j int) bool { return r.starts[j] > at })
+	l.Number = r.lineNumber(at)
 	l.Offset = r.starts[l.Number-1]
 	if raw {
 		line, _, _ := bytes.Cut(r.data[l.Offset:], []byte("\n"))
@@ -250,11 +257,12 @@ func (r *reader) emit(at int, l Line, raw bool) {
 func (r *reader) nested(n ast.Node) {
 	switch b := n.(type) {
 	case *ast.CodeBlock:
-		r.opaque(b.Value)
+		r.opaque(b.Value, Empty(b.Value.Str(r.data)))
 	case *ast.HTMLBlock:
 		// The second kind of HTML block is a comment.
 		if b.HTMLBlockKind != ast.HTMLBlockKind2 {
-			r.opaque(b.Value)
+			var scope htmlScope
+			r.opaque(b.Value, !scope.read(b.Value.Str(r.data)))
 		}
 	case *ast.Paragraph:
 		item, ok := b.Parent().(*ast.ListItem)
@@ -269,20 +277,16 @@ func (r *reader) nested(n ast.Node) {
 }
 
 // opaque emits one line for a block that contains text.
-func (r *reader) opaque(lines text.Lines) {
+func (r *reader) opaque(lines text.Lines, empty bool) {
 	for _, line := range lines.Segments() {
 		if len(bytes.TrimSpace(r.data[line.Start:line.Stop])) > 0 {
-			r.emit(line.Start, Line{Opaque: true}, false)
+			r.emit(line.Start, Line{Opaque: true, emptyBlock: empty}, false)
 			return
 		}
 	}
 }
 
-var (
-	numberedHeading = regexp.MustCompile(`^\s*##\s+\d+\.`)
-	// A quotation or list marker around a placeholder adds no content.
-	placeholderPrefix = regexp.MustCompile(`^\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])(?:\s+|$))?`)
-)
+var numberedHeading = regexp.MustCompile(`^\s*##\s+\d+\.`)
 
 // CheckSections validates the numbered outline and requires content in each section.
 func (d *Report) CheckSections(lines []Line, count int) {
@@ -291,7 +295,7 @@ func (d *Report) CheckSections(lines []Line, count int) {
 	last := 0
 	for _, l := range lines {
 		if l.Level != 2 {
-			if l.Level == 0 && (l.Opaque || !Empty(placeholderPrefix.ReplaceAllString(l.Raw, ""))) {
+			if l.Level == 0 && l.hasContent() {
 				content = true
 			}
 			continue
@@ -308,7 +312,7 @@ func (d *Report) CheckSections(lines []Line, count int) {
 			continue
 		}
 		prefix := fmt.Sprintf("## %d. ", next)
-		if !strings.HasPrefix(l.Raw, prefix) || Empty(strings.TrimPrefix(l.Raw, prefix)) {
+		if !strings.HasPrefix(l.Raw, prefix) || EmptyInline(strings.TrimPrefix(l.Raw, prefix)) {
 			d.Problem(l.Number, "section", "Expected "+prefix+"followed by a heading")
 		}
 		next++
@@ -322,10 +326,32 @@ func (d *Report) CheckSections(lines []Line, count int) {
 	}
 }
 
-// Empty recognizes blank values and draft placeholders.
+// Empty recognizes blank values and draft placeholders in plain text.
+// Ignore formatting controls and fillers for this test only. Never rewrite
+// the value stored in the document or returned to the reader.
 func Empty(s string) bool {
-	v := strings.TrimSpace(s)
+	v := strings.TrimSpace(visibleText(s))
 	return v == "" || v == "..." || v == "…"
+}
+
+func visibleText(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r > unicode.MaxASCII && unicode.In(r, unicode.Cf, unicode.Variation_Selector, unicode.Other_Default_Ignorable_Code_Point) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+// EmptyInline checks an individual field as inline Markdown. The prefix
+// gives it the same paragraph context as a declaration after its ID.
+func EmptyInline(s string) bool {
+	if !strings.ContainsAny(s, "&*_[`<\\") {
+		return Empty(s)
+	}
+	const prefix = "Value: "
+	lines := Parse([]byte(prefix + s))
+	return len(lines) == 0 || Empty(strings.TrimPrefix(lines[0].WithLabels, prefix))
 }
 
 // Link is a labelled reference in a Markdown paragraph.
@@ -335,30 +361,42 @@ type Link struct{ Label, Target string }
 // the explanation for an acceptance result or a review decision.
 func (r *reader) inline(n ast.Node, line *Line) {
 	var prose, withLabels strings.Builder
-	copied := 0
+	var scope htmlScope
 	var visit func(ast.Node, *strings.Builder)
 	visit = func(n ast.Node, text *strings.Builder) {
 		switch node := n.(type) {
+		case *ast.RawHTML:
+			scope.read(node.Value.Value(r.data))
+			return
 		case *ast.Link:
 			var label strings.Builder
 			for child := node.FirstChild(); child != nil; child = child.NextSibling() {
 				visit(child, &label)
 			}
 			line.Links = append(line.Links, Link{strings.TrimSpace(label.String()), node.Destination.Value(r.data)})
-			withLabels.WriteString(prose.String()[copied:])
-			withLabels.WriteString(label.String())
-			copied = prose.Len()
+			line.LinkLines = append(line.LinkLines, r.lineNumber(node.Pos()))
 			return
 		case *ast.Image:
 			return
 		case *ast.Text:
-			text.WriteString(node.Value.Value(r.data))
+			if scope.depth != 0 {
+				return
+			}
+			value := visibleText(html.UnescapeString(node.Value.Value(r.data)))
+			text.WriteString(value)
+			withLabels.WriteString(value)
 		case *ast.AutoLink:
-			line.HasLiteral = true
+			if scope.depth == 0 {
+				withLabels.WriteString(node.Label.Value(r.data))
+			}
 		case *ast.CodeSpan:
-			line.HasLiteral = line.HasLiteral || !node.IsBlank(r.data)
+			if scope.depth != 0 {
+				return
+			}
 			// Preserve the explanatory text, never interpret a code sample as a citation.
-			text.WriteString(strings.ReplaceAll(node.Value.Value(r.data), "[", " "))
+			value := visibleText(node.Value.Value(r.data))
+			text.WriteString(strings.ReplaceAll(value, "[", " "))
+			withLabels.WriteString(value)
 		}
 		for child := n.FirstChild(); child != nil; child = child.NextSibling() {
 			visit(child, text)
@@ -366,9 +404,5 @@ func (r *reader) inline(n ast.Node, line *Line) {
 	}
 	visit(n, &prose)
 	line.Prose = prose.String()
-	line.WithLabels = line.Prose
-	if len(line.Links) != 0 {
-		withLabels.WriteString(line.Prose[copied:])
-		line.WithLabels = withLabels.String()
-	}
+	line.WithLabels = withLabels.String()
 }
