@@ -41,7 +41,7 @@ const planExamples = `  faber plan show <id> --index --json
 
   faber plan edit <id> --input - --scope '<scope>' --dry-run --json
   faber plan edit <id> --from - --review <reference> --json
-  faber plan reconcile <id> --from - --review <reference> --json`
+  faber plan reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json`
 
 func planDomain() authorDomain {
 	return authorDomain{Kind: spec.Plan, Role: spec.Plan, Help: planEditHelp, Example: planExamples,

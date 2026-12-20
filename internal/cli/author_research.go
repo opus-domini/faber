@@ -48,7 +48,7 @@ const researchExamples = `  faber research show <id> --index --json
 
   faber research edit <id> --input - --scope '<scope>' --dry-run --json
   faber research edit <id> --from - --review <reference> --json
-  faber research reconcile <id> --from - --review <reference> --json`
+  faber research reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json`
 
 func researchDomain() authorDomain {
 	return authorDomain{Kind: spec.Research, Role: spec.Research, Help: researchEditHelp, Example: researchExamples,

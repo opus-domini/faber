@@ -8,6 +8,26 @@ import (
 	"github.com/spf13/cobra"
 )
 
+func TestAuthorHelp(t *testing.T) {
+	for _, tc := range []struct{ command, argument string }{
+		{"preview prepare", "<path>"}, {"preview reconcile", "<path>"},
+		{"docs edit", "<path>"}, {"docs reconcile", "<path>"},
+		{"adr edit", "<id>"}, {"adr reconcile", "<id>"},
+	} {
+		out := cliResult(t, 0, append(strings.Fields(tc.command), "--help")...)
+		if !strings.Contains(out, "faber "+tc.command+" "+tc.argument+" [flags]") {
+			t.Error("wrong destination in usage", tc.command, out)
+		}
+	}
+	for _, record := range []string{"requirements", "research", "plan", "review"} {
+		out := cliResult(t, 0, record, "edit", "--help")
+		want := "faber " + record + " reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json"
+		if !strings.Contains(out, want) {
+			t.Error("example must pass the observed exit and receipt", record, out)
+		}
+	}
+}
+
 // TestHelpFlagLines pins the flag lines of the help, which Faber formats itself. A boolean
 // flag shows no value syntax, a flag that takes a value names its type and its default,
 // and the descriptions line up in each section. The flag library changed these lines in a

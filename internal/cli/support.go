@@ -33,9 +33,10 @@ func newDecisionDraftCmd() *cobra.Command {
 
 func newPreviewCmd() *cobra.Command {
 	group := &cobra.Command{Use: "preview", Short: "Prepare or check a disposable preview",
-		Long: "A preview is disposable HTML under .work/tmp/previews/: a mockup written by\n" +
-			"hand to show a proposal. check verifies one. The Markdown records remain the\n" +
-			"source. To read a spec in a browser, run faber ui."}
+		Long: "Use preview prepare for an authorized mockup under .work/tmp/previews/.\n" +
+			"Run preview reconcile after publication. Customize the disposable HTML\n" +
+			"only after successful reconciliation, then run preview check.\n" +
+			"To read a spec in a browser, run faber ui."}
 	group.AddCommand(newPreparePreviewCmd(), newAuthorReconcileCmd(previewDomain()))
 	group.AddCommand(&cobra.Command{Use: "check <path>", Short: "Check a disposable preview and its local resources",
 		Long: "Check one file under .work/tmp/previews/: it must carry the disposable\n" +
@@ -43,7 +44,7 @@ func newPreviewCmd() *cobra.Command {
 			"name one existing record and use only local resources.\n" +
 			"Git must ignore .work/, so a preview never reaches a commit.\n" +
 			"Prints the file:// URL to open. A passing check still needs a look in a browser.",
-		Example: "  faber preview check .work/tmp/previews/expire-stale-reservations.html",
+		Example: "  faber preview check .work/tmp/previews/expiry-boundary/timeline.html",
 		Args:    oneArg, RunE: func(cmd *cobra.Command, args []string) error {
 			return readProject(cmd, func(root *os.Root) error {
 				if err := workspace.RequireProtection(root); err != nil {

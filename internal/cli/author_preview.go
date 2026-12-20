@@ -32,7 +32,8 @@ func previewDomain() authorDomain {
 offline shell in a prepared workspace. Supply only create with source,
 the exact path of an existing requirements or plan record. Target
 mockup and include the Source link in scope. No record text goes into
-the HTML. Customize the disposable copy, then run preview check.`,
+the HTML. After publication, run preview reconcile. Only customize
+the disposable copy after exit 0 and ok=true. Then run preview check.`,
 		Example: `  faber preview prepare .work/tmp/previews/time/view.html --input - --dry-run --json --scope '{"origin":"request","role":"preview","destination":".work/tmp/previews/time/view.html","required":[{"op":"create","target":"mockup","links":[{"relation":"Source","id":"specs/2026-01/01-name-the-clock/plan.md"}]}],"exclude":[]}'`,
 	}
 }
