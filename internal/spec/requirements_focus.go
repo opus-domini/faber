@@ -27,12 +27,13 @@ type draftFacts struct {
 
 // RequirementError addresses an invocation or a particular source obstacle.
 type RequirementError struct {
-	Reason string `json:"reason"`
-	Index  *int   `json:"index,omitempty"`
-	Field  string `json:"field,omitempty"`
-	ID     string `json:"id,omitempty"`
-	Line   int    `json:"line,omitempty"`
-	Detail string `json:"-"`
+	Reason  string   `json:"reason"`
+	Index   *int     `json:"index,omitempty"`
+	Field   string   `json:"field,omitempty"`
+	ID      string   `json:"id,omitempty"`
+	Line    int      `json:"line,omitempty"`
+	Changed []string `json:"changed,omitempty"`
+	Detail  string   `json:"-"`
 }
 
 func (e *RequirementError) Error() string {

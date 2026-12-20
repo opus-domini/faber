@@ -11,6 +11,7 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/opus-domini/faber/internal/safefs"
 )
@@ -56,6 +57,7 @@ func TestAuthorPublication(t *testing.T) {
 		}
 	})
 	t.Run("absences and identity", testAuthorIdentity)
+	t.Run("observable conflict", testAuthorConflictFields)
 	t.Run("lost proposal in read-only workspace", func(t *testing.T) {
 		draftProject(t, completeDraft)
 		if err := os.Chmod(".work/tmp", 0500); err != nil {
@@ -89,6 +91,52 @@ func TestAuthorPublication(t *testing.T) {
 	t.Run("exact JSON recovery limit", func(t *testing.T) { testAuthorRecoveryBudget(t, true) })
 	t.Run("exact text recovery limit", func(t *testing.T) { testAuthorRecoveryBudget(t, false) })
 	t.Run("partial publication", testAuthorPartial)
+}
+
+func testAuthorConflictFields(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		want []string
+	}{
+		{"restore original timestamp", []string{"digest"}},
+		{"touch", []string{"identity"}},
+		{"rewrite", []string{"digest", "identity"}},
+		{"mode", []string{"permissions"}},
+		{"remove", []string{"presence"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			draftProject(t, completeDraft)
+			p := previewDraft(t, completeDraft, "["+addGoal+"]", goalGrant)
+			info, err := os.Stat(scopeFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			at := info.ModTime().Add(-2 * time.Second)
+			switch tc.name {
+			case "restore original timestamp", "rewrite":
+				if err := os.WriteFile(scopeFile, []byte(completeDraft+"\n"), info.Mode()); err != nil {
+					t.Fatal(err)
+				}
+				if tc.name == "restore original timestamp" {
+					at = info.ModTime()
+				}
+				err = os.Chtimes(scopeFile, at, at)
+			case "touch":
+				err = os.Chtimes(scopeFile, at, at)
+			case "mode":
+				err = os.Chmod(scopeFile, info.Mode().Perm()^0040)
+			case "remove":
+				err = os.Remove(scopeFile)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			e := refusedEdit(t, 1, publishStale, p.Raw, publishArgs(p.Review)...)
+			if e.Field != scopeFile || !slices.Equal(e.Changed, tc.want) || !strings.Contains(e.Message, strings.Join(tc.want, ", ")) {
+				t.Fatal(e.Field, e.Changed, e.Message)
+			}
+		})
+	}
 }
 
 func testAuthorIdentity(t *testing.T) {

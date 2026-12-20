@@ -208,8 +208,8 @@ func (s authorSnapshot) compare(p authorProposal) error {
 		return authorConflict("dependency list")
 	}
 	for i, dep := range s.deps {
-		if dep != p.Dependencies[i] {
-			return authorConflict(dep.Path)
+		if err := p.Dependencies[i].compare(dep); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -289,7 +289,7 @@ func (g authorGuard) write(f authorFile) error {
 				return fmt.Errorf("%w: %w", errDestinationPermissions, err)
 			}
 			if permissions != f.Permissions {
-				return authorConflict(f.Path)
+				return authorConflict(f.Path, "permissions")
 			}
 			return g.verify()
 		})
@@ -299,7 +299,7 @@ func (g authorGuard) write(f authorFile) error {
 		return fmt.Errorf("%w: %w", errDestinationPermissions, err)
 	}
 	if _, permissions := safefs.FileIdentity(info); permissions != f.Permissions {
-		return authorConflict(f.Path)
+		return authorConflict(f.Path, "permissions")
 	}
 	if err := safefs.WriteFileAtomicIf(g.root, f.Path, []byte(f.After), info.Mode().Perm(), g.verify); err != nil {
 		return fmt.Errorf("publish %s: %w", f.Path, err)

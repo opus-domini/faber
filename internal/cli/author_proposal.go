@@ -191,8 +191,40 @@ func captureAuthorSnapshot(root *os.Root, paths []string) (authorSnapshot, error
 	return s, nil
 }
 
-func authorConflict(name string) error {
-	return &spec.RequirementError{Reason: publishStale, Field: name, Detail: "Changed dependency or file identity. Inspect the current project and reconcile before any new proposal."}
+func authorConflict(name string, changed ...string) error {
+	detail := "The dependency could not be confirmed."
+	if len(changed) > 0 {
+		detail = "Observed differences in " + strings.Join(changed, ", ") + "."
+	}
+	return &spec.RequirementError{
+		Reason: publishStale, Field: name, Changed: changed,
+		Detail: detail + " Inspect the current project and reconcile before any new proposal.",
+	}
+}
+
+// Compare the two observations that stopped publication. Reading again could
+// attribute a later edit to this conflict.
+func (prior authorDependency) compare(current authorDependency) error {
+	if prior == current {
+		return nil
+	}
+	if prior.Path != current.Path {
+		return authorConflict("dependency list")
+	}
+	if prior.Absent != current.Absent {
+		return authorConflict(current.Path, "presence")
+	}
+	var changed []string
+	if prior.Digest != current.Digest {
+		changed = append(changed, "digest")
+	}
+	if prior.Identity != current.Identity {
+		changed = append(changed, "identity")
+	}
+	if prior.Permissions != current.Permissions {
+		changed = append(changed, "permissions")
+	}
+	return authorConflict(current.Path, changed...)
 }
 
 func (s authorSnapshot) verify(root *os.Root) error {
@@ -205,8 +237,8 @@ func (s authorSnapshot) verify(root *os.Root) error {
 		if err != nil {
 			return err
 		}
-		if current != original {
-			return authorConflict(original.Path)
+		if err := original.compare(current); err != nil {
+			return err
 		}
 	}
 	return nil
