@@ -798,4 +798,4 @@ Verify the exact commands in `capabilities`, including the matching reconciliati
 
 Protocol 1 allows 1 MiB of strict UTF-8 JSON input, 128 operations and eight container levels. The scope and receipt limits are 64 KiB each. Proposals and recovery reports each have a 4 MiB limit. A writer checks projected sizes before saving. Later changes can still enlarge a recovery report.
 
-`default: false` requires explicit opt-in for that operation. An accepted default never supplies permission for a particular change or approval.
+For an authorized edit, `default: true` tells the skill to use the reviewed CLI workflow. `default: false` requires explicit opt-in for that operation. Check [each row in a batch](skills.md#draft-editing) before preparing it. Neither value grants permission to write or approve.

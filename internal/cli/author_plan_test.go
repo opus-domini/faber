@@ -194,12 +194,15 @@ func TestAuthorPlan(t *testing.T) {
 		if err := json.Unmarshal([]byte(cliResult(t, 0, "-C", "absent", "version", "--json")), &v); err != nil {
 			t.Fatal(err)
 		}
-		for _, expects := range []struct{ role, subject, action, field string }{
-			{"plan", "M", "add", "text"}, {"plan", "TASK", "add", "impacts?"}, {"plan", "VAL", "add", "criteria"},
-			{"plan", "DEC", "supersede", "source"}, {"research", "comparison", "set-section", "old"}, {"research", "REF", "complete", "revision"},
+		for _, expects := range []struct {
+			role, subject, action, field string
+			preferred                    bool
+		}{
+			{"plan", "M", "add", "text", true}, {"plan", "TASK", "add", "impacts?", true}, {"plan", "VAL", "add", "criteria", false},
+			{"plan", "DEC", "supersede", "source", false}, {"research", "comparison", "set-section", "old", true}, {"research", "REF", "complete", "revision", false},
 		} {
 			if !slices.ContainsFunc(v.Authoring.Operations, func(o authorCapability) bool {
-				return o.Role == expects.role && o.Subject == expects.subject && o.Action == expects.action && !o.Default && o.Refusal != "" &&
+				return o.Role == expects.role && o.Subject == expects.subject && o.Action == expects.action && o.Default == expects.preferred && o.Refusal != "" &&
 					slices.Contains(o.Fields, expects.field) && (o.Subject != "VAL" || slices.Contains(o.Selector, "parent"))
 			}) {
 				t.Fatal(expects)

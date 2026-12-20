@@ -102,6 +102,13 @@ func (s *installedCommands) load() {
 		if len(matches) == 0 || matches[0][1] != "version --json" || !strings.Contains(text, "authoring.operations") || !strings.Contains(text, "authoring.limits.version") {
 			s.t.Error("check guarded editor capabilities before issuing project commands")
 		}
+		switch skill {
+		case "requirements", "research", "plan", "review", "docs":
+			discovery, _, _ := strings.Cut(text, "faber -C")
+			if !strings.Contains(discovery, "default: true") || !strings.Contains(discovery, "default: false") {
+				s.t.Errorf("faber-%s must distinguish default and opt-in edits before project access", skill)
+			}
+		}
 		local := map[string]bool{}
 		for _, m := range matches {
 			key, scoped := strings.CutPrefix(m[1], `-C "<root>" `)

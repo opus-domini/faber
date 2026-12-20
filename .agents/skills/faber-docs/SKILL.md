@@ -11,7 +11,7 @@ Keep the living documentation and decisions in sync with verified product behavi
 
 Run `faber version --json` alone first. Wait for the result. Confirm the required commands in `capabilities`. For focused reads and guarded edits require protocol 1 in `authoring.limits.version` and the exact command, `docs` role, subject, action, selectors, fields, phase and relations in `authoring.operations`. Check `default` separately for each operation. A guarded edit also requires its matching reconciliation command. If missing or uncertain, stop immediately. Report the gap and no change. Do not probe the project or bypass a refusal by hand.
 
-Each operation marked `default: false` needs explicit opt-in. Keep the team's existing documentation practice for other work. A read authorizes no change to a field, relationship, catalog or navigation.
+For each authorized draft edit, check the exact row in `authoring.operations`. Use the reviewed `adr edit` workflow below for `default: true`. A row with `default: false` needs explicit opt-in for that operation on this task. Check the entire batch before preparing it. If any operation lacks authority or required opt-in, stop without publishing a subset. Grant every link and generated effect separately. Check `context` and `decision` separately even when both use `set-field`. Keep the team's existing documentation practice for other work. A read authorizes no change to a field, relationship, catalog or navigation.
 
 ## Ground rules
 
