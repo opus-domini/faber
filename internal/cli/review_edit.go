@@ -46,7 +46,7 @@ const reviewEditExamples = `  faber review show <id> --round EVAL-002 --item REV
 
   faber review edit <id> --input - --scope '<scope>' --dry-run --json
   faber review edit <id> --from - --review <reference> --json
-  faber review reconcile <id> --from - --review <reference> --json`
+  faber review reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json`
 
 func reviewDomain() authorDomain {
 	return authorDomain{Kind: spec.Review, Role: spec.Review, Help: reviewEditHelp, Example: reviewEditExamples, Prepare: prepareReview, Observe: observeReview}

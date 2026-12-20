@@ -88,6 +88,13 @@ func testPreviewSourceRecovery(t *testing.T) {
 		}
 	}
 	putFile(t, testMockup, body)
+	// The shell still names a valid source, but that source has changed.
+	putFile(t, scopeFile, strings.Replace(completeDraft, "Show the deadline.", "Show the cutoff.", 1))
+	r = p.reconcile(t, 1, "0", receipt)
+	if !r.CheckOK || r.Receipt != authorMatches || !r.Files[0].MatchesReviewed ||
+		r.Effects[0].Links[0].Status != authorMatches || len(r.Changed) != 1 || r.Changed[0] != scopeFile {
+		t.Fatal("customization must stop even when the shell and link still match", r)
+	}
 	putFile(t, scopeFile, "<!-- faber:requirements v5 -->\n")
 	r = p.reconcile(t, 1, "0", receipt)
 	if r.CheckOK || r.Effects[0].Status != "matches" || r.Effects[0].Links[0].Status != "matches" {

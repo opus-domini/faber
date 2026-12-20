@@ -621,7 +621,7 @@ For an authorized mockup, select a fresh `.work/tmp/previews/<slug>/<view>.html`
 [{"op":"create","source":"specs/2026-12/13-expire-stale-reservations/plan.md"}]
 ```
 
-The offline shell includes the spec ID and source path. It copies no record prose. Reconcile the prepared file before customizing the disposable copy.
+The offline shell includes the spec ID and source path. It copies no record prose. Customize the disposable copy only after `faber preview reconcile` exits 0 with `ok: true`. A valid source can change after publication. In that case the link may still match and `check_ok` may be true. Stop and inspect `changed_dependencies`.
 
 ### faber preview check
 

@@ -56,7 +56,7 @@ const requirementsExamples = `  faber requirements show <id> --index --json
 
   faber requirements edit <id> --input - --scope '<scope>' --dry-run --json
   faber requirements edit <id> --from - --review <reference> --json
-  faber requirements reconcile <id> --from - --review <reference> --json`
+  faber requirements reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json`
 
 func requirementsDomain() authorDomain {
 	return authorDomain{Kind: spec.Requirements, Role: spec.Requirements,

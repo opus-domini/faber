@@ -76,7 +76,7 @@ func newAuthorReconcileCmd(d authorDomain) *cobra.Command {
 	var a authorArgs
 	var status, receipt string
 	cmd := &cobra.Command{
-		Use: "reconcile <id>", Short: "Inspect the writer evidence and current effects without writing",
+		Use: "reconcile " + d.operand(), Short: "Inspect the writer evidence and current effects without writing",
 		Long: "Resubmit the complete proposal and the independent reference. Pass an observed\n" +
 			"exit code separately from the receipt. If this writer has demonstrably ended\n" +
 			"but its exit code was lost, use terminated. Otherwise use unknown while\n" +
@@ -84,7 +84,8 @@ func newAuthorReconcileCmd(d authorDomain) *cobra.Command {
 			"A free lock or matching bytes cannot establish the writer's status.\n" +
 			"Read each effect, link, check and path before deciding what remains.\n" +
 			"Exit 0 requires a successful writer, consistent receipt, matching effects and\n" +
-			"a passing structural check. A saved draft can still fail that check.\n" +
+			"unchanged dependencies and a passing structural check.\n" +
+			"A saved draft can still fail that check.\n" +
 			"Read evidence_limit for the current observations and any uncertainty.\n" +
 			"Never replay after a lost reply.",
 		Args: oneArg,

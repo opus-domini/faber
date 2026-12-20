@@ -104,6 +104,7 @@ selectors, generated IDs and links. Keep the review reference separately.
 Apply the complete JSON with --from and --review
 only after authorization. Never reconstruct it from the two digests.
 The entire writer response with type "receipt" is the --receipt value.
+Omit --receipt when the writer returned no receipt.
 Retain the writer exit code separately from its receipt. Reconcile even
 after a lost reply. Use --writer-status terminated only for a confirmed
 end with a lost code. Use unknown if the writer could still publish.
@@ -113,6 +114,13 @@ of strict UTF-8 JSON, eight container levels and a 64 KiB scope. Proposal
 and recovery each allow 4 MiB. The receipt allows 64 KiB. Check version
 --json for the installed limits and supported operations.`
 
+func (d authorDomain) operand() string {
+	if d.Kind == docsRole || d.Kind == previewRole {
+		return "<path>"
+	}
+	return "<id>"
+}
+
 func newAuthorEditCmd(d authorDomain) *cobra.Command {
 	var a authorArgs
 	archive := "Use --save instead for a new private archive in a prepared workspace."
@@ -120,7 +128,7 @@ func newAuthorEditCmd(d authorDomain) *cobra.Command {
 		archive = "Keep the review proposal outside the checkout. Only review.md may change."
 	}
 	cmd := &cobra.Command{
-		Use: "edit <id>", Short: "Propose or apply a reviewed change to " + d.Kind,
+		Use: "edit " + d.operand(), Short: "Propose or apply a reviewed change to " + d.Kind,
 		Long: strings.TrimSpace(d.Help + "\n\n" + fmt.Sprintf(authorHelp, d.Role, archive)), Example: d.Example, Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if d.Role == spec.Review && a.from != "" && a.from != "-" {
