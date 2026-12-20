@@ -5,9 +5,13 @@ description: Shows an existing spec, with plan progress, evidence and review his
 
 # Faber Preview
 
-The CLI serves an interface on this machine that lists the specs of the project and shows each one as its records are on disk. A preview is disposable HTML under `.work/tmp/previews/`: a mockup you write to show a proposal the records do not hold.
+Use the local interface to read existing specs. Create a separate disposable HTML mockup only for a requested design comparison.
 
-Read the project instructions. Use the adopted project directory for `<root>`. Resolve `<id>` with `faber -C "<root>" status`. Keep previews disposable and local to this checkout. Never read or write `.work/notes/`. Leave product code, tests, `specs/`, `docs/`, branches and commits untouched. Start only the spec interface described below.
+## Check support before project access
+
+Run `faber version --json` alone first. Wait for the result. For a requested guarded preparation require `preview prepare`, `preview reconcile` and `preview check` in `capabilities`. Check protocol 1 in `authoring.limits.version` and the `preview` role, `mockup` subject, `create` action, `source` field and `Source` relation in `authoring.operations`. If support is missing or uncertain, stop immediately. Report the gap and no change. Do not inspect the project or switch to a manual write.
+
+Guarded preparation is opt-in. A listed capability grants no access. Read the project instructions. Use the adopted project directory for `<root>`. Resolve the exact dated `<id>` with `faber -C "<root>" status`. Keep previews local. Leave product code, tests, records, documentation, managed files, branches and commits untouched. Start only the spec interface described below.
 
 ## Read existing work
 
@@ -35,14 +39,49 @@ If the command fails, report the diagnostic. Use a full ID for an ambiguous slug
 
 Before writing under `.work/`, confirm `work-gitignored` passes in `faber -C "<root>" check --json`. Inspect `faber -C "<root>" work prepare --dry-run --json`. An empty `prepared` list on success means ready. If paths are missing, run `faber -C "<root>" work prepare --json` only for authorized paths. Stop workspace writes on failure or missing authority. Leave existing files and ignore rules intact. Never read or write `.work/notes/`. Read-only analysis can continue in memory.
 
-After preparation, use a separate file for each proposed screen or flow under `.work/tmp/previews/<slug>/<view>.html`.
+Read `faber -C "<root>" requirements show <id>` or `faber -C "<root>" plan show <id>`. Verify the requested source and a fresh destination under `.work/tmp/previews/<slug>/<view>.html`. Use lowercase kebab-case names. Ask about missing, ambiguous or unauthorized paths. Stop on unsupported formats. Never reuse a file or follow a symlink.
 
-1. Read the source with `faber -C "<root>" requirements show <id>` or `faber -C "<root>" plan show <id>`. Use a separate turn or delegated context when supported to keep large HTML out of the planning context.
-2. Copy `.agents/skills/faber-preview/assets/preview-shell.html` as a file and reuse its design tokens. Keep the `data-faber-preview="non-authoritative"` banner. Replace its placeholder with the actual source path.
-3. Show only the states or options that help the person decide. Use the language of the source record. Label simulated data clearly.
-4. Keep the file offline with inline CSS, SVG and classic scripts. Avoid modules, remote fonts, external scripts and network calls. When comparing generated images, keep local image references inside `.work/tmp/previews/`.
-5. Run `faber -C "<root>" preview check .work/tmp/previews/<slug>/<view>.html --json`. Fix any failures before presenting the mockup. If Git does not ignore `.work/`, stop and report it. Verify the source path in the visible banner and exercise interactions offline in a local browser when available. Report any verification gap and keep screenshots under `.work/tmp/screenshots/`.
-6. Return the `url` from the check, describe the options and identify any simulated states. Remind the person to record accepted decisions in `requirements.md` or `plan.md` before approval or regeneration.
+### Prepare a requested mockup
+
+Unless guarded preparation was requested or separately adopted, keep the existing practice of using the installed preview shell in the disposable directory. Never switch methods after a refusal.
+
+For guarded preparation, fix a separate scope from the request before preparing input. Name exactly one disposable destination and one dated source. Keep each substituted value as one argument.
+
+```json
+{"origin":"design request 4","role":"preview","destination":".work/tmp/previews/expiry-boundary/timeline.html","required":[{"op":"create","target":"mockup","links":[{"relation":"Source","id":"specs/2026-01/05-compare-expiry-clocks/plan.md"}]}],"exclude":["set-field"]}
+```
+
+Pass the operation array on stdin. The CLI prepares the installed shell with its visible source notice. It copies no record text.
+
+```json
+[{"op":"create","source":"specs/2026-01/05-compare-expiry-clocks/plan.md"}]
+```
+
+```text
+faber -C "<root>" preview prepare .work/tmp/previews/<slug>/<view>.html --input - --scope "<scope>" --dry-run --json
+```
+
+Compare the exact path, source, notice, generated HTML and checks with the original request. Stop on any mismatch. Keep `review` separately and the entire proposal in memory. After authorization submit the unmodified proposal once on stdin.
+
+```text
+faber -C "<root>" preview prepare .work/tmp/previews/<slug>/<view>.html --from - --review <reference> --json
+```
+
+Keep the writer exit separately. Reconcile each attempt, even with a complete receipt. Check `permissions_match` on every saved file. Pass the **entire** writer JSON with `"type":"receipt"` as `--receipt`, including a partial result. The `review` field must match your reference. A dry run or a usage error before dispatch gives no writer status. If the writer rejects a stale proposal, reconcile with its observed exit and report the missing receipt. An error envelope is not a receipt. Before customizing the shell, reconcile with the original proposal on stdin. For `<exit>` use the observed writer code. If the supervisor confirms this writer ended but its code was lost, use `terminated`. Use `unknown` while it could still publish. Neither word proves success. A transport code, matching bytes or a free lock cannot establish termination. Use an empty receipt argument if no reply arrived.
+
+```text
+faber -C "<root>" preview reconcile .work/tmp/previews/<slug>/<view>.html --from - --review <reference> --writer-status <exit> --receipt "<receipt>" --json
+```
+
+Report writer status, receipt consistency, file, link and check independently. Matching bytes cannot prove authorship. Preserve conflicts. If the proposal is lost, report what cannot be verified. Wait for writer termination and an explicit decision before any recovery. Never replay.
+
+### Customize and verify
+
+1. Customize only the disposable copy. Keep the marked `<header data-faber-preview="non-authoritative">` with one visible source record path and the visible words `Non-Authoritative Preview` or `Prévia não autoritativa`.
+2. Show the states or options that help the person decide. Use the source language. Label simulated data clearly.
+3. Keep the file offline with inline CSS, SVG and classic scripts. Avoid modules, remote fonts, external scripts and network calls. Keep image references inside `.work/tmp/previews/`.
+4. Run `faber -C "<root>" preview check .work/tmp/previews/<slug>/<view>.html --json`. Stop on unsafe paths or missing Git protection. Check the visible notice and exercise interactions offline in a local browser when available. Report gaps. Keep screenshots under `.work/tmp/screenshots/`.
+5. Return the verified `url`, options and simulated states. Hand accepted decisions back to the authorized record author.
 
 ## Keep Markdown authoritative
 

@@ -6,15 +6,27 @@ They live beside the code, so decisions, acceptance criteria and verification ev
 
 To read a spec in a browser, run `faber ui <id-or-slug>` and open the printed address. Append `/plan` to follow the milestones. Every page reads the records as they are on disk, and the server stops with Ctrl+C.
 
-## Edit a pending draft
+## Author a record
 
-Write Markdown directly by default. Confirm the project, draft and scope before writing. Only create a spec when asked to do so. If the destination is unclear, ask first. A fresh draft reserves no IDs. Keep examples inside code fences. Limit a requested edit to its exact scope, even when the draft remains incomplete.
+Confirm the project, dated spec and exact intent. A request to edit an existing record cannot authorize creation. Ordinary Markdown stays readable in a text editor. A new guarded operation is opt-in until it has passed independent evaluation and the owner has accepted it individually.
 
-For an explicitly requested guarded edit, first look for `requirements edit` and `requirements reconcile` in `faber version --json`. Stop if absent. In one project, use `faber requirements show <dated-id> --index --json` and `--item <ID>` to check each target and linked item in that index on the same pending draft. Read cited REF entries with `faber research show <dated-id>`. See `faber requirements edit --help`. Pipe one JSON array to `--input -`. Add goals, non-goals, rules or criteria with generated IDs. Correct a unique phrase or one example. Keep the named row key in `where`.
+Before project access run `faber version --json`. Verify the commands, `authoring.limits.version` and exact role, subject, action, fields, selectors, relations and phase within `authoring.operations`. Stop on unsupported or uncertain operations. Follow the owning skill for complete calls. Inspect the record and affected items at one digest. An empty field, a missing draft and a protected record require different decisions.
 
-In a fresh private project directory under `.work/tmp/` keep the original `requirements show` output as `base.md` and the input as `request.json`. Save the `--expect <digest> --dry-run --json` response as `preview.json`. Review every change against the original request, including links, omissions and row selectors. With authority, publish the same input at the same destination using both `--expect` and `--expect-after`. Capture the writer's status separately and save the reply as `receipt.json` if available.
+For a typed change, prepare the authorized scope independently from the operations. Send one JSON array on stdin. Use `--dry-run` for a read-only proposal or `--save` for an authorized private archive under `.work/tmp/`. Independent review needs only standard output. Compare every target, selector, generated effect and changed byte against the request. Keep the returned `review` reference separately. Submit the complete proposal with `--from` and `--review`. Never reconstruct its input from a summary.
 
-Wait for the writer to exit. Run `faber requirements reconcile <dated-id> --from <directory> --json`. Report the writer status (unknown if lost) separately from the receipt, current items, links, differences and structural check. A partial draft can still contain the full change. Preserve surviving effects. Ask the owner about conflicting identities even when every effect survives. Ask about partial effects, possible reversions or unclear intent. Only propose again after confirming absence, identity and authority, using fresh item reads, a new preview and both digests.
+Save the writer status separately from its receipt. If interrupted, use the owning command's `reconcile` with the original proposal and review reference. Report possible outstanding writes, missing replies, observed effects, differences and the current check separately. Never retry automatically. Matching bytes cannot show who wrote them.
+
+### Approve the exact revision
+
+Run the record check and obtain the owner's explicit decision on that revision. Use the guarded `approve` operation with the reviewed digest, actor, date and source. Approve the requirements before creating a plan. For plan approval also supply the exact requirements digest. Only then can a new execution freeze those inputs. Checks cannot supply consent.
+
+A change to an approved rule needs a sourced amendment, confirmation and renewed approval of affected records. Creation of `execution.md` freezes both baselines. The approved revisions and earlier decisions remain part of the Markdown history.
+
+### Keep the history legible
+
+Use requirements and plan format v6. Preserve earlier formats as raw source until an explicitly authorized conversion has verified any original pins and compared the result with the original records. A harness update never converts team records.
+
+Each citable impact belongs in full section 8 or compact section 4, before risks and choices. For example, `- IMP-01 (FR-01): **Docs** — Explain the cutoff.` names the source rule and area. Both are optional. A task can declare `- M01.TASK01 (IMP-01): Document the cutoff.` This link describes intended work. Validations still cite ACs. When there are no impacts, write one exclusive `- No impacts: <reason>` with a concrete reason. Prose alone cannot fill this field. Removed IDs stay reserved in the owning preamble. Leave every surviving ID unchanged.
 
 ## Structure
 
@@ -86,7 +98,7 @@ Checkout and the API both read a reservation until cleanup removes it.
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-Document the cutoff for both callers.
+- IMP-01 (FR-01): **Docs** — Document the cutoff for both callers.
 
 ## 9. Risks and Mitigations
 
@@ -241,7 +253,7 @@ Tests can supply noon exactly without waiting for the clock.
 
 ### Amend a rule before execution
 
-Update the affected declaration once and preserve its prior meaning in the amendment. Keep `- **Confirmation** Pending` until someone confirms. Review the affected approvals. Here the owner confirmed on the following day.
+Preserve the current declaration while the amendment is pending. After a sourced confirmation of an approved change, apply the exact replacement once and preserve the prior meaning in the amendment. Review the affected approvals. Here the owner confirmed on the following day.
 
 ```markdown
 #### AMD-01
@@ -272,7 +284,7 @@ Creation of `execution.md` freezes both input files, even before the first event
 1. **Record the decision.** Keep proposed defaults, owner decisions and dated amendments separate. Link each criterion to the requirements it tests. Cite registered research with `[REF-01](research.md)`.
 2. **Keep the plan stable.** Group each milestone into tasks, validations and closure criteria. Give each item a short first line. Indent the details below it. Group final checks by phase.
 3. **Record what ran.** After approval use `faber execution new <id>`. Each checkbox links back to the plan. Record outcomes under the affected milestone or final checks with `faber execution record`. Keep earlier events intact. Use `--finding REV-001` on a reopening and its new result. Only the reviewer resolves a finding.
-4. **Keep one review history.** Each evaluation has five sections. Use `faber review reassess` to add a pending round after a fix. Explain every AC result and earlier open finding, citing events when applicable. Preserve prior evaluations. After editing the draft run `faber review index <id> --expect <review-digest>` and `faber review check <id>`. The generated Markdown index links to complete and pending rounds.
+4. **Keep one review history.** Each evaluation has five sections. Use `faber review reassess` to add a pending round after a fix. Explain every AC result and earlier open finding, citing events when applicable. Preserve prior evaluations. The guarded editor refreshes the index. After manual drafting, use `faber review index <id> --expect <review-digest>` with the current digest. Verify with `faber review check <id>`. The generated Markdown index links to complete and pending rounds.
 5. **Strict separation from `docs/`:** living documentation (current architecture, guides, CLI/API reference, and permanent ADRs) lives exclusively under `docs/`. When a spec changes behavior or architecture, permanent knowledge is distilled into `docs/` via `faber-docs`; code, `README.md`, and `docs/` never depend on `specs/`.
 6. **Text and versionable diagrams only (no binary media or HTML previews):** `specs/` accepts text only (Markdown, Mermaid, contract snippets). Binary media and HTML previews (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`, `.html`, `.htm`) are forbidden under `specs/` and blocked by `specs-no-binaries` in `faber check`. Durable documentation images live in `docs/assets/<topic>/`, and disposable visual previews live in `.work/tmp/previews/<slug>/<view>.html` (never linked from `specs/`; accepted visual decisions must be written back into `requirements.md` or `plan.md`).
 7. **No secrets or sensitive data:** everything in `specs/` enters Git history; never include tokens, passwords, private internal URLs, or customer payloads.
@@ -294,9 +306,8 @@ Each record has one word. It names the skill that writes the record, the command
 
 `faber spec new <slug>` creates the spec, once, with the draft of its requirements. The other records join it later, each with its own `new`.
 
-This `README.md` defines **where records live and how they are organized**. The skills in `.agents/skills/` define the content and quality of each one. Four more skills work around the records:
+This `README.md` defines **where records live and how they are organized**. The skills in `.agents/skills/` define the content and quality of each one. Three more skills work around the records.
 
-- [`faber-execution`](../.agents/skills/faber-execution/SKILL.md) -> milestone execution and `execution.md` updates
 - [`faber-docs`](../.agents/skills/faber-docs/SKILL.md) -> living documentation and the project’s architecture decision catalog
 - [`faber-preview`](../.agents/skills/faber-preview/SKILL.md) -> *(optional)* read a spec in the interface of `faber ui`, or compare separate design mockups in `.work/tmp/previews/`
 - [`faber-challenge`](../.agents/skills/faber-challenge/SKILL.md) -> *(optional)* adversarial review of a decision, summarized in its record

@@ -7,6 +7,21 @@ description: Executes an approved plan milestone by milestone on a dedicated bra
 
 Execute the approved `plan.md`. Keep the design stable. Record progress and verification in `execution.md` under the milestone they concern.
 
+## Check support before opening the project
+
+Run `faber version --json` alone first. Confirm every needed command in `capabilities`. For authoring, require protocol 1 in `authoring.limits.version` and the matching role, command, subject, action, selector, fields and phase in `authoring.operations`. Stop before project access if support is missing or unclear. Name the missing capability. Help text and a version number cannot establish support.
+
+Use the established execution commands below. Each operation has its own default. A new operation with `default: false` requires an explicit request for that operation. A passing check cannot supply owner acceptance, authorize execution or approve a change in another record.
+
+| Command | Subject and action | Boundary |
+| --- | --- | --- |
+| `execution new` | Start the approved execution | Separate authority to create a missing record. Check approval of the exact scope and plan, including amendments. |
+| `execution record` | `item` / `done` or `reopen` | In the pinned execution, select open or completed items respectively within one group. |
+| `execution record` | `group` / `observe` | Select known milestones or FINAL. Preserve all marks. |
+| `execution record` | `EV` / `correct` | Name a prior event and the correction. Keep every prior event. |
+
+A stale digest, changed pin, missing event, unknown finding or invalid transition requires inspection. Never change a baseline, generated index or checkboxes by hand. An executor may cite a finding and cannot resolve it.
+
 Before writing under `.work/`, confirm `work-gitignored` passes in `faber -C "<root>" check --json`. Inspect `faber -C "<root>" work prepare --dry-run --json`. An empty `prepared` list on success means ready. If paths are missing, run `faber -C "<root>" work prepare --json` only for authorized paths. Stop workspace writes on failure or missing authority. Leave existing files and ignore rules intact. Never read or write `.work/notes/`. Read-only analysis can continue in memory.
 
 Use the adopted project directory for `<root>` and the resolved dated spec ID for `<id>`. Substitute each placeholder as one argument.
@@ -53,7 +68,9 @@ Use `faber -C "<root>" execution list` to locate existing execution records. For
 4. Resolve the commands in the plan against the project instructions, test runner and CI. Treat missing commands as verification gaps.
 5. Check for drift. Keep the verified requirements and plan unchanged during execution. Record new observations separately. If behavior, ownership or a boundary changes materially, pause that work for the affected scope or design decision. Preserve unrelated progress.
 
-For an approved plan, run `faber -C "<root>" plan check <id>`. If execution is absent, run `faber -C "<root>" execution new <id> --json` once. Check an existing record with `faber -C "<root>" execution check <id>`. If the recorded digests differ from the requirements or plan, compare the revisions before proceeding. Never replace a history or edit a digest to bypass the check.
+Before starting a new execution, if focused reads are authorized, run `faber -C "<root>" requirements show <id> --index --json` and `faber -C "<root>" plan show <id> --index --json`. Check both `approval.state` values for `approved` and the plan’s `approval.requirements` against the current requirements `digest`. The draft identified by `approval.reviewed` predates approval.
+
+For an approved plan, run `faber -C "<root>" plan check <id>`. If execution is absent and creation is authorized, run `faber -C "<root>" execution new <id> --json` once. Check an existing record with `faber -C "<root>" execution check <id>`. Check each requirement and plan pin against the approved revision. Stop on a mismatch. Once execution starts, a scope or design change requires a linked dated spec, even before the first event. Never replace a history or edit a digest to bypass the check.
 
 ## Work one milestone at a time
 
@@ -78,7 +95,7 @@ Read each linked criterion, including all scenarios, examples and constraints. K
 
 Before each pair, take `<exec>` from `records.execution.digest` in `faber -C "<root>" status <id> --summary --json`. Use the actual phase and tested commit or identified working diff for `<snapshot>`. Write the outcome first in `<result>`, including the exact checks and limits. Faber records this text without executing it.
 
-Inspect the first command's proposed changes. Run the second only for the same verified result and unchanged arguments. After a conflict or lost reply, wait for the writer to finish and reread the record and compare events and marks before deciding what remains. Never blindly retry with a fresh digest.
+Inspect the first command's proposed changes. Run the second only for the same verified result and unchanged arguments. Keep the actual writer exit separate from its reply. After a conflict or lost reply, wait for confirmed termination. Read the current record and compare the event IDs, text, group, marks, finding links and pins with the proposal. State which changes survive. Matching evidence cannot identify the writer. Preserve concurrent work and stop on uncertainty. Never replay with a fresh digest.
 
 **Complete verified work.** Use comma-separated item IDs for `<items>` or a separate call for final IDs such as `FINAL01`.
 
@@ -115,7 +132,7 @@ faber -C "<root>" execution record <id> --correct <event-id> --expect <exec> --p
 faber -C "<root>" execution record <id> --correct <event-id> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --json
 ```
 
-After each write run `faber -C "<root>" execution check <id>` and inspect the updated status and event. An archived mark or a structural check alone cannot prove a result.
+After each write run `faber -C "<root>" execution check <id>` and inspect the updated status and event, including the generated ID, affected group, original correction target, current marks and finding links. An archived mark or a structural check alone cannot prove a result.
 
 ## Session handoff
 

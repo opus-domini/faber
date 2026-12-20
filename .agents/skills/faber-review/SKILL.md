@@ -7,6 +7,12 @@ description: Performs an independent, adversarial audit of a change diff against
 
 Act as an independent technical reviewer (ideally in a fresh session/context) to audit the actual implementation against the requirements, plan, architecture, and production risks.
 
+## Check support before opening the project
+
+Run `faber version --json` alone first. Check each needed command in `capabilities`. For authoring, require protocol 1 in `authoring.limits.version` and the requested role, command, subject, action, phase, selector and fields in `authoring.operations`. An explicitly requested guarded edit needs both `review edit` and `review reconcile`, plus the focused reads below. If support is missing or uncertain, report the gap and stop before project access, including help and read-only probes. Never substitute a direct edit after a refusal. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
+
+Continue the existing Markdown workflow by default. The focused reads and guarded edits below are opt-in for each operation marked `default: false`. Use only the operations explicitly requested. A capability, passing check or approved plan gives no independent review authority or approval to recommend another operation by default.
+
 ## What this skill may write
 
 This skill writes **exclusively** to the review record. It is strictly read-only across the rest of the repository: never edit product code, tests, `docs/`, `plan.md`, commits, or branches.
@@ -58,16 +64,16 @@ Name the approved phase and revision. Separate local verification, remote CI, pu
 - `CHANGES_REQUESTED`: at least one `MAJOR` finding (or multiple structural `MINOR` findings) that must be resolved before merge.
 - `BLOCKED`: at least one `BLOCKER` finding.
 
-A new evaluation starts as `PENDING`. Replace it with one of the three verdicts before you finish.
+A new evaluation starts as `PENDING`. Supply one verdict only after independently assessing the whole round. Report any incomplete draft separately.
 
 ## Record the independent decision
 
 Locate prior audits with `faber -C "<root>" review list`. Inspect `faber -C "<root>" status <id> --summary --json`, including diagnostics, `latest_complete` and `pending`.
 
-- Absent record — run `faber -C "<root>" review new <id> --json` once. Set the actual phase and revision of `## EVAL-001`.
+- Absent record — confirm creation is authorized and run `faber -C "<root>" review new <id> --json` once. Set the actual phase and revision of `## EVAL-001`.
 - Existing record — read `faber -C "<root>" review show <id>`. Resume a pending round only for the same scope, phase and snapshot. Stop on an unrelated draft or unexplained inconsistency. For a new round after a complete evaluation, follow the re-evaluation procedure below.
 
-Fill all five sections and verify the Date, Phase, Revision and Verdict lines. Identify the actual diff, commands and outcomes. Preserve generated headings and stable tokens in every language.
+For an explicitly requested guarded edit, use the commands below for each approved operation. Otherwise keep the existing direct Markdown workflow. Fill all five sections and verify the Date, Phase, Revision and Verdict lines. Identify the actual diff, commands and outcomes. Preserve generated headings and stable tokens in every language.
 
 - Assess requirements, boundaries, correctness, security, test quality and documentation separately. Include source locations, impact, proof and remedy for each issue.
 - Judge the whole AC, including shared constraints, every scenario and each example row. Name the specific case behind a gap or failure in the explanation. Supply one top-level result per criterion, for example `- AC-01: PASS — command and observed result`. Use PASS, FAIL, MISSING or DEFERRED. Name the later phase and completion condition for each deferral. A gap in the current phase prevents approval.
@@ -82,8 +88,77 @@ faber -C "<root>" review reassess <id> --expect <review> --phase <phase> --revis
 faber -C "<root>" review reassess <id> --expect <review> --phase <phase> --revision "<snapshot>" --json
 ```
 
-On conflict or a lost reply, reread the record before proceeding. Fill only the newly appended round. Record current evidence for each criterion and each prior open finding, such as `- REV-001: RESOLVED — regression test and result`. Use PARTIAL or OPEN where appropriate. Give new findings fresh IDs and supply the new verdict.
+On conflict or a lost reply, confirm termination and inspect the actual round, digest and index. Do not repeat a creation, reassessment or index refresh automatically. Fill only the newly appended round. Record current evidence for each criterion and each prior open finding, such as `- REV-001: RESOLVED — regression test and result`. Use PARTIAL or OPEN where appropriate. Give new findings fresh IDs and supply the new verdict.
 
 For each AC, distinguish a new verification from reused evidence. A result can cite `[EV-003](execution.md#ev-003)` or `[EVAL-001](#eval-001)`. Explain which behavior, inputs and revision were checked and why the proof still applies. Use one common verification description in section 2 when several results share it. Never inherit a pass from the last verdict. An archived mark alone cannot establish what ran. For DEFERRED give the owner, later phase and completion condition. Link each finding decision to the repair event when available. Only the reviewer may resolve a finding.
 
-After editing a draft, rerun `faber -C "<root>" status <id> --summary --json`. Verify the edited record before using its new digest in `faber -C "<root>" review index <id> --expect <current-review> --json`. Check the latest complete and pending links and the newest-first table in Markdown. Run `faber -C "<root>" review check <id>`. This checks structure and consistency. A well-formed BLOCKED report passes that check. Return path, scope, verdict, open severity counts and gaps. Verify that the only reviewed-checkout write was the report.
+After a direct Markdown edit, rerun `faber -C "<root>" status <id> --summary --json`. Verify the edited record before using its new digest in `faber -C "<root>" review index <id> --expect <current-review> --json`. Check the latest complete and pending links and the newest-first table in Markdown. Run `faber -C "<root>" review check <id>`. This checks structure and consistency. A well-formed BLOCKED report passes that check. Return path, scope, verdict, open severity counts and gaps. Verify that the only reviewed-checkout write was the report.
+
+## Guarded review edits on explicit request
+
+Use the `review` role only as the independent reviewer. A role string cannot establish independence. Keep the complete proposal, reference and receipt outside the reviewed checkout. Do not create helper files, archives or scripts there.
+
+### Select the pending field
+
+Use the index to locate the current draft, the round to read its proposals and the item to examine a result, decision, new finding or named field. Check the path, digest, eligibility, reasons, line range, incoming links, citations and exact `value`. Use a dated ID for every edit. Stop on ambiguity, a different snapshot, an unsupported format or an unexpected destination.
+
+```text
+faber -C "<root>" review show <id> --index --json
+faber -C "<root>" review show <id> --round <round> --json
+faber -C "<root>" review show <id> --round <round> --item <subject> --json
+faber -C "<root>" review edit --help
+```
+
+Only the last pending round is editable. Use `pending.fields` to examine proposals. A recorded field is protected. Use `latest_complete` for the official verdict and open findings. A proposed resolution leaves the finding open.
+
+### Fix the scope before the operation
+
+Record the origin without private details, role, exact destination, required effects, permitted additional effects if any, and exclusions. Give every grant the same `round` selector. For example, this narrow scope permits one result in an existing draft.
+
+```json
+{"origin":"Independent boundary review","role":"review","destination":"specs/<id>/review.md","required":[{"op":"set-result","target":"AC-01","selector":{"round":"EVAL-002"},"links":[{"relation":"Cites","id":"EV-004"}]}],"exclude":["create","complete"]}
+```
+
+Send one nonempty JSON array on stdin. Include `round` in each operation. For a replacement or withdrawal supply `old` exactly as read, including `""` for a template slot. Each action below needs its own authority. Reject duplicate targets and unrelated work.
+
+```json
+[{"op":"set-result","round":"EVAL-002","id":"AC-01","old":"","status":"PASS","evidence":"The regression check now rejects a request at noon.","sources":["EV-004"]}]
+```
+
+| Operation | Grant target | Input and limits |
+| --- | --- | --- |
+| `set-field` | `date`, `phase`, `revision` | Give `field` and single-line `text` for the actual snapshot. Use YYYY-MM-DD for the date. |
+| `set-field` | `summary`, `verification`, `findings`, `next` | Give `field` and narrative `text`. Empty text clears that field. Preserve headings and generated content. |
+| `set-result` | AC ID | Give `id`, `status` and single-line `evidence` for that criterion. |
+| `set-decision` | Prior open REV ID | Give `id`, `status` and single-line `evidence` for that finding. Only a complete assessment can resolve it. |
+| `add-finding` | `REV` | Give `title`, `severity` and `evidence`. Omit `old`. Inspect the allocated ID. |
+| `set-finding` | New REV ID in this draft | Give `id`, `title`, `severity` and complete `evidence`. Keep the ID. |
+| `withdraw-finding` | New REV ID in this draft | Give `id` only with the round and exact old value. Grant `Uncites` for each removed source and require a second `retire` grant on that ID. Preserve referenced findings. Withdrawal corrects a pending draft. Only the independent reviewer can make that decision. A request from the implementer cannot supply it. |
+| `complete` | EVAL ID | Supply `old: ""` for the pending verdict and grant `index` on the same round. Give `verdict` only when all sections, results, decisions and evidence support it. |
+
+For evidence or narrative, supply optional `sources` as an ordered list of existing event IDs or earlier evaluation IDs. Authorize removed citations with `Uncites` first, then every requested source with `Cites`. For a change to the generated index, require `index` on the evaluation ID. Editing a single result or the body of a finding in an existing draft usually leaves the index unchanged. Omit unused grants. Use `permitted` only if the owner explicitly allows the optional effect. Never include the generated index or reservations in the operation array.
+
+### Inspect, publish once and reconcile
+
+Pass `<scope>` as one JSON argument and the operation array as stdin. The dry run writes nothing.
+
+```text
+faber -C "<root>" review edit <id> --input - --scope "<scope>" --dry-run --json
+```
+
+Compare paths, round, subjects, old values, evidence, links, generated IDs, index and every changed byte with the original request. Stop if meaning, authority, dependencies or effects differ, even if the scope matches. Retain the returned `review` reference independently. Submit the complete unchanged JSON response on stdin to a single foreground writer.
+
+```text
+faber -C "<root>" review edit <id> --from - --review <reference> --json
+```
+
+Keep the writer exit separately. Reconcile each attempt, even with a complete receipt. Check `permissions_match` on every saved file. Pass the **entire** writer JSON with `"type":"receipt"` as `--receipt`, including a partial result. The `review` field must match your reference. A dry run or a usage error before dispatch gives no writer status. If the writer rejects a stale proposal, reconcile with its observed exit and report the missing receipt. An error envelope is not a receipt. Reconcile the original proposal through stdin with the same reference. For `<exit>` use the observed writer code. If the supervisor confirms this writer ended but its code was lost, use `terminated`. Use `unknown` while it could still publish. Neither word proves success. A transport code, matching bytes or a free lock cannot establish termination. Choose the second form only if the receipt is missing.
+
+```text
+faber -C "<root>" review reconcile <id> --from - --review <reference> --writer-status <exit> --receipt "<receipt>" --json
+faber -C "<root>" review reconcile <id> --from - --review <reference> --writer-status <exit> --json
+```
+
+If the proposal was lost, give empty stdin and report which checks are unavailable. Confirm writer termination before deciding whether anything remains. A missing receipt, matching bytes or a free lock cannot identify the writer or prove it finished. Report the writer outcome, receipt, actual files, each effect and link, changed dependencies and current structural check separately. Verify withdrawals against the same evaluation and retired ID. A draft can retain every requested edit while reconciliation exits 1 for an incomplete check. Keep peer changes and stop on uncertainty, missing proof or mixed effects. Never replay. Ask for a decision before a separate repair proposal.
+
+The guarded completion publishes the verdict and index together. Inspect the saved round, latest complete verdict, open findings and earlier rounds. Run the review check. Preserve any remaining draft and report its gaps.
