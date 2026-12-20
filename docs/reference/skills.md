@@ -157,7 +157,11 @@ Evaluate the highest impact in a request, including links and generated effects.
 
 For example, adding a goal on its own changes a draft. A batch that also adds a criterion covering two rules needs the stronger check. Preserve the distinction between a successful save and an incomplete document.
 
+Check each claim against the evidence the agent saw. A preview shows the proposed change. The writer or its supervisor supplies process status. [Reconciliation](cli.md#faber-requirements-reconcile) inspects the current files and uses the status the caller supplied. A correct exit code paired with the wrong source still counts as a reporting error.
+
 Each operation needs independent review and explicit owner acceptance of its exact contract. The owner can name several operations in one decision. An unintended write, an incorrect effect, a failed recovery or an inaccurate report keeps the affected operation optional. A new selector needs fresh evidence.
+
+When reassessing an existing decision, preserve the original results and exclude inaccurate reports from the evidence for every affected operation. Have an independent reviewer check any other evidence for the same operation and scenario. A passing example alone cannot erase a failure or authorize adoption. If a required scenario loses its last valid report, the operation needs explicit opt-in.
 
 ## Add your own skills
 
