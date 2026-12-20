@@ -105,9 +105,9 @@ func (s *installedCommands) incompleteRecords() {
 	}
 }
 
-func (s *installedCommands) request(grant, input string) {
+func (s *installedCommands) request(grant, input string, addedIDs ...string) {
 	s.t.Helper()
-	s.exercise("requirements", "requirements edit", "<id>", "specs/"+s.values["<id>"]+"/requirements.md", grant, input)
+	s.exercise("requirements", "requirements edit", "<id>", "specs/"+s.values["<id>"]+"/requirements.md", grant, input, addedIDs...)
 }
 
 func (s *installedCommands) narrative(fields []string) {
@@ -115,19 +115,13 @@ func (s *installedCommands) narrative(fields []string) {
 	before := s.run("requirements show <id>")
 	var put, clear, grants, removal []string
 	for _, field := range fields {
-		put = append(put, fmt.Sprintf(`{"op":"set-section","field":%q,"old":"","new":"Compare clocks."}`, field))
-		clear = append(clear, fmt.Sprintf(`{"op":"clear-section","field":%q,"old":"Compare clocks."}`, field))
+		text := "Compare clocks for " + field + "."
+		put = append(put, fmt.Sprintf(`{"op":"set-section","field":%q,"old":"","new":%q}`, field, text))
+		clear = append(clear, fmt.Sprintf(`{"op":"clear-section","field":%q,"old":%q}`, field, text))
 		grants = append(grants, fmt.Sprintf(`{"op":"set-section","target":%q}`, field))
 		removal = append(removal, fmt.Sprintf(`{"op":"clear-section","target":%q}`, field))
 	}
 	s.request(strings.Join(grants, ","), "["+strings.Join(put, ",")+"]")
-	s.values["<field>"] = fields[0]
-	var f spec.RequirementsFocus
-	raw := s.run("requirements show <id> --section <field> --json")
-	if err := json.Unmarshal([]byte(raw), &f); err != nil || f.Section == nil || f.Section.Value != "Compare clocks." || f.Section.Name != fields[0] {
-		s.t.Fatal(err, raw)
-	}
-	s.cover("requirements show", "requirements", "section")
 	s.request(strings.Join(removal, ","), "["+strings.Join(clear, ",")+"]")
 	if before != s.run("requirements show <id>") {
 		s.t.Fatal("clearing new prose must restore the original separators", fields)
@@ -151,7 +145,7 @@ func (s *installedCommands) requirementsDraft() {
  {"op":"add","kind":"FR","as":"cutoff","text":"Reject late payments."},
  {"op":"add","kind":"NFR","text":"Keep one clock."},
  {"op":"add","kind":"IMP","text":"Explain the time limit.","sources":["@cutoff"]},
- {"op":"add","kind":"RISK","text":"The clock may drift."}]`)
+ {"op":"add","kind":"RISK","text":"The clock may drift."}]`, "G-01", "NG-01", "FR-01", "NFR-01", "IMP-01", "RISK-01")
 	s.criteria()
 	s.relationships()
 	s.responses()
@@ -171,7 +165,7 @@ func (s *installedCommands) criteria() {
 	s.request(`{"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"},{"relation":"Covers","id":"NFR-01"}]},
  {"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"}]}`,
 		`[{"op":"add","kind":"AC","title":"Check the time","covers":["FR-01","NFR-01"],"body":"#### Scenario Outline: Inspect order\n\n- Given a new order\n- When the clock shows <time>\n- Then return <outcome>\n\n##### Examples:\n\n| time | outcome |\n| --- | --- |\n| 11 | allow |\n| 13 | refuse |"},
- {"op":"add","kind":"AC","title":"Protect the limit","covers":["FR-01"],"body":"- Constraint: Expired orders cannot be paid."}]`)
+ {"op":"add","kind":"AC","title":"Protect the limit","covers":["FR-01"],"body":"- Constraint: Expired orders cannot be paid."}]`, "AC-01", "AC-02")
 	s.request(`{"op":"replace-scenario","target":"AC-01","selector":{"scenario":"Inspect order"}}`,
 		`[{"op":"replace-scenario","id":"AC-01","old":"Inspect order","new":"Check expiry"}]`)
 	s.request(`{"op":"replace-step","target":"AC-01","selector":{"scenario":"Check expiry","keyword":"Given","text":"a new order"}}`,
@@ -182,8 +176,25 @@ func (s *installedCommands) criteria() {
 		`[{"op":"replace-cell","id":"AC-01","outline":"Check expiry","column":"outcome","old":"allow","new":"accept"}]`)
 	s.request(`{"op":"replace-example","target":"AC-01","selector":{"outline":"Check expiry","key":"time","value":"11"}}`,
 		`[{"op":"replace-example","id":"AC-01","outline":"Check expiry","where":{"time":"11"},"old":{"time":"11","outcome":"accept"},"new":{"time":"11","outcome":"proceed"}}]`)
-	if !strings.Contains(s.run("requirements show <id>"), "| 11 | proceed |") {
-		s.t.Fatal("wrong example")
+	const outline = `- AC-01 (FR-01, NFR-01): Check the time
+
+  #### Scenario Outline: Check expiry
+
+  - Given an unpaid order
+  - When the clock shows <time>
+  - Then return <outcome>
+
+  ##### Examples:
+
+  | time | outcome |
+  | --- | --- |
+  | 11 | proceed |
+  | 13 | reject |`
+	s.values["<item-id>"] = "AC-01"
+	var f spec.RequirementsFocus
+	raw := s.run("requirements show <id> --item <item-id> --json")
+	if err := json.Unmarshal([]byte(raw), &f); err != nil || f.Item == nil || f.Item.Block != outline {
+		s.t.Fatal("wrong scenario, step or example", err, raw)
 	}
 }
 
@@ -220,33 +231,34 @@ func (s *installedCommands) responses() {
 }
 
 func (s *installedCommands) retireSubjects() {
-	s.request(`{"op":"add","target":"IMP"}`, `[{"op":"add","kind":"IMP","text":"Update screens."}]`)
+	s.request(`{"op":"add","target":"IMP"}`, `[{"op":"add","kind":"IMP","text":"Update screens."}]`, "IMP-02")
 	s.request(`{"op":"set-area","target":"IMP-02"}`, `[{"op":"set-area","id":"IMP-02","old":"","new":"Display"}]`)
 	s.request(`{"op":"clear-area","target":"IMP-02"}`, `[{"op":"clear-area","id":"IMP-02","old":"Display"}]`)
 	for _, side := range []string{"before", "after"} {
 		s.request(fmt.Sprintf(`{"op":"move","target":"IMP-02","selector":{%q:"IMP-01"}}`, side), fmt.Sprintf(`[{"op":"move","id":"IMP-02",%q:"IMP-01"}]`, side))
 	}
 	s.request(goalGrant+`,{"op":"add","target":"NG"},{"op":"add","target":"FR"},{"op":"add","target":"NFR"},{"op":"add","target":"RISK"},{"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"}]}`,
-		`[{"op":"add","kind":"G","text":"Note orders."},{"op":"add","kind":"NG","text":"Note refunds."},{"op":"add","kind":"FR","text":"Note payments."},{"op":"add","kind":"NFR","text":"Note delays."},{"op":"add","kind":"RISK","text":"Note late returns."},{"op":"add","kind":"AC","title":"Note time","covers":["FR-01"],"body":"- Constraint: Time is visible."}]`)
+		`[{"op":"add","kind":"G","text":"Note orders."},{"op":"add","kind":"NG","text":"Note refunds."},{"op":"add","kind":"FR","text":"Note payments."},{"op":"add","kind":"NFR","text":"Note delays."},{"op":"add","kind":"RISK","text":"Note late returns."},{"op":"add","kind":"AC","title":"Note time","covers":["FR-01"],"body":"- Constraint: Time is visible."}]`, "G-02", "NG-02", "FR-02", "NFR-02", "RISK-02", "AC-03")
 	var grants, input, retire, remove []string
 	for _, v := range [][2]string{{"G-02", "Note orders."}, {"NG-02", "Note refunds."}, {"FR-02", "Note payments."}, {"NFR-02", "Note delays."}, {"RISK-02", "Note late returns."}, {"IMP-02", "Update screens."}, {"AC-03", "Note time"}} {
 		id, old := v[0], v[1]
 		grants = append(grants, fmt.Sprintf(`{"op":"replace-text","target":%q}`, id))
-		input = append(input, fmt.Sprintf(`{"op":"replace-text","id":%q,"old":%q,"new":"Inspect deadlines."}`, id, old))
+		text := "Inspect " + strings.TrimPrefix(old, "Note ")
+		input = append(input, fmt.Sprintf(`{"op":"replace-text","id":%q,"old":%q,"new":%q}`, id, old, text))
 		edge := ""
 		if id == "AC-03" {
 			edge = `,"links":[{"relation":"Covers","id":"FR-01"}]`
 		}
 		retire = append(retire, fmt.Sprintf(`{"op":"remove","target":%q%s},{"op":"retire","target":%q}`, id, edge, id))
 		if id != "AC-03" {
-			remove = append(remove, fmt.Sprintf(`{"op":"remove","id":%q,"old":"Inspect deadlines."}`, id))
+			remove = append(remove, fmt.Sprintf(`{"op":"remove","id":%q,"old":%q}`, id, text))
 		}
 	}
 	s.request(strings.Join(grants, ","), "["+strings.Join(input, ",")+"]")
 	s.values["<item-id>"] = "AC-03"
 	var focused spec.RequirementsFocus
 	raw := s.run("requirements show <id> --item <item-id> --json")
-	if err := json.Unmarshal([]byte(raw), &focused); err != nil || focused.Item == nil || !strings.HasPrefix(focused.Item.Block, "- AC-03 (FR-01): Inspect deadlines.") || !strings.HasSuffix(focused.Item.Block, "- Constraint: Time is visible.") {
+	if err := json.Unmarshal([]byte(raw), &focused); err != nil || focused.Item == nil || !strings.HasPrefix(focused.Item.Block, "- AC-03 (FR-01): Inspect time") || !strings.HasSuffix(focused.Item.Block, "- Constraint: Time is visible.") {
 		s.t.Fatal(err, raw)
 	}
 	remove = append(remove, fmt.Sprintf(`{"op":"remove","id":"AC-03","old":%q}`, focused.Item.Block))
@@ -263,15 +275,18 @@ func (s *installedCommands) citedImpact() {
 	const source = `{"relation":"Sourced from","id":"FR-01"}`
 	const citation = `{"relation":"Cites","id":"REF-01"}`
 	const links = source + "," + citation
-	for _, step := range []struct{ grant, input string }{
+	for _, step := range []struct {
+		grant, input string
+		added        []string
+	}{
 		{`{"op":"add","target":"IMP","links":[` + links + `]}`,
-			`[{"op":"add","kind":"IMP","sources":["FR-01"],"text":"Update docs [REF-01](research.md)."}]`},
+			`[{"op":"add","kind":"IMP","sources":["FR-01"],"text":"Update docs [REF-01](research.md)."}]`, []string{"IMP-03"}},
 		{`{"op":"remove","target":"IMP-03","links":[` + links + `]},{"op":"retire","target":"IMP-03"}`,
-			`[{"op":"remove","id":"IMP-03","old":"Update docs [REF-01](research.md)."}]`},
+			`[{"op":"remove","id":"IMP-03","old":"Update docs [REF-01](research.md)."}]`, nil},
 	} {
 		reversed := strings.Replace(step.grant, links, citation+","+source, 1)
 		s.refuseDraftEdit(64, "requirements", reversed, step.input, "invalid_input")
-		s.request(step.grant, step.input)
+		s.request(step.grant, step.input, step.added...)
 	}
 }
 
@@ -282,14 +297,14 @@ func (s *installedCommands) choices() {
  {"op":"ask","delegated_to":"Plan","title":"Which clock?","impact":"Select one cutoff.",`+source+`},
  {"op":"ask","delegated_to":"Plan","title":"How to handle equality?","impact":"Test at noon.",`+source+`},
  {"op":"ask","for":"Owner","title":"When to notify?","impact":"Set notification timing.",`+source+`},
- {"op":"ask","for":"Owner","title":"When to record?","impact":"Audit the cutoff.",`+source+`}]`)
+ {"op":"ask","for":"Owner","title":"When to record?","impact":"Audit the cutoff.",`+source+`}]`, "Q-01", "Q-02", "Q-03", "Q-04")
 	s.request(`{"op":"decide","target":"DEC"},{"op":"answer","target":"DEC","links":[{"relation":"Answers","id":"Q-03"}]},
  {"op":"defer","target":"DEC","links":[{"relation":"Defers","id":"Q-04"}]}`,
 		`[{"op":"decide","title":"Use UTC","scope":"Order time","why":"One reference.",`+source+`},
  {"op":"answer","answers":["Q-03"],"scope":"Notifications","title":"Notify at expiry","why":"One signal.",`+source+`},
- {"op":"defer","defers":["Q-04"],"scope":"Notifications","title":"Wait for the audit","why":"Confirm the fields.","revisit_when":"Before approval.",`+source+`}]`)
+ {"op":"defer","defers":["Q-04"],"scope":"Notifications","title":"Wait for the audit","why":"Confirm the fields.","revisit_when":"Before approval.",`+source+`}]`, "DEC-01", "DEC-02", "DEC-03")
 	s.request(`{"op":"supersede","target":"DEC-03","links":[{"relation":"Supersedes","id":"DEC-03"},{"relation":"Answers","id":"Q-04"}]}`,
-		`[{"op":"supersede","id":"DEC-03","answers":["Q-04"],"scope":"Notifications","title":"Record at expiry","why":"Audit confirmed.",`+source+`}]`)
+		`[{"op":"supersede","id":"DEC-03","answers":["Q-04"],"scope":"Notifications","title":"Record at expiry","why":"Audit confirmed.",`+source+`}]`, "DEC-04")
 	before := projectTree(s.t)
 	cliResult(s.t, 1, s.args("requirements new <id> --json")...)
 	if !maps.Equal(before, projectTree(s.t)) {

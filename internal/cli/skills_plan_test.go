@@ -68,7 +68,7 @@ func (s *installedCommands) researchDraft() {
 		  {"op":"set-section","field":"challenge","old":"","new":"Consider offline behavior."},
 		  {"op":"complete","id":"REF-01","old":"...","source":"Timers manual","revision":"2026-01-04","claim":"Each order has a deadline.","limitation":"No offline examples."},
 		  {"op":"add","kind":"REF","source":"UI guide","revision":"v1","claim":"Shows a countdown.","limitation":"No server checks."},
-		  {"op":"set-section","field":"comparison","old":"","new":"Compare [REF-02](research.md) with checkout."}]`)
+		  {"op":"set-section","field":"comparison","old":"","new":"Compare [REF-02](research.md) with checkout."}]`, "REF-02")
 	const remove = `{"op":"remove","id":"REF-02","old":"**Source** UI guide · **Revision** v1 · **Claim** Shows a countdown. · **Limitation** No server checks."}`
 	const retire = `{"op":"remove","target":"REF-02"},{"op":"retire","target":"REF-02"}`
 	s.refuseDraftEdit(1, "research", retire, "["+remove+"]", "Cited by")
@@ -83,7 +83,9 @@ func (s *installedCommands) researchDraft() {
 		  {"op":"clear-section","field":"recommendation","old":"Review both clocks."},
 		  {"op":"clear-section","field":"challenge","old":"Consider offline behavior."},`+remove+"]")
 	s.exercise("research", "research edit", "<id>", path,
-		prose+`,{"op":"replace","target":"REF-01"},{"op":"set-section","target":"comparison","links":[{"relation":"Cites","id":"REF-01"}]}`,
+		`{"op":"replace","target":"REF-01"},{"op":"set-section","target":"question"},
+		 {"op":"set-section","target":"comparison","links":[{"relation":"Cites","id":"REF-01"}]},
+		 {"op":"set-section","target":"recommendation"},{"op":"set-section","target":"challenge"}`,
 		`[{"op":"replace","id":"REF-01","old":"**Source** Timers manual · **Revision** 2026-01-04 · **Claim** Each order has a deadline. · **Limitation** No offline examples.",
 		   "source":"Timers manual","revision":"2026-01-04","claim":"Each order has one server deadline.","limitation":"Offline use remains unverified."},
 		  {"op":"set-section","field":"question","old":"","new":"Which clock enforces order expiry?"},
@@ -132,8 +134,11 @@ func (s *installedCommands) fillPlanSlots(path string) {
 		{"op":"set-section","target":"docs"},{"op":"set-section","target":"strategy"},{"op":"set-section","target":"challenge"}`
 	const links = `{"op":"link","target":"M01.TASK01","links":[{"relation":"Addresses","id":"IMP-01"}]},
 		{"op":"link","target":"M01.VAL01","links":[{"relation":"Validates","id":"AC-02"}]}`
-	s.exercise("plan", "plan edit", "<id>", path, prose+","+links+`,
-		{"op":"complete","target":"M01"},{"op":"complete","target":"M01.TASK01"},{"op":"complete","target":"M01.VAL01"},
+	s.exercise("plan", "plan edit", "<id>", path, prose+`,
+		{"op":"complete","target":"M01"},{"op":"complete","target":"M01.TASK01"},
+		{"op":"link","target":"M01.TASK01","links":[{"relation":"Addresses","id":"IMP-01"}]},
+		{"op":"complete","target":"M01.VAL01"},
+		{"op":"link","target":"M01.VAL01","links":[{"relation":"Validates","id":"AC-02"}]},
 		{"op":"complete","target":"M01.VAL02"},{"op":"complete","target":"M01.CLOSE01"}`,
 		`[{"op":"set-section","field":"summary","old":"","new":"Plan expiry."},
 		  {"op":"set-section","field":"decisions","old":"","new":"One clock."},
@@ -192,7 +197,7 @@ func (s *installedCommands) editPlanGroup(path string) {
 		  {"op":"add","kind":"TASK","parent":"@docs","text":"Update examples.","impacts":["IMP-01"]},
 		  {"op":"add","kind":"VAL","parent":"@docs","text":"Check example times.","criteria":["AC-01"]},
 		  {"op":"add","kind":"CLOSE","parent":"@docs","text":"Inspect the examples."},
-		  {"op":"add","kind":"FINAL","parent":"Local","text":"Review the examples."}]`)
+		  {"op":"add","kind":"FINAL","parent":"Local","text":"Review the examples."}]`, "M02", "M02.TASK01", "M02.VAL01", "M02.CLOSE01", "FINAL03")
 	if len(v.Proposal.Effects) != 5 || v.Proposal.Effects[1].ID != "M02.TASK01" || v.Proposal.Effects[2].Selector["parent"] != "M02" {
 		s.t.Fatal(v.Proposal.Effects)
 	}
@@ -219,7 +224,7 @@ func (s *installedCommands) resolvePlanQuestions(path string) {
 		 {"op":"defer","target":"DEC","links":[{"relation":"Defers","id":"Q-02"}]}`,
 		`[{"op":"decide","title":"Use server time.","why":"Prevent display drift.","actor":"Designer","date":"2026-12-19","source":"Design discussion","affects":["IMP-01"]},
 		  {"op":"answer","answers":["Q-01"],"title":"Apply a single cutoff.","why":"Keep callers consistent.",`+provenance+`},
-		  {"op":"defer","defers":["Q-02"],"title":"Wait for the boundary review.","revisit_when":"Review concludes.","why":"Confirm equality semantics.",`+provenance+`}]`)
+		  {"op":"defer","defers":["Q-02"],"title":"Wait for the boundary review.","revisit_when":"Review concludes.","why":"Confirm equality semantics.",`+provenance+`}]`, "DEC-05", "DEC-06", "DEC-07")
 	prior := v.Proposal.Effects[2].ID
 	body := s.run("plan show <id>")
 	if !strings.Contains(body, "#### "+prior) || !strings.Contains(body, "Review concludes.") {
@@ -227,7 +232,7 @@ func (s *installedCommands) resolvePlanQuestions(path string) {
 	}
 	s.exercise("plan", "plan edit", "<id>", path,
 		`{"op":"supersede","target":"`+prior+`","links":[{"relation":"Supersedes","id":"`+prior+`"},{"relation":"Answers","id":"Q-02"}]}`,
-		`[{"op":"supersede","id":"`+prior+`","answers":["Q-02"],"title":"Reject at the cutoff.","why":"The review confirmed the exclusive bound.",`+provenance+`}]`)
+		`[{"op":"supersede","id":"`+prior+`","answers":["Q-02"],"title":"Reject at the cutoff.","why":"The review confirmed the exclusive bound.",`+provenance+`}]`, "DEC-08")
 	after := s.run("plan show <id>")
 	if !strings.Contains(after, "Review concludes.") || !strings.Contains(after, "Reject at the cutoff.") || !strings.Contains(after, "Supersedes ["+prior+"]") {
 		s.t.Fatal("lost prior decision or replacement", after)

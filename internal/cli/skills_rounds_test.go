@@ -17,8 +17,8 @@ const (
 	reviewRestart   = `review reassess <id> --expect <review> --phase <phase> --revision "<snapshot>"`
 )
 
-// Exercise the established execution and review transitions and the opt-in
-// authoring operations entirely through the installed examples.
+// Exercise execution, review transitions and draft edits through the
+// installed examples.
 func (s *installedCommands) records() {
 	t := s.t
 	s.values["<phase>"] = "local"
@@ -51,6 +51,7 @@ func (s *installedCommands) records() {
 	cliResult(t, 1, s.args(reviewRoundRead)...)
 	s.values["<round>"] = "EVAL-001"
 	s.testDraftFinding()
+	s.editNextOnly()
 	s.missingReviewReceipt()
 	s.completeFirstReview()
 	s.repairAndReview()
@@ -77,9 +78,9 @@ func (s *installedCommands) proposedField(id string) spec.ReviewField {
 	return f.Pending.Fields[0]
 }
 
-func (s *installedCommands) editReview(grants, input string) string {
+func (s *installedCommands) editReview(grants, input string, addedIDs ...string) string {
 	s.t.Helper()
-	p := s.exercise("review", "review edit", "<id>", "specs/"+s.values["<id>"]+"/review.md", grants, input)
+	p := s.exercise("review", "review edit", "<id>", "specs/"+s.values["<id>"]+"/review.md", grants, input, addedIDs...)
 	body := s.run("review show <id>")
 	if p.Archive != "" || len(p.Proposal.Files) != 1 || body != p.Proposal.Files[0].After {
 		s.t.Fatal("review changed another path or differs from the inspected bytes")
@@ -105,7 +106,7 @@ func (s *installedCommands) testDraftFinding() {
 		cliResult(t, 64, "-C", s.root, "review", verb, s.values["<id>"], "--from", archiveFile, "--review", "other", "--json")
 	}
 	s.editReview(`{"op":"add-finding","target":"REV","selector":{"round":"EVAL-001"}}`,
-		`[{"op":"add-finding","round":"EVAL-001","title":"Suspected drift","severity":"MINOR","evidence":"Two clocks disagreed."}]`)
+		`[{"op":"add-finding","round":"EVAL-001","title":"Suspected drift","severity":"MINOR","evidence":"Two clocks disagreed."}]`, "REV-001")
 	f := s.proposedField("REV-001")
 	if f.Title != "Suspected drift" || f.Severity != "MINOR" {
 		t.Fatal(f)
@@ -124,6 +125,17 @@ func (s *installedCommands) testDraftFinding() {
 	}
 	cliResult(t, 1, s.args(reviewItemRead)...)
 	assertFile(t, s.record("review"), body)
+}
+
+func (s *installedCommands) editNextOnly() {
+	s.t.Helper()
+	before := s.run("review show <id>")
+	after := s.editReview(`{"op":"set-field","target":"next","selector":{"round":"EVAL-001"}}`,
+		`[{"op":"set-field","round":"EVAL-001","field":"next","old":"","text":"Investigate the boundary."}]`)
+	want := strings.TrimRight(before, "\n") + "\n\nInvestigate the boundary.\n\n"
+	if after != want || s.proposedField("verdict").Value != "" {
+		s.t.Fatal("setting next alone must preserve the pending review", after)
+	}
 }
 
 func (s *installedCommands) completeFirstReview() {
@@ -149,9 +161,9 @@ func (s *installedCommands) completeFirstReview() {
 {"op":"set-result","round":"EVAL-001","id":"AC-02","old":"","status":"PASS","evidence":"The late hold expired."},
 {"op":"set-field","round":"EVAL-001","field":"findings","old":"","text":"One blocking issue remains."},
 {"op":"add-finding","round":"EVAL-001","title":"Inclusive cutoff","severity":"BLOCKER","evidence":"Noon is still accepted. Reject it."},
-{"op":"set-field","round":"EVAL-001","field":"next","old":"","text":"Reject noon and retest."},
+{"op":"set-field","round":"EVAL-001","field":"next","old":"Investigate the boundary.","text":"Reject noon and retest."},
 {"op":"complete","round":"EVAL-001","old":"","verdict":"BLOCKED"}
-]`)
+]`, "REV-002")
 	if !strings.Contains(body, "#### REV-002: Inclusive cutoff [BLOCKER]") || !strings.Contains(body, "BLOCKED | 1 |") || !strings.Contains(body, "[EV-001](execution.md#ev-001)") {
 		t.Fatal(body)
 	}

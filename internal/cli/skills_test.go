@@ -67,7 +67,8 @@ func exerciseInstallation(t *testing.T, upgrade bool) {
 
 func (s *installedCommands) earlierProject(upgrade bool) {
 	t := s.t
-	root := filepath.Join(t.TempDir(), "project with pending records")
+	// Keep both projects inside the tree compared around every command.
+	root := filepath.Join(filepath.Dir(s.root), "project with pending records")
 	putFile(t, root+"/specs/"+partialID+"/requirements.md", pendingItems)
 	putFile(t, root+"/specs/"+partialPlanID+"/requirements.md", completeDraft)
 	putFile(t, root+"/specs/"+partialPlanID+"/plan.md", partialChecks)
@@ -352,7 +353,7 @@ func (s *installedCommands) plan() {
 	cliResult(t, 1, s.args("execution new <id> --json")...)
 	assertMissing(t, s.record("execution"))
 	s.approve("plan")
-	s.request(renewRuleGrant, amendRuleInput)
+	s.request(renewRuleGrant, amendRuleInput, "AMD-01")
 	cliResult(t, 1, s.args("execution new <id> --json")...)
 	assertMissing(t, s.record("execution"))
 	s.request(confirmRuleGrant, "["+confirmRule+","+ruleChange+"]")
