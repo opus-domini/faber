@@ -165,6 +165,7 @@ These tests cover the main contracts of the CLI, records, interface and portal.
 |---|---|
 | Scoped edits bind the reviewed intent and recover interrupted writes | `TestAuthorProposal` and `TestAuthorPublication` (`internal/cli`) |
 | The installed skills exercise the operations the binary advertises | `TestInstalledSkillCommands` (`internal/cli`) |
+| New defaults require [evidence by risk](../reference/skills.md#how-an-operation-becomes-a-default) and acceptance of the exact operation | `TestOperationAdoption` (`internal/cli`) |
 | Neighbors and reserved IDs survive corrections and removals | `TestAuthorDependencies` (`internal/spec`) |
 | Dated records preserve task references, checked work and prior reviews | `TestPlanTrace`, `TestRecordGuardedBatch` and `TestIndependentReview` (`internal/cli`) |
 | Criteria own their scenarios and examples, and each step keeps its phase and source line | `TestCriterionTrace`, `TestCriterionBoundaries` and `TestCriterionOwnership` (`internal/spec`) |

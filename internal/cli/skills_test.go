@@ -158,7 +158,15 @@ func (s *installedCommands) args(key string) []string {
 
 func (s *installedCommands) run(key string) string {
 	s.t.Helper()
-	return cliResult(s.t, 0, s.args(key)...)
+	if !strings.Contains(key, " show ") {
+		return cliResult(s.t, 0, s.args(key)...)
+	}
+	before := projectTree(s.t)
+	reply := cliResult(s.t, 0, s.args(key)...)
+	if !maps.Equal(before, projectTree(s.t)) {
+		s.t.Fatalf("%s changed the project during inspection", key)
+	}
+	return reply
 }
 
 func (s *installedCommands) workspace() {
