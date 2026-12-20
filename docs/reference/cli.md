@@ -321,7 +321,7 @@ faber requirements reconcile 2026-12/13-expire-stale-reservations --from - --rev
 | `receipt` | `matches`, `mismatch`, `partial`, `missing` or `unverified`. Here `missing` means that reconciliation received no receipt argument or an empty one. |
 | `files`, `changed_dependencies` | Compare the bytes and `permissions_match` at each path with the proposed result. Absence can match the base of a creation. Check for changed inputs. |
 | `effects` | Inspect each target and intended link separately. Verify missing IDs against the original instruction. |
-| `check`, `check_ok`, `unavailable` | The check on the same inspected revision or a gap in the evidence. |
+| `check`, `check_ok`, `unavailable` | The check on the inspected revision or a gap in the evidence. For a record, `check.state` describes its structure. An approval also needs a valid gate for `check_ok` to pass. An ADR also needs a matching catalog row. |
 | `evidence_limit` | A short explanation of the caller's report, receipt, current observations and any uncertainty. Use the structured fields above for automation. |
 
 For a requirements section, `effects[].details` gives the same field as `requirements show --section`. Compare its `name`, `value`, `line`, `end_line` and links with the intended passage. Clearing a section leaves the heading in place. The empty value describes the current text. Check the record separately for completeness.
@@ -342,11 +342,15 @@ Read `approval.state` in the requirements and plan indexes separately from the s
 
 Name the person or authority and cite the decision itself. A complete inline Markdown link to the meeting record can identify the source. Place research citations in the draft before approval. A placeholder such as `Pending` cannot supply either field.
 
-Recording approval changes the file. `approval.reviewed` identifies the earlier draft. [Plan approval](../guides/plan-a-feature.md#approve-the-design) additionally requires `requirements` set to the **new** digest of the approved scope and a date no earlier than that decision. Both gates apply to handwritten drafts too.
+Recording approval changes the file. In the new index check that `approval.state` is `approved` and `approval.reviewed` identifies the earlier draft. [Plan approval](../guides/plan-a-feature.md#approve-the-design) additionally requires `requirements` set to the **new** digest of the approved scope and a date no earlier than that decision. Verify the plan's `approval.requirements` against the top-level `digest` of the approved requirements. Both gates apply to handwritten drafts too.
 
 Confirm any draft amendments the owner accepts before recording scope approval. A draft confirmation takes only the `confirm` grant. Approval leaves other draft proposals unconfirmed. To revisit one after approval, start a new amendment against the approved text.
 
-Before execution or review, change an approved FR or NFR with one [sourced amendment](../project/specs.md#amend-a-rule-before-execution). Grant `amend` on `AMD` with the `Changes` link, then `invalidate` on requirements and any approved plan. The original rule remains in force while `proposed`. After explicit confirmation, submit `confirm` on the AMD and `replace-text` on the rule together, using the exact before and after values. Renew scope approval and review the plan again. A `stale` design needs approval for the new scope. See [approval states](../workflow/lifecycle.md#check-the-revision-before-advancing) for the remaining outcomes.
+Before execution or review, change an approved FR or NFR with one [sourced amendment](../project/specs.md#amend-a-rule-before-execution).
+
+1. Submit `amend` alone with one complete rule's before and after values. Grant `amend` on `AMD` with the `Changes` link, then `invalidate` on requirements and any approved plan. The original rule remains in force while `proposed`.
+2. After explicit confirmation, submit `confirm` on the AMD followed by `replace-text` on the rule in one new batch. Grant the exact replacement in `exact`. The invalidation grants belong only to the first batch.
+3. Renew scope approval and review the plan again. A `stale` design needs approval for the new scope. See [approval states](../workflow/lifecycle.md#check-the-revision-before-advancing) for the remaining outcomes.
 
 ### faber requirements edit
 
@@ -360,7 +364,7 @@ Throughout the tables supply `op` plus the listed fields. Target an existing ID 
 | `complete` | `id`, `old` and `new` fill an exact single-line placeholder on G, NG, FR, NFR, RISK or IMP. |
 | `replace-text` | `id`, `old`, `new`. Grant the replacement in `exact`. Match one literal in ordinary prose on one line. Preserve identifiers, links and code. |
 | `link`, `unlink` | `id` and `target`. FR or NFR links to G, AC to FR or NFR, IMP to FR or NFR. Use the relation above in either direction of change. |
-| `remove` | `id` and exact `old` block, or its single-line value. Grant outgoing link removals and `retire` on that ID. Resolve incoming references and remove individual risk responses first. |
+| `remove` | `id` and exact `old` block, or its single-line value. Grant outgoing links under their original relations, including `Cites`, and grant `retire` separately on that ID. Resolve incoming references first. Remove a risk's responses in an earlier authorized batch. |
 | `set-area`, `clear-area` | IMP `id`, `old` area and `new` for a change. Use `""` for an absent area. |
 | `move` | IMP `id` and exactly one of `before` or `after` naming another impact. Repeat that key and ID in `selector`. |
 | `set-section`, `clear-section` | `field`, exact `old` and `new` for a set. Select only the narrative before the next group or declaration. |
@@ -374,7 +378,7 @@ Use `--section` with `problem`, `context`, `goals`, `non-goals`, `functional`, `
 | Operation | Input and grant selector |
 |---|---|
 | `add-response` | Risk `id`, `kind` (`Mitigation` or `Check`), `text` and any `targets`. Select `kind`. Mitigations may cite rules. Checks cite criteria. |
-| `replace-response`, `remove-response` | Risk `id`, `kind`, exact `old` and `new` for replacement. Select `kind` and `text` equal to the prior wording. Include removed links in the grant. |
+| `replace-response`, `remove-response` | Risk `id`, `kind`, exact `old` and `new` for replacement. Select `kind` and `text` equal to the prior wording. For removal grant each `Mitigation` or `Check` link followed by `Uncites` for removed citations. |
 | `link-response`, `unlink-response` | Same selector and prior wording. Supply `target` and grant the `Mitigation` or `Check` link. |
 | `replace-scenario` | AC `id`, `old` title and `new` title. Select `scenario` with the old title. |
 | `replace-step` | AC `id`, `scenario`, `keyword`, `old` and `new`. Select `scenario`, `keyword` and `text` equal to the old step text. |
@@ -472,8 +476,8 @@ Supply `round` on every operation and a selector such as `{"round":"EVAL-001"}` 
 | `set-field` | Target `field` by name. Set `date`, `phase` or `revision` with `text`. Set or clear `summary`, `verification`, `findings` or `next` with narrative `text`. |
 | `set-result` | AC `id`, `status` (`PASS`, `FAIL`, `MISSING` or `DEFERRED`) and `evidence`. |
 | `set-decision` | Previously open REV `id`, `status` (`RESOLVED`, `PARTIAL` or `OPEN`) and `evidence`. |
-| `add-finding`, `set-finding` | Target `REV` for a new finding, its `id` for a change within this draft. Supply `title`, `severity` (`BLOCKER`, `MAJOR`, `MINOR` or `SUGGESTION`) and `evidence`. |
-| `withdraw-finding` | Give the `id` of an unreferenced new finding in this draft. Grant `retire` on the same ID. |
+| `add-finding`, `set-finding` | Target `REV` for a new finding, its `id` for a change within this draft. Supply `title`, `severity` (`BLOCKER`, `MAJOR`, `MINOR` or `SUGGESTION`) and `evidence`. Keep the title and severity if an existing or proposed link uses the full heading. A reference by ID alone allows a heading change. |
+| `withdraw-finding` | Give the `id` of an unreferenced new finding in this draft. Check `incoming` for evidence, reassessments and local Markdown links to the finding heading. Grant `retire` on the same ID. |
 | `complete` | Target the EVAL ID with `old` set to `""` and a supported `verdict` (`APPROVED`, `CHANGES_REQUESTED` or `BLOCKED`). Every section, result and decision must support it. |
 
 For narrative and evidence, `sources` can list recorded EV IDs and earlier complete EVAL IDs. Grant `Uncites` for removed references before `Cites` for requested sources. Authorize a generated `index` effect on the round whenever the index changes. For a worked example, [edit a pending evaluation](../workflow/review.md#edit-a-pending-evaluation-through-the-cli).
@@ -587,10 +591,14 @@ Use [reviewed edits](#reviewed-edits) with the `docs` role and a four-digit ID. 
 | Operation | Scope and input |
 |---|---|
 | `set-field` | On a Proposed ADR, target `field` with exact `old` and `new`. Choose `context`, `decision`, `alternatives`, `consequences`, `title`, `date` or `status`. Use ordinary paragraphs or lists without links, headings, metadata or code blocks for narrative sections. Use a plain title and `YYYY-MM-DD` date. A change to `Accepted` or `Rejected` requires a complete record and the owner's explicit decision with `source`. |
-| `catalog` | Include with metadata changes. Target the owning ID at the catalog path. Supply the full `old` row or `""` if missing. Faber generates the replacement. |
-| `link`, `unlink` | For a Proposed ADR, target the owning ID at the catalog path. Supply `relation` (`Extends`, `Amends` or `Supersedes`) and the earlier listed decision's `id`. Grant that exact link. Each target appears once. Preserve grouped relationships and stop on ambiguous or unrelated prose in the cell. |
+| `catalog` | Use one operation and grant when the resulting title, date or status differs from the row, or when the row is missing. Omit both when the row already matches the requested result. Target the owning ID at the catalog path. Supply the full `old` row or `""` if missing. Verify every change in the generated row against the request. |
+| `link`, `unlink` | For a Proposed ADR, target the owning ID at the catalog path. Supply `relation` (`Extends`, `Amends` or `Supersedes`) and the earlier listed decision's `id`. Grant that exact link. Change a given relationship to a given ID once per batch. Preserve grouped relationships and stop on ambiguous or unrelated prose in the cell. |
 
-When both files change, set the document as `destination` and name the catalog in the second grant's `path`. For a catalog-only change, use the catalog as `destination`. Each file has a separate outcome.
+A relationship edit and a final status change require separate decisions. A partial write could leave the ADR finalized before the relationship is saved. If asked for both in one batch, stop before publishing either. With separate authorization, edit the relationships while the ADR is Proposed, reconcile them, then inspect the new base before proposing the decision.
+
+When both files change, set the document as `destination` and name the catalog in each catalog grant's `path`. For a catalog-only change, use the catalog as `destination`. Each file has a separate outcome. After a partial write, inspect the first unsaved file's `reason` and both current paths. Preserve the saved work and obtain a decision before proposing the remaining repair.
+
+**Check the document and its row separately.** An unfinished Proposed ADR can show `check.state: partial` in the index and reconciliation. If its title differs from the catalog, `matches_catalog` is false in the index and `adr check` reports `record.state: invalid`. Confirm which title the owner authorized. After a successful catalog repair, `adr check` can still report `partial` and reconciliation can exit 1 because sections remain empty. Report the saved row and the unfinished sections separately.
 
 ### faber docs
 

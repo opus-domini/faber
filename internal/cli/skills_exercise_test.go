@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -31,6 +32,9 @@ func (s *installedCommands) exercise(role, verb, arg, path, required, input stri
 		t.Fatal("denied scope changed a file", verb)
 	}
 	s.values["<scope>"] = grant
+	if verb != "preview prepare" {
+		s.verifyConcurrentEdit(prepare, apply, reconcile, input)
+	}
 	raw := callEdit(t, 0, input, s.args(prepare)...)
 	var preview authorPreview
 	if err := json.Unmarshal([]byte(raw), &preview); err != nil || preview.Review == "" || preview.Proposal.Input != input || !reflect.DeepEqual(preview.Proposal.Scope, scope) || !maps.Equal(tree, projectTree(t)) {
@@ -55,9 +59,60 @@ func (s *installedCommands) exercise(role, verb, arg, path, required, input stri
 	s.verifyExercise(preview, raw, reconcile, "0", receipt)
 	// We saw the writer end. Without its reply a match cannot prove authorship.
 	s.verifyExercise(preview, raw, reconcile, "terminated", "")
+	// The same bytes cannot establish that a writer has finished.
+	s.verifyExercise(preview, raw, reconcile, "unknown", "")
 	s.values["<exit>"], s.values["<receipt>"] = "0", receipt
 	s.coverExercise(verb, requests, direct, preview.Proposal)
 	return preview
+}
+
+// Change the last destination after inspection. In a two-file ADR edit,
+// a stale catalog must stop the writer before it touches the decision.
+func (s *installedCommands) verifyConcurrentEdit(prepare, apply, reconcile, input string) {
+	t := s.t
+	t.Helper()
+	tree := projectTree(t)
+	raw := callEdit(t, 0, input, s.args(prepare)...)
+	var p authorPreview
+	if err := json.Unmarshal([]byte(raw), &p); err != nil || len(p.Proposal.Files) == 0 || !maps.Equal(tree, projectTree(t)) {
+		t.Fatal("expected a read-only preview", prepare, err)
+	}
+	f := p.Proposal.Files[len(p.Proposal.Files)-1]
+	path := filepath.Join(s.root, f.Path)
+	before := readFile(t, path)
+	peer := before + "\n"
+	if err := os.WriteFile(path, []byte(peer), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	withPeer := projectTree(t)
+	s.values["<reference>"] = p.Review
+	failure := refusedEdit(t, 1, publishStale, raw, s.args(apply)...)
+	if failure.Field != f.Path || !slices.Contains(failure.Changed, "digest") {
+		t.Fatal("wrong conflict", failure)
+	}
+	s.values["<exit>"], s.values["<receipt>"] = "1", ""
+	var report authorReconciliation
+	response := callEdit(t, 1, raw, s.args(reconcile)...)
+	if err := json.Unmarshal([]byte(response), &report); err != nil || report.OK || report.Review != p.Review ||
+		report.WriterStatus != "1" || report.Receipt != "missing" || report.MayStillWrite ||
+		len(report.Files) != len(p.Proposal.Files) || !maps.Equal(withPeer, projectTree(t)) {
+		t.Fatal("expected read-only conflict recovery", response, err)
+	}
+	for i, current := range report.Files {
+		file := p.Proposal.Files[i]
+		want := file.Before
+		if file.Path == f.Path {
+			want = peer
+		}
+		if current.Path != file.Path || current.Digest != digest(want) || !current.PermissionsMatch ||
+			current.MatchesReviewed || current.MatchesBase != (file.Path != f.Path) {
+			t.Fatal("wrong surviving file after conflict", current)
+		}
+	}
+	// Restore only this fixture. The success case starts with a fresh preview.
+	if err := os.WriteFile(path, []byte(before), 0o600); err != nil || !maps.Equal(tree, projectTree(t)) {
+		t.Fatal("failed to restore fixture", path, err)
+	}
 }
 
 // No other file or mode may change, even in a different project.
@@ -110,7 +165,7 @@ func (s *installedCommands) verifyExercise(preview authorPreview, raw, cmd, exit
 		wantReceipt = "missing"
 	}
 	if err := json.Unmarshal([]byte(out.String()), &report); err != nil || report.Receipt != wantReceipt ||
-		report.WriterStatus != exit || report.MayStillWrite || report.Review != preview.Review ||
+		report.WriterStatus != exit || report.MayStillWrite != (exit == "unknown") || report.Review != preview.Review ||
 		!matchesInstalledProposal(preview.Proposal, report) || !maps.Equal(tree, projectTree(t)) {
 		t.Fatalf("%s: %v %s %s", cmd, err, out.String(), stderr.String())
 	}

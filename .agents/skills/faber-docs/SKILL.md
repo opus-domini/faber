@@ -11,7 +11,7 @@ Keep the living documentation and decisions in sync with verified product behavi
 
 Run `faber version --json` alone first. Wait for the result. Confirm the required commands in `capabilities`. For focused reads and guarded edits require protocol 1 in `authoring.limits.version` and the exact command, `docs` role, subject, action, selectors, fields, phase and relations in `authoring.operations`. Check `default` separately for each operation. A guarded edit also requires its matching reconciliation command. If missing or uncertain, stop immediately. Report the gap and no change. Do not probe the project or bypass a refusal by hand.
 
-For each authorized draft edit, check the exact row in `authoring.operations`. Use the reviewed `adr edit` workflow below for `default: true`. A row with `default: false` needs explicit opt-in for that operation on this task. Check the entire batch before preparing it. If any operation lacks authority or required opt-in, stop without publishing a subset. Grant every link and generated effect separately. Check `context` and `decision` separately even when both use `set-field`. Keep the team's existing documentation practice for other work. A read authorizes no change to a field, relationship, catalog or navigation.
+For authorized operations marked `default: true`, use `adr edit` for a decision, its catalog or relationships and `docs edit` for sidebar navigation. A row with `default: false` needs explicit opt-in for that operation on this task. Check the entire batch before preparing it. If any operation lacks authority or required opt-in, stop without publishing a subset. Grant each effect and its links explicitly. Keep the team's existing documentation practice for other work. A read authorizes no change.
 
 ## Ground rules
 
@@ -51,7 +51,7 @@ The portal uses Mermaid's built-in layered layout. GitHub can place the same dia
 
 ## Architecture decisions
 
-For a known four-digit ID, inspect `faber -C "<root>" adr show <adr> --index --json` directly. Check `path`, `fields`, `check.digest`, `catalog` and `row`. Distinguish an unlisted ADR (`listed: false`) from a listed entry whose metadata differs (`matches_catalog: false`). An inspection never repairs the catalog.
+For a known four-digit ID, inspect `faber -C "<root>" adr show <adr> --index --json` directly. Check `path`, `fields`, `check.digest`, `catalog` and `row`. Distinguish an unlisted ADR (`listed: false`) from a listed entry whose metadata differs (`matches_catalog: false`). If they disagree, establish which values the owner authorized before proposing any correction. An inspection never repairs the catalog.
 
 For discovery use `faber -C "<root>" adr list --json`. Read `faber -C "<root>" adr show <adr>` for the complete decision and its subsections. These IDs belong to the catalog marked in the sidebar. Keep them distinct from plan decisions.
 
@@ -62,14 +62,16 @@ Before a guarded change inspect the current index and linked decisions separatel
 | Operation | Scope target and destination | Input and boundary |
 |---|---|---|
 | `set-field` | Field name at the ADR path | `field`, exact `old` and `new` on a Proposed ADR. Use `context`, `decision`, `alternatives` or `consequences` for ordinary paragraphs and lists. Keep headings, code and links intact. |
-| `set-field` for metadata | `title`, `date` or `status` at the ADR path | Use exact `old` and `new` values with a plain title or YYYY-MM-DD date. A status change to `Accepted` or `Rejected` requires a complete document, the owner's explicit decision and its plain `source`. Include a catalog grant and operation. |
-| `catalog` | Owning four-digit ID at the catalog path | Exact `old` row for changed metadata, or an empty string for a missing row. Go generates the row. |
-| `link` or `unlink` | Owning ID at the catalog path | Name `relation` and the earlier listed ADR's `id`. Repeat the pair in the grant's `links`. Use `Extends`, `Amends` or `Supersedes` on a Proposed ADR. Remove only a complete named relationship. |
+| `set-field` for metadata | `title`, `date` or `status` at the ADR path | Use exact `old` and `new` values on a Proposed ADR. Supply a plain title or YYYY-MM-DD date. A change to `Accepted` or `Rejected` requires a complete document, the owner's explicit decision and its plain `source`. |
+| `catalog` | Owning four-digit ID at the catalog path | Include one operation and grant if the row is missing or differs from the resulting title, date or status. Omit both if it already matches. Supply the exact full `old` row or `""` for a missing row. Verify every correction in the generated row. |
+| `link` or `unlink` | Owning ID at the catalog path | Name `relation` and the earlier listed ADR's `id`. Repeat the pair in the grant's `links`. Use `Extends`, `Amends` or `Supersedes` on a Proposed ADR. Remove only a complete named relationship. Change each relation and ID pair once per batch. |
 | `set-link` | Exact label at `docs/_sidebar.md` | Supply `name`, `old` and `new`. Append with empty `old` or remove with empty `new`. Grant `Unlinks` to the old path before `Links` to the new one when both apply. Keep the marked directory and reachable pages intact. |
+
+Do not combine a relationship change and a final decision. If asked for both in one batch, stop before writing either. With separate authorization, change the relationships while the ADR is Proposed and reconcile them. Inspect the new base before proposing an authorized status change.
 
 ## Propose, inspect and reconcile
 
-Translate the original request into one independent scope before writing input. Use one grant per effect. Name `path` on a grant for a second file. Include explicit exclusions and only authorized optional effects in `permitted`. For example, a project with a marked decisions directory could authorize one context edit.
+Translate the original request into one independent scope before writing input. Use one grant per effect. When both files change, use the ADR as `destination` and name the catalog in each catalog grant's `path`. For a catalog-only change, use the catalog as `destination`. Include explicit exclusions and only authorized optional effects in `permitted`. For example, a project with a marked decisions directory could authorize one context edit.
 
 ```json
 {"origin":"team request 7","role":"docs","destination":"docs/decisions/0002-expiry-boundary.md","required":[{"op":"set-field","target":"context"}],"exclude":["create","status"]}
@@ -122,9 +124,13 @@ faber -C "<root>" adr reconcile <adr> --from - --review <reference> --writer-sta
 faber -C "<root>" docs reconcile docs/_sidebar.md --from - --review <reference> --writer-status <exit> --receipt "<receipt>" --json
 ```
 
-Report writer status, receipt consistency, current effects, links and checks separately. Matching bytes cannot establish authorship. A partial document can contain all requested edits. If the proposal is lost, report what cannot be verified. Never replay. Wait for termination, preserve every surviving change and refer conflicts to the owner. If the catalog moved, stop and report both paths. After a partial ADR write, check the first unsaved file’s `reason`, read the fresh index and propose only the remaining authorized work. For a missing row use `[{"op":"catalog","old":""}]` with a fresh scope targeting just the owning ID at the actual catalog path.
+Read `evidence_limit` even on exit 1. Report the writer's observed exit or the supervisor's confirmation separately from receipt consistency, current files, effects, links and checks. Reconciliation repeats the status you supplied. Matching bytes cannot establish authorship. For stale proposals report only the observed `error.field` and `error.changed` when present. Stop on a lost reply, missing proposal, changed dependencies or conflict. State what remains unverified. If the catalog moved, report both paths. Never replay.
 
-Check the four sections and catalog with `faber -C "<root>" adr check <adr> --json`. For navigation run `faber -C "<root>" docs check --json`. Preview with `faber -C "<root>" docs serve --port 0`, inspect the rendered pages at the printed loopback address and stop your server when done.
+After a partial write inspect the first unsaved file’s `reason` and both current paths. Preserve every surviving change. Wait for termination and the owner's decision before proposing only the outstanding repair. For a missing row use `[{"op":"catalog","old":""}]` with a fresh scope targeting just the owning ID at the actual catalog path.
+
+Check a listed decision with `faber -C "<root>" adr check <adr> --json`. Name the source of each result. The index and reconciliation can show `check.state: partial` for an unfinished document while the catalog mismatch makes `adr check` report `record.state: invalid`. A saved catalog correction can leave the document partial. Leave unrequested sections untouched.
+
+For navigation run `faber -C "<root>" docs check --json`. Preview with `faber -C "<root>" docs serve --port 0`, inspect the rendered pages at the printed loopback address and stop your server when done.
 
 ## Validation
 

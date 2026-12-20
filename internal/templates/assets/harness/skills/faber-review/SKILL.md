@@ -11,7 +11,7 @@ Act as an independent technical reviewer (ideally in a fresh session/context) to
 
 Run `faber version --json` alone first. Check each needed command in `capabilities`. For focused reads and authoring, require protocol 1 in `authoring.limits.version` and the requested role, command, subject, action, phase, selector, relations and fields in `authoring.operations`. A guarded edit needs both `review edit` and `review reconcile`, plus the focused reads below. If support is missing or uncertain, report the gap and stop before project access, including help and read-only probes. Never substitute a direct edit after a refusal. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
 
-For each authorized draft edit, check the exact row in `authoring.operations`. Use the reviewed `review edit` workflow below for `default: true`. A row with `default: false` needs explicit opt-in for that operation on this task. Check the entire batch before preparing it. If any operation lacks authority or required opt-in, stop without publishing a subset. Grant every link and generated effect separately. Permission to set `next` grants no verdict. A capability, passing check or approved plan gives no independent review authority.
+For each authorized change, check the exact row in `authoring.operations`. Use the reviewed `review edit` workflow below for `default: true`. A row with `default: false` needs explicit opt-in for that operation on this task. Check the entire batch before preparing it. If any operation lacks authority or required opt-in, stop without publishing a subset. List each link on its operation's grant and grant each generated effect separately. Permission to set `next` grants no verdict. A capability, passing check or approved plan gives no independent review authority.
 
 ## What this skill may write
 
@@ -122,7 +122,7 @@ Record the origin without private details, role, exact destination, required eff
 {"origin":"Independent boundary review","role":"review","destination":"specs/<id>/review.md","required":[{"op":"set-result","target":"AC-01","selector":{"round":"EVAL-002"},"links":[{"relation":"Cites","id":"EV-004"}]}],"exclude":["create","complete"]}
 ```
 
-Send one nonempty JSON array on stdin. Include `round` in each operation. For a replacement or withdrawal supply `old` exactly as read, including `""` for a template slot. Each action below needs its own authority. Reject duplicate targets and unrelated work.
+Send one nonempty JSON array on stdin. Include `round` in each operation. Except for `add-finding`, supply `old` exactly as read, including `""` for a template slot. Each action below needs its own authority. Change each existing field at most once per batch.
 
 ```json
 [{"op":"set-result","round":"EVAL-002","id":"AC-01","old":"","status":"PASS","evidence":"The regression check now rejects a request at noon.","sources":["EV-004"]}]
@@ -135,11 +135,13 @@ Send one nonempty JSON array on stdin. Include `round` in each operation. For a 
 | `set-result` | AC ID | Give `id`, `status` and single-line `evidence` for that criterion. |
 | `set-decision` | Prior open REV ID | Give `id`, `status` and single-line `evidence` for that finding. Only a complete assessment can resolve it. |
 | `add-finding` | `REV` | Give `title`, `severity` and `evidence`. Omit `old`. Inspect the allocated ID. |
-| `set-finding` | New REV ID in this draft | Give `id`, `title`, `severity` and complete `evidence`. Keep the ID. |
-| `withdraw-finding` | New REV ID in this draft | Give `id` only with the round and exact old value. Grant `Uncites` for each removed source and require a second `retire` grant on that ID. Preserve referenced findings. Withdrawal corrects a pending draft. Only the independent reviewer can make that decision. A request from the implementer cannot supply it. |
+| `set-finding` | New REV ID in this draft | Give `id`, `title`, `severity` and complete `evidence`. Keep the ID. Preserve title and severity if `incoming` or the batch itself links to the full heading. An ID-only reference allows a heading change. |
+| `withdraw-finding` | New REV ID in this draft | Give `id` only with the round and exact old value. Grant `Uncites` for each removed source and require a second `retire` grant on that ID. Preserve referenced findings, including Markdown links to their headings. Withdrawal corrects a pending draft. Only the independent reviewer can make that decision. A request from the implementer cannot supply it. |
 | `complete` | EVAL ID | Supply `old: ""` for the pending verdict and grant `index` on the same round. Give `verdict` only when all sections, results, decisions and evidence support it. |
 
-For evidence or narrative, supply optional `sources` as an ordered list of existing event IDs or earlier evaluation IDs. Authorize removed citations with `Uncites` first, then every requested source with `Cites`. For a change to the generated index, require `index` on the evaluation ID. Editing a single result or the body of a finding in an existing draft usually leaves the index unchanged. Omit unused grants. Use `permitted` only if the owner explicitly allows the optional effect. Never include the generated index or reservations in the operation array.
+For evidence or narrative, supply optional `sources` as an ordered list of distinct recorded event IDs or earlier complete evaluation IDs. Authorize removed citations with `Uncites` first, then every requested source with `Cites`.
+
+With a current index, pending results, finding decisions and finding edits leave it unchanged. Omit `index` from both `required` and `permitted` for those edits. The open count appears only on completion. Grant `index` once on the evaluation ID with the same round selector for completion or a change to the displayed date, phase or revision. If the index is already stale, verify the snapshot and obtain authority for the repair. Use `permitted` only for explicitly authorized optional effects. Never include the generated index or reservations in the operation array.
 
 ### Inspect, publish once and reconcile
 
@@ -162,6 +164,8 @@ faber -C "<root>" review reconcile <id> --from - --review <reference> --writer-s
 faber -C "<root>" review reconcile <id> --from - --review <reference> --writer-status <exit> --json
 ```
 
-If the proposal was lost, give empty stdin and report which checks are unavailable. Confirm writer termination before deciding whether anything remains. A missing receipt, matching bytes or a free lock cannot identify the writer or prove it finished. Report the writer outcome, receipt, actual files, each effect and link, changed dependencies and current structural check separately. Verify withdrawals against the same evaluation and retired ID. A draft can retain every requested edit while reconciliation exits 1 for an incomplete check. Keep peer changes and stop on uncertainty, missing proof or mixed effects. Never replay. Ask for a decision before a separate repair proposal.
+If the proposal was lost, give empty stdin and report which checks are unavailable. Read `evidence_limit` even on exit 1. Reconciliation repeats the writer status you supplied. Report its source, receipt, actual files, each effect and link, changed dependencies and current structural check separately. For stale proposals report only the observed `error.field` and `error.changed` when present. Never infer authorship from matching bytes.
+
+Verify withdrawals against the same evaluation and retired ID. A draft can retain every requested edit while reconciliation exits 1 for an incomplete check. Keep peer changes and stop on a lost reply, changed dependencies, missing proof or mixed effects. Never replay. Wait for termination and obtain a decision before a separate repair proposal.
 
 The guarded completion publishes the verdict and index together. Inspect the saved round, latest complete verdict, open findings and earlier rounds. Run the review check. Preserve any remaining draft and report its gaps.

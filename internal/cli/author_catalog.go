@@ -65,38 +65,92 @@ type authorCapability struct {
 	Default   bool     `json:"default"`
 }
 
-type draftAction struct {
+type editorAction struct {
 	role, command, action string
 }
 
-// These recommendations affect discovery only. The editor still requires
-// an independent grant for each effect, including links and generated work.
-var draftDefaults = map[draftAction][]string{
-	{spec.Requirements, requirementsEditCommand, addDraftItem}:       {"G", "NG", "FR", nonFunctional, impactSubject, riskSubject},
+// Each group is an explicit set of reviewed subjects. New actions and
+// subjects stay opt-in. Recommendations never grant permission to write.
+var (
+	requirementItems    = []string{"G", "NG", "FR", nonFunctional, "AC", impactSubject, riskSubject}
+	requirementLinks    = []string{"FR", nonFunctional, "AC", impactSubject}
+	requirementSections = []string{
+		"problem", contextField, "goals", "non-goals", "functional", "non-functional", "criteria",
+		"impact-context", "risks", "choices", "challenge", "scope", "rules",
+	}
+	researchSections = []string{"question", "comparison", "recommendation", "challenge"}
+	planSections     = []string{summaryField, "strategy", "decisions", "docs", "challenge"}
+	planItems        = []string{"M", taskSubject, validationSubject, closureSubject, finalSubject}
+)
+
+var editorDefaults = map[editorAction][]string{
+	{spec.Requirements, requirementsEditCommand, addDraftItem}:       requirementItems,
 	{spec.Requirements, requirementsEditCommand, completeDraftItem}:  {"G", "NG", "FR", nonFunctional, impactSubject, riskSubject},
-	{spec.Requirements, requirementsEditCommand, textOperation}:      {"G", "NG", "AC", impactSubject, riskSubject},
+	{spec.Requirements, requirementsEditCommand, textOperation}:      requirementItems,
+	{spec.Requirements, requirementsEditCommand, removeDraftItem}:    requirementItems,
+	{spec.Requirements, requirementsEditCommand, linkDraftItem}:      requirementLinks,
+	{spec.Requirements, requirementsEditCommand, unlinkDraftItem}:    requirementLinks,
 	{spec.Requirements, requirementsEditCommand, "set-area"}:         {impactSubject},
+	{spec.Requirements, requirementsEditCommand, "clear-area"}:       {impactSubject},
 	{spec.Requirements, requirementsEditCommand, moveOp}:             {impactSubject},
 	{spec.Requirements, requirementsEditCommand, addResponseOp}:      {riskSubject},
 	{spec.Requirements, requirementsEditCommand, replaceResponseOp}:  {riskSubject},
+	{spec.Requirements, requirementsEditCommand, removeResponseOp}:   {riskSubject},
+	{spec.Requirements, requirementsEditCommand, "link-response"}:    {riskSubject},
+	{spec.Requirements, requirementsEditCommand, "unlink-response"}:  {riskSubject},
 	{spec.Requirements, requirementsEditCommand, "replace-scenario"}: {"AC"},
 	{spec.Requirements, requirementsEditCommand, "replace-step"}:     {"AC"},
 	{spec.Requirements, requirementsEditCommand, cellOperation}:      {"AC"},
 	{spec.Requirements, requirementsEditCommand, "replace-example"}:  {"AC"},
-	{spec.Requirements, requirementsEditCommand, setDraftSection}: {
-		"problem", contextField, "goals", "non-goals", "functional", "non-functional", "criteria",
-		"impact-context", "risks", "choices", "challenge", "scope", "rules",
-	},
-	{spec.Research, "research edit", setDraftSection}:   {"question", "comparison", "recommendation", "challenge"},
-	{spec.Research, "research edit", addDraftItem}:      {"REF"},
-	{spec.Research, "research edit", completeDraftItem}: {"REF"},
-	{spec.Plan, planEditCommand, setDraftSection}:       {summaryField, "strategy", "decisions", "docs", "challenge"},
-	{spec.Plan, planEditCommand, addDraftItem}:          {"M", taskSubject, closureSubject, finalSubject},
-	{spec.Plan, planEditCommand, completeDraftItem}:     {"M", taskSubject, validationSubject, closureSubject, finalSubject},
-	{spec.Plan, planEditCommand, replaceDraftItem}:      {"M", taskSubject, validationSubject, closureSubject, finalSubject},
-	{spec.Review, "review edit", "set-field"}:           {summaryField, "verification", "findings", "next"},
-	{docsRole, "adr edit", setADRField}:                 {contextField, "decision", alternativesField, consequencesField},
-	{previewRole, "preview prepare", createOp}:          {mockupTarget},
+	{spec.Requirements, requirementsEditCommand, setDraftSection}:    requirementSections,
+	{spec.Requirements, requirementsEditCommand, clearDraftSection}:  requirementSections,
+	{spec.Requirements, requirementsEditCommand, "set-track"}:        {"track"},
+	{spec.Requirements, requirementsEditCommand, "set-no-impacts"}:   {"no-impacts"},
+	{spec.Requirements, requirementsEditCommand, "clear-no-impacts"}: {"no-impacts"},
+	{spec.Requirements, requirementsEditCommand, askOp}:              {"Q"},
+	{spec.Requirements, requirementsEditCommand, decideOp}:           {draftDecision},
+	{spec.Requirements, requirementsEditCommand, answerOp}:           {draftDecision},
+	{spec.Requirements, requirementsEditCommand, deferOp}:            {draftDecision},
+	{spec.Requirements, requirementsEditCommand, supersedeOp}:        {draftDecision},
+	{spec.Requirements, requirementsEditCommand, amendOp}:            {amendmentSubject},
+	{spec.Requirements, requirementsEditCommand, confirmOp}:          {amendmentSubject},
+	{spec.Requirements, requirementsEditCommand, approveOp}:          {spec.Requirements},
+
+	{spec.Research, researchEditCommand, setDraftSection}:   researchSections,
+	{spec.Research, researchEditCommand, clearDraftSection}: researchSections,
+	{spec.Research, researchEditCommand, addDraftItem}:      {referenceSubject},
+	{spec.Research, researchEditCommand, completeDraftItem}: {referenceSubject},
+	{spec.Research, researchEditCommand, replaceDraftItem}:  {referenceSubject},
+	{spec.Research, researchEditCommand, removeDraftItem}:   {referenceSubject},
+
+	{spec.Plan, planEditCommand, setDraftSection}:   planSections,
+	{spec.Plan, planEditCommand, clearDraftSection}: planSections,
+	{spec.Plan, planEditCommand, addDraftItem}:      planItems,
+	{spec.Plan, planEditCommand, completeDraftItem}: planItems,
+	{spec.Plan, planEditCommand, replaceDraftItem}:  planItems,
+	{spec.Plan, planEditCommand, removeDraftItem}:   planItems,
+	{spec.Plan, planEditCommand, linkDraftItem}:     {taskSubject, validationSubject},
+	{spec.Plan, planEditCommand, unlinkDraftItem}:   {taskSubject, validationSubject},
+	{spec.Plan, planEditCommand, decideOp}:          {draftDecision},
+	{spec.Plan, planEditCommand, answerOp}:          {draftDecision},
+	{spec.Plan, planEditCommand, deferOp}:           {draftDecision},
+	{spec.Plan, planEditCommand, supersedeOp}:       {draftDecision},
+	{spec.Plan, planEditCommand, approveOp}:         {spec.Plan},
+
+	{spec.Review, reviewEditCommand, "set-field"}:       {dateField, phaseField, revisionField, summaryField, "verification", "findings", "next"},
+	{spec.Review, reviewEditCommand, "set-result"}:      {"AC"},
+	{spec.Review, reviewEditCommand, "set-decision"}:    {findingSubject},
+	{spec.Review, reviewEditCommand, addFinding}:        {findingSubject},
+	{spec.Review, reviewEditCommand, "set-finding"}:     {findingSubject},
+	{spec.Review, reviewEditCommand, withdrawFinding}:   {findingSubject},
+	{spec.Review, reviewEditCommand, completeDraftItem}: {evaluationSubject},
+
+	{docsRole, adrEditCommand, setADRField}:    {portalTitleKey, dateField, statusField, contextField, "decision", alternativesField, consequencesField},
+	{docsRole, adrEditCommand, catalogOp}:      {adrKind},
+	{docsRole, adrEditCommand, linkOp}:         {adrKind},
+	{docsRole, adrEditCommand, unlinkOp}:       {adrKind},
+	{docsRole, "docs edit", sidebarOp}:         {"docs/_sidebar.md"},
+	{previewRole, "preview prepare", createOp}: {mockupTarget},
 }
 
 func authorCapabilities() authorCatalog {
@@ -110,7 +164,7 @@ func authorCapabilities() authorCatalog {
 	a.Operations = append(a.Operations, reviewCapabilities()...)
 	a.Operations = append(a.Operations, portalCapabilities()...)
 	for i, op := range a.Operations {
-		if slices.Contains(draftDefaults[draftAction{op.Role, op.Command, op.Action}], op.Subject) {
+		if slices.Contains(editorDefaults[editorAction{op.Role, op.Command, op.Action}], op.Subject) {
 			a.Operations[i].Default = true
 		}
 	}
