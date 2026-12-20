@@ -105,13 +105,17 @@ func requirementChoices() []authorCapability {
 			kind = "Q"
 		}
 		if action == amendOp || action == confirmOp {
-			kind = "AMD"
+			kind = amendmentSubject
 		}
 		a := requirementCapability(kind, action, strings.Fields("actor date source "+fields[action])...)
 		a.Relations = choiceRelations(action)
 		a.Phase = "before execution"
-		a.Refusal = "Require an explicit instruction and source, a valid predecessor and no execution or review."
-		if kind == "AMD" {
+		switch action {
+		case askOp, decideOp:
+			a.Refusal = "Require an explicit instruction and source. Refuse once execution or review begins."
+		case answerOp, deferOp, supersedeOp:
+			a.Refusal = "Require an explicit instruction and source, a valid predecessor and no execution or review."
+		case amendOp, confirmOp:
 			a.Phase = "pending draft or sourced change to an approved rule, before execution"
 			if action == amendOp {
 				a.Generated = []string{invalidateOp}

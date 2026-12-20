@@ -12,13 +12,15 @@ import (
 
 const (
 	roundKey        = "round"
+	addFinding      = "add-finding"
 	withdrawFinding = "withdraw-finding"
 )
 
 const reviewEditHelp = `Edit one pending evaluation as the independent reviewer. Use review show
 --index and review show --round EVAL-002 --item AC-01 to inspect fields.
 Supply round in each operation and selector {"round":"EVAL-002"} in every
-grant. Set old to the exact value from show, including "" for a template slot.
+grant. Except for add-finding, set old to the exact value from show,
+including "" for a template slot.
 
   set-field         target the field name. Set date, phase or revision,
                     or set or clear summary, verification, findings or next.
@@ -27,17 +29,19 @@ grant. Set old to the exact value from show, including "" for a template slot.
   set-decision      target an earlier open REV id. Supply status RESOLVED,
                     PARTIAL or OPEN and evidence.
   add-finding       target REV. Supply title, severity and evidence. No old.
-  set-finding       target a new finding by id and replace its complete
-                    title, severity and evidence together.
-  withdraw-finding  target a new finding by id. Authorize retire on the
+  set-finding       supply the new finding's id, title, severity and evidence.
+                    Preserve the title and severity if the heading is linked.
+  withdraw-finding  target an unreferenced new finding. Authorize retire on the
                     same id to keep its number in the review preamble.
   complete          target the round. Give the explicit verdict APPROVED,
                     CHANGES_REQUESTED or BLOCKED. All sections must be ready.
 
 For narrative text and evidence, sources may cite distinct EV or earlier EVAL
 IDs. Authorize Uncites for removed links, then Cites for each supplied ID.
-Permit index on the round when the generated index changes. A role declaration
-cannot establish independence or supply a missing reviewer judgment.`
+Grant index once on the round for completion or changed index metadata.
+With a current index, pending results, decisions and findings leave it
+unchanged. Omit the index grant for those edits. A role declaration cannot
+establish independence or supply a missing reviewer judgment.`
 
 const reviewEditExamples = `  faber review show <id> --round EVAL-002 --item REV-001 --json
 
@@ -55,27 +59,31 @@ func reviewDomain() authorDomain {
 func reviewCapabilities() []authorCapability {
 	var ops []authorCapability
 	add := func(subject, action string, fields ...string) {
-		c := authorCapability{Role: spec.Review, Command: "review edit", Subject: subject, Action: action, Fields: append([]string{roundKey}, fields...), Selector: []string{roundKey}, Phase: "pending", Refusal: "Only the independent reviewer may change the last pending evaluation. Require the exact old value and authorize generated index and retirement changes."}
+		c := authorCapability{Role: spec.Review, Command: reviewEditCommand, Subject: subject, Action: action, Fields: append([]string{roundKey}, fields...), Selector: []string{roundKey}, Phase: "pending", Refusal: "Only the independent reviewer may change the last pending evaluation. Require the exact old value and authorize generated index and retirement changes."}
 		c.Generated = []string{indexAction}
-		if action == withdrawFinding {
+		switch {
+		case action == addFinding:
+			c.Refusal = "Only the independent reviewer may add a finding in the last pending evaluation. Omit old. Authorize each citation and any required index update."
+			c.Relations = []string{citesRelation}
+		case action == withdrawFinding:
 			c.Generated = []string{draftRetire, indexAction}
 			c.Relations = []string{uncitesRelation}
-		} else if slices.Contains(fields, "sources?") {
+		case slices.Contains(fields, "sources?"):
 			c.Relations = []string{uncitesRelation, citesRelation}
 		}
 		ops = append(ops, c)
 	}
-	for _, field := range []string{dateField, "phase", revisionField} {
+	for _, field := range []string{dateField, phaseField, revisionField} {
 		add(field, "set-field", "field", "old", "text")
 	}
 	for _, field := range []string{"summary", "verification", "findings", "next"} {
 		add(field, "set-field", "field", "old", "text", "sources?")
 	}
-	add("AC", "set-result", "id", "old", "status", "evidence", "sources?")
-	add("REV", "set-decision", "id", "old", "status", "evidence", "sources?")
-	add("REV", "add-finding", "title", "severity", "evidence", "sources?")
-	add("REV", "set-finding", "id", "old", "title", "severity", "evidence", "sources?")
-	add("REV", withdrawFinding, "id", "old")
+	add("AC", "set-result", "id", "old", statusField, "evidence", "sources?")
+	add(findingSubject, "set-decision", "id", "old", statusField, "evidence", "sources?")
+	add(findingSubject, addFinding, "title", "severity", "evidence", "sources?")
+	add(findingSubject, "set-finding", "id", "old", "title", "severity", "evidence", "sources?")
+	add(findingSubject, withdrawFinding, "id", "old")
 	add(evaluationSubject, "complete", "old", "verdict")
 	return ops
 }

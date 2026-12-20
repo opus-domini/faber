@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"github.com/opus-domini/faber/internal/markdown"
+	"github.com/opus-domini/faber/internal/spec"
 )
 
 // The final line of a text preview or receipt is also a complete submission.
@@ -128,13 +129,7 @@ func (r authorReconciliation) explain() string {
 		} else {
 			out.WriteString("Some effects or links remain unconfirmed. ")
 		}
-		if r.CheckOK {
-			out.WriteString("Structural check passed. ")
-		} else if check, ok := r.Check.(markdown.Report); ok && check.State == markdown.Partial {
-			out.WriteString("Structural check failed because the record is partial. ")
-		} else {
-			out.WriteString("Structural check failed. ")
-		}
+		out.WriteString(r.checkEvidence())
 	}
 	if len(r.Changed) > 0 {
 		out.WriteString("Dependencies changed. ")
@@ -146,13 +141,39 @@ func (r authorReconciliation) explain() string {
 	return out.String()
 }
 
+// A recognized record can still lack approval or disagree with its catalog.
+func (r authorReconciliation) checkEvidence() string {
+	check, record := r.Check.(markdown.Report)
+	switch {
+	case !record:
+		if r.CheckOK {
+			return "Operation check passed. "
+		}
+		return "Operation check failed. "
+	case check.State == markdown.Partial:
+		return "Structural check failed because the record is partial. "
+	case !check.Valid():
+		return "Structural check failed. "
+	case r.CheckOK:
+		return "Structural check passed. "
+	case r.Kind == adrKind:
+		return "Structural check passed. The catalog row is missing or differs from the ADR. "
+	}
+	if len(r.Effects) == 1 && r.Effects[0].Op == approveOp {
+		if gate, ok := r.Effects[0].Details.(spec.Approval); ok {
+			return "Structural check passed. The current approval is " + gate.State + ". "
+		}
+	}
+	return "Structural check passed. Operation check failed. "
+}
+
 func printReconciliation(out *bytes.Buffer, r authorReconciliation) {
 	printTitle(out, r.Kind+" reconcile", terminalText(r.ID))
 	check := fmt.Sprint(r.CheckOK)
 	if r.Unavailable != "" {
 		check = authorUnknown
 	}
-	printRows(out, rowIndent, [][]string{{"Writer status (caller)", r.WriterStatus}, {"Receipt", r.Receipt}, {"Structural check", check}})
+	printRows(out, rowIndent, [][]string{{"Writer status (caller)", r.WriterStatus}, {"Receipt", r.Receipt}, {"Operation check", check}})
 	if r.Unavailable != "" {
 		_, _ = fmt.Fprintln(out, terminalText(r.Unavailable))
 	}

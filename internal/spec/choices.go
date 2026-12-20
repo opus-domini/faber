@@ -62,7 +62,9 @@ var (
 	choiceField    = regexp.MustCompile("^[*][*]([^*]+)[*][*] (.+)$")
 	choiceTarget   = regexp.MustCompile(`^\[((Q|DEC)-[0-9]{2,})\]\(([^)]+)\)$`)
 	choiceRelation = regexp.MustCompile("^(Answers|Defers|Supersedes|Changes|Affects|Authorized by) (.+)$")
-	choiceFields   = map[string][]string{
+	// Joining several provisional labels still leaves the authority unknown.
+	authorityPlaceholders = regexp.MustCompile(`(?i)^(pending|unrecorded)+$`)
+	choiceFields          = map[string][]string{
 		"Q":          {"For", delegated, "Origin", "Outcome", askedBy, choiceDateField, sourceField},
 		decisionKind: {"Decided by", choiceDateField, "Origin", "Scope", sourceField},
 		"AMD":        {"Changed", "Recorded", confirmation, confirmedBy, confirmedDate, sourceField, "Origin", proposedBy, proposalSource},
@@ -271,7 +273,7 @@ func authorityName(text string) string {
 
 func missingAuthority(text, value string) bool {
 	name := authorityName(text)
-	return name == "" || strings.EqualFold(name, "Pending") || strings.EqualFold(name, unrecorded) && value != unrecorded
+	return name == "" || (value != unrecorded && authorityPlaceholders.MatchString(name))
 }
 
 func (d *Document) readRelation(c *Choice, l markdown.Line, name, value string, plan bool) {

@@ -120,7 +120,7 @@ func (g Approval) entry() string {
 }
 
 func (g Approval) valid(kind string) bool {
-	if !approvalWord(g.Actor) || !approvalWord(g.Source) || !choiceDate(g.Date, "") || g.Digest == "" {
+	if !ValidApprovalAttribution(g.Actor) || !ValidApprovalAttribution(g.Source) || !choiceDate(g.Date, "") || g.Digest == "" {
 		return false
 	}
 	if kind == Plan {
@@ -135,7 +135,9 @@ func (g Approval) valid(kind string) bool {
 	return (g.State == gateProposed || g.State == gateRenew) && strings.HasPrefix(g.Amendment, "AMD-") && retiredIDs[Requirements].MatchString(g.Amendment)
 }
 
-func approvalWord(s string) bool {
+// ValidApprovalAttribution checks that an actor or decision source has
+// visible, non-placeholder text. It cannot establish who gave approval.
+func ValidApprovalAttribution(s string) bool {
 	if !singleLine(s) || markdown.HasComment(s) || strings.ContainsAny(s, "<>") {
 		return false
 	}

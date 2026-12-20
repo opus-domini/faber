@@ -75,10 +75,14 @@ old and new. The scope target is context, decision, alternatives,
 consequences, title, status or date. For status include a plain source
 and set Accepted or Rejected only on a complete decision.
 
-Include {"op":"catalog","old":"<exact row>"} for metadata changes.
-Use an empty old for a missing row. Repair only outstanding work.
+Include {"op":"catalog","old":"<exact row>"} once if row metadata must
+change. Use an empty old for a missing row. Omit catalog when the row
+already matches the requested metadata. Repair only outstanding work.
 Use link or unlink with relation Extends, Amends or Supersedes and id
-of an earlier listed decision. Catalog and relationship grants target
+of an earlier listed decision. Change each relationship once per batch.
+Never combine relationships with a status change. Obtain authorization
+for separate requests and reconcile relationships first. Do not split
+a request automatically. Catalog and relationship grants target
 the owning ID at the marked catalog path. Include each relation and id
 in links. Files publish separately. Reconcile before any repair.`,
 		Example: `  faber adr edit 0001 --input - --dry-run --json --scope '{"origin":"request","role":"docs","destination":"docs/internals/adr/0001-time.md","required":[{"op":"set-field","target":"context"}],"exclude":["create"]}'`,
@@ -100,7 +104,7 @@ func decisionInput(input []byte) ([]portal.DecisionChange, error) {
 		switch op["op"] {
 		case setADRField:
 			keys := []string{portalFieldKey, portalOldKey, portalNewKey}
-			if op[portalFieldKey] == "status" {
+			if op[portalFieldKey] == statusField {
 				keys = append(keys, portalSourceKey)
 			}
 			accepted = portalKeys(op, keys...)
@@ -244,7 +248,7 @@ func showDecisionIndex(cmd *cobra.Command, root *os.Root, id string) error {
 	out := cmd.OutOrStdout()
 	printTitle(out, commandName(cmd), id)
 	rows := [][]string{{"Document", current.Path}, {"Catalog", current.Catalog}, {"Row", terminalText(current.Row)}}
-	for _, name := range []string{portalTitleKey, "status", dateField, "context", "decision", "alternatives", "consequences"} {
+	for _, name := range []string{portalTitleKey, statusField, dateField, "context", "decision", "alternatives", "consequences"} {
 		rows = append(rows, []string{name, terminalText(current.Fields[name].Text)})
 	}
 	printRows(out, rowIndent, rows)

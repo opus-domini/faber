@@ -8,7 +8,7 @@ func executionCapabilities() []authorCapability {
 	record := func(subject, action, guard string) authorCapability {
 		return authorCapability{
 			Role: spec.Execution, Command: "execution record", Subject: subject, Action: action, Phase: "execution",
-			Fields: []string{action, "expect", "phase", revisionField, "evidence", "finding?"}, Selector: []string{action},
+			Fields: []string{action, "expect", phaseField, revisionField, "evidence", "finding?"}, Selector: []string{action},
 			Refusal: "Requires an unchanged execution digest, pinned inputs and valid history. " + guard, Default: true,
 		}
 	}
@@ -31,7 +31,7 @@ func reviewTransitions() []authorCapability {
 	}
 	return []authorCapability{
 		{Role: spec.Review, Command: "review new", Subject: evaluationSubject, Action: "new", Phase: "absent", Refusal: "Requires checked requirements and no existing review.", Default: true},
-		{Role: spec.Review, Command: "review reassess", Subject: evaluationSubject, Action: "reassess", Phase: "complete", Fields: []string{"expect", "phase", revisionField}, Refusal: "Requires an unchanged complete review and a distinct phase and revision pair.", Default: true},
+		{Role: spec.Review, Command: "review reassess", Subject: evaluationSubject, Action: "reassess", Phase: "complete", Fields: []string{"expect", phaseField, revisionField}, Refusal: "Requires an unchanged complete review and a distinct phase and revision pair.", Default: true},
 		{Role: spec.Review, Command: "review index", Subject: evaluationSubject, Action: "index", Phase: "existing", Fields: []string{"expect"}, Refusal: "Requires an unchanged digest and a structurally readable review.", Default: true},
 		read("index", "index"),
 		read("round", "round"),
