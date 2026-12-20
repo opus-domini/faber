@@ -114,13 +114,17 @@ func newRecordCmd(kind string) *cobra.Command {
 	group.AddCommand(newListCmd(kind), newShowCmd(kind), newRecordCheck(kind))
 	switch kind {
 	case adrKind:
-		group.AddCommand(newDecisionDraftCmd())
+		group.AddCommand(newDecisionDraftCmd(), newAuthorEditCmd(decisionDomain()), newAuthorReconcileCmd(decisionDomain()))
 	case spec.Requirements:
 		group.AddCommand(newDraftCmd(kind), newRequirementsEditCmd(), newRequirementsReconcileCmd())
+	case spec.Research:
+		group.AddCommand(newDraftCmd(kind), newAuthorEditCmd(researchDomain()), newAuthorReconcileCmd(researchDomain()))
+	case spec.Plan:
+		group.AddCommand(newDraftCmd(kind), newAuthorEditCmd(planDomain()), newAuthorReconcileCmd(planDomain()))
 	case spec.Execution:
 		group.AddCommand(newDraftCmd(kind), newExecutionRecordCmd())
 	case spec.Review:
-		group.AddCommand(newDraftCmd(kind), newReviewReassessCmd(), newReviewIndexCmd())
+		group.AddCommand(newDraftCmd(kind), newReviewReassessCmd(), newReviewIndexCmd(), newAuthorEditCmd(reviewDomain()), newAuthorReconcileCmd(reviewDomain()))
 	default:
 		group.AddCommand(newDraftCmd(kind))
 	}
@@ -196,33 +200,63 @@ func readArtifact(root *os.Root, kind, query string) (artifact, []byte, error) {
 	return datedArtifact(spec.Record{Kind: kind, ID: id}), b, err
 }
 
+func showArtifact(cmd *cobra.Command, root *os.Root, kind, query string, index bool, item, section, round string) error {
+	if kind == adrKind && index {
+		return showDecisionIndex(cmd, root, query)
+	}
+	if kind == spec.Review && (index || cmd.Flags().Changed("item") || cmd.Flags().Changed("round")) {
+		return showReview(cmd, root, query, round, item)
+	}
+	if draftRequested(cmd, kind, index) {
+		if invalidDraftSelection(cmd, index, item, section) {
+			if cmd.Flags().Changed("section") {
+				return inputError("section", "Choose --index, --item ID or --section NAME.")
+			}
+			return inputError("item", "Choose --index, --item ID or --section NAME.")
+		}
+		if kind == spec.Requirements {
+			return showRequirements(cmd, root, query, item, section)
+		}
+		return showDraft(cmd, root, kind, query, item, section)
+	}
+	file, body, err := readArtifact(root, kind, query)
+	if err != nil {
+		return err
+	}
+	if asJSON(cmd) {
+		return writeJSON(cmd.OutOrStdout(), struct {
+			artifact
+			Content string `json:"content"`
+		}{file, string(body)})
+	}
+	_, err = cmd.OutOrStdout().Write(body)
+	return err
+}
+
 func newShowCmd(kind string) *cobra.Command {
-	var item string
+	var item, section, round string
 	var index bool
 	cmd := &cobra.Command{Use: "show <id-or-slug>", Short: "Print the record's Markdown", Args: oneArg, RunE: func(cmd *cobra.Command, args []string) error {
 		return readProject(cmd, func(root *os.Root) error {
-			if kind == spec.Requirements && (index || cmd.Flags().Changed("item")) {
-				if cmd.Flags().Changed("item") && (index || item == "") {
-					return &spec.RequirementError{Reason: "invalid_input", Field: "item", Detail: "Choose --index or --item ID."}
-				}
-				return showRequirements(cmd, root, args[0], item)
-			}
-			file, body, err := readArtifact(root, kind, args[0])
-			if err != nil {
-				return err
-			}
-			if asJSON(cmd) {
-				return writeJSON(cmd.OutOrStdout(), struct {
-					artifact
-					Content string `json:"content"`
-				}{file, string(body)})
-			}
-			_, err = cmd.OutOrStdout().Write(body)
-			return err
+			return showArtifact(cmd, root, kind, args[0], index, item, section, round)
 		})
 	}}
+	if kind == adrKind {
+		cmd.Flags().BoolVar(&index, "index", false, "Inspect exact fields and the catalog row by four-digit ID, including unlisted decisions")
+	}
+	if kind == spec.Review {
+		cmd.Flags().BoolVar(&index, "index", false, "List round outcomes and separate pending proposals")
+		cmd.Flags().StringVar(&round, "round", "", "Read one evaluation by ID, such as EVAL-002")
+		cmd.Flags().StringVar(&item, "item", "", "Focus an AC result, REV finding or decision, or a named field inside --round")
+	}
+	if kind == spec.Research || kind == spec.Plan {
+		cmd.Flags().BoolVar(&index, "index", false, "List named sections, declarations, draft slots and retired IDs")
+		cmd.Flags().StringVar(&item, "item", "", "Read a declaration with its exact source and links")
+		cmd.Flags().StringVar(&section, "section", "", "Read a named narrative without subordinate headings")
+	}
 	if kind == spec.Requirements {
-		cmd.Flags().BoolVar(&index, "index", false, "List G, NG, FR, NFR and AC declarations with a 120-character summary")
+		cmd.Flags().BoolVar(&index, "index", false, "List current declarations, choices, sections and retired IDs")
+		cmd.Flags().StringVar(&section, "section", "", "Read the exact named narrative, track or no-impacts field")
 		cmd.Flags().StringVar(&item, "item", "", "Read a declaration by ID, with its source range and declared links")
 	}
 	return cmd

@@ -120,17 +120,17 @@ func (r Record) Create(root *os.Root, opts Options, preview bool) error {
 		return err
 	}
 	body, inputs, err := r.render(root, opts)
-	if err != nil || preview {
+	if err != nil {
 		return err
 	}
-	return safefs.CreateFileIf(root, r.Path(), body, func() error {
-		for _, input := range inputs {
-			if err := input.unchanged(root); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
+	if _, err := safefs.CreationPermissions(root, r.Path(), 0o644); err != nil {
+		return err
+	}
+	check := func() error { return checkInputs(root, inputs) }
+	if err := check(); err != nil || preview {
+		return err
+	}
+	return safefs.CreateFileIf(root, r.Path(), body, check)
 }
 
 // Entry is an inventory of observed files, independent of their format.

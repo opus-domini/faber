@@ -1,12 +1,33 @@
 package spec_test
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/opus-domini/faber/internal/spec"
 )
+
+func TestRequirementsAmbiguousIdentity(t *testing.T) {
+	p := newProject(t)
+	base := p.draft(spec.Requirements) + question + answer
+	for _, second := range []string{"DEC-01", "DEC-001"} {
+		copy := strings.NewReplacer("DEC-01", second, "Choose ELK", "Keep dagre", "- Answers [Q-01](#q-01)\n", "").Replace(answer)
+		p.write(spec.Requirements, base+copy)
+		r := p.inspect()
+		for _, name := range []string{"DEC-01", second} {
+			f, err := r.FocusRequirements(name)
+			var detail *spec.RequirementError
+			if !errors.As(err, &detail) || detail.Reason != "ambiguous_passage" || f.Item != nil {
+				t.Fatalf("returned a decision for ambiguous %q: %+v %v", name, f.Item, err)
+			}
+		}
+		if f, err := r.FocusRequirements("FR-01"); err != nil || f.Item == nil || f.Eligible {
+			t.Fatal("unrelated declaration must remain readable without allowing changes", err)
+		}
+	}
+}
 
 func TestRequirementsEligibility(t *testing.T) {
 	p := newProject(t)
@@ -63,7 +84,7 @@ func TestRequirementsEligibility(t *testing.T) {
 	if a := read("FR-01").Item; strings.Join(a.ProtectedBy, ",") != "Q-01" {
 		t.Fatal(a)
 	}
-	p.write(spec.Requirements, strings.Replace(base, "v5", "v4", 1))
+	p.write(spec.Requirements, strings.Replace(base, "v6", "v5", 1))
 	if _, err := p.inspect().FocusRequirements(""); err == nil {
 		t.Fatal("accepted unknown format")
 	}

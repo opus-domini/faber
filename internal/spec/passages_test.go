@@ -14,9 +14,10 @@ import (
 
 func TestPreviewFacts(t *testing.T) {
 	p := newProject(t)
-	req := p.draft(spec.Requirements)
-	plan := p.draft(spec.Plan)
+	p.draft(spec.Requirements)
+	p.draft(spec.Plan)
 	execution := p.draft(spec.Execution)
+	req, plan := p.read(spec.Requirements), p.read(spec.Plan)
 	log := "### Evidence\n\n" +
 		"#### EV-001\n\n**Completed** `M01.TASK01`, `M01.VAL01`\n\n_2026-12-14 · local · diff_\n\nRead &lt;b&gt; · mentions M01.CLOSE01\n\n" +
 		"#### EV-002\n\n**Reopened** `M01.VAL01`\n\n_2026-12-14 · local · diff_\n\ntry again\n\n" +
@@ -374,7 +375,7 @@ Recheck the open findings.
 
 func TestRecordTitle(t *testing.T) {
 	for _, tc := range []struct{ kind, body, want string }{
-		{spec.Requirements, "<!-- faber:requirements v5 -->\n# Requirements — latest stable versions\n", "latest stable versions"},
+		{spec.Requirements, "<!-- faber:requirements v6 -->\n# Requirements — latest stable versions\n", "latest stable versions"},
 		{spec.Requirements, "# Requisitos — CI da main sob carga\n", "CI da main sob carga"},
 		{spec.Research, "# Pesquisa — fila de builds\n", "fila de builds"},
 		{spec.Plan, "# Implementation plan — Teach a portable workflow\n", "Teach a portable workflow"},

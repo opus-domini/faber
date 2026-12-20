@@ -51,6 +51,9 @@ func projectInfo(root *os.Root) (manifest.ProjectInfo, error) {
 	if !found {
 		return manifest.ProjectInfo{}, manifest.ErrMissing
 	}
+	if _, err := safefs.StatSingleLink(root, manifest.FileName); err != nil {
+		return manifest.ProjectInfo{}, err
+	}
 	return m.Project, nil
 }
 
@@ -147,7 +150,7 @@ func newDocsCmd() *cobra.Command {
 			return portal.Serve(cmd.Context(), root, port, cmd.OutOrStdout())
 		}}
 	serve.Flags().IntVar(&port, "port", 3000, "Loopback port (0 picks a free port)")
-	group.AddCommand(initSite, check, serve, newDocsEjectCmd())
+	group.AddCommand(initSite, check, serve, newDocsEjectCmd(), newAuthorEditCmd(sidebarDomain()), newAuthorReconcileCmd(sidebarDomain()))
 	return group
 }
 

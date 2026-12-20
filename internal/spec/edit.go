@@ -32,18 +32,20 @@ type Edit struct {
 	DryRun   bool     `json:"dry_run"`
 }
 
+func visibleLine(s string) bool {
+	return singleLine(s) && !markdown.EmptyInline(s) && !markdown.HasComment(s)
+}
+
 func singleLine(s string) bool {
 	if markdown.Empty(s) || strings.TrimSpace(s) != s {
 		return false
 	}
-	visible := false
 	for _, ch := range s {
 		if unicode.IsControl(ch) || unicode.In(ch, unicode.Zl, unicode.Zp) {
 			return false
 		}
-		visible = visible || (!unicode.IsSpace(ch) && !unicode.Is(unicode.Cf, ch))
 	}
-	return visible
+	return true
 }
 
 func (c Change) validate(d *Document) error {
@@ -77,6 +79,19 @@ func (r Report) Reassess(root *os.Root, c Change) (Edit, error) {
 	return edit, err
 }
 
+// Include the selected line's own terminator, leaving any blank line
+// before the next passage intact.
+func (d *Document) afterLine(end int) int {
+	src := d.source
+	if end < len(src) && src[end] == '\r' {
+		end++
+	}
+	if end < len(src) && src[end] == '\n' {
+		end++
+	}
+	return end
+}
+
 // gap returns the line breaks that leave one blank line between source and a
 // heading appended to it.
 func gap(source []byte) string {
@@ -95,26 +110,33 @@ func ending(source []byte, s string) string {
 // just before replacement to catch intervening edits made outside the CLI.
 func (r Report) publish(root *os.Root, d *Document, data []byte, appended string, preview bool) (Edit, error) {
 	edit := Edit{Path: d.Path, Before: d.Digest, After: manifest.HashContent(data), Appended: appended, DryRun: preview}
-	if preview {
-		return edit, nil
-	}
-	info, err := safefs.StatRegularNoSymlink(root, d.Path)
+	info, err := safefs.StatForReplacement(root, d.Path)
 	if err != nil {
+		return Edit{}, err
+	}
+	if err := safefs.CheckWritable(root, d.Path); err != nil {
 		return Edit{}, err
 	}
 	// Refuse stale content before preparing the replacement. Once it is
 	// durable, recheck every input, ending with the destination itself.
+	inputs := r.inputsExcept(d)
+	if err := checkInputs(root, inputs); err != nil {
+		return Edit{}, err
+	}
 	if err := d.unchanged(root); err != nil {
 		return Edit{}, err
 	}
+	if preview {
+		return edit, nil
+	}
 	err = safefs.WriteFileAtomicIf(root, d.Path, data, info.Mode().Perm(), func() error {
-		if err := r.checkOtherInputs(root, d); err != nil {
+		if err := checkInputs(root, inputs); err != nil {
 			return err
 		}
 		if err := d.unchanged(root); err != nil {
 			return err
 		}
-		current, err := safefs.StatRegularNoSymlink(root, d.Path)
+		current, err := safefs.StatSingleLink(root, d.Path)
 		if err != nil {
 			return err
 		}
@@ -131,21 +153,15 @@ func conflict(path string) error {
 }
 
 func (d *Document) unchanged(root *os.Root) error {
-	body, err := safefs.ReadRegularNoSymlink(root, d.Path)
+	if d.State == Unreadable {
+		return conflict(d.Path)
+	}
+	body, _, err := safefs.ReadSnapshot(root, d.Path, len(d.source))
 	if d.Digest == "" && errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
 	if err != nil {
-		return err
-	}
-	if d.original != nil {
-		info, err := safefs.StatRegularNoSymlink(root, d.Path)
-		if err != nil {
-			return err
-		}
-		if !safefs.SameFileMetadata(d.original, info) {
-			return conflict(d.Path)
-		}
+		return fmt.Errorf("%w: %w", conflict(d.Path), err)
 	}
 	if d.Digest == "" || !bytes.Equal(body, d.source) {
 		return conflict(d.Path)
@@ -153,74 +169,20 @@ func (d *Document) unchanged(root *os.Root) error {
 	return nil
 }
 
-// InspectRequirementsEdit captures the project adoption and document
-// identities before interpreting any draft. The caller holds the writer
-// lock through publication unless this is a preview.
-func InspectRequirementsEdit(root *os.Root, id string) (Report, error) {
-	e, err := Resolve(root, id, Requirements)
-	if err != nil {
-		return Report{}, err
-	}
-	adoption := &Document{Report: markdown.Report{Path: manifest.FileName}}
-	adoption.original, err = safefs.StatRegularNoSymlink(root, manifest.FileName)
-	if err != nil {
-		return Report{}, err
-	}
-	adoption.source, err = safefs.ReadRegularNoSymlink(root, manifest.FileName)
-	if err != nil {
-		return Report{}, err
-	}
-	if _, err := manifest.Parse(adoption.source); err != nil {
-		return Report{}, err
-	}
-	adoption.Digest = manifest.HashContent(adoption.source)
-	origins := map[string]os.FileInfo{}
-	target := Record{e.ID, Requirements}.Path()
-	for _, path := range e.Files {
-		var info os.FileInfo
-		if path == target {
-			info, err = safefs.StatForReplacement(root, path)
-		} else {
-			info, err = safefs.StatRegularNoSymlink(root, path)
-		}
-		if err != nil {
-			return Report{}, err
-		}
-		origins[path] = info
-	}
-	r, err := Inspect(root, e)
-	if err != nil {
-		return Report{}, err
-	}
-	r.adoption = adoption
-	for _, doc := range r.Records {
-		doc.original = origins[doc.Path]
-	}
-	return r, nil
-}
-
-// PublishRequirements replaces exactly the candidate computed in the
-// current guarded inspection. No write is attempted on a preview.
-func (r Report) PublishRequirements(root *os.Root, edit RequirementsEdit) error {
-	d := r.Records[Requirements]
-	if r.adoption == nil || d.original == nil || edit.Before != d.Digest || r.ID != edit.ID || edit.DryRun || edit.data == nil || edit.After != manifest.HashContent(edit.data) {
-		return conflict(d.Path)
-	}
-	_, err := r.publish(root, d, edit.data, "", false)
-	return err
-}
-
-func (r Report) checkOtherInputs(root *os.Root, d *Document) error {
-	if r.adoption != nil {
-		if err := r.adoption.unchanged(root); err != nil {
-			return err
-		}
-	}
+func (r Report) inputsExcept(target *Document) []*Document {
+	var inputs []*Document
 	for _, kind := range kinds {
-		if doc := r.Records[kind]; doc != nil && doc != d {
-			if err := doc.unchanged(root); err != nil {
-				return err
-			}
+		if doc := r.Records[kind]; doc != nil && doc != target {
+			inputs = append(inputs, doc)
+		}
+	}
+	return inputs
+}
+
+func checkInputs(root *os.Root, inputs []*Document) error {
+	for _, doc := range inputs {
+		if err := doc.unchanged(root); err != nil {
+			return err
 		}
 	}
 	return nil

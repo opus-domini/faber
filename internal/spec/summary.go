@@ -118,23 +118,3 @@ func (d *Document) findPurpose(lines []markdown.Line) {
 		}
 	}
 }
-
-// endFindings closes the passage of each finding before the next heading of its
-// level or above, or before a line that belongs to the evaluation: a result or a
-// decision. End is exclusive, or zero when the passage runs to the end of the file.
-func (d *Document) endFindings(lines []markdown.Line) {
-	for i := range d.Findings {
-		f := &d.Findings[i]
-		for _, l := range lines {
-			if l.Number <= f.Line {
-				continue
-			}
-			heading := l.Level > 0 && l.Level <= 4
-			claim := l.List && (resultStart.MatchString(l.Raw) || decisionStart.MatchString(l.Raw))
-			if heading || claim {
-				f.End = l.Number
-				break
-			}
-		}
-	}
-}

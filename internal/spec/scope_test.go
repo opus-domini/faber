@@ -79,6 +79,7 @@ func TestScopeAuthority(t *testing.T) {
 	p := newProject(t)
 	history := strings.NewReplacer("Affects FR-01", "Affects RISK-05", "Changes AC-01", "Changes NG-01").Replace(question + answer + amendment)
 	p.write(spec.Requirements, scopeDraft(p)+history)
+	p.approve(spec.Requirements)
 	before := p.document(spec.Requirements)
 	if !before.Valid() || len(before.ScopeLinks["RISK-05"]) != 2 ||
 		len(before.ScopeLinks["NG-01"]) != 1 || before.ScopeLinks["NG-01"][0].Relation != "Changed by" ||

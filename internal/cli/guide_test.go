@@ -178,6 +178,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	pages.shows(t, cliResult(t, 0, "requirements", "check", id),
 		example{page: "docs/guides/first-feature.md", marker: "Faber requirements check · " + id})
 
+	approveFixture(t, id, "requirements")
 	cliResult(t, 0, "plan", "new", id)
 	header, tasks, _ := strings.Cut(cliResult(t, 0, "plan", "show", id), "## 1.")
 	if !strings.Contains(tasks, "M01.VAL02 (AC-02)") {
@@ -191,6 +192,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	putFile(t, dir+"plan.md", plan)
 	pages.shows(t, cliResult(t, 0, "plan", "check", id),
 		example{page: "docs/guides/plan-a-feature.md", marker: "Faber plan check · " + id})
+	approveFixture(t, id, "plan")
 	cliResult(t, 0, "execution", "new", id)
 	execution := cliResult(t, 0, "execution", "show", id)
 	const executionRow = "  execution.md     recognized  sha256:7e1883e4…"

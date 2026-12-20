@@ -19,9 +19,6 @@ func (d *Document) resolveChoices(scope *Document) {
 	local := map[string]*Choice{}
 	for i := range d.Choices {
 		c := &d.Choices[i]
-		if index[c.ID] != nil {
-			d.Problem(c.Line, "choice", "Duplicate ID "+c.ID)
-		}
 		index[c.ID] = c
 		local[c.ID] = c
 	}
@@ -44,7 +41,7 @@ func (d *Document) resolveChoices(scope *Document) {
 func (d *Document) linkScopeChoices(scope *Document) {
 	for _, c := range d.Choices {
 		for _, l := range c.Links {
-			if (l.Relation == affects || l.Relation == changes) && scope.hasScope(l.ID, "") {
+			if (l.Relation == affects || l.Relation == changes) && (scope.hasScope(l.ID, "") || scope.hasImpact(l.ID)) {
 				relation := "Affected by"
 				if l.Relation == changes {
 					relation = "Changed by"
@@ -137,8 +134,8 @@ func (d *Document) checkTarget(scope *Document, c Choice, l ChoiceLink, target *
 		if l.Relation == changes && local[l.ID] != nil && local[l.ID].kind() == decisionKind {
 			return
 		}
-		if scope.Rules[l.ID].Line == 0 && !slices.Contains(scope.Criteria, l.ID) && !scope.hasScope(l.ID, "") {
-			d.Problem(l.Line, "choice", "Unknown rule "+l.ID)
+		if scope.Rules[l.ID].Line == 0 && !slices.Contains(scope.Criteria, l.ID) && !scope.hasScope(l.ID, "") && !scope.hasImpact(l.ID) {
+			d.Problem(l.Line, "choice", "Unknown target "+l.ID)
 		}
 	}
 }

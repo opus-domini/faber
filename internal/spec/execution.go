@@ -105,13 +105,23 @@ func (r Report) executionDraft(pt bool) ([]byte, error) {
 	if !plan.Valid() {
 		return nil, fmt.Errorf("check the plan with `faber plan check %s` before starting execution", r.ID)
 	}
+	for _, kind := range []string{Requirements, Plan} {
+		if err := r.requireApproval(kind); err != nil {
+			return nil, err
+		}
+	}
+	return r.renderChecklist(pt), nil
+}
+
+func (r Report) renderChecklist(pt bool) []byte {
+	plan := r.Records[Plan]
 	f := executionForm(pt)
 	var body strings.Builder
 	fmt.Fprintf(&body, "%s\n# %s — %s\n\n%s\n\n%s\n", marker(Execution), f.title, strings.ReplaceAll(r.ID[11:], "-", " "), f.links, baseline(plan, r.Records[Requirements]))
 	for _, g := range executionGroups(plan, pt) {
 		body.WriteString("\n" + strings.Join(g.lines, "\n") + "\n")
 	}
-	return []byte(body.String()), nil
+	return []byte(body.String())
 }
 
 // Events stay with the work they describe. Their sequential IDs preserve

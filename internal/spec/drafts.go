@@ -3,6 +3,7 @@ package spec
 import (
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -58,7 +59,7 @@ func form(kind string, compact, pt bool) layout {
 
 func marker(kind string) string {
 	if kind == Plan || kind == Requirements {
-		return "<!-- faber:" + kind + " v5 -->"
+		return "<!-- faber:" + kind + " v6 -->"
 	}
 	return "<!-- faber:" + kind + " v2 -->"
 }
@@ -67,7 +68,7 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 	pt := lang.Template(opts.Language) == "pt-BR"
 	var scope *Document
 	var inputs []*Document
-	if r.Kind == Execution || r.Kind == Plan || r.Kind == Review {
+	if slices.Contains([]string{Execution, Plan, Review}, r.Kind) {
 		e, err := inventory(root, r.ID)
 		if err != nil {
 			return nil, nil, err
@@ -77,13 +78,18 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 			return nil, nil, err
 		}
 		scope = report.Records[Requirements]
-		inputs = []*Document{report.Records[Research], scope}
+		inputs = report.inputsExcept(report.Records[r.Kind])
 		if r.Kind == Execution {
 			body, err := report.executionDraft(pt)
-			return body, append(inputs, report.Records[Plan]), err
+			return body, inputs, err
 		}
 		if err := r.checkScope(scope); err != nil {
 			return nil, nil, err
+		}
+		if r.Kind == Plan {
+			if err := report.readyToPlan(); err != nil {
+				return nil, nil, err
+			}
 		}
 	}
 	f := form(r.Kind, opts.Compact, pt)
@@ -171,4 +177,11 @@ func writePlan(b *strings.Builder, i int, criteria []string, pt bool) {
 		}
 		b.WriteString("\n- FINAL01: Verify all criteria against the final revision.\n- FINAL02: Recheck documentation and outstanding work for this phase.\n")
 	}
+}
+
+func (r Report) readyToPlan() error {
+	if err := r.openBaseline(); err != nil {
+		return err
+	}
+	return r.requireApproval(Requirements)
 }

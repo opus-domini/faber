@@ -75,6 +75,7 @@ func report(t *testing.T, project string, code int, args ...string) string {
 // aligned columns, the result, then hints. A preview ends the same way in every command.
 func TestReportLayout(t *testing.T) {
 	prepareWorkflow(t, false)
+	approveFixture(t, workflowID, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	execution := cliResult(t, 0, "execution", "show", workflowID)
 	project, err := os.Getwd()
@@ -100,12 +101,12 @@ func TestReportLayout(t *testing.T) {
   research.md      absent
   requirements.md  recognized  sha256:<digest>
   plan.md          recognized  sha256:<digest>
-    L39  [ ]  M01.TASK01   Confirm timeouts
-    L43  [ ]  M01.VAL01    Confirm timeouts
-    L44  [ ]  M01.VAL02    Confirm timeouts
-    L48  [ ]  M01.CLOSE01  Confirm timeouts
-    L60  [ ]  FINAL01      Verify all criteria against the final revision.
-    L61  [ ]  FINAL02      Recheck documentation and outstanding work for this phase.
+    L47  [ ]  M01.TASK01   Confirm timeouts
+    L51  [ ]  M01.VAL01    Confirm timeouts
+    L52  [ ]  M01.VAL02    Confirm timeouts
+    L56  [ ]  M01.CLOSE01  Confirm timeouts
+    L68  [ ]  FINAL01      Verify all criteria against the final revision.
+    L69  [ ]  FINAL02      Recheck documentation and outstanding work for this phase.
   execution.md     recognized  sha256:<digest>
   review.md        absent
 `},

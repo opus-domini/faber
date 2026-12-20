@@ -86,7 +86,6 @@ func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Docume
 		}
 		d.Evaluations = append(d.Evaluations, e)
 	}
-	d.endFindings(lines)
 	d.inspectIndex(d.source[:groups[0][0].Offset])
 }
 
@@ -140,7 +139,7 @@ func (d *Document) metadata(e *Evaluation, l markdown.Line) {
 	}
 	*p = html.UnescapeString(value)
 	e.declared[name] = l.Number
-	if markdown.Empty(*p) {
+	if markdown.EmptyInline(value) {
 		d.Incomplete(l.Number, name)
 	} else if !singleLine(*p) {
 		d.Problem(l.Number, "metadata", "Use a single line for "+name)
@@ -164,21 +163,44 @@ func (d *Document) trace(e *Evaluation, l markdown.Line, criteria []string) {
 	e.Results = append(e.Results, Result{Passage{id, parts[3], l.Number}, parts[2]})
 }
 
-func (d *Document) readFinding(e *Evaluation, l markdown.Line, findings map[string]string, resolved map[string]bool) {
+// A finding starts at its title and ends before any neighboring claim.
+// Introductory prose or an earlier decision cannot stand in for its evidence.
+func findingBoundary(l markdown.Line) bool {
+	return l.Level > 0 && l.Level <= 4 || l.List && (resultStart.MatchString(l.Raw) || decisionStart.MatchString(l.Raw))
+}
+
+func reviewContent(l markdown.Line) bool {
+	return l.Level == 0 && !markdown.Empty(l.WithLabels)
+}
+
+func (d *Document) readFinding(l markdown.Line, rest []markdown.Line, findings map[string]string, resolved map[string]bool) {
 	if l.Level > 0 && findingStart.MatchString(l.Raw) {
 		parts := finding.FindStringSubmatch(l.Raw)
-		if parts == nil || markdown.Empty(parts[2]) {
+		if parts == nil || markdown.EmptyInline(parts[2]) {
 			d.Problem(l.Number, "finding", "Use #### REV-001: title [MAJOR]")
 			return
 		}
 		id := parts[1]
-		if _, exists := findings[id]; exists {
-			d.Problem(l.Number, "duplicate", "Duplicate "+id)
-		}
+		d.claimID(id, l.Number)
 		findings[id] = parts[3]
 		resolved[id] = true
-		d.Findings = append(d.Findings, Finding{Passage: Passage{id, parts[2], l.Number}, Severity: parts[3]})
+		f := Finding{Passage: Passage{id, parts[2], l.Number}, Severity: parts[3]}
+		hasEvidence := false
+		for _, line := range rest {
+			if findingBoundary(line) {
+				f.End = line.Number
+				break
+			}
+			hasEvidence = hasEvidence || reviewContent(line)
+		}
+		if !hasEvidence {
+			d.Incomplete(l.Number, "the evidence for "+id)
+		}
+		d.Findings = append(d.Findings, f)
 	}
+}
+
+func (d *Document) readFindingDecision(e *Evaluation, l markdown.Line, findings map[string]string, resolved map[string]bool) {
 	if !l.List || !decisionStart.MatchString(l.Raw) {
 		return
 	}
@@ -305,7 +327,8 @@ func (d *Document) reviewClaims(group []markdown.Line, e *Evaluation, scope, exe
 			}
 			continue
 		}
-		d.readFinding(e, l, findings, resolved)
+		d.readFinding(l, group[i+1:], findings, resolved)
+		d.readFindingDecision(e, l, findings, resolved)
 		if parts := decision.FindStringSubmatch(l.Raw); l.List && parts != nil && !markdown.Empty(parts[3]) {
 			d.proof(e, l, parts[1], execution)
 		} else if section > 0 {

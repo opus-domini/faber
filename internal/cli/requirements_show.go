@@ -11,7 +11,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/opus-domini/faber/internal/safefs"
 	"github.com/opus-domini/faber/internal/spec"
 )
 
@@ -69,17 +68,22 @@ func terminalText(s string) string {
 
 func recoveryBaseError(r spec.Report) *spec.RequirementError {
 	if len(r.Records[spec.Requirements].Source()) > requirementsOutputLimit {
-		return inputError("base.md", "The original exceeds the 4 MiB recovery limit. No changes written.")
+		return inputError("proposal", "The original exceeds the 4 MiB recovery limit. No changes written.")
 	}
 	return nil
 }
 
-func showRequirements(cmd *cobra.Command, root *os.Root, query, item string) error {
+func showRequirements(cmd *cobra.Command, root *os.Root, query, item, section string) error {
 	r, err := inspect(root, query)
 	if err != nil {
 		return err
 	}
-	focus, err := r.FocusRequirements(item)
+	var focus spec.RequirementsFocus
+	if section != "" {
+		focus, err = r.FocusRequirementSection(section)
+	} else {
+		focus, err = r.FocusRequirements(item)
+	}
 	if err != nil {
 		return err
 	}
@@ -92,30 +96,13 @@ func showRequirements(cmd *cobra.Command, root *os.Root, query, item string) err
 		focus.Reasons = append(focus.Reasons, problem.Detail)
 	}
 	if focus.Eligible {
-		if _, err := safefs.StatForReplacement(root, focus.Path); err != nil {
+		if err := checkDraftAccess(root, r, focus.Path); err != nil {
 			focus.Eligible = false
 			focus.Reasons = append(focus.Reasons, err.Error())
 		}
 	}
 	data, err := requirementsReport(cmd, focus, func(w io.Writer) {
-		printTitle(w, commandName(cmd), focus.ID)
-		printRows(w, rowIndent, [][]string{{focus.Path, focus.State, focus.Digest}, {"Eligible", fmt.Sprint(focus.Eligible)}})
-		for _, reason := range focus.Reasons {
-			_, _ = fmt.Fprintln(w, rowIndent+terminalText(reason))
-		}
-		if focus.Items != nil {
-			rows := [][]string{}
-			for _, i := range *focus.Items {
-				title := terminalText(i.Summary)
-				if i.Truncated {
-					title += "…"
-				}
-				rows = append(rows, []string{fmt.Sprintf("L%d", i.Line), i.ID, restriction(i), title})
-			}
-			printRows(w, rowIndent, rows)
-			return
-		}
-		printRequirementItem(w, focus.Item)
+		printFocus(w, commandName(cmd), focus)
 	})
 	if err != nil {
 		return err
@@ -147,4 +134,42 @@ func printRequirementItem(w io.Writer, i *spec.RequirementItem) {
 			_, _ = fmt.Fprintf(w, "%s  %s  %s  L%d\n", label, l.Relation, l.ID, l.Line)
 		}
 	}
+}
+
+func printFocus(w io.Writer, name string, focus spec.RequirementsFocus) {
+	printTitle(w, name, focus.ID)
+	printRows(w, rowIndent, [][]string{{focus.Path, focus.State, focus.Digest}, {"Eligible", fmt.Sprint(focus.Eligible)}, {"Approval", focus.Approval.State}})
+	for _, reason := range focus.Reasons {
+		_, _ = fmt.Fprintln(w, rowIndent+terminalText(reason))
+	}
+	if focus.Section != nil {
+		_, _ = fmt.Fprintf(w, "L%d–L%d %s\n%s\n", focus.Section.Line, focus.Section.EndLine, terminalText(focus.Section.Name), terminalText(focus.Section.Value))
+		return
+	}
+	if focus.ImpactPlan != "" {
+		_, _ = fmt.Fprintln(w, "Plan", focus.ImpactPlan)
+	}
+	for _, issue := range focus.PlanDiagnostics {
+		_, _ = fmt.Fprintf(w, "plan.md L%d %s\n", issue.Line, terminalText(issue.Message))
+	}
+	if focus.Items != nil {
+		_, _ = fmt.Fprintln(w, "Sections", strings.Join(focus.Sections, ", "))
+		for _, v := range focus.Retired {
+			_, _ = fmt.Fprintf(w, "Retired %s L%d\n", v.ID, v.Line)
+		}
+		if focus.NoImpacts != nil {
+			_, _ = fmt.Fprintln(w, "No impacts", terminalText(focus.NoImpacts.Text))
+		}
+		rows := [][]string{}
+		for _, i := range *focus.Items {
+			title := terminalText(i.Summary)
+			if i.Truncated {
+				title += "…"
+			}
+			rows = append(rows, []string{fmt.Sprintf("L%d", i.Line), i.ID, restriction(i), title})
+		}
+		printRows(w, rowIndent, rows)
+		return
+	}
+	printRequirementItem(w, focus.Item)
 }

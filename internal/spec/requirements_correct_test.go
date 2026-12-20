@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const cellDraft = `<!-- faber:requirements v5 -->
+const cellDraft = `<!-- faber:requirements v6 -->
 # Validate scope
 
 > Track: standard (compact)
@@ -52,7 +52,7 @@ const cellDraft = `<!-- faber:requirements v5 -->
 
 ## 4. Risks
 
-Changing the wrong row.
+- IMP-01: Only the intended row changes.
 `
 
 func keyed() RequirementOperation {

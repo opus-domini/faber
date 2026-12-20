@@ -12,17 +12,22 @@ import (
 
 // Report contains observed facts. It carries neither a workflow state nor authorization.
 type Report struct {
-	adoption *Document
-	ID       string               `json:"id"`
-	Records  map[string]*Document `json:"records"`
+	ID      string               `json:"id"`
+	Records map[string]*Document `json:"records"`
 }
 
 // Document is a read-only interpretation of one revision.
 type Document struct {
-	original                     os.FileInfo
 	unscoredItems, unscoredFinal []Item
 	missingProof                 []string
+	citations                    []ChoiceLink
 	markdown.Report
+	Impacts            []Impact       `json:"impacts,omitempty"`
+	NoImpacts          *Rule          `json:"no_impacts,omitempty"`
+	ImpactPlan         string         `json:"impact_plan,omitempty"`
+	Retired            []RuleLocation `json:"retired,omitempty"`
+	identities         map[string]string
+	ambiguous          map[string]bool
 	Scope              []ScopeItem             `json:"scope,omitempty"`
 	ScopeLinks         map[string][]ChoiceLink `json:"scope_links,omitempty"`
 	Choices            []Choice                `json:"choices,omitempty"`
@@ -61,13 +66,57 @@ func Inspect(root *os.Root, e Entry) (Report, error) {
 		}
 		data, err := safefs.ReadRegularNoSymlink(root, path)
 		if err != nil {
-			return Report{}, err
+			// A failed read is neither proof of absence nor permission to
+			// edit. Unsafe paths and inventory changes remain fatal.
+			if kind != Plan {
+				return Report{}, err
+			}
+			if _, statErr := safefs.StatRegularNoSymlink(root, path); statErr != nil {
+				return Report{}, err
+			}
+			d.State = Unreadable
+			d.Problem(1, Unreadable, "Unable to inspect plan.md. Check read access before tracing impact responses.")
+			continue
 		}
 		d.Digest = manifest.HashContent(data)
 		d.source = data
 		r.analyze(kind, d)
 	}
+	r.finish()
+	return r, nil
+}
+
+// RecordPaths includes absent records. A new dependent file can invalidate
+// an otherwise unchanged proposal.
+func RecordPaths(id string) []string {
+	var paths []string
+	for _, kind := range kinds {
+		paths = append(paths, Record{id, kind}.Path())
+	}
+	return paths
+}
+
+// InspectSnapshot applies the normal checks to a single set of captured
+// inputs. Only a known absence may be represented by an omitted path.
+func InspectSnapshot(id string, files map[string]string) Report {
+	r := Report{ID: id, Records: map[string]*Document{}}
+	for _, kind := range kinds {
+		path := Record{id, kind}.Path()
+		d := &Document{Report: markdown.Report{Path: path, State: markdown.Absent}}
+		r.Records[kind] = d
+		if text, ok := files[path]; ok {
+			d.source = []byte(text)
+			d.Digest = manifest.HashContent(d.source)
+			r.analyze(kind, d)
+		}
+	}
+	r.finish()
+	return r
+}
+
+func (r Report) finish() {
 	plan, execution := r.Records[Plan], r.Records[Execution]
+	r.Records[Requirements].traceImpacts(plan)
 	for _, ev := range execution.Evidence {
 		if !validFindings(ev.Findings, r.Records[Review]) {
 			execution.Problem(ev.Line, "finding", "Expected distinct, declared review findings")
@@ -93,7 +142,6 @@ func Inspect(root *os.Root, e Entry) (Report, error) {
 		plan.unscoredItems, plan.unscoredFinal = plan.Items, plan.Final
 		plan.Items, plan.Final, execution.Evidence = nil, nil, nil
 	}
-	return r, nil
 }
 
 // PlanDeclarations retains each planned item and its source location even
@@ -110,26 +158,36 @@ func (r Report) analyze(kind string, d *Document) {
 	first, _, _ := bytes.Cut(d.source, []byte("\n"))
 	if strings.TrimSuffix(string(first), "\r") != marker(kind) {
 		d.State = markdown.Unrecognized
-		d.Problem(1, "format", "Unknown format. Read the original Markdown before proceeding.")
+		message := "Unknown format. Read the original Markdown before proceeding."
+		if kind == Requirements || kind == Plan {
+			message = "Unsupported format. Expected " + marker(kind) + ". Impact and traceability projections are unavailable. Read the original Markdown before any explicit conversion."
+		}
+		d.Problem(1, "format", message)
 		return
 	}
 	d.State = markdown.Recognized
 	lines := markdown.Parse(d.source)
 	defer d.Sort()
+	d.readReservations(lines, kind, scope)
+	if kind == Research || kind == Requirements || kind == Plan {
+		d.citations = d.researchCitations(lines)
+	}
 	switch kind {
 	case Requirements:
 		d.inspectRequirements(lines)
-		d.checkSources(lines, r.Records[Research])
+		d.checkSources(r.Records[Research])
 		d.draft.scope, d.draft.choices, d.draft.links = d.Scope, d.Choices, d.ScopeLinks
-		d.resolveChoices(scope)
+		d.draft.impacts, d.draft.noImpacts = d.Impacts, d.NoImpacts
+		d.resolveChoices(d)
 		if !d.Valid() {
-			d.Scope, d.ScopeLinks = nil, nil
+			d.Scope, d.ScopeLinks, d.Impacts, d.NoImpacts = nil, nil, nil, nil
 		} else {
 			d.findUncoveredRules()
 		}
 	case Research:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
 		d.declarations(lines, map[string]int{"REF": 2})
+		d.checkSources(d)
 	case Execution:
 		d.inspectExecution(lines, r.Records[Plan], scope)
 		if !d.Valid() {
@@ -141,7 +199,7 @@ func (r Report) analyze(kind string, d *Document) {
 		d.CheckSections(lines, len(form(kind, false, false).sections))
 		d.inspectPlan(lines, scope)
 		d.readChoices(lines, 2, true)
-		d.checkSources(lines, r.Records[Research])
+		d.checkSources(r.Records[Research])
 		d.resolveChoices(scope)
 	}
 }

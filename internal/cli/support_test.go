@@ -62,7 +62,7 @@ func TestNativePreview(t *testing.T) {
 	t.Chdir(t.TempDir())
 	const base = ".work/tmp/previews/"
 	const path = base + "check this.html"
-	const banner = `<header data-faber-preview="non-authoritative">Source: specs/2026-12/13-expire-stale-reservations/requirements.md</header>`
+	const banner = `<header data-faber-preview="non-authoritative">Non-Authoritative Preview. Source: specs/2026-12/13-expire-stale-reservations/requirements.md</header>`
 	putFile(t, ".agents/skills/faber-preview/scripts/check-preview.sh", "touch unexpected")
 	putFile(t, "specs/2026-12/13-expire-stale-reservations/requirements.md", "# Scope")
 	putFile(t, path, banner)
@@ -87,8 +87,8 @@ func TestNativePreview(t *testing.T) {
 	cliResult(t, 1, "preview", "check", base+"../previews/check this.html")
 	// Each refusal is said in Faber's words, once, without the guard's own label.
 	for content, want := range map[string]string{
-		`<header data-faber-preview="non-authoritative">Source: specs/{YYYY-MM}/{DD}-{slug}/plan.md</header>`: "Error: the banner still shows the placeholder source. Name the record this preview comes from: ",
-		"<header>Source: specs/2026-12/13-expire-stale-reservations/requirements.md</header>":                 "Error: missing required banner marker ",
+		`<header data-faber-preview="non-authoritative">Non-Authoritative Preview. Source: specs/{YYYY-MM}/{DD}-{slug}/plan.md</header>`: "Error: the banner still shows the placeholder source. Name the record this preview comes from: ",
+		"<header>Source: specs/2026-12/13-expire-stale-reservations/requirements.md</header>":                                            "Error: missing required banner marker ",
 	} {
 		putFile(t, path, content)
 		if got := refusal(path); !strings.HasPrefix(got, want) {

@@ -56,6 +56,12 @@ func (p project) write(kind, body string) {
 // draft creates the record and fills every placeholder with real text.
 func (p project) draft(kind string) string {
 	p.t.Helper()
+	if kind == spec.Plan {
+		p.approve(spec.Requirements)
+	}
+	if kind == spec.Execution {
+		p.approve(spec.Plan)
+	}
 	record := spec.Record{ID: id, Kind: kind}
 	if err := record.Create(p.root, spec.Options{Language: "en", Track: "standard", Compact: true}, false); err != nil {
 		p.t.Fatal(err)
@@ -73,6 +79,8 @@ func (p project) draft(kind string) string {
 			switch {
 			case strings.HasPrefix(line, "## 2."):
 				b.WriteString("\n- FR-01: Confirm timeouts\n\n- NFR-01: Confirm timeouts\n")
+			case strings.HasPrefix(line, "## 4."):
+				b.WriteString("\n- IMP-01: Keep the existing timeout message.\n")
 			case strings.HasPrefix(line, "## 3."):
 				b.WriteString("\n- AC-01 (FR-01, NFR-01): Confirm timeouts\n" + draftSteps + "\n")
 			}
@@ -80,6 +88,23 @@ func (p project) draft(kind string) string {
 	}
 	p.write(kind, b.String())
 	return b.String()
+}
+
+func (p project) approve(kind string) {
+	p.t.Helper()
+	r := p.inspect()
+	if r.Approval(kind).State == "approved" {
+		return
+	}
+	g := spec.Approval{Actor: "Owner", Source: "Recorded decision", Date: "2026-12-19", Digest: r.Records[kind].Digest}
+	if kind == spec.Plan {
+		g.Requirements = r.Records[spec.Requirements].Digest
+	}
+	body, err := r.PrepareApproval(kind, g)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	p.write(kind, body)
 }
 
 func (p project) indexReview() string {
@@ -218,6 +243,8 @@ func TestDiagnosticsFollowTheDocument(t *testing.T) {
 	}
 
 	// A plan with problems on several lines lists them in file order.
+	p = newProject(t)
+	p.draft(spec.Requirements)
 	plan := p.draft(spec.Plan)
 	plan = strings.Replace(plan, "### M01: Confirm timeouts", "### M01: ...", 1)
 	plan = strings.Replace(plan, "- M01.CLOSE01: Confirm timeouts", "- M01.CLOSE01: ...\n- M02.TASK01: Misplaced", 1)
@@ -349,7 +376,7 @@ func TestPlanDeclaresGroupedWorkWithoutProgress(t *testing.T) {
 		t.Fatal("expected a complete design with no recorded progress", plan)
 	}
 	for _, pair := range [][2]string{
-		{"faber:plan v5", "faber:plan v4"},
+		{"faber:plan v6", "faber:plan v5"},
 		{"#### M01 Tasks", "#### M01 Closure criteria"},
 		{"#### M01 Validations", ""},
 		{"#### M01 Closure criteria", "#### M01 Tasks"},
@@ -371,9 +398,10 @@ func TestPlanDeclaresGroupedWorkWithoutProgress(t *testing.T) {
 
 func TestExecutionHistory(t *testing.T) {
 	p := newProject(t)
-	req := p.draft(spec.Requirements)
-	plan := p.draft(spec.Plan)
+	p.draft(spec.Requirements)
+	p.draft(spec.Plan)
 	initial := p.draft(spec.Execution)
+	req, plan := p.read(spec.Requirements), p.read(spec.Plan)
 	if !strings.Contains(initial, "### Tasks\n\n- [ ] [M01.TASK01](plan.md#m01-tasks) Confirm timeouts") || !strings.Contains(initial, "Confirm timeouts (AC-01)") {
 		t.Fatal("missing context in execution", initial)
 	}

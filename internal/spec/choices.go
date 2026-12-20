@@ -34,20 +34,25 @@ type ChoiceLink struct {
 }
 
 const (
-	decisionKind  = "DEC"
-	answers       = "Answers"
-	defers        = "Defers"
-	replaces      = "Supersedes"
-	changes       = "Changes"
-	affects       = "Affects"
-	authority     = "Authorized by"
-	delegated     = "Delegated to"
-	unrecorded    = "Unrecorded"
-	historical    = "Historical"
-	confirmation  = "Confirmation"
-	confirmedBy   = "Confirmed by"
-	confirmedDate = "Confirmed"
-	revisit       = "Revisit when"
+	decisionKind    = "DEC"
+	answers         = "Answers"
+	defers          = "Defers"
+	replaces        = "Supersedes"
+	changes         = "Changes"
+	affects         = "Affects"
+	authority       = "Authorized by"
+	delegated       = "Delegated to"
+	unrecorded      = "Unrecorded"
+	historical      = "Historical"
+	confirmation    = "Confirmation"
+	confirmedBy     = "Confirmed by"
+	confirmedDate   = "Confirmed"
+	revisit         = "Revisit when"
+	askedBy         = "Asked by"
+	proposedBy      = "Proposed by"
+	proposalSource  = "Proposal source"
+	sourceField     = "Source"
+	choiceDateField = "Date"
 )
 
 var (
@@ -58,9 +63,9 @@ var (
 	choiceTarget   = regexp.MustCompile(`^\[((Q|DEC)-[0-9]{2,})\]\(([^)]+)\)$`)
 	choiceRelation = regexp.MustCompile("^(Answers|Defers|Supersedes|Changes|Affects|Authorized by) (.+)$")
 	choiceFields   = map[string][]string{
-		"Q":          {"For", delegated, "Origin", "Outcome"},
-		decisionKind: {"Decided by", "Date", "Origin", "Scope"},
-		"AMD":        {"Changed", "Recorded", confirmation, confirmedBy, confirmedDate, "Source", "Origin"},
+		"Q":          {"For", delegated, "Origin", "Outcome", askedBy, choiceDateField, sourceField},
+		decisionKind: {"Decided by", choiceDateField, "Origin", "Scope", sourceField},
+		"AMD":        {"Changed", "Recorded", confirmation, confirmedBy, confirmedDate, sourceField, "Origin", proposedBy, proposalSource},
 	}
 )
 
@@ -148,6 +153,7 @@ func (d *Document) readChoices(lines []markdown.Line, section int, plan bool) {
 		if end < len(lines) {
 			c.End = lines[end].Number
 		}
+		d.claimID(c.ID, c.Line)
 		d.readChoice(&c, lines[i+1:end], plan)
 		d.Choices = append(d.Choices, c)
 	}
@@ -182,7 +188,7 @@ func (d *Document) readChoice(c *Choice, lines []markdown.Line, plan bool) {
 	d.checkChoice(c, prose)
 }
 
-// A choice without a title cannot participate in v5 resolution. Retain
+// A choice without a title cannot participate in v6 resolution. Retain
 // explicit one-line targets for focused reads without assigning an outcome.
 func (f *draftFacts) keepUntitledTargets(c *Choice, lines []markdown.Line) {
 	if f.untitledLinks == nil {
@@ -231,7 +237,7 @@ func (d *Document) setChoiceField(c *Choice, l markdown.Line, label, value strin
 	value = strings.TrimSpace(value)
 	visible := strings.TrimSpace(strings.TrimPrefix(l.Prose, label))
 	// A source may consist entirely of one or more citations and punctuation.
-	if label == "Source" && len(l.Links) != 0 && authorityName(visible) == "" &&
+	if (label == sourceField || label == proposalSource) && len(l.Links) != 0 && authorityName(visible) == "" &&
 		!slices.ContainsFunc(l.Links, func(link markdown.Link) bool { return link.Target == "" }) {
 		visible = strings.TrimSpace(strings.TrimPrefix(l.WithLabels, label))
 	}
@@ -240,7 +246,7 @@ func (d *Document) setChoiceField(c *Choice, l markdown.Line, label, value strin
 		return
 	}
 	switch label {
-	case "For", "Decided by", confirmedBy, "Source":
+	case "For", "Decided by", confirmedBy, sourceField, askedBy, proposedBy, proposalSource:
 		// A comment, emphasis or an entity cannot turn a missing authority
 		// into a name. Keep the actual citation intact for the reader.
 		withLabels := strings.TrimPrefix(l.WithLabels, label)
@@ -314,11 +320,27 @@ func (d *Document) checkChoice(c *Choice, prose bool) {
 	}
 	switch c.kind() {
 	case "Q":
+		if f[askedBy] != "" || f[choiceDateField] != "" || f[sourceField] != "" {
+			d.checkProvenance(c, askedBy, choiceDateField, sourceField)
+		}
 		d.checkQuestion(c)
 	case decisionKind:
+		if f[sourceField] != "" {
+			d.checkProvenance(c, "Decided by", choiceDateField, sourceField)
+		}
 		d.checkDecision(c, prose)
 	case "AMD":
+		if f[proposedBy] != "" || f[proposalSource] != "" {
+			d.checkProvenance(c, proposedBy, "Changed", proposalSource)
+		}
 		d.checkAmendment(c)
+	}
+}
+
+func (d *Document) checkProvenance(c *Choice, who, when, where string) {
+	f := c.Fields
+	if f[who] == "" || f[who] == unrecorded || f[where] == "" || f[where] == unrecorded || !choiceDate(f[when], "") {
+		d.Problem(c.Line, "choice", "Supply an explicit actor, date and source for "+c.ID)
 	}
 }
 
@@ -424,7 +446,7 @@ func (c Choice) authorizedOnce() bool {
 func (d *Document) checkDecision(c *Choice, prose bool) {
 	f := c.Fields
 	c.State = "recorded"
-	if f["Decided by"] == "" || !choiceDate(f["Date"], f["Origin"]) || !prose {
+	if f["Decided by"] == "" || !choiceDate(f[choiceDateField], f["Origin"]) || !prose {
 		d.Incomplete(c.Line, "responsible party, date and rationale for "+c.ID)
 	}
 	if f["Origin"] == "" && (f["Decided by"] == unrecorded || !c.has(affects) && f["Scope"] == "") {
@@ -438,5 +460,5 @@ func (d *Document) checkDecision(c *Choice, prose bool) {
 func validConfirmation(f map[string]string) bool {
 	return f[confirmation] == "" && f[confirmedBy] != "" && f[confirmedBy] != unrecorded &&
 		choiceDate(f[confirmedDate], f["Origin"]) && f[confirmedDate] != unrecorded &&
-		f["Source"] != "" && f["Source"] != unrecorded
+		f[sourceField] != "" && f[sourceField] != unrecorded
 }

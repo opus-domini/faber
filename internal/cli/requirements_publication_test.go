@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"github.com/opus-domini/faber/internal/safefs"
-	"github.com/opus-domini/faber/internal/spec"
 )
 
 // Run the real command tree in another process, with pipes controlled by
@@ -51,14 +50,14 @@ func TestRequirementsDelivery(t *testing.T) {
 		if os.Getenv("FABER_TEST_EDIT_BARRIER") == "1" {
 			out = replyBarrier{os.NewFile(3, "ready"), os.NewFile(4, "resume")}
 		}
-		os.Exit(execute(t.Context(), os.Stdin, out, os.Stderr, editArgs(completeDraft, "--expect-after", os.Args[len(os.Args)-1]), defaultDeps()))
+		os.Exit(execute(t.Context(), os.Stdin, out, os.Stderr, publishArgs(os.Args[len(os.Args)-1]), defaultDeps()))
 	}
 	draftProject(t, completeDraft)
 	req := "[" + keyCell + "]"
-	preview := previewDraft(t, completeDraft, req)
+	preview := previewDraft(t, completeDraft, req, cellGrant)
 	wanted := strings.Replace(completeDraft, "NG-1 |  malformed ID", "NG-1 |  malformed identifier", 1)
 	rival := strings.Replace(completeDraft, "NG-1 |  malformed ID", "NG-1 |  peer decision", 1)
-	truncated := editWorker(t, req[:len(req)-1], preview.After)
+	truncated := editWorker(t, preview.Raw[:len(preview.Raw)-20], preview.Review)
 	if out, err := truncated.Output(); err == nil || truncated.ProcessState.ExitCode() != 64 || !json.Valid(out) {
 		t.Fatal(err, string(out))
 	}
@@ -66,7 +65,8 @@ func TestRequirementsDelivery(t *testing.T) {
 	putFile(t, scopeFile, rival)
 	first := cliResult(t, 0, "requirements", "show", workflowID, "--item", "AC-10", "--json")
 	putFile(t, scopeFile, completeDraft)
-	child := editWorker(t, req, preview.After)
+	preview = previewDraft(t, completeDraft, req, cellGrant)
+	child := editWorker(t, preview.Raw, preview.Review)
 	read, write, err := os.Pipe()
 	if err != nil {
 		t.Fatal(err)
@@ -122,8 +122,9 @@ func TestRequirementsDelivery(t *testing.T) {
 		t.Fatal(second)
 	}
 	putFile(t, scopeFile, completeDraft)
+	preview = previewDraft(t, completeDraft, req, cellGrant)
 	broken := &partialWrite{}
-	rc := execute(t.Context(), strings.NewReader(req), broken, io.Discard, editArgs(completeDraft, "--expect-after", preview.After), defaultDeps())
+	rc := execute(t.Context(), strings.NewReader(preview.Raw), broken, io.Discard, publishArgs(preview.Review), defaultDeps())
 	if rc != 1 || broken.calls != 1 {
 		t.Fatal(rc, broken.calls)
 	}
@@ -134,7 +135,7 @@ func TestRequirementsPublication(t *testing.T) {
 	t.Run("contention requires inspection", func(t *testing.T) {
 		draftProject(t, completeDraft)
 		input := "[" + addGoal + "]"
-		after := previewDraft(t, completeDraft, input).After
+		e := previewDraft(t, completeDraft, input, goalGrant)
 		root, err := os.OpenRoot(".")
 		if err != nil {
 			t.Fatal(err)
@@ -145,7 +146,7 @@ func TestRequirementsPublication(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer lock.Close()
-		reply := refusedEdit(t, 1, "draft_locked", input, editArgs(completeDraft, "--expect-after", after)...)
+		reply := refusedEdit(t, 1, "draft_locked", e.Raw, publishArgs(e.Review)...)
 		if strings.Contains(reply.Message, "Run this command again") || !strings.Contains(reply.Hint, "Inspect") {
 			t.Fatal(reply)
 		}
@@ -157,9 +158,9 @@ func TestRequirementsPublication(t *testing.T) {
 		digests := map[string]bool{digest(completeDraft): true}
 		for i, name := range []string{"First", "Second"} {
 			input := "[" + strings.Replace(addGoal, "A goal", name, 1) + "]"
-			e := previewDraft(t, completeDraft, input)
+			e := previewDraft(t, completeDraft, input, goalGrant)
 			digests[e.After] = true
-			w := editWorker(t, input, e.After)
+			w := editWorker(t, e.Raw, e.Review)
 			w.Stdout = &replies[i]
 			workers = append(workers, w)
 		}
@@ -193,15 +194,15 @@ func TestRequirementsPublication(t *testing.T) {
 						t.Fatal(&replies[i])
 					}
 					if w.ProcessState.Success() {
-						var e spec.RequirementsEdit
+						var e authorReceipt
 						if err := json.Unmarshal(replies[i].Bytes(), &e); err != nil {
 							t.Fatal(err)
 						}
 						current, err := os.ReadFile(scopeFile)
-						if err != nil || e.After != digest(string(current)) {
+						if err != nil || !e.OK || len(e.Files) != 1 || e.Files[0].After != digest(string(current)) {
 							t.Fatal(err, e)
 						}
-					} else if !strings.Contains(replies[i].String(), "stale_digest") && !strings.Contains(replies[i].String(), "draft_locked") {
+					} else if !strings.Contains(replies[i].String(), "stale_dependency") && !strings.Contains(replies[i].String(), "draft_locked") {
 						t.Fatal(&replies[i])
 					}
 				}
@@ -213,14 +214,14 @@ func TestRequirementsPublication(t *testing.T) {
 	t.Run("stdin before lock", func(t *testing.T) {
 		draftProject(t, completeDraft)
 		input := "[" + addGoal + "]"
-		e := previewDraft(t, completeDraft, input)
+		e := previewDraft(t, completeDraft, input, goalGrant)
 		reader, writer := io.Pipe()
 		defer writer.Close()
 		result := make(chan int, 1)
 		go func() {
-			result <- execute(t.Context(), reader, io.Discard, io.Discard, editArgs(completeDraft, "--expect-after", e.After), defaultDeps())
+			result <- execute(t.Context(), reader, io.Discard, io.Discard, publishArgs(e.Review), defaultDeps())
 		}()
-		if _, err := io.WriteString(writer, "["); err != nil {
+		if _, err := io.WriteString(writer, e.Raw[:1]); err != nil {
 			t.Fatal(err)
 		}
 		root, err := os.OpenRoot(".")
@@ -234,7 +235,7 @@ func TestRequirementsPublication(t *testing.T) {
 		}
 		putFile(t, scopeFile, strings.Replace(completeDraft, "NG-10a", "Other", 1))
 		lock.Close()
-		if _, err := io.WriteString(writer, input[1:]); err != nil {
+		if _, err := io.WriteString(writer, e.Raw[1:]); err != nil {
 			t.Fatal(err)
 		}
 		writer.Close()
@@ -250,25 +251,8 @@ func TestRequirementsPublication(t *testing.T) {
 				t.Fatal(err)
 			}
 			cliResult(t, 0, "research", "new", workflowID)
-			e := previewDraft(t, completeDraft, "["+addGoal+"]")
-			root, err := os.OpenRoot(".")
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer root.Close()
-			lock, err := safefs.Lock(root)
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer lock.Close()
-			snapshot, err := spec.InspectRequirementsEdit(root, workflowID)
-			if err != nil {
-				t.Fatal(err)
-			}
-			proposed, err := snapshot.PrepareRequirements(spec.RequirementsRequest{ID: workflowID, Before: e.Before, After: e.After, Operations: []spec.RequirementOperation{{Op: "add", Kind: "G", Text: "A goal."}}})
-			if err != nil {
-				t.Fatal(err)
-			}
+			e := previewDraft(t, completeDraft, "["+addGoal+"]", goalGrant)
+			var err error
 			switch event {
 			case "execution":
 				putFile(t, workflowDir+"execution.md", "")
@@ -292,9 +276,46 @@ func TestRequirementsPublication(t *testing.T) {
 				t.Fatal(err)
 			}
 			before := projectTree(t)
-			if err := snapshot.PublishRequirements(root, proposed); err == nil || !reflect.DeepEqual(before, projectTree(t)) {
-				t.Fatal(event, err)
+			var out bytes.Buffer
+			rc := execute(t.Context(), strings.NewReader(e.Raw), &out, io.Discard, publishArgs(e.Review), defaultDeps())
+			if rc != 1 || !json.Valid(out.Bytes()) || !reflect.DeepEqual(before, projectTree(t)) {
+				t.Fatal(event, rc, out.String())
 			}
+		})
+	}
+}
+
+func TestRequirementsPermissions(t *testing.T) {
+	for _, mode := range []os.FileMode{0640, 0751, os.ModeSetuid | 0750, os.ModeSetgid | 0750, os.ModeSticky | 0750} {
+		t.Run(mode.String(), func(t *testing.T) {
+			draftProject(t, completeDraft)
+			if err := os.Chmod(scopeFile, mode); err != nil {
+				t.Fatal(err)
+			}
+			before, err := os.Lstat(scopeFile)
+			if err != nil || before.Mode() != mode {
+				t.Fatal(before, err)
+			}
+			req := "[" + addGoal + "]"
+			if mode != mode.Perm() {
+				got := refusedEdit(t, 1, "draft_locked", req, previewArgs(goalGrant, "--dry-run")...)
+				if !strings.Contains(got.Message, "special") {
+					t.Fatal(got)
+				}
+				after, err := os.Lstat(scopeFile)
+				if err != nil || !os.SameFile(before, after) || after.Mode() != mode {
+					t.Fatal(after, err)
+				}
+				assertFile(t, scopeFile, completeDraft)
+				return
+			}
+			e := previewDraft(t, completeDraft, req, goalGrant)
+			callEdit(t, 0, e.Raw, publishArgs(e.Review)...)
+			after, err := os.Lstat(scopeFile)
+			if err != nil || os.SameFile(before, after) || after.Mode() != mode {
+				t.Fatal(after, err)
+			}
+			assertFile(t, scopeFile, strings.Replace(completeDraft, "Protect the customer.", "Protect the customer.\n- G-02: A goal.", 1))
 		})
 	}
 }

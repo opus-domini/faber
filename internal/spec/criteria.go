@@ -85,7 +85,7 @@ func (d *Document) readCriterion(c *Criterion, body []markdown.Line) {
 	for len(body) > 0 && strings.HasPrefix(body[0].Raw, "  - Constraint:") {
 		l := body[0]
 		value := strings.TrimSpace(strings.TrimPrefix(l.Raw, "  - Constraint:"))
-		if emptyCriterionValue(value) {
+		if markdown.EmptyInline(value) {
 			d.Incomplete(l.Number, "the constraint")
 		}
 		c.Constraints = append(c.Constraints, Clause{value, l.Number})
@@ -98,7 +98,7 @@ func (d *Document) readCriterion(c *Criterion, body []markdown.Line) {
 	for _, l := range body[end:] {
 		text := strings.TrimPrefix(l.Raw, "  - ")
 		_, description, _ := strings.Cut(text, ":")
-		if emptyCriterionValue(description) {
+		if markdown.EmptyInline(description) {
 			d.Incomplete(l.Number, "the note")
 		}
 		c.Notes = append(c.Notes, Clause{text, l.Number})
@@ -132,7 +132,7 @@ func (d *Document) readScenario(lines []markdown.Line) Scenario {
 	outline := false
 	if match := scenarioHeading.FindStringSubmatch(lines[0].Raw); match != nil {
 		outline, s.Title = match[1] != "", strings.TrimSpace(match[2])
-		if emptyCriterionValue(s.Title) {
+		if markdown.EmptyInline(s.Title) {
 			d.Incomplete(s.Line, "the scenario title")
 		}
 		lines = lines[1:]
@@ -147,7 +147,7 @@ func (d *Document) readScenario(lines []markdown.Line) Scenario {
 			continue
 		}
 		keyword, value := match[1], strings.TrimSpace(match[2])
-		if emptyCriterionValue(value) {
+		if emptyStep(value, outline) {
 			d.Incomplete(l.Number, "the "+keyword+" step")
 		}
 		phase = d.nextPhase(l.Number, phase, keyword)
@@ -162,6 +162,20 @@ func (d *Document) readScenario(lines []markdown.Line) Scenario {
 		d.Problem(lines[0].Number, "examples", "Only a Scenario Outline takes Examples")
 	}
 	return s
+}
+
+// An outline parameter can supply the entire step. Treat a valid name as
+// content here, then check it against the actual column in checkColumns.
+func emptyStep(value string, outline bool) bool {
+	if outline {
+		value = parameter.ReplaceAllStringFunc(value, func(s string) string {
+			if parameterName.MatchString(s[1 : len(s)-1]) {
+				return "parameter"
+			}
+			return s
+		})
+	}
+	return markdown.EmptyInline(value)
 }
 
 func (d *Document) nextPhase(line int, previous, keyword string) string {
@@ -203,7 +217,7 @@ func (d *Document) readExamples(s Scenario, lines []markdown.Line) *Examples {
 		for _, cell := range row {
 			if i == 0 && !separator.MatchString(cell) {
 				d.Problem(l.Number, "examples", "Separate the header with --- in every column")
-			} else if emptyCriterionValue(cell) {
+			} else if markdown.EmptyInline(cell) {
 				d.Incomplete(l.Number, "each example value")
 			}
 		}

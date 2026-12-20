@@ -94,7 +94,7 @@ func newReviewReassessCmd() *cobra.Command {
 		Long: "Append an evaluation to review.md with the verdict PENDING, the acceptance\n" +
 			"criteria to trace and every finding still open. Earlier evaluations stay\n" +
 			"untouched, so the review keeps its history.\n\n" +
-			"Fill in the results and the verdict by hand, then run faber review index and faber review check.\n" +
+			"Inspect pending fields with review show --index. Check the completed review with review check.\n" +
 			"--expect takes the review digest printed by faber status.",
 		Example: "  faber status expire-stale-reservations\n" +
 			"  faber review reassess expire-stale-reservations \\\n" +

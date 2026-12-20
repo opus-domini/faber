@@ -12,14 +12,13 @@ func FuzzRecordInspection(f *testing.F) {
 		Requirements: {Report: markdown.Report{State: markdown.Recognized, Digest: "requirements"}, Criteria: []string{"AC-01"}},
 		Plan:         {Report: markdown.Report{State: markdown.Recognized, Digest: "plan"}, Final: []Item{{ID: "FINAL01", Phase: "Local", anchor: "local", Text: "Check both clocks."}}},
 	}}
-	initial, err := r.executionDraft(false)
-	if err != nil {
-		f.Fatal(err)
-	}
+	initial := r.renderChecklist(false)
 	f.Add(string(bytes.TrimPrefix(initial, []byte(marker(Execution)+"\n"))) + "\n### Evidence\n\n#### EV-001\n\n**Observed**\n\n_2026-12-15 · local · diff_\n\nExample\n")
 
 	f.Add(`> Track: standard (compact)
 > Decision: PENDING
+
+- Retired: IMP-07
 
 ## 1. Scope
 
@@ -53,6 +52,9 @@ A deadline.
 
 Clock drift.
 
+- IMP-02 (FR-01, NFR-01): **CLI** — Keep the
+  same message.
+
 - RISK-01: Late checkout.
   - Mitigation (FR-01): Check the clock.
   - Check (AC-01): Include the boundary.
@@ -70,7 +72,7 @@ Clock drift.
 **Wait for the pilot**
 
 - Defers [Q-01](#q-01)
-- Affects FR-01
+- Affects FR-01, IMP-02
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -99,6 +101,19 @@ have been measured.`)
 				}
 			}
 			if d.Valid() && kind == Requirements {
+				if (d.NoImpacts != nil) == (len(d.Impacts) != 0) {
+					t.Fatalf("expected either impact declarations or an explicit reason: %v %v", d.NoImpacts, d.Impacts)
+				}
+				for _, impact := range d.Impacts {
+					if impact.Line < 1 || impact.EndLine < impact.Line || markdown.Empty(impact.Text) {
+						t.Fatalf("invalid impact passage: %+v", impact)
+					}
+					for _, source := range impact.Sources {
+						if d.Rules[source].Line == 0 {
+							t.Fatalf("invalid impact source: %+v", impact)
+						}
+					}
+				}
 				for _, c := range d.Declarations {
 					if len(c.Scenarios)+len(c.Constraints) == 0 || len(c.Requirements) == 0 {
 						t.Fatalf("criterion without a contract: %+v", c)

@@ -21,8 +21,9 @@ func (p project) record(b spec.Batch) {
 func TestReviewRoundTrip(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
-	plan := p.draft(spec.Plan)
+	p.draft(spec.Plan)
 	p.draft(spec.Execution)
+	plan := p.read(spec.Plan)
 	p.record(spec.Batch{Done: []string{"M01.TASK01", "M01.VAL01", "M01.CLOSE01"}, Evidence: "Expiry after one hour passed."})
 	review := p.draft(spec.Review)
 	body := strings.NewReplacer(

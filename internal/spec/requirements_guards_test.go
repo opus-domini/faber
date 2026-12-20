@@ -33,7 +33,7 @@ func TestRequirementsOpeningQuote(t *testing.T) {
 			source := strings.Replace(cellDraft, "PENDING", "PENDING\n"+extra, 1)
 			r := inspectDraft(t, source)
 			if d := r.Records[Requirements]; !d.Valid() || d.Decision != "PENDING" {
-				t.Fatalf("the v5 check changed: %v", d.Issues)
+				t.Fatalf("the v6 check changed: %v", d.Issues)
 			}
 			if f, err := r.FocusRequirements(""); err != nil || f.Eligible || len(f.Reasons) == 0 {
 				t.Fatalf("ambiguous opening quotation: %+v %v", f, err)
@@ -69,7 +69,7 @@ func TestRequirementsVisibleMetadata(t *testing.T) {
 		source := strings.Replace(cellDraft, header, h, 1)
 		r := inspectDraft(t, source)
 		if !r.Records[Requirements].Valid() {
-			t.Fatal("v5 must still read the original source")
+			t.Fatal("v6 must still read the original source")
 		}
 		if f, err := r.FocusRequirements(""); err != nil || f.Eligible || len(f.Reasons) == 0 {
 			t.Fatalf("invisible metadata: %+v %v", f, err)
@@ -160,14 +160,17 @@ func TestRequirementsDraftNumbers(t *testing.T) {
 		source := strings.ReplaceAll(cellDraft, "FR-15", id)
 		before, _, _ := strings.Cut(source, "- "+id+":")
 		line := 1 + strings.Count(before, "\n")
-		r := inspectDraft(t, source)
+		r := readDraft(source)
+		if d := r.Records[Requirements]; (d.State == "invalid") != (id == "FR-003") {
+			t.Fatalf("the reader detects numeric collisions without limiting existing IDs to uint64: %v", d.Issues)
+		}
 		for _, item := range []string{"", "G-01"} {
 			f, err := r.FocusRequirements(item)
 			if err != nil || f.Eligible || !strings.Contains(strings.Join(f.Reasons, " "), fmt.Sprintf("%s L%d", id, line)) {
 				t.Fatalf("expected %s at L%d: %+v %v", id, line, f, err)
 			}
 		}
-		if p := rejected(t, source, goal); p.Reason != lockedDraft || p.ID != id || p.Line != line {
+		if p := rejectedDraft(t, r, goal); p.Reason != lockedDraft || p.ID != id || p.Line != line {
 			t.Fatal(p)
 		}
 	}
