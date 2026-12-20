@@ -1,9 +1,11 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — rotate signing keys
 
 > Record · en · `specs/2026-12/14-rotate-signing-keys/requirements.md`
 > Track: standard (compact)
 > Decision: PENDING
+
+- Retired: IMP-04
 
 ## 1. Problem and Scope (Including Out of Scope)
 
@@ -36,4 +38,4 @@ A key that never rotates signs forever.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
-Clients cache the public key for a day.
+- IMP-01: Clients cache the public key for a day.

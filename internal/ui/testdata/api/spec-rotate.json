@@ -23,39 +23,57 @@
     "pending": false
   },
   "purpose": {
-    "line": 10,
-    "html": "\u003cp data-line=\"10\"\u003eA key that never rotates signs forever.\u003c/p\u003e\n"
+    "line": 12,
+    "html": "\u003cp data-line=\"12\"\u003eA key that never rotates signs forever.\u003c/p\u003e\n"
   },
   "records": {
     "requirements": {
       "kind": "requirements",
       "path": "specs/2026-12/14-rotate-signing-keys/requirements.md",
       "state": "recognized",
-      "digest": "sha256:0da4e8a00da2ed22cd226c1124cfcd7845a8d21841a0f2045f0201a33234baf2",
+      "digest": "sha256:19cfce279fc70988f7cdd734582dcf77db660081c8699df0d78cf79c7a89eeab",
       "diagnostics": [],
       "title": "rotate signing keys",
-      "lines": 39,
-      "source": "\u003c!-- faber:requirements v5 --\u003e\n# Requirements — rotate signing keys\n\n\u003e Record · en · `specs/2026-12/14-rotate-signing-keys/requirements.md`\n\u003e Track: standard (compact)\n\u003e Decision: PENDING\n\n## 1. Problem and Scope (Including Out of Scope)\n\nA key that never rotates signs forever.\n\n## 2. Requirements (FR / NFR)\n\n- FR-01: Rotate the signing key every ninety days.\n\n- NFR-01: Keep the old key for one day.\n\n## 3. Acceptance Criteria\n\n- AC-01 (FR-01, NFR-01): Rotate an old key\n  - Constraint: Keep the previous key for one day.\n\n  #### Scenario Outline: Check the active key\n\n  - Given a key aged `\u003cdays\u003e` days\n  - When the job runs\n  - Then the `\u003ckey\u003e` key signs\n  - But the previous key cannot sign after the grace period\n\n  ##### Examples:\n\n  | days | key     |\n  | ---- | ------- |\n  | 89   | current |\n  | 90   | new     |\n\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\nClients cache the public key for a day.\n",
+      "lines": 41,
+      "source": "\u003c!-- faber:requirements v6 --\u003e\n# Requirements — rotate signing keys\n\n\u003e Record · en · `specs/2026-12/14-rotate-signing-keys/requirements.md`\n\u003e Track: standard (compact)\n\u003e Decision: PENDING\n\n- Retired: IMP-04\n\n## 1. Problem and Scope (Including Out of Scope)\n\nA key that never rotates signs forever.\n\n## 2. Requirements (FR / NFR)\n\n- FR-01: Rotate the signing key every ninety days.\n\n- NFR-01: Keep the old key for one day.\n\n## 3. Acceptance Criteria\n\n- AC-01 (FR-01, NFR-01): Rotate an old key\n  - Constraint: Keep the previous key for one day.\n\n  #### Scenario Outline: Check the active key\n\n  - Given a key aged `\u003cdays\u003e` days\n  - When the job runs\n  - Then the `\u003ckey\u003e` key signs\n  - But the previous key cannot sign after the grace period\n\n  ##### Examples:\n\n  | days | key     |\n  | ---- | ------- |\n  | 89   | current |\n  | 90   | new     |\n\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- IMP-01: Clients cache the public key for a day.\n",
       "invalid_utf8": false,
-      "html": "\u003ch1 data-line=\"2\"\u003eRequirements — rotate signing keys\u003c/h1\u003e\n\u003cblockquote data-line=\"4\"\u003e\u003cp data-line=\"4\"\u003eRecord · en · \u003ccode\u003e\u003cspan\u003especs/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003e2026-12/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003e14-rotate-signing-keys/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003erequirements.md\u003c/span\u003e\u003c/code\u003e\nTrack: standard (compact)\nDecision: PENDING\u003c/p\u003e\n\u003c/blockquote\u003e\n\u003ch2 data-line=\"8\"\u003e1. Problem and Scope (Including Out of Scope)\u003c/h2\u003e\n\u003cp data-line=\"10\"\u003eA key that never rotates signs forever.\u003c/p\u003e\n\u003ch2 data-line=\"12\"\u003e2. Requirements (FR / NFR)\u003c/h2\u003e\n\u003cul data-line=\"14\"\u003e\n\u003cli data-line=\"14\" data-requirement=\"FR-01\"\u003e\n\u003cp data-line=\"14\"\u003eFR-01: Rotate the signing key every ninety days.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"16\" data-requirement=\"NFR-01\"\u003e\n\u003cp data-line=\"16\"\u003eNFR-01: Keep the old key for one day.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"18\"\u003e3. Acceptance Criteria\u003c/h2\u003e\n\u003cul data-line=\"20\"\u003e\n\u003cli data-line=\"20\" data-criterion=\"AC-01\"\u003e\n\u003cp data-line=\"20\"\u003eAC-01 (FR-01, NFR-01): Rotate an old key\u003c/p\u003e\n\u003cul data-line=\"21\"\u003e\n\u003cli data-line=\"21\"\u003eConstraint: Keep the previous key for one day.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch4 data-line=\"23\"\u003eScenario Outline: Check the active key\u003c/h4\u003e\n\u003cul data-line=\"25\"\u003e\n\u003cli data-line=\"25\"\u003eGiven a key aged \u003ccode\u003e\u003cspan\u003e\u0026lt;days\u0026gt;\u003c/span\u003e\u003c/code\u003e days\u003c/li\u003e\n\u003cli data-line=\"26\"\u003eWhen the job runs\u003c/li\u003e\n\u003cli data-line=\"27\"\u003eThen the \u003ccode\u003e\u003cspan\u003e\u0026lt;key\u0026gt;\u003c/span\u003e\u003c/code\u003e key signs\u003c/li\u003e\n\u003cli data-line=\"28\"\u003eBut the previous key cannot sign after the grace period\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch5 data-line=\"30\"\u003eExamples:\u003c/h5\u003e\n\u003ctable data-line=\"32\"\u003e\n\u003cthead data-line=\"32\"\u003e\n\u003ctr\u003e\n\u003cth data-line=\"32\"\u003edays\u003c/th\u003e\n\u003cth data-line=\"32\"\u003ekey\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"34\"\u003e\n\u003ctd data-line=\"34\"\u003e89\u003c/td\u003e\n\u003ctd data-line=\"34\"\u003ecurrent\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"35\"\u003e\n\u003ctd data-line=\"35\"\u003e90\u003c/td\u003e\n\u003ctd data-line=\"35\"\u003enew\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"37\"\u003e4. Impacts and Risks (Code, Docs, and Open Questions)\u003c/h2\u003e\n\u003cp data-line=\"39\"\u003eClients cache the public key for a day.\u003c/p\u003e\n",
+      "html": "\u003ch1 data-line=\"2\"\u003eRequirements — rotate signing keys\u003c/h1\u003e\n\u003cblockquote data-line=\"4\"\u003e\u003cp data-line=\"4\"\u003eRecord · en · \u003ccode\u003e\u003cspan\u003especs/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003e2026-12/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003e14-rotate-signing-keys/\u003c/span\u003e\u003cwbr\u003e\u003cspan\u003erequirements.md\u003c/span\u003e\u003c/code\u003e\nTrack: standard (compact)\nDecision: PENDING\u003c/p\u003e\n\u003c/blockquote\u003e\n\u003cul data-line=\"8\"\u003e\n\u003cli data-line=\"8\"\u003eRetired: IMP-04\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"10\"\u003e1. Problem and Scope (Including Out of Scope)\u003c/h2\u003e\n\u003cp data-line=\"12\"\u003eA key that never rotates signs forever.\u003c/p\u003e\n\u003ch2 data-line=\"14\"\u003e2. Requirements (FR / NFR)\u003c/h2\u003e\n\u003cul data-line=\"16\"\u003e\n\u003cli data-line=\"16\" data-requirement=\"FR-01\"\u003e\n\u003cp data-line=\"16\"\u003eFR-01: Rotate the signing key every ninety days.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"18\" data-requirement=\"NFR-01\"\u003e\n\u003cp data-line=\"18\"\u003eNFR-01: Keep the old key for one day.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"20\"\u003e3. Acceptance Criteria\u003c/h2\u003e\n\u003cul data-line=\"22\"\u003e\n\u003cli data-line=\"22\" data-criterion=\"AC-01\"\u003e\n\u003cp data-line=\"22\"\u003eAC-01 (FR-01, NFR-01): Rotate an old key\u003c/p\u003e\n\u003cul data-line=\"23\"\u003e\n\u003cli data-line=\"23\"\u003eConstraint: Keep the previous key for one day.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch4 data-line=\"25\"\u003eScenario Outline: Check the active key\u003c/h4\u003e\n\u003cul data-line=\"27\"\u003e\n\u003cli data-line=\"27\"\u003eGiven a key aged \u003ccode\u003e\u003cspan\u003e\u0026lt;days\u0026gt;\u003c/span\u003e\u003c/code\u003e days\u003c/li\u003e\n\u003cli data-line=\"28\"\u003eWhen the job runs\u003c/li\u003e\n\u003cli data-line=\"29\"\u003eThen the \u003ccode\u003e\u003cspan\u003e\u0026lt;key\u0026gt;\u003c/span\u003e\u003c/code\u003e key signs\u003c/li\u003e\n\u003cli data-line=\"30\"\u003eBut the previous key cannot sign after the grace period\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch5 data-line=\"32\"\u003eExamples:\u003c/h5\u003e\n\u003ctable data-line=\"34\"\u003e\n\u003cthead data-line=\"34\"\u003e\n\u003ctr\u003e\n\u003cth data-line=\"34\"\u003edays\u003c/th\u003e\n\u003cth data-line=\"34\"\u003ekey\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"36\"\u003e\n\u003ctd data-line=\"36\"\u003e89\u003c/td\u003e\n\u003ctd data-line=\"36\"\u003ecurrent\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"37\"\u003e\n\u003ctd data-line=\"37\"\u003e90\u003c/td\u003e\n\u003ctd data-line=\"37\"\u003enew\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"39\"\u003e4. Impacts and Risks (Code, Docs, and Open Questions)\u003c/h2\u003e\n\u003cul data-line=\"41\"\u003e\n\u003cli data-line=\"41\" data-requirement=\"IMP-01\"\u003eIMP-01: Clients cache the public key for a day.\u003c/li\u003e\n\u003c/ul\u003e\n",
       "rules": {
         "FR-01": {
-          "line": 14,
+          "line": 16,
           "text": "Rotate the signing key every ninety days."
         },
         "NFR-01": {
-          "line": 16,
+          "line": 18,
           "text": "Keep the old key for one day."
         }
       },
       "scope": [],
+      "impacts": [
+        {
+          "id": "IMP-01",
+          "area": "",
+          "text": "Clients cache the public key for a day.",
+          "line": 41,
+          "end_line": 41,
+          "sources": []
+        }
+      ],
+      "no_impacts": null,
+      "impact_plan": "missing",
+      "retired": [
+        {
+          "id": "IMP-04",
+          "line": 8
+        }
+      ],
       "scope_links": {},
       "choices": [],
       "criteria": [
         {
           "id": "AC-01",
           "text": "Rotate an old key",
-          "line": 20,
+          "line": 22,
           "requirements": [
             "FR-01",
             "NFR-01"
@@ -63,42 +81,42 @@
           "constraints": [
             {
               "text": "Keep the previous key for one day.",
-              "line": 21
+              "line": 23
             }
           ],
           "scenarios": [
             {
               "title": "Check the active key",
-              "line": 23,
+              "line": 25,
               "steps": [
                 {
                   "keyword": "Given",
                   "phase": "Given",
                   "text": "a key aged `\u003cdays\u003e` days",
-                  "line": 25
+                  "line": 27
                 },
                 {
                   "keyword": "When",
                   "phase": "When",
                   "text": "the job runs",
-                  "line": 26
+                  "line": 28
                 },
                 {
                   "keyword": "Then",
                   "phase": "Then",
                   "text": "the `\u003ckey\u003e` key signs",
-                  "line": 27
+                  "line": 29
                 },
                 {
                   "keyword": "But",
                   "phase": "Then",
                   "text": "the previous key cannot sign after the grace period",
-                  "line": 28
+                  "line": 30
                 }
               ],
               "examples": {
-                "line": 30,
-                "header_line": 32,
+                "line": 32,
+                "header_line": 34,
                 "columns": [
                   "days",
                   "key"
@@ -139,6 +157,10 @@
       "html": "",
       "rules": {},
       "scope": [],
+      "impacts": [],
+      "no_impacts": null,
+      "impact_plan": "",
+      "retired": [],
       "scope_links": {},
       "choices": [],
       "criteria": [],
@@ -162,6 +184,10 @@
       "html": "",
       "rules": {},
       "scope": [],
+      "impacts": [],
+      "no_impacts": null,
+      "impact_plan": "",
+      "retired": [],
       "scope_links": {},
       "choices": [],
       "criteria": [],
@@ -185,6 +211,10 @@
       "html": "",
       "rules": {},
       "scope": [],
+      "impacts": [],
+      "no_impacts": null,
+      "impact_plan": "",
+      "retired": [],
       "scope_links": {},
       "choices": [],
       "criteria": [],
@@ -208,6 +238,10 @@
       "html": "",
       "rules": {},
       "scope": [],
+      "impacts": [],
+      "no_impacts": null,
+      "impact_plan": "",
+      "retired": [],
       "scope_links": {},
       "choices": [],
       "criteria": [],

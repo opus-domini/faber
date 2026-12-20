@@ -352,6 +352,12 @@
     }
   }
 
+  @container (min-width: 42rem) {
+    .record[data-rendered-of="plan"] li[data-requirement] {
+      grid-template-columns: 7rem minmax(0, 1fr) 8.5rem;
+    }
+  }
+
   .declaration-links {
     grid-area: 1 / 2;
     display: flex;
@@ -590,6 +596,12 @@
   .record [data-chosen]:not(tr) {
     border-radius: var(--radius-chip);
     box-shadow: 0 0 0 0.375rem var(--color-selected);
+  }
+  /* A keyboard jump moves focus to the passage itself, including a raw
+     source line. Give the selected passage the same ring as its links. */
+  :is(.record, .source) [data-line][data-chosen]:focus-visible {
+    outline: var(--focus-width) solid var(--color-focus);
+    outline-offset: var(--focus-width);
   }
   .record tr[data-chosen] > * {
     background-color: var(--color-selected);

@@ -11,7 +11,13 @@ describe("requirements in Read", () => {
     const spec = goldens.expire;
     const { app } = openSpec(at(spec, "/read/requirements?line=19"), spec);
     await drawn();
-    expect(ids("[data-requirement]", "data-requirement")).toEqual(["FR-01", "FR-02", "NFR-01"]);
+    expect(ids("[data-requirement]", "data-requirement")).toEqual([
+      "FR-01",
+      "FR-02",
+      "NFR-01",
+      "IMP-01",
+      "IMP-02",
+    ]);
     const first = "[data-requirement=FR-01]";
     expect(text(first + " [data-pill]")).toBe("FR-01");
     expect(text(first + " [data-requirement-body]").trim()).toBe(
@@ -52,10 +58,11 @@ describe("requirements in Read", () => {
     await drawn();
     const list = "[data-requirement=NFR-01] [data-requirement-links]";
     const links = [...document.querySelectorAll(list + " a")];
-    expect(links.map((link) => link.textContent)).toEqual(["AC-01", "AC-02"]);
+    expect(links.map((link) => link.textContent)).toEqual(["AC-01", "AC-02", "IMP-01"]);
     expect(links.map((link) => text("#" + link.getAttribute("aria-describedby")))).toEqual([
       "Coberto por Release stale seats",
       "Coberto por Keep confirmed seats",
+      "Origem de Scheduler — The sweep runs every minute. A slow database delays it.",
     ]);
     expect(document.querySelector(list + " button")).toBeNull();
     fireEvent.click(one("#read-NFR-01-to-AC-02"));
@@ -205,4 +212,60 @@ it("keeps responses, their rule links and the criterion dialog attached to the r
   await waitFor(() => expect(document.activeElement).toBe(back));
   fireEvent.click(one("#read-source-RISK-01"));
   await waitFor(() => expect(one("[data-source-of] [data-chosen]").dataset.line).toBe("38"));
+});
+
+describe("impact links in Read", () => {
+  it("preserves Markdown and follows both directions through a task without a criterion", async () => {
+    const spec = goldens.expire;
+    openSpec(at(spec, "/read/requirements?line=37"), spec);
+    await drawn();
+    const row = "[data-requirement=IMP-01]";
+    expect(text(row + " [data-requirement-body] strong")).toBe("Scheduler");
+    expect(text(row + " [data-requirement-body]").trim()).toBe(
+      "Scheduler — The sweep runs every minute. A slow database delays it.",
+    );
+    expect(text("#read-IMP-01-to-FR-01-title")).toContain("Source rule");
+    expect(text("#read-FR-01-to-IMP-01-title")).toContain("Source of");
+    expect(text("#read-IMP-01-to-DEC-01-title")).toContain("Affected by");
+    expect(text("#read-DEC-01-to-IMP-01-title")).toContain("Affects");
+    expect(text('[id="read-IMP-01-to-M01.TASK01-title"]')).toBe("Addressed by Add the sweep.");
+    expect(text("[data-requirement=IMP-02] [data-response-state]")).toBe("No planned response");
+    expect(one("#read-trace-IMP-02").getAttribute("href")).toBe(at(spec, "/trace?impact=IMP-02"));
+    fireEvent.click(one('[id="read-IMP-01-to-M01.TASK01"]'));
+    await waitFor(() => expect(one("[data-requirement][data-chosen]").dataset.line).toBe("29"));
+    expect(text("[data-requirement-body]").trim()).toBe("Add the sweep.");
+    expect(text('[id="read-M01.TASK01-to-IMP-01-title"]')).toContain("Addresses Scheduler");
+    fireEvent.click(one('[id="read-M01.TASK01-to-IMP-01"]'));
+    await waitFor(() => expect(one("[data-requirement][data-chosen]").dataset.line).toBe("37"));
+    fireEvent.click(one("#read-source-IMP-01"));
+    await waitFor(() =>
+      expect(text("[data-source-of] [data-chosen]")).toContain(
+        "- IMP-01 (FR-01, NFR-01): **Scheduler**",
+      ),
+    );
+    expect(text("[data-source-of]")).toBe(spec.records.requirements.source);
+  });
+
+  it("withholds nonexistent source lines while showing a read failure in both views", async () => {
+    const spec = copy(goldens.rotate);
+    const plan = spec.records.plan;
+    plan.state = "unreadable";
+    plan.diagnostics.push({ line: 1, code: "unreadable", message: "The file cannot be read." });
+    spec.records.requirements.impact_plan = "unreadable";
+    openSpec(at(spec, "/read/plan?line=1&source=true"), spec);
+    await drawn();
+    expect(text("[data-body=plan]")).toContain("The file cannot be read.");
+    expect(
+      document.querySelector(
+        "#read-source,[data-source-of],[data-notice=missing],[data-body=plan] [data-line]",
+      ),
+    ).toBeNull();
+    fireEvent.click(one("#sources-button"));
+    expect(
+      document.querySelector("[data-source=plan] [data-digest], [data-source=plan] [data-lines]"),
+    ).toBeNull();
+    expect(one("[data-source=plan] [data-diagnostic]").getAttribute("href")).toBe(
+      at(spec, "/read/plan"),
+    );
+  });
 });

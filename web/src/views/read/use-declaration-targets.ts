@@ -20,7 +20,13 @@ export function useDeclarationTargets(html: string, choices: Choice[], scope: Sc
   const bindBody = useCallback(
     (root: HTMLDivElement | null) => {
       body.current = root;
-      if (!root || !html || (!choices.length && !html.includes("data-criterion="))) {
+      if (
+        !root ||
+        !html ||
+        (!choices.length &&
+          !html.includes("data-criterion=") &&
+          !html.includes("data-requirement="))
+      ) {
         setMounted(undefined);
         return;
       }

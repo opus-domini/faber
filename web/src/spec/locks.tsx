@@ -19,7 +19,9 @@ export function reasonOf(lock: Lock, l: Labels): { label: string; record: string
         ? l.lockUnrecognized
         : lock.state === "partial"
           ? l.lockPartial
-          : l.lockInvalid;
+          : lock.state === "unreadable"
+            ? l.lockUnreadable
+            : l.lockInvalid;
   return { label, record: `${lock.record}.md` };
 }
 

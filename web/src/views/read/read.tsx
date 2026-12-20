@@ -39,11 +39,16 @@ export function Read() {
           <Phrase label={l.noRecord} values={{ name: <code>{record}</code> }} />
         </Notice>
       )}
-      {missingLine !== undefined && document.state !== "absent" && (
-        <Notice data="missing">
-          <Phrase label={l.noLine} values={{ record: <code>{kind}.md</code>, line: missingLine }} />
-        </Notice>
-      )}
+      {missingLine !== undefined &&
+        document.state !== "absent" &&
+        document.state !== "unreadable" && (
+          <Notice data="missing">
+            <Phrase
+              label={l.noLine}
+              values={{ record: <code>{kind}.md</code>, line: missingLine }}
+            />
+          </Notice>
+        )}
       <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[15rem_minmax(0,1fr)] trio:grid-cols-[17rem_minmax(0,1fr)]">
         <RecordNavigation
           records={spec.records}

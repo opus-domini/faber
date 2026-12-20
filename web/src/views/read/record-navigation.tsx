@@ -70,7 +70,11 @@ export function RecordNavigation({
                     {each}.md
                   </code>
                   <span className="ml-auto pl-2 text-xs whitespace-nowrap text-muted">
-                    {other.state === "absent" ? l.recordAbsent : count(l, "lines", other.lines)}
+                    {other.state === "absent"
+                      ? l.recordAbsent
+                      : other.state === "unreadable"
+                        ? l.recordUnreadable
+                        : count(l, "lines", other.lines)}
                   </span>
                 </Link>
               </li>

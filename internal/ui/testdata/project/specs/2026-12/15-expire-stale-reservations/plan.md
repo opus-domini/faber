@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — expire stale reservations
 
 > Record · en · `specs/2026-12/15-expire-stale-reservations/plan.md`
@@ -26,7 +26,7 @@ M01 then M02.
 
 #### M01 Tasks
 
-- M01.TASK01: Add the sweep.
+- M01.TASK01 (IMP-01): Add the sweep.
 
 #### M01 Validations
 

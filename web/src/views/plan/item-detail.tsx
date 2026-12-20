@@ -11,6 +11,7 @@ import { Phrase } from "../../i18n/phrase";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { planAt } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
+import { ImpactText } from "../../spec/impact";
 import { LineLink } from "../../spec/line-link";
 import { DeclarationPill, Phase, StateChip, Status } from "../../spec/marks";
 import { ItemContent } from "../../spec/record-content";
@@ -110,7 +111,29 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
             </p>
             <ItemContent details={nested} />
           </div>
-          {item.criteria.length === 0 ? (
+          {item.impacts.map((id) => {
+            const impact = spec.records.requirements.impacts.find((impact) => impact.id === id);
+            return (
+              impact && (
+                <div
+                  key={id}
+                  className="space-y-1.5 rounded-control border border-line bg-sunk px-3 py-2.5 text-sm"
+                  data-addresses={id}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-muted">{l.impactAddresses}</span>
+                    <DeclarationPill size="sm" id={id} />
+                    <LineLink params={params} record="requirements" line={impact.line} />
+                  </div>
+                  <p className="wrap-anywhere">
+                    <ImpactText impact={impact} />
+                  </p>
+                  <TraceLink params={params} id={id} />
+                </div>
+              )
+            );
+          })}
+          {item.criteria.length === 0 && item.impacts.length === 0 ? (
             <p className="text-sm text-muted" data-no-criterion="">
               {l.noCriterionDeclared}
             </p>
@@ -172,18 +195,25 @@ function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: stri
         <p className="text-sm text-muted">{l.notDeclared}</p>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Link
-          to="/specs/$month/$day/trace"
-          params={params}
-          search={{ ac: id }}
-          id={`plan-trace-${id}`}
-          className="inline-flex min-h-target items-center gap-1 text-sm font-semibold text-accent hover:underline desk:min-h-6"
-        >
-          <Phrase label={l.followInTrace} values={{ id: <span translate="no">{id}</span> }} />
-          <Icon name="chevron-right" />
-        </Link>
+        <TraceLink params={params} id={id} />
       </div>
     </div>
+  );
+}
+
+function TraceLink({ params, id }: { params: SpecParams; id: string }) {
+  const l = useLabels();
+  return (
+    <Link
+      to="/specs/$month/$day/trace"
+      params={params}
+      search={id.startsWith("IMP-") ? { impact: id } : { ac: id }}
+      id={`plan-trace-${id}`}
+      className="inline-flex min-h-target items-center gap-1 text-sm font-semibold text-accent hover:underline desk:min-h-6"
+    >
+      <Phrase label={l.followInTrace} values={{ id: <span translate="no">{id}</span> }} />
+      <Icon name="chevron-right" />
+    </Link>
   );
 }
 

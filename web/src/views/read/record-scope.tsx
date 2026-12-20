@@ -11,6 +11,8 @@ const relations: Record<string, keyof Labels> = {
   Supports: "scopeSupports",
   "Supported by": "scopeSupportedBy",
   Checks: "scopeChecks",
+  "Source of": "impactSourceOf",
+  "Addressed by": "impactAddressedBy",
   Mitigates: "scopeMitigates",
 };
 

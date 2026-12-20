@@ -32,7 +32,7 @@ export function Standing() {
   const { data: spec, params } = useSpec();
   const l = useLabels();
   const { latest, pending } = standing(spec);
-  const traced = !locks(spec).trace;
+  const traced = spec.summary.plan && !locks(spec).trace;
   if (!latest && !pending) {
     return (
       <p

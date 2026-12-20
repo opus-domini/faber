@@ -57,7 +57,21 @@ export function Criteria({
     );
   };
   return (
-    <Panel title={l.criteria} id="trace-criteria" aside={all}>
+    <Panel
+      title={l.criteria}
+      id="trace-criteria"
+      aside={
+        <Link
+          to="/specs/$month/$day/trace"
+          params={params}
+          id="trace-show-impacts"
+          search={{ group: "impacts" }}
+          className="inline-flex min-h-target items-center gap-1 font-medium text-accent hover:underline desk:min-h-6"
+        >
+          {l.impacts} · {spec.records.requirements.impacts.length} <Icon name="chevron-right" />
+        </Link>
+      }
+    >
       <div className={filterBar}>
         <Segments label={l.filterItems}>
           {choice(undefined, l.filterAll, all)}

@@ -33,7 +33,7 @@ export function locks(spec: Spec): Partial<Record<View, Lock>> {
   }
   if (requirements.state !== "recognized") {
     out.trace = { record: "requirements", state: requirements.state };
-  } else if (planLock) {
+  } else if (planLock && requirements.impacts.length === 0) {
     out.trace = planLock;
   }
   const review = spec.records.review;

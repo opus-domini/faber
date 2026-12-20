@@ -111,6 +111,10 @@ type Document struct {
 	HTML        string                       `json:"html"`
 	Rules       map[string]spec.Rule         `json:"rules"`
 	Scope       []spec.ScopeItem             `json:"scope"`
+	Impacts     []Impact                     `json:"impacts"`
+	NoImpacts   *spec.Rule                   `json:"no_impacts"`
+	ImpactPlan  string                       `json:"impact_plan"`
+	Retired     []spec.RuleLocation          `json:"retired"`
 	ScopeLinks  map[string][]spec.ChoiceLink `json:"scope_links"`
 	Choices     []spec.Choice                `json:"choices"`
 	Criteria    []spec.Criterion             `json:"criteria"`
@@ -121,6 +125,17 @@ type Document struct {
 	Events      []Event      `json:"events"`
 	Evaluations []Evaluation `json:"evaluations"`
 	Findings    []Finding    `json:"findings"`
+}
+
+// Impact includes the entire source span and always supplies an area,
+// even when the author left the optional label out.
+type Impact struct {
+	ID      string   `json:"id"`
+	Area    string   `json:"area"`
+	Text    string   `json:"text"`
+	Line    int      `json:"line"`
+	EndLine int      `json:"end_line"`
+	Sources []string `json:"sources"`
 }
 
 // Diagnostic is one problem the inspection found, at its line.
@@ -145,6 +160,7 @@ type Item struct {
 	Line     int      `json:"line"`
 	Checked  *bool    `json:"checked"`
 	Criteria []string `json:"criteria"`
+	Impacts  []string `json:"impacts"`
 }
 
 // Event locates an entry in execution.md.
@@ -274,6 +290,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	r := Document{
 		Kind: kind, Path: d.Path, State: d.State, Digest: d.Digest, Diagnostics: []Diagnostic{},
 		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
+		Impacts: []Impact{}, Retired: append([]spec.RuleLocation{}, d.Retired...),
 		Scope: []spec.ScopeItem{}, ScopeLinks: map[string][]spec.ChoiceLink{},
 		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
 		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
@@ -281,31 +298,23 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	for _, issue := range d.Issues {
 		r.Diagnostics = append(r.Diagnostics, Diagnostic{Line: issue.Line, Code: issue.Code, Message: issue.Message})
 	}
-	if d.State == markdown.Absent {
+	if d.State == markdown.Absent || d.State == spec.Unreadable {
 		return r, nil
 	}
-	var declarations map[int]string
+	declarations := make(map[int]string)
 	if d.Valid() {
 		if kind == spec.Requirements {
-			r.Rules = d.Rules
-			r.Scope = append(r.Scope, d.Scope...)
-			maps.Copy(r.ScopeLinks, d.ScopeLinks)
-			r.Criteria = append(r.Criteria, d.Declarations...)
-			declarations = make(map[int]string, len(r.Rules)+len(r.Scope)+len(r.Criteria))
-			for id, rule := range r.Rules {
-				declarations[rule.Line] = id
-			}
-			for _, item := range r.Scope {
-				declarations[item.Line] = item.ID
-			}
-			for _, criterion := range r.Criteria {
-				declarations[criterion.Line] = criterion.ID
-			}
+			r.describeRequirements(d, declarations)
 		}
 		r.Choices = append(r.Choices, d.Choices...)
 		r.Milestones = passages(d.Milestones)
 		work, final, known := d.PlanDeclarations()
 		r.Items = items(work, known)
+		for _, item := range r.Items {
+			if len(item.Impacts) > 0 {
+				declarations[item.Line] = item.ID
+			}
+		}
 		r.Final = items(final, known)
 		for _, e := range d.Evidence {
 			r.Events = append(r.Events, Event{Milestones: append([]string{}, e.Milestones...), Findings: append([]string{}, e.Findings...), Group: e.Group, ID: e.ID, Corrects: e.Corrects, Line: e.Line, Date: e.Date, Action: e.Action, IDs: append([]string{}, e.IDs...), Phase: e.Phase, Revision: e.Revision, Text: e.Text})
@@ -330,6 +339,27 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	}
 	r.HTML = body
 	return r, nil
+}
+
+func (r *Document) describeRequirements(d *spec.Document, declarations map[int]string) {
+	r.Rules = d.Rules
+	r.Scope = append(r.Scope, d.Scope...)
+	maps.Copy(r.ScopeLinks, d.ScopeLinks)
+	r.Criteria = append(r.Criteria, d.Declarations...)
+	r.NoImpacts, r.ImpactPlan = d.NoImpacts, d.ImpactPlan
+	for _, impact := range d.Impacts {
+		r.Impacts = append(r.Impacts, Impact(impact))
+		declarations[impact.Line] = impact.ID
+	}
+	for id, rule := range r.Rules {
+		declarations[rule.Line] = id
+	}
+	for _, item := range r.Scope {
+		declarations[item.Line] = item.ID
+	}
+	for _, criterion := range r.Criteria {
+		declarations[criterion.Line] = criterion.ID
+	}
 }
 
 func lineCount(source []byte) int {
@@ -358,7 +388,7 @@ func items(in []spec.Item, known bool) []Item {
 		if known {
 			checked = &i.Checked
 		}
-		out = append(out, Item{Phase: i.Phase, ID: i.ID, Text: i.Text, Line: i.Line, Checked: checked, Criteria: append([]string{}, i.Criteria...)})
+		out = append(out, Item{Phase: i.Phase, ID: i.ID, Text: i.Text, Line: i.Line, Checked: checked, Criteria: append([]string{}, i.Criteria...), Impacts: append([]string{}, i.Impacts...)})
 	}
 	return out
 }

@@ -6,20 +6,21 @@ import { at, drawn, one, openSpec, text } from "../testing/test-view";
 afterEach(cleanup);
 
 describe("the locks", () => {
-  it("lock Plan, Trace, Evidence and Review of requirements alone, say why, and open the Overview", async () => {
+  it("keep Trace open with impacts alone and explain the remaining locks", async () => {
     openSpec(at(goldens.rotate), goldens.rotate);
     await drawn();
     const locked = [...document.querySelectorAll("nav [data-locked]")].map((tab) =>
       tab.getAttribute("data-view"),
     );
-    expect(locked).toEqual(["plan", "trace", "evidence", "review"]);
+    expect(locked).toEqual(["plan", "evidence", "review"]);
+    expect(one("#tab-trace").tagName).toBe("A");
     for (const tab of document.querySelectorAll("nav [data-locked]")) {
       expect(tab.tagName).toBe("SPAN");
       expect(tab.getAttribute("aria-disabled")).toBe("true");
     }
     expect(text('[data-locked][data-view="plan"]')).toContain("locked: plan.md does not exist.");
     const notice = text('[data-notice="locks"]');
-    expect(notice).toContain("Locked: Plan, Trace, Evidence, Review.");
+    expect(notice).toContain("Locked: Plan, Evidence, Review.");
     expect(notice).toContain("plan.md does not exist.");
     expect(notice).toContain("review.md does not exist.");
     expect(document.querySelector("[data-milestone], [data-final], [data-count]")).toBeNull();

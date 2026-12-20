@@ -44,7 +44,8 @@ describe("structured acceptance criteria", () => {
     await waitFor(() => expect(one(marked).dataset.line).toBe(String(line)));
     expect(text(marked)).toContain("90");
     expect(text("[data-acceptance]")).toContain("Keep the previous key for one day.");
-    expect(document.querySelector("[id^=read-trace-]")).toBeNull();
+    expect(document.querySelector("[id^=read-trace-AC-]")).toBeNull();
+    expect(one("#read-trace-IMP-01").getAttribute("href")).toBe(at(spec, "/trace?impact=IMP-01"));
     fireEvent.click(one(`${marked} button`));
     expect(text("[data-phase=Given]")).toContain("aged 90 days");
     expect(text("[data-phase=Then]")).toContain("new key signs");
