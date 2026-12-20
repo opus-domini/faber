@@ -11,7 +11,7 @@ This skill is **read-only** over product code. It does not modify source code, d
 
 ## Check support before inspecting the project
 
-Run `faber version --json` alone first. Wait for the result before any project call. Confirm the required commands in `capabilities`. For focused reads and typed changes require protocol 1 in `authoring.limits.version` and the exact role, command, subject, action, fields, selectors, relations and phase in `authoring.operations`. Typed changes also need `requirements edit` and `requirements reconcile`. Help alone cannot establish support. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
+Run `faber version --json` alone first. Wait for the result before any project call. Confirm the required commands in `capabilities`. For focused reads and typed changes require protocol 1 in `authoring.limits.version` and the exact role, command, subject, action, fields, selectors, relations and phase in `authoring.operations`. Typed changes also need `requirements edit` and `requirements reconcile`. Help alone cannot establish support. For `replace-text`, require `"exact":"new"` in the operation row. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
 
 Stop on missing or uncertain support. Report the gap and which actions are still outstanding. Do not probe the project or switch to another write path. Never use a direct edit to bypass an approval, a refusal or frozen inputs.
 
@@ -55,7 +55,11 @@ Never bypass a refusal with a direct edit.
 {"origin":"Owner request","role":"requirements","destination":"specs/<id>/requirements.md","required":[{"op":"add","target":"G"}],"exclude":["create"]}
 ```
 
-Pass that scope as one argument and one operation array on stdin, for example `[{"op":"add","kind":"G","text":"Keep the deadline visible."}]`. Choose a read-only proposal or ask the CLI to save it in a fresh private directory when workspace writes are authorized.
+Pass that scope as one argument and one operation array on stdin, for example `[{"op":"add","kind":"G","text":"Keep the deadline visible."}]`.
+
+For `replace-text`, fix the wording in the grant first, for example `{"op":"replace-text","target":"IMP-01","exact":"Print the room name."}`. Take `exact` directly from the owner's instruction or the confirmed amendment. For delegated wording, settle the wording before preparing input. Then set `new` to the same text. The CLI compares decoded UTF-8 bytes. If they differ, check the original instruction. Never derive the grant from the proposed edit or change it just to obtain a match.
+
+Choose a read-only proposal or ask the CLI to save it in a fresh private directory when workspace writes are authorized.
 
 ```text
 faber -C "<root>" requirements edit <id> --input - --scope "<scope>" --dry-run --json
@@ -83,7 +87,7 @@ Read `evidence_limit` even on exit 1. If the writer could still publish, report 
 
 Compare each effect and link with the original request. Look for moved or renamed items. For amendments check the reviewed plan digest before reporting invalidation. When the writer exited 0, the receipt matches and the reviewed changes are present, report the saved IDs and links separately from any failing `check`. Leave unrequested gaps in the draft alone. For an interrupted or disputed attempt, report three facts separately.
 
-- **Writer and receipt.** Report termination and the observed exit separately. If the process ended without returning its code, say so and keep the exit unknown. A transport error gives no writer exit code. Distinguish a missing response from an explicit refusal before publication.
+- **Writer and receipt.** Report termination and the observed exit separately. If the process ended without returning its code, say so and keep the exit unknown. A transport error gives no writer exit code. Distinguish a missing response from an explicit refusal before publication. On a stale proposal, read `error.field` and `error.changed` when present. Report only the observed differences. A new digest alone cannot establish a change in file identity.
 - **Current draft.** Name the IDs, links, differences and structural check at the inspected revision. Say “the link is missing now” when that is what you saw. The file cannot establish authorship or a partial write.
 - **Decision.** Say what you preserved and what still needs a decision. Ask the owner about a conflicting destination or receipt identity, mixed effects, a possible revert or uncertain meaning or authority. Stop there. Always report which requested effects remain unverified.
 
@@ -102,7 +106,7 @@ Use the exact action and fields reported by this binary. A `?` marks an optional
 | Fill a narrative field | Select `field` from the index's `sections`. Grant that field. Use `set-section` with `old` and `new`, or `clear-section` with `old`. Use an empty old value for an empty slot. Grant `Uncites` for removed references first, then `Cites` for additions, each with its REF ID. A new consensus group uses `challenge`. |
 | Change the full draft's track | Use `set-track` on `track` with the exact `old` and either `standard` or `architectural` as `new`. Keep a compact draft compact. |
 | Add one or several declarations | Use `add`, grant the family as `target` and specify it in `kind`. Give G, NG, FR, NFR, RISK or IMP a `text`. FR and NFR take optional `goals`, IMP takes optional `area` and `sources`. AC takes a short `title`, `covers` and a relative Markdown `body`. Use `as` and `@name` to refer to another new item in this batch. Never predict a generated ID. |
-| Correct a declaration | Use `complete` on a numbered placeholder or `replace-text` on unique editable text. Give `id`, `old` and `new`. Grant the ID. Keep structural changes separate. |
+| Correct a declaration | Use `complete` on a numbered placeholder or `replace-text` on unique editable text. Give `id`, `old` and `new`. Grant the ID and include `exact` for `replace-text`. Keep structural changes separate. |
 | Change a relationship | Use `link` or `unlink` on the owner's `id` with the other ID as `target`. Grant the owner and list the changed links, including links on additions and removals. FR and NFR use `Supports` for goals, AC uses `Covers` for rules and IMP uses `Sourced from` for rules. |
 | Change one impact | Use `set-area` or `clear-area` on the ID with the prior `old` and, when setting, `new`. To `move`, choose `before` or `after` and repeat it and its neighbor ID in `selector`. For an exclusive absence use `set-no-impacts` with `old` and a reason as `new`, or `clear-no-impacts` with `old`. Grant `no-impacts`. |
 | Edit a response | Grant the risk ID. Use `add-response` with `id`, `kind`, `text` and applicable `targets`. The selector contains `kind`. For `replace-response`, `remove-response`, `link-response` or `unlink-response` select by `kind` and `text`, passing that text as `old` in the operation. Replace with `new` or link to one `target`. The relation is `Mitigation` for rules or `Check` for criteria. A Check needs a criterion. |

@@ -32,7 +32,7 @@ your-project/
 
 Use [the spec interface](../guides/spec-ui.md) to read actual records. For a requested comparison of hypothetical designs, work in a fresh `.work/tmp/previews/<slug>/<view>.html`. Verify the workspace and the existing dated requirements or plan first.
 
-With explicit authorization, `faber preview prepare` can create a disposable copy of the installed template. Use the [reviewed publication process](../workflow/harness.md) with role `preview`, a `create` grant on `mockup` and a `Source` link to the exact record. Reconcile with `faber preview reconcile` before customizing that copy.
+For an authorized mockup, use `faber preview prepare` to create a disposable copy of the template embedded in the running CLI. Use the [reviewed publication process](../workflow/harness.md) with role `preview`, a `create` grant on `mockup` and a `Source` link to the exact record. Customize only after `faber preview reconcile` exits 0 with `ok: true`.
 
 Keep the marked `<header data-faber-preview="non-authoritative">`, exactly one visible source record path and the visible words `Non-Authoritative Preview` or `Prévia não autoritativa`. Mark simulated data clearly. Keep the file offline. Run `faber preview check .work/tmp/previews/<slug>/<view>.html --json` and test the interactions locally. Return decisions to the authorized author of the source record.
 

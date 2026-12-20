@@ -194,8 +194,10 @@ func TestResearchLinkAmendment(t *testing.T) {
 	checkAmendmentLines(t, proposal)
 	publishDraftEdit(t, "requirements", amend(amendRuleInput), grant, true)
 	input := "[" + confirmRule + "," + amend(ruleChange) + "]"
-	inspectDraftEdit(t, "requirements", input, confirmRuleGrant, 64)
-	publishDraftEdit(t, "requirements", input, strings.TrimSuffix(confirmRuleGrant, "}")+`,"links":[`+grantSource+`]}`, true)
+	withLink := strings.TrimSuffix(confirmRuleGrant, "}") + `,"links":[` + grantSource + `]}`
+	inspectDraftEdit(t, "requirements", input, amend(confirmRuleGrant), 64)
+	inspectDraftEdit(t, "requirements", input, withLink, 64)
+	publishDraftEdit(t, "requirements", input, amend(withLink), true)
 }
 
 func checkAmendmentLines(t *testing.T, proposal draftPreview) {

@@ -39,7 +39,7 @@ flowchart LR
 
 “Show me the plan” sends the agent to [`faber ui <id> --port 0`](cli.md#faber-ui). The agent verifies that the server is running and appends `/plan` to the printed spec address. If the agent cannot keep it running, it provides the command. Use **Read again** to refresh after an edit.
 
-“Compare two possible checkout screens” calls for a separate offline mockup with labeled sample data, a visible notice and the path of its source record. On request the agent can [prepare a fresh copy](cli.md#faber-preview-prepare) of the preview template. Check the finished mockup with [`faber preview check`](cli.md#faber-preview-check). Return the decision to the record author.
+“Compare two possible checkout screens” calls for a separate offline mockup with labeled sample data, a visible notice and the path of its source record. For an authorized mockup the agent [prepares a fresh copy](cli.md#faber-preview-prepare) of the preview template and verifies the source link before customization. Check the finished mockup with [`faber preview check`](cli.md#faber-preview-check). Return the decision to the record author.
 
 ## What each skill may edit
 
@@ -133,12 +133,14 @@ These examples illustrate why the skill checks each row separately.
 | Editor | Default operation | Needs opt-in |
 |---|---|---|
 | `requirements edit` | Add an FR | Replace the text of an FR |
-| `research edit` | Add a REF | Complete a REF placeholder |
+| `research edit` | Complete a REF placeholder | Replace a REF |
 | `plan edit` | Add a TASK | Add a VAL |
-| `review edit` | Set `next` in the pending evaluation | Set `summary` or publish a verdict |
-| `adr edit` | Set `context` on a Proposed ADR | Set `decision` or change its status |
+| `review edit` | Set `summary` or `verification` in the pending evaluation | Publish a verdict |
+| `adr edit` | Set `decision` or `alternatives` on a Proposed ADR | Change its status |
 
-1. Run `faber version --json` alone. Before project access verify the needed commands in `capabilities`. For [reviewed edits](cli.md#reviewed-edits), require the matching reconciliation command, protocol 1 and the exact role, subject, action, phase, fields, selectors and relationships in `authoring.operations`. If support is missing or uncertain, report the gap and stop.
+For a requested [mockup](#ask-for-a-preview), `preview prepare` is the default for a fresh disposable file. Reading a spec uses `faber ui` and creates no mockup.
+
+1. Run `faber version --json` alone. Before project access verify the needed commands in `capabilities`. For [reviewed edits](cli.md#reviewed-edits), require the matching reconciliation command, protocol 1 and the exact role, subject, action, phase, fields, selectors and relationships in `authoring.operations`. For `requirements edit` with `replace-text`, require `"exact":"new"` and put the authorized replacement in the grant’s `exact` field. If support is missing or uncertain, report the gap and stop.
 2. Check the whole batch before preparing it. For example, if the request adds both a TASK and a VAL, confirm opt-in for adding the VAL before submitting either change. Completing or replacing an existing VAL uses a different row. Keep the batch together. A person can still draft in Markdown. An agent must stop on a refusal or missing support.
 3. For a reviewed edit, identify the original authority, destination, required and permitted effects, selectors, links and exclusions independently. Check the exact before and after text, including generated IDs, before publishing once.
 4. Preserve the intact proposal, separately held review reference, writer exit and any receipt. [Reconcile](cli.md#faber-requirements-reconcile) with the same command family. Distinguish file contents and surviving effects from the writer's status. An [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes.

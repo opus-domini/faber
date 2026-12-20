@@ -257,6 +257,13 @@ func (scope authorScope) validatePermissions() error {
 			if !authorLabel(p.Op) || !authorLabel(p.Target) || p.Path != "" && !authorPath(p.Path) {
 				return inputError("scope.required", "Name the exact operation, target and any additional destination.")
 			}
+			if scope.Role == spec.Requirements && p.Op == textOperation {
+				if p.Exact == nil || *p.Exact == "" {
+					return inputError("scope.exact", "Copy the authorized replacement into exact on each replace-text grant before preparing new.")
+				}
+			} else if p.Exact != nil {
+				return inputError("scope.exact", "Use exact only on requirements replace-text grants.")
+			}
 		}
 	}
 	for _, name := range scope.Exclude {
@@ -296,9 +303,9 @@ func (s authorScope) authorize(files []authorFile, effects []authorEffect) error
 		if _, ok := paths[effect.Path]; !ok || s.excluded(effect) {
 			return inputError("scope", "An effect is excluded or names an unexpected path.")
 		}
-		i := s.permission(allowed, used, effect)
-		if i == -1 {
-			return inputError("scope", "An operation, target, selector, link or destination differs from the authorized effects.")
+		i, err := s.permission(allowed, used, effect)
+		if err != nil {
+			return err
 		}
 		used[i] = true
 		paths[effect.Path] = true
@@ -373,16 +380,28 @@ func (s authorScope) excluded(e authorEffect) bool {
 	return false
 }
 
-func (s authorScope) permission(allowed []authorPermission, used []bool, e authorEffect) int {
+func (s authorScope) permission(allowed []authorPermission, used []bool, e authorEffect) (int, error) {
+	textMismatch := false
 	for i, p := range allowed {
 		path := p.Path
 		if path == "" {
 			path = s.Destination
 		}
-		if !used[i] && p.Op == e.Op && p.Target == e.Target && path == e.Path &&
-			maps.Equal(p.Selector, e.Selector) && slices.Equal(p.Links, e.Links) {
-			return i
+		if used[i] || p.Op != e.Op || p.Target != e.Target || path != e.Path ||
+			!maps.Equal(p.Selector, e.Selector) || !slices.Equal(p.Links, e.Links) {
+			continue
 		}
+		if p.Exact != nil {
+			change, ok := e.Details.(spec.RequirementChange)
+			if !ok || change.New != *p.Exact {
+				textMismatch = true
+				continue
+			}
+		}
+		return i, nil
 	}
-	return -1
+	if textMismatch {
+		return -1, inputError("scope.exact", "The replacement for "+e.Target+" differs from the authorized text. Compare new with the original wording, including punctuation and spaces.")
+	}
+	return -1, inputError("scope", "An operation, target, selector, link or destination differs from the authorized effects.")
 }

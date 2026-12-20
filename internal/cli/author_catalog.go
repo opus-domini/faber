@@ -10,6 +10,11 @@ const (
 	taskSubject             = "TASK"
 	planEditCommand         = "plan edit"
 	requirementsEditCommand = "requirements edit"
+	riskSubject             = "RISK"
+	closureSubject          = "CLOSE"
+	summaryField            = "summary"
+	alternativesField       = "alternatives"
+	contextField            = "context"
 	impactSubject           = "IMP"
 	finalSubject            = "FINAL"
 	validationSubject       = "VAL"
@@ -44,6 +49,7 @@ type authorCapability struct {
 	Action    string   `json:"action"`
 	Phase     string   `json:"phase"`
 	Fields    []string `json:"fields,omitempty"`
+	Exact     string   `json:"exact,omitempty"`
 	Selector  []string `json:"selector,omitempty"`
 	Relations []string `json:"relations,omitempty"`
 	Refusal   string   `json:"refusal"`
@@ -58,23 +64,31 @@ type draftAction struct {
 // These recommendations affect discovery only. The editor still requires
 // an independent grant for each effect, including links and generated work.
 var draftDefaults = map[draftAction][]string{
-	{spec.Requirements, requirementsEditCommand, addDraftItem}:       {"G", "FR", nonFunctional, impactSubject},
-	{spec.Requirements, requirementsEditCommand, completeDraftItem}:  {"NG", "FR"},
-	{spec.Requirements, requirementsEditCommand, textOperation}:      {"NG", "RISK"},
-	{spec.Requirements, requirementsEditCommand, addResponseOp}:      {"RISK"},
+	{spec.Requirements, requirementsEditCommand, addDraftItem}:       {"G", "NG", "FR", nonFunctional, impactSubject, riskSubject},
+	{spec.Requirements, requirementsEditCommand, completeDraftItem}:  {"G", "NG", "FR", nonFunctional, impactSubject, riskSubject},
+	{spec.Requirements, requirementsEditCommand, textOperation}:      {"G", "NG", "AC", impactSubject, riskSubject},
+	{spec.Requirements, requirementsEditCommand, "set-area"}:         {impactSubject},
+	{spec.Requirements, requirementsEditCommand, moveOp}:             {impactSubject},
+	{spec.Requirements, requirementsEditCommand, addResponseOp}:      {riskSubject},
+	{spec.Requirements, requirementsEditCommand, replaceResponseOp}:  {riskSubject},
 	{spec.Requirements, requirementsEditCommand, "replace-scenario"}: {"AC"},
 	{spec.Requirements, requirementsEditCommand, "replace-step"}:     {"AC"},
+	{spec.Requirements, requirementsEditCommand, cellOperation}:      {"AC"},
+	{spec.Requirements, requirementsEditCommand, "replace-example"}:  {"AC"},
 	{spec.Requirements, requirementsEditCommand, setDraftSection}: {
-		"problem", "functional", "impact-context", "risks", "scope", "rules",
+		"problem", contextField, "goals", "non-goals", "functional", "non-functional", "criteria",
+		"impact-context", "risks", "choices", "challenge", "scope", "rules",
 	},
-	{spec.Research, "research edit", setDraftSection}: {"question", "comparison", "recommendation"},
-	{spec.Research, "research edit", addDraftItem}:    {"REF"},
-	{spec.Plan, planEditCommand, setDraftSection}:     {"summary", "decisions", "docs"},
-	{spec.Plan, planEditCommand, addDraftItem}:        {"M", taskSubject, "CLOSE", finalSubject},
-	{spec.Plan, planEditCommand, completeDraftItem}:   {validationSubject, finalSubject},
-	{spec.Plan, planEditCommand, replaceDraftItem}:    {"M", taskSubject, validationSubject},
-	{spec.Review, "review edit", "set-field"}:         {"next"},
-	{docsRole, "adr edit", setADRField}:               {"context", consequencesField},
+	{spec.Research, "research edit", setDraftSection}:   {"question", "comparison", "recommendation", "challenge"},
+	{spec.Research, "research edit", addDraftItem}:      {"REF"},
+	{spec.Research, "research edit", completeDraftItem}: {"REF"},
+	{spec.Plan, planEditCommand, setDraftSection}:       {summaryField, "strategy", "decisions", "docs", "challenge"},
+	{spec.Plan, planEditCommand, addDraftItem}:          {"M", taskSubject, closureSubject, finalSubject},
+	{spec.Plan, planEditCommand, completeDraftItem}:     {"M", taskSubject, validationSubject, closureSubject, finalSubject},
+	{spec.Plan, planEditCommand, replaceDraftItem}:      {"M", taskSubject, validationSubject, closureSubject, finalSubject},
+	{spec.Review, "review edit", "set-field"}:           {summaryField, "verification", "findings", "next"},
+	{docsRole, "adr edit", setADRField}:                 {contextField, "decision", alternativesField, consequencesField},
+	{previewRole, "preview prepare", createOp}:          {mockupTarget},
 }
 
 func authorCapabilities() authorCatalog {

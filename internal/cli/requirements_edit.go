@@ -24,6 +24,8 @@ resolved selectors and effects with the original instruction.
                 family in scope. Faber assigns IDs. Use optional as (lowercase
                 name) and refer to @name. Declare Supports, Covers or Sourced from links.
   replace-text  id, old, new. Match one unique literal in editable prose.
+                Set exact in the scope grant to the authorized replacement.
+                Its decoded UTF-8 bytes must match new, including punctuation.
   replace-cell  AC id, outline, column, old, new. For a named row include
                 where with one other column and its exact value. In scope
                 use selector outline, column, key and value. Omit the key

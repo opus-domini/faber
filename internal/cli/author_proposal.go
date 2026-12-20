@@ -98,6 +98,7 @@ type authorScope struct {
 type authorPermission struct {
 	Op       string            `json:"op"`
 	Target   string            `json:"target"`
+	Exact    *string           `json:"exact,omitzero"`
 	Path     string            `json:"path,omitempty"`
 	Selector map[string]string `json:"selector,omitempty"`
 	Links    []authorLink      `json:"links,omitempty"`
@@ -392,6 +393,15 @@ func decodeAuthorPreview(data []byte, review string) (authorPreview, error) {
 	ref, err := v.reference()
 	if err != nil || v.Proposal.Version != authorVersion || v.Review != ref || review != ref {
 		return v, inputError("review", "The proposal does not match the independent review reference. Preserve the evidence and inspect the original request.")
+	}
+	// An embedded scope must fit the same limit as --scope. The wire format
+	// escapes HTML characters and can be larger than the original JSON.
+	scope, err := json.Marshal(v.Proposal.Scope)
+	if err != nil {
+		return v, err
+	}
+	if len(scope) > authorScopeLimit {
+		return v, authorLimitError("scope", authorScopeLimit)
 	}
 	return v, nil
 }

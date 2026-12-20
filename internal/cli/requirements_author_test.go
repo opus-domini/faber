@@ -235,7 +235,7 @@ func authorChoice(t *testing.T) {
 func testImpactFields(t *testing.T) {
 	for _, tc := range []struct{ name, text, grant, input string }{
 		{"description becomes an area", "**Navigation** - Open the product.",
-			`{"op":"replace-text","target":"IMP-01"}`,
+			`{"op":"replace-text","target":"IMP-01","exact":"—"}`,
 			`[{"op":"replace-text","id":"IMP-01","old":"-","new":"—"}]`},
 		{"clearing would expose a second area", "**CLI** — **Navigation** — Open the product.",
 			`{"op":"clear-area","target":"IMP-01"}`,
@@ -256,4 +256,80 @@ func testImpactFields(t *testing.T) {
 		assertFile(t, scopeFile, strings.Replace(src, ":Budget", ": **CLI** — Budget", 1))
 		observeEdit(t, e, "0", receipt, 0, "matches")
 	})
+}
+
+func TestRequirementsReplacementGrant(t *testing.T) {
+	const original = "Publish a room directory."
+	const literal = "List the touring crew’s rooms in the directory."
+	const grant = `{"op":"replace-text","target":"IMP-02","exact":"` + literal + `"}`
+	const request = `[{"op":"replace-text","id":"IMP-02","old":"` + original + `","new":"` + literal + `"}]`
+	source := strings.Replace(completeDraft, "- No impacts: Compare the clock.", "- IMP-01: Keep one clock.\n- IMP-02: "+original, 1)
+	draftProject(t, source)
+
+	// The incorrect apostrophe was already present on stdin, before the first preview.
+	changed := strings.Replace(request, "’", "'", 1)
+	for _, tc := range []struct{ name, permission, input string }{
+		{"unbound", `{"op":"replace-text","target":"IMP-02"}`, changed},
+		{"straight quote", grant, changed},
+		{"extra space", grant, strings.Replace(request, "the touring", "the  touring", 1)},
+		{"normalization", strings.Replace(grant, "rooms", "cafés", 1), strings.Replace(request, "rooms", `cafe\u0301s`, 1)},
+		{"unrelated grant", `{"op":"add","target":"G","exact":"New goal."}`, `[{"op":"add","kind":"G","text":"New goal."}]`},
+		{"wrong target in batch", grant + `,{"op":"replace-text","target":"IMP-01","exact":"Retain"}`,
+			strings.TrimSuffix(strings.Replace(request, literal, "Retain", 1), "]") +
+				`,{"op":"replace-text","id":"IMP-01","old":"Keep","new":"` + literal + `"}]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			detail := refusedEdit(t, 64, "invalid_input", tc.input, previewArgs(tc.permission, "--save", archiveFile)...)
+			if detail.Field != "scope.exact" {
+				t.Fatal(detail)
+			}
+			assertMissing(t, archiveFile)
+		})
+	}
+
+	t.Run("optional replacement in a mixed batch", func(t *testing.T) {
+		batch := "[" + addGoal + "," + strings.TrimPrefix(request, "[")
+		for _, optional := range []string{
+			`{"op":"replace-text","target":"IMP-02"}`, strings.Replace(grant, "’", "'", 1),
+		} {
+			scope := strings.Replace(goalScope, `"exclude"`, `"permitted":[`+optional+`],"exclude"`, 1)
+			detail := refusedEdit(t, 64, "invalid_input", batch, "requirements", "edit", workflowID,
+				"--input", "-", "--scope", scope, "--save", archiveFile, "--json")
+			if detail.Field != "scope.exact" {
+				t.Fatal(detail)
+			}
+			assertMissing(t, archiveFile)
+		}
+	})
+
+	// Compare decoded bytes. JSON escaping alone is not a difference in wording.
+	e := previewDraft(t, source, strings.Replace(request, "’", `\u2019`, 1), grant)
+	if e.Proposal.Files[0].After != strings.Replace(source, original, literal, 1) {
+		t.Fatal(e.Proposal.Files[0].After)
+	}
+	tampered := strings.Replace(e.Raw, `"exact":"List the touring crew’s`, `"exact":"List the touring crew's`, 1)
+	if tampered == e.Raw {
+		t.Fatal("the proposal lost the authorized text")
+	}
+	refusedEdit(t, 64, "invalid_input", tampered, publishArgs(e.Review)...)
+	// A consistent reference does not make a mismatched permission valid.
+	var altered authorPreview
+	if err := json.Unmarshal([]byte(tampered), &altered); err != nil {
+		t.Fatal(err)
+	}
+	ref, err := altered.reference()
+	if err != nil {
+		t.Fatal(err)
+	}
+	altered.Review = ref
+	body, err := authorJSON(altered)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if detail := refusedEdit(t, 64, "invalid_input", string(body), publishArgs(ref)...); detail.Field != "scope.exact" {
+		t.Fatal(detail)
+	}
+	callEdit(t, 0, e.Raw, publishArgs(e.Review)...)
+	assertFile(t, scopeFile, strings.Replace(source, original, literal, 1))
+	observeEdit(t, e, "terminated", "", 1, "matches")
 }

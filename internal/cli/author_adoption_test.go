@@ -218,6 +218,7 @@ func testIndependentAdoption(t *testing.T, show, add, remove authorCapability) {
 	for _, mutate := range []func(*authorCapability){
 		func(c *authorCapability) { c.Selector = []string{"item", "round"} },
 		func(c *authorCapability) { c.Fields = []string{"summary"} },
+		func(c *authorCapability) { c.Exact = "new" },
 		func(c *authorCapability) { c.Generated = []string{"index"} },
 		func(c *authorCapability) { c.Phase = "any" },
 		func(c *authorCapability) { c.Refusal = "" },

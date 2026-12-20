@@ -146,6 +146,14 @@ func (s *installedCommands) requirementsDraft() {
  {"op":"add","kind":"NFR","text":"Keep one clock."},
  {"op":"add","kind":"IMP","text":"Explain the time limit.","sources":["@cutoff"]},
  {"op":"add","kind":"RISK","text":"The clock may drift."}]`, "G-01", "NG-01", "FR-01", "NFR-01", "IMP-01", "RISK-01")
+	// Exercise the actual grant shown to the agent on each installation.
+	skill := readFile(s.t, s.root+"/.agents/skills/faber-requirements/SKILL.md")
+	_, rest, found := strings.Cut(skill, "`{\"op\":\"replace-text\"")
+	tail, _, ended := strings.Cut(rest, "`")
+	if !found || !ended {
+		s.t.Fatal("missing replace-text grant in the installed skill")
+	}
+	s.request(`{"op":"replace-text"`+tail, `[{"op":"replace-text","id":"IMP-01","old":"Explain the time limit.","new":"Print the room name."}]`)
 	s.criteria()
 	s.relationships()
 	s.responses()
@@ -242,8 +250,8 @@ func (s *installedCommands) retireSubjects() {
 	var grants, input, retire, remove []string
 	for _, v := range [][2]string{{"G-02", "Note orders."}, {"NG-02", "Note refunds."}, {"FR-02", "Note payments."}, {"NFR-02", "Note delays."}, {"RISK-02", "Note late returns."}, {"IMP-02", "Update screens."}, {"AC-03", "Note time"}} {
 		id, old := v[0], v[1]
-		grants = append(grants, fmt.Sprintf(`{"op":"replace-text","target":%q}`, id))
 		text := "Inspect " + strings.TrimPrefix(old, "Note ")
+		grants = append(grants, fmt.Sprintf(`{"op":"replace-text","target":%q,"exact":%q}`, id, text))
 		input = append(input, fmt.Sprintf(`{"op":"replace-text","id":%q,"old":%q,"new":%q}`, id, old, text))
 		edge := ""
 		if id == "AC-03" {

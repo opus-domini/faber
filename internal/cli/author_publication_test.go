@@ -305,6 +305,7 @@ func testAuthorWaiter(t *testing.T) {
 
 func testAuthorLimits(t *testing.T) {
 	request := "[" + addGoal + "]"
+	t.Run("scope inside a proposal", testSubmittedScopeLimit)
 	t.Run("input and scope", func(t *testing.T) {
 		draftProject(t, completeDraft)
 		input := request + strings.Repeat(" ", authorInputLimit-len(request))
@@ -373,6 +374,41 @@ func testAuthorLimits(t *testing.T) {
 			t.Fatal(err, info)
 		}
 	})
+}
+
+func testSubmittedScopeLimit(t *testing.T) {
+	draftProject(t, completeDraft)
+	const extra = `,"permitted":[{"op":"replace-text","target":"FR-01","exact":"@"}]`
+	scope := strings.Replace(goalScope, `,"exclude"`, extra+`,"exclude"`, 1)
+	// The wire form escapes each ampersand. Count bytes in the input scope.
+	scope = strings.Replace(scope, "@", strings.Repeat("&", authorScopeLimit-len(scope)+1), 1)
+	raw := authorSubmit(t, "["+addGoal+"]", scope, 0, "--dry-run")
+	var v authorPreview
+	if err := json.Unmarshal([]byte(raw), &v); err != nil {
+		t.Fatal(err)
+	}
+	original := v.Review
+	*v.Proposal.Scope.Permitted[0].Exact += "x"
+	review, err := v.reference()
+	if err != nil {
+		t.Fatal(err)
+	}
+	v.Review = review
+	tooLarge, err := authorJSON(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		publishArgs(review),
+		{"requirements", "reconcile", workflowID, "--from", "-", "--review", review, "--json"},
+	} {
+		if detail := refusedEdit(t, 64, "invalid_input", string(tooLarge), args...); detail.Field != "scope" {
+			t.Fatal(detail)
+		}
+	}
+	// The intact, exactly-at-limit proposal still publishes.
+	callEdit(t, 0, raw, publishArgs(original)...)
+	assertFile(t, scopeFile, v.Proposal.Files[0].After)
 }
 
 // Exercise a recovery diagnostic whose size is independent of the operation.

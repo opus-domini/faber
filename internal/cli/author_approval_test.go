@@ -10,7 +10,11 @@ import (
 )
 
 func approvalInput(kind, body, scope string) string {
-	request := `[{"op":"approve","digest":"` + digest(body) + `","actor":"Project owner","date":"2026-12-19","source":"Planning session"`
+	return approvalOn(kind, body, scope, "2026-12-19")
+}
+
+func approvalOn(kind, body, scope, date string) string {
+	request := `[{"op":"approve","digest":"` + digest(body) + `","actor":"Project owner","date":"` + date + `","source":"Planning session"`
 	if kind == spec.Plan {
 		request += `,"requirements":"` + digest(scope) + `"`
 	}
@@ -44,7 +48,7 @@ const (
 	renewRuleGrant   = amendRuleGrant + `,{"op":"invalidate","target":"requirements"},{"op":"invalidate","target":"plan"}`
 	confirmRule      = `{"op":"confirm","id":"AMD-01","actor":"Owner","date":"2026-12-19","source":"Recorded confirmation"}`
 	ruleChange       = `{"op":"replace-text","id":"FR-01","old":"Reject late payments.","new":"Reject payments at or after noon."}`
-	confirmRuleGrant = `{"op":"confirm","target":"AMD-01"},{"op":"replace-text","target":"FR-01"}`
+	confirmRuleGrant = `{"op":"confirm","target":"AMD-01"},{"op":"replace-text","target":"FR-01","exact":"Reject payments at or after noon."}`
 	approvePlanGrant = `{"op":"approve","target":"plan"}`
 	approveReqGrant  = `{"op":"approve","target":"requirements"}`
 )
@@ -59,7 +63,7 @@ func authorRenewal(t *testing.T) {
 	design := approveFixture(t, workflowID, "plan")
 	cliResult(t, 0, "execution", "new", workflowID, "--dry-run")
 	assertMissing(t, workflowDir+"execution.md")
-	inspectDraftEdit(t, "requirements", "["+ruleChange+"]", `{"op":"replace-text","target":"FR-01"}`, 1)
+	inspectDraftEdit(t, "requirements", "["+ruleChange+"]", `{"op":"replace-text","target":"FR-01","exact":"Reject payments at or after noon."}`, 1)
 	inspectDraftEdit(t, "plan", groupAdd, groupGrant, 1)
 	inspectDraftEdit(t, "requirements", amendRuleInput, amendRuleGrant, 64)
 	inspectDraftEdit(t, "requirements", strings.Replace(amendRuleInput, "Reject late", "Reject later", 1), renewRuleGrant, 1)
