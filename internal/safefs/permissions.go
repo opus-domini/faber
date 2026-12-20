@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"syscall"
 )
 
@@ -20,14 +21,44 @@ func sameOwner(a, b os.FileInfo) bool {
 	return first.Uid == second.Uid && first.Gid == second.Gid
 }
 
-// StatForReplacement refuses permissions a new file cannot safely reproduce.
-// The staged file's actual owner and group must also match before use.
-func StatForReplacement(root *os.Root, rel string) (os.FileInfo, error) {
-	info, err := statTarget(root, rel)
-	if err != nil {
-		return nil, err
+// macOS inherits the directory group. Linux normally uses the effective
+// group unless the directory has setgid. Check the actual staged file too,
+// since a mount can override the default.
+func creationGroup(dir os.FileInfo) int {
+	if runtime.GOOS == "darwin" || dir.Mode()&os.ModeSetgid != 0 {
+		return int(dir.Sys().(*syscall.Stat_t).Gid)
 	}
-	parent, err := root.OpenFile(filepath.Dir(rel), os.O_RDONLY|syscall.O_DIRECTORY, 0)
+	return os.Getegid()
+}
+
+// CreationPermissions describes a new file under the nearest existing
+// parent, without creating a directory or a probe file.
+func CreationPermissions(root *os.Root, rel string, mode os.FileMode) (string, error) {
+	parent, err := writableParent(root, rel)
+	if err != nil {
+		return "", err
+	}
+	dir, err := checkParent(root, parent)
+	if err != nil {
+		return "", fmt.Errorf("cannot verify inherited permissions for %s: %w", rel, err)
+	}
+	return fmt.Sprintf("%d:%d:%o", os.Geteuid(), creationGroup(dir), mode), nil
+}
+
+func checkCreation(root *os.Root, dest string, stage *os.File, original os.FileInfo) error {
+	dir, err := checkParent(root, filepath.Dir(dest))
+	if err != nil {
+		return err
+	}
+	st := original.Sys().(*syscall.Stat_t)
+	if int(st.Uid) != os.Geteuid() || int(st.Gid) != creationGroup(dir) {
+		return fmt.Errorf("unexpected owner or group of staged file for %s", dest)
+	}
+	return checkAccess(stage, original)
+}
+
+func checkParent(root *os.Root, path string) (os.FileInfo, error) {
+	parent, err := root.OpenFile(path, os.O_RDONLY|syscall.O_DIRECTORY, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -36,25 +67,36 @@ func StatForReplacement(root *os.Root, rel string) (os.FileInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A new file can take the directory's group or the effective group.
-	// A setgid directory forces inheritance. Never chown a replacement.
-	gid := info.Sys().(*syscall.Stat_t).Gid
-	if gid != dir.Sys().(*syscall.Stat_t).Gid && (dir.Mode()&os.ModeSetgid != 0 || int(gid) != os.Getegid()) {
-		return nil, fmt.Errorf("cannot preserve group of %s", rel)
+	return dir, checkAccess(parent, dir)
+}
+
+// StatForReplacement refuses permissions a new file cannot safely reproduce.
+// The staged file's actual owner and group must also match before use.
+func StatForReplacement(root *os.Root, rel string) (os.FileInfo, error) {
+	info, err := statTarget(root, rel)
+	if err != nil {
+		return nil, err
 	}
-	if err := checkAccess(parent, dir); err != nil {
+	dir, err := checkParent(root, filepath.Dir(rel))
+	if err != nil {
 		return nil, fmt.Errorf("cannot verify inherited permissions for %s: %w", rel, err)
+	}
+	if int(info.Sys().(*syscall.Stat_t).Gid) != creationGroup(dir) {
+		return nil, fmt.Errorf("cannot preserve group of %s", rel)
 	}
 	return info, nil
 }
 
 func statTarget(root *os.Root, rel string) (os.FileInfo, error) {
-	info, err := StatRegularNoSymlink(root, rel)
+	info, err := StatSingleLink(root, rel)
 	if err != nil {
 		return nil, err
 	}
 	if info.Mode() != info.Mode().Perm() {
 		return nil, fmt.Errorf("cannot preserve special mode bits on %s", rel)
+	}
+	if info.Mode().Perm()&0o200 == 0 {
+		return nil, fmt.Errorf("cannot replace read-only file %s", rel)
 	}
 	if int(info.Sys().(*syscall.Stat_t).Uid) != os.Geteuid() {
 		return nil, fmt.Errorf("cannot preserve owner of %s", rel)

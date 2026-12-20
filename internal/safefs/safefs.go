@@ -189,6 +189,11 @@ func StatRegularNoSymlink(root *os.Root, rel string) (os.FileInfo, error) {
 // plan before the first write. It creates no probe file, so the write itself can still
 // fail, for example after a permissions change.
 func CheckWritable(root *os.Root, rel string) error {
+	_, err := writableParent(root, rel)
+	return err
+}
+
+func writableParent(root *os.Root, rel string) (string, error) {
 	for parent := path.Dir(rel); ; parent = path.Dir(parent) {
 		info, err := root.Lstat(parent)
 		// A missing directory is judged by its parent, and so is a path below a file:
@@ -197,12 +202,12 @@ func CheckWritable(root *os.Root, rel string) error {
 			continue
 		}
 		if err != nil {
-			return err
+			return "", err
 		}
 		if !info.IsDir() || info.Mode().Perm()&0o222 == 0 {
-			return fmt.Errorf("cannot write %s under %s", rel, parent)
+			return "", fmt.Errorf("cannot write %s under %s", rel, parent)
 		}
-		return nil
+		return parent, nil
 	}
 }
 
@@ -240,7 +245,12 @@ func CreateFile(root *os.Root, rel string, data []byte) error {
 
 // CreateFileIf verifies the inputs after staging, before exclusive publication.
 func CreateFileIf(root *os.Root, rel string, data []byte, verify func() error) error {
-	return writeFile(root, rel, data, 0o644, false, verify)
+	return CreateFileModeIf(root, rel, data, 0o644, verify)
+}
+
+// CreateFileModeIf checks the inputs before exclusive publication with the requested permissions.
+func CreateFileModeIf(root *os.Root, rel string, data []byte, perm os.FileMode, verify func() error) error {
+	return writeFile(root, rel, data, perm, false, verify)
 }
 
 // CreateFileMode publishes a complete file with the requested permissions exclusively.
@@ -298,8 +308,12 @@ func publishTemp(root *os.Root, path string, file *os.File, dest string, data []
 		}
 	}()
 	var target os.FileInfo
-	if replace && verify != nil {
-		target, err = checkReplacement(root, dest, file, original, perm)
+	if verify != nil {
+		if replace {
+			target, err = checkReplacement(root, dest, file, original, perm)
+		} else {
+			err = checkCreation(root, dest, file, original)
+		}
 		if err != nil {
 			return err
 		}
@@ -352,10 +366,10 @@ func checkTemp(root *os.Root, path string, file *os.File, original os.FileInfo, 
 	if err != nil {
 		return err
 	}
-	if !os.SameFile(original, current) || !sameOwner(original, current) || current.Mode() != perm || current.Size() != int64(len(data)) || !bytes.Equal(body, data) {
+	if !os.SameFile(original, current) || !singleLink(current) || !sameOwner(original, current) || current.Mode() != perm || current.Size() != int64(len(data)) || !bytes.Equal(body, data) {
 		return errors.New("staged file changed before publication")
 	}
-	return nil
+	return checkAccess(file, current)
 }
 
 func createUniqueTemp(root *os.Root, parent, base string) (string, *os.File, error) {
