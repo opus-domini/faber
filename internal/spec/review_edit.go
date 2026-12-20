@@ -13,6 +13,7 @@ import (
 )
 
 const (
+	withdrawFinding  = "withdraw-finding"
 	reviewIndexField = "index"
 	reviewVerdict    = "verdict"
 	completeReview   = "complete"
@@ -120,7 +121,7 @@ func (b *reviewBatch) change(op ReviewOperation) *RequirementError {
 	if op.Old != f.Value {
 		return &RequirementError{Reason: "stale_value", Field: "old", ID: id, Line: f.Line, Detail: "Compare the exact value from review show before preparing an edit."}
 	}
-	if op.Op == "withdraw-finding" {
+	if op.Op == withdrawFinding {
 		if f.Kind != reviewFinding {
 			return &RequirementError{Reason: lockedDraft, ID: id, Detail: "Withdraw only a new finding of the current pending round."}
 		}
@@ -195,7 +196,7 @@ func (b *reviewBatch) withdraw(f ReviewField) *RequirementError {
 	reservation := "- Retired: " + f.ID
 	b.retired.WriteString(reservation + "\n")
 	b.changes = append(b.changes,
-		ReviewChange{Op: "withdraw-finding", Target: f.ID, ID: f.ID, Round: b.page.ID, Before: f.Source, Links: reviewProofChanges(f, nil)},
+		ReviewChange{Op: withdrawFinding, Target: f.ID, ID: f.ID, Round: b.page.ID, Before: f.Source, Links: reviewProofChanges(f, nil)},
 		ReviewChange{Op: "retire", Target: f.ID, ID: f.ID, Round: b.page.ID, After: reservation})
 	return nil
 }
@@ -278,7 +279,7 @@ func (b *reviewBatch) verify(d *Document, n int) error {
 		switch e.Op {
 		case "retire":
 			ok = slices.ContainsFunc(d.Retired, func(r RuleLocation) bool { return r.ID == e.ID })
-		case "withdraw-finding":
+		case withdrawFinding:
 			ok = !ok
 		case reviewIndexField:
 			ok = string(d.source[d.indexFrom:d.indexTo]) == e.After
@@ -287,6 +288,31 @@ func (b *reviewBatch) verify(d *Document, n int) error {
 		}
 		if !ok {
 			return &RequirementError{Reason: unverifiedReview, ID: e.ID, Detail: "The requested field did not survive review inspection."}
+		}
+		if err := b.verifyFindingLinks(e, f, d.findingLinks[e.ID]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Inspect the final draft too. Another operation can introduce a link to
+// a heading that this batch would remove or rename, in either order.
+func (b *reviewBatch) verifyFindingLinks(change ReviewChange, next ReviewField, proposed []ChoiceLink) error {
+	if change.Op == withdrawFinding && len(proposed) > 0 {
+		return &RequirementError{Reason: lockedDraft, ID: change.ID, Line: proposed[0].Line, Detail: "The proposed review.md would still link to the withdrawn finding."}
+	}
+	if change.Op != "set-finding" {
+		return nil
+	}
+	old, _ := b.page.field(next.ID)
+	if old.Title == next.Title && old.Severity == next.Severity {
+		return nil
+	}
+	b.report.reviewIncoming(&old)
+	for _, link := range append(old.Incoming, proposed...) {
+		if link.Relation == headingReference {
+			return &RequirementError{Reason: lockedDraft, ID: next.ID, Detail: fmt.Sprintf("Preserve the finding heading linked from %s L%d.", link.ID, link.Line)}
 		}
 	}
 	return nil
@@ -343,6 +369,7 @@ func exactReviewCitations(f ReviewField, changes []ChoiceLink) bool {
 
 func (b *reviewBatch) candidate(data []byte) *Document {
 	d := &Document{source: data}
+	d.Path = b.doc.Path
 	b.report.analyze(Review, d)
 	return d
 }
