@@ -1,22 +1,33 @@
 package cli
 
-import "github.com/opus-domini/faber/internal/spec"
+import (
+	"slices"
+
+	"github.com/opus-domini/faber/internal/spec"
+)
 
 const (
-	createRecordAction = "new"
-	absentPhase        = "absent"
-	indexAction        = "index"
-	dateField          = "date"
-	revisionField      = "revision"
-	uncitesRelation    = "Uncites"
-	beforeCheck        = "before"
-	afterCheck         = "after"
-	decideOp           = "decide"
-	supersedeOp        = "supersede"
-	deferOp            = "defer"
-	answerOp           = "answer"
-	oldField           = "old"
-	citesRelation      = "Cites"
+	taskSubject             = "TASK"
+	planEditCommand         = "plan edit"
+	requirementsEditCommand = "requirements edit"
+	impactSubject           = "IMP"
+	finalSubject            = "FINAL"
+	validationSubject       = "VAL"
+	consequencesField       = "consequences"
+	createRecordAction      = "new"
+	absentPhase             = "absent"
+	indexAction             = "index"
+	dateField               = "date"
+	revisionField           = "revision"
+	uncitesRelation         = "Uncites"
+	beforeCheck             = "before"
+	afterCheck              = "after"
+	decideOp                = "decide"
+	supersedeOp             = "supersede"
+	deferOp                 = "defer"
+	answerOp                = "answer"
+	oldField                = "old"
+	citesRelation           = "Cites"
 )
 
 // The command list establishes availability. These entries distinguish what
@@ -40,6 +51,32 @@ type authorCapability struct {
 	Default   bool     `json:"default"`
 }
 
+type draftAction struct {
+	role, command, action string
+}
+
+// These recommendations affect discovery only. The editor still requires
+// an independent grant for each effect, including links and generated work.
+var draftDefaults = map[draftAction][]string{
+	{spec.Requirements, requirementsEditCommand, addDraftItem}:       {"G", "FR", nonFunctional, impactSubject},
+	{spec.Requirements, requirementsEditCommand, completeDraftItem}:  {"NG", "FR", impactSubject},
+	{spec.Requirements, requirementsEditCommand, textOperation}:      {"NG", "RISK"},
+	{spec.Requirements, requirementsEditCommand, addResponseOp}:      {"RISK"},
+	{spec.Requirements, requirementsEditCommand, "replace-scenario"}: {"AC"},
+	{spec.Requirements, requirementsEditCommand, "replace-step"}:     {"AC"},
+	{spec.Requirements, requirementsEditCommand, setDraftSection}: {
+		"problem", "functional", "non-functional", "impact-context", "risks", "scope", "rules",
+	},
+	{spec.Research, "research edit", setDraftSection}: {"question", "comparison", "recommendation"},
+	{spec.Research, "research edit", addDraftItem}:    {"REF"},
+	{spec.Plan, planEditCommand, setDraftSection}:     {"summary", "decisions", "docs"},
+	{spec.Plan, planEditCommand, addDraftItem}:        {"M", taskSubject, "CLOSE", finalSubject},
+	{spec.Plan, planEditCommand, completeDraftItem}:   {taskSubject, validationSubject, finalSubject},
+	{spec.Plan, planEditCommand, replaceDraftItem}:    {"M", taskSubject, validationSubject},
+	{spec.Review, "review edit", "set-field"}:         {"next"},
+	{docsRole, "adr edit", setADRField}:               {"context", consequencesField},
+}
+
 func authorCapabilities() authorCatalog {
 	a := authorCatalog{Limits: authorLimits(), Operations: recordCapabilities()}
 	a.Operations = append(a.Operations, requirementsCapabilities()...)
@@ -50,11 +87,16 @@ func authorCapabilities() authorCatalog {
 	a.Operations = append(a.Operations, reviewTransitions()...)
 	a.Operations = append(a.Operations, reviewCapabilities()...)
 	a.Operations = append(a.Operations, portalCapabilities()...)
+	for i, op := range a.Operations {
+		if slices.Contains(draftDefaults[draftAction{op.Role, op.Command, op.Action}], op.Subject) {
+			a.Operations[i].Default = true
+		}
+	}
 	return a
 }
 
 func requirementCapability(subject, action string, fields ...string) authorCapability {
-	return authorCapability{Role: spec.Requirements, Command: "requirements edit", Subject: subject, Action: action, Fields: fields, Phase: "pending", Refusal: "Requires a pending draft without a plan, execution or review. Protect governed items and reject ambiguous selectors."}
+	return authorCapability{Role: spec.Requirements, Command: requirementsEditCommand, Subject: subject, Action: action, Fields: fields, Phase: "pending", Refusal: "Requires a pending draft without a plan, execution or review. Protect governed items and reject ambiguous selectors."}
 }
 
 // Reads and existing creation commands are part of the installed workflow too.

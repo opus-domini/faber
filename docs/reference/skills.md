@@ -124,10 +124,22 @@ The skills use [focused reads](cli.md#focused-reads) by default. Select a known 
 
 These thirteen queries and the [challenge handoff](cli.md#faber-challenge-handoff) are read-only. Use the handoff when a challenge has a clear destination and field. Otherwise keep the recommendation in the conversation. Only the owning author can propose an edit.
 
-### Optional draft editing
+### Draft editing
+
+Check the exact operation in [the installed catalog](cli.md#version). A skill uses the reviewed CLI workflow for an authorized edit marked `default: true`. A row marked `default: false` needs explicit opt-in for that operation on this task. Neither setting authorizes a write.
+
+These examples illustrate why the skill checks each row separately.
+
+| Editor | Default operation | Needs opt-in |
+|---|---|---|
+| `requirements edit` | Add an FR | Replace the text of an FR |
+| `research edit` | Add a REF | Complete a REF placeholder |
+| `plan edit` | Add a TASK | Add a VAL |
+| `review edit` | Set `next` in the pending evaluation | Set `summary` or publish a verdict |
+| `adr edit` | Set `context` on a Proposed ADR | Set `decision` or change its status |
 
 1. Run `faber version --json` alone. Before project access verify the needed commands in `capabilities`. For [reviewed edits](cli.md#reviewed-edits), require the matching reconciliation command, protocol 1 and the exact role, subject, action, phase, fields, selectors and relationships in `authoring.operations`. If support is missing or uncertain, report the gap and stop.
-2. An operation with `default: false` needs explicit opt-in for the task. Check each operation separately. A default read grants no authority to write. Existing direct Markdown drafting remains available where applicable. A refused or unsupported operation cannot be bypassed by switching to a hand edit. Permission for one operation changes no defaults.
+2. Check the whole batch before preparing it. For example, if the request adds both a TASK and a VAL, confirm opt-in for adding the VAL before submitting either change. Completing or replacing an existing VAL uses a different row. Keep the batch together. A person can still draft in Markdown. An agent must stop on a refusal or missing support.
 3. For a reviewed edit, identify the original authority, destination, required and permitted effects, selectors, links and exclusions independently. Check the exact before and after text, including generated IDs, before publishing once.
 4. Preserve the intact proposal, separately held review reference, writer exit and any receipt. [Reconcile](cli.md#faber-requirements-reconcile) with the same command family. Distinguish file contents and surviving effects from the writer's status. An [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes.
 

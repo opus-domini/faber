@@ -151,7 +151,8 @@ func testRoundCapabilities(t *testing.T) {
 		case "review reassess":
 			reassess = capability.Role == "review" && capability.Phase == "complete" && capability.Default
 		case "review edit":
-			if capability.Role != "review" || capability.Phase != "pending" || capability.Default || !slices.Equal(capability.Selector, []string{"round"}) || capability.Action != "add-finding" && !slices.Contains(capability.Fields, "old") {
+			preferred := capability.Subject == "next" && capability.Action == "set-field"
+			if capability.Role != "review" || capability.Phase != "pending" || capability.Default != preferred || !slices.Equal(capability.Selector, []string{"round"}) || capability.Action != "add-finding" && !slices.Contains(capability.Fields, "old") {
 				t.Fatal(capability)
 			}
 			complete = complete || capability.Action == "complete" && capability.Subject == "EVAL"

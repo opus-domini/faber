@@ -13,7 +13,9 @@ This skill is **read-only** over product code. It does not modify source code, d
 
 Run `faber version --json` alone first. Wait for the result before any project call. Confirm the required commands in `capabilities`. For focused reads and typed changes require protocol 1 in `authoring.limits.version` and the exact role, command, subject, action, fields, selectors, relations and phase in `authoring.operations`. Typed changes also need `requirements edit` and `requirements reconcile`. Help alone cannot establish support. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
 
-Stop on missing or uncertain support. Report the gap and which actions are still outstanding. Do not probe the project or switch to another write path. Each operation with `default: false` requires explicit opt-in. Keep ordinary Markdown drafting available for other work. Never use a direct edit to bypass an approval, a refusal or frozen inputs.
+Stop on missing or uncertain support. Report the gap and which actions are still outstanding. Do not probe the project or switch to another write path. Never use a direct edit to bypass an approval, a refusal or frozen inputs.
+
+For each authorized draft edit, check the exact row in `authoring.operations`. Use the reviewed `requirements edit` workflow below for `default: true`. A row with `default: false` needs explicit opt-in for that operation on this task. Check the entire batch before preparing it. If any operation lacks authority or required opt-in, stop without publishing a subset. Grant every link and generated effect separately. For example, check `FR` with `add` separately from `FR` with `replace-text`.
 
 ## Confirm the destination and scope before writing
 

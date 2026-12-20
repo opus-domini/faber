@@ -9,9 +9,9 @@ Act as an independent technical reviewer (ideally in a fresh session/context) to
 
 ## Check support before opening the project
 
-Run `faber version --json` alone first. Check each needed command in `capabilities`. For focused reads and authoring, require protocol 1 in `authoring.limits.version` and the requested role, command, subject, action, phase, selector and fields in `authoring.operations`. An explicitly requested guarded edit needs both `review edit` and `review reconcile`, plus the focused reads below. If support is missing or uncertain, report the gap and stop before project access, including help and read-only probes. Never substitute a direct edit after a refusal. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
+Run `faber version --json` alone first. Check each needed command in `capabilities`. For focused reads and authoring, require protocol 1 in `authoring.limits.version` and the requested role, command, subject, action, phase, selector, relations and fields in `authoring.operations`. A guarded edit needs both `review edit` and `review reconcile`, plus the focused reads below. If support is missing or uncertain, report the gap and stop before project access, including help and read-only probes. Never substitute a direct edit after a refusal. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
 
-Use the focused reads below for specific questions. Check each operation separately. An operation marked `default: false` requires explicit opt-in for this task. Keep ordinary Markdown drafting available for other work. A capability, passing check or approved plan gives no independent review authority.
+For each authorized draft edit, check the exact row in `authoring.operations`. Use the reviewed `review edit` workflow below for `default: true`. A row with `default: false` needs explicit opt-in for that operation on this task. Check the entire batch before preparing it. If any operation lacks authority or required opt-in, stop without publishing a subset. Grant every link and generated effect separately. Permission to set `next` grants no verdict. A capability, passing check or approved plan gives no independent review authority.
 
 ## What this skill may write
 
@@ -85,7 +85,7 @@ Locate prior audits with `faber -C "<root>" review list`. Inspect `faber -C "<ro
 - Absent record — confirm creation is authorized and run `faber -C "<root>" review new <id> --json` once. Set the actual phase and revision of `## EVAL-001`.
 - Existing record — read `faber -C "<root>" review show <id>`. Resume a pending round only for the same scope, phase and snapshot. Stop on an unrelated draft or unexplained inconsistency. For a new round after a complete evaluation, follow the re-evaluation procedure below.
 
-For an explicitly requested guarded edit, use the commands below for each approved operation. Otherwise keep the existing direct Markdown workflow. Fill all five sections and verify the Date, Phase, Revision and Verdict lines. Identify the actual diff, commands and outcomes. Preserve generated headings and stable tokens in every language.
+For a limited edit, change only the requested fields in the pending round. For example, a request to update `next` alone preserves every other field and the pending verdict. For a full audit, fill all five sections and verify the Date, Phase, Revision and Verdict lines. Identify the actual diff, commands and outcomes. Preserve generated headings and stable tokens in every language.
 
 - Assess requirements, boundaries, correctness, security, test quality and documentation separately. Include source locations, impact, proof and remedy for each issue.
 - Judge the whole AC, including shared constraints, every scenario and each example row. Name the specific case behind a gap or failure in the explanation. Supply one top-level result per criterion, for example `- AC-01: PASS — command and observed result`. Use PASS, FAIL, MISSING or DEFERRED. Name the later phase and completion condition for each deferral. A gap in the current phase prevents approval.
@@ -106,7 +106,7 @@ For each AC, distinguish a new verification from reused evidence. A result can c
 
 After a direct Markdown edit, rerun `faber -C "<root>" status <id> --summary --json`. Verify the edited record before using its new digest in `faber -C "<root>" review index <id> --expect <current-review> --json`. Check the latest complete and pending links and the newest-first table in Markdown. Run `faber -C "<root>" review check <id>`. This checks structure and consistency. A well-formed BLOCKED report passes that check. Return path, scope, verdict, open severity counts and gaps. Verify that the only reviewed-checkout write was the report.
 
-## Guarded review edits on explicit request
+## Guarded review edits
 
 Use the `review` role only as the independent reviewer. A role string cannot establish independence. Keep the complete proposal, reference and receipt outside the reviewed checkout. Do not create helper files, archives or scripts there.
 

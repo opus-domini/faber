@@ -155,7 +155,7 @@ The [UI walkthrough](https://opus-domini.github.io/faber/#/guides/spec-ui) conti
 
 `faber init` installs these in `.agents/skills/`. Each one names an activity, lists what the agent may edit and says where it must stop.
 
-Check `authoring.operations` in `faber version --json` for the requested action, subject and selectors. An operation marked `default: false` needs explicit opt-in for that task. Permission to use one editor leaves every other default unchanged. Stop if the installed version lacks the operation. Handwritten drafts follow the same approval gates.
+Check `authoring.operations` in `faber version --json` for the requested action, subject and selectors. For authorized edits, skills use the CLI when `default: true`. An operation marked `default: false` needs explicit opt-in for that task. Check [each operation in a batch](docs/reference/skills.md#draft-editing). Stop if the installed version lacks the operation. Handwritten drafts follow the same approval gates.
 
 | Skill | Use it to | Writes |
 |---|---|---|
