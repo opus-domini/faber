@@ -59,7 +59,7 @@ export function Sources({ spec }: { spec: Spec }) {
                 <dd>
                   <code className="break-all">{record.path}</code>
                 </dd>
-                {record.state !== "absent" && (
+                {record.state !== "absent" && record.state !== "unreadable" && (
                   <>
                     <dt className="text-muted">{l.digest}</dt>
                     <dd>
@@ -69,6 +69,27 @@ export function Sources({ spec }: { spec: Spec }) {
                     </dd>
                     <dt className="text-muted">{l.lines}</dt>
                     <dd data-lines="">{record.lines}</dd>
+                  </>
+                )}
+                {record.retired.length > 0 && (
+                  <>
+                    <dt className="text-muted">{l.retired}</dt>
+                    <dd className="flex flex-wrap gap-x-3">
+                      {record.retired.map(({ id, line }) => (
+                        <Link
+                          key={id}
+                          to="/specs/$month/$day/read/$record"
+                          params={{ month, day, record: kind }}
+                          search={{ line, source: true }}
+                          onClick={close}
+                          className="inline-flex min-h-target items-center font-mono text-accent hover:underline desk:min-h-6"
+                          data-retired={id}
+                          translate="no"
+                        >
+                          {id} · L{line}
+                        </Link>
+                      ))}
+                    </dd>
                   </>
                 )}
               </dl>
@@ -82,12 +103,14 @@ export function Sources({ spec }: { spec: Spec }) {
                         <Link
                           to="/specs/$month/$day/read/$record"
                           params={{ month, day, record: kind }}
-                          search={{ line: diagnostic.line }}
+                          search={record.state === "unreadable" ? {} : { line: diagnostic.line }}
                           onClick={close}
                           className="-mx-2 flex min-h-target items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover"
                           data-diagnostic={diagnostic.line}
                         >
-                          <code className="text-accent">L{diagnostic.line}</code>
+                          {record.state !== "unreadable" && (
+                            <code className="text-accent">L{diagnostic.line}</code>
+                          )}
                           <code className="text-muted">{diagnostic.code}</code>
                           <span translate="no" lang="en">
                             {diagnostic.message}

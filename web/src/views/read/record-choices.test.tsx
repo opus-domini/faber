@@ -89,7 +89,11 @@ describe("choices in Read", () => {
     expect(text("#read-Q-01-to-DEC-01-title")).toContain("Prior decisions");
     expect(text("#read-DEC-01-to-AMD-01-title")).toContain("Amended by");
     expect(ids("Q-01", "Prior decisions")).toEqual(["read-Q-01-to-DEC-01", "read-Q-01-to-DEC-02"]);
-    expect(ids("DEC-01", "Affects")).toEqual(["read-DEC-01-to-FR-01", "read-DEC-01-to-AC-01"]);
+    expect(ids("DEC-01", "Affects")).toEqual([
+      "read-DEC-01-to-FR-01",
+      "read-DEC-01-to-AC-01",
+      "read-DEC-01-to-IMP-01",
+    ]);
     expect(ids("DEC-01", "Amended by")).toEqual(["read-DEC-01-to-AMD-01"]);
     expect(ids("DEC-01", "Superseded by")).toEqual(["read-DEC-01-to-DEC-02"]);
     expect(ids("DEC-01", "Effective")).toEqual(["read-DEC-01-to-DEC-03"]);

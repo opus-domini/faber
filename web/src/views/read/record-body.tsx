@@ -48,7 +48,7 @@ export function RecordBody({
           {kind}.md
         </h3>
         {document.state !== "recognized" && <RecordState state={document.state} />}
-        {document.state !== "absent" && (
+        {document.state !== "absent" && document.state !== "unreadable" && (
           <Segments labelledBy="read-record">
             <Link
               from="/specs/$month/$day/read/$record"
@@ -83,6 +83,14 @@ export function RecordBody({
         </p>
       ) : (
         <>
+          {kind === "requirements" &&
+            (document.state === "invalid" ||
+              document.state === "unreadable" ||
+              document.state === "partial") && (
+              <div className="record-inset pt-3">
+                <Notice data="trace-unavailable">{l.traceUnavailable}</Notice>
+              </div>
+            )}
           {document.invalid_utf8 && (
             <div className="record-inset pt-3">
               <Notice data="utf8">
@@ -98,47 +106,55 @@ export function RecordBody({
               <ul>
                 {document.diagnostics.map((diagnostic, i) => (
                   <li key={i}>
-                    <Link
-                      from="/specs/$month/$day/read/$record"
-                      search={(previous) => ({ ...previous, line: diagnostic.line })}
-                      resetScroll={false}
-                      id={`read-diagnostic-${i}`}
-                      className="-mx-2 flex min-h-target items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
-                      data-diagnostic={diagnostic.line}
-                    >
-                      <code className="text-accent">L{diagnostic.line}</code>
-                      <code className="text-muted">{diagnostic.code}</code>
-                      <span translate="no" lang="en">
+                    {document.state === "unreadable" ? (
+                      <span className="text-sm" lang="en" translate="no">
                         {diagnostic.message}
                       </span>
-                    </Link>
+                    ) : (
+                      <Link
+                        from="/specs/$month/$day/read/$record"
+                        search={(previous) => ({ ...previous, line: diagnostic.line })}
+                        resetScroll={false}
+                        id={`read-diagnostic-${i}`}
+                        className="-mx-2 flex min-h-target items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
+                        data-diagnostic={diagnostic.line}
+                      >
+                        <code className="text-accent">L{diagnostic.line}</code>
+                        <code className="text-muted">{diagnostic.code}</code>
+                        <span translate="no" lang="en">
+                          {diagnostic.message}
+                        </span>
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
             </div>
           )}
           {!source && <OutstandingChoices document={document} />}
-          <div ref={bindBody} className="record-inset @container py-4">
-            {source ? (
-              <pre className="source" data-written="" data-source-of={kind}>
-                {sourceLines(document.source).map((text, i) => (
-                  <span key={i} data-line={i + 1}>
-                    {text}
-                  </span>
-                ))}
-              </pre>
-            ) : (
-              <>
-                <RecordContent content={document} data-written="" data-rendered-of={kind} />
-                {targets && (
-                  <>
-                    <RecordCriteria document={document} targets={targets} />
-                    <RecordChoices document={document} targets={targets} />
-                  </>
-                )}
-              </>
-            )}
-          </div>
+          {document.state !== "unreadable" && (
+            <div ref={bindBody} className="record-inset @container py-4">
+              {source ? (
+                <pre className="source" data-written="" data-source-of={kind}>
+                  {sourceLines(document.source).map((text, i) => (
+                    <span key={i} data-line={i + 1}>
+                      {text}
+                    </span>
+                  ))}
+                </pre>
+              ) : (
+                <>
+                  <RecordContent content={document} data-written="" data-rendered-of={kind} />
+                  {targets && (
+                    <>
+                      <RecordCriteria document={document} targets={targets} />
+                      <RecordChoices document={document} targets={targets} />
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {line !== undefined && (
             <p className="sr-only" aria-live="polite">
               {fill(l.lineOf, { line })}

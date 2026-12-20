@@ -106,7 +106,9 @@ export function useRecordPosition(
     const root = body.current;
     if (
       !root ||
-      (!source && (root.querySelector("li[data-criterion]") || choices.length) && !targets)
+      (!source &&
+        (root.querySelector("li[data-criterion], li[data-requirement]") || choices.length) &&
+        !targets)
     ) {
       return;
     }

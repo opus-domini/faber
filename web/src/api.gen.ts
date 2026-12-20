@@ -81,6 +81,10 @@ export interface Document {
   html: string;
   rules: { [key: string]: Rule };
   scope: ScopeItem[];
+  impacts: Impact[];
+  no_impacts: Rule | null;
+  impact_plan: string;
+  retired: RuleLocation[];
   scope_links: { [key: string]: ChoiceLink[] };
   choices: Choice[];
   criteria: Criterion[];
@@ -109,6 +113,20 @@ export interface ScopeItem {
   line: number;
   text: string;
   responses: Response[];
+}
+
+export interface Impact {
+  id: string;
+  area: string;
+  text: string;
+  line: number;
+  end_line: number;
+  sources: string[];
+}
+
+export interface RuleLocation {
+  id: string;
+  line: number;
 }
 
 export interface ChoiceLink {
@@ -153,6 +171,7 @@ export interface Item {
   line: number;
   checked: boolean | null;
   criteria: string[];
+  impacts: string[];
 }
 
 export interface Event {

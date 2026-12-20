@@ -64,7 +64,7 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
       data-indicators={place}
     >
       {requirements.state === "recognized" ? (
-        lock.trace ? (
+        !summary.plan ? (
           <Link
             to="/specs/$month/$day/read/$record"
             params={{ month, day, record: "requirements" }}

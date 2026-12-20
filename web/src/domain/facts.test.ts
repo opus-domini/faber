@@ -25,15 +25,14 @@ describe("the locks", () => {
     spec.records.execution.state = "invalid";
     spec.summary.plan = false;
     const lock = { record: "execution", state: "invalid" };
-    expect(locks(spec)).toEqual({ plan: lock, evidence: lock, trace: lock });
+    expect(locks(spec)).toEqual({ plan: lock, evidence: lock });
   });
 
-  it("lock Plan, Evidence, Trace and Review for requirements alone, and open the Overview", () => {
+  it("keep impact traces available with requirements alone", () => {
     const spec = goldens.rotate;
     expect(locks(spec)).toEqual({
       plan: { record: "plan", state: "absent" },
       evidence: { record: "plan", state: "absent" },
-      trace: { record: "plan", state: "absent" },
       review: { record: "review", state: "absent" },
     });
     expect(entryOf(spec)).toBe("overview");
@@ -42,6 +41,8 @@ describe("the locks", () => {
   it("lock Plan, Evidence and Trace for a plan without its marker, and leave the Review", () => {
     const spec = copy(goldens.expire);
     spec.records.plan.state = "unrecognized";
+    spec.records.requirements.impacts = [];
+    spec.records.requirements.no_impacts = { line: 37, text: "Only examples changed." };
     spec.summary.plan = false;
     expect(locks(spec)).toEqual({
       plan: { record: "plan", state: "unrecognized" },

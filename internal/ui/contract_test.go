@@ -23,6 +23,7 @@ const contractFile = "../../web/src/api.gen.ts"
 // answers, and the golden files hold the answers for the fixture project. Run
 // go test ./internal/ui -run TestAPIContract -update after changing either.
 func TestAPIContract(t *testing.T) {
+	t.Run("impact relationships", impactContract)
 	check(t, contractFile, []byte(typescript(Project{}, SpecList{}, Spec{}, Failure{})))
 
 	h, _ := handler(t)
@@ -111,4 +112,86 @@ func tsType(typ reflect.Type, queue *[]reflect.Type) string {
 		return typ.Name()
 	}
 	panic("no TypeScript type for " + typ.String())
+}
+
+// The UI must not infer a negative answer from an unreadable or incomplete
+// plan. Exercise the HTTP boundary with the same requirements throughout.
+func impactContract(t *testing.T) {
+	h, dir := handler(t)
+	read := func(id string) Spec {
+		t.Helper()
+		var answer Spec
+		decode(t, get(h, http.MethodGet, "/api/specs/"+id), http.StatusOK, &answer)
+		return answer
+	}
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(dir, "specs", path), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const rotate = "2026-12/14-rotate-signing-keys"
+	alone := read(rotate).Records.Requirements
+	if alone.ImpactPlan != "missing" || len(alone.Impacts) != 1 || len(alone.Retired) != 1 ||
+		alone.Retired[0].ID != "IMP-04" || alone.Retired[0].Line != 8 {
+		t.Fatal("missing plan lost declarations or reservations", alone.ImpactPlan, alone.Impacts, alone.Retired)
+	}
+	write(rotate+"/requirements.md", strings.Replace(alone.Source, "- IMP-01:", "- No impacts:", 1))
+	absence := read(rotate).Records.Requirements
+	if len(absence.Impacts) != 0 || absence.NoImpacts == nil || absence.NoImpacts.Line != alone.Impacts[0].Line || absence.NoImpacts.Text != alone.Impacts[0].Text {
+		t.Fatal("explicit absence became an impact", absence.Impacts, absence.NoImpacts)
+	}
+	base := read(expireID)
+	req, plan := base.Records.Requirements, base.Records.Plan
+	if len(req.Impacts) != 2 || req.ImpactPlan != "complete" || len(plan.Items) != 6 ||
+		base.Summary.Items != (Progress{Marked: 4, Total: 6, Reopenings: 1}) || len(req.Criteria) != 2 {
+		t.Fatal(req.Impacts, req.ImpactPlan, plan.Items, base.Summary)
+	}
+	first, task := req.Impacts[0], plan.Items[0]
+	if first.Area != "Scheduler" || first.Line != 37 || first.EndLine != 37 || strings.Join(first.Sources, ",") != "FR-01,NFR-01" ||
+		!strings.Contains(req.HTML, `data-requirement="IMP-01"`) || !strings.Contains(plan.HTML, `data-requirement="M01.TASK01"`) ||
+		task.ID != "M01.TASK01" || task.Line != 29 || task.Text != "Add the sweep." || task.Checked == nil || !*task.Checked ||
+		len(task.Criteria) != 0 || strings.Join(task.Impacts, ",") != first.ID || len(req.ScopeLinks["IMP-02"]) != 0 {
+		t.Fatal(first, task, req.ScopeLinks)
+	}
+	if links := req.ScopeLinks["FR-01"]; len(links) != 1 || links[0].Relation != "Source of" || links[0].ID != first.ID || links[0].Line != first.Line {
+		t.Fatal(links)
+	}
+	if links := req.ScopeLinks[first.ID]; len(links) != 2 || links[0].Relation != "Affected by" || links[0].ID != "DEC-01" ||
+		links[1].Relation != "Addressed by" || links[1].ID != task.ID || links[1].Line != task.Line {
+		t.Fatal(links)
+	}
+	check := func(state string) Document {
+		t.Helper()
+		records := read(expireID).Records
+		d, p := records.Requirements, records.Plan
+		if d.ImpactPlan != state || d.Source != req.Source || !reflect.DeepEqual(d.Impacts, req.Impacts) ||
+			len(d.ScopeLinks[first.ID]) != 1 || p.State != state || len(p.Items) != 0 || len(p.Diagnostics) == 0 {
+			t.Fatal(d.ImpactPlan, d.ScopeLinks, p.State, p.Items, p.Diagnostics)
+		}
+		return p
+	}
+	write(expireID+"/plan.md", strings.Replace(plan.Source, "Run the fast checks.", "...", 1))
+	check("partial")
+	badLink := strings.Replace(plan.Source, "(IMP-01)", "(IMP-99)", 1)
+	write(expireID+"/plan.md", badLink)
+	if p := check("invalid"); p.Source != badLink || p.Diagnostics[0].Line != task.Line || strings.Contains(p.HTML, "data-requirement=") {
+		t.Fatal("incorrect plan source or target", p.Diagnostics)
+	}
+	if os.Geteuid() != 0 {
+		path := filepath.Join(dir, "specs", expireID, "plan.md")
+		if err := os.Chmod(path, 0); err != nil {
+			t.Fatal(err)
+		}
+		if p := check("unreadable"); p.Digest != "" || p.Source != "" || p.Lines != 0 {
+			t.Fatal("invented a readable source for an inaccessible file")
+		}
+	}
+	badSource := strings.Replace(req.Source, "IMP-01 (FR-01", "IMP-01 (FR-99", 1)
+	write(expireID+"/requirements.md", badSource)
+	d := read(expireID).Records.Requirements
+	if d.State != "invalid" || d.Source != badSource || len(d.Diagnostics) == 0 || d.Diagnostics[0].Line != first.Line ||
+		len(d.Impacts) != 0 || len(d.ScopeLinks) != 0 || strings.Contains(d.HTML, "data-requirement=") {
+		t.Fatal("lost diagnostic or invented a target", d.State, d.Diagnostics, d.Impacts)
+	}
 }

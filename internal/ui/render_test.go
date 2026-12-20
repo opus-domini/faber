@@ -25,7 +25,7 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 		decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
 		return answer.Records.Requirements
 	}
-	source := `<!-- faber:requirements v5 -->
+	source := `<!-- faber:requirements v6 -->
 # Requirements — Checkout
 
 > Track: standard (compact)
@@ -50,7 +50,7 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 
 ## 4. Risks
 
-The reader may have no network.
+- No impacts: Network support stays unchanged.
 `
 	source = strings.ReplaceAll(source, "\n", "\r\n")
 	record := read(source)
@@ -91,7 +91,7 @@ The reader may have no network.
 	for _, broken := range []string{
 		strings.Replace(source, "NFR-01: Read it offline.", "NFR-01: ...", 1),
 		strings.Replace(source, "AC-01 (FR-01)", "AC-01 (FR-99)", 1),
-		strings.Replace(source, "requirements v5", "requirements v1", 1),
+		strings.Replace(source, "requirements v6", "requirements v1", 1),
 	} {
 		got := read(broken)
 		if got.Source != broken || len(got.Rules) != 0 || strings.Contains(got.HTML, "data-requirement=") ||

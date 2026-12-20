@@ -39,6 +39,14 @@ describe("the query of a view", () => {
     expect(traceSearch({ filter: "open" })).toEqual({});
   });
 
+  it("separates impact selection from criteria and their result filter", () => {
+    expect(traceSearch({ impact: "IMP-02", ac: "AC-04", filter: "failing" })).toEqual({
+      impact: "IMP-02",
+    });
+    expect(traceSearch({ group: "impacts", filter: "failing" })).toEqual({ group: "impacts" });
+    expect(traceSearch({ impact: 1, group: "plan", ac: "AC-01" })).toEqual({ ac: "AC-01" });
+  });
+
   it("reads an event by ID and an evaluation by line", () => {
     expect(evidenceSearch({ entry: "EV-002", phase: "ci", action: "Reopened" })).toEqual({
       entry: "EV-002",

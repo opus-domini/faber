@@ -55,11 +55,16 @@ export function planSearch(search: Record<string, unknown>): PlanSearch {
 }
 
 export interface TraceSearch {
+  impact?: string;
+  group?: "impacts";
   ac?: string;
   filter?: "failing";
 }
 
 export function traceSearch(search: Record<string, unknown>): TraceSearch {
+  const impact = word(search.impact);
+  if (impact) return { impact };
+  if (search.group === "impacts") return { group: "impacts" };
   return kept<TraceSearch>({
     ac: word(search.ac),
     filter: oneOf(search.filter, ["failing"] as const),

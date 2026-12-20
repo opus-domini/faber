@@ -9,9 +9,11 @@ import { useSpec } from "../../spec/context";
 import { Locked } from "../../spec/locks";
 import { ChainView } from "./chain";
 import { Criteria } from "./criteria";
+import { ImpactTrace } from "./impacts";
 import { selectTrace } from "./selection";
 
-// Trace shows the criteria and the chain of the chosen one in four steps: the
+// Trace keeps impact declarations independent of criterion coverage and
+// progress. The chain of the chosen criterion has four steps: the
 // criterion, the items of the plan that declare it, their evidence entries,
 // and the result each evaluation gave it. The results stand apart from the
 // entries: no line joins them. At 760 px and under the chain is a screen of
@@ -24,6 +26,9 @@ export function Trace() {
   useTitle(l.trace, spec.title);
   if (locks(spec).trace) {
     return <Locked title={l.trace} />;
+  }
+  if (search.impact || search.group === "impacts" || !spec.summary.plan) {
+    return <ImpactTrace search={search} />;
   }
   const { selected, criterion, opened } = selectTrace(spec, search);
   const chosen = { ...selected, params };

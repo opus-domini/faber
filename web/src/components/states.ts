@@ -35,6 +35,7 @@ const tokens: Record<string, Look> = {
   partial: waits,
   FAIL: fails,
   invalid: fails,
+  unreadable: missing,
   MISSING: missing,
   BLOCKED: blocked,
   PENDING: open,

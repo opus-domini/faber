@@ -1,9 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import type { Criterion, Document } from "../../api.gen";
 import { Icon } from "../../components/icons";
-import { locks } from "../../domain/facts";
 import { useLabels } from "../../i18n/labels";
 import { DeclarationLink } from "../../spec/requirement-links";
 import { useSpec } from "../../spec/context";
@@ -13,7 +11,7 @@ import { ScopeLinks } from "./record-scope";
 import { ChoiceBacklinks } from "./record-choices";
 import { renderLinkedLines } from "./criterion-links";
 import { DeclarationPill } from "../../spec/marks";
-import { RecordRequirements } from "./record-requirements";
+import { ReadTraceLink, RecordRequirements } from "./record-requirements";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
 // A stable ref opens the dialog once, even if a refresh or a route change
@@ -31,7 +29,7 @@ export function RecordCriteria({
 }) {
   const { params, data } = useSpec();
   const l = useLabels();
-  const trace = !locks(data).trace;
+  const trace = data.summary.plan;
   const [preview, setPreview] = useState<string>();
   const selected = record.criteria.find((c) => c.id === preview);
   const target = selected && targets.criteria.get(selected.id);
@@ -96,7 +94,7 @@ function ReadCriterion({
   trace?: boolean;
   preview?: boolean;
 }) {
-  const { params, data } = useSpec();
+  const { data } = useSpec();
   const l = useLabels();
   return (
     <div className="read-criterion">
@@ -118,22 +116,7 @@ function ReadCriterion({
         })}
         {!preview && <ScopeLinks id={criterion.id} />}
         {!preview && <ChoiceBacklinks id={criterion.id} />}
-        {trace && (
-          <Link
-            to="/specs/$month/$day/trace"
-            params={params}
-            search={{ ac: criterion.id }}
-            id={`read-trace-${criterion.id}`}
-            title={l.trace}
-            className="font-medium text-accent"
-          >
-            <span>
-              {l.trace}
-              <span className="sr-only"> {criterion.id}</span>
-            </span>
-            <Icon name="waypoints" />
-          </Link>
-        )}
+        {trace && <ReadTraceLink id={criterion.id} />}
       </div>
       <CriterionBody criterion={criterion} />
     </div>

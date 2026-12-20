@@ -24,6 +24,7 @@ const labels: Record<string, keyof Labels> = {
   Reopened: "stateReopened",
   recognized: "recordRecognized",
   partial: "recordPartial",
+  unreadable: "recordUnreadable",
   invalid: "recordInvalid",
   absent: "recordAbsent",
   unrecognized: "recordUnrecognized",

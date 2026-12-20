@@ -7,22 +7,61 @@ requirements() {
 	local id="$1" title="$2" n="$3" dir="$project/specs/$1"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v5 -->\n# Requirements — %s\n\n' "$title"
-		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: Approved for this example.\n\n' "$id"
+		printf '<!-- faber:requirements v6 -->\n# Requirements — %s\n\n' "$title"
+		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: PENDING\n\n' "$id"
 		printf '## 1. Problem and Scope (Including Out of Scope)\n\n%s, read in a browser.\n\n' "$title"
 		printf '## 2. Requirements (FR / NFR)\n\n- FR-01: Show %s.\n\n- NFR-01: Answer in one second.\n\n' "$title"
 		printf '## 3. Acceptance Criteria\n\n'
 		for i in $(seq 1 "$n"); do printf -- '- AC-%02d (FR-01, NFR-01): Criterion %d of %s holds.\n  - When I open the list\n  - Then I see the expected order within one second.\n' "$i" "$i" "$title"; done
-		printf '\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\nNone.\n'
+		printf '\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- No impacts: This exercise keeps the interface.\n'
 	} >"$dir/requirements.md"
 }
 
 # plan_head <id> <title>: the sections of a plan before its milestones.
 plan_head() {
-	printf '<!-- faber:plan v5 -->\n# Implementation plan — %s\n\n' "$2"
+	printf '<!-- faber:plan v6 -->\n# Implementation plan — %s\n\n' "$2"
 	printf '> Record · en · `specs/%s/plan.md`\n> Requirements: `specs/%s/requirements.md`\n\n' "$1" "$1"
 	printf '## 1. Executive Summary and Target State\n\nDone.\n\n## 2. Architectural Decisions and Boundaries\n\nNone.\n\n'
 	printf '## 3. Impact on docs and ADRs\n\nNone.\n\n## 4. Execution Strategy and Ordering\n\nIn order.\n\n## 5. Implementation Milestones\n\n'
+}
+
+# Publish one approved fixture operation from stdin, keeping the reviewed
+# bytes outside the served project. Check that only the selected file changes.
+fixture_edit() {
+	local id="$1" kind="$2" grant="$3" path="specs/$1/$2.md" scope reference receipt status=0
+	local -a editor=(bin/faber -C "$project" "$kind" edit "$id")
+	printf -v scope '{"origin":"UI fixture","role":"%s","destination":"%s","required":[%s],"exclude":["create"]}' "$kind" "$path" "$grant"
+	"${editor[@]}" --input - --scope "$scope" --dry-run --json >"$work/fixture.json"
+	reference="$(python3 - "$work/fixture.json" "$project" "$path" <<'PY'
+import json, pathlib, sys
+preview = json.loads(pathlib.Path(sys.argv[1]).read_bytes())
+record, = preview["proposal"]["files"]
+if record["path"] != sys.argv[3] or record["before"].encode() != (pathlib.Path(sys.argv[2]) / sys.argv[3]).read_bytes():
+    raise SystemExit("Unexpected fixture proposal")
+print(preview["review"])
+PY
+)"
+	receipt="$("${editor[@]}" --from - --review "$reference" --json <"$work/fixture.json")" || status=$?
+	bin/faber -C "$project" "$kind" reconcile "$id" --from - --review "$reference" \
+		--writer-status "$status" --receipt "$receipt" --json <"$work/fixture.json" >/dev/null
+}
+
+# The plan approval must bind the digest after the requirements approval.
+start_execution() {
+	local id="$1" kind grant
+	for kind in requirements plan; do
+		printf -v grant '{"op":"approve","target":"%s"}' "$kind"
+		bin/faber -C "$project" status "$id" --summary --json | python3 -c '
+import json, sys
+kind = sys.argv[1]
+records = json.load(sys.stdin)["records"]
+entry = dict(op="approve", digest=records[kind]["digest"], actor="Fixture owner", date="2026-12-19", source="UI fixture")
+if kind == "plan":
+    entry["requirements"] = records["requirements"]["digest"]
+json.dump([entry], sys.stdout)
+' "$kind" | fixture_edit "$id" "$kind" "$grant"
+	done
+	bin/faber -C "$project" execution new "$id" >/dev/null
 }
 
 # Write evidence through the same guarded batches the UI will read.
@@ -88,7 +127,7 @@ busy_orders() {
 - FINAL01: Verify all criteria against the final revision.
 MD
 	} >"$project/specs/$id/plan.md"
-	bin/faber -C "$project" execution new "$id" >/dev/null
+	start_execution "$id"
 	event "$id" --done M01.TASK01,M01.TASK02,M01.VAL01,M01.VAL02,M01.CLOSE01 local a1b2c3d 'make ci-fast passed'
 	event "$id" --done M02.TASK01,M02.TASK02,M02.TASK03,M02.VAL01 local b2c3d4e 'TestList passed'
 	cat >"$project/specs/$id/review.md" <<MD
@@ -242,7 +281,7 @@ dense_plan() {
 - FINAL01: Verify all criteria against the final revision.
 MD
 	} >"$project/specs/$id/plan.md"
-	bin/faber -C "$project" execution new "$id" >/dev/null
+	start_execution "$id"
 	for i in $(seq -w 1 19); do
 		if [ "$i" != 07 ]; then
 			event "$id" --done "M$i.TASK01,M$i.VAL01,M$i.CLOSE01" local a1b2c3d "Step $i passed."
@@ -395,7 +434,7 @@ evening_waitlist() {
 - FINAL01: Verify all criteria against the final revision.
 MD
 	} >"$project/specs/$id/plan.md"
-	bin/faber -C "$project" execution new "$id" >/dev/null
+	start_execution "$id"
 	event "$id" --done M01.TASK01,M01.VAL01,M01.VAL02,M01.CLOSE01 local a1b2c3d 'make ci-fast passed and TestHold read the held parties.'
 	event "$id" --done M02.TASK01,M02.VAL01,M02.VAL02,M02.CLOSE01 local b2c3d4e 'TestCall and TestHoldAgain passed on the laptop.'
 	event "$id" --reopen M02.VAL02,M02.CLOSE01 ci f0254f2 'TestHoldAgain failed on CI: a party held twice was called twice, once for each hold.'
@@ -476,8 +515,8 @@ long_evening() {
 	dir="$project/specs/$id"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v5 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
-		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: Approved for this example.\n\n' "$id"
+		printf '<!-- faber:requirements v6 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
+		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: PENDING\n\n' "$id"
 		cat <<'MD'
 ## 1. Problem and Scope (Including Out of Scope)
 
@@ -534,9 +573,44 @@ Out of scope: the menu, the kitchen and the bill itself.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
-The host reads the waitlist on a tablet, so the order must not move under a finger.
+- IMP-01: The host reads the waitlist on a tablet, so the order must not move under a finger.
 MD
 	} >"$dir/requirements.md"
+	# Keep the approved inputs and their execution pins intact in every reading.
+	if [ "${1:-}" = navigation ]; then
+		python3 - "$dir/requirements.md" <<'PY'
+import pathlib, sys
+file = pathlib.Path(sys.argv[1])
+text = file.read_text().replace("## 2. Requirements", "```mermaid\nflowchart LR\nA --> B\n```\n\n## 2. Requirements")
+text = text.replace("The response time must stay below one second.", "The [Plan](plan.md) sets a limit of one second.")
+# Leave enough lines after the criterion to align it in both modes.
+text += "".join(f"\nRisk {i} for the waitlist.\n" for i in range(1, 21))
+file.write_text(text)
+PY
+	elif [ "${1:-}" = diagrams ]; then
+		cat >>"$dir/requirements.md" <<'MD'
+
+```mermaid
+flowchart LR
+    W["Waiting<br/>for a table"] --> S[Seated]
+    click S "https://example.invalid/table"
+```
+
+```mermaid
+not a diagram <img src="https://example.invalid/pixel">
+```
+
+~~~mermaid
+sequenceDiagram
+    Host->>Party: Your table is ready
+~~~
+
+```text
+flowchart LR
+    A --> B
+```
+MD
+	fi
 	{
 		plan_head "$id" "Book every table of a long evening"
 		cat <<'MD'
@@ -609,7 +683,7 @@ MD
 - FINAL02: Recheck documentation and outstanding work for this phase.
 MD
 	} >"$dir/plan.md"
-	bin/faber -C "$project" execution new "$id" >/dev/null
+	start_execution "$id"
 	event "$id" --done M01.TASK01,M01.TASK02 local 'working diff A on d96b230' 'go test ./internal/booking/...: TestAssignKeepsTheOrderOfArrival, TestAssignNeverMovesASeatedParty, TestAssignFreesTheTableOfAPartyThatLeaves and TestAssignRefusesASecondHold pass, the two fuzz targets ran for a minute each without a failure, and the coverage of internal/booking/evening/tables is 94.6%.'
 	event "$id" --done M02.TASK01,M02.VAL01,M02.CLOSE01 ci 3c4d5e6 'make ci-fast exit 0 on the runner: the forty parties are answered in 0.41 s, a second hold is refused with a message that names the first, and the last bill of the bar closes the evening.'
 	event "$id" --reopen M02.VAL01,M02.CLOSE01 ci 4d5e6f7 'TestAssignAnswersInUnderOneSecond took 1.3 s on the runner of CI, whose clock is slower than the laptop of the lab, so the answer to the host was late.'
@@ -738,7 +812,7 @@ every_state() {
 - FINAL01: Verify all criteria against the final revision.
 MD
 	} >"$project/specs/$id/plan.md"
-	bin/faber -C "$project" execution new "$id" >/dev/null
+	start_execution "$id"
 	event "$id" --done M01.TASK01,M01.TASK02,M01.VAL01,M01.VAL02 local a1b2c3d 'TestMarks and TestStates passed.'
 	event "$id" --reopen M01.TASK02 ci b2c3d4e 'The reopened item lost its mark on CI.'
 	cat >"$project/specs/$id/review.md" <<MD
@@ -915,7 +989,7 @@ scope_record() {
 	local dir="$project/specs/$1"
 	mkdir -p "$dir"
 	cat >"$dir/requirements.md" <<'MD'
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — Reserve a seat
 
 > Track: standard (compact)
@@ -940,6 +1014,8 @@ scope_record() {
 
 ## 4. Risks
 
+- No impacts: Both clients already share the interface.
+
 - RISK-01: A late request can double book a seat.
   - Mitigation (FR-01, NFR-01): Check `sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`. ![external](https://example.invalid/no.png)
   - Mitigation: Explain the delay. <img src="/not-a-request">
@@ -954,7 +1030,7 @@ scope_tables() {
 	mkdir -p "$dir"
 	printf -v token '%0900d' 0
 	cat >"$dir/requirements.md" <<MD
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — Seat limits
 
 > Track: standard (compact)
@@ -985,6 +1061,8 @@ $(printf -- '- FR-%02d (G-01): Verify the reservation on the specified day.\n' {
   - Constraint: Both clients must refuse.
 
 ## 4. Risks
+
+- No impacts: Both clients already share the interface.
 
 - RISK-01: A late request | Consequence
   --- | ---
@@ -1180,7 +1258,7 @@ import pathlib, sys
 p = pathlib.Path(sys.argv[1])
 s = p.read_text()
 s = s.replace("Hostile markup, read in a browser.", 'The purpose holds <script>window.ran = 1</script>, <img src="https://example.com/x.png" onerror="window.ran = 1"> and [a link](<javascript:window.ran = 1>).')
-s = s.replace("## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\nNone.\n", "## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n| Risk | Cost | Answer |\n|:-----|-----:|:------:|\n| A script runs | 9 | inert |\n")
+s = s.replace("## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- No impacts: This exercise keeps the interface.\n", "## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- No impacts: This exercise keeps the interface.\n\n| Risk | Cost | Answer |\n|:-----|-----:|:------:|\n| A script runs | 9 | inert |\n")
 p.write_text(s)
 PY
 }
@@ -1193,11 +1271,10 @@ legacy_notes() {
 
 # Exercise a real guarded correction before serving the read-only record.
 edited_deadline() {
-	local id="$1" file="$project/specs/$1/requirements.md" base after
-	local -a edit=(bin/faber -C "$project" requirements edit "$id" --input - --json)
+	local id="$1" file="$project/specs/$1/requirements.md"
 	bin/faber -C "$project" spec new check-the-deadline --date 2026-12-18 --compact >/dev/null
 	cat >"$file" <<'MD'
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Check the deadline
 
 > Track: standard (compact)
@@ -1231,15 +1308,79 @@ Keep reservations fair.
 
 ## 4. Impacts
 
-Update the checkout guide.
+- IMP-01: Update the checkout guide.
 MD
 	sed 's/12:00 |  accepted/12:00 |  rejected/' "$file" >"$work/expected.md"
-	cat >"$work/request.json" <<'JSON'
+	fixture_edit "$id" requirements '{"op":"replace-cell","target":"AC-01","selector":{"outline":"Pay at the boundary","column":"result","key":"time","value":"12:00"}}' <<'JSON'
 [{"op":"replace-cell","id":"AC-01","outline":"Pay at the boundary","where":{"time":"12:00"},"column":"result","old":"accepted","new":"rejected"}]
 JSON
-	base="$(bin/faber -C "$project" requirements show "$id" --index --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["digest"])')"
-	after="$("${edit[@]}" --expect "$base" --dry-run <"$work/request.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["after"])')"
-	"${edit[@]}" --expect "$base" --expect-after "$after" <"$work/request.json" >/dev/null
 	cmp "$file" "$work/expected.md"
 	bin/faber -C "$project" requirements check "$id" >/dev/null
+}
+
+# impact_record <id> <shape> <language> [plan state or broken-source].
+# The same consequences have an independent source, plan and execution state.
+impact_record() {
+	local id="$1" shape="$2" lang="$3" state="${4:-complete}" dir="$project/specs/$1"
+	local track="standard (compact)" title="Release old holds" text="Checkout must keep the original deadline through retries, reconnects, a repeated confirmation and a change of device."
+	local source=FR-01 target=IMP-01 close="Run the fast checks."
+	if [ "$lang" = pt-BR ]; then
+		title="Liberar reservas antigas"
+		text="O pagamento deve preservar o prazo original em novas tentativas, reconexões, confirmações repetidas e trocas de dispositivo."
+	fi
+	if [ "$shape" = full ]; then track=architectural; fi
+	case "$state" in
+		broken-source) source=FR-99 ;;
+		invalid) target=IMP-09 ;;
+		partial) close=... ;;
+	esac
+	mkdir -p "$dir"
+	{
+		printf '<!-- faber:requirements v6 -->\n# Requirements — %s\n\n' "$title"
+		printf '> Record · %s · `specs/%s/requirements.md`\n> Track: %s\n> Decision: PENDING\n\n' "$lang" "$id" "$track"
+		printf '%s\n\n' '- Retired: IMP-09' '## 1. Scope' "$title."
+		if [ "$shape" = full ]; then
+			printf '%s\n\n' '## 2. Context' 'New checkout.' '## 3. Goals' 'One deadline.' '## 4. Limits' 'No extensions.' '## 5. Rules'
+		else
+			printf '## 2. Rules\n\n'
+		fi
+		printf '%s\n\n' '- FR-01: Check the deadline.'
+		if [ "$shape" = full ]; then printf '## 6. Quality\n\n'; fi
+		printf '%s\n\n' '- NFR-01: Read the clock once.'
+		if [ "$shape" = full ]; then printf '## 7. Criteria\n\n'; else printf '## 3. Criteria\n\n'; fi
+		printf '%s\n' '- AC-01 (FR-01, NFR-01): Charge a reservation' '  - Constraint: Reject at the deadline.'
+		if [ "$shape" = full ]; then printf '\n## 8. Impacts\n\n'; else printf '\n## 4. Impacts\n\n'; fi
+		printf -- '- IMP-01 (%s, NFR-01): **Checkout** — %s\n  `booking/confirmations/confirmTheOriginalDeadlineWheneverTheCustomerCompletesTheReservation`\n' "$source" "$text"
+		printf '%s\n' '- IMP-02: A new support guide describes the timeout.'
+		if [ "$shape" = full ]; then
+			printf '\n## 9. Risks\n\nClock drift.\n\n## 10. Choices\n\nConfirm with the operator.\n'
+		fi
+	} >"$dir/requirements.md"
+	if [ "$state" = missing ] || [ "$state" = broken-source ]; then return; fi
+	{
+		plan_head "$id" "$title"
+		cat <<MD
+### M01: Apply the timeout
+
+#### M01 Tasks
+
+- M01.TASK01 ($target): Check the payment deadline.
+- M01.TASK02 (IMP-01): Display the original deadline.
+
+#### M01 Validations
+
+- M01.VAL01 (AC-01): Test payment at noon.
+
+#### M01 Closure criteria
+
+- M01.CLOSE01: $close
+
+## 6. Final Integrated Validation
+
+### Local
+
+- FINAL01: Verify the final revision.
+MD
+	} >"$dir/plan.md"
+	if [ "$state" = unreadable ]; then chmod 000 "$dir/plan.md"; fi
 }

@@ -502,6 +502,141 @@ addresses() {
 	check "location.pathname === '$busy' && document.querySelector('[data-notice=missing]').textContent === 'No view at $busy/nowhere in this spec.' && document.querySelector('#tab-overview').closest('nav').querySelectorAll('[aria-current=page]').length === 1 && document.querySelector('#tab-overview').getAttribute('aria-current') === 'page'" 'An address that names no view opens the Overview of its spec with its notice'
 }
 
+# Read and Trace share the same declarations, even when the second impact
+# has no rule, task or criterion. Follow both impacts with real keyboard input.
+read_impacts() {
+	local lang shape id width theme address first second source response task
+	for lang in en pt-BR; do
+		new_project "impacts-$lang" "$lang"
+		source="Source rule"
+		response="No planned response"
+		task="Addressed by"
+		if [ "$lang" = pt-BR ]; then
+			source="Regra de origem"
+			response="Sem resposta prevista"
+			task="Resposta prevista"
+		fi
+		for shape in compact full; do
+			id="2026-12/12-$shape"
+			impact_record "$id" "$shape" "$lang"
+			expect_state "$id" requirements.md recognized
+			expect_state "$id" plan.md recognized
+		done
+		serve address
+		for shape in compact full; do
+			id="2026-12/12-$shape"
+			first="$(line_of "$project/specs/$id/requirements.md" '- IMP-01 (')"
+			second="$(line_of "$project/specs/$id/requirements.md" '- IMP-02:')"
+			for width in 360 1280; do
+				browser set viewport "$width" 900 >/dev/null
+				for theme in light dark; do
+					printf '  %s %s %s %s\n' "$lang" "$shape" "$width" "$theme"
+					browser set media "$theme" >/dev/null
+					open_page "$address/specs/$id/read/requirements?line=$first"
+					until_true 'document.querySelector("#read-trace-IMP-02") && document.activeElement?.dataset.requirement === "IMP-01"' 'Both impact rows draw at the selected declaration'
+					check "innerWidth === $width && matchMedia('(prefers-color-scheme: $theme)').matches && document.documentElement.lang === '$lang'" 'Reading at the requested width, theme and language'
+					check '(() => {
+						const row = id => document.querySelector("[data-requirement=" + id + "]");
+						const box = (id, sel) => row(id).querySelector(sel).getBoundingClientRect();
+						const body = "[data-requirement-body]", links = "[data-requirement-links]";
+						const rule = box("FR-01", body);
+						return document.documentElement.scrollWidth <= innerWidth &&
+							row("IMP-01").querySelector(body + " strong").innerText === "Checkout" &&
+							row("IMP-01").querySelector(body + " code").innerText.endsWith("CompletesTheReservation") &&
+							["IMP-01","IMP-02"].every(id => {
+								const text = box(id, body), label = box(id, "[data-pill]"), list = box(id, links);
+								return row(id).scrollWidth <= row(id).clientWidth + 1 &&
+								  [...row(id).querySelectorAll("a," + body)].every(el => el.scrollWidth <= el.clientWidth + 1) &&
+								  label.left === box("FR-01", "[data-pill]").left && text.left === rule.left &&
+								  text.right === rule.right && list.right === box("FR-01", links).right &&
+								  (innerWidth === 360 ? list.bottom <= text.top : text.right < list.left);
+							});
+					})()' 'Impact labels, long text and links align with the rules without overflow'
+					browser hover '#read-IMP-01-to-FR-01' >/dev/null
+					until_true "document.querySelector('[role=tooltip]:popover-open')?.innerText.includes('$source')" 'Hover names the relationship'
+					browser hover '#read-source-IMP-01' >/dev/null
+					browser focus '#read-source-IMP-01' >/dev/null
+					impact_tab FR-01 "$source"
+					impact_tab NFR-01 "$source"
+					impact_tab M01.TASK01 "$task"
+					impact_tab M01.TASK02 "$task"
+					tab_to read-trace-IMP-01 1
+					browser press Enter >/dev/null
+					until_true 'document.querySelector("[data-impact-detail=IMP-01]") && document.querySelectorAll("[data-impact-task]").length === 2' 'Trace opens both responses'
+					check 'document.documentElement.scrollWidth <= innerWidth && document.querySelectorAll("[data-impact-rule]").length === 2 && document.querySelectorAll("[data-impact-detail] a[id$=-to-IMP-01]").length === 4 && !document.querySelector("[data-chain], [data-check]")' 'Both source and task directions are available without an acceptance chain'
+					if [ "$width" = 1280 ]; then browser focus '#trace-impact-IMP-02' >/dev/null; fi
+					tab_to trace-impact-source 2
+					impact_source "$first" IMP-01
+					browser back >/dev/null
+					until_true 'document.activeElement.id === "trace-impact-source"' 'Back restores the way to the source'
+					if [ "$width" = 360 ]; then
+						tab_to trace-back 1 Shift+Tab
+						browser press Enter >/dev/null
+						until_true 'document.querySelector("#trace-impact-IMP-01")?.getClientRects().length > 0' 'Back to impacts opens the list'
+						browser focus '#trace-impact-IMP-01' >/dev/null
+						tab_to trace-impact-IMP-02 1
+					else
+						tab_to trace-impact-IMP-02 1 Shift+Tab
+					fi
+					browser press Enter >/dev/null
+					until_true "document.querySelector('[data-impact-detail=IMP-02] [data-response-state]')?.innerText === '$response'" 'The unlinked impact reports the lack of a planned response'
+					check '!document.querySelector("[data-impact-task],[data-impact-rule],[data-chain]") && document.documentElement.scrollWidth <= innerWidth' 'An independent impact gains no fictitious link'
+					tab_to trace-impact-source 2
+					impact_source "$second" IMP-02
+				done
+			done
+		done
+	done
+}
+
+impact_tab() {
+	browser press Tab >/dev/null
+	until_true "document.activeElement.id === 'read-IMP-01-to-$1' && document.getElementById(document.activeElement.getAttribute('aria-describedby'))?.matches(':popover-open')" 'Keyboard focus opens the target description'
+	check "((hint) => hint.innerText.includes('$2') && hint.getBoundingClientRect().width > 0 && hint.getBoundingClientRect().height > 0)(document.getElementById(document.activeElement.getAttribute('aria-describedby')))" 'The relationship is visible on focus'
+	focus_shown
+}
+
+impact_source() {
+	browser press Enter >/dev/null
+	until_true "document.activeElement.matches('[data-source-of=requirements] [data-chosen]') && document.activeElement.dataset.line === '$1' && document.activeElement.textContent.startsWith('- $2')" 'Enter opens the exact Markdown line'
+	check 'document.documentElement.scrollWidth <= innerWidth' 'Source lines fit the reading column'
+	focus_shown
+}
+
+read_impact_states() {
+	local id state address row
+	new_project impact-states en
+	for state in missing partial invalid unreadable broken-source; do
+		if [ "$state" = unreadable ] && [ "$(id -u)" = 0 ]; then continue; fi
+		impact_record "2026-12/13-$state" compact en "$state"
+	done
+	serve address
+	browser set viewport 360 900 >/dev/null
+	for state in missing partial invalid unreadable; do
+		if [ "$state" = unreadable ] && [ "$(id -u)" = 0 ]; then continue; fi
+		id="2026-12/13-$state"
+		open_page "$address/specs/$id/trace?impact=IMP-01"
+		until_true "document.querySelector('[data-response-state=$state]') !== null" "Trace identifies a $state plan"
+		check '!document.querySelector("[data-impact-task], [data-chain]") && !document.querySelector("main").innerText.includes("No planned response")' 'An unavailable plan cannot exclude a response'
+		if [ "$state" != missing ]; then
+			check 'document.querySelector("[data-plan-diagnostic]")?.innerText.length > 0' 'Trace explains the unavailable plan'
+		fi
+		if [ "$state" = invalid ]; then
+			row="$(line_of "$project/specs/$id/plan.md" '- M01.TASK01')"
+			browser click '[data-plan-diagnostic] a' >/dev/null
+			until_true "document.activeElement.dataset.line === '$row' && document.activeElement.innerText.includes('IMP-09')" 'The diagnostic opens the original unresolved task'
+			check '!document.querySelector("[data-requirement]")' 'The invalid task has no invented link'
+		fi
+	done
+	id=2026-12/13-broken-source
+	row="$(line_of "$project/specs/$id/requirements.md" '- IMP-01')"
+	open_page "$address/specs/$id/read/requirements"
+	check "document.querySelector('[data-notice=trace-unavailable]') && document.querySelector('[data-locked][data-view=trace]') && !document.querySelector('[data-requirement]') && document.querySelector('[data-diagnostic=\"$row\"]').innerText.includes('FR-99')" 'Read explains the unavailable trace and leaves a broken reference inert'
+	browser click '#read-diagnostic-0' >/dev/null
+	browser click '#read-source' >/dev/null
+	until_true "document.activeElement.dataset.line === '$row' && document.activeElement.innerText.includes('FR-99')" 'Source retains the broken link at its original line'
+}
+
 read_scope() {
 	local address width theme id=2026-12/14-reserve-seat
 	new_project scope en
@@ -823,20 +958,8 @@ reading_sections() {
 criterion_navigation() {
 	local project address file line size
 	new_project navigation en
-	long_evening
+	long_evening navigation
 	file="$project$long/requirements.md"
-	python3 - "$file" <<'PY'
-import hashlib, pathlib, sys
-file = pathlib.Path(sys.argv[1])
-log = file.with_name("execution.md")
-old = hashlib.sha256(file.read_bytes()).hexdigest()
-text = file.read_text().replace("## 2. Requirements", "```mermaid\nflowchart LR\nA --> B\n```\n\n## 2. Requirements")
-text = text.replace("The response time must stay below one second.", "The [Plan](plan.md) sets a limit of one second.")
-# Leave enough lines after the criterion to align it in both modes.
-text += "".join(f"\nRisk {i} for the waitlist.\n" for i in range(1, 21))
-file.write_text(text)
-log.write_text(log.read_text().replace(old, hashlib.sha256(file.read_bytes()).hexdigest()))
-PY
 	expect_state "${long#/specs/}" execution.md recognized
 	line="$(line_of "$file" '- AC-04 ')"
 	serve address
@@ -1018,30 +1141,9 @@ reading_column() {
 diagrams() {
 	local project address file line
 	new_project diagrams en
-	long_evening
+	long_evening diagrams
 	file="$project$long/requirements.md"
-	cat >>"$file" <<'MD'
-
-```mermaid
-flowchart LR
-    W["Waiting<br/>for a table"] --> S[Seated]
-    click S "https://example.invalid/table"
-```
-
-```mermaid
-not a diagram <img src="https://example.invalid/pixel">
-```
-
-~~~mermaid
-sequenceDiagram
-    Host->>Party: Your table is ready
-~~~
-
-```text
-flowchart LR
-    A --> B
-```
-MD
+	expect_state "${long#/specs/}" execution.md recognized
 	line="$(line_of "$file" '```mermaid')"
 	serve address
 	browser set viewport 1260 900 >/dev/null
@@ -1102,7 +1204,7 @@ locks() {
 	open_page "$orders/specs/2026-12/14-rotate-keys/plan"
 	check 'location.pathname === "/specs/2026-12/14-rotate-keys" && document.querySelector("[data-notice=locks]") !== null' 'The address of a locked Plan opens the Overview with the notice'
 	open_page "$orders/specs/2026-12/13-hold-seats"
-	check 'location.pathname === "/specs/2026-12/13-hold-seats" && document.querySelector("[data-notice=locks]").textContent.includes("plan.md has no format marker.")' 'A plan without its marker opens the Overview, with the notice that names plan.md'
+	check 'location.pathname === "/specs/2026-12/13-hold-seats" && document.querySelector("[data-notice=locks]").textContent.includes("Faber does not recognize the format of plan.md.")' 'A plan without its marker opens the Overview, with the notice that names plan.md'
 	expect_locked plan,trace,evidence
 	unread plan
 	check 'document.querySelector("#line-indicator-criteria b").textContent === "2" && document.querySelector("[data-standing=latest]").textContent.includes("approves")' 'The Overview still shows the criteria and the review'
@@ -2207,6 +2309,8 @@ run addresses
 run read_record
 run read_edited_draft
 run read_scope
+run read_impacts
+run read_impact_states
 run read_scope_tables
 run read_choices
 run read_choice_history
