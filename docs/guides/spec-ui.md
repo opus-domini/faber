@@ -24,7 +24,7 @@ Before a team handoff, choose **Clear filters** and check the whole project.
 
 | Question | What to check |
 |---|---|
-| Which plans have all milestone items marked but lack approval? | Choose **Complete** and **Not approved**. This includes unreviewed specs. In **Overview**, check **Final checks** separately. |
+| Which plans have all milestone items marked but lack an approving review? | Choose **Complete** and **Not approved**. This includes unreviewed specs. In **Overview**, check **Final checks** separately. [Scope and design approvals](../workflow/lifecycle.md) precede execution and are independent of these filters. |
 | Which evaluations are still in progress? | Choose **All plans** and **Pending review**. A clock beside **Approved** means a new evaluation is pending. Expand the row to see which revision earned approval. |
 
 ## Check the reservation rule
@@ -40,6 +40,23 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 ![Trace shows the noon example selected for AC-01. Its planned check has one local test result and no review.](../assets/ui/reservation-trace.png)
 
 **Handoff** · The rule passed in isolation. Checkout could still bypass it. Leave the row in storage and test both callers at all three times.
+
+## Follow an expected impact
+
+Open section 4 of the [reservation example](first-feature.md) in **Read**. `IMP-01` asks for documentation of the cutoff. Hover over its link to `FR-01` or use Tab to focus it. **Source rule** tells you which requirement led to this impact. From `FR-01`, **Source of** takes you back.
+
+Choose **Trace** beside `IMP-01` or select **Impacts** in **Trace**. Check the source rules, related choices and tasks under **Addressed by**. A task can address multiple impacts. Follow **Plan item** to the work or **Source** to the exact declaration. On a narrow screen, **Back to impacts** returns you to the list.
+
+The lab has a complete plan with no task citing `IMP-01`. Expect **No planned response** even though `FINAL02` mentions the guidance. The author can decide whether to add a task when planning a future change. The missing link leaves the evidence, criterion coverage and verdicts unchanged.
+
+| What you see | What it means |
+|---|---|
+| **No source rule declared** | The author gave no FR or NFR link for this impact. |
+| **No plan yet** or **Incomplete plan** | There is no complete plan to check for a response. |
+| **Invalid plan** or **Unable to inspect the plan** | Inspect the diagnostics and source where available. The response is unknown. |
+| **No impacts** | Read the author's reason and follow its line to the requirements. |
+
+Without a usable plan, **Trace** remains available for recognized requirements with active impacts. If the author declared no impacts, look for the reason in **Read**. A retired ID stays reserved. If the requirements are invalid or in an unsupported format, inspect the source and diagnostics in **Read**. No interactive impact trace can be inferred.
 
 ## Follow a risk to its check
 

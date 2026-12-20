@@ -14,9 +14,17 @@ A review in Faber is adversarial on purpose: the reviewer looks for the input th
 
 Should all consumers trust a cleanup job to invalidate reservations? Ask one reviewer to trace callers, one to simulate delayed cleanup and one to challenge the cost of changing every caller. Give them the same proposal independently.
 
-A five-minute delay exposes the trade-off. Deleting stale data saves storage. Enforcing the deadline on read prevents a late checkout. Share the strongest objections once. Record the decision, cost and conditions for reconsideration in the existing requirements, plan or ADR.
+A five-minute delay exposes the trade-off. Deleting stale data saves storage. Enforcing the deadline on read prevents a late checkout. Share the strongest objections once. Return the recommendation, cost and conditions for reconsideration to the owner of the requirements, research, plan or proposed ADR.
 
 Use `faber-challenge` for expensive choices. A single reviewer can run a pre-mortem and identify it as one perspective. Use a focused test when it can settle the question.
+
+The challenge is read-only. If the owner requests a CLI handoff, check [support for that operation](harness.md) before opening the project. Name the existing record by its project-relative path and choose one field. For a plan, for example, use `faber challenge handoff specs/<id>/plan.md --field strategy --input - --json` with the dated ID. Send one concise summary on stdin.
+
+```json
+[{"op":"handoff","summary":"Check expiry on read. A cleanup sweep alone leaves a five-minute window. Reassess if the read exceeds its latency budget."}]
+```
+
+Check the owner, source text, line, digest and summary returned. The owning author decides whether to propose an edit. A handoff writes nothing and authorizes no change.
 
 ## After implementing, audit the diff
 
@@ -37,7 +45,7 @@ Inspect commands before running them. A build can replace tracked files. If veri
 
 The [tutorial lab](../guides/record-evidence.md#read-the-handoff) stops before integration, so this example assumes a service with both callers. In a real review, write only what you observed in your own diff.
 
-Run `faber review new expire-stale-reservations` once for the spec. Keep the generated index and the heading `## EVAL-001`. Check the date above the phase. Each evaluation owns its five sections, including the first one. A completed review looks like this from the `Phase` line onward.
+Run `faber review new expire-stale-reservations` once for the spec. Keep the generated index and the heading `## EVAL-001`. Check the date above the phase. Each evaluation owns its five sections, including the first one. Resume only a pending evaluation for the same revision and phase. A completed review looks like this from the `Phase` line onward.
 
 <details>
 <summary>Read the blocked review · Rule passes, checkout fails</summary>
@@ -75,7 +83,7 @@ Exercise both clients at all three times and repeat the review.
 
 </details>
 
-After editing a draft, read the current review digest with `faber status expire-stale-reservations`. Replace the example digest below with the full value. Refresh the Markdown index and check the result. The table links to each round, newest first. Its two summary links distinguish the last complete evaluation from any pending one.
+After editing a draft directly in Markdown, read the current review digest with `faber status expire-stale-reservations`. Replace the example digest below with the full value. Refresh the Markdown index and check the result. The table links to each round, newest first. Its two summary links distinguish the last complete evaluation from any pending one.
 
 ```bash
 faber review index expire-stale-reservations --expect sha256:887cd35f…
@@ -98,6 +106,14 @@ Faber review check · 2026-12/13-expire-stale-reservations
 | `APPROVED` | No criterion failed or is missing, and no `BLOCKER` or `MAJOR` finding is open. |
 
 The check rejects a verdict that contradicts the file, such as `APPROVED` next to a failed criterion.
+
+### Edit a pending evaluation through the CLI
+
+Use this path only when the independent reviewer has authorization for the specific operations. Keep proposals, references and receipts outside the checkout under review. Locate the current round with `faber review show <id> --index --json`. Inspect a specific value with `faber review show <id> --round EVAL-001 --item AC-02 --json` before changing it.
+
+For `review edit` and `review reconcile`, follow the [preview and publication sequence](../guides/first-feature.md#approve-the-scope) with the `review` role, the exact `review.md` destination and the dated ID. Name the pending round in each operation and each grant's `round` selector. Authorize results, open finding decisions, new findings and citations separately. A change to the generated index also needs its own grant. Only the last pending round is editable.
+
+`pending` holds proposals. A proposed resolution still counts as open in `latest_complete`. Use `complete` only when the entire round and its evidence support the verdict. Check the resulting index and run `faber review check <id>`. A matching write by itself establishes neither the verdict nor the reviewer's independence.
 
 ## Close the loop
 
@@ -150,7 +166,7 @@ Only checkout changed. I tested the API and checkout against a stale row.
 Run integration checks in CI.
 ```
 
-Refresh the index with the new digest and run `faber review check expire-stale-reservations` again. A link such as `[EV-003](execution.md#ev-003)` can cite a recorded result. Explain why the result covers this revision. A previous pass never fills a new result automatically.
+For a direct Markdown edit, refresh the index with the new digest. Run `faber review check expire-stale-reservations` again. A link such as `[EV-003](execution.md#ev-003)` can cite a recorded result. Explain why the result covers this revision. A previous pass never fills a new result automatically.
 
 ```text
 Faber review check · 2026-12/13-expire-stale-reservations

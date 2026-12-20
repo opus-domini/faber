@@ -20,16 +20,16 @@ flowchart LR
 
 | Skill | Ask for it when you want to | It writes |
 |---|---|---|
-| `faber-requirements` | Agree on the problem, the scope and testable acceptance criteria. | `requirements.md` |
-| `faber-research` | Compare external references with the current code before deciding. | `research.md` |
-| `faber-plan` | Turn approved requirements into tasks, validations and closure criteria per milestone, then final checks by phase. | `plan.md` |
+| `faber-requirements` | Agree on scope, testable criteria, impacts and [changes to approved rules](cli.md#approvals-and-amendments). | `requirements.md` |
+| `faber-research` | Compare [cited evidence](cli.md#faber-research-edit) with current behavior. Optional. | `research.md` |
+| `faber-plan` | Turn [approved requirements](cli.md#faber-plan-edit) into milestones, impact responses, validations and final checks. | `plan.md` |
 | `faber-execution` | Build one milestone at a time and [record evidence](../guides/record-evidence.md) against the approved plan. | Code, tests and `execution.md` |
-| `faber-review` | Audit a revision independently or [reassess a repair](../workflow/review.md#close-the-loop) while preserving earlier evaluations. | `review.md` |
-| `faber-docs` | Bring documentation and decision records in line with what was built. | `docs/` and `README.md` |
+| `faber-review` | Audit a revision independently, [complete a pending round](cli.md#faber-review-edit) or [reassess a repair](../workflow/review.md#close-the-loop). | `review.md` |
+| `faber-docs` | Update living documentation, [ADRs and their catalog](cli.md#faber-adr), and [navigation](cli.md#faber-docs). | `docs/` and `README.md` |
 | `faber-preview` | Read a spec in [`faber ui`](../guides/spec-ui.md) or compare proposed designs. Optional. | Nothing for a spec. Disposable HTML for a mockup. |
-| `faber-challenge` | Have a hard-to-reverse decision attacked before it is made. Optional. | Nothing |
+| `faber-challenge` | Examine a hard-to-reverse choice and [return a recommendation](cli.md#faber-challenge-handoff) to the author. Optional. | Nothing |
 
-**One word per record.** A skill that writes a record shares its word with the command that acts on it and with the file: `faber-plan`, `faber plan` and `plan.md`. [Specs](../project/specs.md#one-word-per-record) lists all five.
+**One word per record.** The same name identifies the skill, command and record, as in `faber-plan`, `faber plan` and `plan.md`. [Specs](../project/specs.md#one-word-per-record) lists all five.
 
 **The skill carries the judgment. The command acts on the file.** Ask `faber-review` to challenge an implementation. Run `faber review check <id>` to check the structure of its report. A well-formed report can still [block the change](../workflow/review.md#record-a-verdict). ADRs [0007](../internals/adr/0007-skill-namespace.md) and [0008](../internals/adr/0008-one-word-per-record.md) explain the naming.
 
@@ -37,53 +37,53 @@ flowchart LR
 
 ## Ask for a preview
 
-“Show me the plan” sends the agent to [`faber ui <id> --port 0`](cli.md#faber-ui). The agent reuses a running server for the project when possible. It returns the spec address followed by `/plan` while the server is running, or gives you the command if it cannot keep the server running. Use **Read again** to refresh after an edit. The agent stops the server it started when you are done.
+“Show me the plan” sends the agent to [`faber ui <id> --port 0`](cli.md#faber-ui). The agent verifies that the server is running and appends `/plan` to the printed spec address. If the agent cannot keep it running, it provides the command. Use **Read again** to refresh after an edit.
 
-“Compare two possible checkout screens” calls for a custom mockup with clearly labeled sample data. The agent keeps it apart from the interface and runs [`faber preview check`](cli.md#faber-preview-check). Record the choice in Markdown before approval.
+“Compare two possible checkout screens” calls for a separate offline mockup with labeled sample data, a visible notice and the path of its source record. On request the agent can [prepare a fresh copy](cli.md#faber-preview-prepare) of the preview template. Check the finished mockup with [`faber preview check`](cli.md#faber-preview-check). Return the decision to the record author.
 
 ## What each skill may edit
 
 | Skill | May edit | Leaves alone |
 |---|---|---|
 | `faber-requirements` | `requirements.md` | Code, `docs/`, the plan |
-| `faber-research` | `research.md`, references in `.work/refs/` | Code, `docs/` |
+| `faber-research` | `research.md`, authorized reference material in `.work/refs/` and disposable analysis in `.work/tmp/` | Product files, other records and existing reference edits |
 | `faber-plan` | `plan.md` | Code, `docs/`, branches and commits |
 | `faber-execution` | Code, tests, `execution.md` checkboxes and evidence | Anything outside the approved plan |
-| `faber-review` | `review.md` | Everything else, including the diff under review |
+| `faber-review` | The selected `review.md` only | All other checkout files. Keep proposals and receipts outside it. |
 | `faber-docs` | `docs/`, ADRs, `README.md` | Product code and tests |
 | `faber-preview` | Mockups in `.work/tmp/previews/` and local screenshots in `.work/tmp/screenshots/` | Code, `specs/`, `docs/` |
-| `faber-challenge` | Scratch notes in `.work/tmp/challenge/<slug>/` | Code, `specs/`, `docs/`. The caller records the outcome. |
+| `faber-challenge` | Nothing. Work in memory. | All project and workspace files. The owning author considers the summary. |
 
-These are instructions, and an agent can ignore instructions. **Use your agent's own permission settings to enforce file access.**
+The CLI checks declared effects against the supplied scope. It cannot authenticate an actor, establish reviewer independence or restrict an agent's other tools. **Use your agent's permission settings to enforce file access.**
 
-No skill commits, pushes, installs or deploys on its own. Each of those needs your explicit permission, every time.
+Committing, pushing, installing or deploying each needs separate authorization. An instruction to edit a draft gives no authority to create a missing record.
 
 ## Who approves what
 
 On the [standard and architectural tracks](../workflow/lifecycle.md#proportionality-tracks), two decisions belong to a person.
 
-| Decision | Made after | Skill that stops and asks |
+| Decision | What the person reviews | Skill that records the sourced decision when authorized |
 |---|---|---|
-| Scope | `requirements.md` is complete | `faber-requirements` |
-| Design | `plan.md` is complete | `faber-plan` |
+| [Scope](../guides/first-feature.md#approve-the-scope) | The complete `requirements.md` draft | `faber-requirements` |
+| [Design](../guides/plan-a-feature.md#approve-the-design) | The complete `plan.md` draft for the exact approved requirements | `faber-plan` |
 
-An approval covers the revision that was reviewed. When the scope or design changes materially, the skill pauses the affected work and asks again. When nothing changed, it reuses the approval already on record. See [Who can proceed?](../workflow/lifecycle.md#who-can-proceed)
+The person makes the decision. An authorized author uses `approve` alone with the exact digest, actor, date and source. This also applies to drafts written by hand. Creating the plan needs current scope approval. Creating execution requires both [recorded approvals](cli.md#approvals-and-amendments) and freezes the two inputs before the first event.
 
-A new session recovers those decisions from the conversation, the pull request or the records before it edits anything. See [Resume without guessing](../workflow/sessions.md#resume-without-guessing).
+A [new session](../workflow/sessions.md#resume-without-guessing) checks both indexes, verifies the original instruction and observes its limits. A passing check, recommendation, conversation summary or approved review cannot replace either decision. A changed scope requires a new design review. A later change to a frozen rule needs a linked spec.
 
 ## Use a skill
 
 Most agents list the skills they find. Look for the `faber-` prefix in your agent's picker. [Connect your agent](../workflow/harness.md#connect-your-agent) covers the directories each tool reads.
 
-When an agent does not discover skills, give it the path:
+If discovery is unavailable, give the agent the installed path.
 
-> Read `.agents/skills/faber-requirements/SKILL.md` and our project instructions. Investigate how reservations expire. Show me the draft requirements and stop before planning.
+> Read `.agents/skills/faber-requirements/SKILL.md`. Check the installed commands before opening the project. Follow our project instructions and investigate how reservations expire. Show me the draft requirements and stop before planning.
 
 ## Language
 
 The skill files are written in English and are identical in every repository. That is what lets `faber update` [compare them with one baseline](manifest.md#managed-files).
 
-What a skill writes follows your project. No skill opens `.faber.json` to find out. It follows what it is writing, and asks the CLI for the rest:
+A skill uses the record or page language and asks the CLI for project defaults. It never reads `.faber.json` to choose a language.
 
 | What the skill writes | Language |
 |---|---|
@@ -98,25 +98,28 @@ Code, commands and commit messages follow your project's own conventions. [Langu
 
 Each skill puts complete commands beside the decisions that lead to them. Substitute the project directory for `<root>` and a dated spec ID for `<id>`. Check the request against the proposed changes before a write. A well-formed result alone cannot establish permission or intent.
 
-For planning, execution and review, `faber -C "<root>" status <id> --summary --json` locates the records and their digests. [Guarded draft editing](#optional-draft-editing) starts with a capability check.
+Start with [the installed capabilities](cli.md#version). For planning, execution and review, `faber -C "<root>" status <id> --summary --json` then locates the records and their digests.
 
 | The skill does not | Because |
 |---|---|
 | Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
-| Build a record's path | `faber spec new` and `faber <record> new` create the file and print the spec ID. |
+| Guess a record's path | `status` and [focused reads](cli.md#focused-reads) identify the dated record. Create one only when authorized. |
 | Edit progress marks by hand | [`faber execution record`](cli.md#faber-execution-record) updates marks and adds the event under the same milestone or the final checks. |
 | Rebuild the review index by hand | [`faber review index`](cli.md#faber-review-index) refreshes the table after the reviewer edits a draft. |
 | Compute milestone counts or trace a criterion to its evidence | [`faber ui`](cli.md#faber-ui) shows them from the same inspection as `faber status`. |
 | Decide whether `.work/` is safe | Check `work-gitignored` with `faber check` and inspect `faber work prepare --dry-run --json` before writing to a fresh checkout. Prepare only authorized paths. |
-| Repeat how a command works | `faber <command> --help` is the reference. |
+| Infer support from help | `faber version --json` lists commands and operation details. Help explains the syntax once support is established. |
 
 [`TestHarnessPortableText`](../internals/architecture.md#claims-and-their-proofs) fails the build when a shipped skill names the manifest or one of its fields.
 
 ### Optional draft editing
 
-`faber-requirements` writes Markdown directly by default. When the owner requests a [guarded edit](cli.md#faber-requirements-edit), the agent runs `faber version --json` alone before any project command. It proceeds only if `capabilities` lists both `requirements edit` and `requirements reconcile`. Otherwise it reports the gap immediately. Even a read with a new selector could fail on an older installation.
+1. Run `faber version --json` alone. Before project access verify the needed commands in `capabilities`. For [reviewed edits](cli.md#reviewed-edits), require the matching reconciliation command, protocol 1 and the exact role, subject, action, phase, fields, selectors and relationships in `authoring.operations`. If support is missing or uncertain, report the gap and stop.
+2. An operation with `default: false` needs explicit opt-in for the task. Check each operation separately, including focused reads. Existing direct Markdown drafting remains available where applicable. A refused or unsupported operation cannot be bypassed by switching to a hand edit. Permission for one operation changes no defaults.
+3. For a reviewed edit, identify the original authority, destination, required and permitted effects, selectors, links and exclusions independently. Check the exact before and after text, including generated IDs, before publishing once.
+4. Preserve the intact proposal, separately held review reference, writer exit and any receipt. [Reconcile](cli.md#faber-requirements-reconcile) with the same command family. Distinguish file contents and surviving effects from the writer's status. An [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes.
 
-The agent locates the draft with `faber -C "<root>" status` and inspects it with `faber -C "<root>" status <id>`. It compares the preview with the owner's request and uses the same input for publication. A refusal or [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes. Once the writer exits, the [read-only verification command](cli.md#faber-requirements-reconcile) compares the saved proposal with the current record and any receipt. The skill cannot approve the scope.
+Execution evidence uses [`execution record`](cli.md#faber-execution-record) with the current digest. A [challenge handoff](cli.md#faber-challenge-handoff) is read-only. Neither uses the proposal workflow.
 
 ## Add your own skills
 
@@ -126,4 +129,4 @@ Keep team skills in `.agents/skills/` beside the shared ones, under a different 
 - The [`faber-skills` check](checks.md) verifies the shared skills and ignores yours.
 - To change how a shared skill behaves in your project, put the rule in `AGENTS.md` or in a team skill. An edited `faber-*` file becomes a [conflict on the next update](../guides/upgrades.md#resolve-a-conflict).
 
-Next: [Manifest and ownership](manifest.md)
+[Next · Manifest and ownership](manifest.md)

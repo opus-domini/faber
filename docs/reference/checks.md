@@ -46,12 +46,14 @@ A passing `faber check` says nothing about your feature. Each question has its o
 | Is the workflow installed intact? | `faber check` | Which version the team wants. |
 | Are the research sections and source declarations in place? | `faber research check <id>` | Whether the sources support the recommendation. |
 | Are criteria linked to requirements and their examples well formed? | `faber requirements check <id>` | Whether they describe the right behavior. |
-| Does the current draft match a reviewed edit and its receipt? | [`faber requirements reconcile <dated-id> --from <directory>`](cli.md#faber-requirements-reconcile) | Whether the proposal captured the original request, who wrote it and whether another change is authorized. |
-| Does every criterion have a validation? | `faber plan check <id>` | Whether that validation can catch a bug. |
+| Are the reviewed scope and design current? | [`requirements show` and `plan show` with `--index --json`](cli.md#approvals-and-amendments) | Who decided, what they authorized and whether the source still applies. |
+| Does a reviewed edit survive? | [Reconcile](cli.md#faber-requirements-reconcile) with the original proposal, independent reference, observed exit and any receipt. | Whether the proposal fulfilled the request, who wrote the file and whether another change is authorized. |
+| Does every criterion have a validation? | `faber plan check <id>` | Whether that validation can catch a bug. [Impact responses](../guides/spec-ui.md#follow-an-expected-impact) are a separate question. |
 | Do marks agree with the plan, requirements and execution history? | `faber execution check <id>` | Whether each verification ran and covered the recorded revision. |
 | Does the code do what the requirements say? | Your own tests. [Prove they can fail](../guides/verification.md#mutate-the-rule). | Which revisions the result covers. |
-| Is the review consistent? | `faber review check <id>` | The verdict itself, and permission to proceed. |
+| Is the review consistent? | `faber review check <id>` | The verdict itself, the reviewed revision and permission to proceed. |
+| Does a mockup pass the offline checks? | [`faber preview check <path>`](cli.md#faber-preview-check) | Whether it works offline in a browser and the examples are clear. |
 
 A draft can coexist with a healthy installation. [Record checks](cli.md#record-commands) exit 0 for a recognized record, even with open items or a `BLOCKED` verdict. Use [`faber status <id>`](cli.md#faber-status) for all five states and [`faber ui <id>`](../guides/spec-ui.md) to trace an item through the records.
 
-Next: [How Faber works](../internals/architecture.md)
+[Next · How Faber works](../internals/architecture.md)
