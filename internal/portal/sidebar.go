@@ -8,14 +8,12 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/opus-domini/faber/internal/markdown"
 	"github.com/opus-domini/faber/internal/safefs"
 )
-
-var docLinkRe = regexp.MustCompile(`\[[^\]]+\]\(([^)]+)\)`)
 
 // ErrNoPortal reports that the project has no documentation portal yet.
 var ErrNoPortal = errors.New("no documentation portal")
@@ -142,99 +140,21 @@ func CheckSidebar(docsRoot string) ([]string, error) {
 	return issues, nil
 }
 
-// MarkdownLinks extracts ordinary links outside inline and fenced code.
+// MarkdownLinks returns the links recognized by the same Markdown reader
+// as the sidebar editor. Comments, images and code cannot keep a page live.
 func MarkdownLinks(content string) []string {
-	stripped := stripMarkdownCode(content)
-	matches := docLinkRe.FindAllStringSubmatchIndex(stripped, -1)
-	links := make([]string, 0, len(matches))
-	for _, m := range matches {
-		if m[0] > 0 && stripped[m[0]-1] == '!' {
+	var links []string
+	for _, line := range markdown.Parse([]byte(content)) {
+		if line.WithLabels == "" {
 			continue
 		}
-		links = append(links, stripped[m[2]:m[3]])
+		for _, link := range line.Links {
+			if link.Label != "" {
+				links = append(links, link.Target)
+			}
+		}
 	}
 	return links
-}
-
-func stripMarkdownCode(src string) string {
-	normalized := strings.ReplaceAll(src, "\r\n", "\n")
-	lines := strings.Split(normalized, "\n")
-	kept := make([]string, 0, len(lines))
-	var fenceChar byte
-	var fenceLen int
-	for _, line := range lines {
-		trimmed := strings.TrimLeft(line, " ")
-		indent := len(line) - len(trimmed)
-		if fenceLen == 0 {
-			if indent <= 3 && len(trimmed) >= 3 && (trimmed[0] == '`' || trimmed[0] == '~') {
-				ch := trimmed[0]
-				n := countLeadingByte(trimmed, ch)
-				if n >= 3 && (ch == '~' || !strings.ContainsRune(trimmed[n:], '`')) {
-					fenceChar = ch
-					fenceLen = n
-					continue
-				}
-			}
-			kept = append(kept, line)
-			continue
-		}
-		if indent <= 3 && len(trimmed) >= fenceLen && trimmed[0] == fenceChar {
-			n := countLeadingByte(trimmed, fenceChar)
-			if n >= fenceLen && strings.TrimSpace(trimmed[n:]) == "" {
-				fenceChar = 0
-				fenceLen = 0
-			}
-		}
-	}
-	return stripInlineCode(strings.Join(kept, "\n"))
-}
-
-func stripInlineCode(src string) string {
-	var b strings.Builder
-	b.Grow(len(src))
-	for i := 0; i < len(src); {
-		if src[i] != '`' {
-			b.WriteByte(src[i])
-			i++
-			continue
-		}
-		n := countLeadingByte(src[i:], '`')
-		closeIdx := findClosingBackticks(src, i+n, n)
-		if closeIdx < 0 {
-			b.WriteString(src[i : i+n])
-			i += n
-			continue
-		}
-		b.WriteByte(' ')
-		i = closeIdx + n
-	}
-	return b.String()
-}
-
-func findClosingBackticks(s string, start, width int) int {
-	for i := start; i < len(s); {
-		if s[i] == '\n' && i+1 < len(s) && s[i+1] == '\n' {
-			return -1
-		}
-		if s[i] != '`' {
-			i++
-			continue
-		}
-		run := countLeadingByte(s[i:], '`')
-		if run == width {
-			return i
-		}
-		i += run
-	}
-	return -1
-}
-
-func countLeadingByte(s string, target byte) int {
-	n := 0
-	for n < len(s) && s[n] == target {
-		n++
-	}
-	return n
 }
 
 func resolveDocLink(baseDir, raw string) (string, bool, error) {

@@ -39,71 +39,175 @@ func CheckPreview(root *os.Root, rel string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	doc, err := html.Parse(bytes.NewReader(data))
+	source, err := checkPreviewBytes(root, rel, data)
 	if err != nil {
 		return "", err
 	}
-	if err := checkPreviewDocument(root, rel, doc); err != nil {
-		return "", err
+	if _, err := safefs.StatRegularNoSymlink(root, source); err != nil {
+		return "", fmt.Errorf("preview source %s: %w", source, err)
 	}
 	u := url.URL{Scheme: "file", Path: filepath.Join(root.Name(), rel)}
 	return u.String(), nil
 }
 
-func checkPreviewDocument(root *os.Root, rel string, doc *html.Node) error {
-	banner := false
+func checkPreviewBytes(root *os.Root, rel string, data []byte) (string, error) {
+	doc, err := html.Parse(bytes.NewReader(data))
+	if err != nil {
+		return "", err
+	}
+	source, err := previewBanner(doc, rel)
+	if err != nil {
+		return "", err
+	}
+	for node := range doc.Descendants() {
+		if node.Type == html.ElementNode {
+			if err := previewElement(root, path.Dir(rel), node); err != nil {
+				return "", err
+			}
+		}
+	}
+	return source, nil
+}
+
+// PreviewSource reads the visible link in a captured mockup. The caller
+// checks its target against the same snapshot, without rereading the disk.
+func PreviewSource(rel, body string) (string, error) {
+	doc, err := html.Parse(strings.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	return previewBanner(doc, rel)
+}
+
+func previewBanner(doc *html.Node, rel string) (string, error) {
+	var banner *html.Node
 	for node := range doc.Descendants() {
 		if node.Type != html.ElementNode {
 			continue
 		}
 		for _, a := range node.Attr {
 			if a.Key == "data-faber-preview" && a.Val == "non-authoritative" {
-				if err := previewSource(root, node, rel); err != nil {
-					return err
+				if banner != nil {
+					return "", errors.New("use one non-authoritative preview notice")
 				}
-				banner = true
+				banner = node
 			}
 		}
-		if err := previewElement(root, path.Dir(rel), node); err != nil {
-			return err
-		}
 	}
-	if !banner {
-		return errors.New("missing required banner marker data-faber-preview=\"non-authoritative\"")
+	if banner == nil {
+		return "", errors.New("missing required banner marker data-faber-preview=\"non-authoritative\"")
 	}
-	return nil
+	if banner.Data != "header" {
+		return "", errors.New("put the preview marker on the header naming its source")
+	}
+	return bannerSource(banner, rel, hiddenPreviewSelectors(doc))
 }
 
-func bannerText(n *html.Node) bool {
+func bannerText(n *html.Node, hidden map[string]bool) bool {
 	if n.Type != html.TextNode {
 		return false
 	}
+	child := n
 	for parent := range n.Ancestors() {
 		switch parent.Data {
-		case scriptName, styleName, "template", "title", "noscript", "textarea":
+		case scriptName, styleName, "template", "title", "noscript", "textarea", "datalist", "canvas":
 			return false
-		}
-		for _, attr := range parent.Attr {
-			if attr.Key == "hidden" {
+		case "dialog", "details":
+			if !slices.ContainsFunc(parent.Attr, func(a html.Attribute) bool { return a.Key == "open" }) &&
+				(parent.Data == "dialog" || !firstSummary(child)) {
 				return false
 			}
+		}
+		if hiddenPreviewNode(parent, hidden) {
+			return false
+		}
+		child = parent
+	}
+	return true
+}
+
+// Closed details expose only their first direct summary element.
+func firstSummary(child *html.Node) bool {
+	if child.Type != html.ElementNode || child.Data != "summary" || child.Namespace != "" {
+		return false
+	}
+	for sibling := child.PrevSibling; sibling != nil; sibling = sibling.PrevSibling {
+		if sibling.Type == html.ElementNode && sibling.Data == "summary" && sibling.Namespace == "" {
+			return false
 		}
 	}
 	return true
 }
 
-func previewSource(root *os.Root, banner *html.Node, rel string) error {
-	if banner.Data != "header" {
-		return errors.New("put the preview marker on the header naming its source")
+func hiddenPreviewNode(node *html.Node, hidden map[string]bool) bool {
+	if hidden[node.Data] {
+		return true
 	}
-	found := false
-	for child := range banner.Descendants() {
-		if !bannerText(child) {
+	for _, attr := range node.Attr {
+		switch attr.Key {
+		case "hidden", "popover":
+			return true
+		case "aria-hidden":
+			if strings.EqualFold(strings.TrimSpace(attr.Val), "true") {
+				return true
+			}
+		case styleName:
+			if hiddenStyle.MatchString(cssComment.ReplaceAllString(attr.Val, "")) {
+				return true
+			}
+		case "id":
+			if hidden["#"+attr.Val] {
+				return true
+			}
+		case "class":
+			for class := range strings.FieldsSeq(attr.Val) {
+				if hidden["."+class] {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// Catch direct tag, class and ID rules. A browser check is still needed for
+// the full CSS cascade, layout, media queries and scripted changes.
+func hiddenPreviewSelectors(doc *html.Node) map[string]bool {
+	hidden := map[string]bool{}
+	for node := range doc.Descendants() {
+		if node.Type != html.ElementNode || node.Data != styleName || node.FirstChild == nil {
 			continue
 		}
-		for _, word := range strings.Fields(child.Data) {
+		css := cssComment.ReplaceAllString(node.FirstChild.Data, "")
+		for rule := range strings.SplitSeq(css, "}") {
+			selectors, body, ok := strings.Cut(rule, "{")
+			if !ok || strings.Contains(body, "{") || !hiddenStyle.MatchString(body) {
+				continue
+			}
+			for item := range strings.SplitSeq(selectors, ",") {
+				selector := strings.TrimSpace(item)
+				if !strings.HasPrefix(selector, ".") && !strings.HasPrefix(selector, "#") {
+					selector = strings.ToLower(selector)
+				}
+				hidden[selector] = true
+			}
+		}
+	}
+	return hidden
+}
+
+func bannerSource(banner *html.Node, rel string, hidden map[string]bool) (string, error) {
+	var source string
+	var visible []string
+	for child := range banner.Descendants() {
+		if !bannerText(child, hidden) {
+			continue
+		}
+		words := strings.Fields(child.Data)
+		visible = append(visible, words...)
+		for _, word := range words {
 			if strings.HasPrefix(word, "specs/{YYYY-MM}/{DD}-{slug}/") {
-				return errors.New("the banner still shows the placeholder source. Name the record this preview comes from: " + rel)
+				return "", errors.New("the banner still shows the placeholder source. Name the record this preview comes from: " + rel)
 			}
 			word = strings.TrimRight(word, ".,;:")
 			dir, file := path.Split(word)
@@ -111,20 +215,28 @@ func previewSource(root *os.Root, banner *html.Node, rel string) error {
 			if record.Path() != word || !record.Valid() {
 				continue
 			}
-			if _, err := safefs.StatRegularNoSymlink(root, word); err != nil {
-				return fmt.Errorf("preview source %s: %w", word, err)
+			if source != "" {
+				return "", errors.New("name only one source record in the preview header")
 			}
-			found = true
+			source = word
 		}
 	}
-	if found {
-		return nil
+	if source == "" {
+		return "", errors.New("name an existing specs/YYYY-MM/DD-slug/record.md in the preview header")
 	}
-	return errors.New("name an existing specs/YYYY-MM/DD-slug/record.md in the preview header")
+	if !previewNotice.MatchString(strings.Join(visible, " ")) {
+		return "", errors.New("display Non-Authoritative Preview or Prévia não autoritativa in the marked header")
+	}
+	return source, nil
 }
 
+const cssZero = `[+-]?(?:0+(?:\.0*)?|\.0+)(?:e[+-]?\d+)?`
+
 var (
-	networkJS = regexp.MustCompile(`(?i)\b(fetch\s*\(|XMLHttpRequest\b|WebSocket\s*\(|EventSource\s*\(|sendBeacon\s*\(|import\s*\()`)
+	cssComment    = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	hiddenStyle   = regexp.MustCompile(`(?i)(?:^|;)\s*(?:display\s*:\s*none|(?:content-)?visibility\s*:\s*hidden|opacity\s*:\s*` + cssZero + `%?|font-size\s*:\s*` + cssZero + `(?:px|em|rem|%)?)\s*(?:!\s*important\s*)?(?:;|$)`)
+	previewNotice = regexp.MustCompile(`(?i)(?:^|\s)(?:non-authoritative preview|prévia não autoritativa)(?:[ .,:;-]|$)`)
+	networkJS     = regexp.MustCompile(`(?i)\b(fetch\s*\(|XMLHttpRequest\b|WebSocket\s*\(|EventSource\s*\(|sendBeacon\s*\(|import\s*\()`)
 	// Quoted strings are resources only as direct image-set alternatives.
 	// Consume comments and ordinary strings before looking for functions.
 	cssTokens = regexp.MustCompile(`(?is)/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@import\b|\burl\s*\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\s*\)|\b(?:-webkit-)?image-set\(|[()]`)
