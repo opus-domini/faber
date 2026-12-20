@@ -277,6 +277,7 @@ func TestOutputFlagOrdering(t *testing.T) {
 		}
 	}
 	prepareWorkflow(t, true)
+	approveFixture(t, workflowID, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	execution := cliResult(t, 0, "execution", "show", workflowID)
 	var out, diag bytes.Buffer

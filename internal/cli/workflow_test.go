@@ -27,7 +27,7 @@ func TestResearchBeforeRequirements(t *testing.T) {
 		t.Fatal(got)
 	}
 	requirements := cliResult(t, 0, "requirements", "show", id)
-	if !strings.HasPrefix(requirements, "<!-- faber:requirements v5 -->\n# Requisitos — compare expiry clocks\n") ||
+	if !strings.HasPrefix(requirements, "<!-- faber:requirements v6 -->\n# Requisitos — compare expiry clocks\n") ||
 		!strings.Contains(requirements, "> Track: architectural") || strings.Count(requirements, "\n## ") != 10 {
 		t.Fatal(requirements)
 	}
@@ -80,6 +80,7 @@ func completeScope(draft string, compact bool) string {
 			b.WriteString(nfr + "\n")
 		case compact && strings.HasPrefix(line, "## 4."), !compact && strings.HasPrefix(line, "## 8."):
 			b.WriteString(ac + "\n")
+			line += "\n\n- IMP-01: Update the checkout instructions."
 		}
 		b.WriteString(line + "\n")
 	}
@@ -105,6 +106,7 @@ func prepareWorkflow(t *testing.T, compact bool) string {
 	scope = strings.Replace(scope, "AC-01 (FR-01, NFR-01): Confirm timeouts", "AC-01 (FR-01, NFR-01): Confirm timeouts\n  - Constraint: The timeout is checked.\n- AC-02 (FR-01): Reject expired reservations", 1)
 	putFile(t, workflowDir+"requirements.md", scope)
 	cliResult(t, 0, "requirements", "check", workflowID)
+	approveFixture(t, workflowID, "requirements")
 	cliResult(t, 0, "plan", "new", workflowSlug, "--dry-run")
 	assertMissing(t, workflowDir+"plan.md")
 	cliResult(t, 0, "plan", "new", workflowSlug)
@@ -132,7 +134,7 @@ func TestRequirementsDraft(t *testing.T) {
 				file := workflowDir + "requirements.md"
 				first := cliResult(t, 0, "requirements", "show", workflowID)
 				title := map[string]string{"en": "### Questions", "pt-BR": "### Questões"}[lang]
-				if !strings.HasPrefix(first, "<!-- faber:requirements v5 -->\n") || !strings.Contains(first, title) ||
+				if !strings.HasPrefix(first, "<!-- faber:requirements v6 -->\n") || !strings.Contains(first, title) ||
 					!strings.Contains(first, "> Track: "+track+"\n> Decision: PENDING\n") || strings.Count(first, "\n## ") != sections || strings.Contains(first, "\n- ") {
 					t.Fatal(first)
 				}
@@ -179,6 +181,7 @@ func TestPlanTrace(t *testing.T) {
 		}
 		putFile(t, workflowDir+"requirements.md", full)
 		cliResult(t, 0, "requirements", "check", workflowID)
+		approveFixture(t, workflowID, "requirements")
 		cliResult(t, 0, "plan", "new", workflowID)
 		if got := cliResult(t, 0, "plan", "show", workflowID); strings.Count(got, "M01.VAL") != 1 || !strings.Contains(got, "M01.VAL01 (AC-01)") {
 			t.Fatal(got)
@@ -314,19 +317,24 @@ func TestRecordGuardedBatch(t *testing.T) {
 	const example = "\n~~~md\n- [ ] M01.TASK01: untouched\n~~~\n"
 	plan = exampleWith(plan, example)
 	putFile(t, workflowDir+"plan.md", plan)
+	plan = approveFixture(t, workflowID, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	body := strings.ReplaceAll(cliResult(t, 0, "execution", "show", workflowID), "\n", "\r\n")
 	putFile(t, file, body)
 	const both = "M01.TASK01,M01.VAL01"
+	record := func(body, evidence string, args ...string) []string {
+		return append([]string{"execution", "record", workflowSlug, "--expect", digest(body), "--phase", "local", "--revision", "diff 1", "--evidence", evidence, "--json"}, args...)
+	}
 	batch := func(body string, args ...string) []string {
-		return append([]string{"execution", "record", workflowSlug, "--expect", digest(body), "--phase", "local", "--revision", "diff 1", "--evidence", "make test passed <x>", "--json"}, args...)
+		return record(body, "make test passed <x>", args...)
 	}
 	for _, ids := range []string{"M01.TASK01,M01.TASK01", "M01.VAL01,M01.TASK99", "M01.CLOSE01"} {
 		cliResult(t, 1, batch(body, "--done", ids)...)
 		assertFile(t, file, body)
 	}
 	cliResult(t, 64, batch(body, "--done", both, "--reopen", "M01.VAL02")...)
-	cliResult(t, 0, batch(body, "--done", both, "--evidence", "yes\n- [x]", "--dry-run")...)
+	cliResult(t, 64, batch(body, "--done", both, "--evidence", "second claim")...)
+	cliResult(t, 0, record(body, "yes\n- [x]", "--done", both, "--dry-run")...)
 	cliResult(t, 0, batch(body, "--done", both, "--dry-run")...)
 	assertFile(t, file, body)
 	cliResult(t, 0, batch(body, "--done", both)...)
@@ -406,6 +414,10 @@ func TestReviewCannotHideFindings(t *testing.T) {
 		}
 	}
 	putFile(t, path, add("#### REV-001: Naming [MINOR]"))
+	if out := cliResult(t, 1, "review", "check", workflowID); !strings.Contains(out, "evidence for REV-001") {
+		t.Fatal(out)
+	}
+	putFile(t, path, add("#### REV-001: Naming [MINOR]\n\nThe label calls a reservation a payment."))
 	before := indexReview(t, workflowID)
 	cliResult(t, 0, "review", "reassess", workflowID, "--expect", digest(before), "--revision", "diff B", "--phase", "local")
 	current := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — repeated tests", "- REV-001: OPEN — ...", "- REV-001: OPEN — rename deferred").Replace(cliResult(t, 0, "review", "show", workflowID))
@@ -421,6 +433,7 @@ func TestReviewCannotHideFindings(t *testing.T) {
 func TestMalformedCheckboxCannotHideOpenWork(t *testing.T) {
 	plan := prepareWorkflow(t, false)
 	const path = workflowDir + "plan.md"
+	approveFixture(t, workflowID, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	body := cliResult(t, 0, "execution", "show", workflowID)
 	args := []string{"execution", "record", workflowID, "--done", "M01.TASK01,M01.VAL01,M01.VAL02,M01.CLOSE01", "--phase", "local", "--revision", "working diff", "--expect", digest(body), "--evidence", "test passed"}
@@ -464,6 +477,7 @@ func completedReview(t *testing.T) string {
 
 func TestExecutionRejectsTruncatedFlags(t *testing.T) {
 	prepareWorkflow(t, false)
+	approveFixture(t, workflowID, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	before := cliResult(t, 0, "execution", "show", workflowID)
 	args := []string{"execution", "record", workflowID, "--expect", digest(before), "--phase", "local", "--revision", "diff A", "--evidence", "Tests passed"}
@@ -522,7 +536,7 @@ and both clients sign off.
 			data := cliResult(t, 0, "status", workflowID, "--json")
 			if !strings.Contains(data, "DEC-01") || !strings.Contains(data, "deferred") ||
 				!strings.Contains(data, "The pilot ends and both clients sign off.") ||
-				!strings.Contains(data, "PENDING") || strings.Contains(data, "Approved by a guest") {
+				!strings.Contains(data, "APPROVED") || strings.Contains(data, "Approved by a guest") {
 				t.Fatal(data)
 			}
 			cliResult(t, 0, "requirements", "check", workflowID)
@@ -579,7 +593,7 @@ func TestChoiceDiagnostics(t *testing.T) {
 				putFile(t, file, base+strings.Replace(reordered, "AMD-01", "ADM-01", 1))
 				cliResult(t, 1, "requirements", "check", workflowID)
 			}
-			missing := strings.Replace(base, "> Decision: PENDING\n", "", 1)
+			missing := strings.Replace(base, "> Decision: APPROVED\n", "", 1)
 			const quote = "\n> Decision: Approved by a guest\n> Track: architectural\n"
 			for _, prefix := range []string{"", "\nAn earlier suggestion follows.\n"} {
 				for _, header := range []string{base, missing} {
@@ -590,7 +604,7 @@ func TestChoiceDiagnostics(t *testing.T) {
 						want = 1
 					}
 					data := cliResult(t, want, "requirements", "check", workflowID, "--json")
-					if strings.Contains(data, "Approved by a guest") || strings.Contains(data, "PENDING") != (want == 0) {
+					if strings.Contains(data, "Approved by a guest") || strings.Contains(data, "APPROVED") != (want == 0) {
 						t.Fatal(data)
 					}
 				}

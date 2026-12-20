@@ -16,7 +16,7 @@ import (
 )
 
 const scopeFile = workflowDir + "requirements.md"
-const completeDraft = `<!-- faber:requirements v5 -->
+const completeDraft = `<!-- faber:requirements v6 -->
 # Date limits
 
 > Track: standard (compact)
@@ -51,7 +51,7 @@ const completeDraft = `<!-- faber:requirements v5 -->
 
 ## 4. Risks
 
-Compare the clock.
+- No impacts: Compare the clock.
 `
 
 func draftProject(t *testing.T, body string) {
@@ -92,8 +92,21 @@ func projectTree(t *testing.T) map[string]string {
 	return files
 }
 
-func editArgs(source string, mode ...string) []string {
-	return append([]string{"requirements", "edit", workflowID, "--input", "-", "--expect", digest(source), "--json"}, mode...)
+const (
+	goalGrant   = `{"op":"add","target":"G"}`
+	cellGrant   = `{"op":"replace-cell","target":"AC-10","selector":{"outline":"Reject an invalid edit","column":"reason","key":"edit","value":"NG-1"}}`
+	linkedGrant = goalGrant + `,{"op":"add","target":"FR","links":[{"relation":"Supports","id":"@limit"}]}`
+	goalScope   = `{"origin":"ticket 7","role":"requirements","destination":"` + scopeFile + `","required":[` + goalGrant + `],"exclude":["create"]}`
+	archiveFile = ".work/tmp/saved-edit/proposal.json"
+)
+
+func previewArgs(grant string, mode ...string) []string {
+	scope := strings.Replace(goalScope, goalGrant, grant, 1)
+	return append([]string{"requirements", "edit", workflowID, "--input", "-", "--scope", scope, "--json"}, mode...)
+}
+
+func publishArgs(review string) []string {
+	return []string{"requirements", "edit", workflowID, "--from", "-", "--review", review, "--json"}
 }
 
 func callEdit(t *testing.T, code int, input string, args ...string) string {
@@ -106,13 +119,43 @@ func callEdit(t *testing.T, code int, input string, args ...string) string {
 	return out.String()
 }
 
-func previewDraft(t *testing.T, source, request string) spec.RequirementsEdit {
+type draftPreview struct {
+	authorPreview
+	Raw, Before, After, State string
+	Changes                   []spec.RequirementChange
+}
+
+func previewDraft(t *testing.T, source, request, grant string) draftPreview {
 	t.Helper()
 	before := projectTree(t)
-	text := callEdit(t, 0, request, editArgs(source, "--dry-run")...)
-	var edit spec.RequirementsEdit
-	if err := json.Unmarshal([]byte(text), &edit); err != nil || !edit.DryRun || edit.ID != workflowID || edit.Path != scopeFile || edit.Before != digest(source) || !reflect.DeepEqual(before, projectTree(t)) {
+	text := callEdit(t, 0, request, previewArgs(grant, "--dry-run")...)
+	var edit draftPreview
+	if err := json.Unmarshal([]byte(text), &edit.authorPreview); err != nil || edit.Review == "" || edit.Proposal.ID != workflowID || len(edit.Proposal.Files) != 1 || !reflect.DeepEqual(before, projectTree(t)) {
 		t.Fatal(text, err)
+	}
+	file := edit.Proposal.Files[0]
+	if file.Path != scopeFile || file.Before != source || file.BeforeDigest != digest(source) || file.AfterDigest != digest(file.After) {
+		t.Fatal(file)
+	}
+	edit.Before, edit.After, edit.Raw = file.BeforeDigest, file.AfterDigest, text
+	var details struct {
+		Proposal struct {
+			Check struct {
+				After struct {
+					State string `json:"state"`
+				} `json:"after"`
+			} `json:"check"`
+			Effects []struct {
+				Details spec.RequirementChange `json:"details"`
+			} `json:"effects"`
+		} `json:"proposal"`
+	}
+	if err := json.Unmarshal([]byte(text), &details); err != nil {
+		t.Fatal(err)
+	}
+	edit.State = details.Proposal.Check.After.State
+	for _, e := range details.Proposal.Effects {
+		edit.Changes = append(edit.Changes, e.Details)
 	}
 	return edit
 }
@@ -139,6 +182,17 @@ func TestRequirementsEdit(t *testing.T) {
 	viewport = strings.Replace(viewport, "## 4.", "  #### Scenario"+strings.Replace(rest, "Inspect a reopened validation", "Arrange the plan", 1)+"## 4.", 1)
 	missing := strings.Replace(completeDraft, completeDraft[strings.Index(completeDraft, "- AC-10"):strings.Index(completeDraft, "## 4.")], "", 1)
 	ac := `[{"op":"add","kind":"AC","covers":["FR-01","NFR-01"],"title":"Clock","body":"- Constraint: Keep it."}]`
+	const validGrant = `{"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"},{"relation":"Covers","id":"NFR-01"}]}`
+	grants := map[string]string{
+		"single":   goalGrant,
+		"prose":    `{"op":"replace-text","target":"FR-03"}`,
+		"key":      cellGrant,
+		"literal":  `{"op":"replace-cell","target":"AC-01","selector":{"outline":"Check the example before and after an error","column":"error"}}`,
+		"viewport": `{"op":"replace-cell","target":"AC-17","selector":{"outline":"Inspect a reopened validation","column":"viewport"}}`,
+		"complete": validGrant,
+		"linked":   `{"op":"add","target":"FR","links":[{"relation":"Supports","id":"G-01"}]},{"op":"add","target":"AC","links":[{"relation":"Covers","id":"@expiry"}]}`,
+		"shift":    goalGrant + "," + cellGrant,
+	}
 	for _, tc := range []struct{ name, source, request, old, next string }{
 		{"single", completeDraft, examples[0], "Protect the customer.", "Protect the customer.\n- G-02: Use one deadline."},
 		{"prose", completeDraft, examples[2], "behavior checks", "behavioral checks"},
@@ -151,20 +205,20 @@ func TestRequirementsEdit(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			draftProject(t, tc.source)
-			e := previewDraft(t, tc.source, tc.request)
+			e := previewDraft(t, tc.source, tc.request, grants[tc.name])
 			expected := strings.Replace(tc.source, tc.old, tc.next, 1)
 			switch tc.name {
 			case "key":
-				args := slices.Delete(editArgs(tc.source, "--dry-run"), 7, 8)
+				args := slices.Delete(previewArgs(grants[tc.name], "--dry-run"), 7, 8)
 				out := callEdit(t, 0, tc.request, args...)
-				for _, v := range []string{e.Before, e.After, "NG-1", "malformed ID", "malformed identifier", "reason", "Reject an invalid edit", "Where edit"} {
+				for _, v := range []string{e.Before, e.After, "NG-1", "malformed ID", "malformed identifier", "reason", "Reject an invalid edit", "edit"} {
 					if !strings.Contains(out, v) {
 						t.Fatal(v, out)
 					}
 				}
 			case "linked":
 				expected = strings.NewReplacer("Verify behavior checks.", "Verify behavior checks.\n- FR-04 (G-01): Reject expired bookings.", "## 3. Criteria", "## 3. Criteria\n\n- AC-01 (FR-04): Deadline\n  - When I pay after expiry\n  - Then payment is refused").Replace(tc.source)
-				if e.Aliases["expiry"] != "FR-04" || e.State != "partial" || len(e.Changes) != 2 ||
+				if e.Proposal.Effects[0].As != "expiry" || e.Proposal.Effects[0].ID != "FR-04" || e.State != "partial" || len(e.Changes) != 2 ||
 					len(e.Changes[0].Links) != 1 || e.Changes[0].Links[0].ID != "G-01" ||
 					len(e.Changes[1].Links) != 1 || e.Changes[1].Links[0].ID != "FR-04" {
 					t.Fatal(e)
@@ -176,9 +230,9 @@ func TestRequirementsEdit(t *testing.T) {
 				if cell.Line != 21 || cell.EditLine != 33 || cell.Offset != strings.LastIndex(tc.source, "malformed ID") {
 					t.Fatal(cell)
 				}
-				args := slices.Delete(editArgs(tc.source, "--dry-run"), 7, 8)
+				args := slices.Delete(previewArgs(grants[tc.name], "--dry-run"), 7, 8)
 				text := callEdit(t, 0, tc.request, args...)
-				if !strings.Contains(text, "result L21–") || !strings.Contains(text, "edit L33  base byte") {
+				if !strings.Contains(text, "NG-1") || !strings.Contains(text, "malformed identifier") {
 					t.Fatal(text)
 				}
 			}
@@ -189,10 +243,9 @@ func TestRequirementsEdit(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			out := callEdit(t, 0, tc.request, editArgs(tc.source, "--expect-after", e.After)...)
-			var result spec.RequirementsEdit
-			e.DryRun = false
-			if err := json.Unmarshal([]byte(out), &result); err != nil || !reflect.DeepEqual(e, result) {
+			out := callEdit(t, 0, e.Raw, publishArgs(e.Review)...)
+			var result authorReceipt
+			if err := json.Unmarshal([]byte(out), &result); err != nil || !result.OK || result.Review != e.Review || len(result.Files) != 1 || result.Files[0].After != e.After {
 				t.Fatal(out, err)
 			}
 			current, err := os.Stat(scopeFile)
@@ -232,9 +285,9 @@ func refusedEdit(t *testing.T, rc int, reason, input string, args ...string) cli
 
 func TestRequirementsRefusal(t *testing.T) {
 	draftProject(t, completeDraft)
-	modes := editArgs(completeDraft, "--dry-run")
+	modes := previewArgs(goalGrant, "--dry-run")
 	one := "[" + addGoal + "]"
-	for _, args := range [][]string{editArgs(completeDraft), editArgs(completeDraft, "--dry-run", "--expect-after", digest("wrong")), editArgs(completeDraft, "--oops"), {"requirements", "edit", "--json"}} {
+	for _, args := range [][]string{previewArgs(goalGrant), previewArgs(goalGrant, "--dry-run", "--from", "-"), previewArgs(goalGrant, "--oops"), {"requirements", "edit", "--json"}} {
 		refusedEdit(t, 64, "invalid_input", one, args...)
 	}
 	for _, tc := range []struct{ links, reason string }{{`"@missing"`, "unknown_alias"}, {`"@expiry","@expiry"`, "duplicate_target"}, {`"G-01"`, "wrong_family"}} {
@@ -246,8 +299,8 @@ func TestRequirementsRefusal(t *testing.T) {
 	}
 	testCellFailures(t)
 	valid := `[{"op":"add","kind":"AC","title":"Title","covers":["FR-01"],"body":"- Constraint: Refuse."}]`
-	e := previewDraft(t, completeDraft, valid)
-	refusedEdit(t, 1, "result_mismatch", strings.Replace(valid, "FR-01", "FR-02", 1), editArgs(completeDraft, "--expect-after", e.After)...)
+	e := previewDraft(t, completeDraft, valid, `{"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"}]}`)
+	refusedEdit(t, 64, "invalid_input", strings.ReplaceAll(e.Raw, "FR-01", "FR-02"), publishArgs(e.Review)...)
 	refusedEdit(t, 64, "duplicate_target", "["+keyCell+","+keyCell+"]", modes...)
 	refusedEdit(t, 64, "invalid_input", "["+addGoal+",{", modes...)
 	refusedEdit(t, 64, "invalid_input", strings.Replace(one, "A goal.", strings.Repeat(">", 800000), 1), modes...)
@@ -261,14 +314,14 @@ func TestRequirementsRefusal(t *testing.T) {
 	}
 	for _, src := range []string{completeDraft + "\xff", strings.Replace(completeDraft, "customer", "cus\x00tomer", 1), strings.Replace(completeDraft, "PENDING", "PENDING\n>\n> Decision: Approved", 1), strings.Replace(completeDraft, "PENDING", "PENDING\n>Decision: Approved", 1), strings.Replace(completeDraft, "PENDING", "Approved", 1), strings.Replace(completeDraft, "Reject late payments.", "...", 1)} {
 		putFile(t, scopeFile, src)
-		refusedEdit(t, 1, "draft_locked", `[{"op":"add","kind":"FR","text":"New."}]`, editArgs(src, "--dry-run")...)
+		refusedEdit(t, 1, "draft_locked", `[{"op":"add","kind":"FR","text":"New."}]`, previewArgs(goalGrant, "--dry-run")...)
 	}
 	putFile(t, scopeFile, completeDraft)
 	moved := "specs/2026-01/06-" + workflowSlug
 	if err := os.Rename(workflowDir, moved); err != nil {
 		t.Fatal(err)
 	}
-	refusedEdit(t, 1, "draft_locked", valid, editArgs(completeDraft, "--expect-after", e.After)...)
+	refusedEdit(t, 1, "stale_dependency", e.Raw, publishArgs(e.Review)...)
 	slugArgs := slices.Clone(modes)
 	slugArgs[2] = workflowSlug
 	refusedEdit(t, 64, "invalid_input", one, slugArgs...)
@@ -281,19 +334,20 @@ func TestRequirementsRefusal(t *testing.T) {
 	if err := os.Symlink("requirements.md.copy", scopeFile); err != nil {
 		t.Fatal(err)
 	}
-	refusedEdit(t, 1, "draft_locked", valid, editArgs(completeDraft, "--expect-after", e.After)...)
+	refusedEdit(t, 1, "draft_locked", e.Raw, publishArgs(e.Review)...)
 	if err := os.Rename(scopeFile+".copy", scopeFile); err != nil {
 		t.Fatal(err)
 	}
 	putFile(t, ".faber.json", "{}")
-	refusedEdit(t, 1, "draft_locked", valid, editArgs(completeDraft, "--expect-after", e.After)...)
+	refusedEdit(t, 1, "stale_dependency", e.Raw, publishArgs(e.Review)...)
 	if err := os.Remove(".faber.json"); err != nil {
 		t.Fatal(err)
 	}
-	refusedEdit(t, 1, "draft_locked", valid, append([]string{"-C", "."}, editArgs(completeDraft, "--expect-after", e.After)...)...)
+	refusedEdit(t, 1, "stale_dependency", e.Raw, append([]string{"-C", "."}, publishArgs(e.Review)...)...)
 }
 
 func testCellFailures(t *testing.T) {
+	refusedEdit(t, 64, "invalid_input", "["+strings.Replace(keyCell, `"where":{"edit":"NG-1"}`, `"where":null`, 1)+"]", previewArgs(cellGrant, "--dry-run")...)
 	t.Helper()
 	second := strings.Index(completeDraft, "  #### Scenario")
 	rest := strings.Index(completeDraft, "## 4.")
@@ -311,7 +365,7 @@ func testCellFailures(t *testing.T) {
 		{completeDraft, selector, "", "ambiguous_passage", "old"},
 		{strings.ReplaceAll(completeDraft, "malformed ID", "malformed ID extra"), selector, "", "no_match", "old"},
 		{strings.ReplaceAll(completeDraft, "malformed ID", "Malformed ID"), selector, "", "no_match", "old"},
-		{completeDraft, bare, `"where":null`, "invalid_input", "where"},
+
 		{completeDraft, bare, `"where":{}`, "invalid_input", "where"},
 		{completeDraft, bare, `"where":{"a":"b","c":"d"}`, "invalid_input", "where"},
 		{completeDraft, bare, `"where":{"reason":"b"}`, "invalid_input", "where"},
@@ -326,7 +380,7 @@ func testCellFailures(t *testing.T) {
 		if tc.reason == "invalid_input" {
 			rc = 64
 		}
-		p := refusedEdit(t, rc, tc.reason, "["+addGoal+","+strings.Replace(keyCell, tc.find, tc.next, 1)+"]", editArgs(tc.base, "--dry-run")...)
+		p := refusedEdit(t, rc, tc.reason, "["+addGoal+","+strings.Replace(keyCell, tc.find, tc.next, 1)+"]", previewArgs(goalGrant, "--dry-run")...)
 		if p.Index == nil || *p.Index != 1 || p.Field != tc.field {
 			t.Fatal(tc, p)
 		}
@@ -337,83 +391,27 @@ func TestRequirementsDiagnosticLocation(t *testing.T) {
 	draftProject(t, completeDraft)
 	const ac = `{"op":"add","kind":"AC","title":"Assess","covers":["FR-01"],"body":"#### Scenario Outline: Bad\n\n- When I pay at <time>\n- Then it works\n\n##### Examples:\n\n| amount |\n| --- |\n| 12 |"}`
 	request := "[" + keyCell + "," + ac + "]"
-	for _, mode := range [][]string{{"--dry-run"}, {"--expect-after", digest("irrelevant")}} {
-		detail := refusedEdit(t, 64, "invalid_input", request, editArgs(completeDraft, mode...)...)
+	for _, mode := range [][]string{{"--dry-run"}, {"--save", archiveFile}} {
+		detail := refusedEdit(t, 64, "invalid_input", request, previewArgs(goalGrant, mode...)...)
 		if detail.Index == nil || *detail.Index != 1 || detail.Field != "body" || detail.ID != "AC-11" || detail.Line != 43 || !strings.Contains(detail.Message, "amount") {
 			t.Fatal(detail.Message)
 		}
 	}
 }
 
-func TestRequirementsReceiptLimit(t *testing.T) {
-	draftProject(t, completeDraft)
-	const text = "A goal."
-	request := "[" + addGoal + "]"
-	args := editArgs(completeDraft, "--dry-run")
-	size := len(callEdit(t, 0, request, args...)) - len(text)
-	// Each greater-than sign uses six ASCII bytes in the JSON response.
-	makeInput := func(budget int) string {
-		n := budget - size
-		return strings.Replace(request, text, strings.Repeat(">", n/6)+strings.Repeat("x", n%6), 1)
-	}
-	for _, delta := range []int{-1, 0, 1} {
-		input := makeInput(requirementsOutputLimit - 1 + delta)
-		goal := strings.TrimSuffix(strings.TrimPrefix(input, `[{"op":"add","kind":"G","text":"`), `"}]`)
-		after := strings.Replace(completeDraft, "Protect the customer.", "Protect the customer.\n- G-02: "+goal, 1)
-		for _, mode := range [][]string{args, editArgs(completeDraft, "--expect-after", digest(after))} {
-			failure := refusedEdit(t, 64, "invalid_input", input, mode...)
-			if failure.Field != "output" {
-				t.Fatal(failure)
+func TestRequirementsInterruptedBudget(t *testing.T) {
+	// The complete proposal carries both versions of the document.
+	// It must fit before any archive or publication, even for a short edit.
+	for _, size := range []int{2200000, authorProposalLimit + 1} {
+		base := strings.Replace(completeDraft, "## 2. Requirements\n", "## 2. Requirements\n\n"+strings.Repeat("x", size)+"\n", 1)
+		draftProject(t, base)
+		for _, mode := range [][]string{{"--dry-run"}, {"--save", archiveFile}} {
+			before := projectTree(t)
+			var out bytes.Buffer
+			rc := execute(t.Context(), strings.NewReader(linkedEdit), &out, io.Discard, previewArgs(linkedGrant, mode...), defaultDeps())
+			if rc == 0 || !strings.Contains(out.String(), "4194304") || !reflect.DeepEqual(before, projectTree(t)) {
+				t.Fatal(rc, out.String()[:min(240, out.Len())])
 			}
 		}
-	}
-	// A large but recoverable result still works through the complete sequence.
-	assertRecoverableEdit(t, completeDraft, makeInput(requirementsOutputLimit-4096))
-}
-
-func TestTextEditReservesJSONReceipt(t *testing.T) {
-	// The old cell occurs twice in the receipt. Its JSON escapes exceed the
-	// budget even though the text response and the repaired row both fit.
-	old := strings.Repeat(">", 360000)
-	base := strings.Replace(completeDraft, "NG-1 |  malformed ID", "NG-1 |  "+old, 1)
-	input := "[" + strings.Replace(keyCell, "malformed ID", old, 1) + "]"
-	after := strings.Replace(base, old, "malformed identifier", 1)
-	draftProject(t, base)
-	cliResult(t, 0, "requirements", "show", workflowID, "--item", "AC-10", "--json")
-	assertOutputRefused(t, base, input, after)
-}
-
-func TestRequirementsInterruptedBudget(t *testing.T) {
-	// Two small insertions can put a large unchanged paragraph between the
-	// first and last differences. Recovery needs both copies before a save.
-	base := strings.Replace(completeDraft, "## 2. Requirements\n", "## 2. Requirements\n\n"+strings.Repeat("x", 2_200_000)+"\n", 1)
-	draftProject(t, base)
-	after := strings.NewReplacer(
-		"Protect the customer.", "Protect the customer.\n- G-02: Protect the deadline.",
-		"Verify behavior checks.", "Verify behavior checks.\n- FR-04 (G-02): Stop at noon.",
-	).Replace(base)
-	assertOutputRefused(t, base, linkedEdit, after)
-
-	// A single insertion in the same draft has a small exact difference.
-	savePreview(t, base, "["+addGoal+"]")
-	before := observeEdit(t, 1, "missing_from_index")
-	if !before.MatchesBase || before.Difference == nil || before.Difference.Reviewed != "- G-02: A goal.\n" {
-		t.Fatal("lost the exact pre-publication difference")
-	}
-}
-
-func assertOutputRefused(t *testing.T, base, input, after string) {
-	t.Helper()
-	for _, mode := range [][]string{{"--dry-run"}, {"--expect-after", digest(after)}} {
-		args := editArgs(base, mode...)
-		if refusal := refusedEdit(t, 64, "invalid_input", input, args...); refusal.Field != "output" {
-			t.Fatal(refusal)
-		}
-		plain := slices.DeleteFunc(args, func(a string) bool { return a == "--json" })
-		var errOut bytes.Buffer
-		if rc := execute(t.Context(), strings.NewReader(input), io.Discard, &errOut, plain, defaultDeps()); rc != 64 || !strings.Contains(errOut.String(), "4 MiB") {
-			t.Errorf("%v exit %d: %s", plain, rc, errOut.String())
-		}
-		assertFile(t, scopeFile, base)
 	}
 }

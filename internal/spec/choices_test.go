@@ -90,6 +90,7 @@ func TestChoiceAuthority(t *testing.T) {
 	delegated := strings.NewReplacer("Q-01", "Q-02", "**For** Owner", "**Delegated to** Plan").Replace(question)
 	scope := p.draft(spec.Requirements) + question + delegated
 	p.write(spec.Requirements, scope)
+	p.approve(spec.Requirements)
 	before := p.document(spec.Requirements)
 	plan := p.draft(spec.Plan)
 	install := func(decision string) *spec.Document {
@@ -156,8 +157,10 @@ func TestChoicesFreezeWithExecution(t *testing.T) {
 	p := newProject(t)
 	scope := p.draft(spec.Requirements) + question + amendment
 	p.write(spec.Requirements, scope)
-	plan := p.draft(spec.Plan)
+	p.draft(spec.Plan)
 	frozen := p.draft(spec.Execution)
+	scope = p.read(spec.Requirements)
+	plan := p.read(spec.Plan)
 	direct := strings.Replace(answer, "- Answers [Q-01](#q-01)\n", "", 1)
 	for kind, body := range map[string]string{
 		spec.Requirements: scope + answer,

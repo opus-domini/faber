@@ -13,11 +13,12 @@ import (
 )
 
 type versionOutput struct {
-	Capabilities  []string `json:"capabilities"`
-	Version       string   `json:"version"`
-	Commit        string   `json:"commit,omitempty"`
-	GoVersion     string   `json:"go_version"`
-	SchemaVersion int      `json:"schema_version"`
+	Authoring     authorCatalog `json:"authoring"`
+	Capabilities  []string      `json:"capabilities"`
+	Version       string        `json:"version"`
+	Commit        string        `json:"commit,omitempty"`
+	GoVersion     string        `json:"go_version"`
+	SchemaVersion int           `json:"schema_version"`
 }
 
 func newVersionCmd() *cobra.Command {
@@ -37,6 +38,7 @@ func printVersion(cmd *cobra.Command, _ []string) error {
 	if asJSON(cmd) {
 		return writeJSON(cmd.OutOrStdout(), versionOutput{
 			Capabilities:  capabilities(cmd.Root()),
+			Authoring:     authorCapabilities(),
 			Version:       faber.Version(),
 			Commit:        faber.Commit(),
 			GoVersion:     runtime.Version(),

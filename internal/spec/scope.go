@@ -57,7 +57,6 @@ func (d *Document) readScope(lines []markdown.Line, compact bool) {
 	}
 	section := 0
 	choice := false
-	seen := map[string]bool{}
 	for i := 0; i < len(lines); i++ {
 		l := lines[i]
 		if l.Level == 2 {
@@ -66,7 +65,7 @@ func (d *Document) readScope(lines []markdown.Line, compact bool) {
 		if l.Level != 0 {
 			choice = choiceHeading.MatchString(l.Raw)
 		}
-		if (!l.List && !l.Nested) || l.Continued {
+		if !listOpener(l) {
 			continue
 		}
 		if responseStart.MatchString(l.Raw) {
@@ -82,10 +81,7 @@ func (d *Document) readScope(lines []markdown.Line, compact bool) {
 			continue
 		}
 		id, kind := m[1], m[2]
-		if seen[id] {
-			d.Problem(l.Number, "duplicate", "Duplicate "+id)
-		}
-		seen[id] = true
+		d.claimID(id, l.Number)
 		if choice || sections[kind] != section {
 			d.Problem(l.Number, "location", "Move "+id+" to its numbered section outside a choice")
 		}
@@ -98,7 +94,7 @@ func (d *Document) readScope(lines []markdown.Line, compact bool) {
 // literal code, but omits HTML comments even across soft line breaks.
 func emptyDescription(l markdown.Line) bool {
 	_, text, _ := strings.Cut(l.WithLabels, ":")
-	return !l.HasLiteral && markdown.Empty(text)
+	return markdown.Empty(text)
 }
 
 func (d *Document) addScope(lines []markdown.Line, id, kind, title string) {

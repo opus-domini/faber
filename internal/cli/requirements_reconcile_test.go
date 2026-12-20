@@ -7,254 +7,149 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/opus-domini/faber/internal/spec"
 )
 
-const editDir = ".work/tmp/saved-edit"
 const linkedEdit = `[{"op":"add","kind":"G","as":"limit","text":"Protect the deadline."},{"op":"add","kind":"FR","goals":["@limit"],"text":"Stop at noon."}]`
 
-func savePreview(t *testing.T, source, request string) spec.RequirementsEdit {
-	t.Helper()
-	putFile(t, editDir+"/base.md", source)
-	putFile(t, editDir+"/request.json", request)
-	text := callEdit(t, 0, request, editArgs(source, "--dry-run")...)
-	putFile(t, editDir+"/preview.json", text)
-	var preview spec.RequirementsEdit
-	if err := json.Unmarshal([]byte(text), &preview); err != nil {
-		t.Fatal(err)
-	}
-	return preview
-}
-
-func observeEdit(t *testing.T, code int, statuses ...string) reconciliation {
+func observeEdit(t *testing.T, e draftPreview, status, receipt string, code int, statuses ...string) authorReconciliation {
 	t.Helper()
 	before := projectTree(t)
-	raw := callEdit(t, code, "", "requirements", "reconcile", workflowID, "--from", editDir, "--json")
-	var result reconciliation
-	if err := json.Unmarshal([]byte(raw), &result); err != nil || result.ID != workflowID || result.Report.Path != scopeFile || result.OK != (code == 0) {
+	args := []string{"requirements", "reconcile", workflowID, "--from", "-", "--review", e.Review, "--writer-status", status, "--json"}
+	if receipt != "" {
+		args = append(args, "--receipt", receipt)
+	}
+	raw := callEdit(t, code, e.Raw, args...)
+	var result authorReconciliation
+	if err := json.Unmarshal([]byte(raw), &result); err != nil || result.Review != e.Review || result.ID != workflowID || result.OK != (code == 0) || result.WriterStatus != status || result.MayStillWrite != (status == "unknown") {
 		t.Fatal(raw, err)
 	}
 	var states []string
-	for _, e := range result.Effects {
-		states = append(states, e.Status)
+	for _, item := range result.Effects {
+		states = append(states, item.Status)
 	}
 	if !slices.Equal(states, statuses) || !reflect.DeepEqual(before, projectTree(t)) {
 		t.Fatal(raw)
 	}
-	var check struct {
-		OK     bool          `json:"ok"`
-		Record spec.Document `json:"record"`
+	if len(result.Files) != 1 || result.Files[0].Digest != digest(readFile(t, scopeFile)) {
+		t.Fatal(raw)
 	}
-	checkExit := 1
+	exit := 1
 	if result.CheckOK {
-		checkExit = 0
+		exit = 0
 	}
-	out := cliResult(t, checkExit, "requirements", "check", workflowID, "--json")
-	if err := json.Unmarshal([]byte(out), &check); err != nil || result.CheckOK != check.OK || !reflect.DeepEqual(result.Report, check.Record.Report) {
-		t.Fatal(raw, out, err)
+	check := cliResult(t, exit, "requirements", "check", workflowID, "--json")
+	if !strings.Contains(check, result.Files[0].Digest) {
+		t.Fatal(raw, check)
 	}
 	return result
 }
 
 func TestRequirementsReconcile(t *testing.T) {
 	draftProject(t, completeDraft)
-	t.Setenv("PATH", t.TempDir())
-	if !strings.Contains(cliResult(t, 0, "version", "--json"), `"requirements reconcile"`) {
-		t.Fatal("missing capability")
-	}
-	p := savePreview(t, completeDraft, linkedEdit)
-	base := observeEdit(t, 1, "missing_from_index", "missing_from_index")
-	if base.Receipt != "missing" || !base.MatchesBase || base.MatchesReviewedResult || base.Digest != p.Before || base.Difference == nil {
+	e := previewDraft(t, completeDraft, linkedEdit, linkedGrant)
+	base := observeEdit(t, e, "unknown", "", 1, "missing", "missing")
+	if !base.Files[0].MatchesBase || base.Files[0].MatchesReviewed || base.Receipt != "missing" {
 		t.Fatal(base)
 	}
-	receipt := callEdit(t, 0, linkedEdit, editArgs(completeDraft, "--expect-after", p.After)...)
-	lost := observeEdit(t, 1, "matches", "matches")
-	if !lost.MatchesReviewedResult || lost.Digest != p.After || lost.Difference != nil || lost.Receipt != "missing" {
-		t.Fatal(lost)
+	receipt := callEdit(t, 0, e.Raw, publishArgs(e.Review)...)
+	saved := observeEdit(t, e, "0", receipt, 0, "matches", "matches")
+	if saved.Files[0].MatchesBase || !saved.Files[0].MatchesReviewed || saved.Receipt != "matches" || len(saved.Effects[1].Links) != 1 || saved.Effects[1].Links[0].Status != "matches" {
+		t.Fatal(saved)
 	}
-	putFile(t, editDir+"/receipt.json", "")
-	if empty := observeEdit(t, 1, "matches", "matches"); !reflect.DeepEqual(empty, lost) {
-		t.Fatal(empty)
-	}
-	for _, data := range []string{" \n", receipt[:len(receipt)/2]} {
-		putFile(t, editDir+"/receipt.json", data)
-		if damaged := observeEdit(t, 1, "matches", "matches"); damaged.Receipt != "mismatch" || !damaged.MatchesReviewedResult {
-			t.Fatal(damaged)
+	for _, raw := range []string{"", receipt[:len(receipt)/2], receipt + receipt, strings.ReplaceAll(receipt, workflowID, workflowSlug), strings.ReplaceAll(receipt, e.Review, "unrelated")} {
+		got := observeEdit(t, e, "1", raw, 1, "matches", "matches")
+		if got.Receipt == "matches" || !got.Files[0].MatchesReviewed {
+			t.Fatal(got)
 		}
 	}
-	putFile(t, editDir+"/receipt.json", strings.Replace(receipt, workflowID, "2026-12/01-other-draft", 1))
-	if other := observeEdit(t, 1, "matches", "matches"); other.Receipt != "mismatch" || !other.MatchesReviewedResult || !other.CheckOK {
-		t.Fatal(other)
-	}
-	putFile(t, editDir+"/receipt.json", receipt)
-	saved := observeEdit(t, 0, "matches", "matches")
-	fr := saved.Effects[1].Item
-	if saved.Receipt != "matches" || saved.MatchesBase || !saved.CheckOK || fr == nil || fr.ID != "FR-04" || len(fr.Links) != 1 || fr.Links[0].ID != "G-02" || fr.Links[0].Relation != "Supports" {
-		t.Fatal(saved, fr)
-	}
-	body := cliResult(t, 0, "requirements", "show", workflowID)
-	peer := strings.Replace(body, "Compare the clock.", "Peer update.", 1)
-	putFile(t, scopeFile, peer)
-	moved := observeEdit(t, 1, "matches", "matches")
-	if moved.MatchesReviewedResult || moved.MatchesBase || moved.Difference == nil || moved.Difference.Current != "Peer update.\n" || moved.Difference.Reviewed != "Compare the clock.\n" {
+	body := readFile(t, scopeFile)
+	putFile(t, scopeFile, strings.Replace(body, "Compare the clock.", "Peer update.", 1))
+	moved := observeEdit(t, e, "0", receipt, 1, "matches", "matches")
+	if moved.Files[0].MatchesReviewed || moved.Files[0].MatchesBase {
 		t.Fatal(moved)
 	}
-	putFile(t, scopeFile, strings.Replace(peer, "FR-04 (G-02)", "FR-04 (G-01)", 1))
-	changed := observeEdit(t, 1, "matches", "different")
-	if !changed.CheckOK || changed.Effects[1].Item.Links[0].ID != "G-01" {
-		t.Fatal(changed)
+	putFile(t, scopeFile, strings.Replace(body, "(G-02)", "(G-01)", 1))
+	different := observeEdit(t, e, "0", receipt, 1, "matches", "different")
+	if different.Effects[1].Links[0].Status != "missing" {
+		t.Fatal(different)
 	}
-	putFile(t, scopeFile, strings.Replace(body, "FR-04 (G-02)", "FR-04", 1))
-	unlinked := observeEdit(t, 1, "matches", "different")
-	if !unlinked.CheckOK || unlinked.Receipt != "matches" || unlinked.MatchesReviewedResult || len(unlinked.Effects[1].Item.Links) != 0 {
-		t.Fatal(unlinked)
-	}
-	putFile(t, editDir+"/receipt.json", "")
-	unlinked.Receipt = "missing"
-	lostLink := observeEdit(t, 1, "matches", "different")
-	if !reflect.DeepEqual(lostLink, unlinked) || !strings.Contains(lostLink.EvidenceLimit, "complete atomic write") {
-		t.Fatal(lostLink)
-	}
-	// The writer did publish the entire batch. Losing the reply and a later
-	// edit to one link leave no proof of a partial write in the draft.
-	current := cliResult(t, 1, "requirements", "reconcile", workflowID, "--from", editDir)
-	if !strings.Contains(current, lostLink.EvidenceLimit) || !strings.Contains(current, "different") {
-		t.Fatal(current)
-	}
-	putFile(t, editDir+"/receipt.json", receipt)
-	putFile(t, scopeFile, strings.Replace(peer, "- FR-04 (G-02): Stop at noon.\n", "", 1))
-	if removed := observeEdit(t, 1, "matches", "missing_from_index"); !removed.CheckOK || removed.MatchesReviewedResult {
-		t.Fatal(removed)
-	}
-	putFile(t, scopeFile, strings.Replace(peer, "FR-04 (G-02)", "FR-05 (G-02)", 1))
-	renamed := observeEdit(t, 1, "matches", "missing_from_index")
-	if !renamed.CheckOK || renamed.Receipt != "matches" || !strings.Contains(renamed.Difference.Current, "FR-05") {
-		t.Fatal(renamed)
-	}
-	text := cliResult(t, 1, "requirements", "reconcile", workflowID, "--from", editDir)
-	for _, want := range []string{"FR-04", "missing_from_index", "FR-05", "Peer update.", "G-02", "Do not replay"} {
-		if !strings.Contains(text, want) {
-			t.Fatal(text)
-		}
+	putFile(t, scopeFile, strings.Replace(body, "Stop at noon.", "Stop tomorrow.", 1))
+	approveFixture(t, workflowID, "requirements")
+	cliResult(t, 0, "plan", "new", workflowID)
+	later := observeEdit(t, e, "unknown", receipt, 1, "matches", "different")
+	if later.Effects[1].Links[0].Status != "matches" || !slices.Contains(later.Changed, workflowDir+"plan.md") {
+		t.Fatal(later)
 	}
 }
 
 func TestRequirementsReconcileSelector(t *testing.T) {
-	// Both requests change exactly the same bytes. Only one retains the row
-	// the author selected, which must survive both preview and publication.
-	body := strings.Replace(completeDraft, "NG-10a | malformed ID", "NG-10a | wrong family", 1)
-	draftProject(t, body)
-	keyed := "[" + keyCell + "]"
-	value := strings.Replace(keyed, `"where":{"edit":"NG-1"},`, "", 1)
-	p := savePreview(t, body, keyed)
-	other := previewDraft(t, body, value)
-	if p.After != other.After {
-		t.Fatal("the control must have identical result bytes")
+	source := strings.Replace(completeDraft, "NG-10a | malformed ID", "NG-10a | wrong type", 1)
+	draftProject(t, source)
+	first := previewDraft(t, source, "["+keyCell+"]", cellGrant)
+	value := strings.Replace(keyCell, `"where":{"edit":"NG-1"},`, "", 1)
+	grant := strings.Replace(cellGrant, `,"key":"edit","value":"NG-1"`, "", 1)
+	second := previewDraft(t, source, "["+value+"]", grant)
+	if first.After != second.After || first.Review == second.Review {
+		t.Fatal("selector was not bound to review")
 	}
-	putFile(t, editDir+"/request.json", value)
-	if raw := callEdit(t, 64, "", "requirements", "reconcile", workflowID, "--from", editDir, "--json"); !strings.Contains(raw, "preview.json") {
-		t.Fatal(raw)
-	}
-	putFile(t, editDir+"/request.json", keyed)
-	receipt := callEdit(t, 0, value, editArgs(body, "--expect-after", p.After)...)
-	putFile(t, editDir+"/receipt.json", receipt)
-	review := observeEdit(t, 1, "matches")
-	if review.Receipt != "mismatch" || !review.MatchesReviewedResult || !review.CheckOK {
-		t.Fatal(review)
+	refusedEdit(t, 64, "invalid_input", second.Raw, publishArgs(first.Review)...)
+	receipt := callEdit(t, 0, second.Raw, publishArgs(second.Review)...)
+	got := observeEdit(t, first, "0", receipt, 1, "matches")
+	if got.Receipt != "mismatch" || got.Effects[0].Selector["value"] != "NG-1" {
+		t.Fatal(got)
 	}
 }
 
 func TestRequirementsReconcilePartialDraft(t *testing.T) {
-	draftProject(t, completeDraft)
-	body := strings.Replace(completeDraft, "Compare the clock.", "", 1)
-	putFile(t, scopeFile, body)
-	p := savePreview(t, body, linkedEdit)
-	receipt := callEdit(t, 0, linkedEdit, editArgs(body, "--expect-after", p.After)...)
-	putFile(t, editDir+"/receipt.json", receipt)
-	partial := observeEdit(t, 1, "matches", "matches")
-	if !partial.MatchesReviewedResult || partial.CheckOK || partial.State != "partial" || len(partial.Issues) == 0 {
-		t.Fatal(partial)
+	body := strings.Replace(completeDraft, "- No impacts: Compare the clock.", "", 1)
+	draftProject(t, body)
+	e := previewDraft(t, body, linkedEdit, linkedGrant)
+	receipt := callEdit(t, 0, e.Raw, publishArgs(e.Review)...)
+	observed := observeEdit(t, e, "0", receipt, 1, "matches", "matches")
+	if observed.CheckOK || !observed.Files[0].MatchesReviewed || observed.Receipt != "matches" {
+		t.Fatal(observed)
 	}
 }
 
 func TestRequirementsReconcileRejectsMixedEvidence(t *testing.T) {
 	draftProject(t, completeDraft)
 	request := "[" + keyCell + "]"
-	p := savePreview(t, completeDraft, request)
-	full := cliResult(t, 0, "requirements", "show", workflowID)
-	preview, err := os.ReadFile(editDir + "/preview.json")
-	if err != nil {
-		t.Fatal(err)
+	raw := callEdit(t, 0, request, previewArgs(cellGrant, "--save", archiveFile)...)
+	var e authorPreview
+	if err := json.Unmarshal([]byte(raw), &e); err != nil || e.Archive != archiveFile {
+		t.Fatal(raw, err)
 	}
-	for _, tc := range []struct{ file, content string }{
-		{"base.md", full + "\n"},
-		{"request.json", linkedEdit},
-		{"request.json", request + request},
-		{"preview.json", strings.Replace(string(preview), "NG-1\"", "NG-10a\"", 1)},
-		{"preview.json", strings.Replace(string(preview), p.Before, p.After, 1)},
-		{"preview.json", strings.Replace(string(preview), workflowID, "2026-01/05-another-project-file", 1)},
-		{"preview.json", strings.Replace(string(preview), `"dry_run": true`, `"dry_run": false`, 1)},
-		{"preview.json", strings.Replace(string(preview), "{", `{"dry_run":true,`, 1)},
-		{"preview.json", string(preview) + "{}"},
-		{"preview.json", strings.Repeat("x", requirementsOutputLimit+1)},
+	assertFile(t, archiveFile, raw)
+	assertFile(t, scopeFile, completeDraft)
+	for _, bad := range []string{
+		strings.Replace(raw, "NG-1", "NG-2", 1),
+		strings.Replace(raw, e.Proposal.Files[0].BeforeDigest, e.Proposal.Files[0].AfterDigest, 1),
+		strings.Replace(raw, workflowID, "2026-01/05-another", 1),
+		strings.Replace(raw, "{", `{"review":"other",`, 1),
+		raw + "{}", strings.Repeat("x", authorProposalLimit+1),
 	} {
-		savePreview(t, completeDraft, request)
-		putFile(t, editDir+"/"+tc.file, tc.content)
-		before := projectTree(t)
-		raw := callEdit(t, 64, "", "requirements", "reconcile", workflowID, "--from", editDir, "--json")
-		if !strings.Contains(raw, `"reason": "invalid_input"`) || strings.Contains(raw, "effects") || !reflect.DeepEqual(before, projectTree(t)) {
-			t.Fatal(raw)
+		if bad == raw {
+			t.Fatal("bad fixture")
+		}
+		putFile(t, archiveFile, bad)
+		code := 64
+		if len(bad) > authorProposalLimit {
+			code = 1
+		}
+		for _, cmd := range []string{"edit", "reconcile"} {
+			before := projectTree(t)
+			out := cliResult(t, code, "requirements", cmd, workflowID, "--from", archiveFile, "--review", e.Review, "--json")
+			if !reflect.DeepEqual(before, projectTree(t)) || strings.Contains(out, "Protect the customer.") {
+				t.Fatal(out)
+			}
 		}
 	}
-	savePreview(t, completeDraft, request)
-	for _, dir := range []string{"", "../escape", "/outside", ".work/../elsewhere"} {
-		callEdit(t, 64, "", "requirements", "reconcile", workflowID, "--from", dir, "--json")
-	}
-	callEdit(t, 64, "", "requirements", "reconcile", workflowSlug, "--from", editDir, "--json")
-	if err := os.Symlink("preview.json", editDir+"/receipt.json"); err != nil {
+	if err := os.Rename(archiveFile, archiveFile+".peer"); err != nil {
 		t.Fatal(err)
 	}
-	if raw := callEdit(t, 1, "", "requirements", "reconcile", workflowID, "--from", editDir, "--json"); !strings.Contains(raw, "symlink") || strings.Contains(raw, "effects") {
-		t.Fatal(raw)
+	if err := os.Symlink("proposal.json.peer", archiveFile); err != nil {
+		t.Fatal(err)
 	}
-}
-
-func assertRecoverableEdit(t *testing.T, base, request string) {
-	t.Helper()
-	p := savePreview(t, base, request)
-	receipt := callEdit(t, 0, request, editArgs(base, "--expect-after", p.After)...)
-	lost := observeEdit(t, 1, "matches")
-	if lost.Receipt != "missing" || !lost.MatchesReviewedResult || !lost.CheckOK {
-		t.Fatal("lost receipt hid a successful change")
-	}
-	putFile(t, editDir+"/receipt.json", receipt)
-	if got := observeEdit(t, 0, "matches"); got.Digest != p.After || got.Receipt != "matches" {
-		t.Fatal("could not reconcile an accepted publication")
-	}
-}
-
-func TestRequirementsBaseLimit(t *testing.T) {
-	for _, delta := range []int{-1, 0, 1} {
-		base := completeDraft + strings.Repeat("x", requirementsOutputLimit-len(completeDraft)+delta)
-		draftProject(t, base)
-		request := "[" + addGoal + "]"
-		if delta <= 0 {
-			assertRecoverableEdit(t, base, request)
-			continue
-		}
-		after := strings.Replace(base, "Protect the customer.", "Protect the customer.\n- G-02: A goal.", 1)
-		for _, view := range [][]string{{"--index"}, {"--item", "FR-01"}} {
-			raw := cliResult(t, 0, append([]string{"requirements", "show", workflowID, "--json"}, view...)...)
-			var focus spec.RequirementsFocus
-			if err := json.Unmarshal([]byte(raw), &focus); err != nil || focus.Eligible || !strings.Contains(strings.Join(focus.Reasons, " "), "4 MiB") {
-				t.Errorf("Oversized draft in %v: %s", view, raw)
-			}
-		}
-		for _, mode := range [][]string{{"--dry-run"}, {"--expect-after", digest(after)}} {
-			if got := refusedEdit(t, 64, "invalid_input", request, editArgs(base, mode...)...); got.Field != "base.md" {
-				t.Fatal(got)
-			}
-		}
-	}
+	cliResult(t, 1, "requirements", "edit", workflowID, "--from", archiveFile, "--review", e.Review, "--json")
+	assertFile(t, scopeFile, completeDraft)
 }

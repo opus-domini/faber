@@ -21,7 +21,7 @@ func (b *draftBatch) correction(i int) (RequirementChange, error) {
 	if item == nil {
 		return RequirementChange{}, op.failure(i, unknownID, "id", "Use the index to find an existing item.")
 	}
-	if !item.Complete || len(item.ProtectedBy) > 0 {
+	if !item.editable() {
 		return RequirementChange{}, op.blocked(i, "id", item)
 	}
 	c := RequirementChange{Index: i, Op: op.Op, ID: op.ID, Kind: item.Kind, Old: op.Old, New: op.New}
@@ -49,7 +49,7 @@ func (b *draftBatch) correction(i int) (RequirementChange, error) {
 	}
 	c.expected = item.Block[:at] + op.New + item.Block[at+len(op.Old):]
 	for _, l := range item.Links {
-		if l.Relation != "Cites" {
+		if l.Relation != citesReference {
 			c.targets = append(c.targets, l.ID)
 		}
 	}
@@ -60,6 +60,11 @@ func (b *draftBatch) correction(i int) (RequirementChange, error) {
 // every paragraph below the declaration. A second paragraph is editorial.
 func (item *draftItem) proseLines() map[int]int {
 	offsets := map[int]int{item.Line: strings.IndexByte(item.lines[0].Raw, ':') + 1}
+	if item.Area != "" {
+		if _, after, ok := strings.Cut(item.lines[0].Raw, "** — "); ok {
+			offsets[item.Line] = len(item.lines[0].Raw) - len(after)
+		}
+	}
 	if c := item.criterion; c != nil {
 		for _, a := range c.Constraints {
 			offsets[a.Line] = len("  - Constraint:")
@@ -95,7 +100,7 @@ func literalContext(spans []markdown.Span, at, size int) ([2]int, bool) {
 	return [2]int{at - spans[i].Start, spans[i].End - at - size}, true
 }
 
-var protectedProse = regexp.MustCompile(parameter.String() + `|\b(?:` + localID + `|(?:Q|DEC|AMD|REF|REV|EV|EVAL)-[0-9]{2,}|M[0-9]{2,}(?:\.(?:TASK|VAL|CLOSE)[0-9]{2,})?|FINAL[0-9]{2,})\b`)
+var protectedProse = regexp.MustCompile(parameter.String() + `|\b(?:` + localID + `|(?:IMP|Q|DEC|AMD|REF|REV|EV|EVAL)-[0-9]{2,}|M[0-9]{2,}(?:\.(?:TASK|VAL|CLOSE)[0-9]{2,})?|FINAL[0-9]{2,})\b`)
 
 func plainPassage(protected [][]int, at, size int) bool {
 	i, _ := slices.BinarySearchFunc(protected, at, func(m []int, pos int) int { return m[1] - 1 - pos })

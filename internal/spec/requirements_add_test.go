@@ -11,7 +11,7 @@ import (
 )
 
 const draftID = "2026-12/18-test-edited-draft"
-const compactDraft = `<!-- faber:requirements v5 -->
+const compactDraft = `<!-- faber:requirements v6 -->
 # Deadline
 
 > Track: standard (compact)
@@ -30,11 +30,17 @@ One clock.
 Clock drift.
 `
 
-func inspectDraft(t *testing.T, source string) Report {
-	t.Helper()
+func readDraft(source string) Report {
 	d := &Document{Report: markdown.Report{Path: Record{draftID, Requirements}.Path(), Digest: manifest.HashContent([]byte(source))}, source: []byte(source)}
 	r := Report{ID: draftID, Records: map[string]*Document{Requirements: d, Research: {Report: markdown.Report{State: markdown.Recognized}, References: []string{"REF-01"}}}}
 	r.analyze(Requirements, d)
+	return r
+}
+
+func inspectDraft(t *testing.T, source string) Report {
+	t.Helper()
+	r := readDraft(source)
+	d := r.Records[Requirements]
 	if d.State != "recognized" && d.State != "partial" {
 		t.Fatal(d.Issues, source)
 	}
@@ -42,7 +48,7 @@ func inspectDraft(t *testing.T, source string) Report {
 }
 
 func prepareDraft(r Report, ops ...RequirementOperation) (RequirementsEdit, error) {
-	return r.PrepareRequirements(RequirementsRequest{ID: r.ID, Preview: true, Before: r.Records[Requirements].Digest, Operations: ops})
+	return r.PrepareRequirements(ops)
 }
 
 func mustEdit(t *testing.T, source string, ops ...RequirementOperation) RequirementsEdit {
@@ -51,7 +57,7 @@ func mustEdit(t *testing.T, source string, ops ...RequirementOperation) Requirem
 	if err != nil {
 		t.Fatal(err)
 	}
-	if edit.After != manifest.HashContent(edit.data) || edit.Before != manifest.HashContent([]byte(source)) || !edit.DryRun {
+	if edit.After != manifest.HashContent(edit.data) || edit.Before != manifest.HashContent([]byte(source)) {
 		t.Fatal(edit)
 	}
 	return edit
@@ -59,7 +65,12 @@ func mustEdit(t *testing.T, source string, ops ...RequirementOperation) Requirem
 
 func rejected(t *testing.T, source string, ops ...RequirementOperation) *RequirementError {
 	t.Helper()
-	result, err := prepareDraft(inspectDraft(t, source), ops...)
+	return rejectedDraft(t, inspectDraft(t, source), ops...)
+}
+
+func rejectedDraft(t *testing.T, r Report, ops ...RequirementOperation) *RequirementError {
+	t.Helper()
+	result, err := prepareDraft(r, ops...)
 	var problem *RequirementError
 	if !errors.As(err, &problem) || result.data != nil || result.After != "" || result.Changes != nil {
 		t.Fatal(result, err)
@@ -120,7 +131,11 @@ func TestRequirementsAdd(t *testing.T) {
 	if c := mustEdit(t, high, later).Changes[0]; c.ID != "FR-100" {
 		t.Fatal(c)
 	}
-	for _, n := range []string{"011", "18446744073709551615", "18446744073709551616"} {
+	collision := strings.Replace(base, "FR-13", "FR-011", 1)
+	if d := readDraft(collision).Records[Requirements]; d.State != markdown.Invalid || rejectedDraft(t, readDraft(collision), later).ID != "FR-011" {
+		t.Fatalf("numeric collision was not rejected by both reader and editor: %v", d.Issues)
+	}
+	for _, n := range []string{"18446744073709551615", "18446744073709551616"} {
 		rejected(t, strings.Replace(base, "FR-13", "FR-"+n, 1), later)
 	}
 	pt := strings.NewReplacer("One clock.", "Um relógio.\n\n- NG-01: Sem ajustes.", "## 2. Rules", "## 2. Requisitos\n\n- NFR-01: Somente local.").Replace(strings.TrimSuffix(compactDraft, "\n"))
@@ -153,7 +168,7 @@ const exampleBody = `#### Scenario Outline: Check the example before and after a
 | a duplicate criterion |
 | an unknown reference |`
 
-const linkedDraft = `<!-- faber:requirements v5 -->
+const linkedDraft = `<!-- faber:requirements v6 -->
 # Reservations
 
 > Track: standard (compact)
@@ -171,6 +186,8 @@ const linkedDraft = `<!-- faber:requirements v5 -->
 ## 3. Acceptance
 
 ## 4. Risk
+
+- IMP-01: Keep the checkout deadline.
 
 - RISK-01: Clock drift.
   - Mitigation (NFR-01): Compare the clock.

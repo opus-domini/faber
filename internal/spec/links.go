@@ -1,6 +1,10 @@
 package spec
 
 import (
+	"bytes"
+	"fmt"
+	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -34,7 +38,7 @@ var brokenCitation = regexp.MustCompile(`\[(?:EV|EVAL)-[0-9]+\]`)
 var proofID = regexp.MustCompile(`^(?:EV|EVAL)-[0-9]+$`)
 
 func (d *Document) proof(e *Evaluation, l markdown.Line, claim string, execution *Document) {
-	for _, link := range l.Links {
+	for i, link := range l.Links {
 		id := link.Label
 		if !proofID.MatchString(id) {
 			continue
@@ -44,7 +48,7 @@ func (d *Document) proof(e *Evaluation, l markdown.Line, claim string, execution
 			d.missingProof = append(d.missingProof, id)
 		}
 		if !valid || link.Target != target || slices.Contains(e.Sources[claim], id) {
-			d.Problem(l.Number, "proof", "Expected an earlier evaluation or recorded evidence, got "+id)
+			d.Problem(l.LinkLines[i], "proof", "Expected an earlier evaluation or recorded evidence, got "+id)
 			continue
 		}
 		if claim == "" {
@@ -67,28 +71,154 @@ func (d *Document) proof(e *Evaluation, l markdown.Line, claim string, execution
 	}
 }
 
-func (d *Document) proofTarget(id, date string, execution *Document) (string, bool) {
+func proofDestination(id string) string {
 	target := "#" + strings.ToLower(id)
-	var valid bool
-	if strings.HasPrefix(id, "EVAL-") {
-		valid = slices.ContainsFunc(d.Evaluations, func(old Evaluation) bool { return old.Complete && old.ID == id })
-	} else if execution != nil && execution.Valid() {
-		target = "execution.md" + target
-		valid = slices.ContainsFunc(execution.Evidence, func(ev Event) bool {
-			return ev.ID == id && ev.Action != archived && (date == "Unrecorded" || ev.Date <= date)
-		})
+	if strings.HasPrefix(id, "EV-") {
+		return "execution.md" + target
 	}
-	return target, valid
+	return target
 }
 
-var researchLink = regexp.MustCompile(`\[(REF-[0-9]+)\]\(research\.md(?:#[^)]*)?\)`)
+func (d *Document) proofTarget(id, date string, execution *Document) (string, bool) {
+	var valid bool
+	if strings.HasPrefix(id, "EVAL-") {
+		valid = slices.ContainsFunc(d.Evaluations, func(old Evaluation) bool {
+			return old.Complete && old.ID == id && (old.Date == unrecorded || old.Date <= date)
+		})
+	} else if execution != nil && execution.Valid() {
+		valid = slices.ContainsFunc(execution.Evidence, func(ev Event) bool {
+			return ev.ID == id && ev.Action != archived && (date == unrecorded || ev.Date <= date)
+		})
+	}
+	return proofDestination(id), valid
+}
 
-func (d *Document) checkSources(lines []markdown.Line, research *Document) {
+var researchID = regexp.MustCompile(`^REF-[0-9]+$`)
+
+// Resolve links once in their own document. A reference definition can
+// follow the selected block, and code samples cannot introduce citations.
+func (d *Document) researchCitations(lines []markdown.Line) []ChoiceLink {
+	dir := path.Dir(d.Path)
+	var links []ChoiceLink
 	for _, l := range lines {
-		for _, m := range researchLink.FindAllStringSubmatch(l.Raw, -1) {
-			if research == nil || !research.Valid() || !slices.Contains(research.References, m[1]) {
-				d.Problem(l.Number, "reference", "Unknown research source "+m[1])
+		for i, link := range l.Links {
+			if researchID.MatchString(link.Label) && researchTarget(dir, link.Target) {
+				links = append(links, ChoiceLink{Relation: citesReference, ID: link.Label, Line: l.LinkLines[i]})
 			}
 		}
 	}
+	return links
+}
+
+func researchTarget(dir, destination string) bool {
+	target, err := url.Parse(destination)
+	return err == nil && !target.IsAbs() && target.Host == "" && !path.IsAbs(target.Path) &&
+		strings.HasSuffix(target.Path, "research.md") && path.Join(dir, target.Path) == path.Join(dir, "research.md")
+}
+
+func (d *Document) checkSources(research *Document) {
+	for _, link := range d.citations {
+		if research == nil || research != d && !research.Valid() || !slices.Contains(research.References, link.ID) {
+			d.Problem(link.Line, "reference", "Unknown research source "+link.ID)
+		}
+	}
+}
+
+func (d *Document) citationsBetween(first, last int) []ChoiceLink {
+	start, _ := slices.BinarySearchFunc(d.citations, first, func(l ChoiceLink, line int) int { return l.Line - line })
+	out := []ChoiceLink{}
+	for _, link := range d.citations[start:] {
+		if link.Line > last {
+			break
+		}
+		out = append(out, link)
+	}
+	return out
+}
+
+func citationDelta(before, after []ChoiceLink) map[string]int {
+	counts := make(map[string]int)
+	for _, link := range before {
+		if link.Relation == citesReference {
+			counts[link.ID]--
+		}
+	}
+	for _, link := range after {
+		if link.Relation == citesReference {
+			counts[link.ID]++
+		}
+	}
+	return counts
+}
+
+// Compare occurrences, preserving the order of the removed links followed
+// by the additions. A neighboring occurrence cannot authorize a new one.
+func changedCitations(before, after []ChoiceLink) []ChoiceLink {
+	counts := citationDelta(before, after)
+	var changes []ChoiceLink
+	for _, link := range before {
+		if link.Relation == citesReference && counts[link.ID] < 0 {
+			counts[link.ID]++
+			link.Relation = uncitesReference
+			changes = append(changes, link)
+		}
+	}
+	for _, link := range after {
+		if link.Relation == citesReference && counts[link.ID] > 0 {
+			counts[link.ID]--
+			changes = append(changes, link)
+		}
+	}
+	return changes
+}
+
+// Removing a block can expose a later reference definition. Even the same
+// total number of citations can then belong to different passages. Verify
+// each remaining occurrence before inserting the reservation.
+func (d *Document) withoutDeclaration(start, end, first, last int) ([]byte, error) {
+	// Consume the declaration's own line ending. If it stood between
+	// blank lines, keep one separator and leave any extra spacing intact.
+	end = d.afterLine(end)
+	if bytes.HasSuffix(d.source[:start], []byte("\n\n")) || bytes.HasSuffix(d.source[:start], []byte("\n\r\n")) {
+		end = d.afterLine(end)
+	}
+	without := append(slices.Clone(d.source[:start]), d.source[end:]...)
+	removed := bytes.Count(d.source[start:end], []byte("\n"))
+	var retained []ChoiceLink
+	for _, link := range d.citations {
+		if link.Line >= first && link.Line <= last {
+			continue
+		}
+		if link.Line > last {
+			link.Line -= removed
+		}
+		retained = append(retained, link)
+	}
+	if !slices.Equal(retained, d.researchCitations(markdown.Parse(without))) {
+		return nil, fmt.Errorf("the removal would change research citations outside its permitted scope")
+	}
+	return without, nil
+}
+
+// Reject document-wide changes beyond the citations of the selected passage.
+func (d *Document) citationsMatch(next *Document, effects []ChoiceLink, retire bool) bool {
+	delta := citationDelta(d.citations, next.citations)
+	for _, link := range effects {
+		switch link.Relation {
+		case citesReference:
+			if retire {
+				delta[link.ID]++
+			} else {
+				delta[link.ID]--
+			}
+		case uncitesReference:
+			delta[link.ID]++
+		}
+	}
+	for _, n := range delta {
+		if n != 0 {
+			return false
+		}
+	}
+	return true
 }

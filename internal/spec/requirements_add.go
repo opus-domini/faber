@@ -12,29 +12,38 @@ import (
 	"github.com/opus-domini/faber/internal/markdown"
 )
 
-var families = []string{"G", nonGoal, functional, nonfunctional, acceptance}
+var families = []string{"G", nonGoal, functional, nonfunctional, acceptance, impactKind, riskKind}
 
 func (idx *draftIndex) numbers() (map[string]uint64, error) {
 	high := map[string]uint64{}
 	seen := map[string]bool{}
-	for _, item := range idx.ordered {
-		_, suffix, _ := strings.Cut(item.ID, "-")
+	register := func(id string, line int) error {
+		kind, suffix, _ := strings.Cut(id, "-")
 		n, err := strconv.ParseUint(suffix, 10, 64)
-		canonical := fmt.Sprintf("%s-%02d", item.Kind, n)
-		if err != nil || seen[canonical] {
-			return nil, &RequirementError{Reason: lockedDraft, ID: item.ID, Line: item.Line, Detail: "Check repeated numeric suffixes or an ID outside the uint64 range."}
+		key := numericID(id)
+		if err != nil || seen[key] {
+			return &RequirementError{Reason: lockedDraft, ID: id, Line: line, Detail: "Check repeated numeric suffixes or an ID outside the uint64 range."}
 		}
-		seen[canonical] = true
-		high[item.Kind] = max(high[item.Kind], n)
+		seen[key] = true
+		high[kind] = max(high[kind], n)
+		return nil
+	}
+	for _, retired := range idx.doc.Retired {
+		if itemID.MatchString(retired.ID) {
+			if err := register(retired.ID, retired.Line); err != nil {
+				return nil, err
+			}
+		}
+	}
+	for _, item := range idx.ordered {
+		if err := register(item.ID, item.Line); err != nil {
+			return nil, err
+		}
 	}
 	return high, nil
 }
 
-func (b *draftBatch) allocate() error {
-	high, err := b.index.numbers()
-	if err != nil {
-		return err
-	}
+func (b *draftBatch) allocate(high map[string]uint64) error {
 	edited := map[string]bool{}
 	for i, op := range b.ops {
 		if err := op.Validate(i); err != nil {
@@ -68,31 +77,35 @@ func (b *draftBatch) allocate() error {
 
 func (b *draftBatch) resolveLinks(i int) ([]string, error) {
 	op := b.ops[i]
-	field, refs := "goals", op.Goals
-	if op.Kind == acceptance {
+	field, refs := goalsField, op.Goals
+	switch op.Kind {
+	case acceptance:
 		field, refs = "covers", op.Covers
+	case impactKind:
+		field, refs = "sources", op.Sources
 	}
 	targets := make([]string, 0, len(refs))
 	seen := map[string]bool{}
 	for _, ref := range refs {
 		id := ref
+		var item *draftItem
 		if name, alias := strings.CutPrefix(ref, "@"); alias {
 			id = b.aliases[name]
 			if id == "" {
 				return nil, op.failure(i, "unknown_alias", field, "Declare the alias in the same request.")
 			}
 		} else {
-			item := b.index.byID[id]
+			item = b.index.byID[id]
 			if item == nil {
 				return nil, op.failure(i, unknownID, field, "Link an existing ID or use @alias for new items.")
 			}
-			if !item.Complete {
-				return nil, op.blocked(i, field, item)
-			}
 		}
 		kind, _, _ := strings.Cut(id, "-")
-		if field == "covers" && kind != functional && kind != nonfunctional || field == "goals" && kind != "G" {
-			return nil, op.failure(i, wrongFamily, field, "Use G for goals and FR or NFR for coverage.")
+		if field != goalsField && kind != functional && kind != nonfunctional || field == goalsField && kind != "G" {
+			return nil, op.failure(i, wrongFamily, field, "Use G for goals and FR or NFR for coverage and impact sources.")
+		}
+		if item != nil && !item.editable() {
+			return nil, op.blocked(i, field, item)
 		}
 		if seen[id] {
 			return nil, op.failure(i, duplicateTarget, field, "List each target only once.")
@@ -104,7 +117,7 @@ func (b *draftBatch) resolveLinks(i int) ([]string, error) {
 }
 
 func (op RequirementOperation) blocked(i int, field string, item *draftItem) *RequirementError {
-	reason := "Complete the numbered placeholder manually."
+	reason := "Inspect the numbered placeholder and complete it explicitly."
 	if item.Complete {
 		reason = "Review the governing choice " + strings.Join(item.ProtectedBy, ", ") + " with the owner."
 	}
@@ -116,6 +129,9 @@ func (op RequirementOperation) blocked(i int, field string, item *draftItem) *Re
 func sectionFor(kind string, compact bool) int {
 	n := slices.Index(families, kind)
 	if compact {
+		if kind == impactKind || kind == riskKind {
+			return 4
+		}
 		return n/2 + 1
 	}
 	return n + 3
@@ -130,6 +146,9 @@ func (idx *draftIndex) anchor(i int, op RequirementOperation) (int, error) {
 	preceding := 0
 	ahead := len(idx.doc.source)
 	for _, item := range idx.ordered {
+		if !slices.Contains(families, item.Kind) {
+			continue
+		}
 		if item.Kind == op.Kind {
 			if !item.Complete {
 				return 0, op.blocked(i, "kind", item)
@@ -146,17 +165,21 @@ func (idx *draftIndex) anchor(i int, op RequirementOperation) (int, error) {
 	if last >= 0 {
 		return last, nil
 	}
+	return idx.sectionAnchor(i, op, section, ahead, preceding)
+}
+
+func (idx *draftIndex) sectionAnchor(i int, op RequirementOperation, section, ahead, preceding int) (int, error) {
 	count := 0
-	for _, l := range facts.lines {
+	for _, l := range idx.doc.draft.lines {
 		if l.Level == 2 {
 			count++
 		}
-		if count > section || count == section && l.Level > 2 {
+		if count > section || count == section && (l.Level > 2 || op.Kind == impactKind && startsImpactNeighbor(l)) {
 			ahead = min(ahead, l.Offset)
 			break
 		}
 	}
-	if count < section || ahead == len(idx.doc.source) || ahead < preceding {
+	if count < section || ahead < preceding {
 		return 0, op.failure(i, lockedDraft, "kind", "Inspect the missing or ambiguous section boundary.")
 	}
 	return len(bytes.TrimRight(idx.doc.source[:ahead], "\r\n")), nil
@@ -170,6 +193,9 @@ func (op RequirementOperation) declaration(id string, links []string) string {
 	text := "- " + id
 	if len(links) > 0 {
 		text += " (" + strings.Join(links, ", ") + ")"
+	}
+	if op.Kind == impactKind && op.Area != "" {
+		return text + ": **" + op.Area + "** — " + op.Text
 	}
 	if op.Kind != acceptance {
 		return text + ": " + op.Text
@@ -204,7 +230,7 @@ func (b *draftBatch) addition(i int) (RequirementChange, error) {
 	}
 	source := b.index.doc.source
 	newline := "\n"
-	if bytes.HasPrefix(source[at:], []byte("\r\n")) {
+	if bytes.HasPrefix(source[at:], []byte("\r\n")) || at == len(source) && bytes.Contains(source, []byte("\r\n")) {
 		newline = "\r\n"
 	}
 	block := strings.ReplaceAll(op.declaration(op.ID, targets), "\n", newline)

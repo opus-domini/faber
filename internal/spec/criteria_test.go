@@ -80,7 +80,7 @@ func TestCriterionTrace(t *testing.T) {
 func TestCriterionBoundaries(t *testing.T) {
 	p := newProject(t)
 	base := p.draft(spec.Requirements)
-	p.write(spec.Requirements, strings.Replace(base, "requirements v5", "requirements v4", 1))
+	p.write(spec.Requirements, strings.Replace(base, "requirements v6", "requirements v5", 1))
 	if d := p.document(spec.Requirements); d.State != markdown.Unrecognized || len(d.Criteria) != 0 {
 		t.Fatal("read a retired marker")
 	}
@@ -166,6 +166,10 @@ func TestCriterionDraftValues(t *testing.T) {
 	base := p.draft(spec.Requirements)
 	for _, body := range []string{
 		"  - Constraint: <!-- TODO -->",
+		"  - Constraint: &#x3164;",
+		"  - When I pay\n  - Then **…**",
+		"  - When []()\n  - Then reject",
+		strings.Replace(outline, "accept", "&#8203;", 1),
 		"  - When I pay\n  - Then <!-- fill --> <!-- later -->",
 		"  - When <!-- action -->\n  - Then reject",
 		"  - When I pay\n  - Then <!-->",

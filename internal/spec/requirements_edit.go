@@ -13,22 +13,26 @@ import (
 // RequirementChange describes one splice in original byte coordinates.
 // Line and EndLine locate the resulting declaration. EditLine locates the change.
 type RequirementChange struct {
-	Index        int          `json:"index"`
-	Op           string       `json:"op"`
-	Kind         string       `json:"kind"`
-	ID           string       `json:"id"`
-	As           string       `json:"as,omitempty"`
-	Links        []ChoiceLink `json:"links"`
-	Line         int          `json:"line"`
-	EndLine      int          `json:"end_line"`
-	EditLine     int          `json:"edit_line"`
-	Offset       int          `json:"offset"`
-	Old          string       `json:"old"`
-	New          string       `json:"new"`
-	Cell         *ExampleEdit `json:"cell,omitempty"`
-	expected     string
-	targets      []string
-	resultOffset int
+	Target         string            `json:"target,omitempty"`
+	Selector       map[string]string `json:"selector,omitempty"`
+	Effects        []ChoiceLink      `json:"effects,omitempty"`
+	PriorCitations []ChoiceLink      `json:"prior_citations,omitempty"`
+	Index          int               `json:"index"`
+	Op             string            `json:"op"`
+	Kind           string            `json:"kind"`
+	ID             string            `json:"id"`
+	As             string            `json:"as,omitempty"`
+	Links          []ChoiceLink      `json:"links"`
+	Line           int               `json:"line"`
+	EndLine        int               `json:"end_line"`
+	EditLine       int               `json:"edit_line"`
+	Offset         int               `json:"offset"`
+	Old            string            `json:"old"`
+	New            string            `json:"new"`
+	Cell           *ExampleEdit      `json:"cell,omitempty"`
+	expected       string
+	targets        []string
+	resultOffset   int
 }
 
 // ExampleEdit preserves the requested selector even if another selector
@@ -44,15 +48,15 @@ type ExampleEdit struct {
 // RequirementsEdit contains the reviewable result, with no writer or reservation.
 type RequirementsEdit struct {
 	Record
-	Path     string                     `json:"path"`
-	Before   string                     `json:"before"`
-	After    string                     `json:"after"`
-	DryRun   bool                       `json:"dry_run"`
-	State    string                     `json:"state"`
-	Changes  []RequirementChange        `json:"changes"`
-	Aliases  map[string]string          `json:"aliases"`
-	Recovery [2]RequirementsObservation `json:"-"` // Reconcile with the original draft and with the published result.
-	data     []byte
+	Path   string `json:"path"`
+	Before string `json:"before"`
+	After  string `json:"after"`
+
+	State   string              `json:"state"`
+	Changes []RequirementChange `json:"changes"`
+	Aliases map[string]string   `json:"aliases"`
+
+	data []byte
 }
 
 type draftBatch struct {
@@ -63,28 +67,46 @@ type draftBatch struct {
 	changes      []RequirementChange
 }
 
+// Result returns the reviewed Markdown, including the original line endings.
+func (e RequirementsEdit) Result() string { return string(e.data) }
+
 // PrepareRequirements computes an entire change against this inspection.
 // It never touches the filesystem or the caller's operations.
-func (r Report) PrepareRequirements(req RequirementsRequest) (RequirementsEdit, error) {
-	if err := req.ValidateMode(); err != nil {
-		return RequirementsEdit{}, err
+func (r Report) PrepareRequirements(ops []RequirementOperation) (RequirementsEdit, error) {
+	if len(ops) > 0 && ops[0].Choice != nil {
+		gate := r.Approval(Requirements)
+		if gate.State != gatePending {
+			edit, err := r.amendRule(ops, gate)
+			if err != nil {
+				return RequirementsEdit{}, ops[0].failure(0, lockedDraft, "op", err.Error())
+			}
+			return edit, nil
+		}
 	}
-	d := r.Records[Requirements]
-	if r.ID != req.ID || req.Before != d.Digest {
-		return RequirementsEdit{}, &RequirementError{Reason: "stale_digest", Field: "expect", Detail: "Reread the same dated record and reconcile intervening changes."}
+	if slices.ContainsFunc(ops, func(op RequirementOperation) bool { return !op.spliceOnly() }) {
+		return r.prepareTransitions(ops)
 	}
 	idx, err := r.draftIndex()
+	if err != nil {
+		return RequirementsEdit{}, err
+	}
+	return r.prepareSplices(idx, ops)
+}
+
+func (r Report) prepareSplices(idx *draftIndex, ops []RequirementOperation) (RequirementsEdit, error) {
+	d := r.Records[Requirements]
+	high, err := idx.numbers()
 	if err != nil {
 		return RequirementsEdit{}, err
 	}
 	if len(idx.reasons) > 0 {
 		return RequirementsEdit{}, &RequirementError{Reason: lockedDraft, Detail: strings.Join(idx.reasons, " ")}
 	}
-	if len(req.Operations) == 0 {
+	if len(ops) == 0 {
 		return RequirementsEdit{}, &RequirementError{Reason: invalidInput, Field: "input", Detail: "Expected a nonempty array."}
 	}
-	b := draftBatch{index: idx, ops: slices.Clone(req.Operations), aliases: map[string]string{}}
-	if err := b.allocate(); err != nil {
+	b := draftBatch{index: idx, ops: slices.Clone(ops), aliases: map[string]string{}}
+	if err := b.allocate(high); err != nil {
 		return RequirementsEdit{}, err
 	}
 	if err := b.resolve(); err != nil {
@@ -103,11 +125,7 @@ func (r Report) PrepareRequirements(req RequirementsRequest) (RequirementsEdit, 
 	if err := b.verify(next); err != nil {
 		return RequirementsEdit{}, err
 	}
-	if !req.Preview && req.After != result.Digest {
-		return RequirementsEdit{}, &RequirementError{Reason: "result_mismatch", Field: "expect-after", Detail: "Review the proposal again. Its bytes differ."}
-	}
-	edit := RequirementsEdit{Record: Record{r.ID, Requirements}, Path: d.Path, Before: d.Digest, After: result.Digest, DryRun: req.Preview, State: result.State, Aliases: b.aliases, Changes: b.changes, data: data}
-	edit.Recovery = [2]RequirementsObservation{idx.observe(edit, d.source), next.observe(edit, d.source)}
+	edit := RequirementsEdit{Record: Record{r.ID, Requirements}, Path: d.Path, Before: d.Digest, After: result.Digest, State: result.State, Aliases: b.aliases, Changes: b.changes, data: data}
 	return edit, nil
 }
 
@@ -226,7 +244,9 @@ func (b *draftBatch) verify(next *draftIndex) error {
 	}
 	return b.verifyItems(next)
 }
+
 func (b *draftBatch) verifyItems(next *draftIndex) error {
+	var effects []ChoiceLink
 	expected := make(map[string]string, len(b.index.ordered))
 	for _, item := range b.index.ordered {
 		expected[item.ID] = item.Block
@@ -236,14 +256,18 @@ func (b *draftBatch) verifyItems(next *draftIndex) error {
 		if item == nil || !item.Complete || item.Block != c.expected {
 			return b.issue(c, "Expected one complete declaration owning the requested content.")
 		}
-		if c.Op == addOperation && c.Kind == acceptance && !allLinesOwned(item) {
-			return b.issue(c, "The criterion has content outside its parsed clauses.")
-		}
-		if err := b.verifyLinks(c, item); err != nil {
+		if err := b.verifyDeclaration(c, item); err != nil {
 			return err
 		}
 		expected[c.ID] = c.expected
 		b.changes[i].Line, b.changes[i].EndLine, b.changes[i].Links = item.Line, item.EndLine, item.Links
+		if c.Op == addOperation {
+			b.changes[i].Effects = item.Links
+			effects = append(effects, item.Links...)
+		}
+	}
+	if !b.index.doc.citationsMatch(next.doc, effects, false) {
+		return b.issue(b.changes[0], "Unexpected changes to research citations.")
 	}
 	if len(expected) != len(next.ordered) {
 		return b.issue(b.changes[0], "Unexpected declaration count.")
@@ -273,15 +297,35 @@ func (b *draftBatch) issueAt(line int, detail string) *RequirementError {
 	return &RequirementError{Reason: invalidInput, Field: "input", Line: line, Detail: detail}
 }
 
-func (b *draftBatch) verifyLinks(c RequirementChange, item *draftItem) error {
+func (b *draftBatch) verifyAddition(c RequirementChange, item *draftItem) error {
+	if c.Kind == acceptance && !allLinesOwned(item) {
+		return b.issue(c, "The criterion has content outside its parsed clauses.")
+	}
+	if c.Kind == impactKind && (item.Area != b.ops[c.Index].Area || item.Value != b.ops[c.Index].Text) {
+		return b.issue(c, "Expected the exact area and impact text.")
+	}
+	return nil
+}
+
+func (b *draftBatch) verifyDeclaration(c RequirementChange, item *draftItem) error {
 	var ids []string
 	for _, link := range item.Links {
-		if link.Relation != "Cites" {
+		if link.Relation != citesReference {
 			ids = append(ids, link.ID)
 		}
 	}
 	if !slices.Equal(ids, c.targets) {
 		return b.issue(c, "The resulting relationships differ from the request.")
+	}
+	if c.Op == addOperation {
+		return b.verifyAddition(c, item)
+	}
+	before := b.index.byID[c.ID]
+	if item.Area != before.Area {
+		return b.issue(c, "A text correction must preserve the impact area.")
+	}
+	if len(changedCitations(before.Links, item.Links)) > 0 {
+		return b.issue(c, "A literal correction must preserve research citations.")
 	}
 	return nil
 }

@@ -124,7 +124,7 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 				safe.ID = diagnosticLabel(safe.ID)
 				safe.Detail = diagnosticLabel(safe.Detail)
 				problem, err = &safe, &safe
-				hint = "Inspect requirements show and requirements check at the current revision before proceeding."
+				hint = "Inspect the affected record and its check at the current revision before proceeding."
 			}
 			if asJSON(root) {
 				_ = writeJSON(stdout, cliErrorEnvelope{
@@ -350,8 +350,9 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 
 	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd(), newConfigCmd())
 	addGrouped(root, groupWorkflow, newStatusCmd(), newUICmd(deps), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Execution), newRecordCmd(spec.Review))
-	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newDocsCmd(), newWorkCmd())
+	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newChallengeCmd(), newDocsCmd(), newWorkCmd())
 	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())
+	guardAuthorFlags(root)
 	for _, group := range append(root.Commands(), root) {
 		if group == root || group.HasSubCommands() {
 			group.SuggestionsMinimumDistance = 2

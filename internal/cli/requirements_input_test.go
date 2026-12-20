@@ -19,7 +19,7 @@ func TestRequirementsInput(t *testing.T) {
 	selectRow := "[" + keyCell + "]"
 	check := func(input string, want int) {
 		t.Helper()
-		ops, err := readRequirementsInput(strings.NewReader(input), "-")
+		ops, err := parseDraftInput(input)
 		if len(ops) != want || (want == 0 && (ops != nil || ExitCode(err) != 64)) || (want > 0 && err != nil) {
 			t.Fatalf("input %.160q got %d %v, want %d", input, len(ops), err, want)
 		}
@@ -55,44 +55,46 @@ func TestRequirementsInput(t *testing.T) {
 		}
 		check("["+strings.Repeat(addGoal+",", n-1)+addGoal+"]", count)
 	}
-	for _, n := range []int{requirementsBytes - 1, requirementsBytes, requirementsBytes + 1} {
+	for _, n := range []int{authorInputLimit - 1, authorInputLimit, authorInputLimit + 1} {
 		size := 1
-		if n > requirementsBytes {
+		if n > authorInputLimit {
 			size = 0
 		}
 		check(one+strings.Repeat(" ", n-len(one)), size)
 	}
-	if _, err := readRequirementsInput(strings.NewReader(one), "file"); ExitCode(err) != 64 {
-		t.Fatal(err)
-	}
+	draftProject(t, completeDraft)
+	refusedEdit(t, 64, "invalid_input", one, "requirements", "edit", workflowID, "--input", "file", "--scope", goalScope, "--dry-run", "--json")
 	terminal, err := os.Open(os.DevNull)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = terminal.Close() }()
-	if _, err := readRequirementsInput(terminal, "-"); ExitCode(err) != 64 {
+	if _, err := readAuthorStdin(terminal, "input", authorInputLimit); ExitCode(err) != 64 {
 		t.Fatal(err)
 	}
 }
 
-func TestRequirementsModes(t *testing.T) {
-	base := digest("base")
-	after := digest("after")
-	for _, tc := range []struct {
-		id, b, a string
-		dry      bool
-		code     int
-	}{
-		{workflowID, base, "", true, 0}, {workflowID, base, after, false, 0}, {workflowSlug, base, "", true, 64},
-		{workflowID, "", after, false, 64}, {workflowID, base, after, true, 64}, {workflowID, base, "", false, 64},
-		{workflowID, base, "sha256:abc", false, 64}, {workflowID, strings.ToUpper(base), "", true, 64},
-	} {
-		r := spec.RequirementsRequest{ID: tc.id, Before: tc.b, After: tc.a, Preview: tc.dry}
-		if err := r.ValidateMode(); ExitCode(err) != tc.code {
-			t.Fatal(tc, err)
-		}
+func parseDraftInput(input string) ([]spec.RequirementOperation, error) {
+	data, err := readAuthorStdin(strings.NewReader(input), "input", authorInputLimit)
+	if err != nil {
+		return nil, err
 	}
-	_, err := readRequirementsInput(strings.NewReader(`[{"op":"add","kind":"G","text":0}]`), "-")
+	return decodeRequirementsInput(data)
+}
+
+func TestRequirementsModes(t *testing.T) {
+	draftProject(t, completeDraft)
+	for _, flags := range [][]string{
+		{"--input", "-", "--expect", digest(completeDraft), "--dry-run"},
+		{"--input", "-", "--expect", digest(completeDraft), "--expect-after", digest("other")},
+		{"--from", "-"},
+		{"--review", "abc"},
+		{"--input", "-", "--scope", goalScope, "--save", archiveFile, "--dry-run"},
+		{"--input", "-", "--scope", goalScope, "--dry-run=false"},
+	} {
+		refusedEdit(t, 64, "invalid_input", "["+addGoal+"]", append([]string{"requirements", "edit", workflowID, "--json"}, flags...)...)
+	}
+	_, err := parseDraftInput(`[{"op":"add","kind":"G","text":0}]`)
 	var p *spec.RequirementError
 	if !errors.As(err, &p) || p.Index == nil || *p.Index != 0 || p.Field != "text" || p.Reason != "invalid_input" {
 		t.Fatal(err)
@@ -107,7 +109,7 @@ func TestRequirementsModes(t *testing.T) {
 	if got := diagnosticLabel(strings.Repeat("<", 1<<20)); got != "[omitted]" {
 		t.Fatal(len(got))
 	}
-	t.Chdir(t.TempDir())
+
 	out := cliResult(t, 64, "requirements", "show", workflowID, "--item", "AC-01", "--index", "--json")
 	var e cliErrorEnvelope
 	if err := json.Unmarshal([]byte(out), &e); err != nil || e.Error.Hint == "" || e.Error.RequirementError == nil || e.Error.Field != "item" {
@@ -120,7 +122,7 @@ func FuzzRequirementsInput(f *testing.F) {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
-		ops, err := readRequirementsInput(strings.NewReader(s), "-")
+		ops, err := parseDraftInput(s)
 		if err != nil {
 			if ops != nil {
 				t.Fatal("leaked partial batch")
@@ -132,7 +134,7 @@ func FuzzRequirementsInput(f *testing.F) {
 			t.Fatal("invalid request accepted")
 		}
 		for i, op := range ops {
-			if input[i]["op"] != op.Op || op.Op == "add" && input[i]["id"] != nil || op.Op != "add" && input[i]["id"] != op.ID {
+			if input[i]["op"] != op.Op || op.Op == "add" && input[i]["id"] != nil || op.ID != "" && input[i]["id"] != op.ID {
 				t.Fatal(i, op)
 			}
 		}

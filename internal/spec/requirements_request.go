@@ -11,10 +11,14 @@ import (
 // RequirementOperation is one typed operation. As and references beginning
 // with @ exist only during this request.
 type RequirementOperation struct {
-	Op, Kind, As, Text, Title, Body string
-	Goals, Covers                   []string
-	ID, Old, New, Column, Outline   string
-	Where                           *CellKey
+	Op, Kind, As, Text, Title, Body    string
+	Goals, Covers, Sources, Targets    []string
+	Area, Target, Field, Before, After string
+	Scenario, Keyword                  string
+	Prior, Values                      map[string]string
+	Choice                             *ChoiceEdit
+	ID, Old, New, Column, Outline      string
+	Where                              *CellKey
 }
 
 // CellKey selects a different column in the same row, independently of Old.
@@ -23,15 +27,15 @@ type CellKey struct {
 	Value  string `json:"value"`
 }
 
-// RequirementsRequest binds all operations to the same dated document.
-type RequirementsRequest struct {
-	ID, Before, After string
-	Preview           bool
-	Operations        []RequirementOperation
-}
-
 const (
+	citesReference   = "Cites"
+	sectionField     = "section"
+	uncitesReference = "Uncites"
+	goalsField       = "goals"
+
 	addOperation    = "add"
+	impactKind      = "IMP"
+	impactSource    = "Sourced from"
 	invalidInput    = "invalid_input"
 	lockedDraft     = "draft_locked"
 	unknownID       = "unknown_id"
@@ -46,23 +50,9 @@ const (
 )
 
 var (
-	expectedHash = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-	itemID       = regexp.MustCompile(`^(G|NG|N?FR|AC)-[0-9]{2,}$`)
-	aliasName    = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+	itemID    = regexp.MustCompile(`^(G|NG|N?FR|AC|RISK|IMP)-[0-9]{2,}$`)
+	aliasName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 )
-
-// ValidateMode rejects underspecified publications before reading input.
-func (r RequirementsRequest) ValidateMode() error {
-	switch {
-	case !validID(r.ID):
-		return &RequirementError{Reason: invalidInput, Field: "id", Detail: "Supply the resolved dated ID."}
-	case !expectedHash.MatchString(r.Before):
-		return &RequirementError{Reason: invalidInput, Field: "expect", Detail: "Supply the whole-file sha256 digest."}
-	case r.Preview && r.After != "" || !r.Preview && !expectedHash.MatchString(r.After):
-		return &RequirementError{Reason: invalidInput, Field: "expect-after", Detail: "Choose --dry-run or --expect-after with the reviewed sha256 digest."}
-	}
-	return nil
-}
 
 func (op RequirementOperation) failure(i int, reason, field, detail string) *RequirementError {
 	return &RequirementError{Reason: reason, Index: &i, Field: field, ID: op.ID, Detail: detail}
@@ -73,8 +63,11 @@ func (op RequirementOperation) Validate(i int) error {
 	if op.Op == addOperation {
 		return op.validateAdd(i)
 	}
+	if op.Op != replaceText && op.Op != replaceCell {
+		return op.validateTransition(i)
+	}
 	if !itemID.MatchString(op.ID) {
-		return op.failure(i, invalidInput, "id", "Supply an existing G, NG, FR, NFR or AC identifier.")
+		return op.failure(i, invalidInput, "id", "Supply an existing G, NG, FR, NFR, AC, IMP or RISK identifier.")
 	}
 	if !singleLine(op.Old) {
 		return op.failure(i, invalidInput, "old", "Supply the exact single-line value.")
@@ -84,9 +77,6 @@ func (op RequirementOperation) Validate(i int) error {
 	}
 	if op.Op == replaceText {
 		return nil
-	}
-	if op.Op != replaceCell {
-		return op.failure(i, invalidInput, "op", "Choose add, replace-text or replace-cell.")
 	}
 	return op.validateCell(i)
 }
@@ -106,14 +96,21 @@ func (op RequirementOperation) validateAdd(i int) error {
 		if strings.TrimSpace(op.Body) == "" || strings.IndexFunc(op.Body, func(c rune) bool { return c != '\n' && c != '\t' && unicode.IsControl(c) }) >= 0 {
 			return op.failure(i, invalidInput, "body", "Supply relative Markdown with LF line endings.")
 		}
-	case "G", nonGoal, functional, nonfunctional:
+	case "G", nonGoal, functional, nonfunctional, riskKind, impactKind:
+		if op.Kind == impactKind && !op.validAreaInput() {
+			return op.failure(i, invalidInput, "area", "Supply the area separately from the impact text.")
+		}
 		if !singleLine(op.Text) {
 			return op.failure(i, invalidInput, "text", "Supply one nonempty line.")
 		}
 	default:
-		return op.failure(i, invalidInput, "kind", "Choose G, NG, FR, NFR or AC.")
+		return op.failure(i, invalidInput, "kind", "Choose G, NG, FR, NFR, AC, IMP or RISK.")
 	}
 	return nil
+}
+
+func (op RequirementOperation) validAreaInput() bool {
+	return (op.Area == "" || singleLine(op.Area)) && !impactArea.MatchString(op.Text) && !markdown.HasComment(op.Area)
 }
 
 func (op RequirementOperation) validateCell(i int) error {

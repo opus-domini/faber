@@ -32,13 +32,15 @@ func newDecisionDraftCmd() *cobra.Command {
 }
 
 func newPreviewCmd() *cobra.Command {
-	group := &cobra.Command{Use: "preview", Short: "Check a preview",
+	group := &cobra.Command{Use: "preview", Short: "Prepare or check a disposable preview",
 		Long: "A preview is disposable HTML under .work/tmp/previews/: a mockup written by\n" +
 			"hand to show a proposal. check verifies one. The Markdown records remain the\n" +
 			"source. To read a spec in a browser, run faber ui."}
+	group.AddCommand(newPreparePreviewCmd(), newAuthorReconcileCmd(previewDomain()))
 	group.AddCommand(&cobra.Command{Use: "check <path>", Short: "Check a disposable preview and its local resources",
 		Long: "Check one file under .work/tmp/previews/: it must carry the disposable\n" +
-			"banner, name an existing spec record and use only local resources.\n" +
+			"banner with Non-Authoritative Preview or Prévia não autoritativa,\n" +
+			"name one existing record and use only local resources.\n" +
 			"Git must ignore .work/, so a preview never reaches a commit.\n" +
 			"Prints the file:// URL to open. A passing check still needs a look in a browser.",
 		Example: "  faber preview check .work/tmp/previews/expire-stale-reservations.html",

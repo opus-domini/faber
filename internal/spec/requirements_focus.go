@@ -17,6 +17,8 @@ type draftFacts struct {
 	compact       bool
 	lines         []markdown.Line
 	scope         []ScopeItem
+	impacts       []Impact
+	noImpacts     *Rule
 	links         map[string][]ChoiceLink
 	choices       []Choice
 	untitledLinks map[string][]ChoiceLink
@@ -70,21 +72,35 @@ type RequirementSummary struct {
 // RequirementItem pairs one original block with the edges declared in this record.
 type RequirementItem struct {
 	RequirementSummary
-	Block    string       `json:"block"`
-	Links    []ChoiceLink `json:"links"`
-	Incoming []ChoiceLink `json:"incoming"`
+	Block     string       `json:"block"`
+	Links     []ChoiceLink `json:"links"`
+	Incoming  []ChoiceLink `json:"incoming"`
+	Value     string       `json:"value"`
+	Area      string       `json:"area,omitempty"`
+	Responses []Response   `json:"responses,omitempty"`
+	Criterion *Criterion   `json:"criterion,omitempty"`
+	Choice    *Choice      `json:"choice,omitempty"`
 }
 
 // RequirementsFocus describes a single revision, including why it may be locked.
 type RequirementsFocus struct {
+	Approval Approval `json:"approval"`
 	Record
-	Path     string                `json:"path"`
-	State    string                `json:"state"`
-	Digest   string                `json:"digest"`
-	Eligible bool                  `json:"eligible"`
-	Reasons  []string              `json:"reasons"`
-	Items    *[]RequirementSummary `json:"items,omitempty"`
-	Item     *RequirementItem      `json:"item,omitempty"`
+	Path            string                `json:"path"`
+	State           string                `json:"state"`
+	Digest          string                `json:"digest"`
+	Eligible        bool                  `json:"eligible"`
+	Reasons         []string              `json:"reasons"`
+	Items           *[]RequirementSummary `json:"items,omitempty"`
+	Item            *RequirementItem      `json:"item,omitempty"`
+	Section         *RequirementField     `json:"section,omitempty"`
+	Sections        []string              `json:"sections,omitempty"`
+	Track           string                `json:"track,omitempty"`
+	NoImpacts       *Rule                 `json:"no_impacts,omitempty"`
+	Retired         []RuleLocation        `json:"retired,omitempty"`
+	ImpactPlan      string                `json:"impact_plan,omitempty"`
+	Diagnostics     []markdown.Issue      `json:"diagnostics,omitempty"`
+	PlanDiagnostics []markdown.Issue      `json:"plan_diagnostics,omitempty"`
 }
 
 type draftItem struct {
@@ -92,6 +108,10 @@ type draftItem struct {
 	lines      []markdown.Line
 	start, end int
 	criterion  *Criterion
+}
+
+func (item *draftItem) editable() bool {
+	return item.Complete && len(item.ProtectedBy) == 0
 }
 
 type draftIndex struct {
@@ -103,30 +123,41 @@ type draftIndex struct {
 
 func (r Report) draftIndex() (*draftIndex, error) {
 	d := r.Records[Requirements]
-	if d.State == markdown.Absent || !utf8.Valid(d.source) || bytes.IndexByte(d.source, 0) >= 0 || d.draft == nil {
-		return nil, &RequirementError{Reason: lockedDraft, Detail: "Read the original Markdown. Expected UTF-8 requirements v5 without NUL bytes."}
+	if d == nil || d.State == markdown.Absent {
+		return nil, &RequirementError{Reason: "record_absent", Detail: "requirements.md is absent. Confirm the destination and obtain explicit authorization before creating it."}
+	}
+	if !utf8.Valid(d.source) || bytes.IndexByte(d.source, 0) >= 0 || d.draft == nil {
+		return nil, &RequirementError{Reason: lockedDraft, Detail: "Read the original Markdown. Expected UTF-8 requirements v6 without NUL bytes."}
 	}
 	idx := &draftIndex{doc: d, byID: map[string]*draftItem{}, reasons: []string{}}
 	if d.State != markdown.Recognized && d.State != markdown.Partial {
 		idx.reasons = append(idx.reasons, "Invalid structure. Run requirements check.")
 	}
-	if d.Decision != "PENDING" {
+	if d.Decision != pending || r.Approval(Requirements).State != gatePending {
 		idx.reasons = append(idx.reasons, "Expected a single explicit pending decision.")
 	}
 	idx.checkHeader()
 	for _, kind := range []string{Plan, Execution, Review} {
 		if rec := r.Records[kind]; rec != nil && rec.State != markdown.Absent {
-			idx.reasons = append(idx.reasons, kind+".md already exists.")
+			why := kind + ".md already exists."
+			if rec.State != markdown.Recognized {
+				why += " Unknown dependencies (" + rec.State + ")."
+			}
+			if kind == Execution {
+				why += " Start a new spec for scope or design changes."
+			}
+			idx.reasons = append(idx.reasons, why)
 		}
 	}
 	idx.collect()
 	idx.relations()
+	idx.planRelations(r.Records[Plan])
 	idx.checkIssues()
 	return idx, nil
 }
 
 // A direct paragraph or heading inside the opening quotation can
-// contradict v5 metadata. Nested lists, code and separate quotes are examples.
+// contradict v6 metadata. Nested lists, code and separate quotes are examples.
 func (idx *draftIndex) checkHeader() {
 	lines := idx.doc.draft.lines
 	if len(lines) == 0 {
@@ -138,7 +169,7 @@ func (idx *draftIndex) checkHeader() {
 		if i > 0 && !l.Continued {
 			header = false
 		}
-		// The v5 reader uses the raw first paragraph. A comment or code
+		// The v6 reader uses the raw first paragraph. A comment or code
 		// span can hide its canonical field from the rendered quotation.
 		if header && l.Quote && (l.Raw == "> Decision: PENDING" && l.QuoteLabel != "Decision" ||
 			trackStart.MatchString(l.Raw) && l.QuoteLabel != "Track") {
@@ -163,6 +194,7 @@ func (idx *draftIndex) collect() {
 	items := map[int]*draftItem{}
 	add := func(id, text string, line int) *draftItem {
 		kind, _, _ := strings.Cut(id, "-")
+		value := text
 		summary := RequirementSummary{ID: id, Kind: kind, Line: line, Complete: true, ProtectedBy: []string{}}
 		const limit = 120
 		if utf8.RuneCountInString(text) > limit {
@@ -170,29 +202,46 @@ func (idx *draftIndex) collect() {
 			summary.Truncated = true
 		}
 		summary.Summary = text
-		item := &draftItem{RequirementItem: RequirementItem{RequirementSummary: summary, Links: []ChoiceLink{}, Incoming: []ChoiceLink{}}}
+		item := &draftItem{RequirementItem: RequirementItem{RequirementSummary: summary, Value: value, Links: []ChoiceLink{}, Incoming: []ChoiceLink{}}}
 		items[line] = item
 		return item
 	}
 	for _, s := range d.draft.scope {
-		if s.Kind != riskKind {
-			add(s.ID, s.Text, s.Line)
-		}
+		add(s.ID, s.Text, s.Line).Responses = s.Responses
+	}
+	for _, impact := range d.draft.impacts {
+		add(impact.ID, impact.Text, impact.Line).Area = impact.Area
+	}
+	for i, c := range d.draft.choices {
+		add(c.ID, c.Title, c.Line).Choice = &d.draft.choices[i]
 	}
 	for id, r := range d.Rules {
 		add(id, r.Text, r.Line)
 	}
 	for i, c := range d.Declarations {
-		add(c.ID, c.Text, c.Line).criterion = &d.Declarations[i]
+		a := add(c.ID, c.Text, c.Line)
+		a.criterion = &d.Declarations[i]
+		a.Criterion = a.criterion
 	}
 	lines := d.draft.lines
 	for i, l := range lines {
 		item := items[l.Number]
-		if l.ItemLines == 0 || item == nil {
+		if item == nil {
 			continue
 		}
-		item.lines = lines[i : i+l.ItemLines]
-		item.start, item.end = l.Offset, l.ItemEnd
+		if c := item.Choice; c != nil {
+			item.start = l.Offset
+			item.end = len(d.source)
+			if c.End > 0 {
+				item.end = idx.lineStart(c.End)
+			}
+			item.end = len(bytes.TrimRight(d.source[:item.end], "\r\n"))
+		} else if l.ItemLines > 0 {
+			item.lines = lines[i : i+l.ItemLines]
+			item.start, item.end = l.Offset, l.ItemEnd
+		} else {
+			continue
+		}
 		item.Block = string(d.source[item.start:item.end])
 		item.EndLine = l.Number + strings.Count(item.Block, "\n")
 		idx.byID[item.ID] = item
@@ -250,13 +299,39 @@ func (idx *draftIndex) relations() {
 		for _, id := range d.Coverage[item.ID] {
 			idx.edge(item.ID, "Covers", id, item.Line)
 		}
-		for _, l := range item.lines {
-			for _, m := range researchLink.FindAllStringSubmatch(l.Raw, -1) {
-				idx.edge(item.ID, "Cites", m[1], l.Number)
-			}
+	}
+	for _, impact := range d.draft.impacts {
+		for _, id := range impact.Sources {
+			idx.edge(impact.ID, impactSource, id, impact.Line)
 		}
 	}
+	// Grants list the declaration's targets before its research citations.
+	for _, item := range idx.ordered {
+		item.Links = append(item.Links, d.citationsBetween(item.Line, item.EndLine)...)
+	}
 	idx.relatedChoices()
+}
+
+// Select a step, scenario or response and its continuation lines from
+// the links already resolved in the containing document.
+func (item *draftItem) paragraphCitations(line int) []ChoiceLink {
+	last := line
+	for _, l := range item.lines {
+		if l.Number <= line {
+			continue
+		}
+		if !l.Continued {
+			break
+		}
+		last = l.Number
+	}
+	var links []ChoiceLink
+	for _, link := range item.Links {
+		if link.Relation == citesReference && link.Line >= line && link.Line <= last {
+			links = append(links, link)
+		}
+	}
+	return links
 }
 
 func (idx *draftIndex) relatedChoices() {
@@ -271,11 +346,8 @@ func (idx *draftIndex) relatedChoices() {
 	for _, c := range d.draft.choices {
 		for _, l := range c.Links {
 			target := idx.byID[l.ID]
-			if target == nil {
-				continue
-			}
 			idx.edge(c.ID, l.Relation, l.ID, l.Line)
-			if c.protectsTarget() {
+			if target != nil && c.protectsTarget() {
 				target.ProtectedBy = append(target.ProtectedBy, c.ID)
 			}
 		}
@@ -309,19 +381,34 @@ func (r Report) FocusRequirements(id string) (RequirementsFocus, error) {
 	}
 	d := idx.doc
 	f := RequirementsFocus{Record: Record{r.ID, Requirements}, Path: d.Path, State: d.State, Digest: d.Digest, Eligible: len(idx.reasons) == 0, Reasons: idx.reasons}
+	f.Approval = r.Approval(Requirements)
+	f.Track, _ = d.draft.track()
+	f.ImpactPlan = d.ImpactPlan
+	f.Diagnostics = d.Issues
+	if plan := r.Records[Plan]; plan != nil {
+		f.PlanDiagnostics = plan.Issues
+	}
 	if id == "" {
+		f.NoImpacts = d.draft.noImpacts
+		f.Retired = d.Retired
+		if fields, err := d.narrativeRanges(Requirements, d.draft.lines); err == nil {
+			for name := range fields {
+				f.Sections = append(f.Sections, name)
+			}
+			slices.Sort(f.Sections)
+		}
 		items := make([]RequirementSummary, 0, len(idx.ordered))
 		for _, item := range idx.ordered {
 			items = append(items, item.RequirementSummary)
 		}
 		f.Items = &items
 	} else {
+		if d.ambiguous[numericID(id)] {
+			return RequirementsFocus{}, &RequirementError{Reason: ambiguousPassage, ID: id, Detail: "Check the invalid declarations."}
+		}
 		item := idx.byID[id]
 		if item == nil {
 			return RequirementsFocus{}, &RequirementError{Reason: unknownID, ID: id, Field: "item", Detail: "Inspect the requirements index."}
-		}
-		if slices.ContainsFunc(d.Issues, func(i markdown.Issue) bool { return i.Code == "duplicate" && i.Message == "Duplicate "+id }) {
-			return RequirementsFocus{}, &RequirementError{Reason: ambiguousPassage, ID: id, Detail: "Check the invalid declarations."}
 		}
 		f.Item = &item.RequirementItem
 	}

@@ -18,7 +18,7 @@ var (
 	declarationStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+(FR|NFR|AC|REF)-`)
 	milestone        = regexp.MustCompile(`^### (M[0-9]{2,}): *(.*)$`)
 	finalCheck       = regexp.MustCompile(`^(FINAL[0-9]{2,}): *(.*)$`)
-	task             = regexp.MustCompile(`^((M[0-9]{2,})\.(TASK|VAL|CLOSE)[0-9]{2,})(?: \((AC-[0-9]{2,}(?:, *AC-[0-9]{2,})*)\))?: *(.*)$`)
+	task             = regexp.MustCompile(`^((M[0-9]{2,})\.(TASK|VAL|CLOSE)[0-9]{2,})(?: \(((?:AC|IMP)-[0-9]{2,}(?:, *(?:AC|IMP)-[0-9]{2,})*)\))?: *(.*)$`)
 
 	startsMilestone = regexp.MustCompile(`^\s*###\s+M[0-9]`)
 	looksTask       = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s*(?:\[[^]]{0,1}\](?:\s|$)|\[[^]]*\]\s*M[0-9]+\.|M[0-9]+\.|FINAL[0-9]+)`)
@@ -40,11 +40,12 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 	d.Rules = make(map[string]Rule)
 	d.readScope(lines, compact)
 	d.declarations(lines, sections)
+	d.readImpacts(lines, compact)
 	d.checkResponses()
 	d.readChoices(lines, len(form(Requirements, compact, false).sections), false)
 }
 
-// Only the first paragraph of the opening quotation carries v5 metadata.
+// Only the first paragraph of the opening quotation carries v6 metadata.
 // The editor checks for ambiguity in the whole block separately.
 func (d *Document) requirementsHeader(lines []markdown.Line) bool {
 	var compact bool
@@ -108,13 +109,11 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 			continue
 		}
 		id, kind := parts[1], parts[2]
-		if seen[id] {
-			d.Problem(l.Number, "duplicate", "Duplicate "+id)
-		}
+		d.claimID(id, l.Number)
 		if sections[kind] != section {
 			d.Problem(l.Number, "location", "Move "+id+" to its numbered section")
 		}
-		seen[id], seen[kind] = true, true
+		seen[kind] = true
 		if kind == "AC" {
 			d.addCriterion(lines[i:i+l.ItemLines], id, parts[3], parts[4])
 			i += l.ItemLines - 1
@@ -138,6 +137,7 @@ type Item struct {
 	Line     int      `json:"line"`
 	Checked  bool     `json:"checked"`
 	Criteria []string `json:"criteria,omitempty"`
+	Impacts  []string `json:"impacts,omitempty"`
 }
 
 func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
@@ -145,7 +145,6 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 	current, anchor, phase := "", "", ""
 	anchors := map[string]bool{}
 	subsection := 0
-	seen := map[string]bool{}
 	for _, l := range lines {
 		if l.Level == 2 {
 			section++
@@ -155,7 +154,7 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 			current = ""
 		}
 		if section == 5 && l.Level == 3 && startsMilestone.MatchString(l.Raw) {
-			current = d.addMilestone(l, seen)
+			current = d.addMilestone(l)
 			subsection = 0
 		}
 		if current != "" {
@@ -174,7 +173,7 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 			anchors[anchor] = true
 		}
 		if looksTask.MatchString(l.Raw) && !l.Quote {
-			d.addItem(l, current, section, seen, Item{Line: l.Number, anchor: anchor, Phase: phase})
+			d.addItem(l, current, section, Item{Line: l.Number, anchor: anchor, Phase: phase})
 		}
 	}
 	d.checkMilestones(lines)
@@ -205,7 +204,7 @@ func (d *Document) checkItemGroup(l markdown.Line, current string, subsection in
 	return subsection
 }
 
-func (d *Document) addItem(l markdown.Line, current string, section int, seen map[string]bool, item Item) {
+func (d *Document) addItem(l markdown.Line, current string, section int, item Item) {
 	text, ok := strings.CutPrefix(l.Raw, "- ")
 	if !l.List || !ok || strings.HasPrefix(text, "[") {
 		d.Problem(l.Number, "checkbox", "Declare a top-level item by ID without a checkbox")
@@ -218,7 +217,7 @@ func (d *Document) addItem(l markdown.Line, current string, section int, seen ma
 		if !validPhase.MatchString(item.Phase) {
 			d.Problem(l.Number, "phase", "Group final checks under a named phase such as ### Local")
 		}
-		d.addFinal(item, text, seen)
+		d.addFinal(item, text)
 		return
 	}
 	fields := task.FindStringSubmatch(text)
@@ -227,40 +226,41 @@ func (d *Document) addItem(l markdown.Line, current string, section int, seen ma
 		return
 	}
 	item.ID, item.Text = fields[1], fields[5]
-	if seen[item.ID] {
-		d.Problem(l.Number, "duplicate", "Duplicate "+item.ID)
-	}
-	seen[item.ID] = true
-	if markdown.Empty(item.Text) {
+	d.claimID(item.ID, item.Line)
+	if markdown.EmptyInline(item.Text) || emptyDescription(l) {
 		d.Incomplete(l.Number, item.ID)
 	}
-	if (fields[3] == "VAL") != (fields[4] != "") {
-		d.Problem(l.Number, "trace", "Only VAL items require an (AC-01) reference")
-	}
-	if fields[4] != "" {
-		for ref := range strings.SplitSeq(fields[4], ",") {
-			id := strings.TrimSpace(ref)
-			if slices.Contains(item.Criteria, id) {
-				d.Problem(l.Number, "duplicate", "Repeated validation reference "+id)
-			}
-			item.Criteria = append(item.Criteria, id)
-		}
-	}
+	d.readItemLinks(&item, fields[3], fields[4])
 	d.Items = append(d.Items, item)
 }
 
-func (d *Document) addFinal(item Item, text string, seen map[string]bool) {
+func (d *Document) readItemLinks(item *Item, kind, targets string) {
+	if kind == "VAL" && targets == "" {
+		d.Problem(item.Line, "trace", "A VAL item requires an (AC-01) reference")
+	}
+	if targets != "" {
+		for _, id := range d.distinctTargets(item.Line, targets) {
+			switch {
+			case kind == "TASK" && strings.HasPrefix(id, "IMP-"):
+				item.Impacts = append(item.Impacts, id)
+			case kind == "VAL" && strings.HasPrefix(id, "AC-"):
+				item.Criteria = append(item.Criteria, id)
+			default:
+				d.Problem(item.Line, "trace", "Only TASK can address impacts and only VAL can reference criteria")
+			}
+		}
+	}
+}
+
+func (d *Document) addFinal(item Item, text string) {
 	parts := finalCheck.FindStringSubmatch(text)
 	if parts == nil {
 		d.Problem(item.Line, "final", "Use - FINAL01: followed by a description")
 		return
 	}
 	item.ID, item.Text = parts[1], parts[2]
-	if seen[item.ID] {
-		d.Problem(item.Line, "duplicate", "Duplicate "+item.ID)
-	}
-	seen[item.ID] = true
-	if markdown.Empty(item.Text) {
+	d.claimID(item.ID, item.Line)
+	if markdown.EmptyInline(item.Text) {
 		d.Incomplete(item.Line, item.ID)
 	}
 	d.Final = append(d.Final, item)
@@ -276,6 +276,11 @@ func (d *Document) coverage(scope *Document) {
 	}
 	covered := map[string]bool{}
 	for _, item := range d.Items {
+		for _, id := range item.Impacts {
+			if !scope.hasImpact(id) {
+				d.Problem(item.Line, "unknown_impact", "No active impact declaration for "+id)
+			}
+		}
 		for _, id := range item.Criteria {
 			if !slices.Contains(scope.Criteria, id) {
 				d.Problem(item.Line, "unknown_ac", "No declaration for "+id)
@@ -311,7 +316,7 @@ func (d *Document) checkMilestones(lines []markdown.Line) {
 
 func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string) {
 	l := lines[0]
-	if emptyCriterionValue(text) {
+	if markdown.EmptyInline(text) || emptyDescription(l) {
 		d.Incomplete(l.Number, id)
 	}
 	if d.Coverage == nil {
@@ -334,7 +339,7 @@ func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string) {
 	d.Declarations = append(d.Declarations, c)
 }
 
-func (d *Document) addMilestone(l markdown.Line, seen map[string]bool) string {
+func (d *Document) addMilestone(l markdown.Line) string {
 	parts := milestone.FindStringSubmatch(l.Raw)
 	if parts == nil {
 		d.Problem(l.Number, "milestone", "Expected ### M01: title")
@@ -342,17 +347,14 @@ func (d *Document) addMilestone(l markdown.Line, seen map[string]bool) string {
 	}
 	current := parts[1]
 	d.Milestones = append(d.Milestones, Passage{current, parts[2], l.Number})
-	if markdown.Empty(parts[2]) {
+	if markdown.EmptyInline(parts[2]) || emptyDescription(l) {
 		d.Incomplete(l.Number, current)
 	}
-	if seen[current] {
-		d.Problem(l.Number, "duplicate", "Duplicate "+current)
-	}
-	seen[current] = true
+	d.claimID(current, l.Number)
 	return current
 }
 
-// RuleLocation identifies a declared rule without judging its test coverage.
+// RuleLocation locates an ID in its owning record.
 type RuleLocation struct {
 	ID   string `json:"id"`
 	Line int    `json:"line"`
@@ -383,7 +385,7 @@ type Rule struct {
 func (d *Document) addRequirement(lines []markdown.Line, kind, id, refs, text string) {
 	l := lines[0]
 	if kind == "REF" {
-		if markdown.Empty(text) {
+		if markdown.EmptyInline(text) || emptyDescription(l) {
 			d.Incomplete(l.Number, id)
 		}
 		d.References = append(d.References, id)
