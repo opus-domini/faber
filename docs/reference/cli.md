@@ -313,7 +313,7 @@ faber requirements reconcile 2026-12/13-expire-stale-reservations --from - --rev
 
 | Report | Meaning |
 |---|---|
-| `writer_status`, `may_still_write` | Only `unknown` leaves the attempt outstanding. `terminated` confirms the reported end of the attempt while leaving its exit code and success unproved. |
+| `writer_status`, `may_still_write` | Both reflect the caller's `--writer-status`. Only `unknown` leaves the attempt outstanding. With `terminated` the caller confirmed that the writer ended but lacks its exit code. Reconciliation does not observe the process. |
 | `receipt` | `matches`, `mismatch`, `partial`, `missing` or `unverified`. Here `missing` means that reconciliation received no receipt argument or an empty one. |
 | `files`, `changed_dependencies` | Compare the bytes and `permissions_match` at each path with the proposed result. Absence can match the base of a creation. Check for changed inputs. |
 | `effects` | Inspect each target and intended link separately. Verify missing IDs against the original instruction. |
@@ -327,6 +327,8 @@ Read each observation in its original context. For example, a different plan can
 Exit 0 requires writer exit 0, a matching receipt, file contents and permissions, unchanged dependencies, matching effects and a passing check. Invalid usage exits 64. Keep status lines and logs separate from the JSON passed to `--from -`. Matching bytes cannot prove authorship or termination. [Preserve conflicting work](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) and never replay a lost reply.
 
 For example, an author saves five declarations and leaves other sections empty. The writer exits 0. The receipt, files and all six links match, with unchanged dependencies. Reconciliation exits 1 because the record is still partial. Report the saved IDs and links, then list the unfinished sections from `check`. Leave the saved batch in place.
+
+If the transport loses that same reply, the supervisor might confirm only that the writer ended. Report the matching effects, the unknown writer exit, the missing receipt and the partial record separately. Even a complete record would leave the writer exit and receipt unverified.
 
 ### Approvals and amendments
 
