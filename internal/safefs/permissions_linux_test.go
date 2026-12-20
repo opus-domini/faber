@@ -88,8 +88,20 @@ func TestGuardedReplacementACL(t *testing.T) {
 			switch change {
 			case "initial":
 				apply(name, access)
+				if _, _, err := safefs.ReadSnapshot(root, "draft", 3); err == nil {
+					t.Fatal("the same mode does not prove unchanged permissions")
+				}
 			case "inherited":
 				apply(dir, inherited)
+				if _, err := safefs.CreationPermissions(root, "new/nested/record", 0o644); err == nil {
+					t.Fatal("a new destination would inherit an ACL")
+				}
+				if err := safefs.CreateFileIf(root, "record", []byte("candidate"), func() error {
+					t.Fatal("staged data in a directory with an inherited ACL")
+					return nil
+				}); err == nil {
+					t.Fatal("inherited ACL accepted")
+				}
 			}
 			afterStaging := change == "stage" || change == "destination"
 			if _, err := safefs.StatForReplacement(root, "draft"); (err == nil) != afterStaging {
