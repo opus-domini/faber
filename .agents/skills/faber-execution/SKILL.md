@@ -9,7 +9,7 @@ Execute the approved `plan.md`. Keep the design stable. Record progress and veri
 
 ## Check support before opening the project
 
-Run `faber version --json` alone first. Confirm every needed command in `capabilities`. For authoring, require protocol 1 in `authoring.limits.version` and the matching role, command, subject, action, selector, fields and phase in `authoring.operations`. Stop before project access if support is missing or unclear. Name the missing capability. Help text and a version number cannot establish support.
+Run `faber version --json` alone first. Confirm every needed command in `capabilities`. For focused reads and authoring, require protocol 1 in `authoring.limits.version` and the matching role, command, subject, action, selector, fields and phase in `authoring.operations`. Stop before project access if support is missing or unclear. Name the missing capability. Help text and a version number cannot establish support.
 
 Use the established execution commands below. Each operation has its own default. A new operation with `default: false` requires an explicit request for that operation. A passing check cannot supply owner acceptance, authorize execution or approve a change in another record.
 
@@ -68,7 +68,7 @@ Use `faber -C "<root>" execution list` to locate existing execution records. For
 4. Resolve the commands in the plan against the project instructions, test runner and CI. Treat missing commands as verification gaps.
 5. Check for drift. Keep the verified requirements and plan unchanged during execution. Record new observations separately. If behavior, ownership or a boundary changes materially, pause that work for the affected scope or design decision. Preserve unrelated progress.
 
-Before starting a new execution, if focused reads are authorized, run `faber -C "<root>" requirements show <id> --index --json` and `faber -C "<root>" plan show <id> --index --json`. Check both `approval.state` values for `approved` and the plan’s `approval.requirements` against the current requirements `digest`. The draft identified by `approval.reviewed` predates approval.
+Before starting a new execution, run `faber -C "<root>" requirements show <id> --index --json` and `faber -C "<root>" plan show <id> --index --json`. Match the index operations under the `requirements` and `plan` roles respectively. Keep the execution role. Check both `approval.state` values for `approved` and the plan’s `approval.requirements` against the current requirements `digest`. The draft identified by `approval.reviewed` predates approval.
 
 For an approved plan, run `faber -C "<root>" plan check <id>`. If execution is absent and creation is authorized, run `faber -C "<root>" execution new <id> --json` once. Check an existing record with `faber -C "<root>" execution check <id>`. Check each requirement and plan pin against the approved revision. Stop on a mismatch. Once execution starts, a scope or design change requires a linked dated spec, even before the first event. Never replace a history or edit a digest to bypass the check.
 

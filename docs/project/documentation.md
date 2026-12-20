@@ -204,7 +204,7 @@ Faber adr check · 0001
 
 Fill in the four sections and check again. The team decides whether to accept or reject the proposal. Record that decision and keep the catalog in sync.
 
-For an [opt-in edit](../workflow/harness.md), start with `faber adr show 0001 --index --json`. Inspect the path, catalog, fields, exact row and `matches_catalog`. Use `adr edit 0001` and `adr reconcile 0001` with the `docs` role. Inspect the consequences for each path independently.
+Use `faber adr show 0001 --index --json` to inspect the path, catalog, fields, exact row, `listed` and `matches_catalog`. For an [opt-in edit](../workflow/harness.md), use `adr edit 0001` and `adr reconcile 0001` with the `docs` role. Inspect the consequences for each path independently.
 
 - `set-field` edits a named field of a **Proposed** ADR. Changing `status` to `Accepted` or `Rejected` requires a complete record and the explicit decision's `source`.
 - When changing the title, date or status, include a `catalog` operation and grant for the owning ID at the catalog path. Supply the exact prior row or the empty string for a missing row. Faber generates the replacement.

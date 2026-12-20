@@ -17,6 +17,7 @@ const (
 	installedADRCheck = "adr check <adr> --json"
 	installedDocsEdit = "docs edit"
 	installedSidebar  = "docs/_sidebar.md"
+	installedHandoff  = "challenge handoff <path> --field <field> --input - --json"
 )
 
 func (s *installedCommands) portal() {
@@ -79,35 +80,33 @@ func (s *installedCommands) newInstalledDecision(slug, title string) portal.Deci
 
 func (s *installedCommands) challengeCompact() {
 	const request = `[{"op":"handoff","summary":"Tier 3. Make the cost of expiry visible to the owner."}]`
-	const cmd = "challenge handoff <path> --field <field> --input - --json"
 	tree := projectTree(s.t)
 	file := "specs/" + s.values["<id>"] + "/requirements.md"
 	s.values["<path>"], s.values["<field>"] = file, "impact-context"
 	var h challengeHandoff
-	raw := callEdit(s.t, 0, request, s.args(cmd)...)
+	raw := callEdit(s.t, 0, request, s.args(installedHandoff)...)
 	if err := json.Unmarshal([]byte(raw), &h); err != nil || h.Owner != "requirements" || h.Field != "impact-context" || h.Digest != digest(readFile(s.t, s.root+"/"+file)) {
 		s.t.Fatal(err, raw)
 	}
 	s.values["<field>"] = "risks"
-	callEdit(s.t, 1, request, s.args(cmd)...)
+	callEdit(s.t, 1, request, s.args(installedHandoff)...)
 	if !maps.Equal(tree, projectTree(s.t)) {
 		s.t.Fatal("the compact handoff changed the draft")
 	}
 }
 
 func (s *installedCommands) installedChallenge(d portal.DecisionIndex) {
-	const cmd = "challenge handoff <path> --field <field> --input - --json"
 	const request = `[{"op":"handoff","summary":"Tier 1. Prefer checking expiry on read. A background sweep alone can leave expired bookings visible. Reassess if read latency exceeds the agreed budget."}]`
 	t := s.t
 	tree := projectTree(t)
 	s.values["<path>"], s.values["<field>"] = d.Path, "alternatives"
-	raw := callEdit(t, 0, request, s.args(cmd)...)
+	raw := callEdit(t, 0, request, s.args(installedHandoff)...)
 	var h challengeHandoff
 	if err := json.Unmarshal([]byte(raw), &h); err != nil || h.Path != d.Path || h.Owner != "docs" || h.Field != "alternatives" || h.Digest != d.Check.Digest || !strings.Contains(h.Summary, "background sweep") {
 		t.Fatal(err, raw)
 	}
 	s.values["<field>"] = "status"
-	callEdit(t, 64, request, s.args(cmd)...)
+	callEdit(t, 64, request, s.args(installedHandoff)...)
 	if !maps.Equal(tree, projectTree(t)) {
 		t.Fatal("challenge must never publish")
 	}

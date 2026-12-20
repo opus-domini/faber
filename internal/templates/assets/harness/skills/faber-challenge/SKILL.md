@@ -9,9 +9,9 @@ Challenge consequential decisions before implementation. Use `faber-review` to a
 
 ## Check support before project access
 
-Run `faber version --json` alone first. Wait for the result. For an explicitly requested CLI handoff require `challenge handoff` in `capabilities`, protocol 1 in `authoring.limits.version` and the `challenge` role, `narrative` subject, `handoff` action and `path`, `field` and `summary` inputs in `authoring.operations`. If missing or uncertain, stop immediately. Report the gap and no change. Do not probe the project.
+Run `faber version --json` alone first. Wait for the result. Confirm the required commands in `capabilities`. For a handoff require protocol 1 in `authoring.limits.version` and the `challenge handoff` command, `challenge` role, `narrative` subject, `handoff` action and `path`, `field` and `summary` inputs in `authoring.operations`. For an ADR index verify the `adr show` operation under the `docs` role with subject `adr` and selector `index`. A `default: false` operation needs explicit opt-in. If required support is missing or uncertain, stop before project access and report the gap.
 
-The CLI handoff is opt-in. Keep the challenge strictly read-only. Work in memory. Leave code, tests, specs, documentation, workspace, commits and branches untouched. Never write a transcript, new record or proposal. Never switch roles or perform the author's edit.
+Keep the challenge strictly read-only. Work in memory. Leave code, tests, specs, documentation, workspace, commits and branches untouched. Never write a transcript, new record or proposal. Never switch roles or perform the author's edit.
 
 ## When a challenge pays off
 
@@ -65,11 +65,11 @@ When only the current session is available:
 
 ## Return the decision summary
 
-In the language of the destination, summarize the isolation tier, recommended direction, evidence, alternatives rejected and why, accepted trade-offs, mitigations and residual disagreement. Name what would falsify the recommendation. Label the owner's actual decisions separately. Return the summary in the conversation unless a CLI handoff was explicitly requested or adopted.
+In the language of the destination, summarize the isolation tier, recommended direction, evidence, alternatives rejected and why, accepted trade-offs, mitigations and residual disagreement. Name what would falsify the recommendation. Label the owner's actual decisions separately. Return the summary in the conversation. When the task identifies one existing destination and field, use the read-only CLI handoff below by default. For a discussion alone, keep the recommendation in the conversation.
 
-For an ADR on a Faber portal, inspect `faber -C "<root>" adr list --json`. Read `faber -C "<root>" adr show <adr>` by four-digit ID. Use only the exact path of a listed Proposed ADR.
+Find ADRs with `faber -C "<root>" adr list --json`. For a known four-digit ID inspect `faber -C "<root>" adr show <adr> --index --json` directly. Read the complete decision with `faber -C "<root>" adr show <adr>`. Hand off only to a Proposed ADR with both `listed` and `matches_catalog` true.
 
-Choose one existing path and one field for the owning author. For a spec, use its exact dated project-relative Markdown path.
+Use the exact project-relative path of the existing record. For a spec include its dated ID.
 
 | Record | Named field for a challenge |
 |---|---|
@@ -78,9 +78,9 @@ Choose one existing path and one field for the owning author. For a spec, use it
 | Plan | `decisions` or `strategy` |
 | ADR | `alternatives` or `consequences` |
 
-Use `challenge` in a plan or research record only when its existing adversarial consensus group is unambiguous. If the request identifies no unique record or field, report the gap and ask for the destination. Leave absent records and unsupported formats alone.
+Use `challenge` in a plan or research record only when its existing adversarial consensus group is unambiguous. Never guess the destination. If a requested handoff lacks a unique record or field, ask for the missing detail. Leave absent records and unsupported formats alone.
 
-For a requested handoff, supply one JSON array on stdin. Keep `<path>` and `<field>` as separate arguments. Submit only the concise summary. A handoff proposes text for the named field. The text may differ from what is there. Applying a change requires a separate decision and the destination’s own command.
+For a handoff, supply one JSON array on stdin. Keep `<path>` and `<field>` as separate arguments. Submit only the concise summary. A handoff proposes text for the named field. The text may differ from what is there. Applying a change requires a separate decision and the destination’s own command.
 
 ```json
 [{"op":"handoff","summary":"Tier 1. Prefer checking expiry on read. A background sweep alone can leave expired bookings visible. Reassess if read latency exceeds the agreed budget."}]
@@ -90,8 +90,8 @@ For a requested handoff, supply one JSON array on stdin. Keep `<path>` and `<fie
 faber -C "<root>" challenge handoff <path> --field <field> --input - --json
 ```
 
-Verify the owner, path, field, current text, line, digest and summary against the reviewed record. Stop on conflict. The returned command identifies the owning author. Never execute it in this role. Only that author can decide what to include, confirm authority and propose a separate change.
+Verify the owner, path, field, current text, line, digest and summary against the reviewed record. Empty direct prose can coexist with content under subordinate headings. Stop on conflict. The returned command identifies the owning author. Never execute it in this role. Only that author can decide what to include, confirm authority and propose a separate change.
 
 ## Final response
 
-Return the actual tier, decision summary, remaining disagreements, destination, owning role and any unresolved constraint. Confirm no files or commits changed.
+Return the actual tier, decision summary, remaining disagreements, any destination and owning role, and unresolved constraints. Confirm no files or commits changed.

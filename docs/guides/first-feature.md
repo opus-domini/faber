@@ -97,7 +97,7 @@ An inclusive comparison would give the same seat to two callers. Confirm that bo
 | `AC-02` | Only observing both callers can prove it. |
 | `DEC-01` | Records why the same cutoff applies to both clients. |
 
-This example uses direct Markdown editing. A fresh draft has no numbered declarations. For an [opt-in edit](../reference/cli.md#faber-requirements-edit), inspect `faber requirements show <id> --index --json`. Select a declaration with `--item FR-01` or prose with `--section scope` in place of `--index`. Check exact values, protection and links before authorizing changes. A saved partial draft still needs work.
+This example uses direct Markdown editing. Inspect the draft with `faber requirements show <id> --index --json`. A fresh draft has no numbered declarations. Once they exist, select a declaration with `--item FR-01` or prose with `--section scope` in place of `--index`. For an [opt-in edit](../reference/cli.md#faber-requirements-edit), check exact values, protection and links before authorizing changes. A saved partial draft still needs work.
 
 In compact requirements, keep `IMP-01` and any other [expected impacts](../project/specs.md#trace-an-expected-impact) before the first risk or choice group. Supply an explicit reason with `- No impacts: Only a private test fixture changes.` only if there really are none.
 

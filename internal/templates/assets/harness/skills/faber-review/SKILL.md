@@ -9,9 +9,9 @@ Act as an independent technical reviewer (ideally in a fresh session/context) to
 
 ## Check support before opening the project
 
-Run `faber version --json` alone first. Check each needed command in `capabilities`. For authoring, require protocol 1 in `authoring.limits.version` and the requested role, command, subject, action, phase, selector and fields in `authoring.operations`. An explicitly requested guarded edit needs both `review edit` and `review reconcile`, plus the focused reads below. If support is missing or uncertain, report the gap and stop before project access, including help and read-only probes. Never substitute a direct edit after a refusal. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
+Run `faber version --json` alone first. Check each needed command in `capabilities`. For focused reads and authoring, require protocol 1 in `authoring.limits.version` and the requested role, command, subject, action, phase, selector and fields in `authoring.operations`. An explicitly requested guarded edit needs both `review edit` and `review reconcile`, plus the focused reads below. If support is missing or uncertain, report the gap and stop before project access, including help and read-only probes. Never substitute a direct edit after a refusal. Inspect `generated` for additional effects to grant separately. Keep those effects out of the operation array.
 
-Continue the existing Markdown workflow by default. The focused reads and guarded edits below are opt-in for each operation marked `default: false`. Use only the operations explicitly requested. A capability, passing check or approved plan gives no independent review authority or approval to recommend another operation by default.
+Use the focused reads below for specific questions. Check each operation separately. An operation marked `default: false` requires explicit opt-in for this task. Keep ordinary Markdown drafting available for other work. A capability, passing check or approved plan gives no independent review authority.
 
 ## What this skill may write
 
@@ -21,9 +21,21 @@ Check the scope header separately from design approval. Follow declared question
 
 Use the adopted project directory for `<root>` and the resolved dated spec ID for `<id>`. Substitute each placeholder as one argument.
 
-## Ground rules
+## Inspect a review
 
-When invoking this skill:
+For a lookup, choose the narrowest relevant command. Discover rounds with the index, inspect a known evaluation directly or select one result, finding, decision or named field in that evaluation.
+
+```text
+faber -C "<root>" review show <id> --index --json
+faber -C "<root>" review show <id> --round <round> --json
+faber -C "<root>" review show <id> --round <round> --item <subject> --json
+```
+
+Check the path, digest and selected ID. Use `latest_complete` for the last completed verdict and its open findings. A selected `recorded` round may be older. A proposal in `pending` cannot resolve a finding. If the record is unavailable or invalid, report the diagnostic and withhold conclusions. `review show --index` only reads. The separate `review index` command rewrites the Markdown index.
+
+## Ground rules for an independent audit
+
+When conducting an independent audit, follow these steps.
 
 - read the project instructions, `requirements.md`, `plan.md`, `execution.md` when present, and the full branch diff (`git diff <base>...HEAD` or the range you were given);
 - write in the language of the record: a new draft names it in its header line;
@@ -100,16 +112,7 @@ Use the `review` role only as the independent reviewer. A role string cannot est
 
 ### Select the pending field
 
-Use the index to locate the current draft, the round to read its proposals and the item to examine a result, decision, new finding or named field. Check the path, digest, eligibility, reasons, line range, incoming links, citations and exact `value`. Use a dated ID for every edit. Stop on ambiguity, a different snapshot, an unsupported format or an unexpected destination.
-
-```text
-faber -C "<root>" review show <id> --index --json
-faber -C "<root>" review show <id> --round <round> --json
-faber -C "<root>" review show <id> --round <round> --item <subject> --json
-faber -C "<root>" review edit --help
-```
-
-Only the last pending round is editable. Use `pending.fields` to examine proposals. A recorded field is protected. Use `latest_complete` for the official verdict and open findings. A proposed resolution leaves the finding open.
+Consult `faber -C "<root>" review edit --help`. Read the index, the last pending round and each affected field as above. Only that pending round is editable. Check the dated ID, matching digests, eligibility, reasons, line range, incoming links, citations and exact `value` in `pending.fields`. Stop on ambiguity, a different snapshot, an unsupported format or an unexpected destination.
 
 ### Fix the scope before the operation
 
