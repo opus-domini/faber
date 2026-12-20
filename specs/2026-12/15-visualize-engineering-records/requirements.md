@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — visualize engineering records
 
 > Record · en · `specs/2026-12/15-visualize-engineering-records/requirements.md`
@@ -383,11 +383,19 @@ Test the remaining layout choices **before technical planning**. Compare the sam
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-Record the rendering boundary in a new ADR. Amend ADR 0008's statement that only `status` reads a whole spec. `status` remains the terminal and JSON query. `preview render` publishes a disposable view of the same facts. ADRs 0003–0005 still govern retention, workspace ownership and who can make decisions.
+- IMP-01: Record the rendering boundary in a new ADR.
+- IMP-02: Amend ADR 0008's statement that only `status` reads a whole spec.
+- IMP-03: `status` remains the terminal and JSON query.
+- IMP-04: `preview render` publishes a disposable view of the same facts.
+- IMP-05: ADRs 0003–0005 still govern retention, workspace ownership and who can make decisions.
 
-The CLI gains one operation. The shared interpretation of records must make source locations, explicit evidence references and review results available to the view. No change to the Markdown grammar, manifest schema or optional portal is required.
+- IMP-06: The CLI gains one operation.
+- IMP-07: The shared interpretation of records must make source locations, explicit evidence references and review results available to the view.
+- IMP-08: No change to the Markdown grammar, manifest schema or optional portal is required.
 
-Update the shipped skill and records guide together with their managed copies. Cover the command, JSON, cleanup, offline limits, sharing scope and distinction between reading and prototyping in the README, CLI and skills references, workspace guide and session walkthrough. Keep examples independent of this repository's dated records.
+- IMP-09: Update the shipped skill and records guide together with their managed copies.
+- IMP-10: Cover the command, JSON, cleanup, offline limits, sharing scope and distinction between reading and prototyping in the README, CLI and skills references, workspace guide and session walkthrough.
+- IMP-11: Keep examples independent of this repository's dated records.
 
 ## 9. Risks and Mitigations
 

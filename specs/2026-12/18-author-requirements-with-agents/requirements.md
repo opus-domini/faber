@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — author requirements with agents
 
 > Record · en · `specs/2026-12/18-author-requirements-with-agents/requirements.md`
@@ -556,9 +556,17 @@ Each example assumes an eligible copy with no binding choice on the affected ite
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-`internal/cli` owns discovery, input, output and errors. `internal/spec` owns the meaning of a declaration and the validated candidate. Existing Markdown inspection, confined file access and the read-only UI remain the authorities for their concerns. Future documentation must describe the edit contract, failure recovery, direct editing and the limits of validation. Keep the shipped skill and guide consistent with installed help.
+- IMP-01: `internal/cli` owns discovery, input, output and errors.
+- IMP-02: `internal/spec` owns the meaning of a declaration and the validated candidate.
+- IMP-03: Existing Markdown inspection, confined file access and the read-only UI remain the authorities for their concerns.
+- IMP-04: Future documentation must describe the edit contract, failure recovery, direct editing and the limits of validation.
+- IMP-05: Keep the shipped skill and guide consistent with installed help.
 
-An ADR should record the edit vocabulary, transport, authority boundary and trade-offs before shipping. Preserve the command grammar of [REF-01](research.md). The selectors reuse the existing outline and Examples grammar. Neither table coordinates nor request aliases become persistent IDs. No documentation or skill rollout is approved by this draft.
+- IMP-06: An ADR should record the edit vocabulary, transport, authority boundary and trade-offs before shipping.
+- IMP-07: Preserve the command grammar of [REF-01](research.md).
+- IMP-08: The selectors reuse the existing outline and Examples grammar.
+- IMP-09: Neither table coordinates nor request aliases become persistent IDs.
+- IMP-10: No documentation or skill rollout is approved by this draft.
 
 ## 9. Risks and Mitigations
 

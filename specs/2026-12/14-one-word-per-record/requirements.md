@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — one word per record
 
 > Record · en · `specs/2026-12/14-one-word-per-record/requirements.md`
@@ -120,7 +120,12 @@ Release 0.1.0 was published on 2026-12-14 and no public adopter is known. A brea
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-Rename `internal/initiative` to `internal/spec` and the language package to `internal/lang`. Change the command tree, the record keys in the JSON of `faber status`, the marker of the requirements record, the skill catalog and the validation of the manifest. Record the decision in ADR 0008 and amend ADR 0006 and ADR 0007. Rewrite the guides, the CLI reference, the page about specs and the upgrade guide. Carry the new names through the twelve records of the four earlier specs, and let rule 7 of `specs/README.md` say what such an update may change. The release is breaking: 0.2.0.
+- IMP-01: Rename `internal/initiative` to `internal/spec` and the language package to `internal/lang`.
+- IMP-02: Change the command tree, the record keys in the JSON of `faber status`, the marker of the requirements record, the skill catalog and the validation of the manifest.
+- IMP-03: Record the decision in ADR 0008 and amend ADR 0006 and ADR 0007.
+- IMP-04: Rewrite the guides, the CLI reference, the page about specs and the upgrade guide.
+- IMP-05: Carry the new names through the twelve records of the four earlier specs, and let rule 7 of `specs/README.md` say what such an update may change.
+- IMP-06: The release is breaking: 0.2.0.
 
 ## 9. Risks and Mitigations
 

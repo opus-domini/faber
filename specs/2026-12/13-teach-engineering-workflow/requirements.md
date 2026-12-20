@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — Teach a portable engineering workflow
 
 > Record · en · `specs/2026-12/13-teach-engineering-workflow/requirements.md`
@@ -57,11 +57,11 @@ The current portal describes a deadline but leaves the requirements blank. The h
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
+- IMP-01: No vendor interoperability certification is implied.
+
 - RISK-01: Readers may have older binaries or no automated skill discovery.
   - Mitigation (FR-01): Check capabilities before writes and teach explicit skill selection.
   - Check (AC-04): Exercise the examples against this revision.
-
-No vendor interoperability certification is implied.
 
 ### Decisions
 

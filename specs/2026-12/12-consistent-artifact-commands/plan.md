@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — Consistent artifact commands
 
 > Record · en · `specs/2026-12/12-consistent-artifact-commands/plan.md`

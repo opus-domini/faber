@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — Verified harness adoption
 
 > Record · en · `specs/2026-12/12-verified-harness-adoption/requirements.md`
@@ -87,7 +87,11 @@ Installing the shared files is not enough to trust an adoption. `init` can repor
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-`-C` selects the project in every command. Adoption and update share one plan and one verification. Workspace policy gets its own package. The manifest schema and the version metadata stay as they are. ADR 0004 records the decision.
+- IMP-01: `-C` selects the project in every command.
+- IMP-02: Adoption and update share one plan and one verification.
+- IMP-03: Workspace policy gets its own package.
+- IMP-04: The manifest schema and the version metadata stay as they are.
+- IMP-05: ADR 0004 records the decision.
 
 ## 9. Risks and Mitigations
 

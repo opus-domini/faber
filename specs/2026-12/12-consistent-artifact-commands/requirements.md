@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — Consistent artifact commands
 
 > Record · en · `specs/2026-12/12-consistent-artifact-commands/requirements.md`
@@ -86,7 +86,8 @@ The CLI already creates, reads and checks records, but six of the twenty kind-an
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-Update record resolution, CLI output, Markdown diagnostics, the marked ADR catalog and adopter guidance. Record the public command contract in ADR 0006.
+- IMP-01: Update record resolution, CLI output, Markdown diagnostics, the marked ADR catalog and adopter guidance.
+- IMP-02: Record the public command contract in ADR 0006.
 
 ## 9. Risks and Mitigations
 

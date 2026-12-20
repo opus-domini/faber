@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — latest stable versions
 
 > Record · en · `specs/2026-12/14-latest-stable-versions/requirements.md`
@@ -296,19 +296,28 @@ Tools a contributor installs without a pinned version, such as the browser drive
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-The portal files `portal.js`, `mermaid.js`, `theme.css` and the scripts that touch what Docsify draws change, in the shipped templates and in this repository's copy. A team's starter files do not change. The `faber` CLI gains no command and no flag, and `.faber.json` keeps schema 4.
+- IMP-01: The portal files `portal.js`, `mermaid.js`, `theme.css` and the scripts that touch what Docsify draws change, in the shipped templates and in this repository's copy.
+- IMP-02: A team's starter files do not change.
+- IMP-03: The `faber` CLI gains no command and no flag, and `.faber.json` keeps schema 4.
 
-A reader of any site on the portal sees Docsify 5 and Mermaid 12 after `faber update`. Every flowchart, state diagram and class diagram is laid out again by ELK, on this repository's site and on every site that takes the update. The same diagram can read differently on the portal and in the preview of GitHub, whose Mermaid a team does not control. A diagram needs a browser that runs ES2024, which for Safari means 17.4 or later. An older browser shows the source of the diagram. That floor is new and the documentation page states it.
+- IMP-04: A reader of any site on the portal sees Docsify 5 and Mermaid 12 after `faber update`.
+- IMP-05: Every flowchart, state diagram and class diagram is laid out again by ELK, on this repository's site and on every site that takes the update. The same diagram can read differently on the portal and in the preview of GitHub, whose Mermaid a team does not control.
+- IMP-06: A diagram needs a browser that runs ES2024, which for Safari means 17.4 or later. An older browser shows the source of the diagram. That floor is new and the documentation page states it.
 
-A heading whose anchor Docsify 5 computes differently gets a new address, so a link to it from outside the site can break. The plan measures how many headings of this repository change, and the release notes say which shapes of heading are affected.
+- IMP-07: A heading whose anchor Docsify 5 computes differently gets a new address, so a link to it from outside the site can break. The plan measures how many headings of this repository change, and the release notes say which shapes of heading are affected.
 
-`internal/contract` changes its port of the Docsify rules and gains the checks of FR-10 and FR-11. The inventory is a new file that those checks and the comparison read. The plan decides its format and place, and `depguard` in `.golangci.yml` changes only if a package gains an import.
+- IMP-08: `internal/contract` changes its port of the Docsify rules and gains the checks of FR-10 and FR-11.
+- IMP-09: The inventory is a new file that those checks and the comparison read. The plan decides its format and place, and `depguard` in `.golangci.yml` changes only if a package gains an import.
 
-The `Makefile` gains the target of FR-12, and `mise.toml`, `ci.yml` and `release.yml` change where a version is written. A new workflow runs on a schedule with permission to write issues. The release workflow or the checks of a release pull request gain the refusal of FR-15. `AGENTS.md` lists the new target.
+- IMP-10: The `Makefile` gains the target of FR-12, and `mise.toml`, `ci.yml` and `release.yml` change where a version is written.
+- IMP-11: A new workflow runs on a schedule with permission to write issues.
+- IMP-12: The release workflow or the checks of a release pull request gain the refusal of FR-15.
+- IMP-13: `AGENTS.md` lists the new target.
 
-A new ADR records the policy: what Faber pins, what counts as the latest stable version, what refuses a release, and what a hold is. `docs/project/documentation.md` states the policy for the portal and the browser floor, `docs/internals/releasing.md` describes the refusal and the hold, and `CONTRIBUTING.md` says how to move a version.
+- IMP-14: A new ADR records the policy: what Faber pins, what counts as the latest stable version, what refuses a release, and what a hold is.
+- IMP-15: `docs/project/documentation.md` states the policy for the portal and the browser floor, `docs/internals/releasing.md` describes the refusal and the hold, and `CONTRIBUTING.md` says how to move a version.
 
-The change replaces two major versions of what a team's site runs. It is a breaking change for a reader on an old browser, for a link to a heading whose anchor moves and for a diagram tuned for dagre, so the release is 0.4.0.
+- IMP-16: The change replaces two major versions of what a team's site runs. It is a breaking change for a reader on an old browser, for a link to a heading whose anchor moves and for a diagram tuned for dagre, so the release is 0.4.0.
 
 ## 9. Risks and Mitigations
 

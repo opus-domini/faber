@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — serve spec interface
 
 > Record · en · `specs/2026-12/15-serve-spec-interface/plan.md`

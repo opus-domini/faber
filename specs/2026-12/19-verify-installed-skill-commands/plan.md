@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — verify installed skill commands
 
 > Record · en · `specs/2026-12/19-verify-installed-skill-commands/plan.md`

@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — author requirements with agents
 
 > Record · en · `specs/2026-12/18-author-requirements-with-agents/plan.md`
