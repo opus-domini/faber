@@ -72,17 +72,7 @@ func onlyBreaks(src []byte) bool {
 }
 
 func (d *Document) addChallenge(kind string, value string) (string, error) {
-	section := 2
-	if kind == Research {
-		section = 4
-	}
-	if kind == Requirements {
-		section = 9
-		if d.draft.compact {
-			section = 4
-		}
-	}
-	headings, at, err := d.choiceHeadings(section)
+	headings, at, err := d.choiceHeadings(d.challengeSection(kind))
 	if err != nil {
 		return "", err
 	}

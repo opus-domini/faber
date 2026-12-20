@@ -149,7 +149,7 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 	return exitOK
 }
 
-// Argument and flag errors can occur before Cobra has set either selector.
+// Argument and flag errors can occur before Cobra has set the selector.
 // Leave the contract for ordinary (unfiltered) show unchanged.
 func requirementsInvocation(cmd *cobra.Command, args []string) bool {
 	if cmd == nil {
@@ -164,7 +164,7 @@ func requirementsInvocation(cmd *cobra.Command, args []string) bool {
 			switch name {
 			case "--":
 				return false
-			case "--index", "--item":
+			case "--index", "--item", "--section":
 				return true
 			}
 			if !assigned && takesValue(cmd, name) {

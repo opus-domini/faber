@@ -8,6 +8,7 @@ import (
 	"path"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/opus-domini/faber/internal/markdown"
 	"github.com/opus-domini/faber/internal/safefs"
@@ -107,17 +108,13 @@ func InspectDecision(files map[string]string, id string) (DecisionIndex, error) 
 		return DecisionIndex{}, err
 	}
 	d := DecisionIndex{Catalog: index, table: c}
-	for name := range files {
-		if path.Dir(name) != path.Dir(index) || !strings.HasPrefix(path.Base(name), id+"-") || !strings.HasSuffix(name, ".md") {
-			continue
-		}
-		if d.Path != "" {
-			return DecisionIndex{}, errors.New("ambiguous ADR ID in the catalog directory")
-		}
-		d.Decision = Decision{ID: id, Path: name}
+	if err := d.locate(files, id); err != nil {
+		return DecisionIndex{}, err
 	}
-	if !adrNumber.MatchString(id) || id == "0000" || !validDecisionName(d.Decision) {
-		return DecisionIndex{}, errors.New("expected one existing four-digit ADR in the catalog directory")
+	for _, name := range []string{d.Path, index} {
+		if !utf8.ValidString(files[name]) || strings.IndexByte(files[name], 0) >= 0 {
+			return DecisionIndex{}, fmt.Errorf("expected UTF-8 without NUL bytes in %s", name)
+		}
 	}
 	if err := d.readFields(files[d.Path]); err != nil {
 		return DecisionIndex{}, err
@@ -135,6 +132,22 @@ func InspectDecision(files map[string]string, id string) (DecisionIndex, error) 
 		}
 	}
 	return d, nil
+}
+
+func (d *DecisionIndex) locate(files map[string]string, id string) error {
+	for name := range files {
+		if path.Dir(name) != path.Dir(d.Catalog) || !strings.HasPrefix(path.Base(name), id+"-") || !strings.HasSuffix(name, ".md") {
+			continue
+		}
+		if d.Path != "" {
+			return errors.New("ambiguous ADR ID in the catalog directory")
+		}
+		d.Decision = Decision{ID: id, Path: name}
+	}
+	if !adrNumber.MatchString(id) || id == "0000" || !validDecisionName(d.Decision) {
+		return errors.New("expected one existing four-digit ADR in the catalog directory")
+	}
+	return nil
 }
 
 func (d *DecisionIndex) readFields(body string) error {

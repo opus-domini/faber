@@ -3,6 +3,7 @@ package spec
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -391,11 +392,12 @@ func (r Report) FocusRequirements(id string) (RequirementsFocus, error) {
 	if id == "" {
 		f.NoImpacts = d.draft.noImpacts
 		f.Retired = d.Retired
-		if fields, err := d.narrativeRanges(Requirements, d.draft.lines); err == nil {
-			for name := range fields {
-				f.Sections = append(f.Sections, name)
+		if inspectable(d) {
+			fields, err := d.narrativeRanges(Requirements, d.draft.lines)
+			if err != nil {
+				return RequirementsFocus{}, err
 			}
-			slices.Sort(f.Sections)
+			f.Sections = slices.Sorted(maps.Keys(fields))
 		}
 		items := make([]RequirementSummary, 0, len(idx.ordered))
 		for _, item := range idx.ordered {

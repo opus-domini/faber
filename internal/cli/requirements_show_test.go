@@ -71,9 +71,13 @@ func TestRequirementsFocus(t *testing.T) {
 	}
 	source = strings.Replace(source, "(G-01)", "(G-99)", 1)
 	putFile(t, path, source)
-	if result := read("FR-09"); result.Item.Links != nil || result.Eligible {
+	if result := read("FR-09"); result.State != "invalid" || result.Item.Links != nil || result.Eligible {
 		t.Fatal(result)
 	}
+	if result := read(""); result.State != "invalid" || result.Items == nil || result.Eligible || len(result.Diagnostics) == 0 {
+		t.Fatal(result)
+	}
+	refusedEdit(t, 1, "draft_locked", "", "requirements", "show", workflowID, "--section", "scope", "--json")
 	putFile(t, path, source+"\xff")
 	cliResult(t, 1, "requirements", "show", workflowID, "--index", "--json")
 	assertFile(t, path, cliResult(t, 0, "requirements", "show", workflowID))
@@ -96,6 +100,8 @@ func TestFocusedReadErrors(t *testing.T) {
 	}{
 		{[]string{"missing", "--index"}, 1, "unknown_id"},
 		{[]string{"missing", "--item", "FR-01"}, 1, "unknown_id"},
+		{[]string{"missing", "--section", "scope"}, 1, "unknown_id"},
+		{[]string{workflowID, "--section"}, 64, "invalid_input"},
 		{[]string{"--item", "FR-01"}, 64, "invalid_input"},
 		{[]string{workflowID, "--item"}, 64, "invalid_input"},
 		{[]string{workflowID, "--bad", "--index"}, 64, "invalid_input"},
@@ -111,6 +117,37 @@ func TestFocusedReadErrors(t *testing.T) {
 	raw := cliResult(t, 1, "requirements", "show", "missing", "--json")
 	if strings.Contains(raw, `"reason"`) {
 		t.Fatal(raw)
+	}
+}
+
+func TestAmbiguousRequirementsSection(t *testing.T) {
+	const heading = "### Adversarial Consensus Summary"
+	draftProject(t, completeDraft+"\n"+heading+"\n\nFirst choice.\n\n"+heading+"\n\nAnother choice.\n")
+	for _, flags := range [][]string{{"--index"}, {"--section", "challenge"}} {
+		args := append([]string{"requirements", "show", workflowID, "--json"}, flags...)
+		err := refusedEdit(t, 1, "ambiguous_passage", "", args...)
+		if err.Field != "challenge" || err.Line == 0 {
+			t.Fatal(err)
+		}
+	}
+	if out := cliResult(t, 0, "requirements", "show", workflowID, "--item", "FR-01", "--json"); !strings.Contains(out, "Reject late payments.") {
+		t.Fatal(out)
+	}
+}
+
+func TestFullRequirementsChallenge(t *testing.T) {
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init", "--lang", "en")
+	cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05")
+	const title = "### Adversarial Consensus Summary\n\n"
+	body := strings.Replace(readFile(t, scopeFile), "## 5.", title+"An unrelated example.\n\n## 5.", 1)
+	putFile(t, scopeFile, body)
+	refusedEdit(t, 1, "unknown_id", "", "requirements", "show", workflowID, "--section", "challenge", "--json")
+	putFile(t, scopeFile, strings.Replace(body, "## 10.", title+"The actual summary.\n\n## 10.", 1))
+	raw := cliResult(t, 0, "requirements", "show", workflowID, "--section", "challenge", "--json")
+	var f spec.RequirementsFocus
+	if err := json.Unmarshal([]byte(raw), &f); err != nil || f.Section == nil || f.Section.Value != "The actual summary." {
+		t.Fatal(err, raw)
 	}
 }
 

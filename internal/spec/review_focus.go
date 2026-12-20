@@ -53,22 +53,16 @@ type ReviewFocus struct {
 // FocusReview lists the evaluations or selects one field by round and subject.
 func (r Report) FocusReview(round, item string) (ReviewFocus, error) {
 	d := r.Records[Review]
+	if d == nil || d.State == markdown.Absent {
+		return ReviewFocus{}, &RequirementError{Reason: "record_absent", Detail: "review.md is absent. Check the spec and its records."}
+	}
+	// The parser numbers groups by position even when the heading is broken.
+	// Expose round identities only after validating the record.
+	if !draftReadable(d) {
+		return ReviewFocus{}, invalidReview(d)
+	}
 	f := ReviewFocus{ID: r.ID, Report: d.Report, Retired: d.Retired, Reasons: []string{}, Rounds: []Passage{}}
-	selected := -1
-	for i, e := range d.Evaluations {
-		f.Rounds = append(f.Rounds, Passage{e.ID, e.Verdict, e.Line})
-		if e.Complete {
-			f.Latest = &d.Evaluations[i]
-		}
-		if round == e.ID || round == "" && !e.Complete {
-			selected = i
-		}
-	}
-	if !d.Valid() && d.State != markdown.Partial {
-		f.Reasons = append(f.Reasons, "Check the review structure and its dependencies before editing.")
-		f.Latest = nil
-		return f, nil
-	}
+	selected := f.indexRounds(d.Evaluations, round)
 	if selected < 0 {
 		if round != "" {
 			return f, &RequirementError{Reason: unknownID, ID: round, Detail: "Select an evaluation from review show --index."}
@@ -98,6 +92,20 @@ func (r Report) FocusReview(round, item string) (ReviewFocus, error) {
 		f.Eligible = true
 	}
 	return f, nil
+}
+
+func (f *ReviewFocus) indexRounds(evaluations []Evaluation, round string) int {
+	selected := -1
+	for i, e := range evaluations {
+		f.Rounds = append(f.Rounds, Passage{e.ID, e.Verdict, e.Line})
+		if e.Complete {
+			f.Latest = &evaluations[i]
+		}
+		if round == e.ID || round == "" && !e.Complete {
+			selected = i
+		}
+	}
+	return selected
 }
 
 func (r Report) reviewIncoming(f *ReviewField) {

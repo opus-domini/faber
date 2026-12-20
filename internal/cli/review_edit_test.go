@@ -102,7 +102,34 @@ func TestAuthorReview(t *testing.T) {
 	t.Run("pending links", testPendingReviewLinks)
 	t.Run("reference definitions cannot change another field", testReviewReferenceIsolation)
 	t.Run("missing and ambiguous targets", testAmbiguousReview)
+	t.Run("unavailable reviews never report inferred rounds", testUnavailableReview)
 	t.Run("refusals leave pending fields untouched", testReviewRefusals)
+}
+
+func testUnavailableReview(t *testing.T) {
+	prepareWorkflow(t, false)
+	refuse := func(reason string) {
+		t.Helper()
+		for _, flags := range [][]string{{"--index"}, {"--round", "EVAL-001"}, {"--round", "EVAL-001", "--item", "AC-01"}} {
+			args := append([]string{"review", "show", workflowID, "--json"}, flags...)
+			refusedEdit(t, 1, reason, "", args...)
+		}
+	}
+	refuse("record_absent")
+	cliResult(t, 0, "review", "new", workflowID)
+	body := readFile(t, reviewFile)
+	for _, broken := range []string{
+		"Unrecognized review.\n",
+		strings.Replace(body, "## EVAL-001", "## EVAL-999", 1),
+		body + "\xff",
+		body + "\x00",
+	} {
+		putFile(t, reviewFile, broken)
+		refuse("invalid_review")
+		if raw := cliResult(t, 0, "review", "show", workflowID); raw != broken {
+			t.Fatal("unfiltered show must preserve the original review")
+		}
+	}
 }
 
 func testMissingFindingEvidence(t *testing.T) {
