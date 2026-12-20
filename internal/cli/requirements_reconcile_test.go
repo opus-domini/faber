@@ -140,6 +140,18 @@ func TestRequirementsReconcilePartialDraft(t *testing.T) {
 	if observed.CheckOK || !observed.Files[0].MatchesReviewed || observed.Receipt != "matches" {
 		t.Fatal(observed)
 	}
+	// The same partial file can survive all three outcomes. Only the caller
+	// can distinguish an outstanding writer from a lost reply after exit.
+	waiting := observeEdit(t, e, "unknown", "", 1, "matches", "matches")
+	lost := observeEdit(t, e, "terminated", "", 1, "matches", "matches")
+	requireEvidence(t, waiting, "Writer termination unknown", "may still publish", "No receipt supplied", "record is partial")
+	requireEvidence(t, lost, "Caller confirmed writer termination", "exit code unknown", "No receipt supplied", "record is partial")
+	for _, r := range []authorReconciliation{waiting, lost} {
+		if r.Receipt != "missing" || r.CheckOK || !reflect.DeepEqual(r.Check, observed.Check) ||
+			!reflect.DeepEqual(r.Files, observed.Files) || !reflect.DeepEqual(r.Effects, observed.Effects) {
+			t.Fatal("caller status or receipt changed the observed draft", r)
+		}
+	}
 }
 
 func TestRequirementsReconcileRejectsMixedEvidence(t *testing.T) {
