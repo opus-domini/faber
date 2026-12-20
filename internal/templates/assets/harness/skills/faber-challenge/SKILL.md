@@ -5,15 +5,13 @@ description: Runs a bounded, strictly read-only adversarial review of a hard-to-
 
 # Faber Challenge
 
-Stress-test a high-stakes, hard-to-reverse technical decision **before** writing code by surfacing blind spots, failure modes and competing trade-offs through independent adversarial scrutiny.
+Challenge consequential decisions before implementation. Use `faber-review` to audit a finished diff.
 
-Use `faber-challenge` for decisions made before implementation; use `faber-review` to audit a diff after it.
+## Check support before project access
 
-Before writing under `.work/`, confirm `work-gitignored` passes in `faber -C "<root>" check --json`. Inspect `faber -C "<root>" work prepare --dry-run --json`. An empty `prepared` list on success means ready. If paths are missing, run `faber -C "<root>" work prepare --json` only for authorized paths. Stop workspace writes on failure or missing authority. Leave existing files and ignore rules intact. Never read or write `.work/notes/`. Read-only analysis can continue in memory.
+Run `faber version --json` alone first. Wait for the result. For an explicitly requested CLI handoff require `challenge handoff` in `capabilities`, protocol 1 in `authoring.limits.version` and the `challenge` role, `narrative` subject, `handoff` action and `path`, `field` and `summary` inputs in `authoring.operations`. If missing or uncertain, stop immediately. Report the gap and no change. Do not probe the project.
 
-## What this skill may write
-
-This skill is **strictly read-only** over product code, tests, `specs/`, `docs/`, commits, and branches. Optional temporary scratch notes may live only under `.work/tmp/challenge/<slug>/` (removed by workspace cleanup). Never create `debate.md` or any new kind of file inside `specs/`.
+The CLI handoff is opt-in. Keep the challenge strictly read-only. Work in memory. Leave code, tests, specs, documentation, workspace, commits and branches untouched. Never write a transcript, new record or proposal. Never switch roles or perform the author's edit.
 
 ## When a challenge pays off
 
@@ -65,22 +63,35 @@ When only the current session is available:
   2. **Six-month pre-mortem:** assume the proposal shipped and failed in production or maintenance; list the two or three most likely causes with concrete mitigations.
   3. **Strongest alternative:** present the best rejected option and state the observable conditions under which it would beat the chosen design.
 
-## Write the decision summary
+## Return the decision summary
 
-Return the block below to the author. Recommend one existing destination for the author to update: `requirements.md` sections 9 and 10 (section 4 in the compact form), `research.md` sections 3 and 4, `plan.md` section 2, or the alternatives and consequences of an ADR. For an ADR, use the project’s own catalog. On a Faber portal, `faber -C "<root>" adr list --json` lists the catalog. Read the selected decision with `faber -C "<root>" adr show <adr>` using its four-digit ID. Never commit transcripts or `debate.md` to `specs/`.
+In the language of the destination, summarize the isolation tier, recommended direction, evidence, alternatives rejected and why, accepted trade-offs, mitigations and residual disagreement. Name what would falsify the recommendation. Label the owner's actual decisions separately. Return the summary in the conversation unless a CLI handoff was explicitly requested or adopted.
 
-```markdown
-### Adversarial Consensus Summary
-- **Isolation Tier:** `Tier 1 (parallel isolated) | Tier 2 (fresh session) | Tier 3 (single-context pre-mortem)`
-- **Decision:** <concise locked direction>
-- **Rejected Alternatives:**
-  - <alternative>: <concrete reason rejected>
-- **Accepted Trade-offs and Mitigations:**
-  - <trade-off> -> <mitigation or mechanical guard>
-- **Residual Dissent and Falsifiers:**
-  - <unresolved tension that a person must decide, or the exact condition that invalidates this decision>
+For an ADR on a Faber portal, inspect `faber -C "<root>" adr list --json`. Read `faber -C "<root>" adr show <adr>` by four-digit ID. Use only the exact path of a listed Proposed ADR.
+
+Choose one existing path and one field for the owning author. For a spec, use its exact dated project-relative Markdown path.
+
+| Record | Named field for a challenge |
+|---|---|
+| Requirements | `risks` in a full record, `impact-context` in a compact record or an existing `challenge` summary |
+| Research | `comparison` or `recommendation` in sections 3 and 4 |
+| Plan | `decisions` or `strategy` |
+| ADR | `alternatives` or `consequences` |
+
+Use `challenge` in a plan or research record only when its existing adversarial consensus group is unambiguous. If the request identifies no unique record or field, report the gap and ask for the destination. Leave absent records and unsupported formats alone.
+
+For a requested handoff, supply one JSON array on stdin. Keep `<path>` and `<field>` as separate arguments. Submit only the concise summary. A handoff proposes text for the named field. The text may differ from what is there. Applying a change requires a separate decision and the destination’s own command.
+
+```json
+[{"op":"handoff","summary":"Tier 1. Prefer checking expiry on read. A background sweep alone can leave expired bookings visible. Reassess if read latency exceeds the agreed budget."}]
 ```
+
+```text
+faber -C "<root>" challenge handoff <path> --field <field> --input - --json
+```
+
+Verify the owner, path, field, current text, line, digest and summary against the reviewed record. Stop on conflict. The returned command identifies the owning author. Never execute it in this role. Only that author can decide what to include, confirm authority and propose a separate change.
 
 ## Final response
 
-Return the tier used, the decision summary, the recommended destination (`requirements.md`, `research.md`, `plan.md`, or an ADR), and explicit confirmation that no product code, `specs/`, `docs/` or commit was modified.
+Return the actual tier, decision summary, remaining disagreements, destination, owning role and any unresolved constraint. Confirm no files or commits changed.

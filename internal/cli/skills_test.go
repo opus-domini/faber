@@ -26,6 +26,12 @@ type installedCommands struct {
 }
 
 func TestInstalledSkillCommands(t *testing.T) {
+	for _, installation := range []string{"fresh", "upgraded"} {
+		t.Run(installation, func(t *testing.T) { exerciseInstallation(t, installation == "upgraded") })
+	}
+}
+
+func exerciseInstallation(t *testing.T, upgrade bool) {
 	parent := t.TempDir()
 	t.Chdir(parent)
 	root := filepath.Join(parent, "adopted project")
@@ -33,29 +39,46 @@ func TestInstalledSkillCommands(t *testing.T) {
 		t.Fatal(err)
 	}
 	cliResult(t, 0, "-C", root, "init", "--lang", "en")
+	if upgrade {
+		updateInstalledSkills(t, root)
+	}
 	s := &installedCommands{t, root, map[string][]string{}, map[string]bool{}, map[string]string{"<root>": root}}
 	s.load()
-	if help := cliResult(t, 0, "status", "--help"); !strings.Contains(help, "faber version --json") {
-		t.Fatalf("status help omits the capability check for guarded edits: %s", help)
-	}
-	version := s.run("version --json")
-	if !strings.Contains(version, `"requirements edit"`) || !strings.Contains(version, `"requirements reconcile"`) {
-		t.Fatal("missing editor or reconciliation capability")
-	}
+	catalog := s.support()
 	s.workspace()
 	s.draft()
+	s.requirementsDraft()
 	s.edit()
 	s.plan()
 	s.records()
 	s.portal()
+	// Incomplete numbered slots exist only in earlier hand-written records.
+	// Keep those fixtures in a separate project from the empty-project journey.
+	s.earlierProject(upgrade)
 	for template := range s.examples {
 		if !s.used[template] {
 			t.Errorf("untested installed command: %s", template)
 		}
 	}
-	t.Logf("exercised %d distinct examples from eight installed skills", len(s.used))
+	s.checkCoverage(catalog)
 	assertMissing(t, "specs")
 	assertMissing(t, ".work")
+}
+
+func (s *installedCommands) earlierProject(upgrade bool) {
+	t := s.t
+	root := filepath.Join(t.TempDir(), "project with pending records")
+	putFile(t, root+"/specs/"+partialID+"/requirements.md", pendingItems)
+	putFile(t, root+"/specs/"+partialPlanID+"/requirements.md", completeDraft)
+	putFile(t, root+"/specs/"+partialPlanID+"/plan.md", partialChecks)
+	cliResult(t, 0, "-C", root, "init", "--lang", "en")
+	if upgrade {
+		updateInstalledSkills(t, root)
+	}
+	earlier := &installedCommands{t, root, map[string][]string{}, s.used, map[string]string{"<root>": root}}
+	earlier.load()
+	earlier.support()
+	earlier.incompleteRecords()
 }
 
 func (s *installedCommands) load() {
@@ -66,8 +89,8 @@ func (s *installedCommands) load() {
 	for skill, required := range map[string][]string{
 		"requirements": {"status", "status <id>", "requirements list", "requirements show <id>", "research show <id>", "requirements check <id>", "spec new <slug> --json", "requirements edit --help", "version --json"},
 		"research":     {"status", "status <id>", "spec new <slug> --json", "research list", "research show <id>", "research check <id>", "requirements check <id>", "plan check <id>"},
-		"plan":         {summary, "requirements show <id>", "requirements check <id>", "research show <id>", "plan show <id>", "plan check <id> --json"},
-		"execution":    {summary, "plan show <id>", "requirements show <id>", "plan check <id>", "execution show <id>", "execution check <id>", "review show <id>"},
+		"plan":         {summary, "requirements show <id>", "requirements show <id> --index --json", "requirements check <id>", "research show <id>", "plan show <id>", "plan check <id> --json"},
+		"execution":    {summary, "plan show <id>", "requirements show <id>", "requirements show <id> --index --json", "plan show <id> --index --json", "plan check <id>", "execution show <id>", "execution check <id>", "review show <id>"},
 		"review":       {summary, "execution check <id>", "review show <id>", "review check <id>", "review index <id> --expect <current-review> --json"},
 		"docs":         {"config show", "docs check --json", "docs serve --port 0", "adr list --json", "adr show <adr>", "adr check <adr> --json"},
 		"preview":      {"status", "requirements show <id>", "plan show <id>", "ui <id> --port 0", "preview check .work/tmp/previews/<slug>/<view>.html --json"},
@@ -75,7 +98,7 @@ func (s *installedCommands) load() {
 	} {
 		text := readFile(s.t, s.root+"/.agents/skills/faber-"+skill+"/SKILL.md")
 		matches := command.FindAllStringSubmatch(text, -1)
-		if skill == "requirements" && (len(matches) == 0 || matches[0][1] != "version --json") {
+		if len(matches) == 0 || matches[0][1] != "version --json" || !strings.Contains(text, "authoring.operations") || !strings.Contains(text, "authoring.limits.version") {
 			s.t.Error("check guarded editor capabilities before issuing project commands")
 		}
 		local := map[string]bool{}
@@ -96,7 +119,7 @@ func (s *installedCommands) load() {
 				s.t.Errorf("faber-%s needs its own example of %s", skill, key)
 			}
 		}
-		if skill != "docs" && skill != "plan" {
+		if skill != "docs" && skill != "plan" && skill != "challenge" {
 			check := strings.Index(text, `faber -C "<root>" check --json`)
 			probe := strings.Index(text, `faber -C "<root>" work prepare --dry-run --json`)
 			prepare := strings.Index(text, `faber -C "<root>" work prepare --json`)
@@ -107,6 +130,8 @@ func (s *installedCommands) load() {
 	}
 }
 
+var placeholder = regexp.MustCompile(`<[^>]+>`)
+
 func (s *installedCommands) args(key string) []string {
 	s.t.Helper()
 	args := slices.Clone(s.examples[key])
@@ -114,15 +139,19 @@ func (s *installedCommands) args(key string) []string {
 		s.t.Fatalf("missing installed example: %s", key)
 	}
 	s.used[key] = true
+	replacements := make([]string, 0, len(s.values)*2)
+	for k, v := range s.values {
+		replacements = append(replacements, k, v)
+	}
+	replacer := strings.NewReplacer(replacements...)
 	for i, arg := range args {
 		arg = strings.Trim(arg, `"`)
-		for name, value := range s.values {
-			arg = strings.ReplaceAll(arg, name, value)
+		for _, name := range placeholder.FindAllString(arg, -1) {
+			if _, ok := s.values[name]; !ok {
+				s.t.Fatalf("missing substitution: %s", arg)
+			}
 		}
-		if strings.Contains(arg, "<") {
-			s.t.Fatalf("missing substitution: %s", arg)
-		}
-		args[i] = arg
+		args[i] = replacer.Replace(arg)
 	}
 	return args
 }
@@ -178,11 +207,14 @@ func (s *installedCommands) draft() {
 			t.Fatal(out)
 		}
 		s.values["<id>"] = draft.ID
+		s.cover("spec new", "spec", "new")
 		if got := s.run("requirements show <id>"); !strings.Contains(got, "> Track: "+tc.track+"\n") {
 			t.Fatal(got)
 		}
 		if tc.track == "standard (compact)" {
 			s.goalOnly()
+			s.challengeCompact()
+			s.narrative([]string{"scope", "rules"})
 		}
 	}
 	id := s.values["<id>"]
@@ -190,14 +222,14 @@ func (s *installedCommands) draft() {
 		t.Fatal("catalog confused missing research with missing spec")
 	}
 	s.run("research new <id> --json")
-	putFile(t, s.record("research"), filled(s.run("research show <id>")))
+	s.cover("research new", "research", "new")
+	s.researchDraft()
 	s.run("research check <id>")
 	if err := os.Remove(s.record("requirements")); err != nil {
 		t.Fatal(err)
 	}
 	s.run("requirements new <id> --json")
-	putFile(t, s.record("requirements"), completeScope(s.run("requirements show <id>"), false))
-	s.run("requirements check <id>")
+	s.cover("requirements new", "requirements", "new")
 }
 
 // A bounded edit may leave a new draft incomplete. Only its requested
@@ -206,18 +238,24 @@ func (s *installedCommands) goalOnly() {
 	t := s.t
 	const request = `[{"op":"add","kind":"G","text":"Explain the deadline."}]`
 	base := s.run("requirements show <id>")
-	s.values["<base>"] = digest(base)
+	s.values["<scope>"] = strings.Replace(goalScope, scopeFile, "specs/"+s.values["<id>"]+"/requirements.md", 1)
 	before := projectTree(t)
-	var preview spec.RequirementsEdit
-	raw := callEdit(t, 0, request, s.args("requirements edit <id> --input - --expect <base> --dry-run --json")...)
-	if err := json.Unmarshal([]byte(raw), &preview); err != nil || len(preview.Changes) != 1 || preview.Changes[0].ID != "G-01" || preview.State != "partial" {
+	var preview authorPreview
+	raw := callEdit(t, 0, request, s.args(`requirements edit <id> --input - --scope "<scope>" --dry-run --json`)...)
+	if err := json.Unmarshal([]byte(raw), &preview); err != nil || len(preview.Proposal.Effects) != 1 || preview.Proposal.Effects[0].ID != "G-01" || !strings.Contains(raw, `"partial"`) {
 		t.Fatal(raw)
 	}
 	if !maps.Equal(before, projectTree(t)) {
 		t.Fatal("preview changed the project")
 	}
-	s.values["<reviewed>"] = preview.After
-	callEdit(t, 0, request, s.args("requirements edit <id> --input - --expect <base> --expect-after <reviewed> --json")...)
+	s.values["<reference>"] = preview.Review
+	callEdit(t, 0, raw, s.args("requirements edit <id> --from - --review <reference> --json")...)
+	s.values["<exit>"] = "unknown"
+	lost := callEdit(t, 1, raw, s.args("requirements reconcile <id> --from - --review <reference> --writer-status <exit> --json")...)
+	var receipt authorReconciliation
+	if err := json.Unmarshal([]byte(lost), &receipt); err != nil || !receipt.MayStillWrite || receipt.CheckOK || !receipt.Files[0].MatchesReviewed || receipt.Receipt != "missing" {
+		t.Fatal(lost, err)
+	}
 	want := strings.Replace(base, "\n## 2.", "\n- G-01: Explain the deadline.\n\n## 2.", 1)
 	assertFile(t, s.record("requirements"), want)
 	path := filepath.Join(filepath.Base(s.root), "specs", s.values["<id>"], "requirements.md")
@@ -233,7 +271,7 @@ func (s *installedCommands) record(kind string) string {
 
 func (s *installedCommands) edit() {
 	t := s.t
-	if !strings.Contains(s.run("requirements edit --help"), "--expect-after") {
+	if !strings.Contains(s.run("requirements edit --help"), "--review") {
 		t.Fatal("missing editor or publication guard")
 	}
 	base := s.run("requirements show <id>")
@@ -244,36 +282,30 @@ func (s *installedCommands) edit() {
 		if err := json.Unmarshal([]byte(out), &focus); err != nil || !focus.Eligible || focus.Digest != digest(base) {
 			t.Fatal(out)
 		}
-		s.values["<base>"] = focus.Digest
 	}
+	s.cover("requirements show", "requirements", "index")
+	s.cover("requirements show", "requirements", "item")
 	s.values["<proposal>"] = "saved-edit"
-	dir := s.root + "/" + editDir + "/"
-	putFile(t, dir+"base.md", base)
-	putFile(t, dir+"request.json", linkedEdit)
-	raw := callEdit(t, 0, linkedEdit, s.args("requirements edit <id> --input - --expect <base> --dry-run --json")...)
-	var preview spec.RequirementsEdit
-	if err := json.Unmarshal([]byte(raw), &preview); err != nil || !preview.DryRun || len(preview.Changes) != 2 {
-		t.Fatal(raw)
+	s.values["<scope>"] = strings.NewReplacer(scopeFile, "specs/"+s.values["<id>"]+"/requirements.md", goalGrant, linkedGrant).Replace(goalScope)
+	raw := callEdit(t, 0, linkedEdit, s.args(`requirements edit <id> --input - --scope "<scope>" --save .work/tmp/<proposal>/proposal.json --json`)...)
+	var preview authorPreview
+	if err := json.Unmarshal([]byte(raw), &preview); err != nil || len(preview.Proposal.Effects) != 2 || preview.Archive != archiveFile {
+		t.Fatal(raw, err)
 	}
-	putFile(t, dir+"preview.json", raw)
-	s.values["<reviewed>"] = preview.After
-	publish := s.args("requirements edit <id> --input - --expect <base> --expect-after <reviewed> --json")
-	for _, guard := range []string{"--expect", "--expect-after"} {
+	assertFile(t, s.root+"/"+archiveFile, raw)
+	s.values["<reference>"] = preview.Review
+	publish := s.args("requirements edit <id> --from .work/tmp/<proposal>/proposal.json --review <reference> --json")
+	for _, guard := range []string{"--from", "--review"} {
 		i := slices.Index(publish, guard)
-		callEdit(t, 64, linkedEdit, slices.Delete(slices.Clone(publish), i, i+2)...)
+		callEdit(t, 64, "", slices.Delete(slices.Clone(publish), i, i+2)...)
 		assertFile(t, s.record("requirements"), base)
 	}
-	receipt := callEdit(t, 0, linkedEdit, publish...)
-	const reconcile = "requirements reconcile <id> --from .work/tmp/<proposal> --json"
-	var observed reconciliation
-	raw = cliResult(t, 1, s.args(reconcile)...)
-	if err := json.Unmarshal([]byte(raw), &observed); err != nil || observed.Receipt != "missing" || !observed.MatchesReviewedResult || observed.Digest != preview.After {
-		t.Fatal(raw)
-	}
-	putFile(t, dir+"receipt.json", receipt)
-	raw = s.run(reconcile)
-	if err := json.Unmarshal([]byte(raw), &observed); err != nil || !observed.CheckOK || observed.Receipt != "matches" || digest(s.run("requirements show <id>")) != preview.After {
-		t.Fatal(raw)
+	s.values["<exit>"] = "0"
+	s.values["<receipt>"] = cliResult(t, 0, publish...)
+	raw = s.run(`requirements reconcile <id> --from .work/tmp/<proposal>/proposal.json --review <reference> --writer-status <exit> --receipt "<receipt>" --json`)
+	var observed authorReconciliation
+	if err := json.Unmarshal([]byte(raw), &observed); err != nil || !observed.CheckOK || observed.Receipt != "matches" || digest(s.run("requirements show <id>")) != preview.Proposal.Files[0].AfterDigest {
+		t.Fatal(raw, err)
 	}
 	s.run("requirements check <id>")
 }
@@ -292,19 +324,51 @@ func (s *installedCommands) plan() {
 	t := s.t
 	s.run("status <id>")
 	s.run("plan list")
-	if state := s.summary(); len(state.UncoveredRules) != 1 || state.UncoveredRules[0].ID != "FR-02" {
+	if state := s.summary(); len(state.UncoveredRules) != 1 || state.UncoveredRules[0].ID != "FR-03" {
 		t.Fatal(state)
 	}
+	cliResult(t, 1, s.args("plan new <id> --json")...)
+	assertMissing(t, s.record("plan"))
+	s.approve("requirements")
 	s.run("plan new <id> --json")
-	putFile(t, s.record("plan"), filled(s.run("plan show <id>")))
+	s.cover("plan new", "plan", "new")
+	s.planDraft()
 	s.run("plan check <id>")
-	var check struct{ Record spec.Document }
-	raw := s.run("plan check <id> --json")
-	if err := json.Unmarshal([]byte(raw), &check); err != nil || !slices.ContainsFunc(check.Record.Items, func(i spec.Item) bool { return i.ID == "M01.VAL01" && slices.Equal(i.Criteria, []string{"AC-01"}) }) {
-		t.Fatal(raw)
-	}
 	s.run("execution list")
+	cliResult(t, 1, s.args("execution new <id> --json")...)
+	assertMissing(t, s.record("execution"))
+	s.approve("plan")
+	s.request(renewRuleGrant, amendRuleInput)
+	cliResult(t, 1, s.args("execution new <id> --json")...)
+	assertMissing(t, s.record("execution"))
+	s.request(confirmRuleGrant, "["+confirmRule+","+ruleChange+"]")
+	s.approve("requirements")
+	s.approve("plan")
 	s.run("execution new <id> --json")
+	s.cover("execution new", "execution", "new")
+}
+
+func (s *installedCommands) approve(kind string) {
+	before := s.run(kind + " show <id>")
+	input := approvalInput(kind, before, s.run("requirements show <id>"))
+	s.exercise(kind, kind+" edit", "<id>", "specs/"+s.values["<id>"]+"/"+kind+".md",
+		`{"op":"approve","target":"`+kind+`"}`, input)
+	after := s.run(kind + " show <id>")
+	if !strings.Contains(after, "> Gate: approved") || !strings.Contains(after, digest(before)) {
+		s.t.Fatal("approval did not identify the requested draft", after)
+	}
+	var index struct {
+		Approval spec.Approval `json:"approval"`
+		Digest   string        `json:"digest"`
+	}
+	raw := s.run(kind + " show <id> --index --json")
+	if err := json.Unmarshal([]byte(raw), &index); err != nil || index.Approval.State != "approved" ||
+		index.Approval.Digest != digest(before) || index.Digest != digest(after) {
+		s.t.Fatal("expected the reviewed draft and the approved record separately", err, raw)
+	}
+	if kind == spec.Plan && index.Approval.Requirements != digest(s.run("requirements show <id>")) {
+		s.t.Fatal("plan approval lost its approved scope", raw)
+	}
 }
 
 func (s *installedCommands) event(action, result string) {
@@ -323,94 +387,6 @@ func (s *installedCommands) event(action, result string) {
 	}
 	cliResult(t, 1, s.args(cmd+" --json")...)
 	assertFile(t, s.record("execution"), after)
-}
-
-func (s *installedCommands) records() {
-	t := s.t
-	s.values["<phase>"] = "local"
-	s.values["<snapshot>"] = "diff A"
-	s.values["<items>"] = "M01.TASK01,M01.VAL01,M01.CLOSE01"
-	s.event("--done <items>", "The clock test passed.")
-	s.values["<items>"] = "FINAL01,FINAL02"
-	s.event("--done <items>", "The integration test passed.")
-	s.run("review list")
-	s.run("review new <id> --json")
-	body := s.run("review show <id>")
-	body = filled(strings.NewReplacer("Phase: ...", "Phase: local", "Revision: ...", "Revision: diff A", "Verdict: PENDING", "Verdict: BLOCKED", "PENDING — ...", "PASS — clock test").Replace(body))
-	body = strings.Replace(body, "### 5.", "#### REV-001: Inclusive cutoff [BLOCKER]\n\nNoon is still accepted.\n\n### 5.", 1)
-	putFile(t, s.record("review"), body)
-	s.values["<current-review>"] = s.summary().Records[spec.Review].Digest
-	s.run("review index <id> --expect <current-review> --json")
-	s.run("review check <id>")
-	state := s.summary()
-	if state.Latest == nil || state.Latest.Verdict != "BLOCKED" || state.Pending != nil || !slices.Equal(state.Latest.Open, []string{"REV-001"}) {
-		t.Fatal(state)
-	}
-	const reassess = `review reassess <id> --expect <review> --phase <phase> --revision "<snapshot>"`
-	s.values["<review>"] = state.Records[spec.Review].Digest
-	cliResult(t, 1, s.args(reassess+" --json")...)
-	s.values["<findings>"] = "REV-001"
-	s.values["<reopen>"] = "M01.VAL01,M01.CLOSE01"
-	s.event("--reopen <reopen> --finding <findings>", "The cutoff test missed noon.")
-	if ids := s.summary().OpenItems; !slices.Equal(ids, []string{"M01.VAL01", "M01.CLOSE01"}) {
-		t.Fatal(ids)
-	}
-	s.values["<snapshot>"] = "diff B"
-	s.values["<repaired>"] = "M01.VAL01,M01.CLOSE01"
-	s.event("--done <repaired> --finding <findings>", "The repaired check rejects noon.")
-	s.values["<group>"] = "M01"
-	s.event("--observe <group>", "The local clock was UTC.")
-	s.values["<event-id>"] = "EV-005"
-	s.event("--correct <event-id>", "The simulated clock was UTC.")
-	if ids := s.summary().OpenItems; ids == nil || len(ids) != 0 {
-		t.Fatal(ids)
-	}
-	before := s.run("review show <id>")
-	s.run(reassess + " --dry-run --json")
-	assertFile(t, s.record("review"), before)
-	s.run(reassess + " --json")
-	state = s.summary()
-	if state.Latest == nil || state.Latest.Verdict != "BLOCKED" || state.Pending == nil || state.Pending.Revision != "diff B" {
-		t.Fatal(state)
-	}
-	s.values["<review>"] = state.Records[spec.Review].Digest
-	s.values["<snapshot>"] = "diff C"
-	cliResult(t, 1, s.args(reassess+" --json")...)
-	if s.summary().Records[spec.Review].Digest != s.values["<review>"] {
-		t.Fatal("pending review was overwritten")
-	}
-}
-
-func (s *installedCommands) portal() {
-	t := s.t
-	s.run("config show")
-	s.run("docs init --dry-run --json")
-	assertMissing(t, s.root+"/docs/index.html")
-	s.run("docs init --json")
-	s.values["<slug>"] = "expiry-boundary"
-	s.values["<decision>"] = "Enforce expiry on read"
-	const create = `adr new <slug> --title "<decision>"`
-	const adr = "/docs/internals/adr/0001-expiry-boundary.md"
-	s.run(create + " --dry-run --json")
-	assertMissing(t, s.root+adr)
-	s.run(create + " --json")
-	if !strings.Contains(s.run("adr list --json"), "Enforce expiry on read") {
-		t.Fatal("missing decision")
-	}
-	s.values["<adr>"] = "0001"
-	putFile(t, s.root+adr, filled(s.run("adr show <adr>")))
-	s.run("adr check <adr> --json")
-	s.run("docs check --json")
-
-	s.values["<view>"] = "timeline"
-	template := readFile(t, s.root+"/.agents/skills/faber-preview/assets/preview-shell.html")
-	const view = "/.work/tmp/previews/expiry-boundary/timeline.html"
-	putFile(t, s.root+view, strings.Replace(template, "specs/{YYYY-MM}/{DD}-{slug}/plan.md", "specs/"+s.values["<id>"]+"/plan.md", 1))
-	if out := s.run("preview check .work/tmp/previews/<slug>/<view>.html --json"); !strings.Contains(out, "adopted%20project"+view) {
-		t.Fatal(out)
-	}
-	s.serve("docs serve --port 0", "/")
-	s.serve("ui <id> --port 0", "/specs/"+s.values["<id>"])
 }
 
 func (s *installedCommands) serve(key, suffix string) {

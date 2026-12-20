@@ -84,7 +84,32 @@ cp "$work/before/specs/README.md" "$project/specs/README.md"
 "$current" -C "$project" check
 cmp "$skill" "$project/$skill"
 cmp "$added" "$project/$added"
-grep -Fq 'faber -C "<root>" requirements reconcile <id> --from .work/tmp/<proposal> --json' "$project/.agents/skills/faber-requirements/SKILL.md"
+# Inspect the installed examples and the actual binary, even outside a project.
+"$current" -C "$work/no-project" version --json >"$work/support"
+test ! -e "$work/no-project"
+python3 - "$project" "$work/support" <<'PYTHON'
+import json, pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+v = json.loads(pathlib.Path(sys.argv[2]).read_bytes())
+assert v["authoring"]["limits"]["version"] == 1
+roles = {op["role"] for op in v["authoring"]["operations"]}
+assert roles == {"requirements", "research", "plan", "execution", "review", "docs", "preview", "challenge"}
+for role in roles:
+    name = pathlib.Path(".agents/skills/faber-" + role + "/SKILL.md")
+    data = (root / name).read_bytes()
+    assert data == name.read_bytes(), name
+    examples = re.findall(r"(?:^|`)faber ([^`\n]+)", data.decode(), re.M)
+    assert examples[0] == "version --json" and b"authoring.operations" in data, name
+    assert b"--expect-after" not in data, name
+    for line in examples[1:]:
+        assert line.startswith('-C "<root>" '), line
+        command = line[len('-C "<root>" '):]
+        assert any(command == k or command.startswith(k + " ") for k in v["capabilities"]), command
+        if " reconcile " in line:
+            assert all(flag in line for flag in ("--from ", "--review ", "--writer-status ")), line
+readme = (root / "specs/README.md").read_bytes()
+assert readme == pathlib.Path("specs/README.md").read_bytes() and b"--expect-after" not in readme
+PYTHON
 "$current" -C "$project" requirements reconcile --help >"$work/reconcile"
 grep -Fq -- '--from' "$work/reconcile"
 test ! -e "$project/$(dirname "$retired")"
