@@ -110,6 +110,9 @@ func (batch *draftBatch) apply(r spec.Report, raw jsontext.Value) (string, error
 		if err := json.Unmarshal(raw, &choice, json.RejectUnknownMembers(true)); err != nil {
 			return "", inputError("input", "Check all decision fields and their types.")
 		}
+		if choice.Op == supersedeOp && slices.ContainsFunc(batch.effects, func(e authorEffect) bool { return e.ID == choice.ID }) {
+			return "", inputError("id", "Review the new decision before superseding it in a separate request.")
+		}
 		change, err = r.PrepareChoice(batch.kind, choice)
 	} else {
 		op, problem := batch.decode(raw)

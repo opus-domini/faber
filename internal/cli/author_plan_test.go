@@ -135,14 +135,20 @@ func TestAuthorPlan(t *testing.T) {
 	t.Run("shared decision numbers and preserved history", func(t *testing.T) {
 		requirements := planAuthorProject(t, "- Retired: DEC-009\n\n")
 		const fields = `"actor":"Design lead","date":"2026-12-18","source":"Design meeting","title":"Keep one clock.","why":"Avoid drift.","affects":["IMP-01"]`
-		v, _, _ := publishDraftEdit(t, "plan", `[{"op":"decide",`+fields+`}]`, `{"op":"decide","target":"DEC","links":[{"relation":"Affects","id":"IMP-01"}]}`, false)
+		const decide = `{"op":"decide",` + fields + `}`
+		const decideGrant = `{"op":"decide","target":"DEC","links":[{"relation":"Affects","id":"IMP-01"}]}`
+		next := strings.Replace(`{"op":"supersede","id":"DEC-10",`+fields+`}`, "Keep one clock.", "Select the server.", 1)
+		const grant = `{"op":"supersede","target":"DEC-10","links":[{"relation":"Supersedes","id":"DEC-10"},{"relation":"Affects","id":"IMP-01"}]}`
+		out := inspectDraftEdit(t, "plan", "["+decide+","+next+"]", decideGrant+","+grant, 64)
+		if !strings.Contains(out, "separate request") {
+			t.Fatal(out)
+		}
+		v, _, _ := publishDraftEdit(t, "plan", "["+decide+"]", decideGrant, false)
 		if v.Proposal.Effects[0].ID != "DEC-10" {
 			t.Fatal(v)
 		}
 		before := readDraftFocus(t, "plan", "--item", "DEC-10").Item.Block
-		const next = `[{"op":"supersede","id":"DEC-10",` + fields + `}]`
-		const grant = `{"op":"supersede","target":"DEC-10","links":[{"relation":"Supersedes","id":"DEC-10"},{"relation":"Affects","id":"IMP-01"}]}`
-		publishDraftEdit(t, "plan", strings.Replace(next, "Keep one clock.", "Select the server.", 1), grant, false)
+		publishDraftEdit(t, "plan", "["+next+"]", grant, false)
 		f := readDraftFocus(t, "plan", "--item", "DEC-10")
 		if f.Eligible || f.Item.Block != before || len(f.Item.Incoming) != 1 || f.Item.Incoming[0].ID != "DEC-11" {
 			t.Fatal(f)
@@ -153,7 +159,7 @@ func TestAuthorPlan(t *testing.T) {
 			t.Fatal("narrative edit changed decision history")
 		}
 		assertFile(t, scopeFile, requirements)
-		inspectDraftEdit(t, "plan", next, grant, 1)
+		inspectDraftEdit(t, "plan", "["+next+"]", grant, 1)
 		inspectDraftEdit(t, "plan", `[{"op":"replace","id":"DEC-10","old":"Keep one clock.","text":"Replace."}]`, grant, 64)
 	})
 
