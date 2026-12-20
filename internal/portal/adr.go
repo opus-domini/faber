@@ -12,9 +12,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/opus-domini/faber/internal/lang"
+	"github.com/opus-domini/faber/internal/markdown"
 	"github.com/opus-domini/faber/internal/safefs"
 	"github.com/opus-domini/faber/pkg/faber"
 )
@@ -52,17 +52,21 @@ func adrIndex(root *os.Root) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("read docs/_sidebar.md: %w", err)
 	}
+	return catalogPath(sidebar)
+}
+
+func catalogPath(sidebar []byte) (string, error) {
 	var index string
-	for raw := range strings.SplitSeq(stripMarkdownCode(string(sidebar)), "\n") {
-		if !strings.Contains(raw, "<!-- adr -->") {
+	for _, line := range markdown.Parse(sidebar) {
+		if !strings.HasSuffix(strings.TrimSpace(line.Raw), "<!-- adr -->") {
 			continue
 		}
-		links := MarkdownLinks(raw)
-		if index != "" || len(links) != 1 || !strings.HasSuffix(links[0], "/") {
+		if index != "" || len(line.Links) != 1 || line.LinkLines[0] != line.Number ||
+			line.WithLabels == "" || line.Links[0].Label == "" || !strings.HasSuffix(line.Links[0].Target, "/") {
 			return "", errors.New("expected one ADR directory link marked <!-- adr -->")
 		}
-		rel, skip, err := resolveDocLink("", links[0])
-		if err != nil || skip || path.Base(rel) != indexFile || path.Dir(rel) == "." {
+		rel, skip, err := resolveDocLink("", line.Links[0].Target)
+		if err != nil || skip || path.Base(rel) != indexFile || path.Dir(rel) == "." || strings.HasPrefix(rel, "assets/") {
 			return "", errors.New("invalid ADR directory in sidebar")
 		}
 		index = "docs/" + rel
@@ -85,10 +89,34 @@ func readCatalog(root *os.Root) (catalog, error) {
 	if err != nil {
 		return catalog{}, fmt.Errorf("read the ADR catalog: %w", err)
 	}
+	c, err := parseCatalog(index, data)
+	if err != nil {
+		return catalog{}, err
+	}
+	for i, entry := range c.entries {
+		line := c.last - len(c.entries) + i + 1
+		if _, err := safefs.StatRegularNoSymlink(root, entry.Path); errors.Is(err, fs.ErrNotExist) {
+			return catalog{}, fmt.Errorf("%s:%d: %s is missing", index, line, entry.Path)
+		} else if err != nil {
+			return catalog{}, fmt.Errorf("%s:%d: %w", index, line, err)
+		}
+	}
+	return c, nil
+}
+
+func parseCatalog(index string, data []byte) (catalog, error) {
 	c := catalog{index: index, source: data, entries: []Decision{}}
 	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
-	at := slices.IndexFunc(lines, adrHeader.MatchString)
-	if at < 0 || at+1 >= len(lines) || !adrRule.MatchString(lines[at+1]) || !strings.Contains(stripMarkdownCode(string(data)), lines[at]) {
+	at := -1
+	for _, line := range markdown.Parse(data) {
+		if !line.Opaque && !line.Nested && adrHeader.MatchString(line.Raw) {
+			if at >= 0 {
+				return catalog{}, fmt.Errorf("ambiguous ADR table in %s", index)
+			}
+			at = line.Number - 1
+		}
+	}
+	if at < 0 || at+1 >= len(lines) || !adrRule.MatchString(lines[at+1]) {
 		return catalog{}, fmt.Errorf("expected the five-column decision table in %s", index)
 	}
 	// The table ends at the first blank line. Text after it belongs to the team.
@@ -97,10 +125,10 @@ func readCatalog(root *os.Root) (catalog, error) {
 		rows = rows[:end]
 	}
 	c.last = at + 2 + len(rows)
-	return c.readRows(root, rows, at+3)
+	return c.readRows(rows, at+3)
 }
 
-func (c catalog) readRows(root *os.Root, rows []string, first int) (catalog, error) {
+func (c catalog) readRows(rows []string, first int) (catalog, error) {
 	index := c.index
 	last := 0
 	for i, raw := range rows {
@@ -117,11 +145,6 @@ func (c catalog) readRows(root *os.Root, rows []string, first int) (catalog, err
 			return catalog{}, fmt.Errorf("%s:%d: invalid or unordered ADR %q", index, first+i, fields[1])
 		}
 		file := path.Join(path.Dir(index), link[2]+"-"+link[3]+".md")
-		if _, err := safefs.StatRegularNoSymlink(root, file); errors.Is(err, fs.ErrNotExist) {
-			return catalog{}, fmt.Errorf("%s:%d: %s is missing", index, first+i, file)
-		} else if err != nil {
-			return catalog{}, fmt.Errorf("%s:%d: %w", index, first+i, err)
-		}
 		c.entries = append(c.entries, Decision{fields[1], link[1], file, fields[3], fields[4]})
 		last = n
 	}
@@ -156,7 +179,7 @@ func (c catalog) next(root *os.Root, slug string) (string, error) {
 		name := entry.Name()
 		if len(name) > 5 && name[4] == '-' && strings.HasSuffix(name, ".md") && !listed[name] {
 			if _, err := strconv.Atoi(name[:4]); err == nil {
-				return "", fmt.Errorf("unlisted ADR %s. Reconcile %s before creating another decision", name, c.index)
+				return "", fmt.Errorf("unlisted ADR %s. Inspect with faber adr show %s --index, then use faber adr edit %s to repair %s before creating another decision", name, name[:4], name[:4], c.index)
 			}
 		}
 	}
@@ -173,7 +196,7 @@ func NewDecision(root *os.Root, slug, title, language string, preview bool) (Dec
 	if title == "" {
 		title = strings.ReplaceAll(slug, "-", " ")
 	}
-	if !adrSlug.MatchString(slug) || len(slug) > 200 || strings.ContainsAny(title, "[]|<>\\`") || strings.IndexFunc(title, unicode.IsControl) >= 0 {
+	if !adrSlug.MatchString(slug) || len(slug) > 200 || !plainTitle(title) {
 		return Decision{}, fmt.Errorf("%w: choose a lowercase kebab-case slug and a plain title", faber.ErrUsage)
 	}
 	c, err := readCatalog(root)
@@ -186,36 +209,58 @@ func NewDecision(root *os.Root, slug, title, language string, preview bool) (Dec
 	}
 	file := path.Join(path.Dir(c.index), id+"-"+slug+".md")
 	d := Decision{id, title, file, "Proposed", time.Now().Format(time.DateOnly)}
-	if preview {
-		return d, nil
-	}
-	body := decisionText(d, lang.Template(language) == "pt-BR")
-	if err := safefs.CreateFile(root, file, []byte(body)); err != nil {
+	return c.publish(root, d, language, preview)
+}
+
+func (c catalog) publish(root *os.Root, d Decision, language string, preview bool) (Decision, error) {
+	info, err := safefs.StatForReplacement(root, c.index)
+	if err != nil {
 		return Decision{}, err
 	}
-	if err := c.register(root, d); err != nil {
-		return Decision{}, fmt.Errorf("created %s. Register it manually in %s: %w", file, c.index, err)
+	if err := safefs.CheckWritable(root, d.Path); err != nil {
+		return Decision{}, err
+	}
+	guard := func() error {
+		index, err := adrIndex(root)
+		if err != nil || index != c.index {
+			return errors.New("ADR catalog location changed")
+		}
+		before, current, err := safefs.ReadSnapshot(root, c.index, len(c.source))
+		if err != nil || !safefs.SameFileMetadata(info, current) || !bytes.Equal(before, c.source) {
+			return errors.New("catalog changed")
+		}
+		return nil
+	}
+	if err := guard(); err != nil || preview {
+		return d, err
+	}
+	body := decisionText(d, lang.Template(language) == "pt-BR")
+	if err := safefs.CreateFileIf(root, d.Path, []byte(body), guard); err != nil {
+		return Decision{}, err
+	}
+	verify := func() error {
+		current, _, err := safefs.ReadSnapshot(root, d.Path, len(body))
+		if err != nil || string(current) != body {
+			return errors.New("new ADR changed before registration")
+		}
+		return guard()
+	}
+	if err := safefs.WriteFileAtomicIf(root, c.index, c.insertRow(d.row("—")), info.Mode().Perm(), verify); err != nil {
+		return d, fmt.Errorf("saved %s, pending %s (%w). Inspect faber adr show %s --index and propose only the missing catalog row with faber adr edit %s", d.Path, c.index, err, d.ID, d.ID)
 	}
 	return d, nil
 }
 
-func (c catalog) register(root *os.Root, d Decision) error {
-	info, err := safefs.StatRegularNoSymlink(root, c.index)
-	if err != nil {
-		return err
-	}
-	before, err := safefs.ReadRegularNoSymlink(root, c.index)
-	if err != nil {
-		return err
-	}
-	if !bytes.Equal(before, c.source) {
-		return errors.New("catalog changed")
-	}
+func (d Decision) row(relation string) string {
+	return fmt.Sprintf("| %s | [%s](%s) | %s | %s | %s |", d.ID, d.Title, path.Base(d.Path), d.Status, d.Date, relation)
+}
+
+func (c catalog) insertRow(row string) []byte {
+	before := c.source
 	eol := "\n"
 	if bytes.Contains(before, []byte("\r\n")) {
 		eol = "\r\n"
 	}
-	row := fmt.Sprintf("| %s | [%s](%s) | %s | %s | — |", d.ID, d.Title, path.Base(d.Path), d.Status, d.Date)
 	// Insert after the last table line so text below the table stays below it.
 	at := 0
 	for range c.last {
@@ -232,7 +277,7 @@ func (c catalog) register(root *os.Root, d Decision) error {
 	}
 	body = append(body, row+eol...)
 	body = append(body, before[at:]...)
-	return safefs.WriteFileAtomic(root, c.index, body, info.Mode().Perm())
+	return body
 }
 
 func decisionText(d Decision, pt bool) string {

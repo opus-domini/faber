@@ -60,7 +60,7 @@ func (d Decision) Check(data []byte) markdown.Report {
 				report.Problem(l.Number, "heading", "Use one ADR heading")
 			}
 			heading = true
-			if l.Raw != "# ADR "+d.ID+" — "+d.Title {
+			if l.Raw != "# ADR "+d.ID+" — "+d.Title || markdown.Empty(strings.TrimPrefix(l.WithLabels, "ADR "+d.ID+" —")) {
 				report.Problem(l.Number, "title", "Match the ID and title in the decision catalog")
 			}
 		}
@@ -85,7 +85,7 @@ func (d Decision) checkFields(lines []markdown.Line, report *markdown.Report) {
 		}
 		value := strings.TrimSpace(fields[2])
 		if fields[1] == "Status" {
-			if status || value != d.Status {
+			if status || value != d.Status || markdown.EmptyInline(value) {
 				report.Problem(l.Number, "status", "Declare the catalog status exactly once")
 			}
 			status = true

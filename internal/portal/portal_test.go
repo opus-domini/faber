@@ -505,3 +505,33 @@ func TestCatalogKeepsWindowsLineEndings(t *testing.T) {
 		t.Fatalf("unexpected catalog:\n%q", got)
 	}
 }
+
+func TestPortalNavigationExamples(t *testing.T) {
+	root := openProject(t)
+	if _, _, err := portal.Init(root, "en", false, false); err != nil {
+		t.Fatal(err)
+	}
+	const marked = "- [Decisions](/internals/adr/) <!-- adr -->"
+	const sample = "- [Example](/other/) <!-- adr -->"
+	const sidebar = "docs/_sidebar.md"
+	for _, example := range []string{
+		"    " + sample,
+		"~~~markdown\n" + sample + "\n~~~",
+		"- [Example](/other/) `<!-- adr -->`",
+	} {
+		put(t, root, sidebar, example+"\n\n"+marked+"\n")
+		if _, err := portal.Decisions(root); err != nil {
+			t.Errorf("a marker inside code competed with the live catalog: %s: %v", example, err)
+		}
+	}
+	put(t, root, sidebar, "- Decisions <!-- adr -->\n  [Another](/internals/adr/)\n")
+	if _, err := portal.Decisions(root); err == nil {
+		t.Fatal("a marker on the previous line selected an unrelated link")
+	}
+	put(t, root, sidebar, marked+"\n\n<!-- [Hidden](/guide.md) -->\n")
+	put(t, root, "docs/guide.md", "# A guide\n")
+	issues, err := portal.CheckSidebar(filepath.Join(root.Name(), "docs"))
+	if err != nil || len(issues) != 1 || !strings.Contains(issues[0], "guide.md is orphaned") {
+		t.Fatal("a commented-out link kept a page reachable", issues, err)
+	}
+}

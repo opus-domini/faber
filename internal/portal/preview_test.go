@@ -26,7 +26,7 @@ func TestPreviewReferences(t *testing.T) {
 	const (
 		file   = previewDir + "sample/view.htm"
 		src    = "specs/2026-12/14-review-a-sample/plan.md"
-		header = `<header data-faber-preview="non-authoritative">Source: <code>` + src + `</code></header>`
+		header = `<header data-faber-preview="non-authoritative">Non-Authoritative Preview. Source: <code>` + src + `</code></header>`
 	)
 	write(src, "# Example")
 	write(previewDir+"shared/logo 1.png", "inline fixture")
@@ -43,6 +43,16 @@ func TestPreviewReferences(t *testing.T) {
 		"script":              "<script>" + header + "</script>",
 		"inert":               "<template>" + header + "</template>",
 		"hidden":              strings.Replace(header, "<code>", "<code hidden>", 1),
+		"zero opacity":        strings.Replace(header, "<code>", `<code style="opacity:0.0">`, 1),
+		"zero percent":        strings.Replace(header, "<code>", `<code style="opacity: .00% !important">`, 1),
+		"hidden content":      `<div style="content-visibility:hidden">` + header + "</div>",
+		"closed dialog":       "<dialog>" + header + "</dialog>",
+		"closed details":      "<details><summary>Expand</summary>" + header + "</details>",
+		"second summary":      strings.Replace(header, src, "<details><summary>Source</summary><summary>"+src+"</summary></details>", 1),
+		"popover ancestor":    "<div popover>" + header + "</div>",
+		"manual popover":      strings.Replace(header, "<code>", `<code popover="manual">`, 1),
+		"hidden header":       "<style>header { display: none }</style>" + header,
+		"hidden class":        "<style>.draft { opacity: 0% }</style>" + strings.Replace(header, "<code>", `<code class="path draft">`, 1),
 		"second source":       strings.Replace(header, src, src+" specs/2026-12/14-review-a-sample/review.md", 1),
 		"parent alias":        header + `<img src="alias/logo%201.png">`,
 		"script src":          header + `<script src="../shared/logo%201.png"></script>`,
@@ -89,6 +99,13 @@ func TestPreviewReferences(t *testing.T) {
 	}
 	for _, body := range []string{
 		strings.Replace(header, "<code>"+src+"</code>", src+".", 1),
+		strings.Replace(header, "Non-Authoritative Preview", "Prévia não autoritativa", 1),
+		strings.Replace(header, "<code>", `<code style="opacity:0.8">`, 1),
+		"<details open>" + header + "</details>",
+		strings.Replace(header, src, "<details>\n<!-- note --><summary><b>"+src+"</b></summary>More</details>", 1),
+		strings.Replace(header, src, "<details open><summary>Source</summary><summary>"+src+"</summary></details>", 1),
+		"<dialog open>" + header + "</dialog>",
+		"<style>.other { display:none }</style>" + header,
 		header + `<style>/* background:url('missing.png') */ body{ background-image:image-set("../shared/logo%201.png" type("image/png") 1x, url(../shared/logo%201.png) 2x) }</style>`,
 		header + `<img srcset="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw== 1x, ../shared/logo%201.png?q=red,blue 2x">`,
 		header + `<style>@font-face{font-family:F;src:url("DATA:FONT/woff2;base64,d09GMg==")}</style>`,
