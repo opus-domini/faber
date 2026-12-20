@@ -333,6 +333,7 @@ func testCatalogInterrupted(t *testing.T) {
 		t.Fatal(err, reply.String())
 	}
 	r := p.reconcile(t, 1, "1", reply.String())
+	requireEvidence(t, r, "Partial receipt", "unconfirmed", "Preserve", "decision")
 	if r.Receipt != "partial" || !r.Files[0].MatchesReviewed || r.Files[1].MatchesBase || r.Files[1].MatchesReviewed || r.Effects[0].Status != "matches" || r.Effects[1].Status != "mismatch" || r.CheckOK {
 		t.Fatal(r)
 	}

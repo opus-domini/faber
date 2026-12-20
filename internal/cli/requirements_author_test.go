@@ -54,6 +54,18 @@ func authorAliases(t *testing.T, compact bool) {
 		args = append(args, "--compact")
 	}
 	cliResult(t, 0, args...)
+	missing, available := "scope", "problem"
+	if compact {
+		missing, available = available, missing
+	}
+	reply := cliResult(t, 1, "requirements", "show", workflowID, "--section", missing, "--json")
+	var refused struct {
+		Error struct{ Reason, Message string }
+	}
+	if err := json.Unmarshal([]byte(reply), &refused); err != nil || refused.Error.Reason != "unknown_id" ||
+		!strings.Contains(refused.Error.Message, available) || strings.Contains(refused.Error.Message, missing) {
+		t.Fatal("expected fields from the actual draft", reply)
+	}
 	req := `[{"op":"add","kind":"G","text":"Use one ledger.","as":"ledger"},{"op":"add","kind":"FR","goals":["@ledger"],"text":"Read the balance.","as":"balance"},{"op":"add","kind":"AC","covers":["@balance"],"title":"One value","body":"- Constraint: Read once."},{"op":"add","kind":"IMP","sources":["@balance"],"area":"CLI","text":"The output keeps its name."}]`
 	grant := goalGrant + `,{"op":"add","target":"FR","links":[{"relation":"Supports","id":"@ledger"}]},{"op":"add","target":"AC","links":[{"relation":"Covers","id":"@balance"}]},{"op":"add","target":"IMP","links":[{"relation":"Sourced from","id":"@balance"}]}`
 	invalid := strings.Replace(req, `"sources":["@balance"]`, `"sources":["@none"]`, 1)

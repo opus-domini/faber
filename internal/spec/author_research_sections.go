@@ -3,6 +3,7 @@ package spec
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -53,7 +54,10 @@ func (d *Document) AuthorSection(kind, field string) (string, int, error) {
 	}
 	span, ok := fields[field]
 	if !ok {
-		return "", 0, fmt.Errorf("no such narrative field in %s", kind)
+		if len(fields) == 0 {
+			return "", 0, fmt.Errorf("no narrative fields available in %s", kind)
+		}
+		return "", 0, fmt.Errorf("no such narrative field in %s. Available fields are %s", kind, strings.Join(slices.Sorted(maps.Keys(fields)), ", "))
 	}
 	return string(d.source[span.start:span.end]), span.line, nil
 }
