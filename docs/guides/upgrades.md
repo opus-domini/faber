@@ -108,13 +108,17 @@ The current [record formats](../reference/cli.md#record-states) require a struct
 
 ### Convert scope and choices
 
-Requirements and plan now use version 5. Both records can refer to the same goals, non-goals and risks. The execution and review formats stay unchanged. An older marker appears as `unrecognized`. Use the following procedure only for an approved conversion.
+Requirements and plan use version 6. Research, execution and review stay on version 2. A version 5 marker on requirements or plan now gives `unrecognized`. You can still read the source with `show`. Neither `faber status`, `faber check` nor `faber update` converts it. Changing the marker alone leaves old impact prose without a declaration.
 
-1. Keep a copy of the original files and inspect them with the matching release. Compare the SHA-256 of each complete requirements and plan file with the two values in `execution.md`, even if it contains no events. If either differs, stop and recover the actual inputs. An unexplained difference invalidates the comparison.
-2. Convert both records to [the current format](../project/specs.md#trace-a-choice). Keep the scope decision in the header. Preserve uncertain draft questions as historical. Give explicit decisions distinct IDs, including technical decisions in the plan. Keep the current requirement once and preserve the former meaning with its amendment. Keep change, disclosure and confirmation dates separate.
-3. Add [scope IDs](../project/specs.md#trace-goals-and-risks) only to clear goals, boundaries and risks worth citing. Preserve free text when the distinction is uncertain. Disclose editorial annotations. Keep each response beside its risk and link only the rules or examples that support it. Preserve the wording, author and date of an explicit acceptance.
-4. Compare the old and new rules, criterion IDs and examples, item descriptions and coverage. During an expressly authorized format conversion only, replace the two verified pins with the hashes of the converted files. Preserve the checklist, events and original review bytes. Compare marks, findings and verdicts again with `faber status <id> --json` and check each record.
-5. A behavior change needs a linked, dated spec. Ordinary record operations never rebind execution to new inputs.
+For a specifically authorized conversion from version 5, work on separate copies. Agree on who will compare them before changing any execution pin.
+
+1. Keep the original bytes and the matching release. Capture `faber status <id> --json` and the individual record checks with that release. If `execution.md` exists, compare **both** pinned hashes to the SHA-256 digests of the complete original requirements and plan, even before the first event. Stop if an input is missing or either hash differs. Recover the actual inputs before doing any conversion.
+2. Stage the version 6 requirements and plan. Map every original impact passage to the [current declarations](../project/specs.md#trace-an-expected-impact). Give each citable consequence a stable ID, including explicit promises of stability. Preserve wording, caveats and existing source links. In compact records place this material before the first risk or choice group. Use a no-impact reason only where the original supports one. Resolve ambiguity with the owner.
+3. Compare the mapping and the staged diff independently. Preserve dates, choices, open questions, IDs, examples, item text and criterion coverage. Keep the distinction between known and [unrecorded decisions](../project/specs.md#amend-a-rule-before-execution). Do not add retrospective approvals, source rules or task links. A plan may need only its version marker changed.
+4. After that review, verify the originals again. Only during this authorized conversion, replace the verified pins for files whose bytes changed with their new digests. A byte-identical input keeps its original pin. Leave every other byte of execution intact, including headings, marks, evidence and events. Leave the original reviews and research untouched.
+5. Run each record check and `faber status <id> --json` with the new binary. Compare the trace, progress, verdicts, findings and open work with the original reports. Account for each intentional difference before publishing the change.
+
+Ordinary edits never bind execution to different inputs. A behavior change after execution starts needs a linked, dated spec. An earlier, unsupported format needs its own reviewed mapping before attempting these steps.
 
 ## Hand an earlier portal to Faber
 

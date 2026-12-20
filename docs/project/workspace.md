@@ -28,6 +28,14 @@ your-project/
 
 `specs/` accepts text only. [`faber check`](../reference/checks.md) fails when an image, a PDF or an HTML file lands there, or when a test artifact sits at the repository root.
 
+## Keep a mockup separate
+
+Use [the spec interface](../guides/spec-ui.md) to read actual records. For a requested comparison of hypothetical designs, work in a fresh `.work/tmp/previews/<slug>/<view>.html`. Verify the workspace and the existing dated requirements or plan first.
+
+With explicit authorization, `faber preview prepare` can create a disposable copy of the installed template. Use the [reviewed publication process](../workflow/harness.md) with role `preview`, a `create` grant on `mockup` and a `Source` link to the exact record. Reconcile with `faber preview reconcile` before customizing that copy.
+
+Keep the marked `<header data-faber-preview="non-authoritative">`, exactly one visible source record path and the visible words `Non-Authoritative Preview` or `Prévia não autoritativa`. Mark simulated data clearly. Keep the file offline. Run `faber preview check .work/tmp/previews/<slug>/<view>.html --json` and test the interactions locally. Return decisions to the authorized author of the source record.
+
 ## Prepare a new clone
 
 Git never carries `.work/`, so a clone or a worktree starts without it. Run one command there, once.
@@ -53,7 +61,7 @@ faber work clean
 
 `faber work clean` removes `.work/tmp/` and nothing else. References and notes stay.
 
-**Record the evidence before you clean.** A log that existed only on your machine cannot be recovered by the next session. The evidence in `execution.md` can.
+**Record the evidence before you clean.** A log that existed only on your machine cannot be recovered by the next session. The evidence in `execution.md` can. Reconcile outstanding edits before discarding the original proposals, separately held references or receipts.
 
 Cleaning runs only in a workspace Faber prepared. It checks its own marker (`.work/.faber-tmp`) and the ignore rule first, and refuses when Git tracks anything under `.work/`. [ADR 0004](../internals/adr/0004-verified-adoption.md) explains why.
 

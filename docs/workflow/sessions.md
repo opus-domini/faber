@@ -23,7 +23,7 @@ Coming from the tutorial? Go straight to [Resume without guessing](#resume-witho
 
 <p class="callout important"><strong>Human gate 1 · Example</strong> · Plan only<br>The owner approves the first revision of the requirements. Reject reservations at noon in both clients. Leave scheduled cleanup unchanged.</p>
 
-Review the [two acceptance criteria](../guides/first-feature.md#fill-in-the-requirements). “Support expiry” would let the clients disagree.
+Review the [two acceptance criteria](../guides/first-feature.md#fill-in-the-requirements). “Support expiry” would let the clients disagree. Record the [scope decision](../guides/first-feature.md#approve-the-scope) for the revision the owner actually read.
 
 </div>
 
@@ -49,9 +49,9 @@ flowchart TB
 >
 > Use the approved requirements. Trace both callers and propose milestones, failure cases and tests. How can we test time without waiting?
 
-Look for a [plan with separate checks](../guides/plan-a-feature.md#write-the-milestones) for the isolated rule and both clients.
+Look for a [plan with separate checks](../guides/plan-a-feature.md#write-the-milestones) for the isolated rule and both clients. Record [design approval](../guides/plan-a-feature.md#approve-the-design) only after the owner reviews that plan against the approved scope.
 
-<p class="callout important"><strong>Human gate 2 · Example</strong> · Implement and verify locally<br>The technical owner approves plan v1 with a shared rule and an injected clock. Commit and publication remain pending.</p>
+<p class="callout important"><strong>Human gate 2 · Example</strong> · Implement and verify locally<br>The technical owner approves the first plan revision with a shared rule and an injected clock. Commit and publication remain pending.</p>
 
 A new persistence engine or incompatible public contract changes the risk. Revisit the affected decision and the [architectural track](lifecycle.md#proportionality-tracks).
 
@@ -75,7 +75,7 @@ Identify the starting revision and any uncommitted changes. Use the [three cases
 
 <div>
 
-> Read the project instructions, `specs/README.md` and the relevant `SKILL.md`. Run `faber check` and report any failed rule or hint before writing. What passed, what remains open and who authorized the next step? Cite the evidence. Stop before edits.
+> Run `faber version --json` first and wait for the result. If the required commands are available, read the project instructions, `specs/README.md` and the relevant `SKILL.md`. Run `faber check` and report any failed rule or hint. What passed, what remains open and who authorized the next step? Cite the evidence. Stop before writing.
 
 ```bash
 faber check
@@ -109,6 +109,7 @@ flowchart TB
 | Source | Finding in the exercise |
 |---|---|
 | `faber requirements show expire-stale-reservations` | The rule rejects noon. Both callers must agree even with a stale row. |
+| `faber requirements show <id> --index --json` and `faber plan show <id> --index --json` | Both approvals cover the chosen records. The plan cites the current requirements digest. Check the named sources for limits on the authorized work. |
 | `faber execution show expire-stale-reservations` | The isolated rule passed. The inclusive version failed as expected. |
 | `faber status expire-stale-reservations` | `M01.TASK02` and `M01.VAL02` remain open. A successful read can also return [unrecognized records](../reference/cli.md#record-states). |
 | Working tree | Check the branch, baseline, tracked edits, deletions and new files against the tested revision. Re-run affected checks after a change. |
@@ -119,11 +120,11 @@ To [verify the handoff in the browser](../guides/spec-ui.md#check-the-reservatio
 
 ### Keep the decision reachable
 
-Link the owner's decision from the existing plan or PR. A conversation alone only works if the successor can read it. Keep private discussion out of public records.
+Record the actual source in each [approval](lifecycle.md#check-the-revision-before-advancing). Use a durable reference that the successor can read and keep private discussion out of public records. A conversation may explain a decision. It cannot replace the bound entry the CLI checks. Leave a frozen plan intact.
 
 > Example for the service · The technical owner approved design v1 in the review of the linked plan revision. Branch `feat/reservation-expiry`. Local integration only. Cleanup unchanged. Compare the current diff to the reviewed base, then test both clients at noon.
 
-Use actual links to the approved revision and base in your project. Recording a result changes the execution digest. The plan digest continues to identify the approved design. Compare both with the working tree.
+Use actual links to the approved revision and base in your project. Recording a result changes the execution digest. The plan digest continues to identify the approved design. Compare both with the working tree. If a writer was interrupted, hand over the complete proposal, independently retained review reference, observed exit and receipt privately. A new session [checks what survived](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) before deciding what remains.
 
 ## Session 4. Invite disagreement
 

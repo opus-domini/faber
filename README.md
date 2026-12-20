@@ -72,7 +72,7 @@ flowchart TB
 |---|---|
 | **Skills** | Eight Markdown instruction files in `.agents/skills/`. They tell an agent how to do each step and where to stop for a human decision. |
 | **Specs** | A spec is one directory per change, `specs/YYYY-MM/DD-slug/`. It holds `requirements.md`, `plan.md`, `execution.md`, `review.md` and an optional `research.md`. |
-| **CLI** | `faber` creates the spec and its records, checks their structure, guards every edit to evidence and reports what is still open. |
+| **CLI** | `faber` checks the records, records sourced approvals and guards reviewed edits. It reports which items still need evidence. |
 | **Browser UI** | `faber ui` reads the same records. Filter specs, follow a milestone or trace an acceptance criterion back to its evidence. |
 
 The steps scale with the change. A typo takes the [fast track](https://opus-domini.github.io/faber/#/workflow/lifecycle?id=proportionality-tracks) and skips the records.
@@ -87,7 +87,7 @@ One static binary for Linux and macOS, on amd64 and arm64. The installer verifie
 
 ## Quick start
 
-Adopt a repository. Nothing in your application changes.
+First run `faber version --json`. Check that the installed binary advertises the commands and operations you need. Then adopt a repository. Installation leaves application code alone.
 
 ```console
 $ cd your-project
@@ -115,13 +115,16 @@ Faber requirements check · 2026-12/13-expire-stale-reservations
     L10  incomplete  Complete the empty section
     L12  incomplete  Complete the empty section
     L14  incomplete  Complete the final section
+    L14  incomplete  Complete an expected impact or give a reason with - No impacts: ...
 ```
 
-Fill it in by hand, or hand the step to your agent:
+Write the draft in Markdown or give the task to an agent.
 
 > Use the `faber-requirements` skill. A reservation expires at noon and cleanup runs five minutes later. Trace both callers, write the requirements and stop before planning.
 
-Days later, a different agent in a fresh session asks where the work stands. It needs no chat history.
+Record the owner's [scope approval](https://opus-domini.github.io/faber/#/guides/first-feature?id=approve-the-scope) before creating the plan. Record the [design approval](https://opus-domini.github.io/faber/#/guides/plan-a-feature?id=approve-the-design) before creating `execution.md`. A passing check shows the record is well formed. Each approval names the person, date, source and exact revision. Even a new execution record without evidence freezes both inputs.
+
+After the isolated test passes, a different session can see what still needs work.
 
 ```console
 $ faber status expire-stale-reservations
@@ -129,11 +132,11 @@ Faber status · 2026-12/13-expire-stale-reservations
   research.md      absent
   requirements.md  recognized  sha256:13c36012…
   plan.md          recognized  sha256:7eb5a8da…
-    L32  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L37  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L41  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L47  [ ]  FINAL01      Verify both criteria on the integrated revision.
-    L48  [ ]  FINAL02      Check published guidance against the observed cutoff.
+    L40  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L45  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L49  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L55  [ ]  FINAL01      Verify both criteria on the integrated revision.
+    L56  [ ]  FINAL02      Check published guidance against the observed cutoff.
   execution.md     recognized  sha256:cc29ebbc…
   review.md        absent
 ```
@@ -152,6 +155,8 @@ The [UI walkthrough](https://opus-domini.github.io/faber/#/guides/spec-ui) conti
 
 `faber init` installs these in `.agents/skills/`. Each one names an activity, lists what the agent may edit and says where it must stop.
 
+Check `authoring.operations` in `faber version --json` for the requested action, subject and selectors. An operation marked `default: false` needs explicit opt-in for that task. Permission to use one editor leaves every other default unchanged. Stop if the installed version lacks the operation. Handwritten drafts follow the same approval gates.
+
 | Skill | Use it to | Writes |
 |---|---|---|
 | `faber-requirements` | Turn a request into scope and testable acceptance criteria. | `requirements.md` |
@@ -161,7 +166,7 @@ The [UI walkthrough](https://opus-domini.github.io/faber/#/guides/spec-ui) conti
 | `faber-review` | Audit the diff against the requirements and the plan, looking for what would break. | `review.md` |
 | `faber-docs` | Bring the living documentation and decision records up to date. | `docs/` |
 | `faber-preview` | Read a spec in the interface of `faber ui`, or compare proposed designs in a separate mockup. Optional. | `.work/tmp/previews/` |
-| `faber-challenge` | Stress-test a choice that is expensive to reverse. Optional. | A recommendation |
+| `faber-challenge` | Stress-test a hard-to-reverse choice and return a recommendation to the author. Optional. | None |
 
 ## Use it with your agent
 
@@ -176,12 +181,14 @@ The skills are plain Markdown, so any agent that can read files can follow them.
 ## What Faber does not do
 
 - It never runs your code or your tests. A check reads files. Your own tools prove behavior.
-- It cannot enforce permissions. The skills tell an agent where to stop. Your agent runtime decides what it can touch.
+- It checks the declared scope and record boundaries. The agent runtime controls file access. People must verify who gave the instruction and what it authorized.
 - It does not judge content. `faber requirements check` proves the requirements are well formed. A person decides whether the rule is right.
 
 ## Built with Faber
 
 This repository follows its own workflow. The [`specs/`](specs) directory holds the specs behind the CLI, [`docs/internals/adr/`](docs/internals/adr) the decisions, and [`AGENTS.md`](AGENTS.md) the rules every agent reads first.
+
+**Upgrading an existing project?** Requirements and plans use v6. Older records remain readable as source. `faber update` refreshes managed files and leaves project history alone. Follow the [conversion guide](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-scope-and-choices) before changing a historical baseline.
 
 ## Documentation
 

@@ -60,7 +60,7 @@ flowchart LR
 
 A completed validation and a passing review answer different questions. The event says what ran on a revision. The reviewer decides whether the criterion holds on the revision under review. [Open Trace in the UI](../guides/spec-ui.md#check-the-reservation-rule) to see an example with evidence and no verdict yet.
 
-`faber plan new` and `faber review new` need requirements that pass their check. A spec that has none gets the draft from `faber requirements new`. Architecture decisions live elsewhere, in a [numbered catalog](documentation.md#give-a-decision-a-permanent-address).
+`faber plan new` requires [approved requirements](../guides/first-feature.md#approve-the-scope). `faber execution new` also needs an [approved plan](../guides/plan-a-feature.md#approve-the-design) for that exact scope. These decisions are required even for handwritten drafts. `faber review new` needs requirements that pass their structural check. If the spec has none, use `faber requirements new`. Architecture decisions live in a [numbered catalog](documentation.md#give-a-decision-a-permanent-address).
 
 ## Trace goals and risks
 
@@ -111,7 +111,7 @@ Checkout and the API both read a reservation until cleanup removes it.
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-Document the cutoff for both callers.
+- IMP-01 (FR-01): **Docs** — Document the cutoff for both callers.
 
 ## 9. Risks and Mitigations
 
@@ -136,13 +136,33 @@ Document the cutoff for both callers.
 The owner accepts a delay in removing the expired row for this release.
 ```
 
-The example leaves `RISK-03` unanswered. `DEC-01` accepts only the delay described in `RISK-02`. If you add links while converting earlier records, identify them as editorial additions and preserve the original decisions.
+The example leaves `RISK-03` unanswered. `DEC-01` accepts only the delay described in `RISK-02`. Preserve those distinctions during a [format conversion](../guides/upgrades.md#convert-scope-and-choices).
 
 FRs and NFRs can name one or more goals. Criteria cite only FRs and NFRs. Indent each response under its risk by two spaces. Keep the words `Mitigation` and `Check` in English. A mitigation can stand alone or cite rules. A check names one or more criteria. Give each response its own explanation. A risk can have no response yet.
 
 A rule can support several goals or mitigate several risks. Write it once. List each target once per response. `Affects` on a decision or question and `Changes` on an amendment can also name goals, non-goals and risks. A link records a relationship. Only an explicit decision identifies who accepted a consequence. A check describes the example tested. Follow the criterion to its validation, evidence and review for the actual result.
 
 The diagram palette change in this repository illustrates the distinction. In `14-portal-diagram-palette`, `NG-01` excludes a light theme. `FR-07` requires a color written in `classDef` to win over the palette. `AC-06` tests that guarantee. In **Read**, follow `FR-07` to `AC-06`. The exclusion contributes no result to the review.
+
+## Trace an expected impact
+
+Give each consequence worth citing its own stable `IMP` ID. When the owner explicitly promises stability, such as keeping a response format unchanged, give that promise an ID too. Put these declarations at the top level of full section 8 or compact section 4, before any risks or groups of choices. One impact can cite several source rules. Omit the parentheses if no FR or NFR is its source. The short `**Area** — ` prefix is optional.
+
+```markdown
+- IMP-01 (FR-01): **Docs** — Document the cutoff for both callers.
+- IMP-02 (FR-01, NFR-01): Keep the existing rejection response.
+```
+
+If there are no impacts, replace the entire list with one reason such as `- No impacts: Only a private test fixture changes.` A placeholder or an empty area label leaves work outstanding. Keep caveats in prose alongside the declarations.
+
+A task can address several impacts and several tasks can address the same impact. Declare only the links the planner intends.
+
+```markdown
+- M01.TASK03 (IMP-01, IMP-02): Document the cutoff and the unchanged response.
+- M01.TASK04 (IMP-02): Keep the current response in the API adapter.
+```
+
+Follow [the links in Trace](../guides/spec-ui.md#follow-an-expected-impact) to find an impact with no planned response. You can conclude that a link is missing only after inspecting a complete plan. An impact does not count towards coverage, progress or approval. Use `VAL` to check acceptance criteria and record what actually ran as evidence.
 
 ## Write an acceptance criterion
 
@@ -270,7 +290,45 @@ Tests can supply noon exactly without waiting for the clock.
 
 ### Amend a rule before execution
 
-Update the affected declaration once and preserve its prior meaning in the amendment. Keep `- **Confirmation** Pending` until someone confirms. Review the affected approvals. Here the owner confirmed on the following day.
+An approved FR or NFR can change only through a sourced proposal and a separate confirmation. Start by inspecting the rule and both approval states. The example below assumes both approvals are current, no execution or review has started, and `FR-01` contains the exact sentence above.
+
+Use [the requirements edit sequence](../guides/first-feature.md#approve-the-scope) for **each** request with the authorization for that step. Replace the scope's `required` list for the proposal with the following grants. Include the plan grant only if the plan is approved.
+
+```json
+[{"op":"amend","target":"AMD","links":[{"relation":"Changes","id":"FR-01"}]},
+ {"op":"invalidate","target":"requirements"},{"op":"invalidate","target":"plan"}]
+```
+
+Submit one `amend` for one rule. Copy its exact text without the ID, goal links or list marker.
+
+```json
+[{"op":"amend","actor":"Engineer","source":"Cutoff proposal","date":"2026-12-13",
+  "title":"Identify the callers","changes":["FR-01"],
+  "before":"Reject reservations at or after expiry in both callers.",
+  "after":"Reject reservations at or after expiry in checkout and the API.",
+  "why":"A third caller is planned.","impact":"Verify both named callers."}]
+```
+
+Check that the original rule is intact. The requirements now show `proposed` and the earlier approvals cannot open execution. Inspect the allocated AMD ID. Here it is `AMD-01`. Wait for the owner's decision on that exact change.
+
+If confirmed, use a new scope with these required grants.
+
+```json
+[{"op":"confirm","target":"AMD-01"},{"op":"replace-text","target":"FR-01"}]
+```
+
+Submit both operations in one request. The old and new values must match the proposal exactly.
+
+```json
+[{"op":"confirm","id":"AMD-01","actor":"Owner","date":"2026-12-14","source":"Cutoff decision"},
+ {"op":"replace-text","id":"FR-01",
+  "old":"Reject reservations at or after expiry in both callers.",
+  "new":"Reject reservations at or after expiry in checkout and the API."}]
+```
+
+The confirmed change needs renewed scope approval. Review the design against the newly approved requirements digest and obtain design approval again before execution.
+
+When reading an older amendment, distinguish the previous wording, the change and the evidence of authority. This example records a change to a criterion. The owner confirmed it on the following day.
 
 ```markdown
 #### AMD-01
@@ -292,7 +350,7 @@ Update the affected declaration once and preserve its prior meaning in the amend
 **Impact** Update the validation and repeat the boundary check for review.
 ```
 
-Use `- Authorized by [DEC-02](#dec-02)` in place of confirmation fields only when that decision expressly authorizes the change. `Changes` can also name a linked decision. The reviewer verifies the authority and meaning. Run `faber requirements check <id>` and `faber plan check <id>`. Inspect outstanding choices with `faber status <id>`.
+An existing `- Authorized by [DEC-02](#dec-02)` points to the decision that expressly authorized the change. `Changes` can also name a linked decision. Verify the authority and meaning independently. The link cannot stand in for scope or design approval. Run `faber requirements check <id>` and `faber plan check <id>`. Inspect outstanding choices with `faber status <id>`.
 
 Creation of `execution.md` freezes both input files, even before the first event. Record later facts that leave the baseline unchanged with `faber execution record` and `--observe M01`, naming the entry, date and source. For a changed baseline open a linked, dated spec. During an explicit format conversion verify both original hashes first. Preserve the original records for comparison. A drafting question with unknown outcome uses `- **Origin** Draft` and `- **Outcome** Unrecorded` in place of an assignment. Never infer delegation or approval from later work.
 
@@ -346,7 +404,7 @@ Open `review.md`. The generated index lists the last complete evaluation and any
 faber spec new expire-stale-reservations --compact
 ```
 
-The command creates the directory with the draft of `requirements.md` and prints the new ID. From then on, the slug alone is enough for every command.
+The command creates the directory with the draft of `requirements.md` and prints the new ID. A unique slug works for ordinary reads. Use the full dated ID for reviewed edits, their destinations and reconciliation.
 
 **A spec is created once.** Run the command again and Faber names the spec that already has the slug. The other records join a spec that exists, so a mistyped slug is an error and never a second spec.
 
@@ -357,13 +415,19 @@ faber spec new compare-expiry-clocks
 faber research new compare-expiry-clocks
 ```
 
-List each source as `- REF-01: Clock contract in the checkout API` and keep cloned material in `.work/refs/`. The draft of the requirements waits in the same directory until the team picks a direction.
+Complete the source slot with a declaration such as `- REF-01: Clock contract in the checkout API` and keep cloned material in `.work/refs/`. The requirements draft waits in the same directory until the team picks a direction. Inspect `faber research show <id> --index --json` before an authorized edit. To fill the initial slot with `complete`, supply `REF-01`, its exact old value and the source, revision, claim and limitation. Keep any source cited in research, requirements or the plan, including after execution starts. Resolve unknown or unreadable dependencies before changing references.
 
 **Two specs can share a slug.** Use the full ID from `faber status` to address one, and `--date YYYY-MM-DD` to start another on purpose.
 
 ### Add linked items
 
-New drafts reserve no IDs. You can write the declarations directly in Markdown. To ask for a [guarded draft edit](../reference/cli.md#faber-requirements-edit), name the behavior and the example together. In the following request `@expiry` refers to the new rule, even if the file already contains other rules.
+Fresh requirements drafts have no numbered declarations. You can write the declarations directly in Markdown. To ask for a [guarded draft edit](../reference/cli.md#faber-requirements-edit), name the behavior and the example together. The `@expiry` alias refers to the new rule, even if the file already contains other rules. In a scope for `requirements`, use the following `required` grants.
+
+```json
+[{"op":"add","target":"FR"},{"op":"add","target":"AC","links":[{"relation":"Covers","id":"@expiry"}]}]
+```
+
+Pass the operations as a separate input.
 
 ```json
 [
@@ -373,7 +437,9 @@ New drafts reserve no IDs. You can write the declarations directly in Markdown. 
 ]
 ```
 
-Only the allocated IDs appear in the file. A fresh draft gets `FR-01` and `AC-01`. Use **Read** in the [spec interface](../reference/cli.md#faber-ui) to follow the links in either direction. Finish the surrounding prose and decisions in Markdown.
+Only the allocated IDs appear in the file. A fresh draft gets `FR-01` and `AC-01`. Use **Read** in the [spec interface](../reference/cli.md#faber-ui) to follow the links in either direction. Finish the surrounding prose and record the owner's decisions.
+
+Before removing an item, inspect incoming links across all records. Check the removal and retirement in the preview. A line such as `- Retired: IMP-03` before the first section keeps the number reserved. Leave it in place. The retired ID can never name a new declaration or satisfy a link.
 
 ## Read what exists
 
@@ -389,12 +455,13 @@ Every command reads the files as they are now. Nothing is cached. A file Faber d
 
 ## When the rule changes
 
-Two situations look alike and need different answers.
+Check whether execution has started before deciding where to record the change.
 
 | What happened | What to do |
 |---|---|
 | A test fails against the rule you agreed on | Same spec. Reopen the affected plan items and [reassess the repair](../workflow/review.md#close-the-loop). |
-| The rule itself changes, such as a new grace period after noon | New spec. Run `faber spec new add-checkout-grace-period` and cite the earlier ID in its context. |
+| The owner wants to change an approved FR or NFR before execution or review | [Propose an amendment](#amend-a-rule-before-execution) and renew both decisions. |
+| The rule itself changes after execution or review starts, such as a new grace period after noon | New spec. Run `faber spec new add-checkout-grace-period` and cite the earlier ID in its context. |
 
 Leave the old criteria and evaluations as they are. A criterion added afterwards makes the earlier reviews incomplete, and an ID reused for different behavior hides the change from every check.
 

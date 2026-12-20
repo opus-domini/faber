@@ -14,15 +14,15 @@ When in doubt, start on the fast track and move up as soon as the change needs a
 
 ## Who can proceed?
 
-On the Standard track, two decisions belong to people. Faber calls each one a **human gate**: the agent stops, a person reads the record and decides.
+Standard and architectural changes have two human gates. At each one, a person reviews the exact record and decides. The CLI checks whether that decision was recorded for the current revision.
 
 | Gate | A person approves | The agent may then |
 |---|---|---|
-| 1 · Scope | `requirements.md`: the problem, the requirements and the acceptance criteria | Write the plan |
-| 2 · Design | `plan.md`: the approach, the milestones and the checks | Implement and verify locally |
-| Publish | The reviewed change | Commit, push or open a pull request |
+| 1 · Scope | The problem, rules, impacts and acceptance criteria in `requirements.md` | Create a plan for the approved requirements. |
+| 2 · Design | The approach, milestones and checks in `plan.md` for that approved scope | Create the execution record and carry out the authorized work. |
+| Publish | The specific action on the reviewed change | Commit, push or open a pull request only as authorized. |
 
-Each approval covers the revision that was read. **Publishing needs its own permission on every track.**
+**Publishing needs its own permission on every track.** The scope decision does not authorize implementation. A team can approve a design but limit implementation to one milestone.
 
 <div class="mermaid-pair">
 
@@ -56,7 +56,24 @@ flowchart TB
 
 </div>
 
-The [skills](../reference/skills.md#what-each-skill-may-edit) tell an agent when to stop and what it may edit. They cannot block a write. Your agent runtime does that.
+The [skills](../reference/skills.md#what-each-skill-may-edit) tell an agent when to stop. The CLI checks the record boundaries, and the runtime controls file access. People must verify that the instruction actually came from the named owner.
+
+## Check the revision before advancing
+
+Use `faber requirements show <id> --index --json` and `faber plan show <id> --index --json` for existing records. Check `approval.state` separately from the structural `state`. The top-level `digest` identifies the file now. `approval.reviewed` identifies the revision the person read before the decision was recorded.
+
+| Approval state | Next step |
+|---|---|
+| `pending` | Finish the draft and obtain a decision. Keep the initial requirements decision `PENDING`. |
+| `approved` | Verify the actor, source and limits. A plan must also name the current approved requirements digest. |
+| `proposed` | An amendment awaits confirmation. The original rule still applies. |
+| `renewal` | Review the confirmed change and obtain scope approval again. |
+| `stale` | The plan refers to an earlier scope. Review it against the renewed requirements and obtain fresh design approval. |
+| `invalid` | Inspect the source and diagnostics. A manual change to a bound file can invalidate the decision even if its sections still pass. |
+
+Use the standalone `approve` action to record [scope](../guides/first-feature.md#approve-the-scope) and [design](../guides/plan-a-feature.md#approve-the-design) decisions. This also applies to handwritten drafts. Each action needs a source, date and actor. A declaration such as `DEC-01` explains a choice and cannot substitute for either approval.
+
+To change an approved FR or NFR before execution or review, use a [sourced amendment](../project/specs.md#amend-a-rule-before-execution). Creating `execution.md` freezes both inputs immediately. An existing `review.md` also closes the amendment and approval path. A later rule change needs a linked spec. For a defect against the existing rule, preserve the baseline and follow the repair cycle below.
 
 ## Record evidence by phase
 

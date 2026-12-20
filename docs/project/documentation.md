@@ -175,6 +175,8 @@ Navigation verified.
 
 It reports sidebar links that lead nowhere and pages that nothing links to. It does not check anchors or links inside a page. Use your own link checker for those.
 
+For an explicitly authorized navigation edit on a Faber portal, `faber docs edit docs/_sidebar.md` supports `set-link`. Name the exact label in `name` and the paths in `old` and `new`. An empty old path adds a link. An empty new path removes it. Grant `Unlinks` for the old path before `Links` for the new one. Check the [proposed effects](../workflow/harness.md), publish once and reconcile with `faber docs reconcile docs/_sidebar.md`. Check navigation again and open the affected page in the portal.
+
 ## Give a decision a permanent address
 
 An architecture decision record (ADR) captures one choice that is expensive to reverse: the context, the decision, the alternatives and the consequences. Each one gets a number that never changes.
@@ -186,7 +188,7 @@ $ faber adr list
 0001  Proposed  Enforce expiry on read  docs/internals/adr/0001-expiry-boundary.md
 ```
 
-The command picks the next number, creates the file as **Proposed** and adds a row to the catalog. The catalog is the directory that `docs/_sidebar.md` marks with `<!-- adr -->`.
+The command picks the next number, creates the file as **Proposed** and registers it in a separate write. The sidebar marks the catalog directory with `<!-- adr -->`. If interrupted, wait for the writer to finish and inspect both paths. Keep any saved ADR and repair only the missing catalog entry. Do not allocate another ID to repair a missing row.
 
 The new record is a draft. The check lists what it still needs:
 
@@ -200,7 +202,15 @@ Faber adr check · 0001
     L12  incomplete  Complete the final section
 ```
 
-Fill in the four sections and check again. When the team decides, change the status in the file and in the catalog together, and check again. The CLI never accepts a decision for you.
+Fill in the four sections and check again. The team decides whether to accept or reject the proposal. Record that decision and keep the catalog in sync.
+
+For an [opt-in edit](../workflow/harness.md), start with `faber adr show 0001 --index --json`. Inspect the path, catalog, fields, exact row and `matches_catalog`. Use `adr edit 0001` and `adr reconcile 0001` with the `docs` role. Inspect the consequences for each path independently.
+
+- `set-field` edits a named field of a **Proposed** ADR. Changing `status` to `Accepted` or `Rejected` requires a complete record and the explicit decision's `source`.
+- When changing the title, date or status, include a `catalog` operation and grant for the owning ID at the catalog path. Supply the exact prior row or the empty string for a missing row. Faber generates the replacement.
+- A proposed ADR can `link` or `unlink` a relationship to an earlier listed decision. Name the four-digit ID and the exact relation, `Extends`, `Amends` or `Supersedes`.
+
+If publication stops between the two files, reconcile the original proposal first. Review and authorize any remaining work separately. Check the record with `faber adr check 0001` and verify the catalog and navigation.
 
 [See Faber's own decisions](../internals/adr/)
 

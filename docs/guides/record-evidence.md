@@ -44,7 +44,7 @@ The middle run matters most. A test that has never failed proves little, and thi
 
 ## Record the result
 
-After design approval, create the execution record once. Each milestone repeats the planned descriptions beside its checkboxes. The evidence will appear immediately below those checks. On a later visit, start with `status` and read the existing record.
+After [recording design approval](plan-a-feature.md#approve-the-design), create the execution record once. `execution new` verifies both approvals and pins the exact requirements and plan. **Creation freezes both files before the first event.** Each milestone repeats the planned descriptions beside its checkboxes. Its evidence appears below the checks. On a later visit, start with `status` and read the existing record.
 
 ```bash
 faber execution new expire-stale-reservations
@@ -96,11 +96,11 @@ Faber status · 2026-12/13-expire-stale-reservations
   research.md      absent
   requirements.md  recognized  sha256:13c36012…
   plan.md          recognized  sha256:7eb5a8da…
-    L32  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L37  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L41  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L47  [ ]  FINAL01      Verify both criteria on the integrated revision.
-    L48  [ ]  FINAL02      Check published guidance against the observed cutoff.
+    L40  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L45  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L49  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L55  [ ]  FINAL01      Verify both criteria on the integrated revision.
+    L56  [ ]  FINAL02      Check published guidance against the observed cutoff.
   execution.md     recognized  sha256:cc29ebbc…
   review.md        absent
 ```
@@ -111,7 +111,7 @@ The next session can see that the rule passed in isolation. Neither caller has b
 
 ## When evidence changes
 
-- **The digest is stale.** Someone edited the execution record after you read it. Read the change, then record against the new digest.
+- **The digest is stale.** Someone edited the execution record after you read it. Read the new entries and inspect what already happened before proposing another action. If a reply was lost, establish whether the writer has terminated. Avoid recording a result twice.
 
 ```mermaid
 sequenceDiagram

@@ -8,6 +8,8 @@ In about fifteen minutes you take one small decision from a request to recorded 
 
 ## Start a disposable project
 
+Run `faber version --json` first. For this exercise verify that `authoring.limits.version` is `1` and check `capabilities` for the requirements and plan edit and reconcile commands. Find the `approve` action for each record in `authoring.operations`. A missing action means this installation cannot complete the lab. Stop before touching a project and [check the binary](installation.md#check-the-installation). An action with `default: false` requires explicit opt-in on this task. Practising both approvals here changes no defaults on a real project.
+
 Create an empty directory **outside any existing checkout** and adopt it.
 
 ```bash
@@ -36,6 +38,8 @@ faber-lab/
 
 ## Create the first spec
 
+`--compact` selects the four-section template. The examples use English. If the project uses a different language, set `faber config set --lang en` in the lab **before** creating a spec. Changing the setting leaves existing text untouched.
+
 ```bash
 faber spec new expire-stale-reservations --compact
 ```
@@ -44,9 +48,7 @@ faber spec new expire-stale-reservations --compact
 2026-12/13-expire-stale-reservations
 ```
 
-The line it prints is the **spec ID**: the start date and the slug. A spec is one change, and its records share the directory `specs/2026-12/13-expire-stale-reservations/`. The first record, `requirements.md`, is already there as a draft. Every command accepts the full ID or just the slug while only one spec uses it.
-
-`--compact` selects the four-section template, enough for a small change. The examples use the English template. If your environment sets another language, run `faber config set --lang en` in the lab.
+The **spec ID** combines the start date and slug. The example starts on December 13, 2026, so its records share `specs/2026-12/13-expire-stale-reservations/`. Keep the actual ID printed in your terminal. You can read the draft by a unique slug. For a reviewed edit, its destination and reconciliation, use the full dated ID.
 
 ## See what is missing
 
@@ -64,6 +66,7 @@ Faber requirements check · 2026-12/13-expire-stale-reservations
     L10  incomplete  Complete the empty section
     L12  incomplete  Complete the empty section
     L14  incomplete  Complete the final section
+    L14  incomplete  Complete an expected impact or give a reason with - No impacts: ...
 ```
 
 `partial` means the structure is there and the content is not. The command exits 1 until the record is `recognized`, so a script or an agent cannot mistake a draft for finished requirements.
@@ -75,7 +78,7 @@ Faber has two kinds of check. Keep them apart.
 | `faber check` | Is the installed workflow intact? | `6 passed, 0 failed` |
 | `faber requirements check <id>` | Is this record complete and consistent? | `partial` |
 
-Neither one says whether the rule is right. That stays with a person.
+A recognized draft can still await approval. The owner decides whether the rule is right. Check `approval.state` separately with `faber requirements show <id> --index --json`. The lab [records the decision in step 2](../guides/first-feature.md#approve-the-scope).
 
 ## Watch the records change
 

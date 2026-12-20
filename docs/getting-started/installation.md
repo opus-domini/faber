@@ -34,7 +34,7 @@ faber version
 
 The command prints the version and the commit it was built from. If the shell cannot find `faber`, add `~/.local/bin` to your `PATH`.
 
-A script reads the same facts as JSON. `faber version --json` lists every command the binary supports under `capabilities`, so automation can confirm a command exists before it relies on it.
+Run `faber version --json` before relying on project commands. `capabilities` lists the available verbs. For a guarded action, inspect `authoring.limits` and the matching row in `authoring.operations`. Check the role, command, subject, action, fields, selectors and relationships. An older binary may offer an editor without the action you need. Stop before project access if support is missing. A row with `default: false` still needs explicit opt-in for that operation.
 
 ## Shell completion
 
