@@ -128,22 +128,23 @@ These thirteen queries and the [challenge handoff](cli.md#faber-challenge-handof
 
 Check the exact operation in [the installed catalog](cli.md#version). A skill uses the reviewed CLI workflow for an authorized edit marked `default: true`. A row marked `default: false` needs explicit opt-in for that operation on this task. Neither setting authorizes a write.
 
-These examples illustrate why the skill checks each row separately.
+Check each operation against the original request. Some changes require a separate decision even when the CLI is the default.
 
-| Editor | Default operation | Needs opt-in |
-|---|---|---|
-| `requirements edit` | Add an FR | Replace the text of an FR |
-| `research edit` | Complete a REF placeholder | Replace a REF |
-| `plan edit` | Add a TASK | Add a VAL |
-| `review edit` | Set `summary` or `verification` in the pending evaluation | Publish a verdict |
-| `adr edit` | Set `decision` or `alternatives` on a Proposed ADR | Change its status |
+| Editor | What the author verifies |
+|---|---|
+| `requirements edit` | An approved rule needs a [sourced amendment and confirmation](cli.md#approvals-and-amendments) before replacement. |
+| `research edit` | Before retiring a source, check citations in research, requirements and the plan. |
+| `plan edit` | A validation names the criteria it tests. Design approval needs the owner's decision on the exact plan and approved scope. |
+| `review edit` | Only the independent reviewer can withdraw a new finding, resolve a prior one or complete the evaluation. |
+| `adr edit` | Changing a Proposed decision's status needs the owner's explicit decision and matching catalog metadata. Update the row only if missing or different. Finish authorized relationship edits first. |
+| `docs edit` | Changing a sidebar link needs authority for both the old and new destinations. |
 
 For a requested [mockup](#ask-for-a-preview), `preview prepare` is the default for a fresh disposable file. Reading a spec uses `faber ui` and creates no mockup.
 
 1. Run `faber version --json` alone. Before project access verify the needed commands in `capabilities`. For [reviewed edits](cli.md#reviewed-edits), require the matching reconciliation command, protocol 1 and the exact role, subject, action, phase, fields, selectors and relationships in `authoring.operations`. For `requirements edit` with `replace-text`, require `"exact":"new"` and put the authorized replacement in the grant’s `exact` field. If support is missing or uncertain, report the gap and stop.
-2. Check the whole batch before preparing it. For example, if the request adds both a TASK and a VAL, confirm opt-in for adding the VAL before submitting either change. Completing or replacing an existing VAL uses a different row. Keep the batch together. A person can still draft in Markdown. An agent must stop on a refusal or missing support.
-3. For a reviewed edit, identify the original authority, destination, required and permitted effects, selectors, links and exclusions independently. Check the exact before and after text, including generated IDs, before publishing once.
-4. Preserve the intact proposal, separately held review reference, writer exit and any receipt. [Reconcile](cli.md#faber-requirements-reconcile) with the same command family. Distinguish file contents and surviving effects from the writer's status. An [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes.
+2. Check the whole batch before preparing it. For example, adding a TASK and a VAL uses two different rows. If either lacks authority, support or required opt-in, stop before proposing either change. A person can still draft in Markdown. An agent must never bypass a refusal by hand.
+3. Derive the scope independently from the original instruction. Name the destination, required and permitted effects, selectors, links and exclusions. List links on the operation's grant and grant each generated effect separately. Check the exact before and after text, including generated IDs, before publishing once.
+4. Preserve the intact proposal, separately held review reference, writer exit and any receipt. [Reconcile](cli.md#faber-requirements-reconcile) every attempt with the same command family. Report the writer's status, receipt, observed effects and current structural check separately. An [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes.
 
 Execution evidence uses [`execution record`](cli.md#faber-execution-record) with the current digest. A [challenge handoff](cli.md#faber-challenge-handoff) is read-only. Neither uses the proposal workflow.
 

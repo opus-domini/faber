@@ -207,8 +207,8 @@ Fill in the four sections and check again. The team decides whether to accept or
 Use `faber adr show 0001 --index --json` to inspect the path, catalog, fields, exact row, `listed` and `matches_catalog`. Check the [default for the requested field](../reference/skills.md#draft-editing). For an authorized edit, use `adr edit 0001` and `adr reconcile 0001` with the `docs` role. Inspect the consequences for each path independently.
 
 - `set-field` edits a named field of a **Proposed** ADR. Changing `status` to `Accepted` or `Rejected` requires a complete record and the explicit decision's `source`.
-- When changing the title, date or status, include a `catalog` operation and grant for the owning ID at the catalog path. Supply the exact prior row or the empty string for a missing row. Faber generates the replacement.
-- A proposed ADR can `link` or `unlink` a relationship to an earlier listed decision. Name the four-digit ID and the exact relation, `Extends`, `Amends` or `Supersedes`.
+- If the resulting title, date or status differs from the row, include one `catalog` operation and grant for the owning ID at the catalog path. Supply the exact prior row or the empty string for a missing row. If the row already matches the intended result, edit only the ADR.
+- A Proposed ADR can `link` or `unlink` a relationship to an earlier listed decision. Name the four-digit ID and the exact relation, `Extends`, `Amends` or `Supersedes`. Reconcile these edits before a separately authorized status change. Faber refuses a single batch containing both.
 
 If publication stops between the two files, reconcile the original proposal first. Review and authorize any remaining work separately. Check the record with `faber adr check 0001` and verify the catalog and navigation.
 
