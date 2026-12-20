@@ -106,7 +106,7 @@ func (f *draftFocus) selectDraft(fields []spec.DraftField, item, section string)
 		f.Reasons = append(f.Reasons, "A retired ID cannot be reused.")
 	case f.Item.Kind == draftDecision:
 		f.Reasons = append(f.Reasons, "Preserve the decision. Only an explicit sourced supersession may change the outcome.")
-	case f.Item.Kind == "REF" && len(f.Item.Incoming) > 0:
+	case f.Item.Kind == referenceSubject && len(f.Item.Incoming) > 0:
 		f.Restrictions = append(f.Restrictions, "Cited sources cannot be removed. Inspect all incoming citations.")
 	case f.Item.Kind == "M" && len(f.Item.Incoming) > 0:
 		f.Restrictions = append(f.Restrictions, "A milestone with children cannot be removed.")

@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/opus-domini/faber/internal/markdown"
+	"github.com/opus-domini/faber/internal/spec"
 )
 
 // DecisionChange names one field, catalog row or directed relationship.
@@ -139,7 +140,7 @@ func (d DecisionIndex) editFields(body string, edits []DecisionChange) (string, 
 func (e DecisionChange) validateField() error {
 	switch e.Field {
 	case statusField:
-		if !plainLabel(e.Source) || (e.New != "Accepted" && e.New != "Rejected") {
+		if !plainLabel(e.Source) || !spec.ValidApprovalAttribution(e.Source) || (e.New != "Accepted" && e.New != "Rejected") {
 			return errors.New("name an explicit decision source and choose Accepted or Rejected")
 		}
 	case dateField:
@@ -184,17 +185,31 @@ func validateNarrative(text string, requireContent bool) error {
 func (d DecisionIndex) editRow(after Decision, edits []DecisionChange) (string, error) {
 	cell := d.relationships()
 	register := false
+	changed := map[[2]string]bool{}
 	for _, edit := range edits {
 		switch edit.Op {
 		case "catalog":
-			if register || d.Row != edit.Old || d.Matches && d.Decision == after {
+			if register || d.Row != edit.Old {
 				return "", errors.New("supply the exact old catalog row once for missing or changed metadata")
+			}
+			if d.entry == after {
+				return "", errors.New("omit catalog when the row already matches the requested metadata")
 			}
 			register = true
 		case "link", "unlink":
 			if d.Status != proposedStatus {
 				return "", errors.New("change relationships only on a Proposed ADR")
 			}
+			// The document publishes first. A final status would prevent
+			// repair of an interrupted relationship change in the catalog.
+			if after.Status != proposedStatus {
+				return "", errors.New("obtain separate authorization to change and reconcile relationships before changing status")
+			}
+			key := [2]string{edit.Relation, edit.ID}
+			if changed[key] {
+				return "", errors.New("change each relationship only once per batch")
+			}
+			changed[key] = true
 			var err error
 			cell, err = d.changeRelation(cell, edit)
 			if err != nil {

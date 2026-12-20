@@ -153,7 +153,7 @@ func TestApprovalAuthority(t *testing.T) {
 		path := workflowDir + gate.kind + ".md"
 		input := approvalInput(gate.kind, readFile(t, path), readFile(t, scopeFile))
 		for _, field := range []string{"Project owner", "Planning session"} {
-			for _, bad := range []string{"PENDING", "**Unrecorded**", "&#80;ending", "P\u200bending", "???", "---", "[pending](session.md)", "[pending][meeting]", "[Decision]()", "Authority [REF-01](research.md)"} {
+			for _, bad := range []string{"PENDING", "**Unrecorded**", "&#80;ending", "P\u200bending", "???", "---", "[pending](session.md)", "[Pending](one.md) / [Unrecorded](two.md)", "[pending][meeting]", "[Decision]()", "Authority [REF-01](research.md)"} {
 				out := inspectDraftEdit(t, gate.kind, strings.Replace(input, field, bad, 1), gate.grant, 1)
 				if !strings.Contains(out, "approval") {
 					t.Fatalf("unexpected objection to %q: %s", bad, out)
@@ -163,7 +163,16 @@ func TestApprovalAuthority(t *testing.T) {
 		cliResult(t, 1, gate.next, "new", workflowID)
 		assertMissing(t, workflowDir+gate.next+".md")
 		source := strings.Replace(input, "Planning session", "[Scope meeting](decisions.md)", 1)
-		publishDraftEdit(t, gate.kind, source, gate.grant, true)
+		proposal, raw, receipt := publishDraftEdit(t, gate.kind, source, gate.grant, true)
+		approved := readFile(t, path)
+		putFile(t, path, approved+"\n")
+		cliResult(t, 0, gate.kind, "check", workflowID)
+		r := reconcileDraftEdit(t, gate.kind, raw, proposal.Review, receipt, 1)
+		requireEvidence(t, r, "Structural check passed", "approval is invalid")
+		if r.CheckOK || r.OK || strings.Contains(r.EvidenceLimit, "Structural check failed") {
+			t.Fatal("stale approval and valid structure must be reported separately", r)
+		}
+		putFile(t, path, approved)
 	}
 	cliResult(t, 0, "execution", "new", workflowID, "--dry-run")
 }

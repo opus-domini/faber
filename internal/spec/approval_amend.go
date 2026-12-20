@@ -28,7 +28,7 @@ func (r Report) amendRule(ops []RequirementOperation, prior Approval) (Requireme
 
 func (r Report) prepareAmendment(ops []RequirementOperation, prior Approval) (RequirementsEdit, error) {
 	proposal := *ops[0].Choice
-	if proposal.Date < prior.Date || !approvalWord(proposal.Actor) || !approvalWord(proposal.Source) {
+	if proposal.Date < prior.Date || !ValidApprovalAttribution(proposal.Actor) || !ValidApprovalAttribution(proposal.Source) {
 		return RequirementsEdit{}, fmt.Errorf("supply the actor, source and a date on or after the recorded gate")
 	}
 	change, err := r.prepareChoice(Requirements, proposal)

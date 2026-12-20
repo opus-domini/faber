@@ -212,7 +212,7 @@ func TestChoiceAuthorityMetadata(t *testing.T) {
 		"Unrecorded  ", " Unrecorded", "Unrecorded <!-- check -->", "**Unrecorded**",
 		"`Unrecorded`", "[Unrecorded](review.md)", "Un<!-- hidden -->recorded", "Unrecorded\u200b", "Unrec&#111;rded",
 		"Unrecorded\ufe0f", "Unrecorded\u034f", "Unrecorded\u3164", "Un[recorded](review.md)",
-		"[Un](review.md)recorded", "Unrec[ord](a)[ed](b)", "P[ending](review.md)", "Unrecorded.",
+		"[Un](review.md)recorded", "Unrec[ord](a)[ed](b)", "P[ending](review.md)", "[Pending](a) / [Unrecorded](b)", "Unrecorded.",
 	} {
 		t.Run(unknown, func(t *testing.T) {
 			for _, body := range []string{

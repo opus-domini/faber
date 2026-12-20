@@ -7,7 +7,15 @@ import (
 )
 
 const (
+	amendmentSubject        = "AMD"
+	referenceSubject        = "REF"
+	findingSubject          = "REV"
+	phaseField              = "phase"
+	statusField             = "status"
 	taskSubject             = "TASK"
+	adrEditCommand          = "adr edit"
+	reviewEditCommand       = "review edit"
+	researchEditCommand     = "research edit"
 	planEditCommand         = "plan edit"
 	requirementsEditCommand = "requirements edit"
 	riskSubject             = "RISK"

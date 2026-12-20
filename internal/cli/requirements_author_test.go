@@ -215,6 +215,12 @@ func authorProtectedTarget(t *testing.T) {
 }
 
 func authorChoice(t *testing.T) {
+	for _, c := range requirementChoices() {
+		needsPrevious := c.Action == "answer" || c.Action == "defer" || c.Action == "supersede"
+		if c.Subject != "AMD" && strings.Contains(c.Refusal, "predecessor") != needsPrevious {
+			t.Fatal(c)
+		}
+	}
 	draftProject(t, completeDraft)
 	ask := `[{"op":"ask","title":"Which clock?","actor":"Author","for":"Owner","impact":"One deadline.","date":"2026-12-18","source":"Interview"}]`
 	submitRequirements(t, ask, `{"op":"ask","target":"Q"}`)
