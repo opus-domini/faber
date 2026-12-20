@@ -169,7 +169,7 @@ func TestOperationAdoption(t *testing.T) {
 		t.Fatal(err)
 	}
 	accepted := acceptedReadDefaults()
-	acceptDraftDefaults(accepted)
+	acceptDraftDefaults(t, accepted)
 	seen := map[adoptionKey]authorCapability{}
 	counts := map[adoptionRisk]int{}
 	for _, c := range v.Authoring.Operations {

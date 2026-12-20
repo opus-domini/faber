@@ -59,19 +59,19 @@ type draftAction struct {
 // an independent grant for each effect, including links and generated work.
 var draftDefaults = map[draftAction][]string{
 	{spec.Requirements, requirementsEditCommand, addDraftItem}:       {"G", "FR", nonFunctional, impactSubject},
-	{spec.Requirements, requirementsEditCommand, completeDraftItem}:  {"NG", "FR", impactSubject},
+	{spec.Requirements, requirementsEditCommand, completeDraftItem}:  {"NG", "FR"},
 	{spec.Requirements, requirementsEditCommand, textOperation}:      {"NG", "RISK"},
 	{spec.Requirements, requirementsEditCommand, addResponseOp}:      {"RISK"},
 	{spec.Requirements, requirementsEditCommand, "replace-scenario"}: {"AC"},
 	{spec.Requirements, requirementsEditCommand, "replace-step"}:     {"AC"},
 	{spec.Requirements, requirementsEditCommand, setDraftSection}: {
-		"problem", "functional", "non-functional", "impact-context", "risks", "scope", "rules",
+		"problem", "functional", "impact-context", "risks", "scope", "rules",
 	},
 	{spec.Research, "research edit", setDraftSection}: {"question", "comparison", "recommendation"},
 	{spec.Research, "research edit", addDraftItem}:    {"REF"},
 	{spec.Plan, planEditCommand, setDraftSection}:     {"summary", "decisions", "docs"},
 	{spec.Plan, planEditCommand, addDraftItem}:        {"M", taskSubject, "CLOSE", finalSubject},
-	{spec.Plan, planEditCommand, completeDraftItem}:   {taskSubject, validationSubject, finalSubject},
+	{spec.Plan, planEditCommand, completeDraftItem}:   {validationSubject, finalSubject},
 	{spec.Plan, planEditCommand, replaceDraftItem}:    {"M", taskSubject, validationSubject},
 	{spec.Review, "review edit", "set-field"}:         {"next"},
 	{docsRole, "adr edit", setADRField}:               {"context", consequencesField},
