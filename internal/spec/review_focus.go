@@ -112,6 +112,9 @@ func (r Report) reviewIncoming(f *ReviewField) {
 	if f.Kind != reviewFinding {
 		return
 	}
+	for _, kind := range kinds {
+		f.Incoming = append(f.Incoming, r.Records[kind].findingLinks[f.ID]...)
+	}
 	for _, event := range r.Records[Execution].Evidence {
 		if slices.Contains(event.Findings, f.ID) {
 			f.Incoming = append(f.Incoming, ChoiceLink{"Referenced by", event.ID, event.Line})

@@ -100,6 +100,7 @@ func TestAuthorReview(t *testing.T) {
 	t.Run("dated citations and recovery after a broken link", testReviewCitationRecovery)
 	t.Run("withdraw and reserve", testWithdrawReview)
 	t.Run("pending links", testPendingReviewLinks)
+	t.Run("preserve links to finding headings", testFindingAnchors)
 	t.Run("reference definitions cannot change another field", testReviewReferenceIsolation)
 	t.Run("missing and ambiguous targets", testAmbiguousReview)
 	t.Run("unavailable reviews never report inferred rounds", testUnavailableReview)
@@ -417,6 +418,8 @@ func testWithdrawReview(t *testing.T) {
 	one := first.Proposal.Files[0].After
 	cliResult(t, 0, "review", "reassess", workflowID, "--expect", digest(one), "--phase", "local", "--revision", "diff B")
 	const add = `[{"op":"add-finding","round":"EVAL-002","title":"Recheck the minute","severity":"MINOR","evidence":"The clock varies."}]`
+	reviewPreview(t, 64, strings.Replace(add, `"title"`, `"old":"","title"`, 1), reviewGrant(t, "EVAL-002", "add-finding REV"))
+	reviewPreview(t, 64, add, reviewGrant(t, "EVAL-002", "add-finding REV Uncites=EVAL-001"))
 	applyReview(t, "EVAL-002", add, "add-finding REV")
 	f := selectedReview(t, "--round", "EVAL-002", "--item", "REV-002").Pending.Fields[0]
 	if f.Title != "Recheck the minute" || f.Severity != "MINOR" || f.EndLine != f.Line+2 || !strings.HasSuffix(f.Value, "The clock varies.") {
@@ -497,6 +500,69 @@ func testReviewRefusals(t *testing.T) {
 	reviewPreview(t, 1, "["+strings.Replace(text, "EVAL-001", "EVAL-002", 1)+"]", grant)
 	applyReview(t, "EVAL-001", initialReview, initialReviewGrant)
 	reviewPreview(t, 1, `[{"op":"withdraw-finding","round":"EVAL-001","id":"REV-001","old":"#### REV-001: Deadline accepted [MAJOR]\n\nThe request passed at noon."}]`, reviewGrant(t, "EVAL-001", "withdraw-finding REV-001,retire REV-001"))
+}
+
+func testFindingAnchors(t *testing.T) {
+	prepareWorkflow(t, false)
+	cliResult(t, 0, "review", "new", workflowID)
+	const add = `[{"op":"add-finding","round":"EVAL-001","title":"Clock skew","severity":"MINOR","evidence":"One clock was slow."}]`
+	applyReview(t, "EVAL-001", add, "add-finding REV")
+	finding := func() spec.ReviewField {
+		return selectedReview(t, "--round", "EVAL-001", "--item", "REV-001").Pending.Fields[0]
+	}
+	withdraw := func() string {
+		return fmt.Sprintf(`{"op":"withdraw-finding","round":"EVAL-001","id":"REV-001","old":%q}`, finding().Value)
+	}
+	change := func(title, severity string) string {
+		return fmt.Sprintf(`[{"op":"set-finding","round":"EVAL-001","id":"REV-001","old":%q,"title":%q,"severity":%q,"evidence":"Measured a three-second delay."}]`, finding().Value, title, severity)
+	}
+	const grants = "withdraw-finding REV-001,retire REV-001"
+	const cite = `{"op":"set-field","round":"EVAL-001","field":"summary","old":"","text":"See [the clock](#rev-001-clock-skew-minor)."}`
+	const edit = "set-finding REV-001"
+	for _, batch := range []string{cite + "," + withdraw(), withdraw() + "," + cite} {
+		reviewPreview(t, 1, "["+batch+"]", reviewGrant(t, "EVAL-001", "set-field summary,"+grants))
+	}
+	rename := strings.Trim(change("Clock drift", "MAJOR"), "[]")
+	for _, link := range []string{cite, strings.Replace(cite, "skew-minor", "drift-major", 1)} {
+		for _, batch := range []string{link + "," + rename, rename + "," + link} {
+			reviewPreview(t, 1, "["+batch+"]", reviewGrant(t, "EVAL-001", "set-field summary,"+edit))
+		}
+	}
+	applyReview(t, "EVAL-001", "["+cite+"]", "set-field summary")
+	check := func(file string) {
+		t.Helper()
+		incoming := finding().Incoming
+		if len(incoming) != 1 || incoming[0].ID != file || incoming[0].Line == 0 {
+			t.Fatal("missing Markdown reference", incoming)
+		}
+		if why := reviewPreview(t, 1, "["+withdraw()+"]", reviewGrant(t, "EVAL-001", grants)); !strings.Contains(why, file) {
+			t.Fatal(why)
+		}
+	}
+	check("review.md")
+	for _, input := range []string{change("Clock skew", "MAJOR"), change("Clock drift", "MINOR")} {
+		if why := reviewPreview(t, 1, input, reviewGrant(t, "EVAL-001", edit)); !strings.Contains(why, "review.md") {
+			t.Fatal(why)
+		}
+	}
+	applyReview(t, "EVAL-001", change("Clock skew", "MINOR"), edit)
+	putFile(t, reviewFile, strings.Replace(readFile(t, reviewFile), "](#rev-001-", "](other.md#rev-001-", 1))
+	body := readFile(t, scopeFile)
+	putFile(t, scopeFile, body+"\n\nSee [the observation][clock].\n\n[clock]: ./review.md#rev-001-clock-skew-minor\n")
+	check("requirements.md")
+	putFile(t, scopeFile, body+"\n\n`[example](review.md#rev-001)` and [similar](review.md#rev-0010)\n")
+	const research = workflowDir + "research.md"
+	putFile(t, research, "# Research notes\n\n[Clock](review.md#rev-001-clock-skew-minor)\n")
+	check("research.md")
+	reviewPreview(t, 1, change("Clock drift", "MAJOR"), reviewGrant(t, "EVAL-001", edit))
+	putFile(t, research, "# Research notes\n\n[Clock](review.md#rev-001)\n")
+	applyReview(t, "EVAL-001", change("Clock drift", "MAJOR"), edit)
+	check("research.md")
+	putFile(t, research, "# Research notes\n")
+	if len(finding().Incoming) != 0 {
+		t.Fatal("code, another document or a different ID blocked withdrawal")
+	}
+	applyReview(t, "EVAL-001", "["+withdraw()+"]", grants)
 }
 
 func testPendingReviewLinks(t *testing.T) {

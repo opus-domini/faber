@@ -93,6 +93,47 @@ func (d *Document) proofTarget(id, date string, execution *Document) (string, bo
 	return proofDestination(id), valid
 }
 
+const headingReference = "Heading linked from"
+
+var findingAnchor = regexp.MustCompile(`(?i)^(rev-[0-9]{3,})(?:-|$)`)
+
+// A finding heading can be linked by its full Markdown slug or by ID.
+// Resolve the destination, independent of the words shown to the reader.
+func findingReferences(kind, file string, lines []markdown.Line) map[string][]ChoiceLink {
+	var refs map[string][]ChoiceLink
+	dir := path.Dir(file)
+	for _, line := range lines {
+		for i, link := range line.Links {
+			if !strings.Contains(link.Target, "#") {
+				continue
+			}
+			u, err := url.Parse(link.Target)
+			if err != nil || u.IsAbs() || u.Host != "" || path.IsAbs(u.Path) {
+				continue
+			}
+			if u.Path == "" {
+				if kind != Review {
+					continue
+				}
+			} else if path.Join(dir, u.Path) != path.Join(dir, "review.md") {
+				continue
+			}
+			if m := findingAnchor.FindStringSubmatch(u.Fragment); m != nil {
+				if refs == nil {
+					refs = make(map[string][]ChoiceLink)
+				}
+				id := strings.ToUpper(m[1])
+				relation := "Linked from"
+				if len(u.Fragment) > len(m[1]) {
+					relation = headingReference
+				}
+				refs[id] = append(refs[id], ChoiceLink{relation, kind + ".md", line.LinkLines[i]})
+			}
+		}
+	}
+	return refs
+}
+
 var researchID = regexp.MustCompile(`^REF-[0-9]+$`)
 
 // Resolve links once in their own document. A reference definition can
