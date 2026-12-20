@@ -293,6 +293,8 @@ faber requirements edit 2026-12/13-expire-stale-reservations --from - --review <
 
 The writer regenerates the proposal under the project lock and checks the destinations and dependencies again, including previously absent records. Replacements must preserve owner, group and ordinary permissions. Special mode bits, extended access lists, Linux file capabilities or unverifiable permissions prevent replacement. A new file must also match the owner, group and mode the proposal specified. Dry runs check the nearest existing parent, including inherited permissions. The writer inspects the staged file before publishing.
 
+When a comparison rejects a stale proposal, read `error.field` and the optional `error.changed` array. For example, `["digest","identity"]` means both the contents and the file identity differed at the comparison. Identity includes the device, inode and modification time. A change in time alone can change that identity. A permissions difference covers owner, group or mode. A presence difference means the file appeared or disappeared. Report only the differences the CLI observed. An absent array leaves the cause unspecified.
+
 Each file publishes separately. An interrupted multi-file change may leave only some files saved. Preserve the entire receipt. Its first unsaved entry gives a `reason` such as `stale_dependency`, `permission_check_failed`, `saved_file_changed` or `could_not_publish_destination`. Inspect even a saved file again before planning a repair.
 
 ### faber requirements reconcile
