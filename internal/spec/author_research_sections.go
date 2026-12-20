@@ -45,8 +45,8 @@ func (d *Document) AuthorSection(kind, field string) (string, int, error) {
 	if d == nil || !strings.HasSuffix(d.Path, "/"+kind+".md") {
 		return "", 0, fmt.Errorf("missing or mismatched record for %s", kind)
 	}
-	if d.State != markdown.Partial && !d.Valid() {
-		return "", 0, fmt.Errorf("cannot inspect %s (%s)", kind, d.State)
+	if !draftReadable(d) {
+		return "", 0, fmt.Errorf("cannot inspect %s (%s). Check the structure, UTF-8 text without NUL bytes and current digest", kind, d.State)
 	}
 	fields, err := d.narrativeRanges(kind, markdown.Parse(d.source))
 	if err != nil {
@@ -76,14 +76,14 @@ func (d *Document) narrativeRanges(kind string, lines []markdown.Line) (map[stri
 			if section <= len(names) {
 				field = names[section-1]
 			}
-		} else if isChallengeHeading(kind, section, l) {
+		} else if d.isChallengeHeading(kind, section, l) {
 			field = challengeField
 		}
 		if field == "" {
 			continue
 		}
 		if _, duplicate := fields[field]; duplicate {
-			return nil, fmt.Errorf("ambiguous %s group in %s", field, kind)
+			return nil, &RequirementError{Reason: ambiguousPassage, Field: field, Line: l.Number, Detail: "Multiple groups address the same field in " + kind + "."}
 		}
 		start := l.Offset + len(l.Raw)
 		end := d.narrativeEnd(kind, start, lines[i+1:])
@@ -100,8 +100,22 @@ func (d *Document) narrativeRanges(kind string, lines []markdown.Line) (map[stri
 	return fields, nil
 }
 
-func isChallengeHeading(kind string, section int, line markdown.Line) bool {
-	eligible := kind == Requirements && (section == 9 || section == 4) || kind == Plan && section == 2 || kind == Research && (section == 3 || section == 4)
+func (d *Document) challengeSection(kind string) int {
+	switch kind {
+	case Requirements:
+		if d.draft != nil && d.draft.compact {
+			return 4
+		}
+		return 9
+	case Research:
+		return 4
+	default:
+		return 2 // Plan
+	}
+}
+
+func (d *Document) isChallengeHeading(kind string, section int, line markdown.Line) bool {
+	eligible := section == d.challengeSection(kind) || kind == Research && section == 3
 	if line.Level != 3 || !eligible {
 		return false
 	}

@@ -77,7 +77,11 @@ func (r Report) FocusRequirementSection(field string) (RequirementsFocus, error)
 	if err != nil {
 		return f, err
 	}
-	f.Section, err = r.Records[Requirements].focusField(field)
+	d := r.Records[Requirements]
+	if !inspectable(d) {
+		return RequirementsFocus{}, &RequirementError{Reason: lockedDraft, Field: sectionField, Detail: "Check the requirements structure before selecting a section."}
+	}
+	f.Section, err = d.focusField(field)
 	if err != nil {
 		return RequirementsFocus{}, &RequirementError{Reason: unknownID, Field: sectionField, Detail: err.Error()}
 	}

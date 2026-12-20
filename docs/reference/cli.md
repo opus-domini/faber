@@ -228,7 +228,7 @@ Writers hold the project lock and recheck the records after staging each edit. A
 
 ### Focused reads
 
-Check [installed support](#version) first. Plain `show` reads the source. For a specific edit use the corresponding command below with `--json`. Choose one selector unless a combination is shown.
+Check [installed support](#version) first. For a specific question, choose one of these selectors and add `--json`. Use plain `show` to read the complete Markdown. Choose one selector unless a combination is shown.
 
 | Command | Selectors |
 |---|---|
@@ -238,7 +238,12 @@ Check [installed support](#version) first. Plain `show` reads the source. For a 
 | `faber review show <id>` | `--index`, `--round EVAL-001` or `--round EVAL-001 --item AC-01`. Also accepts a field name or finding ID within the round. |
 | `faber adr show 0001` | `--index` includes fields, path, catalog, row and `matches_catalog`. |
 
-For a known item or section, read it directly. An unknown requirements section returns the available narrative fields for that draft. Before editing, use the index and confirm that the target and linked items have the same record digest.
+Read a known item, section or round directly. Use the index for discovery. Before editing, confirm that the index, target and linked items in the same record share a digest.
+
+- A narrative selector returns the editable prose directly under a heading. A comparison stored under subheadings can have an empty `item.text`. Read the complete record before concluding that content is missing.
+- An unknown requirements section reports the available narrative fields. A duplicate challenge group makes the index and section lookup ambiguous. Invalid requirements may still expose diagnostic items. Treat missing relationships and section names as unknown. An empty `no-impacts` at line 0 means no reason was recorded.
+- A review lookup requires a recognized or partial review. Missing or invalid records return exit 1. Inspect the original Markdown and run `review check` for diagnostics. `pending` holds proposals, `recorded` holds the selected completed round and `latest_complete` reports the last completed evaluation. The separate `review index` command writes the Markdown index.
+- An unlisted ADR can be read by ID. Check `listed` before interpreting `matches_catalog`. A listed ADR can disagree with its row.
 
 Confirm the path, digest, state, diagnostics and any eligibility reasons. Check `complete` and `protected_by` where present. A draft marked ineligible for ordinary edits may still support a specific [approval transition](#approvals-and-amendments). An unavailable relationship is unknown. A read grants no authority to edit or create.
 
@@ -628,7 +633,7 @@ Keep scripts and styles inline. Refer to images by relative paths inside the pre
 
 ### faber challenge handoff
 
-This command is read-only. Name an existing narrative field in dated requirements, research or plan, or `alternatives` or `consequences` in a listed Proposed ADR. For example, select the plan's strategy and send a single operation on stdin.
+This command is read-only. Name an existing narrative field in dated requirements, research or plan, or `alternatives` or `consequences` in a listed Proposed ADR that matches its catalog row. For example, select the plan's strategy and send a single operation on stdin.
 
 ```text
 faber challenge handoff specs/2026-12/13-expire-stale-reservations/plan.md --field strategy --input - --json

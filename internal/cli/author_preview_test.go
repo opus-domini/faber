@@ -20,7 +20,33 @@ func TestAuthorBoundaries(t *testing.T) {
 	t.Run("reconcile the preview source independently", testPreviewSourceRecovery)
 	t.Run("protected paths and symlinks", testUnsafePreview)
 	t.Run("read only challenge and authority", testChallengeHandoff)
+	t.Run("reject lossy field reads", testUnreadableFields)
 	t.Run("existing plan field", testPlanHandoff)
+}
+
+func testUnreadableFields(t *testing.T) {
+	portalProject(t)
+	for _, tc := range []struct{ path, field, text string }{
+		{testADR, "consequences", "Team notes stay here."},
+		{testCatalog, "consequences", "Team footer."},
+		{scopeFile, "scope", "## 1. Scope"},
+	} {
+		body := readFile(t, tc.path)
+		for _, bad := range []string{"\xff", "\x00"} {
+			putFile(t, tc.path, strings.Replace(body, tc.text, tc.text+"\n\nBroken "+bad+" text.", 1))
+			before := projectTree(t)
+			target := tc.path
+			if tc.path == testADR || tc.path == testCatalog {
+				cliResult(t, 1, "adr", "show", "0001", "--index", "--json")
+				target = testADR
+			}
+			callEdit(t, 1, challengeInput, "challenge", "handoff", target, "--field", tc.field, "--input", "-", "--json")
+			if !maps.Equal(before, projectTree(t)) {
+				t.Fatal("failed inspection changed the project", tc.path)
+			}
+		}
+		putFile(t, tc.path, body)
+	}
 }
 
 func testPreviewSourceRecovery(t *testing.T) {
