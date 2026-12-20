@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — update docs portal
 
 > Record · en · `specs/2026-12/14-update-docs-portal/requirements.md`
@@ -203,13 +203,23 @@ Eight portals in the maintainer's other repositories were inspected on 2026-12-1
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-`faber update` reports portal files beside the skills, and its promise never to touch `docs/` ends for a recorded portal. `faber docs init` records what it creates and writes a new layout, so its file count and its documented output change. `faber docs eject` is new. `faber check` counts more managed files in a repository with a portal.
+- IMP-01: `faber update` reports portal files beside the skills, and its promise never to touch `docs/` ends for a recorded portal.
+- IMP-02: `faber docs init` records what it creates and writes a new layout, so its file count and its documented output change.
+- IMP-03: `faber docs eject` is new.
+- IMP-04: `faber check` counts more managed files in a repository with a portal.
 
-`Managed` in `internal/manifest` accepts the portal paths, and the manifest schema number rises: the 0.2.0 binary reads a portal path in a schema 3 manifest as damage to repair, and a newer schema as a reason to upgrade. `internal/updater` plans the portal files when the manifest records them, with the code that plans the skills. `internal/portal` or `internal/cli` records the portal at creation, and any new import between packages is an edit to `.golangci.yml`. A new decision record states who owns which part of the portal. It applies the rule of ADR 0002 to the portal and replaces the sentence "The files become yours".
+- IMP-05: `Managed` in `internal/manifest` accepts the portal paths, and the manifest schema number rises: the 0.2.0 binary reads a portal path in a schema 3 manifest as damage to repair, and a newer schema as a reason to upgrade.
+- IMP-06: `internal/updater` plans the portal files when the manifest records them, with the code that plans the skills.
+- IMP-07: `internal/portal` or `internal/cli` records the portal at creation, and any new import between packages is an edit to `.golangci.yml`.
+- IMP-08: A new decision record states who owns which part of the portal. It applies the rule of ADR 0002 to the portal and replaces the sentence "The files become yours".
 
-`TestDocsAssetsSync` gives way to the test of FR-12. `TestExistingSite` and `TestPortalRecovery` keep their meaning. `make test-upgrade` gains a repository with a portal. The documentation page, the manifest reference, the CLI reference, the upgrade guide and `AGENTS.md` change.
+- IMP-09: `TestDocsAssetsSync` gives way to the test of FR-12.
+- IMP-10: `TestExistingSite` and `TestPortalRecovery` keep their meaning.
+- IMP-11: `make test-upgrade` gains a repository with a portal.
+- IMP-12: The documentation page, the manifest reference, the CLI reference, the upgrade guide and `AGENTS.md` change.
 
-The change is a feature and the next release is 0.3.0. A portal created by an earlier release is not recorded, so nothing changes for it until its team follows the upgrade guide.
+- IMP-13: The change is a feature and the next release is 0.3.0.
+- IMP-14: A portal created by an earlier release is not recorded, so nothing changes for it until its team follows the upgrade guide.
 
 ## 9. Risks and Mitigations
 

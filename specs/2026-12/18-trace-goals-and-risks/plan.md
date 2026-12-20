@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — trace goals and risks
 
 > Record · en · `specs/2026-12/18-trace-goals-and-risks/plan.md`

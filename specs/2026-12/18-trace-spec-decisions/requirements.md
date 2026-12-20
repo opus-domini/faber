@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — trace spec decisions
 
 > Record · en · `specs/2026-12/18-trace-spec-decisions/requirements.md`
@@ -209,9 +209,12 @@ At `828a2e9` all ten earlier requirements records have a Decisions section. Two 
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-The persisted requirements and plan grammar, inspection reports, CLI text and JSON, UI contract, Read and its navigation are affected. The workflow templates, installed skills, worked examples, record guide and upgrade guidance must agree. ADRs 0013 and 0014 establish the existing boundaries for execution history and criterion identity. A new ADR should settle the ownership and direction of decision links, the format boundary and the treatment of frozen history.
+- IMP-01: The persisted requirements and plan grammar, inspection reports, CLI text and JSON, UI contract, Read and its navigation are affected.
+- IMP-02: The workflow templates, installed skills, worked examples, record guide and upgrade guidance must agree.
+- IMP-03: ADRs 0013 and 0014 establish the existing boundaries for execution history and criterion identity. A new ADR should settle the ownership and direction of decision links, the format boundary and the treatment of frozen history.
 
-Review the impact on all ten historical specs before adopting the contract. If it requires conversion, preserve the originals as review evidence and compare each conversion explicitly. A changed marker alone cannot prove equivalence. Keep historical fixtures out of product dependencies.
+- IMP-04: Review the impact on all ten historical specs before adopting the contract. If it requires conversion, preserve the originals as review evidence and compare each conversion explicitly. A changed marker alone cannot prove equivalence.
+- IMP-05: Keep historical fixtures out of product dependencies.
 
 ## 9. Risks and Mitigations
 

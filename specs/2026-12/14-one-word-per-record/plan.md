@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — one word per record
 
 > Record · en · `specs/2026-12/14-one-word-per-record/plan.md`

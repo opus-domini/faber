@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:d3a0716c19275824be1075fe6138d0d3c846459621dc145b612755d753e1ae71
-     requirements.md sha256:69f7405b2dc9cfbb34173238603bb2cd29a96ce9137e2bd95cda8de492431572 -->
+<!-- plan.md sha256:aec1c2042d2c52af7b689bc819c5882bd38f97aea1bf922e7a5dba5c7403c0b7
+     requirements.md sha256:c414f42cc903eebe3ac69b012229eeed319f48467fcef9ab69f73399ff20fb18 -->
 
 ## M01: Verify the command contract installed in a project
 

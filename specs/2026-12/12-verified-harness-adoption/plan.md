@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — Verified harness adoption
 
 > Record · en · `specs/2026-12/12-verified-harness-adoption/plan.md`

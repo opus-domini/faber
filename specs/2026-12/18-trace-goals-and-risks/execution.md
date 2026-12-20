@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:b18ad64bbe6526cc36a8cc1ef732b10d766a3ae64fa77baccdf68b634a50eecf
-     requirements.md sha256:90b7e66e19f69014e604b47b70b9ecd43132794e7ec7bdd99351e83fc216889e -->
+<!-- plan.md sha256:e16b49163fd210866feb1e6a0400842d8fd6a9f66739a23a231eceace8ef9b91
+     requirements.md sha256:0b4446c70a6f74819f2f941954377c32894b5edef6c9678f4a30fdc0575a128a -->
 
 ## M01: Inspect scope and risk references
 

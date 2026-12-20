@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — serve spec interface
 
 > Record · en · `specs/2026-12/15-serve-spec-interface/requirements.md`
@@ -623,19 +623,19 @@ When a reading fails:
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-**A new ADR supersedes ADR 0011.** It records that a spec is read in an interface the binary serves on loopback, built with React and embedded at build time, and what the earlier decision keeps: Markdown is the source, record content is inert, and the reader does not depend on the portal. ADR 0011 changes its status and nothing else.
+- IMP-01: **A new ADR supersedes ADR 0011.** It records that a spec is read in an interface the binary serves on loopback, built with React and embedded at build time, and what the earlier decision keeps: Markdown is the source, record content is inert, and the reader does not depend on the portal. ADR 0011 changes its status and nothing else.
 
-**CLI.** `faber ui` joins the spec commands. `faber preview render` goes, with its JSON. `faber preview` keeps `check` and a shorter help.
+- IMP-02: **CLI.** `faber ui` joins the spec commands. `faber preview render` goes, with its JSON. `faber preview` keeps `check` and a shorter help.
 
-**Packages.** A package under `internal/` embeds the bundle and holds the server and the API. It is the second one to import `net/http`, after `internal/portal`. The page files of `internal/preview` go. What the API reuses of that package, the rendering of a record and its description, moves or stays as the plan decides. `depguard` gets the new allow-list, and `AGENTS.md` the new boundary.
+- IMP-03: **Packages.** A package under `internal/` embeds the bundle and holds the server and the API. It is the second one to import `net/http`, after `internal/portal`. The page files of `internal/preview` go. What the API reuses of that package, the rendering of a record and its description, moves or stays as the plan decides. `depguard` gets the new allow-list, and `AGENTS.md` the new boundary.
 
-**Build and release.** `web/` is new: its manifest, its lockfile and its source. The `Makefile` builds the interface before the binary, and gains its checks and its browser suite. `mise.toml` and the workflows pin Node. `Fast CI Gate (PR)` sets Node up. The browser job and `make test-preview` are replaced, and the ruleset of `main` requires the new job: a change of the repository settings that needs the owner. `.goreleaser.yaml` builds the interface before it compiles, and `release.yml` sets Node up. `.gitignore` ignores the bundle and the modules. Dependabot reads `web/`. The inventory of versions lists the direct dependencies.
+- IMP-04: **Build and release.** `web/` is new: its manifest, its lockfile and its source. The `Makefile` builds the interface before the binary, and gains its checks and its browser suite. `mise.toml` and the workflows pin Node. `Fast CI Gate (PR)` sets Node up. The browser job and `make test-preview` are replaced, and the ruleset of `main` requires the new job: a change of the repository settings that needs the owner. `.goreleaser.yaml` builds the interface before it compiles, and `release.yml` sets Node up. `.gitignore` ignores the bundle and the modules. Dependabot reads `web/`. The inventory of versions lists the direct dependencies.
 
-**Harness.** The skill `faber-preview` reads a spec through the interface and keeps the mockups. Its shipped copy, the template of `specs/README.md` and the digests in `.faber.json` follow, and a team gets them with `faber update`.
+- IMP-05: **Harness.** The skill `faber-preview` reads a spec through the interface and keeps the mockups. Its shipped copy, the template of `specs/README.md` and the digests in `.faber.json` follow, and a team gets them with `faber update`.
 
-**Documentation.** Through `faber-docs`: the reference of the CLI, the page of the skills, the lifecycle, the architecture, the guide to releases, the installation guide and `CONTRIBUTING.md`, which now need Node to build from source, and the `README.md`.
+- IMP-06: **Documentation.** Through `faber-docs`: the reference of the CLI, the page of the skills, the lifecycle, the architecture, the guide to releases, the installation guide and `CONTRIBUTING.md`, which now need Node to build from source, and the `README.md`.
 
-**Release.** Release 0.4.3 has not shipped. Its notes must describe the interface and not the snapshot that never left `main`.
+- IMP-07: **Release.** Release 0.4.3 has not shipped. Its notes must describe the interface and not the snapshot that never left `main`.
 
 ## 9. Risks and Mitigations
 

@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — trace goals and risks
 
 > Record · en · `specs/2026-12/18-trace-goals-and-risks/requirements.md`
@@ -256,9 +256,12 @@ This excerpt shortens the outage example. The scope and risk IDs and the links t
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-The persisted requirements format, allowed plan references, shared inspection, diagnostics, CLI reports, UI data contract and Read navigation change together. Update the installed templates and skills, record guide, examples and adoption guidance when the contract ships.
+- IMP-01: The persisted requirements format, allowed plan references, shared inspection, diagnostics, CLI reports, UI data contract and Read navigation change together.
+- IMP-02: Update the installed templates and skills, record guide, examples and adoption guidance when the contract ships.
 
-A new ADR should settle optional declarations, ownership of references, version boundaries and preservation of pinned records alongside ADRs 0013–0015. Keep product tests independent of the historical specs. A change to scope after execution starts requires a linked spec.
+- IMP-03: A new ADR should settle optional declarations, ownership of references, version boundaries and preservation of pinned records alongside ADRs 0013–0015.
+- IMP-04: Keep product tests independent of the historical specs.
+- IMP-05: A change to scope after execution starts requires a linked spec.
 
 ## 9. Risks and Mitigations
 

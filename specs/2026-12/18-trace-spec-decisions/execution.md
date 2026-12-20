@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:b8835c4883a15a8591be5d8f8790d093cfccb9c23b73e64c41eefeaf2b43bb6a
-     requirements.md sha256:39c0560b1f26893684081a5b83fb31da2c3757b621a16229d26c0b177df7bc42 -->
+<!-- plan.md sha256:679b4f08c93c2d66720dd8301b4080f5b70f16e403f3989f59820a64ba610821
+     requirements.md sha256:78e7d7033e4d3e1a0f1ce52ce3e3b17c423460b39c3c5b1a66d47169cd3fd544 -->
 
 ## M01: Recognize and validate the decision history
 

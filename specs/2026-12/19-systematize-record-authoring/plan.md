@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — systematize record authoring
 
 > Record · en · `specs/2026-12/19-systematize-record-authoring/plan.md`

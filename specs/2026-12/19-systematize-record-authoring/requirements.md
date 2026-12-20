@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — systematize record authoring
 
 > Record · en · `specs/2026-12/19-systematize-record-authoring/requirements.md`

@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — verify installed skill commands
 
 > Record · en · `specs/2026-12/19-verify-installed-skill-commands/requirements.md`
@@ -50,4 +50,7 @@ The [editor study](../18-author-requirements-with-agents/research.md) found agen
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
-Update the managed instructions, tests, help and guides together. A successful structural check cannot authorize an edit. Static inspection still needs a visual check. No installation, publication or remote changes are part of this work.
+- IMP-01: Update the managed instructions, tests, help and guides together.
+- IMP-02: A successful structural check cannot authorize an edit.
+- IMP-03: Static inspection still needs a visual check.
+- IMP-04: No installation, publication or remote changes are part of this work.

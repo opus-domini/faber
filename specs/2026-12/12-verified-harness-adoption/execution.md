@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:3f262da92043be2a6686b7cdc143073c3fe0fda50ca37800ea766c382793d7be
-     requirements.md sha256:e1bd258eaadcaf61ea20bb46a696755c5d620650a8faddaab3f753f36cb7241e -->
+<!-- plan.md sha256:60266b5a7fe8fd5025e980ca5bebf733151206bbe187cca1d2f6eb81f28c4899
+     requirements.md sha256:5d208ecd6c4c87906e5f95a968a7d89bb3bb285ab7b64f2dae4ebadba718132c -->
 
 ## M01: Guard cleanup and invalid input
 

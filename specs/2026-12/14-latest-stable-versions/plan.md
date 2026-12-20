@@ -1,4 +1,4 @@
-<!-- faber:plan v5 -->
+<!-- faber:plan v6 -->
 # Implementation plan — latest stable versions
 
 > Record · en · `specs/2026-12/14-latest-stable-versions/plan.md`

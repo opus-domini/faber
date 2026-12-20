@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — portal diagram palette
 
 > Record · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
@@ -182,15 +182,20 @@ A `classDef` stays literal in the Markdown, and it keeps winning over the palett
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
 
-`assets/faber/mermaid.js` and `assets/faber/theme.css` change, in the shipped templates and in this repository's copy. The starter files do not change, the `faber` CLI gains nothing and `.faber.json` keeps its schema.
+- IMP-01: `assets/faber/mermaid.js` and `assets/faber/theme.css` change, in the shipped templates and in this repository's copy.
+- IMP-02: The starter files do not change, the `faber` CLI gains nothing and `.faber.json` keeps its schema.
 
-The theme gains variables, which become part of what a team may rely on: a later release that renames or removes one breaks a team's sheet. The documentation page lists them, and the test of AC-11 keeps the list true.
+- IMP-03: The theme gains variables, which become part of what a team may rely on: a later release that renames or removes one breaks a team's sheet.
+- IMP-04: The documentation page lists them, and the test of AC-11 keeps the list true.
 
-A site that already sets `--accent` sees its diagrams change color on the update. That is the purpose, and it is visible, so the change is a feature and the release notes say it.
+- IMP-05: A site that already sets `--accent` sees its diagrams change color on the update. That is the purpose, and it is visible, so the change is a feature and the release notes say it.
 
-`internal/templates/portal_test.go` gains the test of NFR-01 beside `TestThemeMixesEveryTintFromItsVariable`. `scripts/test-portal.sh` reads diagrams on its customized site. `docs/project/documentation.md` gains the list and `docs/internals/architecture.md` gains a row of proof.
+- IMP-06: `internal/templates/portal_test.go` gains the test of NFR-01 beside `TestThemeMixesEveryTintFromItsVariable`.
+- IMP-07: `scripts/test-portal.sh` reads diagrams on its customized site.
+- IMP-08: `docs/project/documentation.md` gains the list and `docs/internals/architecture.md` gains a row of proof.
 
-The `faber-docs` skill keeps its advice on `classDef`. No ADR: the rule that Faber owns the portal files and a team customizes through its own sheet is ADR 0009, and this spec applies it.
+- IMP-09: The `faber-docs` skill keeps its advice on `classDef`.
+- IMP-10: No ADR: the rule that Faber owns the portal files and a team customizes through its own sheet is ADR 0009, and this spec applies it.
 
 ## 9. Risks and Mitigations
 

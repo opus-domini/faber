@@ -3,8 +3,8 @@
 
 [Plan](plan.md) · [Requirements](requirements.md)
 
-<!-- plan.md sha256:71728ab3d470b5b6ec47415afe361210280d51d0f35bd972a726a6952e439588
-     requirements.md sha256:ed83fe8133139d4f16c7a63a1551d29aab3797df298f922b319a9ac5e403c8e1 -->
+<!-- plan.md sha256:d72113c115a3185e1cdd390f30f352bb3864ec2bcd69480b66be247100370c79
+     requirements.md sha256:9319b45cc86c619a0f35e1f3adf9084dfcdbee5dfe90061b96ec17f227eb80a1 -->
 
 ## M01: The server, the API, the facts and the end of the snapshot
 

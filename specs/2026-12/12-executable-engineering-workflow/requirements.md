@@ -1,4 +1,4 @@
-<!-- faber:requirements v5 -->
+<!-- faber:requirements v6 -->
 # Requirements — Executable engineering workflow
 
 > Record · en · `specs/2026-12/12-executable-engineering-workflow/requirements.md`
@@ -87,7 +87,9 @@ The CLI lists only the directories that contain `requirements.md`. A plan writte
   - And the desktop guide and independent review demonstrate local integration
 
 ## 8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)
-Extend the Go CLI and its spec domain. Document the workflow in the engineering guides and ADR 0005. Keep the harness manifest separate from spec records.
+- IMP-01: Extend the Go CLI and its spec domain.
+- IMP-02: Document the workflow in the engineering guides and ADR 0005.
+- IMP-03: Keep the harness manifest separate from spec records.
 
 ## 9. Risks and Mitigations
 - RISK-01: A document can outlive its original tool.
