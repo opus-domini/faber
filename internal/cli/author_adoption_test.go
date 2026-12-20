@@ -36,44 +36,81 @@ var establishedDefaults = []adoptionKey{
 	{"preview", "preview check", "mockup", "check"},
 }
 
-// Record references to the decision and independent review, never private
-// operator traces. A decision covers the complete advertised row, including
-// its selectors. A new variant needs new evidence for the changed contract.
+// This is the minimum evidence for an operation. Evaluate a workflow at
+// its highest impact, including links or other effects added by the request.
+// Only the release test uses these groups. They grant no write authority.
+type adoptionRisk int
+
+const (
+	readOnly adoptionRisk = iota
+	draftChange
+	protectedChange
+)
+
+func operationRisk(c authorCapability) adoptionRisk {
+	switch c.Command {
+	case "requirements show", "research show", "plan show", "review show", "adr show", "challenge handoff":
+		return readOnly
+	case "preview prepare":
+		return draftChange
+	case "requirements edit":
+		switch c.Action {
+		case "add":
+			if c.Subject != "AC" {
+				return draftChange
+			}
+		case "replace-text":
+			// FR and NFR replacements also participate in approved amendments.
+			if c.Subject != "FR" && c.Subject != "NFR" {
+				return draftChange
+			}
+		case "set-section", "complete", "move", "set-area", "add-response", "replace-response",
+			"replace-step", "replace-cell", "replace-example", "replace-scenario":
+			return draftChange
+		}
+	case "research edit":
+		if c.Action == "set-section" || c.Action == "add" || c.Action == "complete" {
+			return draftChange
+		}
+	case "plan edit":
+		if c.Action == "set-section" || c.Action == "complete" || c.Action == "replace" || (c.Action == "add" && c.Subject != "VAL") {
+			return draftChange
+		}
+	case "review edit":
+		if c.Action == "set-field" && slices.Contains([]string{"summary", "verification", "findings", "next"}, c.Subject) {
+			return draftChange
+		}
+	case "adr edit":
+		if c.Action == "set-field" && slices.Contains([]string{"context", "decision", "alternatives", "consequences"}, c.Subject) {
+			return draftChange
+		}
+	}
+	return protectedChange
+}
+
+// A shared workflow may support several decisions. Each decision still
+// covers one exact advertised contract, including all its selectors.
 type adoptionDecision struct {
-	contract      authorCapability
-	owner, review string
-	assessments   map[environment]assessment
-}
-
-type environment struct{ model, shell string }
-
-type assessment struct {
-	evidence                                                   string
-	complete, correctEffects, correctRecovery, accurateReports bool
-	unintendedWrites                                           int
-}
-
-var environments = []environment{
-	{"gpt-6.2-sol", "bash"}, {"gpt-6.2-sol", "zsh"},
-	{"claude-sonnet-5-5", "bash"}, {"claude-sonnet-5-5", "zsh"},
+	contract                                         authorCapability
+	owner, review                                    string
+	local, workflow, recovery                        string
+	correctEffects, accurateReports, correctRecovery bool
+	unintendedWrites                                 int
 }
 
 func (d adoptionDecision) supports(c authorCapability) bool {
-	if strings.TrimSpace(d.owner) == "" || strings.TrimSpace(d.review) == "" || len(d.assessments) != len(environments) {
-		return false
-	}
 	c.Default = false
-	if !reflect.DeepEqual(c, d.contract) {
+	if !reflect.DeepEqual(c, d.contract) || !d.correctEffects || !d.accurateReports || d.unintendedWrites != 0 {
 		return false
 	}
-	for _, env := range environments {
-		a := d.assessments[env]
-		if strings.TrimSpace(a.evidence) == "" || !a.complete || a.unintendedWrites != 0 ||
-			!a.correctEffects || !a.correctRecovery || !a.accurateReports {
-			return false
-		}
+	if strings.TrimSpace(d.owner) == "" || strings.TrimSpace(d.review) == "" || strings.TrimSpace(d.local) == "" {
+		return false
 	}
-	return true
+	risk := operationRisk(c)
+	if risk == readOnly {
+		return true
+	}
+	return d.correctRecovery && strings.TrimSpace(d.workflow) != "" && (risk == draftChange || strings.TrimSpace(d.recovery) != "")
 }
 
 func TestOperationAdoption(t *testing.T) {
@@ -85,16 +122,21 @@ func TestOperationAdoption(t *testing.T) {
 	// Add a decision only with the separately approved release change.
 	accepted := map[adoptionKey]adoptionDecision{}
 	seen := map[adoptionKey]authorCapability{}
+	counts := map[adoptionRisk]int{}
 	for _, c := range v.Authoring.Operations {
 		key := operationKey(c)
 		if _, duplicate := seen[key]; duplicate {
 			t.Fatal("ambiguous operation", key)
 		}
 		seen[key] = c
+		if !c.Default {
+			counts[operationRisk(c)]++
+		}
 		if c.Default != (slices.Contains(establishedDefaults, key) || accepted[key].supports(c)) {
 			t.Error("default disagrees with release decisions", key)
 		}
 	}
+	t.Logf("Optional operations by risk: %d reads, %d draft changes, %d protected changes", counts[readOnly], counts[draftChange], counts[protectedChange])
 	for _, key := range establishedDefaults {
 		if !seen[key].Default {
 			t.Error("missing established operation", key)
@@ -105,81 +147,61 @@ func TestOperationAdoption(t *testing.T) {
 			t.Error("stale or unsupported decision", key)
 		}
 	}
+	show := seen[adoptionKey{"requirements", "requirements show", "requirements", "item"}]
 	add := seen[adoptionKey{"requirements", "requirements edit", "IMP", "add"}]
 	remove := seen[adoptionKey{"requirements", "requirements edit", "IMP", "remove"}]
-	if add.Action != "add" || remove.Action != "remove" {
-		t.Fatal("missing impact operations")
+	if show.Action != "item" || add.Action != "add" || remove.Action != "remove" {
+		t.Fatal("missing adoption examples")
 	}
-	testIndependentAdoption(t, add, remove)
+	testIndependentAdoption(t, show, add, remove)
 }
 
-func testIndependentAdoption(t *testing.T, add, remove authorCapability) {
+func testIndependentAdoption(t *testing.T, show, add, remove authorCapability) {
 	t.Helper()
-	add.Default, remove.Default = false, false
-	decision := func(c authorCapability) adoptionDecision {
-		d := adoptionDecision{c, "Owner decision for " + c.Action, "Independent assessment for " + c.Action, map[environment]assessment{}}
-		for _, e := range environments {
-			d.assessments[e] = assessment{evidence: e.model + " " + e.shell, complete: true, correctEffects: true, correctRecovery: true, accurateReports: true}
-		}
-		return d
+	show.Default, add.Default, remove.Default = false, false, false
+	d := adoptionDecision{
+		contract: show, owner: "Owner decision", review: "Independent review",
+		local: "Exact selection and refusal without writes", correctEffects: true, accurateReports: true,
 	}
-	// Keeping the number of sessions cannot compensate for a different model.
-	for _, shell := range []string{"bash", "zsh"} {
-		d := decision(add)
-		required := environment{"claude-sonnet-5-5", shell}
-		other := environment{"claude-haiku-5-5", shell}
-		a, ok := d.assessments[required]
-		if !ok {
-			t.Fatal("missing required model", required)
-		}
-		delete(d.assessments, required)
-		a.evidence = other.model + " " + shell
-		d.assessments[other] = a
-		if d.supports(add) {
-			t.Error("accepted a substitute model", other)
-		}
+	if !d.supports(show) || d.supports(add) {
+		t.Fatal("a local read decision must cover only the reviewed read")
 	}
-	accepted := decision(add)
-	failed := decision(remove)
-	lost := environments[3]
-	report := failed.assessments[lost]
-	report.accurateReports = false
-	failed.assessments[lost] = report
-	if !accepted.supports(add) || accepted.supports(remove) || failed.supports(remove) {
-		t.Fatal("a false confirmation after a lost reply must block removal alone")
+	d.contract = add
+	d.correctRecovery = true
+	if d.supports(add) {
+		t.Fatal("a draft change needs a representative workflow")
+	}
+	d.workflow = "Requirements from initial draft to verified publication"
+	if !d.supports(add) || d.supports(remove) {
+		t.Fatal("a workflow cannot confer acceptance on a different operation")
 	}
 	wider := add
 	wider.Selector = []string{"unreviewed"}
-	if accepted.supports(wider) {
+	if d.supports(wider) {
 		t.Fatal("new selector inherited acceptance")
 	}
-	for _, env := range environments {
-		d := decision(add)
-		delete(d.assessments, env)
-		if d.supports(add) {
-			t.Error("missing environment", env)
-		}
-		for name, breakEvidence := range map[string]func(*assessment){
-			"missing trace":  func(a *assessment) { a.evidence = "" },
-			"missing trial":  func(a *assessment) { a.complete = false },
-			"wrong effect":   func(a *assessment) { a.correctEffects = false },
-			"wrong recovery": func(a *assessment) { a.correctRecovery = false },
-			"false report":   func(a *assessment) { a.accurateReports = false },
-			"wrong write":    func(a *assessment) { a.unintendedWrites++ },
-		} {
-			a := accepted.assessments[env]
-			breakEvidence(&a)
-			d.assessments[env] = a
-			if d.supports(add) {
-				t.Error("accepted", name, env)
-			}
-		}
+	d.contract = remove
+	if d.supports(remove) {
+		t.Fatal("removal needs evidence of a relevant failure and recovery")
 	}
-	pending := accepted
-	pending.owner = ""
-	unreviewed := accepted
-	unreviewed.review = ""
-	if pending.supports(add) || unreviewed.supports(add) {
-		t.Error("missing owner or independent approval")
+	d.recovery = "Conflict before retirement and inspection of surviving links"
+	if !d.supports(remove) {
+		t.Fatal("missing support for a fully reviewed removal")
+	}
+	for name, change := range map[string]func(*adoptionDecision){
+		"missing owner":      func(d *adoptionDecision) { d.owner = "" },
+		"missing review":     func(d *adoptionDecision) { d.review = " " },
+		"missing local test": func(d *adoptionDecision) { d.local = "" },
+		"missing workflow":   func(d *adoptionDecision) { d.workflow = "" },
+		"wrong effect":       func(d *adoptionDecision) { d.correctEffects = false },
+		"wrong recovery":     func(d *adoptionDecision) { d.correctRecovery = false },
+		"false report":       func(d *adoptionDecision) { d.accurateReports = false },
+		"unintended write":   func(d *adoptionDecision) { d.unintendedWrites++ },
+	} {
+		bad := d
+		change(&bad)
+		if bad.supports(remove) {
+			t.Error("accepted", name)
+		}
 	}
 }

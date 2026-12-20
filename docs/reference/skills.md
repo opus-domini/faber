@@ -121,6 +121,20 @@ Start with [the installed capabilities](cli.md#version). For planning, execution
 
 Execution evidence uses [`execution record`](cli.md#faber-execution-record) with the current digest. A [challenge handoff](cli.md#faber-challenge-handoff) is read-only. Neither uses the proposal workflow.
 
+### How an operation becomes a default
+
+Evaluate the highest impact in a request, including links and generated effects. Reuse one representative workflow across the operations it actually exercises.
+
+| Operation | Evidence for adoption |
+|---|---|
+| Focused reads and challenge handoffs | Check correct selection, refusal of an invalid target and an unchanged project locally. |
+| Reversible draft changes and disposable previews | Add a real agent workflow. Compare the request, files, CLI results and final report independently. |
+| Removals, relationship changes, approvals and other sensitive changes | Also exercise a relevant failure and recovery, such as a concurrent edit before a removal. A focused local test can establish this behavior. |
+
+For example, adding a goal on its own changes a draft. A batch that also adds a criterion covering two rules needs the stronger check. Preserve the distinction between a successful save and an incomplete document.
+
+Each operation needs independent review and explicit owner acceptance of its exact contract. The owner can name several operations in one decision. An unintended write, an incorrect effect, a failed recovery or an inaccurate report keeps the affected operation optional. A new selector needs fresh evidence.
+
 ## Add your own skills
 
 Keep team skills in `.agents/skills/` beside the shared ones, under a different prefix such as `team-release`.
