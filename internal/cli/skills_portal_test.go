@@ -122,8 +122,17 @@ func (s *installedCommands) completeInstalledDecision(d portal.DecisionIndex) {
 	s.exercise("docs", installedADREdit, installedADRArg, d.Path, grants, input)
 	s.run(installedADRCheck)
 	now := s.decisionIndex()
-	if now.Row != d.Row || !now.Check.Valid() || now.Fields["context"].Text != "A booking may expire between reads." {
+	if now.Row != d.Row || !now.Check.Valid() || len(now.Fields) < 4 {
 		s.t.Fatal("a field edit changed catalog metadata or left a partial decision", now)
+	}
+	var edits []struct{ Field, New string }
+	if err := json.Unmarshal([]byte(input), &edits); err != nil {
+		s.t.Fatal(err)
+	}
+	for _, edit := range edits {
+		if now.Fields[edit.Field].Text != edit.New {
+			s.t.Fatal("wrong decision field", edit.Field, now.Fields[edit.Field])
+		}
 	}
 }
 
