@@ -91,10 +91,10 @@ func (s *installedCommands) load() {
 		"research":     {"status", "status <id>", "spec new <slug> --json", "research list", "research show <id>", "research check <id>", "requirements check <id>", "plan check <id>"},
 		"plan":         {summary, "requirements show <id>", "requirements show <id> --index --json", "requirements check <id>", "research show <id>", "plan show <id>", "plan check <id> --json"},
 		"execution":    {summary, "plan show <id>", "requirements show <id>", "requirements show <id> --index --json", "plan show <id> --index --json", "plan check <id>", "execution show <id>", "execution check <id>", "review show <id>"},
-		"review":       {summary, "execution check <id>", "review show <id>", "review check <id>", "review index <id> --expect <current-review> --json"},
-		"docs":         {"config show", "docs check --json", "docs serve --port 0", "adr list --json", "adr show <adr>", "adr check <adr> --json"},
+		"review":       {summary, "execution check <id>", "review show <id>", reviewIndexRead, reviewRoundRead, reviewItemRead, "review check <id>", "review index <id> --expect <current-review> --json"},
+		"docs":         {"config show", "docs check --json", "docs serve --port 0", "adr list --json", "adr show <adr>", installedADRIndex, installedADRCheck},
 		"preview":      {"status", "requirements show <id>", "plan show <id>", "ui <id> --port 0", "preview check .work/tmp/previews/<slug>/<view>.html --json"},
-		"challenge":    {"config show", "status <id>", "requirements show <id>", "research show <id>", "plan show <id>", "adr list --json", "adr show <adr>"},
+		"challenge":    {"config show", "status <id>", "requirements show <id>", "research show <id>", "plan show <id>", "adr list --json", "adr show <adr>", installedADRIndex, installedHandoff},
 	} {
 		text := readFile(s.t, s.root+"/.agents/skills/faber-"+skill+"/SKILL.md")
 		matches := command.FindAllStringSubmatch(text, -1)
@@ -113,6 +113,12 @@ func (s *installedCommands) load() {
 			}
 			local[key] = true
 			s.examples[key] = strings.Fields(m[1])
+		}
+		switch skill {
+		case "requirements", "research", "plan":
+			for _, selector := range []string{"--index", "--item <item-id>", "--section <field>"} {
+				required = append(required, skill+" show <id> "+selector+" --json")
+			}
 		}
 		for _, key := range required {
 			if !local[key] {

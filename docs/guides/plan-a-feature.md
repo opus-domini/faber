@@ -34,7 +34,9 @@ faber plan new expire-stale-reservations
 
 **Working with an agent?** In a real project, `faber-plan` traces the callers, names the test commands and proposes the milestones. It stops before implementation.
 
-For an authorized opt-in edit, inspect `faber plan show <id> --index --json`, then use `--item M01.VAL01` or `--section strategy` in place of `--index`. Use `complete` on a placeholder, `replace` on authored text and `add` to allocate a new declaration. For a new TASK, VAL or CLOSE, name its milestone as `parent`. For FINAL, name the phase. Keep the initial final checks or explicitly replace them. Verify that each resulting declaration appears under its intended heading.
+Inspect `faber plan show <id> --index --json` to discover the plan's items and sections. For a known target, use `--item M01.VAL01` or `--section strategy` in place of `--index`.
+
+For an authorized opt-in edit, use `complete` on a placeholder, `replace` on authored text and `add` to allocate a new declaration. For a new TASK, VAL or CLOSE, name its milestone as `parent`. For FINAL, name the phase. Keep the initial final checks or explicitly replace them. Verify that each resulting declaration appears under its intended heading.
 
 **Working by hand?** Keep the header and the reference to `requirements.md`. Replace the six numbered sections with this plan.
 

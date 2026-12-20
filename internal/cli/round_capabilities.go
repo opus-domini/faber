@@ -25,8 +25,8 @@ const evaluationSubject = "EVAL"
 func reviewTransitions() []authorCapability {
 	read := func(action string, selector ...string) authorCapability {
 		return authorCapability{
-			Role: spec.Review, Command: "review show", Subject: evaluationSubject, Action: action, Phase: "any",
-			Selector: selector, Refusal: "Choose the index or an existing evaluation with at most one unambiguous field.",
+			Role: spec.Review, Command: "review show", Subject: evaluationSubject, Action: action, Phase: "inspection",
+			Selector: selector, Refusal: "Require a recognized or partial review. Choose the index or an existing evaluation with at most one unambiguous field.", Default: true,
 		}
 	}
 	return []authorCapability{

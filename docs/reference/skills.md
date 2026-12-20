@@ -112,10 +112,22 @@ Start with [the installed capabilities](cli.md#version). For planning, execution
 
 [`TestHarnessPortableText`](../internals/architecture.md#claims-and-their-proofs) fails the build when a shipped skill names the manifest or one of its fields.
 
+### Read a specific record
+
+The skills use [focused reads](cli.md#focused-reads) by default. Select a known target directly and use the index for discovery. A full audit still needs the original records, diff and verification evidence.
+
+| Record | Default selection |
+|---|---|
+| Requirements, research and plan | `show` with `--index`, `--item` or `--section` for each record |
+| Review | `show` with `--index`, `--round` or `--round` and `--item` together |
+| ADR | `show` with `--index` for one four-digit ID |
+
+These thirteen queries and the [challenge handoff](cli.md#faber-challenge-handoff) are read-only. Use the handoff when a challenge has a clear destination and field. Otherwise keep the recommendation in the conversation. Only the owning author can propose an edit.
+
 ### Optional draft editing
 
 1. Run `faber version --json` alone. Before project access verify the needed commands in `capabilities`. For [reviewed edits](cli.md#reviewed-edits), require the matching reconciliation command, protocol 1 and the exact role, subject, action, phase, fields, selectors and relationships in `authoring.operations`. If support is missing or uncertain, report the gap and stop.
-2. An operation with `default: false` needs explicit opt-in for the task. Check each operation separately, including focused reads. Existing direct Markdown drafting remains available where applicable. A refused or unsupported operation cannot be bypassed by switching to a hand edit. Permission for one operation changes no defaults.
+2. An operation with `default: false` needs explicit opt-in for the task. Check each operation separately. A default read grants no authority to write. Existing direct Markdown drafting remains available where applicable. A refused or unsupported operation cannot be bypassed by switching to a hand edit. Permission for one operation changes no defaults.
 3. For a reviewed edit, identify the original authority, destination, required and permitted effects, selectors, links and exclusions independently. Check the exact before and after text, including generated IDs, before publishing once.
 4. Preserve the intact proposal, separately held review reference, writer exit and any receipt. [Reconcile](cli.md#faber-requirements-reconcile) with the same command family. Distinguish file contents and surviving effects from the writer's status. An [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes.
 

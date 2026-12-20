@@ -113,14 +113,62 @@ func (d adoptionDecision) supports(c authorCapability) bool {
 	return d.correctRecovery && strings.TrimSpace(d.workflow) != "" && (risk == draftChange || strings.TrimSpace(d.recovery) != "")
 }
 
+// Pin the approved contracts independently of the CLI builders. A new field,
+// selector or effect must not inherit the decision for a narrower operation.
+func acceptedReadDefaults() map[adoptionKey]adoptionDecision {
+	accepted := map[adoptionKey]adoptionDecision{}
+	accept := func(c authorCapability) {
+		accepted[operationKey(c)] = adoptionDecision{
+			contract:       c,
+			owner:          "Project owner, 2026-12-20, these 14 reads subject to independent review",
+			review:         "Three independent reviewers rechecked selection, refusals and skill guidance after fixes",
+			local:          "TestInstalledSkillCommands on fresh and upgraded projects and read-only checks against the project records",
+			correctEffects: true, accurateReports: true,
+		}
+	}
+	const draft = "Require one recognized or partial record and an unambiguous selector."
+	const diagnostic = "Require readable requirements and an unambiguous selection. Invalid records allow diagnosis only. Missing links and sections are unknown."
+	for record, rules := range map[string]map[string]string{
+		"requirements": {"index": diagnostic, "item": diagnostic, "section": draft},
+		"research":     {"index": draft, "item": draft, "section": draft},
+		"plan":         {"index": draft, "item": draft, "section": draft},
+	} {
+		for action, rule := range rules {
+			accept(authorCapability{
+				Role: record, Command: record + " show", Subject: record, Action: action,
+				Phase: "inspection", Selector: []string{action}, Refusal: rule,
+			})
+		}
+	}
+	for action, selector := range map[string][]string{
+		"index": {"index"}, "round": {"round"}, "item": {"round", "item"},
+	} {
+		accept(authorCapability{
+			Role: "review", Command: "review show", Subject: "EVAL", Action: action,
+			Phase: "inspection", Selector: selector,
+			Refusal: "Require a recognized or partial review. Choose the index or an existing evaluation with at most one unambiguous field.",
+		})
+	}
+	accept(authorCapability{
+		Role: "docs", Command: "adr show", Subject: "adr", Action: "index",
+		Phase: "inspection", Selector: []string{"index"},
+		Refusal: "Require one existing decision and a readable catalog.",
+	})
+	accept(authorCapability{
+		Role: "challenge", Command: "challenge handoff", Subject: "narrative", Action: "handoff",
+		Phase: "existing record", Fields: []string{"path", "field", "summary"},
+		Refusal: "Require an existing narrative field or alternatives or consequences of a matching listed Proposed ADR. No write or permission.",
+	})
+	return accepted
+}
+
 func TestOperationAdoption(t *testing.T) {
 	t.Chdir(t.TempDir())
 	var v versionOutput
 	if err := json.Unmarshal([]byte(cliResult(t, 0, "version", "--json")), &v); err != nil {
 		t.Fatal(err)
 	}
-	// Add a decision only with the separately approved release change.
-	accepted := map[adoptionKey]adoptionDecision{}
+	accepted := acceptedReadDefaults()
 	seen := map[adoptionKey]authorCapability{}
 	counts := map[adoptionRisk]int{}
 	for _, c := range v.Authoring.Operations {
@@ -165,6 +213,19 @@ func testIndependentAdoption(t *testing.T, show, add, remove authorCapability) {
 	}
 	if !d.supports(show) || d.supports(add) {
 		t.Fatal("a local read decision must cover only the reviewed read")
+	}
+	for _, mutate := range []func(*authorCapability){
+		func(c *authorCapability) { c.Selector = []string{"item", "round"} },
+		func(c *authorCapability) { c.Fields = []string{"summary"} },
+		func(c *authorCapability) { c.Generated = []string{"index"} },
+		func(c *authorCapability) { c.Phase = "any" },
+		func(c *authorCapability) { c.Refusal = "" },
+	} {
+		changed := show
+		mutate(&changed)
+		if d.supports(changed) {
+			t.Fatal("changed read inherited acceptance", changed)
+		}
 	}
 	d.contract = add
 	d.correctRecovery = true

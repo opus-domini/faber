@@ -18,7 +18,7 @@ A five-minute delay exposes the trade-off. Deleting stale data saves storage. En
 
 Use `faber-challenge` for expensive choices. A single reviewer can run a pre-mortem and identify it as one perspective. Use a focused test when it can settle the question.
 
-The challenge is read-only. If the owner requests a CLI handoff, check [support for that operation](harness.md) before opening the project. Name the existing record by its project-relative path and choose one field. For a plan, for example, use `faber challenge handoff specs/<id>/plan.md --field strategy --input - --json` with the dated ID. Send one concise summary on stdin.
+The challenge is read-only. When the task identifies one existing record and one field, use the CLI handoff by default. Check [support for that operation](harness.md) before opening the project. For a plan, for example, use `faber challenge handoff specs/<id>/plan.md --field strategy --input - --json` with the dated ID. Send one concise summary on stdin. If the discussion has no clear destination, keep the recommendation in the conversation.
 
 ```json
 [{"op":"handoff","summary":"Check expiry on read. A cleanup sweep alone leaves a five-minute window. Reassess if the read exceeds its latency budget."}]
@@ -107,9 +107,11 @@ Faber review check · 2026-12/13-expire-stale-reservations
 
 The check rejects a verdict that contradicts the file, such as `APPROVED` next to a failed criterion.
 
+Locate the rounds with `faber review show <id> --index --json`. To inspect one result directly, use `faber review show <id> --round EVAL-001 --item AC-02 --json`. A result in `recorded` belongs to the selected evaluation. Use `latest_complete` for the most recent verdict. A pending evaluation may propose a different result. These queries leave the Markdown index untouched.
+
 ### Edit a pending evaluation through the CLI
 
-Use this path only when the independent reviewer has authorization for the specific operations. Keep proposals, references and receipts outside the checkout under review. Locate the current round with `faber review show <id> --index --json`. Inspect a specific value with `faber review show <id> --round EVAL-001 --item AC-02 --json` before changing it.
+Use this path only when the independent reviewer has authorization for the specific operations. Keep proposals, references and receipts outside the checkout under review. Match the selected field and the index to the same digest before changing it.
 
 For `review edit` and `review reconcile`, follow the [preview and publication sequence](../guides/first-feature.md#approve-the-scope) with the `review` role, the exact `review.md` destination and the dated ID. Name the pending round in each operation and each grant's `round` selector. Authorize results, open finding decisions, new findings and citations separately. A change to the generated index also needs its own grant. Only the last pending round is editable.
 

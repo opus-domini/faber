@@ -77,9 +77,13 @@ func recordCapabilities() []authorCapability {
 			continue
 		}
 		for _, action := range []string{indexAction, "item", "section"} {
-			ops = append(ops, authorCapability{Role: kind, Command: kind + " show", Subject: kind, Action: action, Selector: []string{action}, Phase: "inspection", Refusal: "Require one recognized or partial record and an unambiguous selector."})
+			rule := "Require one recognized or partial record and an unambiguous selector."
+			if kind == spec.Requirements && action != "section" {
+				rule = "Require readable requirements and an unambiguous selection. Invalid records allow diagnosis only. Missing links and sections are unknown."
+			}
+			ops = append(ops, authorCapability{Role: kind, Command: kind + " show", Subject: kind, Action: action, Selector: []string{action}, Phase: "inspection", Refusal: rule, Default: true})
 		}
 	}
 	return append(ops, authorCapability{Role: spec.Requirements, Command: "spec new", Subject: "spec", Action: createRecordAction, Phase: absentPhase, Fields: []string{"slug", "date?", "compact?", "track?"}, Refusal: "Requires a new topic, explicit creation authority and one template shape.", Default: true},
-		authorCapability{Role: docsRole, Command: "adr show", Subject: adrKind, Action: indexAction, Selector: []string{indexAction}, Phase: "inspection", Refusal: "Require one existing decision and a readable catalog."})
+		authorCapability{Role: docsRole, Command: "adr show", Subject: adrKind, Action: indexAction, Selector: []string{indexAction}, Phase: "inspection", Refusal: "Require one existing decision and a readable catalog.", Default: true})
 }
