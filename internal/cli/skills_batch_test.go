@@ -96,6 +96,13 @@ func matchesInstalledRequest(role string, op map[string]any, g authorPermission,
 	if e.Op != op["op"] || e.As != alias {
 		return false
 	}
+	if role == "requirements" && e.Op == "replace-text" {
+		if g.Exact == nil || *g.Exact != op["new"] {
+			return false
+		}
+	} else if g.Exact != nil {
+		return false
+	}
 	for name, value := range g.Selector {
 		switch name {
 		case "text":

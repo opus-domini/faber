@@ -314,7 +314,7 @@ Check that the original rule is intact. The requirements now show `proposed` and
 If confirmed, use a new scope with these required grants.
 
 ```json
-[{"op":"confirm","target":"AMD-01"},{"op":"replace-text","target":"FR-01"}]
+[{"op":"confirm","target":"AMD-01"},{"op":"replace-text","target":"FR-01","exact":"Reject reservations at or after expiry in checkout and the API."}]
 ```
 
 Submit both operations in one request. The old and new values must match the proposal exactly.

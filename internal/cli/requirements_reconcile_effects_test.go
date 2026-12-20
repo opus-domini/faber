@@ -68,7 +68,7 @@ func reconcileImpact(t *testing.T) {
 {"op":"move","id":"IMP-01","after":"IMP-02"}]`
 	const scope = `{"op":"set-area","target":"IMP-01"},
 {"op":"link","target":"IMP-01","links":[{"relation":"Sourced from","id":"FR-02"}]},
-{"op":"replace-text","target":"IMP-01"},
+{"op":"replace-text","target":"IMP-01","exact":"Return"},
 {"op":"move","target":"IMP-01","selector":{"after":"IMP-02"}}`
 	e := previewDraft(t, src, request, scope)
 	receipt := callEdit(t, 0, e.Raw, publishArgs(e.Review)...)
@@ -179,7 +179,7 @@ func reconcileCriterion(t *testing.T) {
 		{`{"op":"replace-scenario","id":"AC-10","old":"Reject an invalid edit","new":"Refuse an invalid edit"}`,
 			`{"op":"replace-scenario","target":"AC-10","selector":{"scenario":"Reject an invalid edit"}}`, "Refuse an invalid edit", "Reject an invalid edit"},
 		{`{"op":"replace-text","id":"AC-10","old":"I submit","new":"I enter"}`,
-			`{"op":"replace-text","target":"AC-10"}`, "I enter <edit>", "I send <edit>"},
+			`{"op":"replace-text","target":"AC-10","exact":"I enter"}`, "I enter <edit>", "I send <edit>"},
 	} {
 		t.Run(tc.old, func(t *testing.T) {
 			draftProject(t, completeDraft)
@@ -301,7 +301,7 @@ func reconcileShiftedNote(t *testing.T) {
 	source := start + "  - Constraint: Use UTC time.\n  - Note: Use one clock.\n  - Note: Use local time.\n\n## 4." + end
 	draftProject(t, source)
 	const request = `[{"op":"replace-text","id":"AC-10","old":"Use local time.","new":"Use UTC time."},{"op":"set-section","field":"scope","old":"","new":"One deadline."}]`
-	const grant = `{"op":"replace-text","target":"AC-10"},{"op":"set-section","target":"scope"}`
+	const grant = `{"op":"replace-text","target":"AC-10","exact":"Use UTC time."},{"op":"set-section","target":"scope"}`
 	e := previewDraft(t, source, request, grant)
 	receipt := callEdit(t, 0, e.Raw, publishArgs(e.Review)...)
 	saved := readFile(t, scopeFile)
@@ -313,7 +313,7 @@ func reconcileShiftedNote(t *testing.T) {
 // original leaves one pre-existing occurrence, which cannot prove the edit.
 func reconcileSameValue(t *testing.T) {
 	const correct = `[{"op":"replace-text","id":"AC-10","old":"Use local time.","new":"Use UTC time."}]`
-	const grant = `{"op":"replace-text","target":"AC-10"}`
+	const grant = `{"op":"replace-text","target":"AC-10","exact":"Use UTC time."}`
 	start, _, _ := strings.Cut(completeDraft, "  #### Scenario Outline")
 	_, end, _ := strings.Cut(completeDraft, "## 4.")
 	for _, tc := range []struct {

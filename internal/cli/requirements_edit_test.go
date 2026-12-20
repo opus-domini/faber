@@ -185,7 +185,7 @@ func TestRequirementsEdit(t *testing.T) {
 	const validGrant = `{"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"},{"relation":"Covers","id":"NFR-01"}]}`
 	grants := map[string]string{
 		"single":   goalGrant,
-		"prose":    `{"op":"replace-text","target":"FR-03"}`,
+		"prose":    `{"op":"replace-text","target":"FR-03","exact":"behavioral checks"}`,
 		"key":      cellGrant,
 		"literal":  `{"op":"replace-cell","target":"AC-01","selector":{"outline":"Check the example before and after an error","column":"error"}}`,
 		"viewport": `{"op":"replace-cell","target":"AC-17","selector":{"outline":"Inspect a reopened validation","column":"viewport"}}`,

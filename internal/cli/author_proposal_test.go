@@ -78,13 +78,24 @@ func TestAuthorProposal(t *testing.T) {
 			}
 		}
 		found := false
+		var literals []string
 		for _, op := range version.Authoring.Operations {
+			if op.Exact != "" {
+				if op.Command != "requirements edit" || op.Action != "replace-text" || op.Exact != "new" {
+					t.Fatal("unexpected literal grant", op)
+				}
+				literals = append(literals, op.Subject)
+			}
 			if op.Action == "amend" && !slices.Equal(op.Generated, []string{"invalidate"}) {
 				t.Fatal("missing approval invalidation", op)
 			}
 			if op.Role == "requirements" && op.Subject == "AC" && op.Action == "replace-cell" {
 				found = op.Phase != "" && op.Refusal != "" && len(op.Selector) >= 4
 			}
+		}
+		slices.Sort(literals)
+		if !slices.Equal(literals, []string{"AC", "FR", "G", "IMP", "NFR", "NG", "RISK"}) {
+			t.Fatal("literal replacement grants", literals)
 		}
 		if !found || !slices.Contains(version.Capabilities, "requirements reconcile") {
 			t.Fatal(out)

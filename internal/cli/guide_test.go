@@ -123,6 +123,7 @@ func (l lab) shows(t *testing.T, got string, examples ...example) {
 }
 
 func TestDocumentedWorkflow(t *testing.T) {
+	t.Run("confirm an amended rule", testDocumentedAmendment)
 	requirements := guideRecord(t, "guides/first-feature", "## 1.")
 	plan := guideRecord(t, "guides/plan-a-feature", "## 1.")
 	blocked := guideRecord(t, "workflow/review", "> Phase:")
@@ -270,6 +271,35 @@ func TestDocumentedWorkflow(t *testing.T) {
 	}
 	pages.shows(t, cliResult(t, 0, "work", "prepare"),
 		example{page: "docs/project/workspace.md", marker: "$ faber work prepare"})
+}
+
+func testDocumentedAmendment(t *testing.T) {
+	scope := guideRecord(t, "project/specs", "## 1. Summary and Problem")
+	_, section, _ := strings.Cut(readFile(t, "../../docs/project/specs.md"), "### Amend a rule before execution")
+	section, _, _ = strings.Cut(section, "\n## ")
+	blocks := regexp.MustCompile("(?s)```json\n(.*?)\n```").FindAllStringSubmatch(section, -1)
+	if len(blocks) != 4 {
+		t.Fatalf("expected both grants and inputs for the two requests, got %d blocks", len(blocks))
+	}
+	t.Chdir(t.TempDir())
+	cliResult(t, 0, "init", "--lang", "en")
+	cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05")
+	header, _, _ := strings.Cut(readFile(t, scopeFile), "## 1.")
+	putFile(t, scopeFile, header+scope)
+	const date = "2026-12-13"
+	publishDraftEdit(t, "requirements", approvalOn("requirements", header+scope, "", date), approveReqGrant, true)
+	cliResult(t, 0, "plan", "new", workflowID)
+	plan := filled(readFile(t, planDraftFile))
+	putFile(t, planDraftFile, plan)
+	publishDraftEdit(t, "plan", approvalOn("plan", plan, readFile(t, scopeFile), date), approvePlanGrant, true)
+	for _, i := range []int{0, 2} {
+		grants := strings.TrimSuffix(strings.TrimPrefix(blocks[i][1], "["), "]")
+		publishDraftEdit(t, "requirements", blocks[i+1][1], grants, true)
+	}
+	if !strings.Contains(readFile(t, scopeFile), "- FR-01 (G-01, G-02): Reject reservations at or after expiry in checkout and the API.") {
+		t.Fatal("the confirmed rule must keep both goal links and the approved wording")
+	}
+	cliResult(t, 1, "execution", "new", workflowID, "--dry-run")
 }
 
 func TestDocumentedChoices(t *testing.T) {

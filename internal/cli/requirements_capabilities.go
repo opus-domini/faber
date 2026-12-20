@@ -72,6 +72,9 @@ func requirementsCapabilities() []authorCapability {
 
 func requirementAction(kind, op, selector string, relations ...string) authorCapability {
 	a := requirementCapability(kind, op, strings.Fields(editFields[op])...)
+	if op == textOperation {
+		a.Exact = "new"
+	}
 	if op == textOperation && (kind == "FR" || kind == nonFunctional) {
 		relations = []string{uncitesRelation, citesRelation}
 		a.Phase = "pending or confirming an approved rule amendment"

@@ -263,7 +263,9 @@ Use the same protocol for these command pairs. Replace placeholders with single 
 
 **Fix the scope first.** From the owner's instruction, specify an `origin` without private details, `role`, `destination`, nonempty `required` grants, optional `permitted` grants and explicit `exclude` list. Exclude operations, targets, IDs or paths. Exclusions apply to addressed selectors too, including the review round, milestone parent and move anchor. Supply each scalar flag once. Use `[]` for no exclusions. Editing an existing record gives no permission to create another.
 
-Each grant covers one effect. Name `op` and `target`, plus `path` for another file, `selector` for nested keys and `links` for the exact ordered changes. A link has `relation` and `id`. Use separate grants for generated effects such as `retire`, `invalidate` or `index`. Leave those effects out of the operation array. An editor can reject a scope mismatch. Only the operator can verify the proposed content against the original request.
+Each grant covers one effect. Name `op` and `target`, plus `path` for another file, `selector` for nested keys and `links` for the exact ordered changes. A link has `relation` and `id`. Use separate grants for generated effects such as `retire`, `invalidate` or `index`. Leave those effects out of the operation array. When `version --json` lists `"exact":"new"`, the grant must carry the authorized replacement in `exact`. For example, `{"op":"replace-text","target":"IMP-02","exact":"Print the room name."}` authorizes only those words in `new`. Keep the wording independent of the edit. Use the owner's instruction, the confirmed amendment or a wording decision made under delegated authority.
+
+Faber compares the decoded UTF-8 bytes before returning or saving a proposal and again before publication. A missing value, a changed space or different punctuation rejects the entire batch. JSON escapes for the same character are equivalent. Check the original request separately. The CLI cannot detect the same transcription error in both inputs.
 
 This scope allows one new goal. Pass it as the single `--scope` argument.
 
@@ -356,7 +358,7 @@ Throughout the tables supply `op` plus the listed fields. Target an existing ID 
 |---|---|
 | `add` | `kind` and `text` for G, NG, FR, NFR, IMP or RISK. FR and NFR may supply `goals` (`Supports`). IMP may supply `area` and `sources` (`Sourced from`). AC takes `kind`, `title`, `covers` (`Covers`) and relative Markdown `body`. |
 | `complete` | `id`, `old` and `new` fill an exact single-line placeholder on G, NG, FR, NFR, RISK or IMP. |
-| `replace-text` | `id`, `old`, `new`. Match one literal in ordinary prose on one line. Preserve identifiers, links and code. |
+| `replace-text` | `id`, `old`, `new`. Grant the replacement in `exact`. Match one literal in ordinary prose on one line. Preserve identifiers, links and code. |
 | `link`, `unlink` | `id` and `target`. FR or NFR links to G, AC to FR or NFR, IMP to FR or NFR. Use the relation above in either direction of change. |
 | `remove` | `id` and exact `old` block, or its single-line value. Grant outgoing link removals and `retire` on that ID. Resolve incoming references and remove individual risk responses first. |
 | `set-area`, `clear-area` | IMP `id`, `old` area and `new` for a change. Use `""` for an absent area. |
@@ -798,7 +800,7 @@ Text status lists outstanding questions, deferrals and confirmations by ID and l
 
 Run `faber version --json` alone before project access. It returns `version`, `go_version`, `schema_version`, `capabilities` and `authoring`. Stamped builds also include `commit`. The command list excludes help and completion and includes `ui` even in a [build without the interface](../guides/troubleshooting.md#spec-interface).
 
-Verify the exact commands in `capabilities`, including the matching reconciliation command for a reviewed edit. Check `authoring.limits.version` and the specific `role`, `command`, `subject` and `action` together in `authoring.operations`. Inspect `phase`, `fields`, `selector`, `relations`, `generated`, `refusal` and `default`. The `generated` list names additional effects that may need grants, such as `retire`, `invalidate` and `index`. Keep them out of the operation array. A trailing `?` marks an optional field or selector. Stop if support is missing or uncertain. A help screen cannot establish support.
+Verify the exact commands in `capabilities`, including the matching reconciliation command for a reviewed edit. Check `authoring.limits.version` and the specific `role`, `command`, `subject` and `action` together in `authoring.operations`. Inspect `phase`, `fields`, `selector`, `exact`, `relations`, `generated`, `refusal` and `default`. For `replace-text`, require `"exact":"new"`. This names the input field that must match the independently authorized text in the grant. The `generated` list names additional effects that may need grants, such as `retire`, `invalidate` and `index`. Keep them out of the operation array. A trailing `?` marks an optional field or selector. Stop if support is missing or uncertain. A help screen cannot establish support.
 
 Protocol 1 allows 1 MiB of strict UTF-8 JSON input, 128 operations and eight container levels. The scope and receipt limits are 64 KiB each. Proposals and recovery reports each have a 4 MiB limit. A writer checks projected sizes before saving. Later changes can still enlarge a recovery report.
 

@@ -199,7 +199,7 @@ func TestAuthorPlan(t *testing.T) {
 			preferred                    bool
 		}{
 			{"plan", "M", "add", "text", true}, {"plan", "TASK", "add", "impacts?", true}, {"plan", "VAL", "add", "criteria", false},
-			{"plan", "DEC", "supersede", "source", false}, {"research", "comparison", "set-section", "old", true}, {"research", "REF", "complete", "revision", false},
+			{"plan", "DEC", "supersede", "source", false}, {"research", "comparison", "set-section", "old", true}, {"research", "REF", "complete", "revision", true},
 		} {
 			if !slices.ContainsFunc(v.Authoring.Operations, func(o authorCapability) bool {
 				return o.Role == expects.role && o.Subject == expects.subject && o.Action == expects.action && o.Default == expects.preferred && o.Refusal != "" &&
