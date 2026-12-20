@@ -3,8 +3,11 @@ package cli
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/opus-domini/faber/internal/markdown"
 )
 
 // The final line of a text preview or receipt is also a complete submission.
@@ -74,9 +77,82 @@ func formatAuthorReply(v any, wire []byte, text bool, field string, limit int) (
 	return out.Bytes(), nil
 }
 
+func (r authorReconciliation) reply(text bool) ([]byte, error) {
+	r.EvidenceLimit = r.explain()
+	return boundedAuthorReply(r, text, "recovery", authorRecoveryLimit)
+}
+
+func (r authorReconciliation) writerEvidence() string {
+	var writer string
+	switch r.WriterStatus {
+	case authorUnknown:
+		writer = "Writer termination unknown. The writer may still publish. Wait for confirmed termination. "
+	case authorTerminated:
+		writer = "Caller confirmed writer termination, exit code unknown. "
+	default:
+		writer = "Caller reported writer exit " + r.WriterStatus + ". "
+	}
+	switch r.Receipt {
+	case authorMatches:
+		return writer + "Receipt matches. "
+	case authorMissing:
+		return writer + "No receipt supplied. "
+	case authorPartial:
+		return writer + "Partial receipt. Check each file. "
+	case authorMismatch:
+		return writer + "Receipt does not match the reviewed proposal. "
+	default:
+		return writer + "Receipt unverified. "
+	}
+}
+
+// A failed check can describe an incomplete draft even when every reviewed
+// effect is visible. Only compare the current files with the proposal.
+func (r authorReconciliation) explain() string {
+	var out strings.Builder
+	out.WriteString(r.writerEvidence())
+	files, effects := r.filesMatch(), r.allEffectsMatch()
+	if r.Unavailable != "" {
+		out.WriteString("Current effects and structural check unknown. ")
+	} else {
+		switch {
+		case files:
+			out.WriteString("Files and permissions match the reviewed result. ")
+		case !slices.ContainsFunc(r.Files, func(f authorCurrent) bool { return !f.MatchesBase }):
+			out.WriteString("Files match the base. ")
+		default:
+			out.WriteString("Files or permissions differ from the reviewed result. ")
+		}
+		if effects {
+			out.WriteString("All reviewed effects and links match. ")
+		} else {
+			out.WriteString("Some effects or links remain unconfirmed. ")
+		}
+		if r.CheckOK {
+			out.WriteString("Structural check passed. ")
+		} else if check, ok := r.Check.(markdown.Report); ok && check.State == markdown.Partial {
+			out.WriteString("Structural check failed because the record is partial. ")
+		} else {
+			out.WriteString("Structural check failed. ")
+		}
+	}
+	if len(r.Changed) > 0 {
+		out.WriteString("Dependencies changed. ")
+	}
+	if !files || !effects || len(r.Changed) > 0 || r.Receipt == authorPartial || r.Receipt == authorMismatch {
+		out.WriteString("Preserve current work and ask for a decision before any repair. ")
+	}
+	out.WriteString("Current files cannot prove authorship or termination. Do not replay.")
+	return out.String()
+}
+
 func printReconciliation(out *bytes.Buffer, r authorReconciliation) {
 	printTitle(out, r.Kind+" reconcile", terminalText(r.ID))
-	printRows(out, rowIndent, [][]string{{"Writer status", r.WriterStatus}, {"Receipt", r.Receipt}, {"Structural check", fmt.Sprint(r.CheckOK)}})
+	check := fmt.Sprint(r.CheckOK)
+	if r.Unavailable != "" {
+		check = authorUnknown
+	}
+	printRows(out, rowIndent, [][]string{{"Writer status (caller)", r.WriterStatus}, {"Receipt", r.Receipt}, {"Structural check", check}})
 	if r.Unavailable != "" {
 		_, _ = fmt.Fprintln(out, terminalText(r.Unavailable))
 	}
@@ -90,9 +166,6 @@ func printReconciliation(out *bytes.Buffer, r authorReconciliation) {
 		for _, l := range e.Links {
 			_, _ = fmt.Fprintf(out, "    %s %s  %s\n", terminalText(l.Relation), terminalText(l.ID), l.Status)
 		}
-	}
-	if r.MayStillWrite {
-		out.WriteString("The original writer may still publish.\n")
 	}
 	_, _ = fmt.Fprintln(out, r.EvidenceLimit)
 }

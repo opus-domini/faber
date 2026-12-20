@@ -232,11 +232,13 @@ Check [installed support](#version) first. Plain `show` reads the source. For a 
 
 | Command | Selectors |
 |---|---|
-| `faber requirements show <id>` | `--index` lists declarations and section names. `--item FR-01` returns a block, source lines, links and protection. `--section scope` returns its exact `section.value`. |
+| `faber requirements show <id>` | `--index` lists declarations and section names. `--item FR-01` returns a block, source lines, links and protection. Use `--section scope` in a compact draft or `--section problem` in a full draft to read `section.value`. |
 | `faber research show <id>` | `--index`, `--item REF-01` or `--section comparison`. Read `item.text`, `item.block`, incoming citations and outgoing links. |
 | `faber plan show <id>` | `--index`, `--item M01.VAL01` or `--section strategy`. Check the parent, links and exact text. |
 | `faber review show <id>` | `--index`, `--round EVAL-001` or `--round EVAL-001 --item AC-01`. Also accepts a field name or finding ID within the round. |
 | `faber adr show 0001` | `--index` includes fields, path, catalog, row and `matches_catalog`. |
+
+For a known item or section, read it directly. An unknown requirements section returns the available narrative fields for that draft. Before editing, use the index and confirm that the target and linked items have the same record digest.
 
 Confirm the path, digest, state, diagnostics and any eligibility reasons. Check `complete` and `protected_by` where present. A draft marked ineligible for ordinary edits may still support a specific [approval transition](#approvals-and-amendments). An unavailable relationship is unknown. A read grants no authority to edit or create.
 
@@ -311,12 +313,15 @@ faber requirements reconcile 2026-12/13-expire-stale-reservations --from - --rev
 | `files`, `changed_dependencies` | Compare the bytes and `permissions_match` at each path with the proposed result. Absence can match the base of a creation. Check for changed inputs. |
 | `effects` | Inspect each target and intended link separately. Verify missing IDs against the original instruction. |
 | `check`, `check_ok`, `unavailable` | The check on the same inspected revision or a gap in the evidence. |
+| `evidence_limit` | A short explanation of the caller's report, receipt, current observations and any uncertainty. Use the structured fields above for automation. |
 
 For a requirements section, `effects[].details` gives the same field as `requirements show --section`. Compare its `name`, `value`, `line`, `end_line` and links with the intended passage. Clearing a section leaves the heading in place. The empty value describes the current text. Check the record separately for completeness.
 
 Read each observation in its original context. For example, a different plan cannot prove the effect of an amendment on the reviewed plan. A missing evaluation cannot establish that a finding was withdrawn. If the sidebar points to a different ADR catalog, inspect the original files and the new catalog separately. A matching ID alone cannot confirm the change.
 
-Exit 0 requires writer exit 0, a matching receipt, file contents and permissions, unchanged dependencies, matching effects and a passing check. An intentionally partial draft can be saved successfully and still yield reconciliation exit 1. Invalid usage exits 64. Matching bytes cannot prove authorship or termination. [Preserve conflicting work](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) and never replay a lost reply.
+Exit 0 requires writer exit 0, a matching receipt, file contents and permissions, unchanged dependencies, matching effects and a passing check. Invalid usage exits 64. Keep status lines and logs separate from the JSON passed to `--from -`. Matching bytes cannot prove authorship or termination. [Preserve conflicting work](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) and never replay a lost reply.
+
+For example, an author saves five declarations and leaves other sections empty. The writer exits 0. The receipt, files and all six links match, with unchanged dependencies. Reconciliation exits 1 because the record is still partial. Report the saved IDs and links, then list the unfinished sections from `check`. Leave the saved batch in place.
 
 ### Approvals and amendments
 

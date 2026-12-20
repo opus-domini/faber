@@ -27,7 +27,9 @@ Read the project instructions and `specs/README.md`. Inspect callers, behavior, 
 
 A small local fix with clear acceptance can skip formal records.
 
-Use the adopted project directory for `<root>`. Run `faber -C "<root>" status` and use the dated spec ID for `<id>` throughout. Use `faber -C "<root>" requirements list` to find prior requirements. If the spec exists, inspect `faber -C "<root>" status <id>` and read `faber -C "<root>" requirements show <id>`. Check the actual track and shape. A research-first draft can have the full template. For an architectural change, set the track on that pending full draft. Preserve the start date and approved records.
+Use the adopted project directory for `<root>` and the dated spec ID for `<id>`. Before drafting, run `faber -C "<root>" status` and use `faber -C "<root>" requirements list` to find prior requirements. If the spec exists, inspect `faber -C "<root>" status <id>` and read `faber -C "<root>" requirements show <id>`. Check the actual track and shape. A research-first draft can have the full template. For an architectural change, set the track on that pending full draft. Preserve the start date and approved records.
+
+For a read-only question with focused reads enabled, go straight to `faber -C "<root>" requirements show <id> --item <item-id> --json` or `faber -C "<root>" requirements show <id> --section <field> --json` when the target is known. Use `--index` for discovery. The compact draft uses `scope` and `rules`. The full draft separates `problem`, `functional` and `non-functional`. Before an edit, inspect the index and targets together as described below.
 
 Only when asked to create a new spec, use a slug of three to six lowercase words joined by hyphens. Choose one command. Each creates the requirements draft too.
 
@@ -56,7 +58,7 @@ faber -C "<root>" requirements edit <id> --input - --scope "<scope>" --dry-run -
 faber -C "<root>" requirements edit <id> --input - --scope "<scope>" --save .work/tmp/<proposal>/proposal.json --json
 ```
 
-Compare all destination paths, effects, selectors, IDs, links and changed bytes with the owner's original words. Preserve a named row in `where` even if the old value is unique. Stop on omissions, substitutions, extra effects or uncertain authority. A scope cannot detect a shared misunderstanding. Keep the returned `review` reference separately. Only after review publish once. Use the complete unmodified JSON response on stdin or the exact saved file.
+Compare all destination paths, effects, selectors, IDs, links and changed bytes with the owner's original words. Preserve a named row in `where` even if the old value is unique. Stop on omissions, substitutions, extra effects or uncertain authority. A scope cannot detect a shared misunderstanding. Keep the returned `review` reference separately. Only after review publish once. Pass the complete unmodified proposal JSON on stdin or use the exact saved file. Keep logs and exit codes separate from the JSON.
 
 ```text
 faber -C "<root>" requirements edit <id> --from - --review <reference> --json
@@ -73,9 +75,9 @@ faber -C "<root>" requirements reconcile <id> --from - --review <reference> --wr
 faber -C "<root>" requirements reconcile <id> --from .work/tmp/<proposal>/proposal.json --review <reference> --writer-status <exit> --receipt "<receipt>" --json
 ```
 
-If the writer could still publish, report pending and wait for confirmed termination. Exit 1 can coexist with saved effects. If the proposal is lost, preserve the current record and report which checks are impossible.
+Read `evidence_limit` even on exit 1. If the writer could still publish, report pending and wait for confirmed termination. If the proposal is lost, preserve the current record and report which checks are impossible.
 
-Compare each effect with the original request. Look for moved or renamed items. For amendments check the reviewed plan digest before reporting invalidation. A partial draft can contain every edit. For an interrupted or disputed attempt, report three facts separately.
+Compare each effect and link with the original request. Look for moved or renamed items. For amendments check the reviewed plan digest before reporting invalidation. When the writer exited 0, the receipt matches and the reviewed changes are present, report the saved IDs and links separately from any failing `check`. Leave unrequested gaps in the draft alone. For an interrupted or disputed attempt, report three facts separately.
 
 - **Writer and receipt.** Report termination and the observed exit separately. If the process ended without returning its code, say so and keep the exit unknown. A transport error gives no writer exit code. Distinguish a missing response from an explicit refusal before publication.
 - **Current draft.** Name the IDs, links, differences and structural check at the inspected revision. Say “the link is missing now” when that is what you saw. The file cannot establish authorship or a partial write.

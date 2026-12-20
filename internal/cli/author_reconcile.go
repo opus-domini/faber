@@ -25,7 +25,6 @@ const (
 	authorMissing        = "missing"
 	authorPartial        = "partial"
 	authorUnknownReceipt = "unverified"
-	authorEvidenceLimit  = "The current bytes establish neither authorship nor writer termination. An outside editor can race publication. If termination is unconfirmed, wait for the original writer. Preserve surviving changes and ask for a decision before any repair or retry. Do not replay."
 )
 
 type authorReconciliation struct {
@@ -85,7 +84,9 @@ func newAuthorReconcileCmd(d authorDomain) *cobra.Command {
 			"A free lock or matching bytes cannot establish the writer's status.\n" +
 			"Read each effect, link, check and path before deciding what remains.\n" +
 			"Exit 0 requires a successful writer, consistent receipt, matching effects and\n" +
-			"a passing structural check. Never replay after a lost reply.",
+			"a passing structural check. A saved draft can still fail that check.\n" +
+			"Read evidence_limit for the current observations and any uncertainty.\n" +
+			"Never replay after a lost reply.",
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if d.Role == spec.Review && a.from != "" && a.from != "-" {
@@ -147,7 +148,7 @@ func reconcileAuthor(cmd *cobra.Command, d authorDomain, id string, a authorArgs
 	if err != nil {
 		return err
 	}
-	reply, err := boundedAuthorReply(report, !asJSON(cmd), "recovery", authorRecoveryLimit)
+	reply, err := report.reply(!asJSON(cmd))
 	if err != nil {
 		return err
 	}
@@ -242,12 +243,12 @@ func (v authorPreview) compareReceipt(raw string) string {
 
 func newAuthorReport(id, kind, review, status, receipt string) authorReconciliation {
 	return authorReconciliation{Version: authorVersion, Review: review, ID: id, Kind: kind, WriterStatus: status,
-		MayStillWrite: status == authorUnknown, Receipt: receipt, EvidenceLimit: authorEvidenceLimit}
+		MayStillWrite: status == authorUnknown, Receipt: receipt}
 }
 
 func (r *authorReconciliation) inspect(d authorDomain, p authorProposal, s authorSnapshot) {
 	r.Origin = p.Scope.Origin
-	all := r.comparePaths(p, s)
+	r.comparePaths(p, s)
 	observation, err := d.Observe(s.source, p)
 	if err != nil || len(observation.Effects) != len(p.Effects) {
 		r.unavailable(p)
@@ -258,11 +259,14 @@ func (r *authorReconciliation) inspect(d authorDomain, p authorProposal, s autho
 	}
 	r.Check, r.CheckOK = observation.Check, observation.OK
 	effects := r.compareEffects(p, observation.Effects)
-	r.OK = all && effects && len(r.Changed) == 0 && r.CheckOK && r.WriterStatus == "0" && r.Receipt == authorMatches
+	r.OK = r.filesMatch() && effects && len(r.Changed) == 0 && r.CheckOK && r.WriterStatus == "0" && r.Receipt == authorMatches
 }
 
-func (r *authorReconciliation) comparePaths(p authorProposal, s authorSnapshot) bool {
-	all := true
+func (r authorReconciliation) filesMatch() bool {
+	return len(r.Files) > 0 && !slices.ContainsFunc(r.Files, func(f authorCurrent) bool { return !f.MatchesReviewed })
+}
+
+func (r *authorReconciliation) comparePaths(p authorProposal, s authorSnapshot) {
 	for _, f := range p.Files {
 		body, exists := s.source[f.Path]
 		current := authorCurrent{Path: f.Path, Absent: !exists, MatchesBase: !exists && f.Create}
@@ -275,7 +279,6 @@ func (r *authorReconciliation) comparePaths(p authorProposal, s authorSnapshot) 
 			current.MatchesReviewed = current.PermissionsMatch && body == f.After
 		}
 		r.Files = append(r.Files, current)
-		all = all && current.MatchesReviewed
 	}
 	for _, dep := range p.Dependencies {
 		if !slices.ContainsFunc(p.Files, func(f authorFile) bool { return f.Path == dep.Path }) && !slices.Contains(s.deps, dep) {
@@ -288,7 +291,6 @@ func (r *authorReconciliation) comparePaths(p authorProposal, s authorSnapshot) 
 			r.Changed = append(r.Changed, dep.Path)
 		}
 	}
-	return all
 }
 
 func (r *authorReconciliation) unavailable(p authorProposal) {
@@ -337,12 +339,8 @@ func (d authorDomain) preflight(v authorPreview, s authorSnapshot, text bool) ([
 	}
 	s.source = maps.Clone(s.source)
 	s.deps = slices.Clone(s.deps)
-	// The longest JSON status is terminated. Text also prints a warning
-	// about pending publication when termination is unknown.
-	status := authorTerminated
-	if text {
-		status = authorUnknown
-	}
+	// Outstanding publication and an inconsistent receipt need the longest
+	// explanation in both formats. Include it in each recovery budget.
 	p := v.Proposal
 	for i := 0; i <= len(p.Files); i++ {
 		if i > 0 {
@@ -356,9 +354,9 @@ func (d authorDomain) preflight(v authorPreview, s authorSnapshot, text bool) ([
 				}
 			}
 		}
-		report := newAuthorReport(p.ID, p.Kind, v.Review, status, authorMismatch)
+		report := newAuthorReport(p.ID, p.Kind, v.Review, authorUnknown, authorMismatch)
 		report.inspect(d, p, s)
-		if _, err := boundedAuthorReply(report, text, "recovery", authorRecoveryLimit); err != nil {
+		if _, err := report.reply(text); err != nil {
 			return nil, err
 		}
 		if i == len(p.Files) && !report.allEffectsMatch() {

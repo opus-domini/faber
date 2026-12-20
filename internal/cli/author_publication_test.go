@@ -70,6 +70,10 @@ func TestAuthorPublication(t *testing.T) {
 		}
 		p.Raw = ""
 		lost := readAuthorOutcome(t, p, 1, "--writer-status", "0")
+		requireEvidence(t, lost, "Receipt unverified", "structural check unknown", "Do not replay")
+		if strings.Contains(lost.EvidenceLimit, "Structural check failed") {
+			t.Fatal("an unavailable check is not a failed check", lost.EvidenceLimit)
+		}
 		if lost.Unavailable == "" || lost.Receipt != "unverified" || len(lost.Effects) != 0 || lost.MayStillWrite {
 			t.Fatal(lost)
 		}
@@ -82,8 +86,8 @@ func TestAuthorPublication(t *testing.T) {
 	})
 	t.Run("suspended waiter then one surviving link", testAuthorWaiter)
 	t.Run("exact limits", testAuthorLimits)
-	t.Run("exact JSON recovery limit", func(t *testing.T) { testAuthorRecoveryBudget(t, true, "terminated") })
-	t.Run("exact text recovery limit", func(t *testing.T) { testAuthorRecoveryBudget(t, false, "unknown") })
+	t.Run("exact JSON recovery limit", func(t *testing.T) { testAuthorRecoveryBudget(t, true) })
+	t.Run("exact text recovery limit", func(t *testing.T) { testAuthorRecoveryBudget(t, false) })
 	t.Run("partial publication", testAuthorPartial)
 }
 
@@ -325,7 +329,7 @@ func testAuthorLimits(t *testing.T) {
 
 // Exercise a recovery diagnostic whose size is independent of the operation.
 // Retain the real requirements parser, observer and writer throughout.
-func testAuthorRecoveryBudget(t *testing.T, asJSON bool, longestStatus string) {
+func testAuthorRecoveryBudget(t *testing.T, asJSON bool) {
 	draftProject(t, completeDraft)
 	input := "[" + addGoal + "]"
 	p := previewDraft(t, completeDraft, input, goalGrant)
@@ -362,7 +366,7 @@ func testAuthorRecoveryBudget(t *testing.T, asJSON bool, longestStatus string) {
 		}
 		return out.String()
 	}
-	observe := []string{"reconcile", workflowID, "--from", "-", "--review", p.Review, "--receipt", "{", "--writer-status", longestStatus}
+	observe := []string{"reconcile", workflowID, "--from", "-", "--review", p.Review, "--receipt", "{", "--writer-status", "unknown"}
 	n := len(run(1, p.Raw, observe...))
 	padding = strings.Repeat("x", authorRecoveryLimit-n+1)
 	before := projectTree(t)

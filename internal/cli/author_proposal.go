@@ -355,7 +355,7 @@ func decodeAuthorPreview(data []byte, review string) (authorPreview, error) {
 		return v, errMissingProposal
 	}
 	if err := json.Unmarshal(data, &v, json.RejectUnknownMembers(true)); err != nil || !exactAuthorJSON(data, v) {
-		return v, inputError("from", "Supply the complete, unchanged proposal returned by this CLI.")
+		return v, inputError("from", "Supply only the complete, unchanged proposal JSON. Keep exit codes and logs separate. This call did not publish.")
 	}
 	ref, err := v.reference()
 	if err != nil || v.Proposal.Version != authorVersion || v.Review != ref || review != ref {
