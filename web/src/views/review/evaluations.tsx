@@ -41,20 +41,30 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
             >
               <span className="flex items-center gap-2">
                 <b className="whitespace-nowrap">{fill(l.evaluation, { n: i + 1 })}</b>
-                <code className="min-w-0 truncate text-xs" title={evaluation.revision}>
-                  {shortRevision(evaluation.revision)}
-                </code>
                 {i === chosen.latest && (
-                  <span className="ml-auto text-xs font-semibold text-accent">{l.latest}</span>
+                  <span className="ml-auto text-xs font-semibold text-muted">{l.latest}</span>
                 )}
               </span>
-              <span className="flex flex-col items-start gap-1">
-                <Verdict verdict={evaluation.verdict} />
-                <span className="text-xs text-muted">
-                  {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
-                  {count(l, "resolved", resolutions(evaluation))}
-                </span>
+              <span className="block font-mono text-xs text-muted" translate="no">
+                {evaluation.id}
+                {/^\d/.test(evaluation.date) && ` · ${evaluation.date}`}
               </span>
+              <span className="flex flex-wrap items-center gap-x-2">
+                <Verdict verdict={evaluation.verdict} ground={false} />
+                {evaluation.complete && (
+                  <span className="text-muted">
+                    {fill(l.openCount, { n: evaluation.open.length })} ·{" "}
+                    {count(l, "resolved", resolutions(evaluation))}
+                  </span>
+                )}
+              </span>
+              <code
+                className="block truncate text-xs text-muted"
+                title={evaluation.revision}
+                translate="no"
+              >
+                {shortRevision(evaluation.revision)}
+              </code>
             </Link>
           </li>
         ))}
@@ -108,11 +118,11 @@ export function useArrows(chosen: Chosen, place: "selector" | "head") {
 // evaluation holds the arrows.
 export function Selector({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
-  const { evaluations, finding, evaluation, index } = chosen;
+  const { evaluations, evaluation, index } = chosen;
   const arrows = useArrows(chosen, "selector");
   return (
     <div
-      className={`${finding ? "hidden" : "flex"} items-center gap-1 rounded-panel border border-line bg-panel px-1 py-2 desk:hidden`}
+      className="flex items-center gap-1 rounded-panel border border-line bg-panel px-1 py-2 desk:hidden"
       data-selector=""
     >
       {arrows?.previous}
@@ -120,8 +130,8 @@ export function Selector({ chosen }: { chosen: Chosen }) {
         <span className="block text-xs text-muted">
           {fill(l.evaluationPlace, { n: index + 1, total: evaluations.length })}
         </span>
-        <code className="block truncate text-sm font-semibold" title={evaluation.revision}>
-          {shortRevision(evaluation.revision)}
+        <code className="block truncate text-sm font-semibold" translate="no">
+          {evaluation.id}
         </code>
         <Verdict verdict={evaluation.verdict} />
       </div>

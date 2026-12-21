@@ -104,6 +104,35 @@ export function entriesOf(id: string, events: Event[]): Event[] {
   });
 }
 
+export interface History {
+  // now starts at the entry that says where the item stands and holds what
+  // came after it, in record order.
+  now: Event[];
+  // earlier holds the others, newest first.
+  earlier: Event[];
+}
+
+// historyOf splits the entries of an item: a marked item stands at its last
+// completion and an open one at its last reopening. An item with neither
+// stands at its last entry. keeps names entries that a view shows with the
+// ones of now wherever they are.
+export function historyOf(
+  item: Item,
+  entries: Event[],
+  keeps: (entry: Event) => boolean = () => false,
+): History {
+  const settles = item.checked ? ["Completed", "Archived"] : ["Reopened"];
+  const at = entries.findLastIndex(
+    (entry) => settles.includes(entry.action) && entry.ids.includes(item.id),
+  );
+  const from = at < 0 ? entries.length - 1 : at;
+  const shown = (entry: Event, i: number) => i >= from || keeps(entry);
+  return {
+    now: entries.filter(shown),
+    earlier: entries.filter((entry, i) => !shown(entry, i)).toReversed(),
+  };
+}
+
 export interface Latest {
   status: string;
   revision: string;

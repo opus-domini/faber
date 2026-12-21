@@ -27,6 +27,11 @@ export function useClamp<T extends HTMLElement>(always = false) {
   };
 }
 
+// moreButton asks for the entries or the rows that a part keeps behind their
+// count.
+export const moreButton =
+  "inline-flex min-h-target items-center rounded-control text-sm font-medium text-accent underline underline-offset-4 desk:min-h-6";
+
 // ClampToggle asks for the rest of a clamped text, or for less of it again.
 export function ClampToggle({
   clamp,

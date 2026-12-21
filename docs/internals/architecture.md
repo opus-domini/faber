@@ -96,7 +96,7 @@ The [Markdown records](adr/0005-executable-engineering-workflow.md) are the sour
 | `execution.md` | The [execution history](adr/0013-separate-execution-record.md) records digests of the plan and requirements. Faber replays events in ID order and compares the resulting marks with the checklist. |
 | `review.md` | Each evaluation judges one phase and revision. It gives a result per AC and a decision on each prior open finding. A pending draft leaves the latest complete verdict and prior unresolved findings visible. |
 
-With a recognized plan and no execution, all items start open. A valid execution supplies their marks. A broken execution makes progress unknown. In this case [status JSON](../reference/cli.md#status) omits the item lists. The interface API retains the plan declarations and source lines with `checked: null` so **Read** can still link to them.
+With a recognized plan and no execution, all items start open. A valid execution supplies their marks. A broken execution makes progress unknown. In this case [status JSON](../reference/cli.md#status) omits the item lists. The interface API retains the plan declarations and source lines with `checked: null` so **Read** can still link to them. Each item also carries the line of its box in `execution.md` as `mark`, which is zero without a readable execution.
 
 The [execution writer](../reference/cli.md#faber-execution-record) updates the checklist and appends evidence in one file. The review writers [refresh the index](../reference/cli.md#faber-review-index) or [append an evaluation](../reference/cli.md#faber-review-reassess) without rewriting earlier evaluation bodies. These commands check the target digest, validate the proposed record and recheck the inputs before replacing the file.
 
@@ -143,7 +143,7 @@ The [request guard](../reference/cli.md#errors-and-refusals) accepts `GET` and `
 |---|---|
 | `GET /api/project` | Directory name, template language for specs, and Git branch or short detached commit when available. |
 | `GET /api/specs` | Specs in reverse ID order, each with record states, separate milestone and final counts, and the latest completed verdict and pending status. |
-| `GET /api/specs/<YYYY-MM>/<DD-slug>` | One spec with summary, purpose, source, rendered records, diagnostics and inspected declarations, events and evaluations. |
+| `GET /api/specs/<YYYY-MM>/<DD-slug>` | One spec with summary, purpose, source, rendered records, diagnostics and inspected declarations, events and evaluations. An evaluation carries its executive summary and next steps as rendered passages with their lines. |
 
 The API sends `Cache-Control: no-store`. `TestAPIContract` checks the TypeScript types in `web/src/api.gen.ts` against the Go response structs and compares sample responses with the committed fixtures. The CLI and API share the inspection. Their JSON shapes serve different readers.
 

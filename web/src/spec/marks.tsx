@@ -1,12 +1,20 @@
 import { Icon } from "../components/icons";
 import { Mark } from "../components/mark";
 import { Pill } from "../components/pill";
-import { inkClass, item, severityOf } from "../components/states";
+import { inkClass, item, lookOf, severity } from "../components/states";
 import type { ItemState } from "../domain/checklist";
 import { fill, useLabels, type Labels } from "../i18n/labels";
 import { phaseLabel, statusLabel } from "../i18n/status";
 
-export function Status({ token, count }: { token: string; count?: number }) {
+export function Status({
+  token,
+  count,
+  ground = true,
+}: {
+  token: string;
+  count?: number;
+  ground?: boolean;
+}) {
   const l = useLabels();
   return (
     <Mark
@@ -14,17 +22,45 @@ export function Status({ token, count }: { token: string; count?: number }) {
       label={statusLabel(l, token, count)}
       title={fill(l.recordedValue, { value: token })}
       count={count}
+      ground={ground}
     />
   );
 }
 
-export function Severity({ token }: { token: string }) {
+// ResultIcon is the result an evaluation gave a criterion as its icon, with its
+// words for a reader that does not see it. An evaluation that gave none has a
+// dash.
+export function ResultIcon({
+  evaluation,
+  status,
+}: {
+  evaluation: string;
+  status: string | undefined;
+}) {
+  const l = useLabels();
+  const look = lookOf(status ?? "");
+  const words = `${evaluation} · ${status ? statusLabel(l, status) : l.notJudged}`;
+  return (
+    <span
+      className={`flex h-5 shrink-0 items-center ${status ? inkClass[look.tone] : "text-muted"}`}
+      title={words}
+      data-result={status ?? ""}
+      data-tone={status ? look.tone : undefined}
+    >
+      <Icon name={status ? look.icon : "minus"} />
+      <span className="sr-only">{words}</span>
+    </span>
+  );
+}
+
+export function Severity({ token, ground = false }: { token: string; ground?: boolean }) {
   const l = useLabels();
   return (
     <Mark
       token={token}
       label={statusLabel(l, token)}
-      look={severityOf(token)}
+      look={severity}
+      ground={ground}
       title={fill(l.recordedValue, { value: token })}
     />
   );
@@ -82,12 +118,15 @@ export function StateIcon({ state }: { state: ItemState }) {
   );
 }
 
-export function StateChip({ state }: { state: ItemState }) {
+// StateWord is the state of an item as its icon and its word, on the ground of
+// the text around it.
+export function StateWord({ state }: { state: ItemState }) {
   const l = useLabels();
   return (
-    <Pill {...item[state]} data-item-state={state}>
+    <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap">
+      <Icon name={item[state].icon} />
       {l[stateWords[state]]}
-    </Pill>
+    </span>
   );
 }
 
@@ -98,15 +137,32 @@ export function declarationStyle(id: string) {
   }
   if (id.startsWith("G-")) return { tone: "green", ink: inkClass.green } as const;
   if (id.startsWith("NG-")) return { tone: "grey", ink: inkClass.grey } as const;
-  if (id.startsWith("RISK-") || id.startsWith("AMD-"))
+  if (id.startsWith("RISK-") || id.startsWith("AMD-") || id.startsWith("REV-"))
     return { tone: "amber", ink: inkClass.amber } as const;
+  // The parts of the work carry no color of their own: an item, an entry and an evaluation.
+  if (/^(M\d|FINAL|EV-|EVAL-)/.test(id)) return { tone: "grey", ink: "text-ink" } as const;
   return { tone: "accent", ink: "text-accent" } as const;
 }
 
-export function DeclarationPill({ id, size = "md" }: { id: string; size?: "sm" | "md" }) {
+// A link inside the text of a record is told from that text by its color and
+// its line, also where its declaration has no color of its own.
+export function proseLink(id: string) {
+  const { ink } = declarationStyle(id);
+  return `${ink === "text-ink" ? "text-accent" : ink} underline decoration-current/40 underline-offset-3 hover:decoration-current`;
+}
+
+export function DeclarationPill({
+  id,
+  name = id,
+  size = "md",
+}: {
+  id: string;
+  name?: string;
+  size?: "sm" | "md";
+}) {
   return (
     <Pill size={size} tone={declarationStyle(id).tone}>
-      <code translate="no">{id}</code>
+      <code translate="no">{name}</code>
     </Pill>
   );
 }
@@ -124,8 +180,11 @@ export function Phase({ phase }: { phase: string }) {
 export function ReopenedChip({ n, compact = false }: { n: number; compact?: boolean }) {
   const l = useLabels();
   return (
-    <Pill {...item.reopened} size={compact ? "sm" : "md"} data-reopened={n}>
+    <span
+      className={`whitespace-nowrap text-muted ${compact ? "text-xs" : "text-sm"}`}
+      data-reopened={n}
+    >
       {n === 1 ? l.reopenedOnce : fill(l.reopenedTimes, { n })}
-    </Pill>
+    </span>
   );
 }

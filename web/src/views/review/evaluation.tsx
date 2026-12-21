@@ -1,38 +1,30 @@
 import { Link } from "@tanstack/react-router";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Panel } from "../../components/panel";
+import { Heading, Panel } from "../../components/panel";
 import { fill, useLabels } from "../../i18n/labels";
 import { LineLink } from "../../spec/line-link";
 import { Phase, Verdict } from "../../spec/marks";
 import { Criteria } from "./criteria";
 import { useArrows } from "./evaluations";
 import { Findings } from "./findings";
+import { Since } from "./since";
+import { RecordContent } from "../../spec/record-content";
 import type { Chosen } from "./selection";
 
-// EvaluationView shows one evaluation: its verdict and revision, its findings
-// in two groups and its results.
-export function EvaluationView({ chosen }: { chosen: Chosen }) {
+// EvaluationView shows one evaluation in the order a reader judges it: its
+// verdict and revision, its summary, what changed since the one before, its
+// results, its findings in two groups and the next steps it recommends.
+export function EvaluationView({ chosen, opened }: { chosen: Chosen; opened: string | undefined }) {
   const l = useLabels();
-  const { evaluations, params, finding, evaluation, index } = chosen;
+  const { evaluations, params, evaluation, index } = chosen;
   const total = evaluations.length;
   const latest = evaluations[chosen.latest];
   const arrows = useArrows(chosen, "head");
-  // On a phone the chosen finding takes the place of the rest, and the frame
-  // of the evaluation gives way to the screen of the finding.
-  const screen = Boolean(finding);
-  const away = screen ? "hidden desk:block" : "";
   return (
     <Panel
       title={fill(l.evaluationPlace, { n: index + 1, total })}
       id="review-evaluation"
-      head={screen ? "hidden desk:flex" : "flex"}
-      {...(screen
-        ? {
-            frame:
-              "desk:overflow-clip desk:rounded-panel desk:border desk:border-line desk:bg-panel",
-          }
-        : {})}
       aside={
         <span className="flex items-center gap-3">
           {arrows && (
@@ -48,11 +40,8 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
         </span>
       }
     >
-      <div
-        className={screen ? "desk:space-y-5 desk:px-4 desk:py-3" : "space-y-5 px-4 py-3"}
-        data-evaluation={evaluation.line}
-      >
-        <div className={`space-y-2 ${away}`}>
+      <div className="@container space-y-6 px-4 py-4" data-evaluation={evaluation.line}>
+        <div className="space-y-2">
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-muted">{l.date}</dt>
             <dd>{evaluation.date === "Unrecorded" ? l.unrecorded : evaluation.date}</dd>
@@ -93,10 +82,41 @@ export function EvaluationView({ chosen }: { chosen: Chosen }) {
             </p>
           )}
         </div>
-        <Findings chosen={chosen} />
+        <Written chosen={chosen} part="summary" />
+        <Since key={`since-${evaluation.id}`} chosen={chosen} />
         <Criteria key={evaluation.id} chosen={chosen} />
+        <Findings chosen={chosen} opened={opened} />
+        <Written chosen={chosen} part="next" />
       </div>
     </Panel>
+  );
+}
+
+const parts = {
+  summary: { title: "executiveSummary", id: "review-summary" },
+  next: { title: "nextSteps", id: "review-next-steps" },
+} as const;
+
+// Written is a section of the evaluation as the review wrote it. An evaluation
+// without the section has no heading for it either.
+function Written({ chosen, part }: { chosen: Chosen; part: keyof typeof parts }) {
+  const l = useLabels();
+  const { title, id } = parts[part];
+  const content = chosen.evaluation[part];
+  if (content.line === 0) return null;
+  return (
+    <section aria-labelledby={id} className="space-y-1.5" data-written-part={part}>
+      <Heading
+        id={id}
+        title={l[title]}
+        aside={
+          <LineLink params={chosen.params} record="review" line={content.line} id={`${id}-line`} />
+        }
+      />
+      <blockquote className="border-l-2 border-line pl-3">
+        <RecordContent content={content} className="max-w-measure" data-written="" />
+      </blockquote>
+    </section>
   );
 }
 

@@ -2,33 +2,31 @@ import { Link, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Criterion } from "../../api.gen";
 import { Icon } from "../../components/icons";
-import { CriterionBody, CriterionTitle } from "../../spec/criterion";
-import { Heading, Panel } from "../../components/panel";
-import { inkClass } from "../../components/states";
-import { chainOf } from "../../domain/chain";
-import { milestoneOf } from "../../domain/facts";
+import { Inline } from "../../components/inline";
+import { linkedBy } from "../../domain/attention";
+import { chainOf, type Chain } from "../../domain/chain";
+import type { RecordKind } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { BackRow, useScreen } from "../../navigation/screen";
+import { useSpec } from "../../spec/context";
+import { CriterionBody, CriterionTitle } from "../../spec/criterion";
 import { LineLink } from "../../spec/line-link";
-import { DeclarationPill, Status } from "../../spec/marks";
-import { RequirementLinks } from "../../spec/requirement-links";
+import { Status } from "../../spec/marks";
 import { nestedContent } from "../../spec/nested";
-import { CheckCard, JudgementCard } from "./cards";
+import { Actions, CheckCard, ItemEntries, JudgementCard } from "./cards";
+import { Declaration, Links, Part, Thread } from "./parts";
 import type { Chosen } from "./selection";
 
-// ChainView shows the chain of one criterion. The keyboard reaches the
-// criterion, each item with its entries, then each result, and every one leads
-// to the line that writes it.
+// ChainView follows one criterion through the four records: what it requires,
+// the items of the plan that validate it, the entries of each, and the result
+// each evaluation gave it. The counts of the four stand first, and every part
+// leads to the line that writes it.
 export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Criterion }) {
   const l = useLabels();
   const router = useRouter();
   const { spec, params, search, visible } = chosen;
   const chain = chainOf(spec, criterion.id);
   const at = visible.findIndex((c) => c.id === criterion.id);
-  const before = visible[at - 1];
-  const after = visible[at + 1];
-  const evaluations = spec.records.review.evaluations.length;
-  const latest = chain.judgements.find((j) => j.latest) ?? chain.judgements.at(-1);
   const planDetails = nestedContent(spec.records.plan.html);
   const reviewDetails = nestedContent(spec.records.review.html);
   useScreen("trace-back", criterion.id);
@@ -49,7 +47,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
         resetScroll={false}
         id={`trace-${which}`}
         aria-label={fill(label, { id: passage.id })}
-        className="inline-flex min-h-target items-center gap-0.5 font-mono text-sm text-accent hover:underline desk:min-h-0"
+        className="inline-flex items-center gap-0.5 font-mono text-sm text-accent hover:underline"
       >
         {which === "previous" && <Icon name="chevron-left" />}
         <span translate="no">{passage.id}</span>
@@ -76,106 +74,48 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
       >
         {l.criteria}
       </BackRow>
-      <Panel
-        title={fill(l.chainOf, { id: criterion.id })}
-        id="trace-chain"
-        aside={
-          <span className="hidden items-center gap-3 desk:flex">
-            {around(before, l.previousCriterion, "previous")}
-            {around(after, l.nextCriterion, "next")}
-          </span>
+      <Thread
+        id={criterion.id}
+        kind={l.familyAC}
+        line={criterion.line}
+        lineId="trace-criterion"
+        steps={
+          <>
+            {around(at < 0 ? undefined : visible[at - 1], l.previousCriterion, "previous")}
+            {around(at < 0 ? undefined : visible[at + 1], l.nextCriterion, "next")}
+          </>
         }
-      >
-        <div className="@container space-y-4 px-4 py-3" data-chain={criterion.id}>
-          <div
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-left"
-            data-step="criterion"
-          >
-            <DeclarationPill size="sm" id={criterion.id} />
-            <CriterionTitle criterion={criterion} />
-            <RequirementLinks criterion={criterion} />
-          </div>
-          <ol
-            className="grid grid-cols-2 gap-px overflow-clip rounded-panel border border-line bg-line @2xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]"
-            data-steps=""
-          >
-            <Step title={l.stepCriterion}>
-              <b translate="no">{criterion.id}</b>
-              <LineLink
-                params={params}
-                record="requirements"
-                line={criterion.line}
-                id="trace-criterion"
-              />
-            </Step>
-            <Step title={l.stepPlan}>
-              <b className="text-sm">{count(l, "items", chain.checks.length)}</b>
-              <span className="flex flex-wrap gap-x-2 text-xs" translate="no">
-                {chain.checks.map((check) => (
-                  <Link
-                    key={check.item.id}
-                    id={`trace-summary-${check.item.id}`}
-                    to="/specs/$month/$day/plan"
-                    params={params}
-                    search={{ m: milestoneOf(check.item.id), item: check.item.id }}
-                    className="inline-flex min-h-target items-center font-mono text-accent hover:underline desk:min-h-0"
-                  >
-                    {check.item.id}
-                  </Link>
-                ))}
-              </span>
-            </Step>
-            <Step title={l.stepEvidence}>
-              <b className={`text-sm ${chain.reopenings > 0 ? inkClass.amber : ""}`}>
-                {count(l, "entries", chain.entries)}
-              </b>
-              {chain.reopenings > 0 && (
-                <span className="text-xs text-muted">
-                  {count(l, "reopenings", chain.reopenings)}
-                </span>
-              )}
-            </Step>
-            <Step title={l.stepReview}>
-              {latest ? (
-                <span>
-                  <Status token={latest.result.status} />
-                </span>
-              ) : (
-                <span className="text-sm text-muted">{l.noJudgement}</span>
-              )}
-              {latest && (
-                <span className="text-xs text-muted">
-                  {fill(l.judgedIn, { k: chain.judgements.length, n: evaluations })}
-                </span>
-              )}
-            </Step>
-          </ol>
-          <CriterionBody criterion={criterion} />
-          <div className="grid grid-cols-1 items-start gap-4 @3xl:grid-cols-2">
-            <section aria-labelledby="trace-plan" className="min-w-0 space-y-3" data-step="plan">
-              <Heading id="trace-plan" title={l.checkedWithEvidence} />
+        data-chain={criterion.id}
+        sections={
+          <>
+            <Glance chain={chain} criterion={criterion} />
+            <Part record="requirements" title={l.whatItRequires} step="criterion">
+              <Requires criterion={criterion} />
+            </Part>
+            <Part record="plan" title={l.validatedBy} step="plan">
               {chain.checks.length === 0 ? (
                 <p className="text-sm text-muted" data-no-check="">
                   {l.noCheck}
                 </p>
               ) : (
-                chain.checks.map((check) => (
+                chain.checks.map(({ item }) => (
                   <CheckCard
-                    key={check.item.id}
-                    spec={spec}
-                    params={params}
-                    check={check}
-                    details={planDetails.get(check.item.line)}
+                    key={item.id}
+                    item={item}
+                    criterion={criterion.id}
+                    details={planDetails.get(item.line)}
                   />
                 ))
               )}
-            </section>
-            <section
-              aria-labelledby="trace-reviews"
-              className="min-w-0 space-y-3"
-              data-step="reviews"
-            >
-              <Heading id="trace-reviews" title={l.stepReview} />
+            </Part>
+            {chain.checks.length > 0 && (
+              <Part record="execution" title={l.marksAndEntries} step="evidence">
+                {chain.checks.map((check) => (
+                  <ItemEntries key={check.item.id} check={check} />
+                ))}
+              </Part>
+            )}
+            <Part record="review" title={l.resultsTitle} step="reviews">
               {chain.judgements.length === 0 ? (
                 <p className="text-sm text-muted" data-no-judgement="">
                   {l.noJudgement}
@@ -184,26 +124,172 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
                 chain.judgements.map((judgement) => (
                   <JudgementCard
                     key={judgement.number}
-                    params={params}
                     judgement={judgement}
                     details={reviewDetails.get(judgement.result.line)}
-                    whole={judgement === latest}
                   />
                 ))
               )}
-            </section>
-          </div>
-        </div>
-      </Panel>
+            </Part>
+          </>
+        }
+      >
+        <p className="flex text-lg">
+          <CriterionTitle criterion={criterion} />
+        </p>
+      </Thread>
     </div>
   );
 }
 
-function Step({ title, children }: { title: string; children: ReactNode }) {
+// Glance says what each record holds of the criterion before its parts do.
+function Glance({ chain, criterion }: { chain: Chain; criterion: Criterion }) {
+  const l = useLabels();
+  const { data: spec } = useSpec();
+  const { checks, entries, judgements } = chain;
+  const risks = linkedBy(spec, criterion.id, "Checks");
+  const ids = (all: string[]) => (
+    <code className="text-xs break-words text-muted" translate="no">
+      {all.join(" ")}
+    </code>
+  );
+  const evaluated = spec.records.review.evaluations.length;
   return (
-    <li className="flex min-w-0 flex-col items-start gap-0.5 bg-sunk px-3 py-2">
-      <span className="text-xs text-muted">{title}</span>
-      {children}
-    </li>
+    <section className="space-y-2 py-4" aria-labelledby="trace-glance">
+      <h4 id="trace-glance" className="text-xs font-semibold tracking-wider text-muted uppercase">
+        {l.atAGlance}
+      </h4>
+      <dl
+        className="grid gap-px overflow-clip rounded-control border border-line bg-line text-sm @md:grid-cols-2 @3xl:grid-cols-4"
+        data-steps=""
+      >
+        <Glimpse record="requirements">
+          <span>
+            {l.covers} {ids(criterion.requirements)}
+          </span>
+          {risks.length > 0 && (
+            <span>
+              {l.scopeChecks} {ids(risks)}
+            </span>
+          )}
+        </Glimpse>
+        <Glimpse record="plan">
+          <span>{count(l, "items", checks.length)}</span>
+          {checks.length > 0 && ids(checks.map((check) => check.item.id))}
+        </Glimpse>
+        <Glimpse record="execution">
+          {checks.length > 0 && (
+            <span>
+              {fill(checks.length === 1 ? l.markedOfOne : l.markedOfOther, {
+                marked: checks.filter((check) => check.item.checked).length,
+                n: checks.length,
+              })}
+            </span>
+          )}
+          <span>{count(l, "entries", entries.length)}</span>
+          <Actions entries={entries} />
+        </Glimpse>
+        <Glimpse record="review">
+          {judgements.length === 0 && <span className="text-muted">{l.noJudgement}</span>}
+          {judgements.map(({ evaluation, result, number }) => (
+            <span key={number} className="flex flex-wrap items-center gap-x-2">
+              <code className="text-xs" translate="no">
+                {evaluation.id}
+              </code>
+              <Status token={result.status} ground={false} />
+            </span>
+          ))}
+          {judgements.length > 0 && judgements.length < evaluated && (
+            <span className="text-muted">
+              {fill(l.judgedIn, { k: judgements.length, n: evaluated })}
+            </span>
+          )}
+        </Glimpse>
+      </dl>
+    </section>
+  );
+}
+
+function Glimpse({ record, children }: { record: RecordKind; children: ReactNode }) {
+  return (
+    <div className="bg-sunk px-3 py-2" data-glance={record}>
+      <dt className="font-mono text-xs/5 text-muted" translate="no">
+        {record}.md
+      </dt>
+      <dd className="flex flex-col gap-0.5">{children}</dd>
+    </div>
+  );
+}
+
+// Requires shows the steps of the criterion on request, the rules it covers
+// and the risks it checks, each as the requirements write it.
+function Requires({ criterion }: { criterion: Criterion }) {
+  const l = useLabels();
+  const { data: spec, params } = useSpec();
+  const { rules, scope } = spec.records.requirements;
+  const steps = criterion.scenarios.reduce((n, scenario) => n + scenario.steps.length, 0);
+  const written =
+    criterion.scenarios.length + criterion.constraints.length + criterion.notes.length;
+  const risks = linkedBy(spec, criterion.id, "Checks").flatMap(
+    (id) => scope.find((item) => item.id === id) ?? [],
+  );
+  return (
+    <>
+      {written > 0 && (
+        <details className="group text-sm" data-criterion-details={criterion.id}>
+          <summary className="flex min-h-target cursor-pointer list-none items-center gap-1.5 rounded-control font-medium text-accent hover:underline desk:min-h-0">
+            <span className="flex group-open:rotate-90">
+              <Icon name="chevron-right" />
+            </span>
+            {l.criterionText}
+            {steps > 0 && ` · ${count(l, "steps", steps)}`}
+          </summary>
+          <div className="pt-3">
+            <CriterionBody criterion={criterion} />
+          </div>
+        </details>
+      )}
+      {criterion.requirements.length > 0 && (
+        <Links
+          title={`${l.covers} · ${count(l, "rules", criterion.requirements.length)}`}
+          data="covers"
+        >
+          {criterion.requirements.map((id) => {
+            const { line, text } = rules[id]!;
+            return <Declaration key={id} id={id} line={line} text={<Inline text={text} />} />;
+          })}
+        </Links>
+      )}
+      {risks.length > 0 && (
+        <Links title={`${l.scopeChecks} · ${count(l, "risks", risks.length)}`} data="checks">
+          {risks.map((risk) => (
+            <Declaration
+              key={risk.id}
+              id={risk.id}
+              line={risk.line}
+              text={<Inline text={risk.text} />}
+              search={{ risk: risk.id }}
+            >
+              {risk.responses
+                .filter((each) => each.kind === "Check" && each.targets.includes(criterion.id))
+                .map((check) => (
+                  <p key={check.line} className="text-muted" data-response="Check">
+                    {l.scopeCheck}:{" "}
+                    <span className="text-ink" data-written="">
+                      <Inline text={check.text} />
+                    </span>{" "}
+                    <LineLink
+                      params={params}
+                      record="requirements"
+                      line={check.line}
+                      id={`trace-response-${check.line}`}
+                      bare
+                    />
+                  </p>
+                ))}
+            </Declaration>
+          ))}
+        </Links>
+      )}
+    </>
   );
 }

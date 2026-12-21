@@ -101,12 +101,16 @@ export function standing(spec: Spec): Standing {
 // starts with one, "69872f5" for "69872f5 on feat/x: the fixes of …", cut to
 // seven characters as Git abbreviates it; otherwise the whole revision, as
 // "working diff A on d96b230", for words would lose what tells two revisions
-// apart. Backticks that write it as code are dropped. The places give the
-// whole revision on hover.
+// apart. A whole digest inside those words is cut too, to twelve characters
+// for a SHA-256 and to seven for a commit. Backticks that write it as code are
+// dropped. The places give the whole revision on hover.
 export function shortRevision(revision: string): string {
   const plain = revision.replace(/`+([^`]*)`+/g, "$1").trim();
   const first = plain.split(/\s+/)[0] ?? "";
-  return /^[0-9a-f]{7,40}$/i.test(first) ? first.slice(0, 7) : plain;
+  if (/^[0-9a-f]{7,40}$/i.test(first)) return first.slice(0, 7);
+  return plain.replace(/\b(?:[0-9a-f]{64}|[0-9a-f]{40})\b/gi, (digest) =>
+    digest.length === 40 ? digest.slice(0, 7) : `${digest.slice(0, 12)}…`,
+  );
 }
 
 // milestoneOf is the milestone of an item: M05 for M05.VAL03.

@@ -135,7 +135,8 @@ func (r Report) finish() {
 	if execution.Valid() {
 		for _, items := range [][]Item{plan.Items, plan.Final} {
 			for i := range items {
-				items[i].Checked = execution.marks[items[i].ID].checked
+				m := execution.marks[items[i].ID]
+				items[i].Checked, items[i].Mark = m.checked, m.line
 			}
 		}
 	} else if execution.State != markdown.Absent {

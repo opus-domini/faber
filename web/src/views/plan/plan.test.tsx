@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
 import type { Spec } from "../../api.gen";
 import { copy, goldens } from "../../testing/test-goldens";
 import { at, drawn, one, openSpec, text } from "../../testing/test-view";
@@ -13,7 +13,7 @@ describe("the Plan", () => {
     const { app } = openSpec(at(spec, "/plan?item=FINAL01"), spec);
     await drawn();
     expect(text("#plan-item-FINAL01")).toContain("Release");
-    expect(text("#plan-detail")).toContain("Release");
+    expect(text("[data-detail] header")).toContain("Release");
     expect(one("#plan-next").getAttribute("href")).toContain("m=final");
     fireEvent.click(one("#plan-back"));
     await waitFor(() => expect(app.router.state.location.search).toEqual({ m: "final" }));
@@ -27,7 +27,7 @@ describe("the Plan", () => {
         (g) =>
           `${g.getAttribute("data-group")} ${g.querySelector("[data-group-count]")?.textContent}`,
       ),
-    ).toEqual(["TASK 1 of 1", "VAL 0 of 1", "CLOSE 0 of 1"]);
+    ).toEqual(["TASK 1", "VAL 1", "CLOSE 1"]);
     expect(
       [...document.querySelectorAll("[data-filter]")].map(
         (f) =>
@@ -36,7 +36,7 @@ describe("the Plan", () => {
     ).toEqual(["all 3", "open 2", "reopened 0"]);
     expect(one('[data-plan-item="M02.CLOSE01"] [data-state]').dataset.state).toBe("waiting");
     expect(one('[data-plan-item="M02.VAL01"] [data-state]').dataset.state).toBe("open");
-    expect(text("[data-plan-milestone=M01] [data-reopened]")).toBe("Reopened once");
+    expect(text("[data-plan-milestone=M01] [data-reopened]")).toBe("reopened in 1 entry");
   });
 
   it("keeps the open items with their counts, and says when a filter leaves none", async () => {
@@ -50,10 +50,10 @@ describe("the Plan", () => {
     expect(
       [...document.querySelectorAll("[data-group]")].map((g) => g.getAttribute("data-group")),
     ).toEqual(["VAL", "CLOSE"]);
-    // Under a filter a group says how many rows it shows apart from how many are marked.
+    // Under a filter a group says how many of its rows it shows.
     expect([...document.querySelectorAll("[data-group-count]")].map((c) => c.textContent)).toEqual([
-      "1 shown · 0 of 1 marked",
-      "1 shown · 0 of 1 marked",
+      "1 of 1",
+      "1 of 1",
     ]);
     expect(one("[data-filter=open]").hasAttribute("data-chosen")).toBe(true);
     cleanup();
@@ -62,58 +62,70 @@ describe("the Plan", () => {
     expect(text("[data-none]")).toBe("No item of this milestone was reopened.");
   });
 
-  it("shows an item with its mark, its criterion with the latest result and its revision, and its entries in record order", async () => {
+  it("shows an item with its criterion, its mark with the line that writes it, and the entry that says where it stands", async () => {
     openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
     await drawn();
     expect(one("[data-item-state]").dataset.itemState).toBe("marked");
-    expect(text("#plan-detail")).toBe("M01.VAL01 · Validation of M01");
-    const proves = one('[data-proves="AC-01"]');
-    expect(proves.querySelector("[data-result]")?.getAttribute("data-result")).toBe("PASS");
-    expect(proves.textContent).toContain("at d4e5f6a");
-    expect(proves.querySelector("#plan-trace-AC-01")?.getAttribute("href")).toBe(
+    expect(text("[data-item-state]")).toBe("Marked[x] in execution.md L17");
+    expect(one("#plan-detail-mark").getAttribute("href")).toBe(
+      at(goldens.expire, "/read/execution?line=17"),
+    );
+    expect(text("#plan-detail")).toBe("M01.VAL01Validation of M01");
+    // The criterion leads to its trace, and its result stays there.
+    expect(text("[data-proves]")).toContain("AC-01");
+    expect(document.querySelector("[data-detail] [data-result]")).toBeNull();
+    expect(one("#plan-trace-AC-01").getAttribute("href")).toBe(
       `${at(goldens.expire, "/trace")}?ac=AC-01`,
     );
-    expect(
+    expect(one("#plan-detail-evidence").getAttribute("href")).toBe(
+      at(goldens.expire, "/evidence?item=M01.VAL01"),
+    );
+    expect(text("#plan-detail-read")).toContain("plan.md L");
+  });
+
+  it("shows the last completion whole, and the entries before it on request, newest first", async () => {
+    openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
+    await drawn();
+    const entries = () =>
       [...document.querySelectorAll("[data-item-entry]")].map((e) =>
         e.getAttribute("data-item-entry"),
-      ),
-    ).toEqual(["25", "33", "41"]);
-    const reopening = one('[data-item-entry="33"] [data-entry-text]');
-    expect(reopening.className).not.toContain("line-clamp");
-    expect(reopening.textContent).toBe(
-      goldens.expire.records.execution.events.find((e) => e.line === 33)!.text,
-    );
-  });
-
-  it("offers the whole of an entry only when its three lines do not hold it, and never clamps a reopening", async () => {
-    // jsdom draws nothing: the text of every entry here needs more than the
-    // three lines it is given.
-    const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(120);
-    openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
-    await drawn();
-    const completed = one('[data-item-entry="25"]');
-    const toggle = completed.querySelector("button")!;
-    expect(completed.querySelector("[data-entry-text]")!.className).toContain("line-clamp-3");
-    expect(toggle.textContent).toBe("Show the whole entry");
+      );
+    expect(entries()).toEqual(["41"]);
+    const toggle = one('[id="history-M01.VAL01-toggle"]');
+    expect(toggle.textContent).toBe("Show 2 earlier entries");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
-    expect(completed.querySelector("[data-entry-text]")!.className).not.toContain("line-clamp");
-    expect(toggle.textContent).toBe("Show less");
+    expect(entries()).toEqual(["41", "33", "25"]);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(one('[data-item-entry="33"]').querySelector("button")).toBeNull();
-    height.mockRestore();
-    cleanup();
-    openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
-    await drawn();
-    expect(one('[data-item-entry="25"]').querySelector("button")).toBeNull();
+    for (const line of [25, 33, 41]) {
+      const shown = one(`[data-item-entry="${line}"]`);
+      const entry = goldens.expire.records.execution.events.find((e) => e.line === line)!;
+      expect(shown.querySelector("[data-entry-text]")!.textContent!.trim()).toBe(entry.text);
+      expect(shown.querySelector("[class*=line-clamp]")).toBeNull();
+    }
+    fireEvent.click(toggle);
+    expect(entries()).toEqual(["41"]);
   });
 
-  it("says when an item declares no criterion and no entry names it", async () => {
+  it("finds an earlier entry open again on Back to its link", async () => {
+    const { app } = openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
+    await drawn();
+    fireEvent.click(one('[id="history-M01.VAL01-toggle"]'));
+    const link = '[id="history-M01.VAL01-EV-001-entry"]';
+    one(link).focus();
+    fireEvent.click(one(link));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ entry: "EV-001" }));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.activeElement).toBe(one(link)));
+  });
+
+  it("names no criterion for an item that declares none, and says when no entry names it", async () => {
     openSpec(at(goldens.expire, "/plan?item=M02.CLOSE01"), goldens.expire);
     await drawn();
     expect(one("[data-item-state]").dataset.itemState).toBe("waiting");
-    expect(text("[data-no-criterion]")).toBe("This item declares no criterion.");
+    expect(document.querySelector("[data-proves]")).toBeNull();
     expect(text("[data-no-entry]")).toBe("No evidence entry names this item.");
+    expect(document.querySelector("#plan-detail-evidence")).toBeNull();
   });
 
   it("draws the code spans of an item as code and the rest as text", async () => {

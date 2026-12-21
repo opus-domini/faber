@@ -1,17 +1,15 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import type { Event } from "../../api.gen";
 import { Inline } from "../../components/inline";
-import { rowText, subgridRow } from "../../components/layout";
-import { Panel } from "../../components/panel";
-import { shortRevision } from "../../domain/facts";
-import { count, fill, useLabels } from "../../i18n/labels";
+import { Segments, segment } from "../../components/segments";
+import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import { evidenceAt } from "../../navigation/search";
-import { Status, Phase } from "../../spec/marks";
-import { Filters } from "./filters";
+import { Status } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
-// The event ID identifies a result even when a different milestone gains lines.
+// Log lists the entries the filters keep, the newest first unless the address
+// asks for the order of the record.
 export function Log({
   chosen,
   current,
@@ -29,23 +27,44 @@ export function Log({
   // is brought into sight beside its detail.
   useReveal(current && !fromList ? `evidence-entry-${current.id}` : undefined, "center", implicit);
   return (
-    <Panel
-      title={l.evidence}
-      id="evidence-log"
-      aside={
-        <span data-log-count="">
-          {fill(l.shown, { n: rows.length, total: count(l, "entries", events.length) })}
-        </span>
-      }
+    <section
+      className="overflow-clip rounded-panel border border-line bg-panel"
+      aria-labelledby="evidence-log"
+      data-panel="evidence-log"
     >
-      <Filters chosen={chosen} />
+      <header
+        className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-panel px-4 py-2.5"
+        data-head=""
+      >
+        <h3 id="evidence-log" className="text-sm font-semibold" data-log-count="">
+          {fill(l.shown, { n: rows.length, total: count(l, "entries", events.length) })}
+        </h3>
+        <Segments label={l.order} data="order">
+          {([undefined, "oldest"] as const).map((order) => (
+            <Link
+              key={order ?? "newest"}
+              to="/specs/$month/$day/evidence"
+              params={params}
+              search={evidenceAt(search, { order })}
+              resetScroll={false}
+              id={`evidence-order-${order ?? "newest"}`}
+              activeOptions={{ exact: true }}
+              aria-current={search.order === order ? "true" : undefined}
+              className={segment}
+              data-chosen={search.order === order ? "" : undefined}
+            >
+              {order ? l.oldestFirst : l.newestFirst}
+            </Link>
+          ))}
+        </Segments>
+      </header>
       {rows.length === 0 ? (
         <div className="space-y-2 px-4 py-3 text-sm" data-none="">
           <p className="text-muted">{l.noEntryMatch}</p>
           <Link
             to="/specs/$month/$day/evidence"
             params={params}
-            search={evidenceAt({ entry: search.entry, phase: undefined, action: undefined })}
+            search={evidenceAt({}, { entry: search.entry, order: search.order })}
             resetScroll={false}
             className="inline-flex min-h-target items-center font-medium text-accent hover:underline desk:min-h-0"
           >
@@ -53,12 +72,9 @@ export function Log({
           </Link>
         </div>
       ) : (
-        <ol
-          className="flex flex-col gap-y-0.5 p-1.5 desk:grid desk:grid-cols-[auto_auto_auto_auto_minmax(0,1fr)]"
-          data-log=""
-        >
+        <ol className="space-y-0.5 p-1.5" data-log="">
           {rows.map((event) => (
-            <li key={event.id} className={subgridRow}>
+            <li key={event.id}>
               <Row
                 chosen={chosen}
                 event={event}
@@ -68,8 +84,26 @@ export function Log({
           ))}
         </ol>
       )}
-    </Panel>
+    </section>
   );
+}
+
+// aboutOf says what an entry is about in a few words: the one item it names or
+// how many, the milestones of an observation, and the findings.
+function aboutOf(l: Labels, event: Event): string {
+  const { ids, findings, milestones } = event;
+  const group = event.group === "FINAL" ? l.finalChecks : event.group;
+  const parts =
+    ids.length === 1
+      ? [ids[0]!]
+      : milestones.length > 1
+        ? [count(l, "milestones", milestones.length)]
+        : [group];
+  if (ids.length > 1) parts.push(count(l, "items", ids.length));
+  if (event.corrects) parts.push(fill(l.correctsEntry, { id: event.corrects }));
+  if (findings.length === 1) parts.push(findings[0]!);
+  else if (findings.length > 1) parts.push(count(l, "findings", findings.length));
+  return parts.join(" · ");
 }
 
 function Row({
@@ -82,48 +116,34 @@ function Row({
   chosenAs: "" | "first" | undefined;
 }) {
   const l = useLabels();
-  const { params, search } = chosen;
-  const { ids } = event;
   return (
     <Link
       to="/specs/$month/$day/evidence"
-      params={params}
-      search={evidenceAt({ entry: event.id, phase: search.phase, action: search.action })}
+      params={chosen.params}
+      search={evidenceAt(chosen.search, { entry: event.id })}
       state={{ fromList: true }}
       resetScroll={false}
       id={`evidence-entry-${event.id}`}
-      className={`flex min-h-target flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover ${subgridRow} desk:gap-x-0`}
+      className="grid min-h-target grid-cols-[3.25rem_minmax(0,1fr)] items-baseline gap-x-3 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
       data-chosen={chosenAs}
       data-entry={event.line}
     >
-      <code className="text-xs font-semibold text-accent desk:pr-3" translate="no">
+      <code className="text-xs font-semibold" translate="no">
         {event.id}
       </code>
-      <span className="flex desk:pr-3">
-        <Status token={event.action} />
-      </span>
-      <span className="min-w-0 text-xs break-words desk:pr-3">
-        <code translate="no">
-          {event.corrects ||
-            (ids.length === 1
-              ? ids[0]
-              : event.milestones.length
-                ? count(l, "milestones", event.milestones.length)
-                : event.group)}
-        </code>
-        {ids.length > 1 && <span className="text-muted"> · {count(l, "items", ids.length)}</span>}
-      </span>
-      <span className="flex desk:pr-3">
-        <Phase phase={event.phase} />
-      </span>
-      <code className="min-w-0 truncate text-xs text-muted" title={event.revision}>
-        {shortRevision(event.revision)}
-      </code>
-      <span
-        className={`basis-full text-muted desk:col-span-4 desk:col-start-2 ${rowText}`}
-        data-written=""
-      >
-        <Inline text={event.text} />
+      <span className="min-w-0">
+        <span className="flex flex-wrap items-center justify-between gap-x-3">
+          <Status token={event.action} ground={false} />
+          <span className="text-xs text-muted" translate="no">
+            {event.date}
+          </span>
+        </span>
+        <span className="block text-xs break-words text-muted" data-about="">
+          {aboutOf(l, event)}
+        </span>
+        <span className="mt-0.5 line-clamp-2 break-words" data-written="">
+          <Inline text={event.text} />
+        </span>
       </span>
     </Link>
   );

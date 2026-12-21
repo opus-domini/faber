@@ -367,12 +367,12 @@ leads() {
 
 # AC-13: each indicator of the spec line and each part of the Overview opens its view.
 overview() {
-	local dir="$orders_dir$busy" first second third purpose entry
+	local dir="$orders_dir$busy" first second third purpose next
 	first=EVAL-001
 	second=EVAL-002
 	third=EVAL-003
 	purpose="$(line_of "$dir/requirements.md" "Check busy orders before")"
-	entry="$(line_of "$dir/execution.md" '#### EV-002')"
+	next="$(awk '$0 == "## EVAL-002" { found = 1 } found && index($0, "Recheck any open findings.") == 1 { print NR; exit }' "$dir/review.md")"
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders$busy"
 	leads line-indicator-criteria "$busy/trace"
@@ -382,65 +382,72 @@ overview() {
 	leads overview-standing-latest "$busy/review" "?rv=$second"
 	leads overview-standing-pending "$busy/review" "?rv=$third"
 	leads overview-finding-REV-001 "$busy/review" "?rv=$second&finding=REV-001"
+	leads overview-failing-AC-02 "$busy/trace" "?ac=AC-02"
+	leads overview-record-requirements "$busy/read/requirements"
+	leads overview-record-plan "$busy/plan"
+	leads overview-record-execution "$busy/evidence"
+	leads overview-record-review "$busy/review"
 	leads overview-purpose-line "$busy/read/requirements" "?line=$purpose"
 	leads overview-read-requirements "$busy/read/requirements"
+	leads overview-attention-findings "$busy/review" "?rv=$second"
+	leads overview-attention-criteria "$busy/review" "?rv=$second"
 	leads overview-milestone-M02 "$busy/plan" "?m=M02"
 	leads overview-final "$busy/plan" "?m=final"
-	leads overview-record-review "$busy/read/review"
+	leads overview-next-step "$busy/read/review" "?line=$next"
 	leads "overview-evaluation-$(line_of "$dir/review.md" "## EVAL-001")" "$busy/review" "?rv=$first"
-	leads "overview-entry-$entry" "$busy/evidence" "?entry=EV-002"
 	leads overview-all-entries "$busy/evidence"
 }
 
-# Compare rendered pills from the three parts of the Overview. Text, icon
-# shape and color can differ, but each should sit on the same grid.
-pills() {
+# Compare the marks of the three parts of the Overview. Text, icon shape and
+# color can differ, but each should sit on the same grid.
+marks() {
 	local third
 	third=EVAL-003
 	browser set viewport 1260 900 >/dev/null
-	open_page "$orders$waitlist"
+	open_page "$orders$busy"
 	check '(() => {
 	  const measure = selector => {
-	    const pill = document.querySelector(selector);
-	    const style = getComputedStyle(pill);
-	    const icon = pill.querySelector("svg").getBoundingClientRect();
-	    const box = pill.getBoundingClientRect();
+	    const mark = document.querySelector(selector);
+	    const style = getComputedStyle(mark);
+	    const icon = mark.querySelector("svg").getBoundingClientRect();
+	    const box = mark.getBoundingClientRect();
 	    if (Math.abs(icon.top + icon.height / 2 - box.top - box.height / 2) > 0.5) return null;
-	    return [box.height, icon.width, style.font, style.padding, style.gap, style.borderRadius].join("|");
+	    return [box.height, icon.width, style.font, style.gap].join("|");
 	  };
-	  const marks = ["[data-evaluation] [data-pill]", "[data-entry] [data-pill]", "[data-milestone] [data-reopened]"].map(measure);
+	  const marks = ["[data-finding] [data-token]", "[data-failing] [data-token]", "[data-evaluation] [data-token]", "[data-day-record=review] [data-token]"].map(measure);
 	  return marks[0] !== null && new Set(marks).size === 1;
-	})()' 'Verdicts, evidence and reopenings share the same dimensions and centered icon'
+	})()' 'Severities, results and verdicts share the same dimensions and centered icon'
 	browser set viewport 360 740 >/dev/null
 	check '(() => {
-	  const verdicts = [...document.querySelectorAll("[data-evaluation] [data-pill]")];
+	  const verdicts = [...document.querySelectorAll("[data-evaluation] [data-token], [data-day-record=review] [data-token]")];
 	  return verdicts.some(el => el.textContent === "Changes requested" && el.closest("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED") &&
-	    verdicts.every(el => el.offsetHeight === verdicts[0].offsetHeight && el.scrollWidth <= el.clientWidth);
+	    verdicts.every(el => el.offsetHeight === verdicts[0].offsetHeight && el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth);
 	})()' 'Long verdicts fit on a phone without splitting the label'
 	browser set viewport 320 740 >/dev/null
 	open_page "$orders$waitlist/review?rv=$third"
 	check '(() => {
-	  const label = document.querySelector("[data-selector] [data-verdict=CHANGES_REQUESTED] [data-pill] > span");
+	  const label = document.querySelector("[data-selector] [data-verdict=CHANGES_REQUESTED] [data-token] > span");
 	  return label.textContent === "Changes requested" && label.offsetHeight <= parseFloat(getComputedStyle(label).lineHeight) && label.scrollWidth <= label.clientWidth;
 	})()' 'The verdict fits between the previous and next evaluation arrows'
 }
 
-# ground_is <selector> <tone> <reason>: the element has the tone and its ground.
-ground_is() {
-	check "(el => { const probe = document.createElement('div'); probe.style.backgroundColor = 'var(--color-$2-ground)'; document.body.append(probe); const ground = getComputedStyle(probe).backgroundColor; probe.remove(); return ground !== 'rgba(0, 0, 0, 0)' && el.dataset.tone === '$2' && getComputedStyle(el).backgroundColor === ground; })(document.querySelector('$1'))" "$3"
+# ink_is <selector> <tone> <reason>: the element draws its text in the ink of the tone.
+ink_is() {
+	check "(el => { const probe = document.createElement('span'); probe.style.color = 'var(--color-$2)'; document.body.append(probe); const ink = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(el).color === ink; })(document.querySelector('$1'))" "$3"
 }
 
 # AC-14: the sentence of the latest completed evaluation, its open findings above the
-# purpose, the pending evaluation in grey, and the approval on its own row.
+# purpose, the pending evaluation without a color, and the approval on its own line.
 standing() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders$busy"
-	check '(s => s === document.querySelector("main [data-standing]") && s.textContent.includes("The latest review asks for changes.") && s.textContent.includes("Evaluation 2 read f0254f2 and left 2 findings open.") && s.querySelector("[data-failing=\"AC-02\"]") !== null)(document.querySelector("[data-standing=latest]"))' 'The first sentence names the second evaluation, its revision, two open findings and AC-02'
-	ground_is '[data-standing=latest]' amber 'The first sentence is amber'
-	check '(rows => rows.length === 2 && rows[0].dataset.finding === "REV-001" && rows[1].dataset.finding === "REV-002" && rows.every(r => r.compareDocumentPosition(document.querySelector("[data-purpose-line]")) & Node.DOCUMENT_POSITION_FOLLOWING))([...document.querySelectorAll("[data-open-findings] [data-finding]")])' 'The two open findings stand above the purpose'
-	check '(p => p.textContent.includes("Evaluation 3 at 9c8b7a6 is pending.") && !/APPROVED|CHANGES_REQUESTED|Approved|Changes requested/.test(p.textContent))(document.querySelector("[data-standing=pending]"))' 'The pending evaluation carries no verdict of another'
-	ground_is '[data-standing=pending]' grey 'The pending evaluation is grey'
-	check '[...document.querySelectorAll("[data-evaluation]")].map(r => r.querySelector("[data-tone]").dataset.tone).join() === "green,amber,grey"' 'The approval colors its own row alone'
+	check '(s => s === document.querySelector("main [data-standing]") && s.textContent.includes("Changes requested in EVAL-002 on 2026-12-16. 2 findings are open. 1 of 3 criteria does not pass.") && s.querySelector("[data-revision=f0254f2]") !== null && s.querySelector("[data-failing=\"AC-02\"] [data-token=FAIL]") !== null)(document.querySelector("[data-standing=latest]"))' 'The first sentence names the second evaluation, its revision, two open findings and AC-02'
+	ink_is '[data-standing=latest] [data-verdict=CHANGES_REQUESTED] [data-token]' amber-ink 'The verdict of the first sentence is amber'
+	ink_is '[data-standing=latest] p' ink 'The rest of the first sentence keeps the ink of the text'
+	check '(rows => rows.length === 2 && rows[0].dataset.finding === "REV-001" && rows[1].dataset.finding === "REV-002" && rows.every(r => r.compareDocumentPosition(document.querySelector("#overview-purpose-line")) & Node.DOCUMENT_POSITION_FOLLOWING))([...document.querySelectorAll("[data-open-findings] [data-finding]")])' 'The two open findings stand above the purpose'
+	check '(p => p.textContent.includes("EVAL-003 at 9c8b7a6 is pending.") && p.dataset.tone === "grey" && !/APPROVED|CHANGES_REQUESTED|Approved|Changes requested/.test(p.textContent))(document.querySelector("[data-standing=pending]"))' 'The pending evaluation carries no verdict of another'
+	ink_is '[data-standing=pending]' grey-ink 'The pending evaluation is grey'
+	check '[...document.querySelectorAll("[data-evaluation]")].map(r => r.querySelector("[data-tone]").dataset.tone).join() === "green,amber,grey"' 'The approval colors its own line alone'
 }
 
 # chosen <milestone> <item>: the Plan shows the milestone and the item chosen.
@@ -549,7 +556,7 @@ read_impacts() {
 								  [...row(id).querySelectorAll("a," + body)].every(el => el.scrollWidth <= el.clientWidth + 1) &&
 								  label.left === box("FR-01", "[data-pill]").left && text.left === rule.left &&
 								  text.right === rule.right && list.right === box("FR-01", links).right &&
-								  (innerWidth === 360 ? list.bottom <= text.top : text.right < list.left);
+								  (innerWidth === 360 ? list.top >= text.bottom : text.right < list.left);
 							});
 					})()' 'Impact labels, long text and links align with the rules without overflow'
 					browser hover '#read-IMP-01-to-FR-01' >/dev/null
@@ -563,7 +570,7 @@ read_impacts() {
 					tab_to read-trace-IMP-01 1
 					browser press Enter >/dev/null
 					until_true 'document.querySelector("[data-impact-detail=IMP-01]") && document.querySelectorAll("[data-impact-task]").length === 2' 'Trace opens both responses'
-					check 'document.documentElement.scrollWidth <= innerWidth && document.querySelectorAll("[data-impact-rule]").length === 2 && document.querySelectorAll("[data-impact-detail] a[id$=-to-IMP-01]").length === 4 && !document.querySelector("[data-chain], [data-check]")' 'Both source and task directions are available without an acceptance chain'
+					check 'document.documentElement.scrollWidth <= innerWidth && ["trace-rule-", "trace-task-M01", "trace-task-line-"].every(id => document.querySelectorAll("[data-impact-detail] a[id^=\"" + id + "\"]").length === 2) && !document.querySelector("[data-chain], [data-check]")' 'Both source and task directions are available without an acceptance chain'
 					if [ "$width" = 1280 ]; then browser focus '#trace-impact-IMP-02' >/dev/null; fi
 					tab_to trace-impact-source 2
 					impact_source "$first" IMP-01
@@ -580,7 +587,7 @@ read_impacts() {
 					fi
 					browser press Enter >/dev/null
 					until_true "document.querySelector('[data-impact-detail=IMP-02] [data-response-state]')?.innerText === '$response'" 'The unlinked impact reports the lack of a planned response'
-					check '!document.querySelector("[data-impact-task],[data-impact-rule],[data-chain]") && document.documentElement.scrollWidth <= innerWidth' 'An independent impact gains no fictitious link'
+					check '!document.querySelector("[data-impact-task],[id^=trace-rule-],[data-chain]") && document.documentElement.scrollWidth <= innerWidth' 'An independent impact gains no fictitious link'
 					tab_to trace-impact-source 2
 					impact_source "$second" IMP-02
 				done
@@ -598,8 +605,8 @@ impact_tab() {
 
 impact_source() {
 	browser press Enter >/dev/null
-	until_true "document.activeElement.matches('[data-source-of=requirements] [data-chosen]') && document.activeElement.dataset.line === '$1' && document.activeElement.textContent.startsWith('- $2')" 'Enter opens the exact Markdown line'
-	check 'document.documentElement.scrollWidth <= innerWidth' 'Source lines fit the reading column'
+	until_true "document.activeElement.matches('[data-rendered-of=requirements] [data-requirement=$2]') && document.activeElement.dataset.line === '$1' && location.search === '?line=$1'" 'Enter opens the declaration of the impact at its line'
+	check 'document.documentElement.scrollWidth <= innerWidth' 'The record fits the reading column'
 	focus_shown
 }
 
@@ -659,7 +666,7 @@ read_scope() {
 				return ids(first) === "FR-01,NFR-01" && !ids(rows[1]) && ids(rows[2]) === "AC-01,AC-02" &&
 					document.documentElement.scrollWidth <= innerWidth && rows.every(r => r.scrollWidth <= r.clientWidth + 1) &&
 					(innerWidth === 360 || (label("G-01").left === label("FR-01").left &&
-						label("RISK-01").height === label("FR-01").height && box(a).bottom <= box(b).top &&
+						label("RISK-01").height === label("FR-01").height && box(a).top === box(b).top && box(a).right <= box(b).left &&
 						box(first.querySelector("div")).right <= box(a).left));
 			})()' "Scope and response targets fit at $width under $theme"
 		done
@@ -693,15 +700,17 @@ read_scope_tables() {
 	until_true 'document.querySelectorAll("[data-response] a").length === 4' 'Both tables retain both targets'
 	check '[...document.querySelectorAll(".record thead th:first-child")].map(th => th.innerText).join(";") ===
 		"Keep seats available;Check the deadline;A late request;Check the deadline;Compare both callers"' 'A table shows its text without a second label'
+	check 'document.querySelector("#read-G-01-to-scopeSupportedBy-list-count").textContent === "55 items"' 'A goal with many rules says how many and folds them'
+	browser click '#read-G-01-to-scopeSupportedBy-list-count' >/dev/null
 	browser click '#read-G-01-to-FR-01' >/dev/null
-	until_true 'document.activeElement.dataset.requirement === "FR-01"' 'Goal to rule follows table declarations'
+	until_true 'document.activeElement.dataset.requirement === "FR-01" && !document.querySelector(".relation-list:popover-open")' 'Goal to rule follows table declarations and closes the list'
 	browser click '#read-FR-01-to-RISK-01' >/dev/null
 	until_true 'document.activeElement.dataset.requirement === "RISK-01"' 'The reverse link targets the risk table'
 	browser click '[data-response=Check] a[id$="-AC-02"]' >/dev/null
 	until_true 'document.querySelector("dialog[open]")?.innerText.includes("Check both clients")' 'A table check opens the second criterion'
 	browser press Escape >/dev/null
 	for width in 1280 360; do
-		browser set viewport "$width" 900 >/dev/null
+		browser set viewport "$width" "$((width == 360 ? 640 : 900))" >/dev/null
 		for theme in dark light; do
 			browser set media "$theme" >/dev/null
 			browser focus '#read-source-RISK-01' >/dev/null
@@ -731,25 +740,26 @@ read_scope_tables() {
 	done
 	browser press Enter >/dev/null
 	until_true 'document.activeElement.dataset.requirement === "NFR-01"' 'Follow the second mitigation target'
-	# On a phone these links wrap into a group taller than the viewport.
+	# On a phone the list of a folded group keeps to the screen and scrolls inside itself.
 	browser set viewport 360 800 >/dev/null
 	check '(() => {
 		const long = document.querySelector("[data-requirement^=FR-000]");
 		const target = long.querySelector(".declaration-links a").getBoundingClientRect();
 		return target.width > 0 && target.height <= 48 && target.right <= innerWidth;
 	})()' 'A long declaration ID leaves room to read the linked goal'
-	browser eval 'document.querySelector("#read-G-01-to-FR-27").scrollIntoView({block: "center"})' >/dev/null
+	browser click '#read-G-01-to-scopeSupportedBy-list-count' >/dev/null
+	until_true '((r) => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth)(document.querySelector(".relation-list:popover-open").getBoundingClientRect())' 'The list of a folded group stands whole on a phone'
 	browser focus '#read-G-01-to-FR-27' >/dev/null
 	browser press Tab >/dev/null
 	until_true '(() => {
-		const link = document.activeElement, hint = document.querySelector("[role=tooltip]:popover-open");
-		if (link.id !== "read-G-01-to-FR-28" || !hint) return false;
-		const r = link.getBoundingClientRect(), p = hint.getBoundingClientRect();
-		return p.top >= 0 && p.bottom <= innerHeight && p.height >= 44 &&
-			(p.bottom <= r.top || p.top >= r.bottom) &&
-			hint.contains(document.elementFromPoint(p.left + p.width / 2, p.top + p.height / 2)) &&
+		const link = document.activeElement, list = document.querySelector(".relation-list:popover-open");
+		if (link.id !== "read-G-01-to-FR-28" || !list) return false;
+		const r = link.getBoundingClientRect(), p = list.getBoundingClientRect();
+		return r.top >= p.top && r.bottom <= p.bottom && r.height >= 44 && link.textContent.includes("Verify the reservation") &&
 			link.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
-	})()' 'An oversized group leaves the active link and its hint in view'
+	})()' 'A long list keeps the focused rule and its text in view'
+	browser press Escape >/dev/null
+	until_true '!document.querySelector(".relation-list:popover-open") && document.activeElement.id === "read-G-01-to-scopeSupportedBy-list-count"' 'Escape closes the list and returns to its count'
 }
 
 read_choices() {
@@ -771,9 +781,9 @@ read_choices() {
 			check '((p) => p.open && [...p.querySelectorAll("a, a *")].every(child => { const box = child.getBoundingClientRect(); return box.left >= p.getBoundingClientRect().left && box.right <= p.getBoundingClientRect().right && child.scrollWidth <= child.clientWidth + 1; }))(document.querySelector("[data-outstanding]"))' "The full revision fits inside the attention panel at $width under $theme"
 			check '(() => {
 				const ink = node => getComputedStyle(node).color;
-				const codes = document.querySelectorAll("[data-rendered-of] [data-pill] code");
+				const codes = document.querySelectorAll("[data-rendered-of] [data-pill=md] code");
 				const colors = new Map([...codes].map(code => [code.textContent, ink(code)]));
-				const links = [...document.querySelectorAll(".declaration-links a[aria-describedby]")];
+				const links = [...document.querySelectorAll(".declaration-links a[aria-describedby] code")];
 				return new Set(colors.values()).size >= 3 &&
 					["FR-01", "NFR-01", "AC-01", "Q-01", "DEC-01", "AMD-01"].every(id => links.some(link => link.textContent === id)) &&
 					links.every(link => ink(link) === colors.get(link.textContent));
@@ -792,9 +802,10 @@ read_choices() {
 }
 
 read_choice_history() {
-	local address width visible
+	local address width visible decision
 	new_project history pt-BR
 	delegated_rotation
+	decision="$(line_of "$project/specs/2026-12/14-rotate-keys/plan.md" '#### DEC-02')"
 	expect_state 2026-12/14-rotate-keys plan.md recognized
 	serve address
 	visible='((b) => b.top >= Math.max(0, document.querySelector("[data-record-head]").getBoundingClientRect().bottom) && b.bottom <= innerHeight && document.activeElement.contains(document.elementFromPoint(b.x+b.width/2, b.y+b.height/2)))(document.activeElement.getBoundingClientRect())'
@@ -813,7 +824,7 @@ read_choice_history() {
 		until_true "document.activeElement.matches('[data-source-of] [data-chosen]') && document.activeElement.textContent.includes('#### Q-04') && $visible" 'The declaration line receives focus'
 		browser back >/dev/null
 		until_true "document.activeElement.id === 'read-source-Q-04' && $visible" 'Back returns to the question ID'
-		check 'document.querySelector("[data-choice=Q-04] .declaration-links").innerText.trim() === "DEC-02"' 'Only the related ID is visible on the right'
+		check "document.querySelector('[data-choice=Q-04] .declaration-links').innerText.replace(/\\s+/g, ' ').trim() === 'Em vigor DEC-02 plan.md L$decision'" 'Only the relation, the related ID and its place are visible beside the question'
 		check '(() => {
 			const link = document.getElementById("read-Q-04-to-DEC-02");
 			const hint = document.getElementById(link.getAttribute("aria-describedby"));
@@ -837,7 +848,9 @@ read_choice_history() {
 		browser press Enter >/dev/null
 		until_true 'document.activeElement.dataset.criterion === "AC-01"' 'The criterion receives focus from the amendment'
 		browser press Tab >/dev/null
-		check 'document.activeElement.id === "requirement-AC-01-FR-01"' 'Tab continues inside the selected criterion'
+		check 'document.activeElement.id === "read-fold-AC-01"' 'Tab continues inside the selected criterion'
+		browser press Tab >/dev/null
+		check 'document.activeElement.id === "requirement-AC-01-FR-01"' 'The next Tab reaches its requirements'
 		browser focus '#read-trace-AC-01' >/dev/null
 		browser press Enter >/dev/null
 		until_true 'location.pathname.endsWith("/trace") && location.search.includes("AC-01")' 'The criterion leads to Trace'
@@ -896,10 +909,10 @@ record_links() {
 	line="$(line_of "$orders_dir$busy/review.md" '## EVAL-002')"
 	open_page "$orders$busy/read/review"
 	browser click 'table [data-record-link="#eval-002"] a' >/dev/null
-	until_true "location.search === '?line=$line' && document.activeElement.matches('h2[data-chosen]') && document.activeElement.dataset.line === '$line'" 'The Markdown index leads to the evaluation itself'
+	until_true "location.search === '?line=$line' && document.activeElement.matches('[data-evaluation=EVAL-002][data-chosen]') && document.activeElement.querySelector('h2').dataset.line === '$line'" 'The Markdown index leads to the evaluation itself'
 	line="$(line_of "$orders_dir$busy/plan.md" '- M01.VAL01 ')"
 	open_page "$orders$busy/read/execution"
-	browser click '[data-record-link="plan.md#m01-validations"] a' >/dev/null
+	browser click '#read-item-M01\.VAL01' >/dev/null
 	until_true "location.pathname === '$busy/read/plan' && location.search === '?line=$line' && !!document.querySelector('[data-rendered-of=plan] [data-chosen]')" 'The execution checklist leads to the plan declaration'
 }
 
@@ -997,11 +1010,18 @@ requirement_navigation() {
 			const row = document.querySelector("[data-requirement=FR-01]");
 			const body = row.querySelector("[data-requirement-body]").getBoundingClientRect();
 			const links = [...row.querySelectorAll("a[aria-haspopup=dialog]")].map(link => link.getBoundingClientRect());
-			return links.length === 6 && document.documentElement.scrollWidth === innerWidth &&
-				links.every((link, i) => link.width > 0 && link.height > 0 && (innerWidth > 760
-					? link.left > body.right && (!i || link.top >= links[i - 1].bottom)
-					: link.bottom <= body.top && link.left >= 0 && link.right <= innerWidth));
-		})()' 'All six criterion links are visible and stack beside the requirement on desktop'
+			return links.length === 4 && document.documentElement.scrollWidth === innerWidth &&
+				links.every(link => link.width > 0 && link.height > 0 && link.left >= 0 && link.right <= innerWidth &&
+					(innerWidth > 760 ? link.left > body.right : link.top >= body.bottom));
+		})()' 'All four criterion links are visible, beside the requirement on desktop and under it on a phone'
+		check 'document.querySelector("#read-NFR-01-to-coveredByCriterion-list-count").textContent === "6 items"' 'A requirement with more criteria says how many and folds them'
+		browser click '#read-NFR-01-to-coveredByCriterion-list-count' >/dev/null
+		check '(list => list.querySelectorAll("a").length === 6 && list.querySelector("a:last-of-type").getClientRects().length > 0 && list.textContent.includes("Close the evening") && (r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth)(list.getBoundingClientRect()))(document.querySelector(".relation-list:popover-open"))' 'The count opens the six criteria with their titles'
+		browser click '#read-NFR-01-to-AC-06' >/dev/null
+		until_true 'document.activeElement.dataset.criterion === "AC-06"' 'A row of the list moves to its criterion'
+		browser back >/dev/null
+		until_true 'document.activeElement.id === "read-NFR-01-to-AC-06" || document.activeElement.id === "read-NFR-01-to-coveredByCriterion-list-count"' 'Back returns to the folded criteria'
+		browser press Escape >/dev/null
 		browser hover '#read-FR-01-to-AC-02' >/dev/null
 		check 'document.querySelector("[role=tooltip]:popover-open")?.textContent === "Covered by Keep every seated party in place"' 'Hover shows the criterion title'
 		browser hover '#read-FR-01-to-AC-04' >/dev/null
@@ -1084,6 +1104,7 @@ structured_criteria() {
 		until_true 'document.querySelector("[data-acceptance=AC-04] [data-phase=When]")?.textContent.includes("<machine>")' 'A fresh reading shows the original parameter'
 		browser click '#read-trace-AC-04' >/dev/null
 		until_true 'document.querySelector("[data-chain=AC-04] [data-examples]") !== null' 'Trace opens on the same criterion'
+		browser click '[data-criterion-details=AC-04] summary' >/dev/null
 		browser click '[data-examples] tbody tr:first-child button' >/dev/null
 		until_true 'document.querySelector("[data-chain=AC-04] [data-phase=When]").textContent.includes("lab laptop")' 'Trace fills the first row'
 		browser focus '[data-examples] > div:first-child button' >/dev/null
@@ -1108,14 +1129,14 @@ reading_column() {
 				Math.abs(box.left - panel.left - inset) < 1 && Math.abs(panel.right - box.right - inset) < 1 &&
 				Math.abs(document.querySelector("#read-record").getBoundingClientRect().left - box.left) < 1 &&
 				parseFloat(getComputedStyle(root).fontSize) >= 16 &&
-				["p", "ul > li"].every(tag => getComputedStyle(root.querySelector(":scope > " + tag)).textAlign === "justify") &&
-				["h2", "blockquote p", "th"].every(tag => getComputedStyle(root.querySelector(tag)).textAlign !== "justify") &&
+				["p", "ul > li", "h2", "blockquote p"].every(tag => getComputedStyle(root.querySelector(tag)).textAlign === "start") &&
 				["h1", "blockquote", "h2", "p", "table", "ul", "ul > li", "ul > li[data-criterion]"].every(tag => {
 					const r = root.querySelector(":scope > " + tag).getBoundingClientRect();
-					return Math.abs(r.right - box.right) < 1 &&
+					// A paragraph is as wide as the panel, up to 46rem.
+					return Math.abs(r.right - (tag === "p" ? Math.min(box.right, box.left + 736) : box.right)) < 1 &&
 						(tag === "ul > li" || Math.abs(r.left - box.left) < 1);
 				});
-		})()' "Text, tables and acceptance criteria use the full reading panel at $width"
+		})()' "Tables and acceptance criteria use the full reading panel at $width, and a paragraph keeps its measure"
 		check '(() => {
 			const root = document.querySelector("[data-rendered-of]");
 			const box = element => element.getBoundingClientRect();
@@ -1124,15 +1145,16 @@ reading_column() {
 			const aligned = element => Math.abs(box(element).left - column.left) < 1 && Math.abs(box(element).right - column.right) < 1;
 			const criteria = [...root.querySelectorAll("li[data-criterion]")];
 			return criteria.length === 6 && criteria.every(row => {
-				const title = row.querySelector("strong[data-written]");
+				const title = row.querySelector(".criterion-head");
+				const steps = box(row.querySelector("[data-acceptance]"));
 				const id = box(row.querySelector("[data-pill]"));
-				const links = [...row.querySelectorAll("a")].map(box);
-				return id.height === label.height && id.left === label.left && links.length === 3 &&
+				const links = [...row.querySelectorAll(".declaration-links a")].map(box);
+				return id.height === label.height && id.left === label.left && links.length === (/AC-0[56]/.test(row.dataset.criterion) ? 2 : 3) &&
 					aligned(title) && aligned(row.querySelector("[data-acceptance]")) &&
 					[...row.querySelectorAll(".criterion-steps, .criterion-constraints, [data-examples]")].every(aligned) &&
 					(label.right < column.left
 						? id.right < column.left && links.every(link => link.left > column.right)
-						: [id, ...links].every(item => item.bottom <= box(title).top));
+						: id.bottom <= box(title).top && links.every(link => link.top >= box(title).bottom && link.bottom <= steps.top));
 			});
 		})()' "Criterion IDs match requirement IDs and links stay outside the content column at $width"
 	done
@@ -1186,8 +1208,8 @@ expect_locked() {
 unread() {
 	local parts
 	case "$1" in
-	plan) parts='[data-milestone], [data-final], [data-entry], [data-count]' ;;
-	review) parts='[data-evaluation], [data-standing]:not([data-standing=none]), [data-open-findings]' ;;
+	plan) parts='[data-milestone], [data-final], [data-day-record=plan], [data-day-record=execution], [data-count]' ;;
+	review) parts='[data-evaluation], [data-standing]:not([data-standing=none]), [data-open-findings], [data-attention=findings], [data-attention=criteria], [data-next-step], [data-day-record=review]' ;;
 	esac
 	check "['#line-indicator-$1', '[data-overview-record=$1] [data-counted]'].every(s => (e => e === null || !/\\d/.test(e.textContent))(document.querySelector(s))) && document.querySelectorAll('$parts').length === 0" "No view shows a count of the $1, which could not be read"
 }
@@ -1207,7 +1229,7 @@ locks() {
 	check 'location.pathname === "/specs/2026-12/13-hold-seats" && document.querySelector("[data-notice=locks]").textContent.includes("Faber does not recognize the format of plan.md.")' 'A plan without its marker opens the Overview, with the notice that names plan.md'
 	expect_locked plan,trace,evidence
 	unread plan
-	check 'document.querySelector("#line-indicator-criteria b").textContent === "2" && document.querySelector("[data-standing=latest]").textContent.includes("approves")' 'The Overview still shows the criteria and the review'
+	check 'document.querySelector("#line-indicator-criteria b").textContent === "2" && document.querySelector("[data-standing=latest] [data-verdict=APPROVED]").textContent === "Approved"' 'The Overview still shows the criteria and the review'
 	open_page "$orders/specs/2026-11/03-legacy-notes"
 	check 'location.pathname === "/specs/2026-11/03-legacy-notes/read/requirements" && document.querySelectorAll("[data-notice]").length === 1' 'No recognized record opens Read, with one notice'
 	expect_locked overview,plan,trace,evidence,review
@@ -1238,7 +1260,7 @@ sources() {
 			until_true 'document.querySelector("#sources").open' 'Sources opens'
 			# shellcheck disable=SC2016
 			check '["requirements", "research", "plan", "execution", "review"].every(kind => (s => (m => m !== null && s.textContent.includes(`specs/2026-12/15-check-busy-orders/${kind}.md`) && (m.dataset.token === "absent" ? s.querySelector("[data-digest]") === null : /^sha256:[0-9a-f]{64}$/.test(s.querySelector("[data-digest]").textContent) && Number(s.querySelector("[data-lines]").textContent) > 0))(s.querySelector("h3 [data-tone]")))(document.querySelector(`[data-source=${kind}]`)))' 'Each record shows its path, its state, its digest and its lines'
-			check 'document.querySelectorAll("[data-source=review] [data-diagnostic]").length > 0 && document.querySelector("[data-source=review] h3 [data-tone]").dataset.tone === "amber"' 'The review shows its diagnostics and its partial state'
+			check 'document.querySelectorAll("[data-source=review] [data-diagnostic]").length > 0 && (m => m.dataset.token === "partial" && m.textContent === "Partial")(document.querySelector("[data-source=review] h3 [data-tone]"))' 'The review shows its diagnostics and its partial state'
 			check '(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight)(document.querySelector("#sources").getBoundingClientRect())' 'Sources fits the screen'
 			browser press Escape >/dev/null
 			until_true '!document.querySelector("#sources").open' 'Escape closes Sources'
@@ -1273,8 +1295,11 @@ cat >"$work/untranslated.js" <<'JS'
       if (value) texts.push(value);
     }
   }
-  const explained = (t) =>
-    /^[\d\s·.,:;()–—×/%-]*$/.test(t) || patterns.some((p) => p.test(t)) || pieces.some((p) => p.includes(t));
+  const whole = (t) =>
+    /^[\d\s·.,:;()–—×→/%-]*$/.test(t) || patterns.some((p) => p.test(t)) || pieces.some((p) => p.includes(t));
+  // A line of facts joins labels, each with its count or not, after the ID they are about.
+  const fact = (t, i, all) => whole(t) || whole(t.replace(/^\d+ /, "")) || (i === 0 && all.length > 1 && /^[A-Z]+-\d+$/.test(t));
+  const explained = (t) => whole(t) || t.split(/ · |, /).every(fact);
   return [...new Set(texts.filter((t) => !explained(t)))].join(" | ");
 }
 JS
@@ -1598,7 +1623,7 @@ side_by_side() {
 
 # AC-17: the sections of the dense milestone and the counts of its filter.
 sections_and_filter() {
-	check '[...document.querySelectorAll("[data-group]")].map(g => g.dataset.group + " " + g.querySelector("[data-group-count]").textContent).join() === "TASK 7 of 9,VAL 3 of 6,CLOSE 0 of 4"' 'The three sections show 9, 6 and 4'
+	check '[...document.querySelectorAll("[data-group]")].map(g => g.dataset.group + " " + g.querySelector("[data-group-count]").textContent + " " + g.querySelectorAll("[data-plan-item]").length).join() === "TASK 9 9,VAL 6 6,CLOSE 4 4"' 'The three sections show 9, 6 and 4'
 	check '[...document.querySelectorAll("[data-filter]")].map(f => f.dataset.filter + " " + f.querySelector("[data-filter-count]").textContent).join() === "all 19,open 9,reopened 2"' 'The filter shows how many items are open and how many were reopened'
 }
 
@@ -1625,13 +1650,16 @@ dense() {
 	sections_and_filter
 	browser click '[id="plan-item-M07.CLOSE04"]' >/dev/null
 	detail_on_screen M07.CLOSE04
-	# At 1366 × 768 an item shows its mark, its criterion with its latest result and its
-	# three entries in order, the reopening whole, with no scroll of the reader: the page
-	# brings the row of the item into view, and the detail stays beside it.
+	# At 1366 × 768 an item shows its mark, its criterion and the entry that says where it
+	# stands, with no scroll of the reader: the page brings the row of the item into view, and
+	# the detail stays beside it. The two entries before it wait behind their count.
 	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$dense/plan?m=M07&item=M07.VAL02"
-	check '(inside => (entries => inside(document.querySelector("[id=\"plan-item-M07.VAL02\"]")) && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("[data-proves=AC-02] [data-result=PASS]")) && entries.length === 3 && entries.every((e, i) => i === 0 || Number(entries[i - 1].dataset.itemEntry) < Number(e.dataset.itemEntry)) && entries.every(inside) && (t => t.scrollHeight <= t.clientHeight && !t.className.includes("line-clamp"))(entries[1].querySelector("[data-entry-text]")))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, the result of AC-02 and the three entries in order, the reopening whole, are on the screen'
-	check '[...document.querySelectorAll("[data-item-entry]")].map(e => e.querySelector("button") === null).join() === "false,true,false"' 'The longer entries offer their whole text, and the reopening is whole already'
+	check '(inside => (entries => inside(document.querySelector("[id=\"plan-item-M07.VAL02\"]")) && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("#plan-trace-AC-02")) && entries.length === 1 && inside(entries[0]) && entries[0].querySelector("[data-token]").dataset.token === "Completed" && inside(document.querySelector("[id=\"history-M07.VAL02-toggle\"]")))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, AC-02 and the entry that marked the item are on the screen'
+	check 'document.querySelector("[id=\"history-M07.VAL02-toggle\"]").textContent === "Show 2 earlier entries"' 'The other two entries wait behind their count'
+	browser click '[id="history-M07.VAL02-toggle"]' >/dev/null
+	until_true '[...document.querySelectorAll("[data-item-entry]")].map(e => e.querySelector("[data-token]").dataset.token).join() === "Completed,Reopened,Completed"' 'The count opens the reopening and the first completion, the newest first'
+	check '(entries => Number(entries[1].dataset.itemEntry) > Number(entries[2].dataset.itemEntry) && entries.every(e => e.querySelector("button") === null && (t => t.scrollHeight <= t.clientHeight + 1)(e.querySelector("[data-entry-text]"))))([...document.querySelectorAll("[data-item-entry]")])' 'Every entry shows its whole text'
 	browser click '#plan-trace-AC-02' >/dev/null
 	until_true 'location.pathname.endsWith("/trace") && location.search === "?ac=AC-02"' 'One action opens the trace of AC-02'
 }
@@ -1754,19 +1782,19 @@ path_of() { printf '%s/read/%s?line=%s' "$waitlist" "$1" "$2"; }
 
 # AC-18: the chain of AC-08. Its two validations, the reopening of the second alone, and the
 # action, line and phase of each of its three entries. The result of each evaluation stands
-# in the step of the reviews, apart from every entry. The keyboard reaches the criterion,
+# in the part of the review, apart from every entry. The keyboard reaches the criterion,
 # each validation, each entry and each result in that order, and each leads to its line.
 trace_chain() {
 	local execution="$waitlist_dir/execution.md" review="$waitlist_dir/review.md" size first reopened again held entries results path stops stop line i=0
-	local verdicts=(CHANGES_REQUESTED APPROVED CHANGES_REQUESTED CHANGES_REQUESTED APPROVED) revisions=(f0254f2 4a1663d a55d3f2 69a869e 8fc6872)
+	local verdicts=(CHANGES_REQUESTED APPROVED CHANGES_REQUESTED CHANGES_REQUESTED APPROVED)
 	held="$(line_of "$execution" '#### EV-001')"
 	first="$(line_of "$execution" '#### EV-002')"
 	reopened="$(line_of "$execution" '#### EV-003')"
 	again="$(line_of "$execution" '#### EV-004')"
-	entries="Completed Local L$first $(path_of execution "$first")|Reopened CI L$reopened $(path_of execution "$reopened")|Completed CI L$again $(path_of execution "$again")"
+	entries="EV-004 Completed CI $(path_of execution "$again")|EV-003 Reopened CI $(path_of execution "$reopened")|EV-002 Completed Local $(path_of execution "$first")"
 	results=""
 	while read -r line; do
-		results+="$((i + 1)) PASS ${verdicts[i]} ${revisions[i]} $(path_of review "$line")|"
+		results+="$((i + 1)) PASS EVAL-00$((i + 1)) ${verdicts[i]} $(path_of review "$line")|"
 		i=$((i + 1))
 	done < <(grep -n '^- AC-08: ' "$review" | cut -d: -f1)
 	for size in "1440 900" "720 900"; do
@@ -1774,21 +1802,23 @@ trace_chain() {
 		browser set viewport $size >/dev/null
 		open_page "$orders$waitlist/trace?ac=AC-08"
 		check '[...document.querySelectorAll("[data-check]")].map(c => c.dataset.check).join() === "M01.VAL02,M02.VAL02"' 'The two validations of AC-08 are in its chain'
-		check '[...document.querySelectorAll("[data-check]")].map(c => [...c.querySelectorAll("[data-item-entry]")].filter(e => e.querySelector("b").textContent === "Reopened").length).join() === "0,1"' 'The second validation alone shows a reopening'
-		check "[...document.querySelectorAll('[data-check=\"M02.VAL02\"] [data-item-entry]')].map(e => [e.querySelector('b').textContent, e.querySelector('code').textContent, e.querySelector('a').textContent, e.querySelector('a').getAttribute('href')].join(' ')).join('|') === '$entries'" 'Each of its three entries shows its action in words, its line and its phase, and leads to its line'
-		check "[...document.querySelectorAll('[data-step=reviews] [data-judgement]')].map(j => [j.dataset.judgement, j.dataset.result, j.querySelector('[data-verdict]').dataset.verdict, j.querySelector('code').textContent, j.querySelector('a').getAttribute('href')].join(' ')).join('|') === '${results%|}'" 'PASS with CHANGES_REQUESTED at f0254f2 stands in the step of the reviews with each evaluation, and leads to its line'
-		check 'document.querySelectorAll("[data-item-entry] [data-judgement], [data-judgement] [data-item-entry], [data-step=plan] [data-judgement], [data-step=reviews] [data-item-entry], [data-check] [data-judgement]").length === 0' 'No element joins a result to an entry'
+		check '[...document.querySelectorAll("[data-history]")].map(h => h.dataset.history + " " + h.querySelectorAll("[data-item-entry]").length).join() === "M01.VAL02 1,M02.VAL02 1" && document.querySelector("[id=\"history-M02.VAL02-toggle\"]").textContent === "Show 2 earlier entries"' 'Each validation shows the entry that says where it stands, and counts the others'
+		browser click '[id="history-M02.VAL02-toggle"]' >/dev/null
+		until_true '[...document.querySelectorAll("[data-history]")].map(h => h.querySelectorAll("[data-item-entry] [data-token=Reopened]").length).join() === "0,1"' 'The second validation alone shows a reopening'
+		check "[...document.querySelectorAll('[data-history=\"M02.VAL02\"] [data-item-entry]')].map(e => [...e.querySelectorAll('code, [data-token]')].slice(0, 3).map(c => c.textContent).concat(e.querySelector('[id$=-read]').getAttribute('href')).join(' ')).join('|') === '$entries'" 'Each of its three entries shows its ID, its action in words and its phase, and leads to its line'
+		check "[...document.querySelectorAll('[data-step=reviews] [data-judgement]')].map(j => [j.dataset.judgement, j.dataset.result, j.querySelector('code').textContent, j.querySelector('[data-verdict]').dataset.verdict, j.querySelector('[id^=trace-result-]').getAttribute('href')].join(' ')).join('|') === '${results%|}'" 'PASS with CHANGES_REQUESTED at EVAL-001 stands in the part of the review with each evaluation, and leads to its line'
+		check 'document.querySelectorAll("[data-item-entry] [data-judgement], [data-judgement] [data-item-entry], [data-step=plan] [data-judgement], [data-step=evidence] [data-judgement], [data-step=reviews] [data-item-entry], [data-check] [data-judgement]").length === 0' 'No element joins a result to an entry'
 		check "document.querySelector('#trace-criterion').getAttribute('href') === '$(path_of requirements "$(line_of "$waitlist_dir/requirements.md" '- AC-08 (')")' && document.querySelector('[id=\"trace-check-M02.VAL02\"]').getAttribute('href') === '$waitlist/plan?m=M02&item=M02.VAL02'" 'The criterion leads to its line, and a validation to its item'
 		# The keyboard, from the criterion to the last result.
 		browser eval 'document.querySelector("#trace-criterion").focus()' >/dev/null
 		stops="criterion"
 		for _ in $(seq 1 40); do
 			browser press Tab >/dev/null
-			stop="$(browser eval '(a => a.id.startsWith("trace-check-") ? "validation " + a.id.slice(12) : a.closest("[data-item-entry]") && a.tagName === "A" ? "entry " + a.closest("[data-item-entry]").dataset.itemEntry : a.id.startsWith("trace-result-") ? "result " + a.id.slice(13) : "")(document.activeElement)' | tr -d '"')"
+			stop="$(browser eval '(a => a.id.startsWith("trace-check-") ? "validation " + a.id.slice(12) : a.closest("[data-item-entry]") && a.id.endsWith("-read") ? "entry " + a.closest("[data-item-entry]").dataset.itemEntry : a.id.startsWith("trace-result-") ? "result " + a.id.slice(13) : "")(document.activeElement)' | tr -d '"')"
 			[ -n "$stop" ] && stops+="|$stop"
 			[ "$stop" = "result 5" ] && break
 		done
-		path="criterion|validation M01.VAL02|entry $held|validation M02.VAL02|entry $first|entry $reopened|entry $again|result 1|result 2|result 3|result 4|result 5"
+		path="criterion|validation M01.VAL02|validation M02.VAL02|entry $held|entry $again|entry $reopened|entry $first|result 1|result 2|result 3|result 4|result 5"
 		if [ "$stops" != "$path" ]; then
 			printf 'At %s the keyboard went %s, not %s.\n' "$size" "$stops" "$path" >&2
 			exit 1
@@ -1801,39 +1831,45 @@ rows_are() {
 	until_true "[...document.querySelectorAll('[data-log] [data-entry]')].map(r => r.dataset.entry).join() === '$1'" "$2"
 }
 
-# sums <filter>: the counts of the filter add up to the rows, and All holds them all.
+# sums <filter>: the counts of the filter, with none of its values chosen, add up to the rows.
 sums() {
-	check "(counts => counts[0] === document.querySelectorAll('[data-log] [data-entry]').length && counts.slice(1).reduce((a, b) => a + b, 0) === counts[0])([...document.querySelectorAll('[data-segments=$1] a [data-filter-count]')].map(c => Number(c.textContent)))" "The counts of the $1 filter add up to the rows"
+	check "[...document.querySelectorAll('[data-log-filters] [data-$1] [data-filter-count]')].reduce((sum, c) => sum + Number(c.textContent), 0) === document.querySelectorAll('[data-log] [data-entry]').length" "The counts of the $1 filter add up to the rows"
 }
 
 # AC-19: the filters of the evidence, their counts and their intersection, and the chosen
 # entry beside the table with each item it names leading to the Plan.
 evidence_filters() {
-	local execution="$waitlist_dir/execution.md" size all reopenings reopened text item
-	all="$(awk '/^#### EV-/ { print NR }' "$execution" | paste -sd,)"
-	reopenings="$(awk '/^#### EV-/ { at=NR } /^\*\*Reopened\*\*/ { print at }' "$execution" | paste -sd,)"
+	local execution="$waitlist_dir/execution.md" size all oldest reopenings reopened text item
+	oldest="$(awk '/^#### EV-/ { print NR }' "$execution" | paste -sd,)"
+	all="$(awk '/^#### EV-/ { print NR }' "$execution" | tac | paste -sd,)"
+	reopenings="$(awk '/^#### EV-/ { at=NR } /^\*\*Reopened\*\*/ { print at }' "$execution" | tac | paste -sd,)"
 	reopened="$(line_of "$execution" '#### EV-003')"
 	text="$(sed -n "$((reopened+6))p" "$execution")"
 	for size in "1440 900" "720 900"; do
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
 		open_page "$orders$waitlist/evidence"
-		rows_are "$all" 'Every entry is a row, in record order'
+		rows_are "$all" 'Every entry is a row, the newest first'
+		browser click '#evidence-order-oldest' >/dev/null
+		rows_are "$oldest" 'The other order is the one of the record'
+		browser click '#evidence-order-newest' >/dev/null
+		rows_are "$all" 'The newest is first again'
 		sums phase
 		sums action
-		check 'document.querySelector("[data-segments=action] [data-action=Observed] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-segments=phase] [data-phase=manual] [data-filter-count]")?.textContent === "1"' 'A manual observation has a phase and an action'
-		browser click '[data-segments=action] [data-action=Reopened]' >/dev/null
+		sums group
+		check 'document.querySelector("[data-log-filters] [data-action=Observed] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-log-filters] [data-phase=manual] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-log-filters] [data-links=no-item] [data-filter-count]")?.textContent === "1"' 'A manual observation that names no item has a phase, an action and a link of its own'
+		browser click '[data-log-filters] [data-action=Reopened]' >/dev/null
 		rows_are "$reopenings" 'Reopened leaves the reopenings alone'
 		sums phase
-		browser click '[data-segments=phase] [data-phase=ci]' >/dev/null
+		browser click '[data-log-filters] [data-phase=ci]' >/dev/null
 		rows_are "$reopened" 'A phase as well leaves their intersection'
-		browser click '[data-segments=phase] [data-phase=all]' >/dev/null
-		browser click '[data-segments=action] [data-action=all]' >/dev/null
-		rows_are "$all" 'Clearing both restores every row in record order'
+		browser click '[data-log-filters] [data-phase=all]' >/dev/null
+		browser click '[data-log-filters] [data-action=all]' >/dev/null
+		rows_are "$all" 'Clearing both restores every row'
 		check 'location.search === ""' 'Clearing both leaves the address with no filter'
 		browser eval "document.getElementById('evidence-entry-EV-003').scrollIntoView({ block: 'center' })" >/dev/null
 		browser click "#evidence-entry-EV-003" >/dev/null
-		until_true "document.querySelector('[data-entry-detail=\"$reopened\"] [data-entry-whole]')?.textContent === $(printf '%s' "$text" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))')" 'The chosen row opens its whole text'
+		until_true "document.querySelector('[data-entry-detail=\"$reopened\"] [data-entry-text]')?.textContent.trim() === $(printf '%s' "$text" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))')" 'The chosen row opens its whole text'
 		if [ "$size" = "1440 900" ]; then
 			side_by_side 'The entry opens beside the table' '[data-list-column]' '[data-detail-column]'
 		else
@@ -1849,10 +1885,10 @@ evidence_filters() {
 	done
 }
 
-# heights_by <group> <n>: the group holds n findings, each in a row of three lines or less
-# that shows its title whole, every title starting at one edge.
+# heights_by <group> <n>: the group holds n findings, each in a row whose title takes three
+# lines or less, every title starting at one edge.
 heights_by() {
-	check "(rows => rows.length === $2 && rows.every(r => r.getBoundingClientRect().height <= 80 && (t => t.scrollHeight <= t.clientHeight + 1)(r.querySelector('[data-written]'))) && new Set(rows.map(r => Math.round(r.querySelector('[data-written]').getBoundingClientRect().left))).size <= 1)([...document.querySelectorAll('[data-group=$1] [data-finding]')])" "The group $1 holds $2 findings, each in a row of three lines or less with its title whole, at one edge"
+	check "(rows => rows.length === $2 && rows.every(r => r.getBoundingClientRect().height <= 80 && (t => t.scrollWidth <= t.clientWidth + 1)(r.querySelector('[data-written]'))) && new Set(rows.map(r => Math.round(r.querySelector('[data-written]').getBoundingClientRect().left))).size <= 1)([...document.querySelectorAll('[data-group=$1] [data-finding]')])" "The group $1 holds $2 findings, each in a row of three lines or less, at one edge"
 }
 
 # AC-20: the findings of the third and fourth evaluations in rows that share their columns,
@@ -1889,6 +1925,7 @@ review_groups() {
 	browser click '[id="review-finding-REV-019"]' >/dev/null
 	until_true "(p => p !== null && (h => { const d = document.createElement('div'); d.innerHTML = h; return d.innerHTML === p.innerHTML; })($passage))(document.querySelector('[data-finding-detail=\"REV-019\"] [data-passage]'))" 'An opened row shows the passage of the finding as the record wrote it'
 	browser click '[id="review-finding-REV-003"]' >/dev/null
+	check "document.querySelector('#review-finding').textContent === document.querySelector('[id=\"review-finding-REV-003\"] [data-written]').textContent && (t => t.scrollHeight <= t.clientHeight + 1)(document.querySelector('#review-finding'))" 'The opened finding shows its title whole'
 	until_true "(d => d !== null && d.querySelector('[data-token=RESOLVED]').textContent === 'Resolved' && d.textContent.includes('Party 3 is called at once.'))(document.querySelector('[data-finding-detail=\"REV-003\"] [data-decision]'))" 'A resolved finding shows the text of its decision'
 }
 
@@ -1923,7 +1960,7 @@ two_screens() {
 # sizes and in a narrow window.
 detail_screens() {
 	local size by fifth third
-	fifth="$(line_of "$waitlist_dir/execution.md" '#### EV-005')"
+	fifth="$(line_of "$waitlist_dir/execution.md" '#### EV-004')"
 	third=EVAL-003
 	for size in "360 640 browser" "390 844 button" "720 900 browser"; do
 		# shellcheck disable=SC2086
@@ -1932,7 +1969,7 @@ detail_screens() {
 		browser set viewport "$1" "$2" >/dev/null
 		two_screens "$by" "$waitlist/plan?m=M02" plan-item-M02.VAL02 '[data-detail="M02.VAL02"]' '[data-panel=plan-checklist]' 3 'Item 3 of 4' plan-back
 		two_screens "$by" "$waitlist/trace" trace-ac-AC-05 '[data-chain="AC-05"]' '[data-panel=trace-criteria]' 5 'Criterion 5 of 23' trace-back
-		two_screens "$by" "$waitlist/evidence" "evidence-entry-EV-005" "[data-entry-detail=\"$fifth\"]" '[data-panel=evidence-log]' 5 'Entry 5 of 8' evidence-back
+		two_screens "$by" "$waitlist/evidence" "evidence-entry-EV-004" "[data-entry-detail=\"$fifth\"]" '[data-panel=evidence-log]' 5 'Entry 5 of 8' evidence-back
 		two_screens "$by" "$waitlist/review?rv=$third" review-finding-REV-007 '[data-finding-detail="REV-007"]' '[id="review-finding-REV-006"]' 5 'Finding 5 of 16' review-back
 	done
 }
@@ -1959,20 +1996,22 @@ views_start() {
 
 # The marks of the states on a page: each mark with the tone of the ink it draws, read from
 # the color itself, its icon, its word and the contrast of its ink on its ground. A mark
-# whose word is no state of FR-20, or whose tone or icon is another, is a problem. Read again
+# whose word is no known state, or whose tone or icon is another, is a problem. Read again
 # under a sheet of the test that takes every color away, each mark must still draw its icon
 # and carry its word.
 cat >"$work/marks.js" <<'JS'
 () => {
+  // Only a result and a verdict have a color. A record Faber cannot read is a fault.
   const look = {
-    Completed: ["green", "circle-check"], PASS: ["green", "circle-check"], APPROVED: ["green", "circle-check"],
-    RESOLVED: ["green", "circle-check"], recognized: ["green", "circle-check"], marked: ["green", "circle-check"],
-    Reopened: ["amber", "rotate-ccw"], CHANGES_REQUESTED: ["amber", "rotate-ccw"], reopened: ["amber", "rotate-ccw"],
-    DEFERRED: ["amber", "clock"], PARTIAL: ["amber", "clock"], partial: ["amber", "clock"], waiting: ["amber", "clock"],
-    FAIL: ["red", "circle-x"], invalid: ["red", "circle-x"], MISSING: ["red", "triangle-alert"], BLOCKED: ["red", "ban"],
-    PENDING: ["grey", "circle"], OPEN: ["grey", "circle"], absent: ["grey", "circle"], unrecognized: ["grey", "circle"],
-    open: ["grey", "circle"],
-    BLOCKER: ["red", "flag"], MAJOR: ["amber", "flag"], MINOR: ["grey", "flag"], SUGGESTION: ["grey", "flag"],
+    PASS: ["green", "circle-check"], APPROVED: ["green", "circle-check"],
+    FAIL: ["red", "circle-x"], BLOCKED: ["red", "ban"], CHANGES_REQUESTED: ["amber", "rotate-ccw"],
+    invalid: ["red", "circle-x"], unreadable: ["red", "triangle-alert"],
+    Completed: ["none", "check"], RESOLVED: ["none", "check"], recognized: ["none", "check"], marked: ["none", "check"],
+    Reopened: ["none", "rotate-ccw"], reopened: ["none", "rotate-ccw"],
+    DEFERRED: ["none", "clock"], PARTIAL: ["none", "clock"], partial: ["none", "clock"], waiting: ["none", "clock"],
+    MISSING: ["none", "triangle-alert"], PENDING: ["none", "circle"], OPEN: ["none", "circle"], open: ["none", "circle"],
+    absent: ["none", "circle"], unrecognized: ["none", "circle"],
+    BLOCKER: ["none", "flag"], MAJOR: ["none", "flag"], MINOR: ["none", "flag"], SUGGESTION: ["none", "flag"],
   };
   const probe = (value) => {
     const span = document.createElement("span");
@@ -1982,7 +2021,8 @@ cat >"$work/marks.js" <<'JS'
     span.remove();
     return color;
   };
-  const inks = Object.fromEntries(["green", "amber", "red", "grey"].map((tone) => [probe(`var(--color-${tone}-ink)`), tone]));
+  const inks = Object.fromEntries(["green", "amber", "red"].map((tone) => [probe(`var(--color-${tone}-ink)`), tone]));
+  for (const text of ["ink", "muted"]) inks[probe(`var(--color-${text})`)] = "none";
   const rgb = (color) => (color.match(/[\d.]+/g) ?? []).map(Number);
   const opaque = (color) => (c => c.length === 3 || (c.length === 4 && c[3] > 0))(rgb(color));
   const ground = (el) => {
@@ -2009,8 +2049,6 @@ cat >"$work/marks.js" <<'JS'
     for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, el.dataset.token ?? el.dataset.result, el);
     for (const el of document.querySelectorAll("[data-record]")) add(el, el.dataset.recordState, el);
     for (const el of document.querySelectorAll("[data-state], [data-item-state]")) add(el, el.dataset.state ?? el.dataset.itemState, el);
-    for (const el of document.querySelectorAll("[data-reopened]")) add(el, "Reopened", el);
-    for (const el of document.querySelectorAll("[data-item-entry]")) add(el, el.querySelector("b").dataset.token, el.querySelector("b"));
     return marks;
   };
   const marks = read();
@@ -2033,7 +2071,7 @@ cat >"$work/marks.js" <<'JS'
 JS
 
 # AC-21: every state of the spec that uses them all, in each view and in both themes, has
-# the tone and the icon of FR-20 and its word, with its ink at 4.5 to 1 on its ground at
+# its tone, its icon and its word, with its ink at 4.5 to 1 on its ground at
 # least, and keeps its icon and its word with the colors taken away. FAIL and DEFERRED never
 # share a tone.
 every_state_marks() {
@@ -2231,13 +2269,13 @@ current_filter() {
 # width can hide a control that Back would focus. A stale finding in the address must
 # leave an evaluation the reader can still navigate on a phone.
 selection_controls() {
-	local entry third finding
+	local entry third
 	entry=EV-003
 	third=EVAL-003
 	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$waitlist/evidence?phase=ci&action=Reopened&entry=$entry"
-	current_filter '[data-segments=phase] [data-phase=ci]'
-	current_filter '[data-segments=action] [data-action=Reopened]'
+	current_filter '[data-log-filters] [data-phase=ci]'
+	current_filter '[data-log-filters] [data-action=Reopened]'
 	open_page "$orders$busy/trace?ac=AC-02&filter=failing"
 	current_filter '#trace-filter-failing'
 	open_page "$orders$busy/plan?m=M02&item=M02.VAL02&filter=open"
@@ -2249,10 +2287,12 @@ selection_controls() {
 	check '(button => button.getClientRects().length > 0 && button.ariaDescribedByElements.map(e => e.innerText).join(" ").match(/M02.*Show them.*4 of 7 marked/s))(document.querySelector("#plan-m-selector"))' 'The selector describes the chosen milestone and its progress'
 
 	browser set viewport 390 844 >/dev/null
-	for finding in REV-099 REV-001; do
-		open_page "$orders$waitlist/review?rv=$third&finding=$finding"
-		check "document.querySelector('[data-notice]')?.textContent.includes('$finding') && document.querySelector('[data-selector]').getClientRects().length > 0 && document.querySelector('#review-finding-REV-007').getClientRects().length > 0" "The notice about $finding leaves the evaluation selector and its findings available"
-	done
+	open_page "$orders$waitlist/review?rv=$third&finding=REV-099"
+	check "document.querySelector('[data-notice]')?.textContent.includes('REV-099') && document.querySelector('[data-selector]').getClientRects().length > 0 && document.querySelector('#review-finding-REV-007').getClientRects().length > 0" 'The notice about REV-099 leaves the evaluation selector and its findings available'
+	open_page "$orders$waitlist/review?rv=$third&finding=REV-001"
+	check "document.querySelector('[data-notice]') === null && document.querySelector('[data-finding-detail=REV-001]').getClientRects().length > 0" "A finding resolved before $third opens beside it"
+	browser click '#review-back' >/dev/null
+	until_true "document.querySelector('[data-selector]').getClientRects().length > 0 && document.querySelector('#review-finding-REV-007').getClientRects().length > 0" 'The way back shows the evaluation selector and its findings'
 }
 
 # AC-24: each of the six views at both phone sizes and in a narrow window: the bar of the
@@ -2303,7 +2343,7 @@ run project_bar
 run theme
 run start
 run overview
-run pills
+run marks
 run standing
 run addresses
 run read_record

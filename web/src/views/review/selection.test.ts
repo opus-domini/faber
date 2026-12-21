@@ -6,20 +6,30 @@ describe("the address of a review", () => {
   it("keeps the evaluation and both groups for an unknown finding", () => {
     const review = selectReview(goldens.expire, { rv: "EVAL-002", finding: "REV-404" });
     expect(review.missingFinding).toBe("REV-404");
-    expect(review.elsewhere).toBeUndefined();
     expect(review.selected.finding).toBeUndefined();
     expect(review.selected.open.map((row) => row.id)).toEqual(["REV-002"]);
     expect(review.selected.resolved.map((row) => row.id)).toEqual(["REV-001"]);
     expect(review.selected.evaluation.results.map((row) => row.id)).toEqual(["AC-01", "AC-02"]);
   });
 
-  it("keeps the list when only a different evaluation can show the finding", () => {
+  it("shows a finding of the review beside an evaluation that neither leaves it open nor resolves it", () => {
     const review = selectReview(goldens.expire, { rv: "EVAL-003", finding: "REV-001" });
     expect(review.selected.evaluation.line).toBe(88);
-    expect(review.selected.finding).toBeUndefined();
+    expect(review.selected.finding).toBe("REV-001");
+    expect(review.opened).toBe("REV-001");
     expect(review.missingFinding).toBeUndefined();
-    expect(review.elsewhere).toBe("REV-001");
-    expect(review.raised).toEqual({ number: 1, id: "EVAL-001" });
+  });
+
+  it("opens the first finding left open, and else the first resolved, when the address names none", () => {
+    expect(selectReview(goldens.expire, { rv: "EVAL-002" })).toMatchObject({
+      opened: "REV-002",
+      selected: { finding: undefined },
+    });
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations[1]!.open = [];
+    expect(selectReview(spec, { rv: "EVAL-002" }).opened).toBe("REV-001");
+    spec.records.review.evaluations[1]!.decisions = [];
+    expect(selectReview(spec, { rv: "EVAL-002" }).opened).toBeUndefined();
   });
 
   it("opens an available resolution even if a partial review has no passage for it", () => {

@@ -1,12 +1,12 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useParams } from "@tanstack/react-router";
 import { useRef } from "react";
 import type { Records } from "../../api.gen";
-import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
+import type { RecordKind } from "../../domain/facts";
 import { isPlainClick } from "../../navigation/place";
 import { useSpec } from "../../spec/context";
 import { useLabels } from "../../i18n/labels";
-import { DeclarationPill, declarationStyle } from "../../spec/marks";
+import { DeclarationPill } from "../../spec/marks";
 import { revisitLine } from "./use-record-links";
 
 export function DeclarationSource({ item }: { item: { id: string; line: number } }) {
@@ -25,12 +25,16 @@ export function DeclarationSource({ item }: { item: { id: string; line: number }
   );
 }
 
-type Reference = {
+export type Reference = {
   id: string;
   title: string;
-  record: "requirements" | "plan";
+  record: RecordKind;
   line: number;
 };
+
+export function planItem({ plan }: Records, id: string) {
+  return [...plan.items, ...plan.final].find((item) => item.id === id);
+}
 
 export function reference(records: Records, id: string): Reference | undefined {
   const { requirements } = records;
@@ -44,7 +48,7 @@ export function reference(records: Records, id: string): Reference | undefined {
       line: impact.line,
       title: impact.area ? `${impact.area} — ${impact.text}` : impact.text,
     };
-  const task = records.plan.items.find((item) => item.id === id);
+  const task = planItem(records, id);
   if (task) return { id, record: "plan", line: task.line, title: task.text };
   const rule = requirements.rules[id];
   if (rule) return { id, record: "requirements", line: rule.line, title: rule.text };
@@ -57,15 +61,62 @@ export function reference(records: Records, id: string): Reference | undefined {
   return undefined;
 }
 
+// A link to another record tells its file and its line before it is followed.
+// The ID a row starts with only draws that it leads away.
+function Token({ target, place = true }: { target: Reference; place?: boolean }) {
+  const { record } = useParams({ strict: false });
+  const away = target.record !== record;
+  return (
+    <>
+      <span className="relation-token" data-away={away ? "" : undefined}>
+        <DeclarationPill id={target.id} size="sm" />
+      </span>
+      {away && place && (
+        <span className="font-mono text-xs text-muted" translate="no">
+          {target.record}.md L{target.line}
+        </span>
+      )}
+    </>
+  );
+}
+
+// A row of a folded group shows the text itself, so it needs no hint.
+export function CompactLink({ id, target }: { id: string; target: Reference }) {
+  const { params } = useSpec();
+  return (
+    <Link
+      to="/specs/$month/$day/read/$record"
+      params={{ ...params, record: target.record }}
+      resetScroll={false}
+      search={{ line: target.line }}
+      id={id}
+      onClick={(event) => {
+        if (!isPlainClick(event)) return;
+        event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+        event.currentTarget.closest("dialog")?.close();
+        revisitLine(event, target.record, target.line);
+      }}
+      className="grid min-h-target grid-cols-[5rem_minmax(0,1fr)] items-start gap-2 rounded-control p-1.5 text-sm text-ink hover:bg-hover"
+    >
+      <Token target={target} />
+      <span className="col-start-2 row-start-1 line-clamp-2" data-written="">
+        <Inline text={target.title} />
+      </span>
+    </Link>
+  );
+}
+
 export function RelatedLink({
   id,
   target,
   relation,
+  place,
   preview,
 }: {
   id: string;
   target: Reference;
   relation: string;
+  place?: boolean;
   preview?: (id: string) => void;
 }) {
   const { params } = useSpec();
@@ -73,9 +124,10 @@ export function RelatedLink({
   const show = (source: HTMLAnchorElement) => {
     const hint = title.current;
     if (!hint || hint.matches(":popover-open")) return;
-    // A tall group of wrapped links can leave no room above or below it.
+    // A link outside a group stands alone. A tall group of wrapped links can
+    // leave no room above or below it.
     const group = source.closest(".declaration-links");
-    hint.toggleAttribute("data-anchor-link", !!group && group.clientHeight > innerHeight / 2);
+    hint.toggleAttribute("data-anchor-link", !group || group.clientHeight > innerHeight / 2);
     hint.showPopover({ source });
     hint.scrollTop = 0;
   };
@@ -116,12 +168,9 @@ export function RelatedLink({
           event.preventDefault();
           preview(target.id);
         }}
-        className={declarationStyle(target.id).ink}
+        className="relation-link"
       >
-        <span className="font-mono font-semibold" translate="no">
-          {target.id}
-        </span>
-        <Icon name="arrow-up-right" />
+        <Token target={target} {...(place === undefined ? {} : { place })} />
       </Link>
       <span
         ref={title}

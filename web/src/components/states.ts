@@ -1,7 +1,9 @@
 import type { IconName } from "./icons";
 
-// A tone says how a state stands: done, going on, failed, or not started. Blue
-// marks a selection and a link, never a state.
+// Color tells a judgement alone: the result an evaluation gives a criterion,
+// PASS or FAIL, and its verdict. Every other state says itself with its word
+// and its icon, in grey. A record Faber cannot read is the one exception: it
+// is a fault, not a state of the work. Blue marks a selection and a link.
 export type Tone = "green" | "amber" | "red" | "grey";
 
 export interface Look {
@@ -9,47 +11,38 @@ export interface Look {
   icon: IconName;
 }
 
-const done: Look = { tone: "green", icon: "circle-check" };
-const back: Look = { tone: "amber", icon: "rotate-ccw" };
-const waits: Look = { tone: "amber", icon: "clock" };
-const fails: Look = { tone: "red", icon: "circle-x" };
-const missing: Look = { tone: "red", icon: "triangle-alert" };
-const blocked: Look = { tone: "red", icon: "ban" };
+const approves: Look = { tone: "green", icon: "circle-check" };
+const done: Look = { tone: "grey", icon: "check" };
+const back: Look = { tone: "grey", icon: "rotate-ccw" };
+const waits: Look = { tone: "grey", icon: "clock" };
 const open: Look = { tone: "grey", icon: "circle" };
+const note: Look = { tone: "grey", icon: "file-text" };
 
 // The tokens a record writes and the states the inspection gives a record.
 // Each has one tone and one icon across languages.
 const tokens: Record<string, Look> = {
-  Archived: { tone: "grey", icon: "file-text" },
+  PASS: approves,
+  FAIL: { tone: "red", icon: "circle-x" },
+  APPROVED: approves,
+  CHANGES_REQUESTED: { tone: "amber", icon: "rotate-ccw" },
+  BLOCKED: { tone: "red", icon: "ban" },
+  Archived: note,
   Completed: done,
-  Observed: { tone: "grey", icon: "file-text" },
-  Corrected: { tone: "grey", icon: "rotate-ccw" },
-  PASS: done,
-  APPROVED: done,
-  RESOLVED: done,
-  recognized: done,
+  Observed: note,
+  Corrected: back,
   Reopened: back,
-  CHANGES_REQUESTED: back,
-  DEFERRED: waits,
+  RESOLVED: done,
   PARTIAL: waits,
-  partial: waits,
-  FAIL: fails,
-  invalid: fails,
-  unreadable: missing,
-  MISSING: missing,
-  BLOCKED: blocked,
+  DEFERRED: waits,
+  MISSING: { tone: "grey", icon: "triangle-alert" },
   PENDING: open,
   OPEN: open,
+  recognized: done,
+  partial: waits,
+  invalid: { tone: "red", icon: "circle-x" },
+  unreadable: { tone: "red", icon: "triangle-alert" },
   absent: open,
   unrecognized: open,
-};
-
-// The severity of a finding has the flag for its icon.
-const severities: Record<string, Tone> = {
-  BLOCKER: "red",
-  MAJOR: "amber",
-  MINOR: "grey",
-  SUGGESTION: "grey",
 };
 
 // lookOf gives a token its tone and icon. A token outside the table is grey.
@@ -57,9 +50,8 @@ export function lookOf(token: string): Look {
   return tokens[token] ?? open;
 }
 
-export function severityOf(token: string): Look {
-  return { tone: severities[token] ?? "grey", icon: "flag" };
-}
+// The severity of a finding has the flag for its icon, and its word says the rest.
+export const severity: Look = { tone: "grey", icon: "flag" };
 
 // The states of an item of a plan, which the record writes as a box.
 export const item = {

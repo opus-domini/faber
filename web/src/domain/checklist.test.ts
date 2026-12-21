@@ -4,6 +4,7 @@ import {
   entriesOf,
   filterCounts,
   groupsOf,
+  historyOf,
   kindOf,
   latestResult,
   placeOf,
@@ -57,6 +58,7 @@ describe("the waiting of a closure check", () => {
         text: "Close.",
         line: 60,
         checked: false,
+        mark: 0,
         criteria: [],
         impacts: [],
       },
@@ -153,6 +155,28 @@ describe("the detail of an item", () => {
     const spec = copy(goldens.expire);
     spec.summary.latest = -1;
     expect(latestResult(spec, "AC-02")).toBeUndefined();
+  });
+
+  it("splits the history of an item at the entry that says where it stands", () => {
+    const item = plan.items.find((each) => each.id === "M01.VAL01")!;
+    const entries = entriesOf(item.id, goldens.expire.records.execution.events);
+    const at = (history: ReturnType<typeof historyOf>) => [
+      history.now.map((entry) => entry.line),
+      history.earlier.map((entry) => entry.line),
+    ];
+    // A marked item stands at its last completion, and an open one at its last
+    // reopening with what came after it.
+    expect(at(historyOf(item, entries))).toEqual([[41], [33, 25]]);
+    expect(at(historyOf({ ...item, checked: false }, entries))).toEqual([[33, 41], [25]]);
+    // An entry the view keeps stands with the one of now, in record order.
+    expect(at(historyOf(item, entries, (entry) => entry.action === "Reopened"))).toEqual([
+      [33, 41],
+      [25],
+    ]);
+    // Without a completion or a reopening, the last entry is the one of now.
+    const observed = entries.map((entry) => ({ ...entry, action: "Observed" }));
+    expect(at(historyOf(item, observed))).toEqual([[41], [33, 25]]);
+    expect(at(historyOf(item, []))).toEqual([[], []]);
   });
 
   it("places an item among the items shown, with the ones before and after it", () => {

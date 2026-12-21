@@ -149,7 +149,7 @@ Run `faber ui` to browse the project or `faber ui expire-stale-reservations` to 
 
 The [UI walkthrough](https://opus-domini.github.io/faber/#/guides/spec-ui) continues with an example service. A reviewer blocked the first revision after finding that checkout bypassed the rule. The second revision earned local approval. Two final checks still need evidence.
 
-![The example service in Faber. Overview shows both reviews and the history of the reopened validation.](docs/assets/ui/reservation-overview.png)
+![The example service in Faber. Overview shows the approval, both evaluations and the two final checks still open.](docs/assets/ui/reservation-overview.png)
 
 ## Skills
 

@@ -8,16 +8,19 @@
 
 /* A linked heading uses only its text color. The rule beneath it stays
    neutral and the active color follows the reader. */
-.record article[data-choice][data-chosen],
+.record :is([data-choice], [data-entry], [data-evaluation], [data-record-finding])[data-chosen],
 .record :is(h1, h2, h3, h4, h5, h6)[data-chosen] {
   background-color: transparent;
   border-radius: 0;
   box-shadow: none;
 }
-.record article[data-choice][data-chosen] {
+.record :is([data-choice], [data-entry], [data-evaluation], [data-record-finding])[data-chosen] {
   color: inherit;
   & h4 {
     color: var(--color-accent);
+  }
+  & > [data-card] {
+    border-color: var(--color-accent);
   }
 }
 .record :is(h2, h3)[data-chosen]:not([data-reading]) {
@@ -213,16 +216,16 @@
     }
     & > p,
     & li {
-      text-align: justify;
       text-wrap: pretty;
     }
-    & :is(pre, table, blockquote) {
-      text-align: start;
+    & > :is(p, ul, ol):not(:has(> li:is([data-criterion], [data-requirement]))) {
+      max-width: 46rem;
     }
     & li + li {
       margin-top: 0.5em;
     }
-    & h1 + blockquote {
+    & h1 + blockquote,
+    & h1 + blockquote + blockquote {
       font-size: var(--text-sm);
       padding: 0.75rem 1rem;
     }
@@ -334,12 +337,27 @@
       font-size: 1rem;
       line-height: 1.5;
     }
+    /* An item of the execution keeps the box its author marks. */
+    & li[data-requirement] > span:has(> input) {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      & input {
+        margin: 0;
+        accent-color: var(--color-muted);
+      }
+    }
+    /* A result has no links of its own, so its text takes their column. */
+    & li[data-requirement]:has(> [data-requirement-links]:empty) > [data-requirement-body] {
+      max-width: 46rem;
+      grid-column-end: -1;
+    }
   }
 
   /* Keep both edges of the reading column aligned across FR, NFR and AC.
      The dialog uses its own available width for the same layout. */
   .record[data-rendered-of] li[data-requirement],
-  .record article[data-choice],
+  .record :is([data-choice], [data-entry], [data-evaluation], [data-record-finding]),
   .read-criterion {
     display: grid;
     align-items: start;
@@ -347,68 +365,160 @@
     gap: 0.5rem;
 
     @container (min-width: 42rem) {
-      grid-template-columns: 4.5rem minmax(0, 1fr) 8.5rem;
-      column-gap: 1rem;
+      grid-template-columns: var(--id-column, 4.75rem) minmax(0, 1fr) minmax(13rem, 17rem);
+      column-gap: 1.25rem;
     }
   }
 
   @container (min-width: 42rem) {
     .record[data-rendered-of="plan"] li[data-requirement] {
-      grid-template-columns: 7rem minmax(0, 1fr) 8.5rem;
+      --id-column: 7rem;
+    }
+    .record[data-rendered-of="execution"] {
+      --id-column: 8.75rem;
+    }
+    .record[data-rendered-of="review"] {
+      --id-column: 5.75rem;
     }
   }
 
+  /* Under a narrow item the relations follow its text; beside a wide one
+     they form a column of names and IDs. */
   .declaration-links {
-    grid-area: 1 / 2;
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.125rem 0.375rem;
-    & a {
-      @apply inline-flex min-h-target items-center gap-1 rounded-control px-0.5 text-pill hover:bg-hover;
-    }
-    @container (width < 28rem) {
-      & svg {
-        @apply size-3.5;
-      }
+    grid-column: 1 / -1;
+    gap: 0.375rem 1.25rem;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: start;
+    anchor-name: --related-criteria;
+    anchor-scope: --related-criteria;
+    &:empty {
+      display: none;
     }
     @container (min-width: 42rem) {
       grid-column: 3;
       flex-flow: column nowrap;
-      align-items: flex-end;
-      justify-content: start;
-      & a {
-        @apply min-h-7 gap-2 px-1 text-sm;
-      }
     }
   }
 
-  .choice-links {
+  .relation {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    align-items: center;
-    max-width: 100%;
-    gap: 0.125rem 0.375rem;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
     @container (min-width: 42rem) {
+      display: grid;
+      grid-template-columns: 6.25rem minmax(0, 1fr);
+    }
+  }
+  .relation-name {
+    @apply flex items-baseline gap-1 text-xs text-muted;
+    overflow-wrap: break-word;
+    & svg {
+      @apply size-3 self-center;
+    }
+  }
+  .relation-ids {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.375rem;
+    min-width: 0;
+  }
+  .relation-link {
+    @apply inline-flex min-h-target flex-wrap items-center gap-x-1.5 rounded-control desk:min-h-6;
+    & [data-pill] {
+      border-radius: var(--radius-chip);
+      font-weight: 600;
+      outline: 1px solid transparent;
+      outline-offset: -1px;
+    }
+    &:hover [data-pill] {
+      outline-color: currentcolor;
+    }
+  }
+  .relation-token[data-away] [data-pill] {
+    background: transparent;
+    outline: 1px dashed currentcolor;
+  }
+  .relation-exit {
+    @apply inline-flex min-h-target items-center gap-1 self-start rounded-control text-xs font-medium text-accent hover:underline desk:min-h-6;
+    & svg {
+      @apply size-3.5;
+    }
+  }
+  .relation-count {
+    @apply inline-flex min-h-target items-center gap-1 rounded-chip border border-line bg-panel px-2 text-xs font-semibold text-ink hover:bg-hover desk:min-h-6;
+    & svg {
+      @apply size-3.5;
+    }
+  }
+  .relation-list {
+    position: fixed;
+    inset: auto;
+    margin: 0.375rem 0;
+    /* The list takes the side of its count with more room and keeps to it. */
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block;
+    position-try-order: most-block-size;
+    width: min(23rem, calc(100vw - 1rem));
+    max-height: min(26rem, calc(100% - 0.75rem));
+    @container (width < 42rem) {
+      position-area: bottom span-all;
+      margin-inline: 0.5rem;
+    }
+    @apply rounded-panel border border-line bg-panel text-left text-ink shadow-lg;
+    &:popover-open {
+      display: flex;
       flex-direction: column;
-      align-items: flex-end;
+    }
+  }
+  .legend-rows > div {
+    display: grid;
+    grid-template-columns: 3.75rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.75rem;
+    & + div {
+      margin-top: 0.375rem;
     }
   }
 
-  /* A wrapped group needs room for every link, even when the title
-     flips below the group near the top of the viewport. */
-  .declaration-links {
-    anchor-name: --related-criteria;
-    anchor-scope: --related-criteria;
+  /* Titles alone: one line of each item, with no steps, responses or links. */
+  [data-titles] {
+    & [data-requirement-body],
+    & [data-choice-body] h4,
+    & [data-finding-body] h4 {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 1;
+    }
+    & [data-requirement-body] > * + *,
+    & [data-choice-body] > :not(header),
+    & [data-finding-body] > :not(h4),
+    & [data-entry] > [data-card] > header ~ p ~ *,
+    & [data-requirement] > ul:has(> [data-response]),
+    & .declaration-links {
+      display: none;
+    }
+    & :is([data-requirement-body], [data-choice-body], [data-finding-body], .criterion-head) {
+      grid-column-end: -1;
+    }
+    & .record :is([data-requirement], [data-criterion], [data-choice], [data-record-finding]) {
+      padding-block: 0.5rem;
+    }
   }
 
   /* The padding keeps the path from the link to the title hoverable. */
   .criterion-hint {
     position: fixed;
-    inset: auto;
+    /* Level with its link, and left of the whole column, so it covers none
+       of the other links. */
+    position-anchor: auto;
+    inset: 0 anchor(--related-criteria left, anchor(left)) 0 0;
     margin: 0;
-    position-area: left span-all;
     align-self: anchor-center;
     justify-self: end;
     position-visibility: anchors-visible;
@@ -428,6 +538,7 @@
       &:not([data-anchor-link]) {
         position-anchor: --related-criteria;
       }
+      inset: auto;
       position-area: top span-all;
       position-try-fallbacks: flip-block;
       position-try-order: most-block-size;
@@ -440,10 +551,86 @@
     }
   }
 
-  .record [data-choice] {
+  /* An entry of the execution and an evaluation of the review stand beside
+     their ID as a card that holds their facts. */
+  .record :is([data-entry], [data-evaluation]) {
+    & > :is(h2, h4) {
+      margin: 0;
+      padding: 0.5rem 0 0;
+      border: 0;
+      font-size: 1em;
+      line-height: 1.5;
+      letter-spacing: 0;
+    }
+    & > [data-card] {
+      @apply rounded-panel border border-line;
+      min-width: 0;
+      margin: 0;
+      grid-column: 1 / -1;
+      @container (min-width: 42rem) {
+        grid-column: 2 / -1;
+      }
+    }
+    & .relation-exit {
+      @apply ml-auto;
+    }
+  }
+  .record [data-entry] {
+    margin-top: 0.75rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    & > [data-card] > header {
+      @apply flex flex-wrap items-center gap-1.5 border-b border-line px-3.5 py-1.5 text-sm;
+    }
+    & > [data-card] > :not(header) {
+      margin: 0.75rem 0.875rem;
+      max-width: 46rem;
+    }
+    & > [data-card] > table {
+      max-width: calc(100% - 1.75rem);
+    }
+    /* The date, the phase and the revision, as one line of facts. */
+    & > [data-card] > header + p {
+      @apply mt-2.5 mb-2 text-sm text-muted;
+    }
+  }
+  .record [data-evaluation] {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-line);
+    & > [data-card] {
+      @apply flex flex-wrap items-start gap-x-4 bg-sunk/60 px-4 py-3 text-sm;
+    }
+    & dl {
+      flex: 1 1 16rem;
+      min-width: 0;
+    }
+    & dl > div {
+      display: grid;
+      grid-template-columns: 4.5rem minmax(0, 1fr);
+      align-items: baseline;
+      gap: 0.75rem;
+      padding-block: 0.1875rem;
+    }
+    & dt {
+      @apply text-xs text-muted;
+    }
+  }
+  /* A hint over the head of a card, or over the ID of a row, has no column
+     of text to its left. */
+  .record :is([data-entry], li > span) .criterion-hint {
+    inset: auto;
+    position-area: top span-right;
+    position-try-fallbacks: flip-block, flip-inline;
+    align-self: end;
+    justify-self: start;
+    padding: 0 0 0.5rem;
+  }
+
+  .record :is([data-choice], [data-record-finding]) {
     overflow-wrap: anywhere;
     padding-block: 1rem;
-    & + [data-choice] {
+    & + :is([data-choice], [data-record-finding]) {
       margin-top: 0;
       border-top: 1px solid var(--color-line);
     }
@@ -455,7 +642,7 @@
     & header p {
       margin-top: 0.5rem;
     }
-    & [data-choice-body] {
+    & :is([data-choice-body], [data-finding-body]) {
       min-width: 0;
       grid-column: 1 / -1;
       @container (min-width: 42rem) {
@@ -466,15 +653,6 @@
       }
       & > p {
         text-wrap: pretty;
-        @container (min-width: 42rem) {
-          text-align: justify;
-        }
-      }
-    }
-    & .declaration-links {
-      align-items: center;
-      @container (min-width: 42rem) {
-        align-items: flex-end;
       }
     }
     & [data-choice-field] > strong {
@@ -504,13 +682,23 @@
       justify-self: start;
       align-self: center;
     }
-    & > strong,
-    & [data-acceptance] {
+    & > .criterion-head,
+    & > .criterion-steps-slot {
       min-width: 0;
       grid-column: 1 / -1;
     }
-    & > strong {
+    & > .criterion-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 0.25rem;
       letter-spacing: -0.01em;
+    }
+    & .criterion-fold {
+      @apply -my-1.5 -ml-3.5 flex size-target shrink-0 desk:my-0 desk:-ml-2 desk:size-8 cursor-pointer items-center justify-center self-start rounded-control text-muted hover:bg-hover;
+      &[aria-expanded="true"] svg {
+        rotate: 90deg;
+      }
     }
     @container (min-width: 42rem) {
       grid-template-rows: auto 1fr;
@@ -519,8 +707,8 @@
         align-self: start;
         margin-top: 0.1875rem;
       }
-      & > strong,
-      & [data-acceptance] {
+      & > .criterion-head,
+      & > .criterion-steps-slot {
         grid-column: 2;
       }
       & .declaration-links {
@@ -556,16 +744,6 @@
     @container (width < 28rem) {
       & .criterion-scenario-title {
         flex-direction: column;
-      }
-    }
-    @container (width < 22rem) {
-      /* Leave the Trace icon and its accessible name when three or more
-         references share the row with the criterion ID. */
-      & .declaration-links:has(> span:nth-child(3)) > a {
-        @apply min-w-6 justify-center;
-        & > span {
-          @apply sr-only;
-        }
       }
     }
   }

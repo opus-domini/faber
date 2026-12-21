@@ -130,12 +130,14 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 
 // Item locates a plan declaration. Inspection joins its state from the verified execution log.
 type Item struct {
-	Phase    string `json:"phase,omitempty"`
-	anchor   string
-	ID       string   `json:"id,omitempty"`
-	Text     string   `json:"text"`
-	Line     int      `json:"line"`
-	Checked  bool     `json:"checked"`
+	Phase   string `json:"phase,omitempty"`
+	anchor  string
+	ID      string `json:"id,omitempty"`
+	Text    string `json:"text"`
+	Line    int    `json:"line"`
+	Checked bool   `json:"checked"`
+	// Mark is the line of the checkbox in execution.md, or zero without one.
+	Mark     int      `json:"-"`
 	Criteria []string `json:"criteria,omitempty"`
 	Impacts  []string `json:"impacts,omitempty"`
 }

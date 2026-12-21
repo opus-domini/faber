@@ -5,24 +5,26 @@ import type { Choice, Document } from "../../api.gen";
 import { Inline } from "../../components/inline";
 import { Pill } from "../../components/pill";
 import type { Look } from "../../components/states";
+import { needsAnswer } from "../../domain/attention";
 import { useLabels, type Labels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
 import { declarationStyle } from "../../spec/marks";
 import { useNavigation } from "../../navigation/place";
-import { DeclarationSource, RelatedLink, reference } from "./related-link";
+import { DeclarationSource } from "./related-link";
+import { RelationGroups, choiceRelationsOf } from "./relations";
 import { revisitLine } from "./use-record-links";
 import type { DeclarationTargets } from "./use-declaration-targets";
 
-const states: Record<string, Look & { label: keyof Labels; attention?: boolean }> = {
-  open: { label: "choiceOpen", tone: "amber", icon: "circle", attention: true },
-  delegated: { label: "choiceDelegated", tone: "amber", icon: "clock", attention: true },
-  deferred: { label: "choiceDeferred", tone: "amber", icon: "clock", attention: true },
-  answered: { label: "choiceAnswered", tone: "green", icon: "circle-check" },
+const states: Record<string, Look & { label: keyof Labels }> = {
+  open: { label: "choiceOpen", tone: "grey", icon: "circle" },
+  delegated: { label: "choiceDelegated", tone: "grey", icon: "clock" },
+  deferred: { label: "choiceDeferred", tone: "grey", icon: "clock" },
+  answered: { label: "choiceAnswered", tone: "grey", icon: "circle-check" },
   historical: { label: "choiceHistory", tone: "grey", icon: "clock" },
   recorded: { label: "choiceRecorded", tone: "grey", icon: "file-text" },
   superseded: { label: "choiceSuperseded", tone: "grey", icon: "rotate-ccw" },
-  confirmed: { label: "choiceConfirmed", tone: "green", icon: "circle-check" },
-  pending: { label: "choicePending", tone: "amber", icon: "clock", attention: true },
+  confirmed: { label: "choiceConfirmed", tone: "grey", icon: "circle-check" },
+  pending: { label: "choicePending", tone: "grey", icon: "clock" },
   unknown: { label: "choiceUnknown", tone: "grey", icon: "clock" },
 };
 const fields: Record<string, keyof Labels> = {
@@ -82,7 +84,7 @@ export function OutstandingChoices({ document }: { document: Document }) {
     },
     [entry, navigation],
   );
-  const pending = document.choices.filter((c) => states[c.state]?.attention);
+  const pending = document.choices.filter(needsAnswer);
   if (!pending.length) return null;
   return (
     <details
@@ -91,7 +93,7 @@ export function OutstandingChoices({ document }: { document: Document }) {
       className="record-inset border-b border-line py-2 text-sm"
       data-outstanding=""
     >
-      <summary className="cursor-pointer font-semibold text-warning">
+      <summary className="cursor-pointer font-semibold">
         {l.choiceAttention} · {pending.length}
       </summary>
       {pending.map((c) => (
@@ -164,84 +166,27 @@ function Header({ choice: c }: { choice: Choice }) {
         })}
       </div>
       {c.condition && (
-        <p className="text-sm font-medium text-warning">
+        <p className="text-sm font-medium">
           {l.choiceRevisit} <Inline text={c.condition} />
         </p>
       )}
       {(c.state === "pending" || c.state === "unknown") && (
-        <p className="text-sm font-medium text-warning">{l.choiceReview}</p>
+        <p className="text-sm font-medium">{l.choiceReview}</p>
       )}
     </>
   );
 }
 
-const reverseRelations: Record<string, keyof Labels> = {
-  Answers: "choicePrior",
-  Defers: "choicePrior",
-  Supersedes: "choiceReplacedBy",
-  Changes: "choiceAmendedBy",
-  Affects: "choiceAffectedBy",
-  "Authorized by": "choiceAuthorizes",
-};
-
-export function LinkGroups({
-  origin,
-  links,
-}: {
-  origin: string;
-  links: { label: keyof Labels; id: string }[];
-}) {
-  const {
-    data: { records },
-  } = useSpec();
-  const l = useLabels();
-  return [...Map.groupBy(links, (link) => link.label)].map(([label, group]) => (
-    <span key={label} className="choice-links" role="group" aria-label={l[label]}>
-      {group.map(({ id }) => {
-        const target = reference(records, id);
-        return (
-          target && (
-            <RelatedLink
-              key={id}
-              id={`read-${origin}-to-${id}`}
-              target={target}
-              relation={l[label]}
-            />
-          )
-        );
-      })}
-    </span>
-  ));
-}
-
-export function ChoiceBacklinks({ id, effective }: { id: string; effective?: string }) {
-  const {
-    data: { records },
-  } = useSpec();
-  const links: { label: keyof Labels; id: string }[] = [];
-  if (effective) links.push({ label: "choiceEffective", id: effective });
-  for (const choice of [...records.requirements.choices, ...records.plan.choices]) {
-    if (choice.id === effective) continue;
-    const link = choice.links.find((link) => link.id === id);
-    if (!link) continue;
-    const prior = link.relation === "Affects" && choice.state === "superseded";
-    links.push({ label: prior ? "choicePrior" : reverseRelations[link.relation]!, id: choice.id });
-  }
-  return <LinkGroups origin={id} links={links} />;
-}
-
 function Links({ choice: c }: { choice: Choice }) {
+  const { records } = useSpec().data;
   return (
-    <>
-      <LinkGroups
-        origin={c.id}
-        links={c.links.map((link) => ({
-          label: relations[link.relation]!,
-          id: link.id,
-        }))}
-      />
-      <ChoiceBacklinks id={c.id} effective={c.effective} />
-    </>
+    <RelationGroups
+      origin={c.id}
+      links={[
+        ...c.links.map((link) => ({ label: relations[link.relation]!, id: link.id })),
+        ...choiceRelationsOf(records, c.id, c.effective),
+      ]}
+    />
   );
 }
 

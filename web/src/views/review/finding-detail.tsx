@@ -1,36 +1,30 @@
-import { useRouter } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Link, useRouter } from "@tanstack/react-router";
 import type { Decision } from "../../api.gen";
 import { Inline } from "../../components/inline";
-import type { FindingAt } from "../../domain/verdicts";
-import { fill, useLabels } from "../../i18n/labels";
+import { Heading } from "../../components/panel";
+import { findingStory, type Numbered } from "../../domain/verdicts";
+import { count, fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { BackRow, useScreen } from "../../navigation/screen";
-import type { SpecParams } from "../../spec/context";
+import { EntryLinks } from "../../spec/entry-links";
 import { LineLink } from "../../spec/line-link";
-import { Severity, Status } from "../../spec/marks";
-import { RecordContent } from "../../spec/record-content";
+import { DeclarationPill, Severity, Status } from "../../spec/marks";
 import { Proof } from "../../spec/proof";
+import { RecordContent } from "../../spec/record-content";
 import type { Chosen } from "./selection";
 
-// FindingDetail opens a finding: its passage as the review wrote it, and the
-// decision of this evaluation or what a later one decided.
-export function FindingDetail({
-  chosen,
-  row,
-  fate,
-  place,
-}: {
-  chosen: Chosen;
-  row: FindingAt;
-  fate: ReactNode;
-  place: { index: number; total: number };
-}) {
+// FindingDetail follows a finding through the whole review: its passage as
+// the review wrote it, the entries of the execution that name it, and every
+// decision an evaluation wrote of it. At 760 px and under it is a screen of
+// its own, with the way back to the evaluation.
+export function FindingDetail({ chosen, id }: { chosen: Chosen; id: string }) {
   const l = useLabels();
   const router = useRouter();
-  const { params, evaluation, index } = chosen;
-  const { finding } = row;
-  useScreen("review-back", row.id);
+  const { spec, params, evaluation, index, open, resolved } = chosen;
+  const { finding, raised, entries, decisions } = findingStory(spec, id);
+  const rows = [...open, ...resolved];
+  const place = rows.findIndex((row) => row.id === id) + 1;
+  useScreen("review-back", id);
   const toList = () =>
     void router.navigate({
       to: "/specs/$month/$day/review",
@@ -38,35 +32,29 @@ export function FindingDetail({
       search: { rv: evaluation.id },
     });
   return (
-    <div className="space-y-3 desk:col-span-full desk:space-y-0" data-finding-detail={row.id}>
+    <div className="space-y-3" data-finding-detail={id}>
       <BackRow
         id="review-back"
         label={fill(l.backToEvaluation, { n: index + 1 })}
         toList={toList}
-        place={{
-          index: place.index,
-          text: fill(l.findingPlace, { n: place.index, total: place.total }),
-        }}
+        place={
+          place > 0
+            ? { index: place, text: fill(l.findingPlace, { n: place, total: rows.length }) }
+            : undefined
+        }
       >
         {fill(l.evaluation, { n: index + 1 })}
       </BackRow>
-      <div className="space-y-4 rounded-panel border border-line bg-panel px-4 py-3 desk:col-span-full desk:rounded-none desk:border-0 desk:border-t desk:bg-sunk desk:px-3">
-        <div className="flex flex-wrap items-center gap-2 desk:hidden">
-          <code className="font-semibold">{row.id}</code>
-          {finding && <Severity token={finding.severity} />}
-          {fate}
-        </div>
-        {finding && (
-          <p className="font-semibold desk:hidden" data-written="">
-            <Inline text={finding.title} />
-          </p>
-        )}
-        {finding ? (
-          <section aria-labelledby="review-passage" className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <h5 id="review-passage" className="text-sm font-semibold">
-                {l.finding}
-              </h5>
+      <article
+        className="overflow-clip rounded-panel border border-line bg-panel"
+        aria-labelledby="review-finding"
+        data-panel="review-finding"
+      >
+        <header className="space-y-1.5 border-b border-line px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <DeclarationPill id={id} />
+            {finding && <Severity token={finding.severity} />}
+            {finding && (
               <span className="ml-auto">
                 <LineLink
                   id={`review-finding-source-${finding.line}`}
@@ -75,68 +63,136 @@ export function FindingDetail({
                   line={finding.line}
                 />
               </span>
-            </div>
-            <RecordContent
-              content={finding.passage}
-              className="max-w-measure text-sm/record"
-              data-written=""
-              data-passage=""
+            )}
+          </div>
+          <h3
+            id="review-finding"
+            className="text-base leading-snug font-semibold break-words"
+            data-written=""
+          >
+            {finding ? <Inline text={finding.title} /> : id}
+          </h3>
+          {raised && (
+            <p className="text-sm text-muted" data-raised={raised.number}>
+              <Phrase
+                label={l.raisedIn}
+                values={{ id: <EvaluationLink chosen={chosen} at={raised} finding={id} /> }}
+              />
+            </p>
+          )}
+        </header>
+        <div className="space-y-5 px-4 py-4">
+          {finding ? (
+            <section aria-labelledby="review-passage" className="space-y-1.5">
+              <Heading id="review-passage" title={l.finding} />
+              <RecordContent
+                content={finding.passage}
+                className="max-w-measure text-sm/record"
+                data-written=""
+                data-passage=""
+              />
+            </section>
+          ) : (
+            <p className="text-sm text-muted">
+              <Phrase label={l.undescribed} values={{ id: <code>{id}</code> }} />
+            </p>
+          )}
+          <section aria-labelledby="review-answered" className="space-y-1.5" data-answered="">
+            <Heading
+              id="review-answered"
+              title={l.answeredIn}
+              aside={entries.length > 0 ? count(l, "entries", entries.length) : undefined}
             />
+            {entries.length > 0 ? (
+              <EntryLinks origin={id} entries={entries} />
+            ) : (
+              <p className="text-sm text-muted">{l.noEntryNamesFinding}</p>
+            )}
           </section>
-        ) : (
-          <p className="text-sm text-muted">
-            <Phrase label={l.undescribed} values={{ id: <code>{row.id}</code> }} />
-          </p>
-        )}
-        {row.decision && (
-          <DecisionPart
-            id="review-decision"
-            title={l.decisionHere}
-            decision={row.decision}
-            params={params}
-            data="here"
-          />
-        )}
-        {row.after && (
-          <DecisionPart
-            id="review-decision-after"
-            title={fill(l.decisionIn, { n: row.after.number })}
-            decision={row.after.decision}
-            params={params}
-            data="after"
-          />
-        )}
-      </div>
+          {decisions.length === 0 ? (
+            <p className="text-sm text-muted" data-no-decision="">
+              {l.noLaterDecision}
+            </p>
+          ) : (
+            decisions.map((at) => (
+              <DecisionPart
+                key={at.decision.line}
+                at={at}
+                decision={at.decision}
+                chosen={chosen}
+                finding={id}
+              />
+            ))
+          )}
+        </div>
+      </article>
     </div>
+  );
+}
+
+// EvaluationLink opens an evaluation and keeps the finding beside it.
+function EvaluationLink({
+  chosen,
+  at,
+  finding,
+}: {
+  chosen: Chosen;
+  at: Numbered;
+  finding: string;
+}) {
+  return (
+    <Link
+      to="/specs/$month/$day/review"
+      params={chosen.params}
+      search={{ rv: at.evaluation.id, finding }}
+      resetScroll={false}
+      id={`review-finding-in-${at.number}`}
+      className="inline-flex min-h-target items-center font-mono text-accent underline-offset-4 hover:underline desk:min-h-0"
+      translate="no"
+    >
+      {at.evaluation.id}
+    </Link>
   );
 }
 
 // DecisionPart is a decision written of a finding: its status, its line and
 // its reason.
 function DecisionPart({
-  id,
-  title,
+  at,
   decision,
-  params,
-  data,
+  chosen,
+  finding,
 }: {
-  id: string;
-  title: string;
+  at: Numbered;
   decision: Decision;
-  params: SpecParams;
-  data: "here" | "after";
+  chosen: Chosen;
+  finding: string;
 }) {
+  const l = useLabels();
+  const id = `review-decision-${decision.line}`;
   return (
-    <section aria-labelledby={id} className="space-y-1.5" data-decision={data}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h5 id={id} className="text-sm font-semibold">
-          {title}
-        </h5>
-        <Status token={decision.status} />
+    <section aria-labelledby={id} className="space-y-1.5" data-decision={at.evaluation.id}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h4 id={id} className="text-sm font-semibold">
+          <Phrase
+            label={l.decisionIn}
+            values={{
+              id:
+                at.evaluation === chosen.evaluation ? (
+                  <code translate="no">{at.evaluation.id}</code>
+                ) : (
+                  <EvaluationLink chosen={chosen} at={at} finding={finding} />
+                ),
+            }}
+          />
+        </h4>
+        <span className="text-sm">
+          <Status token={decision.status} ground={false} />
+        </span>
         <span className="ml-auto">
           <LineLink
             id={`review-decision-source-${decision.line}`}
-            params={params}
+            params={chosen.params}
             record="review"
             line={decision.line}
           />
@@ -148,7 +204,7 @@ function DecisionPart({
             origin={`decision-${decision.line}`}
             text={decision.text}
             sources={decision.sources}
-            params={params}
+            params={chosen.params}
           />
         </p>
       )}

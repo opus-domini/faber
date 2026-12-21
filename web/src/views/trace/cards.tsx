@@ -1,152 +1,231 @@
 import { Link } from "@tanstack/react-router";
-import type { Spec } from "../../api.gen";
-import { ClampToggle, useClamp } from "../../components/clamp";
+import type { Event, Item } from "../../api.gen";
 import { Inline } from "../../components/inline";
 import type { Check, Judgement } from "../../domain/chain";
 import { stateOf } from "../../domain/checklist";
-import { milestoneOf, shortRevision } from "../../domain/facts";
-import { fill, useLabels } from "../../i18n/labels";
-import type { SpecParams } from "../../spec/context";
+import { milestoneOf } from "../../domain/facts";
+import { actionsOf } from "../../domain/story";
+import { count, useLabels } from "../../i18n/labels";
+import { Phrase } from "../../i18n/phrase";
+import { statusLabel } from "../../i18n/status";
+import { useSpec } from "../../spec/context";
+import { EntryHistory } from "../../spec/entry-history";
 import { LineLink } from "../../spec/line-link";
-import { StateChip, Status, Verdict } from "../../spec/marks";
+import { DeclarationPill, Phase, StateWord, Status, Verdict } from "../../spec/marks";
 import type { Nested } from "../../spec/nested";
 import { Proof } from "../../spec/proof";
 import { ItemContent } from "../../spec/record-content";
-import { Timeline } from "../../spec/timeline";
 
-// CheckCard is an item of the plan that declares the criterion: its mark, its
-// milestone, its text with the details under it, and its evidence entries in
-// record order.
+// Actions counts the entries of each action.
+export function Actions({ entries }: { entries: Event[] }) {
+  const l = useLabels();
+  return (
+    entries.length > 0 && (
+      <span className="text-muted" data-actions="">
+        {actionsOf(entries)
+          .map(({ action, count: n }) => `${n} ${statusLabel(l, action)}`)
+          .join(" · ")}
+      </span>
+    )
+  );
+}
+
+// CheckCard is an item of the plan that declares the criterion: its milestone,
+// its text with the details under it, and the other criteria it validates.
 export function CheckCard({
-  spec,
-  params,
-  check,
+  item,
+  criterion,
   details,
 }: {
-  spec: Spec;
-  params: SpecParams;
-  check: Check;
+  item: Item;
+  criterion: string;
   details: Nested | undefined;
 }) {
   const l = useLabels();
-  const { item, entries } = check;
-  const plan = spec.records.plan;
+  const { data: spec, params } = useSpec();
   const milestone = milestoneOf(item.id);
-  const title = plan.milestones.find((m) => m.id === milestone)?.text ?? "";
-  const state = stateOf(item, plan.items, spec.summary.reopenings);
+  const title = spec.records.plan.milestones.find((m) => m.id === milestone)?.text ?? "";
   return (
-    <article className="rounded-control border border-line" data-check={item.id}>
-      <div className="space-y-1.5 px-3 py-2.5">
-        <div className="flex items-center gap-2">
-          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <Link
-              to="/specs/$month/$day/plan"
-              params={params}
-              search={{ m: milestone, item: item.id }}
-              id={`trace-check-${item.id}`}
-              className="inline-flex min-h-target items-center font-mono text-sm font-semibold text-accent hover:underline desk:min-h-0"
-              translate="no"
-            >
-              {item.id}
-            </Link>
-            <StateChip state={state} />
-          </span>
-          <LineLink
-            id={`trace-declaration-${item.id}`}
-            params={params}
-            record="plan"
-            line={item.line}
-          />
-        </div>
-        <p className="text-xs break-words text-muted">
-          <code>{milestone}</code> ·{" "}
+    <article className="rounded-control border border-line px-3 py-2.5" data-check={item.id}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <Link
+          to="/specs/$month/$day/plan"
+          params={params}
+          search={{ m: milestone, item: item.id }}
+          id={`trace-check-${item.id}`}
+          className="inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0"
+        >
+          <DeclarationPill id={item.id} size="sm" />
+        </Link>
+        <span className="min-w-0 flex-[1_1_10rem] break-words text-muted">
+          <span translate="no">{milestone}</span> ·{" "}
           <span data-written="">
             <Inline text={title} />
           </span>
-        </p>
-        <p className="text-sm break-words" data-written="">
-          <Inline text={item.text} />
-        </p>
-        <ItemContent details={details} className="mt-1" />
+        </span>
+        <LineLink
+          id={`trace-declaration-${item.id}`}
+          params={params}
+          record="plan"
+          line={item.line}
+          bare
+        />
       </div>
-      <div className="border-t border-line px-3 py-2.5">
-        {entries.length === 0 ? (
-          <p className="text-sm text-muted" data-no-entry="">
-            {l.noEntryForItem}
-          </p>
-        ) : (
-          <Timeline entries={entries} item={item.id} params={params} />
-        )}
-      </div>
+      <p className="mt-1.5 max-w-measure text-sm leading-relaxed break-words" data-written="">
+        <Inline text={item.text} />
+      </p>
+      <ItemContent details={details} className="mt-1" />
+      {item.criteria.length > 1 && (
+        <p
+          className="mt-1.5 flex flex-wrap items-center gap-x-2 text-xs text-muted"
+          data-proves={item.id}
+        >
+          <span>{l.validates}</span>
+          {item.criteria.map((id) =>
+            id === criterion ? (
+              <code key={id} className="font-semibold text-ink" translate="no">
+                {id}
+              </code>
+            ) : (
+              <Link
+                key={id}
+                to="/specs/$month/$day/trace"
+                params={params}
+                search={{ ac: id }}
+                id={`trace-${item.id}-to-${id}`}
+                className="inline-flex min-h-target min-w-target items-center font-mono text-accent hover:underline desk:min-h-0 desk:min-w-0"
+                translate="no"
+              >
+                {id}
+              </Link>
+            ),
+          )}
+        </p>
+      )}
     </article>
   );
 }
 
-// JudgementCard is the result one evaluation gave the criterion, with the
-// verdict and the revision of that evaluation and its explanation with the
-// details under it. The latest judgement is whole; an earlier one shows its first
-// three lines and the rest on request.
-export function JudgementCard({
-  params,
-  judgement,
-  details,
-  whole,
-}: {
-  params: SpecParams;
-  judgement: Judgement;
-  details: Nested | undefined;
-  whole: boolean;
-}) {
+// ItemEntries is what the execution records of an item: its mark, how many
+// entries of each action name it, the entry that says where it stands and
+// those that name a finding, with the others behind their count.
+export function ItemEntries({ check: { item, entries } }: { check: Check }) {
   const l = useLabels();
-  const clamp = useClamp<HTMLDivElement>(whole);
-  const { evaluation, number, result } = judgement;
+  const { data: spec, params } = useSpec();
+  const state = stateOf(item, spec.records.plan.items, spec.summary.reopenings);
   return (
-    <article
-      className="space-y-1.5 rounded-control border border-line px-3 py-2.5"
-      data-judgement={number}
-      data-result={result.status}
-    >
-      <div className="flex items-center gap-2">
-        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <Status token={result.status} />
-          {judgement.latest && (
-            <span className="text-sm font-semibold text-accent" data-latest="">
-              {l.latest}
-            </span>
+    <section className="space-y-2.5" aria-labelledby={`trace-entries-${item.id}`}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <h5 id={`trace-entries-${item.id}`} className="flex">
+          <DeclarationPill id={item.id} size="sm" />
+        </h5>
+        <span className="flex flex-wrap items-center gap-x-2" data-item-state={state}>
+          <StateWord state={state} />
+          {item.mark > 0 && (
+            <Phrase
+              label={l.markIn}
+              values={{
+                box: (
+                  <code className="text-xs" translate="no">
+                    {item.checked ? "[x]" : "[ ]"}
+                  </code>
+                ),
+                line: (
+                  <LineLink
+                    params={params}
+                    record="execution"
+                    line={item.mark}
+                    id={`trace-mark-${item.id}`}
+                    bare
+                  />
+                ),
+              }}
+            />
           )}
         </span>
-        <LineLink
-          params={params}
-          record="review"
-          line={result.line}
-          id={`trace-result-${number}`}
-        />
+        {entries.length > 0 && (
+          <span className="text-muted">
+            {count(l, "entries", entries.length)} · <Actions entries={entries} />
+          </span>
+        )}
       </div>
-      <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-        <span className="flex min-w-0 items-center gap-x-2">
-          <span className="whitespace-nowrap">{fill(l.evaluation, { n: number })}</span>
-          <code className="min-w-0 truncate" title={evaluation.revision}>
-            {shortRevision(evaluation.revision)}
-          </code>
+      {entries.length === 0 ? (
+        <p className="text-sm text-muted" data-no-entry="">
+          {l.noEntryForItem}
+        </p>
+      ) : (
+        <EntryHistory item={item} entries={entries} keeps={namesFinding} brief />
+      )}
+    </section>
+  );
+}
+
+function namesFinding(entry: Event) {
+  return entry.findings.length > 0;
+}
+
+// JudgementCard is the result one evaluation gave the criterion, with the
+// verdict of that evaluation and its explanation whole.
+export function JudgementCard({
+  judgement,
+  details,
+}: {
+  judgement: Judgement;
+  details: Nested | undefined;
+}) {
+  const l = useLabels();
+  const { params } = useSpec();
+  const { evaluation, number, result, latest } = judgement;
+  return (
+    <article className="space-y-1.5" data-judgement={number} data-result={result.status}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <Link
+          to="/specs/$month/$day/review"
+          params={params}
+          search={{ rv: evaluation.id }}
+          id={`trace-review-${number}`}
+          className="inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0"
+        >
+          <DeclarationPill id={evaluation.id} size="sm" />
+        </Link>
+        <span className="text-muted" translate="no">
+          {evaluation.date}
         </span>
+        <Phase phase={evaluation.phase} />
         <Verdict verdict={evaluation.verdict} ground={false} />
-      </p>
-      {(result.text || details) && (
-        <div className={clamp.className} ref={clamp.ref}>
+        {latest && (
+          <span className="text-muted" data-latest="">
+            {l.latest}
+          </span>
+        )}
+        <span className="ml-auto">
+          <LineLink
+            params={params}
+            record="review"
+            line={result.line}
+            id={`trace-result-${number}`}
+            bare
+          />
+        </span>
+      </div>
+      <div className="border-l-2 border-line pl-3">
+        <p className="max-w-measure text-sm leading-relaxed break-words">
+          <span className="mr-2 inline-flex align-middle">
+            <Status token={result.status} />
+          </span>
           {result.text && (
-            <p className="text-sm break-words" data-written="">
+            <span data-written="">
               <Proof
                 origin={`trace-${result.line}`}
                 text={result.text}
                 sources={result.sources}
                 params={params}
               />
-            </p>
+            </span>
           )}
-          <ItemContent details={details} className="mt-1" />
-        </div>
-      )}
-      {clamp.offered && <ClampToggle clamp={clamp} less={l.showLess} more={l.showWholeJudgement} />}
+        </p>
+        <ItemContent details={details} className="mt-1" />
+      </div>
     </article>
   );
 }

@@ -19,7 +19,11 @@ export function Mark({
   count?: number | undefined;
 }) {
   const props = { "data-tone": look.tone, "data-token": token, title };
-  const word = <span translate={label === token ? "no" : undefined}>{label}</span>;
+  const word = (
+    <span className="self-baseline" translate={label === token ? "no" : undefined}>
+      {label}
+    </span>
+  );
   if (ground) {
     return (
       <Pill {...look} {...props}>
@@ -31,7 +35,7 @@ export function Mark({
   return (
     <span
       {...props}
-      className={`inline-flex items-center gap-1 font-medium whitespace-nowrap ${inkClass[look.tone]}`}
+      className={`inline-flex items-center gap-1.5 font-semibold whitespace-nowrap ${look.tone === "grey" ? "text-ink" : inkClass[look.tone]}`}
     >
       <Icon name={look.icon} />
       {word}

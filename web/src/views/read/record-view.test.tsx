@@ -1,0 +1,65 @@
+import { cleanup, fireEvent, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vite-plus/test";
+import { goldens } from "../../testing/test-goldens";
+import { at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
+
+afterEach(cleanup);
+
+async function read(address: string) {
+  const opened = openSpec(at(goldens.expire, `/read/${address}`), goldens.expire);
+  await drawn();
+  return opened;
+}
+
+const legend = () =>
+  [...document.querySelectorAll("#read-legend dt [data-pill]")].map((pill) => pill.textContent);
+
+describe("the tools of Read", () => {
+  it("folds a record to its titles in the address, and only in its rendered form", async () => {
+    const { app } = await read("requirements");
+    const titles = one("#read-titles");
+    expect(titles.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(titles);
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ titles: true }));
+    expect(one("#read-titles").getAttribute("aria-pressed")).toBe("true");
+    expect(one("[data-titles] [data-rendered-of]").dataset.renderedOf).toBe("requirements");
+    fireEvent.click(one("#read-source"));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ source: true }));
+    expect(document.querySelector("#read-titles, [data-titles]")).toBeNull();
+  });
+
+  it.each([
+    ["requirements", ["FR", "NFR", "AC", "IMP", "Q", "DEC"]],
+    ["plan", ["TASK", "VAL", "CLOSE", "FINAL"]],
+    ["execution", ["TASK", "VAL", "CLOSE", "FINAL", "EV"]],
+    ["review", ["AC", "EVAL", "REV"]],
+  ])("explains only the IDs that %s holds", async (record, families) => {
+    await read(record);
+    expect(legend()).toEqual(families);
+  });
+
+  it("finds words of the record and opens the line that holds them", async () => {
+    const { app } = await read("execution");
+    const field = one("#read-find-desk");
+    fireEvent.change(field, { target: { value: "clock TWICE" } });
+    expect(ids('[data-found="desk"] a', "id")).toEqual(["read-found-desk-39"]);
+    expect(document.querySelector('[data-outline="desk"]')).toBeNull();
+    fireEvent.click(one("#read-found-desk-39"));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 39 }));
+    expect(one("[data-rendered-of] [data-chosen]").closest("[data-entry]")).toBe(
+      one('[data-entry="EV-002"]'),
+    );
+    fireEvent.change(field, { target: { value: "nothing says this" } });
+    expect(text('[data-found="desk"]')).toBe("No match in this record.");
+    fireEvent.change(field, { target: { value: "" } });
+    expect(one('[data-outline="desk"]')).not.toBeNull();
+  });
+
+  it("ends a record with the next one the spec has", async () => {
+    await read("requirements");
+    expect(one("#read-next").getAttribute("href")).toBe(at(goldens.expire, "/read/plan"));
+    cleanup();
+    await read("review");
+    expect(document.querySelector("#read-next")).toBeNull();
+  });
+});

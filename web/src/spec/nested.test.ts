@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { nestedContent } from "./nested";
+import { goldens } from "../testing/test-goldens";
+import { entryContent, nestedContent } from "./nested";
 
 describe("the content under an item", () => {
   it("retains supporting paragraphs exactly once without counting them as list entries", () => {
@@ -34,6 +35,30 @@ describe("the content under an item", () => {
     );
   });
 
+  it("keep the lines the writer went on with after the first one of the item", () => {
+    const html = [
+      '<ul data-line="3">',
+      '<li data-line="3">M01.VAL01: Run the test.\nExercise <code>a\nb</code> on copies.\nThen repeat.</li>',
+      '<li data-line="6">M01.VAL02: Run it.\nThen:\n<ul data-line="8"><li data-line="8">one</li></ul>\n</li>',
+      '<li data-line="9"><p data-line="9">M01.VAL03: Run it.\nTwice.</p><p>And wait.</p></li>',
+      '<li data-line="13">M01.VAL04: Read <strong>all\nof it</strong> now.</li>',
+      '<li data-line="15">M01.VAL05: No more.\n<ul data-line="16"><li data-line="16">one\ntwo</li></ul>\n</li>',
+      "</ul>",
+    ].join("\n");
+    const details = nestedContent(html);
+    expect(details.get(3)).toEqual({
+      html: "<p>Exercise <code>a\nb</code> on copies.\nThen repeat.</p>",
+      count: 0,
+    });
+    expect(details.get(6)).toEqual({
+      html: '<p>Then:\n</p><ul data-line="8"><li data-line="8">one</li></ul>',
+      count: 1,
+    });
+    expect(details.get(9)?.html).toBe("<p>Twice.</p><p>And wait.</p>");
+    expect(details.get(13)?.html).toBe("<p><strong>of it</strong> now.</p>");
+    expect(details.get(15)?.html).toBe('<ul data-line="16"><li data-line="16">one\ntwo</li></ul>');
+  });
+
   it("are none for a record whose items hold none", () => {
     expect(nestedContent('<ul><li data-line="1">only <code>text</code></li></ul>').size).toBe(0);
     expect(nestedContent("").size).toBe(0);
@@ -46,5 +71,41 @@ describe("the content under an item", () => {
     expect(nestedContent(review).get(9)?.count).toBe(2);
     expect(nestedContent(plan)).toBe(first);
     expect(nestedContent(review)).toBe(nestedContent(review));
+  });
+});
+
+describe("what an entry of the execution says", () => {
+  it("is the blocks after its action, its date and the findings it names, by its ID", () => {
+    const head = (id: string, action: string) =>
+      `<h4 data-line="1">${id}</h4><p><strong>${action}</strong></p><p><em>2026-12-15 · local · a1b2c3d</em></p>`;
+    const html = [
+      "<h3>Evidence</h3>",
+      head("EV-001", "Observed"),
+      "<p>Before.</p><table><tbody><tr><td>one</td></tr></tbody></table>",
+      head("EV-002", "Completed"),
+      "<p><strong>Findings</strong> REV-001</p><p>Fixed.</p>",
+      head("EV-003", "Observed"),
+      "<p><strong>Requirements</strong> are clear.</p>",
+      "<h2>M02: Next</h2><p>Not an entry.</p>",
+    ].join("");
+    const said = entryContent(html);
+    expect([...said.keys()]).toEqual(["EV-001", "EV-002", "EV-003"]);
+    expect(said.get("EV-001")?.html).toBe(
+      "<p>Before.</p><table><tbody><tr><td>one</td></tr></tbody></table>",
+    );
+    expect(said.get("EV-002")?.html).toBe("<p>Fixed.</p>");
+    expect(said.get("EV-003")?.html).toBe("<p><strong>Requirements</strong> are clear.</p>");
+  });
+
+  it("matches the text the inspection gives each entry of a record", () => {
+    const { execution } = goldens.expire.records;
+    const said = entryContent(execution.html);
+    const holder = document.createElement("div");
+    expect(
+      execution.events.map((event) => {
+        holder.innerHTML = said.get(event.id)!.html;
+        return holder.textContent;
+      }),
+    ).toEqual(execution.events.map((event) => event.text));
   });
 });

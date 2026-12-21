@@ -22,13 +22,18 @@ function kept<T extends object>(search: { [K in keyof T]: T[K] | undefined }): T
 export interface ReadSearch {
   line?: number;
   source?: true;
+  titles?: true;
+}
+
+function on(value: unknown): true | undefined {
+  return value === true || value === 1 || value === "1" ? true : undefined;
 }
 
 export function readSearch(search: Record<string, unknown>): ReadSearch {
-  const source = search.source === true || search.source === 1 || search.source === "1";
   return kept<ReadSearch>({
     line: positiveInteger(search.line),
-    source: source ? true : undefined,
+    source: on(search.source),
+    titles: on(search.titles),
   });
 }
 
@@ -54,42 +59,66 @@ export function planSearch(search: Record<string, unknown>): PlanSearch {
   });
 }
 
+export const traceGroups = ["goals", "risks", "impacts"] as const;
+export type TraceGroup = (typeof traceGroups)[number];
+
 export interface TraceSearch {
+  goal?: string;
+  risk?: string;
   impact?: string;
-  group?: "impacts";
+  group?: TraceGroup;
   ac?: string;
-  filter?: "failing";
+  filter?: "failing" | "changed";
 }
 
+// An address names one thing to trace, or else the list of one kind. The
+// criteria are the list of an address that names neither.
 export function traceSearch(search: Record<string, unknown>): TraceSearch {
+  const goal = word(search.goal);
+  if (goal) return { goal };
+  const risk = word(search.risk);
+  if (risk) return { risk };
   const impact = word(search.impact);
   if (impact) return { impact };
-  if (search.group === "impacts") return { group: "impacts" };
+  const group = oneOf(search.group, traceGroups);
+  if (group) return { group };
   return kept<TraceSearch>({
     ac: word(search.ac),
-    filter: oneOf(search.filter, ["failing"] as const),
+    filter: oneOf(search.filter, ["failing", "changed"] as const),
   });
 }
 
+export const evidenceLinks = ["finding", "no-item"] as const;
+export type EvidenceLink = (typeof evidenceLinks)[number];
+
 export interface EvidenceSearch {
   entry?: string;
-  phase?: string;
   action?: string;
+  phase?: string;
+  group?: string;
+  links?: EvidenceLink;
+  item?: string;
+  order?: "oldest";
 }
 
-// evidenceAt writes the query of a choice in the Evidence, without the names
-// it gives no value.
-export function evidenceAt(search: {
-  [K in keyof EvidenceSearch]-?: EvidenceSearch[K] | undefined;
-}): EvidenceSearch {
-  return kept<EvidenceSearch>(search);
+// evidenceAt changes some choices of a query of the Evidence and keeps the
+// others. An undefined value drops its choice.
+export function evidenceAt(
+  search: EvidenceSearch,
+  change: { [K in keyof EvidenceSearch]?: EvidenceSearch[K] | undefined },
+): EvidenceSearch {
+  return kept<EvidenceSearch>({ ...search, ...change });
 }
 
 export function evidenceSearch(search: Record<string, unknown>): EvidenceSearch {
   return kept<EvidenceSearch>({
     entry: word(search.entry),
-    phase: word(search.phase),
     action: word(search.action),
+    phase: word(search.phase),
+    group: word(search.group),
+    links: oneOf(search.links, evidenceLinks),
+    item: word(search.item),
+    order: oneOf(search.order, ["oldest"] as const),
   });
 }
 

@@ -170,6 +170,7 @@ export interface Item {
   text: string;
   line: number;
   checked: boolean | null;
+  mark: number;
   criteria: string[];
   impacts: string[];
 }
@@ -197,6 +198,8 @@ export interface Evaluation {
   revision: string;
   verdict: string;
   complete: boolean;
+  summary: Fragment;
+  next: Fragment;
   open: string[];
   results: Result[];
   decisions: Decision[];

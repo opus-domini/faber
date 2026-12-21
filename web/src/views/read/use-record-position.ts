@@ -1,4 +1,4 @@
-import type { Document } from "../../api.gen";
+import type { Document, Item } from "../../api.gen";
 import { useEffect, useRef, type MouseEvent } from "react";
 import { focusPassage, readingAnchor } from "./use-record-links";
 import { useDeclarationTargets } from "./use-declaration-targets";
@@ -15,10 +15,13 @@ function lineTarget(root: Element, line: number): Element | undefined {
       target = element;
     }
   }
-  // A loose list also marks the first paragraph on the declaration line.
-  const requirement = target?.closest("li[data-requirement],li[data-response]");
-  return requirement && requirement.getAttribute("data-line") === target?.getAttribute("data-line")
-    ? requirement
+  // A loose list also marks the first paragraph on the declaration line, and
+  // a part of the work the heading its row holds.
+  const whole = target?.closest(
+    "li[data-requirement], li[data-response], [data-entry], [data-evaluation], [data-record-finding]",
+  );
+  return whole && whole.getAttribute("data-line") === target?.getAttribute("data-line")
+    ? whole
     : target;
 }
 
@@ -88,15 +91,12 @@ export function useRecordPosition(
   line: number | undefined,
   source: boolean,
   record: Document,
+  items: Item[],
 ) {
   const { html, choices } = record;
   const { revealLater, returnFocus } = useNavigation();
   const switchedAt = useRef<number | undefined>(undefined);
-  const { body, bindBody, targets } = useDeclarationTargets(
-    source ? "" : html,
-    choices,
-    record.scope,
-  );
+  const { body, bindBody, targets } = useDeclarationTargets(record, items, source);
   useEffect(() => {
     if (!source && body.current && returnFocus && html.includes("language-")) {
       return keepReturnVisible(body.current, returnFocus);

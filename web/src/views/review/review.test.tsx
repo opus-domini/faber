@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { copy, goldens } from "../../testing/test-goldens";
 import { at, drawn, ids, one, openSpec, parsed, text } from "../../testing/test-view";
 
@@ -25,7 +25,7 @@ describe("the Review", () => {
     const link = one('[data-passes] a[href*="entry=EV-003"]');
     link.focus();
     fireEvent.click(link);
-    await waitFor(() => expect(text("[data-entry-whole]")).toContain("TestSweepReleases"));
+    await waitFor(() => expect(text("[data-entry-text]")).toContain("TestSweepReleases"));
     act(() => app.router.history.back());
     await waitFor(() => expect(document.activeElement?.id).toBe(link.id));
     expect(one("[data-passes]").contains(document.activeElement)).toBe(true);
@@ -87,7 +87,9 @@ describe("the Review", () => {
     decision.sources = ["EV-003", "EVAL-001"];
     openSpec(at(spec, "/review?rv=EVAL-002&finding=REV-001"), spec);
     await drawn();
-    const links = [...one('[data-decision="here"]').querySelectorAll("a")].map((a) => a.href);
+    const links = [...one('[data-decision="EVAL-002"] [data-written]').querySelectorAll("a")].map(
+      (a) => a.href,
+    );
     expect(links.some((h) => h.includes("/evidence?entry=EV-003"))).toBe(true);
     expect(links.some((h) => h.includes("/review?rv=EVAL-001"))).toBe(true);
   });
@@ -98,9 +100,7 @@ describe("the Review", () => {
     expect(one('[data-evaluation-line="57"]').hasAttribute("data-chosen")).toBe(true);
     expect(rows("review-open")).toEqual(["REV-002"]);
     expect(rows("review-resolved")).toEqual(["REV-001"]);
-    expect(text('[data-group=review-open] [data-finding="REV-002"]')).toContain(
-      "No later decision",
-    );
+    expect(text('[data-group=review-open] [data-finding="REV-002"]')).toContain("No decision yet");
     expect(document.querySelector("[data-not-latest]")).toBeNull();
   });
 
@@ -112,11 +112,9 @@ describe("the Review", () => {
       [...document.querySelectorAll("[data-group=review-open] [data-finding]")].map(
         (row) => row.lastElementChild?.textContent,
       ),
-    ).toEqual(["Resolved in evaluation 2", "Partial in evaluation 2"]);
-    // The decision a later evaluation wrote is the same mark as everywhere.
-    expect(
-      ids("[data-group=review-open] [data-finding] > :last-child [data-tone]", "data-tone"),
-    ).toEqual(["green", "amber"]);
+    ).toEqual(["Resolved in EVAL-002", "Partial in EVAL-002"]);
+    // Only a verdict and a result have a color of their own.
+    expect(ids("[data-fate] [data-tone]", "data-tone")).toEqual(["grey", "grey"]);
     expect(text("[data-group=review-resolved] p")).toBe("This evaluation resolved no finding.");
     expect(one("#review-latest").getAttribute("href")).toBe(
       `${at(goldens.expire, "/review")}?rv=EVAL-002`,
@@ -169,10 +167,59 @@ describe("the Review", () => {
     expect(detail.querySelector("[data-passage]")!.innerHTML).toBe(
       parsed(goldens.expire.records.review.findings[0]!.passage.html),
     );
-    expect(detail.querySelector("[data-decision]")?.textContent).toContain("Resolved");
-    expect(
-      one('[data-group=review-resolved] [data-finding="REV-001"]').getAttribute("aria-expanded"),
-    ).toBe("true");
+    expect(text('[data-decision="EVAL-002"]')).toContain("Outcome in EVAL-002Resolved");
+    expect(one('[data-group=review-resolved] [data-finding="REV-001"]').dataset.chosen).toBe("");
+    expect(one('[data-review-finding="REV-001"]').dataset.chosen).toBe("");
+  });
+
+  it("quotes the summary and the next steps of the evaluation, each with its line", async () => {
+    openSpec(at(goldens.expire, "/review?rv=EVAL-002"), goldens.expire);
+    await drawn();
+    expect(text("[data-written-part=summary]")).toContain("Criteria · 2 pass.");
+    expect(text("#review-summary-line")).toBe("review.md L66");
+    expect(text("[data-written-part=next]")).toContain("Open at this revision · REV-002.");
+    cleanup();
+    openSpec(at(goldens.expire, "/review?rv=EVAL-003"), goldens.expire);
+    await drawn();
+    expect(document.querySelector("[data-written-part]")).toBeNull();
+  });
+});
+
+describe("what changed since the evaluation before", () => {
+  it("counts the findings and the criteria, and gives both results of each that changed", async () => {
+    openSpec(at(goldens.expire, "/review?rv=EVAL-002"), goldens.expire);
+    await drawn();
+    expect(text("[data-since-counts]")).toBe(
+      "Findings · 1 resolved, 0 new · Criteria · 1 changed, 1 unchanged",
+    );
+    expect(ids("[data-changed]", "data-changed")).toEqual(["AC-02"]);
+    expect(one("[data-changed]").dataset.change).toBe("FAIL PASS");
+    expect(ids("[data-changed] summary [data-tone]", "data-tone")).toEqual(["red", "green"]);
+    const written = [...document.querySelectorAll("[data-changed] dd")].map((d) => d.textContent);
+    expect(written[0]).toContain("A confirmed reservation lost its seat");
+    expect(written[1]).toContain("TestSweepKeepsConfirmed holds the row.");
+  });
+
+  it("is absent for the first evaluation and for one that is pending", async () => {
+    for (const rv of ["EVAL-001", "EVAL-003"]) {
+      openSpec(at(goldens.expire, `/review?rv=${rv}`), goldens.expire);
+      await drawn();
+      expect(document.querySelector("[data-since]")).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("opens the criterion again on return from its trace", async () => {
+    const { app } = openSpec(at(goldens.expire, "/review?rv=EVAL-002"), goldens.expire);
+    await drawn();
+    fireEvent.click(one("[data-changed] summary"));
+    const link = one("#review-trace-since-AC-02");
+    link.focus();
+    fireEvent.click(link);
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ ac: "AC-02" }));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.activeElement?.id).toBe("review-trace-since-AC-02"));
+    expect(one("[data-changed]").hasAttribute("open")).toBe(true);
   });
 });
 
@@ -181,7 +228,7 @@ describe("the open findings of the Review", () => {
     openSpec(at(goldens.expire, "/review?rv=EVAL-002&finding=REV-002"), goldens.expire);
     await drawn();
     const detail = one('[data-finding-detail="REV-002"]');
-    expect(detail.closest("[data-group]")?.getAttribute("data-group")).toBe("review-open");
+    expect(one('[data-group=review-open] [data-finding="REV-002"]').dataset.chosen).toBe("");
     expect(detail.querySelector("[data-decision] [data-tone]")?.textContent).toBe("Partial");
   });
 
@@ -209,40 +256,61 @@ describe("the open findings of the Review", () => {
     ).toEqual(["", "New at this evaluation"]);
   });
 
-  it("show in an earlier evaluation what a later one decided of the finding, beside its own decision", async () => {
-    openSpec(at(goldens.expire, "/review?rv=EVAL-001&finding=REV-002"), goldens.expire);
+  it("follow a finding over the whole review: where it was raised, what named it and each decision", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.execution.events[2]!.findings = ["REV-001"];
+    openSpec(at(spec, "/review?rv=EVAL-001&finding=REV-001"), spec);
     await drawn();
-    const detail = one('[data-finding-detail="REV-002"]');
-    // The first evaluation wrote no decision of REV-002; the second kept it open.
-    expect(detail.querySelector('[data-decision="here"]')).toBeNull();
-    const after = one('[data-finding-detail="REV-002"] [data-decision="after"]');
-    expect(after.querySelector("h5")?.textContent).toBe("Decision in evaluation 2");
-    expect(after.querySelector("[data-tone]")?.textContent).toBe("Partial");
+    expect(text("[data-raised]")).toBe("Raised in EVAL-001");
+    expect(one("#entry-REV-001-EV-003").getAttribute("href")).toBe(
+      at(spec, "/evidence?entry=EV-003"),
+    );
+    expect(ids("[data-finding-detail] [data-decision]", "data-decision")).toEqual(["EVAL-002"]);
+    expect(one('[data-decision="EVAL-002"] h4 a').getAttribute("href")).toBe(
+      at(spec, "/review?rv=EVAL-002&finding=REV-001"),
+    );
+    cleanup();
+    openSpec(at(spec, "/review?rv=EVAL-001&finding=REV-002"), spec);
+    await drawn();
+    expect(text("[data-answered]")).toContain("No evidence entry names this finding.");
+  });
+
+  it("opens beside an evaluation that neither leaves it open nor resolves it", async () => {
+    openSpec(at(goldens.expire, "/review?rv=EVAL-003&finding=REV-001"), goldens.expire);
+    await drawn();
+    expect(document.querySelector("[data-notice]")).toBeNull();
+    expect(text("#review-evaluation")).toBe("Evaluation 3 of 3");
+    expect(one('[data-finding-detail="REV-001"]')).toBeDefined();
+    expect(document.querySelector("[data-place]")).toBeNull();
   });
 });
 
-describe("a finding the address names", () => {
-  it("outside its evaluation says so, and leads to the evaluation that raised it", async () => {
-    const { app } = openSpec(
-      at(goldens.expire, "/review?rv=EVAL-003&finding=REV-001"),
-      goldens.expire,
-    );
+describe("the place of a finding in the Review", () => {
+  // The rows of the list stand under the window; the detail stands on it.
+  const revealed = async (path: string) => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      return new DOMRect(0, this.id.startsWith("review-finding-") ? 4000 : 10, 100, 40);
+    });
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    openSpec(at(goldens.expire, path), goldens.expire);
     await drawn();
-    expect(text('[data-notice="elsewhere"]')).toBe(
-      "REV-001 is neither open nor resolved at evaluation 3.Open it at evaluation 1",
-    );
-    fireEvent.click(one("#review-raised"));
-    await waitFor(() =>
-      expect(app.router.state.location.search).toEqual({ rv: "EVAL-001", finding: "REV-001" }),
-    );
-    expect(document.querySelector('[data-notice="elsewhere"]')).toBeNull();
-    expect(one('[data-finding-detail="REV-001"]')).toBeDefined();
+    await act(() => new Promise((done) => requestAnimationFrame(done)));
+    return scroll.mock.contexts.map((element) => (element as Element).id);
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("brings the row of one the address chooses into sight", async () => {
+    expect(await revealed("/review?rv=EVAL-002&finding=REV-002")).toEqual([
+      "review-finding-REV-002",
+    ]);
   });
 
-  it("at the evaluation that resolved it opens with no notice", async () => {
-    openSpec(at(goldens.expire, "/review?rv=EVAL-002&finding=REV-001"), goldens.expire);
-    await drawn();
-    expect(document.querySelector('[data-notice="elsewhere"]')).toBeNull();
+  it("stays at the verdict when the view opens the first finding by itself", async () => {
+    expect(await revealed("/review?rv=EVAL-002")).toEqual([]);
+    expect(one("[data-chosen=first]")).toBeDefined();
   });
 });
 

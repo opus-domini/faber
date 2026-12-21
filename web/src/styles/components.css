@@ -7,8 +7,10 @@
   color: var(--color-accent);
 }
 
-/* Keep the ink of a pill legible on a selected row. */
-[data-chosen]:not([data-choice]) [data-pill] {
+/* Keep the ink of a pill legible on a selected row. The parts of a record
+   mark their title or their card instead of their ground. */
+[data-chosen]:not([data-choice], [data-entry], [data-evaluation], [data-record-finding])
+  [data-pill] {
   background-color: var(--color-panel);
 }
 
@@ -67,10 +69,10 @@
     background-color: var(--color-muted-ground);
   }
   progress.meter::-webkit-progress-value {
-    background-color: var(--color-success);
+    background-color: var(--color-muted);
   }
   progress.meter::-moz-progress-bar {
-    background-color: var(--color-success);
+    background-color: var(--color-muted);
   }
 
   /* Reserve room for the project and branch before the spec ID. On smaller

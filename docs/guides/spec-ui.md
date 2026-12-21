@@ -31,11 +31,11 @@ Before a team handoff, choose **Clear filters** and check the whole project.
 
 Open the lab after [recording the local result](record-evidence.md#record-the-result). On a narrow screen, use the back arrow above a detail to return to its list and filters.
 
-1. In **Overview**, compare the counts. Two of five milestone items are marked. Both final checks are open. **Review** is locked because the lab has no evaluation.
+1. In **Overview**, compare what each record holds. The execution has marked two of seven items and final checks. **Needs attention** lists the three open items of `M01` and both final checks. **Review** is locked because the lab has no evaluation.
 2. Choose **Read the requirements**. In **Read**, use **Sections** to find the acceptance criteria. Under `AC-01`, select `12:00:00` to see the steps say `reject`, then `11:59:59` for `accept`. **Show template** restores the placeholders. Selecting a row changes only that outline, leaving the address and review result unchanged.
 3. Follow **Trace** beside `AC-01`. Validation `M01.VAL01` has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, has no evidence. **Not passing** includes both criteria because neither has a pass from a completed evaluation.
 4. Select `M01.VAL02` to open **Plan**. The `plan.md` line link opens the declaration in **Read**, where **Source** shows the Markdown. In **Plan**, choose **Open** for `M01` to see the work left to connect and test both callers and close the milestone.
-5. In **Evidence**, open `EV-001`. Check its phase, revision and **What was verified**. The script caught an inclusive comparison at noon. The item links lead to the task and validation that share this result.
+5. In **Evidence**, open `EV-001`. Check its phase, revision and **What the entry says**. The script caught an inclusive comparison at noon. The item links lead to the task and validation that share this result.
 
 ![Trace shows the noon example selected for AC-01. Its planned check has one local test result and no review.](../assets/ui/reservation-trace.png)
 
@@ -45,7 +45,7 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 
 Open section 4 of the [reservation example](first-feature.md) in **Read**. `IMP-01` asks for documentation of the cutoff. Hover over its link to `FR-01` or use Tab to focus it. **Source rule** tells you which requirement led to this impact. From `FR-01`, **Source of** takes you back.
 
-Choose **Trace** beside `IMP-01` or select **Impacts** in **Trace**. Check the source rules, related choices and tasks under **Addressed by**. A task can address multiple impacts. Follow **Plan item** to the work or **Source** to the exact declaration. On a narrow screen, **Back to impacts** returns you to the list.
+Choose **Trace** beside `IMP-01` or select **Impacts** in **Trace**. Check the source rules, related choices and tasks under **Addressed by**. A task can address multiple impacts. Follow a task's ID to the work or its line number to the exact declaration. On a narrow screen, **Back to impacts** returns you to the list.
 
 The lab has a complete plan with no task citing `IMP-01`. Expect **No planned response** even though `FINAL02` mentions the guidance. The author can decide whether to add a task when planning a future change. The missing link leaves the evidence, criterion coverage and verdicts unchanged.
 
@@ -70,7 +70,7 @@ Use the ID on the left of a goal, non-goal or risk to read its source. Hover or 
 
 Open `requirements.md` in **Read**. When there is outstanding work on a choice, **Needs attention** lists its ID and state and links to the passage. A proposed default may still be open. A deferral shows the condition for returning to it. Draft questions of uncertain outcome stay in the document, outside current work.
 
-Hover or focus a linked ID for its title. Follow the effective decision, even when it lives in `plan.md`. Follow an affected requirement to its acceptance criteria and use **Trace** for the validations and evidence. Back returns to the original link. The line number opens the exact declaration in **Source**. For an amendment, compare the date of the change with the date of confirmation. A resolved finding alone says nothing about scope approval.
+Hover or focus a linked ID for its title. Follow the effective decision, even when it lives in `plan.md`. Follow an affected requirement to its acceptance criteria and use **Trace** for the validations and evidence. Back returns to the original link. The ID on the left opens the exact declaration in **Source**. For an amendment, compare the date of the change with the date of confirmation. A resolved finding alone says nothing about scope approval.
 
 The server reads the directory it started with. Check the branch in the header when working in several checkouts. `faber -C <directory> ui --port 0` opens a separate listener for that checkout.
 
@@ -82,9 +82,9 @@ In **Review**, select the first evaluation. On service diff A, `AC-01` passed an
 
 ![Review shows the blocker on service diff A and the decision that resolved it in evaluation 2.](../assets/ui/reservation-review.png)
 
-In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. Read an item's **History** from oldest to newest. In **Evidence**, filter by **Phase** and **Action** when multiple values exist. Open a **Reopened** event to read the reason and follow any linked finding to its original evaluation.
+In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. An item's **History** opens with the entry that says where the item stands. Earlier entries wait below it. In **Evidence**, the newest entry comes first. Filter by **Action**, **Group**, **Links** or **Phase** when the record holds multiple values. Open a **Reopened** entry to read the reason and follow any linked finding to its original evaluation.
 
-Recording a fix leaves the finding open. In **Review**, compare the phases and revisions. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Resolved at this evaluation**. Expand the passing criteria to see why the reviewer approved service diff B locally. CI still needs its own evidence.
+Recording a fix leaves the finding open. In **Review**, compare the phases and revisions. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Resolved at this evaluation**. **Since EVAL-001** lists the results that changed. Expand the passing criteria to see why the reviewer approved service diff B locally. CI still needs its own evidence.
 
 ## Return to the same place
 

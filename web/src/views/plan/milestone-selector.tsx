@@ -2,15 +2,13 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Meter } from "../../components/meter";
-import { count, fill, useLabels } from "../../i18n/labels";
+import { fill, useLabels } from "../../i18n/labels";
 import { planAt } from "../../navigation/search";
-import { ReopenedChip } from "../../spec/marks";
-import { MilestoneLabel, milestoneLink, type MilestoneRow } from "./milestones";
+import { MilestoneCount, MilestoneLabel, milestoneLink, type MilestoneRow } from "./milestones";
 import { final, type Chosen } from "./selection";
 
 // MilestoneSelector stands in place of the index under 69.5rem: the chosen milestone
-// with its place and progress, the ones before and after it, and the list of
+// with its place and count, the ones before and after it, and the list of
 // all of them with a filter.
 export function MilestoneSelector({ chosen, rows }: { chosen: Chosen; rows: MilestoneRow[] }) {
   const l = useLabels();
@@ -82,16 +80,9 @@ export function MilestoneSelector({ chosen, rows }: { chosen: Chosen; rows: Mile
             </span>
           </span>
         )}
-        <span
-          id="plan-m-progress"
-          className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted"
-        >
-          <span className="whitespace-nowrap">
-            {fill(count(l, "markedOf", current.total), { marked: current.marked })}
-          </span>
-          {current.reopenings > 0 && <ReopenedChip n={current.reopenings} compact />}
+        <span id="plan-m-progress" className="block text-xs text-muted">
+          <MilestoneCount m={current} alone />
         </span>
-        <Meter className="mt-1 w-full" marked={current.marked} total={current.total} />
       </button>
       {arrow(after, l.nextMilestone, "chevron-right", "plan-m-next")}
       <div

@@ -1,3 +1,4 @@
+import type { Document } from "../../api.gen";
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { isPlainClick } from "../../navigation/place";
 import { focusPassage } from "./use-record-links";
@@ -6,6 +7,58 @@ export interface Heading {
   level: number;
   line: number;
   text: string;
+  // The declarations under the heading, down to the next one of its level.
+  items: number;
+  // The latest complete evaluation of a review.
+  latest?: boolean;
+}
+
+export type CurrentSection = ReturnType<typeof useCurrentSection>;
+
+// outlineOf gives the headings of a rendered record, sections and their parts,
+// each with the line it starts at. The HTML is parsed, never run. An execution
+// repeats the same parts under every milestone, so it lists the milestones
+// alone, each with its entries. A review lists the findings under their
+// section, and counts nothing for a whole evaluation.
+export function outlineOf(record: Document): Heading[] {
+  const parsed = new DOMParser().parseFromString(record.html, "text/html");
+  const { events, evaluations, findings } = record;
+  const lines = (
+    events.length
+      ? events
+      : [
+          ...Object.values(record.rules),
+          ...record.scope,
+          ...record.impacts,
+          ...record.criteria,
+          ...record.choices,
+          ...record.items,
+          ...record.final,
+          ...evaluations.flatMap(({ results }) => results),
+          ...findings,
+        ]
+  ).map((item) => item.line);
+  const named = new Map(findings.map(({ id, line }) => [line, id]));
+  const rounds = new Map(evaluations.map((evaluation) => [evaluation.line, evaluation]));
+  const latest = evaluations.findLast(({ complete }) => complete);
+  const headings = [...parsed.querySelectorAll(events.length ? "h2" : "h2, h3, h4")].flatMap(
+    (heading) => {
+      const level = Number(heading.tagName.slice(1));
+      const line = Number(heading.getAttribute("data-line"));
+      const text = level < 4 ? heading.textContent : named.get(line);
+      return text === undefined ? [] : [{ level, line, text }];
+    },
+  );
+  return headings.map((heading, i) => {
+    const { level, line } = heading;
+    const end = headings.slice(i + 1).find((next) => next.level <= level)?.line ?? Infinity;
+    const counted = level < 4 && !rounds.has(line);
+    return {
+      ...heading,
+      items: counted ? lines.filter((n) => n > line && n < end).length : 0,
+      ...(latest && rounds.get(line) === latest && { latest: true }),
+    };
+  });
 }
 
 // The outline tracks the reading position. A link still owns the URL and
@@ -25,8 +78,13 @@ export function useCurrentSection(
     if (!root || !outline.length) return;
     const head = root.closest("[data-body]")?.querySelector("[data-record-head]");
     const rows = source ? root.querySelector("[data-source-of]")?.children : undefined;
-    const headings = root.querySelectorAll("h2, h3");
-    const targets = outline.map((heading, i) => (rows ? rows[heading.line - 1] : headings[i]));
+    const headings = new Map(
+      [...root.querySelectorAll("h2, h3, h4")].map((heading) => [
+        Number(heading.getAttribute("data-line")),
+        heading,
+      ]),
+    );
+    const targets = outline.map(({ line }) => (rows ? rows[line - 1] : headings.get(line)));
     let frame: number | undefined;
 
     const measure = () => {
@@ -77,7 +135,7 @@ export function useCurrentSection(
 
   useEffect(() => {
     if (source || !current) return;
-    const heading = body.current?.querySelector(`:is(h2,h3)[data-line="${current.line}"]`);
+    const heading = body.current?.querySelector(`:is(h2,h3,h4)[data-line="${current.line}"]`);
     heading?.setAttribute("data-reading", "");
     return () => heading?.removeAttribute("data-reading");
   }, [body, current, source]);
