@@ -771,9 +771,13 @@ Checked each criterion and prior finding.
 
 - REV-003: RESOLVED — The message names the table.
 
+#### REV-004: The next evening starts with yesterday's waitlist [MAJOR]
+
+Closing the last bill keeps parties that left after the final call. The host calls them again the next day, failing AC-06.
+
 ### 5. Recommended Next Steps
 
-Recheck any open findings.
+Clear the waitlist at closing and verify that the next evening starts empty.
 MD
 	} >"$dir/review.md"
 	index_review "$id"
