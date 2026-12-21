@@ -74,6 +74,8 @@ func decisionDomain() authorDomain {
 old and new. The scope target is context, decision, alternatives,
 consequences, title, status or date. For status include a plain source
 and set Accepted or Rejected only on a complete decision.
+Replace only ordinary paragraphs and lists in narrative fields.
+Preserve code, tables, headings, links and other structured content.
 
 Include {"op":"catalog","old":"<exact row>"} once if row metadata must
 change. Use an empty old for a missing row. Omit catalog when the row

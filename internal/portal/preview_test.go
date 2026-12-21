@@ -27,6 +27,8 @@ func TestPreviewReferences(t *testing.T) {
 		file   = previewDir + "sample/view.htm"
 		src    = "specs/2026-12/14-review-a-sample/plan.md"
 		header = `<header data-faber-preview="non-authoritative">Non-Authoritative Preview. Source: <code>` + src + `</code></header>`
+		table  = "<table><tr><th>Source</th><td>" + src + "</td></tr></table>"
+		list   = "<dl><dt>Source</dt><dd>" + src + "</dd></dl>"
 	)
 	write(src, "# Example")
 	write(previewDir+"shared/logo 1.png", "inline fixture")
@@ -54,6 +56,18 @@ func TestPreviewReferences(t *testing.T) {
 		"hidden header":       "<style>header { display: none }</style>" + header,
 		"hidden class":        "<style>.draft { opacity: 0% }</style>" + strings.Replace(header, "<code>", `<code class="path draft">`, 1),
 		"second source":       strings.Replace(header, src, src+" specs/2026-12/14-review-a-sample/review.md", 1),
+		"bracketed source":    strings.Replace(header, src, src+" (specs/2026-12/14-review-a-sample/review.md)", 1),
+		"adjacent sources":    strings.Replace(header, src, src+",specs/2026-12/14-review-a-sample/review.md", 1),
+		"quoted source":       strings.Replace(header, src, src+" «"+src+"»", 1),
+		"second inline path":  strings.Replace(header, src, src+" specs/2026-12/14-review-a-sample/<b>plan.md</b>", 1),
+		"second table path":   strings.Replace(header, "</header>", " "+table+"</header>", 1),
+		"second list path":    strings.Replace(header, "</header>", " "+list+"</header>", 1),
+		"wrong extension":     strings.Replace(header, src, src+"<em>.bak</em>", 1),
+		"wrong directory":     strings.Replace(header, src, "<span>archive/</span>"+src, 1),
+		"split placeholder":   strings.Replace(header, src, src+" specs/{YYYY-MM}/<em>{DD}-{slug}</em>/plan.md", 1),
+		"example URL":         strings.Replace(header, src, "https://example.org/read?path="+src, 1),
+		"attribute only":      strings.Replace(header, src, "<a href=\""+src+"\">Source</a>", 1),
+		"notice joined":       strings.Replace(header, "Non-Authoritative Preview", "<b>Non-Authoritative</b>Preview", 1),
 		"parent alias":        header + `<img src="alias/logo%201.png">`,
 		"script src":          header + `<script src="../shared/logo%201.png"></script>`,
 		"external stylesheet": header + `<link rel="stylesheet" href="../shared/logo%201.png">`,
@@ -99,6 +113,22 @@ func TestPreviewReferences(t *testing.T) {
 	}
 	for _, body := range []string{
 		strings.Replace(header, "<code>"+src+"</code>", src+".", 1),
+		strings.Replace(header, "<code>"+src+"</code>", "("+src+").", 1),
+		strings.Replace(header, "plan.md", "<em>plan.md</em>", 1),
+		strings.Replace(header, "plan.md", "<wbr>plan.md", 1),
+		strings.Replace(header, src, "<a href=\""+src+"\">"+src+"</a>", 1),
+		strings.Replace(header, "plan.md", "<template><br></template>plan.md", 1),
+		strings.Replace(header, src, src+"<span hidden>"+src+"</span>", 1),
+		strings.Replace(header, src, src+"<details><summary>More</summary>"+src+"</details>", 1),
+		header + "<main>Example: " + src + "</main>",
+		strings.Replace(header, "<code>"+src+"</code>", "<div>"+src+"</div>Next", 1),
+		strings.Replace(header, ". Source: <code>"+src+"</code>", table, 1),
+		strings.Replace(header, ". Source: <code>"+src+"</code>", list, 1),
+		strings.Replace(header, ". Source: <code>"+src+"</code>", "<figure>"+src+"</figure>", 1),
+		strings.Replace(header, ". Source: <code>"+src+"</code>", "<blockquote>"+src+"</blockquote>", 1),
+		strings.Replace(header, ". Source: ", "—", 1),
+		strings.Replace(header, "Non-Authoritative Preview", "(Prévia não autoritativa)", 1),
+		strings.Replace(header, "<code>"+src+"</code>", "<code>"+src+"</code><br>Next", 1),
 		strings.Replace(header, "Non-Authoritative Preview", "Prévia não autoritativa", 1),
 		strings.Replace(header, "<code>", `<code style="opacity:0.8">`, 1),
 		"<details open>" + header + "</details>",

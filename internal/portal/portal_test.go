@@ -480,6 +480,30 @@ func TestCatalogToleratesTextAfterTheTable(t *testing.T) {
 	}
 }
 
+func TestCatalogRequiresVisibleTable(t *testing.T) {
+	root := openProject(t)
+	if _, _, err := portal.Init(root, "en", false, false); err != nil {
+		t.Fatal(err)
+	}
+	const index = "docs/internals/adr/README.md"
+	const table = "| ID | Decision | Status | Date | Relationships |\n| --- | --- | --- | --- | --- |\n"
+	const example = "<div hidden>\n\nExample\n" + table + "\n</div>\n\n"
+	put(t, root, index, example)
+	if _, err := portal.NewDecision(root, "use-utc", "Use UTC", "en", false); err == nil {
+		t.Fatal("registered a decision in a hidden example")
+	}
+	const live = example + "Current decisions\n" + table
+	put(t, root, index, live)
+	d, err := portal.NewDecision(root, "use-utc", "Use UTC", "en", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := root.ReadFile(index)
+	if err != nil || string(got) != live+"| 0001 | [Use UTC](0001-use-utc.md) | Proposed | "+d.Date+" | — |\n" {
+		t.Fatalf("expected the new row only in the visible table: %q (%v)", got, err)
+	}
+}
+
 func TestCatalogKeepsWindowsLineEndings(t *testing.T) {
 	root := openProject(t)
 	if _, _, err := portal.Init(root, "en", false, false); err != nil {
