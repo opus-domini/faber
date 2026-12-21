@@ -108,8 +108,14 @@ func parseCatalog(index string, data []byte) (catalog, error) {
 	c := catalog{index: index, source: data, entries: []Decision{}}
 	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
 	at := -1
+	var paragraph string
 	for _, line := range markdown.Parse(data) {
-		if !line.Opaque && !line.Nested && adrHeader.MatchString(line.Raw) {
+		// A table can immediately follow prose. The Markdown reader puts
+		// the visible text of the whole paragraph on its opening line.
+		if !line.Continued {
+			paragraph = line.WithLabels
+		}
+		if !line.Nested && adrHeader.MatchString(line.Raw) && strings.Contains(paragraph, line.Raw) {
 			if at >= 0 {
 				return catalog{}, fmt.Errorf("ambiguous ADR table in %s", index)
 			}
@@ -245,7 +251,7 @@ func (c catalog) publish(root *os.Root, d Decision, language string, preview boo
 		}
 		return guard()
 	}
-	if err := safefs.WriteFileAtomicIf(root, c.index, c.insertRow(d.row("—")), info.Mode().Perm(), verify); err != nil {
+	if err := safefs.WriteFileAtomicIf(root, c.index, c.insertRow(d.ID, d.row("—")), info.Mode().Perm(), verify); err != nil {
 		return d, fmt.Errorf("saved %s, pending %s (%w). Inspect faber adr show %s --index and propose only the missing catalog row with faber adr edit %s", d.Path, c.index, err, d.ID, d.ID)
 	}
 	return d, nil
@@ -255,15 +261,22 @@ func (d Decision) row(relation string) string {
 	return fmt.Sprintf("| %s | [%s](%s) | %s | %s | %s |", d.ID, d.Title, path.Base(d.Path), d.Status, d.Date, relation)
 }
 
-func (c catalog) insertRow(row string) []byte {
+func (c catalog) position(id string) (int, bool) {
+	return slices.BinarySearchFunc(c.entries, id, func(item Decision, id string) int {
+		return strings.Compare(item.ID, id)
+	})
+}
+
+func (c catalog) insertRow(id, row string) []byte {
 	before := c.source
 	eol := "\n"
 	if bytes.Contains(before, []byte("\r\n")) {
 		eol = "\r\n"
 	}
-	// Insert after the last table line so text below the table stays below it.
+	// A repair may precede later decisions. Leave their bytes and any footer intact.
+	position, _ := c.position(id)
 	at := 0
-	for range c.last {
+	for range c.last - len(c.entries) + position {
 		next := bytes.IndexByte(before[at:], '\n')
 		if next < 0 {
 			at = len(before)
@@ -280,17 +293,26 @@ func (c catalog) insertRow(row string) []byte {
 	return body
 }
 
+var decisionSections = [...]struct{ field, english, portuguese string }{
+	{"context", "Context", "Contexto"},
+	{"decision", "Decision", "Decisão"},
+	{"alternatives", "Alternatives considered", "Alternativas consideradas"},
+	{"consequences", "Consequences", "Consequências"},
+}
+
 func decisionText(d Decision, pt bool) string {
-	headings := []string{"Context", "Decision", "Alternatives considered", "Consequences"}
 	date := "Date"
 	if pt {
-		headings = []string{"Contexto", "Decisão", "Alternativas consideradas", "Consequências"}
 		date = "Data"
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "# ADR %s — %s\n\n- **Status:** %s\n- **%s:** %s\n", d.ID, d.Title, d.Status, date, d.Date)
-	for i, h := range headings {
-		fmt.Fprintf(&b, "\n## %d. %s\n", i+1, h)
+	for i, section := range decisionSections {
+		title := section.english
+		if pt {
+			title = section.portuguese
+		}
+		fmt.Fprintf(&b, "\n## %d. %s\n", i+1, title)
 	}
 	return b.String()
 }

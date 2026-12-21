@@ -91,6 +91,7 @@ func (p portalProposal) reconcile(t *testing.T, code int, status, receipt string
 func TestAuthorPortal(t *testing.T) {
 	t.Run("catalog changes after the decision is published", testCatalogInterrupted)
 	t.Run("recover a created but unlisted document", testUnlistedDecision)
+	t.Run("recover a missing row before a later decision", testEarlierDecision)
 	t.Run("exclude generated catalog metadata", testCatalogMetadataScope)
 	t.Run("the reviewed catalog entry survives independently of the document", testCatalogEntryRecovery)
 	t.Run("repair only the stale ADR", testCatalogDocumentOnlyRepair)
@@ -99,6 +100,10 @@ func TestAuthorPortal(t *testing.T) {
 	t.Run("grouped catalog relationships", testDecisionGroups)
 	t.Run("complete a decision before recording its status", testDecisionCompletion)
 	t.Run("visible narrative and decision source", testDecisionVisibleContent)
+	t.Run("address only the intended ADR section", testDecisionSectionIdentity)
+	t.Run("preserve structured ADR content", testDecisionStructuredContent)
+	t.Run("ordinary comparisons in ADR prose", testDecisionComparisons)
+	t.Run("require a real change to each ADR field", testDecisionNormalizedChange)
 	t.Run("named navigation", testNavigationChange)
 	t.Run("real navigation links and independent recovery", testNavigationLinks)
 	t.Run("navigation groups and prose", testNavigationGroups)
@@ -481,6 +486,147 @@ func testUnlistedDecision(t *testing.T) {
 	if next := cliResult(t, 0, "adr", "new", "another-decision", "--dry-run"); !strings.Contains(next, "0002") {
 		t.Fatal(next)
 	}
+}
+
+func testEarlierDecision(t *testing.T) {
+	portalProject(t)
+	cliResult(t, 0, "adr", "new", "use-time")
+	cliResult(t, 0, "adr", "new", "change-time")
+	body := strings.ReplaceAll(readFile(t, testCatalog), "\n", "\r\n")
+	putFile(t, testCatalog, body)
+	for _, id := range []string{"0001", "0002"} {
+		entry := decisionValues(t, id)
+		saved := readFile(t, entry.Path)
+		putFile(t, testCatalog, strings.Replace(body, entry.Row+"\r\n", "", 1))
+		if decisionValues(t, id).Listed {
+			t.Fatal("missing entry reported as listed", id)
+		}
+		cliResult(t, 1, "adr", "new", "next-time", "--dry-run")
+		grant := strings.Replace(testCatalogGrant, "0001", id, 1)
+		p := portalPreview(t, "adr", "edit", id, `[{"op":"catalog","old":""}]`, portalScope("docs", testCatalog, grant))
+		receipt := p.apply(t)
+		// Registration does not complete the draft.
+		report := p.reconcile(t, 1, "0", receipt)
+		if report.Receipt != authorMatches || !report.allEffectsMatch() || report.CheckOK || !decisionValues(t, id).Matches {
+			t.Fatal(report)
+		}
+		assertFile(t, testCatalog, body)
+		assertFile(t, entry.Path, saved)
+		if next := cliResult(t, 0, "adr", "new", "next-time", "--dry-run"); !strings.Contains(next, "0004") {
+			t.Fatal(next)
+		}
+	}
+}
+
+func testDecisionSectionIdentity(t *testing.T) {
+	portalProject(t)
+	body := completeDecisionBody(t)
+	entry := decisionValues(t, "0001")
+	request := `[{"op":"set-field","field":"status","old":"Proposed","new":"Accepted","source":"Design meeting 7"},{"op":"catalog","old":"` + entry.Row + `"}]`
+	scope := portalScope("docs", testADR, `{"op":"set-field","target":"status"},`+testCatalogGrant)
+	asContext := func(metadata string) string {
+		without := strings.Replace(body, metadata+"\n", "", 1)
+		return strings.Replace(without, "Visible text.", metadata, 1)
+	}
+	hidden := func(line string) string {
+		return strings.Replace(body, line, "<div hidden>\n\n"+line+"\n\n</div>\n", 1)
+	}
+	for name, invalid := range map[string]string{
+		"hidden status":      hidden("- **Status:** Proposed"),
+		"hidden date":        hidden("- **Date:** " + entry.Date),
+		"hidden heading":     hidden("## 3. Alternatives considered"),
+		"misplaced heading":  "## 1. Context\n\n" + strings.Replace(body, "## 1. Context\n\nVisible text.\n\n", "", 1),
+		"misplaced status":   asContext("- **Status:** Proposed"),
+		"misplaced date":     asContext("- **Date:** " + entry.Date),
+		"continued status":   strings.Replace(body, "Proposed", "Proposed\n  **Status:** Rejected", 1),
+		"continued date":     strings.Replace(body, entry.Date, entry.Date+"\n  pending confirmation", 1),
+		"English heading":    strings.Replace(body, "## 3. Alternatives considered", "## 3. **CONSEQUENCES**", 1),
+		"Portuguese heading": strings.Replace(body, "## 3. Alternatives considered", "## 3. Consequências", 1),
+		"punctuated heading": strings.Replace(body, "## 3. Alternatives considered", "## 3. **Consequências:**", 1),
+		"quoted heading":     strings.Replace(body, "## 3. Alternatives considered", "## 3. “Consequences”", 1),
+		"normalized title":   strings.Replace(body, "## 4. Consequences", "## 4. Alternatives    considered", 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			putFile(t, testADR, invalid)
+			before := projectTree(t)
+			cliResult(t, 1, "adr", "check", "0001", "--json")
+			cliResult(t, 1, "adr", "show", "0001", "--index", "--json")
+			callEdit(t, 1, request, "adr", "edit", "0001", "--input", "-", "--scope", scope, "--dry-run", "--json")
+			callEdit(t, 1, challengeInput, "challenge", "handoff", testADR, "--field", "alternatives", "--input", "-", "--json")
+			if !maps.Equal(before, projectTree(t)) {
+				t.Fatal("an ambiguous section caused a write")
+			}
+		})
+	}
+	custom := strings.Replace(body, "## 3. Alternatives considered", "## 3. **Choix étudiés**", 1)
+	custom = strings.Replace(custom, "Proposed", "Proposed\n  - Discuss with the team.", 1)
+	custom = strings.Replace(custom, entry.Date, entry.Date+"\n\n  Separate team note.", 1)
+	putFile(t, testADR, custom)
+	cliResult(t, 0, "adr", "check", "0001", "--json")
+	if d := decisionValues(t, "0001"); d.Fields["alternatives"].Text != "Visible text." {
+		t.Fatal(d)
+	}
+}
+
+func testDecisionStructuredContent(t *testing.T) {
+	portalProject(t)
+	body := completeDecisionBody(t)
+	scope := portalScope("docs", testADR, `{"op":"set-field","target":"context"}`)
+	refuse := func(old, value string) {
+		t.Helper()
+		putFile(t, testADR, strings.Replace(body, "Visible text.", old, 1)+"\n[clock]: README.md\n")
+		before := projectTree(t)
+		input, err := json.Marshal([]portal.DecisionChange{{Op: "set-field", Field: "context", Old: old, New: value}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		callEdit(t, 1, string(input), "adr", "edit", "0001", "--input", "-", "--scope", scope, "--dry-run", "--json")
+		if !maps.Equal(before, projectTree(t)) {
+			t.Fatal("structured prose was changed", old, value)
+		}
+	}
+	for _, text := range []string{
+		"Use `time.Now()` here.",
+		"Read the [rule][clock].",
+		"Read the [clock].",
+		"Read the [rule](README.md).",
+		"Read <https://example.org/time>.",
+		"Contact <team@example.org>.",
+		"Keep <strong>the label</strong>.",
+		"<div>Keep this block.</div>",
+		"Check the clock. <!-- team notes -->",
+		"See https://example.org/time.",
+		"| Zone | Offset |\n| --- | --- |\n| UTC | 0 |",
+		"- Group\n  - ### Team decision",
+		"Team notes.\n\n---",
+	} {
+		refuse(text, "Plain text.")
+		refuse("Visible text.", text)
+	}
+}
+
+func testDecisionComparisons(t *testing.T) {
+	portalProject(t)
+	const old = "Keep latency < 5 ms."
+	const value = "Alert when latency > 10 ms and success < 99%."
+	body := strings.Replace(completeDecisionBody(t), "Visible text.", old, 1)
+	putFile(t, testADR, body)
+	scope := portalScope("docs", testADR, `{"op":"set-field","target":"context"}`)
+	input := `[{"op":"set-field","field":"context","old":"` + old + `","new":"` + value + `"}]`
+	p := portalPreview(t, "adr", "edit", "0001", input, scope)
+	receipt := p.apply(t)
+	p.reconcile(t, 0, "0", receipt)
+	assertFile(t, testADR, strings.Replace(body, old, value, 1))
+}
+
+func testDecisionNormalizedChange(t *testing.T) {
+	portalProject(t)
+	body := strings.Replace(completeDecisionBody(t), "Visible text.", "One.\nTwo.", 1)
+	putFile(t, testADR, body)
+	scope := portalScope("docs", testADR, `{"op":"set-field","target":"context"},{"op":"set-field","target":"decision"}`)
+	const input = `[{"op":"set-field","field":"context","old":"One.\nTwo.","new":"One.\r\nTwo."},{"op":"set-field","field":"decision","old":"Visible text.","new":"Use UTC."}]`
+	callEdit(t, 1, input, "adr", "edit", "0001", "--input", "-", "--scope", scope, "--dry-run", "--json")
+	assertFile(t, testADR, body)
 }
 
 func testDecisionRelationshipBatches(t *testing.T) {

@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode"
 
 	"golang.org/x/net/html"
 
@@ -103,25 +104,14 @@ func previewBanner(doc *html.Node, rel string) (string, error) {
 	return bannerSource(banner, rel, hiddenPreviewSelectors(doc))
 }
 
-func bannerText(n *html.Node, hidden map[string]bool) bool {
-	if n.Type != html.TextNode {
+func showsBannerChild(child *html.Node) bool {
+	parent := child.Parent
+	switch parent.Data {
+	case scriptName, styleName, "template", "title", "noscript", "textarea", "datalist", "canvas":
 		return false
-	}
-	child := n
-	for parent := range n.Ancestors() {
-		switch parent.Data {
-		case scriptName, styleName, "template", "title", "noscript", "textarea", "datalist", "canvas":
-			return false
-		case "dialog", "details":
-			if !slices.ContainsFunc(parent.Attr, func(a html.Attribute) bool { return a.Key == "open" }) &&
-				(parent.Data == "dialog" || !firstSummary(child)) {
-				return false
-			}
-		}
-		if hiddenPreviewNode(parent, hidden) {
-			return false
-		}
-		child = parent
+	case "dialog", "details":
+		return slices.ContainsFunc(parent.Attr, func(a html.Attribute) bool { return a.Key == "open" }) ||
+			parent.Data == "details" && firstSummary(child)
 	}
 	return true
 }
@@ -196,35 +186,69 @@ func hiddenPreviewSelectors(doc *html.Node) map[string]bool {
 	return hidden
 }
 
+// Inline markup can split a visible path into multiple text nodes. Preserve
+// those joins, but separate the words on either side of a block or break.
+func visibleBanner(banner *html.Node, hidden map[string]bool) string {
+	for child := banner; child.Parent != nil; child = child.Parent {
+		if !showsBannerChild(child) || hiddenPreviewNode(child.Parent, hidden) {
+			return ""
+		}
+	}
+	var text strings.Builder
+	var visit func(*html.Node)
+	visit = func(node *html.Node) {
+		if node.Type == html.TextNode {
+			text.WriteString(node.Data)
+			return
+		}
+		if node.Type != html.ElementNode || hiddenPreviewNode(node, hidden) {
+			return
+		}
+		switch node.Data {
+		case "br", "hr", "div", "p", "pre", "blockquote", "figure", "figcaption",
+			"ul", "ol", "menu", "li", "dl", "dt", "dd", "table", "caption", "tr", "th", "td",
+			"section", "article", "aside", "nav", "main", "address", "header", "footer",
+			"form", "fieldset", "legend", "details", "summary", "dialog",
+			"hgroup", "h1", "h2", "h3", "h4", "h5", "h6":
+			text.WriteByte(' ')
+			defer text.WriteByte(' ')
+		}
+		for child := range node.ChildNodes() {
+			if showsBannerChild(child) {
+				visit(child)
+			}
+		}
+	}
+	visit(banner)
+	return strings.Join(strings.Fields(text.String()), " ")
+}
+
 func bannerSource(banner *html.Node, rel string, hidden map[string]bool) (string, error) {
+	visible := visibleBanner(banner, hidden)
+	if strings.Contains(visible, "specs/{YYYY-MM}/{DD}-{slug}/") {
+		return "", errors.New("the banner still shows the placeholder source. Name the record this preview comes from: " + rel)
+	}
 	var source string
-	var visible []string
-	for child := range banner.Descendants() {
-		if !bannerText(child, hidden) {
+	for word := range strings.FieldsFuncSeq(visible, func(r rune) bool {
+		// Keep paths and URL parameters intact, including dots and slashes.
+		return unicode.IsSpace(r) || unicode.In(r, unicode.Quotation_Mark, unicode.Ps, unicode.Pe) ||
+			strings.ContainsRune("<>,;:`|–—", r)
+	}) {
+		word = strings.TrimRight(word, ".!?")
+		dir, file := path.Split(word)
+		record := spec.Record{ID: strings.TrimSuffix(strings.TrimPrefix(dir, "specs/"), "/"), Kind: strings.TrimSuffix(file, ".md")}
+		if record.Path() != word || !record.Valid() {
 			continue
 		}
-		words := strings.Fields(child.Data)
-		visible = append(visible, words...)
-		for _, word := range words {
-			if strings.HasPrefix(word, "specs/{YYYY-MM}/{DD}-{slug}/") {
-				return "", errors.New("the banner still shows the placeholder source. Name the record this preview comes from: " + rel)
-			}
-			word = strings.TrimRight(word, ".,;:")
-			dir, file := path.Split(word)
-			record := spec.Record{ID: strings.TrimSuffix(strings.TrimPrefix(dir, "specs/"), "/"), Kind: strings.TrimSuffix(file, ".md")}
-			if record.Path() != word || !record.Valid() {
-				continue
-			}
-			if source != "" {
-				return "", errors.New("name only one source record in the preview header")
-			}
-			source = word
+		if source != "" {
+			return "", errors.New("name only one source record in the preview header")
 		}
+		source = word
 	}
 	if source == "" {
 		return "", errors.New("name an existing specs/YYYY-MM/DD-slug/record.md in the preview header")
 	}
-	if !previewNotice.MatchString(strings.Join(visible, " ")) {
+	if !previewNotice.MatchString(visible) {
 		return "", errors.New("display Non-Authoritative Preview or Prévia não autoritativa in the marked header")
 	}
 	return source, nil
@@ -235,7 +259,7 @@ const cssZero = `[+-]?(?:0+(?:\.0*)?|\.0+)(?:e[+-]?\d+)?`
 var (
 	cssComment    = regexp.MustCompile(`(?s)/\*.*?\*/`)
 	hiddenStyle   = regexp.MustCompile(`(?i)(?:^|;)\s*(?:display\s*:\s*none|(?:content-)?visibility\s*:\s*hidden|opacity\s*:\s*` + cssZero + `%?|font-size\s*:\s*` + cssZero + `(?:px|em|rem|%)?)\s*(?:!\s*important\s*)?(?:;|$)`)
-	previewNotice = regexp.MustCompile(`(?i)(?:^|\s)(?:non-authoritative preview|prévia não autoritativa)(?:[ .,:;-]|$)`)
+	previewNotice = regexp.MustCompile(`(?i)(?:^|[ \p{P}])(?:non-authoritative preview|prévia não autoritativa)(?:[ \p{P}]|$)`)
 	networkJS     = regexp.MustCompile(`(?i)\b(fetch\s*\(|XMLHttpRequest\b|WebSocket\s*\(|EventSource\s*\(|sendBeacon\s*\(|import\s*\()`)
 	// Quoted strings are resources only as direct image-set alternatives.
 	// Consume comments and ordinary strings before looking for functions.

@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/opus-domini/faber/internal/markdown"
 	"github.com/opus-domini/faber/internal/spec"
@@ -77,7 +76,7 @@ func (d DecisionIndex) EditDecision(files map[string]string, edits []DecisionCha
 	}
 	if row != d.Row {
 		if !d.Listed {
-			next[d.Catalog] = string(d.table.insertRow(row))
+			next[d.Catalog] = string(d.table.insertRow(d.ID, row))
 		} else {
 			lines := strings.Split(files[d.Catalog], "\n")
 			lines[d.rowLine] = row + strings.TrimPrefix(lines[d.rowLine], d.Row)
@@ -117,14 +116,16 @@ func (d DecisionIndex) editFields(body string, edits []DecisionChange) (string, 
 			continue
 		}
 		field, ok := d.Fields[edit.Field]
-		if !ok || d.Status != proposedStatus || seen[edit.Field] || field.Text != edit.Old || edit.Old == edit.New {
+		value := strings.ReplaceAll(edit.New, "\r\n", "\n")
+		if !ok || d.Status != proposedStatus || seen[edit.Field] ||
+			field.Text != edit.Old || value == strings.ReplaceAll(edit.Old, "\r\n", "\n") {
 			return "", errors.New("expected a unique changed field with its exact current value in a Proposed ADR")
 		}
 		seen[edit.Field] = true
 		if err := edit.validateField(); err != nil {
 			return "", err
 		}
-		value := strings.ReplaceAll(strings.ReplaceAll(edit.New, "\r\n", "\n"), "\n", eol)
+		value = strings.ReplaceAll(value, "\n", eol)
 		if field.Text == "" {
 			value = eol + eol + value
 		}
@@ -163,16 +164,15 @@ func (e DecisionChange) validateField() error {
 }
 
 func validateNarrative(text string, requireContent bool) error {
-	if strings.Trim(text, "\r\n") != text || strings.ContainsAny(text, "<>[]") ||
-		strings.Contains(strings.ReplaceAll(text, "\r\n", ""), "\r") || strings.ContainsFunc(text, func(r rune) bool {
-		return unicode.In(r, unicode.Bidi_Control) || unicode.IsControl(r) && !strings.ContainsRune("\r\n\t", r)
-	}) {
+	// Bracketed references can resolve through definitions outside this field.
+	if strings.Trim(text, "\r\n") != text || strings.ContainsAny(text, "[]") || strings.Contains(text, "<!--") ||
+		!markdown.ValidProseCharacters(text) || !markdown.ParagraphsAndLists([]byte(text)) {
 		return errors.New("use ordinary Markdown paragraphs or lists in the named ADR section")
 	}
 	visible := false
 	for _, line := range markdown.Parse([]byte(text)) {
-		if line.Level != 0 || line.Opaque || decisionField.MatchString(line.Raw) {
-			return errors.New("leave headings, metadata and code blocks outside the section edit")
+		if decisionField.MatchString(line.Raw) {
+			return errors.New("leave metadata outside the section edit")
 		}
 		visible = visible || !markdown.Empty(line.WithLabels)
 	}
@@ -226,8 +226,8 @@ func (d DecisionIndex) updatedRow(register bool, after Decision, cell string) (s
 	}
 	if !d.Listed {
 		for _, item := range d.table.entries {
-			if item.ID >= d.ID || item.slug() == d.slug() {
-				return "", errors.New("refuse a duplicate or out-of-order catalog entry")
+			if item.ID == d.ID || item.slug() == d.slug() {
+				return "", errors.New("refuse a duplicate catalog entry")
 			}
 		}
 		return after.row(cell), nil
@@ -264,9 +264,7 @@ func (d DecisionIndex) relation(verb, id string) (decisionRelation, error) {
 	if verb == "" || relationVerbs[strings.ToLower(verb)] != verb {
 		return decisionRelation{}, errors.New("use Extends, Amends or Supersedes")
 	}
-	i, found := slices.BinarySearchFunc(d.table.entries, id, func(item Decision, id string) int {
-		return strings.Compare(item.ID, id)
-	})
+	i, found := d.table.position(id)
 	if !found || id >= d.ID {
 		return decisionRelation{}, errors.New("name a listed earlier four-digit ADR")
 	}

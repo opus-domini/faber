@@ -12,7 +12,7 @@ const (
 	testMockup     = ".work/tmp/previews/dates/view.html"
 	mockupInput    = `[{"op":"create","source":"` + scopeFile + `"}]`
 	mockupGrant    = `{"op":"create","target":"mockup","links":[{"relation":"Source","id":"` + scopeFile + `"}]}`
-	challengeInput = `[{"op":"handoff","summary":"Keep one local clock.\\nCheck changes around midnight."}]`
+	challengeInput = `[{"op":"handoff","summary":"Keep one local clock.\r\nCheck changes around midnight."}]`
 )
 
 func TestAuthorBoundaries(t *testing.T) {
@@ -75,6 +75,14 @@ func testPreviewSourceRecovery(t *testing.T) {
 	r = p.reconcile(t, 1, "0", receipt)
 	if r.Effects[0].Status != "mismatch" || r.Effects[0].Links[0].Status != "mismatch" {
 		t.Fatal("a different source was reported as the reviewed link", r)
+	}
+	for _, duplicate := range []string{scopeFile + " `" + scopeFile + "`", scopeFile + " " + workflowDir + "<strong>requirements.md</strong>"} {
+		putFile(t, testMockup, strings.Replace(body, scopeFile, duplicate, 1))
+		cliResult(t, 1, "preview", "check", testMockup, "--json")
+		r = p.reconcile(t, 1, "0", receipt)
+		if r.CheckOK || r.Effects[0].Links[0].Status != authorUnknown {
+			t.Fatal("two visible paths certified a single source", r)
+		}
 	}
 	for _, notice := range []string{
 		"<span popover>Non-Authoritative Preview</span>",
@@ -215,13 +223,14 @@ func testChallengeHandoff(t *testing.T) {
 	}
 	raw := handoff(0, testADR, "consequences", challengeInput)
 	var h challengeHandoff
-	if err := json.Unmarshal([]byte(raw), &h); err != nil || h.Owner != "docs" || h.Role != "challenge" || h.Command != "adr edit 0001" || h.Current != "Team notes stay here." || !strings.Contains(h.Summary, "midnight") || h.Digest != digest(readFile(t, testADR)) || h.Line == 0 {
+	if err := json.Unmarshal([]byte(raw), &h); err != nil || h.Owner != "docs" || h.Role != "challenge" || h.Command != "adr edit 0001" || h.Current != "Team notes stay here." || h.Summary != "Keep one local clock.\r\nCheck changes around midnight." || h.Digest != digest(readFile(t, testADR)) || h.Line == 0 {
 		t.Fatal(err, raw)
 	}
 	handoff(64, testADR, "status", challengeInput)
 	handoff(64, workflowDir+"review.md", "verdict", challengeInput)
 	handoff(64, testADR, "consequences", `[{"op":"handoff","summary":"x","role":"docs"}]`)
-	for _, invisible := range []string{"\u200b", "\u3164", "&nbsp;", "**&#8203;**", "<!-- private -->"} {
+	handoff(0, testADR, "consequences", `[{"op":"handoff","summary":"<!-- note -->\n\nCheck the local clock."}]`)
+	for _, invisible := range []string{"\u200b", "\u3164", "&nbsp;", "**&#8203;**", "<!-- private -->", "---", "[note]: README.md", `\u0000`, `\u001b`, `A\u202eB`, `A\rB`} {
 		handoff(64, testADR, "consequences", `[{"op":"handoff","summary":"`+invisible+`"}]`)
 	}
 	handoff(64, testADR, "consequences", `[{"op":"handoff","summary":"x"},{"op":"create"}]`)
@@ -231,6 +240,29 @@ func testChallengeHandoff(t *testing.T) {
 	callEdit(t, 64, "["+addGoal+"]", "requirements", "edit", workflowID, "--input", "-", "--scope", strings.Replace(goalScope, `"role":"requirements"`, `"role":"preview"`, 1), "--dry-run", "--json")
 	if !maps.Equal(before, projectTree(t)) {
 		t.Fatal("handoff or attempted role escalation changed files")
+	}
+}
+
+func TestVisibleChallengeDestination(t *testing.T) {
+	draftProject(t, completeDraft)
+	const heading = "## 1. Scope"
+	const group = "### Adversarial Consensus Summary"
+	for _, tc := range []struct {
+		field, source string
+		code          int
+	}{
+		{"scope", completeDraft, 0},
+		{"scope", strings.Replace(completeDraft, heading, "<div hidden>\n\n"+heading+"\n\nOnly draft.\n\n</div>", 1), 1},
+		{"challenge", completeDraft + "\n" + group + "\n", 0},
+		{"challenge", completeDraft + "\n<div hidden>\n\n" + group + "\n\n</div>\n", 1},
+		{"challenge", completeDraft + "\n<div hidden>\n\n" + group + "\n\nOnly draft.\n\n</div>\n", 1},
+	} {
+		putFile(t, scopeFile, tc.source)
+		before := projectTree(t)
+		callEdit(t, tc.code, challengeInput, "challenge", "handoff", scopeFile, "--field", tc.field, "--input", "-", "--json")
+		if !maps.Equal(before, projectTree(t)) {
+			t.Fatal("handoff changed the destination")
+		}
 	}
 }
 

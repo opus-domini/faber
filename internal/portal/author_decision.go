@@ -152,7 +152,7 @@ func (d *DecisionIndex) locate(files map[string]string, id string) error {
 
 func (d *DecisionIndex) readFields(body string) error {
 	d.Fields = map[string]DecisionField{}
-	names := []string{"context", "decision", "alternatives", "consequences"}
+	sections := decisionSections[:]
 	lines := markdown.Parse([]byte(body))
 	for i, line := range lines {
 		switch {
@@ -163,9 +163,9 @@ func (d *DecisionIndex) readFields(body string) error {
 				return errors.New("expected the ADR number and title in the heading")
 			}
 			d.Fields[titleField] = metadataRange(line, text)
-		case line.Level == 2 && len(names) > 0:
-			d.Fields[names[0]] = decisionRange(body, line, lines[i+1:])
-			names = names[1:]
+		case line.Level == 2 && len(sections) > 0:
+			d.Fields[sections[0].field] = decisionRange(body, line, lines[i+1:])
+			sections = sections[1:]
 		case line.List:
 			field := decisionField.FindStringSubmatch(line.Raw)
 			if field != nil {
@@ -179,7 +179,7 @@ func (d *DecisionIndex) readFields(body string) error {
 	}
 	d.Title, d.Status, d.Date = d.Fields[titleField].Text, d.Fields[statusField].Text, d.Fields[dateField].Text
 	d.Check = d.Decision.Check([]byte(body))
-	if len(names) > 0 || (!d.Check.Valid() && d.Check.State != markdown.Partial) || !plainTitle(d.Title) || !plainLabel(d.Status) {
+	if len(sections) > 0 || (!d.Check.Valid() && d.Check.State != markdown.Partial) || !plainTitle(d.Title) || !plainLabel(d.Status) {
 		return errors.New("expected an unambiguous ADR with plain metadata and four numbered sections")
 	}
 	return nil
