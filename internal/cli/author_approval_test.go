@@ -153,13 +153,14 @@ func TestApprovalAuthority(t *testing.T) {
 		path := workflowDir + gate.kind + ".md"
 		input := approvalInput(gate.kind, readFile(t, path), readFile(t, scopeFile))
 		for _, field := range []string{"Project owner", "Planning session"} {
-			for _, bad := range []string{"PENDING", "**Unrecorded**", "&#80;ending", "P\u200bending", "???", "---", "[pending](session.md)", "[Pending](one.md) / [Unrecorded](two.md)", "[pending][meeting]", "[Decision]()", "Authority [REF-01](research.md)"} {
+			for _, bad := range []string{"PENDING", "**TBD**", "N/A", "N / A", "N&#47;A", "[TBD](one.md)", "[N/A](one.md) / Pending", "**Unrecorded**", "&#80;ending", "P\u200bending", "???", "---", "[pending](session.md)", "[Pending](one.md) / [Unrecorded](two.md)", "[pending][meeting]", "[Decision]()", "Authority [REF-01](research.md)"} {
 				out := inspectDraftEdit(t, gate.kind, strings.Replace(input, field, bad, 1), gate.grant, 1)
 				if !strings.Contains(out, "approval") {
 					t.Fatalf("unexpected objection to %q: %s", bad, out)
 				}
 			}
 		}
+		inspectDraftEdit(t, gate.kind, strings.Replace(input, "Project owner", "NA", 1), gate.grant, 0)
 		cliResult(t, 1, gate.next, "new", workflowID)
 		assertMissing(t, workflowDir+gate.next+".md")
 		source := strings.Replace(input, "Planning session", "[Scope meeting](decisions.md)", 1)

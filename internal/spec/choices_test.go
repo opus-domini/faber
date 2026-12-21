@@ -209,7 +209,7 @@ func TestChoiceAuthorityMetadata(t *testing.T) {
 	const source = "[Owner approval](review.md#approval)"
 	confirmed := strings.Replace(amendment, "**Confirmation** Pending", "**Confirmed by** Owner\n- **Confirmed** 2026-12-15\n- **Source** "+source, 1)
 	for _, unknown := range []string{
-		"Unrecorded  ", " Unrecorded", "Unrecorded <!-- check -->", "**Unrecorded**",
+		"TBD", "**N/A**", "[n/a](source.md)", "Unrecorded  ", " Unrecorded", "Unrecorded <!-- check -->", "**Unrecorded**",
 		"`Unrecorded`", "[Unrecorded](review.md)", "Un<!-- hidden -->recorded", "Unrecorded\u200b", "Unrec&#111;rded",
 		"Unrecorded\ufe0f", "Unrecorded\u034f", "Unrecorded\u3164", "Un[recorded](review.md)",
 		"[Un](review.md)recorded", "Unrec[ord](a)[ed](b)", "P[ending](review.md)", "[Pending](a) / [Unrecorded](b)", "Unrecorded.",

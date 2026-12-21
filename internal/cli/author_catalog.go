@@ -185,8 +185,11 @@ func recordCapabilities() []authorCapability {
 		switch kind {
 		case spec.Requirements:
 			fields = []string{"compact?", "track?"}
+			rule += " Restore the original if a plan, execution or review exists."
+		case spec.Research:
+			rule += " Create only before review."
 		case spec.Plan:
-			rule += " Requires approval of the exact requirements."
+			rule += " Requires exact scope approval, known research dependencies and no execution or review."
 		case spec.Execution:
 			rule += " Requires approval of both exact baselines."
 		}

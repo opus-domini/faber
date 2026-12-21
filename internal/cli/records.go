@@ -66,7 +66,7 @@ var recordHelp = map[string]struct{ short, long, example string }{
 	spec.Research: {
 		short: "Compare options before committing to one",
 		long: "A research record compares external references and alternatives with their\n" +
-			"sources. It joins a spec at any point, usually before the requirements settle.",
+			"sources. Create it before review starts, usually while defining requirements.",
 		example: "  faber research new expire-stale-reservations\n" +
 			"  faber research check expire-stale-reservations\n" +
 			"  faber research show expire-stale-reservations\n" +
@@ -86,8 +86,8 @@ var recordHelp = map[string]struct{ short, long, example string }{
 		short: "Record findings and a verdict for each revision",
 		long: "A review traces every acceptance criterion to a result, lists findings\n" +
 			"(REV-001, ...) and ends in a verdict for one phase and revision.\n\n" +
-			"reassess appends a numbered evaluation after a fix. After editing a draft,\n" +
-			"refresh its Markdown index with review index before running review check.",
+			"reassess appends a numbered evaluation after a fix. review edit keeps the\n" +
+			"index current. Use review index after an authorized manual draft change.",
 		example: "  faber review new expire-stale-reservations\n" +
 			"  faber review index expire-stale-reservations --expect sha256:41d0...\n" +
 			"  faber review check expire-stale-reservations\n" +
@@ -343,11 +343,20 @@ func newDraftCmd(kind string) *cobra.Command {
 		// has none: one that started from another record, or lost the file.
 		cmd.Long = "Create requirements.md from the template and print the spec ID. faber spec new\n" +
 			"already writes this draft with a new spec: use this command for a spec that has\n" +
-			"no requirements yet.\n" +
+			"no requirements yet. If a plan, execution or review exists, restore the\n" +
+			"original requirements.\n" +
 			"Name the spec by its ID or by a slug that matches only one.\n" +
 			"An existing file is never replaced."
 		cmd.Example = "  faber requirements new expire-stale-reservations --compact\n  faber requirements new 2026-12/13-expire-stale-reservations --dry-run"
 		addTemplateFlags(cmd, &opts)
+	}
+	switch kind {
+	case spec.Research:
+		cmd.Long += "\nCreate research before the first review, including a pending one."
+	case spec.Plan:
+		cmd.Long += "\nVerify scope approval and research dependencies before execution or review."
+	case spec.Review:
+		cmd.Long += "\nStarting review closes scope and design edits, approvals and research edits."
 	}
 	cmd.Flags().BoolVar(&preview, "dry-run", false, "Show the path without writing")
 	return cmd

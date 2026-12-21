@@ -114,11 +114,6 @@ func (r Record) Create(root *os.Root, opts Options, preview bool) error {
 			return err
 		}
 	}
-	if _, err := safefs.StatRegularNoSymlink(root, r.Path()); err == nil {
-		return fs.ErrExist
-	} else if !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
 	body, inputs, err := r.render(root, opts)
 	if err != nil {
 		return err

@@ -63,7 +63,8 @@ var (
 	choiceTarget   = regexp.MustCompile(`^\[((Q|DEC)-[0-9]{2,})\]\(([^)]+)\)$`)
 	choiceRelation = regexp.MustCompile("^(Answers|Defers|Supersedes|Changes|Affects|Authorized by) (.+)$")
 	// Joining several provisional labels still leaves the authority unknown.
-	authorityPlaceholders = regexp.MustCompile(`(?i)^(pending|unrecorded)+$`)
+	authorityPlaceholders = regexp.MustCompile(`(?i)^(pending|unrecorded|tbd)+$`)
+	notApplicable         = regexp.MustCompile(`(?i)n[\s\pZ\p{Cf}]*/[\s\pZ\p{Cf}]*a`)
 	choiceFields          = map[string][]string{
 		"Q":          {"For", delegated, "Origin", "Outcome", askedBy, choiceDateField, sourceField},
 		decisionKind: {"Decided by", choiceDateField, "Origin", "Scope", sourceField},
@@ -263,12 +264,14 @@ func (d *Document) setChoiceField(c *Choice, l markdown.Line, label, value strin
 // Compare only the letters and digits of a name. Formatting, punctuation
 // and invisible characters cannot distinguish a name from a reserved token.
 func authorityName(text string) string {
+	// Recognize N/A before stripping punctuation. NA alone can be initials.
+	text = notApplicable.ReplaceAllString(html.UnescapeString(text), "pending")
 	return strings.Map(func(r rune) rune {
 		if (unicode.IsLetter(r) || unicode.IsNumber(r)) && !unicode.Is(unicode.Other_Default_Ignorable_Code_Point, r) {
 			return r
 		}
 		return -1
-	}, html.UnescapeString(text))
+	}, text)
 }
 
 func missingAuthority(text, value string) bool {
