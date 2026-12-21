@@ -145,17 +145,6 @@ func (r Report) inspectAmendment(edits []RequirementChange, body string) (Requir
 		if edit.Op == replaceText {
 			edits[i].Effects = changedCitations(edit.PriorCitations, d.sectionCitations(edit.New, item.Line))
 		}
-		if edit.Op == confirmChoice {
-			prior, err := r.draftIndex()
-			if err != nil {
-				return RequirementsEdit{}, err
-			}
-			amd := prior.byID[edit.ID]
-			if amd == nil {
-				return RequirementsEdit{}, fmt.Errorf("missing pending amendment %s", edit.ID)
-			}
-			edits[i].PriorCitations = prior.doc.citationsBetween(amd.Line, amd.EndLine)
-		}
 		edits[i].Line, edits[i].EndLine, edits[i].Links = item.Line, item.EndLine, item.Links
 	}
 	if !samePlanState(r.Records[Plan], next.Records[Plan]) {

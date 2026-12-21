@@ -11,7 +11,8 @@ import (
 )
 
 // RequirementChange describes one splice in original byte coordinates.
-// Line and EndLine locate the resulting declaration. EditLine locates the change.
+// Line and EndLine locate the resulting declaration. EditLine locates the
+// change. ProseColumn counts bytes from one within the edited paragraph or clause.
 type RequirementChange struct {
 	Target         string            `json:"target,omitempty"`
 	Selector       map[string]string `json:"selector,omitempty"`
@@ -26,6 +27,7 @@ type RequirementChange struct {
 	Line           int               `json:"line"`
 	EndLine        int               `json:"end_line"`
 	EditLine       int               `json:"edit_line"`
+	ProseColumn    int               `json:"prose_column,omitempty"`
 	Offset         int               `json:"offset"`
 	Old            string            `json:"old"`
 	New            string            `json:"new"`

@@ -138,6 +138,18 @@ func TestRequirementsLiteralMarkdown(t *testing.T) {
 		if p := rejected(t, src, op); p.Field != field || p.Reason != "invalid_input" {
 			t.Fatal(p)
 		}
+		row := RequirementOperation{
+			Op: editExample, ID: op.ID, Outline: op.Outline, Where: op.Where,
+			Prior:  map[string]string{"edit": op.Where.Value, "reason": op.Old},
+			Values: map[string]string{"edit": op.Where.Value, "reason": op.New},
+		}
+		if p := rejected(t, src, row); p.Reason != invalidInput || !strings.Contains(p.Detail, "plain example cells") {
+			t.Fatal(field, p)
+		}
+		literal := strings.TrimSuffix(src, "\n[guide]: README.md\n")
+		if got := mustEdit(t, literal, row).Result(); got != strings.Replace(literal, op.Old, op.New, 1) {
+			t.Fatal(field, got)
+		}
 	}
 	for _, value := range []string{"2 < 3", "2 * 3", "a__b", "[guide]"} {
 		op := keyed()
