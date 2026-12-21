@@ -106,6 +106,51 @@ func TestAuthorExecution(t *testing.T) {
 	assertFile(t, "evidence-copy", final)
 }
 
+func TestExecutionRequiresVisibleEventFields(t *testing.T) {
+	prepareWorkflow(t, false)
+	approveFixture(t, workflowID, "plan")
+	cliResult(t, 0, "execution", "new", workflowID)
+	const path = workflowDir + "execution.md"
+	const proof = "The boundary check failed."
+	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, path)),
+		"--phase", "local", "--revision", "diff A", "--done", "M01.TASK01", "--evidence", proof)
+	body := readFile(t, path)
+	cliResult(t, 0, "review", "new", workflowID)
+	request := strings.Replace(initialReview, `"evidence":"The request passed at noon."`,
+		`"evidence":"The request passed at noon.","sources":["EV-001"]`, 1)
+	grant := strings.Replace(initialReviewGrant, "set-result AC-01", "set-result AC-01 Cites=EV-001", 1)
+	applyReview(t, "EVAL-001", request, grant)
+	cliResult(t, 0, "review", "check", workflowID)
+
+	for _, field := range []string{"local", "diff A", proof} {
+		for _, hidden := range []string{"**...**", "<span hidden>Missing</span>", "<template>Missing</template>"} {
+			bad := strings.Replace(body, field, hidden, 1)
+			putFile(t, path, bad)
+			cliResult(t, 1, "execution", "check", workflowID)
+			cliResult(t, 1, "review", "check", workflowID)
+			cliResult(t, 1, "execution", "record", workflowID, "--expect", digest(bad),
+				"--phase", "local", "--revision", "diff B", "--observe", "M01", "--evidence", "Later check.")
+			assertFile(t, path, bad)
+		}
+	}
+
+	// The CLI escapes literal markup, so those characters remain visible.
+	putFile(t, path, body)
+	const literal = "<span hidden>Missing</span>"
+	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(body),
+		"--phase", "**...**", "--revision", "<!-- diff B -->", "--observe", "M01", "--evidence", literal)
+	var report spec.Report
+	raw := cliResult(t, 0, "status", workflowID, "--json")
+	if err := json.Unmarshal([]byte(raw), &report); err != nil {
+		t.Fatal(err)
+	}
+	events := report.Records[spec.Execution].Evidence
+	if len(events) != 2 || events[1].Text != literal || events[1].Phase != "**...**" || events[1].Revision != "<!-- diff B -->" {
+		t.Fatal("lost literal execution text", events)
+	}
+	cliResult(t, 0, "review", "check", workflowID)
+}
+
 func testAuthorEventAlias(t *testing.T) {
 	prepareWorkflow(t, false)
 	approveFixture(t, workflowID, "plan")

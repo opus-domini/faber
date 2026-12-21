@@ -215,6 +215,9 @@ func (d *Document) readEvents(lines []markdown.Line, group string) []markdown.Li
 }
 
 func (d *Document) readProgress(l markdown.Line, want string) bool {
+	if markdown.Empty(l.WithLabels) {
+		return false
+	}
 	if !strings.HasPrefix(want, "- [ ] ") {
 		return l.Level > 0 && l.Raw == want
 	}
@@ -247,12 +250,12 @@ func (d *Document) readEvent(lines []markdown.Line, group string) bool {
 		return false
 	}
 	fields := strings.Split(meta[1:len(meta)-1], " · ")
-	if len(fields) != 3 {
+	if len(fields) != 3 || markdown.EmptyInline(fields[1]) || markdown.EmptyInline(fields[2]) {
 		return false
 	}
 	e := Event{ID: strings.TrimPrefix(lines[0].Raw, "#### "), Group: group, Action: action, Line: lines[0].Number,
 		Date: fields[0], Phase: html.UnescapeString(fields[1]), Revision: html.UnescapeString(fields[2]), IDs: []string{}}
-	if !e.readBody(lines[3:]) {
+	if !e.readBody(d.source, lines[3:]) {
 		return false
 	}
 	if !e.readTargets(rest) {
@@ -368,13 +371,16 @@ func transition(state map[string]bool, ids []string, group string, done bool) er
 	return nil
 }
 
-func (e *Event) readBody(body []markdown.Line) bool {
+func (e *Event) readBody(source []byte, body []markdown.Line) bool {
 	if refs, found := strings.CutPrefix(body[0].Raw, "**Findings** "); found {
 		if len(body) == 1 {
 			return false
 		}
 		e.Findings = strings.Split(refs, ", ")
 		body = body[1:]
+	}
+	if !visibleEvidence(source, body) {
+		return false
 	}
 	var text strings.Builder
 	for i, l := range body {
@@ -386,4 +392,15 @@ func (e *Event) readBody(body []markdown.Line) bool {
 	e.Text = text.String()
 	_, err := time.Parse(time.DateOnly, e.Date)
 	return err == nil && singleLine(e.Phase) && singleLine(e.Revision) && validEvidence(e.Text) && (e.Action == archived) == (e.Phase == "archive")
+}
+
+// Check the evidence itself, before decoding the writer's literal text.
+// A handwritten event must not hide an existing or future event.
+func visibleEvidence(source []byte, body []markdown.Line) bool {
+	if !slices.ContainsFunc(body, func(l markdown.Line) bool { return !markdown.Empty(l.WithLabels) }) {
+		return false
+	}
+	last := body[len(body)-1]
+	_, closed := markdown.ParseFragment(string(source[body[0].Offset : last.Offset+len(last.Raw)]))
+	return closed
 }

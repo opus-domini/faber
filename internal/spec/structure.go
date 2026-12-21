@@ -217,7 +217,7 @@ func (d *Document) addItem(l markdown.Line, current string, section int, item It
 		if !validPhase.MatchString(item.Phase) {
 			d.Problem(l.Number, "phase", "Group final checks under a named phase such as ### Local")
 		}
-		d.addFinal(item, text)
+		d.addFinal(l, item, text)
 		return
 	}
 	fields := task.FindStringSubmatch(text)
@@ -252,7 +252,7 @@ func (d *Document) readItemLinks(item *Item, kind, targets string) {
 	}
 }
 
-func (d *Document) addFinal(item Item, text string) {
+func (d *Document) addFinal(l markdown.Line, item Item, text string) {
 	parts := finalCheck.FindStringSubmatch(text)
 	if parts == nil {
 		d.Problem(item.Line, "final", "Use - FINAL01: followed by a description")
@@ -260,7 +260,7 @@ func (d *Document) addFinal(item Item, text string) {
 	}
 	item.ID, item.Text = parts[1], parts[2]
 	d.claimID(item.ID, item.Line)
-	if markdown.EmptyInline(item.Text) {
+	if markdown.EmptyInline(item.Text) || emptyDescription(l) {
 		d.Incomplete(item.Line, item.ID)
 	}
 	d.Final = append(d.Final, item)
