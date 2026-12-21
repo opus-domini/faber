@@ -231,8 +231,9 @@ install_from_release() {
     if [ "$use_gh" -eq 1 ]; then
       ver="$(env -u GITHUB_TOKEN gh release view --repo "$REPO" --json tagName --jq .tagName 2>/dev/null || true)"
     else
+      # Read through EOF so a long release body cannot break curl's pipe.
       ver="$(curl -fsSL --retry 3 --retry-delay 2 "https://api.github.com/repos/${REPO}/releases/latest" \
-        | awk -F'"' '/"tag_name"/ { print $4; exit }')"
+        | awk -F'"' '$2 == "tag_name" { print $4 }')"
     fi
   fi
   [ -n "$ver" ] || fail "could not resolve a published release for ${REPO}; run ./install.sh --from-source inside the repo or set VERSION=vX.Y.Z"
