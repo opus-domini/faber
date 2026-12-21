@@ -21,6 +21,7 @@ type installedCommands struct {
 	t        *testing.T
 	root     string
 	examples map[string][]string
+	inputs   map[string][]string
 	used     map[string]bool
 	values   map[string]string
 }
@@ -42,7 +43,7 @@ func exerciseInstallation(t *testing.T, upgrade bool) {
 	if upgrade {
 		updateInstalledSkills(t, root)
 	}
-	s := &installedCommands{t, root, map[string][]string{}, map[string]bool{}, map[string]string{"<root>": root}}
+	s := &installedCommands{t: t, root: root, used: map[string]bool{}, values: map[string]string{"<root>": root}}
 	s.load()
 	catalog := s.support()
 	s.workspace()
@@ -60,6 +61,16 @@ func exerciseInstallation(t *testing.T, upgrade bool) {
 			t.Errorf("untested installed command: %s", template)
 		}
 	}
+	samples := 0
+	for skill, examples := range s.inputs {
+		samples += len(examples)
+		for i, example := range examples {
+			if !s.used["json "+skill+" "+example] {
+				t.Errorf("untested JSON example %d in %s", i+1, skill)
+			}
+		}
+	}
+	t.Logf("verified %d literal JSON inputs from the installed skills", samples)
 	s.checkCoverage(catalog)
 	assertMissing(t, "specs")
 	assertMissing(t, ".work")
@@ -76,13 +87,16 @@ func (s *installedCommands) earlierProject(upgrade bool) {
 	if upgrade {
 		updateInstalledSkills(t, root)
 	}
-	earlier := &installedCommands{t, root, map[string][]string{}, s.used, map[string]string{"<root>": root}}
+	earlier := &installedCommands{t: t, root: root, used: s.used, values: map[string]string{"<root>": root}}
 	earlier.load()
 	earlier.support()
 	earlier.incompleteRecords()
 }
 
 func (s *installedCommands) load() {
+	s.examples = make(map[string][]string)
+	s.inputs = make(map[string][]string)
+	block := regexp.MustCompile("(?ms)^```json\\n(.*?)\\n```$")
 	command := regexp.MustCompile("(?m)(?:^|`)faber ([^`\\n]+)")
 	// A reader may load only one skill. Check the calls it needs locally
 	// before sharing a single execution of identical examples.
@@ -98,6 +112,12 @@ func (s *installedCommands) load() {
 		"challenge":    {"config show", "status <id>", "requirements show <id>", "research show <id>", "plan show <id>", "adr list --json", "adr show <adr>", installedADRIndex, installedHandoff},
 	} {
 		text := readFile(s.t, s.root+"/.agents/skills/faber-"+skill+"/SKILL.md")
+		for _, match := range block.FindAllStringSubmatch(text, -1) {
+			if !json.Valid([]byte(match[1])) {
+				s.t.Fatalf("invalid JSON in %s: %s", skill, match[1])
+			}
+			s.inputs[skill] = append(s.inputs[skill], match[1])
+		}
 		matches := command.FindAllStringSubmatch(text, -1)
 		if len(matches) == 0 || matches[0][1] != "version --json" || !strings.Contains(text, "authoring.operations") || !strings.Contains(text, "authoring.limits.version") {
 			s.t.Error("check guarded editor capabilities before issuing project commands")
@@ -258,9 +278,9 @@ func (s *installedCommands) draft() {
 // declaration can change, including when another spec already exists.
 func (s *installedCommands) goalOnly() {
 	t := s.t
-	const request = `[{"op":"add","kind":"G","text":"Explain the deadline."}]`
+	request := s.sample("requirements", 2)
 	base := s.run("requirements show <id>")
-	s.values["<scope>"] = strings.Replace(goalScope, scopeFile, "specs/"+s.values["<id>"]+"/requirements.md", 1)
+	s.values["<scope>"] = s.sample("requirements", 1)
 	before := projectTree(t)
 	var preview authorPreview
 	raw := callEdit(t, 0, request, s.args(`requirements edit <id> --input - --scope "<scope>" --dry-run --json`)...)
@@ -278,7 +298,7 @@ func (s *installedCommands) goalOnly() {
 	if err := json.Unmarshal([]byte(lost), &receipt); err != nil || !receipt.MayStillWrite || receipt.CheckOK || !receipt.Files[0].MatchesReviewed || receipt.Receipt != "missing" {
 		t.Fatal(lost, err)
 	}
-	want := strings.Replace(base, "\n## 2.", "\n- G-01: Explain the deadline.\n\n## 2.", 1)
+	want := strings.Replace(base, "\n## 2.", "\n- G-01: Keep the deadline visible.\n\n## 2.", 1)
 	assertFile(t, s.record("requirements"), want)
 	path := filepath.Join(filepath.Base(s.root), "specs", s.values["<id>"], "requirements.md")
 	before[path] = strings.TrimSuffix(before[path], digest(base)) + digest(want)
@@ -372,7 +392,11 @@ func (s *installedCommands) plan() {
 
 func (s *installedCommands) approve(kind string) {
 	before := s.run(kind + " show <id>")
-	input := approvalInput(kind, before, s.run("requirements show <id>"))
+	scope := s.run("requirements show <id>")
+	input := approvalInput(kind, before, scope)
+	if kind == spec.Plan {
+		input = strings.NewReplacer("<plan-digest>", digest(before), "<requirements-digest>", digest(scope), "<owner>", "Project owner", "<YYYY-MM-DD>", "2026-12-19", "<instruction>", "Planning session").Replace(s.sample("plan", 3))
+	}
 	s.exercise(kind, kind+" edit", "<id>", "specs/"+s.values["<id>"]+"/"+kind+".md",
 		`{"op":"approve","target":"`+kind+`"}`, input)
 	after := s.run(kind + " show <id>")

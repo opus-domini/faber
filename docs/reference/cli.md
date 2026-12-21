@@ -151,10 +151,10 @@ Each record's `new` command adds it to an existing spec. A mistyped slug is an e
 
 | Command | Needs |
 |---|---|
-| `faber requirements new` | A spec that has no requirements yet. `faber spec new` already wrote the draft for every other one. Takes `--compact` and `--track`. |
-| `faber research new` | A spec. |
-| `faber plan new` | Recognized requirements and [scope approval](#approvals-and-amendments) for those exact bytes, before execution or review. |
-| `faber review new` | Recognized requirements. Creates the first pending round. |
+| `faber requirements new` | A spec that has no requirements, plan, execution or review yet. Restore missing requirements from the original revision if later records exist. `faber spec new` already wrote the draft for every other one. Takes `--compact` and `--track`. |
+| `faber research new` | An existing spec before its first review. A pending review blocks both creation and editing. |
+| `faber plan new` | Recognized requirements and [scope approval](#approvals-and-amendments) for those exact bytes, before execution or review. Any research record must be recognized or partial. |
+| `faber review new` | Recognized requirements. Creating the first pending round closes scope and design changes, approval and research edits, even when the requirements are pending. |
 | `faber execution new` | Recognized, [approved requirements and plan](#approvals-and-amendments) for the same scope. Creates the open checklist and immediately pins both inputs. |
 
 ### Record states
@@ -340,7 +340,7 @@ Check that each field has visible text. A label, empty link, formatting characte
 
 Read `approval.state` in the requirements and plan indexes separately from the structural check. The owner decides. Record each decision with `approve` alone, granting `approve` on `requirements` or `plan`. Supply `actor`, `date` (`YYYY-MM-DD`), `source` and the top-level `digest` of the exact reviewed draft. [Scope approval](../guides/first-feature.md#approve-the-scope) requires a complete draft with `> Decision: PENDING` or a confirmed amendment awaiting renewal.
 
-Name the person or authority and cite the decision itself. A complete inline Markdown link to the meeting record can identify the source. Place research citations in the draft before approval. A placeholder such as `Pending` cannot supply either field.
+Name the person or authority and cite the decision itself. A complete inline Markdown link to the meeting record can identify the source. Place research citations in the draft before approval. Placeholders such as `Pending`, `Unrecorded`, `TBD` and `N/A` cannot supply either field.
 
 Recording approval changes the file. In the new index check that `approval.state` is `approved` and `approval.reviewed` identifies the earlier draft. [Plan approval](../guides/plan-a-feature.md#approve-the-design) additionally requires `requirements` set to the **new** digest of the approved scope and a date no earlier than that decision. Verify the plan's `approval.requirements` against the top-level `digest` of the approved requirements. Both gates apply to handwritten drafts too.
 
@@ -360,9 +360,9 @@ Throughout the tables supply `op` plus the listed fields. Target an existing ID 
 
 | Operation | Fields and rules |
 |---|---|
-| `add` | `kind` and `text` for G, NG, FR, NFR, IMP or RISK. FR and NFR may supply `goals` (`Supports`). IMP may supply `area` and `sources` (`Sourced from`). AC takes `kind`, `title`, `covers` (`Covers`) and relative Markdown `body`. |
+| `add` | `kind` and `text` for G, NG, FR, NFR, IMP or RISK. FR and NFR may supply `goals` (`Supports`). IMP may supply `area` and `sources` (`Sourced from`). AC takes `kind`, `title`, `covers` (`Covers`) and a relative Markdown `body`. Start steps and headings in column one. The writer adds the indentation under the AC. |
 | `complete` | `id`, `old` and `new` fill an exact single-line placeholder on G, NG, FR, NFR, RISK or IMP. |
-| `replace-text` | `id`, `old`, `new`. Grant the replacement in `exact`. Match one literal in ordinary prose on one line. Preserve identifiers, links and code. |
+| `replace-text` | `id`, `old`, `new`. Grant the replacement in `exact`. Match one literal in ordinary prose on one line. Preserve identifiers, links and code. For draft corrections, `edit_line` identifies the resulting line. `prose_column` counts UTF-8 bytes from one within the paragraph or clause, excluding IDs, links in the prefix and the impact area. A soft wrap counts as one space. |
 | `link`, `unlink` | `id` and `target`. FR or NFR links to G, AC to FR or NFR, IMP to FR or NFR. Use the relation above in either direction of change. |
 | `remove` | `id` and exact `old` block, or its single-line value. Grant outgoing links under their original relations, including `Cites`, and grant `retire` separately on that ID. Resolve incoming references first. Remove a risk's responses in an earlier authorized batch. |
 | `set-area`, `clear-area` | IMP `id`, `old` area and `new` for a change. Use `""` for an absent area. |
@@ -398,7 +398,7 @@ Suppose the answer at noon is wrong **before** any choice protects the criterion
 
 #### Questions, decisions and amendments
 
-Supply the actual `actor`, `date` (`YYYY-MM-DD`) and `source` on every operation. Keep links in the order of the new declaration. Existing choices stay in the record.
+Supply the actual `actor`, `date` (`YYYY-MM-DD`) and `source` on every operation. Keep links in the order of the new declaration. Existing choices stay in the record. A partial research register allows unrelated choices. A citation requires a checked register with that source ID.
 
 | Operation | Target and fields |
 |---|---|
@@ -410,11 +410,13 @@ Supply the actual `actor`, `date` (`YYYY-MM-DD`) and `source` on every operation
 
 ### faber research edit
 
-Target `specs/<id>/research.md`. `set-section` and `clear-section` take `field`, the exact `old` prose and `new` for a set. Grant the field by name. Choose `question`, `comparison`, `recommendation` or `challenge`. Use `old` set to `""` for an empty section or to open the challenge group.
+Target `specs/<id>/research.md`. `set-section` and `clear-section` take `field`, the exact `old` prose and `new` for a set. Grant the field by name. Choose `question`, `comparison`, `recommendation` or `challenge`. Use `old` set to `""` for an empty section or to open the challenge group. Edit direct prose only. Leave existing diagrams, code fences and subheadings in place.
 
 - `complete` fills a placeholder such as `REF-01`. `replace` corrects an existing source. Both require `id`, `old` and all four fields, `source`, `revision`, `claim` and `limitation`.
 - `add` takes `kind` set to `REF`, those four fields and optional `as`. Target `REF`.
 - `remove` takes `id` and `old`. Grant `retire` separately. Citations in research, requirements or plan protect a source, including after execution starts.
+
+A research draft can link to an ID in its own unfinished register. The link does not complete the source. Finish the register and run `faber research check <id>` before citing it from requirements or the plan.
 
 Grant `Uncites` for removed research citations before `Cites` for added ones. Stop on an unknown dependency or an existing review. The editor leaves the original research materials alone.
 
@@ -478,9 +480,9 @@ Supply `round` on every operation and a selector such as `{"round":"EVAL-001"}` 
 | `set-decision` | Previously open REV `id`, `status` (`RESOLVED`, `PARTIAL` or `OPEN`) and `evidence`. |
 | `add-finding`, `set-finding` | Target `REV` for a new finding, its `id` for a change within this draft. Supply `title`, `severity` (`BLOCKER`, `MAJOR`, `MINOR` or `SUGGESTION`) and `evidence`. Keep the title and severity if an existing or proposed link uses the full heading. A reference by ID alone allows a heading change. |
 | `withdraw-finding` | Give the `id` of an unreferenced new finding in this draft. Check `incoming` for evidence, reassessments and local Markdown links to the finding heading. Grant `retire` on the same ID. |
-| `complete` | Target the EVAL ID with `old` set to `""` and a supported `verdict` (`APPROVED`, `CHANGES_REQUESTED` or `BLOCKED`). Every section, result and decision must support it. |
+| `complete` | Target the EVAL ID with `old` set to the exact `value` of the current `verdict` field (`""` for an empty slot). Supply a [verdict](../workflow/review.md#record-a-verdict) supported by every section, result and decision. An open `BLOCKER` requires `BLOCKED`. Otherwise `CHANGES_REQUESTED` requires an open `MAJOR` or at least two open structural `MINOR` findings. `APPROVED` excludes open `MAJOR` findings and `FAIL` or `MISSING` results. |
 
-For narrative and evidence, `sources` can list recorded EV IDs and earlier complete EVAL IDs. Grant `Uncites` for removed references before `Cites` for requested sources. Authorize a generated `index` effect on the round whenever the index changes. For a worked example, [edit a pending evaluation](../workflow/review.md#edit-a-pending-evaluation-through-the-cli).
+For narrative and evidence, `sources` can list recorded EV IDs and earlier complete EVAL IDs. The writer renders their links. Omit those links from `text` and `evidence`. Grant `Uncites` for removed references before `Cites` for requested sources. Authorize a generated `index` effect on the round whenever the index changes. For a worked example, [edit a pending evaluation](../workflow/review.md#edit-a-pending-evaluation-through-the-cli).
 
 ### faber review index
 
@@ -590,7 +592,7 @@ Use [reviewed edits](#reviewed-edits) with the `docs` role and a four-digit ID. 
 
 | Operation | Scope and input |
 |---|---|
-| `set-field` | On a Proposed ADR, target `field` with exact `old` and `new`. Choose `context`, `decision`, `alternatives`, `consequences`, `title`, `date` or `status`. Use ordinary paragraphs or lists without links, headings, metadata or code blocks for narrative sections. Use a plain title and `YYYY-MM-DD` date. A change to `Accepted` or `Rejected` requires a complete record and the owner's explicit decision with `source`. |
+| `set-field` | On a Proposed ADR, target `field` with exact `old` and `new`. Choose `context`, `decision`, `alternatives`, `consequences`, `title`, `date` or `status`. Both the old and the new narrative must consist of ordinary paragraphs or lists. Preserve headings, metadata, tables, code, HTML, links, bare URLs and bracketed references. Use a plain title and `YYYY-MM-DD` date. A change to `Accepted` or `Rejected` requires a complete record and the owner's explicit decision with `source`. |
 | `catalog` | Use one operation and grant when the resulting title, date or status differs from the row, or when the row is missing. Omit both when the row already matches the requested result. Target the owning ID at the catalog path. Supply the full `old` row or `""` if missing. Verify every change in the generated row against the request. |
 | `link`, `unlink` | For a Proposed ADR, target the owning ID at the catalog path. Supply `relation` (`Extends`, `Amends` or `Supersedes`) and the earlier listed decision's `id`. Grant that exact link. Change a given relationship to a given ID once per batch. Preserve grouped relationships and stop on ambiguous or unrelated prose in the cell. |
 
@@ -647,7 +649,7 @@ Keep scripts and styles inline. Refer to images by relative paths inside the pre
 
 ### faber challenge handoff
 
-This command is read-only. Name an existing narrative field in dated requirements, research or plan, or `alternatives` or `consequences` in a listed Proposed ADR that matches its catalog row. For example, select the plan's strategy and send a single operation on stdin.
+This command is read-only. Name an existing, visible narrative field in dated requirements, research or plan, or `alternatives` or `consequences` in a listed Proposed ADR that matches its catalog row. For example, select the plan's strategy and send a single operation on stdin.
 
 ```text
 faber challenge handoff specs/2026-12/13-expire-stale-reservations/plan.md --field strategy --input - --json

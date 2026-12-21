@@ -170,6 +170,10 @@ func (s *installedCommands) requirementsDraft() {
 }
 
 func (s *installedCommands) criteria() {
+	example := s.previewSample("requirements", "requirements edit", "<id>", 3)
+	if !strings.Contains(example.Proposal.Files[0].After, "\n  - When a payment arrives after the deadline\n  - Then the service rejects it") {
+		s.t.Fatal("AC steps did not receive exactly one indent")
+	}
 	s.request(`{"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"},{"relation":"Covers","id":"NFR-01"}]},
  {"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"}]}`,
 		`[{"op":"add","kind":"AC","title":"Check the time","covers":["FR-01","NFR-01"],"body":"#### Scenario Outline: Inspect order\n\n- Given a new order\n- When the clock shows <time>\n- Then return <outcome>\n\n##### Examples:\n\n| time | outcome |\n| --- | --- |\n| 11 | allow |\n| 13 | refuse |"},

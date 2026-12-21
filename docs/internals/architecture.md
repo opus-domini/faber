@@ -193,7 +193,7 @@ These tests cover the main contracts of the CLI, records, interface and portal.
 | The API agrees with status and keeps declarations readable when progress is unknown | `TestAPIAgreesWithStatus` and `TestIncompleteReviewAndInvalidExecution` (`internal/ui`) |
 | The answers of the API and the types the interface reads are one contract | `TestAPIContract` (`internal/ui`) |
 | `faber ui` refuses before it listens, and a binary without the interface runs every other command | `TestUIRefusesBeforeListening` and `TestUIRefusesWithoutInterface` (`internal/cli`) |
-| The eight skills installed in a temporary project supply complete commands for the CLI | `TestInstalledSkillCommands` (`internal/cli`) |
+| The eight skills supply complete commands and valid JSON examples in both fresh and upgraded projects | `TestInstalledSkillCommands` (`internal/cli`) |
 | A preview is refused while Git does not ignore `.work/` or its banner names no record | `TestNativePreview` (`internal/cli`) |
 | Offline mockups name a real source and use confined local assets | `TestPreviewReferences` (`internal/portal`) |
 | Adoption does not require an application toolchain | `TestIndependentAdoption` (`internal/updater`) |

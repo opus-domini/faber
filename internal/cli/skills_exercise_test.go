@@ -11,6 +11,36 @@ import (
 	"strings"
 )
 
+// Take literal JSON from the installed skill. A new sample needs a caller
+// in the workflow that supplies the records it describes.
+func (s *installedCommands) sample(skill string, position int) string {
+	s.t.Helper()
+	samples := s.inputs[skill]
+	if position < 1 || position > len(samples) {
+		s.t.Fatalf("missing example %d in %s", position, skill)
+	}
+	input := samples[position-1]
+	s.used["json "+skill+" "+input] = true
+	return strings.NewReplacer(
+		"<id>", s.values["<id>"],
+		"<adr-path>", s.values["<adr-path>"],
+		"<catalog-path>", s.values["<catalog-path>"],
+	).Replace(input)
+}
+
+func (s *installedCommands) previewSample(skill, verb, arg string, first int) authorPreview {
+	s.t.Helper()
+	s.values["<scope>"] = s.sample(skill, first)
+	input := s.sample(skill, first+1)
+	before := projectTree(s.t)
+	raw := callEdit(s.t, 0, input, s.args(verb+" "+arg+` --input - --scope "<scope>" --dry-run --json`)...)
+	var p authorPreview
+	if err := json.Unmarshal([]byte(raw), &p); err != nil || p.Review == "" || len(p.Proposal.Files) != 1 || p.Proposal.Input != input || !maps.Equal(before, projectTree(s.t)) {
+		s.t.Fatal("unexpected proposal for installed example", skill, first, raw, err)
+	}
+	return p
+}
+
 // Each caller supplies the independent grants and literal operations. Only
 // the installed command can produce the proposal consumed by the next call.
 func (s *installedCommands) exercise(role, verb, arg, path, required, input string, addedIDs ...string) authorPreview {
@@ -185,6 +215,25 @@ func matchesInstalledProposal(p authorProposal, r authorReconciliation) bool {
 	}) && slices.EqualFunc(p.Effects, r.Effects, sameInstalledEffect)
 }
 
+// The example and catalog must agree in both directions. An advertised
+// mandatory field or selector must also occur in every successful example.
+func checkInstalledKeys[V any](s *installedCommands, c authorCapability, names []string, supplied map[string]V, kind string) {
+	s.t.Helper()
+	for _, name := range names {
+		if _, present := supplied[name]; !strings.HasSuffix(name, "?") && !present {
+			s.t.Error("required "+kind+" missing from installed example", operationKey(c), name)
+		}
+	}
+	for name := range supplied {
+		if kind == "field" && name == "op" {
+			continue
+		}
+		if !slices.Contains(names, name) && !slices.Contains(names, name+"?") {
+			s.t.Error(kind+" missing from catalog", operationKey(c), name)
+		}
+	}
+}
+
 func (s *installedCommands) coverExercise(verb string, requests []map[string]any, direct []authorEffect, proposal authorProposal) {
 	t := s.t
 	t.Helper()
@@ -196,11 +245,8 @@ func (s *installedCommands) coverExercise(verb string, requests []map[string]any
 		if c.Role != proposal.Scope.Role {
 			t.Error("wrong role advertised", c, proposal.Scope.Role)
 		}
-		for name := range op {
-			if name != "op" && !slices.Contains(c.Fields, name) && !slices.Contains(c.Fields, name+"?") {
-				t.Error("field missing from catalog", c, name)
-			}
-		}
+		checkInstalledKeys(s, c, c.Fields, op, "field")
+		checkInstalledKeys(s, c, c.Selector, e.Selector, "selector")
 		// Consecutive grants may repeat the same relation for different IDs.
 		atRelation := 0
 		for _, link := range e.Links {
@@ -209,11 +255,6 @@ func (s *installedCommands) coverExercise(verb string, requests []map[string]any
 				t.Error("relation missing or out of grant order in the catalog", c, e.Links)
 			}
 			atRelation = max(atRelation, next)
-		}
-		for name := range e.Selector {
-			if !slices.Contains(c.Selector, name) && !slices.Contains(c.Selector, name+"?") {
-				t.Error("selector missing from catalog", c, name)
-			}
 		}
 		caps = append(caps, c)
 		s.cover(verb, c.Subject, c.Action)

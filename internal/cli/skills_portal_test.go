@@ -30,7 +30,10 @@ func (s *installedCommands) portal() {
 	s.completeInstalledDecision(first)
 	s.approveInstalledDecision(first)
 	second := s.newInstalledDecision("expiry-check", "Check expiry against a shared clock")
+	s.values["<adr-path>"], s.values["<catalog-path>"] = second.Path, second.Catalog
+	s.previewSample("docs", installedADREdit, installedADRArg, 1)
 	s.completeInstalledDecision(second)
+	s.previewSample("docs", installedADREdit, installedADRArg, 3)
 	s.installedRelations(second, first.ID)
 	s.installedNavigation()
 	s.run("docs check --json")
@@ -96,7 +99,7 @@ func (s *installedCommands) challengeCompact() {
 }
 
 func (s *installedCommands) installedChallenge(d portal.DecisionIndex) {
-	const request = `[{"op":"handoff","summary":"Tier 1. Prefer checking expiry on read. A background sweep alone can leave expired bookings visible. Reassess if read latency exceeds the agreed budget."}]`
+	request := s.sample("challenge", 1)
 	t := s.t
 	tree := projectTree(t)
 	s.values["<path>"], s.values["<field>"] = d.Path, "alternatives"
@@ -169,6 +172,7 @@ func (s *installedCommands) installedRelations(d portal.DecisionIndex, earlier s
 }
 
 func (s *installedCommands) installedNavigation() {
+	s.previewSample("docs", installedDocsEdit, installedSidebar, 5)
 	const label = "Read this first"
 	const add = `{"op":"set-link","target":"Read this first","links":[{"relation":"Links","id":"/README.md"}]}`
 	const input = `[{"op":"set-link","name":"Read this first","old":"","new":"/README.md"}]`
@@ -198,6 +202,7 @@ func (s *installedCommands) installedMockup() {
 	}
 	grant := fmt.Sprintf(`{"op":"create","target":"mockup","links":[{"relation":"Source","id":%q}]}`, source)
 	input := fmt.Sprintf(`[{"op":"create","source":%q}]`, source)
+	s.previewSample("preview", "preview prepare", arg, 1)
 	p := s.exercise("preview", "preview prepare", arg, view, grant, input)
 	if len(p.Proposal.Files) != 1 || !p.Proposal.Files[0].Create || !strings.Contains(readFile(t, s.root+"/"+view), "<code>"+source+"</code>") {
 		t.Fatal("wrong mockup or source")

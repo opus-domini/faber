@@ -233,6 +233,7 @@ func (s *installedCommands) repairAndReview() {
 		t.Fatal("pending review was overwritten")
 	}
 	s.values["<round>"] = "EVAL-002"
+	s.previewSample("review", "review edit", "<id>", 1)
 	s.refusedReview(64, "execution", `{"op":"set-decision","target":"REV-002","selector":{"round":"EVAL-002"}}`, `[{"op":"set-decision","round":"EVAL-002","id":"REV-002","old":"","status":"RESOLVED","evidence":"The repair ran."}]`)
 	s.refusedReview(1, "review", `{"op":"complete","target":"EVAL-002","selector":{"round":"EVAL-002"}},{"op":"index","target":"EVAL-002","selector":{"round":"EVAL-002"}}`, `[{"op":"complete","round":"EVAL-002","old":"","verdict":"APPROVED"}]`)
 	s.editReview(`{"op":"set-result","target":"AC-01","selector":{"round":"EVAL-002"},"links":[{"relation":"Cites","id":"EV-004"}]},

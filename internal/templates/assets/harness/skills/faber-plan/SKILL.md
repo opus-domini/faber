@@ -17,7 +17,7 @@ Before planning, use `faber -C "<root>" plan list` and `faber -C "<root>" status
 
 Read `faber -C "<root>" research show <id>` when present. Inspect the code, callers, tests, import boundaries, project automation and documentation before naming paths or commands. Identify unverified assumptions. Once execution or review exists, preserve both baselines even if no work was recorded. A later design or scope change needs a linked, dated spec.
 
-Use `faber -C "<root>" plan new <id> --json` only for an absent plan with explicit creation authority. An instruction to edit an existing record cannot authorize creation.
+Verify any research record is readable and recognized or partial. Use `faber -C "<root>" plan new <id> --json` only for an absent plan with explicit creation authority, before execution or review. An instruction to edit an existing record cannot authorize creation.
 
 For a known item use `faber -C "<root>" plan show <id> --item <item-id> --json`. For direct prose use `faber -C "<root>" plan show <id> --section <field> --json`. Discover fields, milestones and items with `faber -C "<root>" plan show <id> --index --json`. Read `faber -C "<root>" plan show <id>` for the full plan. An empty prose field can still have subordinate headings or declarations.
 
@@ -25,7 +25,7 @@ Before a reviewed edit, consult `faber -C "<root>" plan edit --help`. Read the i
 
 ## Design work another session can verify
 
-Use plain text and Mermaid in `plan.md`. Explain the target, boundaries, alternatives, enabling prerequisites, affected paths, documentation and ADR decisions, ordering and remaining risks. Escalate new scope or a pending amendment to the responsible person. Use `faber-challenge` for contested decisions or `faber-preview` to inspect a proposed workflow when useful. Only the plan author transfers accepted conclusions into the record.
+Use direct prose for `set-section`. Preserve existing Mermaid diagrams, code fences and subsections. If the request needs a change to one of those blocks, report that the editor cannot make it. Explain the target, boundaries, alternatives, enabling prerequisites, affected paths, documentation and ADR decisions, ordering and remaining risks. Escalate new scope or a pending amendment to the responsible person. Use `faber-challenge` for contested decisions or `faber-preview` to inspect a proposed workflow when useful. Only the plan author transfers accepted conclusions into the record.
 
 For each acceptance criterion read every scenario, named example and shared constraint. Assign validations to a phase that can actually prove them. Name a verified native command, observable outcome, boundary and failure case. Distinguish absent, skipped and passing tests. Include property tests or fuzzing where supported. An impact response explains which task addresses a consequence. It establishes no criterion coverage, approval, acceptance or progress.
 
@@ -54,7 +54,7 @@ For a technical decision provide `title`, `actor`, `date` in YYYY-MM-DD, `source
 Derive the separate JSON scope from the original request. Name `origin` without private data, role `plan`, exact `destination`, one `required` grant per effect, any additional `permitted` grants and explicit `exclude` values. Include each selector and link in order. Supply one UTF-8 JSON array on stdin even for a single operation. Respect the installed limits. For a request to complete a task and link it to one impact, examples of scope and input are
 
 ```json
-{"origin":"Planning session","role":"plan","destination":"specs/2026-01/05-compare-expiry-clocks/plan.md","required":[{"op":"complete","target":"M01.TASK01"},{"op":"link","target":"M01.TASK01","links":[{"relation":"Addresses","id":"IMP-01"}]}],"exclude":["create","remove"]}
+{"origin":"Planning session","role":"plan","destination":"specs/<id>/plan.md","required":[{"op":"complete","target":"M01.TASK01"},{"op":"link","target":"M01.TASK01","links":[{"relation":"Addresses","id":"IMP-01"}]}],"exclude":["create","remove"]}
 ```
 
 ```json
