@@ -102,10 +102,10 @@ Faber review check · 2026-12/13-expire-stale-reservations
 |---|---|
 | `PENDING` | The evaluation is not finished. `review check` fails until a reviewer decides. |
 | `BLOCKED` | A `BLOCKER` finding is open. |
-| `CHANGES_REQUESTED` | No blocker, but findings such as a `MAJOR` still need a fix. |
+| `CHANGES_REQUESTED` | No open `BLOCKER`. At least one open `MAJOR` or two or more open structural `MINOR` findings require a fix. |
 | `APPROVED` | No criterion failed or is missing, and no `BLOCKER` or `MAJOR` finding is open. |
 
-The check rejects a verdict that contradicts the file, such as `APPROVED` next to a failed criterion.
+The check rejects a verdict that contradicts the file, such as `APPROVED` next to a failed criterion. It counts only findings still open at that evaluation. The reviewer decides whether several minor issues together justify holding the change.
 
 Locate the rounds with `faber review show <id> --index --json`. To inspect one result directly, use `faber review show <id> --round EVAL-001 --item AC-02 --json`. A result in `recorded` belongs to the selected evaluation. Use `latest_complete` for the most recent verdict. A pending evaluation may propose a different result. These queries leave the Markdown index untouched.
 

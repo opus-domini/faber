@@ -127,7 +127,7 @@ func (r Report) IndexReview(root *os.Root, expect string, preview bool) (Edit, e
 	data := d.indexed()
 	candidate := Document{source: data}
 	r.analyze(Review, &candidate)
-	if candidate.State == markdown.Invalid || candidate.index != d.index {
+	if candidate.State == markdown.Invalid || candidate.index != d.index || !d.preservesReviewLinks(&candidate, nil) {
 		return Edit{}, fmt.Errorf("cannot safely refresh the review index")
 	}
 	edit, err := r.publish(root, d, data, "", preview)

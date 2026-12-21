@@ -15,6 +15,7 @@ import (
 
 const (
 	reviewFile         = workflowDir + "review.md"
+	initialFinding     = `{"op":"add-finding","round":"EVAL-001","title":"Deadline accepted","severity":"MAJOR","evidence":"The request passed at noon."}`
 	initialReviewDraft = `[
 {"op":"set-field","round":"EVAL-001","field":"phase","old":"","text":"local"},
 {"op":"set-field","round":"EVAL-001","field":"revision","old":"","text":"diff A"},
@@ -22,7 +23,7 @@ const (
 {"op":"set-field","round":"EVAL-001","field":"verification","old":"","text":"Checked the exact boundary."},
 {"op":"set-result","round":"EVAL-001","id":"AC-01","old":"","status":"FAIL","evidence":"The request passed at noon."},
 {"op":"set-result","round":"EVAL-001","id":"AC-02","old":"","status":"PASS","evidence":"The late request was refused."},
-{"op":"add-finding","round":"EVAL-001","title":"Deadline accepted","severity":"MAJOR","evidence":"The request passed at noon."},
+` + initialFinding + `,
 {"op":"set-field","round":"EVAL-001","field":"next","old":"","text":"Fix the boundary."}`
 	initialReview = initialReviewDraft + `,
 {"op":"complete","round":"EVAL-001","old":"","verdict":"CHANGES_REQUESTED"}
@@ -105,6 +106,47 @@ func TestAuthorReview(t *testing.T) {
 	t.Run("missing and ambiguous targets", testAmbiguousReview)
 	t.Run("unavailable reviews never report inferred rounds", testUnavailableReview)
 	t.Run("refusals leave pending fields untouched", testReviewRefusals)
+}
+
+// The empty findings introduction ends where the first decision or finding
+// begins. Editing both addresses separate fields regardless of request order.
+func TestReviewFindingsBatchOrder(t *testing.T) {
+	for _, op := range []string{"set-decision", "set-finding", "withdraw-finding"} {
+		t.Run(op, func(t *testing.T) {
+			prepareWorkflow(t, false)
+			cliResult(t, 0, "review", "new", workflowID)
+			round, grant := "EVAL-001", op+" REV-001"
+			var change, want string
+			if op == "set-decision" {
+				first, _, _ := applyReview(t, round, initialReview, initialReviewGrant)
+				cliResult(t, 0, "review", "reassess", workflowID, "--expect", digest(first.Proposal.Files[0].After), "--phase", "local", "--revision", "diff B")
+				round = "EVAL-002"
+				change = `{"op":"set-decision","round":"EVAL-002","id":"REV-001","old":"","status":"RESOLVED","evidence":"Noon was rejected."}`
+				want = "- REV-001: RESOLVED — Noon was rejected."
+			} else {
+				applyReview(t, round, `[{"op":"add-finding","round":"EVAL-001","title":"Deadline","severity":"MAJOR","evidence":"Check noon."}]`, "add-finding REV")
+				f := selectedReview(t, "--round", round, "--item", "REV-001").Pending.Fields[0]
+				if op == "set-finding" {
+					change = fmt.Sprintf(`{"op":"set-finding","round":"EVAL-001","id":"REV-001","old":%q,"title":"Boundary","severity":"MAJOR","evidence":"Noon was accepted."}`, f.Value)
+					want = "#### REV-001: Boundary [MAJOR]\n\nNoon was accepted."
+				} else {
+					change = fmt.Sprintf(`{"op":"withdraw-finding","round":"EVAL-001","id":"REV-001","old":%q}`, f.Value)
+					grant += ",retire REV-001"
+					want = "- Retired: REV-001"
+				}
+			}
+			before := readFile(t, reviewFile)
+			prose := fmt.Sprintf(`{"op":"set-field","round":%q,"field":"findings","old":"","text":"Checked the deadline."}`, round)
+			applyReview(t, round, "["+change+","+prose+"]", grant+",set-field findings")
+			after := readFile(t, reviewFile)
+			if !strings.Contains(after, "### 4. Findings\n\nChecked the deadline.\n\n") || !strings.Contains(after, want) || strings.Contains(after, "Check noon.") {
+				t.Fatal(after)
+			}
+			putFile(t, reviewFile, before)
+			applyReview(t, round, "["+prose+","+change+"]", "set-field findings,"+grant)
+			assertFile(t, reviewFile, after)
+		})
+	}
 }
 
 func testUnavailableReview(t *testing.T) {
@@ -408,6 +450,26 @@ func testReassessment(t *testing.T) {
 	callEdit(t, 1, raw, "review", "edit", workflowID, "--from", "-", "--review", v.Review, "--json")
 	if !reflect.DeepEqual(before, projectTree(t)) {
 		t.Fatal("reconciliation or replay wrote to the checkout")
+	}
+	checkRoundOrder(t, two)
+}
+
+// An invalid round ID must not publish a complete verdict for the expected
+// position, nor let a later round resolve findings from that broken history.
+func checkRoundOrder(t *testing.T, body string) {
+	t.Helper()
+	for broken, id := range []string{"EVAL-001", "EVAL-002"} {
+		putFile(t, reviewFile, strings.Replace(body, "## "+id, "## EVAL-999", 1))
+		var report struct{ Record spec.Document }
+		raw := cliResult(t, 1, "review", "check", workflowID, "--json")
+		if err := json.Unmarshal([]byte(raw), &report); err != nil || len(report.Record.Evaluations) != 2 {
+			t.Fatalf("missing evaluations for broken %s: %v", id, err)
+		}
+		for i, e := range report.Record.Evaluations {
+			if e.Complete != (i < broken) || !e.Complete && (e.Verdict != "PENDING" || len(e.Decisions)+len(e.Results) > 0) {
+				t.Errorf("incorrect result for %s after replacing %s: complete=%v verdict=%s", e.ID, id, e.Complete, e.Verdict)
+			}
+		}
 	}
 }
 

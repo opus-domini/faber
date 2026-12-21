@@ -51,7 +51,9 @@ Tested locally.
 
 ### 4. Findings
 
-No new findings.
+#### REV-001: Premature timeout [MAJOR]
+
+The local request timed out before the deadline.
 
 ### 5. Follow-up
 
@@ -78,7 +80,7 @@ Tested locally.
 
 ### 4. Findings
 
-No new findings.
+- REV-001: RESOLVED — The local request now respects the deadline.
 
 ### 5. Follow-up
 

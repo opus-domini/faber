@@ -105,8 +105,12 @@ func reviewProse(text string) bool {
 	}) {
 		return false
 	}
+	lines, closed := markdown.ParseFragment(text)
+	if !closed {
+		return false
+	}
 	visible := false
-	for _, l := range markdown.Parse([]byte(text)) {
+	for _, l := range lines {
 		if reviewStructure(l) {
 			return false
 		}
@@ -115,9 +119,7 @@ func reviewProse(text string) bool {
 				return false
 			}
 		}
-		if !l.Opaque && !markdown.Empty(l.WithLabels) {
-			visible = true
-		}
+		visible = visible || reviewContent(l)
 	}
 	return visible
 }
