@@ -12,6 +12,39 @@ make build-go BIN_DIR="$work/current" VERSION=0.0.2
 make build-go BIN_DIR="$work/baseline" VERSION=0.0.1
 make build-go BIN_DIR="$work/local" VERSION=dev
 
+# Stream more than a pipe can buffer after the tag. Closing early breaks curl
+# under pipefail. A real transfer error after the tag must still stop the install.
+mkdir "$work/tools"
+printf '#!/bin/sh\nexit 1\n' >"$work/tools/gh"
+cat >"$work/tools/curl" <<'PYTHON'
+#!/usr/bin/env python3
+import hashlib, json, os, pathlib, sys, tarfile
+url = sys.argv[-1]
+if url.endswith("/releases/latest"):
+    print(json.dumps({"tag_name": "v0.0.2", "body": "x" * 2**21}, indent=2))
+    sys.exit(int(os.environ.get("TRANSFER_STATUS", "0")))
+assert "/releases/download/v0.0.2/faber-0.0.2-" in url, url
+path = pathlib.Path(sys.argv[sys.argv.index("-o") + 1])
+if url.endswith(".tar.gz"):
+    with tarfile.open(path, "w:gz") as archive:
+        archive.add(os.environ["BINARY"], arcname="faber")
+else:
+    archive, = path.parent.glob("*.tar.gz")
+    path.write_text(f"{hashlib.sha256(archive.read_bytes()).hexdigest()}  {archive.name}\n")
+PYTHON
+chmod +x "$work/tools/"{gh,curl}
+(
+	unset VERSION TRANSFER_STATUS
+	export PATH="$work/tools:$PATH" HOME="$work/home" TMPDIR="$work"
+	export BINARY="$current" INSTALL_DIR="$work/install"
+	status=0
+	TRANSFER_STATUS=18 ./install.sh --release --no-completion || status=$?
+	test "$status" = 18
+	test ! -e "$INSTALL_DIR/faber"
+	./install.sh --release --no-completion
+	cmp "$current" "$INSTALL_DIR/faber"
+)
+
 expect_refusal() {
 	local reason="$1" code=0
 	shift
