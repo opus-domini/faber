@@ -18,22 +18,45 @@ func operationKey(c authorCapability) adoptionKey {
 	return adoptionKey{c.Role, c.Command, c.Subject, c.Action}
 }
 
-// These verbs already belonged to the installed workflow before guarded edits.
-var establishedDefaults = []adoptionKey{
-	{"requirements", "spec new", "spec", "new"},
-	{"requirements", "requirements new", "requirements", "new"},
-	{"research", "research new", "research", "new"},
-	{"plan", "plan new", "plan", "new"},
-	{"execution", "execution new", "execution", "new"},
-	{"execution", "execution record", "item", "done"},
-	{"execution", "execution record", "item", "reopen"},
-	{"execution", "execution record", "group", "observe"},
-	{"execution", "execution record", "EV", "correct"},
-	{"review", "review new", "EVAL", "new"},
-	{"review", "review reassess", "EVAL", "reassess"},
-	{"review", "review index", "EVAL", "index"},
-	{"docs", "adr new", "adr", "create"},
-	{"preview", "preview check", "mockup", "check"},
+// These verbs predate the edit protocol. Their original scope includes the
+// required inputs and guards, not just the names of the commands.
+func establishedDefaults() map[adoptionKey]authorCapability {
+	const create = "Requires explicit creation authority, an existing dated spec and an absent record."
+	accepted := map[adoptionKey]authorCapability{}
+	accept := func(c authorCapability) {
+		c.Default = true
+		accepted[operationKey(c)] = c
+	}
+	accept(authorCapability{Role: "requirements", Command: "spec new", Subject: "spec", Action: "new", Phase: "absent",
+		Fields: []string{"slug", "date?", "compact?", "track?"}, Refusal: "Requires a new topic, explicit creation authority and one template shape."})
+	accept(authorCapability{Role: "requirements", Command: "requirements new", Subject: "requirements", Action: "new", Phase: "absent",
+		Fields: []string{"compact?", "track?"}, Refusal: create + " Restore the original if a plan, execution or review exists."})
+	accept(authorCapability{Role: "research", Command: "research new", Subject: "research", Action: "new", Phase: "absent", Refusal: create + " Create only before review."})
+	accept(authorCapability{Role: "plan", Command: "plan new", Subject: "plan", Action: "new", Phase: "absent",
+		Refusal: create + " Requires exact scope approval, known research dependencies and no execution or review."})
+	accept(authorCapability{Role: "execution", Command: "execution new", Subject: "execution", Action: "new", Phase: "absent",
+		Refusal: create + " Requires approval of both exact baselines."})
+	for _, event := range []struct{ subject, action, rule string }{
+		{"item", "done", "Select open items within one group."},
+		{"item", "reopen", "Select completed items within one group."},
+		{"group", "observe", "Select existing milestones or FINAL."},
+		{"EV", "correct", "Cite one existing event and preserve its evidence."},
+	} {
+		accept(authorCapability{Role: "execution", Command: "execution record", Subject: event.subject, Action: event.action, Phase: "execution",
+			Fields: []string{event.action, "expect", "phase", "revision", "evidence", "finding?"}, Selector: []string{event.action},
+			Refusal: "Requires an unchanged execution digest, pinned inputs and valid history. " + event.rule})
+	}
+	accept(authorCapability{Role: "review", Command: "review new", Subject: "EVAL", Action: "new", Phase: "absent",
+		Refusal: "Requires checked requirements and no existing review."})
+	accept(authorCapability{Role: "review", Command: "review reassess", Subject: "EVAL", Action: "reassess", Phase: "complete",
+		Fields: []string{"expect", "phase", "revision"}, Refusal: "Requires an unchanged complete review and a distinct phase and revision pair."})
+	accept(authorCapability{Role: "review", Command: "review index", Subject: "EVAL", Action: "index", Phase: "existing",
+		Fields: []string{"expect"}, Refusal: "Requires an unchanged digest and a structurally readable review."})
+	accept(authorCapability{Role: "docs", Command: "adr new", Subject: "adr", Action: "create", Phase: "absent",
+		Fields: []string{"slug", "title?"}, Refusal: "Refuse duplicate slugs and unlisted decisions. Recover a pending catalog entry first."})
+	accept(authorCapability{Role: "preview", Command: "preview check", Subject: "mockup", Action: "check", Phase: "existing mockup",
+		Fields: []string{"path"}, Refusal: "Require an offline mockup with a visible notice and an existing record."})
+	return accepted
 }
 
 // This is the minimum evidence for an operation. Evaluate a workflow at
@@ -168,6 +191,7 @@ func TestOperationAdoption(t *testing.T) {
 	if err := json.Unmarshal([]byte(cliResult(t, 0, "version", "--json")), &v); err != nil {
 		t.Fatal(err)
 	}
+	established := establishedDefaults()
 	accepted := acceptedReadDefaults()
 	acceptDraftDefaults(t, accepted)
 	acceptProtectedDefaults(t, accepted, v.Authoring.Operations)
@@ -182,14 +206,14 @@ func TestOperationAdoption(t *testing.T) {
 		if !c.Default {
 			counts[operationRisk(c)]++
 		}
-		if c.Default != (slices.Contains(establishedDefaults, key) || accepted[key].supports(c)) {
+		if c.Default != (established[key].Default || accepted[key].supports(c)) {
 			t.Error("default disagrees with release decisions", key)
 		}
 	}
 	t.Logf("Optional operations by risk: %d reads, %d draft changes, %d protected changes", counts[readOnly], counts[draftChange], counts[protectedChange])
-	for _, key := range establishedDefaults {
-		if !seen[key].Default {
-			t.Error("missing established operation", key)
+	for key, want := range established {
+		if _, overlap := accepted[key]; overlap || !reflect.DeepEqual(seen[key], want) {
+			t.Error("missing, changed or overlapping established contract", key, seen[key], want)
 		}
 	}
 	for key, d := range accepted {

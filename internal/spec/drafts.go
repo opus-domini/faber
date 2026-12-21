@@ -2,8 +2,8 @@ package spec
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
-	"slices"
 	"strings"
 	"time"
 
@@ -66,31 +66,29 @@ func marker(kind string) string {
 
 func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error) {
 	pt := lang.Template(opts.Language) == "pt-BR"
-	var scope *Document
-	var inputs []*Document
-	if slices.Contains([]string{Execution, Plan, Review}, r.Kind) {
-		e, err := inventory(root, r.ID)
-		if err != nil {
-			return nil, nil, err
-		}
-		report, err := Inspect(root, e)
-		if err != nil {
-			return nil, nil, err
-		}
-		scope = report.Records[Requirements]
-		inputs = report.inputsExcept(report.Records[r.Kind])
-		if r.Kind == Execution {
-			body, err := report.executionDraft(pt)
-			return body, inputs, err
-		}
-		if err := r.checkScope(scope); err != nil {
-			return nil, nil, err
-		}
-		if r.Kind == Plan {
-			if err := report.readyToPlan(); err != nil {
-				return nil, nil, err
-			}
-		}
+	// Pin the absence of later records through creation. A missing file
+	// alone does not imply that a new draft could still be edited.
+	e, err := inventory(root, r.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	// Never inspect a concurrent writer's draft as a prerequisite.
+	// CreateFileIf still rejects a destination published after inventory.
+	if e.has(r.Kind) {
+		return nil, nil, fs.ErrExist
+	}
+	report, err := Inspect(root, e)
+	if err != nil {
+		return nil, nil, err
+	}
+	scope := report.Records[Requirements]
+	inputs := report.inputsExcept(report.Records[r.Kind])
+	if r.Kind == Execution {
+		body, err := report.executionDraft(pt)
+		return body, inputs, err
+	}
+	if err := r.checkDraftStart(report); err != nil {
+		return nil, nil, err
 	}
 	f := form(r.Kind, opts.Compact, pt)
 	if len(f.sections) == 0 {
@@ -109,7 +107,7 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 		}
 		fmt.Fprintf(&body, "> Track: %s\n> Decision: PENDING\n", track)
 	}
-	if scope != nil {
+	if r.Kind == Plan || r.Kind == Review {
 		fmt.Fprintf(&body, "> Requirements: `%s`\n", scope.Path)
 	}
 	if r.Kind == Review {
@@ -140,12 +138,33 @@ func (r Record) writeSections(body *strings.Builder, f layout, scope *Document, 
 	}
 }
 
-func (r Record) checkScope(scope *Document) error {
+func (r Record) checkDraftStart(report Report) error {
+	if r.Kind == Research {
+		if report.Records[Review].State != markdown.Absent {
+			return fmt.Errorf("research.md is protected because review.md exists")
+		}
+		return nil
+	}
+
+	scope := report.Records[Requirements]
 	if scope.State == markdown.Absent {
+		// Plans and reviews must not suggest creating a replacement for a
+		// baseline that another record already depends on.
+		for _, later := range []string{Plan, Execution, Review} {
+			if report.Records[later].State != markdown.Absent {
+				return fmt.Errorf("%s.md already exists. Restore the original requirements instead of creating a new draft", later)
+			}
+		}
+		if r.Kind == Requirements {
+			return nil
+		}
 		return fmt.Errorf("%s has no requirements yet. Draft them with `faber requirements new %s`", r.ID, r.ID)
 	}
 	if !scope.Valid() {
 		return fmt.Errorf("the requirements of %s are not complete yet. See what is missing with `faber requirements check %s`", r.ID, r.ID)
+	}
+	if r.Kind == Plan {
+		return report.readyToPlan()
 	}
 	return nil
 }
@@ -182,6 +201,9 @@ func writePlan(b *strings.Builder, i int, criteria []string, pt bool) {
 func (r Report) readyToPlan() error {
 	if err := r.openBaseline(); err != nil {
 		return err
+	}
+	if research := r.Records[Research]; research == nil || research.State != markdown.Absent && !draftReadable(research) {
+		return fmt.Errorf("cannot determine research.md dependencies. Check the research record before planning")
 	}
 	return r.requireApproval(Requirements)
 }

@@ -33,7 +33,7 @@ func TestConcurrentCreation(t *testing.T) {
 		if err := <-results; err == nil {
 			wins++
 		} else if !errors.Is(err, fs.ErrExist) {
-			t.Fatal(err)
+			t.Error(err)
 		}
 	}
 	id, body, err := spec.Show(root, spec.Requirements, slug)

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"strings"
 	"testing"
@@ -35,6 +36,9 @@ func TestResearchBeforeRequirements(t *testing.T) {
 		t.Fatal(got)
 	}
 	research := cliResult(t, 0, "research", "show", slug)
+	if strings.Contains(requirements, "> Requirements:") || strings.Contains(research, "> Requirements:") {
+		t.Fatal("only plans and reviews link to requirements in their header")
+	}
 	if !strings.Contains(research, "Fontes consultadas") {
 		t.Fatal(research)
 	}
@@ -645,5 +649,71 @@ func TestScopeStatus(t *testing.T) {
 				t.Fatal(invalid)
 			}
 		})
+	}
+}
+
+// An empty draft behind a closed gate cannot be completed with its editor.
+// Even a pending review freezes research. Missing baselines must be recovered
+// from the approved revision rather than regenerated from an empty template.
+func TestDraftCreationBoundaries(t *testing.T) {
+	for _, gate := range []string{"plan", "execution", "review"} {
+		t.Run(gate, func(t *testing.T) {
+			draftProject(t, completeDraft)
+			if gate == "review" {
+				cliResult(t, 0, "review", "new", workflowID)
+				assertCreationRefused(t, "research", "review.md")
+			} else {
+				approveFixture(t, workflowID, "requirements")
+				cliResult(t, 0, "plan", "new", workflowID)
+				if gate == "execution" {
+					putFile(t, planDraftFile, filled(readFile(t, planDraftFile)))
+					approveFixture(t, workflowID, "plan")
+					cliResult(t, 0, "execution", "new", workflowID)
+				}
+				cliResult(t, 0, "research", "new", workflowID)
+				publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
+			}
+			if err := os.Remove(scopeFile); err != nil {
+				t.Fatal(err)
+			}
+			const restore = "Restore the original requirements"
+			assertCreationRefused(t, "requirements", restore)
+			if gate != "review" {
+				assertCreationRefused(t, "review", restore)
+			}
+			if gate == "execution" {
+				if err := os.Remove(planDraftFile); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if gate != "plan" {
+				assertCreationRefused(t, "plan", restore)
+			}
+		})
+	}
+}
+
+func assertCreationRefused(t *testing.T, kind, reason string) {
+	t.Helper()
+	before := projectTree(t)
+	for _, flags := range [][]string{{"--dry-run"}, nil} {
+		out := cliResult(t, 1, append([]string{kind, "new", workflowID, "--json"}, flags...)...)
+		if !strings.Contains(out, reason) || !maps.Equal(before, projectTree(t)) {
+			t.Fatal(kind, flags, out)
+		}
+	}
+}
+
+func TestPlanCreationWithResearch(t *testing.T) {
+	draftProject(t, completeDraft)
+	approveFixture(t, workflowID, "requirements")
+	cliResult(t, 0, "research", "new", workflowID)
+	partial := readFile(t, researchDraftFile)
+	putFile(t, researchDraftFile, "Notes without a known structure.\n")
+	assertCreationRefused(t, "plan", "research.md")
+	putFile(t, researchDraftFile, partial)
+	cliResult(t, 0, "plan", "new", workflowID)
+	if !readDraftFocus(t, "plan", "--index").Eligible {
+		t.Fatal("a partial source register should not block a plan without citations")
 	}
 }
