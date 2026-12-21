@@ -53,7 +53,7 @@ func TestSpecFlow(t *testing.T) {
 	const slug = "expire-stale-reservations"
 	const id = "2026-01/24-" + slug
 	const dir = "specs/" + id
-	cliResult(t, 1, "spec", "new", slug, "--json")
+	cliResult(t, 1, "spec", "new", slug, "-C", ".", "--json")
 	cliResult(t, 0, "init", "--specs-lang", "pt-BR")
 	cliResult(t, 64, "spec", "new", "--json")
 	cliResult(t, 64, "spec", "new", "unsafe-../-folder", "--json")
@@ -722,7 +722,7 @@ func TestWorkClean(t *testing.T) {
 	putFile(t, ".work/tmp/sub/file", "discard")
 	putFile(t, ".work/notes/note", "mine")
 	putFile(t, ".work/refs/source", "reference")
-	cliResult(t, 1, "work", "clean")
+	cliResult(t, 1, "work", "clean", "-C", ".")
 	cliResult(t, 1, "init")
 	assertFile(t, ".work/tmp/sub/file", "discard")
 	assertMissing(t, ".faber.json")
