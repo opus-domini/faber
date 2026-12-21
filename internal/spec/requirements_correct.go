@@ -35,7 +35,7 @@ func (b *draftBatch) correction(i int) (RequirementChange, error) {
 		if b.plain == nil {
 			b.plain = markdown.PlainText(b.index.doc.source)
 		}
-		c.Offset, err = op.prose(i, item, b.plain)
+		c.Offset, c.ProseColumn, err = op.prose(i, item, b.plain)
 	}
 	if err != nil {
 		if err.Line == 0 {
@@ -142,14 +142,22 @@ func sameProtection(line []byte, at int, old, next string) bool {
 	return true
 }
 
-func (op RequirementOperation) prose(i int, item *draftItem, spans []markdown.Span) (int, *RequirementError) {
+func proseStart(raw string, start int) int {
+	return len(raw) - len(strings.TrimLeftFunc(raw[start:], unicode.IsSpace))
+}
+
+func (op RequirementOperation) prose(i int, item *draftItem, spans []markdown.Span) (int, int, *RequirementError) {
 	found := -1
+	var column, prior int
 	starts := item.proseLines()
 	for _, l := range item.lines {
 		start, ok := starts[l.Number]
 		if !ok {
 			continue
 		}
+		// The identifier, links and impact area can all change in the
+		// same batch. Only count the text after that structural prefix.
+		first := proseStart(l.Raw, start)
 		protected := protectedProse.FindAllStringIndex(l.Raw, -1)
 		for start < len(l.Raw) {
 			n := strings.Index(l.Raw[start:], op.Old)
@@ -162,15 +170,19 @@ func (op RequirementOperation) prose(i int, item *draftItem, spans []markdown.Sp
 				continue
 			}
 			if found >= 0 {
-				return 0, op.failure(i, ambiguousPassage, "old", "Name a longer unique passage.")
+				return 0, 0, op.failure(i, ambiguousPassage, "old", "Name a longer unique passage.")
 			}
 			found = l.Offset + at
+			column = prior + at - first + 1
+		}
+		if item.Criterion == nil {
+			prior += len(strings.TrimSpace(l.Raw[first:])) + 1
 		}
 	}
 	if found < 0 {
-		return 0, op.failure(i, noMatch, "old", "Select one exact occurrence in editable prose.")
+		return 0, 0, op.failure(i, noMatch, "old", "Select one exact occurrence in editable prose.")
 	}
-	return found, nil
+	return found, column, nil
 }
 
 func (op RequirementOperation) cell(i int, item *draftItem, spans []markdown.Span) (int, *ExampleEdit, *RequirementError) {

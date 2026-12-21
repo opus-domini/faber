@@ -1,7 +1,9 @@
 package spec
 
 import (
+	"errors"
 	"slices"
+	"strings"
 
 	"github.com/opus-domini/faber/internal/markdown"
 )
@@ -27,6 +29,7 @@ func (r Report) ObserveRequirements(want Report, changes []RequirementChange) []
 	out := make([]RequirementEffect, len(changes))
 	current, err := r.draftIndex()
 	expected, errExpected := want.draftIndex()
+	live := draftBatch{index: current}
 	for i, c := range changes {
 		if err != nil || errExpected != nil || !inspectable(current.doc) || !inspectable(expected.doc) {
 			out[i].Status = unknownEffect
@@ -40,8 +43,95 @@ func (r Report) ObserveRequirements(want Report, changes []RequirementChange) []
 		default:
 			out[i] = observeDeclaration(current, expected, c, changes)
 		}
+		if out[i].Status == matchingEffect && current.doc.Digest != expected.doc.Digest && !c.literalSurvives(&live, expected) {
+			out[i].Status = differentEffect
+		}
 	}
 	return out
+}
+
+// A definition elsewhere can turn the same bytes into a link. Reuse the
+// resolved spans for every correction in this revision. A confirmed
+// amendment replaces a whole rule, including links, and has no EditLine.
+func (c RequirementChange) literalSurvives(live *draftBatch, reviewed *draftIndex) bool {
+	switch {
+	case c.Op == replaceText && c.EditLine > 0:
+		if live.plain == nil {
+			live.plain = markdown.PlainText(live.index.doc.source)
+		}
+		return c.plainCorrection(reviewed.byID[c.ID], live.index.byID[c.ID], live.plain)
+	case c.Op == editExample || c.Op == replaceCell:
+		if live.cells == nil {
+			live.cells = markdown.CellText(live.index.doc.source)
+		}
+		return c.plainExample(live.index.byID[c.ID], live.cells)
+	}
+	return true
+}
+
+// Only the reviewed occurrence must stay literal. A peer can resolve
+// another copy of the word as a link without changing this correction.
+// Paragraphs can wrap differently, while criterion clauses occupy one line.
+func (c RequirementChange) plainCorrection(want, got *draftItem, spans []markdown.Span) bool {
+	pos := c.ProseColumn - 1
+	var clause string
+	if want.Criterion != nil {
+		line := want.sourceLine(c.EditLine)
+		start, ok := want.proseLines()[c.EditLine]
+		if !ok || start > len(line.Raw) {
+			return false
+		}
+		clause = strings.TrimSpace(line.Raw[start:])
+	}
+	starts := got.proseLines()
+	for _, l := range got.lines {
+		start, ok := starts[l.Number]
+		if !ok {
+			continue
+		}
+		text := strings.TrimSpace(l.Raw[start:])
+		if clause != "" && text != clause {
+			continue
+		}
+		if pos >= 0 && pos < len(text) {
+			at := l.Offset + proseStart(l.Raw, start) + pos
+			_, plain := literalContext(spans, at, len(c.New))
+			return plain && strings.HasPrefix(text[pos:], c.New)
+		}
+		pos -= len(text) + 1
+	}
+	return false
+}
+
+func (item *draftItem) sourceLine(number int) markdown.Line {
+	i, ok := slices.BinarySearchFunc(item.lines, number, func(l markdown.Line, n int) int { return l.Number - n })
+	if !ok {
+		return markdown.Line{}
+	}
+	return item.lines[i]
+}
+
+// The exact row or cell already matched. Check the current physical row,
+// including a named key, without requiring unrelated columns to be plain.
+func (c RequirementChange) plainExample(item *draftItem, spans []markdown.Span) bool {
+	s, _ := observedScenario(item.Criterion, c.Selector["outline"])
+	table := s.Examples
+	key := slices.Index(table.Columns, c.Selector["key"])
+	column := slices.Index(table.Columns, c.Selector["column"])
+	var selected []int
+	if c.Op == replaceCell {
+		selected = []int{column, key}
+	}
+	for i, row := range table.Rows {
+		if key >= 0 && row[key] != c.Selector["value"] || key < 0 && row[column] != c.New {
+			continue
+		}
+		line := item.sourceLine(table.HeaderLine + 2 + i)
+		if line.Number == 0 || !plainExampleRow(spans, line.Offset, line.Raw, selected...) {
+			return false
+		}
+	}
+	return true
 }
 
 func inspectable(d *Document) bool {
@@ -62,9 +152,13 @@ func observeField(current, want *Document, c RequirementChange) RequirementEffec
 	}
 	field, err := current.focusField(c.ID)
 	if err != nil {
+		var problem *RequirementError
+		if errors.As(err, &problem) && problem.Reason == ambiguousPassage {
+			return RequirementEffect{Status: unknownEffect}
+		}
 		return RequirementEffect{Status: missingEffect}
 	}
-	result := RequirementEffect{Status: effectStatus(field.Value == expected), Field: field}
+	result := RequirementEffect{Status: effectStatus(field.matches(current, expected)), Field: field}
 	result.observeLinks(c, field.Links)
 	return result
 }
@@ -72,7 +166,7 @@ func observeField(current, want *Document, c RequirementChange) RequirementEffec
 func observeDeclaration(current, expected *draftIndex, c RequirementChange, changes []RequirementChange) RequirementEffect {
 	result := RequirementEffect{Status: unknownEffect}
 	actual, target := current.byID[c.ID], expected.byID[c.ID]
-	if target == nil {
+	if target == nil || current.doc.ConflictingID(c.ID) {
 		return result
 	}
 	if actual == nil {
@@ -97,22 +191,50 @@ func observeDeclaration(current, expected *draftIndex, c RequirementChange, chan
 	case linkItem, unlinkItem:
 		result.Status = matchingEffect
 	case addOperation:
-		if actual.Kind == riskKind {
-			// Responses are separate grants, including on a newly added risk.
-			result.Status = effectStatus(actual.Value == target.Value)
-			links = actual.paragraphCitations(actual.Line)
-		} else {
-			result.Status = effectStatus(actual.Block == target.Block)
-		}
-	case fillItem, replaceText:
-		result.Status = observeProse(actual, target, c)
-	case editScenario, editStep, editExample, replaceCell:
+		result.Status, links = observeAddition(actual, target)
+	case confirmChoice:
+		result.Status = effectStatus(actual.Block == target.Block)
+		links = current.doc.confirmationCitations(actual.Choice)
+	case fillItem, replaceText, editStep:
+		result.Status, links = observeProse(actual, target, c)
+	case editScenario, editExample, replaceCell:
 		result.Status, links = observeCriterion(actual, target, c)
 	default:
 		result.Status = effectStatus(actual.Block == target.Block)
 	}
 	result.observeLinks(c, links)
 	return result
+}
+
+func observeAddition(actual, target *draftItem) (string, []ChoiceLink) {
+	// Only a new AC includes subordinate content in its grant.
+	if actual.Kind == acceptance {
+		return effectStatus(actual.Block == target.Block), actual.Links
+	}
+	links := slices.DeleteFunc(slices.Clone(actual.Links), func(l ChoiceLink) bool { return l.Line != actual.Line })
+	if actual.Kind == riskKind {
+		// Responses are separate grants, including on a newly added risk.
+		return effectStatus(actual.Value == target.Value), links
+	}
+	return effectStatus(actual.Block == target.Block), links
+}
+
+// Confirm replaces the pending marker only. The proposal source and the
+// rationale can independently cite the same reference as the confirmation.
+func (d *Document) confirmationCitations(c *Choice) []ChoiceLink {
+	var links []ChoiceLink
+	for _, l := range d.draft.lines {
+		if l.Number >= c.Body {
+			break
+		}
+		if l.Number <= c.Line || !l.List {
+			continue
+		}
+		if strings.HasPrefix(l.Raw, "- **"+confirmedBy+"** ") || strings.HasPrefix(l.Raw, "- **"+sourceField+"** ") {
+			links = append(links, d.citationsBetween(l.Number, l.Number)...)
+		}
+	}
+	return links
 }
 
 // Removing the declaration and reserving its number are independent. A
@@ -243,24 +365,21 @@ func observeResponse(item *draftItem, c RequirementChange, changes []Requirement
 
 // The editor can correct prose in the opening paragraph, a constraint, a
 // note or a step. A changed link or example elsewhere is a separate fact.
-func observeProse(actual, target *draftItem, c RequirementChange) string {
-	if actual.Block == target.Block {
-		return matchingEffect
+func observeProse(actual, target *draftItem, c RequirementChange) (string, []ChoiceLink) {
+	if actual.Block == target.Block && len(c.Effects) == 0 {
+		return matchingEffect, nil
 	}
-	if target.Criterion == nil {
-		return effectStatus(actual.Value == target.Value)
+	// Only the opening paragraph belongs to a completion or an amended
+	// rule. A response or a note can carry a separate copy of a citation.
+	if target.Criterion == nil || c.EditLine == target.Line {
+		return effectStatus(actual.Value == target.Value), actual.paragraphCitations(actual.Line)
 	}
-	// EditLine belongs to the reviewed result. Current line numbers can
-	// differ and the new text may already occur in another clause.
-	line := c.EditLine
-	if line == target.Line {
-		return effectStatus(actual.Value == target.Value)
-	}
+	// EditLine refers to the reviewed result. Select its clause there,
+	// then find the corresponding passage independently of file offsets.
 	for _, s := range target.Criterion.Scenarios {
 		for _, step := range s.Steps {
-			if step.Line == line {
-				status, _ := observeStep(actual, target.Criterion, s.Title, step.Keyword, step.Text)
-				return status
+			if step.Line == c.EditLine {
+				return c.observeStep(actual, s, step)
 			}
 		}
 	}
@@ -268,43 +387,58 @@ func observeProse(actual, target *draftItem, c RequirementChange) string {
 		{actual.Criterion.Constraints, target.Criterion.Constraints},
 		{actual.Criterion.Notes, target.Criterion.Notes},
 	} {
-		for _, clause := range family.want {
-			if clause.Line == line {
-				return effectStatus(clauseCount(family.got, clause.Text) == clauseCount(family.want, clause.Text))
+		for i, clause := range family.want {
+			if clause.Line == c.EditLine {
+				return c.observeClause(family.got, family.want, i), nil
 			}
 		}
 	}
-	return unknownEffect
+	return unknownEffect, nil
 }
 
-func clauseCount(clauses []Clause, text string) int {
-	n := 0
-	for _, clause := range clauses {
-		if clause.Text == text {
-			n++
+// The original and reviewed passages can coexist after a peer edit.
+// replace-text selects only a literal within a clause or step, so compare
+// the surrounding text as well before treating a sibling as the original.
+func (c RequirementChange) priorPassage(text, reviewed string) bool {
+	return text != reviewed && strings.Replace(text, c.Old, c.New, 1) == reviewed
+}
+
+func (c RequirementChange) observeClause(actual, expected []Clause, at int) string {
+	if len(actual) != len(expected) {
+		return unknownEffect
+	}
+	if actual[at].Text != expected[at].Text {
+		return differentEffect
+	}
+	for _, clause := range actual {
+		if c.priorPassage(clause.Text, expected[at].Text) {
+			return unknownEffect
 		}
 	}
-	return n
+	return matchingEffect
 }
 
 func observeCriterion(actual, target *draftItem, c RequirementChange) (string, []ChoiceLink) {
 	if actual.Criterion == nil || target.Criterion == nil {
 		return unknownEffect, nil
 	}
-	if c.Op == editStep {
-		return observeStep(actual, target.Criterion, c.Selector["scenario"], c.Selector["keyword"], c.New)
-	}
 	if c.Op == editScenario {
 		s, status := observedScenario(actual.Criterion, c.New)
-		if status == missingEffect {
-			if prior, ok := observedScenario(actual.Criterion, c.Old); ok == matchingEffect {
-				return differentEffect, actual.paragraphCitations(prior.Line)
-			}
+		prior, oldStatus := observedScenario(actual.Criterion, c.Old)
+		if oldStatus == unknownEffect || prior != nil && s != nil {
+			return unknownEffect, nil
+		}
+		if status == missingEffect && prior != nil {
+			return differentEffect, actual.paragraphCitations(prior.Line)
 		}
 		if s == nil {
 			return status, nil
 		}
-		return matchingEffect, actual.paragraphCitations(s.Line)
+		want, _ := observedScenario(target.Criterion, c.New)
+		if want == nil {
+			return unknownEffect, nil
+		}
+		return effectStatus((s.Examples == nil) == (want.Examples == nil)), actual.paragraphCitations(s.Line)
 	}
 	title := c.Selector["outline"]
 	s, status := observedScenario(actual.Criterion, title)
@@ -335,41 +469,40 @@ func observedScenario(criterion *Criterion, title string) (*Scenario, string) {
 	return match, matchingEffect
 }
 
-func observeStep(actual *draftItem, target *Criterion, title, keyword, text string) (string, []ChoiceLink) {
-	s, status := observedScenario(actual.Criterion, title)
+// A repeated Then or And can say the same thing about another action.
+// Compare its position among steps of the same keyword and phase. When
+// that sequence changed size we cannot identify the reviewed occurrence.
+func (c RequirementChange) observeStep(actual *draftItem, expected Scenario, edited Step) (string, []ChoiceLink) {
+	s, status := observedScenario(actual.Criterion, expected.Title)
 	if s == nil {
 		return status, nil
 	}
-	want, _ := observedScenario(target, title)
-	if want == nil {
+	if (s.Examples == nil) != (expected.Examples == nil) {
 		return unknownEffect, nil
 	}
-	count := func(s *Scenario) int {
-		n := 0
-		for _, step := range s.Steps {
-			if step.Keyword == keyword && step.Text == text {
-				n++
+	selectSteps := func(steps []Step) []Step {
+		var matches []Step
+		for _, step := range steps {
+			if step.Keyword == edited.Keyword && step.Phase == edited.Phase {
+				matches = append(matches, step)
 			}
 		}
-		return n
+		return matches
 	}
-	if count(s) == count(want) {
-		for _, step := range s.Steps {
-			if step.Keyword == keyword && step.Text == text {
-				return matchingEffect, actual.paragraphCitations(step.Line)
+	got, want := selectSteps(s.Steps), selectSteps(expected.Steps)
+	at := slices.Index(want, edited)
+	if at < 0 || len(got) != len(want) {
+		return unknownEffect, nil
+	}
+	candidate := got[at]
+	if candidate.Text == edited.Text {
+		for _, step := range got {
+			if c.priorPassage(step.Text, edited.Text) {
+				return unknownEffect, nil
 			}
 		}
 	}
-	var candidates []Step
-	for _, step := range s.Steps {
-		if step.Keyword == keyword {
-			candidates = append(candidates, step)
-		}
-	}
-	if len(candidates) == 1 {
-		return differentEffect, actual.paragraphCitations(candidates[0].Line)
-	}
-	return differentEffect, nil
+	return effectStatus(candidate.Text == edited.Text), actual.paragraphCitations(candidate.Line)
 }
 
 func observeExample(actual, expected *Examples, c RequirementChange) string {
@@ -378,26 +511,7 @@ func observeExample(actual, expected *Examples, c RequirementChange) string {
 	}
 	key, value := c.Selector["key"], c.Selector["value"]
 	if key == "" {
-		// Without a named key the complete reviewed row is the evidence.
-		if c.Cell == nil || !slices.Equal(c.Cell.Columns, actual.Columns) {
-			return differentEffect
-		}
-		col := slices.Index(c.Cell.Columns, c.Cell.Column)
-		if col < 0 || col >= len(c.Cell.Row) {
-			return unknownEffect
-		}
-		row := slices.Clone(c.Cell.Row)
-		row[col] = c.New
-		count := func(table *Examples) int {
-			n := 0
-			for _, v := range table.Rows {
-				if slices.Equal(v, row) {
-					n++
-				}
-			}
-			return n
-		}
-		return effectStatus(count(actual) == count(expected))
+		return observeUnkeyedCell(actual, expected, c)
 	}
 	row, status := observedRow(actual, key, value)
 	if status != matchingEffect {
@@ -412,6 +526,36 @@ func observeExample(actual, expected *Examples, c RequirementChange) string {
 		return unknownEffect
 	}
 	return effectStatus(slices.Equal(actual.Columns, expected.Columns) && slices.Equal(row, want))
+}
+
+// An unkeyed replacement needs the complete reviewed row. Seeing both
+// the original and its proposed replacement leaves the edit ambiguous.
+func observeUnkeyedCell(actual, expected *Examples, c RequirementChange) string {
+	if c.Cell == nil || !slices.Equal(c.Cell.Columns, actual.Columns) {
+		return differentEffect
+	}
+	col := slices.Index(c.Cell.Columns, c.Cell.Column)
+	if col < 0 || col >= len(c.Cell.Row) {
+		return unknownEffect
+	}
+	row := slices.Clone(c.Cell.Row)
+	row[col] = c.New
+	count := func(table *Examples) int {
+		n := 0
+		for _, v := range table.Rows {
+			if slices.Equal(v, row) {
+				n++
+			}
+		}
+		return n
+	}
+	if count(actual) != count(expected) {
+		return differentEffect
+	}
+	if slices.ContainsFunc(actual.Rows, func(v []string) bool { return slices.Equal(v, c.Cell.Row) }) {
+		return unknownEffect
+	}
+	return matchingEffect
 }
 
 func observedRow(table *Examples, key, value string) ([]string, string) {
