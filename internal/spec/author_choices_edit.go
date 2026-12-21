@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/markdown"
@@ -54,6 +53,9 @@ func (r Report) prepareChoice(kind string, op ChoiceEdit) (ChoiceChange, error) 
 	if err != nil {
 		return ChoiceChange{}, err
 	}
+	if _, closed := markdown.ParseFragment(edit.text); !closed {
+		return ChoiceChange{}, fmt.Errorf("the entry would hide the following record content")
+	}
 	source := string(d.source[:edit.start]) + edit.text + string(d.source[edit.end:])
 	result, err := r.recheckChoices(kind, source, edit)
 	if err != nil {
@@ -92,13 +94,13 @@ func (r Report) checkChoiceInputs(kind string) error {
 }
 
 func (d *Document) checkChoiceSource(name, kind string) error {
-	if !d.Valid() && (d.State != markdown.Partial || name != kind && name != Plan) {
+	// Unrelated questions and decisions may coexist with an unfinished
+	// research register. Reanalysis still requires a complete register for
+	// every actual citation, and the read set still pins the whole file.
+	if !draftReadable(d) || len(d.source) == 0 || name == Requirements && name != kind && !d.Valid() {
 		return fmt.Errorf("inspect the %s %s record before changing choices", d.State, name)
 	}
-	if len(d.source) == 0 || !utf8.Valid(d.source) || bytes.IndexByte(d.source, 0) >= 0 || d.Digest != manifest.HashContent(d.source) {
-		return fmt.Errorf("missing or inconsistent source for %s", name)
-	}
-	if d.State == markdown.Partial {
+	if name != Research && d.State == markdown.Partial {
 		return d.checkDraftChoices()
 	}
 	return nil

@@ -71,7 +71,7 @@ func inspectDraftValue(effect authorEffect, actual, expected *spec.DraftField) s
 			return authorMatches
 		}
 		return authorMissing
-	case actual.Kind != expected.Kind || actual.Parent != expected.Parent:
+	case actual.Kind != expected.Kind || actual.Parent != expected.Parent || actual.Hidden != expected.Hidden:
 		return draftDifferent
 	case effect.Op == linkDraftItem || effect.Op == unlinkDraftItem:
 		return authorMatches
@@ -91,16 +91,18 @@ func observedCitationChanges(effect authorEffect, actual, expected *spec.DraftFi
 		return nil
 	}
 	counts := map[string]int{}
-	for _, l := range actual.Links {
-		if l.Relation == citesRelation {
-			counts[l.ID]++
+	// Declaration edits select the opening line only. A sibling note can
+	// cite the same source, and each revision has its own line numbers.
+	declaration := effect.Op == addDraftItem || effect.Op == completeDraftItem || effect.Op == replaceDraftItem
+	count := func(field *spec.DraftField, delta int) {
+		for _, l := range field.Links {
+			if l.Relation == citesRelation && (!declaration || l.Line == field.Line) {
+				counts[l.ID] += delta
+			}
 		}
 	}
-	for _, l := range expected.Links {
-		if l.Relation == citesRelation {
-			counts[l.ID]--
-		}
-	}
+	count(actual, 1)
+	count(expected, -1)
 	for _, l := range effect.Links {
 		switch l.Relation {
 		case citesRelation:

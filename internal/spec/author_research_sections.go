@@ -37,29 +37,48 @@ func RequirementFields() []string {
 
 type sectionRange struct {
 	start, end, line int
+	hidden           bool
 }
 
-// AuthorSection locates the editable narrative directly under a named
-// heading. It excludes subordinate groups, decisions and adjacent sections.
-func (d *Document) AuthorSection(kind, field string) (string, int, error) {
-	if d == nil || !strings.HasSuffix(d.Path, "/"+kind+".md") {
-		return "", 0, fmt.Errorf("missing or mismatched record for %s", kind)
-	}
-	if !draftReadable(d) {
-		return "", 0, fmt.Errorf("cannot inspect %s (%s). Check the structure, UTF-8 text without NUL bytes and current digest", kind, d.State)
-	}
-	fields, err := d.narrativeRanges(kind, markdown.Parse(d.source))
+// HandoffSection locates an existing visible destination. The owning
+// editor can still inspect and clear a hidden field by its exact value.
+func (d *Document) HandoffSection(kind, field string) (string, int, error) {
+	span, err := d.namedSection(kind, field)
 	if err != nil {
 		return "", 0, err
+	}
+	if span.hidden {
+		return "", 0, fmt.Errorf("the %s field in %s is not visible. Inspect the source before handing off a summary", field, kind)
+	}
+	return string(d.source[span.start:span.end]), span.line, nil
+}
+
+func (d *Document) narrativeLines(kind string) []markdown.Line {
+	if kind == Requirements && d.draft != nil {
+		return d.draft.lines
+	}
+	return markdown.Parse(d.source)
+}
+
+func (d *Document) namedSection(kind, field string) (sectionRange, error) {
+	if d == nil || !strings.HasSuffix(d.Path, "/"+kind+".md") {
+		return sectionRange{}, fmt.Errorf("missing or mismatched record for %s", kind)
+	}
+	if !draftReadable(d) {
+		return sectionRange{}, fmt.Errorf("cannot inspect %s (%s). Check the structure, UTF-8 text without NUL bytes and current digest", kind, d.State)
+	}
+	fields, err := d.narrativeRanges(kind, d.narrativeLines(kind))
+	if err != nil {
+		return sectionRange{}, err
 	}
 	span, ok := fields[field]
 	if !ok {
 		if len(fields) == 0 {
-			return "", 0, fmt.Errorf("no narrative fields available in %s", kind)
+			return sectionRange{}, fmt.Errorf("no narrative fields available in %s", kind)
 		}
-		return "", 0, fmt.Errorf("no such narrative field in %s. Available fields are %s", kind, strings.Join(slices.Sorted(maps.Keys(fields)), ", "))
+		return sectionRange{}, fmt.Errorf("no such narrative field in %s. Available fields are %s", kind, strings.Join(slices.Sorted(maps.Keys(fields)), ", "))
 	}
-	return string(d.source[span.start:span.end]), span.line, nil
+	return span, nil
 }
 
 func (d *Document) narrativeRanges(kind string, lines []markdown.Line) (map[string]sectionRange, error) {
@@ -95,7 +114,8 @@ func (d *Document) narrativeRanges(kind string, lines []markdown.Line) (map[stri
 			start += prefix
 			first = l.Number + bytes.Count(body[:prefix], []byte("\n"))
 		}
-		fields[field] = sectionRange{start: start, end: start + len(value), line: first}
+		hidden := markdown.Empty(l.WithLabels) || len(value) > 0 && !visibleNarrative(lines[i+1:], start, start+len(value))
+		fields[field] = sectionRange{start: start, end: start + len(value), line: first, hidden: hidden}
 	}
 	return fields, nil
 }

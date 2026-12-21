@@ -21,6 +21,7 @@ type DraftField struct {
 	Text       string       `json:"text"`
 	Block      string       `json:"block"`
 	Complete   bool         `json:"complete"`
+	Hidden     bool         `json:"-"` // A visible milestone may still need children before it is complete.
 	Retired    bool         `json:"retired,omitempty"`
 	Links      []ChoiceLink `json:"links"`
 	Incoming   []ChoiceLink `json:"incoming"`
@@ -45,7 +46,8 @@ func (r Report) DraftFields(kind string) ([]DraftField, error) {
 	var fields []DraftField
 	for name, span := range ranges {
 		text := string(d.source[span.start:span.end])
-		fields = append(fields, DraftField{ID: name, Kind: sectionField, Text: text, Line: span.line, start: span.start, end: span.end})
+		fields = append(fields, DraftField{ID: name, Kind: sectionField, Text: text, Line: span.line, start: span.start, end: span.end,
+			Hidden: text != "" && span.hidden})
 	}
 	fields = append(fields, draftRegister(kind, lines)...)
 	if kind == Plan {
@@ -66,12 +68,27 @@ func (r Report) DraftFields(kind string) ([]DraftField, error) {
 	return fields, nil
 }
 
+// Section diagnostics point to the heading, outside the selected bytes.
+// Inspect the actual passage in context, including markup opened before it.
+func visibleNarrative(lines []markdown.Line, start, end int) bool {
+	return slices.ContainsFunc(lines, func(l markdown.Line) bool {
+		return l.Offset >= start && l.Offset < end && !markdown.Empty(l.WithLabels)
+	})
+}
+
+// An ID alone cannot make a description visible. An explicit draft
+// placeholder is incomplete but can already carry a link.
+func hiddenDescription(l markdown.Line, text string) bool {
+	return markdown.Empty(l.WithLabels) || !markdown.Empty(text) && emptyDescription(l)
+}
+
 func draftRegister(kind string, lines []markdown.Line) []DraftField {
 	var fields []DraftField
 	for _, l := range lines {
 		if kind == Research && l.List {
 			if parts := declaration.FindStringSubmatch(l.Raw); parts != nil && parts[2] == draftREF {
-				fields = append(fields, DraftField{ID: parts[1], Kind: draftREF, Text: parts[4], Line: l.Number, start: l.Offset, end: l.ItemEnd})
+				fields = append(fields, DraftField{ID: parts[1], Kind: draftREF, Text: parts[4], Line: l.Number,
+					start: l.Offset, end: l.ItemEnd, Hidden: hiddenDescription(l, parts[4])})
 			}
 		}
 		if retiredStart.MatchString(l.Raw) && l.List {
@@ -107,12 +124,14 @@ func (d *Document) planFields(lines []markdown.Line) []DraftField {
 	var fields []DraftField
 	for _, m := range d.Milestones {
 		l := byLine[m.Line]
-		fields = append(fields, DraftField{ID: m.ID, Kind: "M", Text: m.Text, Line: m.Line, start: l.Offset, end: l.Offset + len(l.Raw)})
+		fields = append(fields, DraftField{ID: m.ID, Kind: "M", Text: m.Text, Line: m.Line,
+			start: l.Offset, end: l.Offset + len(l.Raw), Hidden: hiddenDescription(l, m.Text)})
 	}
 	items, final, _ := d.PlanDeclarations()
 	for _, item := range slices.Concat(items, final) {
 		l := byLine[item.Line]
-		f := DraftField{ID: item.ID, Kind: planFamily(item.ID), Text: item.Text, Line: item.Line, start: l.Offset, end: l.ItemEnd, Parent: item.Phase}
+		f := DraftField{ID: item.ID, Kind: planFamily(item.ID), Text: item.Text, Line: item.Line,
+			start: l.Offset, end: l.ItemEnd, Parent: item.Phase, Hidden: hiddenDescription(l, item.Text)}
 		if parent, _, nested := strings.Cut(item.ID, "."); nested {
 			f.Parent = parent
 		}
@@ -139,7 +158,7 @@ func (d *Document) planFields(lines []markdown.Line) []DraftField {
 func (d *Document) finishDraftField(f *DraftField) {
 	f.Block = string(d.source[f.start:f.end])
 	f.EndLine = f.Line + strings.Count(f.Block, "\n")
-	f.Complete = !f.Retired && !markdown.Empty(f.Text) && !slices.ContainsFunc(d.Issues, func(i markdown.Issue) bool {
+	f.Complete = !f.Retired && !f.Hidden && !markdown.Empty(f.Text) && !slices.ContainsFunc(d.Issues, func(i markdown.Issue) bool {
 		return i.Line >= f.Line && i.Line <= f.EndLine
 	})
 	if f.Links == nil {

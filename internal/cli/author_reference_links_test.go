@@ -381,3 +381,34 @@ func TestNoImpactParagraph(t *testing.T) {
 		})
 	}
 }
+
+// A source register under construction can coexist with unrelated questions
+// and decisions. Citing one of its sources still requires a checked register.
+func TestChoicesWithPartialResearch(t *testing.T) {
+	for _, kind := range []string{"requirements", "plan"} {
+		t.Run(kind, func(t *testing.T) {
+			input := `[{"op":"ask","title":"Which clock?","actor":"Author","for":"Owner","impact":"One deadline.","date":"2026-12-18","source":"Interview"}]`
+			grant := `{"op":"ask","target":"Q"}`
+			if kind == "plan" {
+				planAuthorProject(t, "")
+				input = `[{"op":"decide","actor":"Design lead","date":"2026-12-18","source":"Interview","title":"Keep one clock.","why":"Avoid drift.","affects":["IMP-01"]}]`
+				grant = `{"op":"decide","target":"DEC","links":[{"relation":"Affects","id":"IMP-01"}]}`
+			} else {
+				draftProject(t, completeDraft)
+			}
+			cliResult(t, 0, "research", "new", workflowID)
+			research := readFile(t, researchDraftFile)
+			cited := strings.Replace(input, "Interview", "[REF-01](research.md)", 1)
+			citedGrant := strings.TrimSuffix(grant, "}") + `,"links":[` + grantSource + `]}`
+			if kind == "plan" {
+				citedGrant = strings.TrimSuffix(grant, "]}") + "," + grantSource + "]}"
+			}
+			inspectDraftEdit(t, kind, cited, citedGrant, 1)
+			putFile(t, researchDraftFile, "Invalid research.\n")
+			inspectDraftEdit(t, kind, input, grant, 1)
+			putFile(t, researchDraftFile, research)
+			publishDraftEdit(t, kind, input, grant, kind == "requirements")
+			assertFile(t, researchDraftFile, research)
+		})
+	}
+}

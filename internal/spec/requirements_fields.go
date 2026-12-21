@@ -57,17 +57,21 @@ func (d *Document) RequirementSection(field string) (string, int, error) {
 		return "", 0, fmt.Errorf("expected inspectable requirements")
 	}
 	switch field {
-	case "track":
+	case trackField:
 		v, n := d.draft.track()
 		return v, n, nil
-	case "no-impacts":
+	case noImpactsField:
 		if d.draft.noImpacts != nil {
 			value, line, _ := d.absenceParagraph()
 			return value, line.Number, nil
 		}
 		return "", 0, nil
 	}
-	return d.AuthorSection(Requirements, field)
+	span, err := d.namedSection(Requirements, field)
+	if err != nil {
+		return "", 0, err
+	}
+	return string(d.source[span.start:span.end]), span.line, nil
 }
 
 // FocusRequirementSection shares the record identity and eligibility checks
@@ -99,6 +103,31 @@ func (d *Document) focusField(name string) (*RequirementField, error) {
 		Name: name, Value: text, Line: line, EndLine: line + strings.Count(text, "\n"),
 		Links: d.sectionCitations(text, line),
 	}, nil
+}
+
+// An earlier block can hide the entire field without changing its bytes.
+// Clearing a field intentionally leaves no visible value.
+func (f *RequirementField) matches(d *Document, expected string) bool {
+	if f.Value != expected {
+		return false
+	}
+	if expected == "" {
+		return true
+	}
+	for i, l := range d.draft.lines {
+		if l.Number != f.Line {
+			continue
+		}
+		switch f.Name {
+		case trackField:
+			return l.QuoteLabel == "Track"
+		case noImpactsField:
+			return !emptyDescription(l)
+		default:
+			return visibleNarrative(d.draft.lines[i:], l.Offset, l.Offset+len(f.Value))
+		}
+	}
+	return false
 }
 
 func (d *Document) sectionCitations(text string, line int) []ChoiceLink {

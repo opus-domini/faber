@@ -20,6 +20,7 @@ const (
 	sectionSet      = "set-section"
 	sectionClear    = "clear-section"
 	trackSet        = "set-track"
+	trackField      = "track"
 	absenceSet      = "set-no-impacts"
 	absenceClear    = "clear-no-impacts"
 	noImpactsField  = "no-impacts"
@@ -42,7 +43,7 @@ func (op RequirementOperation) fieldName() string {
 	case sectionSet, sectionClear:
 		return op.Field
 	case trackSet:
-		return "track"
+		return trackField
 	case absenceSet, absenceClear:
 		return noImpactsField
 	}
@@ -80,7 +81,7 @@ func (op RequirementOperation) validSubjectInput() bool {
 	case removeItem, areaClear:
 		return op.Old != ""
 	case areaSet, fillItem:
-		return singleLine(op.New) && op.Old != op.New
+		return visibleLine(op.New) && op.Old != op.New
 	case editScenario, editStep:
 		return singleLine(op.Old) && singleLine(op.New) && op.Old != op.New
 	case editExample:
@@ -95,11 +96,11 @@ func (op RequirementOperation) validResponse() bool {
 	}
 	switch op.Op {
 	case responseAdd:
-		return singleLine(op.Text)
+		return visibleLine(op.Text)
 	case responseRemove:
 		return op.Old != ""
 	case responseReplace:
-		return op.Old != "" && singleLine(op.New) && op.Old != op.New
+		return op.Old != "" && visibleLine(op.New) && op.Old != op.New
 	case responseLink, responseUnlink:
 		return op.Old != "" && op.Target != ""
 	}
@@ -262,22 +263,12 @@ func (b *transitionBatch) apply(ops []RequirementOperation, i int) (int, error) 
 func (c *RequirementChange) recordCitations(before, after *draftIndex) error {
 	var selected []ChoiceLink
 	switch c.Op {
-	case confirmChoice:
-		item := before.byID[c.ID]
-		c.PriorCitations = before.doc.citationsBetween(item.Line, item.EndLine)
 	case sectionSet, sectionClear, absenceSet, absenceClear:
-		text, line, err := after.doc.RequirementSection(c.ID)
-		if err != nil {
-			return err
-		}
-		c.Line = line
-		selected = after.doc.sectionCitations(text, line)
+		selected = c.Links
 	case responseAdd, responseReplace, editScenario, editStep, fillItem:
 		selected = after.doc.citationsBetween(c.EditLine, c.EditLine)
 	}
-	if c.Op != confirmChoice {
-		c.Effects = append(c.Effects, changedCitations(c.PriorCitations, selected)...)
-	}
+	c.Effects = append(c.Effects, changedCitations(c.PriorCitations, selected)...)
 	if !before.doc.citationsMatch(after.doc, c.Effects, c.Op == removeItem) {
 		return fmt.Errorf("the edit would change research citations outside its permitted scope")
 	}
@@ -485,10 +476,11 @@ func (b *transitionBatch) released(l ChoiceLink, to string) bool {
 func verifyTransition(idx, next *draftIndex, op RequirementOperation, c *RequirementChange) error {
 	switch {
 	case c.Kind == fieldKind:
-		value, _, err := next.doc.RequirementSection(c.ID)
-		if err != nil || value != ending(idx.doc.source, op.New) {
-			return fmt.Errorf("cannot verify the exact field and boundaries")
+		field, err := next.doc.focusField(c.ID)
+		if err != nil || !field.matches(next.doc, ending(idx.doc.source, op.New)) {
+			return fmt.Errorf("cannot verify the exact field, visibility and boundaries")
 		}
+		c.Line, c.Links = field.Line, field.Links
 	case op.Op == removeItem:
 		if next.byID[c.ID] != nil || !slices.ContainsFunc(next.doc.Retired, func(r RuleLocation) bool { return r.ID == c.ID }) {
 			return fmt.Errorf("expected a visible reservation for %s", c.ID)
@@ -535,6 +527,9 @@ func verifyNeighbors(idx, next *draftIndex, op RequirementOperation, c Requireme
 	}
 	if len(next.ordered) != len(idx.ordered) && op.Choice == nil && op.Op != removeItem {
 		return fmt.Errorf("unexpected declaration count")
+	}
+	if op.Op == moveItem && !idx.preservesMovedLinks(next) {
+		return fmt.Errorf("the move would change Markdown links outside its permitted scope")
 	}
 	return nil
 }

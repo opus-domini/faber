@@ -178,7 +178,7 @@ func (idx *draftIndex) checkHeader() {
 			idx.reasons = append(idx.reasons, fmt.Sprintf("L%d — Hidden metadata in the opening quotation.", l.Number))
 			return
 		}
-		for _, name := range []string{"decision", "track"} {
+		for _, name := range []string{"decision", trackField} {
 			if !strings.EqualFold(l.QuoteLabel, name) {
 				continue
 			}

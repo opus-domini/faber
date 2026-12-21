@@ -216,6 +216,19 @@ func TestAuthorResearch(t *testing.T) {
 	})
 }
 
+func TestPartialResearchReference(t *testing.T) {
+	draftProject(t, completeDraft)
+	cliResult(t, 0, "research", "new", workflowID)
+	const input = `[{"op":"set-section","field":"comparison","old":"","new":"Compare [REF-01](research.md)."}]`
+	const grant = `{"op":"set-section","target":"comparison","links":[{"relation":"Cites","id":"REF-01"}]}`
+	publishDraftEdit(t, "research", input, grant, false)
+	source := readDraftFocus(t, "research", "--item", "REF-01").Item
+	if source.Complete || len(source.Incoming) != 1 || source.Incoming[0].Relation != "Cited by" {
+		t.Fatalf("local reference must leave the source incomplete: %+v", source)
+	}
+	cliResult(t, 1, "research", "check", workflowID)
+}
+
 func authorResearchCitationActions(t *testing.T) {
 	draftProject(t, completeDraft)
 	cliResult(t, 0, "research", "new", workflowID)
