@@ -1,6 +1,7 @@
 package spec
 
 import (
+	"bytes"
 	"regexp"
 	"strings"
 
@@ -59,6 +60,36 @@ var (
 	inlineComment   = regexp.MustCompile(`<!--(?:-?>|.*?-->)`)
 	separator       = regexp.MustCompile(`^:?-{3,}:?$`)
 )
+
+// An Outline step may name a parameter such as <template> or <style>.
+// Reserve only its inline tokens. Actual HTML elsewhere in the record
+// still controls the visibility of subsequent sections.
+func outlineParameters(data []byte) map[int]bool {
+	if !bytes.Contains(data, []byte("#### Scenario Outline:")) {
+		return nil
+	}
+	params := make(map[int]bool)
+	active, offset := false, 0
+	for line := range bytes.Lines(data) {
+		start := offset
+		offset += len(line)
+		raw := string(bytes.TrimRight(line, "\r\n"))
+		if strings.TrimSpace(raw) == "" {
+			continue
+		}
+		if active && stepLine.MatchString(raw) {
+			for _, at := range parameter.FindAllStringSubmatchIndex(raw, -1) {
+				if parameterName.MatchString(raw[at[2]:at[3]]) {
+					params[start+at[0]] = true
+				}
+			}
+			continue
+		}
+		m := scenarioHeading.FindStringSubmatch(raw)
+		active = m != nil && m[1] != ""
+	}
+	return params
+}
 
 // Each recognized AC consumes its entire list item. A step or example still
 // seen here has no owner, even inside another list item.

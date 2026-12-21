@@ -157,7 +157,11 @@ func (d *Document) PlanDeclarations() (work, final []Item, progress bool) {
 func (r Report) analyze(kind string, d *Document) {
 	scope := r.Records[Requirements]
 	// Local Markdown links survive even in a record with an unknown form.
-	lines := markdown.Parse(d.source)
+	var literalTags map[int]bool
+	if kind == Requirements {
+		literalTags = outlineParameters(d.source)
+	}
+	lines := markdown.ParseWithLiteralTags(d.source, literalTags)
 	d.findingLinks = findingReferences(kind, d.Path, lines)
 	first, _, _ := bytes.Cut(d.source, []byte("\n"))
 	if strings.TrimSuffix(string(first), "\r") != marker(kind) {
