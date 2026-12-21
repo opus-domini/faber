@@ -107,8 +107,8 @@ func (r Report) PrepareDraft(kind string, op DraftEdit) (ChoiceChange, error) {
 	d := r.Records[kind]
 	var result ChoiceChange
 	switch op.Op {
-	case "set-section", "clear-section":
-		if op.Op == "set-section" && op.New == "" || op.Op == "clear-section" && op.New != "" {
+	case sectionSet, sectionClear:
+		if op.Op == sectionSet && op.New == "" || op.Op == sectionClear && op.New != "" {
 			return ChoiceChange{}, fmt.Errorf("set-section requires a new value and clear-section takes none")
 		}
 		result.ID, result.Target = op.Field, op.Field
@@ -188,8 +188,11 @@ func verifyDraftFields(before, after []DraftField, selected DraftField, op Draft
 }
 
 func verifyDraftValue(selected DraftField, op DraftEdit) error {
+	if selected.Hidden {
+		return fmt.Errorf("the edited %s is not visible in the document", selected.ID)
+	}
 	switch op.Op {
-	case "set-section", "clear-section":
+	case sectionSet, sectionClear:
 		if strings.ReplaceAll(selected.Text, "\r\n", "\n") != op.New {
 			return fmt.Errorf("the new section was not read back exactly")
 		}

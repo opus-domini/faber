@@ -219,7 +219,7 @@ func (d *Document) removeDraftItem(f *DraftField) (string, error) {
 	}
 	for _, line := range markdown.Parse(d.source[:f.start]) {
 		if line.Level == 2 {
-			without, err := d.withoutDeclaration(f.start, end, f.Line, f.EndLine)
+			without, err := d.withoutDeclaration(f.start, end)
 			if err != nil {
 				return "", err
 			}

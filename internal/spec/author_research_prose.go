@@ -11,7 +11,7 @@ import (
 )
 
 func (d *Document) replaceNarrative(kind, field, old, value string) (string, error) {
-	lines := markdown.Parse(d.source)
+	lines := d.narrativeLines(kind)
 	fields, err := d.narrativeRanges(kind, lines)
 	if err != nil {
 		return "", err
@@ -107,8 +107,12 @@ func narrativeText(text string) bool {
 		markdown.HasComment(text) || definitionLine.MatchString(text) {
 		return false
 	}
+	lines, closed := markdown.ParseFragment(text)
+	if !closed {
+		return false
+	}
 	visible := false
-	for _, l := range markdown.Parse([]byte(text)) {
+	for _, l := range lines {
 		if structuredNarrative(l) {
 			return false
 		}

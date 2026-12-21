@@ -28,8 +28,10 @@ array even for one operation. Inspect the resulting check for remaining gaps.
 
 Target a named field, a new family or an existing ID in scope. Include parent
 in the selector for grouped additions. Grant each changed link in order,
-including Cites and Uncites. Grant retire for the removed ID. Addresses and Validates have separate targets. No plan
-edit creates execution marks. Any execution or review file blocks edits.`
+including Cites and Uncites. Grant retire for the removed ID. Addresses
+and Validates have separate targets. Use direct prose without code fences
+for set-section. No plan edit creates execution marks. Any execution or
+review file blocks edits.`
 
 const planExamples = `  faber plan show <id> --index --json
   faber plan show <id> --item M01.TASK01 --json

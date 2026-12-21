@@ -100,8 +100,8 @@ func (op RequirementOperation) validateAdd(i int) error {
 		if op.Kind == impactKind && !op.validAreaInput() {
 			return op.failure(i, invalidInput, "area", "Supply the area separately from the impact text.")
 		}
-		if !singleLine(op.Text) {
-			return op.failure(i, invalidInput, "text", "Supply one nonempty line.")
+		if !singleLine(op.Text) || markdown.EmptyInline(op.Text) {
+			return op.failure(i, invalidInput, "text", "Supply one visible line.")
 		}
 	default:
 		return op.failure(i, invalidInput, "kind", "Choose G, NG, FR, NFR, AC, IMP or RISK.")

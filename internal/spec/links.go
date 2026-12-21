@@ -62,13 +62,19 @@ func (d *Document) proof(e *Evaluation, l markdown.Line, claim string, execution
 	if claim == "" {
 		return
 	}
-	_, reason, _ := strings.Cut(l.Prose, "—")
+	reason, visible := claimReason(l)
 	if brokenCitation.MatchString(reason) {
 		d.Problem(l.Number, "proof", "Use a complete Markdown link to cite evidence or an earlier evaluation")
 	}
-	if strings.IndexFunc(reason, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) < 0 {
+	if !visible {
 		d.Incomplete(l.Number, "the reason this proof applies to "+claim)
 	}
+}
+
+// A claim needs a written reason beyond its identifier, status and citations.
+func claimReason(l markdown.Line) (string, bool) {
+	_, reason, _ := strings.Cut(l.Prose, "—")
+	return reason, strings.IndexFunc(reason, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) >= 0
 }
 
 func proofDestination(id string) string {
@@ -213,10 +219,9 @@ func changedCitations(before, after []ChoiceLink) []ChoiceLink {
 	return changes
 }
 
-// Removing a block can expose a later reference definition. Even the same
-// total number of citations can then belong to different passages. Verify
-// each remaining occurrence before inserting the reservation.
-func (d *Document) withoutDeclaration(start, end, first, last int) ([]byte, error) {
+// Removing a block can expose a later reference definition. Verify each
+// remaining occurrence before inserting the reservation.
+func (d *Document) withoutDeclaration(start, end int) ([]byte, error) {
 	// Consume the declaration's own line ending. If it stood between
 	// blank lines, keep one separator and leave any extra spacing intact.
 	end = d.afterLine(end)
@@ -224,19 +229,17 @@ func (d *Document) withoutDeclaration(start, end, first, last int) ([]byte, erro
 		end = d.afterLine(end)
 	}
 	without := append(slices.Clone(d.source[:start]), d.source[end:]...)
-	removed := bytes.Count(d.source[start:end], []byte("\n"))
-	var retained []ChoiceLink
-	for _, link := range d.citations {
-		if link.Line >= first && link.Line <= last {
-			continue
+	if !markdown.PreservesLinks(d.source, without, func(pos int) int {
+		switch {
+		case pos < start:
+			return pos
+		case pos < end:
+			return -1
+		default:
+			return pos - (end - start)
 		}
-		if link.Line > last {
-			link.Line -= removed
-		}
-		retained = append(retained, link)
-	}
-	if !slices.Equal(retained, d.researchCitations(markdown.Parse(without))) {
-		return nil, fmt.Errorf("the removal would change research citations outside its permitted scope")
+	}) {
+		return nil, fmt.Errorf("the removal would change Markdown links outside its permitted scope")
 	}
 	return without, nil
 }

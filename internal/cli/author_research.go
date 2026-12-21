@@ -35,8 +35,10 @@ Supply a JSON array even for one operation.
 
 Use the field name, REF for additions or the existing ID as the scope target.
 Grant Cites and Uncites links and the generated retire effect explicitly.
-A citation in requirements or plan blocks
-removal. Editing this record leaves the research materials untouched.`
+Use direct prose without code fences for set-section. A research draft can
+cite its own registered IDs. Complete the register before citing it from
+requirements or plan. A citation in either record blocks removal.
+Any review file blocks edits. Research materials remain untouched.`
 
 const researchExamples = `  faber research show <id> --index --json
   faber research show <id> --item REF-01 --json

@@ -31,7 +31,7 @@ func newChallengeCmd() *cobra.Command {
 	group := &cobra.Command{Use: challengeRole, Short: "Return a decision challenge to the record author"}
 	cmd := &cobra.Command{
 		Use: "handoff <path>", Args: oneArg, Short: "Locate one existing field and return a read-only handoff",
-		Long: `Use a dated requirements, research or plan path and a named
+		Long: `Use a dated requirements, research or plan path with a visible
 narrative field, or a listed Proposed ADR and alternatives or consequences.
 Supply [{"op":"handoff","summary":"..."}] on stdin. The owner decides
 what belongs in the field and verifies authority before proposing any edit.
@@ -49,7 +49,7 @@ No file is written. The handoff grants no permission.`,
 			if err != nil {
 				return err
 			}
-			if markdown.EmptyInline(summary) {
+			if !markdown.ValidProseCharacters(summary) || !markdown.HasVisibleContent([]byte(summary)) {
 				return inputError("summary", "Supply a visible decision summary.")
 			}
 			return readProject(cmd, func(root *os.Root) error {
@@ -61,7 +61,7 @@ No file is written. The handoff grants no permission.`,
 			})
 		},
 	}
-	cmd.Flags().StringVar(&field, "field", "", "Existing narrative field for the owning author")
+	cmd.Flags().StringVar(&field, "field", "", "Existing visible narrative field for the owning author")
 	cmd.Flags().StringVar(&input, "input", "", "Read one JSON handoff operation from stdin with -")
 	group.AddCommand(cmd)
 	return group
@@ -85,7 +85,7 @@ func (h *challengeHandoff) inspect(root *os.Root) error {
 		return err
 	}
 	d := spec.InspectSnapshot(r.ID, snapshot.source).Records[r.Kind]
-	h.Current, h.Line, err = d.AuthorSection(r.Kind, h.Field)
+	h.Current, h.Line, err = d.HandoffSection(r.Kind, h.Field)
 	if err != nil {
 		return err
 	}

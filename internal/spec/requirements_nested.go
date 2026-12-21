@@ -69,9 +69,6 @@ func (idx *draftIndex) addResponse(item *draftItem, op RequirementOperation, c *
 		}
 		c.Effects = append(c.Effects, ChoiceLink{Relation: op.Kind, ID: id})
 	}
-	if markdown.HasComment(op.Text) {
-		return "", fmt.Errorf("use one visible response")
-	}
 	c.New = op.Text
 	c.EditLine = item.EndLine + 1
 	text := "\n  - " + op.Kind + targetList(op.Targets) + ": " + op.Text
@@ -82,9 +79,6 @@ func (idx *draftIndex) responsePassage(l markdown.Line, end int, r Response, op 
 	colon := l.Offset + strings.IndexByte(l.Raw, ':')
 	switch op.Op {
 	case responseReplace:
-		if markdown.HasComment(op.New) {
-			return "", fmt.Errorf("supply plain response text")
-		}
 		return idx.replace(colon+1, end, " "+op.New), nil
 	case responseRemove:
 		for _, id := range r.Targets {
@@ -209,9 +203,29 @@ func (idx *draftIndex) replaceRow(item *draftItem, table *Examples, row int, op 
 			cells[i+1] = strings.Replace(cells[i+1], old, value, 1)
 		}
 		c.Old, c.New = l.Raw, strings.Join(cells, "|")
-		return idx.replace(l.Offset, l.Offset+len(l.Raw), c.New), nil
+		next := idx.replace(l.Offset, l.Offset+len(l.Raw), c.New)
+		if !plainExampleRow(markdown.CellText(idx.doc.source), l.Offset, c.Old) || !plainExampleRow(markdown.CellText([]byte(next)), l.Offset, c.New) {
+			return "", fmt.Errorf("use plain example cells, including the key, without resolved Markdown links")
+		}
+		return next, nil
 	}
 	return "", fmt.Errorf("the selected example row is unavailable")
+}
+
+// A shortcut reference can look like literal text outside its document.
+// Inspect both revisions with the same Markdown context as replace-cell.
+func plainExampleRow(spans []markdown.Span, start int, row string, columns ...int) bool {
+	column := -1 // The first segment precedes the opening pipe.
+	for cell := range strings.SplitSeq(row, "|") {
+		if value := strings.TrimSpace(cell); value != "" && (len(columns) == 0 || slices.Contains(columns, column)) {
+			if _, ok := literalContext(spans, start+strings.Index(cell, value), len(value)); !ok {
+				return false
+			}
+		}
+		start += len(cell) + 1
+		column++
+	}
+	return true
 }
 
 func duplicateResponse(item *draftItem, op RequirementOperation) bool {

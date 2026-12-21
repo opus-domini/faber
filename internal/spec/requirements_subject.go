@@ -125,7 +125,7 @@ func (idx *draftIndex) retire(item *draftItem, op RequirementOperation, c *Requi
 	}
 	c.Old, c.New = item.Block, "- Retired: "+item.ID
 	c.Effects = item.Links
-	without, err := idx.doc.withoutDeclaration(item.start, item.end, item.Line, item.EndLine)
+	without, err := idx.doc.withoutDeclaration(item.start, item.end)
 	if err != nil {
 		return "", err
 	}
@@ -133,7 +133,7 @@ func (idx *draftIndex) retire(item *draftItem, op RequirementOperation, c *Requi
 }
 
 func (idx *draftIndex) fillSubject(item *draftItem, op RequirementOperation, c *RequirementChange) (string, error) {
-	if item.Line != item.EndLine || item.Value != op.Old || !markdown.Empty(op.Old) || markdown.HasComment(op.New) {
+	if item.Line != item.EndLine || item.Value != op.Old || !markdown.Empty(op.Old) {
 		return "", fmt.Errorf("complete only the exact placeholder in a single-line declaration")
 	}
 	c.EditLine = item.Line
@@ -152,7 +152,7 @@ func (idx *draftIndex) fillSubject(item *draftItem, op RequirementOperation, c *
 }
 
 func (idx *draftIndex) editArea(item *draftItem, op RequirementOperation) (string, error) {
-	if item.Kind != impactKind || op.Old != item.Area || strings.Contains(op.New, "*") || markdown.HasComment(op.New) {
+	if item.Kind != impactKind || op.Old != item.Area || strings.Contains(op.New, "*") {
 		return "", fmt.Errorf("supply the exact old area and visible text for one impact")
 	}
 	line := item.lines[0].Raw
@@ -228,6 +228,20 @@ func (idx *draftIndex) reorder(item *draftItem, i, j int) (string, error) {
 		cursor = entry.end
 	}
 	return idx.replace(span[0].start, cursor, out.String()), nil
+}
+
+// Reordering blocks can change which definition resolves a reference.
+// Match each link by its byte offset within its own declaration, including
+// the declarations displaced by a larger or smaller neighbor.
+func (idx *draftIndex) preservesMovedLinks(next *draftIndex) bool {
+	return markdown.PreservesLinks(idx.doc.source, next.doc.source, func(pos int) int {
+		i, _ := slices.BinarySearchFunc(idx.ordered, pos, func(item *draftItem, at int) int { return item.end - at })
+		if i == len(idx.ordered) || pos < idx.ordered[i].start {
+			return pos
+		}
+		item := idx.ordered[i]
+		return next.byID[item.ID].start + (pos - item.start)
+	})
 }
 
 func (idx *draftIndex) edgeChange(item *draftItem, op RequirementOperation, c *RequirementChange) (string, error) {
