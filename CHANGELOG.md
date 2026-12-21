@@ -2,12 +2,14 @@
 
 ## [0.6.0](https://github.com/opus-domini/faber/compare/v0.5.0...v0.6.0) (2026-12-21)
 
+Use `faber ui` to follow a requirement to its acceptance criteria, see which decisions changed the scope and trace an expected impact to the tasks that address it. The eight skills now use 188 CLI operations. Run `faber version --json` to see which fields each operation accepts and when it can run.
 
 ### ⚠ BREAKING CHANGES
 
-* **cli:** The pilot publication flags are replaced by a reviewed proposal and its reference. Earlier requirements and plan formats require explicit conversion.
-* **spec:** requirements and plan use v5. Convert both records and verify the original execution pins before replacing them.
-* **spec:** trace questions, decisions and amendments in v4 records
+* **Record formats** — `requirements.md` and `plan.md` use v6. Goals, non-goals, risks, impacts, questions, decisions and amendments have stable identifiers. Research, execution and review stay on v2.
+* **CLI edits** — The pilot write flags have been replaced. [Preview the edit](https://opus-domini.github.io/faber/#/reference/cli?id=reviewed-edits), review the proposed files and effects, then publish the unchanged proposal with `--from` and `--review`. If the response is interrupted, reconcile the result before retrying.
+
+Before upgrading, save the original records and the output of `faber status <id> --json`. Run `faber update --dry-run` and `faber update` with the new binary to refresh the managed files. Existing specs require a [separate conversion](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-scope-and-choices). Verify the original execution references before conversion, then compare each spec's IDs, progress, evidence and review results with the saved records.
 
 ### Features
 
@@ -28,7 +30,7 @@
 * **spec:** resolve draft items and validate scoped changes as one batch ([190ace2](https://github.com/opus-domini/faber/commit/190ace2736242a188261818cde9da2b0821e9d08))
 * **spec:** start requirements drafts without numbered examples ([bb375eb](https://github.com/opus-domini/faber/commit/bb375eb7eaa517af106267d081b9b2dd40ea08a1))
 * **spec:** trace goals, exclusions and risk responses in requirements ([5b3b5be](https://github.com/opus-domini/faber/commit/5b3b5be6a560bdb997c364cb69009450b103fa48))
-* **spec:** trace questions, decisions and amendments in v4 records ([adc259b](https://github.com/opus-domini/faber/commit/adc259bb0d332a9014288f84157c33e0560ee65e))
+* **spec:** trace questions, decisions and amendments across records ([adc259b](https://github.com/opus-domini/faber/commit/adc259bb0d332a9014288f84157c33e0560ee65e))
 * **ui:** align acceptance criteria with requirements in Read ([b9de7d4](https://github.com/opus-domini/faber/commit/b9de7d4dda1cb5778ac068483307f0dc14a9029e))
 * **ui:** follow decisions and amendments from the records they affect ([e9f3371](https://github.com/opus-domini/faber/commit/e9f337178bc001d3b8b4b0d0b40d1fdd66dd7082))
 * **ui:** link requirements and acceptance criteria in both directions ([d15a7c0](https://github.com/opus-domini/faber/commit/d15a7c0aa9d95fed6b823f4beaaf5ff8972dba30))
@@ -87,7 +89,7 @@
 * **execution:** record verification and the inconclusive agent screening ([6507661](https://github.com/opus-domini/faber/commit/650766164b781fb05b7cd7125341bf790a44969b))
 * explain record authoring, recovery and per-operation adoption ([344b085](https://github.com/opus-domini/faber/commit/344b085f1f092f8daaab73f67e55854adbbb10b5))
 * **plan:** define the approved nine milestones for record authoring ([4b6f8d6](https://github.com/opus-domini/faber/commit/4b6f8d6c6f405f28b19db9eda1f9afd2934af88b))
-* **requirements:** teach opt-in editing and recovery across the harness ([e5510ef](https://github.com/opus-domini/faber/commit/e5510efc92c16dcda3411996e89e8e00f4ebf164))
+* **requirements:** document editing and recovery during the requirements pilot ([e5510ef](https://github.com/opus-domini/faber/commit/e5510efc92c16dcda3411996e89e8e00f4ebf164))
 * **research:** compare CLI instructions and pre-publication authority ([9740260](https://github.com/opus-domini/faber/commit/9740260b27110d7ef382d1a5ab01eeebd328b3e3))
 * **review:** record editor repairs and reassess the agent calibration ([03bfad6](https://github.com/opus-domini/faber/commit/03bfad640ca28ec6400e598009ea7758b915eeaf))
 * **review:** record recovery evidence and the 180-session stopping decision ([a60c805](https://github.com/opus-domini/faber/commit/a60c805ae106adc561cac282582e28e2748be279))
@@ -100,7 +102,7 @@
 * **spec:** propose CLI authoring across all eight skills ([78bce07](https://github.com/opus-domini/faber/commit/78bce07ad710fa8fe076d6b9332ee3d3157b158a))
 * **spec:** record execution and independent reassessment of record authoring ([6f8a2ae](https://github.com/opus-domini/faber/commit/6f8a2ae69ca006fbd9dc068e08872acf6589e86b))
 * **spec:** record the installed command contract and adversarial re-evaluation ([371d055](https://github.com/opus-domini/faber/commit/371d055f6ad0281e971478e2c387479b19f27c82))
-* **specs:** convert historical goals and risks to v5 ([80b939c](https://github.com/opus-domini/faber/commit/80b939ca1ca688816f27b294f6f9997228e4bd97))
+* **specs:** map historical goals, exclusions and risks to stable IDs ([80b939c](https://github.com/opus-domini/faber/commit/80b939ca1ca688816f27b294f6f9997228e4bd97))
 * **specs:** convert requirements and plans to v6 and refresh execution pins ([9567bc1](https://github.com/opus-domini/faber/commit/9567bc1b02c6ce3e6e56620155979b075b546dd0))
 * **specs:** convert ten historical specs and record local verification ([29651eb](https://github.com/opus-domini/faber/commit/29651eb02e07ac1d6422064bdb88b1243e434577))
 * **specs:** record the scope contract and verified execution ([8570cad](https://github.com/opus-domini/faber/commit/8570cad3e0efb1db4873a64d30793c2021e6d4aa))
