@@ -1,37 +1,42 @@
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { goldens } from "../../testing/test-goldens";
-import { asking, at, before, drawn, one, openSpec, text } from "../../testing/test-view";
+import { copy, goldens } from "../../testing/test-goldens";
+import { asking, at, before, drawn, ids, one, openSpec, text } from "../../testing/test-view";
 
 afterEach(cleanup);
 
 describe("the Overview", () => {
-  it("says first where the latest completed evaluation stands, in its tone, and the pending one apart in grey", async () => {
+  it("says first where the latest completed evaluation stands, and the pending one apart in grey", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
     const latest = one('[data-standing="latest"]');
-    expect(latest.dataset.tone).toBe("green");
-    expect(latest.textContent).toContain("The latest review approves.");
     expect(latest.textContent).toContain(
-      "Evaluation 2 read d4e5f6a and left 1 finding open. No criterion fails.",
+      "Approved in EVAL-002 on 2026-12-16. 1 finding is open. All 2 criteria pass in that evaluation.",
+    );
+    expect(latest.textContent).toContain("Judged d4e5f6a");
+    expect(latest.querySelector("[data-verdict] [data-tone]")?.getAttribute("data-tone")).toBe(
+      "green",
     );
     const pending = one('[data-standing="pending"]');
     expect(pending.dataset.tone).toBe("grey");
-    expect(pending.textContent).toContain("Evaluation 3 at e5f6a7b is pending.");
+    expect(pending.textContent).toContain("EVAL-003 at e5f6a7b is pending.");
     expect(pending.textContent).not.toContain("d4e5f6a");
   });
 
-  it("names the evaluation that asks for changes, its revision, its open findings and the criterion that fails, before the purpose", async () => {
+  it("names the evaluation that asks for changes, its open findings and the criterion that fails, before the purpose", async () => {
     openSpec(at(goldens.expire), asking());
     await drawn();
     const latest = one('[data-standing="latest"]');
-    expect(latest.dataset.tone).toBe("amber");
-    expect(latest.textContent).toContain("The latest review asks for changes.");
-    expect(latest.textContent).toContain("Evaluation 2 read f0254f2 and left 2 findings open.");
-    expect(text('[data-failing="AC-02"]')).toBe("AC-02Failed");
-    const findings = [...document.querySelectorAll("[data-open-findings] [data-finding]")];
-    expect(findings.map((row) => row.getAttribute("data-finding"))).toEqual(["REV-001", "REV-002"]);
-    expect(before(findings[0]!, one("#overview-purpose-line"))).toBe(true);
+    // An evaluation with no date recorded gives none.
+    expect(latest.textContent).toContain(
+      "Changes requested in EVAL-002. 2 findings are open. 1 of 2 criteria does not pass.",
+    );
+    expect(text('[data-failing="AC-02"]')).toMatch(/^AC-02Failed/);
+    expect(ids("[data-open-findings] [data-finding]", "data-finding")).toEqual([
+      "REV-001",
+      "REV-002",
+    ]);
+    expect(before(one('[data-finding="REV-001"]'), one("#overview-purpose-line"))).toBe(true);
     // The approval of the first evaluation colors its own row alone.
     const rows = [...document.querySelectorAll("[data-evaluation]")];
     expect(rows.map((row) => row.querySelector("[data-verdict]")?.textContent)).toEqual([
@@ -46,33 +51,81 @@ describe("the Overview", () => {
     ]);
   });
 
-  it("shows the purpose with its line, the milestones, the final checks apart, the records and the latest four entries", async () => {
+  it("gives each record a card with what the inspection counted in it", async () => {
+    openSpec(at(goldens.expire), goldens.expire);
+    await drawn();
+    expect(ids("[data-overview-record]", "data-overview-record")).toEqual([
+      "requirements",
+      "plan",
+      "execution",
+      "review",
+    ]);
+    expect(text('[data-overview-record="requirements"] [data-counted]')).toMatch(/2 criteria$/);
+    expect(text('[data-overview-record="plan"] [data-counted]')).toBe(
+      "2 milestones · 6 items · 2 final checks",
+    );
+    const execution = text('[data-overview-record="execution"]');
+    expect(execution).toContain("5 evidence entries");
+    expect(execution).toContain("4 of 8 items and final checks marked");
+  });
+
+  it("folds the evaluations before the last three into their count", async () => {
+    const spec = copy(goldens.expire);
+    const { evaluations } = spec.records.review;
+    evaluations.unshift({ ...evaluations[0]!, id: "EVAL-000", line: 1 });
+    spec.summary.latest = 2;
+    openSpec(at(spec), spec);
+    await drawn();
+    expect(text('[data-overview-record="review"]')).toContain("1 earlier evaluation");
+    expect(ids("[data-evaluation]", "data-evaluation")).toEqual(["2", "3", "4"]);
+  });
+
+  it("lists what is still open, says what is settled and quotes the next step of the review", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
     expect(text("[data-purpose-line]")).toBe("requirements.md L10");
-    expect(text('[data-milestone="M01"]')).toContain("Release stale seats");
-    expect(text('[data-milestone="M01"] [data-reopened]')).toBe("Reopened once");
-    expect(text('[data-milestone="M01"]')).toContain("3 of 3");
-    expect(text('[data-milestone="M02"]')).toContain("1 of 3");
+    expect(text('[data-attention="findings"]')).toBe("1 finding open after EVAL-002");
+    expect(document.querySelector('[data-milestone="M01"]')).toBeNull();
     expect(text('[data-milestone="M02"]')).toContain("2 open");
-    expect(text("[data-final]")).toContain("Final checks0 of 2");
-    expect(
-      [...document.querySelectorAll("[data-overview-record]")].map((row) =>
-        row.getAttribute("data-overview-record"),
-      ),
-    ).toEqual(["requirements", "plan", "execution", "review"]);
-    expect(text('[data-overview-record="requirements"] [data-counted]')).toBe("2 criteria");
-    expect(text('[data-overview-record="plan"] [data-counted]')).toBe("2 milestones · 6 items");
-    expect(text('[data-overview-record="execution"] [data-counted]')).toBe("5 evidence entries");
-    expect(text('[data-overview-record="review"] [data-counted]')).toBe(
-      "3 evaluations · 2 findings",
+    expect(text("[data-final]")).toBe("Final checks2 open");
+    expect(text("[data-settled]")).toBe(
+      "All 2 criteria pass at EVAL-002 · The only question is answered",
     );
-    expect(
-      [...document.querySelectorAll('[data-panel="overview-evidence"] [data-entry]')].map((e) =>
-        e.getAttribute("data-entry"),
-      ),
-    ).toEqual(["82", "65", "41", "33"]);
-    expect(text('[data-entry="82"] [data-token="Observed"]')).toBe("Observed");
+    expect(document.querySelector("[data-nothing-open]")).toBeNull();
+    expect(text("[data-next-step]")).toContain("Open at this revision · REV-002.");
+    expect(text("#overview-next-step")).toBe("review.md L86");
+  });
+
+  it("says that nothing is open only when no record leaves anything open", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations[1]!.open = [];
+    spec.summary.milestones.forEach((m) => (m.marked = m.total));
+    spec.summary.final.marked = spec.summary.final.total;
+    openSpec(at(spec), spec);
+    await drawn();
+    expect(text("[data-nothing-open]")).toBe("Nothing is open.");
+    expect(text("[data-settled]")).toContain("All 8 plan items and final checks are marked");
+    cleanup();
+    spec.records.requirements.choices[0]!.state = "open";
+    openSpec(at(spec), spec);
+    await drawn();
+    expect(document.querySelector("[data-nothing-open]")).toBeNull();
+    expect(text('[data-attention="Q-01"]')).toContain("How often should we check the clock?");
+  });
+
+  it("tells the history by day and by record, and never an order inside a day", async () => {
+    openSpec(at(goldens.expire), goldens.expire);
+    await drawn();
+    expect(ids("[data-day]", "data-day")).toEqual(["2026-12-15", "2026-12-16", "2026-12-17", ""]);
+    const first = one('[data-day="2026-12-15"]');
+    expect(first.querySelector('[data-day-record="requirements"]')?.textContent).toBe(
+      "DEC-01 recorded",
+    );
+    expect(first.querySelector('[data-day-record="execution"]')?.textContent).toBe(
+      "EV-001 to EV-005 · 3 Completed, 1 Reopened, 1 Observed",
+    );
+    expect(text('[data-day=""]')).toContain("No date recorded");
+    expect(text('[data-day=""] [data-day-record="review"]')).toContain("1 Passed · 1 Failed");
     expect(text("#overview-all-entries")).toBe("All 5 entries");
   });
 

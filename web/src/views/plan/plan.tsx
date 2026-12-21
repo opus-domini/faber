@@ -15,8 +15,8 @@ import { MilestoneIndex, milestoneRows } from "./milestones";
 import { selectPlan, type Chosen } from "./selection";
 
 // Plan shows the index of the milestones, the checklist of the chosen one and
-// the detail of an item, side by side when the view has 69.5rem: the index
-// takes 15rem, and the checklist and the detail 420 px each. With less room
+// the detail of an item, side by side when the view has 69.5rem, with the most
+// room for the detail. With less room
 // the index is a selector above the checklist, and at 760 px and under the
 // item is a screen of its own. Each choice is an entry of the history. On a
 // desk, a milestone opens its first open item when the address names none,
@@ -45,7 +45,7 @@ export function Plan() {
         </Notice>
       )}
       <div className="@container">
-        <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 @plan:grid-cols-[15rem_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-2 @plan:grid-cols-[16rem_minmax(26.25rem,2fr)_minmax(0,3fr)]">
           <div className={`hidden @plan:block ${pinned}`}>
             <MilestoneIndex rows={milestones} chosen={chosen} />
           </div>
@@ -55,7 +55,12 @@ export function Plan() {
             detail={opened && <ItemDetail chosen={chosen} item={opened} />}
           >
             <MilestoneSelector rows={milestones} chosen={chosen} />
-            <Checklist chosen={chosen} item={opened} implicit={implicit} />
+            <Checklist
+              chosen={chosen}
+              row={milestones.find((m) => m.id === selected.milestone)!}
+              item={opened}
+              implicit={implicit}
+            />
           </ListDetail>
         </div>
       </div>

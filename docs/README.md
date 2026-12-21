@@ -69,7 +69,7 @@ The [tutorial](getting-started/quickstart.md) builds this exact state from an em
 
 In the [service example](workflow/review.md#record-a-verdict), checkout still accepts a stale reservation. A reviewer blocks the first revision. The team reopens the check, fixes the caller and tests both paths. **Overview** shows the approval on the second revision alongside two final checks that are still open.
 
-![Faber Overview for the example service. One milestone was reopened, five items are now marked, and two final checks remain open after local approval.](assets/ui/reservation-overview.png)
+![Faber Overview for the example service. The second evaluation approves the change after one reopening, and two final checks remain open.](assets/ui/reservation-overview.png)
 
 ## Who owns each decision?
 

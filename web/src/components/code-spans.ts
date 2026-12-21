@@ -1,11 +1,46 @@
 // The text of an item, a criterion or an entry is Markdown that the server
 // gives as written. Its code spans are the one part the interface draws: each
-// becomes an element of code, and the rest stays text. Nothing else of the
-// Markdown is read, so no text of a record ever becomes markup.
+// becomes an element of code, a passage between two pairs of asterisks is
+// strong, and the rest stays text. Nothing else of the Markdown is read, so no
+// text of a record ever becomes markup.
 
 export interface Span {
   code: boolean;
   text: string;
+}
+
+export interface Passage {
+  strong: boolean;
+  spans: Span[];
+}
+
+// passages splits a text where a pair of asterisks outside its code opens or
+// closes a strong passage. A text with a pair that nothing closes, or with one
+// that stands between spaces, keeps its asterisks.
+export function passages(text: string): Passage[] {
+  const all = spans(text);
+  // Code counts as a letter here: it can stand at either end of a passage.
+  const plain = all.map((span) => (span.code ? "x" : span.text)).join("");
+  const marks = [...plain.matchAll(/\*\*+/g)];
+  const paired = marks.every(({ 0: mark, index }, i) => {
+    const inner = i % 2 === 0 ? plain[index + 2] : plain[index - 1];
+    return mark === "**" && inner !== undefined && /\S/.test(inner);
+  });
+  if (marks.length === 0 || marks.length % 2 === 1 || !paired) {
+    return [{ strong: false, spans: all }];
+  }
+  const out: Passage[] = [{ strong: false, spans: [] }];
+  for (const span of all) {
+    if (span.code) {
+      out.at(-1)!.spans.push(span);
+      continue;
+    }
+    span.text.split("**").forEach((part, i) => {
+      if (i > 0) out.push({ strong: !out.at(-1)!.strong, spans: [] });
+      if (part !== "") out.at(-1)!.spans.push({ code: false, text: part });
+    });
+  }
+  return out.filter((passage) => passage.spans.length > 0);
 }
 
 // run gives the length of the run of backticks that starts at i.

@@ -11,32 +11,61 @@ describe("the filters of the evidence", () => {
   it("count every event, including observations", () => {
     const phases = choicesOf(events, "phase", {});
     const actions = choicesOf(events, "action", {});
-    expect(phases).toEqual({
-      all: 5,
-      choices: [
-        { value: "local", count: 4 },
-        { value: "ci", count: 1 },
-      ],
-    });
-    expect(actions).toEqual({
-      all: 5,
-      choices: [
-        { value: "Completed", count: 3 },
-        { value: "Reopened", count: 1 },
-        { value: "Observed", count: 1 },
-      ],
-    });
+    expect(phases).toEqual([
+      { value: "local", count: 4 },
+      { value: "ci", count: 1 },
+    ]);
+    expect(actions).toEqual([
+      { value: "Completed", count: 3 },
+      { value: "Reopened", count: 1 },
+      { value: "Observed", count: 1 },
+    ]);
   });
 
   it("count each choice under the other filter, so the counts add up to the rows shown", () => {
     const filter = { action: "Completed" };
     const phases = choicesOf(events, "phase", filter);
-    expect(phases.choices.map((c) => [c.value, c.count])).toEqual([
+    expect(phases.map((c) => [c.value, c.count])).toEqual([
       ["local", 2],
       ["ci", 1],
     ]);
-    expect(phases.all).toBe(logShown(events, filter).length);
-    expect(phases.choices.reduce((sum, c) => sum + c.count, 0)).toBe(phases.all);
+    expect(phases.reduce((sum, c) => sum + c.count, 0)).toBe(logShown(events, filter).length);
+  });
+
+  it("hold an observation in each group it names, and the final checks last", () => {
+    const shared = structuredClone(events);
+    const observation = shared.find((event) => event.action === "Observed")!;
+    observation.group = "FINAL";
+    observation.milestones = ["M01"];
+    expect(choicesOf(shared, "group", {})).toEqual([
+      { value: "M01", count: 4 },
+      { value: "M02", count: 1 },
+      { value: "FINAL", count: 1 },
+    ]);
+    expect(lines(logShown(shared, { group: "FINAL" }))).toEqual([82]);
+    expect(lines(logShown(shared, { group: "M01" }))).toEqual([25, 33, 41, 82]);
+  });
+
+  it("keep apart the entries that name a finding and those that name no item", () => {
+    const named = structuredClone(events);
+    expect(choicesOf(named, "links", {})).toEqual([{ value: "no-item", count: 1 }]);
+    named[2]!.findings = ["REV-001"];
+    expect(choicesOf(named, "links", {})).toEqual([
+      { value: "finding", count: 1 },
+      { value: "no-item", count: 1 },
+    ]);
+    expect(lines(logShown(named, { links: "finding" }))).toEqual([41]);
+    expect(lines(logShown(named, { links: "no-item" }))).toEqual([82]);
+  });
+
+  it("keep the entries of one item, with a correction of one of them", () => {
+    expect(lines(logShown(events, { item: "M01.TASK01" }))).toEqual([25]);
+    const corrected = structuredClone(events);
+    corrected.push({ ...corrected[4]!, line: 95, id: "EV-006", corrects: "EV-001", ids: [] });
+    expect(lines(logShown(corrected, { item: "M01.TASK01" }))).toEqual([25, 95]);
+    expect(choicesOf(corrected, "action", { item: "M01.TASK01" }).map((c) => c.count)).toEqual([
+      1, 0, 1,
+    ]);
   });
 
   it("keep the entries both choices hold, in record order", () => {

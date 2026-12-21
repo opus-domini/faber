@@ -81,6 +81,8 @@ const shapes = {
   ),
   "chevron-down": <path d="m6 9 6 6 6-6" />,
   "arrow-down": <path d="M12 3v18m-7-7 7 7 7-7" />,
+  "arrow-left": <path d="M21 12H3m7 7-7-7 7-7" />,
+  "arrow-right": <path d="M3 12h18m-7-7 7 7-7 7" />,
   "arrow-up": <path d="M12 21V3m-7 7 7-7 7 7" />,
   "arrow-up-right": <path d="M7 17 17 7M7 7h10v10" />,
   "arrow-up-down": <path d="M8 20V4m-4 4 4-4 4 4m4-4v16m-4-4 4 4 4-4" />,

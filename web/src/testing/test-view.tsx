@@ -48,8 +48,8 @@ export function asking(): Spec {
   const spec = copy(goldens.expire);
   const [first, second, third] = spec.records.review.evaluations;
   spec.records.review.evaluations = [
-    { ...second!, line: first!.line, revision: "a1b2c3d" },
-    { ...first!, line: second!.line, revision: "f0254f2" },
+    { ...second!, id: first!.id, line: first!.line, revision: "a1b2c3d" },
+    { ...first!, id: second!.id, line: second!.line, revision: "f0254f2" },
     third!,
   ];
   spec.summary = { ...spec.summary, latest: 1, verdict: "CHANGES_REQUESTED", revision: "f0254f2" };

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, type ReactNode } from "react";
 import type { Records } from "../../api.gen";
 import type { SpecParams } from "../../spec/context";
-import { declarationStyle } from "../../spec/marks";
+import { proseLink } from "../../spec/marks";
 import { resolveRecordLink, revisitLine } from "./use-record-links";
 
 // Save the inline parts of linked lines before the React card replaces the
@@ -42,7 +42,7 @@ export function renderLinkedLines(
             <Link
               key={key}
               id={`read-${scope}-link-${line}-${key}`}
-              className={`${declarationStyle(target.id ?? label).ink} hover:underline`}
+              className={proseLink(target.id ?? label)}
               to="/specs/$month/$day/read/$record"
               params={{ ...params, record: target.record }}
               onClick={(event) => revisitLine(event, target.record, target.line)}

@@ -11,7 +11,7 @@ export function RecordContent({
   className = "",
   ...data
 }: {
-  content: Document | Fragment | Nested;
+  content: Pick<Document | Fragment | Nested, "html">;
   className?: string;
   [name: `data-${string}`]: string;
 }) {

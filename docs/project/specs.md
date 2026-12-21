@@ -206,7 +206,7 @@ Keep the outer pipes of the table and put at least three dashes in each separato
 
 Keep every row in the two-space indented table. Use one row for each required case, such as each viewport or each side of a deadline. Put expected messages in `Then`. A note only explains a decision.
 
-In **Read**, choose an example to fill the steps of its outline. **Show template** restores the placeholders. **Trace** follows the AC through its validations, evidence and evaluations. **Plan** and **Review** let you expand its title without leaving the current item. A selected example illustrates a case. Only a recorded evaluation supplies a review result.
+In **Read**, choose an example to fill the steps of its outline. **Show template** restores the placeholders. **Trace** follows the AC through its validations, evidence and evaluations. **Plan** links each validation to the AC it covers. **Review** lets you expand its title without leaving the evaluation. A selected example illustrates a case. Only a recorded evaluation supplies a review result.
 
 ## Trace a choice
 

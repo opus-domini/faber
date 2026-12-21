@@ -553,6 +553,9 @@ func TestIncompleteReviewAndInvalidExecution(t *testing.T) {
 	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
 	review := answer.Records.Review
 	draft := review.Evaluations[2]
+	if draft.Summary != (Fragment{}) || draft.Next != (Fragment{}) {
+		t.Fatalf("a draft concluded: %+v", draft)
+	}
 	if draft.Complete || draft.Verdict != "PENDING" || len(draft.Decisions)+len(draft.Results) > 0 || len(draft.Open) != 1 || draft.Open[0] != "REV-002" ||
 		answer.Summary.Latest != 1 || !answer.Summary.Pending || !strings.Contains(review.HTML, "Tested again.") {
 		t.Fatalf("draft changed outcome: %+v, %+v", draft, answer.Summary)
@@ -562,7 +565,7 @@ func TestIncompleteReviewAndInvalidExecution(t *testing.T) {
 	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &broken)
 	plan := broken.Records.Plan
 	if broken.Summary.Plan || plan.State != "recognized" || broken.Records.Execution.State != "invalid" || len(plan.Items) != 6 || len(plan.Final) != 2 ||
-		plan.Items[0].Checked != nil || plan.Final[0].Checked != nil || plan.Final[0].Phase != "Local" || plan.Items[0].Line == 0 {
+		plan.Items[0].Mark != 0 || plan.Final[0].Mark != 0 || plan.Items[0].Checked != nil || plan.Final[0].Checked != nil || plan.Final[0].Phase != "Local" || plan.Items[0].Line == 0 {
 		t.Fatalf("lost declarations or invented progress: %+v, %+v", plan.Items, plan.Final)
 	}
 }

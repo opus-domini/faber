@@ -42,7 +42,9 @@ describe("a view whose address chooses no row", () => {
     openSpec(at(goldens.expire, "/evidence?phase=local&action=Completed"), goldens.expire);
     await drawn();
     expect(first()).toEqual(["evidence-entry-EV-004"]);
-    expect(text("[data-detail-column] [data-entry-whole]")).toBe("Confirmed reservations skipped");
+    expect(text("[data-detail-column] [data-entry-text]").trim()).toBe(
+      "Confirmed reservations skipped",
+    );
   });
 
   it("marks a row the reader chose as a choice of the reader's", async () => {

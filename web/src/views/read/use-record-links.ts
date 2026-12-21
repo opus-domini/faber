@@ -4,7 +4,7 @@ import type { Records } from "../../api.gen";
 import { recordKinds, type RecordKind } from "../../domain/facts";
 import { isPlainClick } from "../../navigation/place";
 import { useSpec } from "../../spec/context";
-import { declarationStyle } from "../../spec/marks";
+import { proseLink } from "../../spec/marks";
 
 type Target = { record: RecordKind; line?: number; id?: string };
 
@@ -107,7 +107,7 @@ export function useRecordLinks(
       };
       const link = document.createElement("a");
       link.id = `read-link-${kind}-${links.length}`;
-      link.className = `${declarationStyle(target.id ?? host.textContent).ink} hover:underline`;
+      link.className = proseLink(target.id ?? host.textContent);
       link.textContent = host.textContent;
       link.href = router.buildLocation(route).href;
       link.onclick = (event) => {

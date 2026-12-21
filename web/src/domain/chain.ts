@@ -23,10 +23,8 @@ export interface Judgement {
 export interface Chain {
   criterion: Criterion | undefined;
   checks: Check[];
-  // entries and reopenings count each entry once, even when it names two
-  // items of the chain.
-  entries: number;
-  reopenings: number;
+  // entries holds each entry once, even when it names two items of the chain.
+  entries: Event[];
   judgements: Judgement[];
 }
 
@@ -39,8 +37,7 @@ export function chainOf(spec: Spec, id: string): Chain {
   return {
     criterion: requirements.criteria.find((criterion) => criterion.id === id),
     checks,
-    entries: events.size,
-    reopenings: [...events.values()].filter((e) => e.action === "Reopened").length,
+    entries: [...events.values()],
     judgements: review.evaluations.flatMap((evaluation, i) => {
       const result = evaluation.results.find((each) => each.id === id);
       return result
@@ -56,9 +53,36 @@ export function passes(spec: Spec, id: string): boolean {
   return latestResult(spec, id)?.status === "PASS";
 }
 
+// resultsAcross are the results the completed evaluations gave a criterion, in
+// their order. An evaluation that did not judge it gives none.
+export function resultsAcross(spec: Spec, id: string): { evaluation: string; status?: string }[] {
+  return spec.records.review.evaluations
+    .filter((evaluation) => evaluation.complete)
+    .map((evaluation) => {
+      const status = evaluation.results.find((each) => each.id === id)?.status;
+      return { evaluation: evaluation.id, ...(status ? { status } : {}) };
+    });
+}
+
+// changes tells whether two completed evaluations gave a criterion different
+// results.
+export function changes(spec: Spec, id: string): boolean {
+  const given = resultsAcross(spec, id).flatMap(({ status }) => status ?? []);
+  return new Set(given).size > 1;
+}
+
+export type CriteriaFilter = "failing" | "changed";
+
 // criteriaShown are the criteria the filter keeps, in the order the
 // requirements declare them.
-export function criteriaShown(spec: Spec, filter: "failing" | undefined): Criterion[] {
+export function criteriaShown(spec: Spec, filter: CriteriaFilter | undefined): Criterion[] {
   const criteria = spec.records.requirements.criteria;
-  return filter === "failing" ? criteria.filter((c) => !passes(spec, c.id)) : criteria;
+  switch (filter) {
+    case "failing":
+      return criteria.filter((c) => !passes(spec, c.id));
+    case "changed":
+      return criteria.filter((c) => changes(spec, c.id));
+    default:
+      return criteria;
+  }
 }

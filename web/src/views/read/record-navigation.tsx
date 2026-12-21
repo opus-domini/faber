@@ -1,43 +1,29 @@
-import { Link, useLinkProps } from "@tanstack/react-router";
-import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { Link, useLinkProps, useParams } from "@tanstack/react-router";
+import { useLayoutEffect, useRef } from "react";
 import type { Records } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { pinned } from "../../components/layout";
+import { Pill } from "../../components/pill";
 import { recordKinds, type RecordKind } from "../../domain/facts";
 import { count, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
-import { useCurrentSection, type Heading } from "./use-current-section";
-
-// outlineOf gives the headings of a rendered record, sections and their parts,
-// each with the line it starts at. The HTML is parsed, never run.
-function outlineOf(html: string): Heading[] {
-  const parsed = new DOMParser().parseFromString(html, "text/html");
-  return [...parsed.querySelectorAll("h2, h3")].map((heading) => ({
-    level: Number(heading.tagName.slice(1)),
-    line: Number(heading.getAttribute("data-line")),
-    text: heading.textContent ?? "",
-  }));
-}
+import { RecordSearch } from "./record-search";
+import type { CurrentSection, Heading } from "./use-current-section";
 
 export function RecordNavigation({
   records,
   params,
   kind,
-  line,
-  body,
-  source,
+  outline,
+  section,
 }: {
   records: Records;
   params: SpecParams;
   kind: RecordKind;
-  line: number | undefined;
-  body: RefObject<HTMLDivElement | null>;
-  source: boolean;
+  outline: Heading[];
+  section: CurrentSection;
 }) {
   const l = useLabels();
-  const { html } = records[kind];
-  const outline = useMemo(() => outlineOf(html), [html]);
-  const section = useCurrentSection(body, outline, source, line);
   return (
     <aside className={`min-w-0 space-y-4 desk:flex desk:flex-col ${pinned}`}>
       <nav
@@ -69,7 +55,7 @@ export function RecordNavigation({
                   <code className="min-w-0 truncate font-semibold" title={`${each}.md`}>
                     {each}.md
                   </code>
-                  <span className="ml-auto pl-2 text-xs whitespace-nowrap text-muted">
+                  <span className="ml-auto text-xs whitespace-nowrap text-muted">
                     {other.state === "absent"
                       ? l.recordAbsent
                       : other.state === "unreadable"
@@ -88,7 +74,9 @@ export function RecordNavigation({
             <summary className="flex min-h-target cursor-pointer items-center px-4 text-sm font-semibold">
               {l.sections} · {outline.length}
             </summary>
-            <Outline outline={outline} section={section} place="phone" />
+            <RecordSearch key={kind} html={records[kind].html} place="phone">
+              <Outline outline={outline} section={section} place="phone" />
+            </RecordSearch>
           </details>
           <nav
             aria-label={l.sections}
@@ -101,7 +89,9 @@ export function RecordNavigation({
               {l.sections}
               <span>{outline.length}</span>
             </h3>
-            <Outline outline={outline} section={section} place="desk" />
+            <RecordSearch key={kind} html={records[kind].html} place="desk">
+              <Outline outline={outline} section={section} place="desk" />
+            </RecordSearch>
           </nav>
         </>
       )}
@@ -115,7 +105,7 @@ function Outline({
   place,
 }: {
   outline: Heading[];
-  section: ReturnType<typeof useCurrentSection>;
+  section: CurrentSection;
   place: "phone" | "desk";
 }) {
   const { current } = section;
@@ -149,6 +139,11 @@ function Outline({
   );
 }
 
+const indent: Record<number, string> = {
+  3: "pl-6 text-muted",
+  4: "pl-10 font-mono text-xs/5 text-muted",
+};
+
 // The current location in the text can differ from the last clicked link.
 function SectionLink({
   heading,
@@ -156,10 +151,14 @@ function SectionLink({
   place,
 }: {
   heading: Heading;
-  section: ReturnType<typeof useCurrentSection>;
+  section: CurrentSection;
   place: "phone" | "desk";
 }) {
+  const l = useLabels();
+  const { record: kind } = useParams({ from: "/specs/$month/$day/read/$record" });
   const active = section.current === heading;
+  // The execution counts its entries, the only declarations it writes itself.
+  const held = count(l, kind === "execution" ? "entries" : "items", heading.items);
   const link = useLinkProps({
     from: "/specs/$month/$day/read/$record",
     search: (previous) => ({ ...previous, line: heading.line }),
@@ -170,7 +169,7 @@ function SectionLink({
     <a
       {...link}
       id={`outline-${place}-${heading.line}`}
-      className={`flex min-h-target items-baseline gap-2 rounded-control px-2.5 py-1.5 text-sm hover:bg-hover desk:min-h-9 ${heading.level === 3 ? "pl-6 text-muted" : "text-ink"}`}
+      className={`flex min-h-target items-baseline gap-2 rounded-control px-2.5 py-1.5 text-sm hover:bg-hover desk:min-h-9 ${indent[heading.level] ?? "text-ink"}`}
       aria-current={active ? "location" : undefined}
       data-chosen={active ? "" : undefined}
       data-outline-level={heading.level}
@@ -179,7 +178,13 @@ function SectionLink({
       <span className="min-w-0 flex-1" data-written="">
         {heading.text}
       </span>
-      <code className="shrink-0 text-xs text-muted">L{heading.line}</code>
+      {heading.latest && <Pill size="sm">{l.latest}</Pill>}
+      {heading.items > 0 && (
+        <span className="shrink-0 text-xs text-muted tabular-nums" title={held}>
+          <span aria-hidden="true">{heading.items}</span>
+          <span className="sr-only">, {held}</span>
+        </span>
+      )}
     </a>
   );
 }

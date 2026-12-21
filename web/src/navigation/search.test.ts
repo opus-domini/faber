@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
+  evidenceAt,
   evidenceSearch,
   listSearch,
   planSearch,
@@ -58,6 +59,45 @@ describe("the query of a view", () => {
       finding: "REV-002",
     });
     expect(reviewSearch({ rv: "first", finding: 2 })).toEqual({});
+  });
+
+  it("traces one thing at a time: a goal, a risk or an impact, or else the list of one kind", () => {
+    expect(traceSearch({ goal: "G-01", risk: "RISK-01", group: "impacts" })).toEqual({
+      goal: "G-01",
+    });
+    expect(traceSearch({ risk: "RISK-01", impact: "IMP-01", ac: "AC-01" })).toEqual({
+      risk: "RISK-01",
+    });
+    expect(traceSearch({ group: "goals", ac: "AC-01" })).toEqual({ group: "goals" });
+    expect(traceSearch({ group: "risks" })).toEqual({ group: "risks" });
+    expect(traceSearch({ filter: "changed" })).toEqual({ filter: "changed" });
+  });
+
+  it("asks for the titles alone by true or 1", () => {
+    expect(readSearch({ titles: "1", line: 9 })).toEqual({ titles: true, line: 9 });
+    expect(readSearch({ titles: "yes" })).toEqual({});
+  });
+
+  it("reads each filter of the evidence, and changes one without losing the others", () => {
+    const search = evidenceSearch({
+      group: "M02",
+      links: "finding",
+      item: "M02.VAL01",
+      order: "oldest",
+    });
+    expect(search).toEqual({
+      group: "M02",
+      links: "finding",
+      item: "M02.VAL01",
+      order: "oldest",
+    });
+    expect(evidenceSearch({ links: "all", order: "newest" })).toEqual({});
+    expect(evidenceAt(search, { links: undefined, entry: "EV-009" })).toEqual({
+      group: "M02",
+      item: "M02.VAL01",
+      order: "oldest",
+      entry: "EV-009",
+    });
   });
 
   it("drops empty filter values", () => {

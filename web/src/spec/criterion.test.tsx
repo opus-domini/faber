@@ -104,12 +104,10 @@ describe("structured acceptance criteria", () => {
     expect(text("[data-phase=Then]")).toContain("its seat stays taken");
   });
 
-  it.each([
-    ["/plan?m=M02&item=M02.VAL01", "[data-proves=AC-02]"],
-    ["/review?rv=EVAL-001", "[data-criterion-result=AC-02]"],
-  ])("expands the criterion in %s beside its result", async (route, row) => {
+  it("expands the criterion in the Review beside its result", async () => {
     const spec = goldens.expire;
-    openSpec(at(spec, route), spec);
+    const row = "[data-criterion-result=AC-02]";
+    openSpec(at(spec, "/review?rv=EVAL-001"), spec);
     await drawn();
     const detail = one(`${row} details`);
     expect(detail.hasAttribute("open")).toBe(false);
@@ -124,7 +122,7 @@ describe("structured acceptance criteria", () => {
     );
   });
 
-  it.each(["/plan?m=M02&item=M02.VAL01", "/review?rv=EVAL-001"])(
+  it.each(["/trace?ac=AC-02", "/review?rv=EVAL-001"])(
     "clears an example on a new requirements revision in %s",
     async (route) => {
       const spec = copy(goldens.expire);
@@ -181,16 +179,18 @@ describe("structured acceptance criteria", () => {
 });
 
 describe("links from a criterion to its requirements", () => {
-  it.each(["/trace?ac=AC-01", "/plan?m=M01&item=M01.VAL01", "/review?rv=EVAL-001"])(
+  it.each([
+    ["/trace?ac=AC-01", "#trace-rule-NFR-01"],
+    ["/review?rv=EVAL-001", "#requirement-AC-01-NFR-01"],
+  ])(
     "shows the declaration in Read, then restores the criterion and focus in %s",
-    async (route) => {
+    async (route, link) => {
       const spec = goldens.expire;
       const { app } = openSpec(at(spec, route), spec);
       await drawn();
       if (route.startsWith("/review")) fireEvent.click(one("#review-passes"));
       const detail = "[data-criterion-details=AC-01]";
-      if (document.querySelector(detail)) fireEvent.click(one(detail + " summary"));
-      const link = "#requirement-AC-01-NFR-01";
+      if (route.startsWith("/review")) fireEvent.click(one(detail + " summary"));
       one(link).focus();
       fireEvent.click(one(link));
       await waitFor(() =>

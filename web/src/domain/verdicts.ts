@@ -1,4 +1,4 @@
-import type { Decision, Evaluation, Finding, Result, Spec } from "../api.gen";
+import type { Decision, Evaluation, Event, Finding, Result, Spec } from "../api.gen";
 
 // An evaluation of the review lists its findings in two groups, those open at
 // it and those it resolved, and its results with the passes apart. Only a
@@ -89,4 +89,90 @@ export function resultsOf(results: Result[]): Results {
     notPassing,
     passes,
   };
+}
+
+export interface Numbered {
+  // number counts the evaluations of the review from 1.
+  number: number;
+  evaluation: Evaluation;
+}
+
+// Since compares an evaluation with the one completed before it: the criteria
+// whose status changed, with both results, those that kept it, and the
+// findings it resolved and raised. An evaluation that judged nothing yet has
+// nothing to compare.
+export interface Since {
+  before: Numbered;
+  changed: { id: string; was: Result | undefined; now: Result }[];
+  kept: number;
+  resolved: string[];
+  raised: string[];
+}
+
+export function sinceOf(spec: Spec, index: number): Since | undefined {
+  const { evaluations } = spec.records.review;
+  const evaluation = evaluations[index];
+  const at = evaluations.slice(0, index).findLastIndex((e) => e.complete);
+  const before = evaluations[at];
+  if (!evaluation?.complete || !before) return undefined;
+  const was = new Map(before.results.map((result) => [result.id, result]));
+  const changed = evaluation.results
+    .filter((now) => was.get(now.id)?.status !== now.status)
+    .map((now) => ({ id: now.id, was: was.get(now.id), now }));
+  return {
+    before: { number: at + 1, evaluation: before },
+    changed,
+    kept: evaluation.results.length - changed.length,
+    resolved: evaluation.decisions.filter((d) => d.status === "RESOLVED").map((d) => d.id),
+    raised: evaluation.open.filter((id) => raisedIn(spec, id)?.evaluation === evaluation),
+  };
+}
+
+// raisedIn is the evaluation that describes a finding, or, for one the review
+// does not describe, the first that leaves it open.
+export function raisedIn(spec: Spec, id: string): Numbered | undefined {
+  const { evaluations } = spec.records.review;
+  const line = findingOf(spec, id)?.line;
+  const at =
+    line === undefined
+      ? evaluations.findIndex((evaluation) => evaluation.open.includes(id))
+      : evaluations.findLastIndex((evaluation) => evaluation.line < line);
+  const evaluation = evaluations[at];
+  return evaluation && { number: at + 1, evaluation };
+}
+
+// FindingStory is a finding over the whole review: the evaluation that raised
+// it, the entries of the execution that name it, and every decision written
+// of it.
+export interface FindingStory {
+  id: string;
+  finding: Finding | undefined;
+  raised: Numbered | undefined;
+  entries: Event[];
+  decisions: (Numbered & { decision: Decision })[];
+}
+
+export function findingStory(spec: Spec, id: string): FindingStory {
+  return {
+    id,
+    finding: findingOf(spec, id),
+    raised: raisedIn(spec, id),
+    entries: spec.records.execution.events.filter((event) => event.findings.includes(id)),
+    decisions: spec.records.review.evaluations.flatMap((evaluation, i) => {
+      const decision = decisionOf(evaluation, id);
+      return decision ? [{ number: i + 1, evaluation, decision }] : [];
+    }),
+  };
+}
+
+// findingIDs are the findings of the review in the order it describes them,
+// then any that an evaluation lists and the review does not describe.
+export function findingIDs(spec: Spec): string[] {
+  const { evaluations, findings } = spec.records.review;
+  return [
+    ...new Set([
+      ...findings.map((finding) => finding.id),
+      ...evaluations.flatMap((e) => [...e.open, ...e.decisions.map((d) => d.id)]),
+    ]),
+  ];
 }

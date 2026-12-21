@@ -565,10 +565,10 @@ Out of scope: the menu, the kitchen and the bill itself.
   | lab laptop |
   | CI runner  |
 
-- AC-05 (FR-01, NFR-01): Refuse a second hold
+- AC-05 (NFR-01): Refuse a second hold
   - Constraint: A party held twice is called once, and its second hold is refused with a message that names the first.
 
-- AC-06 (FR-01, NFR-01): Close the evening
+- AC-06 (NFR-01): Close the evening
   - Constraint: The last bill of the bar closes the evening, and the waitlist starts empty the next day.
 
 ## 4. Impacts and Risks (Code, Docs, and Open Questions)

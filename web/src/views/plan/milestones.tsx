@@ -3,12 +3,10 @@ import { useEffect } from "react";
 import type { Spec } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Meter } from "../../components/meter";
 import { Panel } from "../../components/panel";
-import { fill, useLabels, type Labels } from "../../i18n/labels";
+import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { useNavigation } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
-import { ReopenedChip } from "../../spec/marks";
 import { final, type Chosen } from "./selection";
 
 export interface MilestoneRow {
@@ -44,37 +42,55 @@ export function milestoneRows(spec: Spec, l: Labels): MilestoneRow[] {
 export const milestoneLink =
   "block min-h-target rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover";
 
-// MilestoneLabel is a milestone as the index and the menu of the selector
-// show it: its ID, its whole title, its progress and its reopenings.
-export function MilestoneLabel({ m }: { m: MilestoneRow }) {
+// MilestoneCount says how many items of a milestone are marked and how many
+// entries reopened one of them. Away from the list of milestones the count
+// also names what it counts.
+export function MilestoneCount({ m, alone }: { m: MilestoneRow; alone?: boolean }) {
   const l = useLabels();
   return (
     <>
-      <span className="flex items-baseline gap-2">
-        {m.id === final ? (
-          <Icon name="list-checks" />
-        ) : (
-          <code className="text-xs text-accent">{m.id}</code>
-        )}
-        <span
-          className="min-w-0 flex-1 font-medium break-words"
-          data-written={m.id === final ? undefined : ""}
-        >
-          <Inline text={m.text} />
-        </span>
-      </span>
-      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-        <Meter className="w-12" marked={m.marked} total={m.total} />
-        <span className="whitespace-nowrap">
-          {fill(l.itemsMarked, { marked: m.marked, total: m.total })}
-        </span>
-        {m.reopenings > 0 && <ReopenedChip n={m.reopenings} compact />}
-      </span>
+      {fill(alone ? count(l, "markedOf", m.total) : l.itemsMarked, {
+        marked: m.marked,
+        total: m.total,
+      })}
+      {m.reopenings > 0 && (
+        <>
+          {" · "}
+          <span data-reopened={m.reopenings}>{count(l, "reopenedInEntries", m.reopenings)}</span>
+        </>
+      )}
     </>
   );
 }
 
-// MilestoneIndex lists the milestones with their progress, and the final checks apart.
+// MilestoneLabel is a milestone as the index and the menu of the selector
+// show it: its ID, its whole title and its count.
+export function MilestoneLabel({ m }: { m: MilestoneRow }) {
+  return (
+    <span className="grid grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-2">
+      {m.id === final ? (
+        <span className="self-center">
+          <Icon name="list-checks" />
+        </span>
+      ) : (
+        <code className="text-xs font-semibold" translate="no">
+          {m.id}
+        </code>
+      )}
+      <span
+        className="min-w-0 font-medium break-words"
+        data-written={m.id === final ? undefined : ""}
+      >
+        <Inline text={m.text} />
+      </span>
+      <span className="col-start-2 mt-0.5 text-xs text-muted">
+        <MilestoneCount m={m} />
+      </span>
+    </span>
+  );
+}
+
+// MilestoneIndex lists the milestones with their counts, and the final checks apart.
 // The chosen one is brought into sight in its column.
 export function MilestoneIndex({ chosen, rows }: { chosen: Chosen; rows: MilestoneRow[] }) {
   const l = useLabels();

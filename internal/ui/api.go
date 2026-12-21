@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"maps"
 	"path/filepath"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/opus-domini/faber/internal/markdown"
@@ -159,6 +160,7 @@ type Item struct {
 	Text     string   `json:"text"`
 	Line     int      `json:"line"`
 	Checked  *bool    `json:"checked"`
+	Mark     int      `json:"mark"` // The line of its checkbox in execution.md, or zero.
 	Criteria []string `json:"criteria"`
 	Impacts  []string `json:"impacts"`
 }
@@ -188,6 +190,8 @@ type Evaluation struct {
 	Revision  string     `json:"revision"`
 	Verdict   string     `json:"verdict"`
 	Complete  bool       `json:"complete"`
+	Summary   Fragment   `json:"summary"`
+	Next      Fragment   `json:"next"`
 	Open      []string   `json:"open"`
 	Results   []Result   `json:"results"`
 	Decisions []Decision `json:"decisions"`
@@ -234,12 +238,9 @@ func row(r spec.Report) SpecRow {
 func describe(r spec.Report) (Spec, error) {
 	out := Spec{ID: r.ID, Title: title(r), Summary: summary(r)}
 	req := r.Records[spec.Requirements]
-	if req.Purpose.Start > 0 {
-		body, err := fragment([]byte(req.Source()), req.Purpose.Start, req.Purpose.End)
-		if err != nil {
-			return Spec{}, err
-		}
-		out.Purpose = Fragment{Line: req.Purpose.Start, HTML: body}
+	var err error
+	if out.Purpose, err = section([]byte(req.Source()), req.Purpose); err != nil {
+		return Spec{}, err
 	}
 	for kind, target := range map[string]*Document{
 		spec.Requirements: &out.Records.Requirements, spec.Research: &out.Records.Research,
@@ -310,27 +311,18 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		r.Milestones = passages(d.Milestones)
 		work, final, known := d.PlanDeclarations()
 		r.Items = items(work, known)
-		for _, item := range r.Items {
-			if len(item.Impacts) > 0 {
-				declarations[item.Line] = item.ID
-			}
-		}
 		r.Final = items(final, known)
+		for _, item := range slices.Concat(r.Items, r.Final) {
+			declarations[item.Line] = item.ID
+		}
 		for _, e := range d.Evidence {
 			r.Events = append(r.Events, Event{Milestones: append([]string{}, e.Milestones...), Findings: append([]string{}, e.Findings...), Group: e.Group, ID: e.ID, Corrects: e.Corrects, Line: e.Line, Date: e.Date, Action: e.Action, IDs: append([]string{}, e.IDs...), Phase: e.Phase, Revision: e.Revision, Text: e.Text})
 		}
 	}
 	// A draft at the end of a review leaves the earlier evaluations readable.
 	if d.Valid() || d.State == markdown.Partial {
-		for _, e := range d.Evaluations {
-			r.Evaluations = append(r.Evaluations, evaluation(e))
-		}
-		for _, f := range d.Findings {
-			passage, err := fragment(source, f.Line+1, f.End)
-			if err != nil {
-				return Document{}, err
-			}
-			r.Findings = append(r.Findings, Finding{ID: f.ID, Title: f.Text, Severity: f.Severity, Line: f.Line, End: f.End, Passage: Fragment{Line: f.Line + 1, HTML: passage}})
+		if err := r.describeReview(d, source); err != nil {
+			return Document{}, err
 		}
 	}
 	body, err := formatRecord(source, 1, declarations)
@@ -339,6 +331,28 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 	}
 	r.HTML = body
 	return r, nil
+}
+
+func (r *Document) describeReview(d *spec.Document, source []byte) error {
+	for _, e := range d.Evaluations {
+		round := evaluation(e)
+		var err error
+		if round.Summary, err = section(source, e.Summary); err != nil {
+			return err
+		}
+		if round.Next, err = section(source, e.Next); err != nil {
+			return err
+		}
+		r.Evaluations = append(r.Evaluations, round)
+	}
+	for _, f := range d.Findings {
+		passage, err := section(source, spec.Section{Start: f.Line + 1, End: f.End})
+		if err != nil {
+			return err
+		}
+		r.Findings = append(r.Findings, Finding{ID: f.ID, Title: f.Text, Severity: f.Severity, Line: f.Line, End: f.End, Passage: passage})
+	}
+	return nil
 }
 
 func (r *Document) describeRequirements(d *spec.Document, declarations map[int]string) {
@@ -381,6 +395,26 @@ func passages(in []spec.Passage) []Passage {
 	return out
 }
 
+// section renders the lines of a passage and names the first one that holds
+// text. A record without the passage, or with an empty one, gives none.
+func section(source []byte, at spec.Section) (Fragment, error) {
+	if at.Start == 0 {
+		return Fragment{}, nil
+	}
+	body, err := fragment(source, at.Start, at.End)
+	if err != nil || body == "" {
+		return Fragment{}, err
+	}
+	line := at.Start
+	for _, text := range bytes.Split(source, []byte("\n"))[line-1:] {
+		if len(bytes.TrimSpace(text)) > 0 {
+			break
+		}
+		line++
+	}
+	return Fragment{Line: line, HTML: body}, nil
+}
+
 func items(in []spec.Item, known bool) []Item {
 	out := []Item{}
 	for _, i := range in {
@@ -388,7 +422,7 @@ func items(in []spec.Item, known bool) []Item {
 		if known {
 			checked = &i.Checked
 		}
-		out = append(out, Item{Phase: i.Phase, ID: i.ID, Text: i.Text, Line: i.Line, Checked: checked, Criteria: append([]string{}, i.Criteria...), Impacts: append([]string{}, i.Impacts...)})
+		out = append(out, Item{Phase: i.Phase, ID: i.ID, Text: i.Text, Line: i.Line, Checked: checked, Mark: i.Mark, Criteria: append([]string{}, i.Criteria...), Impacts: append([]string{}, i.Impacts...)})
 	}
 	return out
 }

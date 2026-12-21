@@ -2,10 +2,12 @@ package ui
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -296,6 +298,50 @@ func TestRenderedChecklistShowsItsBoxes(t *testing.T) {
 	}
 }
 
+// The interface places the row of an item, the opening and the close of an
+// evaluation by these lines, so each has to name its own part of the record.
+func TestAPILocatesTheWork(t *testing.T) {
+	h, _ := handler(t)
+	var answer Spec
+	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
+	execution := strings.Split(answer.Records.Execution.Source, "\n")
+	items := slices.Concat(answer.Records.Plan.Items, answer.Records.Plan.Final)
+	if len(items) == 0 {
+		t.Fatal("no items to locate")
+	}
+	for _, item := range items {
+		box := map[bool]string{true: "- [x] [", false: "- [ ] ["}[*item.Checked]
+		if item.Mark < 1 || !strings.HasPrefix(execution[item.Mark-1], box+item.ID+"](plan.md#") {
+			t.Errorf("%s: line %d is not its box", item.ID, item.Mark)
+		}
+	}
+	review := strings.Split(answer.Records.Review.Source, "\n")
+	for i, want := range []struct{ summary, next string }{
+		{"The sweep works, and a confirmed seat can still be released.", "Hold the row while the sweep decides."},
+		{"Criteria · 2 pass. Findings · 1 resolved · 1 open.", "Open at this revision · <code><span>REV-002</span></code>."},
+	} {
+		e := answer.Records.Review.Evaluations[i]
+		for heading, got := range map[string]struct {
+			Fragment
+			want string
+		}{"### 1. ": {e.Summary, want.summary}, "### 5. ": {e.Next, want.next}} {
+			above := got.Line - 1
+			for above > 0 && review[above-1] == "" {
+				above--
+			}
+			if above < 1 || review[got.Line-1] == "" || !strings.HasPrefix(review[above-1], heading) {
+				t.Errorf("%s: line %d is not the first with text below %q", e.ID, got.Line, heading)
+			}
+			if !strings.Contains(got.HTML, fmt.Sprintf(`data-line="%d"`, got.Line)) {
+				t.Errorf("%s: %q does not start at line %d", e.ID, got.HTML, got.Line)
+			}
+			if strings.Count(got.HTML, "<p ") != 1 || !strings.Contains(got.HTML, ">"+got.want+"</p>") {
+				t.Errorf("%s: %q holds more or less than %q", e.ID, got.HTML, got.want)
+			}
+		}
+	}
+}
+
 // styled finds a style attribute in a tag. Record text is escaped, so "&lt;div style=" is text.
 var styled = regexp.MustCompile(`<[a-zA-Z][^<>]*\sstyle\s*=`)
 
@@ -401,9 +447,9 @@ func TestAPIAgreesWithStatus(t *testing.T) {
 	if answer.Purpose.Line != 10 || !strings.Contains(answer.Purpose.HTML, "A reservation that nobody confirms holds its seat forever.") || strings.Contains(answer.Purpose.HTML, "<table") {
 		t.Fatalf("purpose: %+v", answer.Purpose)
 	}
-	// The passage of a finding is its body, inert, at its lines.
+	// The passage of a finding is its body, inert, from its first line of text.
 	review := answer.Records.Review
-	if len(review.Findings) != 2 || review.Findings[0].Passage.Line != review.Findings[0].Line+1 ||
+	if len(review.Findings) != 2 || review.Findings[0].Passage.Line != review.Findings[0].Line+2 ||
 		!strings.Contains(review.Findings[0].Passage.HTML, "&lt;img src=x onerror=") || strings.Contains(review.Findings[0].Passage.HTML, "<img") ||
 		!strings.Contains(review.Findings[0].Passage.HTML, "Reproduction") || strings.Contains(review.Findings[0].Passage.HTML, "Name the clock") {
 		t.Fatalf("passage: %+v", review.Findings)

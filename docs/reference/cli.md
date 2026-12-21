@@ -528,12 +528,12 @@ Replace `…` with `/specs/<YYYY-MM>/<DD-slug>`. An address keeps the view, filt
 | Address | What it shows |
 |---|---|
 | `/` | The [spec table](#spec-table-filters), newest first. Expand a row for the full ID, record states and reviewed revision. Select the title to open the spec. |
-| `/specs/<YYYY-MM>/<DD-slug>` | **Overview** shows purpose, criteria, milestones, final checks, records, evaluations and recent evidence. A spec with no recognized record opens in **Read**. |
-| `…/read/<record>` | **Read** opens `requirements`, `research`, `plan`, `execution` or `review`. Use `?line=42&source=true` to read the Markdown at line 42. |
+| `/specs/<YYYY-MM>/<DD-slug>` | **Overview** opens with the latest complete verdict and what it left open. Below it are the contents of each record, the purpose with its goals and exclusions, the work that needs attention and the history by day. A spec with no recognized record opens in **Read**. |
+| `…/read/<record>` | **Read** opens `requirements`, `research`, `plan`, `execution` or `review`. Use `?line=42&source=true` to read the Markdown at line 42 or `?titles=true` to list only the titles of the declarations. |
 | `…/plan` | **Plan** shows a milestone (`?m=M02`), the final checks (`?m=final`) or an item with its history (`?item=M02.VAL02`). Use `?filter=open` for unchecked items or `?filter=reopened` for items ever reopened, including those completed again. |
-| `…/trace` | Follow a criterion (`?ac=AC-02`) through validations, events and review results. `?filter=failing` includes criteria without a `PASS` in the latest complete evaluation. Open [impacts](../guides/spec-ui.md#follow-an-expected-impact) with `?group=impacts` or select `?impact=IMP-01` to inspect source rules, choices and responding tasks. |
-| `…/evidence` | **Evidence** lists events in ID order. Filter by phase and action (`?phase=local&action=Reopened`) or link to an event (`?entry=EV-001`). The ID stays stable when earlier milestones gain evidence. |
-| `…/review` | **Review** shows results, open findings and resolutions for one evaluation. Use `?rv=EVAL-002&finding=REV-007` to select a finding in that round. By default it opens the latest complete evaluation, or the draft if none is complete. |
+| `…/trace` | Follow a criterion (`?ac=AC-02`) through validations, events and review results. `?filter=failing` includes criteria without a `PASS` in the latest complete evaluation. `?filter=changed` keeps those whose result changed between evaluations. Open goals with `?group=goals`, risks with `?group=risks` and [impacts](../guides/spec-ui.md#follow-an-expected-impact) with `?group=impacts` or select `?impact=IMP-01` to inspect source rules, choices and responding tasks. |
+| `…/evidence` | **Evidence** lists events from the newest ID. Use `?order=oldest` to reverse it. Filter by phase and action (`?phase=local&action=Reopened`), milestone (`?group=M02`), item (`?item=M02.VAL02`) or link (`?links=finding` or `?links=no-item`), or open an event (`?entry=EV-001`). The ID stays stable when earlier milestones gain evidence. |
+| `…/review` | **Review** shows results, open findings and resolutions for one evaluation. Use `?rv=EVAL-002&finding=REV-007` to read a finding of any round beside that evaluation. By default it opens the latest complete evaluation, or the draft if none is complete. |
 | `/licenses.txt` | License notices for the packages and icons in the interface. |
 
 **Sources** lists each record's path and state. For a file that exists it also shows the digest, line count and diagnostics. A locked view identifies the record it needs. See [Troubleshooting](../guides/troubleshooting.md#spec-interface) for missing progress or a view that stays locked.
@@ -559,6 +559,8 @@ If the record contains invalid UTF-8, **Read** warns you and displays each inval
 Selecting an example temporarily fills its outline in the current view. The address, source line and review result stay unchanged. **Show template** or a new requirements revision clears the example.
 
 In **Read**, hover over a link or focus it with Tab to inspect the relationship. Follow an impact to **Trace** even without usable progress when the requirements are recognized and have active impacts. Only a complete plan can establish **No planned response**. A missing, partial, invalid or unreadable plan leaves that question open.
+
+**Find an ID or words** searches the open record and leads to each match. **Titles only** folds every declaration to its title. The **?** button explains the IDs and arrows the record uses.
 
 The **Sections** list follows the current heading or subheading in both **Rendered** and **Source**. Selecting a heading puts its line in the address. Scrolling updates the highlight and leaves the address and browser history unchanged.
 

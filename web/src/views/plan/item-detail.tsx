@@ -1,26 +1,27 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
-import type { Event, Item, Spec } from "../../api.gen";
-import { CriterionDetails } from "../../spec/criterion";
+import type { ReactNode } from "react";
+import type { Event, Item } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Heading, Panel } from "../../components/panel";
-import { entriesOf, kindOf, latestResult, placeOf, stateOf } from "../../domain/checklist";
-import { milestoneOf, shortRevision } from "../../domain/facts";
-import { fill, useLabels } from "../../i18n/labels";
+import { Heading } from "../../components/panel";
+import { entriesOf, kindOf, placeOf, stateOf } from "../../domain/checklist";
+import { locks, milestoneOf } from "../../domain/facts";
+import { count, fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { BackRow, useScreen } from "../../navigation/screen";
-import { planAt } from "../../navigation/search";
+import { planAt, type TraceSearch } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
+import { EntryHistory } from "../../spec/entry-history";
+import { ExitLabel, exitLink } from "../../spec/exit";
 import { ImpactText } from "../../spec/impact";
 import { LineLink } from "../../spec/line-link";
-import { DeclarationPill, Phase, StateChip, Status } from "../../spec/marks";
+import { DeclarationPill, Phase, ReopenedChip, StateWord } from "../../spec/marks";
 import { ItemContent } from "../../spec/record-content";
-import { Timeline } from "../../spec/timeline";
 import type { Chosen } from "./selection";
 
-// ItemDetail shows the chosen item: its mark, its text and its line, each
-// criterion it declares with its latest result and a way to its trace, and its
-// evidence entries in record order. At 760 px and under it is a screen of its
+// ItemDetail shows the chosen item: its text and its line, the criteria and
+// the impacts it names, its mark, and the entries that name it. The result of
+// a criterion belongs to Trace and Review. At 760 px and under it is a screen of its
 // own, with the way back to the list, its place and the items around it.
 export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
   const l = useLabels();
@@ -35,7 +36,7 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
       ? l.finalChecks
       : (spec.records.plan.milestones.find((m) => m.id === milestone)?.text ?? "");
   const entries = entriesOf(item.id, spec.records.execution.events);
-  const nested = chosen.nested.get(item.line);
+  const { requirements } = spec.records;
   useScreen("plan-back", item.id);
   const toList = () =>
     void router.navigate({
@@ -80,69 +81,110 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
           · {text}
         </span>
       </BackRow>
-      <Panel
-        title={
-          <>
-            <span translate="no">{item.id}</span> ·{" "}
-            <Phrase
-              label={milestone === "final" ? l.finalChecks : l[`kind${kindOf(item.id)}`]}
-              values={{ milestone: <span translate="no">{milestone}</span> }}
-            />
-            {item.phase && (
+      <article
+        className="overflow-clip rounded-panel border border-line bg-panel"
+        aria-labelledby="plan-detail"
+        data-panel="plan-detail"
+        data-detail={item.id}
+      >
+        <header className="space-y-2.5 border-b border-line px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <h3 id="plan-detail" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <DeclarationPill id={item.id} />
+              <span className="font-normal text-muted">
+                <Phrase
+                  label={milestone === "final" ? l.finalChecks : l[`kind${kindOf(item.id)}`]}
+                  values={{ milestone: <span translate="no">{milestone}</span> }}
+                />
+              </span>
+            </h3>
+            {item.phase && <Phase phase={item.phase} />}
+            <LineLink params={params} record="plan" line={item.line} id="plan-detail-read" />
+            {entries.length > 0 && !locks(spec).evidence && (
+              <Link
+                to="/specs/$month/$day/evidence"
+                params={params}
+                search={{ item: item.id }}
+                id="plan-detail-evidence"
+                className={`${exitLink} ml-auto`}
+              >
+                <ExitLabel id={item.id}>{l.evidence}</ExitLabel>
+              </Link>
+            )}
+          </div>
+          <p className="max-w-measure text-base leading-relaxed break-words" data-written="">
+            <Inline text={item.text} />
+          </p>
+          <ItemContent details={chosen.nested.get(item.line)} />
+        </header>
+        <div className="space-y-5 px-4 py-4">
+          <dl className="grid gap-x-6 gap-y-3 text-sm desk:grid-cols-[auto_minmax(0,1fr)]">
+            {item.criteria.length > 0 && (
               <>
-                {" "}
-                <Phase phase={item.phase} />
+                <dt className="text-muted">{l.validates}</dt>
+                <dd>
+                  <ul className="space-y-1.5" data-proves="">
+                    {item.criteria.map((id) => {
+                      const text = requirements.criteria.find((each) => each.id === id)?.text;
+                      return (
+                        <li key={id}>
+                          <Target params={params} id={id} search={{ ac: id }}>
+                            {text === undefined ? l.notDeclared : <Inline text={text} />}
+                          </Target>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </dd>
               </>
             )}
-          </>
-        }
-        id="plan-detail"
-        aside={
-          <span className="flex items-center gap-2 whitespace-nowrap">
-            <StateChip state={state} />
-            <LineLink params={params} record="plan" line={item.line} id="plan-detail-read" />
-          </span>
-        }
-      >
-        <div className="space-y-4 px-4 py-3" data-detail={item.id}>
-          <div className="space-y-2">
-            <p className="max-w-measure leading-relaxed break-words" data-written="">
-              <Inline text={item.text} />
-            </p>
-            <ItemContent details={nested} />
-          </div>
-          {item.impacts.map((id) => {
-            const impact = spec.records.requirements.impacts.find((impact) => impact.id === id);
-            return (
-              impact && (
-                <div
-                  key={id}
-                  className="space-y-1.5 rounded-control border border-line bg-sunk px-3 py-2.5 text-sm"
-                  data-addresses={id}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-muted">{l.impactAddresses}</span>
-                    <DeclarationPill size="sm" id={id} />
-                    <LineLink params={params} record="requirements" line={impact.line} />
-                  </div>
-                  <p className="wrap-anywhere">
-                    <ImpactText impact={impact} />
-                  </p>
-                  <TraceLink params={params} id={id} />
-                </div>
-              )
-            );
-          })}
-          {item.criteria.length === 0 && item.impacts.length === 0 ? (
-            <p className="text-sm text-muted" data-no-criterion="">
-              {l.noCriterionDeclared}
-            </p>
-          ) : (
-            item.criteria.map((id) => <Proves key={id} spec={spec} params={params} id={id} />)
-          )}
-          <History item={item} entries={entries} params={params} />
+            {item.impacts.length > 0 && (
+              <>
+                <dt className="text-muted">{l.impactAddresses}</dt>
+                <dd>
+                  <ul className="space-y-1.5" data-addresses="">
+                    {item.impacts.map((id) => {
+                      const impact = requirements.impacts.find((each) => each.id === id);
+                      return (
+                        <li key={id}>
+                          <Target params={params} id={id} search={{ impact: id }}>
+                            {impact && <ImpactText impact={impact} />}
+                          </Target>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </dd>
+              </>
+            )}
+            <dt className="text-muted">{l.mark}</dt>
+            <dd className="flex flex-wrap items-center gap-x-2" data-item-state={state}>
+              <StateWord state={state} />
+              {item.mark > 0 && (
+                <Phrase
+                  label={l.markIn}
+                  values={{
+                    box: (
+                      <code className="text-xs" translate="no">
+                        {item.checked ? "[x]" : "[ ]"}
+                      </code>
+                    ),
+                    line: (
+                      <LineLink
+                        params={params}
+                        record="execution"
+                        line={item.mark}
+                        id="plan-detail-mark"
+                      />
+                    ),
+                  }}
+                />
+              )}
+            </dd>
+          </dl>
+          <History item={item} entries={entries} n={chosen.reopenings[item.id] ?? 0} />
         </div>
-      </Panel>
+      </article>
       <div className="flex gap-2 desk:hidden" data-steps="">
         {step(place?.previous, l.previousItem, "previous")}
         {step(place?.next, l.nextItem, "next")}
@@ -151,97 +193,64 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
   );
 }
 
-// Proves shows a criterion an item declares: its text, the result the latest
-// completed evaluation gave it with the revision of that evaluation, and the
-// way to its trace.
-function Proves({ spec, params, id }: { spec: Spec; params: SpecParams; id: string }) {
-  const l = useLabels();
-  const passage = spec.records.requirements.criteria.find((criterion) => criterion.id === id);
-  const result = latestResult(spec, id);
-  return (
-    <div
-      className="space-y-1.5 rounded-control border border-line bg-sunk px-3 py-2.5"
-      data-proves={id}
-    >
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted">{l.proves}</span>
-        <DeclarationPill size="sm" id={id} />
-        {result ? (
-          <span className="ml-auto flex items-center gap-1.5" data-result={result.status}>
-            <Status token={result.status} />
-            <span className="text-muted">
-              <Phrase
-                label={l.atRevision}
-                values={{
-                  revision: (
-                    <code className="text-xs" translate="no" title={result.revision}>
-                      {shortRevision(result.revision)}
-                    </code>
-                  ),
-                }}
-              />
-            </span>
-          </span>
-        ) : null}
-      </div>
-      {!result && (
-        <p className="text-sm text-muted" data-result="">
-          {l.noResult}
-        </p>
-      )}
-      {passage ? (
-        <CriterionDetails key={passage.id} criterion={passage} />
-      ) : (
-        <p className="text-sm text-muted">{l.notDeclared}</p>
-      )}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <TraceLink params={params} id={id} />
-      </div>
-    </div>
-  );
-}
-
-function TraceLink({ params, id }: { params: SpecParams; id: string }) {
-  const l = useLabels();
+// Target is a criterion or an impact that the item names, by its ID and its
+// text. It leads to its trace, which holds what became of it.
+function Target({
+  params,
+  id,
+  search,
+  children,
+}: {
+  params: SpecParams;
+  id: string;
+  search: TraceSearch;
+  children: ReactNode;
+}) {
   return (
     <Link
       to="/specs/$month/$day/trace"
       params={params}
-      search={id.startsWith("IMP-") ? { impact: id } : { ac: id }}
+      search={search}
       id={`plan-trace-${id}`}
-      className="inline-flex min-h-target items-center gap-1 text-sm font-semibold text-accent hover:underline desk:min-h-6"
+      className="group flex min-h-target flex-wrap items-baseline gap-x-2 gap-y-1 rounded-control text-ink desk:min-h-0"
     >
-      <Phrase label={l.followInTrace} values={{ id: <span translate="no">{id}</span> }} />
-      <Icon name="chevron-right" />
+      <DeclarationPill id={id} size="sm" />
+      <span className="min-w-0 flex-[1_1_12rem] break-words group-hover:underline" data-written="">
+        {children}
+      </span>
     </Link>
   );
 }
 
-// History lists the entries that name an item on a line of time, oldest first.
-// The reason of a reopening is shown in full; a longer entry opens on request.
-function History({ item, entries, params }: { item: Item; entries: Event[]; params: SpecParams }) {
+// History says how many entries name the item and how many reopened it, over
+// the entries themselves.
+function History({ item, entries, n }: { item: Item; entries: Event[]; n: number }) {
   const l = useLabels();
   return (
-    <section aria-labelledby="plan-history">
+    <section aria-labelledby="plan-history" className="space-y-2.5">
       <Heading
         id="plan-history"
         title={l.history}
         aside={
-          entries.length === 0
-            ? undefined
-            : entries.length === 1
-              ? l.oneEntry
-              : fill(l.entriesOldestFirst, { n: entries.length })
+          entries.length > 0 && (
+            <>
+              {count(l, "entries", entries.length)}
+              {n > 0 && (
+                <>
+                  {" "}
+                  · <ReopenedChip n={n} />
+                </>
+              )}
+            </>
+          )
         }
       />
       {entries.length === 0 ? (
-        <p className="pt-1 text-sm text-muted" data-no-entry="">
+        <p className="text-sm text-muted" data-no-entry="">
           {l.noEntryForItem}
         </p>
       ) : (
-        <div className="pt-2">
-          <Timeline entries={entries} item={item.id} params={params} />
-        </div>
+        <EntryHistory key={item.id} item={item} entries={entries} />
       )}
     </section>
   );

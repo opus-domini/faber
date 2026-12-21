@@ -48,3 +48,29 @@ describe("a code span of a written text", () => {
     expect(code.querySelectorAll("wbr")).toHaveLength(2);
   });
 });
+
+describe("a strong passage of a written text", () => {
+  afterEach(cleanup);
+
+  it("is strong with the code it holds, and the rest stays text", () => {
+    const { container } = render(<Inline text="**Run `make`** once, <b>not</b> **twice**." />);
+    expect(container.textContent).toBe("Run make once, <b>not</b> twice.");
+    expect([...container.querySelectorAll("strong")].map((s) => s.textContent)).toEqual([
+      "Run make",
+      "twice",
+    ]);
+    expect(container.querySelector("strong code")!.textContent).toBe("make");
+    expect(container.querySelector("b")).toBeNull();
+  });
+
+  it("keeps the asterisks of code, of a product and of a pair that nothing closes", () => {
+    for (const text of ["2 ** 3 ** 4", "open **here", "***both***"]) {
+      const { container, unmount } = render(<Inline text={text} />);
+      expect(container.textContent).toBe(text);
+      expect(container.querySelector("strong")).toBeNull();
+      unmount();
+    }
+    const { container } = render(<Inline text="`web/**/*.ts` and `src/**`" />);
+    expect(container.textContent).toBe("web/**/*.ts and src/**");
+  });
+});

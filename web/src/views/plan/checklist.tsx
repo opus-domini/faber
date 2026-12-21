@@ -3,8 +3,7 @@ import type { Item } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { rowText, selectableRow } from "../../components/layout";
-import { Heading, Panel } from "../../components/panel";
-import { Segments, filterBar, segment } from "../../components/segments";
+import { Segments, segment } from "../../components/segments";
 import {
   filterCounts,
   groupsOf,
@@ -13,10 +12,12 @@ import {
   type Kind,
   type PlanFilter,
 } from "../../domain/checklist";
-import { count, fill, useLabels, type Labels } from "../../i18n/labels";
+import { fill, useLabels, type Labels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
+import { LineLink } from "../../spec/line-link";
 import { DeclarationPill, Phase, ReopenedChip, StateIcon } from "../../spec/marks";
+import { MilestoneCount, type MilestoneRow } from "./milestones";
 import { final, type Chosen } from "./selection";
 
 const groupWords: Record<Kind, keyof Labels> = {
@@ -25,15 +26,17 @@ const groupWords: Record<Kind, keyof Labels> = {
   CLOSE: "closure",
 };
 
-// Checklist is the list of the chosen milestone: its filter with the count of
-// each choice, then its tasks, validations and closure checks, each with its
-// count. The final checks use the same rows, in one list.
+// Checklist is the list of the chosen milestone: its title and its count, the
+// filter with the count of each choice, then its tasks, validations and
+// closure checks. The final checks use the same rows, in one list.
 export function Checklist({
   chosen,
+  row: current,
   item,
   implicit,
 }: {
   chosen: Chosen;
+  row: MilestoneRow;
   item: Item | undefined;
   implicit: boolean;
 }) {
@@ -44,26 +47,49 @@ export function Checklist({
   // brought into sight beside its detail.
   useReveal(item && !fromList ? `plan-item-${item.id}` : undefined, "center", implicit);
   const counts = filterCounts(rows, reopenings);
-  const marked = rows.filter((row) => row.checked).length;
-  const text =
-    milestone === final
-      ? l.finalChecks
-      : spec.records.plan.milestones.find((m) => m.id === milestone)?.text;
+  const passage = spec.records.plan.milestones.find((m) => m.id === milestone);
   const filters: ("all" | PlanFilter)[] = ["all", ...planFilters];
   const words = { all: l.filterAll, open: l.filterOpen, reopened: l.filterReopened };
-  const groups: { kind?: Kind; items: Item[]; marked: number; total: number }[] =
+  const groups: { kind?: Kind; items: Item[]; total: number }[] =
     milestone === final
-      ? [{ items: visible, marked, total: rows.length }]
+      ? [{ items: visible, total: rows.length }]
       : groupsOf(rows, visible).filter((group) => group.items.length > 0);
   return (
-    <Panel
-      title={milestone === final ? l.finalChecks : <span translate="no">{milestone}</span>}
-      subject={milestone === final ? undefined : text}
-      id="plan-checklist"
-      head="hidden @plan:flex"
-      aside={fill(count(l, "markedOf", rows.length), { marked })}
+    <section
+      className="overflow-clip rounded-panel border border-line bg-panel"
+      aria-labelledby="plan-checklist"
+      data-panel="plan-checklist"
     >
-      <div className={filterBar}>
+      <header className="space-y-2 border-b border-line bg-panel px-4 py-3" data-head="">
+        {/* With less room the selector above the list names the milestone. */}
+        <div className="hidden space-y-1 @plan:block">
+          <h3 id="plan-checklist" className="flex items-start gap-2 text-base leading-snug">
+            {milestone !== final && (
+              <span className="shrink-0">
+                <DeclarationPill id={milestone} />
+              </span>
+            )}
+            <span
+              className="min-w-0 font-semibold break-words"
+              data-written={milestone === final ? undefined : ""}
+            >
+              {passage ? <Inline text={passage.text} /> : l.finalChecks}
+            </span>
+          </h3>
+          <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-muted">
+            {passage && (
+              <LineLink
+                id="plan-milestone-read"
+                params={chosen.params}
+                record="plan"
+                line={passage.line}
+              />
+            )}
+            <span data-marked="">
+              <MilestoneCount m={current} />
+            </span>
+          </p>
+        </div>
         <Segments label={l.filterItems}>
           {filters.map((filter) => {
             const current = (search.filter ?? "all") === filter;
@@ -90,7 +116,7 @@ export function Checklist({
             );
           })}
         </Segments>
-      </div>
+      </header>
       {visible.length === 0 && (
         <p className="px-4 py-3 text-muted" data-none="">
           {search.filter === "reopened" ? l.noReopenedItem : l.noOpenItem}
@@ -99,25 +125,16 @@ export function Checklist({
       {groups.map((group) => (
         <section key={group.kind ?? final} data-group={group.kind ?? final}>
           {group.kind && (
-            <div className="px-4 pt-3 pb-1">
-              <Heading
-                title={l[groupWords[group.kind]]}
-                aside={
-                  <span data-group-count="">
-                    {search.filter ? (
-                      <>
-                        {count(l, "shownRows", group.items.length)} ·{" "}
-                        {fill(count(l, "markedOf", group.total), { marked: group.marked })}
-                      </>
-                    ) : (
-                      fill(l.itemsMarked, { marked: group.marked, total: group.total })
-                    )}
-                  </span>
-                }
-              />
-            </div>
+            <h4 className="flex gap-1.5 px-4 pt-3 pb-1 text-xs font-semibold tracking-wider text-muted uppercase">
+              {l[groupWords[group.kind]]}
+              <span data-group-count="">
+                {search.filter
+                  ? fill(l.shown, { n: group.items.length, total: group.total })
+                  : group.total}
+              </span>
+            </h4>
           )}
-          <ul className="space-y-0.5 px-1.5 pb-1.5" data-checklist={milestone}>
+          <ul className="space-y-0.5 p-1.5" data-checklist={milestone}>
             {group.items.map((row) => (
               <li key={row.line}>
                 <Row
@@ -130,13 +147,13 @@ export function Checklist({
           </ul>
         </section>
       ))}
-    </Panel>
+    </section>
   );
 }
 
-// Row is an item of the checklist: its mark, its ID, the criteria it declares,
-// how often it was reopened, and up to three lines of its text, with how many
-// entries the lists under it hold.
+// Row is an item of the checklist: its mark, its ID, how often it was
+// reopened, and up to three lines of its text, with how many entries the
+// lists under it hold. What it proves stands in its detail.
 function Row({
   chosen,
   row,
@@ -150,31 +167,6 @@ function Row({
   const state = stateOf(row, chosen.rows, chosen.reopenings);
   const n = chosen.reopenings[row.id] ?? 0;
   const nested = chosen.nested.get(row.line);
-  const inner = (
-    <>
-      <span className="pt-0.5">
-        <StateIcon state={state} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <code className="text-xs font-semibold">{row.id}</code>
-          {row.phase && <Phase phase={row.phase} />}
-          {row.criteria.map((id) => (
-            <DeclarationPill size="sm" key={id} id={id} />
-          ))}
-          {n > 0 && <ReopenedChip n={n} compact />}
-          {nested && nested.count > 0 && (
-            <span className="text-xs text-muted" data-nested-count={nested.count}>
-              {fill(l.inItsLists, { n: nested.count })}
-            </span>
-          )}
-        </span>
-        <span className={`mt-0.5 ${rowText}`} data-written="">
-          <Inline text={row.text} />
-        </span>
-      </div>
-    </>
-  );
   return (
     <Link
       to="/specs/$month/$day/plan"
@@ -187,7 +179,26 @@ function Row({
       data-chosen={chosenAs}
       data-plan-item={row.id}
     >
-      {inner}
+      <span className="pt-0.5">
+        <StateIcon state={state} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <code className="text-xs font-semibold" translate="no">
+            {row.id}
+          </code>
+          {row.phase && <Phase phase={row.phase} />}
+          {n > 0 && <ReopenedChip n={n} compact />}
+          {nested && nested.count > 0 && (
+            <span className="text-xs text-muted" data-nested-count={nested.count}>
+              {fill(l.inItsLists, { n: nested.count })}
+            </span>
+          )}
+        </span>
+        <span className={`mt-0.5 ${rowText}`} data-written="">
+          <Inline text={row.text} />
+        </span>
+      </span>
       <span className="self-center text-muted desk:hidden">
         <Icon name="chevron-right" />
       </span>

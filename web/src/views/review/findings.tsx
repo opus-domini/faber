@@ -1,52 +1,46 @@
-import { Link } from "@tanstack/react-router";
-import type { MouseEventHandler, ReactNode } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
+import { useEffect, type ReactNode } from "react";
 import { Inline } from "../../components/inline";
-import { rowText, subgridRow } from "../../components/layout";
-import { Heading } from "../../components/panel";
-import type { FindingAt } from "../../domain/verdicts";
+import { rowText } from "../../components/layout";
+import { Heading, Panel } from "../../components/panel";
+import { findingStory, raisedIn, type FindingAt } from "../../domain/verdicts";
 import { count, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
-import { Severity, Status } from "../../spec/marks";
-import { FindingDetail } from "./finding-detail";
+import { useNavigation, useReveal } from "../../navigation/place";
+import { DeclarationPill, Severity, Status } from "../../spec/marks";
 import type { Chosen } from "./selection";
-import { useFindingPosition } from "./use-finding-position";
 
-// The columns of the findings from 761 px: ID, severity, title, and what
-// became of it. The rows of both groups share them, each as wide as its
-// widest cell in either group, and the title takes the rest, so every title
-// starts at one edge.
-const columns =
-  "desk:grid desk:grid-cols-[auto_auto_minmax(0,1fr)_auto] desk:items-center desk:gap-x-3";
-
-export function Findings({ chosen }: { chosen: Chosen }) {
+// Findings lists the findings of the evaluation in two groups, those open at
+// it and those it resolved. The detail of the chosen one stands beside them,
+// and one chosen by a link of another view is brought into sight. One the view
+// opens by itself leaves the page at the verdict.
+export function Findings({ chosen, opened }: { chosen: Chosen; opened: string | undefined }) {
   const l = useLabels();
-  const { evaluations, index, open, resolved, finding } = chosen;
+  const { open, resolved, index, evaluations } = chosen;
   const later = index < evaluations.length - 1;
-  const before = new Set(evaluations[index - 1]?.open ?? []);
-  const remember = useFindingPosition(finding);
+  const fromList = useLocation({ select: (location) => location.state.fromList });
+  useReveal(chosen.finding && !fromList ? `review-finding-${chosen.finding}` : undefined, "center");
   return (
-    <div className={`flex flex-col gap-y-5 ${columns}`} data-groups="">
+    <>
       <Group
         chosen={chosen}
-        onSelect={remember}
+        opened={opened}
         id="review-open"
         title={l.openAtThis}
         rows={open}
         none={l.noOpenFinding}
-        column={later ? l.afterThis : l.decision}
-        fate={(row) => <Later row={row} later={later} raised={!before.has(row.id)} />}
+        fate={(row) => <Later chosen={chosen} row={row} later={later} />}
       />
       <Group
         chosen={chosen}
-        onSelect={remember}
+        opened={opened}
         id="review-resolved"
         title={l.resolvedAtThis}
         rows={resolved}
         none={l.noResolution}
-        column={l.decision}
-        fate={(row) => row.decision && <Status token={row.decision.status} />}
+        fate={(row) => row.decision && <Status token={row.decision.status} ground={false} />}
       />
-    </div>
+    </>
   );
 }
 
@@ -54,148 +48,161 @@ export function Findings({ chosen }: { chosen: Chosen }) {
 // or else the last decision a later evaluation wrote. At the last evaluation
 // it gives the decision this one wrote, which kept the finding open, or says
 // that the evaluation raised it.
-function Later({ row, later, raised }: { row: FindingAt; later: boolean; raised: boolean }) {
+function Later({ chosen, row, later }: { chosen: Chosen; row: FindingAt; later: boolean }) {
   const l = useLabels();
   if (!later) {
-    if (row.decision) {
-      return <Status token={row.decision.status} />;
-    }
-    return raised ? <span className="text-sm text-muted">{l.newHere}</span> : null;
+    if (row.decision) return <Status token={row.decision.status} ground={false} />;
+    return raisedIn(chosen.spec, row.id)?.evaluation === chosen.evaluation ? l.newHere : null;
   }
-  if (!row.after) {
-    return <span className="text-sm text-muted">{l.noLaterDecision}</span>;
-  }
+  if (!row.after) return l.noLaterDecision;
   return (
-    <span className="flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
-      <Phrase
-        label={l.decidedIn}
-        values={{
-          status: <Status token={row.after.decision.status} />,
-          n: row.after.number,
-        }}
-      />
-    </span>
+    <Phrase
+      label={l.decidedIn}
+      values={{
+        status: <Status token={row.after.decision.status} ground={false} />,
+        id: <code translate="no">{chosen.evaluations[row.after.number - 1]!.id}</code>,
+      }}
+    />
   );
 }
 
-// Group is one of the two groups of findings, one line each, the last column
-// saying what became of each.
+// chosenAs marks the row whose detail stands beside the list, and tells one
+// that the view opened by itself.
+function chosenAs(chosen: Chosen, opened: string | undefined, id: string) {
+  return opened !== id ? undefined : chosen.finding ? "" : "first";
+}
+
 function Group({
   chosen,
-  onSelect,
+  opened,
   id,
   title,
   rows,
   none,
-  column,
   fate,
 }: {
   chosen: Chosen;
-  onSelect: MouseEventHandler<HTMLAnchorElement>;
+  opened: string | undefined;
   id: string;
   title: string;
   rows: FindingAt[];
   none: string;
-  column: string;
   fate: (row: FindingAt) => ReactNode;
 }) {
   const l = useLabels();
-  const { finding } = chosen;
-  const holds = rows.some((row) => row.id === finding);
-  const away = finding && !holds ? "hidden desk:grid" : "";
   return (
-    <section aria-labelledby={id} className={`space-y-2 ${subgridRow} ${away}`} data-group={id}>
-      <div className={`desk:col-span-full ${finding ? "hidden desk:block" : ""}`}>
-        <Heading
-          id={id}
-          title={title}
-          aside={<span data-group-count="">{count(l, "findings", rows.length)}</span>}
-        />
-      </div>
+    <section aria-labelledby={id} className="space-y-2" data-group={id}>
+      <Heading
+        id={id}
+        title={title}
+        aside={<span data-group-count="">{count(l, "findings", rows.length)}</span>}
+      />
       {rows.length === 0 ? (
-        <p className="text-sm text-muted desk:col-span-full">{none}</p>
+        <p className="text-sm text-muted">{none}</p>
       ) : (
-        <div
-          className={`${subgridRow} ${
-            finding
-              ? "desk:overflow-clip desk:rounded-control desk:border desk:border-line"
-              : "overflow-clip rounded-control border border-line"
-          }`}
-        >
-          <div
-            aria-hidden="true"
-            className={`hidden border-b border-line bg-sunk px-3 py-1.5 text-xs font-semibold text-muted ${subgridRow}`}
-          >
-            <span>{l.finding}</span>
-            <span>{l.severity}</span>
-            <span>{l.title}</span>
-            <span>{column}</span>
-          </div>
-          <ul className={subgridRow}>
-            {rows.map((row, i) => (
-              <FindingRow
-                key={row.id}
-                chosen={chosen}
-                onSelect={onSelect}
-                row={row}
-                fate={fate(row)}
-                place={{ index: i + 1, total: rows.length }}
-              />
-            ))}
-          </ul>
-        </div>
+        <ul className="divide-y divide-line overflow-clip rounded-control border border-line @xl:grid @xl:grid-cols-[auto_auto_minmax(0,1fr)_auto] @xl:gap-x-3">
+          {rows.map((row) => (
+            <li key={row.id} className="@xl:col-span-full @xl:grid @xl:grid-cols-subgrid">
+              <Link
+                to="/specs/$month/$day/review"
+                params={chosen.params}
+                search={{ rv: chosen.evaluation.id, finding: row.id }}
+                state={{ fromList: true }}
+                resetScroll={false}
+                id={`review-finding-${row.id}`}
+                className="flex min-h-target flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm text-ink hover:bg-hover @xl:col-span-full @xl:grid @xl:grid-cols-subgrid"
+                data-chosen={chosenAs(chosen, opened, row.id)}
+                data-finding={row.id}
+              >
+                <DeclarationPill id={row.id} size="sm" />
+                <span className="flex">
+                  {row.finding && <Severity token={row.finding.severity} />}
+                </span>
+                <span
+                  className={`w-full min-w-0 @max-xl:order-last @xl:w-auto ${rowText}`}
+                  data-written=""
+                >
+                  {row.finding && <Inline text={row.finding.title} />}
+                </span>
+                <span
+                  className="flex flex-wrap items-center gap-x-1.5 text-muted @max-xl:ml-auto"
+                  data-fate=""
+                >
+                  {fate(row)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );
 }
 
-function FindingRow({
-  chosen,
-  onSelect,
-  row,
-  fate,
-  place,
-}: {
-  chosen: Chosen;
-  onSelect: MouseEventHandler<HTMLAnchorElement>;
-  row: FindingAt;
-  fate: ReactNode;
-  place: { index: number; total: number };
-}) {
-  const { params, finding, evaluation } = chosen;
-  const current = finding === row.id;
+// FindingIndex lists every finding of the review, whatever the evaluation
+// shown, with the evaluation that resolved it or the last decision of it. The
+// chosen one is brought into sight in its column.
+export function FindingIndex({ chosen, opened }: { chosen: Chosen; opened: string | undefined }) {
+  const l = useLabels();
+  const { revealInColumn } = useNavigation();
+  useEffect(
+    () =>
+      chosen.finding
+        ? revealInColumn(() => document.getElementById(`review-all-${chosen.finding}`))
+        : undefined,
+    [chosen.finding, revealInColumn],
+  );
+  if (chosen.all.length === 0) return null;
   return (
-    <li
-      className={`${subgridRow} ${
-        current
-          ? "desk:border-b desk:border-line desk:last:border-b-0"
-          : `border-b border-line last:border-b-0 ${finding ? "hidden desk:grid" : ""}`
-      }`}
+    <Panel
+      title={l.findingsTitle}
+      id="review-findings"
+      aside={count(l, "findings", chosen.all.length)}
     >
-      <Link
-        to="/specs/$month/$day/review"
-        params={params}
-        search={{ rv: evaluation.id, ...(current ? {} : { finding: row.id }) }}
-        state={{ fromList: true }}
-        resetScroll={false}
-        onClick={onSelect}
-        id={`review-finding-${row.id}`}
-        aria-expanded={current}
-        className={`min-h-target flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm text-ink hover:bg-hover ${current ? "hidden desk:grid" : "flex"} ${subgridRow}`}
-        data-chosen={current ? "" : undefined}
-        data-finding={row.id}
-      >
-        <code className="font-semibold text-accent">{row.id}</code>
-        <span className="flex">{row.finding && <Severity token={row.finding.severity} />}</span>
-        <span
-          className={`w-full min-w-0 desk:w-auto ${current ? "break-words" : rowText}`}
-          data-written=""
-        >
-          {row.finding ? <Inline text={row.finding.title} /> : ""}
-        </span>
-        <span className="hidden desk:flex">{fate}</span>
-      </Link>
-      {current && <FindingDetail chosen={chosen} row={row} fate={fate} place={place} />}
-    </li>
+      <ul className="p-1.5">
+        {chosen.all.map((id) => {
+          const { finding, decisions } = findingStory(chosen.spec, id);
+          const last = decisions.at(-1);
+          return (
+            <li key={id}>
+              <Link
+                to="/specs/$month/$day/review"
+                params={chosen.params}
+                search={{ rv: chosen.evaluation.id, finding: id }}
+                state={{ fromList: true }}
+                resetScroll={false}
+                id={`review-all-${id}`}
+                className="block space-y-0.5 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
+                data-chosen={chosenAs(chosen, opened, id)}
+                data-review-finding={id}
+              >
+                <span className="flex flex-wrap items-center gap-x-2">
+                  <DeclarationPill id={id} size="sm" />
+                  {finding && <Severity token={finding.severity} />}
+                </span>
+                {finding && (
+                  <span className="line-clamp-2 break-words" data-written="">
+                    <Inline text={finding.title} />
+                  </span>
+                )}
+                <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                  {last ? (
+                    <Phrase
+                      label={l.decidedIn}
+                      values={{
+                        status: <Status token={last.decision.status} ground={false} />,
+                        id: <code translate="no">{last.evaluation.id}</code>,
+                      }}
+                    />
+                  ) : (
+                    l.noLaterDecision
+                  )}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
   );
 }

@@ -3,6 +3,7 @@ import type { Document, Spec } from "../api.gen";
 import { Icon } from "../components/icons";
 import { locks } from "../domain/facts";
 import { fill, useLabels } from "../i18n/labels";
+import { phaseLabel } from "../i18n/status";
 import { RecordState, Verdict } from "./marks";
 import { openSources } from "./sources";
 
@@ -130,7 +131,10 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
           className={`${chip} col-span-2`}
         >
           {l.review} <Verdict verdict={shown.verdict} ground={false} />
-          {latest && <b>· {fill(l.openCount, { n: latest.open.length })}</b>}
+          <b>
+            · {phaseLabel(l, shown.phase)}
+            {latest && ` · ${fill(l.openCount, { n: latest.open.length })}`}
+          </b>
         </Link>
       ) : (
         <Unread record={review} label={l.review} id={id("review")} wide />

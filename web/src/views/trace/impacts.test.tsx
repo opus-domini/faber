@@ -9,8 +9,12 @@ describe("impact traces", () => {
   it("follows rule, choice and task links in both directions without adding validation or progress", async () => {
     const spec = copy(goldens.expire);
     const other = spec.records.plan.items[3]!;
-    other.impacts = ["IMP-01"];
-    spec.records.requirements.scope_links["IMP-01"]!.push({
+    // A third impact shares the rule and the task of the first.
+    const { impacts, scope_links } = spec.records.requirements;
+    impacts.push({ ...impacts[0]!, id: "IMP-03", line: 39, end_line: 39, sources: ["FR-01"] });
+    scope_links["FR-01"]!.push({ relation: "Source of", id: "IMP-03", line: 39 });
+    other.impacts = ["IMP-01", "IMP-03"];
+    scope_links["IMP-01"]!.push({
       relation: "Addressed by",
       id: other.id,
       line: other.line,
@@ -19,16 +23,21 @@ describe("impact traces", () => {
     await drawn();
     expect(ids("[data-check]", "data-check")).toEqual(["M01.VAL01"]);
     fireEvent.click(one("#trace-show-impacts"));
-    await waitFor(() => expect(ids("[data-impact]", "data-impact")).toEqual(["IMP-01", "IMP-02"]));
-    expect(ids("[data-impact-rule]", "data-impact-rule")).toEqual(["FR-01", "NFR-01"]);
+    await waitFor(() =>
+      expect(ids("[data-impact]", "data-impact")).toEqual(["IMP-01", "IMP-02", "IMP-03"]),
+    );
+    expect(ids("[data-relation=sources] [data-declaration]", "data-declaration")).toEqual([
+      "FR-01",
+      "NFR-01",
+    ]);
     expect(one("#trace-rule-FR-01").getAttribute("href")).toBe(
       at(spec, "/read/requirements?line=19"),
     );
     expect(one("#trace-rule-NFR-01").getAttribute("href")).toBe(
       at(spec, "/read/requirements?line=22"),
     );
-    expect(one("#trace-FR-01-to-IMP-01").getAttribute("href")).toBe(
-      at(spec, "/trace?impact=IMP-01"),
+    expect(one("#trace-FR-01-to-IMP-03").getAttribute("href")).toBe(
+      at(spec, "/trace?impact=IMP-03"),
     );
     expect(text("[data-impact-choice]")).toContain("Affected by");
     expect(one("#trace-choice-DEC-01").getAttribute("href")).toBe(
@@ -38,8 +47,8 @@ describe("impact traces", () => {
     expect(one('[id="trace-task-line-M01.TASK01"]').getAttribute("href")).toBe(
       at(spec, "/read/plan?line=29"),
     );
-    expect(one('[id="trace-M02.TASK01-to-IMP-01"]').getAttribute("href")).toBe(
-      at(spec, "/trace?impact=IMP-01"),
+    expect(one('[id="trace-M02.TASK01-to-IMP-03"]').getAttribute("href")).toBe(
+      at(spec, "/trace?impact=IMP-03"),
     );
     expect(
       document.querySelector("[data-response-state], [data-chain], [data-judgement], [data-check]"),
@@ -57,11 +66,13 @@ describe("impact traces", () => {
     );
     expect(text("[data-response-state]")).toBe("No planned response");
     expect(
-      document.querySelector("[data-impact-task], [data-impact-rule], [data-impact-choice]"),
+      document.querySelector("[data-impact-task], [data-relation=sources], [data-impact-choice]"),
     ).toBeNull();
     fireEvent.click(one("#trace-impact-source"));
-    await waitFor(() => expect(one("[data-source-of] [data-chosen]").dataset.line).toBe("38"));
-    expect(text("[data-source-of]")).toBe(spec.records.requirements.source);
+    await waitFor(() =>
+      expect(one("[data-rendered-of=requirements] [data-chosen]").dataset.line).toBe("38"),
+    );
+    expect(text("[data-rendered-of=requirements] [data-chosen]")).toContain("IMP-02");
   });
 
   it("keeps declared responses when an invalid execution withholds marks", async () => {

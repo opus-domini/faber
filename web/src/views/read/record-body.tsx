@@ -1,14 +1,19 @@
 import { Link } from "@tanstack/react-router";
-import type { Document } from "../../api.gen";
+import type { Document, Item } from "../../api.gen";
+import { Icon } from "../../components/icons";
 import { Notice } from "../../components/notice";
 import { Segments, segment } from "../../components/segments";
-import type { RecordKind } from "../../domain/facts";
-import { fill, useLabels } from "../../i18n/labels";
+import { recordKinds, type RecordKind } from "../../domain/facts";
+import { count, fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { RecordState } from "../../spec/marks";
 import { RecordContent } from "../../spec/record-content";
+import { useSpec } from "../../spec/context";
 import { RecordChoices, OutstandingChoices } from "./record-choices";
 import { RecordCriteria } from "./record-criteria";
+import { RecordLegend } from "./record-legend";
+import { RecordWork } from "./record-work";
+import type { Heading } from "./use-current-section";
 import { useRecordLinks } from "./use-record-links";
 import type { useRecordPosition } from "./use-record-position";
 
@@ -22,15 +27,21 @@ function sourceLines(source: string): string[] {
 // the block that holds the chosen line.
 export function RecordBody({
   document,
+  items,
   kind,
   line,
   source,
+  titles,
+  section,
   position: { body, bindBody, switchMode, targets },
 }: {
   document: Document;
+  items: Item[];
   kind: RecordKind;
   line: number | undefined;
   source: boolean;
+  titles: boolean;
+  section: Heading | undefined;
   position: ReturnType<typeof useRecordPosition>;
 }) {
   const l = useLabels();
@@ -44,9 +55,35 @@ export function RecordBody({
         className="record-inset flex min-h-target flex-wrap items-center gap-2 border-b border-line bg-panel py-0.5"
         data-record-head=""
       >
-        <h3 className="mr-auto font-mono text-sm font-semibold" id="read-record" translate="no">
+        <h3 className="font-mono text-sm font-semibold" id="read-record" translate="no">
           {kind}.md
         </h3>
+        <span
+          className="mr-auto min-w-0 flex-1 truncate text-sm text-muted"
+          title={section?.text}
+          data-written=""
+        >
+          {section && (
+            <span className="hidden desk:inline" data-reading-section="">
+              / {section.text}
+            </span>
+          )}
+        </span>
+        {!source && foldable(document) && (
+          <Link
+            from="/specs/$month/$day/read/$record"
+            search={titles ? {} : { titles: true as const }}
+            resetScroll={false}
+            id="read-titles"
+            role="button"
+            aria-pressed={titles}
+            data-chosen={titles ? "" : undefined}
+            className={`${segment} border border-line`}
+          >
+            {l.titlesOnly}
+          </Link>
+        )}
+        {!source && <RecordLegend document={document} items={items} />}
         {document.state !== "recognized" && <RecordState state={document.state} />}
         {document.state !== "absent" && document.state !== "unreadable" && (
           <Segments labelledBy="read-record">
@@ -64,7 +101,10 @@ export function RecordBody({
             </Link>
             <Link
               from="/specs/$month/$day/read/$record"
-              search={(previous) => ({ ...previous, source: true as const })}
+              search={(previous) => ({
+                ...(previous.line && { line: previous.line }),
+                source: true as const,
+              })}
               resetScroll={false}
               activeOptions={{ exact: true }}
               onClick={(event) => switchMode(event, true)}
@@ -113,7 +153,10 @@ export function RecordBody({
                     ) : (
                       <Link
                         from="/specs/$month/$day/read/$record"
-                        search={(previous) => ({ ...previous, line: diagnostic.line })}
+                        search={(previous) => ({
+                          ...(previous.source && { source: true as const }),
+                          line: diagnostic.line,
+                        })}
                         resetScroll={false}
                         id={`read-diagnostic-${i}`}
                         className="-mx-2 flex min-h-target items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
@@ -133,7 +176,11 @@ export function RecordBody({
           )}
           {!source && <OutstandingChoices document={document} />}
           {document.state !== "unreadable" && (
-            <div ref={bindBody} className="record-inset @container py-4">
+            <div
+              ref={bindBody}
+              className="record-inset @container py-4"
+              data-titles={titles ? "" : undefined}
+            >
               {source ? (
                 <pre className="source" data-written="" data-source-of={kind}>
                   {sourceLines(document.source).map((text, i) => (
@@ -147,14 +194,21 @@ export function RecordBody({
                   <RecordContent content={document} data-written="" data-rendered-of={kind} />
                   {targets && (
                     <>
-                      <RecordCriteria document={document} targets={targets} />
+                      <RecordCriteria
+                        document={document}
+                        targets={targets}
+                        titles={titles}
+                        line={line}
+                      />
                       <RecordChoices document={document} targets={targets} />
+                      <RecordWork document={document} items={items} targets={targets} />
                     </>
                   )}
                 </>
               )}
             </div>
           )}
+          <RecordEnd document={document} />
           {line !== undefined && (
             <p className="sr-only" aria-live="polite">
               {fill(l.lineOf, { line })}
@@ -163,5 +217,55 @@ export function RecordBody({
         </>
       )}
     </section>
+  );
+}
+
+// Titles alone help only where the items of a record hold more than a title.
+function foldable(record: Document): boolean {
+  return [
+    record.criteria,
+    record.scope,
+    record.choices,
+    record.items,
+    record.events,
+    record.evaluations,
+  ].some((list) => list.length);
+}
+
+// The end of a record says so, and leads to the next one the spec has.
+function RecordEnd({ document }: { document: Document }) {
+  const {
+    data: { records },
+    params,
+  } = useSpec();
+  const l = useLabels();
+  const next = recordKinds
+    .slice(recordKinds.findIndex((kind) => kind === document.kind) + 1)
+    .find((kind) => records[kind].state !== "absent");
+  return (
+    <footer className="record-inset flex flex-wrap items-center justify-between gap-x-4 border-t border-line text-sm text-muted">
+      <span className="py-3">
+        <Phrase
+          label={l.endOfRecord}
+          values={{
+            record: <code>{document.kind}.md</code>,
+            lines: count(l, "lines", document.lines),
+          }}
+        />
+      </span>
+      {next && (
+        <Link
+          to="/specs/$month/$day/read/$record"
+          params={{ ...params, record: next }}
+          id="read-next"
+          className="flex min-h-target items-center gap-1 text-accent hover:underline"
+        >
+          <span>
+            <Phrase label={l.nextRecord} values={{ record: <code>{next}.md</code> }} />
+          </span>
+          <Icon name="chevron-right" />
+        </Link>
+      )}
+    </footer>
   );
 }

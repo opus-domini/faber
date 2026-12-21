@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Result } from "../api.gen";
 import { copy, goldens } from "../testing/test-goldens";
-import { openAt, resolvedAt, resultsOf } from "./verdicts";
+import { findingIDs, openAt, raisedIn, resolvedAt, resultsOf, sinceOf } from "./verdicts";
 
 const expire = goldens.expire;
 
@@ -108,4 +108,39 @@ describe("the results of an evaluation", () => {
     ]);
     expect(resultsOf([]).tallies).toEqual([]);
   });
+});
+
+describe("what an evaluation changed", () => {
+  it("compares with the last completed evaluation, and never with a pending one", () => {
+    const spec = copy(goldens.expire);
+    const { evaluations } = spec.records.review;
+    evaluations.splice(1, 0, { ...evaluations[2]!, id: "EVAL-PENDING", line: 40 });
+    const since = sinceOf(spec, 2)!;
+    expect(since.before.evaluation.id).toBe("EVAL-001");
+    expect(since.changed.map((c) => [c.id, c.was?.status, c.now.status])).toEqual([
+      ["AC-02", "FAIL", "PASS"],
+    ]);
+    expect(since.kept).toBe(1);
+    expect(sinceOf(spec, 1)).toBeUndefined();
+    expect(sinceOf(spec, 0)).toBeUndefined();
+  });
+
+  it("counts a criterion the evaluation before did not judge as changed", () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.evaluations[0]!.results.shift();
+    expect(sinceOf(spec, 1)!.changed.map((c) => [c.id, c.was])).toContainEqual([
+      "AC-01",
+      undefined,
+    ]);
+  });
+});
+
+it("finds the evaluation that describes a finding, or the first that leaves it open", () => {
+  const spec = copy(goldens.expire);
+  expect(raisedIn(spec, "REV-002")?.number).toBe(1);
+  spec.records.review.findings = [];
+  spec.records.review.evaluations[0]!.open = ["REV-001"];
+  expect(raisedIn(spec, "REV-002")?.number).toBe(2);
+  expect(raisedIn(spec, "REV-404")).toBeUndefined();
+  expect(findingIDs(spec)).toEqual(["REV-001", "REV-002"]);
 });

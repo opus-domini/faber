@@ -127,8 +127,9 @@ describe("the language", () => {
     expect(text("#tab-evidence")).toBe("Evidências");
     expect(one("#read-again").getAttribute("aria-label")).toBe("Ler de novo");
     const latest = text('[data-standing="latest"]');
-    expect(latest).toContain("A última revisão pede mudanças.");
-    expect(latest).toContain("A avaliação 2 leu f0254f2 e deixou 2 achados em aberto.");
+    expect(latest).toContain("Alterações solicitadas em EVAL-002. 2 achados em aberto.");
+    expect(latest).toContain("1 de 2 critérios não passa.");
+    expect(latest).toContain("Julgou f0254f2");
     expect(text('[data-evaluation="2"] [data-tone]')).toBe("Alterações solicitadas");
     expect(text("#line-indicator-review [data-tone]")).toBe("Alterações solicitadas");
     expect(one('[data-evaluation="2"] [data-verdict]').title).toBe(
@@ -142,14 +143,15 @@ describe("the language", () => {
     openSpec(at(goldens.expire, "/plan?m=M02&filter=open"), goldens.expire, pt);
     await drawn();
     expect([...document.querySelectorAll("[data-group-count]")].map((c) => c.textContent)).toEqual([
-      "1 exibido · 0 de 1 marcado",
-      "1 exibido · 0 de 1 marcado",
+      "1 de 1",
+      "1 de 1",
     ]);
+    expect(text("[data-plan-milestone=M01] [data-reopened]")).toBe("reaberto em 1 entrada");
     cleanup();
     openSpec(at(goldens.expire), goldens.expire, pt);
     await drawn();
-    expect(text('[data-evaluation="1"] b')).toBe("2 em aberto · 0 resolvidos");
-    expect(text('[data-evaluation="2"] b')).toBe("1 em aberto · 1 resolvido");
+    expect(text('[data-evaluation="1"]')).toMatch(/2 em aberto$/);
+    expect(text('[data-evaluation="2"]')).toMatch(/1 em aberto · 1 resolvido$/);
   });
 
   it("writes the state of each record in Portuguese, which no record writes", async () => {

@@ -19,7 +19,7 @@ import type { Chosen } from "./selection";
 // their count.
 export function Criteria({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
-  const { params, finding, evaluation } = chosen;
+  const { params, evaluation } = chosen;
   const results = resultsOf(evaluation.results);
   const navigation = useNavigation();
   const [passes, setPasses] = useState(() =>
@@ -30,11 +30,7 @@ export function Criteria({ chosen }: { chosen: Chosen }) {
     ),
   );
   return (
-    <section
-      aria-labelledby="review-criteria"
-      className={`space-y-2 ${finding ? "hidden desk:block" : ""}`}
-      data-results=""
-    >
+    <section aria-labelledby="review-criteria" className="space-y-2" data-results="">
       <Heading
         id="review-criteria"
         title={l.criteriaAtThis}

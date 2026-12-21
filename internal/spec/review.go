@@ -25,7 +25,11 @@ type Evaluation struct {
 	// Decisions holds, in file order, each decision the inspection accepted.
 	Decisions []Decision `json:"decisions,omitempty"`
 	Complete  bool       `json:"complete"`
-	trace     map[string]string
+	// Summary and Next hold the prose of the first and the last section of a
+	// complete evaluation. An evaluation in progress concludes nothing yet.
+	Summary Section `json:"-"`
+	Next    Section `json:"-"`
+	trace   map[string]string
 	// declared holds the line of each metadata field the evaluation states.
 	declared map[string]int
 }
@@ -83,7 +87,13 @@ func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Docume
 		// A verdict applies only to a valid sequence of rounds. Check
 		// the generated index separately after inspecting their contents.
 		e.Complete = d.Valid()
-		if !e.Complete {
+		if e.Complete {
+			end := 0
+			if i+1 < len(groups) {
+				end = groups[i+1][0].Number
+			}
+			e.Summary, e.Next = conclusions(group, end)
+		} else {
 			e.pending()
 			if i < len(groups)-1 {
 				d.Problem(e.Line, "evaluation", "Complete each evaluation before starting the next")
@@ -92,6 +102,24 @@ func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Docume
 		d.Evaluations = append(d.Evaluations, e)
 	}
 	d.inspectIndex(d.source[:groups[0][0].Offset])
+}
+
+// conclusions locates the summary that opens an evaluation and the next steps
+// that close it, each below its heading. end is the first line after the
+// evaluation, or zero at the end of the file.
+func conclusions(group []markdown.Line, end int) (summary, next Section) {
+	for _, l := range group {
+		if l.Level != 3 {
+			continue
+		}
+		if summary.Start == 0 {
+			summary.Start = l.Number + 1
+		} else if summary.End == 0 {
+			summary.End = l.Number
+		}
+		next = Section{Start: l.Number + 1, End: end}
+	}
+	return summary, next
 }
 
 // A draft can describe a proposed resolution, but only a complete round
