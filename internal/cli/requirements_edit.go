@@ -20,9 +20,10 @@ resolved selectors and effects with the original instruction.
 
   add           G or NG with text, FR or NFR with text and optional goals,
                 RISK with text, IMP with text and optional area and sources,
-                AC with title, covers and relative Markdown body. Target the
-                family in scope. Faber assigns IDs. Use optional as (lowercase
-                name) and refer to @name. Declare Supports, Covers or Sourced from links.
+                AC with title, covers and a relative Markdown body. Start steps
+                at column one. Faber adds the two spaces under the assigned ID.
+                Grant the family in scope. Use optional as (lowercase name) and
+                refer to @name. Declare Supports, Covers or Sourced from links.
   replace-text  id, old, new. Match one unique literal in editable prose.
                 Set exact in the scope grant to the authorized replacement.
                 Its decoded UTF-8 bytes must match new, including punctuation.

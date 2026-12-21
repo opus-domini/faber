@@ -96,6 +96,9 @@ type Line struct {
 	// Nested marks text below the top level, such as a list under a list item.
 	// It counts as content and is never an editable item.
 	Nested bool
+	// NestedHeading distinguishes a heading in a quote or list from
+	// its body without making it part of the record's top-level outline.
+	NestedHeading bool
 	// NestedItem marks the opening paragraph of a nested list item, excluding headings.
 	NestedItem bool
 	// Opaque marks a code or HTML block. It exposes no structural text.
@@ -107,17 +110,44 @@ type reader struct {
 	data   []byte
 	starts []int
 	out    []Line
+	// An obscuring element can span several Markdown blocks.
+	scope       htmlScope
+	literalTags map[int]bool
 }
 
 // commonMark reads Markdown by the CommonMark rules alone. It keeps no state
 // between calls, so every caller shares it.
 var commonMark = parser.New()
 
+// ParseFragment parses a passage destined for a larger document. The
+// following heading must survive as a visible block at its exact offset.
+// This catches an open code fence, comment or hidden HTML element even
+// when the passage itself starts with visible words.
+func ParseFragment(text string) ([]Line, bool) {
+	const heading = "Next section"
+	lines := Parse([]byte(text + "\n\n## " + heading))
+	if len(lines) == 0 {
+		return nil, false
+	}
+	last := lines[len(lines)-1]
+	if last.Offset != len(text)+2 || last.Level != 2 || last.WithLabels != heading {
+		return nil, false
+	}
+	return lines[:len(lines)-1], true
+}
+
 // Parse returns source locations for headings, lists, quotations, paragraphs
 // and the blocks nested under them. HTML comments are ignored.
 func Parse(data []byte) []Line {
+	return ParseWithLiteralTags(data, nil)
+}
+
+// ParseWithLiteralTags treats inline tags at the given byte offsets as text.
+// A record can reserve angle-bracket syntax without changing source offsets
+// or disabling HTML visibility checks elsewhere in the document.
+func ParseWithLiteralTags(data []byte, offsets map[int]bool) []Line {
 	doc := commonMark.Parse(data)
-	r := reader{data: data, starts: []int{0}}
+	r := reader{data: data, starts: []int{0}, literalTags: offsets}
 	for i, b := range data {
 		if b == '\n' {
 			r.starts = append(r.starts, i+1)
@@ -158,18 +188,19 @@ func (r *reader) quotation(n *ast.Blockquote) {
 	start := len(r.out)
 	for child := n.FirstChild(); child != nil; child = child.NextSibling() {
 		at := len(r.out)
+		scope := r.scope
 		switch quoted := child.(type) {
 		case *ast.Paragraph:
 			r.text(quoted, Line{Quote: true})
 		case *ast.Heading:
 			// An underline in the quotation turns a label into a heading.
 			// Keep it nested for the record grammar.
-			r.text(quoted, Line{Nested: true})
+			r.text(quoted, Line{Nested: true, NestedHeading: true})
 		default:
 			r.nested(child)
 			continue
 		}
-		r.quoteLabels(child, r.out[at:])
+		r.quoteLabels(child, r.out[at:], scope)
 	}
 	if start < len(r.out) {
 		r.out[start].QuoteLines = len(r.out) - start
@@ -178,7 +209,7 @@ func (r *reader) quotation(n *ast.Blockquote) {
 
 // Read from the resolved tree so reference links, entities and emphasis
 // have the same labels as the rendered document.
-func (r *reader) quoteLabels(n ast.Node, lines []Line) {
+func (r *reader) quoteLabels(n ast.Node, lines []Line, scope htmlScope) {
 	var visible strings.Builder
 	flush := func() {
 		if len(lines) > 0 {
@@ -197,8 +228,12 @@ func (r *reader) quoteLabels(n ast.Node, lines []Line) {
 				flush()
 			}
 			switch node := n.(type) {
+			case *ast.RawHTML:
+				scope.read(node.Value.Value(r.data))
 			case *ast.Text:
-				visible.WriteString(node.Value.Value(r.data))
+				if scope.depth == 0 {
+					visible.WriteString(node.Value.Value(r.data))
+				}
 				if node.HardLineBreak() || node.SoftLineBreak() {
 					flush()
 				}
@@ -257,18 +292,17 @@ func (r *reader) emit(at int, l Line, raw bool) {
 func (r *reader) nested(n ast.Node) {
 	switch b := n.(type) {
 	case *ast.CodeBlock:
-		r.opaque(b.Value, Empty(b.Value.Str(r.data)))
+		r.opaque(b.Value, r.scope.depth != 0 || Empty(b.Value.Str(r.data)))
 	case *ast.HTMLBlock:
 		// The second kind of HTML block is a comment.
 		if b.HTMLBlockKind != ast.HTMLBlockKind2 {
-			var scope htmlScope
-			r.opaque(b.Value, !scope.read(b.Value.Str(r.data)))
+			r.opaque(b.Value, !r.scope.read(b.Value.Str(r.data)))
 		}
 	case *ast.Paragraph:
 		item, ok := b.Parent().(*ast.ListItem)
 		r.text(b, Line{Nested: true, NestedItem: ok && item.FirstChild() == b})
 	case *ast.Heading:
-		r.text(b, Line{Nested: true})
+		r.text(b, Line{Nested: true, NestedHeading: true})
 	default:
 		for child := n.FirstChild(); child != nil; child = child.NextSibling() {
 			r.nested(child)
@@ -345,13 +379,14 @@ func visibleText(s string) string {
 
 // EmptyInline checks an individual field as inline Markdown. The prefix
 // gives it the same paragraph context as a declaration after its ID.
+// An incomplete field must not obscure later declarations.
 func EmptyInline(s string) bool {
 	if !strings.ContainsAny(s, "&*_[`<\\") {
 		return Empty(s)
 	}
 	const prefix = "Value: "
-	lines := Parse([]byte(prefix + s))
-	return len(lines) == 0 || Empty(strings.TrimPrefix(lines[0].WithLabels, prefix))
+	lines, closed := ParseFragment(prefix + s)
+	return !closed || len(lines) == 0 || Empty(strings.TrimPrefix(lines[0].WithLabels, prefix))
 }
 
 // Link is a labelled reference in a Markdown paragraph.
@@ -361,12 +396,19 @@ type Link struct{ Label, Target string }
 // the explanation for an acceptance result or a review decision.
 func (r *reader) inline(n ast.Node, line *Line) {
 	var prose, withLabels strings.Builder
-	var scope htmlScope
 	var visit func(ast.Node, *strings.Builder)
 	visit = func(n ast.Node, text *strings.Builder) {
 		switch node := n.(type) {
 		case *ast.RawHTML:
-			scope.read(node.Value.Value(r.data))
+			raw := node.Value.Value(r.data)
+			if line.NestedItem && r.literalTags[node.Pos()] {
+				if r.scope.depth == 0 {
+					text.WriteString(raw)
+					withLabels.WriteString(raw)
+				}
+			} else {
+				r.scope.read(raw)
+			}
 			return
 		case *ast.Link:
 			var label strings.Builder
@@ -379,18 +421,18 @@ func (r *reader) inline(n ast.Node, line *Line) {
 		case *ast.Image:
 			return
 		case *ast.Text:
-			if scope.depth != 0 {
+			if r.scope.depth != 0 {
 				return
 			}
 			value := visibleText(html.UnescapeString(node.Value.Value(r.data)))
 			text.WriteString(value)
 			withLabels.WriteString(value)
 		case *ast.AutoLink:
-			if scope.depth == 0 {
+			if r.scope.depth == 0 {
 				withLabels.WriteString(node.Label.Value(r.data))
 			}
 		case *ast.CodeSpan:
-			if scope.depth != 0 {
+			if r.scope.depth != 0 {
 				return
 			}
 			// Preserve the explanatory text, never interpret a code sample as a citation.

@@ -93,12 +93,12 @@ func TestMixedVisibility(t *testing.T) {
 }
 
 func TestInlineFieldVisibility(t *testing.T) {
-	for _, value := range []string{"", "…", "**...**", "\u3164", "&#8203;", "\u115f\u1160", "\uffa0", "&nbsp;", "[]()", "<span></span>", "<span hidden>Ready</span>", "<span style='display:none'>Pass</span>", "…\ufe0f", "<!-- label -->"} {
+	for _, value := range []string{"", "…", "**...**", "\u3164", "&#8203;", "\u115f\u1160", "\uffa0", "&nbsp;", "[]()", "<span></span>", "<span hidden>Ready</span>", "Checked <span hidden>", "<span style='display:none'>Pass</span>", "…\ufe0f", "<!-- label -->"} {
 		if !markdown.EmptyInline(value) {
 			t.Errorf("accepted invisible %q", value)
 		}
 	}
-	for _, value := range []string{"Árvore", "会計", "👩‍💻", "`&#8203;`", "`<!-- literal -->`", "<https://example.com>", "`[`", "[Read this](report.md)", "**100%**", "<!-- note --> Visible"} {
+	for _, value := range []string{"Árvore", "会計", "👩‍💻", "`&#8203;`", "`<!-- literal -->`", "<https://example.com>", "`[`", "[Read this](report.md)", "**100%**", "<!-- note --> Visible", "Checked <span hidden>detail</span>", "`<span hidden>`"} {
 		if markdown.EmptyInline(value) {
 			t.Errorf("lost visible content in %q", value)
 		}

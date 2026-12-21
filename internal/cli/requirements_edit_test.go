@@ -387,6 +387,30 @@ func testCellFailures(t *testing.T) {
 	}
 }
 
+func TestOutlineParametersAreNotHTML(t *testing.T) {
+	for _, name := range []string{"template", "style", "script", "noscript", "payload"} {
+		t.Run(name, func(t *testing.T) {
+			source := strings.NewReplacer("<edit>", "<"+name+">", "| edit |", "| "+name+" |").Replace(completeDraft)
+			source = strings.ReplaceAll(source, "\n", "\r\n")
+			draftProject(t, source)
+			cliResult(t, 0, "requirements", "check", workflowID)
+			assertFile(t, scopeFile, source)
+			const grants = `{"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"}]}`
+			const ac = `[{"op":"add","kind":"AC","title":"Render the selected template","covers":["FR-01"],"body":"#### Scenario Outline: Select template\n\n- When I select <template>\n- Then the preview displays <status>\n\n##### Examples:\n\n| template | status |\n| --- | --- |\n| summary | ready |"}]`
+			preview, _, _ := publishDraftEdit(t, "requirements", ac, grants, true)
+			after := preview.Proposal.Files[0].After
+			if !strings.Contains(after, "- When I select <template>\r\n") || !strings.Contains(after, "- When I submit <"+name+">\r\n") {
+				t.Fatal("outline parameter or line ending was rewritten")
+			}
+			cliResult(t, 0, "requirements", "check", workflowID)
+		})
+	}
+	t.Run("HTML outside an outline", func(t *testing.T) {
+		draftProject(t, strings.Replace(completeDraft, "Protect the customer.", "Protect the customer. <template>", 1))
+		cliResult(t, 1, "requirements", "check", workflowID)
+	})
+}
+
 func TestRequirementsDiagnosticLocation(t *testing.T) {
 	draftProject(t, completeDraft)
 	const ac = `{"op":"add","kind":"AC","title":"Assess","covers":["FR-01"],"body":"#### Scenario Outline: Bad\n\n- When I pay at <time>\n- Then it works\n\n##### Examples:\n\n| amount |\n| --- |\n| 12 |"}`
