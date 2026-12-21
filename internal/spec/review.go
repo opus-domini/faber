@@ -64,9 +64,12 @@ func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Docume
 	}
 	findings := map[string]string{}
 	for i, group := range groups {
-		before := len(d.Issues)
-		d.checkRoundOutline(group)
-		e := Evaluation{ID: evaluationID(i + 1), Line: group[0].Number, trace: map[string]string{}, declared: map[string]int{}, Open: []string{}}
+		id := evaluationID(i + 1)
+		if h := group[0]; h.Raw != "## "+id || h.WithLabels != id {
+			d.Problem(h.Number, "evaluation", "Expected ## "+id)
+		}
+		d.checkRoundOutline(group, i == len(groups)-1)
+		e := Evaluation{ID: id, Line: group[0].Number, trace: map[string]string{}, declared: map[string]int{}, Open: []string{}}
 		resolved := map[string]bool{}
 		d.reviewClaims(group, &e, scope, execution, findings, resolved)
 		if len(d.Evaluations) > 0 {
@@ -77,7 +80,9 @@ func (d *Document) inspectReview(lines []markdown.Line, scope, execution *Docume
 			}
 		}
 		d.finishEvaluation(&e, findings, scope.Criteria)
-		e.Complete = len(d.Issues) == before
+		// A verdict applies only to a valid sequence of rounds. Check
+		// the generated index separately after inspecting their contents.
+		e.Complete = d.Valid()
 		if !e.Complete {
 			e.pending()
 			if i < len(groups)-1 {
@@ -115,10 +120,6 @@ func (d *Document) evaluationGroups(lines []markdown.Line) [][]markdown.Line {
 		if start >= 0 {
 			groups = append(groups, lines[start:i])
 		}
-		want := "## " + evaluationID(len(groups)+1)
-		if l.Raw != want {
-			d.Problem(l.Number, "evaluation", "Expected "+want)
-		}
 		start = i
 	}
 	if start >= 0 {
@@ -139,7 +140,7 @@ func (d *Document) metadata(e *Evaluation, l markdown.Line) {
 	}
 	*p = html.UnescapeString(value)
 	e.declared[name] = l.Number
-	if markdown.EmptyInline(value) {
+	if l.QuoteLabel != name || markdown.EmptyInline(value) {
 		d.Incomplete(l.Number, name)
 	} else if !singleLine(*p) {
 		d.Problem(l.Number, "metadata", "Use a single line for "+name)
@@ -170,13 +171,13 @@ func findingBoundary(l markdown.Line) bool {
 }
 
 func reviewContent(l markdown.Line) bool {
-	return l.Level == 0 && !markdown.Empty(l.WithLabels)
+	return l.Level == 0 && !l.NestedHeading && !markdown.Empty(l.WithLabels)
 }
 
 func (d *Document) readFinding(l markdown.Line, rest []markdown.Line, findings map[string]string, resolved map[string]bool) {
 	if l.Level > 0 && findingStart.MatchString(l.Raw) {
 		parts := finding.FindStringSubmatch(l.Raw)
-		if parts == nil || markdown.EmptyInline(parts[2]) {
+		if parts == nil || markdown.Empty(l.WithLabels) || markdown.EmptyInline(parts[2]) {
 			d.Problem(l.Number, "finding", "Use #### REV-001: title [MAJOR]")
 			return
 		}
@@ -232,20 +233,19 @@ func (d *Document) finishEvaluation(e *Evaluation, findings map[string]string, c
 			d.Problem(e.Line, "verdict", "Approval conflicts with "+ac)
 		}
 	}
-	blocker, major := false, false
+	open := make(map[string]int)
 	for id, severity := range findings {
 		if severity == "" {
 			continue
 		}
 		e.Open = append(e.Open, id)
-		blocker = blocker || severity == "BLOCKER"
-		major = major || severity == "MAJOR"
+		open[severity]++
 	}
 	slices.Sort(e.Open)
-	d.verdict(e, blocker, major)
+	d.verdict(e, open)
 }
 
-func (d *Document) verdict(e *Evaluation, blocker, major bool) {
+func (d *Document) verdict(e *Evaluation, open map[string]int) {
 	at := e.declared["Verdict"]
 	switch {
 	case at == 0:
@@ -255,23 +255,40 @@ func (d *Document) verdict(e *Evaluation, blocker, major bool) {
 	case e.Verdict == pending:
 		d.Incomplete(at, "a reviewer verdict")
 	case e.Verdict == "APPROVED" || e.Verdict == "CHANGES_REQUESTED" || e.Verdict == "BLOCKED":
-		if blocker != (e.Verdict == "BLOCKED") || major && e.Verdict == "APPROVED" {
+		if (open["BLOCKER"] > 0) != (e.Verdict == "BLOCKED") || open["MAJOR"] > 0 && e.Verdict == "APPROVED" {
 			d.Problem(at, "verdict", "Verdict conflicts with open findings")
+		} else if e.Verdict == "CHANGES_REQUESTED" && open["MAJOR"] == 0 && open["MINOR"] < 2 {
+			d.Problem(at, "verdict", "CHANGES_REQUESTED requires at least one open MAJOR or two open MINOR findings")
 		}
 	default:
 		d.Problem(at, "verdict", "Unknown verdict")
 	}
 }
 
-func (d *Document) checkRoundOutline(group []markdown.Line) {
-	outline := slices.Clone(group[1:])
-	for j, l := range outline {
-		if l.Level > 0 {
-			outline[j].Level--
-			outline[j].Raw = strings.TrimPrefix(l.Raw, "#")
+func (d *Document) checkRoundOutline(group []markdown.Line, last bool) {
+	// Require the same visible prose as a focused read. A heading,
+	// code sample or raw HTML block alone cannot complete a review.
+	outline := make([]markdown.Line, 0, len(group)-1)
+	var finalHeading markdown.Line
+	for _, l := range group[1:] {
+		if l.Level == 3 {
+			finalHeading = l
+			if markdown.Empty(l.WithLabels) {
+				d.Problem(l.Number, "section", "Expected a visible review section heading")
+			}
+			l.Level--
+			l.Raw = strings.TrimPrefix(l.Raw, "#")
+		} else if !reviewContent(l) {
+			continue
 		}
+		outline = append(outline, l)
 	}
 	d.CheckSections(outline, len(form(Review, false, false).sections))
+	if last && finalHeading.Number != 0 {
+		if _, closed := markdown.ParseFragment(string(d.source[finalHeading.Offset:])); !closed {
+			d.Incomplete(finalHeading.Number, "the closing markup before the next evaluation")
+		}
+	}
 }
 
 func (d *Document) checkIdentity(e *Evaluation) {

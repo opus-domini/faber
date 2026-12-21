@@ -23,6 +23,7 @@ type ReviewField struct {
 	Title      string       `json:"title,omitempty"`
 	Severity   string       `json:"severity,omitempty"`
 	Complete   bool         `json:"complete"`
+	Hidden     bool         `json:"-"` // Visibility is independent of whether a cited event still exists.
 	Links      []ChoiceLink `json:"links,omitempty"`
 	Incoming   []ChoiceLink `json:"incoming,omitempty"`
 	resolved   []markdown.Link
@@ -186,7 +187,7 @@ func (d *Document) reviewPage(n int) (reviewPage, error) {
 		if _, exists := p.byID[f.ID]; exists {
 			return p, &RequirementError{Reason: "ambiguous_target", ID: f.ID, Line: f.Line, Detail: "Select one unambiguous subject per evaluation."}
 		}
-		f.readContent(group[i:])
+		f.readContent(group[i:], d.Issues)
 		p.byID[f.ID] = len(p.Fields)
 		p.Fields = append(p.Fields, f)
 	}
@@ -230,7 +231,8 @@ func (d *Document) reviewMetadata(l markdown.Line) (ReviewField, bool) {
 	if markdown.Empty(f.Value) || f.ID == reviewVerdict && f.Value == pending {
 		f.Value = ""
 	}
-	f.Complete = f.Value != "" && !markdown.EmptyInline(m[2])
+	f.Hidden = l.QuoteLabel != m[1]
+	f.Complete = f.Value != "" && !f.Hidden && !markdown.EmptyInline(m[2])
 	return f, true
 }
 
@@ -246,6 +248,8 @@ func (d *Document) reviewClaim(lines []markdown.Line, i, section int) (ReviewFie
 	}
 	claim, last := claimLine(lines, i)
 	f := d.reviewSlice(m[1], kind, l, lines[last].Offset+len(lines[last].Raw))
+	_, visible := claimReason(claim)
+	f.Hidden = !visible
 	f.Links = append([]ChoiceLink{{relation, f.ID, l.Number}}, f.Links...)
 	f.Value = strings.TrimSpace(strings.TrimPrefix(f.Source, "- "+f.ID+":"))
 	if section == 3 && f.Value == "PENDING — ..." || section == 4 && f.Value == "OPEN — ..." {
@@ -279,7 +283,7 @@ func (d *Document) reviewSlice(id, kind string, l markdown.Line, end int) Review
 
 // Inspect the whole document's resolved prose and links. A finding heading
 // is not its evidence, and an invisible body cannot complete a draft.
-func (f *ReviewField) readContent(lines []markdown.Line) {
+func (f *ReviewField) readContent(lines []markdown.Line, issues []markdown.Issue) {
 	for _, line := range lines {
 		if line.Offset >= f.end {
 			break
@@ -296,6 +300,16 @@ func (f *ReviewField) readContent(lines []markdown.Line) {
 				f.Links = append(f.Links, ChoiceLink{citesReference, link.Label, line.LinkLines[i]})
 			}
 		}
+	}
+	// A reference definition in another field can turn the entire
+	// passage into an image while the selected source stays identical.
+	if f.Kind == sectionField || f.Kind == reviewFinding {
+		f.Hidden = f.Source != "" && !f.Complete
+	}
+	if f.Kind == sectionField && slices.ContainsFunc(issues, func(issue markdown.Issue) bool {
+		return issue.Line == lines[0].Number
+	}) {
+		f.Complete = false
 	}
 }
 

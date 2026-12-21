@@ -223,7 +223,11 @@ func (b *reviewBatch) result() ([]byte, error) {
 		start := b.page.addAt
 		b.patches = append(b.patches, reviewReplacement{start, start, ending(b.doc.source, gap(b.doc.source[:start])+b.added.String())})
 	}
-	slices.SortStableFunc(b.patches, func(a, z reviewReplacement) int { return cmp.Compare(a.start, z.start) })
+	// An empty introduction can start at the first finding or decision.
+	// Insert it before consuming the bytes of that separate field.
+	slices.SortStableFunc(b.patches, func(a, z reviewReplacement) int {
+		return cmp.Or(cmp.Compare(a.start, z.start), cmp.Compare(a.end, z.end))
+	})
 	var out bytes.Buffer
 	at := 0
 	for _, p := range b.patches {
@@ -274,6 +278,9 @@ func (b *reviewBatch) verify(d *Document, n int) error {
 	if err := b.verifyPreserved(page); err != nil {
 		return err
 	}
+	if !b.doc.preservesReviewLinks(d, b.patches) {
+		return &RequirementError{Reason: unverifiedReview, Detail: "The edit changed a Markdown link or image outside its permitted scope."}
+	}
 	for _, e := range b.changes {
 		f, ok := page.field(e.ID)
 		switch e.Op {
@@ -294,6 +301,26 @@ func (b *reviewBatch) verify(d *Document, n int) error {
 		}
 	}
 	return nil
+}
+
+// A link title or an image can change without changing the text or
+// citations of a field. Include the generated index and any reservation
+// when locating untouched passages in the final document.
+func (d *Document) preservesReviewLinks(next *Document, patches []reviewReplacement) bool {
+	index := reviewReplacement{d.indexFrom, d.indexTo, next.index}
+	at, _ := slices.BinarySearchFunc(patches, index.start, func(p reviewReplacement, pos int) int {
+		return cmp.Compare(p.start, pos)
+	})
+	patches = slices.Insert(slices.Clone(patches), at, index)
+	var removed, added []markdown.Span
+	shift := 0
+	for _, p := range patches {
+		start := p.start + shift
+		removed = append(removed, markdown.Span{Start: p.start, End: p.end})
+		added = append(added, markdown.Span{Start: start, End: start + len(p.text)})
+		shift += len(p.text) - (p.end - p.start)
+	}
+	return markdown.PreservesLinksOutside(d.source, next.source, removed, added)
 }
 
 // Inspect the final draft too. Another operation can introduce a link to

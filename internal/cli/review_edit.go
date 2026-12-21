@@ -35,9 +35,13 @@ including "" for a template slot.
                     same id to keep its number in the review preamble.
   complete          target the round. Give the explicit verdict APPROVED,
                     CHANGES_REQUESTED or BLOCKED. All sections must be ready.
+                    An open BLOCKER requires BLOCKED. CHANGES_REQUESTED needs
+                    an open MAJOR or at least two open structural MINOR findings.
+                    APPROVED excludes open MAJOR findings and FAIL or MISSING results.
 
-For narrative text and evidence, sources may cite distinct EV or earlier EVAL
-IDs. Authorize Uncites for removed links, then Cites for each supplied ID.
+Cite events and prior evaluations through sources, an array of distinct EV
+or earlier EVAL IDs. Keep their Markdown links out of evidence and prose.
+Authorize Uncites for removed links, then Cites for each supplied ID.
 Grant index once on the round for completion or changed index metadata.
 With a current index, pending results, decisions and findings leave it
 unchanged. Omit the index grant for those edits. A role declaration cannot
@@ -219,7 +223,7 @@ func reviewEffectStatus(op string, f, want spec.ReviewField, found, round bool) 
 		return authorMissing
 	case op == "complete" && !f.Complete:
 		return authorPartial
-	case f.Kind == want.Kind && f.Source == want.Source:
+	case f.Kind == want.Kind && f.Source == want.Source && f.Hidden == want.Hidden:
 		return authorMatches
 	default:
 		return authorMismatch
