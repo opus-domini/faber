@@ -58,6 +58,7 @@ func (s *installedCommands) refuseDraftEdit(code int, kind, required, input, dia
 func (s *installedCommands) researchDraft() {
 	s.t.Helper()
 	s.inspectDraftSlot("research", "question", "REF-01")
+	s.previewSample("research", "research edit", "<id>", 1)
 	base := s.run("requirements show <id>")
 	path := "specs/" + s.values["<id>"] + "/research.md"
 	const prose = `{"op":"set-section","target":"question"},{"op":"set-section","target":"recommendation"},{"op":"set-section","target":"challenge"}`
@@ -106,6 +107,7 @@ func (s *installedCommands) planDraft() {
 	scope := s.run("requirements show <id>")
 	s.refuseDraftEdit(1, "plan", `{"op":"complete","target":"FINAL01"}`,
 		`[{"op":"complete","id":"FINAL01","old":"Verify all criteria against the final revision.","text":"Override the generated check."}]`, "complete for placeholders")
+	s.previewSample("plan", "plan edit", "<id>", 1)
 	s.fillPlanSlots(path)
 	s.editPlanGroup(path)
 	s.resolvePlanQuestions(path)

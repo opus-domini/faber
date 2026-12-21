@@ -61,7 +61,7 @@ Before a guarded change inspect the current index and linked decisions separatel
 
 | Operation | Scope target and destination | Input and boundary |
 |---|---|---|
-| `set-field` | Field name at the ADR path | `field`, exact `old` and `new` on a Proposed ADR. Use `context`, `decision`, `alternatives` or `consequences` for ordinary paragraphs and lists. Keep headings, code and links intact. |
+| `set-field` | Field name at the ADR path | `field`, exact `old` and `new` on a Proposed ADR. Replace only ordinary paragraphs and lists in `context`, `decision`, `alternatives` or `consequences`. Stop if the old or new passage includes headings, code, tables, HTML, links, bare URLs or bracketed references. |
 | `set-field` for metadata | `title`, `date` or `status` at the ADR path | Use exact `old` and `new` values on a Proposed ADR. Supply a plain title or YYYY-MM-DD date. A change to `Accepted` or `Rejected` requires a complete document, the owner's explicit decision and its plain `source`. |
 | `catalog` | Owning four-digit ID at the catalog path | Include one operation and grant if the row is missing or differs from the resulting title, date or status. Omit both if it already matches. Supply the exact full `old` row or `""` for a missing row. Verify every correction in the generated row. |
 | `link` or `unlink` | Owning ID at the catalog path | Name `relation` and the earlier listed ADR's `id`. Repeat the pair in the grant's `links`. Use `Extends`, `Amends` or `Supersedes` on a Proposed ADR. Remove only a complete named relationship. Change each relation and ID pair once per batch. |
@@ -71,10 +71,10 @@ Do not combine a relationship change and a final decision. If asked for both in 
 
 ## Propose, inspect and reconcile
 
-Translate the original request into one independent scope before writing input. Use one grant per effect. When both files change, use the ADR as `destination` and name the catalog in each catalog grant's `path`. For a catalog-only change, use the catalog as `destination`. Include explicit exclusions and only authorized optional effects in `permitted`. For example, a project with a marked decisions directory could authorize one context edit.
+Translate the original request into one independent scope before writing input. Use one grant per effect. When both files change, use the ADR as `destination` and name the catalog in each catalog grant's `path`. For a catalog-only change, use the catalog as `destination`. Include explicit exclusions and only authorized optional effects in `permitted`. For example, the team could authorize one context edit. Substitute the actual `path` and `catalog` reported by the decision index for `<adr-path>` and `<catalog-path>`.
 
 ```json
-{"origin":"team request 7","role":"docs","destination":"docs/decisions/0002-expiry-boundary.md","required":[{"op":"set-field","target":"context"}],"exclude":["create","status"]}
+{"origin":"team request 7","role":"docs","destination":"<adr-path>","required":[{"op":"set-field","target":"context"}],"exclude":["create","status"]}
 ```
 
 Use the actual path and values from the index. Pass the scope as one argument and a separate JSON array on stdin.
@@ -86,7 +86,7 @@ Use the actual path and values from the index. Pass the scope as one argument an
 For example, to add a relationship to an earlier ADR, first verify that both IDs are correct and the target is listed. Name the catalog from the index. Use `unlink` in both objects instead to remove one complete relationship if separately authorized.
 
 ```json
-{"origin":"team request 9","role":"docs","destination":"docs/decisions/README.md","required":[{"op":"link","target":"0002","links":[{"relation":"Extends","id":"0001"}]}],"exclude":["create","catalog"]}
+{"origin":"team request 9","role":"docs","destination":"<catalog-path>","required":[{"op":"link","target":"0002","links":[{"relation":"Extends","id":"0001"}]}],"exclude":["create","catalog"]}
 ```
 
 ```json

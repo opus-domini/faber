@@ -41,7 +41,7 @@ Only when asked to create a new spec, use a slug of three to six lowercase words
 - Complex standard work — `faber -C "<root>" spec new <slug> --json`
 - Cross-cutting change, new integration or incompatible contract — `faber -C "<root>" spec new <slug> --track architectural --json`. Identify the decision requiring an ADR.
 
-To create a requested missing draft in an existing spec, use `faber -C "<root>" requirements new <id> --json`. Consider `faber-research` for contested assumptions.
+If a plan, execution or review exists, stop and locate the original requirements. To create a requested missing draft in an earlier phase, use `faber -C "<root>" requirements new <id> --json`. Consider `faber-research` for contested assumptions.
 
 ## Review a scoped edit
 
@@ -55,7 +55,11 @@ Never bypass a refusal with a direct edit.
 {"origin":"Owner request","role":"requirements","destination":"specs/<id>/requirements.md","required":[{"op":"add","target":"G"}],"exclude":["create"]}
 ```
 
-Pass that scope as one argument and one operation array on stdin, for example `[{"op":"add","kind":"G","text":"Keep the deadline visible."}]`.
+Pass the scope as one argument and the operation array on stdin.
+
+```json
+[{"op":"add","kind":"G","text":"Keep the deadline visible."}]
+```
 
 For `replace-text`, fix the wording in the grant first, for example `{"op":"replace-text","target":"IMP-01","exact":"Print the room name."}`. Take `exact` directly from the owner's instruction or the confirmed amendment. For delegated wording, settle the wording before preparing input. Then set `new` to the same text. The CLI compares decoded UTF-8 bytes. If they differ, check the original instruction. Never derive the grant from the proposed edit or change it just to obtain a match.
 
@@ -112,7 +116,7 @@ Use the exact action and fields reported by this binary. A `?` marks an optional
 | Edit a response | Grant the risk ID. Use `add-response` with `id`, `kind`, `text` and applicable `targets`. The selector contains `kind`. For `replace-response`, `remove-response`, `link-response` or `unlink-response` select by `kind` and `text`, passing that text as `old`. Replace with `new` or link to one `target`. Use `Mitigation` for rules or `Check` for criteria. A Check needs a criterion. For removal grant all these links, then `Uncites` for each removed citation. |
 | Correct a criterion | Grant its ID. For `replace-scenario` select the old `scenario` name. For `replace-step` select `scenario`, `keyword` and prior `text`. For an unnamed scenario use `scenario: ""` in both the step and its selector. Both operations take `old` and `new`. For `replace-example` supply exact `old` and `new` row objects. For `replace-cell` provide `column` and the exact cell values. Supply `outline` and, for a named row, `where` with one key and value. Repeat those as `selector.outline`, `selector.key` and `selector.value`, plus `selector.column` for a cell. Omit `where` only for a unique cell value without a named key. |
 | Retire a subject | Inspect protections and incoming links first. Only unlink within the same record with explicit permission. A risk with responses requires a separately authorized batch to remove those responses before retirement. Use `remove` with `id` and exact single-line value or entire multiline `block` in `old`. Grant every outgoing link under its original relation (even `Cites`) on `remove` and a separate `retire` for that ID. Never reuse a suffix. |
-| Ask or settle a question | Inspect partial research and plan records before changing a choice. Give each change an `actor`, `date` and `source`. Use `ask` on Q with `title`, `impact` and `for` or `delegated_to`. Use `decide`, `answer` or `defer` on DEC with `title`, `why`, `scope` or `affects`, and relevant `answers` or `defers`. A deferral needs `revisit_when`. To `supersede`, grant the earlier ID and cite it as `id`. For an answer or deferral, match `actor` to the question’s `For` value. Grant links in order, omitting absent groups. Use `Supersedes` first, then `Answers` or `Defers`, then `Affects` and finally `Cites`. Delegated design choices belong in the plan. |
+| Ask or settle a question | Inspect dependencies first. A partial research register allows unrelated choices. Cite a source only after the register passes its check. Give each change an `actor`, `date` and `source`. Use `ask` on Q with `title`, `impact` and `for` or `delegated_to`. Use `decide`, `answer` or `defer` on DEC with `title`, `why`, `scope` or `affects`, and relevant `answers` or `defers`. A deferral needs `revisit_when`. To `supersede`, grant the earlier ID and cite it as `id`. For an answer or deferral, match `actor` to the question’s `For` value. Grant links in order, omitting absent groups. Use `Supersedes` first, then `Answers` or `Defers`, then `Affects` and finally `Cites`. Delegated design choices belong in the plan. |
 | Record an amendment | Grant `amend` on AMD with each `Changes` link. Supply provenance, `title`, `changes`, `before`, `after`, `why` and `impact`. Only after explicit confirmation, grant `confirm` on the new AMD ID with the actual confirmation source, actor and date. For a pending draft confirm alone. Follow the sequence below for an approved rule. |
 
 On an approved baseline, submit one amendment for one FR or NFR with the complete before and after values. Grant `invalidate` separately for `requirements` and any approved `plan` in this proposal. Verify that the original rule remains in force. After confirmation, submit `confirm` followed by the matching `replace-text` in one new batch. Grant the exact replacement, without repeating invalidation. Verify the changed rule and obtain fresh decisions for each affected approval.
@@ -125,7 +129,7 @@ Use the language in the draft's header. Keep generated markers, numbered heading
 
 Give an outcome, boundary or risk a stable ID when another reader will cite it. Use top-level `- G-01: outcome`, `- NG-01: exclusion` and `- RISK-01: event and consequence` in sections 3, 4 and 9 respectively. In compact form use section 1 for both scope families and section 4 before the choices for risks. Keep ordinary prose when IDs add nothing. In full section 8 or compact section 4, declare each impact as IMP with optional area and source rules. Keep impacts ahead of risks and choices. An exclusive absence needs an explicit reason. Keep the ID through edits and reordering.
 
-A rule can name goals as in `- FR-01 (G-01, G-02): behavior`. Keep guarantees in FRs or NFRs with their own criteria. Under a risk indent each response by two spaces. Write `- Mitigation: explanation`, `- Mitigation (FR-01, NFR-01): safeguard` or `- Check (AC-01): case exercised`. Preserve each response and its own targets. Reuse an existing rule across risks. A risk can remain unanswered. Keep structural keywords in English. Use `Affects` and `Changes` for explicit connections to these IDs. Only attribute acceptance of a consequence when the person's words support it.
+A rule can name goals as in `- FR-01 (G-01, G-02): behavior`. Keep guarantees in FRs or NFRs with their own criteria. Supply each response through its own operation. The rendered Markdown indents it by two spaces under the risk, for example `- Mitigation: explanation`, `- Mitigation (FR-01, NFR-01): safeguard` or `- Check (AC-01): case exercised`. Preserve each response and its own targets. Reuse an existing rule across risks. A risk can remain unanswered. Keep structural keywords in English. Use `Affects` and `Changes` for explicit connections to these IDs. Only attribute acceptance of a consequence when the person's words support it.
 
 Give each requirement and criterion one top-level declaration. Use `- AC-01 (FR-01, NFR-01): Enforce the deadline` for a short title and the requirements it proves. Write the actual test below the title. See the examples in `specs/README.md`. Link a comparison as `[REF-01](research.md)` only when the source is registered. Check for requirements left without a testable criterion.
 
@@ -135,7 +139,15 @@ Record only choices worth citing. Follow the examples in `specs/README.md`. In s
 
 Keep the operative rule once. An `AMD-01` entry explains the prior and new meanings, reason, date and downstream impact. Record a pending confirmation until the responsible party and source establish it. Revisit affected approvals. When converting history, verify original execution pins first. Preserve uncertainty, prior wording and the distinction between disclosure, review and confirmation.
 
-Keep the structural keywords below in English in every language. Write the content in the record's language. Indent every body line by two spaces and keep each step on one line.
+Keep the structural keywords below in English in every language. Write the content in the record's language. Give `body` as relative Markdown with one step per line. Start steps and headings in column one. Faber adds the two-space indent under the AC. For example, after checking FR-01 and obtaining authority for both the criterion and its link, use this scope and input.
+
+```json
+{"origin":"Expiry rule","role":"requirements","destination":"specs/<id>/requirements.md","required":[{"op":"add","target":"AC","links":[{"relation":"Covers","id":"FR-01"}]}],"exclude":["create"]}
+```
+
+```json
+[{"op":"add","kind":"AC","title":"Reject late payments","covers":["FR-01"],"body":"- When a payment arrives after the deadline\n- Then the service rejects it"}]
+```
 
 - For one behavior, write an optional `- Given ...` context, a `- When ...` action and a measurable `- Then ...` outcome. Use `- And ...` and `- But ...` to continue the current phase. For another action in the same flow, repeat When and Then.
 - When contexts differ, name each case with `#### Scenario: Title`. When only values differ, use `#### Scenario Outline: Title` with `<name>` placeholders in the steps. Follow it with `##### Examples:` and a Markdown table. Use one column per placeholder and at least one complete data row. Keep blank lines around headings and tables.

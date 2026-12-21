@@ -69,7 +69,7 @@ In the language of the destination, summarize the isolation tier, recommended di
 
 Find ADRs with `faber -C "<root>" adr list --json`. For a known four-digit ID inspect `faber -C "<root>" adr show <adr> --index --json` directly. Read the complete decision with `faber -C "<root>" adr show <adr>`. Hand off only to a Proposed ADR with both `listed` and `matches_catalog` true.
 
-Use the exact project-relative path of the existing record. For a spec include its dated ID.
+Use the exact project-relative path of the existing record. For a spec include its dated ID. Choose a visible field. If the CLI reports a hidden destination, tell the author which field needs inspection and keep the summary in the conversation.
 
 | Record | Named field for a challenge |
 |---|---|

@@ -46,13 +46,13 @@ Read `faber -C "<root>" requirements show <id>` or `faber -C "<root>" plan show 
 Fix a separate scope from the request before preparing input. Never switch methods after a refusal. Name exactly one disposable destination and one dated source. Keep each substituted value as one argument.
 
 ```json
-{"origin":"design request 4","role":"preview","destination":".work/tmp/previews/expiry-boundary/timeline.html","required":[{"op":"create","target":"mockup","links":[{"relation":"Source","id":"specs/2026-01/05-compare-expiry-clocks/plan.md"}]}],"exclude":["set-field"]}
+{"origin":"design request 4","role":"preview","destination":".work/tmp/previews/expiry-boundary/timeline.html","required":[{"op":"create","target":"mockup","links":[{"relation":"Source","id":"specs/<id>/plan.md"}]}],"exclude":["set-field"]}
 ```
 
 Pass the operation array on stdin. The CLI uses its embedded template and adds a visible source notice. It copies no record text.
 
 ```json
-[{"op":"create","source":"specs/2026-01/05-compare-expiry-clocks/plan.md"}]
+[{"op":"create","source":"specs/<id>/plan.md"}]
 ```
 
 ```text
