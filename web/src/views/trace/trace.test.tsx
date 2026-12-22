@@ -243,4 +243,15 @@ describe("the Trace", () => {
     expect(text("[data-no-check]")).toBe("No item of the plan declares it.");
     expect(text("[data-no-judgement]")).toBe("No evaluation judged it.");
   });
+
+  it("shows a result written over several lines once", async () => {
+    const spec = copy(goldens.expire);
+    const { review } = spec.records;
+    const result = review.evaluations[0]!.results.find(({ id }) => id === "AC-01")!;
+    result.text = "The check passes only without a cache.";
+    review.html = `<ul><li data-line="${result.line}">AC-01: PASS — The check passes\nonly without a cache.</li></ul>`;
+    openSpec(at(spec, "/trace?ac=AC-01"), spec);
+    await drawn();
+    expect(text('[data-judgement="1"]').match(/without a cache/g)).toHaveLength(1);
+  });
 });

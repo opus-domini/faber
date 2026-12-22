@@ -74,7 +74,7 @@ export function RecordNavigation({
             <summary className="flex min-h-target cursor-pointer items-center px-4 text-sm font-semibold">
               {l.sections} · {outline.length}
             </summary>
-            <RecordSearch key={kind} html={records[kind].html} place="phone">
+            <RecordSearch key={kind} document={records[kind]} place="phone">
               <Outline outline={outline} section={section} place="phone" />
             </RecordSearch>
           </details>
@@ -89,7 +89,7 @@ export function RecordNavigation({
               {l.sections}
               <span>{outline.length}</span>
             </h3>
-            <RecordSearch key={kind} html={records[kind].html} place="desk">
+            <RecordSearch key={kind} document={records[kind]} place="desk">
               <Outline outline={outline} section={section} place="desk" />
             </RecordSearch>
           </nav>

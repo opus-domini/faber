@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
-import { goldens } from "../../testing/test-goldens";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { copy, goldens } from "../../testing/test-goldens";
 import { at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
 
 afterEach(cleanup);
@@ -61,5 +61,25 @@ describe("the tools of Read", () => {
     cleanup();
     await read("review");
     expect(document.querySelector("#read-next")).toBeNull();
+  });
+
+  it("returns to a result of the search that is already in the address", async () => {
+    const { app } = await read("execution?line=39");
+    fireEvent.change(one("#read-find-desk"), { target: { value: "clock twice" } });
+    const chosen = one("[data-rendered-of] [data-chosen]");
+    const reveal = vi.spyOn(chosen, "scrollIntoView");
+    fireEvent.click(one("#read-found-desk-39"));
+    expect(reveal).toHaveBeenCalledWith({ block: "start" });
+    expect(app.router.state.location.search).toEqual({ line: 39 });
+  });
+
+  it("offers no way to a tab that is locked", async () => {
+    const spec = copy(goldens.expire);
+    spec.summary.plan = false;
+    spec.records.execution.state = "invalid";
+    openSpec(at(spec, "/read/plan"), spec);
+    await drawn();
+    expect(one('[data-requirement="M01.VAL01"]')).not.toBeNull();
+    expect(document.querySelector('[id^="read-plan-"]')).toBeNull();
   });
 });

@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState, type ReactNode } from "react";
+import type { Document } from "../../api.gen";
 import { count, fill, useLabels } from "../../i18n/labels";
+import { revisitLine } from "./use-record-links";
 
 interface Block {
   line: number;
@@ -44,11 +46,11 @@ function passage(text: string, words: string): string {
 // RecordSearch finds an ID or words in the record on screen. Its results take
 // the place of the outline until the reader clears the field.
 export function RecordSearch({
-  html,
+  document: { html, kind },
   place,
   children,
 }: {
-  html: string;
+  document: Document;
   place: "phone" | "desk";
   children: ReactNode;
 }) {
@@ -83,6 +85,7 @@ export function RecordSearch({
                 search={(previous) => ({ line, ...(previous.source && { source: true as const }) })}
                 resetScroll={false}
                 id={`read-found-${place}-${line}`}
+                onClick={(event) => revisitLine(event, kind, line)}
                 className="block rounded-control px-2.5 py-1.5 text-sm text-ink hover:bg-hover"
               >
                 <span className="line-clamp-2 wrap-anywhere" data-written="">

@@ -4,6 +4,7 @@ import type { ScopeItem } from "../../api.gen";
 import { Inline } from "../../components/inline";
 import { Heading, Panel } from "../../components/panel";
 import { linkedBy } from "../../domain/attention";
+import { locks } from "../../domain/facts";
 import { count, useLabels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
 import { ExitLabel, exitLink } from "../../spec/exit";
@@ -48,15 +49,17 @@ export function Purpose() {
               return (
                 <span className="flex flex-wrap items-center gap-x-3 text-sm text-muted">
                   {rules === 0 ? l.noRuleSupports : count(l, "rulesSupport", rules)}
-                  <Link
-                    to="/specs/$month/$day/trace"
-                    params={params}
-                    search={{ goal: goal.id }}
-                    id={`overview-goal-${goal.id}`}
-                    className={exitLink}
-                  >
-                    <ExitLabel id={goal.id}>{l.trace}</ExitLabel>
-                  </Link>
+                  {!locks(spec).trace && (
+                    <Link
+                      to="/specs/$month/$day/trace"
+                      params={params}
+                      search={{ goal: goal.id }}
+                      id={`overview-goal-${goal.id}`}
+                      className={exitLink}
+                    >
+                      <ExitLabel id={goal.id}>{l.trace}</ExitLabel>
+                    </Link>
+                  )}
                 </span>
               );
             }}

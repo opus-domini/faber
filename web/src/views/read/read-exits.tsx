@@ -1,15 +1,17 @@
 import { Link } from "@tanstack/react-router";
-import { milestoneOf } from "../../domain/facts";
+import { locks, milestoneOf } from "../../domain/facts";
 import { useLabels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
 import { ExitLabel } from "../../spec/exit";
 
 // Read shows the record as written. What became of an item, its marks, its
-// history and its results, stands in the tab each of these links opens.
+// history and its results, stands in the tab each of these links opens. A tab
+// that is locked has no link.
 
 export function ReadTraceLink({ id }: { id: string }) {
-  const { params } = useSpec();
+  const { data, params } = useSpec();
   const l = useLabels();
+  if (locks(data).trace) return null;
   return (
     <Link
       to="/specs/$month/$day/trace"
@@ -25,8 +27,9 @@ export function ReadTraceLink({ id }: { id: string }) {
 }
 
 export function ReadPlanLink({ id }: { id: string }) {
-  const { params } = useSpec();
+  const { data, params } = useSpec();
   const l = useLabels();
+  if (locks(data).plan) return null;
   return (
     <Link
       to="/specs/$month/$day/plan"
@@ -41,8 +44,9 @@ export function ReadPlanLink({ id }: { id: string }) {
 }
 
 export function ReadEvidenceLink({ id }: { id: string }) {
-  const { params } = useSpec();
+  const { data, params } = useSpec();
   const l = useLabels();
+  if (locks(data).evidence) return null;
   return (
     <Link
       to="/specs/$month/$day/evidence"
@@ -57,8 +61,9 @@ export function ReadEvidenceLink({ id }: { id: string }) {
 }
 
 export function ReadReviewLink({ id }: { id: string }) {
-  const { params } = useSpec();
+  const { data, params } = useSpec();
   const l = useLabels();
+  if (locks(data).review) return null;
   return (
     <Link
       to="/specs/$month/$day/review"

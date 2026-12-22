@@ -144,4 +144,21 @@ describe("the Overview", () => {
     await waitFor(() => expect(app.router.state.location.pathname).toBe(at(goldens.expire)));
     await waitFor(() => expect(document.activeElement?.id).toBe("overview-milestone-M02"));
   });
+
+  it("leads from a goal to its trace only while Trace is open", async () => {
+    const goal = { id: "G-01", kind: "G", text: "Free the seats.", line: 9, responses: [] };
+    const spec = copy(goldens.rotate);
+    spec.records.requirements.scope = [goal];
+    spec.records.requirements.impacts = [];
+    openSpec(at(spec), spec);
+    await drawn();
+    expect(one('[data-scope-item="G-01"]')).not.toBeNull();
+    expect(document.querySelector("#overview-goal-G-01")).toBeNull();
+    cleanup();
+    const open = copy(goldens.expire);
+    open.records.requirements.scope = [goal];
+    openSpec(at(open), open);
+    await drawn();
+    expect(one("#overview-goal-G-01").getAttribute("href")).toContain("/trace?goal=G-01");
+  });
 });

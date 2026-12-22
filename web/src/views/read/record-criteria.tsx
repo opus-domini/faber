@@ -169,7 +169,7 @@ function ReadCriterion({
           linkID={(id) =>
             criterion.requirements.includes(id)
               ? `${preview ? "preview-" : ""}requirement-${criterion.id}-${id}`
-              : `read-${criterion.id}-to-${id}`
+              : `${preview ? "preview" : "read"}-${criterion.id}-to-${id}`
           }
           links={[
             ...criterion.requirements.map((id) => ({
