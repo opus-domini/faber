@@ -26,9 +26,9 @@ describe("structured acceptance criteria", () => {
     await drawn();
     const actions = document.querySelectorAll("[data-phase=When] > span:first-child");
     expect([...actions].map((label) => label.textContent)).toEqual([
-      "When1",
+      "1When",
       "And",
-      "When2",
+      "2When",
       "When",
     ]);
   });
