@@ -292,6 +292,31 @@ func readAnswer(ctx context.Context, in io.Reader) (string, error) {
 	}
 }
 
+// unchanged refuses when a record under the decision is no longer the one that
+// the command read. It names every one of them, because the next run shows the
+// new text of the decision and never the research.
+func (report *approvalReport) unchanged(r spec.Report) error {
+	var changed []string
+	for _, kind := range slices.Sorted(maps.Keys(report.basis)) {
+		if r.Records[kind].Digest != report.basis[kind] {
+			changed = append(changed, kind)
+		}
+	}
+	if len(changed) == 0 {
+		return nil
+	}
+	last := len(changed) - 1
+	names := changed[last] + ".md"
+	if last > 0 {
+		names = strings.Join(changed[:last], ".md, ") + ".md and " + names
+	}
+	next := fmt.Sprintf("Read the new text with `faber approve %s`", r.ID)
+	if slices.Contains(changed, spec.Research) {
+		next = fmt.Sprintf("The decision rests on the research, so read it with `faber research show %s`. Then run `faber approve %s` again", r.ID, r.ID)
+	}
+	return fmt.Errorf("%s changed before the decision was recorded. Nothing was recorded. %s", names, next)
+}
+
 // recordApproval takes the project lock only now, so a waiting question never
 // blocks another writer. It writes to the exact text that was shown.
 func recordApproval(cmd *cobra.Command, report *approvalReport, a approveArgs) (next string, err error) {
@@ -300,15 +325,8 @@ func recordApproval(cmd *cobra.Command, report *approvalReport, a approveArgs) (
 		if err != nil {
 			return err
 		}
-		for _, kind := range slices.Sorted(maps.Keys(report.basis)) {
-			switch {
-			case r.Records[kind].Digest == report.basis[kind]:
-			case kind == spec.Research:
-				// The screen of this command never shows the research.
-				return fmt.Errorf("research.md changed before the decision was recorded, and %s.md rests on it. Nothing was recorded. Read it with `faber research show %s`, then run `faber approve %s` again", report.Kind, r.ID, r.ID)
-			default:
-				return fmt.Errorf("%s.md changed after it was shown. Nothing was recorded. Read it again with `faber approve %s`", kind, r.ID)
-			}
+		if err := report.unchanged(r); err != nil {
+			return err
 		}
 		if cmd.Context().Err() != nil {
 			return errors.New("nothing was recorded, because the command was interrupted")
