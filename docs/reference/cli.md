@@ -346,7 +346,7 @@ Record the next decision that waits in a spec, first the requirements and then t
 
 Before any decision the command shows the path, the start of the digest, how many declarations the record has and its open points. If the record had an approval, it also shows each line removed or added since the approved text, under the declaration, section or header that holds it. That includes approval lines that someone edited by hand. Blank lines and line endings that changed next to other lines are left out. A character that a terminal does not draw appears as its code, such as `\u200b`. So does a space at the end of a line, as `\x20`.
 
-The approved text comes from the Git history reachable from `HEAD`. If nobody committed it under this path, if an edit damaged the last approval, or if a shallow clone lacks the older commits, the command says so and shows no comparison. It also says so if no approval is left in the header but the record had one. If an earlier approval is left, the comparison starts from that one and names it.
+The approved text comes from the Git history reachable from `HEAD`. If nobody committed it under this path, if an edit damaged the last approval, or if the clone lacks older commits or versions, the command says so and shows no comparison. It also says so if no approval is left in the header but the record had one. If an earlier approval is left, the comparison starts from that one and names it.
 
 For a plan approved for an earlier scope, the command also shows what changed in the requirements since that scope. The approved text of the plan tells which scope that was. If that text is not at hand, the command uses the scope that `plan.md` names now and says that nothing proves it.
 
@@ -373,7 +373,7 @@ Each entry of `comparisons` has a `path` and a `result`. If the approval is know
 |---|---|
 | `changed` | `changes` lists the lines in `removed` and `added`, with the declaration, section or header in `where`. |
 | `same`, `spacing`, `approval lines` | The text is the same, or only spacing or the lines that Faber writes differ. |
-| `missing`, `unknown`, `unreadable` | Git does not have the approved text, Git gave no answer, or an edit damaged or removed the approval. For the requirements under a plan, `unreadable` means that nothing tells which scope the plan was approved for. Read the whole record. For `unknown`, `reason` says what Git answered, or that a shallow clone lacks the older commits. |
+| `missing`, `unknown`, `unreadable` | Git does not have the approved text, Git gave no answer, or an edit damaged or removed the approval. For the requirements under a plan, `unreadable` means that nothing tells which scope the plan was approved for. Read the whole record. For `unknown`, `reason` says what Git answered, or that the clone lacks older commits or versions. |
 
 ### Approvals and amendments
 

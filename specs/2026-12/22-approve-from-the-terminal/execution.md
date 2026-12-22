@@ -125,6 +125,25 @@ The refusal now names faber research show and then faber approve, with the proje
 EVAL-003 also planted a fault that no test caught, in the traces of a half removed approval. TestApproveAfterAnEditOfTheApproval now has a scope that keeps only Reviewed and a plan that keeps only Scope. Seven faults planted in these lines were all caught.
 The 201 tests of internal/cli and those of every other package passed with -race and a random order, apart from TestGitFailureCarriesItsReason, which EV-002 explains. make lint passed for Linux and macOS. .golangci.yml has no diff.
 
+#### EV-024
+
+**Reopened** `M01.TASK02`, `M01.VAL06`, `M01.CLOSE01`
+
+_2026-12-22 · ci · 8f56df8_
+
+Fast CI Gate failed in TestFindVersionInAPartialClone with Git 2.56.1. That version answers missing for a text that a partial clone lacks and goes on. FindVersion took it for a commit that deleted the file, so faber approve would say that Git does not have the approved text. Git 2.43.0, used for the earlier evidence, stops with an error there, but it gives the same wrong answer when a full checkout lacks one object.
+
+#### EV-027
+
+**Completed** `M01.TASK02`, `M01.VAL06`, `M01.CLOSE01`
+
+_2026-12-22 · local · working-diff_
+
+FindVersion asks git rev-parse whether a commit without a text has the file. If it has, the comparison is unknown and the reason names git fetch --refetch --no-filter, which brought the versions back with both versions of Git.
+TestFindVersionWithoutOneObject removes one object from a full checkout and fails without the repair in both versions. TestFindVersionInALongHistory now covers a gap in the first of several batches. Six faults planted in the new lines were all caught with Git 2.56.1.
+Correction: the earlier runs of planted faults in internal/workspace used Git 2.43.0, where TestGitFailureCarriesItsReason always fails, so that test alone proved nothing. The three faults of EV-016 in history.go were planted again with Git 2.56.1 and other tests caught them.
+make lint passed for Linux and macOS.
+
 ## M02: Leave one way to approve
 
 ### Tasks
@@ -243,12 +262,28 @@ _2026-12-22 · local · working-diff_
 
 The command reference and the troubleshooting page describe the codes at the end of a line, the shallow clone and cited research. make docs-check and make self-check passed (6 of 6).
 
+#### EV-025
+
+**Reopened** `M03.TASK01`, `M03.CLOSE01`
+
+_2026-12-22 · ci · 8f56df8_
+
+The command reference and the troubleshooting page name only the shallow clone.
+
+#### EV-028
+
+**Completed** `M03.TASK01`, `M03.CLOSE01`
+
+_2026-12-22 · local · working-diff_
+
+Both pages now cover a clone that lacks commits or versions, with one command for a shallow clone and one for a partial clone. make docs-check and make self-check passed (6 of 6).
+
 ## FINAL: Final Integrated Validation
 
 ### Local
 
 - [x] [FINAL01](plan.md#local) `make ci-fast` and `make test-upgrade` pass on the final revision, with any failure that `main` also has named and compared.
-- [x] [FINAL02](plan.md#local) A review by someone who did not write the change covers the twelve criteria, and its blocking findings are resolved.
+- [ ] [FINAL02](plan.md#local) A review by someone who did not write the change covers the twelve criteria, and its blocking findings are resolved.
 
 ### Evidence
 
@@ -322,3 +357,20 @@ _2026-12-22 · local · working-diff_
 Reviewers that did not write the change judged the twelve criteria in four evaluations. They were AI agents, not people. EVAL-004 is APPROVED: AC-01 to AC-12 pass, and no BLOCKER or MAJOR is open.
 REV-019 stays open as MINOR. If a record and the research that it cites both change while the question waits, the refusal names only the record. Nothing is recorded in that case.
 The question at a macOS terminal was compiled and not run.
+
+#### EV-026
+
+**Reopened** `FINAL01`, `FINAL02`
+
+_2026-12-22 · ci · 8f56df8_
+
+The repair of the search changes the revision that EV-022 and EVAL-004 describe.
+
+#### EV-029
+
+**Completed** `FINAL01`
+
+_2026-12-22 · local · working-diff_
+
+make ci-fast passed in full with Git 2.56.1, the version of CI, with 93.1% of statements covered. This includes TestGitFailureCarriesItsReason, so its failure in the earlier entries came from Git 2.43.0.
+make test-upgrade passed as a user other than root, and make test-ui passed with 49 checks. The comparison of VAL12 gave the same result as in EV-016.

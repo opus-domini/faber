@@ -104,6 +104,23 @@ func TestFindVersionInALongHistory(t *testing.T) {
 	if err != nil || string(found) != "x" || looked != 70 {
 		t.Fatalf("%q %d %v", found, looked, err)
 	}
+	// A gap in the first batch still counts after the last one.
+	removeObject(t, dir, "HEAD:a.md")
+	if found, err := workspace.FindVersion(root, "a.md", func([]byte) bool { return false }); found != nil || err == nil {
+		t.Fatalf("a missing version must not read as a history without the text: %q %v", found, err)
+	}
+}
+
+func removeObject(t *testing.T, dir, name string) {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "git", "-C", dir, "rev-parse", name).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := strings.TrimSpace(string(out))
+	if err := os.Remove(filepath.Join(dir, ".git", "objects", id[:2], id[2:])); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestFindVersionWithoutAnAnswer(t *testing.T) {
@@ -208,6 +225,37 @@ func TestFindVersionInAPartialClone(t *testing.T) {
 	// The version it looks for can be one that is not here.
 	if found, err = workspace.FindVersion(root, "a.md", func(text []byte) bool { return string(text) == "one\n" }); found != nil || err == nil {
 		t.Fatalf("a missing version must not read as a history without the text: %q %v", found, err)
+	}
+}
+
+// Git answers alike for a version that the checkout lacks and for a commit that
+// deleted the file. Only the first one leaves the search without an answer.
+func TestFindVersionWithoutOneObject(t *testing.T) {
+	dir := t.TempDir()
+	runGit(t, dir, "init", "-q")
+	runGit(t, dir, "config", "user.name", "Ana Lima")
+	runGit(t, dir, "config", "user.email", "ana@example.com")
+	root := openRoot(t, dir)
+	for _, text := range []string{"one\n", "two\n", "", "three\n"} {
+		if write(t, root, "a.md", text); text == "" {
+			runGit(t, dir, "rm", "-q", "-f", "a.md")
+		}
+		runGit(t, dir, "add", "-A")
+		runGit(t, dir, "commit", "-q", "-m", "Save")
+	}
+	is := func(want string) func([]byte) bool { return func(text []byte) bool { return string(text) == want } }
+	if found, err := workspace.FindVersion(root, "a.md", is("none")); found != nil || err != nil {
+		t.Fatalf("a commit that deleted the file is no gap: %q %v", found, err)
+	}
+	removeObject(t, dir, "HEAD~2:a.md")
+	for _, text := range []string{"one\n", "three\n"} {
+		if found, err := workspace.FindVersion(root, "a.md", is(text)); string(found) != text || err != nil {
+			t.Fatalf("a version on either side of the gap still counts: %q %v", found, err)
+		}
+	}
+	found, err := workspace.FindVersion(root, "a.md", is("two\n"))
+	if found != nil || err == nil || !strings.Contains(err.Error(), "does not have every version of the file. Get them with `git fetch --refetch --no-filter`") {
+		t.Fatalf("%q %v", found, err)
 	}
 }
 

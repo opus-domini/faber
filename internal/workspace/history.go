@@ -42,28 +42,60 @@ func FindVersion(root *os.Root, path string, match func([]byte) bool) ([]byte, e
 	if err != nil {
 		return nil, err
 	}
+	var missing []string
 	for commits := range slices.Chunk(strings.Fields(string(list)), historyBatch) {
-		var names strings.Builder
-		for _, commit := range commits {
-			_, _ = fmt.Fprintf(&names, "%s:./%s\n", commit, path)
+		found, gone, err := findIn(dir, path, commits, match)
+		if found != nil || err != nil {
+			return found, err
 		}
-		// A partial clone stops at the first version that it does not have. The
-		// newer ones that came before it still count.
-		data, stopped := git(dir, names.String(), "cat-file", "--batch")
-		for len(data) > 0 {
-			var text []byte
-			if text, data, err = nextObject(data); err != nil {
-				return nil, cmp.Or(stopped, err)
-			}
-			if text != nil && match(text) {
-				return text, nil
-			}
-		}
-		if stopped != nil {
-			return nil, stopped
-		}
+		missing = append(missing, gone...)
+	}
+	if err := absent(dir, path, missing); err != nil {
+		return nil, err
 	}
 	return nil, cutShort(dir, path)
+}
+
+// findIn looks at the file in each of these commits, and names those for which
+// Git gave no text.
+func findIn(dir, path string, commits []string, match func([]byte) bool) (found []byte, missing []string, err error) {
+	var names strings.Builder
+	for _, commit := range commits {
+		_, _ = fmt.Fprintf(&names, "%s:./%s\n", commit, path)
+	}
+	// In a partial clone an older Git stops at the first version that it does not
+	// have. The newer ones that came before it still count.
+	data, stopped := git(dir, names.String(), "cat-file", "--batch")
+	for _, commit := range commits {
+		if len(data) == 0 {
+			break
+		}
+		var text []byte
+		if text, data, err = nextObject(data); err != nil {
+			return nil, nil, cmp.Or(stopped, err)
+		}
+		if text == nil {
+			missing = append(missing, commit)
+		} else if match(text) {
+			return text, nil, nil
+		}
+	}
+	return nil, missing, stopped
+}
+
+// absent returns an error when one of these commits has the file and the clone
+// lacks its text. Git gives the same answer for a commit that deleted the file.
+func absent(dir, path string, commits []string) error {
+	for _, commit := range commits {
+		id, err := git(dir, "", "rev-parse", "--verify", "--quiet", commit+":./"+path)
+		if err != nil {
+			return err
+		}
+		if len(id) != 0 {
+			return errors.New("this clone does not have every version of the file. Get them with `git fetch --refetch --no-filter`")
+		}
+	}
+	return nil
 }
 
 // cutShort returns an error when a shallow clone can lack versions of a file. The
