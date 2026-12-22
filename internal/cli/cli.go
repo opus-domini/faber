@@ -46,20 +46,9 @@ type runtimeDeps struct {
 
 func defaultDeps() runtimeDeps {
 	return runtimeDeps{
-		stdoutIsTTY: func() bool { return isCharDevice(os.Stdout) },
+		stdoutIsTTY: func() bool { return isTerminal(os.Stdout) },
 		bundle:      ui.Bundle(),
 	}
-}
-
-func isCharDevice(f *os.File) bool {
-	if f == nil {
-		return false
-	}
-	info, err := f.Stat()
-	if err != nil {
-		return false
-	}
-	return info.Mode()&os.ModeCharDevice != 0
 }
 
 // ExitCode maps an error to its stable process exit code.
@@ -126,19 +115,24 @@ func execute(ctx context.Context, stdin io.Reader, stdout, stderr io.Writer, arg
 				problem, err = &safe, &safe
 				hint = "Inspect the affected record and its check at the current revision before proceeding."
 			}
+			message := err.Error()
+			var ready readyCommand
+			if !errors.As(err, &ready) {
+				message = projectHint(selectedDir(command), message)
+			}
 			if asJSON(root) {
 				_ = writeJSON(stdout, cliErrorEnvelope{
 					OK: false,
 					Error: cliErrorDetail{
 						RequirementError: problem,
 						Code:             errCode,
-						Message:          err.Error(),
+						Message:          message,
 						ExitCode:         code,
 						Hint:             hint,
 					},
 				})
 			} else {
-				_, _ = fmt.Fprintf(stderr, "Error: %v\n", err)
+				_, _ = fmt.Fprintf(stderr, "Error: %s\n", terminalText(message))
 				if hint != "" {
 					printHint(stderr, styler{}, hint)
 				}
@@ -270,8 +264,10 @@ func sameDir(a, b string) bool {
 }
 
 // Render suggested commands for the same target, in both human and JSON output.
+// A command that already names its project stays as it is.
 func projectHint(dir, hint string) string {
-	return strings.ReplaceAll(hint, "`faber ", "`"+invocation(dir)+" ")
+	own := "`" + invocation(dir) + " "
+	return strings.ReplaceAll(strings.ReplaceAll(hint, "`faber ", own), own+"-C ", "`faber -C ")
 }
 
 func errorCodeAndHint(err error, cmd *cobra.Command) (code, hint string) {
@@ -349,7 +345,7 @@ func newRoot(deps runtimeDeps) *cobra.Command {
 	applyHelpStyle(root)
 
 	addGrouped(root, groupSetup, newInitCmd(), newCheckCmd(), newUpdateCmd(), newConfigCmd())
-	addGrouped(root, groupWorkflow, newStatusCmd(), newUICmd(deps), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Execution), newRecordCmd(spec.Review))
+	addGrouped(root, groupWorkflow, newStatusCmd(), newApproveCmd(), newUICmd(deps), newSpecCmd(), newRecordCmd(spec.Requirements), newRecordCmd(spec.Research), newRecordCmd(spec.Plan), newRecordCmd(spec.Execution), newRecordCmd(spec.Review))
 	addGrouped(root, groupTools, newRecordCmd(adrKind), newPreviewCmd(), newChallengeCmd(), newDocsCmd(), newWorkCmd())
 	addGrouped(root, groupAdditional, newVersionCmd(), newCompletionCmd())
 	guardAuthorFlags(root)

@@ -72,7 +72,7 @@ flowchart TB
 |---|---|
 | **Skills** | Eight Markdown instruction files in `.agents/skills/`. They tell an agent how to do each step and where to stop for a human decision. |
 | **Specs** | A spec is one directory per change, `specs/YYYY-MM/DD-slug/`. It holds `requirements.md`, `plan.md`, `execution.md`, `review.md` and an optional `research.md`. |
-| **CLI** | `faber` checks the records, records sourced approvals and guards reviewed edits. It reports which items still need evidence. |
+| **CLI** | `faber` checks the records, asks for the decisions that wait and guards reviewed edits. It reports which items still need evidence. |
 | **Browser UI** | `faber ui` reads the same records. Filter specs, follow a milestone or trace an acceptance criterion back to its evidence. |
 
 The steps scale with the change. A typo takes the [fast track](https://opus-domini.github.io/faber/#/workflow/lifecycle?id=proportionality-tracks) and skips the records.
@@ -122,7 +122,7 @@ Write the draft in Markdown or give the task to an agent.
 
 > Use the `faber-requirements` skill. A reservation expires at noon and cleanup runs five minutes later. Trace both callers, write the requirements and stop before planning.
 
-Record the owner's [scope approval](https://opus-domini.github.io/faber/#/guides/first-feature?id=approve-the-scope) before creating the plan. Record the [design approval](https://opus-domini.github.io/faber/#/guides/plan-a-feature?id=approve-the-design) before creating `execution.md`. A passing check shows the record is well formed. Each approval names the person, date, source and exact revision. Even a new execution record without evidence freezes both inputs.
+The owner decides with `faber approve expire-stale-reservations`, once for the [scope](https://opus-domini.github.io/faber/#/guides/first-feature?id=approve-the-scope) before the plan and once for the [design](https://opus-domini.github.io/faber/#/guides/plan-a-feature?id=approve-the-design) before `execution.md`. A passing check shows the record is well formed. Each approval names the person, date, source and exact revision. Even a new execution record without evidence freezes both inputs.
 
 After the isolated test passes, a different session can see what still needs work.
 

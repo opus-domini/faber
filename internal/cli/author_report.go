@@ -8,7 +8,6 @@ import (
 	"unicode"
 
 	"github.com/opus-domini/faber/internal/markdown"
-	"github.com/opus-domini/faber/internal/spec"
 )
 
 // The final line of a text preview or receipt is also a complete submission.
@@ -158,11 +157,6 @@ func (r authorReconciliation) checkEvidence() string {
 		return "Structural check passed. "
 	case r.Kind == adrKind:
 		return "Structural check passed. The catalog row is missing or differs from the ADR. "
-	}
-	if len(r.Effects) == 1 && r.Effects[0].Op == approveOp {
-		if gate, ok := r.Effects[0].Details.(spec.Approval); ok {
-			return "Structural check passed. The current approval is " + gate.State + ". "
-		}
 	}
 	return "Structural check passed. Operation check failed. "
 }

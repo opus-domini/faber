@@ -288,11 +288,53 @@ Answer it in section 2 of the plan. Keep the requirements unchanged.
 Tests can supply noon exactly without waiting for the clock.
 ```
 
+### Publish a reviewed edit
+
+An edit through the CLI has two inputs. The **scope** says what the instruction allows. The **operations** say what to change. Write the scope from the instruction and not from the operations, so that a mismatch shows up. This scope allows one new goal and nothing else.
+
+```json
+{"origin":"Owner request","role":"requirements","destination":"specs/<id>/requirements.md","required":[{"op":"add","target":"G"}],"exclude":["create"]}
+```
+
+These are the operations that go with it.
+
+```json
+[{"op":"add","kind":"G","text":"Keep the deadline visible."}]
+```
+
+Run the three commands separately and replace `<id>` with the dated ID. Pass the scope as one argument and the operations on standard input. Faber reads them from a file or a pipe and refuses JSON typed at a terminal. This example keeps both files in `.work/tmp/`, which Git ignores. In a new clone, `faber work prepare` creates it.
+
+```text
+faber requirements edit <id> --input - --scope '<scope>' --dry-run --json < .work/tmp/operations.json > .work/tmp/preview.json
+faber requirements edit <id> --from - --review <reference> --json < .work/tmp/preview.json
+faber requirements reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json < .work/tmp/preview.json
+```
+
+1. **Preview.** Compare the path, the text and the effects with the instruction. Keep the whole JSON reply, and keep its `review` value separately.
+2. **Publish.** If you may publish, send the unchanged preview on standard input. Keep the exit status and the JSON receipt separately.
+3. **Reconcile.** Send the same preview with that exit status and receipt. While the record is still incomplete it exits 1, also when every change is there. If a reply is missing, use [the recovery procedure](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file). Never send a proposal again automatically.
+
+`faber plan edit` and `faber research edit` work the same way, each with its own role and file. So does `faber review edit`, but keep its files outside the checkout under review. The [CLI reference](../reference/cli.md#reviewed-edits) lists every operation and field.
+
+### Change an approved rule
+
+Until `execution.md` or `review.md` exists, there are two ways to change an approved rule. Both need a new decision from the owner.
+
+| | Edit the file | Record an amendment |
+|---|---|---|
+| **When** | The change explains itself, such as a corrected value or a missing case. | A later reader needs to know why the rule changed. |
+| **What you do** | Commit the approved record. Then edit the Markdown and run [`faber approve`](../reference/cli.md#faber-approve) again. | Propose, confirm and approve again, as described below. |
+| **Where the earlier text stays** | In the Git history, if you committed the approved record. `faber approve` then shows the lines that changed since. | In the record too, with the reason, the date and the person who confirmed it. |
+
+An edit voids the approval of the requirements, and a plan that followed them needs a new approval too.
+
+An approved goal, criterion or plan has only the first way. The editors of the CLI refuse to change a record that was approved, so an agent edits the Markdown by hand, and only on the owner's explicit instruction. A plan that was approved for an earlier scope is the exception. Once the new scope is approved, `faber plan edit` still changes it.
+
 ### Amend a rule before execution
 
-An approved FR or NFR can change only through a sourced proposal and a separate confirmation. Start by inspecting the rule and both approval states. The example below assumes both approvals are current, no execution or review has started, and `FR-01` contains the exact sentence above.
+An amendment is a sourced proposal and a separate confirmation. Start by inspecting the rule and both approval states. The example below assumes both approvals are current, no execution or review has started, and `FR-01` contains the exact sentence above.
 
-Use [the requirements edit sequence](../guides/first-feature.md#approve-the-scope) for **each** request with the authorization for that step. Replace the scope's `required` list for the proposal with the following grants. Include the plan grant only if the plan is approved.
+Use [the sequence above](#publish-a-reviewed-edit) for **each** request with the authorization for that step. Replace the scope's `required` list for the proposal with the following grants. Include the plan grant only if the plan is approved.
 
 ```json
 [{"op":"amend","target":"AMD","links":[{"relation":"Changes","id":"FR-01"}]},
@@ -326,7 +368,7 @@ Submit both operations in one request. The old and new values must match the pro
   "new":"Reject reservations at or after expiry in checkout and the API."}]
 ```
 
-The confirmed change needs renewed scope approval. Review the design against the newly approved requirements digest and obtain design approval again before execution.
+The confirmed change needs a new decision on the scope and then one on the plan. Run [`faber approve <id>`](../reference/cli.md#faber-approve) once for each.
 
 When reading an older amendment, distinguish the previous wording, the change and the evidence of authority. This example records a change to a criterion. The owner confirmed it on the following day.
 
@@ -360,7 +402,7 @@ In [Read](../guides/spec-ui.md#trace-a-decision), follow an ID to the entry that
 
 ## Read a milestone
 
-Start with the decision at the top of `requirements.md`. Separate the owner's decisions from suggested defaults and questions. When the scope changes, name the date, affected IDs, person deciding and impact in Amendments. A structural check can pass with the decision still pending.
+Start with the decision at the top of `requirements.md`. Separate the owner's decisions from suggested defaults and questions. If a change was recorded as an amendment, its entry names the date, the affected IDs, the person who decided and the impact. A structural check can pass with the decision still pending.
 
 Follow `AC-01 (FR-01, NFR-01)` to the rule and invariant it tests. When a choice depends on research, follow its `REF-01` to the comparison and the source. The optional research record covers the question, sources, comparison and recommendation.
 
@@ -450,6 +492,7 @@ Before removing an item, inspect incoming links across all records. Check the re
 | List only the plans, or only the reviews | `faber plan list`, `faber review list` |
 | Read a record | `faber requirements show <slug>` |
 | Check a record before asking for approval | `faber requirements check <slug>` |
+| Record the decision on the scope or the plan | `faber approve <slug>` |
 
 Every command reads the files as they are now. Nothing is cached. A file Faber does not recognize stays readable through `show`, and its state is reported as `unrecognized` instead of being guessed. [Record commands](../reference/cli.md#record-commands) lists them all.
 
@@ -460,7 +503,7 @@ Check whether execution has started before deciding where to record the change.
 | What happened | What to do |
 |---|---|
 | A test fails against the rule you agreed on | Same spec. Reopen the affected plan items and [reassess the repair](../workflow/review.md#close-the-loop). |
-| The owner wants to change an approved FR or NFR before execution or review | [Propose an amendment](#amend-a-rule-before-execution) and renew both decisions. |
+| The owner wants to change an approved FR or NFR before execution or review | [Edit the rule or record an amendment](#change-an-approved-rule), then approve again. |
 | The rule itself changes after execution or review starts, such as a new grace period after noon | New spec. Run `faber spec new add-checkout-grace-period` and cite the earlier ID in its context. |
 
 Leave the old criteria and evaluations as they are. A criterion added afterwards makes the earlier reviews incomplete, and an ID reused for different behavior hides the change from every check.

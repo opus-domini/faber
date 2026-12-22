@@ -26,7 +26,7 @@ func TestSessionStatus(t *testing.T) {
 	if s := read(); s.Latest != nil || s.Pending != nil || !slices.Contains(s.OpenItems, "M01.TASK01") || !slices.Contains(s.OpenItems, "FINAL01") {
 		t.Fatal(s)
 	}
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	exec := cliResult(t, 0, "execution", "show", workflowID)
 	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(exec), "--phase", "local", "--revision", "diff A", "--evidence", "Verified fixture", "--done", "M01.TASK01")

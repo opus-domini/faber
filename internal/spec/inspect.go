@@ -69,14 +69,14 @@ func Inspect(root *os.Root, e Entry) (Report, error) {
 		if err != nil {
 			// A failed read is neither proof of absence nor permission to
 			// edit. Unsafe paths and inventory changes remain fatal.
-			if kind != Plan {
+			if kind != Plan && kind != Research {
 				return Report{}, err
 			}
 			if _, statErr := safefs.StatRegularNoSymlink(root, path); statErr != nil {
 				return Report{}, err
 			}
 			d.State = Unreadable
-			d.Problem(1, Unreadable, "Unable to inspect plan.md. Check read access before tracing impact responses.")
+			d.Problem(1, Unreadable, "Unable to inspect "+kind+".md. Check read access before relying on its links.")
 			continue
 		}
 		d.Digest = manifest.HashContent(data)

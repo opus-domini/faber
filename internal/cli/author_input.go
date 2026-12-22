@@ -9,7 +9,6 @@ import (
 	"io"
 	"io/fs"
 	"maps"
-	"os"
 	"slices"
 	"strings"
 	"unicode"
@@ -178,7 +177,7 @@ func (a authorArgs) validate(cmd *cobra.Command) error {
 }
 
 func readAuthorStdin(in io.Reader, field string, limit int) ([]byte, error) {
-	if f, ok := in.(*os.File); ok && isCharDevice(f) {
+	if isTerminal(in) {
 		return nil, inputError(field, "Supply the complete JSON through a pipe.")
 	}
 	data, err := io.ReadAll(io.LimitReader(in, int64(limit)+1))

@@ -110,7 +110,11 @@ A dry run reserves nothing. The caller retains the review reference separately f
 
 The writer can exit before its receipt reaches the caller. [Reconciliation](../reference/cli.md#faber-requirements-reconcile) verifies the intact proposal and compares the receipt and each current effect in a single inspection. It cannot publish, infer authorship or establish that an earlier writer stopped. [Recover a lost reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) before considering any new proposal.
 
-Scope and plan approvals each identify a reviewed revision and a decision source. Plan approval also pins the approved requirements. A sourced amendment can invalidate both approvals before execution. Starting execution freezes those records. The reader preserves unsupported records as source. Updating a harness leaves historical content and pins alone.
+### Approving a record
+
+[`faber approve`](../reference/cli.md#faber-approve) stays outside the edit protocol ([ADR 0019](adr/0019-approve-in-one-question.md)). `internal/spec` decides which record waits, builds the approval and compares two texts. `internal/workspace` reads the committed versions of the file. `internal/cli` recognises a terminal, asks and publishes. The question holds no lock. After the answer the command takes the project lock, inspects the spec again and writes only if the digests are the ones it showed.
+
+Each approval identifies the reviewed revision and the source of the decision. The approval of a plan also pins the approved requirements. Before execution, an edit or a sourced amendment of the requirements ends both approvals. An edit of the plan ends only its own. Starting execution freezes those records. The reader preserves unsupported records as source. Updating a harness leaves historical content and pins alone.
 
 ## The interface
 

@@ -64,12 +64,16 @@ func TestRequirementsInput(t *testing.T) {
 	}
 	draftProject(t, completeDraft)
 	refusedEdit(t, 64, "invalid_input", one, "requirements", "edit", workflowID, "--input", "file", "--scope", goalScope, "--dry-run", "--json")
-	terminal, err := os.Open(os.DevNull)
+	null, err := os.Open(os.DevNull)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = terminal.Close() }()
-	if _, err := readAuthorStdin(terminal, "input", authorInputLimit); ExitCode(err) != 64 {
+	defer func() { _ = null.Close() }()
+	data, err := readAuthorStdin(null, "input", authorInputLimit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := validateAuthorJSON(data, "input", '['); ExitCode(err) != 64 {
 		t.Fatal(err)
 	}
 }

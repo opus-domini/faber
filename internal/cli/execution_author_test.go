@@ -17,7 +17,7 @@ func TestAuthorExecution(t *testing.T) {
 	t.Run("capabilities before project access", testRoundCapabilities)
 	t.Run("aliases in other records", testAuthorEventAlias)
 	prepareWorkflow(t, false)
-	plan := approveFixture(t, workflowID, "plan")
+	plan := approveFixture(t, "plan")
 	const file = workflowDir + "execution.md"
 	requirements := cliResult(t, 0, "requirements", "show", workflowID)
 	cliResult(t, 0, "execution", "new", workflowID)
@@ -108,7 +108,7 @@ func TestAuthorExecution(t *testing.T) {
 
 func TestExecutionRequiresVisibleEventFields(t *testing.T) {
 	prepareWorkflow(t, false)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	const path = workflowDir + "execution.md"
 	const proof = "The boundary check failed."
@@ -153,7 +153,7 @@ func TestExecutionRequiresVisibleEventFields(t *testing.T) {
 
 func testAuthorEventAlias(t *testing.T) {
 	prepareWorkflow(t, false)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	for _, path := range []string{scopeFile, workflowDir + "plan.md", ".faber.json"} {
 		if err := os.Link(path, "peer"); err != nil {
 			t.Fatal(err)

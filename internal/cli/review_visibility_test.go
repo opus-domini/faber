@@ -82,7 +82,7 @@ func TestVisibleFinalChecksAndEvidence(t *testing.T) {
 		t.Fatal(out)
 	}
 	putFile(t, path, plan)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	const execution = workflowDir + "execution.md"
 	const proof = "The request was rejected."

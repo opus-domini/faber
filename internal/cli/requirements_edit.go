@@ -63,7 +63,7 @@ const requirementsExamples = `  faber requirements show <id> --index --json
 
 func requirementsDomain() authorDomain {
 	return authorDomain{Kind: spec.Requirements, Role: spec.Requirements,
-		Help: requirementsEditHelp + scopeGateHelp, Example: requirementsExamples,
+		Help: requirementsEditHelp + amendmentHelp, Example: requirementsExamples,
 		Prepare: prepareRequirements, Observe: observeRequirements}
 }
 
@@ -76,8 +76,8 @@ func newRequirementsReconcileCmd() *cobra.Command {
 }
 
 func prepareRequirements(snapshot map[string]string, id string, input []byte) (authorPlan, error) {
-	if submittedApproval(input) {
-		return prepareApproval(snapshot, id, spec.Requirements, input)
+	if err := refuseApproval(id, input); err != nil {
+		return authorPlan{}, err
 	}
 	ops, err := decodeRequirementsInput(input)
 	if err != nil {
@@ -117,7 +117,7 @@ func prepareRequirements(snapshot map[string]string, id string, input []byte) (a
 	}
 	if len(ops) > 0 && ops[0].Op == amendOp {
 		for _, subject := range []string{spec.Requirements, spec.Plan} {
-			if prior := r.Approval(subject); prior.State == "approved" {
+			if prior := r.Approval(subject); prior.State == spec.GateApproved {
 				plan.Effects = append(plan.Effects, authorEffect{Op: invalidateOp, Target: subject, ID: subject, Path: edit.Path, Details: prior})
 			}
 		}

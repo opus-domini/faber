@@ -39,22 +39,33 @@ func inCheckout(dir string) (bool, error) {
 	}
 }
 
+// gitLimit bounds one call of Git, so no command of Faber hangs on it.
+var gitLimit = 5 * time.Second
+
 // Only run Git plumbing. Ignore exported repository/config overrides, hooks,
 // and filesystem monitors. Visibility must include the user’s ignore rules.
 func git(dir, input string, args ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	return gitWith(nil, dir, input, args...)
+}
+
+// gitWith returns what Git printed before it failed next to the reason.
+func gitWith(env []string, dir, input string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), gitLimit)
 	defer cancel()
 	flags := []string{"--no-optional-locks", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.DevNull}
 	cmd := exec.CommandContext(ctx, "git", append(flags, args...)...) //nolint:gosec // Fixed Git plumbing and canonical paths only.
 	cmd.Dir = dir
 	cmd.Stdin = strings.NewReader(input)
-	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0"}
+	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH"), "GIT_NO_LAZY_FETCH=1", "GIT_TERMINAL_PROMPT=0"}, env...)
 	for _, key := range []string{"HOME", "XDG_CONFIG_HOME"} {
 		if value, ok := os.LookupEnv(key); ok {
 			cmd.Env = append(cmd.Env, key+"="+value)
 		}
 	}
 	data, err := cmd.Output()
+	if ctx.Err() != nil {
+		return nil, fmt.Errorf("git %s took more than %s, which is the limit", args[0], gitLimit)
+	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && exit.ExitCode() == 1 {
 		switch args[0] {
@@ -66,10 +77,10 @@ func git(dir, input string, args ...string) ([]byte, error) {
 		// Git explains the failure on stderr. The exit status alone says nothing.
 		if exit != nil {
 			if reason := strings.Join(strings.Fields(string(exit.Stderr)), " "); reason != "" {
-				return nil, fmt.Errorf("cannot verify Git checkout (git %s): %s", args[0], reason)
+				return data, fmt.Errorf("cannot verify Git checkout (git %s): %s", args[0], reason)
 			}
 		}
-		return nil, fmt.Errorf("cannot verify Git checkout (git %s): %w", args[0], err)
+		return data, fmt.Errorf("cannot verify Git checkout (git %s): %w", args[0], err)
 	}
 	return data, nil
 }

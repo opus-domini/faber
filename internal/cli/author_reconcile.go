@@ -84,9 +84,8 @@ func newAuthorReconcileCmd(d authorDomain) *cobra.Command {
 			"A free lock or matching bytes cannot establish the writer's status.\n" +
 			"Read each effect, link, check and path before deciding what remains.\n" +
 			"Exit 0 requires a successful writer, consistent receipt, matching effects and\n" +
-			"unchanged dependencies and a passing operation check. Approval also needs\n" +
-			"a valid gate. An ADR needs a matching catalog row.\n" +
-			"A saved draft can still fail that check.\n" +
+			"unchanged dependencies and a passing operation check. An ADR needs a\n" +
+			"matching catalog row. A saved draft can still fail that check.\n" +
 			"Read evidence_limit for the current observations and any uncertainty.\n" +
 			"Never replay after a lost reply.",
 		Args: oneArg,

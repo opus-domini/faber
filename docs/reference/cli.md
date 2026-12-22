@@ -33,8 +33,9 @@ Every command prints its own help with `--help`. Jump to the [command list](#com
 | [`faber status`](#faber-status) | List specs, or show where one stands. |
 | [`faber spec new`](#start-a-spec) | Start one change with its requirements draft. |
 | [`faber requirements`](#record-commands) · `research` · `plan` · `execution` · `review` | Create, list, read and check each record of a spec. |
-| [`faber requirements edit`](#faber-requirements-edit) | Draft scope and traceability, [record approval or amend an approved rule](#approvals-and-amendments). |
-| [`faber research edit`](#faber-research-edit) · [`faber plan edit`](#faber-plan-edit) | Edit sources, design and milestones or record design approval. |
+| [`faber approve`](#faber-approve) | Record the next decision that waits, on the requirements or on the plan. |
+| [`faber requirements edit`](#faber-requirements-edit) | Draft scope and traceability, or [amend an approved rule](#approvals-and-amendments). |
+| [`faber research edit`](#faber-research-edit) · [`faber plan edit`](#faber-plan-edit) | Edit sources, design and milestones. |
 | [`faber requirements reconcile`](#faber-requirements-reconcile) and the other [reconciliation commands](#reviewed-edits) | Inspect the proposed effects, current files and writer receipt without writing. |
 | [`faber execution record`](#faber-execution-record) | Complete or reopen items, record an observation or correct earlier evidence. |
 | [`faber review edit`](#faber-review-edit) | Prepare or complete the last pending evaluation. |
@@ -245,7 +246,7 @@ Read a known item, section or round directly. Use the index for discovery. Befor
 - A review lookup requires a recognized or partial review. Missing or invalid records return exit 1. Inspect the original Markdown and run `review check` for diagnostics. `pending` holds proposals, `recorded` holds the selected completed round and `latest_complete` reports the last completed evaluation. The separate `review index` command writes the Markdown index.
 - An unlisted ADR can be read by ID. Check `listed` before interpreting `matches_catalog`. A listed ADR can disagree with its row.
 
-Confirm the path, digest, state, diagnostics and any eligibility reasons. Check `complete` and `protected_by` where present. A draft marked ineligible for ordinary edits may still support a specific [approval transition](#approvals-and-amendments). An unavailable relationship is unknown. A read grants no authority to edit or create.
+Confirm the path, digest, state, diagnostics and any eligibility reasons. Check `complete` and `protected_by` where present. A draft marked ineligible for ordinary edits may still support an [amendment or an approval](#approvals-and-amendments). An unavailable relationship is unknown. A read grants no authority to edit or create.
 
 ### Reviewed edits
 
@@ -321,7 +322,7 @@ faber requirements reconcile 2026-12/13-expire-stale-reservations --from - --rev
 | `receipt` | `matches`, `mismatch`, `partial`, `missing` or `unverified`. Here `missing` means that reconciliation received no receipt argument or an empty one. |
 | `files`, `changed_dependencies` | Compare the bytes and `permissions_match` at each path with the proposed result. Absence can match the base of a creation. Check for changed inputs. |
 | `effects` | Inspect each target and intended link separately. Verify missing IDs against the original instruction. |
-| `check`, `check_ok`, `unavailable` | The check on the inspected revision or a gap in the evidence. For a record, `check.state` describes its structure. An approval also needs a valid gate for `check_ok` to pass. An ADR also needs a matching catalog row. |
+| `check`, `check_ok`, `unavailable` | The check on the inspected revision or a gap in the evidence. For a record, `check.state` describes its structure. An ADR also needs a matching catalog row. |
 | `evidence_limit` | A short explanation of the caller's report, receipt, current observations and any uncertainty. Use the structured fields above for automation. |
 
 For a requirements section, `effects[].details` gives the same field as `requirements show --section`. Compare its `name`, `value`, `line`, `end_line` and links with the intended passage. Clearing a section leaves the heading in place. The empty value describes the current text. Check the record separately for completeness.
@@ -334,27 +335,65 @@ For example, an author saves five declarations and leaves other sections empty. 
 
 If the transport loses that same reply, the supervisor might confirm only that the writer ended. Report the matching effects, the unknown writer exit, the missing receipt and the partial record separately. Even a complete record would leave the writer exit and receipt unverified.
 
+### faber approve
+
+```text
+faber approve <id-or-slug> [--dry-run] [--by <person>] [--source <place>]
+              [--expect <digest>] [--requirements <digest>] [--json]
+```
+
+Record the next decision that waits in a spec, first the requirements and then the plan. One run records one decision. This is the only command that records an approval. The [requirements guide](../guides/first-feature.md#approve-the-scope) shows a complete run.
+
+Before any decision the command shows the path, the start of the digest, how many declarations the record has and its open points. If the record had an approval, it also shows each line removed or added since the approved text, under the declaration, section or header that holds it. That includes approval lines that someone edited by hand. Blank lines and line endings that changed next to other lines are left out. A character that a terminal does not draw appears as its code, such as `\u200b`. So does a space at the end of a line, as `\x20`.
+
+The approved text comes from the Git history reachable from `HEAD`. If nobody committed it under this path, if an edit damaged the last approval, or if a shallow clone lacks the older commits, the command says so and shows no comparison. It also says so if no approval is left in the header but the record had one. If an earlier approval is left, the comparison starts from that one and names it.
+
+For a plan approved for an earlier scope, the command also shows what changed in the requirements since that scope. The approved text of the plan tells which scope that was. If that text is not at hand, the command uses the scope that `plan.md` names now and says that nothing proves it.
+
+| | At a terminal | Anywhere else, or with `--json` |
+|---|---|---|
+| **Asks** | One question. Only `y` or `yes` records the decision. | Never. |
+| **Person** | `git config user.name`, or `--by` | `--by` |
+| **Source** | `Answered at a terminal`, or `--source` | `--source` |
+| **Digest** | The text on the screen. `--expect` is optional. | `--expect`, and `--requirements` for a plan |
+
+Faber asks only when its input and its output are both a terminal. Without the options it needs, the command records nothing, prints the complete call and exits 64. The placeholders for the person and the place are refused until you replace them. A digest that names another text is refused first, so a decision on one record never turns into a command for the next. A digest has to be complete, with its `sha256:`. It covers only its record, so read cited research again if it can have changed. `faber requirements check` and `faber plan check` print it. Write the person and the place as one line of plain text without `<` and `>`.
+
+**Faber records the decision. It does not verify the person.** The date is the local day of the run, and no option changes it. An answer covers only the text that was shown, so keys pressed before the question do not count. If the record, the scope under a plan or research that they cite changes while the question waits, or if the command is interrupted before it writes, nothing is recorded.
+
+The command accepts every state of an existing record except a current approval. It adds the new approval after the earlier ones and keeps a decision written by hand as `> Earlier decision:`. An unconfirmed amendment stays unconfirmed. Approving the record keeps the original rule in force.
+
+It exits 1 before asking when a record fails its check, when no decision waits, when `execution.md` or `review.md` exists, and when the file cannot be replaced.
+
+With `--json` the reply has `id`, `kind`, `path`, `digest`, `approval`, `counts`, `open`, `unconfirmed`, `uncovered`, `comparisons` and `dry_run`, plus `requirements` for a plan. `open` includes the questions put off until later, with their `condition`. `decision` is what the header says when no approval supports it. `after` is the new digest of the file and appears once the decision is recorded.
+
+Each entry of `comparisons` has a `path` and a `result`. If the approval is known, `actor` and `date` name it. `scope` is true for the requirements under a plan, and `unverified` is true if nothing proves that the plan was approved for the scope they are compared with. The list is empty for a record that never had an approval. If Git gives no answer about that, the entry is `unknown`.
+
+| `result` | Meaning |
+|---|---|
+| `changed` | `changes` lists the lines in `removed` and `added`, with the declaration, section or header in `where`. |
+| `same`, `spacing`, `approval lines` | The text is the same, or only spacing or the lines that Faber writes differ. |
+| `missing`, `unknown`, `unreadable` | Git does not have the approved text, Git gave no answer, or an edit damaged or removed the approval. For the requirements under a plan, `unreadable` means that nothing tells which scope the plan was approved for. Read the whole record. For `unknown`, `reason` says what Git answered, or that a shallow clone lacks the older commits. |
+
 ### Approvals and amendments
 
-Check that each field has visible text. A label, empty link, formatting character or emphasized placeholder cannot complete a description. Put a literal fragment of markup in a code span. Use a separate `set-area` operation to label an impact after filling its description.
+Read `approval.state` in the requirements and plan indexes separately from the structural check. `approval.reviewed` identifies the draft the person read. The approval changes the file, so its top-level `digest` is new. The `approval.requirements` of a plan is the digest of the approved requirements it follows. `faber plan new` needs the first approval and `faber execution new` needs both, even for handwritten drafts. See [approval states](../workflow/lifecycle.md#check-the-revision-before-advancing).
 
-Read `approval.state` in the requirements and plan indexes separately from the structural check. The owner decides. Record each decision with `approve` alone, granting `approve` on `requirements` or `plan`. Supply `actor`, `date` (`YYYY-MM-DD`), `source` and the top-level `digest` of the exact reviewed draft. [Scope approval](../guides/first-feature.md#approve-the-scope) requires a complete draft with `> Decision: PENDING` or a confirmed amendment awaiting renewal.
+Check that each field of a reviewed edit has visible text. A label, empty link, formatting character or emphasized placeholder cannot complete a description. Put a literal fragment of markup in a code span. Use a separate `set-area` operation to label an impact after filling its description.
 
 Name the person or authority and cite the decision itself. A complete inline Markdown link to the meeting record can identify the source. Place research citations in the draft before approval. Placeholders such as `Pending`, `Unrecorded`, `TBD` and `N/A` cannot supply either field.
 
-Recording approval changes the file. In the new index check that `approval.state` is `approved` and `approval.reviewed` identifies the earlier draft. [Plan approval](../guides/plan-a-feature.md#approve-the-design) additionally requires `requirements` set to the **new** digest of the approved scope and a date no earlier than that decision. Verify the plan's `approval.requirements` against the top-level `digest` of the approved requirements. Both gates apply to handwritten drafts too.
+Confirm any draft amendments the owner accepts before the scope is approved. A draft confirmation takes only the `confirm` grant. Approval leaves other draft proposals unconfirmed. To revisit one after approval, start a new amendment against the approved text.
 
-Confirm any draft amendments the owner accepts before recording scope approval. A draft confirmation takes only the `confirm` grant. Approval leaves other draft proposals unconfirmed. To revisit one after approval, start a new amendment against the approved text.
-
-Before execution or review, change an approved FR or NFR with one [sourced amendment](../project/specs.md#amend-a-rule-before-execution).
+Before execution or review, an approved FR or NFR can [change by hand or with an amendment](../project/specs.md#change-an-approved-rule). Both need a new approval. For an amendment:
 
 1. Submit `amend` alone with one complete rule's before and after values. Grant `amend` on `AMD` with the `Changes` link, then `invalidate` on requirements and any approved plan. The original rule remains in force while `proposed`.
 2. After explicit confirmation, submit `confirm` on the AMD followed by `replace-text` on the rule in one new batch. Grant the exact replacement in `exact`. The invalidation grants belong only to the first batch.
-3. Renew scope approval and review the plan again. A `stale` design needs approval for the new scope. See [approval states](../workflow/lifecycle.md#check-the-revision-before-advancing) for the remaining outcomes.
+3. Run `faber approve` for the scope and then for the plan. A `stale` design needs approval for the new scope.
 
 ### faber requirements edit
 
-For ordinary draft changes require one `PENDING` decision, readable UTF-8 v6 requirements and no plan, execution or review. Inspect active decisions, amendments, open questions and deferrals for protections. For research citations in prose, grant `Cites` for added links and `Uncites` for removed ones. [Approval and amendment](#approvals-and-amendments) have distinct rules.
+For ordinary draft changes require one `PENDING` decision, readable UTF-8 v6 requirements and no plan, execution or review. Inspect active decisions, amendments, open questions and deferrals for protections. For research citations in prose, grant `Cites` for added links and `Uncites` for removed ones. [Amendments](#approvals-and-amendments) have distinct rules.
 
 Throughout the tables supply `op` plus the listed fields. Target an existing ID for changes, the family for a new declaration, or the named field for prose. For additions, optional `as` gives a [temporary name](../project/specs.md#add-linked-items) like `expiry`. Refer to it as `@expiry` later in that request and in the corresponding grant links.
 
@@ -430,7 +469,6 @@ Target `specs/<id>/plan.md` before execution or review, with current scope appro
 | `complete`, `replace` | Give `id`, `old` and `text`. Complete placeholders only. Replace authored text, including prefilled final checks. Preserve existing links. |
 | `link`, `unlink` | Name `id` and `target`. TASK addresses an IMP, VAL validates an AC. Keep every VAL linked and every AC covered. |
 | `remove` | Give `id` and `old`. Grant outgoing link removals and a separate `retire` effect on the ID. A milestone with children stays protected. |
-| `approve` | [Record the design decision](#approvals-and-amendments) by itself. |
 
 On addition, TASK takes optional `impacts` (`Addresses`), VAL requires `criteria` (`Validates`). Grant item links first, then `Uncites` for removed research citations and `Cites` for added ones. For example, this grant and operation add one task under `M01`.
 
@@ -816,4 +854,4 @@ Verify the exact commands in `capabilities`, including the matching reconciliati
 
 Protocol 1 allows 1 MiB of strict UTF-8 JSON input, 128 operations and eight container levels. The scope and receipt limits are 64 KiB each. Proposals and recovery reports each have a 4 MiB limit. A writer checks projected sizes before saving. Later changes can still enlarge a recovery report.
 
-For an authorized edit, `default: true` tells the skill to use the reviewed CLI workflow. `default: false` requires explicit opt-in for that operation. Check [each row in a batch](skills.md#draft-editing) before preparing it. Neither value grants permission to write or approve.
+For an authorized edit, `default: true` tells the skill to use the reviewed CLI workflow. `default: false` requires explicit opt-in for that operation. Check [each row in a batch](skills.md#draft-editing) before preparing it. Neither value grants permission to write. No operation approves a record. A person does, with [`faber approve`](#faber-approve).

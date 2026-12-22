@@ -135,7 +135,7 @@ func (r Report) draftIndex() (*draftIndex, error) {
 	if d.State != markdown.Recognized && d.State != markdown.Partial {
 		idx.reasons = append(idx.reasons, "Invalid structure. Run requirements check.")
 	}
-	if d.Decision != pending || r.Approval(Requirements).State != gatePending {
+	if d.Decision != pending || r.Approval(Requirements).State != GatePending {
 		idx.reasons = append(idx.reasons, "Expected a single explicit pending decision.")
 	}
 	idx.checkHeader()
@@ -173,7 +173,7 @@ func (idx *draftIndex) checkHeader() {
 		}
 		// The v6 reader uses the raw first paragraph. A comment or code
 		// span can hide its canonical field from the rendered quotation.
-		if header && l.Quote && (l.Raw == "> Decision: PENDING" && l.QuoteLabel != "Decision" ||
+		if header && l.Quote && (strings.HasPrefix(l.Raw, decisionField) && l.QuoteLabel != "Decision" ||
 			trackStart.MatchString(l.Raw) && l.QuoteLabel != "Track") {
 			idx.reasons = append(idx.reasons, fmt.Sprintf("L%d — Hidden metadata in the opening quotation.", l.Number))
 			return
@@ -358,7 +358,7 @@ func (idx *draftIndex) relatedChoices() {
 
 func (c Choice) protectsTarget() bool {
 	if c.kind() == "Q" {
-		return c.State == "open" || c.State == "delegated" || c.State == "deferred"
+		return c.State == questionOpen || c.State == questionDelegated || c.State == questionDeferred
 	}
 	return c.State != "superseded"
 }

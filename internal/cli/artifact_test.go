@@ -238,12 +238,12 @@ func TestArtifactRoundTrip(t *testing.T) {
 				cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05", "--compact")
 				putFile(t, workflowDir+"requirements.md", completeScope(cliResult(t, 0, "requirements", "show", workflowID), true))
 				if kind != "review" {
-					approveFixture(t, workflowID, "requirements")
+					approveFixture(t, "requirements")
 				}
 				if kind == "execution" {
 					cliResult(t, 0, "plan", "new", workflowID)
 					putFile(t, workflowDir+"plan.md", filled(cliResult(t, 0, "plan", "show", workflowID)))
-					approveFixture(t, workflowID, "plan")
+					approveFixture(t, "plan")
 				}
 			}
 			if out := cliResult(t, 0, kind, "list", "--json"); strings.TrimSpace(out) != "[]" {

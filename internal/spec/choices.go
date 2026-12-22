@@ -53,6 +53,13 @@ const (
 	proposalSource  = "Proposal source"
 	sourceField     = "Source"
 	choiceDateField = "Date"
+
+	questionOpen      = "open"
+	questionDelegated = "delegated"
+	questionAnswered  = "answered"
+	questionDeferred  = "deferred"
+
+	amendmentConfirmed = "confirmed"
 )
 
 var (
@@ -363,9 +370,9 @@ func (d *Document) checkQuestion(c *Choice) {
 			d.Problem(c.Line, "choice", "Preserve uncertain drafting questions with Outcome Unrecorded")
 		}
 	case f[delegated] == "Plan" && f["For"] == "":
-		c.State = "delegated"
+		c.State = questionDelegated
 	case f["For"] != "" && f["For"] != unrecorded && f[delegated] == "":
-		c.State = "open"
+		c.State = questionOpen
 	default:
 		d.Problem(c.Line, "choice", "Name who should answer or delegate the question to Plan")
 	}
@@ -396,12 +403,12 @@ func (d *Document) checkConfirmation(c *Choice) {
 		if f[confirmation] != "" || f[confirmedBy] != "" || f[confirmedDate] != "" {
 			d.Problem(c.Line, "choice", "Cite one authorization or record the confirmation directly")
 		}
-		c.State = "confirmed"
+		c.State = amendmentConfirmed
 	case f[confirmedBy] != "" || f[confirmedDate] != "":
 		if !validConfirmation(f) {
 			d.Problem(c.Line, "choice", "Record the confirming person, date and source separately")
 		}
-		c.State = "confirmed"
+		c.State = amendmentConfirmed
 	case f[confirmation] == "Pending":
 		c.State = "pending"
 	case f[confirmation] == unrecorded && f["Origin"] == historical:

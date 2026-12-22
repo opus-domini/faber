@@ -11,9 +11,6 @@ import (
 // Compare addressed objects against the reviewed result. Replaying an edit
 // here would hide surviving effects after approval, reordering or a new plan.
 func observeRequirements(snapshot map[string]string, proposal authorProposal) (authorObservation, error) {
-	if len(proposal.Effects) == 1 && proposal.Effects[0].Op == approveOp {
-		return observeApproval(snapshot, proposal), nil
-	}
 	current := spec.InspectSnapshot(proposal.ID, snapshot)
 	expected := maps.Clone(snapshot)
 	for _, file := range proposal.Files {
@@ -45,13 +42,13 @@ func observeRequirements(snapshot map[string]string, proposal authorProposal) (a
 func observeInvalidation(current, want spec.Report, id string, deps []authorDependency) authorObservedEffect {
 	now := current.Approval(id)
 	entry := authorObservedEffect{Status: draftDifferent, Details: now}
-	if id == spec.Requirements && now.State == "proposed" && now == want.Approval(spec.Requirements) {
+	if id == spec.Requirements && now.State == spec.GateProposed && now == want.Approval(spec.Requirements) {
 		entry.Status = authorMatches
 	}
 	// The amendment only writes requirements. A different plan can
 	// also be stale, so compare the exact reviewed dependency.
 	plan := current.Records[spec.Plan]
-	if id == spec.Plan && now.State == "stale" && slices.ContainsFunc(deps, func(dep authorDependency) bool {
+	if id == spec.Plan && now.State == spec.GateStale && slices.ContainsFunc(deps, func(dep authorDependency) bool {
 		return dep.Path == plan.Path && dep.Digest == plan.Digest && !dep.Absent
 	}) {
 		entry.Status = authorMatches

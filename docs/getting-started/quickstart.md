@@ -8,7 +8,7 @@ In about fifteen minutes you take one small decision from a request to recorded 
 
 ## Start a disposable project
 
-Run `faber version --json` first. For this exercise verify that `authoring.limits.version` is `1` and check `capabilities` for the requirements and plan edit and reconcile commands. Find the `approve` action for each record in `authoring.operations`. A missing action means this installation cannot complete the lab. Stop before touching a project and [check the binary](installation.md#check-the-installation). An action with `default: false` requires explicit opt-in on this task. Practising both approvals here changes no defaults on a real project.
+Run `faber version --json` first and look for `approve` in `capabilities`. If it is missing, this installation cannot complete the lab. [Check the binary](installation.md#check-the-installation) before touching a project.
 
 Create an empty directory **outside any existing checkout** and adopt it.
 
@@ -78,7 +78,7 @@ Faber has two kinds of check. Keep them apart.
 | `faber check` | Is the installed workflow intact? | `6 passed, 0 failed` |
 | `faber requirements check <id>` | Is this record complete and consistent? | `partial` |
 
-A recognized draft can still await approval. The owner decides whether the rule is right. Check `approval.state` separately with `faber requirements show <id> --index --json`. The lab [records the decision in step 2](../guides/first-feature.md#approve-the-scope).
+A recognized draft can still await approval. The owner decides whether the rule is right, and the lab [records that decision with `faber approve` in step 2](../guides/first-feature.md#approve-the-scope).
 
 ## Watch the records change
 

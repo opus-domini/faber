@@ -114,7 +114,6 @@ var editorDefaults = map[editorAction][]string{
 	{spec.Requirements, requirementsEditCommand, supersedeOp}:        {draftDecision},
 	{spec.Requirements, requirementsEditCommand, amendOp}:            {amendmentSubject},
 	{spec.Requirements, requirementsEditCommand, confirmOp}:          {amendmentSubject},
-	{spec.Requirements, requirementsEditCommand, approveOp}:          {spec.Requirements},
 
 	{spec.Research, researchEditCommand, setDraftSection}:   researchSections,
 	{spec.Research, researchEditCommand, clearDraftSection}: researchSections,
@@ -135,7 +134,6 @@ var editorDefaults = map[editorAction][]string{
 	{spec.Plan, planEditCommand, answerOp}:          {draftDecision},
 	{spec.Plan, planEditCommand, deferOp}:           {draftDecision},
 	{spec.Plan, planEditCommand, supersedeOp}:       {draftDecision},
-	{spec.Plan, planEditCommand, approveOp}:         {spec.Plan},
 
 	{spec.Review, reviewEditCommand, "set-field"}:       {dateField, phaseField, revisionField, summaryField, "verification", "findings", "next"},
 	{spec.Review, reviewEditCommand, "set-result"}:      {"AC"},
@@ -158,7 +156,6 @@ func authorCapabilities() authorCatalog {
 	a.Operations = append(a.Operations, requirementsCapabilities()...)
 	a.Operations = append(a.Operations, researchCapabilities()...)
 	a.Operations = append(a.Operations, planCapabilities()...)
-	a.Operations = append(a.Operations, gateCapabilities()...)
 	a.Operations = append(a.Operations, executionCapabilities()...)
 	a.Operations = append(a.Operations, reviewTransitions()...)
 	a.Operations = append(a.Operations, reviewCapabilities()...)

@@ -51,7 +51,7 @@ func planAuthorProject(t *testing.T, extra string) string {
 	requirements := strings.Replace(completeDraft, "- No impacts: Compare the clock.", "- IMP-01: Preserve the clock.\n- IMP-02: Change the docs.", 1)
 	requirements = strings.Replace(requirements, "## 1.", extra+"## 1.", 1)
 	draftProject(t, requirements)
-	requirements = approveFixture(t, workflowID, "requirements")
+	requirements = approveFixture(t, "requirements")
 	cliResult(t, 0, "plan", "new", workflowID)
 	return requirements
 }

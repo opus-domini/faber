@@ -96,10 +96,10 @@ func (d *Document) setOutcomes(index map[string]*Choice, next map[string]string)
 	}
 	for id, link := range dispositions {
 		q := index[id]
-		q.State = "answered"
+		q.State = questionAnswered
 		q.Effective = link.ID
 		if link.Relation == defers {
-			q.State = "deferred"
+			q.State = questionDeferred
 			q.Condition = index[link.ID].Fields[revisit]
 		}
 	}
@@ -114,9 +114,9 @@ func (q *Choice) canAnswer(plan bool, decision Choice) bool {
 		return false
 	}
 	if plan {
-		return q.State == "delegated" && decision.Fields["Decided by"] != unrecorded
+		return q.State == questionDelegated && decision.Fields["Decided by"] != unrecorded
 	}
-	return q.State == "open" && q.Fields["For"] == decision.Fields["Decided by"]
+	return q.State == questionOpen && q.Fields["For"] == decision.Fields["Decided by"]
 }
 
 func (d *Document) checkTarget(scope *Document, c Choice, l ChoiceLink, target *Choice, local map[string]*Choice) {

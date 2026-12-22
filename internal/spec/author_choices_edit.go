@@ -388,7 +388,7 @@ func (edit choiceSplice) change(result *Document, oldCount int, source, id strin
 	current := history[at]
 	links := []ChoiceLink{}
 	if op.Op == confirmChoice {
-		if current.State != "confirmed" || current.Fields[confirmedBy] != op.Actor || current.Fields[confirmedDate] != op.Date || current.Fields[sourceField] != op.Source {
+		if current.State != amendmentConfirmed || current.Fields[confirmedBy] != op.Actor || current.Fields[confirmedDate] != op.Date || current.Fields[sourceField] != op.Source {
 			return ChoiceChange{}, fmt.Errorf("cannot verify confirmation of %s", id)
 		}
 	} else {

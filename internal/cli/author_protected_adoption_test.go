@@ -18,13 +18,15 @@ var protectedTrials string
 
 // Keep the two decisions independent of the builders. The first digest pins
 // the reviewed selection, including variants and excluded runs' replacements.
-// The second covers every advertised field of the reviewed 88 contracts,
-// with only the recommendation bit cleared. A new selector, link, refusal
-// or generated effect needs review even if its key stays the same.
+// The second covers every advertised field of the reviewed contracts, with
+// only the recommendation bit cleared. A new selector, link, refusal or
+// generated effect needs review even if its key stays the same. The review
+// covered 88 contracts. The two approvals left when faber approve replaced
+// them, and the other 86 stayed as they were.
 func acceptProtectedDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision, ops []authorCapability) {
 	t.Helper()
-	const trials = "sha256:e78bf4dbb378518fac81b87922e72c1708dc133cd3d07111d03b61c68d2ae371"
-	const contracts = "sha256:2f93d12540d2cdf6210cc1a24bbdade1a370f8c9cddbbd94527602f2e0663be3"
+	const trials = "sha256:c39c11dc3572e277b779eae0880fbdb5e97f0ad702094c303b32fa1384588f14"
+	const contracts = "sha256:3f5640a031d8e7f6baf71cff3acc26332c10c3189d66a21e34238c4677938de4"
 	if digest(protectedTrials) != trials {
 		t.Fatal("protected trial selection differs from the independent review")
 	}

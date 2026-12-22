@@ -54,12 +54,12 @@ func (d *Document) requirementsHeader(lines []markdown.Line) bool {
 		if !l.Quote || i > 0 && !l.Continued {
 			break
 		}
-		if strings.HasPrefix(l.Raw, "> Decision: ") {
+		if strings.HasPrefix(l.Raw, decisionField) {
 			if d.Decision != "" {
 				d.Problem(l.Number, "decision", "Duplicate decision")
 				continue
 			}
-			d.Decision = strings.TrimPrefix(l.Raw, "> Decision: ")
+			d.Decision = strings.TrimPrefix(l.Raw, decisionField)
 		}
 		if !trackStart.MatchString(l.Raw) {
 			continue

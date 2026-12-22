@@ -262,6 +262,19 @@ func impactPlanStates(t *testing.T) {
 	if err := p.root.Chmod(p.path(spec.Plan), 0600); err != nil {
 		t.Fatal(err)
 	}
+	// Research that nobody can read stops only what depends on it.
+	p.write(spec.Research, "Notes.\n")
+	if err := p.root.Chmod(p.path(spec.Research), 0); err != nil {
+		t.Fatal(err)
+	}
+	if os.Geteuid() != 0 {
+		if r := p.inspect(); r.Records[spec.Research].State != spec.Unreadable || !r.Records[spec.Requirements].Valid() {
+			t.Fatal(r.Records[spec.Research], r.Records[spec.Requirements])
+		}
+	}
+	if err := p.root.Remove(p.path(spec.Research)); err != nil {
+		t.Fatal(err)
+	}
 	entry, err := spec.Resolve(p.root, id, "")
 	if err != nil {
 		t.Fatal(err)
