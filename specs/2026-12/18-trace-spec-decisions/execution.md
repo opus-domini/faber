@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — trace spec decisions
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:679b4f08c93c2d66720dd8301b4080f5b70f16e403f3989f59820a64ba610821
-     requirements.md sha256:78e7d7033e4d3e1a0f1ce52ce3e3b17c423460b39c3c5b1a66d47169cd3fd544 -->
+<!-- faber:baseline
+     plan.md sha256:563533318cf9d61af0a1c0534ce60b1359827c0c8763dbd2d61141e8a83c1302
+     requirements.md sha256:a8ae965d8476a156e2e6a76e42be90d04a43daeb9b6de304a6c6374bc82f5c12 -->
 
 ## M01: Recognize and validate the decision history
 

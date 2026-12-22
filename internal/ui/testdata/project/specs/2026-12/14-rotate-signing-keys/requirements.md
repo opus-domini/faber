@@ -1,9 +1,8 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — rotate signing keys
 
-> Record · en · `specs/2026-12/14-rotate-signing-keys/requirements.md`
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 - Retired: IMP-04
 

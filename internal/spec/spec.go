@@ -83,7 +83,7 @@ func New(root *os.Root, slug, date string, opts Options) (Record, error) {
 
 // template rejects a combination the requirements templates do not offer.
 func (o Options) template() error {
-	if o.Track != "standard" && o.Track != "architectural" || o.Compact && o.Track == "architectural" {
+	if o.Track != standardTrack && o.Track != architecturalTrack || o.Compact && o.Track == architecturalTrack {
 		return fmt.Errorf("%w: choose standard or architectural. Only standard supports --compact", faber.ErrUsage)
 	}
 	return nil

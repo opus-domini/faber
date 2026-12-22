@@ -140,7 +140,7 @@ func TestNestedAndOpaqueLines(t *testing.T) {
 func TestQuoteBoundaries(t *testing.T) {
 	const source = "> First\r\ncontinued\r\n>\r\n> - Nested\r\n>\r\n> Last\r\n\r\n> Separate\r\n"
 	lines := markdown.Parse([]byte(source))
-	if len(lines) != 5 || lines[0].QuoteLines != 4 || lines[4].QuoteLines != 1 {
+	if len(lines) != 5 || !lines[0].Quote || !lines[4].Quote || lines[4].Continued {
 		t.Fatalf("lost blockquote boundaries: %+v", lines)
 	}
 	if !lines[1].Continued || !lines[2].Nested || lines[2].Quote || !lines[3].Quote || lines[3].Continued || lines[3].Number != 6 {
@@ -243,10 +243,7 @@ func FuzzParse(f *testing.F) {
 		data := []byte(s)
 		lines := strings.Split(s, "\n")
 		parsed := markdown.Parse(data)
-		for i, l := range parsed {
-			if l.QuoteLines > len(parsed)-i {
-				t.Fatalf("quotation outside the source: %+v", l)
-			}
+		for _, l := range parsed {
 			if l.Number < 1 || l.Number > len(lines) || l.Offset < 0 || l.Offset > len(data) {
 				t.Fatalf("line outside the source: %+v", l)
 			}

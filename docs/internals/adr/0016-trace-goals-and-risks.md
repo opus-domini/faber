@@ -23,4 +23,4 @@ A separate register would require a second document to understand the requiremen
 
 Requirements and plan both use version 5 because a technical decision can refer to a goal, exclusion or risk. This amends [ADR 0015](0015-trace-spec-decisions.md). The [criterion](0014-structured-acceptance-criteria.md) remains the unit of judgment. Neither a linked rule nor a passing example closes a risk.
 
-There is one reader for each format. [Explicit conversion](../../guides/upgrades.md#convert-scope-and-choices) preserves the original evidence and judgments. Verify the original requirements and plan against both execution digests before changing a pinned record. Label retrospective references and preserve uncertainty about the original author's intent.
+There is one reader for each format. [Explicit conversion](../../guides/upgrades.md#convert-a-record) preserves the original evidence and judgments. Verify the original requirements and plan against both execution digests before changing a pinned record. Label retrospective references and preserve uncertainty about the original author's intent.

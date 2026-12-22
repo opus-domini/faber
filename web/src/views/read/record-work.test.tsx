@@ -103,32 +103,101 @@ describe("the execution in Read", () => {
   });
 
   it("chooses the whole entry of a line, and the block of a line inside it", async () => {
-    const { app } = await read("execution?line=33");
+    const { app } = await read("execution?line=35");
     await waitFor(() => expect(document.activeElement).toBe(one('[data-entry="EV-002"]')));
     expect(one("[data-rendered-of] [data-chosen]").dataset.entry).toBe("EV-002");
-    act(() => app.router.history.push(at(goldens.expire, "/read/execution?line=17")));
+    act(() => app.router.history.push(at(goldens.expire, "/read/execution?line=19")));
     await waitFor(() =>
       expect(one("[data-rendered-of] [data-chosen]").dataset.requirement).toBe("M01.VAL01"),
     );
   });
 });
 
+// The names and the values of a strip of fields.
+const fields = (strip: string) =>
+  [...document.querySelectorAll(`${strip} dl > div`)].map((field) =>
+    [...field.children].map((part) => part.textContent.trim()),
+  );
+
+describe("the fields under a title", () => {
+  const strip = ".record > [data-facts]";
+
+  it("state who approved a record, when and where, and leave no list behind", async () => {
+    await read("requirements");
+    expect(fields(strip)).toEqual([
+      ["Track", "Standard (compact)"],
+      ["Status", "Approved"],
+      ["Decided by", "Ana Lima"],
+      ["Date", "2026-12-15"],
+      ["Source", "Planning notes (https://example.com/notes/15)"],
+    ]);
+    expect(ids(`${strip} [data-token]`, "data-token")).toEqual(["approved"]);
+    expect(ids(`${strip} [data-tone]`, "data-tone")).toEqual(["grey"]);
+    expect(one(strip).nextElementSibling?.tagName).toBe("H2");
+    // A digest is for Faber alone.
+    expect(text(".record")).not.toContain("sha256:");
+  });
+
+  it("lead to the records that this one follows, at the line of each field", async () => {
+    await read("execution?line=5");
+    expect(ids(`${strip} a`, "href")).toEqual([
+      at(goldens.expire, "/read/plan"),
+      at(goldens.expire, "/read/requirements"),
+    ]);
+    await waitFor(() =>
+      expect(one("[data-rendered-of] [data-chosen]").dataset.fact).toBe("Requirements"),
+    );
+  });
+
+  it("keep the retired IDs written below them in their list", async () => {
+    await read("requirements", goldens.rotate);
+    expect(fields(strip)).toEqual([
+      ["Track", "Standard (compact)"],
+      ["Status", "Pending"],
+    ]);
+    expect(text(".record > [data-facts] + ul").trim()).toBe("Retired: IMP-04");
+  });
+
+  it("follow the language of the project and give the Markdown back", async () => {
+    const { app } = openSpec(at(goldens.expire, "/read/requirements"), goldens.expire, {
+      "/api/project": { name: "teste", language: "pt-BR" },
+    });
+    await drawn();
+    expect(fields(strip).slice(0, 3)).toEqual([
+      ["Trilha", "Padrão (compacta)"],
+      ["Status", "Aprovado"],
+      ["Decisão de", "Ana Lima"],
+    ]);
+    act(() => app.router.history.push(at(goldens.expire, "/read/requirements?source=1")));
+    await waitFor(() => expect(text("[data-source-of]")).toContain("- **Status** approved\n"));
+  });
+
+  it("stay as written in a record Faber does not recognize", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.requirements.state = "unrecognized";
+    await read("requirements", spec);
+    expect(document.querySelector("[data-facts]")).toBeNull();
+    expect(text(".record > h1 + ul")).toContain("Status approved");
+  });
+});
+
 describe("the review in Read", () => {
-  it("states the facts of each evaluation without a color of their own", async () => {
+  it("states the fields of each evaluation, and only its verdict has a color", async () => {
     await read("review");
     expect(ids("[data-evaluation]", "data-evaluation")).toEqual([
       "EVAL-001",
       "EVAL-002",
       "EVAL-003",
     ]);
-    const card = '[data-evaluation="EVAL-002"] [data-card]';
-    expect([...document.querySelectorAll(`${card} dd`)].map((dd) => dd.textContent)).toEqual([
-      "2026-12-16",
-      "CI",
-      "d4e5f6a",
-      "Approved",
+    const strip = '[data-evaluation="EVAL-002"] [data-facts]';
+    expect(fields(strip)).toEqual([
+      ["Verdict", "Approved"],
+      ["Date", "2026-12-16"],
+      ["Phase", "CI"],
+      ["Revision", "d4e5f6a"],
     ]);
-    expect(document.querySelectorAll(`${card} [data-tone], table [data-tone]`)).toHaveLength(0);
+    expect(ids(`${strip} [data-tone]`, "data-tone")).toEqual(["green"]);
+    expect(document.querySelectorAll("table [data-tone]")).toHaveLength(0);
     expect(ids("table [data-token]", "data-token")).toEqual([
       "PENDING",
       "APPROVED",
@@ -139,10 +208,10 @@ describe("the review in Read", () => {
     );
   });
 
-  it("starts each result with its criterion, and only a result has a color", async () => {
+  it("starts each result with its criterion, and colors the result alone", async () => {
     await read("review");
     const row = (line: number) => `li[data-line="${line}"]`;
-    expect(text(`${row(36)} [data-requirement-body]`).trim()).toBe(
+    expect(text(`${row(35)} [data-requirement-body]`).trim()).toBe(
       "Failed — A confirmed reservation lost its seat when it was confirmed during the sweep.",
     );
     expect(ids("li[data-requirement] [data-tone]", "data-tone")).toEqual([
@@ -153,12 +222,12 @@ describe("the review in Read", () => {
     ]);
     // Two evaluations judge one criterion, each on its own line.
     expect(ids('li[data-requirement="AC-01"] > span a', "id")).toEqual([
-      "read-34-to-AC-01",
-      "read-74-to-AC-01",
+      "read-33-to-AC-01",
+      "read-73-to-AC-01",
     ]);
-    expect(text(`${row(82)} [data-token]`)).toBe("Partial");
-    expect(one("#read-82-to-REV-002").getAttribute("href")).toBe(
-      at(goldens.expire, "/read/review?line=49"),
+    expect(text(`${row(81)} [data-token]`)).toBe("Partial");
+    expect(one("#read-81-to-REV-002").getAttribute("href")).toBe(
+      at(goldens.expire, "/read/review?line=48"),
     );
   });
 
@@ -173,7 +242,7 @@ describe("the review in Read", () => {
       "read-review-REV-001",
     ]);
     expect(one("#read-REV-001-to-EVAL-002").getAttribute("href")).toBe(
-      at(goldens.expire, "/read/review?line=80"),
+      at(goldens.expire, "/read/review?line=79"),
     );
     expect(text('[data-record-finding="REV-002"] h4 code')).toBe("now");
   });
@@ -191,11 +260,11 @@ describe("the outline of the work", () => {
   it("lists the findings of a review and names its latest complete evaluation", () => {
     const outline = outlineOf(review);
     expect(outline.filter(({ level }) => level === 2)).toEqual([
-      { level: 2, line: 17, text: "EVAL-001", items: 0 },
-      { level: 2, line: 57, text: "EVAL-002", items: 0, latest: true },
-      { level: 2, line: 88, text: "EVAL-003", items: 0 },
+      { level: 2, line: 16, text: "EVAL-001", items: 0 },
+      { level: 2, line: 56, text: "EVAL-002", items: 0, latest: true },
+      { level: 2, line: 87, text: "EVAL-003", items: 0 },
     ]);
-    const first = outline.filter(({ line }) => line > 17 && line < 57);
+    const first = outline.filter(({ line }) => line > 16 && line < 56);
     expect(first.filter(({ items }) => items).map(({ text, items }) => [text, items])).toEqual([
       ["3. AC Traceability", 2],
       ["4. Findings", 2],

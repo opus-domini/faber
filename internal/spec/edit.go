@@ -67,7 +67,7 @@ func (r Report) Reassess(root *os.Root, c Change) (Edit, error) {
 	if err := c.validate(d); err != nil {
 		return Edit{}, err
 	}
-	part := roundDraft(d.portugueseReview(), len(d.Evaluations)+1, time.Now().Format(time.DateOnly), c.Phase, c.Revision, r.Records[Requirements].Criteria, d.Evaluations[len(d.Evaluations)-1].Open)
+	part := roundDraft(d.portuguese(), len(d.Evaluations)+1, time.Now().Format(time.DateOnly), c.Phase, c.Revision, r.Records[Requirements].Criteria, d.Evaluations[len(d.Evaluations)-1].Open)
 	appended := ending(d.source, gap(d.source)+strings.TrimPrefix(part, "\n"))
 	candidate := Document{source: append(bytes.Clone(d.source), appended...)}
 	r.analyze(Review, &candidate)

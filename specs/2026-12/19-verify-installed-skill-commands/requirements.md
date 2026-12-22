@@ -1,9 +1,10 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — verify installed skill commands
 
-> Record · en · `specs/2026-12/19-verify-installed-skill-commands/requirements.md`
-> Track: standard (compact)
-> Decision: The owner requested implementation of the eight-skill consensus and independent review on 2026-12-19.
+- **Track** standard (compact)
+- **Status** unrecorded
+
+The owner requested implementation of the eight-skill consensus and independent review on 2026-12-19.
 
 ## 1. Problem and Scope (Including Out of Scope)
 

@@ -1,11 +1,14 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — Teach a portable engineering workflow
 
-> Record · en · `specs/2026-12/13-teach-engineering-workflow/requirements.md`
-> Track: standard (compact)
-> Decision: The lab covers the isolated boundary. Integration with real callers remains outside the lab.
-> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** standard (compact)
+- **Status** unrecorded
+
+The lab covers the isolated boundary. Integration with real callers remains outside the lab.
+
+Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Problem and Scope (Including Out of Scope)
 

@@ -11,6 +11,7 @@ import { RecordContent } from "../../spec/record-content";
 import { useSpec } from "../../spec/context";
 import { RecordChoices, OutstandingChoices } from "./record-choices";
 import { RecordCriteria } from "./record-criteria";
+import { RecordFacts } from "./record-facts";
 import { RecordLegend } from "./record-legend";
 import { RecordWork } from "./record-work";
 import type { Heading } from "./use-current-section";
@@ -194,6 +195,7 @@ export function RecordBody({
                   <RecordContent content={document} data-written="" data-rendered-of={kind} />
                   {targets && (
                     <>
+                      {targets.facts && <RecordFacts targets={targets.facts} />}
                       <RecordCriteria
                         document={document}
                         targets={targets}

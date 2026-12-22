@@ -2,6 +2,7 @@ package spec
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/opus-domini/faber/internal/markdown"
@@ -12,11 +13,11 @@ func FuzzRecordInspection(f *testing.F) {
 		Requirements: {Report: markdown.Report{State: markdown.Recognized, Digest: "requirements"}, Criteria: []string{"AC-01"}},
 		Plan:         {Report: markdown.Report{State: markdown.Recognized, Digest: "plan"}, Final: []Item{{ID: "FINAL01", Phase: "Local", anchor: "local", Text: "Check both clocks."}}},
 	}}
-	initial := r.renderChecklist(false)
-	f.Add(string(bytes.TrimPrefix(initial, []byte(marker(Execution)+"\n"))) + "\n### Evidence\n\n#### EV-001\n\n**Observed**\n\n_2026-12-15 · local · diff_\n\nExample\n")
+	initial := r.renderChecklist("en")
+	f.Add(string(bytes.TrimPrefix(initial, []byte(marker(Execution, "en")+"\n"))) + "\n### Evidence\n\n#### EV-001\n\n**Observed**\n\n_2026-12-15 · local · diff_\n\nExample\n")
 
-	f.Add(`> Track: standard (compact)
-> Decision: PENDING
+	f.Add(`- **Track** standard (compact)
+- **Status** pending
 
 - Retired: IMP-07
 
@@ -81,7 +82,7 @@ Measure drift in the pilot.
 **Revisit when** Both clocks
 have been measured.`)
 
-	for _, s := range []string{"", "### M01: step\r\n- [ ] M01.TASK01: read\r\n", "- [ ] broken", "~~~\n- [x] M01.TASK01: skip", "<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n> Date: 2026-12-12\n> Phase: local", "<div>\n- [ ] item\n</div>", "- [ ] item\n===\n", "## 5. Milestones\n\n### M01: Work\n- [X] M01.VAL01 (AC-01): check"} {
+	for _, s := range []string{"", "### M01: step\r\n- [ ] M01.TASK01: read\r\n", "- [ ] broken", "~~~\n- [x] M01.TASK01: skip", "<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n- **Date** 2026-12-12\n- **Phase** local", "<div>\n- [ ] item\n</div>", "- [ ] item\n===\n", "## 5. Milestones\n\n### M01: Work\n- [X] M01.VAL01 (AC-01): check"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
@@ -89,11 +90,16 @@ have been measured.`)
 			t.Skip()
 		}
 		for _, kind := range []string{Research, Requirements, Plan, Execution, Review} {
-			raw := []byte(marker(kind) + "\n" + s)
+			raw := []byte(marker(kind, "en") + "\n" + s)
 			d := Document{source: bytes.Clone(raw)}
 			r.analyze(kind, &d)
 			if !bytes.Equal(raw, d.source) {
 				t.Fatal("inspection changed source")
+			}
+			for _, f := range d.header().fields {
+				if !bytes.HasPrefix(raw[f.from:], []byte("- **"+f.label+"**")) || strings.TrimSpace(string(raw[f.start:f.end])) != f.value {
+					t.Fatalf("invalid header field: %+v", f)
+				}
 			}
 			for _, item := range d.marks {
 				if item.offset < 3 || !bytes.HasPrefix(raw[item.offset-3:], []byte("- [")) || !bytes.ContainsAny(raw[item.offset:item.offset+1], " xX") {

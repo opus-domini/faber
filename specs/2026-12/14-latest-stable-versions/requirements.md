@@ -1,10 +1,12 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — latest stable versions
 
-> Record · en · `specs/2026-12/14-latest-stable-versions/requirements.md`
-> Track: architectural
-> Decision: The owner approved the scope for planning on 2026-12-14.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** architectural
+- **Status** unrecorded
+
+The owner approved the scope for planning on 2026-12-14.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 

@@ -127,7 +127,7 @@ Use the publication sequence above for each typed change. Once execution or revi
 
 ## Make the behavior falsifiable
 
-Use the language in the draft's header. Keep generated markers, numbered headings and stable ID prefixes. For a bounded edit, check the result and stop at the requested scope. When asked to write the full requirements, explain who needs the change, the present failure, goals, exclusions, functional requirements, invariants, risks and documentation impact. Ground claims in code. Include a counterexample that distinguishes correct behavior from a plausible bug.
+Use the language that the first line of the draft names. Keep generated markers, numbered headings and stable ID prefixes. For a bounded edit, check the result and stop at the requested scope. When asked to write the full requirements, explain who needs the change, the present failure, goals, exclusions, functional requirements, invariants, risks and documentation impact. Ground claims in code. Include a counterexample that distinguishes correct behavior from a plausible bug.
 
 Give an outcome, boundary or risk a stable ID when another reader will cite it. Use top-level `- G-01: outcome`, `- NG-01: exclusion` and `- RISK-01: event and consequence` in sections 3, 4 and 9 respectively. In compact form use section 1 for both scope families and section 4 before the choices for risks. Keep ordinary prose when IDs add nothing. In full section 8 or compact section 4, declare each impact as IMP with optional area and source rules. Keep impacts ahead of risks and choices. An exclusive absence needs an explicit reason. Keep the ID through edits and reordering.
 
@@ -135,7 +135,7 @@ A rule can name goals as in `- FR-01 (G-01, G-02): behavior`. Keep guarantees in
 
 Give each requirement and criterion one top-level declaration. Use `- AC-01 (FR-01, NFR-01): Enforce the deadline` for a short title and the requirements it proves. Write the actual test below the title. See the examples in `specs/README.md`. Link a comparison as `[REF-01](research.md)` only when the source is registered. Check for requirements left without a testable criterion.
 
-Leave `> Decision: PENDING` in place. The approval command replaces it when the owner decides. Keep decisions, open questions and amendments separate. A suggested default remains a proposal. Date each amendment, identify the changed IDs, rationale, authorizing person and impact on the plan, execution and review. Keep the previous decision readable. Once execution has started, use a new dated spec for a changed baseline.
+Leave `- **Status** pending` in place. Only the approval command changes it, when the owner decides. Keep decisions, open questions and amendments separate. A suggested default remains a proposal. Date each amendment, identify the changed IDs, rationale, authorizing person and impact on the plan, execution and review. Keep the previous decision readable. Once execution has started, use a new dated spec for a changed baseline.
 
 Record only choices worth citing. Follow the examples in `specs/README.md`. In section 10 or compact section 4 give each question, decision or amendment its own heading such as `#### Q-01`, bold title and metadata list. Keep the field names in English. Name the party in `For` or bound a technical delegation to `Plan` in `Impact`. A decision may stand alone. Record `Answers` or `Defers` with explicit question links, and a revisit condition for a deferral. Supersede decisions explicitly, preserving their history. Keep decision IDs unique across both files.
 

@@ -28,15 +28,15 @@ func TestResearchBeforeRequirements(t *testing.T) {
 		t.Fatal(got)
 	}
 	requirements := cliResult(t, 0, "requirements", "show", id)
-	if !strings.HasPrefix(requirements, "<!-- faber:requirements v6 -->\n# Requisitos — compare expiry clocks\n") ||
-		!strings.Contains(requirements, "> Track: architectural") || strings.Count(requirements, "\n## ") != 10 {
+	if !strings.HasPrefix(requirements, "<!-- faber:requirements v7 pt-BR -->\n# Requisitos — compare expiry clocks\n") ||
+		!strings.Contains(requirements, "- **Track** architectural") || strings.Count(requirements, "\n## ") != 10 {
 		t.Fatal(requirements)
 	}
 	if got := cliResult(t, 0, "research", "new", slug); got != id+"\n" {
 		t.Fatal(got)
 	}
 	research := cliResult(t, 0, "research", "show", slug)
-	if strings.Contains(requirements, "> Requirements:") || strings.Contains(research, "> Requirements:") {
+	if strings.Contains(requirements, "**Requirements**") || strings.Contains(research, "**Requirements**") {
 		t.Fatal("only plans and reviews link to requirements in their header")
 	}
 	if !strings.Contains(research, "Fontes consultadas") {
@@ -62,7 +62,7 @@ func filled(s string) string {
 	for line := range strings.SplitSeq(s, "\n") {
 		b.WriteString(strings.ReplaceAll(line, "...", "Confirm timeouts"))
 		b.WriteByte('\n')
-		if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ") {
+		if (strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) && !strings.HasPrefix(line, "## EVAL-") {
 			b.WriteString("\nUse a fake clock.\n\n")
 		}
 	}
@@ -138,8 +138,8 @@ func TestRequirementsDraft(t *testing.T) {
 				file := workflowDir + "requirements.md"
 				first := cliResult(t, 0, "requirements", "show", workflowID)
 				title := map[string]string{"en": "### Questions", "pt-BR": "### Questões"}[lang]
-				if !strings.HasPrefix(first, "<!-- faber:requirements v6 -->\n") || !strings.Contains(first, title) ||
-					!strings.Contains(first, "> Track: "+track+"\n> Decision: PENDING\n") || strings.Count(first, "\n## ") != sections || strings.Contains(first, "\n- ") {
+				if !strings.HasPrefix(first, "<!-- faber:requirements v7 "+lang+" -->\n") || !strings.Contains(first, title) ||
+					!strings.Contains(first, "- **Track** "+track+"\n- **Status** pending\n") || strings.Count(first, "\n## ") != sections || strings.Count(first, "\n- ") != 2 {
 					t.Fatal(first)
 				}
 				cliResult(t, 0, "research", "new", workflowID)
@@ -272,7 +272,7 @@ func TestIndependentReview(t *testing.T) {
 	cliResult(t, 0, "review", "new", workflowID)
 	cliResult(t, 1, "review", "check", workflowID)
 	body := cliResult(t, 0, "review", "show", workflowID)
-	body = strings.NewReplacer("Phase: ...", "Phase: local", "Revision: ...", "Revision: diff A", "Verdict: PENDING", "Verdict: BLOCKED", "PENDING — ...", "PASS — real test").Replace(body)
+	body = strings.NewReplacer("**Phase** ...", "**Phase** local", "**Revision** ...", "**Revision** diff A", "**Verdict** PENDING", "**Verdict** BLOCKED", "PENDING — ...", "PASS — real test").Replace(body)
 	body = filled(body)
 	body = strings.Replace(body, "### 5.", "#### REV-001: Mutex released early [BLOCKER]\n\nEvidence here.\n\n### 5.", 1)
 	body = strings.ReplaceAll(body, "\n", "\r\n")
@@ -289,18 +289,18 @@ func TestIndependentReview(t *testing.T) {
 		return []string{"review", "reassess", workflowSlug, "--phase", "local", "--revision", rev, "--expect", digest(version)}
 	}
 	cliResult(t, 1, reassess(body, "diff A")...)
-	cliResult(t, 64, reassess(body, "diff B\n> Verdict: APPROVED")...)
+	cliResult(t, 64, reassess(body, "diff B\n- **Verdict** APPROVED")...)
 	args := reassess(body, "diff B")
 	cliResult(t, 0, append(args, "--dry-run", "--json")...)
 	assertFile(t, path, body)
 	cliResult(t, 0, args...)
 	cliResult(t, 1, args...)
 	after := cliResult(t, 0, "review", "show", workflowID)
-	if !strings.HasPrefix(evaluationBodies(after), evaluationBodies(body)) || !strings.Contains(after, "\r\n- REV-001: OPEN — ...") || !strings.Contains(after, "Verdict: PENDING") {
+	if !strings.HasPrefix(evaluationBodies(after), evaluationBodies(body)) || !strings.Contains(after, "\r\n- REV-001: OPEN — ...") || !strings.Contains(after, "**Verdict** PENDING") {
 		t.Fatal(after)
 	}
 	cliResult(t, 1, "review", "check", workflowSlug)
-	decision := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — tested again").Replace(after)
+	decision := strings.NewReplacer("**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — ...", "PASS — tested again").Replace(after)
 	putFile(t, path, fillLatestEvaluation(strings.Replace(decision, "OPEN — ...", "PARTIAL — part fixed", 1)))
 	if out := cliResult(t, 1, "review", "check", workflowSlug); !strings.Contains(out, "Verdict conflicts with open findings") {
 		t.Fatal(out)
@@ -406,7 +406,7 @@ func TestReviewCannotHideFindings(t *testing.T) {
 	report := indexReview(t, workflowID)
 	cliResult(t, 0, "review", "check", workflowID)
 	add := func(line string) string { return strings.Replace(report, "### 5.", line+"\n\n### 5.", 1) }
-	for _, bad := range []string{" #### REV-001: Hidden [BLOCKER]", "####  REV-001: Hidden [BLOCKER]", "##### REV-001: Hidden [MAJOR]", " > Verdict: BLOCKED"} {
+	for _, bad := range []string{" #### REV-001: Hidden [BLOCKER]", "####  REV-001: Hidden [BLOCKER]", "##### REV-001: Hidden [MAJOR]", " - **Verdict** BLOCKED"} {
 		putFile(t, path, add(bad))
 		out := cliResult(t, 1, "review", "check", workflowID)
 		want := "Use #### REV-001"
@@ -424,7 +424,7 @@ func TestReviewCannotHideFindings(t *testing.T) {
 	putFile(t, path, add("#### REV-001: Naming [MINOR]\n\nThe label calls a reservation a payment."))
 	before := indexReview(t, workflowID)
 	cliResult(t, 0, "review", "reassess", workflowID, "--expect", digest(before), "--revision", "diff B", "--phase", "local")
-	current := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — repeated tests", "- REV-001: OPEN — ...", "- REV-001: OPEN — rename deferred").Replace(cliResult(t, 0, "review", "show", workflowID))
+	current := strings.NewReplacer("**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — ...", "PASS — repeated tests", "- REV-001: OPEN — ...", "- REV-001: OPEN — rename deferred").Replace(cliResult(t, 0, "review", "show", workflowID))
 	putFile(t, path, fillLatestEvaluation(current))
 	current = indexReview(t, workflowID)
 	cliResult(t, 0, "review", "check", workflowID)
@@ -476,7 +476,7 @@ func TestReviewReferencesRequirements(t *testing.T) {
 
 func completedReview(t *testing.T) string {
 	t.Helper()
-	return filled(strings.NewReplacer("Phase: ...", "Phase: local", "Revision: ...", "Revision: diff A", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — native tests").Replace(cliResult(t, 0, "review", "show", workflowID)))
+	return filled(strings.NewReplacer("**Phase** ...", "**Phase** local", "**Revision** ...", "**Revision** diff A", "**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — ...", "PASS — native tests").Replace(cliResult(t, 0, "review", "show", workflowID)))
 }
 
 func TestExecutionRejectsTruncatedFlags(t *testing.T) {
@@ -529,8 +529,8 @@ The pilot is still running.
 **Revisit when** The pilot ends
 and both clients sign off.
 
-> Decision: Approved by a guest
-> Track: architectural
+- **Status** approved by a guest
+- **Track** architectural
 `
 			putFile(t, workflowDir+"requirements.md", scope)
 			status := cliResult(t, 0, "status", workflowID)
@@ -540,7 +540,7 @@ and both clients sign off.
 			data := cliResult(t, 0, "status", workflowID, "--json")
 			if !strings.Contains(data, "DEC-01") || !strings.Contains(data, "deferred") ||
 				!strings.Contains(data, "The pilot ends and both clients sign off.") ||
-				!strings.Contains(data, "APPROVED") || strings.Contains(data, "Approved by a guest") {
+				strings.Contains(data, "approved by a guest") {
 				t.Fatal(data)
 			}
 			cliResult(t, 0, "requirements", "check", workflowID)
@@ -597,21 +597,14 @@ func TestChoiceDiagnostics(t *testing.T) {
 				putFile(t, file, base+strings.Replace(reordered, "AMD-01", "ADM-01", 1))
 				cliResult(t, 1, "requirements", "check", workflowID)
 			}
-			missing := strings.Replace(base, "> Decision: APPROVED\n", "", 1)
-			const quote = "\n> Decision: Approved by a guest\n> Track: architectural\n"
-			for _, prefix := range []string{"", "\nAn earlier suggestion follows.\n"} {
-				for _, header := range []string{base, missing} {
-					body := strings.Replace(header, "\n## 1.", prefix+quote+"\n## 1.", 1)
-					putFile(t, file, body+pending+quote)
-					want := 0
-					if header == missing {
-						want = 1
-					}
-					data := cliResult(t, want, "requirements", "check", workflowID, "--json")
-					if strings.Contains(data, "Approved by a guest") || strings.Contains(data, "APPROVED") != (want == 0) {
-						t.Fatal(data)
-					}
-				}
+			// Only the list under the title says where the record stands.
+			header, rest, _ := strings.Cut(base, "\n## 1.")
+			for _, tc := range []struct {
+				extra string
+				want  int
+			}{{"\nAn earlier suggestion follows.\n\n> - **Status** approved by a guest\n", 0}, {"\nAn earlier suggestion follows.\n\n- **Status** approved by a guest\n", 1}} {
+				putFile(t, file, header+tc.extra+"\n## 1."+rest+pending)
+				cliResult(t, tc.want, "requirements", "check", workflowID)
 			}
 		})
 	}

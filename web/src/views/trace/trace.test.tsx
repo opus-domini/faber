@@ -21,12 +21,12 @@ describe("the Trace", () => {
       "NFR-01",
     ]);
     expect(ids("[data-step=plan] [data-check]", "data-check")).toEqual(["M01.VAL01"]);
-    expect(ids("[data-step=evidence] [data-item-entry]", "data-item-entry")).toEqual(["41"]);
+    expect(ids("[data-step=evidence] [data-item-entry]", "data-item-entry")).toEqual(["43"]);
     fireEvent.click(one('[id="history-M01.VAL01-toggle"]'));
     expect(ids("[data-step=evidence] [data-item-entry]", "data-item-entry")).toEqual([
-      "41",
-      "33",
-      "25",
+      "43",
+      "35",
+      "27",
     ]);
     expect(ids("[data-judgement]", "data-result")).toEqual(["PASS", "PASS"]);
     expect(ids("[data-judgement] [data-verdict]", "data-verdict")).toEqual([
@@ -75,8 +75,8 @@ describe("the Trace", () => {
       "rule",
       "rule",
       "item",
-      "entry 41",
-      "entry 41",
+      "entry 43",
+      "entry 43",
       "result",
       "result",
     ]);
@@ -84,7 +84,7 @@ describe("the Trace", () => {
       `${at(goldens.expire, "/read/requirements")}?line=${goldens.expire.records.requirements.criteria[0]!.line}`,
     );
     expect(one('[id="trace-mark-M01.VAL01"]').getAttribute("href")).toBe(
-      at(goldens.expire, "/read/execution?line=17"),
+      at(goldens.expire, "/read/execution?line=19"),
     );
     expect(one("#trace-result-1").getAttribute("href")).toContain("/read/review?line=");
     expect(one("#trace-review-1").getAttribute("href")).toContain("/review?rv=EVAL-001");
@@ -96,7 +96,7 @@ describe("the Trace", () => {
     const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(120);
     openSpec(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
     await drawn();
-    const completed = one('[data-item-entry="41"]');
+    const completed = one('[data-item-entry="43"]');
     const toggle = completed.querySelector("button")!;
     expect(completed.querySelector(".line-clamp-3 [data-entry-text]")).not.toBeNull();
     expect(toggle.textContent).toBe("Show the whole entry");
@@ -106,12 +106,12 @@ describe("the Trace", () => {
     expect(toggle.textContent).toBe("Show less");
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(one('[id="history-M01.VAL01-toggle"]'));
-    expect(one('[data-item-entry="33"]').querySelector("button, .line-clamp-3")).toBeNull();
+    expect(one('[data-item-entry="35"]').querySelector("button, .line-clamp-3")).toBeNull();
     height.mockRestore();
     cleanup();
     openSpec(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
     await drawn();
-    expect(one('[data-item-entry="41"]').querySelector("button")).toBeNull();
+    expect(one('[data-item-entry="43"]').querySelector("button")).toBeNull();
   });
 
   it("shows beside the last completion every entry that names a finding", async () => {
@@ -119,7 +119,7 @@ describe("the Trace", () => {
     spec.records.execution.events[1]!.findings = ["REV-001"];
     openSpec(at(spec, "/trace?ac=AC-01"), spec);
     await drawn();
-    expect(ids("[data-item-entry]", "data-item-entry")).toEqual(["33", "41"]);
+    expect(ids("[data-item-entry]", "data-item-entry")).toEqual(["35", "43"]);
     expect(one('[id="history-M01.VAL01-EV-002-REV-001"]').getAttribute("href")).toBe(
       at(spec, "/review?rv=EVAL-001&finding=REV-001"),
     );

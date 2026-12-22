@@ -93,12 +93,12 @@ describe("the Overview", () => {
   it("counts what is left by kind of work and quotes the next step of the review", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
-    expect(text("[data-purpose-line]")).toBe("requirements.md L10");
+    expect(text("[data-purpose-line]")).toBe("requirements.md L16");
     expect(
       [...document.querySelectorAll("[data-remaining]")].map((row) => row.textContent),
     ).toEqual(["Plan items2 open", "Final checks2 open"]);
     expect(text("[data-next-step]")).toContain("Open at this revision · REV-002.");
-    expect(text("#overview-next-step")).toBe("review.md L86");
+    expect(text("#overview-next-step")).toBe("review.md L85");
   });
 
   it("has a part for what is left only while something is", async () => {

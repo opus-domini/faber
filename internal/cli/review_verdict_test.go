@@ -54,7 +54,7 @@ func TestReviewPendingVerdict(t *testing.T) {
 	// A person recorded a verdict without the supporting fields. The
 	// reviewer must acknowledge that value even if the verdict stands.
 	draft, _, _ := applyReview(t, round, initialReviewDraft+"]", initialReviewFields+",index EVAL-001")
-	putFile(t, reviewFile, strings.NewReplacer("> Verdict: PENDING", "> Verdict: "+verdict, "Checked the exact boundary.", "...").Replace(draft.Proposal.Files[0].After))
+	putFile(t, reviewFile, strings.NewReplacer("- **Verdict** PENDING", "- **Verdict** "+verdict, "Checked the exact boundary.", "...").Replace(draft.Proposal.Files[0].After))
 	f := selectedReview(t, "--round", round, "--item", "verdict")
 	if f.Pending == nil || f.Latest != nil || len(f.Pending.Fields) != 1 || f.Pending.Fields[0].Value != verdict {
 		t.Fatalf("expected a pending verdict with its original value: %+v", f)

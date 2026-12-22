@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — consistent artifact commands
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:9982782870046f253ec17149e5e30fd896670bf5b89eab76de0542bda66f0526
-     requirements.md sha256:2609b39d469d5c8065188bfa7a5e941ebf66da774b351ce5e25708d77bd253e0 -->
+<!-- faber:baseline
+     plan.md sha256:9ebf29bfd0efb3f42de1ec644332e60d97adcfaf6551b7ffdf54eeece20ed4e6
+     requirements.md sha256:5facf346d2796efb5d7b54ee7027c6ae1077b73ea39af131582f63a706e2cf34 -->
 
 ## M01: Resolve dated identities
 

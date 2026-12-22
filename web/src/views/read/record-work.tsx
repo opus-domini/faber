@@ -1,12 +1,13 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { createPortal } from "react-dom";
 import type { Document, Evaluation, Event, Finding, Item } from "../../api.gen";
 import { Pill } from "../../components/pill";
 import { useLabels, fill } from "../../i18n/labels";
-import { phaseLabel, statusLabel } from "../../i18n/status";
+import { statusLabel } from "../../i18n/status";
 import { useSpec } from "../../spec/context";
 import { DeclarationPill, Status } from "../../spec/marks";
 import { ReadEvidenceLink, ReadPlanLink, ReadReviewLink } from "./read-exits";
+import { RecordFacts } from "./record-facts";
 import { DeclarationSource, RelatedLink, reference, type Reference } from "./related-link";
 import { RelationGroup, RelationGroups } from "./relations";
 import type { DeclarationTargets } from "./use-declaration-targets";
@@ -64,7 +65,11 @@ export function RecordWork({
         return (
           <Fragment key={evaluation.id}>
             {place && createPortal(<DeclarationSource item={evaluation} />, place.label)}
-            {place && createPortal(<EvaluationFacts evaluation={evaluation} />, place.facts)}
+            {place && (
+              <RecordFacts targets={place.facts}>
+                <ReadReviewLink id={evaluation.id} />
+              </RecordFacts>
+            )}
             {[...evaluation.results, ...evaluation.decisions].map(({ id, line }) => {
               const row = work.judged.get(line);
               return row && createPortal(<Judged id={id} line={line} />, row.label, line);
@@ -179,34 +184,6 @@ function EntryFindings({ event }: { event: Event }) {
 
 function findingTarget({ id, line, title }: Finding): Reference {
   return { id, record: "review", line, title };
-}
-
-function EvaluationFacts({ evaluation }: { evaluation: Evaluation }) {
-  const l = useLabels();
-  const facts: [string, ReactNode][] = [
-    [l.date, evaluation.date],
-    [l.phase, phaseLabel(l, evaluation.phase)],
-    [
-      l.revision,
-      <span key="revision" className="font-mono text-xs/5 wrap-anywhere" translate="no">
-        {evaluation.revision}
-      </span>,
-    ],
-    [l.verdict, <Token key="verdict" token={evaluation.verdict} />],
-  ];
-  return (
-    <>
-      <dl>
-        {facts.map(([name, value]) => (
-          <div key={name}>
-            <dt>{name}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <ReadReviewLink id={evaluation.id} />
-    </>
-  );
 }
 
 // A result starts with its criterion and a decision with its finding.

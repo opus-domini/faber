@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — systematize record authoring
 
-> Record · en · `specs/2026-12/19-systematize-record-authoring/review.md`
-> Requirements: `specs/2026-12/19-systematize-record-authoring/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-002](#eval-002) · **Pending** · —
@@ -15,10 +14,10 @@
 
 ## EVAL-001
 
-> Date: 2026-12-20
-> Phase: local
-> Revision: Working diff 4c35e1810c871f6e1159e423c80e392520760d385672c8be108e140136654bbb over 3f26e40e3927a43ce367335081497a8e83493818
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-20
+- **Phase** local
+- **Revision** Working diff 4c35e1810c871f6e1159e423c80e392520760d385672c8be108e140136654bbb over 3f26e40e3927a43ce367335081497a8e83493818
 
 ### 1. Executive Summary
 
@@ -160,10 +159,10 @@ Reopen affected requirements, recovery, installed guidance and final checks. Sta
 
 ## EVAL-002
 
-> Date: 2026-12-20
-> Phase: local
-> Revision: Working diff 2b81208f4368f5afbca7c10fbb94c812151c857cad57ce1fd0965e57f2864dba over 3f26e40e3927a43ce367335081497a8e83493818
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-20
+- **Phase** local
+- **Revision** Working diff 2b81208f4368f5afbca7c10fbb94c812151c857cad57ce1fd0965e57f2864dba over 3f26e40e3927a43ce367335081497a8e83493818
 
 ### 1. Executive Summary
 

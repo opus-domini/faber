@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — expire stale reservations
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:7e67941d8a24f177d4992faef21a7d52bd56a0dc1df0da0c92ab623c00a7d914
-     requirements.md sha256:17b7ecbfb6de6e824f488181c56db4bd59ad867fd8ab8c582d8a09bda812061d -->
+<!-- faber:baseline
+     plan.md sha256:36d6ba0d301a7f15428903626fdaf88cc2e4b9e0a6f1e1d0147201f5e9d04606
+     requirements.md sha256:383a46960c0185eb3687ce13d0c149d840c0ea10197657e57fa208f0c2aa4a2a -->
 
 ## M01: Release stale seats
 

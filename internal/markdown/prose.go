@@ -47,6 +47,26 @@ func HasComment(body string) bool {
 	return remaining != 0
 }
 
+// Comments returns the HTML comments of a document. An example of one in a code
+// block or a code span is text.
+func Comments(data []byte) []string {
+	var out []string
+	_ = ast.Walk(commonMark.Parse(data), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		text := ""
+		switch node := n.(type) {
+		case *ast.HTMLBlock:
+			text = node.Value.Str(data)
+		case *ast.RawHTML:
+			text = node.Value.Value(data)
+		}
+		if entering && strings.HasPrefix(strings.TrimSpace(text), "<!--") {
+			out = append(out, text)
+		}
+		return ast.WalkContinue, nil
+	})
+	return out
+}
+
 // LiteralCell checks one value in table context. Underscores can denote
 // emphasis and an entity can display as a different character.
 func LiteralCell(value string) bool {

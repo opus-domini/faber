@@ -85,7 +85,7 @@ func (d *Document) addChallenge(kind string, value string) (string, error) {
 		}
 	}
 	title := challengeHeading
-	if bytes.Contains(d.source, []byte("> Registro · pt-BR ·")) {
+	if d.portuguese() {
 		title = "### Resumo do consenso adversarial"
 	}
 	text := gap(d.source[:at]) + title + "\n\n" + value
@@ -122,6 +122,6 @@ func narrativeText(text string) bool {
 }
 
 func structuredNarrative(l markdown.Line) bool {
-	return l.Level != 0 || l.Opaque || l.QuoteLabel != "" || l.Quote && (strings.Contains(l.Raw, "Decision:") || strings.Contains(l.Raw, "Track:")) || declarationStart.MatchString(l.Raw) || scopeStart.MatchString(l.Raw) ||
+	return l.Level != 0 || l.Opaque || declarationStart.MatchString(l.Raw) || scopeStart.MatchString(l.Raw) ||
 		looksTask.MatchString(l.Raw) || retiredStart.MatchString(l.Raw) || isImpact(l)
 }

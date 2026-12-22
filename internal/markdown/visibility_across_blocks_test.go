@@ -2,6 +2,7 @@ package markdown_test
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/opus-domini/faber/internal/markdown"
@@ -37,20 +38,34 @@ func TestVisibilityAcrossBlocks(t *testing.T) {
 	}
 }
 
-func TestVisibleQuoteLabels(t *testing.T) {
+func TestVisibleListLabels(t *testing.T) {
 	for _, body := range []string{
-		"<div hidden>\n\n> Verdict: APPROVED\n\n</div>",
-		"> <span hidden>\n> Verdict: APPROVED\n> </span>",
-		"> <!--\n> Verdict: APPROVED\n> -->",
+		"<div hidden>\n\n- **Verdict** APPROVED\n\n</div>",
+		"- <span hidden>**Verdict** APPROVED</span>",
+		"<!--\n- **Verdict** APPROVED\n-->",
 	} {
-		lines := markdown.Parse([]byte(body + "\n\n> Date: 2026-12-19\n> Phase: local\n"))
-		if len(lines) < 2 || lines[len(lines)-2].QuoteLabel != "Date" || lines[len(lines)-1].QuoteLabel != "Phase" {
+		lines := markdown.Parse([]byte(body + "\n\n- **Date** 2026-12-19\n- **Phase** local\n"))
+		if len(lines) < 2 || lines[len(lines)-2].WithLabels != "Date 2026-12-19" || lines[len(lines)-1].WithLabels != "Phase local" {
 			t.Errorf("lost visible labels after %q: %+v", body, lines)
 		}
 		for _, line := range lines {
-			if line.QuoteLabel == "Verdict" {
-				t.Errorf("hidden verdict in %q was reported as metadata", body)
+			if strings.Contains(line.WithLabels, "Verdict") {
+				t.Errorf("hidden verdict in %q was reported as text", body)
 			}
+		}
+	}
+}
+
+func TestComments(t *testing.T) {
+	const source = "<!-- one -->\n# A\n\n- b\n\n<!-- two\n     lines -->\n\nText <!-- three --> `<!-- code -->`.\n\n```\n<!-- example -->\n```\n\n<details>\n\n> <!-- four -->\n"
+	want := []string{"<!-- one -->", "<!-- two\n     lines -->", "<!-- three -->", "<!-- four -->"}
+	got := markdown.Comments([]byte(source))
+	if len(got) != len(want) {
+		t.Fatalf("got %q", got)
+	}
+	for i := range want {
+		if strings.TrimSpace(got[i]) != want[i] {
+			t.Errorf("got %q, want %q", got[i], want[i])
 		}
 	}
 }

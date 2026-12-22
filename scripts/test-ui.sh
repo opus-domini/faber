@@ -1125,8 +1125,8 @@ reading_column() {
 				Math.abs(box.left - panel.left - inset) < 1 && Math.abs(panel.right - box.right - inset) < 1 &&
 				Math.abs(document.querySelector("#read-record").getBoundingClientRect().left - box.left) < 1 &&
 				parseFloat(getComputedStyle(root).fontSize) >= 16 &&
-				["p", "ul > li", "h2", "blockquote p"].every(tag => getComputedStyle(root.querySelector(tag)).textAlign === "start") &&
-				["h1", "blockquote", "h2", "p", "table", "ul", "ul > li", "ul > li[data-criterion]"].every(tag => {
+				["p", "ul > li", "h2", "[data-facts] dd"].every(tag => getComputedStyle(root.querySelector(tag)).textAlign === "start") &&
+				["h1", "[data-facts]", "h2", "p", "table", "ul", "ul > li", "ul > li[data-criterion]"].every(tag => {
 					const r = root.querySelector(":scope > " + tag).getBoundingClientRect();
 					// A paragraph is as wide as the panel, up to 46rem.
 					return Math.abs(r.right - (tag === "p" ? Math.min(box.right, box.left + 736) : box.right)) < 1 &&
@@ -2006,7 +2006,7 @@ cat >"$work/marks.js" <<'JS'
     Reopened: ["none", "rotate-ccw"], reopened: ["none", "rotate-ccw"],
     DEFERRED: ["none", "clock"], PARTIAL: ["none", "clock"], partial: ["none", "clock"], waiting: ["none", "clock"],
     MISSING: ["none", "triangle-alert"], PENDING: ["none", "circle"], OPEN: ["none", "circle"], open: ["none", "circle"],
-    absent: ["none", "circle"], unrecognized: ["none", "circle"],
+    absent: ["none", "circle"], unrecognized: ["none", "circle"], approved: ["none", "check"],
     BLOCKER: ["none", "flag"], MAJOR: ["none", "flag"], MINOR: ["none", "flag"], SUGGESTION: ["none", "flag"],
   };
   const probe = (value) => {
@@ -2079,7 +2079,7 @@ every_state_marks() {
 	browser set viewport 1440 900 >/dev/null
 	for theme in light dark; do
 		browser set media "$theme" >/dev/null
-		for path in "/" "$every" "$every/read/review" "$every/plan?m=M01&item=M01.TASK02" "$every/plan?m=M01&item=M01.CLOSE01" "$every/trace?ac=AC-02" "$every/trace?ac=AC-03" "$every/trace?ac=AC-04" "$every/evidence?entry=$reopened" "$every/review?rv=EVAL-001" "$every/review?rv=$second&finding=REV-002" "$every/review?rv=$second&finding=REV-003" "$every/review?rv=$third" "$every/review?rv=$fourth"; do
+		for path in "/" "$every" "$every/read/requirements" "$every/read/review" "$every/plan?m=M01&item=M01.TASK02" "$every/plan?m=M01&item=M01.CLOSE01" "$every/trace?ac=AC-02" "$every/trace?ac=AC-03" "$every/trace?ac=AC-04" "$every/evidence?entry=$reopened" "$every/review?rv=EVAL-001" "$every/review?rv=$second&finding=REV-002" "$every/review?rv=$second&finding=REV-003" "$every/review?rv=$third" "$every/review?rv=$fourth"; do
 			open_page "$orders$path"
 			check "document.documentElement.dataset.theme === undefined && matchMedia('(prefers-color-scheme: dark)').matches === ('$theme' === 'dark')" "The page follows the $theme theme of the system"
 			read="$(browser eval "($(cat "$work/marks.js"))()" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read()))')"
@@ -2092,7 +2092,7 @@ every_state_marks() {
 	done
 	browser set media light >/dev/null
 	all="$(sort -u <<<"$seen" | sed '/^$/d')"
-	for state in PASS FAIL MISSING DEFERRED APPROVED CHANGES_REQUESTED BLOCKED PENDING BLOCKER MAJOR MINOR SUGGESTION RESOLVED PARTIAL OPEN Completed Reopened marked open reopened waiting; do
+	for state in PASS FAIL MISSING DEFERRED APPROVED CHANGES_REQUESTED BLOCKED PENDING BLOCKER MAJOR MINOR SUGGESTION RESOLVED PARTIAL OPEN approved Completed Reopened marked open reopened waiting; do
 		if ! grep -q "^$state " <<<"$all"; then
 			printf 'No view showed the state %s.\n' "$state" >&2
 			exit 1

@@ -420,10 +420,9 @@ func approvalState(r approvalReport) string {
 		if slices.ContainsFunc(r.Comparisons, func(c spec.Comparison) bool { return c.Result == spec.ComparedUnreadable }) {
 			return void
 		}
-		if r.Decision != "" {
-			return "none yet, although the header says Decision: " + terminalText(r.Decision)
-		}
 		return "none yet"
+	case spec.GateUnrecorded:
+		return "not recorded, because it came before Faber wrote approvals"
 	case spec.GateStale:
 		// Only an unchanged plan proves which scope it was approved for.
 		if len(r.Comparisons) == 0 || r.Comparisons[0].Result != spec.ComparedSame {

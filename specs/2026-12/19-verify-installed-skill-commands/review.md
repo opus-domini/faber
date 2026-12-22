@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — verify installed skill commands
 
-> Record · en · `specs/2026-12/19-verify-installed-skill-commands/review.md`
-> Requirements: `specs/2026-12/19-verify-installed-skill-commands/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-002](#eval-002) · **Pending** · —
@@ -15,10 +14,10 @@
 
 ## EVAL-001
 
-> Date: 2026-12-19
-> Phase: local
-> Revision: Working diff 56f94460e21f over e4e9827 on codex/ui-refinements
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-19
+- **Phase** local
+- **Revision** Working diff 56f94460e21f over e4e9827 on codex/ui-refinements
 
 ### 1. Executive Summary
 
@@ -74,10 +73,10 @@ Fix the seven findings, repeat the failing probes, rerun the fast and upgrade ch
 
 ## EVAL-002
 
-> Date: 2026-12-19
-> Phase: local
-> Revision: Working diff 587852efe4b5 over e4e9827 on codex/ui-refinements
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-19
+- **Phase** local
+- **Revision** Working diff 587852efe4b5 over e4e9827 on codex/ui-refinements
 
 ### 1. Executive Summary
 

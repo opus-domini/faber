@@ -1,16 +1,15 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — approve from the terminal
 
-> Record · en · `specs/2026-12/22-approve-from-the-terminal/requirements.md`
-> Track: architectural
-> Decision: APPROVED
+- **Track** architectural
+- **Status** approved
+- **Decided by** Owner
+- **Date** 2026-12-22
+- **Source** Owner message of 2026-12-22 that approves the scope and follows the recommendations
 
-> Gate: approved
-> By: Owner
-> Date: 2026-12-22
-> Source: Owner message of 2026-12-22 that approves the scope and follows the recommendations
-> Reviewed: sha256:e05b96da28f648771f34fd0105cda319402052b1ba327fe3f0e1df812dfcc679
-> Bound: sha256:2d8b5ef15b0c0d85a9e9f1963f7ebb95512925d4dc115e2f9ddcaeb68b116fd4
+<!-- faber:approval
+     reviewed sha256:e05b96da28f648771f34fd0105cda319402052b1ba327fe3f0e1df812dfcc679
+     bound sha256:1793112f3690f9534c4e70e8b5d5e25fd98bda1c1918c950b3441920f2cf1d74 -->
 
 ## 1. Summary and Problem
 

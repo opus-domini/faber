@@ -1,4 +1,5 @@
 import type { Document, Evaluation, Event, Finding, Item } from "../../api.gen";
+import { evaluationFields, mountFacts, type FactTargets } from "./mount-facts";
 import { mountRow, rowParts, type RowTarget } from "./mount-row";
 
 // The places the execution and the review give to React: the ID of each part,
@@ -7,7 +8,7 @@ export type WorkTargets = {
   // The items of the checklist, by ID.
   items: Map<string, RowTarget>;
   entries: Map<string, { label: HTMLElement; head: HTMLElement; findings?: HTMLElement }>;
-  evaluations: Map<string, { label: HTMLElement; facts: HTMLElement }>;
+  evaluations: Map<string, { label: HTMLElement; facts: FactTargets }>;
   findings: Map<string, RowTarget>;
   // The results and the decisions, by line: evaluations repeat their IDs.
   judged: Map<number, RowTarget>;
@@ -177,17 +178,14 @@ function mountEvaluation(
   restore: Restore,
 ) {
   const heading = blockAt(root, "h2", evaluation.line);
-  const quote = heading?.nextElementSibling;
-  if (!heading || !quote?.matches("blockquote")) return;
+  const facts = mountFacts(heading?.nextElementSibling, evaluationFields, restore);
+  if (!heading || !facts) return;
   const row = document.createElement("div");
   row.dataset.evaluation = evaluation.id;
   row.dataset.line = String(evaluation.line);
-  const facts = document.createElement("div");
-  facts.dataset.card = "";
   heading.before(row);
-  row.append(heading, facts);
-  quote.remove();
-  restore.push(() => row.replaceWith(heading, quote));
+  row.append(heading, facts.strip);
+  restore.push(() => row.replaceWith(heading, facts.strip));
   targets.evaluations.set(evaluation.id, { label: slotIn(heading, restore), facts });
   for (const { id, status, line } of [...evaluation.results, ...evaluation.decisions]) {
     const item = blockAt(root, "ul > li", line);

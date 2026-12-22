@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — one word per record
 
-> Record · en · `specs/2026-12/14-one-word-per-record/review.md`
-> Requirements: `specs/2026-12/14-one-word-per-record/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-007](#eval-007) · **Pending** · —
@@ -20,10 +19,10 @@
 
 ## EVAL-001
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: working diff A on d96b230
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** working diff A on d96b230
 
 ### 1. Executive Summary
 
@@ -118,10 +117,10 @@ Confine the removal and refuse a manifest that names a file of the project. Make
 
 ## EVAL-002
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: working diff B on d96b230
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** working diff B on d96b230
 
 ### 1. Executive Summary
 
@@ -203,10 +202,10 @@ Open at this revision · `REV-003`, `REV-007`, `REV-012`, `REV-014`, `REV-015`, 
 
 ## EVAL-003
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: working diff C on d96b230
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** working diff C on d96b230
 
 ### 1. Executive Summary
 
@@ -268,10 +267,10 @@ Open at this revision · `REV-012`, `REV-016`, `REV-017`, `REV-018`.
 
 ## EVAL-004
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: working diff D on d96b230
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** working diff D on d96b230
 
 ### 1. Executive Summary
 
@@ -343,10 +342,10 @@ Open at this revision · `REV-012`, `REV-016`, `REV-019`.
 
 ## EVAL-005
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: working diff E on d96b230
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** working diff E on d96b230
 
 ### 1. Executive Summary
 
@@ -410,10 +409,10 @@ Open at this revision · `REV-012`, `REV-016`, `REV-020`.
 
 ## EVAL-006
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: working diff F on d96b230
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** working diff F on d96b230
 
 ### 1. Executive Summary
 
@@ -495,10 +494,10 @@ Open at this revision · `REV-021`.
 
 ## EVAL-007
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: working diff G on d96b230
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** working diff G on d96b230
 
 ### 1. Executive Summary
 

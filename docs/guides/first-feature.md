@@ -26,7 +26,7 @@ The draft came with the spec you created in [step 1](../getting-started/quicksta
 
 > Use the `faber-requirements` skill. Reject a reservation at its deadline and leave the cleanup schedule alone. In this empty lab, treat both callers and the time source as assumptions. Edit only the compact requirements, show the boundary cases and stop before planning.
 
-**Working by hand?** Keep the marker, title, path, `Track` and `> Decision: PENDING` in the generated header. Replace everything from the first numbered heading onward with this example. The technical choice under `DEC-01` explains the cutoff. Scope approval comes later.
+**Working by hand?** Keep the first line, the title and the list with `Track` and `Status`. Replace everything from the first numbered heading onward with this example. The technical choice under `DEC-01` explains the cutoff. Scope approval comes later.
 
 ```markdown
 ## 1. Problem and Scope (Including Out of Scope)

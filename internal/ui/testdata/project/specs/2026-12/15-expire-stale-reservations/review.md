@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — expire stale reservations
 
-> Record · en · `specs/2026-12/15-expire-stale-reservations/review.md`
-> Requirements: `specs/2026-12/15-expire-stale-reservations/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-002](#eval-002) · **Pending** · [EVAL-003](#eval-003)
@@ -16,10 +15,10 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: c3d4e5f
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** c3d4e5f
 
 ### 1. Executive Summary
 
@@ -56,10 +55,10 @@ Hold the row while the sweep decides.
 
 ## EVAL-002
 
-> Date: 2026-12-16
-> Phase: ci
-> Revision: d4e5f6a
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-16
+- **Phase** ci
+- **Revision** d4e5f6a
 
 ### 1. Executive Summary
 
@@ -87,10 +86,10 @@ Open at this revision · `REV-002`.
 
 ## EVAL-003
 
-> Date: 2026-12-17
-> Phase: ci
-> Revision: e5f6a7b
-> Verdict: PENDING
+- **Verdict** PENDING
+- **Date** 2026-12-17
+- **Phase** ci
+- **Revision** e5f6a7b
 
 ### 1. Executive Summary
 

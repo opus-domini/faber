@@ -89,7 +89,7 @@ func choiceSupersession(t *testing.T) {
 	d.Op, d.Defers, d.RevisitWhen = "defer", []string{"Q-01", "Q-02"}, "The pilot finishes."
 	first := addChoice(p, spec.Requirements, d, "DEC-01", "DEC", "Defers Q-01", "Defers Q-02", "Affects FR-01", "Affects IMP-01")
 	req := p.document(spec.Requirements)
-	if !req.Valid() || len(req.Choices) != 3 || req.Decision != "PENDING" {
+	if !req.Valid() || len(req.Choices) != 3 {
 		t.Fatal(req.Issues, req.Choices)
 	}
 	for _, c := range req.Choices[:2] {
@@ -178,7 +178,7 @@ func choiceConfirmation(t *testing.T) {
 	confirmed := addChoice(p, spec.Requirements, send, "AMD-01", "AMD-01")
 	want := strings.Replace(pending, "- **Confirmation** Pending", "- **Confirmed by** Owner\n- **Confirmed** 2026-12-20\n- **Source** Owner comment", 1)
 	req := p.document(spec.Requirements)
-	if confirmed != want || len(req.Choices) != 3 || req.Choices[1].State != "confirmed" || req.Choices[2].State != "pending" || req.Decision != "PENDING" {
+	if confirmed != want || len(req.Choices) != 3 || req.Choices[1].State != "confirmed" || req.Choices[2].State != "pending" {
 		t.Fatal(req.Issues, req.Choices, confirmed)
 	}
 	fields := req.Choices[1].Fields
@@ -235,7 +235,7 @@ func choiceBoundaries(t *testing.T) {
 		original + "\n#### AMD-01\n\n**Incomplete**\n\n- Changes FR-01\n",
 		strings.Replace(original, "### Decisions", "~~~\n### Decisions", 1),
 		reserveIn(original, "Q-18446744073709551615"),
-		strings.Replace(original, "v6 -->", "v5 -->", 1),
+		strings.Replace(original, "v7 en -->", "v6 -->", 1),
 	} {
 		p.write(spec.Requirements, bad)
 		rejectChoice(p, spec.Requirements, q)
@@ -246,7 +246,7 @@ func choiceBoundaries(t *testing.T) {
 	}
 	p.write(spec.Requirements, original)
 	plan := p.draft(spec.Plan)
-	p.write(spec.Plan, strings.Replace(plan, "v6 -->", "v5 -->", 1))
+	p.write(spec.Plan, strings.Replace(plan, "v7 en -->", "v6 -->", 1))
 	rejectChoice(p, spec.Requirements, ownerDecision())
 	p.write(spec.Plan, plan)
 	for _, change := range []func(spec.Report){
@@ -356,7 +356,7 @@ func FuzzChoiceProposal(f *testing.F) {
 		}
 		p.write(spec.Requirements, got.Source)
 		d := p.document(spec.Requirements)
-		if !d.Valid() || len(d.Choices) != 1 || d.Decision != "PENDING" {
+		if !d.Valid() || len(d.Choices) != 1 {
 			t.Fatal(d.Issues, d.Choices)
 		}
 		c := d.Choices[0]

@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — author requirements with agents
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:65582e7e2b6cc7982dbbd4f478f14b3ac874981ef91983425e0f18cc1753d49b
-     requirements.md sha256:1dfede7863fd5238a2ac363e2d7e989d1d99e1ec08fc309e0a8217b94284fdde -->
+<!-- faber:baseline
+     plan.md sha256:98b13697c33820cbc826c20fc1b294f431a614b3c6d9f0b80c761ea64a7e81f1
+     requirements.md sha256:e4c9a1585c61bfd782aed2ae63c3d743be33d901ba85b05d57b9255b3113bdea -->
 
 ## M01: Start with an unnumbered draft
 

@@ -133,7 +133,7 @@ func impactContract(t *testing.T) {
 	const rotate = "2026-12/14-rotate-signing-keys"
 	alone := read(rotate).Records.Requirements
 	if alone.ImpactPlan != "missing" || len(alone.Impacts) != 1 || len(alone.Retired) != 1 ||
-		alone.Retired[0].ID != "IMP-04" || alone.Retired[0].Line != 8 {
+		alone.Retired[0].ID != "IMP-04" || alone.Retired[0].Line != 7 {
 		t.Fatal("missing plan lost declarations or reservations", alone.ImpactPlan, alone.Impacts, alone.Retired)
 	}
 	write(rotate+"/requirements.md", strings.Replace(alone.Source, "- IMP-01:", "- No impacts:", 1))
@@ -148,9 +148,9 @@ func impactContract(t *testing.T) {
 		t.Fatal(req.Impacts, req.ImpactPlan, plan.Items, base.Summary)
 	}
 	first, task := req.Impacts[0], plan.Items[0]
-	if first.Area != "Scheduler" || first.Line != 37 || first.EndLine != 37 || strings.Join(first.Sources, ",") != "FR-01,NFR-01" ||
+	if first.Area != "Scheduler" || first.Line != 43 || first.EndLine != 43 || strings.Join(first.Sources, ",") != "FR-01,NFR-01" ||
 		!strings.Contains(req.HTML, `data-requirement="IMP-01"`) || !strings.Contains(plan.HTML, `data-requirement="M01.TASK01"`) ||
-		task.ID != "M01.TASK01" || task.Line != 29 || task.Text != "Add the sweep." || task.Checked == nil || !*task.Checked ||
+		task.ID != "M01.TASK01" || task.Line != 37 || task.Text != "Add the sweep." || task.Checked == nil || !*task.Checked ||
 		len(task.Criteria) != 0 || strings.Join(task.Impacts, ",") != first.ID || len(req.ScopeLinks["IMP-02"]) != 0 {
 		t.Fatal(first, task, req.ScopeLinks)
 	}

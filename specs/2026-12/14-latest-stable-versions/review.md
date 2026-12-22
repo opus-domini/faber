@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — latest stable versions
 
-> Record · en · `specs/2026-12/14-latest-stable-versions/review.md`
-> Requirements: `specs/2026-12/14-latest-stable-versions/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-003](#eval-003) · **Pending** · —
@@ -16,10 +15,10 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: `f0254f2` on `feat/latest-stable-versions`, ten commits over `main` (`391f499`): the two spec commits and eight of implementation, read as `git diff main...HEAD`
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** `f0254f2` on `feat/latest-stable-versions`, ten commits over `main` (`391f499`): the two spec commits and eight of implementation, read as `git diff main...HEAD`
 
 ### 1. Executive Summary
 
@@ -158,10 +157,10 @@ The step that builds and runs the comparison in `.github/workflows/versions.yml`
 
 ## EVAL-002
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: &#96;4a1663d&#96; on &#96;feat/latest-stable-versions&#96;: the seven review fixes over &#96;f0254f2&#96;, read as &#96;git diff f0254f2..HEAD&#96;
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** &#96;4a1663d&#96; on &#96;feat/latest-stable-versions&#96;: the seven review fixes over &#96;f0254f2&#96;, read as &#96;git diff f0254f2..HEAD&#96;
 
 ### 1. Executive Summary
 
@@ -311,10 +310,10 @@ Open at this revision · `REV-009`, `REV-010`, `REV-011`, `REV-012`.
 
 ## EVAL-003
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: 69872f5 on feat/latest-stable-versions: the five fixes of the re-evaluation over 4a1663d, read as git diff 4a1663d..HEAD
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** 69872f5 on feat/latest-stable-versions: the five fixes of the re-evaluation over 4a1663d, read as git diff 4a1663d..HEAD
 
 ### 1. Executive Summary
 

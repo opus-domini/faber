@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — trace goals and risks
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:e16b49163fd210866feb1e6a0400842d8fd6a9f66739a23a231eceace8ef9b91
-     requirements.md sha256:0b4446c70a6f74819f2f941954377c32894b5edef6c9678f4a30fdc0575a128a -->
+<!-- faber:baseline
+     plan.md sha256:8535adc48a4bd9fa2332734c09fa0d0d49057d2aa1016f702362fba14fa332b1
+     requirements.md sha256:54f70fa1d77366d195b3bd6798994cc3f5b7377650244cb073dc0381e4736b99 -->
 
 ## M01: Inspect scope and risk references
 

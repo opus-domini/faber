@@ -128,8 +128,8 @@ func TestDocumentedWorkflow(t *testing.T) {
 	t.Run("confirm an amended rule", testDocumentedAmendment)
 	requirements := guideRecord(t, "guides/first-feature", "## 1.")
 	plan := guideRecord(t, "guides/plan-a-feature", "## 1.")
-	blocked := guideRecord(t, "workflow/review", "> Phase:")
-	approved := guideRecord(t, "workflow/review", "> Verdict: APPROVED")
+	blocked := guideRecord(t, "workflow/review", "- **Verdict** BLOCKED")
+	approved := guideRecord(t, "workflow/review", "- **Verdict** APPROVED")
 
 	repo, err := filepath.Abs("../..")
 	if err != nil {
@@ -214,7 +214,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 
 	// The guide switches to an illustrative service review after the lab.
 	cliResult(t, 0, "review", "new", id)
-	header, _, _ = strings.Cut(cliResult(t, 0, "review", "show", id), "> Phase:")
+	header, _, _ = strings.Cut(cliResult(t, 0, "review", "show", id), "- **Verdict** ")
 	first := header + blocked
 	putFile(t, dir+"review.md", first)
 	first = indexReview(t, id)
@@ -222,11 +222,11 @@ func TestDocumentedWorkflow(t *testing.T) {
 		example{page: review, marker: "Faber review check · " + id})
 	cliResult(t, 0, "review", "reassess", id, "--expect", digest(first), "--phase", "local", "--revision", "service diff B")
 	pending := cliResult(t, 0, "review", "show", id)
-	if !strings.HasPrefix(evaluationBodies(pending), evaluationBodies(first)) || !strings.Contains(pending, "> Verdict: PENDING") {
+	if !strings.HasPrefix(evaluationBodies(pending), evaluationBodies(first)) || !strings.Contains(pending, "- **Verdict** PENDING") {
 		t.Fatal(pending)
 	}
 	cliResult(t, 1, "review", "check", id)
-	header, _, _ = strings.Cut(pending, "> Verdict: PENDING")
+	header, _, _ = strings.Cut(pending, "- **Verdict** PENDING")
 	putFile(t, dir+"review.md", header+approved)
 	indexReview(t, id)
 	pages.shows(t, cliResult(t, 0, "review", "check", id),
@@ -298,7 +298,7 @@ func approveAsShown(t *testing.T, pages lab, page, id, kind string) {
 		call = append(call, strings.Trim(word, `"`))
 	}
 	cliResult(t, 0, call...)
-	contains(t, cliResult(t, 0, kind, "show", id), "> Gate: approved\n> By: Lab owner\n")
+	contains(t, cliResult(t, 0, kind, "show", id), "- **Status** approved\n- **Decided by** Lab owner\n")
 }
 
 // A person approves with one command. A page that teaches the JSON operation

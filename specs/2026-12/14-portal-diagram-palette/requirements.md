@@ -1,10 +1,12 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — portal diagram palette
 
-> Record · en · `specs/2026-12/14-portal-diagram-palette/requirements.md`
-> Track: standard
-> Decision: The owner approved the scope on 2026-12-14 and confirmed the AC-04 amendment on 2026-12-15.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** standard
+- **Status** unrecorded
+
+The owner approved the scope on 2026-12-14 and confirmed the AC-04 amendment on 2026-12-15.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 

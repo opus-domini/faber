@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — verified harness adoption
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:60266b5a7fe8fd5025e980ca5bebf733151206bbe187cca1d2f6eb81f28c4899
-     requirements.md sha256:5d208ecd6c4c87906e5f95a968a7d89bb3bb285ab7b64f2dae4ebadba718132c -->
+<!-- faber:baseline
+     plan.md sha256:3efcd75028f26408c544a3a3c2fa92cea25256fc689305f4bad09e260cdc988e
+     requirements.md sha256:b640fe686acd383dd018afedfdfbef76e83de485c52ca7d2127d3567339f3bd3 -->
 
 ## M01: Guard cleanup and invalid input
 

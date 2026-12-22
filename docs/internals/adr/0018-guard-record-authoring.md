@@ -15,6 +15,8 @@ Keep meaning and authorization with the author. The CLI lists supported actions,
 
 **Amended by [ADR 0019](0019-approve-in-one-question.md).** An approval no longer goes through this protocol. A person records it with `faber approve`, which shows the text and what changed since the last approval.
 
+**Amended by [ADR 0020](0020-one-list-of-fields.md).** Every record uses the same format number and opens with one list of fields.
+
 Keep proposals available through standard output. Saving one is an explicit action in a fresh private location. Review operates without a private archive. After an interruption inspect the writer state, receipt and current effects independently. Preserve uncertainty and never replay automatically. Keep execution events, reassessments and creation as distinct commands.
 
 Match [adoption evidence](../../reference/skills.md#how-an-operation-becomes-a-default) to the risk of the operation. Test reads locally, share representative agent workflows across related edits and add targeted failure and recovery cases for sensitive changes. Evaluate a batch at its highest impact. Compare effects and reports independently. Require independent review and an explicit owner decision for each change to the installed defaults.

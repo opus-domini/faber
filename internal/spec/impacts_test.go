@@ -247,7 +247,7 @@ func impactPlanStates(t *testing.T) {
 		p.write(spec.Plan, strings.Replace(plan, pair[0], pair[1], 1))
 		check(markdown.Invalid, "invalid")
 	}
-	p.write(spec.Plan, strings.Replace(plan, "plan v6", "plan v5", 1))
+	p.write(spec.Plan, strings.Replace(plan, "plan v7", "plan v6", 1))
 	check(markdown.Unrecognized, "invalid")
 	p.write(spec.Plan, plan)
 	if err := p.root.Chmod(p.path(spec.Plan), 0); err != nil {
@@ -381,7 +381,7 @@ func reservedFindings(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	review := strings.NewReplacer(
-		"Verdict: PENDING", "Verdict: APPROVED",
+		"**Verdict** PENDING", "**Verdict** APPROVED",
 		"PENDING — Confirm timeouts", "PASS — Only one timer fired.",
 		"<!-- faber:index -->", "- Retired: REV-007\n\n<!-- faber:index -->",
 	).Replace(p.draft(spec.Review))
@@ -415,11 +415,11 @@ func unsupportedImpacts(t *testing.T) {
 	plan := p.draft(spec.Plan)
 	exec := p.draft(spec.Execution)
 	for kind, raw := range map[string]string{spec.Requirements: req, spec.Plan: plan} {
-		old := strings.Replace(raw, "v6 -->", "v5 -->", 1)
+		old := strings.Replace(raw, "v7 en -->", "v6 -->", 1)
 		p.write(kind, old)
 		r := p.inspect()
 		d := r.Records[kind]
-		if d.State != markdown.Unrecognized || len(d.Issues) != 1 || !strings.Contains(d.Issues[0].Message, "v6") || d.Impacts != nil || d.Items != nil || d.ScopeLinks != nil || d.Digest == "" || d.Source() != old {
+		if d.State != markdown.Unrecognized || len(d.Issues) != 1 || !strings.Contains(d.Issues[0].Message, "v7") || d.Impacts != nil || d.Items != nil || d.ScopeLinks != nil || d.Digest == "" || d.Source() != old {
 			t.Fatal(d.Issues, d.State, d.Impacts, d.Items)
 		}
 		if _, src, err := spec.Show(p.root, kind, id); err != nil || string(src) != old || p.read(spec.Execution) != exec || r.Records[spec.Execution].Valid() {

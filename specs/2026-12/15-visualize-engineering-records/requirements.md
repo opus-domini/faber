@@ -1,10 +1,12 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — visualize engineering records
 
-> Record · en · `specs/2026-12/15-visualize-engineering-records/requirements.md`
-> Track: architectural
-> Decision: The owner accepted a single overview. Section 9 records the desktop design decisions.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** architectural
+- **Status** unrecorded
+
+The owner accepted a single overview. Section 9 records the desktop design decisions.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 

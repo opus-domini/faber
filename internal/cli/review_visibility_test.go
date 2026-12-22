@@ -39,7 +39,7 @@ func TestReviewVisibleNarrative(t *testing.T) {
 			t.Errorf("accepted %q as verification: %+v", only, f.Pending)
 		}
 		reviewPreview(t, 1, complete, grant)
-		putFile(t, reviewFile, strings.Replace(readFile(t, reviewFile), "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", 1))
+		putFile(t, reviewFile, strings.Replace(readFile(t, reviewFile), "**Verdict** PENDING", "**Verdict** CHANGES_REQUESTED", 1))
 		if f = selectedReview(t, "--index"); f.Pending == nil || f.Latest != nil {
 			t.Errorf("a handwritten verdict promoted %q: %+v", only, f)
 		}
@@ -54,17 +54,23 @@ func TestReviewVisibleMetadata(t *testing.T) {
 	cliResult(t, 0, "review", "new", workflowID)
 	v, _, _ := applyReview(t, "EVAL-001", initialReview, initialReviewGrant)
 	body := v.Proposal.Files[0].After
-	for _, entry := range []string{"> Revision: diff A", "> Verdict: CHANGES_REQUESTED"} {
+	for label, value := range map[string]string{"- **Revision** ": "diff A", "- **Verdict** ": "CHANGES_REQUESTED"} {
 		for _, hidden := range []string{
-			"\n<div hidden>\n\n" + entry + "\n\n</div>\n",
-			"> <span hidden>\n" + entry + "\n> </span>",
-			"> <!--\n" + entry + "\n> -->",
+			label + "<span hidden>" + value + "</span>",
+			label + "<!-- " + value + " -->",
+			"<!-- " + label + value + " -->",
 		} {
-			putFile(t, reviewFile, strings.Replace(body, entry, hidden, 1))
-			cliResult(t, 1, "review", "check", workflowID)
-			if f := selectedReview(t, "--index"); f.Latest != nil || f.Pending == nil {
-				t.Errorf("hidden %q completed the review: %+v", entry, f)
+			putFile(t, reviewFile, strings.Replace(body, label+value, hidden, 1))
+			if out := cliResult(t, 1, "review", "check", workflowID); strings.Contains(out, "Unknown verdict") {
+				continue
 			}
+			if f := selectedReview(t, "--index"); f.Latest != nil || f.Pending == nil {
+				t.Errorf("hidden %q completed the review: %+v", hidden, f)
+			}
+		}
+		putFile(t, reviewFile, strings.Replace(body, label+value, "\n<div hidden>\n\n"+label+value+"\n\n</div>\n", 1))
+		if out := cliResult(t, 1, "review", "check", workflowID); !strings.Contains(out, "at the top, with the other fields") {
+			t.Fatal(out)
 		}
 	}
 	for _, heading := range []string{"## EVAL-001", "### 2. Verification by Axis", "#### REV-001: Deadline accepted [MAJOR]"} {

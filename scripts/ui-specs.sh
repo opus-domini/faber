@@ -7,8 +7,8 @@ requirements() {
 	local id="$1" title="$2" n="$3" dir="$project/specs/$1"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v6 -->\n# Requirements — %s\n\n' "$title"
-		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: PENDING\n\n' "$id"
+		printf '<!-- faber:requirements v7 en -->\n# Requirements — %s\n\n' "$title"
+		printf -- '- **Track** standard (compact)\n- **Status** pending\n\n'
 		printf '## 1. Problem and Scope (Including Out of Scope)\n\n%s, read in a browser.\n\n' "$title"
 		printf '## 2. Requirements (FR / NFR)\n\n- FR-01: Show %s.\n\n- NFR-01: Answer in one second.\n\n' "$title"
 		printf '## 3. Acceptance Criteria\n\n'
@@ -19,8 +19,8 @@ requirements() {
 
 # plan_head <id> <title>: the sections of a plan before its milestones.
 plan_head() {
-	printf '<!-- faber:plan v6 -->\n# Implementation plan — %s\n\n' "$2"
-	printf '> Record · en · `specs/%s/plan.md`\n> Requirements: `specs/%s/requirements.md`\n\n' "$1" "$1"
+	printf '<!-- faber:plan v7 en -->\n# Implementation plan — %s\n\n' "$2"
+	printf -- '- **Requirements** [requirements.md](requirements.md)\n- **Status** pending\n\n'
 	printf '## 1. Executive Summary and Target State\n\nDone.\n\n## 2. Architectural Decisions and Boundaries\n\nNone.\n\n'
 	printf '## 3. Impact on docs and ADRs\n\nNone.\n\n## 4. Execution Strategy and Ordering\n\nIn order.\n\n## 5. Implementation Milestones\n\n'
 }
@@ -130,21 +130,20 @@ MD
 	event "$id" --done M01.TASK01,M01.TASK02,M01.VAL01,M01.VAL02,M01.CLOSE01 local a1b2c3d 'make ci-fast passed'
 	event "$id" --done M02.TASK01,M02.TASK02,M02.TASK03,M02.VAL01 local b2c3d4e 'TestList passed'
 	cat >"$project/specs/$id/review.md" <<MD
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — Check busy orders before the evening rush
 
-> Record · en · \`specs/$id/review.md\`
-> Requirements: \`specs/$id/requirements.md\`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 <!-- /faber:index -->
 
 ## EVAL-001
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: a1b2c3d
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** a1b2c3d
 
 ### 1. Executive Summary
 
@@ -172,10 +171,10 @@ Ship it.
 
 ## EVAL-002
 
-> Date: 2026-12-16
-> Phase: ci
-> Revision: f0254f2
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-16
+- **Phase** ci
+- **Revision** f0254f2
 
 ### 1. Executive Summary
 
@@ -209,10 +208,10 @@ Recheck any open findings.
 
 ## EVAL-003
 
-> Date: 2026-12-17
-> Phase: ci
-> Revision: 9c8b7a6
-> Verdict: PENDING
+- **Verdict** PENDING
+- **Date** 2026-12-17
+- **Phase** ci
+- **Revision** 9c8b7a6
 
 ### 1. Executive Summary
 
@@ -292,21 +291,20 @@ MD
 	event "$id" --reopen M07.VAL02 ci d4e5f6a 'TestRow2 failed on CI: the runner sits in another time zone, so a seat held at 23:59 counted for the next evening and the count of row 2 was one short.'
 	event "$id" --done M07.VAL02 ci e5f6a7b 'TestRow2 passed on CI after the count read the time zone of the restaurant: the count of row 2 matches the floor plan on the runner and on the laptop, and a seat held at 23:59 counts for its own evening. The run took 0.5 s on the runner and 0.4 s on the laptop of the lab.'
 	cat >"$project/specs/$id/review.md" <<MD
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — Dense plan
 
-> Record · en · \`specs/$id/review.md\`
-> Requirements: \`specs/$id/requirements.md\`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 <!-- /faber:index -->
 
 ## EVAL-001
 
-> Date: 2026-12-11
-> Phase: ci
-> Revision: e5f6a7b
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-11
+- **Phase** ci
+- **Revision** e5f6a7b
 
 ### 1. Executive Summary
 
@@ -444,21 +442,20 @@ MD
 	event "$id" --observe FINAL manual 6a7b8c9 'The final validation ran by hand on the floor of the restaurant, with the waitlist of a Friday.'
 	{
 		cat <<MD
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — Seat the evening waitlist
 
-> Record · en · \`specs/$id/review.md\`
-> Requirements: \`specs/$id/requirements.md\`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 <!-- /faber:index -->
 
 ## EVAL-001
 
-> Date: 2026-12-10
-> Phase: local
-> Revision: f0254f2
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-10
+- **Phase** local
+- **Revision** f0254f2
 
 ### 1. Executive Summary
 
@@ -475,19 +472,19 @@ MD
 		printf '### 4. Findings\n\n'
 		waitlist_findings 1 2
 		printf '### 5. Recommended Next Steps\n\nCall each party once.\n\n'
-		printf '## EVAL-002\n\n> Date: 2026-12-11\n> Phase: local\n> Revision: 4a1663d\n> Verdict: APPROVED\n\n'
+		printf '## EVAL-002\n\n- **Verdict** APPROVED\n- **Date** 2026-12-11\n- **Phase** local\n- **Revision** 4a1663d\n\n'
 		printf '### 1. Executive Summary\n\nRechecked the revised implementation.\n\n### 2. Verification by Axis\n\nChecked each criterion and prior finding.\n\n### 3. AC Traceability\n\n'
 		waitlist_results
 		printf '### 4. Findings\n\n'
 		printf -- '- REV-001: RESOLVED — A hold reads the party once.\n\n- REV-002: RESOLVED — The call waits no more.\n\n'
 		printf '### 5. Recommended Next Steps\n\nRecheck any open findings.\n\n'
-		printf '## EVAL-003\n\n> Date: 2026-12-12\n> Phase: local\n> Revision: a55d3f2\n> Verdict: CHANGES_REQUESTED\n\n'
+		printf '## EVAL-003\n\n- **Verdict** CHANGES_REQUESTED\n- **Date** 2026-12-12\n- **Phase** local\n- **Revision** a55d3f2\n\n'
 		printf '### 1. Executive Summary\n\nRechecked the revised implementation.\n\n### 2. Verification by Axis\n\nChecked each criterion and prior finding.\n\n### 3. AC Traceability\n\n'
 		waitlist_results
 		printf '### 4. Findings\n\n'
 		waitlist_findings 3 18
 		printf '### 5. Recommended Next Steps\n\nRecheck any open findings.\n\n'
-		printf '## EVAL-004\n\n> Date: 2026-12-13\n> Phase: local\n> Revision: 69a869e\n> Verdict: CHANGES_REQUESTED\n\n'
+		printf '## EVAL-004\n\n- **Verdict** CHANGES_REQUESTED\n- **Date** 2026-12-13\n- **Phase** local\n- **Revision** 69a869e\n\n'
 		printf '### 1. Executive Summary\n\nRechecked the revised implementation.\n\n### 2. Verification by Axis\n\nChecked each criterion and prior finding.\n\n### 3. AC Traceability\n\n'
 		waitlist_results AC-13
 		printf '### 4. Findings\n\n'
@@ -495,7 +492,7 @@ MD
 		printf -- '- REV-017: OPEN — The call still waits for the host.\n\n- REV-018: OPEN — The call still waits for the waiter.\n\n'
 		waitlist_findings 19 21
 		printf '### 5. Recommended Next Steps\n\nRecheck any open findings.\n\n'
-		printf '## EVAL-005\n\n> Date: 2026-12-14\n> Phase: ci\n> Revision: 8fc6872\n> Verdict: APPROVED\n\n'
+		printf '## EVAL-005\n\n- **Verdict** APPROVED\n- **Date** 2026-12-14\n- **Phase** ci\n- **Revision** 8fc6872\n\n'
 		printf '### 1. Executive Summary\n\nRechecked the revised implementation.\n\n### 2. Verification by Axis\n\nChecked each criterion and prior finding.\n\n### 3. AC Traceability\n\n'
 		waitlist_results
 		printf '### 4. Findings\n\n'
@@ -514,8 +511,8 @@ long_evening() {
 	dir="$project/specs/$id"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v6 -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
-		printf '> Record · en · `specs/%s/requirements.md`\n> Track: standard (compact)\n> Decision: PENDING\n\n' "$id"
+		printf '<!-- faber:requirements v7 en -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
+		printf -- '- **Track** standard (compact)\n- **Status** pending\n\n'
 		cat <<'MD'
 ## 1. Problem and Scope (Including Out of Scope)
 
@@ -688,8 +685,8 @@ MD
 	event "$id" --reopen M02.VAL01,M02.CLOSE01 ci 4d5e6f7 'TestAssignAnswersInUnderOneSecond took 1.3 s on the runner of CI, whose clock is slower than the laptop of the lab, so the answer to the host was late.'
 	event "$id" --done M02.VAL01,M02.CLOSE01 ci 5e6f7a8 'TestAssignAnswersInUnderOneSecond takes 0.52 s on the runner once the floor plan is read once per evening instead of once per call, and 0.18 s on the laptop of the lab.'
 	{
-		printf '<!-- faber:review v2 -->\n# Independent review — Book every table of a long evening\n\n'
-		printf '> Record · en · `specs/%s/review.md`\n> Requirements: `specs/%s/requirements.md`\n\n<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n> Date: 2026-12-07\n> Phase: local\n> Revision: working diff A on d96b230\n> Verdict: CHANGES_REQUESTED\n\n' "$id" "$id"
+		printf '<!-- faber:review v7 en -->\n# Independent review — Book every table of a long evening\n\n'
+		printf -- '- **Requirements** [requirements.md](requirements.md)\n\n<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n- **Verdict** CHANGES_REQUESTED\n- **Date** 2026-12-07\n- **Phase** local\n- **Revision** working diff A on d96b230\n\n'
 		cat <<'MD'
 ### 1. Executive Summary
 
@@ -735,10 +732,10 @@ Free the table at once.
 
 ## EVAL-002
 
-> Date: 2026-12-08
-> Phase: ci
-> Revision: 5e6f7a8
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-08
+- **Phase** ci
+- **Revision** 5e6f7a8
 
 ### 1. Executive Summary
 
@@ -819,21 +816,20 @@ MD
 	event "$id" --done M01.TASK01,M01.TASK02,M01.VAL01,M01.VAL02 local a1b2c3d 'TestMarks and TestStates passed.'
 	event "$id" --reopen M01.TASK02 ci b2c3d4e 'The reopened item lost its mark on CI.'
 	cat >"$project/specs/$id/review.md" <<MD
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — Mark every state
 
-> Record · en · \`specs/$id/review.md\`
-> Requirements: \`specs/$id/requirements.md\`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 <!-- /faber:index -->
 
 ## EVAL-001
 
-> Date: 2026-12-08
-> Phase: local
-> Revision: a1b2c3d
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-08
+- **Phase** local
+- **Revision** a1b2c3d
 
 ### 1. Executive Summary
 
@@ -877,10 +873,10 @@ Draw the marks.
 
 ## EVAL-002
 
-> Date: 2026-12-09
-> Phase: ci
-> Revision: b2c3d4e
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-09
+- **Phase** ci
+- **Revision** b2c3d4e
 
 ### 1. Executive Summary
 
@@ -916,10 +912,10 @@ Recheck any open findings.
 
 ## EVAL-003
 
-> Date: 2026-12-10
-> Phase: ci
-> Revision: c3d4e5f
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-10
+- **Phase** ci
+- **Revision** c3d4e5f
 
 ### 1. Executive Summary
 
@@ -953,10 +949,10 @@ Recheck any open findings.
 
 ## EVAL-004
 
-> Date: 2026-12-11
-> Phase: ci
-> Revision: d4e5f6a
-> Verdict: PENDING
+- **Verdict** PENDING
+- **Date** 2026-12-11
+- **Phase** ci
+- **Revision** d4e5f6a
 
 ### 1. Executive Summary
 
@@ -992,11 +988,11 @@ scope_record() {
 	local dir="$project/specs/$1"
 	mkdir -p "$dir"
 	cat >"$dir/requirements.md" <<'MD'
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — Reserve a seat
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Scope
 
@@ -1033,11 +1029,11 @@ scope_tables() {
 	mkdir -p "$dir"
 	printf -v token '%0900d' 0
 	cat >"$dir/requirements.md" <<MD
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — Seat limits
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Scope
 
@@ -1210,21 +1206,20 @@ unmarked_plan() {
 		printf '### M01: Hold a seat\n\n- [x] M01.TASK01: Hold it.\n'
 	} >"$project/specs/$id/plan.md"
 	cat >"$project/specs/$id/review.md" <<MD
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — Hold seats
 
-> Record · en · \`specs/$id/review.md\`
-> Requirements: \`specs/$id/requirements.md\`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 <!-- /faber:index -->
 
 ## EVAL-001
 
-> Date: 2026-12-13
-> Phase: local
-> Revision: 3c4d5e6
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-13
+- **Phase** local
+- **Revision** 3c4d5e6
 
 ### 1. Executive Summary
 
@@ -1277,11 +1272,11 @@ edited_deadline() {
 	local id="$1" file="$project/specs/$1/requirements.md"
 	bin/faber -C "$project" spec new check-the-deadline --date 2026-12-18 --compact >/dev/null
 	cat >"$file" <<'MD'
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Check the deadline
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Scope
 
@@ -1339,8 +1334,8 @@ impact_record() {
 	esac
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v6 -->\n# Requirements — %s\n\n' "$title"
-		printf '> Record · %s · `specs/%s/requirements.md`\n> Track: %s\n> Decision: PENDING\n\n' "$lang" "$id" "$track"
+		printf '<!-- faber:requirements v7 %s -->\n# Requirements — %s\n\n' "$lang" "$title"
+		printf -- '- **Track** %s\n- **Status** pending\n\n' "$track"
 		printf '%s\n\n' '- Retired: IMP-09' '## 1. Scope' "$title."
 		if [ "$shape" = full ]; then
 			printf '%s\n\n' '## 2. Context' 'New checkout.' '## 3. Goals' 'One deadline.' '## 4. Limits' 'No extensions.' '## 5. Rules'

@@ -14,11 +14,11 @@ const partialPlanID = "2026-03/02-verify-expiry-cutoffs"
 
 // Two earlier, incomplete drafts coexist with the new work. Generated
 // requirements start empty and generated final checks already have text.
-const pendingItems = `<!-- faber:requirements v6 -->
+const pendingItems = `<!-- faber:requirements v7 en -->
 # Requirements — early shipments
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Scope
 
@@ -39,8 +39,11 @@ const pendingItems = `<!-- faber:requirements v6 -->
 
 ### Adversarial Consensus Summary
 `
-const partialChecks = `<!-- faber:plan v6 -->
+const partialChecks = `<!-- faber:plan v7 en -->
 # Implementation plan — verify expiry cutoffs
+
+- **Requirements** [requirements.md](requirements.md)
+- **Status** pending
 
 ## 1. Summary
 
@@ -161,7 +164,7 @@ func (s *installedCommands) requirementsDraft() {
 	s.citedImpact()
 	s.choices()
 	body := s.run("requirements show <id>")
-	for _, want := range []string{"> Track: architectural", "- FR-01: Reject late payments.", "- IMP-01 (FR-01):", "- AC-01 (FR-01, NFR-01):", "- AC-02 (FR-01):", "Defers [Q-04]", "[REF-01](research.md)"} {
+	for _, want := range []string{"- **Track** architectural", "- FR-01: Reject late payments.", "- IMP-01 (FR-01):", "- AC-01 (FR-01, NFR-01):", "- AC-02 (FR-01):", "Defers [Q-04]", "[REF-01](research.md)"} {
 		if !strings.Contains(body, want) {
 			s.t.Fatal("missing", want, body)
 		}

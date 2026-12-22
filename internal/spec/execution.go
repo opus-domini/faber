@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/markdown"
 )
 
@@ -86,21 +87,21 @@ func executionGroups(plan *Document, pt bool) []executionGroup {
 }
 
 type executionLayout struct {
-	title, links, evidence string
+	title, evidence string
 }
 
 func executionForm(pt bool) executionLayout {
 	if pt {
-		return executionLayout{"Execução", "[Plano](plan.md) · [Requisitos](requirements.md)", "### Evidências"}
+		return executionLayout{"Execução", "### Evidências"}
 	}
-	return executionLayout{"Execution", "[Plan](plan.md) · [Requirements](requirements.md)", "### Evidence"}
+	return executionLayout{"Execution", "### Evidence"}
 }
 
 func baseline(plan, scope *Document) string {
-	return fmt.Sprintf("<!-- plan.md %s\n     requirements.md %s -->", plan.Digest, scope.Digest)
+	return fmt.Sprintf("<!-- faber:baseline\n     plan.md %s\n     requirements.md %s -->", plan.Digest, scope.Digest)
 }
 
-func (r Report) executionDraft(pt bool) ([]byte, error) {
+func (r Report) executionDraft(language string) ([]byte, error) {
 	plan := r.Records[Plan]
 	if !plan.Valid() {
 		return nil, fmt.Errorf("check the plan with `faber plan check %s` before starting execution", r.ID)
@@ -110,14 +111,14 @@ func (r Report) executionDraft(pt bool) ([]byte, error) {
 			return nil, err
 		}
 	}
-	return r.renderChecklist(pt), nil
+	return r.renderChecklist(language), nil
 }
 
-func (r Report) renderChecklist(pt bool) []byte {
+func (r Report) renderChecklist(language string) []byte {
+	pt := lang.Template(language) == "pt-BR"
 	plan := r.Records[Plan]
-	f := executionForm(pt)
 	var body strings.Builder
-	fmt.Fprintf(&body, "%s\n# %s — %s\n\n%s\n\n%s\n", marker(Execution), f.title, strings.ReplaceAll(r.ID[11:], "-", " "), f.links, baseline(plan, r.Records[Requirements]))
+	fmt.Fprintf(&body, "%s\n%s\n%s\n\n%s\n", Record{r.ID, Execution}.title(language, executionForm(pt).title), planLink, scopeLink, baseline(plan, r.Records[Requirements]))
 	for _, g := range executionGroups(plan, pt) {
 		body.WriteString("\n" + strings.Join(g.lines, "\n") + "\n")
 	}
@@ -131,14 +132,18 @@ func (d *Document) inspectExecution(lines []markdown.Line, plan, scope *Document
 		d.Problem(1, "plan", "Check the plan and requirements before checking execution")
 		return
 	}
-	if len(lines) < 3 || lines[0].Level != 1 || !plainParagraph(lines[1]) {
-		d.Problem(1, "header", "Expected the execution title and links to the plan and requirements")
+	fields := d.header().fields
+	if !d.Valid() {
 		return
 	}
-	pt := strings.HasPrefix(lines[0].Raw, "# Execução — ")
+	if len(lines) < 4 || lines[0].Level != 1 {
+		d.Problem(1, "header", "Expected the execution title and its milestones")
+		return
+	}
+	pt := d.portuguese()
 	f := executionForm(pt)
-	header := string(d.source[lines[1].Offset:lines[2].Offset])
-	if strings.TrimSpace(strings.ReplaceAll(header, "\r\n", "\n")) != f.links+"\n\n"+baseline(plan, scope) {
+	pins := string(d.source[fields[len(fields)-1].end:lines[3].Offset])
+	if strings.TrimSpace(strings.ReplaceAll(pins, "\r\n", "\n")) != baseline(plan, scope) {
 		d.Problem(1, "stale", "The plan or requirements differ from the execution baseline. Review the changes before continuing.")
 		return
 	}
@@ -149,7 +154,7 @@ func (d *Document) inspectExecution(lines []markdown.Line, plan, scope *Document
 		d.Problem(last.Number, "execution", "Unexpected trailing content after the execution record")
 		return
 	}
-	lines = lines[2:]
+	lines = lines[3:]
 	for _, group := range executionGroups(plan, pt) {
 		heading := f.evidence
 		var present bool

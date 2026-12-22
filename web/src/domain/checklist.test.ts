@@ -121,9 +121,9 @@ describe("the detail of an item", () => {
         e.action,
       ]),
     ).toEqual([
-      [25, "Completed"],
-      [33, "Reopened"],
-      [41, "Completed"],
+      [27, "Completed"],
+      [35, "Reopened"],
+      [43, "Completed"],
     ]);
     expect(entriesOf("M02.VAL01", goldens.expire.records.execution.events)).toEqual([]);
   });
@@ -166,16 +166,16 @@ describe("the detail of an item", () => {
     ];
     // A marked item stands at its last completion, and an open one at its last
     // reopening with what came after it.
-    expect(at(historyOf(item, entries))).toEqual([[41], [33, 25]]);
-    expect(at(historyOf({ ...item, checked: false }, entries))).toEqual([[33, 41], [25]]);
+    expect(at(historyOf(item, entries))).toEqual([[43], [35, 27]]);
+    expect(at(historyOf({ ...item, checked: false }, entries))).toEqual([[35, 43], [27]]);
     // An entry the view keeps stands with the one of now, in record order.
     expect(at(historyOf(item, entries, (entry) => entry.action === "Reopened"))).toEqual([
-      [33, 41],
-      [25],
+      [35, 43],
+      [27],
     ]);
     // Without a completion or a reopening, the last entry is the one of now.
     const observed = entries.map((entry) => ({ ...entry, action: "Observed" }));
-    expect(at(historyOf(item, observed))).toEqual([[41], [33, 25]]);
+    expect(at(historyOf(item, observed))).toEqual([[43], [35, 27]]);
     expect(at(historyOf(item, []))).toEqual([[], []]);
   });
 

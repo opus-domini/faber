@@ -59,15 +59,15 @@ func TestFindingEndsBeforeTheNextHeading(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	p.draft(spec.Plan)
-	first := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
+	first := strings.NewReplacer("**Revision** Confirm timeouts", "**Revision** first", "**Verdict** PENDING", "**Verdict** CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
 		"### 5.", "#### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n##### Details\n\nStill this finding.\n\n#### REV-002: Rename `held` [MINOR]\n\nSmall.\n\n### 5.").Replace(p.draft(spec.Review))
 	second := `
 ## EVAL-002
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: second
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** second
 
 ### 1. Summary
 
@@ -98,10 +98,10 @@ Recheck the open findings.
 	third := `
 ## EVAL-003
 
-> Date: 2026-12-16
-> Phase: local
-> Revision: third
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-16
+- **Phase** local
+- **Revision** third
 
 ### 1. Summary
 

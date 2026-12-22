@@ -7,11 +7,11 @@ import (
 	"testing"
 )
 
-const cellDraft = `<!-- faber:requirements v6 -->
+const cellDraft = `<!-- faber:requirements v7 en -->
 # Validate scope
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Scope
 

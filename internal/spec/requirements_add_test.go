@@ -11,11 +11,11 @@ import (
 )
 
 const draftID = "2026-12/18-test-edited-draft"
-const compactDraft = `<!-- faber:requirements v6 -->
+const compactDraft = `<!-- faber:requirements v7 en -->
 # Deadline
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Scope
 
@@ -168,11 +168,11 @@ const exampleBody = `#### Scenario Outline: Check the example before and after a
 | a duplicate criterion |
 | an unknown reference |`
 
-const linkedDraft = `<!-- faber:requirements v6 -->
+const linkedDraft = `<!-- faber:requirements v7 en -->
 # Reservations
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Scope
 

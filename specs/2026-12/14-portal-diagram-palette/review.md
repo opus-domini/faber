@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — portal diagram palette
 
-> Record · en · `specs/2026-12/14-portal-diagram-palette/review.md`
-> Requirements: `specs/2026-12/14-portal-diagram-palette/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-003](#eval-003) · **Pending** · —
@@ -16,10 +15,10 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: `333ac70` on `feat/portal-diagram-palette`, five commits over `main` (`722d1b5`), read as `git diff 722d1b5...HEAD`
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** `333ac70` on `feat/portal-diagram-palette`, five commits over `main` (`722d1b5`), read as `git diff 722d1b5...HEAD`
 
 ### 1. Executive Summary
 
@@ -157,10 +156,10 @@ The diff adds a second blank line after `clean_console` at `scripts/test-portal.
 
 ## EVAL-002
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: c2fbb54 on feat/portal-diagram-palette, four commits over 333ac70 (318e430, 7e603dc, 3ccb136, c2fbb54) beside the review record 0946bd8, read as git diff 333ac70..c2fbb54
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** c2fbb54 on feat/portal-diagram-palette, four commits over 333ac70 (318e430, 7e603dc, 3ccb136, c2fbb54) beside the review record 0946bd8, read as git diff 333ac70..c2fbb54
 
 ### 1. Executive Summary
 
@@ -268,10 +267,10 @@ Open at this revision · `REV-008`.
 
 ## EVAL-003
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: 8456290 on feat/portal-diagram-palette, the fix 2a5ad7e over c2fbb54 beside the plan and review records of 8456290, read as git diff c2fbb54..8456290
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** 8456290 on feat/portal-diagram-palette, the fix 2a5ad7e over c2fbb54 beside the plan and review records of 8456290, read as git diff c2fbb54..8456290
 
 ### 1. Executive Summary
 

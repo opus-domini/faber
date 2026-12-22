@@ -39,7 +39,7 @@ var (
 
 	findingStart  = regexp.MustCompile(`^\s*#{1,6}\s+REV-`)
 	decisionStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+REV-`)
-	reviewField   = regexp.MustCompile(`^\s*>\s*(Date|Phase|Revision|Verdict)\s*:\s*(.*)$`)
+	reviewField   = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+\*\*(Verdict|Date|Phase|Revision)\b`)
 
 	finding  = regexp.MustCompile(`^#### (REV-[0-9]{3,}): (.+) \[(BLOCKER|MAJOR|MINOR|SUGGESTION)\]$`)
 	decision = regexp.MustCompile(`^- (REV-[0-9]{3,}): (RESOLVED|PARTIAL|OPEN) — (.+)$`)
@@ -156,22 +156,23 @@ func (d *Document) evaluationGroups(lines []markdown.Line) [][]markdown.Line {
 	return groups
 }
 
-func (d *Document) metadata(e *Evaluation, l markdown.Line) {
-	parts := reviewField.FindStringSubmatch(l.Raw)
-	if parts == nil {
-		return
+// evaluationFields opens every evaluation, in this order.
+var evaluationFields = []string{"Verdict", choiceDateField, "Phase", "Revision"}
+
+func (d *Document) metadata(e *Evaluation, lines []markdown.Line) {
+	fields, issues := readFields(lines, evaluationFields)
+	for _, issue := range issues {
+		d.Problem(issue.Line, "metadata", issue.Message)
 	}
-	name, value := parts[1], strings.TrimSpace(parts[2])
-	p := map[string]*string{"Date": &e.Date, "Phase": &e.Phase, "Revision": &e.Revision, "Verdict": &e.Verdict}[name]
-	if e.declared[name] != 0 {
-		d.Problem(l.Number, "duplicate", "Duplicate "+name)
-	}
-	*p = html.UnescapeString(value)
-	e.declared[name] = l.Number
-	if l.QuoteLabel != name || markdown.EmptyInline(value) {
-		d.Incomplete(l.Number, name)
-	} else if !singleLine(*p) {
-		d.Problem(l.Number, "metadata", "Use a single line for "+name)
+	for _, f := range fields {
+		p := map[string]*string{choiceDateField: &e.Date, "Phase": &e.Phase, "Revision": &e.Revision, "Verdict": &e.Verdict}[f.label]
+		*p = html.UnescapeString(f.value)
+		e.declared[f.label] = f.line
+		if markdown.EmptyInline(f.value) {
+			d.Incomplete(f.line, f.label)
+		} else if !singleLine(*p) {
+			d.Problem(f.line, "metadata", "Use a single line for "+f.label)
+		}
 	}
 }
 
@@ -351,6 +352,7 @@ func claimLine(group []markdown.Line, i int) (markdown.Line, int) {
 }
 
 func (d *Document) reviewClaims(group []markdown.Line, e *Evaluation, scope, execution *Document, findings map[string]string, resolved map[string]bool) {
+	d.metadata(e, group[1:])
 	section := 0
 	for i := 0; i < len(group); i++ {
 		l, end := claimLine(group, i)
@@ -359,10 +361,6 @@ func (d *Document) reviewClaims(group []markdown.Line, e *Evaluation, scope, exe
 			section++
 		}
 		if !d.claimInSection(l, section) {
-			continue
-		}
-		if l.Quote && section == 0 {
-			d.metadata(e, l)
 			continue
 		}
 		if l.List && resultStart.MatchString(l.Raw) {
@@ -385,7 +383,7 @@ func (d *Document) reviewClaims(group []markdown.Line, e *Evaluation, scope, exe
 
 func (d *Document) claimInSection(l markdown.Line, section int) bool {
 	switch {
-	case l.Quote && reviewField.MatchString(l.Raw) && section != 0:
+	case l.List && reviewField.MatchString(l.Raw) && section != 0:
 		d.Problem(l.Number, "location", "Place evaluation metadata before the numbered sections")
 	case l.List && resultStart.MatchString(l.Raw) && section != 3:
 		d.Problem(l.Number, "location", "Place criterion results in section 3")

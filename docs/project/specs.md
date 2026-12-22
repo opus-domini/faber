@@ -27,6 +27,38 @@ Each record has one word. The skill that writes it, the command that acts on it 
 
 To write the requirements of a spec, ask your agent for `faber-requirements`, check the result with `faber requirements check` and read it in `requirements.md`. [ADR 0008](../internals/adr/0008-one-word-per-record.md) explains the choice.
 
+## The fields under each title
+
+Every record says where it stands in a short list right under its title. The list reads the same in the file, on your Git host and in [`faber ui`](../guides/spec-ui.md).
+
+```markdown
+<!-- faber:requirements v7 en -->
+# Requirements — expire stale reservations
+
+- **Track** standard (compact)
+- **Status** approved
+- **Decided by** Ana Lima
+- **Date** 2026-12-13
+- **Source** Answered at a terminal
+
+<!-- faber:approval
+     reviewed sha256:887cd35f…
+     bound sha256:0587b203… -->
+```
+
+| Where | Fields, in this order |
+|---|---|
+| Requirements | `Track` and `Status`. After a decision also `Decided by`, `Date` and `Source`. |
+| Plan | `Requirements` and `Status`. After a decision the same three. |
+| Research | None. |
+| Execution | `Plan` and `Requirements`. |
+| Review | `Requirements`. |
+| Each evaluation of a review | `Verdict`, `Date`, `Phase` and `Revision`. |
+
+**Faber writes this list.** `Status` is `pending` until the owner runs [`faber approve`](../reference/cli.md#faber-approve). An amendment to an approved scope turns it into `amendment proposed` and then into `renewal required`, with a link under `Amendment` in place of the decision. `unrecorded` marks a record from before Faber wrote approvals.
+
+The labels stay in English in every language, and the first line names the language of the record. The digests and one line for each earlier approval sit in a comment, which a rendered page hides. A check refuses a missing, repeated or unknown field, another order and a value that Faber would not write. A note of your own goes in a paragraph below the list. [ADR 0020](../internals/adr/0020-one-list-of-fields.md) explains the choice.
+
 ## One criterion, four records
 
 IDs tie the files together. Follow one criterion from the requirements to its check, its evidence and its review.
@@ -74,7 +106,7 @@ Give a goal, a non-goal or a risk an ID when someone will refer to it again. Pla
 
 Keep each declaration at the top level. In compact section 4 put risks before the choice entries. Keep obligations in FRs or NFRs. For example, leaving the cleanup schedule alone sets a boundary. Rejecting an expired reservation even when cleanup runs late is an invariant that needs a criterion.
 
-The following full example illustrates the notation. The people, dates and choices belong to the example. Keep the header and numbered headings of your own draft.
+The following full example illustrates the notation. The people, dates and choices belong to the example. Keep the title, the fields and the numbered headings of your own draft.
 
 ```markdown
 ## 1. Summary and Problem
@@ -136,7 +168,7 @@ Checkout and the API both read a reservation until cleanup removes it.
 The owner accepts a delay in removing the expired row for this release.
 ```
 
-The example leaves `RISK-03` unanswered. `DEC-01` accepts only the delay described in `RISK-02`. Preserve those distinctions during a [format conversion](../guides/upgrades.md#convert-scope-and-choices).
+The example leaves `RISK-03` unanswered. `DEC-01` accepts only the delay described in `RISK-02`. Preserve those distinctions during a [format conversion](../guides/upgrades.md#convert-a-record).
 
 FRs and NFRs can name one or more goals. Criteria cite only FRs and NFRs. Indent each response under its risk by two spaces. Keep the words `Mitigation` and `Check` in English. A mitigation can stand alone or cite rules. A check names one or more criteria. Give each response its own explanation. A risk can have no response yet.
 
@@ -214,7 +246,7 @@ Give a choice an ID when another reader may need its reason. Use section 10 of f
 
 ### Full requirements example
 
-In section 10, distinguish a suggestion from an actual decision. Keep `> Decision: PENDING` until a person approves the scope. Design approval is separate.
+In section 10, distinguish a suggestion from an actual decision. `Status` stays `pending` until a person approves the scope. Design approval is separate.
 
 ```markdown
 ### Questions

@@ -38,18 +38,6 @@ func (idx *draftIndex) planRelations(plan *Document) {
 	}
 }
 
-func (f *draftFacts) track() (string, int) {
-	for _, line := range f.lines {
-		if !line.Quote {
-			break
-		}
-		if v, ok := strings.CutPrefix(line.Raw, "> Track: "); ok {
-			return v, line.Number
-		}
-	}
-	return "", 0
-}
-
 // RequirementSection returns the exact prose or metadata value, without
 // extending an operation to the following declaration or heading.
 func (d *Document) RequirementSection(field string) (string, int, error) {
@@ -58,8 +46,8 @@ func (d *Document) RequirementSection(field string) (string, int, error) {
 	}
 	switch field {
 	case trackField:
-		v, n := d.draft.track()
-		return v, n, nil
+		track, _ := d.header().field(trackLabel)
+		return track.value, track.line, nil
 	case noImpactsField:
 		if d.draft.noImpacts != nil {
 			value, line, _ := d.absenceParagraph()
@@ -120,7 +108,8 @@ func (f *RequirementField) matches(d *Document, expected string) bool {
 		}
 		switch f.Name {
 		case trackField:
-			return l.QuoteLabel == "Track"
+			// The header refuses a field that a reader cannot see.
+			return true
 		case noImpactsField:
 			return !emptyDescription(l)
 		default:

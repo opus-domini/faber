@@ -72,7 +72,7 @@ func (p project) draft(kind string) string {
 	var b strings.Builder
 	for line := range strings.SplitSeq(strings.TrimSuffix(p.read(kind), "\n"), "\n") {
 		b.WriteString(strings.ReplaceAll(line, "...", "Confirm timeouts") + "\n")
-		if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ") {
+		if (strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) && !strings.HasPrefix(line, "## EVAL-") {
 			b.WriteString("\nUse a fake clock.\n")
 		}
 		if kind == spec.Requirements {
@@ -219,14 +219,14 @@ func TestDiagnosticsFollowTheDocument(t *testing.T) {
 	}
 	d := p.document(spec.Review)
 	want := []markdown.Issue{
+		{Line: 16, Code: "incomplete", Message: "Complete a reviewer verdict"},
 		{Line: 18, Code: "incomplete", Message: "Complete Phase"},
 		{Line: 19, Code: "incomplete", Message: "Complete Revision"},
-		{Line: 20, Code: "incomplete", Message: "Complete a reviewer verdict"},
-		{Line: 22, Code: "incomplete", Message: "Complete the empty section"},
-		{Line: 24, Code: "incomplete", Message: "Complete the empty section"},
-		{Line: 28, Code: "incomplete", Message: "Complete the AC result and evidence"},
-		{Line: 30, Code: "incomplete", Message: "Complete the empty section"},
-		{Line: 32, Code: "incomplete", Message: "Complete the final section"},
+		{Line: 21, Code: "incomplete", Message: "Complete the empty section"},
+		{Line: 23, Code: "incomplete", Message: "Complete the empty section"},
+		{Line: 27, Code: "incomplete", Message: "Complete the AC result and evidence"},
+		{Line: 29, Code: "incomplete", Message: "Complete the empty section"},
+		{Line: 31, Code: "incomplete", Message: "Complete the final section"},
 	}
 	if d.State != markdown.Partial || !slices.Equal(d.Issues, want) {
 		t.Fatalf("fresh review draft: %s\n%+v", d.State, d.Issues)
@@ -234,7 +234,7 @@ func TestDiagnosticsFollowTheDocument(t *testing.T) {
 
 	// A field or a result that is missing entirely is still reported, once.
 	body := p.read(spec.Review)
-	p.write(spec.Review, strings.NewReplacer("> Phase: ...\n", "", "> Verdict: PENDING\n", "", "- AC-01: PENDING — ...\n", "").Replace(body))
+	p.write(spec.Review, strings.NewReplacer("- **Phase** ...\n", "", "- **Verdict** PENDING\n", "", "- AC-01: PENDING — ...\n", "").Replace(body))
 	got := issues(p.document(spec.Review))
 	for _, message := range []string{"incomplete: Complete Phase", "incomplete: Complete Verdict", "incomplete: Complete AC-01"} {
 		if n := strings.Count(strings.Join(got, "\n"), message); n != 1 {
@@ -376,7 +376,7 @@ func TestPlanDeclaresGroupedWorkWithoutProgress(t *testing.T) {
 		t.Fatal("expected a complete design with no recorded progress", plan)
 	}
 	for _, pair := range [][2]string{
-		{"faber:plan v6", "faber:plan v5"},
+		{"faber:plan v7", "faber:plan v6"},
 		{"#### M01 Tasks", "#### M01 Closure criteria"},
 		{"#### M01 Validations", ""},
 		{"#### M01 Closure criteria", "#### M01 Tasks"},
@@ -488,7 +488,7 @@ func TestReassessEscapesMetadata(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	review := p.draft(spec.Review)
-	review = strings.NewReplacer("Phase: Confirm timeouts", "Phase: local", "Revision: Confirm timeouts", "Revision: diff A", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — Confirm timeouts", "PASS — native tests").Replace(review)
+	review = strings.NewReplacer("**Phase** Confirm timeouts", "**Phase** local", "**Revision** Confirm timeouts", "**Revision** diff A", "**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — Confirm timeouts", "PASS — native tests").Replace(review)
 	p.write(spec.Review, review)
 	review = p.indexReview()
 	report := p.inspect()
@@ -498,7 +498,7 @@ func TestReassessEscapesMetadata(t *testing.T) {
 	digest := report.Records[spec.Review].Digest
 	// Plain values are written unchanged.
 	edit, err := report.Reassess(p.root, spec.Change{Expected: digest, Phase: "local", Revision: "diff B", Preview: true})
-	if err != nil || !strings.Contains(edit.Appended, "> Phase: local\n> Revision: diff B\n") {
+	if err != nil || !strings.Contains(edit.Appended, "- **Phase** local\n- **Revision** diff B\n") {
 		t.Fatalf("plain values: %q %v", edit.Appended, err)
 	}
 	// One blank line separates the new evaluation from the review above it.
@@ -509,12 +509,12 @@ func TestReassessEscapesMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"> Phase: M01 &lt;b&gt;bold&lt;/b&gt;\n", "> Revision: fix&#95;&#91;x&#93;&#42;&#96;a&#96;\n"} {
+	for _, want := range []string{"- **Phase** M01 &lt;b&gt;bold&lt;/b&gt;\n", "- **Revision** fix&#95;&#91;x&#93;&#42;&#96;a&#96;\n"} {
 		if !strings.Contains(edit.Appended, want) {
 			t.Errorf("missing %q in %q", want, edit.Appended)
 		}
 	}
-	if strings.ContainsAny(strings.SplitN(edit.Appended, "> Phase: ", 2)[1], "<*`[") {
+	if strings.ContainsAny(strings.ReplaceAll(strings.SplitN(edit.Appended, "- **Phase** ", 2)[1], "**Revision**", ""), "<*`[") {
 		t.Fatalf("active markup reached the review: %q", edit.Appended)
 	}
 	_, body, ok := strings.Cut(review, "## EVAL-001")

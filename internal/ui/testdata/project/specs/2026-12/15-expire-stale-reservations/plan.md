@@ -1,8 +1,16 @@
-<!-- faber:plan v6 -->
+<!-- faber:plan v7 en -->
 # Implementation plan — expire stale reservations
 
-> Record · en · `specs/2026-12/15-expire-stale-reservations/plan.md`
-> Requirements: `specs/2026-12/15-expire-stale-reservations/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
+- **Status** approved
+- **Decided by** Ana Lima
+- **Date** 2026-12-15
+- **Source** Answered at a terminal
+
+<!-- faber:approval
+     reviewed sha256:30c4012877cd6e096b8a6e5cd3f0435363e8ac42daf7b41090b4e61e6dea5132
+     scope sha256:383a46960c0185eb3687ce13d0c149d840c0ea10197657e57fa208f0c2aa4a2a
+     bound sha256:c2c8df04682b20b81eb8b4f485951bffbd97cbe6fe6d0d9766e3e9d5760a6fe9 -->
 
 ## 1. Executive Summary and Target State
 

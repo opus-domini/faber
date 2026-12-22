@@ -110,7 +110,7 @@ func authorNarrative(t *testing.T) {
 	}
 	request := `[{"op":"set-section","field":"scope","old":"Negar cobranças repetidas.","new":"Recusar cobranças.\n\nExplicar o motivo."}]`
 	const grant = `{"op":"set-section","target":"scope"}`
-	for _, value := range []string{`Outra seção.\n\n## 4. Oculta`, `- FR-29: escondido.`, `> Decision: APPROVED`, `Título\n---`, `<!-- nota -->`} {
+	for _, value := range []string{`Outra seção.\n\n## 4. Oculta`, `- FR-29: escondido.`, `Título\n---`, `<!-- nota -->`} {
 		v := strings.Replace(request, `Recusar cobranças.\n\nExplicar o motivo.`, value, 1)
 		refusedEdit(t, 64, "invalid_input", v, previewArgs(grant, "--dry-run")...)
 	}
@@ -139,7 +139,7 @@ func TestRequirementsAbsentDraft(t *testing.T) {
 	refusedEdit(t, 1, "record_absent", `[{"op":"add","kind":"G","text":"Protect the customer."}]`, previewArgs(goalGrant, "--dry-run")...)
 
 	// An existing file in an unsupported format must not be mistaken for a free destination.
-	putFile(t, scopeFile, strings.Replace(completeDraft, "requirements v6", "requirements v5", 1))
+	putFile(t, scopeFile, strings.Replace(completeDraft, "requirements v7", "requirements v6", 1))
 	refusedEdit(t, 1, "draft_locked", "", "requirements", "show", workflowID, "--index", "--json")
 }
 

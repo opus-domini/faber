@@ -30,7 +30,7 @@ func (d *Document) addDraftItem(kind string, op DraftEdit) (ChoiceChange, error)
 	body := "- " + id + links + ": " + text
 	if op.Kind == "M" {
 		body = "### " + id + ": " + text
-		for _, heading := range milestoneHeadings(bytes.Contains(d.source, []byte("> Registro · pt-BR ·"))) {
+		for _, heading := range milestoneHeadings(d.portuguese()) {
 			body += "\n\n#### " + id + " " + heading
 		}
 	}

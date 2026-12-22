@@ -103,7 +103,7 @@ func testPreviewSourceRecovery(t *testing.T) {
 		r.Effects[0].Links[0].Status != authorMatches || len(r.Changed) != 1 || r.Changed[0] != scopeFile {
 		t.Fatal("customization must stop even when the shell and link still match", r)
 	}
-	putFile(t, scopeFile, "<!-- faber:requirements v5 -->\n")
+	putFile(t, scopeFile, "<!-- faber:requirements v6 -->\n")
 	r = p.reconcile(t, 1, "0", receipt)
 	if r.CheckOK || r.Effects[0].Status != "matches" || r.Effects[0].Links[0].Status != "matches" {
 		t.Fatal("an unsupported record changed the link or passed the source check", r)

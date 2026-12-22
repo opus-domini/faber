@@ -1,10 +1,12 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — one word per record
 
-> Record · en · `specs/2026-12/14-one-word-per-record/requirements.md`
-> Track: architectural
-> Decision: The owner approved the vocabulary and breaking change on 2026-12-14.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** architectural
+- **Status** unrecorded
+
+The owner approved the vocabulary and breaking change on 2026-12-14.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 

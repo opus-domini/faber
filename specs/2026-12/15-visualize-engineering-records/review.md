@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — visualize engineering records
 
-> Record · en · `specs/2026-12/15-visualize-engineering-records/review.md`
-> Requirements: `specs/2026-12/15-visualize-engineering-records/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-006](#eval-006) · **Pending** · —
@@ -19,10 +18,10 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: 0c84b18ae18411276fb6deb4142f975715f6778e on codex/visualize-engineering-records, five commits over main at 1d8e565ad690eabfca191901933849dd2a960f90
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** 0c84b18ae18411276fb6deb4142f975715f6778e on codex/visualize-engineering-records, five commits over main at 1d8e565ad690eabfca191901933849dd2a960f90
 
 ### 1. Executive Summary
 
@@ -144,10 +143,10 @@ Correct review scope and the writer-to-reader round trip first. Cover malformed 
 
 ## EVAL-002
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: Working diff b5868b25a5ad over 0c84b18
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** Working diff b5868b25a5ad over 0c84b18
 
 ### 1. Executive Summary
 
@@ -208,10 +207,10 @@ No open findings remain at this evaluation.
 
 ## EVAL-003
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: a55d3f2 on codex/visualize-engineering-records, eight commits over main at 1d8e565
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** a55d3f2 on codex/visualize-engineering-records, eight commits over main at 1d8e565
 
 ### 1. Executive Summary
 
@@ -357,10 +356,10 @@ Open at this revision · `REV-009`, `REV-010`, `REV-011`, `REV-012`, `REV-013`, 
 
 ## EVAL-004
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: 69a869e on codex/visualize-engineering-records, eight commits over a55d3f2
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** 69a869e on codex/visualize-engineering-records, eight commits over a55d3f2
 
 ### 1. Executive Summary
 
@@ -457,10 +456,10 @@ Open at this revision · `REV-023`, `REV-024`, `REV-025`, `REV-026`, `REV-027`.
 
 ## EVAL-005
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: 8fc6872 on codex/visualize-engineering-records, four commits over 69a869e
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** 8fc6872 on codex/visualize-engineering-records, four commits over 69a869e
 
 ### 1. Executive Summary
 
@@ -558,10 +557,10 @@ Open at this revision · `REV-023`, `REV-024`, `REV-028`, `REV-029`, `REV-030`, 
 
 ## EVAL-006
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: 79781b9 on codex/visualize-engineering-records, five commits over 8fc6872
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** 79781b9 on codex/visualize-engineering-records, five commits over 8fc6872
 
 ### 1. Executive Summary
 

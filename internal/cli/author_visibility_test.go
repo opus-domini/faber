@@ -9,12 +9,12 @@ func TestDraftChoiceLocks(t *testing.T) {
 	const ask = `[{"op":"ask","title":"Which clock?","actor":"Author","for":"Owner","impact":"One deadline.","date":"2026-12-18","source":"Interview"}]`
 	const grant = `{"op":"ask","target":"Q"}`
 	for name, metadata := range map[string]string{
-		"contradictory": "> Decision: PENDING\n>\n> **Decision:** Approved",
-		"hidden":        "> <!--\n> Decision: PENDING\n> -->\n> **Decision:** Approved",
-		"existing plan": "> Decision: PENDING",
+		"contradictory": "- **Status** pending\n- **Status** approved",
+		"hidden":        "<!--\n- **Status** pending\n-->",
+		"existing plan": "- **Status** pending",
 	} {
 		t.Run(name, func(t *testing.T) {
-			draftProject(t, strings.Replace(completeDraft, "> Decision: PENDING", metadata, 1))
+			draftProject(t, strings.Replace(completeDraft, "- **Status** pending", metadata, 1))
 			if name == "existing plan" {
 				putFile(t, planDraftFile, "## Unknown\n")
 			}
@@ -154,6 +154,6 @@ func TestRequirementsTrackVisibility(t *testing.T) {
 	e := previewDraft(t, body, `[{"op":"set-track","old":"standard","new":"architectural"}]`, `{"op":"set-track","target":"track"}`)
 	receipt := callEdit(t, 0, e.Raw, publishArgs(e.Review)...)
 	observeEdit(t, e, "0", receipt, 0, "matches")
-	putFile(t, scopeFile, strings.Replace(readFile(t, scopeFile), "> Track: architectural", "> Example <!--\n> Track: architectural\n> end -->", 1))
-	observeEdit(t, e, "0", receipt, 1, "different")
+	putFile(t, scopeFile, strings.Replace(readFile(t, scopeFile), "- **Track** architectural", "- **Track** <span hidden>architectural</span>", 1))
+	observeEdit(t, e, "0", receipt, 1, "unknown")
 }

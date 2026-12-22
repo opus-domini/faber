@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — serve spec interface
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:d72113c115a3185e1cdd390f30f352bb3864ec2bcd69480b66be247100370c79
-     requirements.md sha256:9319b45cc86c619a0f35e1f3adf9084dfcdbee5dfe90061b96ec17f227eb80a1 -->
+<!-- faber:baseline
+     plan.md sha256:54fb1fc2222219629e384fd5c0a71d9b5b4938373b228f45cc585948fbe11ca5
+     requirements.md sha256:d4998c67d5c94185b4d4486ee59076efed7526bb0c458c7c5b75caeed8d74ae0 -->
 
 ## M01: The server, the API, the facts and the end of the snapshot
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -24,18 +25,77 @@ const (
 	GateRenew    = "renewal"
 	GateStale    = "stale"
 	GateInvalid  = "invalid"
+	// GateUnrecorded marks a record that was decided on before Faber wrote
+	// approvals. Its words can tell who decided, and nothing here proves it.
+	GateUnrecorded = "unrecorded"
 )
 
-// Each gate is a separate, visible entry in the preamble. The seal binds
-// the recorded decision to one path and the exact resulting bytes. It
-// detects a stale decision, it cannot authenticate the named person.
+// The text of each state in the header.
+var statusText = map[string]string{
+	GatePending: GatePending, GateUnrecorded: GateUnrecorded, GateApproved: GateApproved,
+	GateProposed: "amendment proposed", GateRenew: "renewal required",
+}
+
+func stateOf(status string) string {
+	for state, text := range statusText {
+		if text == status {
+			return state
+		}
+	}
+	return GateInvalid
+}
+
+// headerStates names what the header of a record can say. Only requirements
+// have amendments.
+func headerStates(kind string) []string {
+	states := []string{GatePending, GateUnrecorded, GateApproved}
+	if kind == Requirements {
+		states = append(states, GateProposed, GateRenew)
+	}
+	return states
+}
+
+// approvalNote is the comment under the approval lines. It holds what a person
+// has no use for: the digests, and one line for each approval that a later one
+// or an amendment replaced.
+type approvalNote struct {
+	kind                   string
+	reviewed, scope, bound string
+	earlier                []string
+}
+
 const (
-	gateStart = "> Gate: "
-	gateEnd   = "> Bound: "
-
-	decisionField   = "> Decision: "
-	decisionRenewal = "RENEWAL REQUIRED"
+	approvedNote = "approval"
+	amendedNote  = "amendment"
+	noteEnd      = " -->"
+	noteIndent   = "     "
 )
+
+var (
+	wholeNote = regexp.MustCompile(`^\r?\n\r?\n<!-- faber:(approval|amendment)\r?\n((?: {5}earlier sha256:[0-9a-f]{64}(?: [^\r\n<>]*)?\r?\n)*)` +
+		` {5}reviewed (sha256:[0-9a-f]{64})\r?\n(?: {5}scope (sha256:[0-9a-f]{64})\r?\n)? {5}bound (sha256:[0-9a-f]{64}) -->`)
+	// A person can respell, break or move the comment. Whatever is left of it
+	// still tells that the record had an approval.
+	brokenNote = regexp.MustCompile(`^\s*<!--\s*(?i:faber:(?:approval|amendment))\b(?s:.*?)-->`)
+	noteTrace  = regexp.MustCompile(`(?i)^[\s>*_+-]*(?:<!--\s*)?(?:faber:(?:approval|amendment)\b|bound\W+sha256:[0-9a-f]{64})`)
+	anyNote    = regexp.MustCompile(`(?i)faber:(?:approval|amendment)\b|bound\W+sha256:[0-9a-f]{64}`)
+	amendedBy  = regexp.MustCompile(`^\[(AMD-[0-9]{2,})\]\(#amd-[0-9]{2,}\)$`)
+)
+
+// readApprovalNote reads the comment that follows the header, and returns where
+// the approval lines end. A damaged comment belongs to them, but says nothing.
+func readApprovalNote(source []byte, end int) (approvalNote, int) {
+	rest := source[end:]
+	m := wholeNote.FindSubmatch(rest)
+	if m == nil {
+		return approvalNote{}, end + len(brokenNote.Find(rest))
+	}
+	n := approvalNote{kind: string(m[1]), reviewed: string(m[3]), scope: string(m[4]), bound: string(m[5])}
+	for line := range strings.Lines(string(m[2])) {
+		n.earlier = append(n.earlier, strings.TrimPrefix(strings.TrimRight(line, "\r\n"), noteIndent+"earlier "))
+	}
+	return n, end + len(m[0])
+}
 
 // Approval describes the latest recorded scope or design gate.
 type Approval struct {
@@ -55,98 +115,100 @@ func (r Report) Approval(kind string) Approval {
 	if d == nil || !inspectable(d) {
 		return Approval{State: GateInvalid}
 	}
-	g, ok := d.gate(kind)
-	if g.State == GatePending {
-		return g
-	}
-	if kind == Plan && g.Requirements != "" && g.Requirements != r.Records[Requirements].Digest {
+	g, ok := d.gate()
+	switch {
+	case ok && !g.decided():
+	case kind == Plan && g.Requirements != "" && g.Requirements != r.Records[Requirements].Digest:
 		g.State = GateStale
-	} else if !ok || !d.Valid() || kind == Requirements && d.Decision != g.decision() {
+	case !ok || !d.Valid():
 		g.State = GateInvalid
 	}
 	return g
 }
 
-func (g Approval) decision() string {
-	if g.State == GateApproved {
-		return strings.ToUpper(GateApproved)
-	}
-	return decisionRenewal
-}
+// decided tells whether the state comes from a decision or an amendment.
+func (g Approval) decided() bool { return g.State != GatePending && g.State != GateUnrecorded }
 
-func (d *Document) preambleEnd() int {
-	for _, l := range markdown.Parse(d.source) {
-		if l.Level == 2 {
-			return l.Offset
-		}
+// gate reads the approval lines and reports whether Faber wrote them for this
+// exact text. The seal binds the decision to one path and to every other byte
+// of the file. It detects a stale decision and cannot authenticate the person.
+func (d *Document) gate() (Approval, bool) {
+	h := d.header()
+	g := h.approval()
+	raw := string(d.source[h.from:h.to])
+	if !g.decided() {
+		return g, raw == statusLine(g.State)
 	}
-	return 0
-}
-
-func (d *Document) gate(kind string) (Approval, bool) {
-	pre := d.source[:d.preambleEnd()]
-	start := bytes.LastIndex(pre, []byte("\n"+gateStart))
-	if start < 0 {
-		return Approval{State: GatePending}, true
-	}
-	start++
-	raw := string(pre[start:])
-	// Read exactly one paragraph. Later text and all earlier gates remain
-	// part of the bound Markdown, including line endings and spacing.
-	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
-	if len(lines) < 6 {
+	seal := h.note.bound
+	if !g.valid(h.kind) || raw != ending(d.source, g.block(h.note.earlier, seal)) {
 		return Approval{State: GateInvalid}, false
 	}
-	state, amd, _ := strings.Cut(strings.TrimPrefix(lines[0], gateStart), " ")
-	g := Approval{State: state, Amendment: amd, Actor: strings.TrimPrefix(lines[1], "> By: "), Date: strings.TrimPrefix(lines[2], "> Date: "), Source: strings.TrimPrefix(lines[3], "> Source: "), Digest: strings.TrimPrefix(lines[4], "> Reviewed: ")}
-	if kind == Plan {
-		g.Requirements = strings.TrimPrefix(lines[5], "> Scope: ")
-	}
-	prefix := ending(d.source, g.entry())
-	if !g.valid(kind) || !strings.HasPrefix(raw, prefix) {
-		return Approval{State: GateInvalid}, false
-	}
-	pos := start + len(prefix)
-	tail := d.source[pos:]
-	i := bytes.IndexByte(tail, '\n')
-	if i < 0 {
-		return Approval{State: GateInvalid}, false
-	}
-	seal := strings.TrimSuffix(string(tail[:i]), "\r")
-	end := pos + len(seal)
-	return g, seal == gateHash(d.Path, string(d.source[:pos])+string(d.source[end:]))
+	at := h.to - len(noteEnd) - len(seal)
+	return g, seal == gateHash(d.Path, string(d.source[:at])+string(d.source[at+len(seal):]))
 }
 
 func gateHash(path, body string) string {
 	return manifest.HashContent([]byte(path + "\x00" + body))
 }
 
-func (g Approval) entry() string {
-	state := g.State
-	if g.Amendment != "" {
-		state += " " + g.Amendment
+func (h header) approval() Approval {
+	g := Approval{State: stateOf(h.value(statusLabel)), Actor: h.value(decidedBy), Date: h.value(choiceDateField), Source: h.value(sourceField),
+		Digest: h.note.reviewed, Requirements: h.note.scope}
+	if m := amendedBy.FindStringSubmatch(h.value(amendmentLabel)); m != nil {
+		g.Amendment = m[1]
 	}
-	raw := fmt.Sprintf("%s%s\n> By: %s\n> Date: %s\n> Source: %s\n> Reviewed: %s\n", gateStart, state, g.Actor, g.Date, g.Source, g.Digest)
+	return g
+}
+
+func statusLine(state string) string { return "- **" + statusLabel + "** " + statusText[state] }
+
+// block writes the approval lines, from the status to the comment.
+func (g Approval) block(earlier []string, seal string) string {
+	lines, note := []string{statusLine(g.State)}, approvedNote
+	if g.State == GateApproved {
+		lines = append(lines, "- **"+decidedBy+"** "+g.Actor, "- **"+choiceDateField+"** "+g.Date, "- **"+sourceField+"** "+g.Source)
+	} else {
+		note = amendedNote
+		lines = append(lines, "- **"+amendmentLabel+"** ["+g.Amendment+"](#"+strings.ToLower(g.Amendment)+")")
+	}
+	lines = append(lines, "", "<!-- faber:"+note)
+	for _, prior := range earlier {
+		lines = append(lines, noteIndent+"earlier "+prior)
+	}
+	lines = append(lines, noteIndent+"reviewed "+g.Digest)
 	if g.Requirements != "" {
-		raw += "> Scope: " + g.Requirements + "\n"
+		lines = append(lines, noteIndent+"scope "+g.Requirements)
 	}
-	return raw + gateEnd
+	return strings.Join(append(lines, noteIndent+"bound "+seal), "\n") + noteEnd
+}
+
+// superseded lists the approvals that the next entry replaces, oldest first.
+func (h header) superseded() []string {
+	earlier := slices.Clone(h.note.earlier)
+	if h.note.kind != approvedNote {
+		return earlier
+	}
+	last := h.note.bound
+	if g := h.approval(); g.attributed() {
+		last += " " + g.Date + " " + g.Actor + ", " + g.Source
+	}
+	return append(earlier, last)
+}
+
+func (g Approval) attributed() bool {
+	return ValidApprovalAttribution(g.Actor) && ValidApprovalAttribution(g.Source) && choiceDate(g.Date, "")
 }
 
 func (g Approval) valid(kind string) bool {
-	if !ValidApprovalAttribution(g.Actor) || !ValidApprovalAttribution(g.Source) || !choiceDate(g.Date, "") || g.Digest == "" {
+	switch {
+	case g.Digest == "" || (kind == Plan) != (g.Requirements != ""):
 		return false
+	case g.State == GateApproved:
+		return (kind == Requirements || kind == Plan) && g.Amendment == "" && g.attributed()
+	case g.State == GateProposed || g.State == GateRenew:
+		return kind == Requirements && retiredIDs[Requirements].MatchString(g.Amendment) && g.Actor+g.Date+g.Source == ""
 	}
-	if kind == Plan {
-		return g.Requirements != "" && g.State == GateApproved && g.Amendment == ""
-	}
-	if kind != Requirements || g.Requirements != "" {
-		return false
-	}
-	if g.State == GateApproved {
-		return g.Amendment == ""
-	}
-	return (g.State == GateProposed || g.State == GateRenew) && strings.HasPrefix(g.Amendment, "AMD-") && retiredIDs[Requirements].MatchString(g.Amendment)
+	return false
 }
 
 // ValidApprovalAttribution checks that an actor or decision source has
@@ -197,10 +259,6 @@ func (r Report) NextApproval() (string, error) {
 			return "", fmt.Errorf("%s.md is not ready for a decision, because it is not UTF-8 text without NUL bytes. Save it as UTF-8, then run `faber %s check %s`", kind, kind, r.ID)
 		case !d.Valid():
 			return "", fmt.Errorf("%s.md is not ready for a decision. L%d: %s. See every issue with `faber %s check %s`", kind, d.Issues[0].Line, strings.TrimSuffix(d.Issues[0].Message, "."), kind, r.ID)
-		}
-		// Find out before anyone is asked whether the decision can be written.
-		if _, err := r.writeGate(kind, string(d.source), r.trialApproval(kind)); err != nil {
-			return "", fmt.Errorf("cannot record a decision in %s.md, because %w. Correct its header, then run `faber %s check %s`", kind, err, kind, r.ID)
 		}
 		return kind, nil
 	}
@@ -304,22 +362,15 @@ func (r Report) requireApproval(kind string) error {
 
 func (r Report) writeGate(kind, body string, g Approval) (string, error) {
 	d := r.Records[kind]
-	end := d.preambleEnd()
-	if end <= 0 || end > len(body) {
-		return "", fmt.Errorf("missing %s preamble", kind)
+	h := version(d.Path, []byte(body)).header()
+	if len(h.issues) > 0 {
+		return "", fmt.Errorf("invalid header at L%d: %s", h.issues[0].Line, h.issues[0].Message)
 	}
-	head := body[:end]
-	if kind == Requirements {
-		var err error
-		if head, err = d.decide(head, g.decision()); err != nil {
-			return "", err
-		}
-	}
-	head += ending(d.source, gap([]byte(head))+g.entry())
-	tail := ending(d.source, "\n\n") + body[end:]
+	block := ending(d.source, g.block(h.superseded(), ""))
+	head, tail := body[:h.from]+strings.TrimSuffix(block, noteEnd), noteEnd+body[h.to:]
 	next := head + gateHash(d.Path, head+tail) + tail
 	updated := r.withBaseline(kind, next)
-	// Only the inserted gate is new here. A confirmed amendment may have
+	// Only the approval lines are new here. A confirmed amendment may have
 	// already changed authorized citations in the supplied body.
 	before := d.researchCitations(markdown.Parse([]byte(body)))
 	if len(changedCitations(before, updated.Records[kind].citations)) != 0 {
@@ -329,31 +380,6 @@ func (r Report) writeGate(kind, body string, g Approval) (string, error) {
 		return "", fmt.Errorf("the proposed %s gate could not be verified", kind)
 	}
 	return next, nil
-}
-
-// decide replaces the decision in the header. Words that a person wrote there
-// move to a line of their own, so the record keeps them.
-func (d *Document) decide(head, decision string) (string, error) {
-	index := draftIndex{doc: d}
-	index.checkHeader()
-	if len(index.reasons) > 0 {
-		return "", errors.New(strings.TrimSuffix(index.reasons[0], "."))
-	}
-	// Another one below would contradict what Faber writes here.
-	if strings.Count(head, decisionField) != 1 {
-		return "", fmt.Errorf("the header must state one decision")
-	}
-	next := decisionField + decision
-	if !ownDecision(d.Decision) {
-		next += ending(d.source, "\n") + "> Earlier decision: " + d.Decision
-	}
-	return strings.Replace(head, decisionField+d.Decision, next, 1), nil
-}
-
-// ownDecision reports a value that Faber writes, as opposed to a sentence that
-// a person wrote in its place.
-func ownDecision(value string) bool {
-	return slices.Contains([]string{pending, strings.ToUpper(GateApproved), decisionRenewal}, strings.TrimSpace(value))
 }
 
 func (r Report) withBaseline(kind, body string) Report {

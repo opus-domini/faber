@@ -112,8 +112,8 @@ func TestReportLayout(t *testing.T) {
 `},
 		{"an edit preview reads like a diff", 0, append(slices.Clone(record), "--dry-run"), `Faber execution record · 2026-01/05-compare-expiry-clocks
   Would update  execution.md
-    L13  [x]  M01.TASK01
-    L17  [x]  M01.VAL01
+    L15  [x]  M01.TASK01
+    L19  [x]  M01.VAL01
     +    ### Evidence
     +
     +    #### EV-001

@@ -1,9 +1,10 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — trace goals and risks
 
-> Record · en · `specs/2026-12/18-trace-goals-and-risks/requirements.md`
-> Track: architectural
-> Decision: The owner approved the illustrated scope, UI and conversion of all existing records on 2026-12-18.
+- **Track** architectural
+- **Status** unrecorded
+
+The owner approved the illustrated scope, UI and conversion of all existing records on 2026-12-18.
 
 ## 1. Summary and Problem
 

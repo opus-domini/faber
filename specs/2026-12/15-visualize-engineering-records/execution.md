@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — visualize engineering records
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:591e980bf78b45f1ae02c9163c76149fdf0078e62677c57a1bb4029a78d06730
-     requirements.md sha256:ae028239e1a321e3ecb985e3d822da8b49d2964879a889033d3113d89d080b5d -->
+<!-- faber:baseline
+     plan.md sha256:5b438995348de16dc4f3056ab421749b4f1314feb2316206fc5fdb38033c1d3c
+     requirements.md sha256:2fd9c16d164837e305b4b7ba0f69edc42979baa195d4f02021c65ee7c65755a6 -->
 
 ## M01: Share observed records and protect disposable output
 

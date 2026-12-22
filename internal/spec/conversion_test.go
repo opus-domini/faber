@@ -14,11 +14,11 @@ import (
 // templates. A requirements-only mapping must leave the plan pin and every
 // event byte intact. No historical reader or conversion runs on inspection.
 func TestConversionBaseline(t *testing.T) {
-	const original = `<!-- faber:requirements v5 -->
+	const original = `<!-- faber:requirements v6 en -->
 # Expiry
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Problem
 
@@ -39,8 +39,11 @@ Avoid a double booking.
 
 The API message stays the same.
 `
-	const plan = `<!-- faber:plan v6 -->
+	const plan = `<!-- faber:plan v7 en -->
 # Expiry
+
+- **Requirements** [requirements.md](requirements.md)
+- **Status** pending
 
 ## 1. Summary
 
@@ -112,7 +115,7 @@ Both callers refused late checkout.
 
 - [ ] [FINAL01](plan.md#local) Inspect the result
 `
-	history := "<!-- faber:execution v2 -->\n# Execution — expiry\n\n[Plan](plan.md) · [Requirements](requirements.md)\n\n<!-- plan.md " + planPin + "\n     requirements.md " + oldPin + " -->\n\n" + evidence
+	history := "<!-- faber:execution v7 en -->\n# Execution — expiry\n\n- **Plan** [plan.md](plan.md)\n- **Requirements** [requirements.md](requirements.md)\n\n<!-- faber:baseline\n     plan.md " + planPin + "\n     requirements.md " + oldPin + " -->\n\n" + evidence
 	p := newProject(t)
 	if err := p.root.MkdirAll("specs/"+id, 0700); err != nil {
 		t.Fatal(err)
@@ -124,7 +127,7 @@ Both callers refused late checkout.
 	if d := report.Records[spec.Requirements]; d.State != markdown.Unrecognized || d.Digest != oldPin || d.Source() != original || report.Records[spec.Plan].Digest != planPin || report.Records[spec.Execution].Valid() || p.read(spec.Execution) != history {
 		t.Fatal("a read must preserve unsupported originals and both pins")
 	}
-	mapped := strings.NewReplacer("requirements v5", "requirements v6", "The API message", "- IMP-01: The API message").Replace(original)
+	mapped := strings.NewReplacer("requirements v6", "requirements v7", "The API message", "- IMP-01: The API message").Replace(original)
 	p.write(spec.Requirements, mapped)
 	if d := p.document(spec.Execution); d.Valid() || len(d.Issues) != 1 || d.Issues[0].Code != "stale" || len(d.Evidence) != 0 || p.read(spec.Execution) != history {
 		t.Fatal("missing pin update was accepted or the old execution changed", d.Issues)

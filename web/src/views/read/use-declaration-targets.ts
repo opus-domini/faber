@@ -1,11 +1,13 @@
 import type { Choice, Document, Item, ScopeItem } from "../../api.gen";
 import { useCallback, useRef, useState } from "react";
 import { linkedLines } from "./criterion-links";
+import { mountFacts, recordFields, type FactTargets } from "./mount-facts";
 import { mountRow, type RowTarget } from "./mount-row";
 import { mountWork, noWork, type WorkTargets } from "./mount-work";
 
 type CriterionTarget = { slot: HTMLElement; lines: ReturnType<typeof linkedLines> };
 export type DeclarationTargets = {
+  facts: FactTargets | undefined;
   criteria: Map<string, CriterionTarget>;
   choices: Map<string, ChoiceTarget>;
   scope: Map<string, ScopeItem>;
@@ -25,20 +27,13 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
   const bindBody = useCallback(
     (root: HTMLDivElement | null) => {
       body.current = root;
-      if (
-        !root ||
-        !html ||
-        (!choices.length &&
-          !items.length &&
-          !record.events.length &&
-          !record.evaluations.length &&
-          !html.includes("data-criterion=") &&
-          !html.includes("data-requirement="))
-      ) {
+      if (!root || !html || record.state === "unrecognized") {
         setMounted(undefined);
         return;
       }
+      const restore: (() => void)[] = [];
       const targets: DeclarationTargets = {
+        facts: mountFacts(root.querySelector(".record > h1 + ul"), recordFields, restore),
         criteria: new Map(),
         scope: new Map(scope.map((item) => [item.id, item])),
         responses: new Map(),
@@ -46,7 +41,6 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
         choices: new Map(),
         work: noWork(),
       };
-      const restore: (() => void)[] = [];
       for (const item of root.querySelectorAll<HTMLElement>("li[data-criterion]")) {
         const slot = document.createElement("div");
         const original = [...item.childNodes];

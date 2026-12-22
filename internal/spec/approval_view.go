@@ -19,10 +19,7 @@ type ApprovalView struct {
 	// Requirements is the digest of the approved scope that a plan follows.
 	Requirements string   `json:"requirements,omitempty"`
 	Approval     Approval `json:"approval"`
-	// Decision is what the header says next to a pending approval, when it is
-	// more than that the decision is pending.
-	Decision string  `json:"decision,omitempty"`
-	Counts   []Count `json:"counts"`
+	Counts       []Count  `json:"counts"`
 	// Open lists the questions without an answer, also the ones put off.
 	// Unconfirmed lists the amendments without a recorded confirmation, and
 	// Uncovered the rules without a criterion.
@@ -92,9 +89,6 @@ func (r Report) ViewApproval(kind string, find FindVersion) ApprovalView {
 	if v.Uncovered == nil {
 		v.Uncovered = []RuleLocation{}
 	}
-	if decision := strings.TrimSpace(d.Decision); v.Approval.State == GatePending && decision != pending {
-		v.Decision = decision
-	}
 	if kind == Plan {
 		v.Requirements = scope.Digest
 		work, final, _ := d.PlanDeclarations()
@@ -138,7 +132,7 @@ func (d *Document) declared() []Count {
 // shows what changed, or says why that is unknown.
 func (r Report) compareApproved(kind string, find FindVersion) []Comparison {
 	d := r.Records[kind]
-	g, seal, had := d.lastApproved()
+	seal, had := d.lastApproved()
 	c := Comparison{Path: d.Path, Result: ComparedUnreadable}
 	var approved *Document
 	if !had {
@@ -151,26 +145,22 @@ func (r Report) compareApproved(kind string, find FindVersion) []Comparison {
 			return []Comparison{}
 		}
 	}
+	// The file can name another person or scope by now. The approved text still
+	// names the right ones, and its seal proves it.
+	g := d.header().approval()
 	if seal != "" {
-		var own []string
-		if kind == Requirements {
-			own = []string{GateProposed, GateRenew}
-		}
 		// The seal covers every byte of the approved text and its path. An equal
 		// seal that still verifies cannot belong to another version.
-		c, approved = find.compare(d, own, func(d *Document) bool {
+		c, approved = find.compare(d, func(d *Document) bool {
 			// Most versions do not have the seal, and reading them takes longer.
 			if !bytes.Contains(d.source, []byte(seal)) {
 				return false
 			}
-			_, found, _ := d.lastApproved()
-			gate, ok := d.gate(kind)
-			return ok && gate.State == GateApproved && found == seal
+			gate, ok := d.gate()
+			return ok && gate.State == GateApproved && d.header().note.bound == seal
 		})
-		// The file can name another person or scope by now. The approved text
-		// still names the right ones, and its seal proves it.
 		if approved != nil {
-			g, _, _ = approved.lastApproved()
+			g = approved.header().approval()
 			c.Actor, c.Date = g.Actor, g.Date
 		}
 	}
@@ -190,7 +180,7 @@ func (r Report) compareScope(plan Approval, verified bool, find FindVersion) []C
 	}
 	c := Comparison{Path: scope.Path, Result: ComparedUnreadable}
 	if plan.Requirements != "" && plan.Requirements != scope.Digest {
-		c, _ = find.compare(scope, []string{GateApproved, GateProposed, GateRenew}, func(d *Document) bool {
+		c, _ = find.compare(scope, func(d *Document) bool {
 			return manifest.HashContent(d.source) == plan.Requirements
 		})
 	}
@@ -202,7 +192,7 @@ func (r Report) compareScope(plan Approval, verified bool, find FindVersion) []C
 }
 
 // compare finds the version that match accepts and lists what differs from it.
-func (find FindVersion) compare(now *Document, own []string, match func(*Document) bool) (Comparison, *Document) {
+func (find FindVersion) compare(now *Document, match func(*Document) bool) (Comparison, *Document) {
 	c := Comparison{Path: now.Path}
 	// The file itself can still be the approved text, as in a plan whose scope
 	// changed. Git has nothing to add then.
@@ -217,8 +207,9 @@ func (find FindVersion) compare(now *Document, own []string, match func(*Documen
 	case text == nil:
 		c.Result = ComparedMissing
 	default:
-		c.Result, c.Changes = compareText(text, now.source, own)
-		return c, version(now.Path, text)
+		approved := version(now.Path, text)
+		c.Result, c.Changes = compareText(approved, now)
+		return c, approved
 	}
 	return c, nil
 }
@@ -228,63 +219,45 @@ func version(path string, text []byte) *Document {
 }
 
 // lostApproval tells whether a record without an approval in its header had one.
-// The entry can be somewhere else by now, or only in a committed version, where
+// The comment can be somewhere else by now, or only in a committed version, where
 // it can have been void already. That version is no text to compare with,
 // because another one can have followed it.
 func (d *Document) lostApproval(find FindVersion) (bool, error) {
-	// Only an approval that waits for its renewal puts this in the header.
-	if strings.TrimSpace(d.Decision) == decisionRenewal {
-		return true, nil
-	}
 	// The lines of a code block have no text here, so a record can quote the
 	// approval of another one in it.
 	for _, l := range markdown.Parse(d.source) {
-		if movedSeal.MatchString(l.Raw) {
+		if noteTrace.MatchString(l.Raw) {
 			return true, nil
 		}
 	}
+	if slices.ContainsFunc(markdown.Comments(d.source), anyNote.MatchString) {
+		return true, nil
+	}
 	text, err := find(d.Path, func(text []byte) bool {
-		if !anyTrace.Match(text) {
+		if !anyNote.Match(text) {
 			return false
 		}
-		_, _, had := version(d.Path, text).lastApproved()
+		_, had := version(d.Path, text).lastApproved()
 		return had
 	})
 	return text != nil, err
 }
 
-// lastApproved reads the last approval in the header and its seal, and reports
-// whether the header has any trace of one. A later edit can damage an entry, so
-// each field is read on its own. A damaged entry never gives way to an earlier
-// one, whose text is not the last that was approved.
-func (d *Document) lastApproved() (g Approval, seal string, had bool) {
-	const none, approved, other = 0, 1, 2
-	entry := none
-	for line := range strings.Lines(string(d.source[:d.preambleEnd()])) {
-		line = strings.TrimRight(line, " \t\r\n")
-		label, value, _ := strings.Cut(line, ": ")
-		switch {
-		case line == gateStart+GateApproved:
-			g, seal, had, entry = Approval{State: GateApproved}, "", true, approved
-		case amendedGate.MatchString(line):
-			// An amendment can only follow an approval.
-			had, entry = true, other
-		case gateTrace.MatchString(line), entry == none && sealTrace.MatchString(line):
-			g, seal, had, entry = Approval{}, "", true, other
-		case !strings.HasPrefix(line, ">"):
-			entry = none
-		case entry != approved:
-		case label == "> By":
-			g.Actor = value
-		case label == "> Date":
-			g.Date = value
-		case label == "> Scope":
-			g.Requirements = value
-		case label == strings.TrimSuffix(gateEnd, ": ") && wholeSeal.MatchString(value):
-			seal = value
-		}
+// lastApproved reads the seal of the last approval, and reports whether the
+// header has any trace of one. The comment alone tells it, because a person can
+// change the lines above it. A damaged comment never gives way to an earlier
+// approval, whose text is not the last that was approved.
+func (d *Document) lastApproved() (seal string, had bool) {
+	h := d.header()
+	switch n := h.note; {
+	case n.kind == approvedNote:
+		return n.bound, true
+	case n.kind == amendedNote && len(n.earlier) > 0:
+		seal, _, _ = strings.Cut(n.earlier[len(n.earlier)-1], " ")
+		return seal, true
 	}
-	return g, seal, had
+	state := h.approval().State
+	return "", string(d.source[h.from:h.to]) != statusLine(state) || state != GatePending && state != GateUnrecorded
 }
 
 // textLine is a source line and the declaration, section or header around it.
@@ -294,16 +267,14 @@ type textLine struct{ raw, text, where string }
 // declaration say something else, so the holder counts too.
 func (l textLine) same(other textLine) bool { return l.text == other.text && l.where == other.where }
 
-// compareText lists the lines that differ between two versions of a record.
-// Faber can have added entries in the states of own since the earlier one.
-func compareText(before, after []byte, own []string) (string, []TextChange) {
-	if bytes.Equal(before, after) {
+// compareText lists the lines that differ between two versions of a record. The
+// approval lines count too, unless Faber wrote the later ones.
+func compareText(before, after *Document) (string, []TextChange) {
+	if bytes.Equal(before.source, after.source) {
 		return ComparedSame, nil
 	}
-	// Faber writes a decision only in the header of the requirements, which are
-	// also the only record where it adds entries of its own.
-	decides := len(own) > 0
-	old, now := authoredLines(before, decides, nil), authoredLines(after, decides, laterEntries(before, after, own))
+	own := after.ownApproval(before)
+	old, now := before.authoredLines(own), after.authoredLines(own)
 	if slices.EqualFunc(old, now, func(a, b textLine) bool { return a.raw == b.raw }) {
 		return ComparedHeader, nil
 	}
@@ -317,99 +288,43 @@ func compareText(before, after []byte, own []string) (string, []TextChange) {
 
 func sameWords(a, b string) bool { return slices.Equal(strings.Fields(a), strings.Fields(b)) }
 
-// laterEntries returns the lines of the complete entries that Faber added to
-// the header after the last entry of the earlier version, each with the blank
-// line above it. Any other entry counts as a change that a person made. So does
-// the entry of an amendment that the record does not declare in the same words.
-func laterEntries(before, after []byte, own []string) map[int]bool {
-	split := func(source []byte) (header, rest string) {
-		end := version("", source).preambleEnd()
-		text := func(part []byte) string { return strings.ReplaceAll(string(part), "\r\n", "\n") }
-		return text(source[:end]), text(source[end:])
+// ownApproval tells whether Faber wrote the approval lines after the earlier
+// version. Either their seal still verifies, or they name an amendment that the
+// record declares, on top of the approvals of that version.
+func (d *Document) ownApproval(before *Document) bool {
+	g, ok := d.gate()
+	if ok {
+		return g.decided()
 	}
-	earlier, _ := split(before)
-	now, rest := split(after)
-	from := 0
-	if entries := wholeEntry.FindAllString(earlier, -1); len(entries) > 0 {
-		last := entries[len(entries)-1]
-		if from = strings.LastIndex(now, last); from < 0 {
-			return nil
-		}
-		from += len(last)
+	state := map[string]string{GateProposed: GatePending, GateRenew: amendmentConfirmed}[g.State]
+	return state != "" && slices.Equal(d.header().note.earlier, before.header().superseded()) &&
+		slices.ContainsFunc(d.Choices, func(c Choice) bool { return c.ID == g.Amendment && c.State == state })
+}
+
+// authoredLines returns every source line, without the approval lines if Faber
+// wrote them.
+func (d *Document) authoredLines(own bool) []textLine {
+	h := d.header()
+	first, last := -1, -1
+	if own {
+		first, last = bytes.Count(d.source[:h.from], []byte("\n")), bytes.Count(d.source[:h.to], []byte("\n"))
 	}
-	lines, later := strings.Split(now, "\n"), map[int]bool{}
-	for _, at := range wholeEntry.FindAllStringSubmatchIndex(now[from:], -1) {
-		entry := wholeEntry.FindStringSubmatch(now[from+at[0] : from+at[1]])
-		if !slices.Contains(own, entry[1]) || !sameAmendment(rest, entry[1:]) {
+	where := holders(d.source)
+	var out []textLine
+	for i, raw := range slices.Collect(strings.Lines(string(d.source))) {
+		if own && i >= first && i <= last {
 			continue
 		}
-		first := strings.Count(now[:from+at[0]], "\n")
-		if first > 0 && lines[first-1] == "" {
-			later[first-1] = true
-		}
-		for i := range strings.Count(now[from+at[0]:from+at[1]], "\n") + 1 {
-			later[first+i] = true
-		}
-	}
-	return later
-}
-
-// sameAmendment compares the state, the ID, the person, the date and the source
-// of an entry with the amendment that the record declares.
-func sameAmendment(record string, entry []string) bool {
-	var fields []string
-	switch entry[0] {
-	case GateProposed:
-		fields = []string{proposedBy, "Changed", proposalSource}
-	case GateRenew:
-		fields = []string{confirmedBy, confirmedDate, sourceField}
-	default:
-		return entry[1] == ""
-	}
-	_, amendment, _ := strings.Cut(record, "\n#### "+entry[1]+"\n")
-	amendment, _, _ = strings.Cut(amendment, "\n#")
-	for i, field := range fields {
-		if !strings.Contains(amendment+"\n", "\n- **"+field+"** "+entry[2+i]+"\n") {
-			return false
-		}
-	}
-	return true
-}
-
-// authoredLines returns every source line except those in skip and, if the
-// record holds one, a decision that Faber writes in the header.
-func authoredLines(source []byte, decides bool, skip map[int]bool) []textLine {
-	end, at := version("", source).preambleEnd(), 0
-	where := holders(source)
-	var out []textLine
-	for i, raw := range slices.Collect(strings.Lines(string(source))) {
 		l := textLine{raw: raw, text: strings.TrimRight(raw, "\r\n"), where: where[i]}
 		if strings.TrimSpace(l.text) == "" {
 			l.text = ""
 		}
-		decision, own := strings.CutPrefix(l.text, decisionField)
-		own = own && decides && at < end && ownDecision(decision)
-		if !skip[i] && !own {
-			out = append(out, l)
-		}
-		at += len(raw)
+		out = append(out, l)
 	}
 	return out
 }
 
 var (
-	// wholeEntry is an entry of the requirements exactly as Faber writes it.
-	wholeEntry = regexp.MustCompile(`(?m)^> Gate: (approved|proposed|renewal)(?: (AMD-[0-9]{2,}))?\n> By: (.+)\n> Date: ([0-9-]{10})\n> Source: (.+)\n` +
-		`> Reviewed: sha256:[0-9a-f]{64}\n> Bound: sha256:[0-9a-f]{64}$`)
-	amendedGate = regexp.MustCompile(`^> Gate: (?:proposed|renewal) AMD-[0-9]{2,}$`)
-	wholeSeal   = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-	// A person can respell, break or move these lines. Whatever is left of them
-	// still tells that the record had an approval.
-	gateTrace = regexp.MustCompile(`(?i)^\s*>\s*Gate\s*:`)
-	sealTrace = regexp.MustCompile(`(?i)^\s*>\s*(?:Bound\s*:|(?:Reviewed|Scope)\s*:\s*sha256:)`)
-	anyTrace  = regexp.MustCompile(`(?im)^\s*>\s*(?:(?:Gate|Bound)\s*:|(?:Reviewed|Scope)\s*:\s*sha256:)`)
-	movedSeal = regexp.MustCompile(`(?i)^[\s>*_+-]*Bound\W*:\W*sha256:[0-9a-f]{64}`)
-
 	headingID     = regexp.MustCompile(`^(?:M[0-9]{2,}|(?:Q|DEC|AMD)-[0-9]{2,})\b`)
 	declarationID = regexp.MustCompile(`^- ([A-Z]+-[0-9]{2,}|M[0-9]{2,}\.[A-Z]+[0-9]{2,}|FINAL[0-9]{2,})\b`)
 )

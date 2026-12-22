@@ -8,7 +8,7 @@ afterEach(cleanup);
 describe("choices in Read", () => {
   it("keeps the suggestion, the effective response and the rule reachable in both directions", async () => {
     const spec = goldens.expire;
-    const { app } = openSpec(at(spec, "/read/requirements?line=39"), spec);
+    const { app } = openSpec(at(spec, "/read/requirements?line=45"), spec);
     await drawn();
     expect(text("[data-choice=Q-01] header")).toContain("Answered");
     expect(text("[data-choice-field=Suggested]")).toContain("Check every minute.");
@@ -23,13 +23,13 @@ describe("choices in Read", () => {
     await waitFor(() => expect(one("[data-choice][data-chosen]").dataset.choice).toBe("DEC-01"));
     expect(text("#read-DEC-01-to-FR-01-title")).toContain("fifteen minutes");
     expect(one("#read-DEC-01-to-Q-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=39"),
+      at(spec, "/read/requirements?line=45"),
     );
     expect(one("#read-FR-01-to-DEC-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=50"),
+      at(spec, "/read/requirements?line=56"),
     );
     expect(one("#read-AC-01-to-DEC-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=50"),
+      at(spec, "/read/requirements?line=56"),
     );
     act(() => app.router.history.back());
     await waitFor(() => expect(document.activeElement).toBe(link));
@@ -119,9 +119,9 @@ describe("choices in Read", () => {
     };
     decision.links[0]!.relation = "Defers";
     plan.choices.push(decision);
-    const split = requirements.html.indexOf('<h4 data-line="50">');
+    const split = requirements.html.indexOf('<h4 data-line="56">');
     plan.html = requirements.html.slice(split);
-    plan.lines = 60;
+    plan.lines = 66;
     requirements.html = requirements.html.slice(0, split);
     openSpec(at(spec, "/read/requirements"), spec, {
       "/api/project": { name: "teste", language: "pt-BR" },
@@ -140,7 +140,7 @@ describe("choices in Read", () => {
       expect(one("[data-rendered-of=plan] [data-chosen]").dataset.choice).toBe("DEC-01"),
     );
     expect(one("#read-DEC-01-to-Q-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=39"),
+      at(spec, "/read/requirements?line=45"),
     );
     fireEvent.click(one("#read-DEC-01-to-Q-01"));
     await waitFor(() =>
@@ -188,11 +188,11 @@ describe("choices in Read", () => {
     const { requirements } = spec.records;
     requirements.choices = [];
     requirements.state = "invalid";
-    requirements.diagnostics = [{ line: 54, code: "choice", message: "Mismatched answer" }];
+    requirements.diagnostics = [{ line: 60, code: "choice", message: "Mismatched answer" }];
     openSpec(at(spec, "/read/requirements"), spec);
     await drawn();
     expect(document.querySelector("[data-choice]")).toBeNull();
-    expect(text('h4[data-line="50"]')).toBe("DEC-01");
+    expect(text('h4[data-line="56"]')).toBe("DEC-01");
     expect(text("[data-diagnostic]")).toContain("Mismatched answer");
   });
 });

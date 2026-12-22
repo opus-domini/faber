@@ -5,26 +5,93 @@ import (
 	"maps"
 	"reflect"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 )
 
-const comparedHeader = "# A\n\n> Track: standard\n> Decision: PENDING\n"
+const (
+	comparedStart  = "# A\n\n- **Track** standard (compact)\n"
+	comparedHeader = comparedStart + "- **Status** pending\n"
+)
+
+var comparedPath = Record{draftID, Requirements}.Path()
+
+func compared(source string) *Document {
+	return InspectSnapshot(draftID, map[string]string{comparedPath: "<!-- faber:requirements v7 en -->\n" + source}).Records[Requirements]
+}
+
+func compareSource(before, after string) (string, []TextChange) {
+	return compareText(compared(before), compared(after))
+}
+
+func TestCompareApprovalLines(t *testing.T) {
+	const amendments = "\n#### AMD-01\n\n**Change**\n\n- Changes FR-01\n- **Changed** 2026-01-01\n- **Confirmation** Pending\n\n**Before** A.\n\n**After** B.\n\n**Why** It helps.\n\n**Impact** None.\n" +
+		"\n#### AMD-02\n\n**Another change**\n\n- Changes FR-01\n- **Changed** 2026-01-01\n- **Confirmed by** Eva\n- **Confirmed** 2026-01-02\n- **Source** Talk\n\n**Before** B.\n\n**After** C.\n\n**Why** It helps too.\n\n**Impact** None.\n"
+	_, text, _ := strings.Cut(cellDraft, "\n\n## 1.")
+	body := "\n## 1." + text + amendments
+	hash := func(digit string) string { return "sha256:" + strings.Repeat(digit, 64) }
+	approved := func(by string, earlier ...string) string {
+		return comparedStart + Approval{State: GateApproved, Actor: by, Date: "2026-01-01", Source: "PR", Digest: hash("1")}.block(earlier, hash("a")) + "\n"
+	}
+	amended := func(state, amd string, earlier ...string) string {
+		return comparedStart + Approval{State: state, Amendment: amd, Digest: hash("2")}.block(earlier, hash("b")) + "\n"
+	}
+	sealed := func(h string) string {
+		before, after, _ := strings.Cut(h, "bound "+hash("a"))
+		return before + "bound " + gateHash(comparedPath, marker(Requirements, "en")+"\n"+before+"bound "+after+body) + after
+	}
+	const more = " 2026-01-01 Ana, PR"
+	ana, first := approved("Ana"), hash("a")+more
+	header := func(removed, added []string) []TextChange {
+		return []TextChange{{Where: "Header", Removed: removed, Added: added}}
+	}
+	for _, tc := range []struct {
+		name, before, after string
+		result              string
+		changes             []TextChange
+	}{
+		{"same", ana, ana, ComparedSame, nil},
+		{"amendment", ana, amended(GateProposed, "AMD-01", first), ComparedHeader, nil},
+		{"confirmed amendment", ana, amended(GateRenew, "AMD-02", first), ComparedHeader, nil},
+		{"amendment with other line endings", ana, strings.ReplaceAll(amended(GateProposed, "AMD-01", first), "\n", "\r\n"), ComparedSpacing, nil},
+		{"status by hand", ana, strings.Replace(ana, "** approved", "** pending", 1), ComparedChanged, header([]string{"- **Status** approved"}, []string{"- **Status** pending"})},
+		{"name by hand", ana, approved("Bob"), ComparedChanged, header([]string{"- **Decided by** Ana"}, []string{"- **Decided by** Bob"})},
+		{"digest by hand", ana, strings.Replace(ana, hash("1"), hash("3"), 1), ComparedChanged, header([]string{"     reviewed " + hash("1")}, []string{"     reviewed " + hash("3")})},
+		{"earlier approval by hand", ana, approved("Ana", hash("c")), ComparedChanged, header(nil, []string{"     earlier " + hash("c")})},
+		{"earlier approval removed", approved("Ana", hash("c")), ana, ComparedChanged, header([]string{"     earlier " + hash("c")}, nil)},
+		{"approved again", ana, sealed(approved("Bob", first)), ComparedHeader, nil},
+		{"first approval", comparedHeader, sealed(ana), ComparedHeader, nil},
+		{"decision without its seal", comparedHeader, ana, ComparedChanged, header([]string{"- **Status** pending"},
+			[]string{"- **Status** approved", "- **Decided by** Ana", "- **Date** 2026-01-01", "- **Source** PR", "<!-- faber:approval", "     reviewed " + hash("1"), "     bound " + hash("a") + " -->"})},
+		{"track by hand", ana, strings.Replace(ana, "standard (compact)", "architectural", 1), ComparedChanged, header([]string{"- **Track** standard (compact)"}, []string{"- **Track** architectural"})},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result, changes := compareSource(tc.before+body, tc.after+body)
+			if result != tc.result || !reflect.DeepEqual(changes, tc.changes) {
+				t.Fatalf("got %s %+v\nwant %s %+v", result, changes, tc.result, tc.changes)
+			}
+		})
+	}
+	// An amendment that the record does not declare in this state, or that forgets
+	// the approval it stands on, did not come from Faber.
+	for name, after := range map[string]string{
+		"amendment that nobody declared":  amended(GateProposed, "AMD-03", first),
+		"confirmation that nobody gave":   amended(GateRenew, "AMD-01", first),
+		"amendment confirmed long ago":    amended(GateProposed, "AMD-02", first),
+		"amendment without an approval":   amended(GateProposed, "AMD-01"),
+		"amendment over another approval": amended(GateProposed, "AMD-01", hash("c")+more),
+	} {
+		t.Run(name, func(t *testing.T) {
+			result, changes := compareSource(ana+body, after+body)
+			if result != ComparedChanged || len(changes) != 1 || changes[0].Where != "Header" || !slices.Contains(changes[0].Removed, "- **Decided by** Ana") {
+				t.Fatalf("got %s %+v", result, changes)
+			}
+		})
+	}
+}
 
 func TestCompareText(t *testing.T) {
-	const body = "\n## 1. Scope\n\nWords before the list.\n\n- G-01: One\n- FR-01 (G-01): Two\n  - More of two\n\nWords after the list.\n\n## 2. Work\n\n### M01: Start\n\n- M01.TASK01: Three\n\n#### DEC-01\n\n**Title**\n" +
-		"\n#### AMD-01\n\n**Change**\n\n- Changes FR-01\n- **Changed** 2026-01-01\n- **Proposed by** Ana\n- **Proposal source** PR\n" +
-		"- **Confirmed by** Eva\n- **Confirmed** 2026-01-02\n- **Source** Talk\n\n**Why** It helps.\n\n#### AMD-02\n\n- **Proposed by** Bob\n"
-	hash := func(digit string) string { return "sha256:" + strings.Repeat(digit, 64) }
-	entry := func(state, by string) string {
-		return "\n> Gate: " + state + "\n> By: " + by + "\n> Date: 2026-01-01\n> Source: PR\n> Reviewed: " + hash("1") + "\n> Bound: " + hash(strconv.Itoa((int(by[0])+len(state))%10)) + "\n"
-	}
-	ana, amended := entry("approved", "Ana"), entry("proposed AMD-01", "Ana")
-	renewed := strings.NewReplacer("2026-01-01", "2026-01-02", "Source: PR", "Source: Talk", hash("3"), hash("7")).Replace(entry("renewal AMD-01", "Eva"))
-	header := func(lines string) []TextChange {
-		return []TextChange{{Where: "Header", Added: strings.Split(strings.Trim(lines, "\n"), "\n")}}
-	}
+	const body = "\n## 1. Scope\n\nWords before the list.\n\n- G-01: One\n- FR-01 (G-01): Two\n  - More of two\n\nWords after the list.\n\n## 2. Work\n\n### M01: Start\n\n- M01.TASK01: Three\n\n#### DEC-01\n\n**Title**\n"
 	line := func(where, removed, added string) TextChange {
 		c := TextChange{Where: where}
 		if removed != "" {
@@ -36,52 +103,11 @@ func TestCompareText(t *testing.T) {
 		return c
 	}
 	change := func(old, now string) string { return comparedHeader + strings.Replace(body, old, now, 1) }
-	requirements, scope := []string{GateProposed, GateRenew}, []string{GateApproved, GateProposed, GateRenew}
-	approved := strings.Replace(comparedHeader, "PENDING", "APPROVED", 1)
-	for _, tc := range []struct {
-		name, before, after string
-		own                 []string
-		result              string
-		changes             []TextChange
-	}{
-		{"same", approved + ana, approved + ana, requirements, ComparedSame, nil},
-		{"decision", approved + ana, comparedHeader + ana, requirements, ComparedHeader, nil},
-		{"amended", approved + ana, strings.Replace(comparedHeader, "PENDING", "RENEWAL REQUIRED", 1) + ana + amended + renewed, requirements, ComparedHeader, nil},
-		{"amended with other line endings", approved + ana, strings.ReplaceAll(comparedHeader+ana+amended, "\n", "\r\n"), requirements, ComparedSpacing, nil},
-		{"scope approved again", approved + ana, approved + ana + amended + entry("approved", "Bob"), scope, ComparedHeader, nil},
-		{"first approval of a scope", approved, approved + ana, scope, ComparedHeader, nil},
-		{"decision by hand", approved, strings.Replace(comparedHeader, "PENDING", "Yes", 1), requirements, ComparedChanged, header("> Decision: Yes")},
-		{"name by hand", approved + ana, approved + strings.Replace(ana, "Ana", "Bob", 1), requirements, ComparedChanged, []TextChange{line("Header", "> By: Ana", "> By: Bob")}},
-		{"approval by hand above", approved + ana, approved + entry("approved", "Bob") + ana, requirements, ComparedChanged, header(entry("approved", "Bob"))},
-		{"approval by hand below", approved + ana, approved + ana + entry("approved", "Bob"), requirements, ComparedChanged, header(entry("approved", "Bob"))},
-		{"amendment by hand above", approved + ana, approved + amended + ana, requirements, ComparedChanged, header(amended)},
-		{"amendment that the record does not declare", approved + ana, approved + ana + entry("proposed AMD-03", "Ana"), requirements, ComparedChanged, header(entry("proposed AMD-03", "Ana"))},
-		{"amendment of another person", approved + ana, approved + ana + entry("proposed AMD-01", "Bob"), requirements, ComparedChanged, header(entry("proposed AMD-01", "Bob"))},
-		{"amendment on another day", approved + ana, approved + ana + strings.Replace(amended, "2026-01-01", "2026-01-02", 1), requirements, ComparedChanged, header(strings.Replace(amended, "2026-01-01", "2026-01-02", 1))},
-		{"amendment from another place", approved + ana, approved + ana + strings.Replace(amended, "Source: PR", "Source: Talk", 1), requirements, ComparedChanged, header(strings.Replace(amended, "Source: PR", "Source: Talk", 1))},
-		{"confirmation by the person who proposed", approved + ana, approved + ana + amended + strings.Replace(renewed, "Eva", "Ana", 1), requirements, ComparedChanged, header(strings.Replace(renewed, "Eva", "Ana", 1))},
-		{"approval that names an amendment", approved + ana, approved + ana + entry("approved AMD-01", "Bob"), scope, ComparedChanged, header(entry("approved AMD-01", "Bob"))},
-		{"decision in a plan", ana, "> Decision: APPROVED\n" + ana, nil, ComparedChanged, header("> Decision: APPROVED")},
-		{"amendment in a plan", approved + ana, approved + ana + amended, nil, ComparedChanged, header(amended)},
-		{"earlier approval removed", approved + entry("approved", "Bob") + ana, approved + ana, requirements, ComparedChanged,
-			[]TextChange{{Where: "Header", Removed: strings.Split(strings.Trim(entry("approved", "Bob"), "\n"), "\n")}}},
-		{"line inside an entry", approved + ana, approved + strings.Replace(ana, "> Source", "> Note: Hidden\n> Source", 1), requirements, ComparedChanged, []TextChange{line("Header", "", "> Note: Hidden")}},
-		{"scope in an entry", approved + ana, approved + ana + strings.Replace(amended, "> Bound", "> Scope: FR-02 is gone\n> Bound", 1), requirements, ComparedChanged,
-			header(strings.Replace(amended, "> Bound", "> Scope: FR-02 is gone\n> Bound", 1))},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			result, changes := compareText([]byte(tc.before+body), []byte(tc.after+body), tc.own)
-			if result != tc.result || !reflect.DeepEqual(changes, tc.changes) {
-				t.Fatalf("got %s %+v\nwant %s %+v", result, changes, tc.result, tc.changes)
-			}
-		})
-	}
 	for _, tc := range []struct {
 		name, after, result string
 		changes             []TextChange
 	}{
-		{"entry below the header", comparedHeader + strings.Replace(body, "Words after", "> By: Ana\n\nWords after", 1), ComparedChanged, []TextChange{line("1. Scope", "", "> By: Ana")}},
-		{"decision below the header", change("Words after", "> Decision: PENDING\n\nWords after"), ComparedChanged, []TextChange{line("1. Scope", "", "> Decision: PENDING")}},
+		{"field below the header", change("Words after", "- **Status** pending\n\nWords after"), ComparedChanged, []TextChange{line("1. Scope", "", "- **Status** pending")}},
 		{"spaces on an empty line", change("before the list.\n\n", "before the list.\n   \n"), ComparedSpacing, nil},
 		{"spaces", change("Words before", " Words  before"), ComparedSpacing, nil},
 		{"blank line and line endings", strings.ReplaceAll(comparedHeader+body+"\n", "\n", "\r\n"), ComparedSpacing, nil},
@@ -102,7 +128,7 @@ func TestCompareText(t *testing.T) {
 			[]TextChange{{Where: "FR-01", Removed: []string{"- FR-01 (G-01): Two", "  - More of two"}}, {Where: "G-01", Added: []string{"  - FR-01 (G-01): Two", "  - More of two"}}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			result, changes := compareText([]byte(comparedHeader+body), []byte(tc.after), requirements)
+			result, changes := compareSource(comparedHeader+body, tc.after)
 			if result != tc.result || !reflect.DeepEqual(changes, tc.changes) {
 				t.Fatalf("got %s %+v\nwant %s %+v", result, changes, tc.result, tc.changes)
 			}
@@ -116,7 +142,7 @@ func TestCompareSharedSteps(t *testing.T) {
 	const steps = "  - When a second guest asks\n  - Then the service refuses\n"
 	const before = "## 5. Rules\n\n- FR-01: Refuse\n\n## 7. Criteria\n\n- AC-04: First\n" + steps + "- AC-05: Second\n  - Given another server\n" + steps
 	compare := func(after string) []TextChange {
-		_, changes := compareText([]byte(before), []byte(strings.Replace(after, "Refuse\n", "Reject\n", 1)), nil)
+		_, changes := compareSource(before, strings.Replace(after, "Refuse\n", "Reject\n", 1))
 		return changes
 	}
 	rule := TextChange{Where: "FR-01", Removed: []string{"- FR-01: Refuse"}, Added: []string{"- FR-01: Reject"}}
@@ -133,8 +159,8 @@ func TestCompareSharedSteps(t *testing.T) {
 // A parameter of an outline can have the name of an HTML element that hides
 // text. The names below it still count.
 func TestCompareBelowAParameter(t *testing.T) {
-	const before = "<!-- faber:requirements v6 -->\n## 7. Criteria\n\n- AC-01: One\n\n  #### Scenario Outline: Pick\n\n  - When a guest picks <template>\n  - Then it opens\n\n## 10. Choices\n\nWords.\n\n#### DEC-01\n\nWhy.\n"
-	_, changes := compareText([]byte(before), []byte(strings.NewReplacer("Words.", "Text.", "Why.", "Because.").Replace(before)), nil)
+	const before = "## 7. Criteria\n\n- AC-01: One\n\n  #### Scenario Outline: Pick\n\n  - When a guest picks <template>\n  - Then it opens\n\n## 10. Choices\n\nWords.\n\n#### DEC-01\n\nWhy.\n"
+	_, changes := compareSource(before, strings.NewReplacer("Words.", "Text.", "Why.", "Because.").Replace(before))
 	want := []TextChange{{Where: "10. Choices", Removed: []string{"Words."}, Added: []string{"Text."}}, {Where: "DEC-01", Removed: []string{"Why."}, Added: []string{"Because."}}}
 	if !reflect.DeepEqual(changes, want) {
 		t.Fatalf("got %+v\nwant %+v", changes, want)
@@ -144,7 +170,7 @@ func TestCompareBelowAParameter(t *testing.T) {
 // A heading keeps the name that a reader sees, also when it is a link.
 func TestCompareUnderALinkedHeading(t *testing.T) {
 	const before = "## 2. Context\n\n### [Clock](https://example.com/a)\n\nOne.\n\n### See [the lock](https://example.com/b)\n\nTwo.\n\n### ![plan](b.png)\n\nThree.\n"
-	_, changes := compareText([]byte(before), []byte(strings.NewReplacer("One.", "Uno.", "Two.", "Dos.", "Three.", "Tres.").Replace(before)), nil)
+	_, changes := compareSource(before, strings.NewReplacer("One.", "Uno.", "Two.", "Dos.", "Three.", "Tres.").Replace(before))
 	want := []TextChange{{Where: "Clock", Removed: []string{"One."}, Added: []string{"Uno."}}, {Where: "See the lock", Removed: []string{"Two."}, Added: []string{"Dos."}},
 		{Where: "![plan](b.png)", Removed: []string{"Three."}, Added: []string{"Tres."}}}
 	if !reflect.DeepEqual(changes, want) {
@@ -164,7 +190,7 @@ func TestCompareLongText(t *testing.T) {
 		_, _ = fmt.Fprintf(&before, "old %d\n", i)
 		_, _ = fmt.Fprintf(&after, "new %d\n", i)
 	}
-	result, changes := compareText([]byte("## 1. One\nkept\n"+before.String()+"kept too\n"), []byte("## 1. One\nkept\n"+after.String()+"kept too\n"), nil)
+	result, changes := compareSource("## 1. One\nkept\n"+before.String()+"kept too\n", "## 1. One\nkept\n"+after.String()+"kept too\n")
 	if result != ComparedChanged || len(changes) != 1 || len(changes[0].Removed) != 5001 || len(changes[0].Added) != 5001 {
 		t.Fatal(result, len(changes))
 	}
@@ -176,19 +202,21 @@ func FuzzCompareText(f *testing.F) {
 	const steps = "  - When a\n  - Then b\n"
 	f.Add(comparedHeader+"\n## 1. A\n\n- FR-01: a\n- FR-02: b\n", comparedHeader+"\n## 1. A\n\n- FR-02: b\n- FR-01: a\n")
 	f.Add("a\na\nb\n", "a\nb\nb\r\n\n")
-	f.Add("> Gate: approved\n> By: a\n## x\n", "> Gate: approved\n> By: a\n> By: b\n## x")
+	f.Add("- **Track** a\n- **Status** approved\n- **Decided by** a\n## x\n", "- **Track** a\n- **Status** approved\n- **Decided by** a\n- **Decided by** b\n## x")
 	f.Add("## 1. A\n- FR-01: a\n- FR-02: b\n  - c\n", "## 1. A\n- FR-01: a\n  - c\n- FR-02: b\n")
 	f.Add("## 1. A\n- FR-01: a\n- AC-01: b\n"+steps+"- AC-02: c\n"+steps, "## 1. A\n- FR-01: x\n- AC-01: b\n"+steps)
 	f.Add("## 1. A\n- FR-01: a\n- FR-02: b\n", "## 1. A\n- FR-01: a\n  - FR-02: b\n")
 	f.Fuzz(func(t *testing.T, before, after string) {
-		result, changes := compareText([]byte(before), []byte(after), nil)
+		first, second := compared(before), compared(after)
+		result, changes := compareText(first, second)
 		if (result == ComparedSame) != (before == after) || (result == ComparedChanged) != (len(changes) > 0) {
 			t.Fatal(result, changes)
 		}
-		written := func(text string) []textLine {
-			return slices.DeleteFunc(authoredLines([]byte(text), false, nil), func(l textLine) bool { return l.text == "" })
+		own := second.ownApproval(first)
+		written := func(d *Document) []textLine {
+			return slices.DeleteFunc(d.authoredLines(own), func(l textLine) bool { return l.text == "" })
 		}
-		old, now := written(before), written(after)
+		old, now := written(first), written(second)
 		if result != ComparedChanged {
 			if !slices.EqualFunc(old, now, func(a, b textLine) bool {
 				return a.where == b.where && strings.Join(strings.Fields(a.text), " ") == strings.Join(strings.Fields(b.text), " ")
