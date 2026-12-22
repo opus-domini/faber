@@ -293,28 +293,29 @@ func readAnswer(ctx context.Context, in io.Reader) (string, error) {
 }
 
 // unchanged refuses when a record under the decision is no longer the one that
-// the command read. It names every one of them, because the next run shows the
-// new text of the decision and never the research.
+// the command read. It names a command that shows each new text, because the
+// question shows changes only since an approval, and never the research.
 func (report *approvalReport) unchanged(r spec.Report) error {
-	var changed []string
+	var changed, show []string
 	for _, kind := range slices.Sorted(maps.Keys(report.basis)) {
 		if r.Records[kind].Digest != report.basis[kind] {
-			changed = append(changed, kind)
+			changed = append(changed, kind+".md")
+			show = append(show, fmt.Sprintf("`faber %s show %s`", kind, r.ID))
 		}
 	}
 	if len(changed) == 0 {
 		return nil
 	}
-	last := len(changed) - 1
-	names := changed[last] + ".md"
-	if last > 0 {
-		names = strings.Join(changed[:last], ".md, ") + ".md and " + names
+	return fmt.Errorf("%s changed before the decision was recorded. Nothing was recorded. Read the new text with %s. Then run `faber approve %s` again", inWords(changed), inWords(show), r.ID)
+}
+
+// inWords joins one or more names as "a", "a and b" or "a, b and c".
+func inWords(names []string) string {
+	last := len(names) - 1
+	if last == 0 {
+		return names[0]
 	}
-	next := fmt.Sprintf("Read the new text with `faber approve %s`", r.ID)
-	if slices.Contains(changed, spec.Research) {
-		next = fmt.Sprintf("The decision rests on the research, so read it with `faber research show %s`. Then run `faber approve %s` again", r.ID, r.ID)
-	}
-	return fmt.Errorf("%s changed before the decision was recorded. Nothing was recorded. %s", names, next)
+	return strings.Join(names[:last], ", ") + " and " + names[last]
 }
 
 // recordApproval takes the project lock only now, so a waiting question never

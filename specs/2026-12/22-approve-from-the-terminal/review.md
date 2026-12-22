@@ -5,10 +5,11 @@
 > Requirements: `specs/2026-12/22-approve-from-the-terminal/requirements.md`
 
 <!-- faber:index -->
-**Last complete** · [EVAL-005](#eval-005) · **Pending** · —
+**Last complete** · [EVAL-006](#eval-006) · **Pending** · —
 
 | Evaluation | Date | Phase | Revision | Verdict | Open |
 | --- | --- | --- | --- | --- | ---: |
+| [EVAL-006](#eval-006) | 2026-12-22 | local | fb0c797d8169fa5d620eebac331002c… | APPROVED | 1 |
 | [EVAL-005](#eval-005) | 2026-12-22 | local | c5713095bd3c0676890cc3f9d3ddd95… | APPROVED | 2 |
 | [EVAL-004](#eval-004) | 2026-12-22 | local | working-diff on 845afea, after … | APPROVED | 1 |
 | [EVAL-003](#eval-003) | 2026-12-22 | local | working-diff on 845afea, after … | APPROVED | 1 |
@@ -684,6 +685,109 @@ One finding of the last evaluation is still open. This evaluation adds one MINOR
 
 1. Decide on REV-019. Fix it or say why it stays.
 2. Add the tests that REV-020 names, or say why they stay out.
+3. Close FINAL02 with a reference to this evaluation.
+4. See that Fast CI Gate passes on this commit before a merge.
+5. Run the check at a real macOS terminal that the release guide describes before a release.
+
+This verdict covers the local phase only. It gives no permission to commit, push, merge or release.
+
+## EVAL-006
+
+> Date: 2026-12-22
+> Phase: local
+> Revision: fb0c797d8169fa5d620eebac331002c1cab1645f
+> Verdict: APPROVED
+
+### 1. Executive Summary
+
+This review found nothing that blocks integration. All twelve criteria pass, and no BLOCKER and no MAJOR finding is open.
+
+Both open findings of the last evaluation are resolved. If records change while the question waits, the refusal now names every changed file that the decision rests on. If the research is one of them, it also names the command that shows it. The new tests catch the four faults that passed every test before.
+
+This evaluation adds one MINOR finding. For a first approval, the refusal says that `faber approve` shows the new text, and that screen has no text.
+
+An AI agent separate from the author made this review. This record contains no review by a person. [EVAL-005](#eval-005)
+
+### 2. Verification by Axis
+
+**Revision and method.** This evaluation covers commit fb0c797d8169fa5d620eebac331002c1cab1645f. I worked in a private clone, built the binary there and used Git 2.56.1, the version of CI.
+
+**What changed.** Six files differ from c571309, the revision of the last evaluation: `internal/cli/approve.go`, `internal/cli/approve_linux_test.go`, `internal/workspace/history_test.go`, `docs/reference/cli.md`, `execution.md` and `review.md`. In the product code only one step changed. It is the comparison of the records after the answer, which is now the function `unchanged`. If no record changed, it goes on as before.
+
+**Requirements.** The repair stays inside FR-10 and NFR-01. It adds no option and no output other than the text of one refusal.
+
+**Boundaries.** No import, module, notice or lint setting changed.
+
+**Correctness.** I ran the binary at a real pseudo-terminal, for the requirements and for a plan. Both cited research.
+
+- I changed every combination of the three records while the question waited. I did this inside the project, and with `-C` from another directory for a path with spaces and a quotation mark. That made 32 runs. In 26 of them a record under the decision changed. Each one exited 1, wrote nothing, named exactly the changed files and named the right commands with the project. I ran those commands as printed. In the other 6 runs nothing under the decision changed, and the approval was recorded.
+- I removed or replaced records in 24 more runs: a removed file, an empty file, another format, a NUL byte, a directory, a symbolic link and a new file with the same bytes. Nothing was recorded unless the bytes were the same. For a directory and for a symbolic link the message names the file and the reason.
+- I ran complete calls with `--expect`, `--by` and `--source` in 56 runs. A `git` of my own changed the files in the middle of each run. The results were the same, as text and with `--json`, with and without `-C`.
+
+Three limits remain, and none records a wrong approval:
+
+- For a removed file the message also says that it changed and tells the person to read it. The commands that it names then say that the file is missing.
+- If an edit adds the first citation of the research while the question waits, the message names only the record.
+- If an edit removes the citation, the message still sends the person to the research, because the text that was shown cited it.
+
+**Security.** The change adds no input, no write and no new process.
+
+**Tests.** I put the loop of c571309 back, and `TestApproveOnlyTheTextShown` failed in 8 of its 9 cases. With the new words and a stop at the first changed record, 4 cases failed. Five more faults in the new lines were caught too. The four faults of REV-020 each made a test fail.
+
+**Documentation.** `docs/reference/cli.md` matches the binary. The two new sentences are true for every combination above. No other page and no skill quotes the old message. `TestDocsReferences` and `TestDocsSidebar` passed.
+
+**Reused evidence.** I did not run the whole suite, the linter, the upgrade tests, the browser checks or the fuzz targets. For those I rely on the execution record. It places its last run on the working diff before this commit. The question at a macOS terminal was not run. I did not look at remote CI. [EV-033](execution.md#ev-033) [EV-038](execution.md#ev-038) [EV-039](execution.md#ev-039) [EV-040](execution.md#ev-040)
+
+### 3. AC Traceability
+
+- AC-01: PASS — `TestApproveScopeAndPlan` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. [EVAL-005](#eval-005)
+
+- AC-02: PASS — `TestApproveAnswers` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. [EVAL-005](#eval-005)
+
+- AC-03: PASS — `TestApproveNamesThePerson` and `TestApproveHelp` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. [EVAL-005](#eval-005)
+
+- AC-04: PASS — `TestApproveOutsideATerminal` and `TestApproveAPlanWithItsScope` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. [EVAL-005](#eval-005)
+
+- AC-05: PASS — `TestApproveShowsTheDecision` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. [EVAL-005](#eval-005)
+
+- AC-06: PASS — `TestApproveShowsChanges`, `TestApproveSaysWhatItCannotCompare`, `TestApproveAfterAnEditOfTheApproval`, `TestApproveAfterAnAmendment` and `TestCompareText` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. The tests of the search in Git are stronger now, see REV-020. [EVAL-005](#eval-005)
+
+- AC-07: PASS — `TestApproveFromEveryState` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. [EVAL-005](#eval-005)
+
+- AC-08: PASS — `TestApproveIgnoresAWrongDate` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. [EVAL-005](#eval-005)
+
+- AC-09: PASS — `TestApproveIsTheCommand`, `TestApproveOperationIsGone`, `TestNoPageApprovesInJSON`, `TestDocumentedWorkflow`, `TestInstalledSkillCommands`, `TestGuidesShowTheQuestion` and `TestDocumentedEdit` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. No guide and no skill changed. [EVAL-005](#eval-005)
+
+- AC-10: PASS — `TestApproveRefusals` passed in this round. The code behind this criterion is the same as in the last evaluation, so the proof given there still applies. [EVAL-005](#eval-005)
+
+- AC-11: PASS — `TestApproveOnlyTheTextShown` passed in this round, with its 9 cases. I also ran both scenarios with the binary at a pseudo-terminal, inside the project and with `-C`. In the first, `faber requirements edit` published a change to NFR-01 while the question waited. After `y` the run exited 1, the published change stayed, and the file had no approval. The message says that `requirements.md` changed and asks the person to read the new text. In the second, the requirements changed on disk while the plan waited. After `y` the run exited 1, and `plan.md` kept its bytes. Section 2 has the other combinations. [EV-038](execution.md#ev-038)
+
+- AC-12: PASS — `TestApprovalBlock` passed in this round. The code that checks a record and the code that writes the block are the same as in the last evaluation, so its proof still applies. The author repeated the comparison of all specs on this change with the same result. [EV-040](execution.md#ev-040) [EVAL-005](#eval-005)
+
+### 4. Findings
+
+Both findings that were open are resolved. This evaluation adds one MINOR finding, and it is open. I reproduced it on the evaluated revision.
+
+- REV-019: RESOLVED — I repeated the steps at a pseudo-terminal. After a change of the requirements and the research, the run exits 1, writes nothing and says that `requirements.md and research.md changed`. For a plan it names `plan.md` and the other changed records. It sends the person to `faber research show` and then to `faber approve`, with the project if the caller used `-C`. Both commands worked as printed, and the first shows the changed sentence. All combinations of changed records, removed research and complete calls gave the right names, see section 2. The original fault, planted again, makes `TestApproveOnlyTheTextShown` fail. The command reference describes the new message. [EV-038](execution.md#ev-038) [EV-039](execution.md#ev-039)
+
+- REV-020: RESOLVED — I planted the four faults through `go test -overlay` and ran the tests that match `^TestFindVersion`. A path from the top of the repository fails `TestFindVersionWithoutOneObject` and `TestFindVersionThatFails`. A question only about the last version without a text fails `TestFindVersionWithoutOneObject`. A failed `git rev-parse` taken for a deleted file fails `TestFindVersionThatFails`. No check for a shallow clone after a deletion fails `TestFindVersionInAShallowClone`. The results are the same with Git 2.43.0. Without a fault all of these tests pass with both versions. `internal/workspace/history.go` did not change. [EV-033](execution.md#ev-033)
+
+#### REV-021: For a first approval the refusal names a screen without the new text [MINOR]
+
+**Where** The words "Read the new text with `faber approve <id>`" in `unchanged`, `internal/cli/approve.go:313`, and the comment above that function.
+
+**Steps** Take complete requirements that never had an approval. Run `faber approve <id>` at a terminal. While the question waits, change NFR-01 from "Read one clock." to "Never read one clock." and answer `y`. Run the command that the message names. Repeat with a plan that never had an approval.
+
+**Observed** The first run exits 1 and writes nothing, which is right. It says "requirements.md changed before the decision was recorded. Nothing was recorded. Read the new text with `faber approve <id>`". The screen of that command shows the path, the start of the digest, the counts and the open points. It shows no text of the record. Here only the digest differs from the first screen, and `y` records the approval. The plan gives the same result. If the record had an approval and Git has the approved text, the screen shows the changed lines, and the words are true. The earlier words, "Read it again with `faber approve <id>`", had the same fault.
+
+**Expected** FR-10: each refusal names the next step. The message says where the person can read the new text, as it now does for the research.
+
+**Fix** Name `faber requirements show <id>` or `faber plan show <id>` for the record that waits, and then `faber approve <id>`. I ran both commands, and each prints the whole file. Another way is to ask the person to read the named files again and then to run `faber approve <id>`. Correct the comment too.
+
+### 5. Recommended Next Steps
+
+1. Fix REV-021 or say why it stays. It is one message.
+2. If the code changes again, run the checks of the plan on the final revision and record them.
 3. Close FINAL02 with a reference to this evaluation.
 4. See that Fast CI Gate passes on this commit before a merge.
 5. Run the check at a real macOS terminal that the release guide describes before a release.
