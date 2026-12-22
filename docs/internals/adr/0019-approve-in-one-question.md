@@ -1,6 +1,6 @@
 # ADR 0019 — A person approves with one command
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-22
 
 ## 1. Context
