@@ -45,8 +45,8 @@ export function History() {
                 )}
                 {day.evaluations.length > 0 && (
                   <Line record="review">
-                    {day.evaluations.map(({ evaluation }) => (
-                      <Judged key={evaluation.line} evaluation={evaluation} />
+                    {day.evaluations.map(({ number, evaluation }) => (
+                      <Judged key={evaluation.line} number={number} evaluation={evaluation} />
                     ))}
                   </Line>
                 )}
@@ -105,14 +105,14 @@ function Entries({ entries }: { entries: Event[] }) {
   );
 }
 
-function Judged({ evaluation }: { evaluation: Evaluation }) {
+function Judged({ number, evaluation }: { number: number; evaluation: Evaluation }) {
   const { params } = useSpec();
   const l = useLabels();
   const { tallies } = resultsOf(evaluation.results);
   const facts = tallies.map(({ status, count: n }) => `${n} ${statusLabel(l, status, n)}`);
   if (evaluation.complete) facts.push(fill(l.findingsOpen, { n: evaluation.open.length }));
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5" data-evaluation={number}>
       <Link
         to="/specs/$month/$day/review"
         params={params}

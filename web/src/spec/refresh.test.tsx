@@ -148,10 +148,11 @@ describe("the language", () => {
     ]);
     expect(text("[data-plan-milestone=M01] [data-reopened]")).toBe("reaberto em 1 entrada");
     cleanup();
-    openSpec(at(goldens.expire), goldens.expire, pt);
+    openSpec(at(goldens.expire, "/review"), goldens.expire, pt);
     await drawn();
-    expect(text('[data-evaluation="1"]')).toMatch(/2 em aberto$/);
-    expect(text('[data-evaluation="2"]')).toMatch(/1 em aberto · 1 resolvido$/);
+    const [first, second] = document.querySelectorAll("[data-evaluation-line]");
+    expect(first?.textContent).toContain("2 em aberto · 0 resolvidos");
+    expect(second?.textContent).toMatch(/1 em aberto · 1 resolvido(?!s)/);
   });
 
   it("writes the state of each record in Portuguese, which no record writes", async () => {
