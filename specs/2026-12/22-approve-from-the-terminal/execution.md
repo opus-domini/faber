@@ -283,7 +283,7 @@ Both pages now cover a clone that lacks commits or versions, with one command fo
 ### Local
 
 - [x] [FINAL01](plan.md#local) `make ci-fast` and `make test-upgrade` pass on the final revision, with any failure that `main` also has named and compared.
-- [ ] [FINAL02](plan.md#local) A review by someone who did not write the change covers the twelve criteria, and its blocking findings are resolved.
+- [x] [FINAL02](plan.md#local) A review by someone who did not write the change covers the twelve criteria, and its blocking findings are resolved.
 
 ### Evidence
 
@@ -374,3 +374,12 @@ _2026-12-22 · local · working-diff_
 
 make ci-fast passed in full with Git 2.56.1, the version of CI, with 93.1% of statements covered. This includes TestGitFailureCarriesItsReason, so its failure in the earlier entries came from Git 2.43.0.
 make test-upgrade passed as a user other than root, and make test-ui passed with 49 checks. The comparison of VAL12 gave the same result as in EV-016.
+
+#### EV-030
+
+**Completed** `FINAL02`
+
+_2026-12-22 · local · c571309_
+
+EVAL-005 is APPROVED for c571309 by an AI agent that did not write the change. AC-01 to AC-12 pass, and no BLOCKER or MAJOR is open. Only tests changed since then, for REV-020.
+REV-019 stays open as MINOR and waits for the owner. The question at a macOS terminal was compiled and not run.
