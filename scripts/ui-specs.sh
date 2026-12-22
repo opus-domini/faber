@@ -537,7 +537,9 @@ Out of scope: the menu, the kitchen and the bill itself.
 - AC-01 (FR-01, NFR-01): Keep the waitlist in order
   - Given an evening with forty parties on the waitlist and the three tables of the floor plan
   - When `TestAssignKeepsTheOrderOfTheWaitlistAcrossTheWholeEvening` runs with `-race -shuffle=on`
-  - Then every party is seated in the order it came, a party that leaves frees its table at once, and the host reads the same order after every call.
+  - Then every party is seated in the order it came
+  - And a party that leaves frees its table at once
+  - But the order the host reads never changes between two calls
 
 - AC-02 (FR-01, NFR-01): Keep every seated party in place
   - Constraint: A party already seated is never moved: `TestAssignNeverMovesASeatedParty` seats twelve parties, frees the terrace twice and checks that the twelve keep their tables.

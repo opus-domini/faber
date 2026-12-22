@@ -1140,7 +1140,8 @@ reading_column() {
 			const label = box(root.querySelector("li[data-requirement] [data-pill]"));
 			const aligned = element => Math.abs(box(element).left - column.left) < 1 && Math.abs(box(element).right - column.right) < 1;
 			const criteria = [...root.querySelectorAll("li[data-criterion]")];
-			return criteria.length === 6 && criteria.every(row => {
+			const wordEnd = verb => (range => (range.selectNodeContents(verb.lastChild), range.getBoundingClientRect().right))(document.createRange());
+			return criteria.length === 6 && root.querySelectorAll("[data-acceptance=AC-01] [data-phase=Then]").length === 3 && criteria.every(row => {
 				const title = row.querySelector(".criterion-head");
 				const steps = box(row.querySelector("[data-acceptance]"));
 				const id = box(row.querySelector("[data-pill]"));
@@ -1148,11 +1149,12 @@ reading_column() {
 				return id.height === label.height && id.left === label.left && links.length === (/AC-0[56]/.test(row.dataset.criterion) ? 2 : 3) &&
 					aligned(title) && aligned(row.querySelector("[data-acceptance]")) &&
 					[...row.querySelectorAll(".criterion-steps, .criterion-constraints, [data-examples]")].every(aligned) &&
+					[...row.querySelectorAll("[data-phase] > span:first-child")].map(wordEnd).every((end, _, ends) => Math.abs(end - ends[0]) < 1) &&
 					(label.right < column.left
 						? id.right < column.left && links.every(link => link.left > column.right)
 						: id.bottom <= box(title).top && links.every(link => link.top >= box(title).bottom && link.bottom <= steps.top));
 			});
-		})()' "Criterion IDs match requirement IDs and links stay outside the content column at $width"
+		})()' "Criterion IDs match requirement IDs, the verbs of the steps end at one edge and links stay outside the content column at $width"
 	done
 }
 

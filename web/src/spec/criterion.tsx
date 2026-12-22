@@ -172,23 +172,27 @@ function substitute(text: string, columns: string[], values: string[]) {
   );
 }
 
+// Every verb ends at the same edge, next to its text, with the number of an
+// action before it. The verb that opens a phase has space above it and the color
+// of the phase, and the neutral And and But continue it.
 function StepRow({ step, action, fill }: { step: Step; action: number; fill: Fill }) {
   const { phase, keyword } = step;
+  const opens = keyword === phase;
   const color =
     phase === "Given" ? "text-context" : phase === "When" ? "text-accent" : "text-success";
+  const look = opens ? `font-semibold ${color}` : "text-muted";
   return (
     <div
       data-line={step.line}
       data-phase={phase}
-      className={`grid grid-cols-[4rem_minmax(0,1fr)] desk:grid-cols-[4.75rem_minmax(0,1fr)] items-baseline gap-x-2 px-2 py-0.5 desk:px-3 ${
-        action > 1 ? "mt-1 border-t border-line pt-1.5" : ""
+      className={`grid grid-cols-[3.75rem_minmax(0,1fr)] items-baseline gap-x-3 px-2 py-0.5 desk:px-3 ${
+        action > 1 ? "mt-2 border-t border-line pt-2" : opens ? "not-first:mt-2" : ""
       }`}
     >
       <span
-        className={`flex items-baseline gap-1.5 font-mono text-sm ${color} ${keyword === phase ? "font-semibold" : "pl-4"}`}
+        className={`flex items-baseline justify-end gap-1.5 font-mono text-sm ${look}`}
         translate="no"
       >
-        {keyword}
         {action > 0 && (
           <span
             className="rounded-chip bg-selected px-1 text-xs font-medium tabular-nums"
@@ -197,6 +201,7 @@ function StepRow({ step, action, fill }: { step: Step; action: number; fill: Fil
             {action}
           </span>
         )}
+        {keyword}
       </span>
       <span data-written="">
         <CriterionText value={step} fill={fill} />
