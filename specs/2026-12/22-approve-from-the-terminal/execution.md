@@ -386,7 +386,7 @@ The command reference says that the message names every file that changed and th
 ### Local
 
 - [x] [FINAL01](plan.md#local) `make ci-fast` and `make test-upgrade` pass on the final revision, with any failure that `main` also has named and compared.
-- [ ] [FINAL02](plan.md#local) A review by someone who did not write the change covers the twelve criteria, and its blocking findings are resolved.
+- [x] [FINAL02](plan.md#local) A review by someone who did not write the change covers the twelve criteria, and its blocking findings are resolved.
 
 ### Evidence
 
@@ -535,3 +535,12 @@ The repair of REV-021 changes the revision that the last entry describes.
 _2026-12-22 · local · working-diff_
 
 make ci-fast passed in full with Git 2.56.1, with 93.1% of statements covered. make test-upgrade passed as a user other than root, and make test-ui passed with 49 checks. The comparison of VAL12 gave the same result as in EV-016.
+
+#### EV-047
+
+**Completed** `FINAL02`
+
+_2026-12-22 · local · 37a1ee3_
+
+EVAL-007 is APPROVED for 37a1ee3 by an AI agent that did not write the change. AC-01 to AC-12 pass and no finding is open.
+The question at a macOS terminal was compiled and not run.

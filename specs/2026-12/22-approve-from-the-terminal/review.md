@@ -5,10 +5,11 @@
 > Requirements: `specs/2026-12/22-approve-from-the-terminal/requirements.md`
 
 <!-- faber:index -->
-**Last complete** · [EVAL-006](#eval-006) · **Pending** · —
+**Last complete** · [EVAL-007](#eval-007) · **Pending** · —
 
 | Evaluation | Date | Phase | Revision | Verdict | Open |
 | --- | --- | --- | --- | --- | ---: |
+| [EVAL-007](#eval-007) | 2026-12-22 | local | 37a1ee3b84e4647847d39ebd89f0642… | APPROVED | 0 |
 | [EVAL-006](#eval-006) | 2026-12-22 | local | fb0c797d8169fa5d620eebac331002c… | APPROVED | 1 |
 | [EVAL-005](#eval-005) | 2026-12-22 | local | c5713095bd3c0676890cc3f9d3ddd95… | APPROVED | 2 |
 | [EVAL-004](#eval-004) | 2026-12-22 | local | working-diff on 845afea, after … | APPROVED | 1 |
@@ -791,6 +792,92 @@ Both findings that were open are resolved. This evaluation adds one MINOR findin
 3. Close FINAL02 with a reference to this evaluation.
 4. See that Fast CI Gate passes on this commit before a merge.
 5. Run the check at a real macOS terminal that the release guide describes before a release.
+
+This verdict covers the local phase only. It gives no permission to commit, push, merge or release.
+
+## EVAL-007
+
+> Date: 2026-12-22
+> Phase: local
+> Revision: 37a1ee3b84e4647847d39ebd89f064287e4f9514
+> Verdict: APPROVED
+
+### 1. Executive Summary
+
+This review found nothing that blocks integration. All twelve criteria pass, and no finding is open.
+
+The one open finding of the last evaluation is resolved. If a file changes while the question waits, the refusal now names the command that prints it. That is `faber requirements show`, `faber plan show` or `faber research show`. Then it names `faber approve`. The words are true for a first approval too, because each of these commands prints the whole file.
+
+This evaluation adds no finding.
+
+An AI agent separate from the author made this review. This record contains no review by a person. [EVAL-006](#eval-006)
+
+### 2. Verification by Axis
+
+**Revision and method.** This evaluation covers commit 37a1ee3b84e4647847d39ebd89f064287e4f9514. I worked in a private clone, built the binary there and used Git 2.56.1, the version of CI.
+
+**What changed.** Five files differ from fb0c797, the revision of the last evaluation: `internal/cli/approve.go`, `internal/cli/approve_linux_test.go`, `docs/reference/cli.md`, `execution.md` and `review.md`. In the product code only the function `unchanged` differs, with a small function that joins names. The rule that decides which file changed is the same. Only the words of the refusal are new.
+
+**Requirements.** The repair stays inside FR-10 and NFR-01. It adds no option and no output other than the text of one refusal.
+
+**Boundaries.** No import, module, notice or lint setting changed.
+
+**Correctness.** I ran the binary in a test project.
+
+- At a real pseudo-terminal I changed every combination of the records while the question waited. I did this for the requirements and for a plan, for a first and for a later approval, with and without cited research. Each one ran inside the project, and with `-C` for a path with spaces and a quotation mark. That made 96 runs. In 72 of them a record under the decision changed. Each one exited 1, wrote nothing, and named every changed file and no other. In the other 24 runs nothing under the decision changed, and the approval was recorded.
+- I ran every command that those messages name, as printed. Each `show` command printed the complete new file. After that, `faber approve` asked about the record that waits and recorded a yes. If the approved requirements changed under a plan, that record is the requirements.
+- I ran 48 complete calls with `--expect`, `--by` and `--source`. In 40 of them a `git` of my own changed the files in the middle of the run. Nothing was recorded, and the names and the commands were right as text and with `--json`. The other 8 recorded the approval.
+- The `show` commands also print an unusual new text. I tried 20 such edits, among them an empty file, a NUL byte, other line endings and an unknown version.
+- The message is also right from a subdirectory, with a relative `-C` and with a slug in place of the ID.
+
+The three limits of this message that EVAL-006 lists are still there. None of them records a wrong approval.
+
+**Security.** The change adds no input, no write and no new process.
+
+**Tests.** I put the function of fb0c797 back through `go test -overlay`, and `TestApproveOnlyTheTextShown` failed in 8 of its 9 cases. The ninth case expects an approval. Seven more faults in the new lines were caught too. Among them are one command for every file, only the first command, a name for a file that did not change and a command without the project.
+
+**Documentation.** `docs/reference/cli.md` matches the binary. The new sentence is true for every combination above. I also ran the calls that the section describes, and the exit codes, the refusals and the JSON fields are as written. No other page and no skill quotes the old message. `TestDocsReferences` and `TestDocsSidebar` passed.
+
+**Reused evidence.** I did not run the whole suite, the linter, the upgrade tests, the browser checks or the fuzz targets. For those I rely on the execution record. It places its last run on the working diff before this commit. The question at a macOS terminal was not run. I did not look at remote CI. [EV-044](execution.md#ev-044) [EV-045](execution.md#ev-045) [EV-046](execution.md#ev-046)
+
+### 3. AC Traceability
+
+- AC-01: PASS — `TestApproveScopeAndPlan` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-02: PASS — `TestApproveAnswers` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-03: PASS — `TestApproveNamesThePerson` and `TestApproveHelp` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-04: PASS — `TestApproveOutsideATerminal` and `TestApproveAPlanWithItsScope` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-05: PASS — `TestApproveShowsTheDecision` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-06: PASS — `TestApproveShowsChanges`, `TestApproveSaysWhatItCannotCompare`, `TestApproveAfterAnEditOfTheApproval`, `TestApproveAfterAnAmendment` and `TestCompareText` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-07: PASS — `TestApproveFromEveryState` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-08: PASS — `TestApproveIgnoresAWrongDate` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-09: PASS — `TestApproveIsTheCommand`, `TestApproveOperationIsGone`, `TestNoPageApprovesInJSON`, `TestDocumentedWorkflow`, `TestInstalledSkillCommands`, `TestGuidesShowTheQuestion` and `TestDocumentedEdit` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. No guide and no skill changed. [EVAL-006](#eval-006)
+
+- AC-10: PASS — `TestApproveRefusals` passed in this round. The code behind this criterion is the same as in EVAL-006, so the proof given there still applies. [EVAL-006](#eval-006)
+
+- AC-11: PASS — `TestApproveOnlyTheTextShown` passed in this round, with its 9 cases. I also ran both scenarios with the binary at a pseudo-terminal, inside the project and with `-C`. In the first, `faber requirements edit` published a change to NFR-01 while the question waited. After `y` the run exited 1, the published change stayed, and the file had no approval. In the second, the requirements changed on disk while the plan waited. After `y` the run exited 1, and `plan.md` kept its bytes. Each message names `requirements.md` and `faber requirements show`, and that command printed the new rule. Section 2 has the other combinations. [EV-044](execution.md#ev-044)
+
+- AC-12: PASS — `TestApprovalBlock` passed in this round. The code that checks a record and the code that writes the block are the same as in EVAL-006, so the proof given there still applies. The author repeated the comparison of all specs on this change with the same result. [EV-046](execution.md#ev-046) [EVAL-006](#eval-006)
+
+### 4. Findings
+
+The finding that was open is resolved. This evaluation adds no finding.
+
+- REV-021: RESOLVED — I repeated the steps at a pseudo-terminal. After the change of NFR-01 in requirements that never had an approval, the run exits 1 and writes nothing. It says "Read the new text with `faber requirements show <id>`. Then run `faber approve <id>` again". The first command prints the whole file, with the new rule in it. A plan that never had an approval gives the same result with `faber plan show <id>`. The message is also right for a later approval, for changed research and with `-C`, see section 2. The original fault, planted again, makes `TestApproveOnlyTheTextShown` fail. The comment above the function and the command reference are correct now. [EV-044](execution.md#ev-044) [EV-045](execution.md#ev-045)
+
+### 5. Recommended Next Steps
+
+1. Close FINAL02 with a reference to this evaluation.
+2. If the code changes again, run the checks of the plan on the final revision and record them.
+3. See that Fast CI Gate passes on this commit before a merge.
+4. Run the check at a real macOS terminal that the release guide describes before a release.
 
 This verdict covers the local phase only. It gives no permission to commit, push, merge or release.
 
