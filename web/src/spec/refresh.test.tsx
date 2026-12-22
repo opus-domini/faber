@@ -127,9 +127,9 @@ describe("the language", () => {
     expect(text("#tab-evidence")).toBe("Evidências");
     expect(one("#read-again").getAttribute("aria-label")).toBe("Ler de novo");
     const latest = text('[data-standing="latest"]');
-    expect(latest).toContain("Alterações solicitadas em EVAL-002. 2 achados em aberto.");
-    expect(latest).toContain("1 de 2 critérios não passa.");
-    expect(latest).toContain("Julgou f0254f2");
+    expect(latest).toContain("Alterações solicitadas");
+    expect(latest).toContain("2 achados em aberto. 1 de 2 critérios não passa.");
+    expect(latest).toContain("Revisãof0254f2");
     expect(text('[data-evaluation="2"] [data-tone]')).toBe("Alterações solicitadas");
     expect(text("#line-indicator-review [data-tone]")).toBe("Alterações solicitadas");
     expect(one('[data-evaluation="2"] [data-verdict]').title).toBe(

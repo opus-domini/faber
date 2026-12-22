@@ -7,12 +7,11 @@ import { lookOf } from "../../components/states";
 import { locks, standing, type Standing as Standings } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
+import { phaseLabel } from "../../i18n/status";
 import { useSpec } from "../../spec/context";
 import { ExitLabel, exitLink } from "../../spec/exit";
-import { Phase, Severity, Status, Verdict } from "../../spec/marks";
+import { Severity, Status, Verdict } from "../../spec/marks";
 import { Revision, overviewRow } from "./rows";
-
-const band = "rounded-panel border border-line bg-panel px-4 py-3 desk:px-5 desk:py-4";
 
 // Standing says where the review of the spec stands: the verdict of the
 // latest completed evaluation, what it left open, and the evaluation that is
@@ -22,34 +21,32 @@ export function Standing() {
   const { latest, pending } = standing(useSpec().data);
   if (!latest && !pending) {
     return (
-      <p
-        className={`flex items-center gap-2 text-muted ${band}`}
-        data-standing="none"
-        data-tone="grey"
-      >
+      <p className="flex items-center gap-2 py-2 text-muted" data-standing="none" data-tone="grey">
         <Icon name="circle" />
         {l.noEvaluationYet}
       </p>
     );
   }
   return (
-    <div className="space-y-2">
+    <div className="space-y-3 py-2">
       {latest && <Latest latest={latest} />}
       {pending && (
         <section
-          className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted ${band}`}
+          className="flex flex-wrap items-center gap-x-4 border-t border-line pt-3 text-sm text-muted"
           data-standing="pending"
           data-tone="grey"
         >
-          <Icon name="circle" />
-          <p className="min-w-0 flex-1">
-            <Phrase
-              label={l.pendingAt}
-              values={{
-                id: <code translate="no">{pending.evaluation.id}</code>,
-                revision: <Revision revision={pending.evaluation.revision} />,
-              }}
-            />
+          <p className="flex min-w-0 items-center gap-2">
+            <Icon name="circle" />
+            <span className="min-w-0">
+              <Phrase
+                label={l.pendingAt}
+                values={{
+                  id: <code translate="no">{pending.evaluation.id}</code>,
+                  revision: <Revision revision={pending.evaluation.revision} />,
+                }}
+              />
+            </span>
           </p>
           <ReviewLink id="overview-standing-pending" evaluation={pending.evaluation.id} />
         </section>
@@ -74,44 +71,49 @@ function ReviewLink({ id, evaluation }: { id: string; evaluation: string }) {
   );
 }
 
+// Latest writes the verdict as the headline of the spec, with what the
+// evaluation left open under it and what it judged beside it. It stands on the
+// page without a frame, so it reads before the cards of the records.
 function Latest({ latest }: { latest: NonNullable<Standings["latest"]> }) {
   const l = useLabels();
   const { evaluation, failing } = latest;
   const { open, results } = evaluation;
-  const id = <code translate="no">{evaluation.id}</code>;
-  const verdict = <Verdict verdict={evaluation.verdict} ground={false} />;
   return (
     <section
-      className={`border-l-4 border-l-accent ${band}`}
+      className="@container"
       data-standing="latest"
       data-tone={lookOf(evaluation.verdict).tone}
     >
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0 flex-[1_1_28rem] space-y-1.5">
-          <p className="text-lg leading-snug font-semibold">
-            {/^\d/.test(evaluation.date) ? (
-              <Phrase
-                label={l.verdictOn}
-                values={{ verdict, id, date: <span translate="no">{evaluation.date}</span> }}
-              />
-            ) : (
-              <Phrase label={l.verdictIn} values={{ verdict, id }} />
-            )}{" "}
+      <div className="grid gap-x-3 gap-y-4 @2xl:grid-cols-2">
+        <div>
+          <p className="text-2xl leading-tight [&_svg]:size-6">
+            <Verdict verdict={evaluation.verdict} ground={false} />
+          </p>
+          <p className="mt-1.5">
             {open.length === 0 ? l.noFindingLeft : count(l, "findingsLeft", open.length)}{" "}
             {results.length > 0 &&
               (failing.length === 0
                 ? count(l, "allPass", results.length)
                 : fill(count(l, "notPassing", failing.length), { total: results.length }))}
           </p>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-            <Phase phase={evaluation.phase} />
-            <Phrase
-              label={l.judgedRevision}
-              values={{ revision: <Revision revision={evaluation.revision} /> }}
-            />
-          </p>
+          <ReviewLink id="overview-standing-latest" evaluation={evaluation.id} />
         </div>
-        <ReviewLink id="overview-standing-latest" evaluation={evaluation.id} />
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] content-start items-baseline gap-x-4 gap-y-1.5 text-sm">
+          <dt className="text-muted">{l.date}</dt>
+          <dd>{evaluation.date === "Unrecorded" ? l.unrecorded : evaluation.date}</dd>
+          {evaluation.phase && (
+            <>
+              <dt className="text-muted">{l.phase}</dt>
+              <dd title={fill(l.recordedValue, { value: evaluation.phase })}>
+                {phaseLabel(l, evaluation.phase)}
+              </dd>
+            </>
+          )}
+          <dt className="text-muted">{l.revision}</dt>
+          <dd>
+            <Revision revision={evaluation.revision} />
+          </dd>
+        </dl>
       </div>
       {open.length + failing.length > 0 && <LeftOpen latest={latest} />}
     </section>
@@ -130,7 +132,7 @@ function LeftOpen({ latest }: { latest: NonNullable<Standings["latest"]> }) {
       <code className="w-20 shrink-0 font-semibold" translate="no">
         {id}
       </code>
-      <span className="w-24 shrink-0">{mark}</span>
+      <span className="w-28 shrink-0">{mark}</span>
       <span
         className={`min-w-0 flex-1 basis-60 ${rowText}`}
         translate={text === id ? "no" : undefined}
@@ -140,7 +142,7 @@ function LeftOpen({ latest }: { latest: NonNullable<Standings["latest"]> }) {
       </span>
     </>
   );
-  const shape = `${overviewRow} flex-wrap px-2 -mx-2 rounded-control`;
+  const shape = `${overviewRow} -mx-2 flex-wrap rounded-control px-2`;
   return (
     <ul className="mt-3 border-t border-line pt-2" data-open-findings="">
       {evaluation.open.map((id) => {
