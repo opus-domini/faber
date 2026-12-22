@@ -186,6 +186,27 @@ The refusal names every record under the decision that changed. If the research 
 TestApproveOnlyTheTextShown now has six combinations of changed records under the requirements and under a plan, and it runs faber research show. Six faults planted in the new lines were all caught.
 golangci-lint passed for Linux on the whole module and for macOS on internal/cli.
 
+#### EV-041
+
+**Reopened** `M01.TASK04`, `M01.VAL11`, `M01.CLOSE01`
+
+_2026-12-22 · local · fb0c797_
+
+**Findings** REV-021
+
+The refusal says to read the new text with faber approve. For a first approval that screen has no text of the record, so the words are not true.
+
+#### EV-044
+
+**Completed** `M01.TASK04`, `M01.VAL11`, `M01.CLOSE01`
+
+_2026-12-22 · local · working-diff_
+
+**Findings** REV-021
+
+For each file that changed the refusal names the command that prints it, such as faber requirements show, and then faber approve. One rule serves the requirements, the plan and the research.
+TestApproveOnlyTheTextShown runs each named command and finds the new text in all six combinations of changed records, which include first approvals. Five faults planted in these lines were all caught. golangci-lint passed for Linux on the whole module and for macOS on internal/cli.
+
 ## M02: Leave one way to approve
 
 ### Tasks
@@ -340,6 +361,26 @@ _2026-12-22 · local · working-diff_
 
 The command reference says that the message names every file that changed and faber research show for a changed source. make docs-check and make self-check passed (6 of 6).
 
+#### EV-042
+
+**Reopened** `M03.TASK01`, `M03.CLOSE01`
+
+_2026-12-22 · local · fb0c797_
+
+**Findings** REV-021
+
+The repair of REV-021 changes what the message names.
+
+#### EV-045
+
+**Completed** `M03.TASK01`, `M03.CLOSE01`
+
+_2026-12-22 · local · working-diff_
+
+**Findings** REV-021
+
+The command reference says that the message names every file that changed and the command that shows it. make docs-check and make self-check passed (6 of 6).
+
 ## FINAL: Final Integrated Validation
 
 ### Local
@@ -472,6 +513,22 @@ _2026-12-22 · local · 148254f_
 The repair of REV-019 changes the revision that EVAL-005 describes.
 
 #### EV-040
+
+**Completed** `FINAL01`
+
+_2026-12-22 · local · working-diff_
+
+make ci-fast passed in full with Git 2.56.1, with 93.1% of statements covered. make test-upgrade passed as a user other than root, and make test-ui passed with 49 checks. The comparison of VAL12 gave the same result as in EV-016.
+
+#### EV-043
+
+**Reopened** `FINAL01`
+
+_2026-12-22 · local · fb0c797_
+
+The repair of REV-021 changes the revision that the last entry describes.
+
+#### EV-046
 
 **Completed** `FINAL01`
 
