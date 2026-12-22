@@ -345,44 +345,59 @@ func TestApproveOnlyTheTextShown(t *testing.T) {
 		if code != 1 {
 			t.Fatal(code, shown)
 		}
-		contains(t, shown, "requirements.md changed after it was shown", "Read it again with `faber approve "+workflowID+"`")
+		contains(t, shown, " requirements.md changed before the decision was recorded. Nothing was recorded. Read the new text with `faber approve "+workflowID+"`")
 		assertFile(t, scopeFile, strings.Replace(holdScope, "Read one clock.", "Read one shared clock.", 1))
 	})
-	for _, kind := range []string{spec.Requirements, spec.Plan} {
-		t.Run("cited research changes under the "+kind, func(t *testing.T) {
-			const source = "Read one clock, as in [REF-01](research.md)."
-			research := workflowDir + "research.md"
+	for _, c := range []struct {
+		waits   string
+		changes []string
+		says    string
+	}{
+		{spec.Requirements, []string{spec.Research}, "research.md changed"},
+		{spec.Requirements, []string{spec.Requirements, spec.Research}, "requirements.md and research.md changed"},
+		{spec.Plan, []string{spec.Research}, "research.md changed"},
+		{spec.Plan, []string{spec.Plan, spec.Research}, "plan.md and research.md changed"},
+		{spec.Plan, []string{spec.Plan, spec.Requirements}, "plan.md and requirements.md changed"},
+		{spec.Plan, []string{spec.Plan, spec.Requirements, spec.Research}, "plan.md, requirements.md and research.md changed"},
+	} {
+		t.Run("under the "+c.waits+", "+c.says, func(t *testing.T) {
 			approveProject(t, holdScope)
 			gitName(t, "Ana Lima")
 			cliResult(t, 0, "research", "new", workflowID)
-			putFile(t, research, filled(readFile(t, research)))
-			replaceOnce(t, scopeFile, "Read one clock.", source)
-			waits := scopeFile
-			if kind == spec.Plan {
+			putFile(t, workflowDir+"research.md", filled(readFile(t, workflowDir+"research.md")))
+			replaceOnce(t, scopeFile, "Read one clock.", "Read one clock, as in [REF-01](research.md).")
+			if c.waits == spec.Plan {
 				approveNow(t, spec.Requirements)
 				openPlan(t)
-				waits = planDraftFile
-			}
-			before := readFile(t, waits)
-			change := func(keyboard io.Writer, _ func()) {
-				putFile(t, research, readFile(t, research)+"\nThe opposite holds.\n")
-				_, _ = io.WriteString(keyboard, "y\n")
 			}
 			project, err := os.Getwd()
 			if err != nil {
 				t.Fatal(err)
 			}
-			research, waits = filepath.Join(project, research), filepath.Join(project, waits)
+			record := func(kind string) string { return filepath.Join(project, workflowDir+kind+".md") }
+			want := readFile(t, record(c.waits))
+			if slices.Contains(c.changes, c.waits) {
+				want += "\nThe opposite holds.\n"
+			}
 			t.Chdir(t.TempDir())
-			code, shown := atTerminal(t, change, "-C", project, "approve", workflowID)
+			code, shown := atTerminal(t, func(keyboard io.Writer, _ func()) {
+				for _, kind := range c.changes {
+					putFile(t, record(kind), readFile(t, record(kind))+"\nThe opposite holds.\n")
+				}
+				_, _ = io.WriteString(keyboard, "y\n")
+			}, "-C", project, "approve", workflowID)
 			if code != 1 {
 				t.Fatal(code, shown)
 			}
-			at := "faber -C '" + project + "' "
-			contains(t, shown, "research.md changed before the decision was recorded, and "+kind+".md rests on it. Nothing was recorded",
-				"Read it with `"+at+"research show "+workflowID+"`, then run `"+at+"approve "+workflowID+"` again")
-			contains(t, cliResult(t, 0, "-C", project, "research", "show", workflowID), "The opposite holds.")
-			assertFile(t, waits, before)
+			assertFile(t, record(c.waits), want)
+			// The next run shows the new text of the records, but not the research.
+			at := "`faber -C '" + project + "' "
+			next := "Read the new text with " + at + "approve " + workflowID + "`"
+			if slices.Contains(c.changes, spec.Research) {
+				next = "The decision rests on the research, so read it with " + at + "research show " + workflowID + "`. Then run " + at + "approve " + workflowID + "` again"
+				contains(t, cliResult(t, 0, "-C", project, "research", "show", workflowID), "The opposite holds.")
+			}
+			contains(t, shown, " "+c.says+" before the decision was recorded. Nothing was recorded. "+next)
 		})
 	}
 	t.Run("research that nobody cites changes", func(t *testing.T) {
@@ -414,7 +429,7 @@ func TestApproveOnlyTheTextShown(t *testing.T) {
 		if code != 1 {
 			t.Fatal(code, shown)
 		}
-		contains(t, shown, "requirements.md changed after it was shown", "Read it again with `faber -C '"+project+"' approve "+workflowID+"`")
+		contains(t, shown, " requirements.md changed before the decision was recorded. Nothing was recorded. Read the new text with `faber -C '"+project+"' approve "+workflowID+"`")
 		t.Chdir(project)
 		assertFile(t, planDraftFile, plan)
 	})

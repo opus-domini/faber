@@ -164,6 +164,28 @@ _2026-12-22 · local · f8826a9_
 
 Only internal/workspace/history_test.go changed. The tests now have a project below the top of the repository, a gap between two deletions, a git rev-parse that fails and a shallow clone where a commit deleted the file. The four faults of REV-020 and five others were planted with Git 2.56.1, and each one made a test fail.
 
+#### EV-035
+
+**Reopened** `M01.TASK04`, `M01.VAL11`, `M01.CLOSE01`
+
+_2026-12-22 · local · 148254f_
+
+**Findings** REV-019
+
+The owner asked for the repair of REV-019. If a record and the research under it change together, the refusal names only the record.
+
+#### EV-038
+
+**Completed** `M01.TASK04`, `M01.VAL11`, `M01.CLOSE01`
+
+_2026-12-22 · local · working-diff_
+
+**Findings** REV-019
+
+The refusal names every record under the decision that changed. If the research is one of them, it names faber research show and then faber approve, with the project if the caller used -C. Otherwise it names faber approve.
+TestApproveOnlyTheTextShown now has six combinations of changed records under the requirements and under a plan, and it runs faber research show. Six faults planted in the new lines were all caught.
+golangci-lint passed for Linux on the whole module and for macOS on internal/cli.
+
 ## M02: Leave one way to approve
 
 ### Tasks
@@ -298,12 +320,32 @@ _2026-12-22 · local · working-diff_
 
 Both pages now cover a clone that lacks commits or versions, with one command for a shallow clone and one for a partial clone. make docs-check and make self-check passed (6 of 6).
 
+#### EV-036
+
+**Reopened** `M03.TASK01`, `M03.CLOSE01`
+
+_2026-12-22 · local · 148254f_
+
+**Findings** REV-019
+
+The command reference does not say that the refusal names every changed file.
+
+#### EV-039
+
+**Completed** `M03.TASK01`, `M03.CLOSE01`
+
+_2026-12-22 · local · working-diff_
+
+**Findings** REV-019
+
+The command reference says that the message names every file that changed and faber research show for a changed source. make docs-check and make self-check passed (6 of 6).
+
 ## FINAL: Final Integrated Validation
 
 ### Local
 
 - [x] [FINAL01](plan.md#local) `make ci-fast` and `make test-upgrade` pass on the final revision, with any failure that `main` also has named and compared.
-- [x] [FINAL02](plan.md#local) A review by someone who did not write the change covers the twelve criteria, and its blocking findings are resolved.
+- [ ] [FINAL02](plan.md#local) A review by someone who did not write the change covers the twelve criteria, and its blocking findings are resolved.
 
 ### Evidence
 
@@ -420,3 +462,19 @@ _2026-12-22 · local · f8826a9_
 
 make ci-fast passed in full with Git 2.56.1, with 93.1% of statements covered. make test-upgrade passed as a user other than root.
 CI passed on c571309, including the 49 checks of make test-ui. Only a test file and the records changed after that commit.
+
+#### EV-037
+
+**Reopened** `FINAL01`, `FINAL02`
+
+_2026-12-22 · local · 148254f_
+
+The repair of REV-019 changes the revision that EVAL-005 describes.
+
+#### EV-040
+
+**Completed** `FINAL01`
+
+_2026-12-22 · local · working-diff_
+
+make ci-fast passed in full with Git 2.56.1, with 93.1% of statements covered. make test-upgrade passed as a user other than root, and make test-ui passed with 49 checks. The comparison of VAL12 gave the same result as in EV-016.
