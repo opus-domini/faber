@@ -45,47 +45,50 @@ describe("the Overview", () => {
       "REV-002",
     ]);
     expect(before(one('[data-finding="REV-001"]'), one("#overview-purpose-line"))).toBe(true);
-    // The approval of the first evaluation colors its own row alone.
+    // The approval of the first evaluation colors its own row alone. The one
+    // with no date stands after the days.
     const rows = [...document.querySelectorAll("[data-evaluation]")];
     expect(rows.map((row) => row.querySelector("[data-verdict]")?.textContent)).toEqual([
       "Approved",
-      "Changes requested",
       "Pending",
+      "Changes requested",
     ]);
     expect(rows.map((row) => row.querySelector("[data-tone]")?.getAttribute("data-tone"))).toEqual([
       "green",
-      "amber",
       "grey",
+      "amber",
     ]);
   });
 
-  it("gives each record a card with what the inspection counted in it", async () => {
+  it("gives each record the same shape: its name, its file and one line of counts", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
-    expect(ids("[data-overview-record]", "data-overview-record")).toEqual([
-      "requirements",
-      "plan",
-      "execution",
-      "review",
+    expect(
+      [...document.querySelectorAll("[data-overview-record]")].map((row) => [
+        row.querySelector("b")?.textContent,
+        row.querySelector("code")?.textContent,
+        row.querySelector("[data-counted]")?.textContent,
+      ]),
+    ).toEqual([
+      ["Requirements", "requirements.md", "3 rules · 2 criteria"],
+      ["Plan", "plan.md", "2 milestones · 6 items"],
+      ["Execution", "execution.md", "5 evidence entries"],
+      ["Review", "review.md", "3 evaluations · 2 findings"],
     ]);
-    expect(text('[data-overview-record="requirements"] [data-counted]')).toMatch(/2 criteria$/);
-    expect(text('[data-overview-record="plan"] [data-counted]')).toBe(
-      "2 milestones · 6 items · 2 final checks",
-    );
-    const execution = text('[data-overview-record="execution"]');
-    expect(execution).toContain("5 evidence entries");
-    expect(execution).toContain("4 of 8 items and final checks marked");
   });
 
-  it("folds the evaluations before the last three into their count", async () => {
+  it("gives a record the inspection could not read its state in place of a count", async () => {
     const spec = copy(goldens.expire);
-    const { evaluations } = spec.records.review;
-    evaluations.unshift({ ...evaluations[0]!, id: "EVAL-000", line: 1 });
-    spec.summary.latest = 2;
+    spec.records.review.state = "partial";
+    spec.records.execution.state = "invalid";
     openSpec(at(spec), spec);
     await drawn();
-    expect(text('[data-overview-record="review"]')).toContain("1 earlier evaluation");
-    expect(ids("[data-evaluation]", "data-evaluation")).toEqual(["2", "3", "4"]);
+    expect(text('[data-overview-record="review"] [data-tone]')).toBe("Partial");
+    expect(text('[data-overview-record="review"] [data-counted]')).toBe(
+      "3 evaluations · 2 findings",
+    );
+    expect(text('[data-overview-record="execution"] [data-tone]')).toBe("Invalid");
+    expect(document.querySelector('[data-overview-record="execution"] [data-counted]')).toBeNull();
   });
 
   it("lists what is still open, says what is settled and quotes the next step of the review", async () => {

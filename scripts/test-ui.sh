@@ -414,12 +414,12 @@ marks() {
 	    if (Math.abs(icon.top + icon.height / 2 - box.top - box.height / 2) > 0.5) return null;
 	    return [box.height, icon.width, style.font, style.gap].join("|");
 	  };
-	  const marks = ["[data-finding] [data-token]", "[data-failing] [data-token]", "[data-evaluation] [data-token]", "[data-day-record=review] [data-token]"].map(measure);
+	  const marks = ["[data-finding] [data-token]", "[data-failing] [data-token]", "[data-evaluation] [data-token]"].map(measure);
 	  return marks[0] !== null && new Set(marks).size === 1;
 	})()' 'Severities, results and verdicts share the same dimensions and centered icon'
 	browser set viewport 360 740 >/dev/null
 	check '(() => {
-	  const verdicts = [...document.querySelectorAll("[data-evaluation] [data-token], [data-day-record=review] [data-token]")];
+	  const verdicts = [...document.querySelectorAll("[data-evaluation] [data-token]")];
 	  return verdicts.some(el => el.textContent === "Changes requested" && el.closest("[data-verdict]")?.dataset.verdict === "CHANGES_REQUESTED") &&
 	    verdicts.every(el => el.offsetHeight === verdicts[0].offsetHeight && el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().right <= innerWidth);
 	})()' 'Long verdicts fit on a phone without splitting the label'
