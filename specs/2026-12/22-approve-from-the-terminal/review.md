@@ -5,10 +5,11 @@
 > Requirements: `specs/2026-12/22-approve-from-the-terminal/requirements.md`
 
 <!-- faber:index -->
-**Last complete** · [EVAL-004](#eval-004) · **Pending** · —
+**Last complete** · [EVAL-005](#eval-005) · **Pending** · —
 
 | Evaluation | Date | Phase | Revision | Verdict | Open |
 | --- | --- | --- | --- | --- | ---: |
+| [EVAL-005](#eval-005) | 2026-12-22 | local | c5713095bd3c0676890cc3f9d3ddd95… | APPROVED | 2 |
 | [EVAL-004](#eval-004) | 2026-12-22 | local | working-diff on 845afea, after … | APPROVED | 1 |
 | [EVAL-003](#eval-003) | 2026-12-22 | local | working-diff on 845afea, after … | APPROVED | 1 |
 | [EVAL-002](#eval-002) | 2026-12-22 | local | working-diff on 845afea, after … | APPROVED | 6 |
@@ -589,4 +590,103 @@ The one open finding of the last evaluation is resolved. This evaluation adds on
 4. Run the check at a real macOS terminal that the release guide describes before a release.
 
 This verdict covers the local phase only. Remote CI is still to run on a pull request. The verdict gives no permission to commit, push or release.
+
+## EVAL-005
+
+> Date: 2026-12-22
+> Phase: local
+> Revision: c5713095bd3c0676890cc3f9d3ddd9505ec87108
+> Verdict: APPROVED
+
+### 1. Executive Summary
+
+This review found nothing that blocks integration. No BLOCKER and no MAJOR finding is open, and all twelve criteria pass.
+
+The change repairs the failure that CI found after the last evaluation. A partial clone, or a checkout that lost one object, no longer reads as a history without the approved text. Now `faber approve` calls the comparison unknown and gives the reason. I tried this with Git 2.43.0 and with Git 2.56.1, the version of CI.
+
+REV-019 is still open, because the owner has not decided on it. This evaluation adds one MINOR finding, a gap in the tests of the repair.
+
+An AI agent separate from the author made this review. This record contains no review by a person. [EVAL-004](#eval-004) [EV-024](execution.md#ev-024)
+
+### 2. Verification by Axis
+
+**Revision and method.** This evaluation covers commit c5713095bd3c0676890cc3f9d3ddd9505ec87108, whose parent is 8f56df8. I worked in a private clone and built the binary there. For files that main already had, the diff between 845afea and 8f56df8 has the digest that the last two evaluations report. For the files that are new since main, I rely on the task, which says that 8f56df8 is the approved revision.
+
+**What changed.** Five files differ from 8f56df8: `internal/workspace/history.go`, `internal/workspace/history_test.go`, `docs/reference/cli.md`, `docs/guides/troubleshooting.md` and `execution.md`. No other code, skill, script or setting changed.
+
+**Requirements.** The repair stays inside FR-05. It restores the promise that the command says so when it cannot compare.
+
+**Boundaries.** `internal/workspace` is still the only package that runs Git. The new call is `git rev-parse`, with fixed options and the same path as before. No import, module or notice changed.
+
+**Correctness.** I ran the binary with both versions of Git and `file://` remotes. A full clone finds the approved text. Clones with `--filter=blob:none`, with `--filter=tree:0`, with `--depth`, and with both a filter and a depth call the comparison unknown and give a reason. After the command in the message or on the troubleshooting page, each of them showed the right lines. If the newest version is the approved one, a clone with `--filter=blob:none` finds it without any fetch.
+
+I also built seven histories. They cover plain edits, a file that was deleted and added again, a merge where one side lacks the file, a merge that dropped the approved side, a project in a subdirectory, a removed approval and a record that was never approved. I took away each of their 322 objects in turn, with both versions of Git. Each of the 644 runs gave the answer of the complete history or called it unknown. None was false. A history with 90 versions after the approval also gave the right answers, with an object missing in each of its three batches.
+
+Three limits remain, and none makes the screen say something false:
+
+- A clone that is both shallow and partial can need three commands if the reader follows the messages one by one. In the order of the troubleshooting page, two are enough.
+- The command in the message brings nothing back if the checkout has no remote, or if the remote no longer has the branch. The comparison then stays unknown.
+- If the approved text is not found, each commit that deleted the file costs 2 to 3 ms. With 500 such commits the command took 1.0 s with Git 2.43.0 and 1.6 s with Git 2.56.1. With 2000 it took 3.6 s and 6.2 s. A spec has very few such commits.
+
+**Security.** The change adds no input and no write. I counted the objects of six kinds of clone before and after a run. The search fetched nothing by itself.
+
+**Tests.** The eight `TestFindVersion` tests pass with both versions of Git. `TestGitFailureCarriesItsReason` passes with Git 2.56.1 and fails with Git 2.43.0, as before. The earlier code, put back, makes two of the eight fail with Git 2.43.0 and three with Git 2.56.1. I planted eleven more faults in the new lines. Seven were caught, and four passed every test, see REV-020.
+
+**Documentation.** Both pages match the binary. They name the shallow and the partial clone, and I ran both commands as printed. In a partial clone, Git 2.43.0 stops with an error of its own. So does Git 2.56.1 in a clone with `--filter=tree:0`. Those messages name no command, and the page has it.
+
+**Reused evidence.** I did not run the whole suite, the linter, the upgrade tests, the browser checks or the fuzz targets. For those I rely on the execution record, which places its last runs on this change with Git 2.56.1. The terminal check for macOS was not run. I did not look at remote CI. [EV-027](execution.md#ev-027) [EV-028](execution.md#ev-028) [EV-029](execution.md#ev-029)
+
+### 3. AC Traceability
+
+- AC-01: PASS — `TestApproveScopeAndPlan` passed in this round. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-02: PASS — `TestApproveAnswers` passed in this round. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-03: PASS — `TestApproveNamesThePerson` and `TestApproveHelp` passed in this round. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-04: PASS — `TestApproveOutsideATerminal` and `TestApproveAPlanWithItsScope` passed in this round. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-05: PASS — `TestApproveShowsTheDecision` passed in this round. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-06: PASS — `TestApproveShowsChanges`, `TestApproveSaysWhatItCannotCompare`, `TestApproveAfterAnEditOfTheApproval`, `TestApproveAfterAnAmendment` and `TestCompareText` passed, and the first three also with Git 2.43.0. With the binary and both versions of Git I repeated the four scenarios. Each edited line appeared before and after under its declaration, section or header. One blank line gave the message about spacing. A plan with a changed scope showed FR-01 before and after, and no approval block as a change. An approved text that was never committed gave the message that Git does not have it. In a partial clone the screen now says that the change is unknown. After the fetch it showed the changed line, and the answer `y` at a pseudo-terminal recorded the approval. Section 2 has the other clones. [EV-027](execution.md#ev-027) [EVAL-004](#eval-004)
+
+- AC-07: PASS — `TestApproveFromEveryState` passed in this round. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-08: PASS — `TestApproveIgnoresAWrongDate` passed in this round. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-09: PASS — `TestApproveIsTheCommand`, `TestApproveOperationIsGone`, `TestNoPageApprovesInJSON`, `TestDocumentedWorkflow`, `TestInstalledSkillCommands`, `TestGuidesShowTheQuestion` and `TestDocumentedEdit` passed in this round, also on the two changed pages. No skill changed. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-10: PASS — `TestApproveRefusals` passed in this round. The code behind this criterion is the same as in the last evaluation, so its runs with the binary still apply. [EVAL-004](#eval-004)
+
+- AC-11: PASS — `TestApproveOnlyTheTextShown` passed in this round. With the binary I changed the requirements and the cited research while the question waited. After `y` the run exited 1 and wrote nothing. REV-019 is about its message. The code behind this criterion is the same as in the last evaluation, so its other runs still apply. [EVAL-004](#eval-004)
+
+- AC-12: PASS — `TestApprovalBlock` passed in this round. The code that checks a record and the code that writes the block are the same as in the last evaluation, so its comparison of the 16 specs still applies. The author repeated that comparison on this change with the same result. [EV-029](execution.md#ev-029) [EVAL-004](#eval-004)
+
+### 4. Findings
+
+One finding of the last evaluation is still open. This evaluation adds one MINOR finding, and it is open. I reproduced both on the evaluated revision.
+
+- REV-019: OPEN — The owner has not decided on it, and the code is the same. I repeated the steps for the requirements at a pseudo-terminal. The refusal still names only `requirements.md`, and the next run records the approval without a word about the changed research. It stays MINOR. [EVAL-004](#eval-004)
+
+#### REV-020: No test runs the new check in a project below the top of the repository [MINOR]
+
+**Where** `TestFindVersionWithoutOneObject` in `internal/workspace/history_test.go:233`, for `absent` in `internal/workspace/history.go:88`.
+
+**Steps** In `absent`, replace `commit+":./"+path` with `commit+":"+path`. Run the tests that match `^TestFindVersion` in `internal/workspace`. Then build that code, put a project in the directory `app` of a repository, commit an approved text and one edit, remove the object of the approved text and run `faber approve <id> --dry-run`.
+
+**Observed** All eight tests pass with both versions of Git. The binary with the fault says that Git does not have the approved text, which is the false answer that this change repairs. The code under review gives the right answer there, so only the test is missing. Three more faults also pass every test: ask only about the last version without a text, take a failed `git rev-parse` for a deleted file, and skip the check for a shallow clone after a deletion.
+
+**Expected** A test fails when the new check looks in the wrong place. `TestFindVersion` already does this for the search itself, with a project in a subdirectory.
+
+**Fix** Run `TestFindVersionWithoutOneObject` in a directory below the top of the repository. Add a history whose gap is newer than the commit that deleted the file. I tried both additions. They pass on this code and catch two of the four faults. The other two need a `git` that fails for this call and a shallow clone where a commit deleted the file.
+
+### 5. Recommended Next Steps
+
+1. Decide on REV-019. Fix it or say why it stays.
+2. Add the tests that REV-020 names, or say why they stay out.
+3. Close FINAL02 with a reference to this evaluation.
+4. See that Fast CI Gate passes on this commit before a merge.
+5. Run the check at a real macOS terminal that the release guide describes before a release.
+
+This verdict covers the local phase only. It gives no permission to commit, push, merge or release.
 

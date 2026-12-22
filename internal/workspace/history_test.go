@@ -144,21 +144,27 @@ func TestFindVersionInAShallowClone(t *testing.T) {
 	runGit(t, origin, "config", "user.name", "Ana Lima")
 	runGit(t, origin, "config", "user.email", "ana@example.com")
 	source := openRoot(t, origin)
+	write(t, source, "gone.md", "here\n")
 	for i, name := range []string{"old.md", "old.md", "new.md"} {
+		if name == "new.md" {
+			runGit(t, origin, "rm", "-q", "gone.md")
+		}
 		write(t, source, name, strconv.Itoa(i)+"\n")
-		runGit(t, origin, "add", name)
+		runGit(t, origin, "add", "-A")
 		runGit(t, origin, "commit", "-q", "-m", "Save")
 	}
 	never := func([]byte) bool { return false }
-	for _, name := range []string{"old.md", "new.md"} {
+	for _, name := range []string{"old.md", "new.md", "gone.md"} {
 		if found, err := workspace.FindVersion(source, name, never); found != nil || err != nil {
 			t.Fatalf("the whole history has no such version: %q %v", found, err)
 		}
 	}
 	runGit(t, origin, "clone", "-q", "--depth", "2", "file://"+origin, clone)
 	root := openRoot(t, clone)
-	if found, err := workspace.FindVersion(root, "old.md", never); found != nil || err == nil || !strings.Contains(err.Error(), "`git fetch --unshallow`") {
-		t.Fatalf("%q %v", found, err)
+	for _, name := range []string{"old.md", "gone.md"} {
+		if found, err := workspace.FindVersion(root, name, never); found != nil || err == nil || !strings.Contains(err.Error(), "`git fetch --unshallow`") {
+			t.Fatalf("%s: %q %v", name, found, err)
+		}
 	}
 	if found, err := workspace.FindVersion(root, "old.md", func([]byte) bool { return true }); len(found) == 0 || err != nil {
 		t.Fatalf("a version that is here needs no other: %q %v", found, err)
@@ -180,19 +186,23 @@ func TestFindVersionThatFails(t *testing.T) {
 	write(t, root, "a.md", "one\n")
 	runGit(t, dir, "add", "a.md")
 	runGit(t, dir, "commit", "-q", "-m", "Save")
+	runGit(t, dir, "rm", "-q", "a.md")
+	runGit(t, dir, "commit", "-q", "-m", "Delete")
 	real, err := exec.LookPath("git")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, call := range []string{"rev-list", "cat-file"} {
+	// The search also calls rev-parse before it lists the commits. Only the call
+	// that asks about a version names the file after a colon.
+	for call, args := range map[string]string{"rev-list": "rev-list", "cat-file": "cat-file", "rev-parse": ":./a.md"} {
 		t.Run(call, func(t *testing.T) {
 			bin := t.TempDir()
-			script := "#!/bin/sh\ncase \"$*\" in *" + call + "*) echo 'fatal: broken pack' >&2; exit 128;; esac\nexec '" + real + "' \"$@\"\n"
+			script := "#!/bin/sh\ncase \"$*\" in *" + args + "*) echo 'fatal: broken pack' >&2; exit 128;; esac\nexec '" + real + "' \"$@\"\n"
 			if err := os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o700); err != nil {
 				t.Fatal(err)
 			}
 			t.Setenv("PATH", bin)
-			found, err := workspace.FindVersion(root, "a.md", func([]byte) bool { return true })
+			found, err := workspace.FindVersion(root, "a.md", func([]byte) bool { return false })
 			if found != nil || err == nil || !strings.Contains(err.Error(), "(git "+call+"): fatal: broken pack") {
 				t.Fatalf("%q %v", found, err)
 			}
@@ -235,10 +245,16 @@ func TestFindVersionWithoutOneObject(t *testing.T) {
 	runGit(t, dir, "init", "-q")
 	runGit(t, dir, "config", "user.name", "Ana Lima")
 	runGit(t, dir, "config", "user.email", "ana@example.com")
-	root := openRoot(t, dir)
-	for _, text := range []string{"one\n", "two\n", "", "three\n"} {
+	// The project is below the top of the repository.
+	project := filepath.Join(dir, "app")
+	if err := os.Mkdir(project, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	root := openRoot(t, project)
+	write(t, root, "other.md", "stays\n")
+	for _, text := range []string{"one\n", "", "two\n", "", "three\n"} {
 		if write(t, root, "a.md", text); text == "" {
-			runGit(t, dir, "rm", "-q", "-f", "a.md")
+			runGit(t, dir, "rm", "-q", "-f", "app/a.md")
 		}
 		runGit(t, dir, "add", "-A")
 		runGit(t, dir, "commit", "-q", "-m", "Save")
@@ -247,7 +263,7 @@ func TestFindVersionWithoutOneObject(t *testing.T) {
 	if found, err := workspace.FindVersion(root, "a.md", is("none")); found != nil || err != nil {
 		t.Fatalf("a commit that deleted the file is no gap: %q %v", found, err)
 	}
-	removeObject(t, dir, "HEAD~2:a.md")
+	removeObject(t, dir, "HEAD~2:app/a.md")
 	for _, text := range []string{"one\n", "three\n"} {
 		if found, err := workspace.FindVersion(root, "a.md", is(text)); string(found) != text || err != nil {
 			t.Fatalf("a version on either side of the gap still counts: %q %v", found, err)
