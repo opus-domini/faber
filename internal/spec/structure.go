@@ -13,7 +13,6 @@ import (
 
 var (
 	validPhase       = regexp.MustCompile(`^[\pL\d]+(?:[ -][\pL\d]+)*$`)
-	trackStart       = regexp.MustCompile(`^\s*>\s*Track\s*:`)
 	declaration      = regexp.MustCompile(`^- ((FR|NFR|AC|REF)-[0-9]{2,})(?: \((` + localTargets + `)\))?: *(.*)$`)
 	declarationStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+(FR|NFR|AC|REF)-`)
 	milestone        = regexp.MustCompile(`^### (M[0-9]{2,}): *(.*)$`)
@@ -28,7 +27,7 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 	if len(lines) != 0 && lines[0].Level == 1 {
 		lines = lines[1:]
 	}
-	compact := d.requirementsHeader(lines)
+	compact := d.header().value(trackLabel) == compactTrack
 	d.CheckSections(lines, len(form(Requirements, compact, false).sections))
 	d.findPurpose(lines)
 	d.draft = &draftFacts{lines: lines, compact: compact}
@@ -43,43 +42,6 @@ func (d *Document) inspectRequirements(lines []markdown.Line) {
 	d.readImpacts(lines, compact)
 	d.checkResponses()
 	d.readChoices(lines, len(form(Requirements, compact, false).sections), false)
-}
-
-// Only the first paragraph of the opening quotation carries v6 metadata.
-// The editor checks for ambiguity in the whole block separately.
-func (d *Document) requirementsHeader(lines []markdown.Line) bool {
-	var compact bool
-	var tracks int
-	for i, l := range lines {
-		if !l.Quote || i > 0 && !l.Continued {
-			break
-		}
-		if strings.HasPrefix(l.Raw, decisionField) {
-			if d.Decision != "" {
-				d.Problem(l.Number, "decision", "Duplicate decision")
-				continue
-			}
-			d.Decision = strings.TrimPrefix(l.Raw, decisionField)
-		}
-		if !trackStart.MatchString(l.Raw) {
-			continue
-		}
-		tracks++
-		switch l.Raw {
-		case "> Track: standard (compact)":
-			compact = true
-		case "> Track: standard", "> Track: architectural":
-		default:
-			d.Problem(l.Number, "track", "Choose standard, standard (compact) or architectural")
-		}
-	}
-	if markdown.Empty(d.Decision) {
-		d.Incomplete(1, "the decision status")
-	}
-	if tracks != 1 {
-		d.Problem(1, "track", "Declare exactly one track")
-	}
-	return compact
 }
 
 // A Setext underline makes a list item's first paragraph a heading. Its

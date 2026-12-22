@@ -36,7 +36,7 @@ func (r Report) prepareAmendment(ops []RequirementOperation, prior Approval) (Re
 		return RequirementsEdit{}, err
 	}
 	d := r.Records[Requirements]
-	gate := Approval{State: GateProposed, Amendment: change.ID, Actor: proposal.Actor, Date: proposal.Date, Source: proposal.Source, Digest: d.Digest}
+	gate := Approval{State: GateProposed, Amendment: change.ID, Digest: d.Digest}
 	body := change.Source
 	edits := []RequirementChange{{Index: 0, ID: change.ID, Kind: amendmentKind, Op: proposal.Op, Target: change.Target, Effects: change.Links}}
 	switch {

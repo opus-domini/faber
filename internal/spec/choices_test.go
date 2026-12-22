@@ -67,7 +67,7 @@ func TestChoiceHistory(t *testing.T) {
 	confirmed := strings.Replace(amendment, "**Confirmation** Pending", "**Confirmed by** Owner\n- **Confirmed** 2026-12-15\n- **Source** Owner response", 1)
 	p.write(spec.Requirements, base+resolved+question+delay+confirmed)
 	d = p.document(spec.Requirements)
-	if !d.Valid() || d.Choices[1].Effective != "DEC-02" || d.Choices[1].State != "answered" || d.Choices[2].State != "superseded" || d.Choices[3].State != "confirmed" || d.Choices[3].Fields["Changed"] == d.Choices[3].Fields["Confirmed"] || initial.Decision != d.Decision {
+	if !d.Valid() || d.Choices[1].Effective != "DEC-02" || d.Choices[1].State != "answered" || d.Choices[2].State != "superseded" || d.Choices[3].State != "confirmed" || d.Choices[3].Fields["Changed"] == d.Choices[3].Fields["Confirmed"] || initial.State != d.State {
 		t.Fatal(d.Issues, d.Choices)
 	}
 	third := strings.NewReplacer("DEC-02", "DEC-03", "DEC-01", "DEC-02", "dec-01", "dec-02").Replace(resolved)

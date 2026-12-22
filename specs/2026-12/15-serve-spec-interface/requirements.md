@@ -1,10 +1,12 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — serve spec interface
 
-> Record · en · `specs/2026-12/15-serve-spec-interface/requirements.md`
-> Track: architectural
-> Decision: The owner chose the local interface on 2026-12-15. Section 10 preserves the proposed defaults.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** architectural
+- **Status** unrecorded
+
+The owner chose the local interface on 2026-12-15. Section 10 preserves the proposed defaults.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 

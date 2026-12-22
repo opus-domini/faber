@@ -42,10 +42,10 @@ describe("the tools of Read", () => {
     const { app } = await read("execution");
     const field = one("#read-find-desk");
     fireEvent.change(field, { target: { value: "clock TWICE" } });
-    expect(ids('[data-found="desk"] a', "id")).toEqual(["read-found-desk-39"]);
+    expect(ids('[data-found="desk"] a', "id")).toEqual(["read-found-desk-41"]);
     expect(document.querySelector('[data-outline="desk"]')).toBeNull();
-    fireEvent.click(one("#read-found-desk-39"));
-    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 39 }));
+    fireEvent.click(one("#read-found-desk-41"));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 41 }));
     expect(one("[data-rendered-of] [data-chosen]").closest("[data-entry]")).toBe(
       one('[data-entry="EV-002"]'),
     );
@@ -64,13 +64,13 @@ describe("the tools of Read", () => {
   });
 
   it("returns to a result of the search that is already in the address", async () => {
-    const { app } = await read("execution?line=39");
+    const { app } = await read("execution?line=41");
     fireEvent.change(one("#read-find-desk"), { target: { value: "clock twice" } });
     const chosen = one("[data-rendered-of] [data-chosen]");
     const reveal = vi.spyOn(chosen, "scrollIntoView");
-    fireEvent.click(one("#read-found-desk-39"));
+    fireEvent.click(one("#read-found-desk-41"));
     expect(reveal).toHaveBeenCalledWith({ block: "start" });
-    expect(app.router.state.location.search).toEqual({ line: 39 });
+    expect(app.router.state.location.search).toEqual({ line: 41 });
   });
 
   it("offers no way to a tab that is locked", async () => {

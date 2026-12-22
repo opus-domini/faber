@@ -87,7 +87,7 @@ A skill uses the record or page language and asks the CLI for project defaults. 
 
 | What the skill writes | Language |
 |---|---|
-| `requirements.md`, `research.md`, `plan.md`, `review.md` | The language in the draft header, set from `specs-lang` at creation |
+| `requirements.md`, `research.md`, `plan.md`, `review.md` | The language on the first line of the draft, set from `specs-lang` at creation |
 | Evidence in `execution.md` | The language of the plan |
 | A page or a decision that already exists | The one it is written in |
 | A new page under `docs/` or a new ADR | The `docs-lang` that [`faber config show`](cli.md#faber-config) prints |

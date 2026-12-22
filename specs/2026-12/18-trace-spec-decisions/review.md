@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — trace spec decisions
 
-> Record · en · `specs/2026-12/18-trace-spec-decisions/review.md`
-> Requirements: `specs/2026-12/18-trace-spec-decisions/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-002](#eval-002) · **Pending** · —
@@ -15,10 +14,10 @@
 
 ## EVAL-001
 
-> Date: 2026-12-18
-> Phase: local
-> Revision: e825799a6df716ff8adbc7ad50755454c0fc7bf6 on codex/ui-refinements, four commits over 828a2e9
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-18
+- **Phase** local
+- **Revision** e825799a6df716ff8adbc7ad50755454c0fc7bf6 on codex/ui-refinements, four commits over 828a2e9
 
 ### 1. Executive Summary
 
@@ -146,10 +145,10 @@ Record the relevant findings when reopening affected work and final checks. Repe
 
 ## EVAL-002
 
-> Date: 2026-12-18
-> Phase: local
-> Revision: Working diff 8f94e25cc9d3 over e825799
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-18
+- **Phase** local
+- **Revision** Working diff 8f94e25cc9d3 over e825799
 
 ### 1. Executive Summary
 

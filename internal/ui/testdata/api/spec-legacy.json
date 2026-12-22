@@ -36,7 +36,7 @@
         {
           "line": 1,
           "code": "format",
-          "message": "Unsupported format. Expected \u003c!-- faber:requirements v6 --\u003e. Impact and traceability projections are unavailable. Read the original Markdown before any explicit conversion."
+          "message": "Unsupported format. Expected \u003c!-- faber:requirements v7 en --\u003e. Impact and traceability projections are unavailable. Read the original Markdown before any explicit conversion."
         }
       ],
       "title": "Notes from before",

@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — executable engineering workflow
 
-> Record · en · `specs/2026-12/12-executable-engineering-workflow/review.md`
-> Requirements: `specs/2026-12/12-executable-engineering-workflow/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-003](#eval-003) · **Pending** · —
@@ -16,11 +15,12 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: M05 working diff A
-> Verdict: BLOCKED
-> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+- **Verdict** BLOCKED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** M05 working diff A
+
+Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ### 1. Executive Summary
 
@@ -74,10 +74,10 @@ Resolve all five findings with negative and positive controls. Re-run the integr
 
 ## EVAL-002
 
-> Date: 2026-12-12
-> Phase: local
-> Revision: M05 working diff B
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-12
+- **Phase** local
+- **Revision** M05 working diff B
 
 ### 1. Executive Summary
 
@@ -133,10 +133,10 @@ Open at this revision · `REV-006`, `REV-007`.
 
 ## EVAL-003
 
-> Date: 2026-12-12
-> Phase: local
-> Revision: M05 working diff C
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-12
+- **Phase** local
+- **Revision** M05 working diff C
 
 ### 1. Executive Summary
 

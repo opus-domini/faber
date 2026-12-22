@@ -53,21 +53,21 @@ func TestRequirementsEligibility(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, bad := range []string{strings.Replace(base, "PENDING", "Approved", 1), strings.Replace(base, "> Decision: PENDING", "", 1), strings.Replace(base, "## 2.", "## 1.", 1), strings.Replace(base, "standard", "other", 1), strings.Split(base, "## 4.")[0]} {
+	for _, bad := range []string{strings.Replace(base, "** pending", "** Approved", 1), strings.Replace(base, "- **Status** pending", "", 1), strings.Replace(base, "## 2.", "## 1.", 1), strings.Replace(base, "standard", "other", 1), strings.Split(base, "## 4.")[0]} {
 		p.write(spec.Requirements, bad)
 		if f := read(""); f.Eligible {
 			t.Fatal(bad)
 		}
 	}
-	for _, line := range []string{">Decision: Approved", " > Decision : Approved", "> decision: Approved", "Decision: Approved"} {
-		p.write(spec.Requirements, strings.Replace(base, "> Decision: PENDING", "> Decision: PENDING\n"+line, 1))
+	for _, line := range []string{"- **Status** approved", "- **Decision** approved", "- **Decided by** Ana Lima", "Approved by Ana Lima"} {
+		p.write(spec.Requirements, strings.Replace(base, "- **Status** pending", "- **Status** pending\n"+line, 1))
 		if read("").Eligible {
-			t.Fatalf("accepted an ambiguous decision in the opening quotation: %q", line)
+			t.Fatalf("accepted another decision in the header: %q", line)
 		}
 	}
-	p.write(spec.Requirements, base+"\n> Decision: Approved in another example.\n")
+	p.write(spec.Requirements, base+"\n- **Status** approved in another example.\n")
 	if !read("").Eligible {
-		t.Fatal("a later quotation cannot decide the scope")
+		t.Fatal("a later list cannot decide the scope")
 	}
 	p.write(spec.Requirements, strings.Replace(base, "FR-01: Confirm timeouts", "FR-01: ...", 1)+question+answer+amendment)
 	f := read("FR-01")
@@ -84,7 +84,7 @@ func TestRequirementsEligibility(t *testing.T) {
 	if a := read("FR-01").Item; strings.Join(a.ProtectedBy, ",") != "Q-01" {
 		t.Fatal(a)
 	}
-	p.write(spec.Requirements, strings.Replace(base, "v6", "v5", 1))
+	p.write(spec.Requirements, strings.Replace(base, "v7", "v6", 1))
 	if _, err := p.inspect().FocusRequirements(""); err == nil {
 		t.Fatal("accepted unknown format")
 	}

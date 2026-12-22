@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — latest stable versions
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:e24b02e27c9d710b6f52cb166d87cd44baf1a22c27ec94c4be9ed786921fea81
-     requirements.md sha256:3c7d9c011ba1bdb104002913f06bb3b41745176338d09c5ce3e884db05bb371c -->
+<!-- faber:baseline
+     plan.md sha256:f55d47e7a5f602ae3c9ba00a0c59b95e11b942f1220dea97d3914e90d93bf2c1
+     requirements.md sha256:0f4f9a01a925f8a1db5df6bbd841bc743f684cd4904a29c67f758a7dfbdb4c10 -->
 
 ## M01: Name every version the repository writes
 

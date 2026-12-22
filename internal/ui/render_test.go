@@ -27,11 +27,11 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 		decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
 		return answer.Records.Requirements
 	}
-	source := `<!-- faber:requirements v6 -->
+	source := `<!-- faber:requirements v7 en -->
 # Requirements — Checkout
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Problem
 
@@ -93,7 +93,7 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 	for _, broken := range []string{
 		strings.Replace(source, "NFR-01: Read it offline.", "NFR-01: ...", 1),
 		strings.Replace(source, "AC-01 (FR-01)", "AC-01 (FR-99)", 1),
-		strings.Replace(source, "requirements v6", "requirements v1", 1),
+		strings.Replace(source, "requirements v7", "requirements v1", 1),
 	} {
 		got := read(broken)
 		if got.Source != broken || len(got.Rules) != 0 || strings.Contains(got.HTML, "data-requirement=") ||
@@ -104,7 +104,7 @@ func TestRenderedRequirementDeclarations(t *testing.T) {
 }
 
 // hostile holds what a record may carry and the interface must only show.
-const hostile = `<!-- faber:requirements v1 -->
+const hostile = `<!-- faber:requirements v1 en -->
 # Hostile record
 
 > Track: standard (compact)
@@ -196,7 +196,7 @@ func TestRenderedRecordsLeaveOutComments(t *testing.T) {
 	for _, c := range []struct {
 		source, shown, hidden string
 	}{
-		{"<!-- faber:plan v2 -->\n# Title\n", `<h1 data-line="2">Title</h1>`, "faber:plan"},
+		{"<!-- faber:plan v7 en -->\n# Title\n", `<h1 data-line="2">Title</h1>`, "faber:plan"},
 		{"<!--\na note\nover lines\n-->\n\nText\n", `<p data-line="6">Text</p>`, "a note"},
 		{"<!-- a --> beside it\n", `<pre data-line="1">&lt;!-- a --&gt; beside it`, "<!--"},
 	} {
@@ -444,7 +444,7 @@ func TestAPIAgreesWithStatus(t *testing.T) {
 	// The purpose of the fixture is its first paragraph, at its line.
 	var answer Spec
 	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
-	if answer.Purpose.Line != 10 || !strings.Contains(answer.Purpose.HTML, "A reservation that nobody confirms holds its seat forever.") || strings.Contains(answer.Purpose.HTML, "<table") {
+	if answer.Purpose.Line != 16 || !strings.Contains(answer.Purpose.HTML, "A reservation that nobody confirms holds its seat forever.") || strings.Contains(answer.Purpose.HTML, "<table") {
 		t.Fatalf("purpose: %+v", answer.Purpose)
 	}
 	// The passage of a finding is its body, inert, from its first line of text.

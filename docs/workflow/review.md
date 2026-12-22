@@ -45,15 +45,16 @@ Inspect commands before running them. A build can replace tracked files. If veri
 
 The [tutorial lab](../guides/record-evidence.md#read-the-handoff) stops before integration, so this example assumes a service with both callers. In a real review, write only what you observed in your own diff.
 
-Run `faber review new expire-stale-reservations` once for the spec. Keep the generated index and the heading `## EVAL-001`. Check the date above the phase. Each evaluation owns its five sections, including the first one. Resume only a pending evaluation for the same revision and phase. A completed review looks like this from the `Phase` line onward.
+Run `faber review new expire-stale-reservations` once for the spec. Keep the generated index and the heading `## EVAL-001`. Each evaluation owns its five sections, including the first one. Resume only a pending evaluation for the same revision and phase. A completed evaluation looks like this under its heading.
 
 <details>
 <summary>Read the blocked review · Rule passes, checkout fails</summary>
 
 ```markdown
-> Phase: local
-> Revision: service diff A
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-13
+- **Phase** local
+- **Revision** service diff A
 
 ### 1. Executive Summary
 
@@ -93,7 +94,7 @@ faber review check expire-stale-reservations
 ```text
 Faber review check · 2026-12/13-expire-stale-reservations
   review.md  recognized  sha256:0587b203…
-    L15  EVAL-001  2026-12-13  local  service diff A  BLOCKED  open: REV-001
+    L14  EVAL-001  2026-12-13  local  service diff A  BLOCKED  open: REV-001
 ```
 
 **The check passes for a `BLOCKED` review.** It verifies that the findings, the trace and the verdict agree with each other. The verdict itself is the reviewer's. Each line under the file is one evaluation: the line where it starts, its ID, date, phase, revision, verdict and the findings still open.
@@ -141,10 +142,13 @@ faber review reassess expire-stale-reservations \
   --expect sha256:0587b203… --phase local --revision "service diff B"
 ```
 
-The command appends a new evaluation with the verdict `PENDING`, the criteria to trace and every finding still open. The first evaluation stays as it was written. If the checks support it, complete the appended section from the verdict onward.
+The command appends a new evaluation with the verdict `PENDING`, the criteria to trace and every finding still open. The first evaluation stays as it was written. If the checks support it, change the verdict and complete the five sections.
 
 ```markdown
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** service diff B
 
 ### 1. Executive Summary
 
@@ -173,8 +177,8 @@ For a direct Markdown edit, refresh the index with the new digest. Run `faber re
 ```text
 Faber review check · 2026-12/13-expire-stale-reservations
   review.md  recognized  sha256:f345850b…
-    L16  EVAL-001  2026-12-13  local  service diff A  BLOCKED   open: REV-001
-    L48  EVAL-002  2026-12-14  local  service diff B  APPROVED  no open findings
+    L15  EVAL-001  2026-12-13  local  service diff A  BLOCKED   open: REV-001
+    L47  EVAL-002  2026-12-14  local  service diff B  APPROVED  no open findings
 ```
 
 The file now tells the whole story: what was wrong, on which revision, and which revision fixed it.

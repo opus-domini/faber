@@ -22,12 +22,11 @@ func (idx *draftIndex) editField(op RequirementOperation, c *RequirementChange) 
 	case sectionSet, sectionClear:
 		return d.replaceNarrative(Requirements, op.Field, op.Old, op.New)
 	case trackSet:
-		old, n := d.draft.track()
-		if d.draft.compact || n == 0 || old != op.Old || op.New != "standard" && op.New != "architectural" {
+		track, ok := d.header().field(trackLabel)
+		if d.draft.compact || !ok || track.value != op.Old || op.New != standardTrack && op.New != architecturalTrack {
 			return "", fmt.Errorf("use the exact track on a pending full draft and choose standard or architectural")
 		}
-		start := idx.lineStart(n) + len("> Track: ")
-		return idx.replace(start, start+len(old), op.New), nil
+		return idx.replace(track.start, track.start+len(track.value), op.New), nil
 	case absenceSet, absenceClear:
 		return idx.editAbsence(op)
 	}

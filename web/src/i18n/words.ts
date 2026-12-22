@@ -373,6 +373,18 @@ export const en = {
   nextCriterion: "Next criterion: {id}",
   backToCriteria: "Back to the criteria",
 
+  // The fields under the title of a record.
+  track: "Track",
+  trackStandard: "Standard",
+  trackCompact: "Standard (compact)",
+  trackArchitectural: "Architectural",
+  status: "Status",
+  statusPending: "Pending",
+  statusApproved: "Approved",
+  statusAmendment: "Amendment proposed",
+  statusRenewal: "Renewal required",
+  decisionSource: "Source",
+
   // The Evidence.
   phase: "Phase",
   verdict: "Verdict",
@@ -873,6 +885,18 @@ export const ptBR: Record<keyof Labels, string> = {
   previousCriterion: "Critério anterior: {id}",
   nextCriterion: "Próximo critério: {id}",
   backToCriteria: "Voltar aos critérios",
+  // Os campos sob o título de um registro.
+  track: "Trilha",
+  trackStandard: "Padrão",
+  trackCompact: "Padrão (compacta)",
+  trackArchitectural: "Arquitetural",
+  status: "Status",
+  statusPending: "Pendente",
+  statusApproved: "Aprovado",
+  statusAmendment: "Emenda proposta",
+  statusRenewal: "Requer nova aprovação",
+  decisionSource: "Origem",
+
   phase: "Fase",
   verdict: "Veredito",
   date: "Data",

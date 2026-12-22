@@ -27,9 +27,9 @@ func TestReviewRoundTrip(t *testing.T) {
 	p.record(spec.Batch{Done: []string{"M01.TASK01", "M01.VAL01", "M01.CLOSE01"}, Evidence: "Expiry after one hour passed."})
 	review := p.draft(spec.Review)
 	body := strings.NewReplacer(
-		"Phase: Confirm timeouts", "Phase: local",
-		"Revision: Confirm timeouts", "Revision: diff B",
-		"Verdict: PENDING", "Verdict: BLOCKED",
+		"**Phase** Confirm timeouts", "**Phase** local",
+		"**Revision** Confirm timeouts", "**Revision** diff B",
+		"**Verdict** PENDING", "**Verdict** BLOCKED",
 		"PENDING — Confirm timeouts", "FAIL — Two timers can release the same reservation.",
 		"### 5.", "#### REV-001: Double release [BLOCKER]\n\nTwo timers both won.\n\n### 5.",
 	).Replace(review)
@@ -68,7 +68,7 @@ func TestReviewRoundTrip(t *testing.T) {
 		t.Fatalf("history or pending index: %s %s", head, last)
 	}
 	last = strings.NewReplacer(
-		"Verdict: PENDING", "Verdict: APPROVED",
+		"**Verdict** PENDING", "**Verdict** APPROVED",
 		"### 1. Executive Summary", "### 1. Executive Summary\n\nThe race is fixed.",
 		"### 2. Verification by Axis", "### 2. Verification by Axis\n\nThe timer ran twice.",
 		"### 5. Recommended Next Steps", "### 5. Recommended Next Steps\n\nMonitor latency.",
@@ -112,11 +112,11 @@ func TestReviewRoundTrip(t *testing.T) {
 		"PASS — Tested twice with\n  [EV-003](execution.md#ev-003) shows one release under contention.": "PASS — [EV-003](execution.md#ev-003). <!-- hidden -->",
 		"Tested twice with\n  [EV-003](execution.md#ev-003) shows one release under contention.":        "[EV-003](execution.md#ev-003), [EV-001](execution.md#ev-001).",
 		"The race from\n  [EVAL-001](#eval-001) no longer reproduces in [EV-003](execution.md#ev-003).": "[EV-003](execution.md#ev-003).",
-		"Verdict: APPROVED":                                  "Verdict: &hellip;",
-		"Revision: diff C\n":                                 "Revision: &zwnj;\n",
-		"Phase: local\n> Revision: diff C\n":                 "Phase: local\n> Revision: a&#8232;b\n",
-		"Revision: diff C":                                   "Revision: &#32;",
-		"Phase: local\n> Revision: diff C":                   "Phase: local&#10;other\n> Revision: diff C",
+		"**Verdict** APPROVED":                               "**Verdict** &hellip;",
+		"**Revision** diff C\n":                              "**Revision** &zwnj;\n",
+		"**Phase** local\n- **Revision** diff C\n":           "**Phase** local\n- **Revision** a&#8232;b\n",
+		"**Revision** diff C":                                "**Revision** &#32;",
+		"**Phase** local\n- **Revision** diff C":             "**Phase** local&#10;other\n- **Revision** diff C",
 		"Tested twice with\n  [EV-003](execution.md#ev-003)": "Tested twice with\n  [EV-999](execution.md#ev-999)",
 		"from\n  [EVAL-001](#eval-001)":                      "from\n  [EVAL-002](#eval-002)",
 		"The timer ran twice.":                               "The timer ran twice. [EVAL-002](#eval-002)",
@@ -226,7 +226,7 @@ func TestReviewRechecksSnapshot(t *testing.T) {
 	p.draft(spec.Plan)
 	p.draft(spec.Execution)
 	p.record(spec.Batch{Observe: "M01", Evidence: "No clock skew."})
-	p.write(spec.Review, strings.NewReplacer("Phase: Confirm timeouts", "Phase: local", "Revision: Confirm timeouts", "Revision: diff B", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — Confirm timeouts", "PASS — [EV-001](execution.md#ev-001) ruled out clock skew.").Replace(p.draft(spec.Review)))
+	p.write(spec.Review, strings.NewReplacer("**Phase** Confirm timeouts", "**Phase** local", "**Revision** Confirm timeouts", "**Revision** diff B", "**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — Confirm timeouts", "PASS — [EV-001](execution.md#ev-001) ruled out clock skew.").Replace(p.draft(spec.Review)))
 	first := p.indexReview()
 	r := p.inspect()
 	review := r.Records[spec.Review]

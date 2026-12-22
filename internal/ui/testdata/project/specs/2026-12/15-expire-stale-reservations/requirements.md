@@ -1,9 +1,15 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — expire stale reservations
 
-> Record · en · `specs/2026-12/15-expire-stale-reservations/requirements.md`
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** approved
+- **Decided by** Ana Lima
+- **Date** 2026-12-15
+- **Source** [Planning notes](https://example.com/notes/15)
+
+<!-- faber:approval
+     reviewed sha256:eb55e2f4a4fd8ec9a75747f8aac7e2d088e9b2c42874512adc68cea85a18f82b
+     bound sha256:089e8d52793928e3701e00be41066bf2f0da374951378ea445860434430fa5c6 -->
 
 ## 1. Problem and Scope (Including Out of Scope)
 

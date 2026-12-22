@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — executable engineering workflow
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:58c3614bfcb688e2d8077ea99646a3480f5024f0dd5e191824cd6656dafb1b14
-     requirements.md sha256:af557a68523faba6de207a093baeaee36b7e6cf68ac3c52a07c220b75af13dad -->
+<!-- faber:baseline
+     plan.md sha256:ffa2e08fa6bacfb047d4187cdae799f63c183319c1243d1962e69c8ce4a9c244
+     requirements.md sha256:7e52dc6ed2458b6c21ab7f00f284850110f1ed8684a3aab02c98933da94a746c -->
 
 ## M01: Spec records
 

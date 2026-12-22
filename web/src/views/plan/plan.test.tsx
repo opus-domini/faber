@@ -66,9 +66,9 @@ describe("the Plan", () => {
     openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
     await drawn();
     expect(one("[data-item-state]").dataset.itemState).toBe("marked");
-    expect(text("[data-item-state]")).toBe("Marked[x] in execution.md L17");
+    expect(text("[data-item-state]")).toBe("Marked[x] in execution.md L19");
     expect(one("#plan-detail-mark").getAttribute("href")).toBe(
-      at(goldens.expire, "/read/execution?line=17"),
+      at(goldens.expire, "/read/execution?line=19"),
     );
     expect(text("#plan-detail")).toBe("M01.VAL01Validation of M01");
     // The criterion leads to its trace, and its result stays there.
@@ -90,21 +90,21 @@ describe("the Plan", () => {
       [...document.querySelectorAll("[data-item-entry]")].map((e) =>
         e.getAttribute("data-item-entry"),
       );
-    expect(entries()).toEqual(["41"]);
+    expect(entries()).toEqual(["43"]);
     const toggle = one('[id="history-M01.VAL01-toggle"]');
     expect(toggle.textContent).toBe("Show 2 earlier entries");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
-    expect(entries()).toEqual(["41", "33", "25"]);
+    expect(entries()).toEqual(["43", "35", "27"]);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    for (const line of [25, 33, 41]) {
+    for (const line of [27, 35, 43]) {
       const shown = one(`[data-item-entry="${line}"]`);
       const entry = goldens.expire.records.execution.events.find((e) => e.line === line)!;
       expect(shown.querySelector("[data-entry-text]")!.textContent!.trim()).toBe(entry.text);
       expect(shown.querySelector("[class*=line-clamp]")).toBeNull();
     }
     fireEvent.click(toggle);
-    expect(entries()).toEqual(["41"]);
+    expect(entries()).toEqual(["43"]);
   });
 
   it("finds an earlier entry open again on Back to its link", async () => {

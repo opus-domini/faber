@@ -85,7 +85,7 @@ func TestRequirementsJoinASpecThatHasNone(t *testing.T) {
 		t.Fatal(got)
 	}
 	draft := cliResult(t, 0, "requirements", "show", slug)
-	if !strings.Contains(draft, "> Track: standard (compact)") || strings.Count(draft, "\n## ") != 4 {
+	if !strings.Contains(draft, "- **Track** standard (compact)") || strings.Count(draft, "\n## ") != 4 {
 		t.Fatal(draft)
 	}
 	// The draft exists now, and from here on the answers change with it.

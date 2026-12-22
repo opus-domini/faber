@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — teach engineering workflow
 
-> Record · en · `specs/2026-12/13-teach-engineering-workflow/review.md`
-> Requirements: `specs/2026-12/13-teach-engineering-workflow/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-001](#eval-001) · **Pending** · —
@@ -14,11 +13,12 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: Guide diff A
-> Verdict: APPROVED
-> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+- **Verdict** APPROVED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** Guide diff A
+
+Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ### 1. Executive Summary
 

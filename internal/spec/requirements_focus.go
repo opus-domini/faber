@@ -129,16 +129,15 @@ func (r Report) draftIndex() (*draftIndex, error) {
 		return nil, &RequirementError{Reason: "record_absent", Detail: "requirements.md is absent. Confirm the destination and obtain explicit authorization before creating it."}
 	}
 	if !utf8.Valid(d.source) || bytes.IndexByte(d.source, 0) >= 0 || d.draft == nil {
-		return nil, &RequirementError{Reason: lockedDraft, Detail: "Read the original Markdown. Expected UTF-8 requirements v6 without NUL bytes."}
+		return nil, &RequirementError{Reason: lockedDraft, Detail: "Read the original Markdown. Expected UTF-8 requirements " + recordFormat + " without NUL bytes."}
 	}
 	idx := &draftIndex{doc: d, byID: map[string]*draftItem{}, reasons: []string{}}
 	if d.State != markdown.Recognized && d.State != markdown.Partial {
 		idx.reasons = append(idx.reasons, "Invalid structure. Run requirements check.")
 	}
-	if d.Decision != pending || r.Approval(Requirements).State != GatePending {
-		idx.reasons = append(idx.reasons, "Expected a single explicit pending decision.")
+	if r.Approval(Requirements).State != GatePending {
+		idx.reasons = append(idx.reasons, "Expected requirements with the status pending.")
 	}
-	idx.checkHeader()
 	for _, kind := range []string{Plan, Execution, Review} {
 		if rec := r.Records[kind]; rec != nil && rec.State != markdown.Absent {
 			why := kind + ".md already exists."
@@ -156,39 +155,6 @@ func (r Report) draftIndex() (*draftIndex, error) {
 	idx.planRelations(r.Records[Plan])
 	idx.checkIssues()
 	return idx, nil
-}
-
-// A direct paragraph or heading inside the opening quotation can
-// contradict v6 metadata. Nested lists, code and separate quotes are examples.
-func (idx *draftIndex) checkHeader() {
-	lines := idx.doc.draft.lines
-	if len(lines) == 0 {
-		return
-	}
-	seen := map[string]bool{}
-	header := true
-	for i, l := range lines[:lines[0].QuoteLines] {
-		if i > 0 && !l.Continued {
-			header = false
-		}
-		// The v6 reader uses the raw first paragraph. A comment or code
-		// span can hide its canonical field from the rendered quotation.
-		if header && l.Quote && (strings.HasPrefix(l.Raw, decisionField) && l.QuoteLabel != "Decision" ||
-			trackStart.MatchString(l.Raw) && l.QuoteLabel != "Track") {
-			idx.reasons = append(idx.reasons, fmt.Sprintf("L%d — Hidden metadata in the opening quotation.", l.Number))
-			return
-		}
-		for _, name := range []string{"decision", trackField} {
-			if !strings.EqualFold(l.QuoteLabel, name) {
-				continue
-			}
-			if seen[name] {
-				idx.reasons = append(idx.reasons, fmt.Sprintf("L%d — Repeated %s in the opening quotation.", l.Number, name))
-				return
-			}
-			seen[name] = true
-		}
-	}
 }
 
 func (idx *draftIndex) collect() {
@@ -384,7 +350,7 @@ func (r Report) FocusRequirements(id string) (RequirementsFocus, error) {
 	d := idx.doc
 	f := RequirementsFocus{Record: Record{r.ID, Requirements}, Path: d.Path, State: d.State, Digest: d.Digest, Eligible: len(idx.reasons) == 0, Reasons: idx.reasons}
 	f.Approval = r.Approval(Requirements)
-	f.Track, _ = d.draft.track()
+	f.Track = d.header().value(trackLabel)
 	f.ImpactPlan = d.ImpactPlan
 	f.Diagnostics = d.Issues
 	if plan := r.Records[Plan]; plan != nil {

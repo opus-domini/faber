@@ -1,10 +1,9 @@
 package spec
 
 import (
-	"bytes"
 	"os"
-	"strings"
 
+	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/markdown"
 	"github.com/opus-domini/faber/internal/safefs"
@@ -43,7 +42,6 @@ type Document struct {
 	marks              map[string]mark
 	insert             map[string]insertion
 	Findings           []Finding           `json:"findings,omitempty"`
-	Decision           string              `json:"decision,omitempty"`
 	UncoveredRules     []RuleLocation      `json:"uncovered_rules,omitempty"`
 	Coverage           map[string][]string `json:"coverage,omitempty"`
 	References         []string            `json:"references,omitempty"`
@@ -52,7 +50,10 @@ type Document struct {
 	// Purpose is the first paragraph of the summary of the requirements.
 	Purpose Section `json:"-"`
 	source  []byte
-	draft   *draftFacts
+	// language is the one that the first line names.
+	language string
+	head     *header
+	draft    *draftFacts
 }
 
 // Inspect uses the same interpretation for checks, session recovery and guarded edits.
@@ -164,18 +165,19 @@ func (r Report) analyze(kind string, d *Document) {
 	}
 	lines := markdown.ParseWithLiteralTags(d.source, literalTags)
 	d.findingLinks = findingReferences(kind, d.Path, lines)
-	first, _, _ := bytes.Cut(d.source, []byte("\n"))
-	if strings.TrimSuffix(string(first), "\r") != marker(kind) {
+	var known bool
+	if d.language, known = recordLanguage(kind, d.source); !known {
 		d.State = markdown.Unrecognized
 		message := "Unknown format. Read the original Markdown before proceeding."
 		if kind == Requirements || kind == Plan {
-			message = "Unsupported format. Expected " + marker(kind) + ". Impact and traceability projections are unavailable. Read the original Markdown before any explicit conversion."
+			message = "Unsupported format. Expected " + marker(kind, lang.Default) + ". Impact and traceability projections are unavailable. Read the original Markdown before any explicit conversion."
 		}
 		d.Problem(1, "format", message)
 		return
 	}
 	d.State = markdown.Recognized
 	defer d.Sort()
+	d.inspectHeader(kind, lines)
 	d.readReservations(lines, kind, scope)
 	if kind == Research || kind == Requirements || kind == Plan {
 		d.citations = d.researchCitations(lines)

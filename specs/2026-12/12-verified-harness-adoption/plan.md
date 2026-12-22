@@ -1,10 +1,12 @@
-<!-- faber:plan v6 -->
+<!-- faber:plan v7 en -->
 # Implementation plan — Verified harness adoption
 
-> Record · en · `specs/2026-12/12-verified-harness-adoption/plan.md`
-> Requirements: `specs/2026-12/12-verified-harness-adoption/requirements.md`
-> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
-> Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
+- **Requirements** [requirements.md](requirements.md)
+- **Status** unrecorded
+
+Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+
+Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
 ## 1. Executive Summary and Target State
 

@@ -17,6 +17,11 @@ const labels: Record<string, keyof Labels> = {
   FAIL: "resultFailed",
   MISSING: "resultMissing",
   DEFERRED: "resultDeferred",
+  pending: "statusPending",
+  approved: "statusApproved",
+  "amendment proposed": "statusAmendment",
+  "renewal required": "statusRenewal",
+  unrecorded: "unrecorded",
   Archived: "phaseArchive",
   Completed: "actionCompleted",
   Observed: "actionObserved",
@@ -53,4 +58,14 @@ const phases: Record<string, keyof Labels> = {
 
 export function phaseLabel(l: Labels, phase: string): string {
   return Object.hasOwn(phases, phase) ? l[phases[phase]!] : phase;
+}
+
+const tracks: Record<string, keyof Labels> = {
+  standard: "trackStandard",
+  "standard (compact)": "trackCompact",
+  architectural: "trackArchitectural",
+};
+
+export function trackLabel(l: Labels, track: string): string {
+  return Object.hasOwn(tracks, track) ? l[tracks[track]!] : track;
 }

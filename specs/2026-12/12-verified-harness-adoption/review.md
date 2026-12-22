@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — verified harness adoption
 
-> Record · en · `specs/2026-12/12-verified-harness-adoption/review.md`
-> Requirements: `specs/2026-12/12-verified-harness-adoption/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-003](#eval-003) · **Pending** · —
@@ -16,11 +15,12 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: Working diff A
-> Verdict: BLOCKED
-> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+- **Verdict** BLOCKED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** Working diff A
+
+Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ### 1. Executive Summary
 
@@ -117,10 +117,10 @@ Fix the ownership and serialization issues first. Add a regression test for each
 
 ## EVAL-002
 
-> Date: 2026-12-12
-> Phase: local
-> Revision: Working diff B
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-12
+- **Phase** local
+- **Revision** Working diff B
 
 ### 1. Executive Summary
 
@@ -176,10 +176,10 @@ Open at this revision · `REV-003`.
 
 ## EVAL-003
 
-> Date: 2026-12-12
-> Phase: local
-> Revision: Working diff C
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-12
+- **Phase** local
+- **Revision** Working diff C
 
 ### 1. Executive Summary
 

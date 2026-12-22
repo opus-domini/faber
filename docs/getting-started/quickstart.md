@@ -62,11 +62,11 @@ Faber requirements check · 2026-12/13-expire-stale-reservations
     L1   incomplete  Complete at least one AC declaration
     L1   incomplete  Complete at least one FR declaration
     L1   incomplete  Complete at least one NFR declaration
-    L8   incomplete  Complete the empty section
-    L10  incomplete  Complete the empty section
-    L12  incomplete  Complete the empty section
-    L14  incomplete  Complete the final section
-    L14  incomplete  Complete an expected impact or give a reason with - No impacts: ...
+    L7   incomplete  Complete the empty section
+    L9   incomplete  Complete the empty section
+    L11  incomplete  Complete the empty section
+    L13  incomplete  Complete the final section
+    L13  incomplete  Complete an expected impact or give a reason with - No impacts: ...
 ```
 
 `partial` means the structure is there and the content is not. The command exits 1 until the record is `recognized`, so a script or an agent cannot mistake a draft for finished requirements.

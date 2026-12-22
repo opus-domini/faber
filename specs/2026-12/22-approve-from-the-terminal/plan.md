@@ -1,16 +1,16 @@
-<!-- faber:plan v6 -->
+<!-- faber:plan v7 en -->
 # Implementation plan — approve from the terminal
 
-> Record · en · `specs/2026-12/22-approve-from-the-terminal/plan.md`
-> Requirements: `specs/2026-12/22-approve-from-the-terminal/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
+- **Status** approved
+- **Decided by** Owner
+- **Date** 2026-12-22
+- **Source** Owner message of 2026-12-22 to go on to implementation with the recommended choices
 
-> Gate: approved
-> By: Owner
-> Date: 2026-12-22
-> Source: Owner message of 2026-12-22 to go on to implementation with the recommended choices
-> Reviewed: sha256:f5413ef376a7a42d7831f88fb9ffabfb3631e992e47abf1103b84d1188ffa465
-> Scope: sha256:61a1d65489cf375f67a2f7344db52fc9b5f885d2d8e0f20bed22a648f10a1d05
-> Bound: sha256:db89e5b38dd3e5798eaef6d98909b62acb2acae6834ba6c9b7da300bee703e06
+<!-- faber:approval
+     reviewed sha256:f5413ef376a7a42d7831f88fb9ffabfb3631e992e47abf1103b84d1188ffa465
+     scope sha256:d07c84750a8cbfe9402c48118ed9567f8047322be5ea09986555234baf70445b
+     bound sha256:9f5cfa0f83e8777a00f127b29d999db89bbf8d45b0d944e2f7059339bde142a1 -->
 
 ## 1. Executive Summary and Target State
 

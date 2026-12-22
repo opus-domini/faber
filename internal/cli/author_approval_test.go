@@ -25,7 +25,7 @@ func approveFixture(t *testing.T, kind string) string {
 	path := workflowDir + kind + ".md"
 	cliResult(t, 0, approval(t, kind, "Project owner", "Planning session")...)
 	body := readFile(t, path)
-	if !strings.Contains(body, "> Gate: approved\n> By: Project owner\n") && !strings.Contains(body, "> Gate: approved\r\n> By: Project owner\r\n") {
+	if !strings.Contains(strings.ReplaceAll(body, "\r\n", "\n"), "- **Status** approved\n- **Decided by** Project owner\n") {
 		t.Fatalf("the decision was not the one on %s\n%s", path, body)
 	}
 	return body
@@ -56,7 +56,7 @@ func authorRenewal(t *testing.T) {
 	inspectDraftEdit(t, "requirements", strings.Replace(amendRuleInput, "Reject late", "Reject later", 1), renewRuleGrant, 1)
 	publishDraftEdit(t, "requirements", amendRuleInput, renewRuleGrant, true)
 	amended := readFile(t, scopeFile)
-	if !strings.Contains(amended, "- FR-01 (G-01): Reject late payments.") || !strings.Contains(amended, "> Gate: proposed AMD-01") || !strings.Contains(amended, "- **Confirmation** Pending") {
+	if !strings.Contains(amended, "- FR-01 (G-01): Reject late payments.") || !strings.Contains(amended, "- **Status** amendment proposed\n- **Amendment** [AMD-01](#amd-01)\n") || !strings.Contains(amended, "- **Confirmation** Pending") {
 		t.Fatal(amended)
 	}
 	assertFile(t, planDraftFile, design)
@@ -70,7 +70,7 @@ func authorRenewal(t *testing.T) {
 	inspectDraftEdit(t, "requirements", "["+confirmRule+","+ruleChange+"]", confirmRuleGrant+`,{"op":"invalidate","target":"requirements"}`, 64)
 	publishDraftEdit(t, "requirements", "["+confirmRule+","+ruleChange+"]", confirmRuleGrant, true)
 	changed := readFile(t, scopeFile)
-	if !strings.Contains(changed, "- FR-01 (G-01): Reject payments at or after noon.") || !strings.Contains(changed, "- **Confirmed by** Owner") || !strings.Contains(changed, "**Before** Reject late payments.") || !strings.Contains(changed, "> Gate: renewal AMD-01") {
+	if !strings.Contains(changed, "- FR-01 (G-01): Reject payments at or after noon.") || !strings.Contains(changed, "- **Confirmed by** Owner") || !strings.Contains(changed, "**Before** Reject late payments.") || !strings.Contains(changed, "- **Status** renewal required\n- **Amendment** [AMD-01](#amd-01)\n") {
 		t.Fatal(changed)
 	}
 	cliResult(t, 1, "execution", "new", workflowID)
@@ -84,7 +84,7 @@ func authorRenewal(t *testing.T) {
 	}
 	publishDraftEdit(t, "plan", `[{"op":"replace","id":"M01.VAL01","old":"Check late orders.","text":"Check orders at noon."}]`, `{"op":"replace","target":"M01.VAL01"}`, true)
 	updated := approveFixture(t, "plan")
-	if !strings.Contains(updated, digest(renewed)) || strings.Count(updated, "> Gate: approved") != 2 {
+	if !strings.Contains(updated, digest(renewed)) || strings.Count(updated, "     earlier sha256:") != 1 {
 		t.Fatal(updated)
 	}
 	cliResult(t, 0, "execution", "new", workflowID)

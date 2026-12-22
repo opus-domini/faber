@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — systematize record authoring
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:73b0ee4284d4be90042a7b57b5a43ef3f9accd09b321068225447d46ac63eb9f
-     requirements.md sha256:f8e640ce71e5b13281ed0d93c60b6cad4d19eda770eb51073b28d70cfce7ea21 -->
+<!-- faber:baseline
+     plan.md sha256:5e48ef3680eee9a7977581df49ac0b5ffe7021e379f2515868c6dc898196cfc7
+     requirements.md sha256:94d6faebf7cd3ff6ca31454d50856c8220966a94ee2c6f1f9444911420d3f03b -->
 
 ## M01: Make impacts traceable and convert the complete corpus
 

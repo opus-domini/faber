@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — portal diagram palette
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:580005f1e455930a8ef8741c044c60c39855fa29e7166c522b2a953f7df58243
-     requirements.md sha256:8712423e7269fb5d82ed790a70dfb22ca3811df0969fb3bdc9957dba1f103b79 -->
+<!-- faber:baseline
+     plan.md sha256:576ac5bf0f4115f0f0a542d572a49364d3faf4aa214952d3fbd4d3ba05bc3327
+     requirements.md sha256:a59c51f95bd14e0a28bc8ee9c7f43e48aea8b6c883470cc98e14a34fda0b5395 -->
 
 ## M01: Move every color of a diagram into the theme
 

@@ -6,83 +6,66 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/opus-domini/faber/internal/markdown"
 )
 
-func TestRequirementsOpeningQuote(t *testing.T) {
+func TestRequirementsHeader(t *testing.T) {
+	const header = "- **Track** standard (compact)\n- **Status** pending"
 	goal := RequirementOperation{Op: "add", Kind: "G", Text: "Keep one deadline."}
-	for _, extra := range []string{
-		">\n> Decision: Approved",
-		">\n> Decision: Approved\n> ---",
-		">\n> **Decision:** Approved\n> ===",
-		">\n> ### Track: architectural",
-		">\n> **Decision:** Approved",
-		">\n> **Decision**: `Approved`",
-		">\n> *Trac*k&#58; standard",
-		"> Notes\n> Decision&#58; Approved",
-		">\n> [Decision](#status): Approved",
-		">\n> [Decision][status]: Approved\n\n[status]: #status",
-		">\n >decision : Approved",
-		">\n> Decision\u00a0: Approved",
-		">\n>\u2003TRACK\u202f: architectural",
-		"> Note\n>\n> Further details\nDecision: Approved",
-		">\n> Track: architectural",
-		">\n> - Notes\n>\n>TRACK : standard",
-		"> Notes\ntrack: architectural",
+	for name, tc := range map[string]struct{ header, message string }{
+		"repeated":        {header + "\n- **Status** approved", "L6: Repeated field Status"},
+		"unknown":         {header + "\n- **Vocabulary** updated", "L6: Unknown field Vocabulary. Expected Track, Status, Amendment, Decided by, Date, Source"},
+		"other order":     {"- **Status** pending\n- **Track** standard (compact)", "L5: Keep the fields in this order: Track, Status, Amendment, Decided by, Date, Source"},
+		"another track":   {"- **Track** large\n- **Status** pending", "L4: Choose standard, standard (compact) or architectural"},
+		"decision":        {"- **Track** standard (compact)\n- **Status** yes", "L5: Expected - **Status** pending. Only `faber approve` records a decision"},
+		"no status":       {"- **Track** standard (compact)", "L1: Add - **Status** pending to the list under the title"},
+		"no track":        {"- **Status** pending", "L1: Add - **Track** standard to the list under the title"},
+		"emptied":         {"- **Track**\n- **Status** pending", "L4: Choose standard, standard (compact) or architectural"},
+		"second line":     {header + "\n  approved by a guest", "L5: Write one field a line, such as - **Track** value"},
+		"lazy line":       {header + "\napproved by a guest", "L5: Write one field a line, such as - **Track** value"},
+		"nested list":     {header + "\n  - approved", "L5: Write one field a line, such as - **Track** value"},
+		"plain item":      {header + "\n- approved", "L6: Write one field a line, such as - **Track** value"},
+		"colon":           {"- **Track:** standard (compact)\n- **Status** pending", "L4: Unknown field Track:. Expected Track, Status, Amendment, Decided by, Date, Source"},
+		"further down":    {header + "\n\nWords.\n\n- **Status** approved", "L9: Keep Status at the top, with the other fields"},
+		"after a gap":     {header + "\n\n* __Decided by:__ Ana", "L7: Keep Decided by at the top, with the other fields"},
+		"hidden":          {"<div hidden>\n\n" + header + "\n\n</div>", "L1: Add - **Track** standard to the list under the title"},
+		"below the words": {"Words first.\n\n" + header, "L1: Add - **Track** standard to the list under the title"},
+		"a quotation":     {"> **Track** standard (compact)\n> **Status** pending", "L1: Add - **Track** standard to the list under the title"},
 	} {
-		t.Run(extra, func(t *testing.T) {
-			source := strings.Replace(cellDraft, "PENDING", "PENDING\n"+extra, 1)
-			r := inspectDraft(t, source)
-			if d := r.Records[Requirements]; !d.Valid() || d.Decision != "PENDING" {
-				t.Fatalf("the v6 check changed: %v", d.Issues)
+		t.Run(name, func(t *testing.T) {
+			source := strings.Replace(cellDraft, header, tc.header, 1)
+			d := readDraft(source).Records[Requirements]
+			var found []string
+			for _, issue := range d.Issues {
+				found = append(found, fmt.Sprintf("L%d: %s", issue.Line, issue.Message))
 			}
-			if f, err := r.FocusRequirements(""); err != nil || f.Eligible || len(f.Reasons) == 0 {
-				t.Fatalf("ambiguous opening quotation: %+v %v", f, err)
+			if d.Valid() || !slices.Contains(found, tc.message) {
+				t.Fatalf("want %q in %q", tc.message, found)
 			}
-			if p := rejected(t, source, goal); p.Reason != lockedDraft {
+			if p := rejectedDraft(t, readDraft(source), goal); p.Reason != lockedDraft {
 				t.Fatal(p)
 			}
 		})
 	}
+	hidden := readDraft(strings.Replace(cellDraft, "# Validate scope", "# Validate scope <span hidden>", 1)).Records[Requirements]
+	if !slices.ContainsFunc(hidden.Issues, func(i markdown.Issue) bool { return i.Line == 4 && i.Message == "Keep the field Track visible" }) {
+		t.Fatal(hidden.Issues)
+	}
+	// Anything but a field is prose, which the header keeps as written.
 	for _, extra := range []string{
-		"\n> Decision: Approved\n> Track: standard",
-		">\n> > Decision: Approved",
-		">\n> ~~~markdown\n> Decision: Approved\n> ~~~",
-		">\n> `Decision: Approved`",
-		">\n> Example of a Decision: Approved",
-		">\n> Example <!--\n> Track: architectural\n> end -->",
+		"\n\nThe owner decided on **Status** approved.", "\n\n> - **Status** approved", "\n\n~~~\n- **Status** approved\n~~~", "\n\n<!--\n- **Status** approved\n-->", "\n\n- Retired: G-09",
 	} {
-		source := strings.Replace(cellDraft, "PENDING", "PENDING\n"+extra, 1)
-		if result := mustEdit(t, source, goal); !strings.Contains(string(result.data), extra) {
-			t.Fatalf("changed the quotation %q", extra)
+		source := strings.Replace(cellDraft, header, header+extra, 1)
+		if result := mustEdit(t, source, goal); !strings.Contains(string(result.data), header+extra) {
+			t.Fatalf("changed the header with %q", extra)
 		}
 	}
-}
-
-func TestRequirementsVisibleMetadata(t *testing.T) {
-	const header = "> Track: standard (compact)\n> Decision: PENDING"
-	goal := RequirementOperation{Op: "add", Kind: "G", Text: "One answer."}
-	for _, h := range []string{
-		"> Track: standard (compact)\n> Example <!-- sample\n> Decision: PENDING\n> end -->\n>\n> Decision: Approved",
-		"> Track: standard (compact)\n> Example `sample\n> Decision: PENDING\n> end`",
-		"> Example `sample\n> Track: standard (compact)\n> end`\n> Decision: PENDING",
-	} {
-		source := strings.Replace(cellDraft, header, h, 1)
-		r := inspectDraft(t, source)
-		if !r.Records[Requirements].Valid() {
-			t.Fatal("v6 must still read the original source")
-		}
-		if f, err := r.FocusRequirements(""); err != nil || f.Eligible || len(f.Reasons) == 0 {
-			t.Fatalf("invisible metadata: %+v %v", f, err)
-		}
-		if p := rejected(t, source, goal); p.Reason != lockedDraft {
-			t.Fatal(p)
-		}
-	}
-	for _, sample := range []string{"`sample\n> example`", "<!-- sample\n> example -->", "[a](url\n> \"title\")"} {
-		source := strings.Replace(cellDraft, header, header+"\n> Example "+sample+"\n> **Decision:** Approved", 1)
-		f, err := inspectDraft(t, source).FocusRequirements("")
-		if err != nil || f.Eligible || len(f.Reasons) == 0 || !strings.HasPrefix(f.Reasons[0], "L8 ") {
-			t.Fatalf("expected a duplicate on L8: %+v %v", f, err)
+	// The first line names the language with its canonical spelling.
+	for _, tag := range []string{"", " EN", " pt-br", " x", " en extra"} {
+		source := strings.Replace(cellDraft, " en -->", tag+" -->", 1)
+		if d := readDraft(source).Records[Requirements]; d.State != "unrecognized" {
+			t.Fatalf("accepted the language %q: %s", tag, d.State)
 		}
 	}
 }

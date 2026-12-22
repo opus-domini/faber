@@ -19,6 +19,7 @@ describe("the labels", () => {
       "itemsOne",
       "auto",
       "secondsShort",
+      "status",
       "phaseLocal",
       "phaseCI",
       "phasePR",

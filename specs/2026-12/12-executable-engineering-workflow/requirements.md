@@ -1,12 +1,14 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — Executable engineering workflow
 
-> Record · en · `specs/2026-12/12-executable-engineering-workflow/requirements.md`
-> Track: architectural
-> Decision: Milestone editing depends on the pilot. The approved stages are in the plan.
-> Destination: `specs/2026-12/12-executable-engineering-workflow/requirements.md`
-> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** architectural
+- **Status** unrecorded
+
+Milestone editing depends on the pilot. The approved stages are in the plan.
+
+Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 Reduce repeated interpretation of mechanical instructions. People and agents should be able to recover the same facts from the same repository across sessions.

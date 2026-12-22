@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — approve from the terminal
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:d64e0a7908a46ec45530a1c2a7482c1f18a865012820f9b69eb6fa870bfe635a
-     requirements.md sha256:61a1d65489cf375f67a2f7344db52fc9b5f885d2d8e0f20bed22a648f10a1d05 -->
+<!-- faber:baseline
+     plan.md sha256:c4cd06daf90ef1afa0f260753e2d7d966c0211692843ffbb4cc8270c687cc89a
+     requirements.md sha256:d07c84750a8cbfe9402c48118ed9567f8047322be5ea09986555234baf70445b -->
 
 ## M01: Decide with one command
 

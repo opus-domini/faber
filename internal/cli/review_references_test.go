@@ -192,7 +192,11 @@ func TestReviewReconcileVisibility(t *testing.T) {
 		t.Run(id, func(t *testing.T) {
 			putFile(t, reviewFile, body)
 			line := selectedReview(t, "--round", "EVAL-002", "--item", id).Pending.Fields[0].Source
+			// A field stays in its list, so only its value can hide.
 			hidden := strings.Replace(body, line, "\n<div hidden>\n\n"+line+"\n\n</div>\n", 1)
+			if id == "revision" {
+				hidden = strings.Replace(body, line, "- **Revision** <span hidden>diff C</span>", 1)
+			}
 			putFile(t, reviewFile, hidden)
 			if f := selectedReview(t, "--round", "EVAL-002", "--item", id); f.Pending.Fields[0].Complete {
 				t.Fatal("unexpected visible field", id)
@@ -213,7 +217,7 @@ func TestReviewReconcileVisibility(t *testing.T) {
 		})
 	}
 	// A later date disqualifies the proof. The field and citation remain visible.
-	predated := strings.Replace(body, "> Date: "+date, "> Date: 2999-01-01", 1)
+	predated := strings.Replace(body, "- **Date** "+date, "- **Date** 2999-01-01", 1)
 	putFile(t, reviewFile, predated)
 	if out := cliResult(t, 1, "review", "check", workflowID, "--json"); !strings.Contains(out, `"code": "proof"`) {
 		t.Fatal(out)

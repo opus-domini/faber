@@ -250,7 +250,7 @@ func (s *installedCommands) draft() {
 		}
 		s.values["<id>"] = draft.ID
 		s.cover("spec new", "spec", "new")
-		if got := s.run("requirements show <id>"); !strings.Contains(got, "> Track: "+tc.track+"\n") {
+		if got := s.run("requirements show <id>"); !strings.Contains(got, "- **Track** "+tc.track+"\n") {
 			t.Fatal(got)
 		}
 		if tc.track == "standard (compact)" {
@@ -407,7 +407,7 @@ func (s *installedCommands) approve(kind string) {
 		s.run(`approve <id> --expect <draft-digest> --by "<owner>" --source "<instruction>" --json`)
 	}
 	after := s.run(kind + " show <id>")
-	if !strings.Contains(after, "> Gate: approved") || !strings.Contains(after, digest(before)) {
+	if !strings.Contains(after, "- **Status** approved") || !strings.Contains(after, digest(before)) {
 		s.t.Fatal("approval did not identify the requested draft", after)
 	}
 	var index struct {

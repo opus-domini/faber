@@ -1,10 +1,12 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — trace spec decisions
 
-> Record · en · `specs/2026-12/18-trace-spec-decisions/requirements.md`
-> Track: architectural
-> Decision: On 2026-12-18 the owner approved the reviewed pattern, its UI and explicit conversion of all Faber records without backward compatibility.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** architectural
+- **Status** unrecorded
+
+On 2026-12-18 the owner approved the reviewed pattern, its UI and explicit conversion of all Faber records without backward compatibility.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 

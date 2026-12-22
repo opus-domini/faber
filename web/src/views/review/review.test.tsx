@@ -97,7 +97,7 @@ describe("the Review", () => {
   it("opens on the latest completed evaluation, with the findings open at it and those it resolved", async () => {
     openSpec(at(goldens.expire, "/review"), goldens.expire);
     await drawn();
-    expect(one('[data-evaluation-line="57"]').hasAttribute("data-chosen")).toBe(true);
+    expect(one('[data-evaluation-line="56"]').hasAttribute("data-chosen")).toBe(true);
     expect(
       [...document.querySelectorAll("[data-evaluation-line]")].map((row) => [
         row.querySelector("b")?.textContent,
@@ -186,7 +186,7 @@ describe("the Review", () => {
     openSpec(at(goldens.expire, "/review?rv=EVAL-002"), goldens.expire);
     await drawn();
     expect(text("[data-written-part=summary]")).toContain("Criteria · 2 pass.");
-    expect(text("#review-summary-line")).toBe("review.md L66");
+    expect(text("#review-summary-line")).toBe("review.md L65");
     expect(text("[data-written-part=next]")).toContain("Open at this revision · REV-002.");
     cleanup();
     openSpec(at(goldens.expire, "/review?rv=EVAL-003"), goldens.expire);

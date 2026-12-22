@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — verify installed skill commands
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:aec1c2042d2c52af7b689bc819c5882bd38f97aea1bf922e7a5dba5c7403c0b7
-     requirements.md sha256:c414f42cc903eebe3ac69b012229eeed319f48467fcef9ab69f73399ff20fb18 -->
+<!-- faber:baseline
+     plan.md sha256:e6cac7d316cde720348dc6d30e4a1f2280e6c6a6a0f1105dd60c5b38f33ce9b6
+     requirements.md sha256:f77b2881703017c5ea5a277b8feffd7ae9c99d3f84a72977217db8d51f401ffe -->
 
 ## M01: Verify the command contract installed in a project
 

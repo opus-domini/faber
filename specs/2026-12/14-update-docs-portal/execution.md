@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — update docs portal
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:93acdf52e1f5f42a0f830bcdcd80f94448ddfd4ec2f45fa3022c8408c566cd4e
-     requirements.md sha256:2df1eb5de8f6581e98a28257a130ac41804b09228e6c1970a52461e317239295 -->
+<!-- faber:baseline
+     plan.md sha256:c1630ce8b95afa01053a6cec5d940931287db84cd45313929257e274fda9f1da
+     requirements.md sha256:6fca28290e89780040693b58d3169cb81f3da6637a6644a79e2844a66774b86d -->
 
 ## M01: Divide the page between the team and Faber
 

@@ -57,13 +57,6 @@ func form(kind string, compact, pt bool) layout {
 	return layout{}
 }
 
-func marker(kind string) string {
-	if kind == Plan || kind == Requirements {
-		return "<!-- faber:" + kind + " v6 -->"
-	}
-	return "<!-- faber:" + kind + " v2 -->"
-}
-
 func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error) {
 	pt := lang.Template(opts.Language) == "pt-BR"
 	// Pin the absence of later records through creation. A missing file
@@ -84,7 +77,7 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 	scope := report.Records[Requirements]
 	inputs := report.inputsExcept(report.Records[r.Kind])
 	if r.Kind == Execution {
-		body, err := report.executionDraft(pt)
+		body, err := report.executionDraft(opts.Language)
 		return body, inputs, err
 	}
 	if err := r.checkDraftStart(report); err != nil {
@@ -94,21 +87,19 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 	if len(f.sections) == 0 {
 		return nil, nil, fmt.Errorf("no template for %s", r.Kind)
 	}
-	draft := "Record"
-	if pt {
-		draft = "Registro"
-	}
 	var body strings.Builder
-	fmt.Fprintf(&body, "%s\n# %s — %s\n\n> %s · %s · `%s`\n", marker(r.Kind), f.title, strings.ReplaceAll(r.ID[11:], "-", " "), draft, opts.Language, r.Path())
-	if r.Kind == Requirements {
+	body.WriteString(r.title(opts.Language, f.title))
+	switch r.Kind {
+	case Requirements:
 		track := opts.Track
 		if opts.Compact {
-			track = "standard (compact)"
+			track = compactTrack
 		}
-		fmt.Fprintf(&body, "> Track: %s\n> Decision: PENDING\n", track)
-	}
-	if r.Kind == Plan || r.Kind == Review {
-		fmt.Fprintf(&body, "> Requirements: `%s`\n", scope.Path)
+		fmt.Fprintf(&body, "\n- **%s** %s\n%s\n", trackLabel, track, statusLine(GatePending))
+	case Plan:
+		fmt.Fprintf(&body, "\n%s\n%s\n", scopeLink, statusLine(GatePending))
+	case Review:
+		fmt.Fprintf(&body, "\n%s\n", scopeLink)
 	}
 	if r.Kind == Review {
 		body.WriteString("\n" + indexStart + "\n" + indexEnd + "\n")
@@ -119,6 +110,12 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 	r.writeSections(&body, f, scope, pt)
 	return []byte(body.String()), inputs, nil
 }
+
+// title writes the first two lines of a record.
+func (r Record) title(language, name string) string {
+	return marker(r.Kind, language) + "\n# " + name + " — " + strings.ReplaceAll(r.ID[11:], "-", " ") + "\n"
+}
+
 func (r Record) writeSections(body *strings.Builder, f layout, scope *Document, pt bool) {
 	for i, h := range f.sections {
 		fmt.Fprintf(body, "\n## %d. %s\n", i+1, h)

@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — consistent artifact commands
 
-> Record · en · `specs/2026-12/12-consistent-artifact-commands/review.md`
-> Requirements: `specs/2026-12/12-consistent-artifact-commands/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-002](#eval-002) · **Pending** · —
@@ -15,11 +14,12 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: Consistency diff A
-> Verdict: BLOCKED
-> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+- **Verdict** BLOCKED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** Consistency diff A
+
+Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
 
 ### 1. Executive Summary
 
@@ -65,10 +65,10 @@ Add regression controls, repair the selectors and diagnostics, and repeat the lo
 
 ## EVAL-002
 
-> Date: 2026-12-13
-> Phase: local
-> Revision: Consistency diff B
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-13
+- **Phase** local
+- **Revision** Consistency diff B
 
 ### 1. Executive Summary
 

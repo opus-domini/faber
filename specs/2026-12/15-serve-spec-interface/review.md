@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — serve spec interface
 
-> Record · en · `specs/2026-12/15-serve-spec-interface/review.md`
-> Requirements: `specs/2026-12/15-serve-spec-interface/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-006](#eval-006) · **Pending** · —
@@ -19,10 +18,10 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: e1c6050
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** e1c6050
 
 ### 1. Executive Summary
 
@@ -356,10 +355,10 @@ Drift: three documents say that `make build-go` gives a binary without the inter
 
 ## EVAL-002
 
-> Date: 2026-12-16
-> Phase: local
-> Revision: 13b00cb
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-16
+- **Phase** local
+- **Revision** 13b00cb
 
 ### 1. Executive Summary
 
@@ -549,10 +548,10 @@ This approval is for integration after the pull request checks. It authorizes no
 
 ## EVAL-003
 
-> Date: 2026-12-16
-> Phase: local
-> Revision: dc145db
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-16
+- **Phase** local
+- **Revision** dc145db
 
 ### 1. Executive Summary
 
@@ -724,10 +723,10 @@ This approval is for integration after the pull request checks. It authorizes no
 
 ## EVAL-004
 
-> Date: 2026-12-16
-> Phase: local
-> Revision: 96a5fc4
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-16
+- **Phase** local
+- **Revision** 96a5fc4
 
 ### 1. Executive Summary
 
@@ -880,10 +879,10 @@ This approval is for integration after the pull request checks. It authorizes no
 
 ## EVAL-005
 
-> Date: 2026-12-16
-> Phase: local
-> Revision: 724d38c
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-16
+- **Phase** local
+- **Revision** 724d38c
 
 ### 1. Executive Summary
 
@@ -1043,10 +1042,10 @@ This approval is for integration after the pull request checks. It authorizes no
 
 ## EVAL-006
 
-> Date: 2026-12-16
-> Phase: local
-> Revision: 594aa17
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-16
+- **Phase** local
+- **Revision** 594aa17
 
 ### 1. Executive Summary
 

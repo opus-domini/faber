@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — teach engineering workflow
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:afccc9c72912284c5e3adb55ea41ce1fe4b81f727cf56509174a60824d22b527
-     requirements.md sha256:1fe87878caf1710dc7c32166433d52d034efcfd373584318af5109040809dff7 -->
+<!-- faber:baseline
+     plan.md sha256:1242399f5a9c93ce17d276f187a35696e45a2f6712d2d6ec8157b8b4a7089ab1
+     requirements.md sha256:af9a5fc908e638424a54b71638f1232fdc0ed44a926de74ffa2edae0a168957a -->
 
 ## M01: Teach a verifiable workflow
 

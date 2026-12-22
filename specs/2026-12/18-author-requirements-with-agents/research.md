@@ -1,7 +1,5 @@
-<!-- faber:research v2 -->
+<!-- faber:research v7 en -->
 # Research — author requirements with agents
-
-> Record · en · `specs/2026-12/18-author-requirements-with-agents/research.md`
 
 ## 1. Question and Scope
 

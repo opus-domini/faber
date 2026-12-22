@@ -1,9 +1,10 @@
-<!-- faber:plan v6 -->
+<!-- faber:plan v7 en -->
 # Implementation plan — update docs portal
 
-> Record · en · `specs/2026-12/14-update-docs-portal/plan.md`
-> Requirements: `specs/2026-12/14-update-docs-portal/requirements.md`
-> Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
+- **Requirements** [requirements.md](requirements.md)
+- **Status** unrecorded
+
+Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
 ## 1. Executive Summary and Target State
 

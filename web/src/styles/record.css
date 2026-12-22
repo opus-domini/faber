@@ -103,9 +103,49 @@
     padding: 0.5rem 0.875rem;
     color: var(--color-muted);
   }
-  /* The head of a record quotes one fact a line, as its source writes them. */
-  .record blockquote p {
-    white-space: pre-line;
+  /* The fields under a title: a quiet name over each value, side by side
+     while they fit. A source is a sentence and takes a line of its own. */
+  .record [data-facts] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1.5rem;
+    border-block: 1px solid var(--color-line);
+    padding-block: 0.75rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    & + :not(h2) {
+      margin-top: 1.25rem;
+    }
+    & dl {
+      display: flex;
+      flex: 1 1 18rem;
+      flex-wrap: wrap;
+      gap: 0.75rem 2.25rem;
+      min-width: 0;
+      max-width: none;
+    }
+    & dl > div {
+      min-width: 0;
+      max-width: 100%;
+    }
+    & dt {
+      @apply text-xs text-muted;
+      margin-bottom: 0.125rem;
+    }
+    & dd {
+      text-wrap: pretty;
+      overflow-wrap: anywhere;
+    }
+    & [data-fact="Source"] {
+      flex-basis: 100%;
+    }
+    & [data-fact="Source"] dd {
+      max-width: 46rem;
+    }
+    & [data-fact="Date"] dd {
+      font-variant-numeric: tabular-nums;
+    }
   }
   .record code {
     border-radius: var(--radius-chip);
@@ -223,11 +263,6 @@
     }
     & li + li {
       margin-top: 0.5em;
-    }
-    & h1 + blockquote,
-    & h1 + blockquote + blockquote {
-      font-size: var(--text-sm);
-      padding: 0.75rem 1rem;
     }
     & ul:has(> li:is([data-criterion], [data-requirement])) {
       padding-left: 0;
@@ -598,22 +633,15 @@
     margin-top: 2rem;
     padding-top: 1rem;
     border-top: 1px solid var(--color-line);
-    & > [data-card] {
-      @apply flex flex-wrap items-start gap-x-4 bg-sunk/60 px-4 py-3 text-sm;
-    }
-    & dl {
-      flex: 1 1 16rem;
-      min-width: 0;
-    }
-    & dl > div {
-      display: grid;
-      grid-template-columns: 4.5rem minmax(0, 1fr);
-      align-items: baseline;
-      gap: 0.75rem;
-      padding-block: 0.1875rem;
-    }
-    & dt {
-      @apply text-xs text-muted;
+    /* The rule above the evaluation opens the strip too. */
+    & > [data-facts] {
+      grid-column: 1 / -1;
+      margin: 0;
+      border: 0;
+      padding-block: 0.5rem 0;
+      @container (min-width: 42rem) {
+        grid-column: 2 / -1;
+      }
     }
   }
   /* A hint over the head of a card, or over the ID of a row, has no column

@@ -14,7 +14,7 @@ describe("the address of a review", () => {
 
   it("shows a finding of the review beside an evaluation that neither leaves it open nor resolves it", () => {
     const review = selectReview(goldens.expire, { rv: "EVAL-003", finding: "REV-001" });
-    expect(review.selected.evaluation.line).toBe(88);
+    expect(review.selected.evaluation.line).toBe(87);
     expect(review.selected.finding).toBe("REV-001");
     expect(review.opened).toBe("REV-001");
     expect(review.missingFinding).toBeUndefined();
@@ -44,11 +44,11 @@ describe("the address of a review", () => {
   it("uses the latest complete evaluation for an unknown line, or the last if all are pending", () => {
     const review = selectReview(goldens.expire, { rv: "EVAL-999", finding: "REV-002" });
     expect(review.missingEvaluation).toBe("EVAL-999");
-    expect(review.selected.evaluation.line).toBe(57);
+    expect(review.selected.evaluation.line).toBe(56);
     expect(review.selected.finding).toBe("REV-002");
     const spec = copy(goldens.expire);
     spec.summary.latest = -1;
     spec.records.review.evaluations = spec.records.review.evaluations.filter((e) => !e.complete);
-    expect(selectReview(spec, {}).selected.evaluation.line).toBe(88);
+    expect(selectReview(spec, {}).selected.evaluation.line).toBe(87);
   });
 });

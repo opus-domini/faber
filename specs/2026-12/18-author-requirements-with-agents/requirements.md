@@ -1,9 +1,10 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — author requirements with agents
 
-> Record · en · `specs/2026-12/18-author-requirements-with-agents/requirements.md`
-> Track: architectural
-> Decision: The owner approved the scope including AMD-01, the plan and the implementation choices in DEC-09 and DEC-10 on 2026-12-18.
+- **Track** architectural
+- **Status** unrecorded
+
+The owner approved the scope including AMD-01, the plan and the implementation choices in DEC-09 and DEC-10 on 2026-12-18.
 
 ## 1. Summary and Problem
 

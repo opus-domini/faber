@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — author requirements with agents
 
-> Record · en · `specs/2026-12/18-author-requirements-with-agents/review.md`
-> Requirements: `specs/2026-12/18-author-requirements-with-agents/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-005](#eval-005) · **Pending** · —
@@ -18,10 +17,10 @@
 
 ## EVAL-001
 
-> Date: 2026-12-18
-> Phase: local
-> Revision: 5ba84aedf145f6da6403aac2731f0a37f612772b on codex/ui-refinements, eight commits over 65d2842
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-18
+- **Phase** local
+- **Revision** 5ba84aedf145f6da6403aac2731f0a37f612772b on codex/ui-refinements, eight commits over 65d2842
 
 ### 1. Executive Summary
 
@@ -202,10 +201,10 @@ Preserve the historical score. In a fresh protocol classify emitted actions, she
 
 ## EVAL-002
 
-> Date: 2026-12-18
-> Phase: local
-> Revision: Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-18
+- **Phase** local
+- **Revision** Working diff 129fadf77b94 over 7c5648f on codex/ui-refinements
 
 ### 1. Executive Summary
 
@@ -294,10 +293,10 @@ Retain the opt-in editor and the direct Markdown default. Keep M08.VAL01, M08.CL
 
 ## EVAL-003
 
-> Date: 2026-12-19
-> Phase: local
-> Revision: Working diff 2c85e27391d1 over 097300e on codex/ui-refinements
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-19
+- **Phase** local
+- **Revision** Working diff 2c85e27391d1 over 097300e on codex/ui-refinements
 
 ### 1. Executive Summary
 
@@ -360,10 +359,10 @@ Keep M08.VAL01, M08.CLOSE01, FINAL01 and FINAL03 open. Preserve all attempts and
 
 ## EVAL-004
 
-> Date: 2026-12-19
-> Phase: local
-> Revision: Working diff 2e3f6edbef54 over 84eb05a on codex/ui-refinements
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-19
+- **Phase** local
+- **Revision** Working diff 2e3f6edbef54 over 84eb05a on codex/ui-refinements
 
 ### 1. Executive Summary
 
@@ -426,10 +425,10 @@ Keep M08.VAL01, M08.CLOSE01, FINAL01 and FINAL03 open. The five-second fuzz run 
 
 ## EVAL-005
 
-> Date: 2026-12-19
-> Phase: local
-> Revision: Working diff 8b9141b27e792a1f7517ceb282d0fc8a720774685b3080e169b075c21a50105b over 84eb05a on codex/ui-refinements
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-19
+- **Phase** local
+- **Revision** Working diff 8b9141b27e792a1f7517ceb282d0fc8a720774685b3080e169b075c21a50105b over 84eb05a on codex/ui-refinements
 
 ### 1. Executive Summary
 

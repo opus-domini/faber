@@ -548,7 +548,7 @@ func TestIncompleteReviewAndInvalidExecution(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	change("review.md", "> Verdict: PENDING", "> Verdict: APPROVED", "AC-01: PENDING — ...", "AC-01: PASS — One hour passed.", "REV-002: OPEN — ...", "REV-002: RESOLVED — Tested again.")
+	change("review.md", "- **Verdict** PENDING", "- **Verdict** APPROVED", "AC-01: PENDING — ...", "AC-01: PASS — One hour passed.", "REV-002: OPEN — ...", "REV-002: RESOLVED — Tested again.")
 	var answer Spec
 	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
 	review := answer.Records.Review

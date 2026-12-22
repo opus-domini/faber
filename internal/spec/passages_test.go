@@ -28,14 +28,14 @@ func TestPreviewFacts(t *testing.T) {
 		"## FINAL:", log+"## FINAL:",
 	).Replace(execution)
 	p.write(spec.Execution, execution)
-	review := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: APPROVED", "PENDING — Confirm timeouts", "PASS — native tests").Replace(p.draft(spec.Review))
+	review := strings.NewReplacer("**Revision** Confirm timeouts", "**Revision** first", "**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — Confirm timeouts", "PASS — native tests").Replace(p.draft(spec.Review))
 	review += `
 ## EVAL-002
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: second
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** second
 
 ### 1. Summary
 
@@ -61,10 +61,10 @@ Recheck the open findings.
 
 ## EVAL-003
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: third
-> Verdict: PENDING
+- **Verdict** PENDING
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** third
 
 ### 1. Summary
 
@@ -114,9 +114,9 @@ Recheck the open findings.
 	if !ev[0].Complete || !ev[1].Complete || ev[2].Complete {
 		t.Fatalf("pending draft changed the scope of prior decisions: %+v", ev)
 	}
-	complete := strings.NewReplacer("Verdict: PENDING", "Verdict: APPROVED", "PENDING — ...", "PASS — fixed").Replace(review)
+	complete := strings.NewReplacer("**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — ...", "PASS — fixed").Replace(review)
 	for _, draft := range []string{
-		strings.Replace(complete, "> Revision: third\n", "", 1),
+		strings.Replace(complete, "- **Revision** third\n", "", 1),
 		strings.Replace(complete, "PASS — fixed", "PENDING — ...", 1),
 		strings.Replace(complete, "PASS — fixed", "PASS — ...", 1),
 	} {
@@ -184,15 +184,15 @@ func TestReviewFindingsKeepTheirPassage(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	p.draft(spec.Plan)
-	review := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
+	review := strings.NewReplacer("**Revision** Confirm timeouts", "**Revision** first", "**Verdict** PENDING", "**Verdict** CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
 		"### 5.", "#### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n~~~\n#### REV-009: Only an example [BLOCKER]\n~~~\n\n#### REV-002: Rename `held` & its test [MINOR]\n\nSmall.\n\n### 5.").Replace(p.draft(spec.Review))
 	review += `
 ## EVAL-002
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: second
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** second
 
 ### 1. Summary
 
@@ -262,15 +262,15 @@ func TestReviewKeepsEachDecision(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	p.draft(spec.Plan)
-	first := strings.NewReplacer("Revision: Confirm timeouts", "Revision: first", "Verdict: PENDING", "Verdict: CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
+	first := strings.NewReplacer("**Revision** Confirm timeouts", "**Revision** first", "**Verdict** PENDING", "**Verdict** CHANGES_REQUESTED", "PENDING — Confirm timeouts", "PASS — native tests",
 		"### 5.", "#### REV-001: Mutex released early [MAJOR]\n\nEvidence here.\n\n#### REV-002: Rename `held` [MINOR]\n\nSmall.\n\n### 5.").Replace(p.draft(spec.Review))
 	second := `
 ## EVAL-002
 
-> Date: 2026-12-15
-> Phase: local
-> Revision: second
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-15
+- **Phase** local
+- **Revision** second
 
 ### 1. Summary
 
@@ -297,10 +297,10 @@ Recheck the open findings.
 	third := `
 ## EVAL-003
 
-> Date: 2026-12-16
-> Phase: local
-> Revision: third
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-16
+- **Phase** local
+- **Revision** third
 
 ### 1. Summary
 
@@ -377,7 +377,7 @@ Recheck the open findings.
 
 func TestRecordTitle(t *testing.T) {
 	for _, tc := range []struct{ kind, body, want string }{
-		{spec.Requirements, "<!-- faber:requirements v6 -->\n# Requirements — latest stable versions\n", "latest stable versions"},
+		{spec.Requirements, "<!-- faber:requirements v7 en -->\n# Requirements — latest stable versions\n", "latest stable versions"},
 		{spec.Requirements, "# Requisitos — CI da main sob carga\n", "CI da main sob carga"},
 		{spec.Research, "# Pesquisa — fila de builds\n", "fila de builds"},
 		{spec.Plan, "# Implementation plan — Teach a portable workflow\n", "Teach a portable workflow"},

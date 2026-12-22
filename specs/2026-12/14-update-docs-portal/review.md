@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — update docs portal
 
-> Record · en · `specs/2026-12/14-update-docs-portal/review.md`
-> Requirements: `specs/2026-12/14-update-docs-portal/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-007](#eval-007) · **Pending** · —
@@ -20,10 +19,10 @@
 
 ## EVAL-001
 
-> Date: Unrecorded
-> Phase: local
-> Revision: `aef78ed` on `feat/update-docs-portal`, five commits over `main` (`55974b5`), read as `git diff main...HEAD`
-> Verdict: CHANGES_REQUESTED
+- **Verdict** CHANGES_REQUESTED
+- **Date** Unrecorded
+- **Phase** local
+- **Revision** `aef78ed` on `feat/update-docs-portal`, five commits over `main` (`55974b5`), read as `git diff main...HEAD`
 
 ### 1. Executive Summary
 
@@ -192,10 +191,10 @@ Proof of a fix: the four texts changed, and `make docs-check` still passing.
 
 ## EVAL-002
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: 0a0daab on feat/update-docs-portal, three fix commits over aef78ed, read as git diff aef78ed..0a0daab
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** 0a0daab on feat/update-docs-portal, three fix commits over aef78ed, read as git diff aef78ed..0a0daab
 
 ### 1. Executive Summary
 
@@ -293,10 +292,10 @@ Open at this revision · `REV-008`, `REV-009`, `REV-010`.
 
 ## EVAL-003
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: cf99032 on feat/update-docs-portal, one fix commit over 0a0daab, read as git diff 0a0daab..cf99032
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** cf99032 on feat/update-docs-portal, one fix commit over 0a0daab, read as git diff 0a0daab..cf99032
 
 ### 1. Executive Summary
 
@@ -366,10 +365,10 @@ Open at this revision · `REV-008`.
 
 ## EVAL-004
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: ee62645 on feat/update-docs-portal, one commit over cc2d454, read as git diff cc2d454..ee62645
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** ee62645 on feat/update-docs-portal, one commit over cc2d454, read as git diff cc2d454..ee62645
 
 ### 1. Executive Summary
 
@@ -473,10 +472,10 @@ Open at this revision · `REV-011`, `REV-012`.
 
 ## EVAL-005
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: 48f69b1 on feat/update-docs-portal, two commits over ee62645, read as git diff ee62645..48f69b1 with the uncommitted evidence line of plan.md
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** 48f69b1 on feat/update-docs-portal, two commits over ee62645, read as git diff ee62645..48f69b1 with the uncommitted evidence line of plan.md
 
 ### 1. Executive Summary
 
@@ -624,10 +623,10 @@ Open at this revision · `REV-013`, `REV-014`.
 
 ## EVAL-006
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: cecf64e on feat/update-docs-portal, one commit over 48f69b1, read as git diff 48f69b1..cecf64e with the uncommitted last line of plan.md
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** cecf64e on feat/update-docs-portal, one commit over 48f69b1, read as git diff 48f69b1..cecf64e with the uncommitted last line of plan.md
 
 ### 1. Executive Summary
 
@@ -745,10 +744,10 @@ Open at this revision · `REV-015`.
 
 ## EVAL-007
 
-> Date: 2026-12-14
-> Phase: local
-> Revision: 7e9109b on feat/update-docs-portal, one commit over cecf64e, read as git diff cecf64e..7e9109b with the uncommitted last line of plan.md
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-14
+- **Phase** local
+- **Revision** 7e9109b on feat/update-docs-portal, one commit over cecf64e, read as git diff cecf64e..7e9109b with the uncommitted last line of plan.md
 
 ### 1. Executive Summary
 

@@ -1,9 +1,10 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — systematize record authoring
 
-> Record · en · `specs/2026-12/19-systematize-record-authoring/requirements.md`
-> Track: architectural
-> Decision: The owner approved the scope including DEC-03 and DEC-04 on 2026-12-19.
+- **Track** architectural
+- **Status** unrecorded
+
+The owner approved the scope including DEC-03 and DEC-04 on 2026-12-19.
 
 ## 1. Summary and Problem
 

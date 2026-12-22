@@ -16,11 +16,11 @@ import (
 )
 
 const scopeFile = workflowDir + "requirements.md"
-const completeDraft = `<!-- faber:requirements v6 -->
+const completeDraft = `<!-- faber:requirements v7 en -->
 # Date limits
 
-> Track: standard (compact)
-> Decision: PENDING
+- **Track** standard (compact)
+- **Status** pending
 
 ## 1. Scope
 
@@ -312,7 +312,7 @@ func TestRequirementsRefusal(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, src := range []string{completeDraft + "\xff", strings.Replace(completeDraft, "customer", "cus\x00tomer", 1), strings.Replace(completeDraft, "PENDING", "PENDING\n>\n> Decision: Approved", 1), strings.Replace(completeDraft, "PENDING", "PENDING\n>Decision: Approved", 1), strings.Replace(completeDraft, "PENDING", "Approved", 1), strings.Replace(completeDraft, "Reject late payments.", "...", 1)} {
+	for _, src := range []string{completeDraft + "\xff", strings.Replace(completeDraft, "customer", "cus\x00tomer", 1), strings.Replace(completeDraft, "** pending", "** pending\n- **Status** approved", 1), strings.Replace(completeDraft, "** pending", "** pending\n\n- **Decided by** Ana", 1), strings.Replace(completeDraft, "** pending", "** Approved", 1), strings.Replace(completeDraft, "Reject late payments.", "...", 1)} {
 		putFile(t, scopeFile, src)
 		refusedEdit(t, 1, "draft_locked", `[{"op":"add","kind":"FR","text":"New."}]`, previewArgs(goalGrant, "--dry-run")...)
 	}

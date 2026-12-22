@@ -21,7 +21,7 @@ func evaluationID(n int) string { return fmt.Sprintf("EVAL-%03d", n) }
 // Both the first review and every reassessment use the same outline.
 func roundDraft(pt bool, n int, date, phase, revision string, criteria, open []string) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "\n## %s\n\n> Date: %s\n> Phase: %s\n> Revision: %s\n> Verdict: PENDING\n", evaluationID(n), date, literal(phase), literal(revision))
+	fmt.Fprintf(&b, "\n## %s\n\n- **Verdict** PENDING\n- **Date** %s\n- **Phase** %s\n- **Revision** %s\n", evaluationID(n), date, literal(phase), literal(revision))
 	for i, title := range form(Review, false, pt).sections {
 		fmt.Fprintf(&b, "\n### %d. %s\n", i+1, title)
 		switch i {
@@ -93,15 +93,10 @@ func (d *Document) inspectIndex(header []byte) {
 		return
 	}
 	d.indexFrom, d.indexTo = a, z
-	d.index = ending(header, "\n"+reviewIndex(d.Evaluations, d.portugueseReview()))
+	d.index = ending(header, "\n"+reviewIndex(d.Evaluations, d.portuguese()))
 	if string(header[a:z]) != d.index {
 		d.Incomplete(1, "the generated index with `faber review index`")
 	}
-}
-
-func (d *Document) portugueseReview() bool {
-	return bytes.HasPrefix(d.source, []byte(marker(Review)+"\n# "+form(Review, false, true).title)) ||
-		bytes.HasPrefix(d.source, []byte(marker(Review)+"\r\n# "+form(Review, false, true).title))
 }
 
 func (d *Document) indexed() []byte {

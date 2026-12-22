@@ -1,8 +1,8 @@
-<!-- faber:plan v6 -->
+<!-- faber:plan v7 en -->
 # Implementation plan — systematize record authoring
 
-> Record · en · `specs/2026-12/19-systematize-record-authoring/plan.md`
-> Requirements: `specs/2026-12/19-systematize-record-authoring/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
+- **Status** unrecorded
 
 ## 1. Executive Summary and Target State
 

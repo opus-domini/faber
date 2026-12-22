@@ -15,7 +15,7 @@ func (op ReviewOperation) render(f ReviewField) (string, string) {
 		if !slices.Contains([]string{approvedReview, "CHANGES_REQUESTED", "BLOCKED"}, op.Verdict) {
 			return "", "Supply APPROVED, CHANGES_REQUESTED or BLOCKED explicitly."
 		}
-		return "> Verdict: " + op.Verdict, ""
+		return "- **Verdict** " + op.Verdict, ""
 	case "set-field":
 		return op.renderField(f)
 	case "set-result", "set-decision":
@@ -69,7 +69,7 @@ func (op ReviewOperation) renderField(f ReviewField) (string, string) {
 			return "", "Supply a date, phase or revision on one line."
 		}
 		label := strings.ToUpper(f.ID[:1]) + f.ID[1:]
-		return "> " + label + ": " + literal(op.Text), ""
+		return "- **" + label + "** " + literal(op.Text), ""
 	case sectionField:
 		if op.Text == "" && len(op.Sources) == 0 {
 			return "", ""

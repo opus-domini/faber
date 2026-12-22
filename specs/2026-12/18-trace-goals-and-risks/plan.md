@@ -1,8 +1,8 @@
-<!-- faber:plan v6 -->
+<!-- faber:plan v7 en -->
 # Implementation plan — trace goals and risks
 
-> Record · en · `specs/2026-12/18-trace-goals-and-risks/plan.md`
-> Requirements: `specs/2026-12/18-trace-goals-and-risks/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
+- **Status** unrecorded
 
 ## 1. Executive Summary and Target State
 

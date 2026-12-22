@@ -197,7 +197,7 @@ func (d *Document) reviewPage(n int) (reviewPage, error) {
 func (d *Document) readReviewField(lines []markdown.Line, i, section, end int) (ReviewField, bool) {
 	l := lines[i]
 	switch {
-	case l.Quote && section == 0:
+	case l.List && section == 0:
 		return d.reviewMetadata(l)
 	case l.Level == 3:
 		name := map[int]string{1: "summary", 2: "verification", 4: "findings", 5: "next"}[section]
@@ -222,8 +222,8 @@ func (d *Document) readReviewField(lines []markdown.Line, i, section, end int) (
 }
 
 func (d *Document) reviewMetadata(l markdown.Line) (ReviewField, bool) {
-	m := reviewField.FindStringSubmatch(l.Raw)
-	if m == nil {
+	m := fieldLine.FindStringSubmatch(l.Raw)
+	if m == nil || !slices.Contains(evaluationFields, m[1]) {
 		return ReviewField{}, false
 	}
 	f := d.reviewSlice(strings.ToLower(m[1]), "metadata", l, l.Offset+len(l.Raw))
@@ -231,7 +231,7 @@ func (d *Document) reviewMetadata(l markdown.Line) (ReviewField, bool) {
 	if markdown.Empty(f.Value) || f.ID == reviewVerdict && f.Value == pending {
 		f.Value = ""
 	}
-	f.Hidden = l.QuoteLabel != m[1]
+	f.Hidden = !strings.HasPrefix(l.WithLabels, m[1])
 	f.Complete = f.Value != "" && !f.Hidden && !markdown.EmptyInline(m[2])
 	return f, true
 }

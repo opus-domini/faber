@@ -1,12 +1,14 @@
-<!-- faber:requirements v6 -->
+<!-- faber:requirements v7 en -->
 # Requirements — Consistent artifact commands
 
-> Record · en · `specs/2026-12/12-consistent-artifact-commands/requirements.md`
-> Destination: `specs/2026-12/12-consistent-artifact-commands/requirements.md`
-> Track: architectural
-> Decision: The user approved the command grammar and the explicit-date rule.
-> Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
-> Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
+- **Track** architectural
+- **Status** unrecorded
+
+The user approved the command grammar and the explicit-date rule.
+
+Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Commands, files and tests carry their current names. Decisions, results, dates and line numbers are as first written.
+
+Scope references added on 2026-12-18. The original decisions, evidence and line citations describe the records at the time of the work.
 
 ## 1. Summary and Problem
 

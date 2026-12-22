@@ -38,7 +38,7 @@ Inspect `faber plan show <id> --index --json` to discover the plan's items and s
 
 Check the [default for each operation](../reference/skills.md#draft-editing). For an authorized edit, use `complete` on a placeholder, `replace` on authored text and `add` to allocate a new declaration. For a new TASK, VAL or CLOSE, name its milestone as `parent`. For FINAL, name the phase. Keep the initial final checks or explicitly replace them. Verify that each resulting declaration appears under its intended heading.
 
-**Working by hand?** Keep the header and the reference to `requirements.md`. Replace the six numbered sections with this plan.
+**Working by hand?** Keep the title and the list with the link to `requirements.md`. Replace the six numbered sections with this plan.
 
 <details>
 <summary>Copy the complete example plan · 2 tasks and 2 validations</summary>

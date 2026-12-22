@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — trace goals and risks
 
-> Record · en · `specs/2026-12/18-trace-goals-and-risks/review.md`
-> Requirements: `specs/2026-12/18-trace-goals-and-risks/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-002](#eval-002) · **Pending** · —
@@ -15,10 +14,10 @@
 
 ## EVAL-001
 
-> Date: 2026-12-18
-> Phase: local
-> Revision: a3b2f3fde9ec90320a1eaeb0b645941bf05f46c7 on codex/ui-refinements, five commits over 31d0152
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-18
+- **Phase** local
+- **Revision** a3b2f3fde9ec90320a1eaeb0b645941bf05f46c7 on codex/ui-refinements, five commits over 31d0152
 
 ### 1. Executive Summary
 
@@ -135,10 +134,10 @@ The verdict covers local integration only. No remote CI, push, release, deployme
 
 ## EVAL-002
 
-> Date: 2026-12-18
-> Phase: local
-> Revision: Working diff 9f0f5250d5f8 over a3b2f3f on codex/ui-refinements
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-18
+- **Phase** local
+- **Revision** Working diff 9f0f5250d5f8 over a3b2f3f on codex/ui-refinements
 
 ### 1. Executive Summary
 

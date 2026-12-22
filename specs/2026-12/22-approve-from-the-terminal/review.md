@@ -1,8 +1,7 @@
-<!-- faber:review v2 -->
+<!-- faber:review v7 en -->
 # Independent review — approve from the terminal
 
-> Record · en · `specs/2026-12/22-approve-from-the-terminal/review.md`
-> Requirements: `specs/2026-12/22-approve-from-the-terminal/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:index -->
 **Last complete** · [EVAL-007](#eval-007) · **Pending** · —
@@ -20,10 +19,10 @@
 
 ## EVAL-001
 
-> Date: 2026-12-22
-> Phase: local
-> Revision: working-diff on 845afea
-> Verdict: BLOCKED
+- **Verdict** BLOCKED
+- **Date** 2026-12-22
+- **Phase** local
+- **Revision** working-diff on 845afea
 
 ### 1. Executive Summary
 
@@ -229,10 +228,10 @@ This verdict covers the local phase only. It gives no permission to commit, push
 
 ## EVAL-002
 
-> Date: 2026-12-22
-> Phase: local
-> Revision: working-diff on 845afea, after the repairs of EVAL-001
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-22
+- **Phase** local
+- **Revision** working-diff on 845afea, after the repairs of EVAL-001
 
 ### 1. Executive Summary
 
@@ -401,10 +400,10 @@ This verdict covers the local phase only. Remote CI is still to run on a pull re
 
 ## EVAL-003
 
-> Date: 2026-12-22
-> Phase: local
-> Revision: working-diff on 845afea, after the repairs of EVAL-002
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-22
+- **Phase** local
+- **Revision** working-diff on 845afea, after the repairs of EVAL-002
 
 ### 1. Executive Summary
 
@@ -503,10 +502,10 @@ This verdict covers the local phase only. Remote CI is still to run on a pull re
 
 ## EVAL-004
 
-> Date: 2026-12-22
-> Phase: local
-> Revision: working-diff on 845afea, after the repair of EVAL-003
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-22
+- **Phase** local
+- **Revision** working-diff on 845afea, after the repair of EVAL-003
 
 ### 1. Executive Summary
 
@@ -595,10 +594,10 @@ This verdict covers the local phase only. Remote CI is still to run on a pull re
 
 ## EVAL-005
 
-> Date: 2026-12-22
-> Phase: local
-> Revision: c5713095bd3c0676890cc3f9d3ddd9505ec87108
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-22
+- **Phase** local
+- **Revision** c5713095bd3c0676890cc3f9d3ddd9505ec87108
 
 ### 1. Executive Summary
 
@@ -694,10 +693,10 @@ This verdict covers the local phase only. It gives no permission to commit, push
 
 ## EVAL-006
 
-> Date: 2026-12-22
-> Phase: local
-> Revision: fb0c797d8169fa5d620eebac331002c1cab1645f
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-22
+- **Phase** local
+- **Revision** fb0c797d8169fa5d620eebac331002c1cab1645f
 
 ### 1. Executive Summary
 
@@ -797,10 +796,10 @@ This verdict covers the local phase only. It gives no permission to commit, push
 
 ## EVAL-007
 
-> Date: 2026-12-22
-> Phase: local
-> Revision: 37a1ee3b84e4647847d39ebd89f064287e4f9514
-> Verdict: APPROVED
+- **Verdict** APPROVED
+- **Date** 2026-12-22
+- **Phase** local
+- **Revision** 37a1ee3b84e4647847d39ebd89f064287e4f9514
 
 ### 1. Executive Summary
 

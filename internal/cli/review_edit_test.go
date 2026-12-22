@@ -225,8 +225,8 @@ func testReviewVisibility(t *testing.T) {
 	const complete = `[{"op":"complete","round":"EVAL-001","old":"","verdict":"CHANGES_REQUESTED"}]`
 	grant := reviewGrant(t, "EVAL-001", "complete EVAL-001,index EVAL-001")
 	for _, tc := range []struct{ subject, before, after string }{
-		{"revision", "> Revision: diff A", "> Revision: <!-- missing -->"},
-		{"phase", "> Phase: local", "> Phase: **...**"},
+		{"revision", "- **Revision** diff A", "- **Revision** <!-- missing -->"},
+		{"phase", "- **Phase** local", "- **Phase** **...**"},
 		{"verification", "Checked the exact boundary.", "<span hidden>Passed</span>"},
 		{"verification", "Checked the exact boundary.", "<div hidden>Passed</div>"},
 		{"AC-01", "FAIL — The request passed at noon.", "FAIL — \u3164."},
@@ -295,8 +295,8 @@ func testReviewCitationRecovery(t *testing.T) {
 		assertFile(t, reviewFile, broken)
 	}
 	// A historical first evaluation can explicitly lack a date.
-	first := "> Date: " + dates.Latest.Date
-	putFile(t, reviewFile, strings.Replace(v.Proposal.Files[0].Before, first, "> Date: Unrecorded", 1))
+	first := "- **Date** " + dates.Latest.Date
+	putFile(t, reviewFile, strings.Replace(v.Proposal.Files[0].Before, first, "- **Date** Unrecorded", 1))
 	indexReview(t, workflowID)
 	if f := selectedReview(t, "--index"); f.Latest == nil || f.Latest.Date != "Unrecorded" {
 		t.Fatal(f)
@@ -508,7 +508,7 @@ func testWithdrawReview(t *testing.T) {
 		{strings.ReplaceAll(v.Proposal.Files[0].Before, "REV-002", "REV-0002"), "unknown", "unknown", "unknown"},
 		{strings.Replace(one, "<!-- faber:index -->", reservation+"<!-- faber:index -->", 1), "unknown", "unknown", "matches"},
 		{one, "unknown", "unknown", "missing"},
-		{strings.Replace(two, "> Verdict: PENDING\n", "", 1), "matches", "matches", "matches"},
+		{strings.Replace(two, "- **Verdict** PENDING\n", "", 1), "matches", "matches", "matches"},
 	} {
 		putFile(t, reviewFile, tc.body)
 		var result authorReconciliation

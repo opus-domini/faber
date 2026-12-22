@@ -1,8 +1,8 @@
-<!-- faber:plan v6 -->
+<!-- faber:plan v7 en -->
 # Implementation plan — author requirements with agents
 
-> Record · en · `specs/2026-12/18-author-requirements-with-agents/plan.md`
-> Requirements: `specs/2026-12/18-author-requirements-with-agents/requirements.md`
+- **Requirements** [requirements.md](requirements.md)
+- **Status** unrecorded
 
 ## 1. Executive Summary and Target State
 

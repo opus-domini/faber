@@ -17,6 +17,8 @@ Faber asks only when its input and output are both a terminal and `--json` is ab
 
 An approval covers the text that was shown. The command compares the digests again under the project lock and writes nothing if they differ. The date is the day of the run, and dates never decide whether an approval is accepted. Earlier approvals stay in the file.
 
+**Amended by [ADR 0020](0020-one-list-of-fields.md).** The header shows only the latest approval. A comment keeps one line for each earlier one, so a damaged latest approval never gives way to an earlier one.
+
 The approved text for the comparison comes from the Git history. The seal of the last approval identifies it exactly. Faber keeps no copy of its own. When Git does not have that text, or when an edit damaged the last approval or left none in the header, the command says so and never shows an empty list as no change. If someone removed only the latest of several approvals, the comparison starts from the last one that is left and names it.
 
 An approved rule can change by hand before execution. The approval then no longer holds, and the next one shows the change. An amendment stays available when the record itself should keep the reason.

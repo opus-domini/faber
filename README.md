@@ -111,11 +111,11 @@ Faber requirements check · 2026-12/13-expire-stale-reservations
     L1   incomplete  Complete at least one AC declaration
     L1   incomplete  Complete at least one FR declaration
     L1   incomplete  Complete at least one NFR declaration
-    L8   incomplete  Complete the empty section
-    L10  incomplete  Complete the empty section
-    L12  incomplete  Complete the empty section
-    L14  incomplete  Complete the final section
-    L14  incomplete  Complete an expected impact or give a reason with - No impacts: ...
+    L7   incomplete  Complete the empty section
+    L9   incomplete  Complete the empty section
+    L11  incomplete  Complete the empty section
+    L13  incomplete  Complete the final section
+    L13  incomplete  Complete an expected impact or give a reason with - No impacts: ...
 ```
 
 Write the draft in Markdown or give the task to an agent.
@@ -188,7 +188,7 @@ The skills are plain Markdown, so any agent that can read files can follow them.
 
 This repository follows its own workflow. The [`specs/`](specs) directory holds the specs behind the CLI, [`docs/internals/adr/`](docs/internals/adr) the decisions, and [`AGENTS.md`](AGENTS.md) the rules every agent reads first.
 
-**Upgrading an existing project?** Requirements and plans use v6. Older records remain readable as source. `faber update` refreshes managed files and leaves project history alone. Follow the [conversion guide](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-scope-and-choices) before changing a historical baseline.
+**Upgrading an existing project?** Every record uses format v7. Older records remain readable as source. `faber update` refreshes managed files and leaves project history alone. Follow the [conversion guide](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-a-record) before changing a historical baseline.
 
 ## Documentation
 

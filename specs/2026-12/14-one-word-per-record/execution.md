@@ -1,10 +1,12 @@
-<!-- faber:execution v2 -->
+<!-- faber:execution v7 en -->
 # Execution — one word per record
 
-[Plan](plan.md) · [Requirements](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Requirements** [requirements.md](requirements.md)
 
-<!-- plan.md sha256:8ee48b958f6518cfad741b7389fea70e5824dabbedf1920978a243283124ddba
-     requirements.md sha256:09b134e07b3fe9d0f30a3d5fa90e25aa9099f5f5da285e2b0f5a0e51fa4ad8bc -->
+<!-- faber:baseline
+     plan.md sha256:3cd871b3ab8d018c3ae47a88df2a2a81b65d33c39323e941ae0a7cba021da7d2
+     requirements.md sha256:4c591b94fec270fae7f7a9d564a9ea0b7cf885f2958011be8b45bc3058f0fa1e -->
 
 ## M01: Name the unit and its records
 
