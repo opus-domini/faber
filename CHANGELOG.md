@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.7.0](https://github.com/opus-domini/faber/compare/v0.6.1...v0.7.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cli:** The `approve` operation leaves `faber requirements edit` and `faber plan edit`. Use `faber approve <id>`, and run `faber update` to install the matching skills.
+
+### Features
+
+* **cli:** let a person approve a scope or a plan with one command ([f0c7c23](https://github.com/opus-domini/faber/commit/f0c7c23328d4ad4cf291592086f1ae94d3bb8700))
+
+
+### Bug Fixes
+
+* **cli:** name every record that changed before an approval ([bd37d24](https://github.com/opus-domini/faber/commit/bd37d240c035427b86d9544159055772d3c29661))
+* **cli:** name the command that shows each file that changed ([9351ee6](https://github.com/opus-domini/faber/commit/9351ee60d73ad509c1b5bba705b36220d4d8392f))
+* **cli:** say when a clone lacks a version of an approved record ([06d720c](https://github.com/opus-domini/faber/commit/06d720c44d43f2ed896a4a2aeb9241807f2c0934))
+
+
+### Documentation
+
+* **adr:** accept ADR 0019, a person approves with one command ([7d9f2e9](https://github.com/opus-domini/faber/commit/7d9f2e9f4c18db53ce3666c8da123a26209a3143))
+* **specs:** record the evidence for the tests of REV-020 ([20eae6f](https://github.com/opus-domini/faber/commit/20eae6f6bc9cd61dde403fb5bb8179137e711e44))
+* **specs:** record the seventh evaluation and close the plan ([8451560](https://github.com/opus-domini/faber/commit/8451560b45fb5a2386f7b711720f248dd3f96bee))
+
 ## [0.6.1](https://github.com/opus-domini/faber/compare/v0.6.0...v0.6.1) (2026-12-22)
 
 
