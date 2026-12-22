@@ -150,7 +150,7 @@ describe("the language", () => {
     cleanup();
     openSpec(at(goldens.expire, "/review"), goldens.expire, pt);
     await drawn();
-    const [first, second] = document.querySelectorAll("[data-evaluation-line]");
+    const [, second, first] = document.querySelectorAll("[data-evaluation-line]");
     expect(first?.textContent).toContain("2 em aberto · 0 resolvidos");
     expect(second?.textContent).toMatch(/1 em aberto · 1 resolvido(?!s)/);
   });
