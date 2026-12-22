@@ -144,6 +144,26 @@ TestFindVersionWithoutOneObject removes one object from a full checkout and fail
 Correction: the earlier runs of planted faults in internal/workspace used Git 2.43.0, where TestGitFailureCarriesItsReason always fails, so that test alone proved nothing. The three faults of EV-016 in history.go were planted again with Git 2.56.1 and other tests caught them.
 make lint passed for Linux and macOS.
 
+#### EV-031
+
+**Reopened** `M01.TASK02`, `M01.CLOSE01`
+
+_2026-12-22 · local · working-diff_
+
+**Findings** REV-020
+
+Four planted faults in the search for a missing version passed every test of c571309. The code answers correctly in each case, so only the tests are short.
+
+#### EV-033
+
+**Completed** `M01.TASK02`, `M01.CLOSE01`
+
+_2026-12-22 · local · f8826a9_
+
+**Findings** REV-020
+
+Only internal/workspace/history_test.go changed. The tests now have a project below the top of the repository, a gap between two deletions, a git rev-parse that fails and a shallow clone where a commit deleted the file. The four faults of REV-020 and five others were planted with Git 2.56.1, and each one made a test fail.
+
 ## M02: Leave one way to approve
 
 ### Tasks
@@ -383,3 +403,20 @@ _2026-12-22 · local · c571309_
 
 EVAL-005 is APPROVED for c571309 by an AI agent that did not write the change. AC-01 to AC-12 pass, and no BLOCKER or MAJOR is open. Only tests changed since then, for REV-020.
 REV-019 stays open as MINOR and waits for the owner. The question at a macOS terminal was compiled and not run.
+
+#### EV-032
+
+**Reopened** `FINAL01`
+
+_2026-12-22 · local · working-diff_
+
+The new tests for REV-020 change the revision that EV-029 describes.
+
+#### EV-034
+
+**Completed** `FINAL01`
+
+_2026-12-22 · local · f8826a9_
+
+make ci-fast passed in full with Git 2.56.1, with 93.1% of statements covered. make test-upgrade passed as a user other than root.
+CI passed on c571309, including the 49 checks of make test-ui. Only a test file and the records changed after that commit.
