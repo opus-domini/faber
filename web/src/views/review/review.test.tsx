@@ -98,6 +98,16 @@ describe("the Review", () => {
     openSpec(at(goldens.expire, "/review"), goldens.expire);
     await drawn();
     expect(one('[data-evaluation-line="57"]').hasAttribute("data-chosen")).toBe(true);
+    expect(
+      [...document.querySelectorAll("[data-evaluation-line]")].map((row) => [
+        row.querySelector("b")?.textContent,
+        row.textContent.includes("Latest"),
+      ]),
+    ).toEqual([
+      ["Evaluation 3", false],
+      ["Evaluation 2", true],
+      ["Evaluation 1", false],
+    ]);
     expect(rows("review-open")).toEqual(["REV-002"]);
     expect(rows("review-resolved")).toEqual(["REV-001"]);
     expect(text('[data-group=review-open] [data-finding="REV-002"]')).toContain("No decision yet");

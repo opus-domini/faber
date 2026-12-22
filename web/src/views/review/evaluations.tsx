@@ -10,11 +10,13 @@ import { useNavigation } from "../../navigation/place";
 import { Verdict } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
-// Evaluations is the list of the evaluations, oldest first.
+// Evaluations is the list of the evaluations, from the latest to the first. Each
+// keeps the number of its place in the record.
 export function Evaluations({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
   const { revealInColumn } = useNavigation();
   const { evaluations, params, evaluation } = chosen;
+  const last = evaluations.length - 1;
   // The chosen evaluation is brought into sight in its column.
   useEffect(
     () => revealInColumn(() => document.getElementById(`review-rv-${evaluation.line}`)),
@@ -27,7 +29,7 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
       aside={count(l, "evaluations", evaluations.length)}
     >
       <ul className="p-1.5">
-        {evaluations.map((evaluation, i) => (
+        {evaluations.toReversed().map((evaluation, i) => (
           <li key={evaluation.line}>
             <Link
               to="/specs/$month/$day/review"
@@ -36,12 +38,12 @@ export function Evaluations({ chosen }: { chosen: Chosen }) {
               resetScroll={false}
               id={`review-rv-${evaluation.line}`}
               className="block space-y-1 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
-              data-chosen={i === chosen.index ? "" : undefined}
+              data-chosen={last - i === chosen.index ? "" : undefined}
               data-evaluation-line={evaluation.line}
             >
               <span className="flex items-center gap-2">
-                <b className="whitespace-nowrap">{fill(l.evaluation, { n: i + 1 })}</b>
-                {i === chosen.latest && (
+                <b className="whitespace-nowrap">{fill(l.evaluation, { n: last - i + 1 })}</b>
+                {last - i === chosen.latest && (
                   <span className="ml-auto text-xs font-semibold text-muted">{l.latest}</span>
                 )}
               </span>
