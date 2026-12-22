@@ -46,11 +46,10 @@ function restOf(item: HTMLElement): string {
   return "";
 }
 
-// nestedContent gives the supporting detail of each item by its source line.
-export const nestedContent = remembered((page) => {
+function detailsOf(page: Document, before: (item: HTMLElement) => string): Map<number, Nested> {
   const details = new Map<number, Nested>();
   for (const item of page.querySelectorAll<HTMLElement>("li[data-line]")) {
-    const rest = restOf(item);
+    const rest = before(item);
     const held = [...item.children].filter((child) => child.matches("ul, ol, p:not(:first-child)"));
     if (rest || held.length > 0) {
       details.set(Number(item.dataset.line), {
@@ -60,7 +59,15 @@ export const nestedContent = remembered((page) => {
     }
   }
   return details;
-});
+}
+
+// nestedContent gives the supporting detail of each item by its source line.
+export const nestedContent = remembered((page) => detailsOf(page, restOf));
+
+// resultContent gives what stands under the paragraph of each result. The
+// inspection joins the lines of that paragraph, so the text of a result
+// already holds them.
+export const resultContent = remembered((page) => detailsOf(page, () => ""));
 
 // entryContent gives what each entry of an execution says by its ID, with its
 // tables and lists drawn: the blocks under its heading, after the action, the

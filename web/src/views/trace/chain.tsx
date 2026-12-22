@@ -12,7 +12,7 @@ import { useSpec } from "../../spec/context";
 import { CriterionBody, CriterionTitle } from "../../spec/criterion";
 import { LineLink } from "../../spec/line-link";
 import { Status } from "../../spec/marks";
-import { nestedContent } from "../../spec/nested";
+import { nestedContent, resultContent } from "../../spec/nested";
 import { Actions, CheckCard, ItemEntries, JudgementCard } from "./cards";
 import { Declaration, Links, Part, Thread } from "./parts";
 import type { Chosen } from "./selection";
@@ -28,7 +28,7 @@ export function ChainView({ chosen, criterion }: { chosen: Chosen; criterion: Cr
   const chain = chainOf(spec, criterion.id);
   const at = visible.findIndex((c) => c.id === criterion.id);
   const planDetails = nestedContent(spec.records.plan.html);
-  const reviewDetails = nestedContent(spec.records.review.html);
+  const reviewDetails = resultContent(spec.records.review.html);
   useScreen("trace-back", criterion.id);
   const toList = () =>
     void router.navigate({

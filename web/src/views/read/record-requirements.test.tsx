@@ -98,6 +98,25 @@ describe("requirements in Read", () => {
     }
   });
 
+  it("gives the folded rules of a criterion one list in the record and another in its dialog", async () => {
+    const spec = copy(goldens.expire);
+    const { rules, criteria } = spec.records.requirements;
+    for (const id of ["FR-31", "FR-32", "FR-33"]) {
+      rules[id] = { line: 9, text: id };
+      criteria[0]!.requirements.push(id);
+    }
+    openSpec(at(spec, "/read/requirements"), spec);
+    await drawn();
+    fireEvent.click(one("#read-FR-01-to-AC-01"));
+    const counts = [...document.querySelectorAll('[id$="AC-01-to-covers-list-count"]')];
+    expect(counts).toHaveLength(2);
+    for (const count of counts) {
+      const lists = document.querySelectorAll(`[id="${count.getAttribute("popovertarget")}"]`);
+      expect(lists).toHaveLength(1);
+      expect(lists[0]!.closest("dialog")).toBe(count.closest("dialog"));
+    }
+  });
+
   it("leaves prose intact and retains code, tables and links within an unlinked requirement", async () => {
     const spec = copy(goldens.expire);
     const req = spec.records.requirements;

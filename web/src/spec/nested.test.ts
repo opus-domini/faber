@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { goldens } from "../testing/test-goldens";
-import { entryContent, nestedContent } from "./nested";
+import { entryContent, nestedContent, resultContent } from "./nested";
 
 describe("the content under an item", () => {
   it("retains supporting paragraphs exactly once without counting them as list entries", () => {
@@ -71,6 +71,20 @@ describe("the content under an item", () => {
     expect(nestedContent(review).get(9)?.count).toBe(2);
     expect(nestedContent(plan)).toBe(first);
     expect(nestedContent(review)).toBe(nestedContent(review));
+  });
+});
+
+describe("the content under a result", () => {
+  it("leaves out the lines of its paragraph, which its text already joins", () => {
+    const html = [
+      '<ul data-line="3">',
+      '<li data-line="3">AC-01: FAIL — The check passes\nonly without a cache.</li>',
+      '<li data-line="5">AC-02: PASS — Both hold:\nthe first.\n<ul data-line="7"><li>one</li></ul>\n</li>',
+      "</ul>",
+    ].join("\n");
+    expect([...resultContent(html)]).toEqual([
+      [5, { html: '<ul data-line="7"><li>one</li></ul>', count: 1 }],
+    ]);
   });
 });
 
