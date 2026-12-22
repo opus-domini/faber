@@ -14,6 +14,9 @@ import { DeclarationPill } from "../../spec/marks";
 import { RecordContent } from "../../spec/record-content";
 import { overviewRow } from "./rows";
 
+// A row here stands inside a panel, on the gutter of its head.
+const panelRow = `${overviewRow} px-4`;
+
 // Attention lists what the records still leave open, each row leading to the
 // view that holds it, and says what was looked at and has nothing open.
 export function Attention() {
@@ -35,7 +38,7 @@ export function Attention() {
         params={params}
         search={{ rv: evaluation.id }}
         id={`overview-attention-${key}`}
-        className={overviewRow}
+        className={panelRow}
         data-attention={key}
       >
         <span>{label}</span>
@@ -71,7 +74,7 @@ export function Attention() {
         params={{ ...params, record }}
         search={{ line: choice.line }}
         id={`overview-choice-${choice.id}`}
-        className={overviewRow}
+        className={panelRow}
         data-attention={choice.id}
       >
         <DeclarationPill id={choice.id} size="sm" />
@@ -92,7 +95,7 @@ export function Attention() {
         params={params}
         search={{ m: id }}
         id={`overview-milestone-${id}`}
-        className={overviewRow}
+        className={panelRow}
         data-milestone={id}
       >
         <code className="shrink-0 font-semibold" translate="no">
@@ -113,7 +116,7 @@ export function Attention() {
         params={params}
         search={{ m: "final" }}
         id="overview-final"
-        className={overviewRow}
+        className={panelRow}
         data-final=""
       >
         <span className="min-w-0 flex-1">{l.finalChecks}</span>

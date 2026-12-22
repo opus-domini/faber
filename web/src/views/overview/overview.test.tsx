@@ -5,15 +5,24 @@ import { asking, at, before, drawn, ids, one, openSpec, text } from "../../testi
 
 afterEach(cleanup);
 
+// facts reads a list of facts as the pairs it draws.
+const facts = (part: Element) =>
+  Object.fromEntries(
+    [...part.querySelectorAll("dt")].map((dt) => [
+      dt.textContent,
+      dt.nextElementSibling?.textContent,
+    ]),
+  );
+
 describe("the Overview", () => {
   it("says first where the latest completed evaluation stands, and the pending one apart in grey", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
     const latest = one('[data-standing="latest"]');
-    expect(latest.textContent).toContain(
-      "Approved in EVAL-002 on 2026-12-16. 1 finding is open. All 2 criteria pass in that evaluation.",
-    );
-    expect(latest.textContent).toContain("Judged d4e5f6a");
+    expect(latest.querySelector("[data-verdict]")?.textContent).toBe("Approved");
+    expect(latest.textContent).toContain("1 finding is open. All 2 criteria pass.");
+    expect(facts(latest)).toEqual({ Date: "2026-12-16", Phase: "CI", Revision: "d4e5f6a" });
+    expect(text("#overview-standing-latest")).toBe("Open EVAL-002 in Review");
     expect(latest.querySelector("[data-verdict] [data-tone]")?.getAttribute("data-tone")).toBe(
       "green",
     );
@@ -27,10 +36,9 @@ describe("the Overview", () => {
     openSpec(at(goldens.expire), asking());
     await drawn();
     const latest = one('[data-standing="latest"]');
-    // An evaluation with no date recorded gives none.
-    expect(latest.textContent).toContain(
-      "Changes requested in EVAL-002. 2 findings are open. 1 of 2 criteria does not pass.",
-    );
+    expect(latest.querySelector("[data-verdict]")?.textContent).toBe("Changes requested");
+    expect(latest.textContent).toContain("2 findings are open. 1 of 2 criteria does not pass.");
+    expect(facts(latest).Date).toBe("Not recorded");
     expect(text('[data-failing="AC-02"]')).toMatch(/^AC-02Failed/);
     expect(ids("[data-open-findings] [data-finding]", "data-finding")).toEqual([
       "REV-001",

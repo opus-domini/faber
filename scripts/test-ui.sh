@@ -436,14 +436,14 @@ ink_is() {
 	check "(el => { const probe = document.createElement('span'); probe.style.color = 'var(--color-$2)'; document.body.append(probe); const ink = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(el).color === ink; })(document.querySelector('$1'))" "$3"
 }
 
-# AC-14: the sentence of the latest completed evaluation, its open findings above the
+# AC-14: the verdict of the latest completed evaluation, its open findings above the
 # purpose, the pending evaluation without a color, and the approval on its own line.
 standing() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders$busy"
-	check '(s => s === document.querySelector("main [data-standing]") && s.textContent.includes("Changes requested in EVAL-002 on 2026-12-16. 2 findings are open. 1 of 3 criteria does not pass.") && s.querySelector("[data-revision=f0254f2]") !== null && s.querySelector("[data-failing=\"AC-02\"] [data-token=FAIL]") !== null)(document.querySelector("[data-standing=latest]"))' 'The first sentence names the second evaluation, its revision, two open findings and AC-02'
-	ink_is '[data-standing=latest] [data-verdict=CHANGES_REQUESTED] [data-token]' amber-ink 'The verdict of the first sentence is amber'
-	ink_is '[data-standing=latest] p' ink 'The rest of the first sentence keeps the ink of the text'
+	check '(s => s === document.querySelector("main [data-standing]") && s.querySelector("[data-verdict]").textContent === "Changes requested" && s.querySelector("#overview-standing-latest").textContent === "Open EVAL-002 in Review" && s.textContent.includes("2 findings are open. 1 of 3 criteria does not pass.") && s.querySelector("dd").textContent === "2026-12-16" && s.querySelector("[data-revision=f0254f2]") !== null && s.querySelector("[data-failing=\"AC-02\"] [data-token=FAIL]") !== null)(document.querySelector("[data-standing=latest]"))' 'The Overview starts with the second evaluation, its date and revision, two open findings and AC-02'
+	ink_is '[data-standing=latest] [data-verdict=CHANGES_REQUESTED] [data-token]' amber-ink 'The verdict of the second evaluation is amber'
+	ink_is '[data-standing=latest] p + p' ink 'The words under the verdict keep the ink of the text'
 	check '(rows => rows.length === 2 && rows[0].dataset.finding === "REV-001" && rows[1].dataset.finding === "REV-002" && rows.every(r => r.compareDocumentPosition(document.querySelector("#overview-purpose-line")) & Node.DOCUMENT_POSITION_FOLLOWING))([...document.querySelectorAll("[data-open-findings] [data-finding]")])' 'The two open findings stand above the purpose'
 	check '(p => p.textContent.includes("EVAL-003 at 9c8b7a6 is pending.") && p.dataset.tone === "grey" && !/APPROVED|CHANGES_REQUESTED|Approved|Changes requested/.test(p.textContent))(document.querySelector("[data-standing=pending]"))' 'The pending evaluation carries no verdict of another'
 	ink_is '[data-standing=pending]' grey-ink 'The pending evaluation is grey'
