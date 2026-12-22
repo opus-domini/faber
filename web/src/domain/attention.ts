@@ -10,8 +10,6 @@ export function needsAnswer(choice: Choice): boolean {
 
 export interface Waiting {
   choices: { record: "requirements" | "plan"; choice: Choice }[];
-  // questions counts every question and every decision that needed a person.
-  questions: number;
   milestones: { id: string; open: number }[];
   final: number;
 }
@@ -24,8 +22,6 @@ export function waitingIn(spec: Spec): Waiting {
   const { milestones, final } = spec.summary;
   return {
     choices: choices.filter(({ choice }) => needsAnswer(choice)),
-    questions: choices.filter(({ choice }) => choice.id.startsWith("Q-") || needsAnswer(choice))
-      .length,
     milestones: milestones
       .map((m) => ({ id: m.id, open: m.total - m.marked }))
       .filter((m) => m.open > 0),

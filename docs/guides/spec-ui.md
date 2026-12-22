@@ -31,8 +31,8 @@ Before a team handoff, choose **Clear filters** and check the whole project.
 
 Open the lab after [recording the local result](record-evidence.md#record-the-result). On a narrow screen, use the back arrow above a detail to return to its list and filters.
 
-1. In **Overview**, compare what each record holds. The execution has marked two of seven items and final checks. **Needs attention** lists the three open items of `M01` and both final checks. **Review** is locked because the lab has no evaluation.
-2. Choose **Read the requirements**. In **Read**, use **Sections** to find the acceptance criteria. Under `AC-01`, select `12:00:00` to see the steps say `reject`, then `11:59:59` for `accept`. **Show template** restores the placeholders. Selecting a row changes only that outline, leaving the address and review result unchanged.
+1. In **Overview**, compare what each record holds. **What is left** counts the three open plan items and both final checks. **Review** is locked because the lab has no evaluation.
+2. Choose **Requirements** among the records. In **Read**, use **Sections** to find the acceptance criteria. Under `AC-01`, select `12:00:00` to see the steps say `reject`, then `11:59:59` for `accept`. **Show template** restores the placeholders. Selecting a row changes only that outline, leaving the address and review result unchanged.
 3. Follow **Trace** beside `AC-01`. Validation `M01.VAL01` has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, has no evidence. **Not passing** includes both criteria because neither has a pass from a completed evaluation.
 4. Select `M01.VAL02` to open **Plan**. The `plan.md` line link opens the declaration in **Read**, where **Source** shows the Markdown. In **Plan**, choose **Open** for `M01` to see the work left to connect and test both callers and close the milestone.
 5. In **Evidence**, open `EV-001`. Check its phase, revision and **What the entry says**. The script caught an inclusive comparison at noon. The item links lead to the task and validation that share this result.

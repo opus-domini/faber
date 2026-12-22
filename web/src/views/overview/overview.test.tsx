@@ -45,18 +45,17 @@ describe("the Overview", () => {
       "REV-002",
     ]);
     expect(before(one('[data-finding="REV-001"]'), one("#overview-purpose-line"))).toBe(true);
-    // The approval of the first evaluation colors its own row alone. The one
-    // with no date stands after the days.
+    // The approval of the first evaluation colors its own part alone.
     const rows = [...document.querySelectorAll("[data-evaluation]")];
     expect(rows.map((row) => row.querySelector("[data-verdict]")?.textContent)).toEqual([
-      "Approved",
       "Pending",
       "Changes requested",
+      "Approved",
     ]);
     expect(rows.map((row) => row.querySelector("[data-tone]")?.getAttribute("data-tone"))).toEqual([
-      "green",
       "grey",
       "amber",
+      "green",
     ]);
   });
 
@@ -91,61 +90,89 @@ describe("the Overview", () => {
     expect(document.querySelector('[data-overview-record="execution"] [data-counted]')).toBeNull();
   });
 
-  it("lists what is still open, says what is settled and quotes the next step of the review", async () => {
+  it("counts what is left by kind of work and quotes the next step of the review", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
     expect(text("[data-purpose-line]")).toBe("requirements.md L10");
-    expect(text('[data-attention="findings"]')).toBe("1 finding open after EVAL-002");
-    expect(document.querySelector('[data-milestone="M01"]')).toBeNull();
-    expect(text('[data-milestone="M02"]')).toContain("2 open");
-    expect(text("[data-final]")).toBe("Final checks2 open");
-    expect(text("[data-settled]")).toBe(
-      "All 2 criteria pass at EVAL-002 · The only question is answered",
-    );
-    expect(document.querySelector("[data-nothing-open]")).toBeNull();
+    expect(
+      [...document.querySelectorAll("[data-remaining]")].map((row) => row.textContent),
+    ).toEqual(["Plan items2 open", "Final checks2 open"]);
     expect(text("[data-next-step]")).toContain("Open at this revision · REV-002.");
     expect(text("#overview-next-step")).toBe("review.md L86");
   });
 
-  it("says that nothing is open only when no record leaves anything open", async () => {
+  it("has a part for what is left only while something is", async () => {
     const spec = copy(goldens.expire);
-    spec.records.review.evaluations[1]!.open = [];
     spec.summary.milestones.forEach((m) => (m.marked = m.total));
     spec.summary.final.marked = spec.summary.final.total;
     openSpec(at(spec), spec);
     await drawn();
-    expect(text("[data-nothing-open]")).toBe("Nothing is open.");
-    expect(text("[data-settled]")).toContain("All 8 plan items and final checks are marked");
+    expect(document.querySelector("#overview-remaining")).toBeNull();
+    expect(text("[data-next-step]")).toContain("Open at this revision · REV-002.");
     cleanup();
     spec.records.requirements.choices[0]!.state = "open";
     openSpec(at(spec), spec);
     await drawn();
-    expect(document.querySelector("[data-nothing-open]")).toBeNull();
-    expect(text('[data-attention="Q-01"]')).toContain("How often should we check the clock?");
+    expect(text('[data-remaining="choices"]')).toBe("Questions and decisions1 open");
   });
 
-  it("tells the history by day and by record, and never an order inside a day", async () => {
+  it("has no next step before an evaluation recommends one", async () => {
+    openSpec(at(goldens.rotate), goldens.rotate);
+    await drawn();
+    expect(one("#overview-purpose")).toBeDefined();
+    expect(document.querySelector("[data-next-step]")).toBeNull();
+  });
+
+  it("lists the evaluations from the latest, each with its verdict, its criteria and its findings", async () => {
     openSpec(at(goldens.expire), goldens.expire);
     await drawn();
-    expect(ids("[data-day]", "data-day")).toEqual(["2026-12-15", "2026-12-16", "2026-12-17", ""]);
-    const first = one('[data-day="2026-12-15"]');
-    expect(first.querySelector('[data-day-record="requirements"]')?.textContent).toBe(
-      "DEC-01 recorded",
+    expect(
+      [...document.querySelectorAll("[data-evaluation]")].map((part) =>
+        [...part.children].map((child) => child.textContent),
+      ),
+    ).toEqual([
+      ["EVAL-003", "Pending", "", "", "2026-12-17"],
+      ["EVAL-002", "Approved", "2 of 2 criteria pass", "1 finding open", "2026-12-16"],
+      [
+        "EVAL-001",
+        "Changes requested",
+        "1 of 2 criteria passes",
+        "2 findings open",
+        "Not recorded",
+      ],
+    ]);
+  });
+
+  it("folds the first of many evaluations after the others and lists no single one", async () => {
+    const spec = copy(goldens.expire);
+    const { evaluations } = spec.records.review;
+    const [first] = evaluations;
+    evaluations.unshift(
+      ...[1, 2, 3, 4].map((n) => ({ ...first!, id: `EVAL-10${n}`, line: 100 + n })),
     );
-    expect(first.querySelector('[data-day-record="execution"]')?.textContent).toBe(
-      "EV-001 to EV-005 · 3 Completed, 1 Reopened, 1 Observed",
-    );
-    expect(text('[data-day=""]')).toContain("No date recorded");
-    expect(text('[data-day=""] [data-day-record="review"]')).toContain("1 Passed · 1 Failed");
-    expect(text("#overview-all-entries")).toBe("All 5 entries");
+    spec.summary.latest = 5;
+    openSpec(at(spec), spec);
+    await drawn();
+    expect(text("[data-earlier]")).toBe("2 earlier evaluationsEVAL-101 to EVAL-102");
+    expect(one("[data-earlier]").getAttribute("href")).toContain("/review?rv=EVAL-102");
+    expect(ids("[data-evaluation]", "data-evaluation")).toEqual(["7", "6", "5", "4", "3"]);
+    expect(before(one('[data-evaluation="3"]'), one("[data-earlier]"))).toBe(true);
+    cleanup();
+    const single = copy(goldens.expire);
+    single.records.review.evaluations.splice(1);
+    single.summary.latest = 0;
+    single.summary.pending = false;
+    openSpec(at(single), single);
+    await drawn();
+    expect(document.querySelector("#overview-evaluations")).toBeNull();
   });
 
   it("leads each part to the view that holds it, and Back gives the focus back where it was", async () => {
     const { app } = openSpec(at(goldens.expire), goldens.expire);
     await drawn();
-    const milestone = one('[data-milestone="M02"]');
-    milestone.focus();
-    fireEvent.click(milestone);
+    const items = one('[data-remaining="items"]');
+    items.focus();
+    fireEvent.click(items);
     await waitFor(() =>
       expect(app.router.state.location.pathname).toBe(at(goldens.expire, "/plan")),
     );
@@ -153,18 +180,17 @@ describe("the Overview", () => {
     await waitFor(() => expect(document.activeElement?.id).toBe("view-title"));
     act(() => app.router.history.back());
     await waitFor(() => expect(app.router.state.location.pathname).toBe(at(goldens.expire)));
-    await waitFor(() => expect(document.activeElement?.id).toBe("overview-milestone-M02"));
+    await waitFor(() => expect(document.activeElement?.id).toBe("overview-remaining-items"));
   });
 
-  it("leads from a goal to its trace only while Trace is open", async () => {
+  it("leads from a goal to its trace, or to the goal in Read while Trace is locked", async () => {
     const goal = { id: "G-01", kind: "G", text: "Free the seats.", line: 9, responses: [] };
     const spec = copy(goldens.rotate);
     spec.records.requirements.scope = [goal];
     spec.records.requirements.impacts = [];
     openSpec(at(spec), spec);
     await drawn();
-    expect(one('[data-scope-item="G-01"]')).not.toBeNull();
-    expect(document.querySelector("#overview-goal-G-01")).toBeNull();
+    expect(one("#overview-goal-G-01").getAttribute("href")).toContain("/read/requirements?line=9");
     cleanup();
     const open = copy(goldens.expire);
     open.records.requirements.scope = [goal];

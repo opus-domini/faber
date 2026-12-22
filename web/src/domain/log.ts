@@ -80,3 +80,10 @@ export function earlierOn(entry: Event, events: Event[]): Event[] {
     .filter((event) => event.ids.some((id) => entry.ids.includes(id)))
     .reverse();
 }
+
+// actionsOf counts the entries of each action, the most frequent first.
+export function actionsOf(entries: Event[]): { action: string; count: number }[] {
+  return [...Map.groupBy(entries, (entry) => entry.action)]
+    .map(([action, group]) => ({ action, count: group.length }))
+    .sort((a, b) => b.count - a.count);
+}
