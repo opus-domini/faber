@@ -117,7 +117,7 @@ func TestPlanKeepsExecutionVisible(t *testing.T) {
 	}
 	putFile(t, planDraftFile, body)
 	publishDraftEdit(t, "plan", strings.Replace(replace, "<span hidden>", "<span hidden>note</span>", 1), grant, true)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	const file = workflowDir + "execution.md"
 	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, file)),
@@ -127,7 +127,7 @@ func TestPlanKeepsExecutionVisible(t *testing.T) {
 
 func TestExecutionKeepsEventsVisible(t *testing.T) {
 	prepareWorkflow(t, false)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	const file = workflowDir + "execution.md"
 	const first, last = "The examples ran.", "The test passed."

@@ -108,7 +108,7 @@ func TestResearchLinkEffects(t *testing.T) {
 	})
 	t.Run("plan with later definition", func(t *testing.T) {
 		researchLinkProject(t)
-		approveFixture(t, workflowID, "requirements")
+		approveFixture(t, "requirements")
 		cliResult(t, 0, "plan", "new", workflowID)
 		putFile(t, planDraftFile, readFile(t, planDraftFile)+laterDefinition)
 		const input = `[{"op":"complete","id":"M01.TASK01","old":"...","text":"Use [REF-01][r] and [REF-01](research.md)."}]`
@@ -183,7 +183,7 @@ func TestResearchLinkChoices(t *testing.T) {
 func TestResearchLinkAmendment(t *testing.T) {
 	researchLinkProject(t)
 	putFile(t, scopeFile, completeDraft+laterDefinition)
-	approveFixture(t, workflowID, "requirements")
+	approveFixture(t, "requirements")
 	amend := func(s string) string {
 		return strings.Replace(s, "Reject payments at or after noon.", "Reject payments at or after noon [REF-01][r].", 1)
 	}
@@ -315,7 +315,7 @@ func TestResearchLinkRemovalBoundaries(t *testing.T) {
 			file, id := researchDraftFile, "REF-02"
 			body := strings.NewReplacer(sourceValue, sourceValue+"\n- REF-02: Other."+first, "One shared deadline.", "Compare [REF-01][r].", "Use the server clock.", "Keep [REF-01][s].").Replace(readFile(t, file))
 			if kind == "plan" {
-				approveFixture(t, workflowID, "requirements")
+				approveFixture(t, "requirements")
 				cliResult(t, 0, "plan", "new", workflowID)
 				file, id = planDraftFile, "M01.TASK01"
 				body = strings.NewReplacer("M01.TASK01: ...", "M01.TASK01: Other."+first, "M01.VAL01 (AC-10): ...", "M01.VAL01 (AC-10): Compare [REF-01][r].", "M01.CLOSE01: ...", "M01.CLOSE01: Keep [REF-01][s].").Replace(readFile(t, file))

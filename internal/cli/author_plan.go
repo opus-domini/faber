@@ -8,8 +8,6 @@ const planEditHelp = `Inspect an existing dated plan with plan show --index, --s
 Use the plan role and specs/<id>/plan.md as the destination. Supply one JSON
 array even for one operation. Inspect the resulting check for remaining gaps.
 
-  approve         digest, requirements, actor, date, source. Use an independent
-                  instruction and both exact current digests. Send alone.
   set-section     field, old, new. Use "" in an empty slot.
   clear-section   field, old. Name summary, decisions, docs, strategy or
                   challenge. Set challenge with old "" to open that group.
@@ -31,7 +29,7 @@ in the selector for grouped additions. Grant each changed link in order,
 including Cites and Uncites. Grant retire for the removed ID. Addresses
 and Validates have separate targets. Use direct prose without code fences
 for set-section. No plan edit creates execution marks. Any execution or
-review file blocks edits.`
+review file blocks edits. A person approves the plan with faber approve.`
 
 const planExamples = `  faber plan show <id> --index --json
   faber plan show <id> --item M01.TASK01 --json
@@ -51,8 +49,8 @@ func planDomain() authorDomain {
 }
 
 func preparePlan(snapshot map[string]string, id string, input []byte) (authorPlan, error) {
-	if submittedApproval(input) {
-		return prepareApproval(snapshot, id, spec.Plan, input)
+	if err := refuseApproval(id, input); err != nil {
+		return authorPlan{}, err
 	}
 	return prepareDraft(spec.Plan, snapshot, id, input, planCapabilities())
 }

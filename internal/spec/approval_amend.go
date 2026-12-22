@@ -28,24 +28,24 @@ func (r Report) amendRule(ops []RequirementOperation, prior Approval) (Requireme
 
 func (r Report) prepareAmendment(ops []RequirementOperation, prior Approval) (RequirementsEdit, error) {
 	proposal := *ops[0].Choice
-	if proposal.Date < prior.Date || !ValidApprovalAttribution(proposal.Actor) || !ValidApprovalAttribution(proposal.Source) {
-		return RequirementsEdit{}, fmt.Errorf("supply the actor, source and a date on or after the recorded gate")
+	if !ValidApprovalAttribution(proposal.Actor) || !ValidApprovalAttribution(proposal.Source) {
+		return RequirementsEdit{}, fmt.Errorf("supply the actor and the source of the amendment")
 	}
 	change, err := r.prepareChoice(Requirements, proposal)
 	if err != nil {
 		return RequirementsEdit{}, err
 	}
 	d := r.Records[Requirements]
-	gate := Approval{State: gateProposed, Amendment: change.ID, Actor: proposal.Actor, Date: proposal.Date, Source: proposal.Source, Digest: d.Digest}
+	gate := Approval{State: GateProposed, Amendment: change.ID, Actor: proposal.Actor, Date: proposal.Date, Source: proposal.Source, Digest: d.Digest}
 	body := change.Source
 	edits := []RequirementChange{{Index: 0, ID: change.ID, Kind: amendmentKind, Op: proposal.Op, Target: change.Target, Effects: change.Links}}
 	switch {
-	case prior.State == gateApproved && proposal.Op == amendChoice && len(ops) == 1:
+	case prior.State == GateApproved && proposal.Op == amendChoice && len(ops) == 1:
 		if err := r.proposedRule(proposal); err != nil {
 			return RequirementsEdit{}, err
 		}
-	case prior.State == gateProposed && proposal.Op == confirmChoice && prior.Amendment == proposal.ID && len(ops) == 2:
-		gate.State = gateRenew
+	case prior.State == GateProposed && proposal.Op == confirmChoice && prior.Amendment == proposal.ID && len(ops) == 2:
+		gate.State = GateRenew
 		updated, c, err := d.confirmedRule(body, proposal.ID, ops[1])
 		if err != nil {
 			return RequirementsEdit{}, err
@@ -114,7 +114,7 @@ func (d *Document) confirmedRule(body, amd string, op RequirementOperation) (str
 
 func (d *Document) matchesTerms(amd string, op RequirementOperation) bool {
 	for _, choice := range d.Choices {
-		if choice.ID != amd || choice.State != gatePending || len(choice.Links) != 1 || choice.Links[0].Relation != changes || choice.Links[0].ID != op.ID {
+		if choice.ID != amd || choice.State != GatePending || len(choice.Links) != 1 || choice.Links[0].Relation != changes || choice.Links[0].ID != op.ID {
 			continue
 		}
 		var before, after bool

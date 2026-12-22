@@ -110,7 +110,7 @@ func prepareWorkflow(t *testing.T, compact bool) string {
 	scope = strings.Replace(scope, "AC-01 (FR-01, NFR-01): Confirm timeouts", "AC-01 (FR-01, NFR-01): Confirm timeouts\n  - Constraint: The timeout is checked.\n- AC-02 (FR-01): Reject expired reservations", 1)
 	putFile(t, workflowDir+"requirements.md", scope)
 	cliResult(t, 0, "requirements", "check", workflowID)
-	approveFixture(t, workflowID, "requirements")
+	approveFixture(t, "requirements")
 	cliResult(t, 0, "plan", "new", workflowSlug, "--dry-run")
 	assertMissing(t, workflowDir+"plan.md")
 	cliResult(t, 0, "plan", "new", workflowSlug)
@@ -185,7 +185,7 @@ func TestPlanTrace(t *testing.T) {
 		}
 		putFile(t, workflowDir+"requirements.md", full)
 		cliResult(t, 0, "requirements", "check", workflowID)
-		approveFixture(t, workflowID, "requirements")
+		approveFixture(t, "requirements")
 		cliResult(t, 0, "plan", "new", workflowID)
 		if got := cliResult(t, 0, "plan", "show", workflowID); strings.Count(got, "M01.VAL") != 1 || !strings.Contains(got, "M01.VAL01 (AC-01)") {
 			t.Fatal(got)
@@ -321,7 +321,7 @@ func TestRecordGuardedBatch(t *testing.T) {
 	const example = "\n~~~md\n- [ ] M01.TASK01: untouched\n~~~\n"
 	plan = exampleWith(plan, example)
 	putFile(t, workflowDir+"plan.md", plan)
-	plan = approveFixture(t, workflowID, "plan")
+	plan = approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	body := strings.ReplaceAll(cliResult(t, 0, "execution", "show", workflowID), "\n", "\r\n")
 	putFile(t, file, body)
@@ -437,7 +437,7 @@ func TestReviewCannotHideFindings(t *testing.T) {
 func TestMalformedCheckboxCannotHideOpenWork(t *testing.T) {
 	plan := prepareWorkflow(t, false)
 	const path = workflowDir + "plan.md"
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	body := cliResult(t, 0, "execution", "show", workflowID)
 	args := []string{"execution", "record", workflowID, "--done", "M01.TASK01,M01.VAL01,M01.VAL02,M01.CLOSE01", "--phase", "local", "--revision", "working diff", "--expect", digest(body), "--evidence", "test passed"}
@@ -481,7 +481,7 @@ func completedReview(t *testing.T) string {
 
 func TestExecutionRejectsTruncatedFlags(t *testing.T) {
 	prepareWorkflow(t, false)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	before := cliResult(t, 0, "execution", "show", workflowID)
 	args := []string{"execution", "record", workflowID, "--expect", digest(before), "--phase", "local", "--revision", "diff A", "--evidence", "Tests passed"}
@@ -663,11 +663,11 @@ func TestDraftCreationBoundaries(t *testing.T) {
 				cliResult(t, 0, "review", "new", workflowID)
 				assertCreationRefused(t, "research", "review.md")
 			} else {
-				approveFixture(t, workflowID, "requirements")
+				approveFixture(t, "requirements")
 				cliResult(t, 0, "plan", "new", workflowID)
 				if gate == "execution" {
 					putFile(t, planDraftFile, filled(readFile(t, planDraftFile)))
-					approveFixture(t, workflowID, "plan")
+					approveFixture(t, "plan")
 					cliResult(t, 0, "execution", "new", workflowID)
 				}
 				cliResult(t, 0, "research", "new", workflowID)
@@ -706,7 +706,7 @@ func assertCreationRefused(t *testing.T, kind, reason string) {
 
 func TestPlanCreationWithResearch(t *testing.T) {
 	draftProject(t, completeDraft)
-	approveFixture(t, workflowID, "requirements")
+	approveFixture(t, "requirements")
 	cliResult(t, 0, "research", "new", workflowID)
 	partial := readFile(t, researchDraftFile)
 	putFile(t, researchDraftFile, "Notes without a known structure.\n")

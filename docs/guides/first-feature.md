@@ -131,32 +131,38 @@ Read the restored file and run `faber requirements check <id>` again. For this e
 
 > Scope approved for the two criteria in this draft. Plan the shared deadline and the checks for both callers. Leave cleanup unchanged. Stop before implementation.
 
-Record the decision in `requirements.md` before creating a plan. Run `faber requirements show <id> --index --json`. Verify `approval.state` is `pending` and copy the full top-level `digest` for the exact draft the owner read. Keep the source of the decision reachable without exposing private conversation. The person's instruction and the tool's permission to publish are separate.
+Record that decision with one command.
 
-The [first session](../getting-started/quickstart.md#start-a-disposable-project) checks that the installed editor supports `approve`. Use this action by itself. Replace the example date, actor, source and dated ID with the actual values. Pass this scope as one argument.
-
-```json
-{"origin":"Lab scope decision","role":"requirements","destination":"specs/2026-12/13-expire-stale-reservations/requirements.md","required":[{"op":"approve","target":"requirements"}],"exclude":["create"]}
+```bash
+faber approve expire-stale-reservations
 ```
-
-Use this array as standard input to the preview. Substitute the complete `sha256:…` value for `<digest>`.
-
-```json
-[{"op":"approve","digest":"<digest>","actor":"Lab owner","date":"2026-12-13","source":"Lab scope decision"}]
-```
-
-Run each command separately from the lab directory. Replace `<id>` with your full dated ID. For interactive input, paste the JSON, press Enter and send end-of-input with Ctrl+D.
 
 ```text
-faber requirements edit <id> --input - --scope '<scope>' --dry-run --json
-faber requirements edit <id> --from - --review <reference> --json
-faber requirements reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json
+Faber approve · 2026-12/13-expire-stale-reservations
+  Record       specs/2026-12/13-expire-stale-reservations/requirements.md
+  Digest       sha256:db7c9433e2f8
+  Approval     none yet
+  Declares     1 G, 1 NG, 1 FR, 1 NFR, 2 AC, 1 IMP, 1 RISK
+  Open points  none
+
+Faber records the decision. It does not verify the person.
+Record that Lab owner approves specs/2026-12/13-expire-stale-reservations/requirements.md? [y/N] y
+Recorded in specs/2026-12/13-expire-stale-reservations/requirements.md: approved by Lab owner on 2026-12-13
+Hint: Create the plan with `faber plan new 2026-12/13-expire-stale-reservations`
 ```
 
-1. Review the preview. Check the exact path, text, decision and effects against the owner's instruction. Keep the full JSON response and retain its `review` reference independently.
-2. Only if authorized to publish, use that reference and send the complete, unmodified preview response on stdin. Keep the writer's actual exit status and its JSON receipt separately.
-3. Send the same preview response to reconciliation with the observed exit and receipt. If a reply is missing, use [the recovery procedure](troubleshooting.md#did-a-draft-edit-reach-the-file). Never replay a proposal automatically.
+Read the name in the question. It comes from `git config user.name`. If it is not yours, answer `n` and run the command again with `--by "Your name"`. Only `y` or `yes` records the decision.
 
-Read `faber requirements show <id> --index --json` again. Expect `approval.state` to be `approved`. Recording approval changed the file. Its **new top-level digest** identifies the approved requirements that the plan will use. The `approval.reviewed` field identifies the earlier draft.
+**Open points** lists the questions without an answer, including the ones put off until later, the amendments without a confirmation and the rules without a criterion. They do not block the decision. They are there so that you decide with them in view.
+
+The decision covers the exact text on the screen. If you edit the requirements afterwards, the approval no longer holds and `faber plan new` refuses. Run `faber approve` again. If the approved text is committed in Git, it then shows what changed since.
+
+**Deciding with an agent?** An agent does not answer the question for you. Run the command yourself. If you already decided somewhere else, such as in the conversation or in a pull request, the agent can record that with the digest you read, your name and the place where you decided. The screen above shows only the start of the digest. `faber requirements check <id>` prints all of it.
+
+```text
+faber approve <id> --expect <digest> --by "Lab owner" --source "Lab scope decision"
+```
+
+Keep private details out of the source. Point to the decision and do not quote it.
 
 **Next:** [3 · Plan the work](plan-a-feature.md)

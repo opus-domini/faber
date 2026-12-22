@@ -67,7 +67,7 @@ On the [standard and architectural tracks](../workflow/lifecycle.md#proportional
 | [Scope](../guides/first-feature.md#approve-the-scope) | The complete `requirements.md` draft | `faber-requirements` |
 | [Design](../guides/plan-a-feature.md#approve-the-design) | The complete `plan.md` draft for the exact approved requirements | `faber-plan` |
 
-The person makes the decision. An authorized author uses `approve` alone with the exact digest, actor, date and source. This also applies to drafts written by hand. Creating the plan needs current scope approval. Creating execution requires both [recorded approvals](cli.md#approvals-and-amendments) and freezes the two inputs before the first event.
+The person makes the decision and records it with [`faber approve`](cli.md#faber-approve). An agent never answers for them. It can record a decision that the person took somewhere else, with the digest they read, their name and that place. This also applies to drafts written by hand. Creating the plan needs current scope approval. Creating execution requires both [recorded approvals](cli.md#approvals-and-amendments) and freezes the two inputs before the first event.
 
 A [new session](../workflow/sessions.md#resume-without-guessing) checks both indexes, verifies the original instruction and observes its limits. A passing check, recommendation, conversation summary or approved review cannot replace either decision. A changed scope requires a new design review. A later change to a frozen rule needs a linked spec.
 
@@ -132,9 +132,9 @@ Check each operation against the original request. Some changes require a separa
 
 | Editor | What the author verifies |
 |---|---|
-| `requirements edit` | An approved rule needs a [sourced amendment and confirmation](cli.md#approvals-and-amendments) before replacement. |
+| `requirements edit` | This editor changes an approved rule only after a [sourced amendment and its confirmation](cli.md#approvals-and-amendments). The owner can also have the rule [edited by hand](../project/specs.md#change-an-approved-rule) and approve again. |
 | `research edit` | Before retiring a source, check citations in research, requirements and the plan. |
-| `plan edit` | A validation names the criteria it tests. Design approval needs the owner's decision on the exact plan and approved scope. |
+| `plan edit` | A validation names the criteria it tests. This editor leaves an approved plan alone. |
 | `review edit` | Only the independent reviewer can withdraw a new finding, resolve a prior one or complete the evaluation. |
 | `adr edit` | Changing a Proposed decision's status needs the owner's explicit decision and matching catalog metadata. Update the row only if missing or different. Finish authorized relationship edits first. |
 | `docs edit` | Changing a sidebar link needs authority for both the old and new destinations. |
@@ -142,7 +142,7 @@ Check each operation against the original request. Some changes require a separa
 For a requested [mockup](#ask-for-a-preview), `preview prepare` is the default for a fresh disposable file. Reading a spec uses `faber ui` and creates no mockup.
 
 1. Run `faber version --json` alone. Before project access verify the needed commands in `capabilities`. For [reviewed edits](cli.md#reviewed-edits), require the matching reconciliation command, protocol 1 and the exact role, subject, action, phase, fields, selectors and relationships in `authoring.operations`. For `requirements edit` with `replace-text`, require `"exact":"new"` and put the authorized replacement in the grant’s `exact` field. If support is missing or uncertain, report the gap and stop.
-2. Check the whole batch before preparing it. For example, adding a TASK and a VAL uses two different rows. If either lacks authority, support or required opt-in, stop before proposing either change. A person can still draft in Markdown. An agent must never bypass a refusal by hand.
+2. Check the whole batch before preparing it. For example, adding a TASK and a VAL uses two different rows. If either lacks authority, support or required opt-in, stop before proposing either change. A person can still draft in Markdown. An agent must never bypass a refusal by hand. The one exception is [text that was approved](../project/specs.md#change-an-approved-rule) and that the owner tells it to change.
 3. Derive the scope independently from the original instruction. Name the destination, required and permitted effects, selectors, links and exclusions. List links on the operation's grant and grant each generated effect separately. Check the exact before and after text, including generated IDs, before publishing once.
 4. Preserve the intact proposal, separately held review reference, writer exit and any receipt. [Reconcile](cli.md#faber-requirements-reconcile) every attempt with the same command family. Report the writer's status, receipt, observed effects and current structural check separately. An [uncertain reply](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) stops further writes.
 
@@ -156,7 +156,7 @@ Evaluate the highest impact in a request, including links and generated effects.
 |---|---|
 | Focused reads and challenge handoffs | Check correct selection, refusal of an invalid target and an unchanged project locally. |
 | Reversible draft changes and disposable previews | Add a real agent workflow. Compare the request, files, CLI results and final report independently. |
-| Removals, relationship changes, approvals and other sensitive changes | Also exercise a relevant failure and recovery, such as a concurrent edit before a removal. A focused local test can establish this behavior. |
+| Removals, relationship changes and other sensitive changes | Also exercise a relevant failure and recovery, such as a concurrent edit before a removal. A focused local test can establish this behavior. |
 
 For example, adding a goal on its own changes a draft. A batch that also adds a criterion covering two rules needs the stronger check. Preserve the distinction between a successful save and an incomplete document.
 

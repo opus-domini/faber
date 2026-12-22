@@ -1,20 +1,35 @@
 package cli
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/opus-domini/faber/internal/manifest"
 )
 
+const runAsFaber = "FABER_TEST_RUN_AS_FABER"
+
 // Before init, a command in t.TempDir() can discover and change a real project
 // above the fixture. Refuse that layout before running any CLI tests.
 func TestMain(m *testing.M) {
+	// A test can run a printed command in a shell, where this binary is faber.
+	if os.Getenv(runAsFaber) != "" {
+		os.Exit(Execute(context.Background()))
+	}
 	if err := checkCLITempRoot(os.TempDir()); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+	// A hook of Git, or the shell of the developer, can export these. They name
+	// another repository or another person.
+	for _, entry := range os.Environ() {
+		if name, _, _ := strings.Cut(entry, "="); strings.HasPrefix(name, "GIT_") {
+			_ = os.Unsetenv(name)
+		}
 	}
 	os.Exit(m.Run())
 }

@@ -74,7 +74,7 @@ func TestReferenceScopeReconcile(t *testing.T) {
 		t.Run(tc.kind, func(t *testing.T) {
 			researchLinkProject(t)
 			if tc.kind == "plan" {
-				approveFixture(t, workflowID, "requirements")
+				approveFixture(t, "requirements")
 				cliResult(t, 0, "plan", "new", workflowID)
 			}
 			p, raw, receipt := publishDraftEdit(t, tc.kind, tc.input, tc.grant, tc.kind == "research")

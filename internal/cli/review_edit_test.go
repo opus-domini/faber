@@ -306,7 +306,7 @@ func testReviewCitationRecovery(t *testing.T) {
 
 func testReviewReferenceIsolation(t *testing.T) {
 	prepareWorkflow(t, false)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	pin := digest(cliResult(t, 0, "execution", "show", workflowID))
 	cliResult(t, 0, "execution", "record", workflowID, "--expect", pin, "--observe", "M01", "--phase", "local", "--revision", "diff A", "--evidence", "Observed the boundary.")
@@ -629,7 +629,7 @@ func testFindingAnchors(t *testing.T) {
 
 func testPendingReviewLinks(t *testing.T) {
 	prepareWorkflow(t, false)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	cliResult(t, 0, "review", "new", workflowID)
 	const add = `[{"op":"add-finding","round":"EVAL-001","title":"Clock skew","severity":"MINOR","evidence":"One clock was slow."}]`

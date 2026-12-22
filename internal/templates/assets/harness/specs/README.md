@@ -18,9 +18,9 @@ Save the writer status separately from its receipt. If interrupted, use the owni
 
 ### Approve the exact revision
 
-Run the record check and obtain the owner's explicit decision on that revision. Use the guarded `approve` operation with the reviewed digest, actor, date and source. Approve the requirements before creating a plan. For plan approval also supply the exact requirements digest. Only then can a new execution freeze those inputs. Checks cannot supply consent.
+Run the record check. Then the owner runs `faber approve <id>` at a terminal, once for the requirements and once for the plan. The command shows what is still open and what changed since the last approval, and asks one question. An agent never answers it. If the owner decided somewhere else, an agent can record that decision with the digest they read, their name and that place. Without a terminal the command prints the complete call. Faber records the decision and does not verify the person. Checks cannot supply consent. Commit each approved record before you edit it, because the command takes the earlier text from the Git history.
 
-A change to an approved rule needs a sourced amendment, confirmation and renewed approval of affected records. Creation of `execution.md` freezes both baselines. The approved revisions and earlier decisions remain part of the Markdown history.
+A change to an approved rule needs a new approval of the affected records. Edit the rule, or record a sourced amendment when a later reader needs the reason. Creation of `execution.md` freezes both baselines. Earlier approvals and decisions stay in the file. After an edit by hand the earlier text is only in the Git history. An amendment keeps it in the record too.
 
 ### Keep the history legible
 

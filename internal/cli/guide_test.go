@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"encoding/json"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -179,7 +181,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	pages.shows(t, cliResult(t, 0, "requirements", "check", id),
 		example{page: "docs/guides/first-feature.md", marker: "Faber requirements check · " + id})
 
-	approveFixture(t, id, "requirements")
+	approveAsShown(t, pages, "docs/guides/first-feature.md", id, "requirements")
 	cliResult(t, 0, "plan", "new", id)
 	header, tasks, _ := strings.Cut(cliResult(t, 0, "plan", "show", id), "## 1.")
 	if !strings.Contains(tasks, "M01.VAL02 (AC-02)") {
@@ -193,7 +195,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	putFile(t, dir+"plan.md", plan)
 	pages.shows(t, cliResult(t, 0, "plan", "check", id),
 		example{page: "docs/guides/plan-a-feature.md", marker: "Faber plan check · " + id})
-	approveFixture(t, id, "plan")
+	approveAsShown(t, pages, "docs/guides/plan-a-feature.md", id, "plan")
 	cliResult(t, 0, "execution", "new", id)
 	execution := cliResult(t, 0, "execution", "show", id)
 	const executionRow = "  execution.md     recognized  sha256:7e1883e4…"
@@ -273,6 +275,69 @@ func TestDocumentedWorkflow(t *testing.T) {
 		example{page: "docs/project/workspace.md", marker: "$ faber work prepare"})
 }
 
+// approveAsShown compares the screen that a guide shows and then runs the
+// complete call that the same guide prints.
+func approveAsShown(t *testing.T, pages lab, page, id, kind string) {
+	t.Helper()
+	pages.shows(t, strings.TrimSuffix(cliResult(t, 0, "approve", id, "--dry-run"), dryRunResult+"\n"), example{page: page, marker: "Faber approve · " + id})
+	printed := regexp.MustCompile("(?m)^faber (approve <id> --expect .+)$").FindStringSubmatch(readFile(t, filepath.Join(pages.repo, page)))
+	if printed == nil {
+		t.Fatalf("%s shows no complete call", page)
+	}
+	draft := digest(readFile(t, "specs/"+id+"/"+kind+".md"))
+	var call []string
+	for _, word := range regexp.MustCompile(`"[^"]+"|\S+`).FindAllString(printed[1], -1) {
+		switch word {
+		case "<id>":
+			word = id
+		case "<digest>", "<plan-digest>":
+			word = draft
+		case "<requirements-digest>":
+			word = digest(readFile(t, "specs/"+id+"/requirements.md"))
+		}
+		call = append(call, strings.Trim(word, `"`))
+	}
+	cliResult(t, 0, call...)
+	contains(t, cliResult(t, 0, kind, "show", id), "> Gate: approved\n> By: Lab owner\n")
+}
+
+// A person approves with one command. A page that teaches the JSON operation
+// would send the reader to a refusal.
+func TestNoPageApprovesInJSON(t *testing.T) {
+	inJSON := regexp.MustCompile(`"op"\s*:\s*"approve"`)
+	pages := 0
+	for _, dir := range []string{"docs", "specs/README.md", "README.md", ".agents/skills", "internal/templates/assets"} {
+		err := filepath.WalkDir(filepath.Join("../..", dir), func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() || filepath.Ext(path) != ".md" {
+				return err
+			}
+			body := readFile(t, path)
+			if inJSON.MatchString(body) {
+				t.Errorf("%s shows an approval in JSON", path)
+			}
+			// Prose can teach it too, without a block of JSON. A decision
+			// record keeps the reason why the operation left.
+			if strings.Contains(path, "/internals/adr/") {
+				pages++
+				return nil
+			}
+			for _, line := range strings.Split(body, "\n") {
+				if strings.Contains(line, "`approve`") && !strings.Contains(line, "`capabilities`") {
+					t.Errorf("%s still names the approve operation: %s", path, line)
+				}
+			}
+			pages++
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if pages < 40 {
+		t.Fatalf("only %d pages read", pages)
+	}
+}
+
 func testDocumentedAmendment(t *testing.T) {
 	scope := guideRecord(t, "project/specs", "## 1. Summary and Problem")
 	_, section, _ := strings.Cut(readFile(t, "../../docs/project/specs.md"), "### Amend a rule before execution")
@@ -286,12 +351,10 @@ func testDocumentedAmendment(t *testing.T) {
 	cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05")
 	header, _, _ := strings.Cut(readFile(t, scopeFile), "## 1.")
 	putFile(t, scopeFile, header+scope)
-	const date = "2026-12-13"
-	publishDraftEdit(t, "requirements", approvalOn("requirements", header+scope, "", date), approveReqGrant, true)
+	approveFixture(t, "requirements")
 	cliResult(t, 0, "plan", "new", workflowID)
-	plan := filled(readFile(t, planDraftFile))
-	putFile(t, planDraftFile, plan)
-	publishDraftEdit(t, "plan", approvalOn("plan", plan, readFile(t, scopeFile), date), approvePlanGrant, true)
+	putFile(t, planDraftFile, filled(readFile(t, planDraftFile)))
+	approveFixture(t, "plan")
 	for _, i := range []int{0, 2} {
 		grants := strings.TrimSuffix(strings.TrimPrefix(blocks[i][1], "["), "]")
 		publishDraftEdit(t, "requirements", blocks[i+1][1], grants, true)
@@ -347,4 +410,41 @@ func TestDocumentedChoices(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The guide to specs publishes one edit with three commands. Run them as they
+// stand there, with the values that the reader fills in.
+func TestDocumentedEdit(t *testing.T) {
+	_, section, _ := strings.Cut(readFile(t, "../../docs/project/specs.md"), "\n### Publish a reviewed edit\n")
+	section, _, _ = strings.Cut(section, "\n### ")
+	blocks := func(language string) (found []string) {
+		for _, part := range strings.Split(section, "\n```"+language+"\n")[1:] {
+			text, _, _ := strings.Cut(part, "\n```")
+			found = append(found, strings.ReplaceAll(text, "<id>", workflowID))
+		}
+		return found
+	}
+	inputs, commands := blocks("json"), strings.Split(strings.Join(blocks("text"), "\n"), "\n")
+	if len(inputs) != 2 || len(commands) != 3 {
+		t.Fatal(section)
+	}
+	approveProject(t, holdScope)
+	putFile(t, ".work/tmp/operations.json", inputs[1])
+	run := func(command string, values ...string) string {
+		t.Helper()
+		code, out := inShell(t, strings.NewReplacer(values...).Replace(command))
+		if code != 0 {
+			t.Fatal(command, code, out)
+		}
+		return out
+	}
+	run(commands[0], "'<scope>'", shellQuote(inputs[0]))
+	assertFile(t, scopeFile, holdScope)
+	var preview struct{ Review string }
+	if err := json.Unmarshal([]byte(readFile(t, ".work/tmp/preview.json")), &preview); err != nil || preview.Review == "" {
+		t.Fatal(preview, err)
+	}
+	receipt := run(commands[1], "<reference>", preview.Review)
+	assertFile(t, scopeFile, strings.Replace(holdScope, "- G-02: Tell the desk at once.\n", "- G-02: Tell the desk at once.\n- G-03: Keep the deadline visible.\n", 1))
+	run(commands[2], "<reference>", preview.Review, "<exit>", "0", "'<receipt>'", shellQuote(receipt))
 }

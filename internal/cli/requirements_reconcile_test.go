@@ -99,7 +99,7 @@ func TestRequirementsReconcile(t *testing.T) {
 		t.Fatal(different)
 	}
 	putFile(t, scopeFile, strings.Replace(body, "Stop at noon.", "Stop tomorrow.", 1))
-	approveFixture(t, workflowID, "requirements")
+	approveFixture(t, "requirements")
 	cliResult(t, 0, "plan", "new", workflowID)
 	later := observeEdit(t, e, "unknown", receipt, 1, "matches", "different")
 	requireEvidence(t, later, "Dependencies changed", "Wait", "Do not replay")

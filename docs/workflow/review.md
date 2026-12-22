@@ -113,7 +113,7 @@ Locate the rounds with `faber review show <id> --index --json`. To inspect one r
 
 Use this path only when the independent reviewer has authorization for the specific operations. Keep proposals, references and receipts outside the checkout under review. Match the selected field and the index to the same digest before changing it.
 
-For `review edit` and `review reconcile`, follow the [preview and publication sequence](../guides/first-feature.md#approve-the-scope) with the `review` role, the exact `review.md` destination and the dated ID. Name the pending round in each operation and each grant's `round` selector. Authorize results, open finding decisions, new findings and citations separately. A change to the generated index also needs its own grant. Only the last pending round is editable.
+For `review edit` and `review reconcile`, follow the [preview and publication sequence](../project/specs.md#publish-a-reviewed-edit) with the `review` role, the exact `review.md` destination and the dated ID. Name the pending round in each operation and each grant's `round` selector. Authorize results, open finding decisions, new findings and citations separately. A change to the generated index also needs its own grant. Only the last pending round is editable.
 
 `pending` holds proposals. A proposed resolution still counts as open in `latest_complete`. Use `complete` only when the entire round and its evidence support the verdict. Check the resulting index and run `faber review check <id>`. A matching write by itself establishes neither the verdict nor the reviewer's independence.
 

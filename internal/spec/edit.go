@@ -154,7 +154,7 @@ func conflict(path string) error {
 
 func (d *Document) unchanged(root *os.Root) error {
 	if d.State == Unreadable {
-		return conflict(d.Path)
+		return fmt.Errorf("cannot read %s. Check its permissions", d.Path)
 	}
 	body, _, err := safefs.ReadSnapshot(root, d.Path, len(d.source))
 	if d.Digest == "" && errors.Is(err, os.ErrNotExist) {

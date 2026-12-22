@@ -36,12 +36,12 @@ func TestDraftAmendmentWithPartialPlan(t *testing.T) {
 	publishDraftEdit(t, "requirements", "["+confirmRule+","+ruleChange+"]", confirmRuleGrant, true)
 	assertFile(t, planDraftFile, before)
 	cliResult(t, 1, "execution", "new", workflowID, "--dry-run")
-	approveFixture(t, workflowID, "requirements")
+	approveFixture(t, "requirements")
 	assertFile(t, planDraftFile, before)
 	publishDraftEdit(t, "plan", planSummary, summaryGrant, false)
 	publishDraftEdit(t, "plan", planFill, planFillGrant, true)
 	cliResult(t, 1, "execution", "new", workflowID, "--dry-run")
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID, "--dry-run")
 }
 
@@ -63,7 +63,7 @@ func TestDraftVisibility(t *testing.T) {
 	})
 	t.Run("amended rule", func(t *testing.T) {
 		draftProject(t, completeDraft)
-		approveFixture(t, workflowID, "requirements")
+		approveFixture(t, "requirements")
 		grant := amendRuleGrant + `,{"op":"invalidate","target":"requirements"}`
 		inspectDraftEdit(t, "requirements", strings.Replace(amendRuleInput, "Reject payments at or after noon.", "&#8203;", 1), grant, 1)
 	})

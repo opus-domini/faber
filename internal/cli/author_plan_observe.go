@@ -9,9 +9,6 @@ import (
 // Compare the selected values and links at the current revision. Replaying
 // would hide surviving edits once the plan acquires an execution record.
 func observeDraft(snapshot map[string]string, proposal authorProposal) (authorObservation, error) {
-	if len(proposal.Effects) == 1 && proposal.Effects[0].Op == approveOp {
-		return observeApproval(snapshot, proposal), nil
-	}
 	now := spec.InspectSnapshot(proposal.ID, snapshot)
 	after := maps.Clone(snapshot)
 	for _, file := range proposal.Files {

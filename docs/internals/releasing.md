@@ -76,6 +76,8 @@ Expect three `OK` lines, one for the archive and one for each downloaded SBOM. T
 
 Run `make ci-full` in a full checkout. The [lifecycle tests](architecture.md#reproduce-an-upgrade) exercise updates, conflict detection and downgrade protection on disposable repositories. Run `make test-ui` separately to exercise the embedded interface in a browser. Run `make versions-check` to catch outdated entries before the release PR.
 
+The tests of the question of [`faber approve`](../reference/cli.md#faber-approve) need a Linux terminal, and CI runs on Linux. On a Mac, answer it in a disposable project once with Enter, once with Ctrl+C and then with `y`. The question must appear each time, and only the last answer may record a decision.
+
 A successful local run establishes the behavior of the tested checkout. Check the remote run for the exact release SHA separately, including `lifecycle`, `interface`, `ci-fast` and the mainline vulnerability scan.
 
 ## Maintainer release pipeline

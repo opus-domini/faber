@@ -71,7 +71,7 @@ func TestReviewPreservesMarkdownReferences(t *testing.T) {
 
 func TestReviewIndexKeepsReferences(t *testing.T) {
 	prepareWorkflow(t, false)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	const execution = workflowDir + "execution.md"
 	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, execution)),

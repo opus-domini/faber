@@ -73,6 +73,9 @@ func showDraft(cmd *cobra.Command, root *os.Root, kind, query string, item, sect
 		focus.Reasons = append(focus.Reasons, err.Error())
 	}
 	focus.Eligible = len(focus.Reasons) == 0
+	for i, reason := range focus.Reasons {
+		focus.Reasons[i] = projectHint(root.Name(), reason)
+	}
 	data, err := requirementsReport(cmd, focus, func(w io.Writer) {
 		printTitle(w, commandName(cmd), focus.ID)
 		focus.print(w)

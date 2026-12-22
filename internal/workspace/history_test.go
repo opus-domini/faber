@@ -1,0 +1,268 @@
+package workspace_test
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/opus-domini/faber/internal/workspace"
+)
+
+func seen(t *testing.T, root *os.Root, path string) []string {
+	t.Helper()
+	var texts []string
+	found, err := workspace.FindVersion(root, path, func(text []byte) bool {
+		texts = append(texts, string(text))
+		return false
+	})
+	if err != nil || found != nil {
+		t.Fatalf("%q %v", found, err)
+	}
+	return texts
+}
+
+func TestFindVersion(t *testing.T) {
+	top := t.TempDir()
+	runGit(t, top, "init", "-q", "-b", "main")
+	runGit(t, top, "config", "user.name", "Ana Lima")
+	runGit(t, top, "config", "user.email", "ana@example.com")
+	// The project is a directory of a larger checkout, with a name that Git
+	// would read as a pattern.
+	project := filepath.Join(top, "services [a]")
+	if err := os.MkdirAll(project, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	root := openRoot(t, project)
+	const path = "specs/plan.md"
+	if got := seen(t, root, path); len(got) != 0 {
+		t.Fatal("no commit yet", got)
+	}
+	save := func(text string) {
+		t.Helper()
+		if text == "" {
+			runGit(t, project, "rm", "-q", path)
+		} else {
+			if err := root.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			write(t, root, path, text)
+			runGit(t, project, "add", path)
+		}
+		runGit(t, project, "commit", "-q", "-m", "Save")
+	}
+	save("one\n")
+	save("two\r\nwithout a last line ending")
+	runGit(t, project, "checkout", "-q", "-b", "side")
+	save("side\n")
+	runGit(t, project, "checkout", "-q", "main")
+	save("")
+	save("four\n")
+	if got := seen(t, root, path); !slices.Equal(got, []string{"four\n", "two\r\nwithout a last line ending", "one\n"}) {
+		t.Fatalf("%q", got)
+	}
+	// A merge that keeps the text of one side must not hide the other one.
+	runGit(t, project, "merge", "-q", "-s", "ours", "-m", "Merge", "side")
+	if got := seen(t, root, path); !slices.Contains(got, "side\n") {
+		t.Fatalf("%q", got)
+	}
+	// Uncommitted text, and text on a branch that was not merged, are not there.
+	write(t, root, path, "draft\n")
+	runGit(t, project, "checkout", "-q", "-b", "other")
+	runGit(t, project, "commit", "-q", "-a", "-m", "Other")
+	runGit(t, project, "checkout", "-q", "main")
+	if got := seen(t, root, path); slices.Contains(got, "draft\n") {
+		t.Fatalf("%q", got)
+	}
+	found, err := workspace.FindVersion(root, path, func(text []byte) bool { return strings.HasPrefix(string(text), "two") })
+	if err != nil || string(found) != "two\r\nwithout a last line ending" {
+		t.Fatalf("%q %v", found, err)
+	}
+	if got := seen(t, root, "specs/other.md"); len(got) != 0 {
+		t.Fatalf("%q", got)
+	}
+}
+
+// More versions than one batch, and a match in the last one.
+func TestFindVersionInALongHistory(t *testing.T) {
+	dir := t.TempDir()
+	runGit(t, dir, "init", "-q")
+	runGit(t, dir, "config", "user.name", "Ana Lima")
+	runGit(t, dir, "config", "user.email", "ana@example.com")
+	root := openRoot(t, dir)
+	for i := range 70 {
+		write(t, root, "a.md", strings.Repeat("x", i+1))
+		runGit(t, dir, "add", "a.md")
+		runGit(t, dir, "commit", "-q", "-m", "Save")
+	}
+	looked := 0
+	found, err := workspace.FindVersion(root, "a.md", func(text []byte) bool { looked++; return len(text) == 1 })
+	if err != nil || string(found) != "x" || looked != 70 {
+		t.Fatalf("%q %d %v", found, looked, err)
+	}
+}
+
+func TestFindVersionWithoutAnAnswer(t *testing.T) {
+	never := func([]byte) bool { t.Fatal("nothing to look at"); return false }
+	if found, err := workspace.FindVersion(openRoot(t, t.TempDir()), "a.md", never); found != nil || err != nil {
+		t.Fatalf("no checkout: %q %v", found, err)
+	}
+	broken := t.TempDir()
+	root := openRoot(t, broken)
+	write(t, root, ".git", "gitdir: "+filepath.Join(broken, "missing")+"\n")
+	if found, err := workspace.FindVersion(root, "a.md", never); found != nil || err == nil {
+		t.Fatalf("a broken checkout must not read as a history without the text: %q %v", found, err)
+	}
+}
+
+// The first commits of a shallow clone stand for all the earlier ones. A file
+// that they hold can have versions that this clone does not have.
+func TestFindVersionInAShallowClone(t *testing.T) {
+	origin, clone := t.TempDir(), filepath.Join(t.TempDir(), "clone")
+	runGit(t, origin, "init", "-q", "-b", "main")
+	runGit(t, origin, "config", "user.name", "Ana Lima")
+	runGit(t, origin, "config", "user.email", "ana@example.com")
+	source := openRoot(t, origin)
+	for i, name := range []string{"old.md", "old.md", "new.md"} {
+		write(t, source, name, strconv.Itoa(i)+"\n")
+		runGit(t, origin, "add", name)
+		runGit(t, origin, "commit", "-q", "-m", "Save")
+	}
+	never := func([]byte) bool { return false }
+	for _, name := range []string{"old.md", "new.md"} {
+		if found, err := workspace.FindVersion(source, name, never); found != nil || err != nil {
+			t.Fatalf("the whole history has no such version: %q %v", found, err)
+		}
+	}
+	runGit(t, origin, "clone", "-q", "--depth", "2", "file://"+origin, clone)
+	root := openRoot(t, clone)
+	if found, err := workspace.FindVersion(root, "old.md", never); found != nil || err == nil || !strings.Contains(err.Error(), "`git fetch --unshallow`") {
+		t.Fatalf("%q %v", found, err)
+	}
+	if found, err := workspace.FindVersion(root, "old.md", func([]byte) bool { return true }); len(found) == 0 || err != nil {
+		t.Fatalf("a version that is here needs no other: %q %v", found, err)
+	}
+	// This clone has the commit that added the file, so it has every version.
+	if found, err := workspace.FindVersion(root, "new.md", never); found != nil || err != nil {
+		t.Fatalf("%q %v", found, err)
+	}
+}
+
+// A search that fails on its way says so. An empty answer would read as a
+// history without the text.
+func TestFindVersionThatFails(t *testing.T) {
+	dir := t.TempDir()
+	runGit(t, dir, "init", "-q")
+	runGit(t, dir, "config", "user.name", "Ana Lima")
+	runGit(t, dir, "config", "user.email", "ana@example.com")
+	root := openRoot(t, dir)
+	write(t, root, "a.md", "one\n")
+	runGit(t, dir, "add", "a.md")
+	runGit(t, dir, "commit", "-q", "-m", "Save")
+	real, err := exec.LookPath("git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, call := range []string{"rev-list", "cat-file"} {
+		t.Run(call, func(t *testing.T) {
+			bin := t.TempDir()
+			script := "#!/bin/sh\ncase \"$*\" in *" + call + "*) echo 'fatal: broken pack' >&2; exit 128;; esac\nexec '" + real + "' \"$@\"\n"
+			if err := os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("PATH", bin)
+			found, err := workspace.FindVersion(root, "a.md", func([]byte) bool { return true })
+			if found != nil || err == nil || !strings.Contains(err.Error(), "(git "+call+"): fatal: broken pack") {
+				t.Fatalf("%q %v", found, err)
+			}
+		})
+	}
+}
+
+// A partial clone has the newest version and not the ones before it.
+func TestFindVersionInAPartialClone(t *testing.T) {
+	source, clone := t.TempDir(), filepath.Join(t.TempDir(), "clone")
+	runGit(t, source, "init", "-q")
+	runGit(t, source, "config", "user.name", "Ana Lima")
+	runGit(t, source, "config", "user.email", "ana@example.com")
+	runGit(t, source, "config", "uploadpack.allowFilter", "true")
+	from := openRoot(t, source)
+	for _, text := range []string{"one\n", "two\n", "three\n"} {
+		write(t, from, "a.md", text)
+		runGit(t, source, "add", "a.md")
+		runGit(t, source, "commit", "-q", "-m", "Save")
+	}
+	runGit(t, source, "clone", "-q", "--filter=blob:none", "file://"+source, clone)
+	if err := os.RemoveAll(filepath.Join(source, ".git")); err != nil {
+		t.Fatal(err)
+	}
+	root := openRoot(t, clone)
+	found, err := workspace.FindVersion(root, "a.md", func(text []byte) bool { return string(text) == "three\n" })
+	if err != nil || string(found) != "three\n" {
+		t.Fatalf("%q %v", found, err)
+	}
+	// The version it looks for can be one that is not here.
+	if found, err = workspace.FindVersion(root, "a.md", func(text []byte) bool { return string(text) == "one\n" }); found != nil || err == nil {
+		t.Fatalf("a missing version must not read as a history without the text: %q %v", found, err)
+	}
+}
+
+func TestFindVersionStopsAtTheLimit(t *testing.T) {
+	dir := t.TempDir()
+	runGit(t, dir, "init", "-q")
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte("#!/bin/sh\nexec /bin/sleep 20\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	workspace.LimitGit(t, 50*time.Millisecond)
+	found, err := workspace.FindVersion(openRoot(t, dir), "a.md", func([]byte) bool { return true })
+	if found != nil || err == nil || !strings.Contains(err.Error(), "took more than 50ms, which is the limit") {
+		t.Fatalf("%q %v", found, err)
+	}
+}
+
+func TestUserName(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_CONFIG_HOME", "")
+	dir := t.TempDir()
+	root := openRoot(t, dir)
+	if got := workspace.UserName(root); got != "" {
+		t.Fatal(got)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".gitconfig"), []byte("[user]\n\tname = \"  Ana Lima \"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := workspace.UserName(root); got != "Ana Lima" {
+		t.Fatalf("%q", got)
+	}
+	runGit(t, dir, "init", "-q")
+	runGit(t, dir, "config", "user.name", "Build agent")
+	if got := workspace.UserName(root); got != "Build agent" {
+		t.Fatalf("the repository's own name comes first, got %q", got)
+	}
+	// A shell can export its own configuration, and Git reads that too.
+	other := filepath.Join(home, "other")
+	if err := os.WriteFile(other, []byte("[user]\n\tname = From a file\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GIT_CONFIG_GLOBAL", other)
+	if got := workspace.UserName(openRoot(t, t.TempDir())); got != "From a file" {
+		t.Fatalf("%q", got)
+	}
+	t.Setenv("GIT_CONFIG_COUNT", "1")
+	t.Setenv("GIT_CONFIG_KEY_0", "user.name")
+	t.Setenv("GIT_CONFIG_VALUE_0", "From the shell")
+	if got := workspace.UserName(root); got != "From the shell" {
+		t.Fatalf("%q", got)
+	}
+	t.Setenv("PATH", "")
+	if got := workspace.UserName(root); got != "" {
+		t.Fatalf("%q", got)
+	}
+}

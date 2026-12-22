@@ -69,3 +69,44 @@ func FuzzDraftPath(f *testing.F) {
 		}
 	})
 }
+
+// A decision rests on the research that its record cites, and on no other. A
+// plan also rests on what its requirements cite.
+func TestApproveRereadsCitedResearch(t *testing.T) {
+	for _, tc := range []struct {
+		name, kind, cites string
+	}{
+		{"requirements that cite it", spec.Requirements, spec.Requirements},
+		{"plan that cites it", spec.Plan, spec.Plan},
+		{"plan of a scope that cites it", spec.Plan, spec.Requirements},
+		{"requirements without a source", spec.Requirements, ""},
+		{"plan without a source", spec.Plan, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := newProject(t)
+			for _, kind := range []string{spec.Requirements, spec.Research, spec.Plan} {
+				if kind == spec.Plan && tc.kind != spec.Plan {
+					continue
+				}
+				body := p.draft(kind)
+				if kind == tc.cites {
+					p.write(kind, strings.Replace(body, "Use a fake clock.", "Use a fake clock, as in [REF-01](research.md).", 1))
+				}
+			}
+			r := p.inspect()
+			g := spec.Approval{Actor: "Owner", Source: "Recorded decision", Date: "2026-12-19", Digest: r.Records[tc.kind].Digest}
+			if tc.kind == spec.Plan {
+				g.Requirements = r.Records[spec.Requirements].Digest
+			}
+			if err := r.CheckApproval(p.root, tc.kind, g); err != nil {
+				t.Fatal(err)
+			}
+			before := p.read(tc.kind)
+			p.write(spec.Research, p.read(spec.Research)+"\nA later note.\n")
+			_, err := r.Approve(p.root, tc.kind, g)
+			if refused := err != nil && strings.Contains(err.Error(), "research.md"); refused != (tc.cites != "") || refused != (p.read(tc.kind) == before) {
+				t.Fatal(err)
+			}
+		})
+	}
+}

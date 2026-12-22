@@ -19,7 +19,7 @@ type Impact struct {
 	Sources []string `json:"sources"`
 }
 
-// Unreadable distinguishes a failed read from a missing or invalid plan.
+// Unreadable distinguishes a failed read from a missing or invalid record.
 const Unreadable = "unreadable"
 
 var (

@@ -15,6 +15,8 @@ A unique slug reuses its dated spec. An ambiguous slug stops before writing. Exp
 
 **Amended by [ADR 0008](0008-one-word-per-record.md).** A spec is created once, by its own command, and `new` on a record adds it to a spec that exists. A record, its skill and its command now share one word, which the alternatives below had set aside.
 
+**Amended by [ADR 0019](0019-approve-in-one-question.md).** `faber approve` acts on a spec and takes the decision that waits, whichever record it is in.
+
 ## 3. Alternatives considered
 
 Naming commands after skills would mix activities and file names. Starting a new directory on every day would break session continuity. A global list alone would hide the difference between a missing record and an entirely missing spec.

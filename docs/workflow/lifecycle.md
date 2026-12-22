@@ -64,16 +64,16 @@ Use `faber requirements show <id> --index --json` and `faber plan show <id> --in
 
 | Approval state | Next step |
 |---|---|
-| `pending` | Finish the draft and obtain a decision. Keep the initial requirements decision `PENDING`. |
+| `pending` | Finish the draft and obtain a decision. |
 | `approved` | Verify the actor, source and limits. A plan must also name the current approved requirements digest. |
 | `proposed` | An amendment awaits confirmation. The original rule still applies. |
 | `renewal` | Review the confirmed change and obtain scope approval again. |
 | `stale` | The plan refers to an earlier scope. Review it against the renewed requirements and obtain fresh design approval. |
-| `invalid` | Inspect the source and diagnostics. A manual change to a bound file can invalidate the decision even if its sections still pass. |
+| `invalid` | The file changed after the decision, or its approval block is damaged. Read the diagnostics and what changed, then decide again. |
 
-Use the standalone `approve` action to record [scope](../guides/first-feature.md#approve-the-scope) and [design](../guides/plan-a-feature.md#approve-the-design) decisions. This also applies to handwritten drafts. Each action needs a source, date and actor. A declaration such as `DEC-01` explains a choice and cannot substitute for either approval.
+The owner runs [`faber approve <id>`](../reference/cli.md#faber-approve) to record the [scope](../guides/first-feature.md#approve-the-scope) and then the [design](../guides/plan-a-feature.md#approve-the-design). Before it asks, the command shows what is still open and what changed since the last approval, if Git has that text. This also applies to handwritten drafts. Faber records who decided, when and where, and does not verify the person. A declaration such as `DEC-01` explains a choice and cannot substitute for either approval.
 
-To change an approved FR or NFR before execution or review, use a [sourced amendment](../project/specs.md#amend-a-rule-before-execution). Creating `execution.md` freezes both inputs immediately. An existing `review.md` also closes the amendment and approval path. A later rule change needs a linked spec. For a defect against the existing rule, preserve the baseline and follow the repair cycle below.
+Before execution or review, an approved FR or NFR can still [change with a new decision](../project/specs.md#change-an-approved-rule). Creating `execution.md` freezes both inputs immediately. An existing `review.md` also closes amendments and approvals. A later rule change needs a linked spec. For a defect against the existing rule, preserve the baseline and follow the repair cycle below.
 
 ## Record evidence by phase
 

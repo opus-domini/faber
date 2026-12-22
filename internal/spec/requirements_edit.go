@@ -77,7 +77,7 @@ func (e RequirementsEdit) Result() string { return string(e.data) }
 func (r Report) PrepareRequirements(ops []RequirementOperation) (RequirementsEdit, error) {
 	if len(ops) > 0 && ops[0].Choice != nil {
 		gate := r.Approval(Requirements)
-		if gate.State != gatePending {
+		if gate.State != GatePending {
 			edit, err := r.amendRule(ops, gate)
 			if err != nil {
 				return RequirementsEdit{}, ops[0].failure(0, lockedDraft, "op", err.Error())

@@ -392,13 +392,20 @@ func (s *installedCommands) plan() {
 
 func (s *installedCommands) approve(kind string) {
 	before := s.run(kind + " show <id>")
-	scope := s.run("requirements show <id>")
-	input := approvalInput(kind, before, scope)
-	if kind == spec.Plan {
-		input = strings.NewReplacer("<plan-digest>", digest(before), "<requirements-digest>", digest(scope), "<owner>", "Project owner", "<YYYY-MM-DD>", "2026-12-19", "<instruction>", "Planning session").Replace(s.sample("plan", 3))
+	// Outside a terminal the command for the owner asks nothing and records nothing.
+	cliResult(s.t, 64, s.args("approve <id>")...)
+	tree := projectTree(s.t)
+	var waiting approvalReport
+	if err := json.Unmarshal([]byte(s.run("approve <id> --dry-run --json")), &waiting); err != nil || waiting.Kind != kind || waiting.Digest != digest(before) || !maps.Equal(tree, projectTree(s.t)) {
+		s.t.Fatal(err, waiting)
 	}
-	s.exercise(kind, kind+" edit", "<id>", "specs/"+s.values["<id>"]+"/"+kind+".md",
-		`{"op":"approve","target":"`+kind+`"}`, input)
+	s.values["<owner>"], s.values["<instruction>"] = "Project owner", "Planning session"
+	s.values["<draft-digest>"], s.values["<plan-digest>"], s.values["<requirements-digest>"] = waiting.Digest, waiting.Digest, waiting.Requirements
+	if kind == spec.Plan {
+		s.run(`approve <id> --expect <plan-digest> --requirements <requirements-digest> --by "<owner>" --source "<instruction>" --json`)
+	} else {
+		s.run(`approve <id> --expect <draft-digest> --by "<owner>" --source "<instruction>" --json`)
+	}
 	after := s.run(kind + " show <id>")
 	if !strings.Contains(after, "> Gate: approved") || !strings.Contains(after, digest(before)) {
 		s.t.Fatal("approval did not identify the requested draft", after)

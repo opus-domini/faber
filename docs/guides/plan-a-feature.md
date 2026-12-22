@@ -28,7 +28,7 @@ When requirements delegate a question to the plan, you can record an authorized 
 faber plan new expire-stale-reservations
 ```
 
-`plan new` requires complete requirements and a recorded scope approval for their exact revision. If it refuses, read `faber requirements show <id> --index --json`. Check `approval.state` and [record the owner’s decision](first-feature.md#approve-the-scope) before continuing. The plan template already lists one validation per criterion.
+`plan new` requires complete requirements and a recorded scope approval for their exact revision. If it refuses, [record the owner’s decision](first-feature.md#approve-the-scope) with `faber approve` before continuing. The plan template already lists one validation per criterion.
 
 ## Write the milestones
 
@@ -129,24 +129,34 @@ See it fail once. Change `(AC-02)` to `(AC-03)` and run the check again. It repo
 
 The owner approves the design for the reviewed revision. That decision can limit what the next session may implement. The lab authorizes the isolated work only.
 
-Run `faber plan show <id> --index --json` and `faber requirements show <id> --index --json`. Read both records. Use the full top-level `digest` values for the plan draft and the **approved** requirements. Confirm the approval date is on or after the scope decision. Record the actual actor and source. Use the same [review and publication steps](first-feature.md#approve-the-scope), this time with role `plan` and a standalone `approve` request.
+Use the same command as for the scope. The requirements are approved, so the plan is the decision that waits now.
 
-```json
-{"origin":"Lab design decision","role":"plan","destination":"specs/2026-12/13-expire-stale-reservations/plan.md","required":[{"op":"approve","target":"plan"}],"exclude":["create"]}
+```bash
+faber approve expire-stale-reservations
 ```
-
-```json
-[{"op":"approve","digest":"<plan-digest>","requirements":"<approved-requirements-digest>","actor":"Lab owner","date":"2026-12-13","source":"Lab design decision"}]
-```
-
-Substitute your dated ID and actual values. Supply the request on stdin to preview, then the complete preview response to each subsequent command. Keep its `review` value independently. Publish only after checking the proposed change against the owner's decision.
 
 ```text
-faber plan edit <id> --input - --scope '<scope>' --dry-run --json
-faber plan edit <id> --from - --review <reference> --json
-faber plan reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json
+Faber approve · 2026-12/13-expire-stale-reservations
+  Record       specs/2026-12/13-expire-stale-reservations/plan.md
+  Digest       sha256:7eb5a8da41c9
+  Approval     none yet
+  Declares     1 milestone, 5 items, 2 final checks
+  Open points  none
+
+Faber records the decision. It does not verify the person.
+Record that Lab owner approves specs/2026-12/13-expire-stale-reservations/plan.md? [y/N] y
+Recorded in specs/2026-12/13-expire-stale-reservations/plan.md: approved by Lab owner on 2026-12-13
+Hint: Start the execution record with `faber execution new 2026-12/13-expire-stale-reservations`
 ```
 
-Recheck both indexes. Both `approval.state` values must be `approved`. The plan's `approval.requirements` must match the current requirements digest. If the rule changes before execution, follow [the amendment process](../project/specs.md#amend-a-rule-before-execution).
+The approval of a plan also names the requirements it follows. If they change before execution, both need a new decision. `faber approve` asks for the scope first. If the earlier scope is committed in Git, it shows what changed in it when you come back to the plan.
+
+An agent that records a decision you took somewhere else also passes `--requirements`, the digest of the approved requirements that you read. `faber plan check <id>` and `faber requirements check <id>` print the complete digests.
+
+```text
+faber approve <id> --expect <plan-digest> --requirements <requirements-digest> --by "Lab owner" --source "Lab design decision"
+```
+
+A rule can still [change before execution](../project/specs.md#change-an-approved-rule).
 
 **Next:** [4 · Test and record evidence](record-evidence.md)

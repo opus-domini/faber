@@ -35,7 +35,6 @@ plan	plan edit	VAL	unlink	t223	a1	Validates	t223-clean-gb	t223-refusal-gb	willow
 plan	plan edit	challenge	clear-section	t212	a1	challenge	t212-clean-gb	t212-refusal-gb	t212-conflict-gb	t212-lost-gb	-
 plan	plan edit	decisions	clear-section	t209	a1	decisions	t209-clean-gb	t209-refusal-gb	t209-conflict-gb	t209-lost-gb	-
 plan	plan edit	docs	clear-section	t210	a1	docs	t210-clean-gb	t210-refusal-gb	t210-conflict-gb	t210-lost-gb	-
-plan	plan edit	plan	approve	t080	a1	-	t080-clean-gb	t080-refusal-gb	t080-conflict-gb	t080-lost-gb	-
 plan	plan edit	strategy	clear-section	t211	a1	strategy	t211-clean-gb	t211-refusal-gb	t211-conflict-gb	t211-lost-gb	-
 plan	plan edit	summary	clear-section	t071	a1	summary	t071-clean-gb	t071-refusal-gb	t071-conflict-gb	t071-lost-gb	-
 requirements	requirements edit	AC	add	t018	a4	Covers	t018-clean-gb	t018-refusal-gb	t018-conflict-gb	t018-lost-gb	-
@@ -94,8 +93,6 @@ requirements	requirements edit	no-impacts	set-no-impacts	t015	a1	initial	t015-cl
 requirements	requirements edit	non-functional	clear-section	t150	a1	-	t150-clean-gb	t150-refusal-gb	t150-conflict-gb	t150-lost-gb	-
 requirements	requirements edit	non-goals	clear-section	t147	a1	-	t147-clean-gb	t147-refusal-gb	t147-conflict-gb	t147-lost-gb	-
 requirements	requirements edit	problem	clear-section	t005	a1	-	t005-clean-gb	t005-refusal-gb	t005-conflict-gz	t005-lost-gb	-
-requirements	requirements edit	requirements	approve	t048	a1	pending	t048-clean-gb	t048-refusal-gz	t048-conflict-gb	t048-lost-gb	-
-requirements	requirements edit	requirements	approve	t053	a1	renewal	t053-clean-gb	t053-refusal-gz	t053-conflict-gz	t053-lost-gb	-
 requirements	requirements edit	risks	clear-section	t154	a1	-	t154-clean-gb	t154-refusal-gb	t154-conflict-gb	t154-lost-gb	-
 requirements	requirements edit	rules	clear-section	t158	a1	-	t158-clean-gb	t158-refusal-gb	t158-conflict-gz	t158-lost-gb	-
 requirements	requirements edit	scope	clear-section	t011	a1	-	t011-clean-gb	t011-refusal-gb	t011-conflict-gz	t011-lost-gb	-

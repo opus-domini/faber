@@ -203,7 +203,7 @@ func (r Report) readyToPlan() error {
 		return err
 	}
 	if research := r.Records[Research]; research == nil || research.State != markdown.Absent && !draftReadable(research) {
-		return fmt.Errorf("cannot determine research.md dependencies. Check the research record before planning")
+		return fmt.Errorf("cannot determine research.md dependencies. Check the record with `faber research check %s` before planning", r.ID)
 	}
 	return r.requireApproval(Requirements)
 }

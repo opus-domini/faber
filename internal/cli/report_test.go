@@ -75,7 +75,7 @@ func report(t *testing.T, project string, code int, args ...string) string {
 // aligned columns, the result, then hints. A preview ends the same way in every command.
 func TestReportLayout(t *testing.T) {
 	prepareWorkflow(t, false)
-	approveFixture(t, workflowID, "plan")
+	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	execution := cliResult(t, 0, "execution", "show", workflowID)
 	project, err := os.Getwd()

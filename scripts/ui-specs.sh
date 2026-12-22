@@ -25,7 +25,7 @@ plan_head() {
 	printf '## 3. Impact on docs and ADRs\n\nNone.\n\n## 4. Execution Strategy and Ordering\n\nIn order.\n\n## 5. Implementation Milestones\n\n'
 }
 
-# Publish one approved fixture operation from stdin, keeping the reviewed
+# Publish one reviewed fixture operation from stdin, keeping the reviewed
 # bytes outside the served project. Check that only the selected file changes.
 fixture_edit() {
 	local id="$1" kind="$2" grant="$3" path="specs/$1/$2.md" scope reference receipt status=0
@@ -46,35 +46,34 @@ PY
 		--writer-status "$status" --receipt "$receipt" --json <"$work/fixture.json" >/dev/null
 }
 
-# The plan approval must bind the digest after the requirements approval.
+# digest <id> <kind>: the digest of the record as it is now.
+digest() {
+	bin/faber -C "$project" status "$1" --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["records"][sys.argv[1]]["digest"])' "$2"
+}
+
+# Approve both records. The plan names the digest that the requirements have
+# after their own approval.
 start_execution() {
-	local id="$1" kind grant
-	for kind in requirements plan; do
-		printf -v grant '{"op":"approve","target":"%s"}' "$kind"
-		bin/faber -C "$project" status "$id" --summary --json | python3 -c '
-import json, sys
-kind = sys.argv[1]
-records = json.load(sys.stdin)["records"]
-entry = dict(op="approve", digest=records[kind]["digest"], actor="Fixture owner", date="2026-12-19", source="UI fixture")
-if kind == "plan":
-    entry["requirements"] = records["requirements"]["digest"]
-json.dump([entry], sys.stdout)
-' "$kind" | fixture_edit "$id" "$kind" "$grant"
-	done
+	local id="$1" now
+	local -a approve=(bin/faber -C "$project" approve "$id" --by "Fixture owner" --source "UI fixture")
+	now="$(digest "$id" requirements)"
+	"${approve[@]}" --expect "$now" >/dev/null
+	now="$(digest "$id" requirements)"
+	"${approve[@]}" --requirements "$now" --expect "$(digest "$id" plan)" >/dev/null
 	bin/faber -C "$project" execution new "$id" >/dev/null
 }
 
 # Write evidence through the same guarded batches the UI will read.
 event() {
-	local digest
-	digest="$(bin/faber -C "$project" status "$1" --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["records"]["execution"]["digest"])')"
-	bin/faber -C "$project" execution record "$1" "$2" "$3" --phase "$4" --revision "$5" --evidence "$6" --expect "$digest" >/dev/null
+	local now
+	now="$(digest "$1" execution)"
+	bin/faber -C "$project" execution record "$1" "$2" "$3" --phase "$4" --revision "$5" --evidence "$6" --expect "$now" >/dev/null
 }
 
 index_review() {
-	local digest
-	digest="$(bin/faber -C "$project" status "$1" --json | python3 -c 'import json,sys;print(json.load(sys.stdin)["records"]["review"]["digest"])')"
-	bin/faber -C "$project" review index "$1" --expect "$digest" >/dev/null
+	local now
+	now="$(digest "$1" review)"
+	bin/faber -C "$project" review index "$1" --expect "$now" >/dev/null
 }
 
 # The spec of AC-11 and AC-14: 9 of 12 items marked, and a review whose first evaluation
