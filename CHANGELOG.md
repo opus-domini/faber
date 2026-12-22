@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.1](https://github.com/opus-domini/faber/compare/v0.6.0...v0.6.1) (2026-12-22)
+
+
+### Features
+
+* **ui:** give each question about a spec its own view and keep Read for reading ([8d97dc8](https://github.com/opus-domini/faber/commit/8d97dc87b7238e1ec3d14b0fce63a6d8b3662b7a))
+
+
+### Bug Fixes
+
+* **install:** consume the full release response before downloading Faber ([084dec8](https://github.com/opus-domini/faber/commit/084dec836c3170380039554d7bc99b4263c67dd1))
+* **review:** keep every link of the spec views on its target ([41008cf](https://github.com/opus-domini/faber/commit/41008cf0b80ba58b88cab2dcd0c945d223558449))
+
 ## [0.6.0](https://github.com/opus-domini/faber/compare/v0.5.0...v0.6.0) (2026-12-21)
 
 Use `faber ui` to follow a requirement to its acceptance criteria, see which decisions changed the scope and trace an expected impact to the tasks that address it. The eight skills now use 188 CLI operations. Run `faber version --json` to see which fields each operation accepts and when it can run.
