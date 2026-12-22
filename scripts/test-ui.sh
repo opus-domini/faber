@@ -388,14 +388,10 @@ overview() {
 	leads overview-record-execution "$busy/evidence"
 	leads overview-record-review "$busy/review"
 	leads overview-purpose-line "$busy/read/requirements" "?line=$purpose"
-	leads overview-read-requirements "$busy/read/requirements"
-	leads overview-attention-findings "$busy/review" "?rv=$second"
-	leads overview-attention-criteria "$busy/review" "?rv=$second"
-	leads overview-milestone-M02 "$busy/plan" "?m=M02"
-	leads overview-final "$busy/plan" "?m=final"
+	leads overview-remaining-items "$busy/plan" "?m=M02"
+	leads overview-remaining-final "$busy/plan" "?m=final"
 	leads overview-next-step "$busy/read/review" "?line=$next"
 	leads "overview-evaluation-$(line_of "$dir/review.md" "## EVAL-001")" "$busy/review" "?rv=$first"
-	leads overview-all-entries "$busy/evidence"
 }
 
 # Compare the marks of the three parts of the Overview. Text, icon shape and
@@ -447,7 +443,7 @@ standing() {
 	check '(rows => rows.length === 2 && rows[0].dataset.finding === "REV-001" && rows[1].dataset.finding === "REV-002" && rows.every(r => r.compareDocumentPosition(document.querySelector("#overview-purpose-line")) & Node.DOCUMENT_POSITION_FOLLOWING))([...document.querySelectorAll("[data-open-findings] [data-finding]")])' 'The two open findings stand above the purpose'
 	check '(p => p.textContent.includes("EVAL-003 at 9c8b7a6 is pending.") && p.dataset.tone === "grey" && !/APPROVED|CHANGES_REQUESTED|Approved|Changes requested/.test(p.textContent))(document.querySelector("[data-standing=pending]"))' 'The pending evaluation carries no verdict of another'
 	ink_is '[data-standing=pending]' grey-ink 'The pending evaluation is grey'
-	check '[...document.querySelectorAll("[data-evaluation]")].map(r => r.querySelector("[data-tone]").dataset.tone).join() === "green,amber,grey"' 'The approval colors its own line alone'
+	check '[...document.querySelectorAll("[data-evaluation]")].map(r => r.querySelector("[data-tone]").dataset.tone).join() === "grey,amber,green"' 'The approval colors its own line alone'
 }
 
 # chosen <milestone> <item>: the Plan shows the milestone and the item chosen.
@@ -1208,8 +1204,8 @@ expect_locked() {
 unread() {
 	local parts
 	case "$1" in
-	plan) parts='[data-milestone], [data-final], [data-day-record=plan], [data-day-record=execution], [data-count]' ;;
-	review) parts='[data-evaluation], [data-standing]:not([data-standing=none]), [data-open-findings], [data-attention=findings], [data-attention=criteria], [data-next-step], [data-day-record=review]' ;;
+	plan) parts='[data-remaining=items], [data-remaining=final], [data-count]' ;;
+	review) parts='[data-evaluation], [data-standing]:not([data-standing=none]), [data-open-findings], [data-next-step]' ;;
 	esac
 	check "['#line-indicator-$1', '[data-overview-record=$1] [data-counted]'].every(s => (e => e === null || !/\\d/.test(e.textContent))(document.querySelector(s))) && document.querySelectorAll('$parts').length === 0" "No view shows a count of the $1, which could not be read"
 }
@@ -1336,8 +1332,8 @@ language() {
 	done
 	open_page "$reservas$busy"
 	check 'document.querySelector("#tab-overview").textContent === "Resumo" && document.documentElement.lang === "pt-BR"' 'The project in pt-BR is read in Portuguese'
-	check '[...document.querySelectorAll("[data-evaluation] [data-tone]")].map(m => m.textContent).join() === "Aprovada,Alterações solicitadas,Pendente"' 'Verdict labels follow the language of the project'
-	check '[...document.querySelectorAll("[data-evaluation] [data-verdict]")].map(m => m.dataset.verdict).join() === "APPROVED,CHANGES_REQUESTED,PENDING" && document.querySelector("[data-evaluation] [data-verdict=APPROVED]").title === "Veredito registrado · APPROVED"' 'The recorded verdict remains available with the label'
+	check '[...document.querySelectorAll("[data-evaluation] [data-tone]")].map(m => m.textContent).join() === "Pendente,Alterações solicitadas,Aprovada"' 'Verdict labels follow the language of the project'
+	check '[...document.querySelectorAll("[data-evaluation] [data-verdict]")].map(m => m.dataset.verdict).join() === "PENDING,CHANGES_REQUESTED,APPROVED" && document.querySelector("[data-evaluation] [data-verdict=APPROVED]").title === "Veredito registrado · APPROVED"' 'The recorded verdict remains available with the label'
 	check 'document.querySelector("[data-source=plan] h3 [data-tone]").textContent === "Reconhecido" && document.querySelector("[data-source=research] h3 [data-tone]").textContent === "Ausente"' 'The state Faber gives each record is a word of the interface'
 }
 

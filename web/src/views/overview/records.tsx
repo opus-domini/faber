@@ -3,6 +3,7 @@ import { counted, locks, recordKinds, type Counted, type RecordKind } from "../.
 import { count, useLabels, type Labels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
 import { RecordState } from "../../spec/marks";
+import { strip, stripCell } from "./rows";
 
 const names: Record<RecordKind, keyof Labels> = {
   requirements: "requirementsRecord",
@@ -29,14 +30,11 @@ const countKeys: (keyof Counted)[] = [
 const row =
   "@lg:@max-7xl:col-span-full @lg:@max-7xl:grid @lg:@max-7xl:grid-cols-subgrid @lg:@max-7xl:gap-x-6";
 
-const cell =
-  "flex h-full min-h-target flex-wrap content-start items-baseline gap-x-3 gap-y-1 px-4 py-3 text-sm text-ink hover:bg-hover";
-
 // Records lists the records of the spec in the order the work goes through
 // them. Every record has the same shape, its name, its file and one line of
 // what the inspection counted in it, so neither the number of records nor the
 // size of one changes the others: a strip of equal columns where it fits, and
-// a list under that. The verdicts and the days are in the history.
+// a list under that. The verdicts are in the history.
 export function Records() {
   const { data: spec, params } = useSpec();
   const l = useLabels();
@@ -44,12 +42,14 @@ export function Records() {
   const present = recordKinds.filter((kind) => spec.records[kind].state !== "absent");
   return (
     <nav aria-label={l.records} data-panel="overview-records" className="@container">
-      <ul className="grid divide-line overflow-clip rounded-panel border border-line bg-panel @max-7xl:divide-y @lg:@max-7xl:grid-cols-[auto_minmax(0,1fr)_auto] @lg:@max-7xl:gap-x-6 @7xl:auto-cols-fr @7xl:grid-flow-col @7xl:divide-x">
+      <ul
+        className={`${strip} overflow-clip rounded-panel border border-line bg-panel @lg:@max-7xl:grid-cols-[auto_minmax(0,1fr)_auto] @lg:@max-7xl:gap-x-6`}
+      >
         {present.map((kind) => {
           const view = kind in viewOf ? viewOf[kind as keyof typeof viewOf] : undefined;
           const props = {
             id: `overview-record-${kind}`,
-            className: `${cell} ${row}`,
+            className: `${stripCell} ${row}`,
             "data-overview-record": kind,
           };
           return (

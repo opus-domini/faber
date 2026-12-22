@@ -4,7 +4,7 @@ import { Inline } from "../../components/inline";
 import type { Check, Judgement } from "../../domain/chain";
 import { stateOf } from "../../domain/checklist";
 import { milestoneOf } from "../../domain/facts";
-import { actionsOf } from "../../domain/story";
+import { actionsOf } from "../../domain/log";
 import { count, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { statusLabel } from "../../i18n/status";

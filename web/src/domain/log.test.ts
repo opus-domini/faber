@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Event } from "../api.gen";
-import { choicesOf, earlierOn, logShown } from "./log";
+import { actionsOf, choicesOf, earlierOn, logShown } from "./log";
 import { goldens } from "../testing/test-goldens";
 
 const events = goldens.expire.records.execution.events;
@@ -83,4 +83,12 @@ describe("the entries earlier on the items of an entry", () => {
     expect(lines(earlierOn(entry(25), events))).toEqual([]);
     expect(lines(earlierOn(entry(82), events))).toEqual([]);
   });
+});
+
+it("counts the entries of each action, the most frequent first", () => {
+  expect(actionsOf(events)).toEqual([
+    { action: "Completed", count: 3 },
+    { action: "Reopened", count: 1 },
+    { action: "Observed", count: 1 },
+  ]);
 });
