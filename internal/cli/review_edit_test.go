@@ -520,6 +520,12 @@ func testWithdrawReview(t *testing.T) {
 		}
 		assertFile(t, reviewFile, tc.body)
 	}
+	// The reservation never joins the list of fields above the index.
+	header, _, _ := strings.Cut(v.Proposal.Files[0].Before, "\n\n<!-- faber:index -->")
+	putFile(t, reviewFile, strings.Replace(v.Proposal.Files[0].Before, header+"\n\n", header+"\n", 1))
+	tight, _, _ := applyReview(t, "EVAL-002", request, grant+",retire REV-002")
+	contains(t, tight.Proposal.Files[0].After, header+"\n\n"+reservation+"<!-- faber:index -->")
+
 	putFile(t, reviewFile, two)
 	applyReview(t, "EVAL-002", add, "add-finding REV")
 	if f := selectedReview(t, "--round", "EVAL-002", "--item", "REV-003"); f.Pending.Fields[0].Title != "Recheck the minute" || len(f.Retired) != 1 {
