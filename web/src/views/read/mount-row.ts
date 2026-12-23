@@ -39,6 +39,11 @@ export function mountRow<T extends string | number>(
   return first;
 }
 
+// blockAt finds the block of a rendered record that starts at a line.
+export function blockAt(root: HTMLElement, tag: string, line: number) {
+  return root.querySelector<HTMLElement>(`.record > ${tag}[data-line="${line}"]`);
+}
+
 export function rowParts() {
   const label = document.createElement("span");
   const prose = document.createElement("div");

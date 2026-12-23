@@ -946,6 +946,17 @@ reading_sections() {
 			apart(document.querySelector("#read-find-open svg"), document.querySelector("#read-find-open + span")) < 1 &&
 			icons.every(icon => { const drawn = icon.getBBox(); return Math.abs(drawn.y + drawn.height / 2 - 12) < 0.5; });
 	})()' 'Sections, their total and every icon sit at the middle of their row'
+	check '(() => {
+		const middle = element => (box => (box.top + box.bottom) / 2)(element.getBoundingClientRect());
+		const [name, role] = document.querySelector("[data-parts] > div").children;
+		const head = document.querySelector("[data-milestone=M01]");
+		const title = document.createRange();
+		title.selectNodeContents(head.querySelector("h3").firstChild);
+		const line = title.getClientRects()[0];
+		return role.getBoundingClientRect().left > name.getBoundingClientRect().left && role.getBoundingClientRect().top === name.getBoundingClientRect().top &&
+			[head.querySelector("[data-pill]"), head.querySelector("#read-plan-M01")].every(part => Math.abs(middle(part) - (line.top + line.bottom) / 2) < 2) &&
+			head.querySelector("p").textContent.trim() === "A table for each party of the evening, in the order the host reads.";
+	})()' 'Each part stands beside its role, and a milestone shows its ID, title and link on one line'
 	until_true "document.querySelector('#outline-desk-${first}[data-chosen]') !== null" 'The outline starts at the first section'
 	browser click "#outline-desk-$section" >/dev/null
 	until_true "document.querySelector('h2[data-chosen][data-reading]')?.dataset.line === '$section'" 'The clicked heading is current'
@@ -988,6 +999,13 @@ reading_sections() {
 
 	browser set viewport 360 720 >/dev/null
 	open_page "$orders$long/read/plan"
+	check '(() => {
+		const head = document.querySelector("[data-milestone=M01]");
+		const boxes = ["[data-pill]", "#read-plan-M01", "h3"].map(part => head.querySelector(part).getBoundingClientRect());
+		const [pill, link, title] = boxes;
+		return Math.abs(pill.top + pill.bottom - link.top - link.bottom) < 2 && title.top >= pill.bottom && title.left === pill.left &&
+			document.documentElement.scrollWidth === innerWidth;
+	})()' 'On a phone the title of a milestone takes a line of its own'
 	browser click 'details:has([data-outline=phone]) summary' >/dev/null
 	for attempt in 1 2; do
 		browser focus "#outline-phone-$section" >/dev/null

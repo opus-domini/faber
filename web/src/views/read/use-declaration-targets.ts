@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { linkedLines } from "./criterion-links";
 import { mountFacts, recordFields, type FactTargets } from "./mount-facts";
 import { mountRow, type RowTarget } from "./mount-row";
+import { mountPlan, noPlan, type PlanTargets } from "./mount-plan";
 import { mountWork, noWork, type WorkTargets } from "./mount-work";
 
 type CriterionTarget = { slot: HTMLElement; lines: ReturnType<typeof linkedLines> };
@@ -13,6 +14,7 @@ export type DeclarationTargets = {
   scope: Map<string, ScopeItem>;
   responses: Map<number, RowTarget>;
   requirements: Map<string, RowTarget>;
+  plan: PlanTargets;
   work: WorkTargets;
 };
 
@@ -39,6 +41,7 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
         responses: new Map(),
         requirements: new Map(),
         choices: new Map(),
+        plan: noPlan(),
         work: noWork(),
       };
       for (const item of root.querySelectorAll<HTMLElement>("li[data-criterion]")) {
@@ -66,6 +69,7 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
         const heading = root.querySelector<HTMLElement>(`.record > h4[data-line="${choice.line}"]`);
         if (heading) restore.push(mountChoice(heading, choice, targets));
       }
+      targets.plan = mountPlan(root, record, restore);
       targets.work = mountWork(root, record, items, restore);
       setMounted({ html, targets });
       return () => {

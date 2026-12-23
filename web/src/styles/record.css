@@ -153,6 +153,90 @@
       color: var(--color-muted);
     }
   }
+  /* A strip under a heading that has a rule of its own. */
+  .record h2 + [data-facts] {
+    border-top: 0;
+    padding-top: 0.25rem;
+  }
+  /* The parts that carry a design: a name and its role, one part per row. */
+  .record [data-parts] {
+    max-width: none;
+    & > div {
+      padding-block: 0.75rem;
+      @container (min-width: 42rem) {
+        display: grid;
+        grid-template-columns: 11.5rem minmax(0, 1fr);
+        column-gap: 1.5rem;
+      }
+    }
+    & > div + div {
+      border-top: 1px solid var(--color-line);
+    }
+    & dt {
+      font-weight: var(--font-weight-semibold);
+      overflow-wrap: anywhere;
+    }
+    & dd {
+      max-width: 46rem;
+      text-wrap: pretty;
+    }
+  }
+  /* A milestone opens with its title and what it delivers. The names of its
+     groups repeat in every one of them, so they step back. */
+  .record [data-milestone] {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.25rem 0.875rem;
+    align-items: center;
+    margin-top: 2.25rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius-panel);
+    background-color: var(--color-sunk);
+    h2 + & {
+      margin-top: 1.25rem;
+    }
+    /* As tall as the first line of the title. The pill keeps its own colors
+       on this ground, so it takes the ones of a panel here. */
+    & > span {
+      --color-grey-ink: var(--color-ink);
+      --color-grey-ground: var(--color-panel);
+      display: flex;
+      align-items: center;
+      height: 1.54em;
+    }
+    & h3 {
+      margin: 0;
+      line-height: 1.4;
+    }
+    & p {
+      margin-top: 0.25rem;
+      max-width: 46rem;
+      text-wrap: pretty;
+    }
+    & > div {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    & > .declaration-links {
+      grid-area: 1 / 2;
+      justify-self: end;
+    }
+    @container (min-width: 42rem) {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: start;
+      & > div {
+        grid-area: 1 / 2;
+      }
+      & > .declaration-links {
+        grid-area: 1 / 3;
+        margin-top: 0.125rem;
+      }
+    }
+  }
+  .record h4[data-group] {
+    margin-top: 1.25rem;
+    color: var(--color-muted);
+    font-size: 0.9375rem;
+  }
   .record code {
     border-radius: var(--radius-chip);
     background-color: var(--color-code);
@@ -538,6 +622,7 @@
     }
     & [data-requirement-body] > * + *,
     & [data-choice-body] > :not(header),
+    & [data-milestone] p,
     & [data-finding-body] > :not(h4),
     & [data-entry] > [data-card] > header ~ p ~ *,
     & [data-requirement] > ul:has(> [data-response]),

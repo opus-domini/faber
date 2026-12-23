@@ -1,6 +1,6 @@
 import type { Document, Evaluation, Event, Finding, Item } from "../../api.gen";
 import { evaluationFields, mountFacts, type FactTargets } from "./mount-facts";
-import { mountRow, rowParts, type RowTarget } from "./mount-row";
+import { blockAt, mountRow, rowParts, type RowTarget } from "./mount-row";
 
 // The places the execution and the review give to React: the ID of each part,
 // its facts and its links. The text stays the Markdown the record holds.
@@ -40,10 +40,6 @@ export function mountWork(
   for (const evaluation of evaluations) mountEvaluation(root, evaluation, targets, restore);
   for (const finding of findings) mountFinding(root, finding, targets, restore);
   return targets;
-}
-
-function blockAt(root: HTMLElement, tag: string, line: number) {
-  return root.querySelector<HTMLElement>(`.record > ${tag}[data-line="${line}"]`);
 }
 
 // partOf gives an entry or a finding the blocks under its heading, up to the

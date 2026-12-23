@@ -13,6 +13,7 @@ import { RecordChoices, OutstandingChoices } from "./record-choices";
 import { RecordCriteria } from "./record-criteria";
 import { RecordFacts } from "./record-facts";
 import { RecordLegend } from "./record-legend";
+import { RecordPlan } from "./record-plan";
 import { RecordWork } from "./record-work";
 import type { Heading } from "./use-current-section";
 import { useRecordLinks } from "./use-record-links";
@@ -228,6 +229,7 @@ export function RecordBody({
                         line={line}
                       />
                       <RecordChoices document={document} targets={targets} />
+                      <RecordPlan document={document} targets={targets} />
                       <RecordWork document={document} items={items} targets={targets} />
                     </>
                   )}
