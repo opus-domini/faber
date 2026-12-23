@@ -296,7 +296,7 @@ func (d *Document) ownApproval(before *Document) bool {
 	if ok {
 		return g.decided()
 	}
-	state := map[string]string{GateProposed: GatePending, GateRenew: amendmentConfirmed}[g.State]
+	state := map[string]string{GateProposed: GatePending, GateReopened: amendmentConfirmed}[g.State]
 	return state != "" && slices.Equal(d.header().note.earlier, before.header().superseded()) &&
 		slices.ContainsFunc(d.Choices, func(c Choice) bool { return c.ID == g.Amendment && c.State == state })
 }

@@ -84,7 +84,7 @@ func (r Report) allowPlanEdit() error {
 		return err
 	}
 	state := r.Approval(Plan).State
-	if state != GatePending && state != GateStale {
+	if state != GatePending && state != GateReopened {
 		return fmt.Errorf("the approval of plan.md is %s, so plan edit is closed. With an instruction from the owner, change the Markdown and decide again with `faber approve %s`", state, r.ID)
 	}
 	return nil

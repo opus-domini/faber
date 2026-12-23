@@ -46,9 +46,9 @@ func observeInvalidation(current, want spec.Report, id string, deps []authorDepe
 		entry.Status = authorMatches
 	}
 	// The amendment only writes requirements. A different plan can
-	// also be stale, so compare the exact reviewed dependency.
+	// also be reopened, so compare the exact reviewed dependency.
 	plan := current.Records[spec.Plan]
-	if id == spec.Plan && now.State == spec.GateStale && slices.ContainsFunc(deps, func(dep authorDependency) bool {
+	if id == spec.Plan && now.State == spec.GateReopened && slices.ContainsFunc(deps, func(dep authorDependency) bool {
 		return dep.Path == plan.Path && dep.Digest == plan.Digest && !dep.Absent
 	}) {
 		entry.Status = authorMatches

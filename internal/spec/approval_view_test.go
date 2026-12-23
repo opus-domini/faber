@@ -52,7 +52,7 @@ func TestCompareApprovalLines(t *testing.T) {
 	}{
 		{"same", ana, ana, ComparedSame, nil},
 		{"amendment", ana, amended(GateProposed, "AMD-01", first), ComparedHeader, nil},
-		{"confirmed amendment", ana, amended(GateRenew, "AMD-02", first), ComparedHeader, nil},
+		{"confirmed amendment", ana, amended(GateReopened, "AMD-02", first), ComparedHeader, nil},
 		{"amendment with other line endings", ana, strings.ReplaceAll(amended(GateProposed, "AMD-01", first), "\n", "\r\n"), ComparedSpacing, nil},
 		{"status by hand", ana, strings.Replace(ana, "** approved", "** pending", 1), ComparedChanged, header([]string{"- **Status** approved"}, []string{"- **Status** pending"})},
 		{"name by hand", ana, approved("Bob"), ComparedChanged, header([]string{"- **Decided by** Ana"}, []string{"- **Decided by** Bob"})},
@@ -76,7 +76,7 @@ func TestCompareApprovalLines(t *testing.T) {
 	// the approval it stands on, did not come from Faber.
 	for name, after := range map[string]string{
 		"amendment that nobody declared":  amended(GateProposed, "AMD-03", first),
-		"confirmation that nobody gave":   amended(GateRenew, "AMD-01", first),
+		"confirmation that nobody gave":   amended(GateReopened, "AMD-01", first),
 		"amendment confirmed long ago":    amended(GateProposed, "AMD-02", first),
 		"amendment without an approval":   amended(GateProposed, "AMD-01"),
 		"amendment over another approval": amended(GateProposed, "AMD-01", hash("c")+more),
