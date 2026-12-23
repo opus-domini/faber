@@ -125,7 +125,7 @@ export function StateWord({ state }: { state: ItemState }) {
   return (
     <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap">
       <Icon name={item[state].icon} />
-      {l[stateWords[state]]}
+      <span className="caps-middle">{l[stateWords[state]]}</span>
     </span>
   );
 }

@@ -46,6 +46,17 @@
     @apply rounded-control py-1;
   }
 
+  /* Browsers round the ascent and descent of a font, which leaves its capitals
+     and digits up to 1.5px off the middle of their line. A line in a frame or
+     beside an icon is centered by its capitals instead, at the same height. */
+  @supports (text-box: trim-both cap alphabetic) {
+    .caps-middle,
+    [data-pill] > :not(svg) {
+      padding-block: calc((1lh - 1cap) / 2);
+      text-box: trim-both cap alphabetic;
+    }
+  }
+
   /* The head of a panel stays at the top of a column that scrolls on its own,
      so the reader knows what the column shows wherever it is. */
   @variant desk {

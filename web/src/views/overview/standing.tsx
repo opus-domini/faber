@@ -23,7 +23,7 @@ export function Standing() {
     return (
       <p className="flex items-center gap-2 py-2 text-muted" data-standing="none" data-tone="grey">
         <Icon name="circle" />
-        {l.noEvaluationYet}
+        <span className="caps-middle">{l.noEvaluationYet}</span>
       </p>
     );
   }

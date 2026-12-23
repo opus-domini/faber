@@ -63,14 +63,14 @@ export function Checklist({
       <header className="space-y-2 border-b border-line bg-panel px-4 py-3" data-head="">
         {/* With less room the selector above the list names the milestone. */}
         <div className="hidden space-y-1 @plan:block">
-          <h3 id="plan-checklist" className="flex items-start gap-2 text-base leading-snug">
+          <h3 id="plan-checklist" className="flex items-start gap-2 text-base/6">
             {milestone !== final && (
-              <span className="shrink-0">
+              <span className="flex shrink-0">
                 <DeclarationPill id={milestone} />
               </span>
             )}
             <span
-              className="min-w-0 font-semibold break-words"
+              className="caps-middle min-w-0 font-semibold break-words"
               data-written={milestone === final ? undefined : ""}
             >
               {passage ? <Inline text={passage.text} /> : l.finalChecks}

@@ -183,12 +183,12 @@ export function RecordBody({
                         })}
                         resetScroll={false}
                         id={`read-diagnostic-${i}`}
-                        className="-mx-2 flex min-h-target items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
+                        className="-mx-2 flex min-h-target flex-wrap content-center items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover desk:min-h-8"
                         data-diagnostic={diagnostic.line}
                       >
                         <code className="text-accent">L{diagnostic.line}</code>
                         <code className="text-muted">{diagnostic.code}</code>
-                        <span translate="no" lang="en">
+                        <span className="min-w-0 flex-1" translate="no" lang="en">
                           {diagnostic.message}
                         </span>
                       </Link>

@@ -48,7 +48,7 @@
 import type { ReactNode } from "react";
 
 const shapes = {
-  check: <path d="m5 12 4 4L19 6" />,
+  check: <path d="m5 13 4 4L19 7" />,
   minus: <path d="M5 12h14" />,
   plus: <path d="M5 12h14M12 5v14" />,
   maximize: (
@@ -69,8 +69,8 @@ const shapes = {
   ),
   search: (
     <>
-      <circle cx="10.5" cy="10.5" r="7" />
-      <path d="m16 16 5 5" />
+      <circle cx="10.25" cy="10.25" r="7.25" />
+      <path d="m15.5 15.5 5.5 5.5" />
     </>
   ),
   calendar: (

@@ -18,7 +18,7 @@ export function ExitLabel({
 }) {
   return (
     <>
-      <span>
+      <span className="caps-middle">
         {children}
         {(id ?? about) && (
           <span className="sr-only" translate={id ? "no" : undefined}>

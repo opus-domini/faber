@@ -937,6 +937,15 @@ reading_sections() {
 	check "document.activeElement.id === 'read-find-desk' && $top === $attempt" 'The search takes the head of the sections and moves nothing'
 	browser press Escape >/dev/null
 	check "document.activeElement.id === 'read-find-open' && $top === $attempt" 'Escape gives the head back'
+	check '(() => {
+		const middle = box => (box.top + box.bottom) / 2;
+		const apart = (a, b) => Math.abs(middle(a.getBoundingClientRect()) - middle(b.getBoundingClientRect()));
+		const rows = [...document.querySelectorAll("[data-outline=desk] a")];
+		const icons = [...document.querySelectorAll("svg[data-icon]")].filter(icon => icon.checkVisibility());
+		return rows.length > 0 && icons.length > 0 && rows.every(row => apart(row, row.querySelector("[data-written]")) < 1) &&
+			apart(document.querySelector("#read-find-open svg"), document.querySelector("#read-find-open + span")) < 1 &&
+			icons.every(icon => { const drawn = icon.getBBox(); return Math.abs(drawn.y + drawn.height / 2 - 12) < 0.5; });
+	})()' 'Sections, their total and every icon sit at the middle of their row'
 	until_true "document.querySelector('#outline-desk-${first}[data-chosen]') !== null" 'The outline starts at the first section'
 	browser click "#outline-desk-$section" >/dev/null
 	until_true "document.querySelector('h2[data-chosen][data-reading]')?.dataset.line === '$section'" 'The clicked heading is current'

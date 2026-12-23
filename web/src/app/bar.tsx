@@ -36,7 +36,7 @@ function Brand() {
       className="flex min-h-target min-w-target shrink-0 items-center justify-center gap-2 px-1 font-semibold tracking-wide text-ink uppercase"
     >
       <Logo />
-      <span className="hidden desk:inline">{l.brand}</span>
+      <span className="caps-middle hidden desk:block">{l.brand}</span>
     </Link>
   );
 }

@@ -43,7 +43,7 @@ export function Thread({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <h3 id="trace-thread" className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <DeclarationPill id={id} />
-            <span className="font-normal text-muted">{kind}</span>
+            <span className="caps-middle font-normal text-muted">{kind}</span>
           </h3>
           <LineLink params={params} record="requirements" line={line} id={lineId} />
           {steps && <span className="ml-auto hidden items-center gap-3 desk:flex">{steps}</span>}

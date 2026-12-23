@@ -91,7 +91,7 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <h3 id="plan-detail" className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <DeclarationPill id={item.id} />
-              <span className="font-normal text-muted">
+              <span className="caps-middle font-normal text-muted">
                 <Phrase
                   label={milestone === "final" ? l.finalChecks : l[`kind${kindOf(item.id)}`]}
                   values={{ milestone: <span translate="no">{milestone}</span> }}

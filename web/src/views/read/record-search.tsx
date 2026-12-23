@@ -179,7 +179,7 @@ export function DeskSearch({
           className={
             open
               ? "sr-only"
-              : "min-w-0 flex-1 text-xs font-semibold tracking-wider text-muted uppercase"
+              : "caps-middle min-w-0 flex-1 text-xs font-semibold tracking-wider text-muted uppercase"
           }
         >
           {title}
@@ -229,7 +229,9 @@ export function DeskSearch({
             >
               <Icon name="search" />
             </button>
-            <span className="text-xs font-semibold tracking-wider text-muted">{total}</span>
+            <span className="caps-middle text-xs font-semibold tracking-wider text-muted">
+              {total}
+            </span>
           </>
         )}
       </div>
