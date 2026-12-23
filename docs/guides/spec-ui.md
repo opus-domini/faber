@@ -78,7 +78,7 @@ The server reads the directory it started with. Check the branch in the header w
 
 The lab ends before integration. The [service example](../workflow/review.md#record-a-verdict) illustrates two later evaluations on a project with both callers.
 
-In **Review**, select the first evaluation. On service diff A, `AC-01` passed and `AC-02` failed. Open `REV-001` to see how checkout accepted a stale row. The selected evaluation keeps the verdict for its own revision. Find the latest completed verdict in **Overview** or in the desktop header.
+In **Review**, select **Evaluation 1**. On service diff A, `AC-01` passed and `AC-02` failed. Open `REV-001` to see how checkout accepted a stale row. The selected evaluation keeps the verdict for its own revision. Find the latest completed verdict in **Overview** or in the desktop header.
 
 ![Review shows the blocker on service diff A and the decision that resolved it in evaluation 2.](../assets/ui/reservation-review.png)
 

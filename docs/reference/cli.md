@@ -598,7 +598,7 @@ Selecting an example temporarily fills its outline in the current view. The addr
 
 In **Read**, hover over a link or focus it with Tab to inspect the relationship. Follow an impact to **Trace** even without usable progress when the requirements are recognized and have active impacts. Only a complete plan can establish **No planned response**. A missing, partial, invalid or unreadable plan leaves that question open.
 
-**Find an ID or words** searches the open record and leads to each match. **Titles only** folds every declaration to its title. The **?** button explains the IDs and arrows the record uses.
+**Find an ID or words** searches the open record and leads to each match. **Titles only** folds every declaration to its title. The **?** button explains the IDs and arrows the record uses. In a narrow panel these controls are icons that show their names under the pointer.
 
 The **Sections** list follows the current heading or subheading in both **Rendered** and **Source**. Selecting a heading puts its line in the address. Scrolling updates the highlight and leaves the address and browser history unchanged.
 
