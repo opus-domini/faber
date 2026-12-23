@@ -923,13 +923,20 @@ record_links() {
 }
 
 reading_sections() {
-	local file="$long_dir/plan.md" first section sub last attempt
+	local file="$long_dir/plan.md" first section sub last attempt top
 	first="$(line_of "$file" '## 1.')"
 	section="$(line_of "$file" '## 2.')"
 	sub="$(line_of "$file" '### M01:')"
 	last="$(line_of "$file" '### Local')"
 	browser set viewport 1280 640 >/dev/null
 	open_page "$orders$long/read/plan"
+	# The search opens in the head of the panel, so the list below it stays in place.
+	top='document.querySelector("[data-outline=desk]").getBoundingClientRect().top'
+	attempt="$(browser eval "$top")"
+	browser click '#read-find-open' >/dev/null
+	check "document.activeElement.id === 'read-find-desk' && $top === $attempt" 'The search takes the head of the sections and moves nothing'
+	browser press Escape >/dev/null
+	check "document.activeElement.id === 'read-find-open' && $top === $attempt" 'Escape gives the head back'
 	until_true "document.querySelector('#outline-desk-${first}[data-chosen]') !== null" 'The outline starts at the first section'
 	browser click "#outline-desk-$section" >/dev/null
 	until_true "document.querySelector('h2[data-chosen][data-reading]')?.dataset.line === '$section'" 'The clicked heading is current'

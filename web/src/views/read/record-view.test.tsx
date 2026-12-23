@@ -40,6 +40,7 @@ describe("the tools of Read", () => {
 
   it("finds words of the record and opens the line that holds them", async () => {
     const { app } = await read("execution");
+    fireEvent.click(one("#read-find-open"));
     const field = one("#read-find-desk");
     fireEvent.change(field, { target: { value: "clock TWICE" } });
     expect(ids('[data-found="desk"] a', "id")).toEqual(["read-found-desk-41"]);
@@ -55,6 +56,38 @@ describe("the tools of Read", () => {
     expect(one('[data-outline="desk"]')).not.toBeNull();
   });
 
+  it("keeps the search in the head of the sections until the reader asks for it", async () => {
+    await read("execution");
+    const closed = () => {
+      expect(document.querySelector("#read-find-desk")).toBeNull();
+      expect(one('[data-outline="desk"]')).not.toBeNull();
+    };
+    const open = () => {
+      fireEvent.click(one("#read-find-open"));
+      expect(document.activeElement).toBe(one("#read-find-desk"));
+      return one("#read-find-desk");
+    };
+    closed();
+    // Escape and the button end the search and leave the reader where it began.
+    for (const end of [
+      () => fireEvent.keyDown(one("#read-find-desk"), { key: "Escape" }),
+      () => fireEvent.click(one("#read-find-close")),
+    ]) {
+      fireEvent.change(open(), { target: { value: "clock" } });
+      end();
+      closed();
+      expect(document.activeElement).toBe(one("#read-find-open"));
+      expect(open().getAttribute("value")).toBe("");
+      end();
+    }
+    // Only an empty field closes when the reader moves on.
+    fireEvent.change(open(), { target: { value: "clock" } });
+    fireEvent.blur(one("#read-find-desk"));
+    fireEvent.change(one("#read-find-desk"), { target: { value: "" } });
+    fireEvent.blur(one("#read-find-desk"));
+    closed();
+  });
+
   it("ends a record with the next one the spec has", async () => {
     await read("requirements");
     expect(one("#read-next").getAttribute("href")).toBe(at(goldens.expire, "/read/plan"));
@@ -65,6 +98,7 @@ describe("the tools of Read", () => {
 
   it("returns to a result of the search that is already in the address", async () => {
     const { app } = await read("execution?line=41");
+    fireEvent.click(one("#read-find-open"));
     fireEvent.change(one("#read-find-desk"), { target: { value: "clock twice" } });
     const chosen = one("[data-rendered-of] [data-chosen]");
     const reveal = vi.spyOn(chosen, "scrollIntoView");
