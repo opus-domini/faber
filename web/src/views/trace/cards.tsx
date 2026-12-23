@@ -4,7 +4,7 @@ import { Inline } from "../../components/inline";
 import type { Check, Judgement } from "../../domain/chain";
 import { stateOf } from "../../domain/checklist";
 import { milestoneOf } from "../../domain/facts";
-import { actionsOf } from "../../domain/log";
+import { findingsOf, wordsAcross } from "../../domain/entries";
 import { count, useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
 import { statusLabel } from "../../i18n/status";
@@ -16,14 +16,15 @@ import type { Nested } from "../../spec/nested";
 import { Proof } from "../../spec/proof";
 import { ItemContent } from "../../spec/record-content";
 
-// Actions counts the entries of each action.
-export function Actions({ entries }: { entries: Event[] }) {
+// Words counts the entries that use each word about the items.
+export function Words({ entries, items }: { entries: Event[]; items: Item[] }) {
   const l = useLabels();
+  const ids = items.map(({ id }) => id);
   return (
     entries.length > 0 && (
-      <span className="text-muted" data-actions="">
-        {actionsOf(entries)
-          .map(({ action, count: n }) => `${n} ${statusLabel(l, action)}`)
+      <span className="text-muted" data-words="">
+        {wordsAcross(entries, ids)
+          .map(({ word, count: n }) => `${n} ${statusLabel(l, word)}`)
           .join(" · ")}
       </span>
     )
@@ -107,12 +108,12 @@ export function CheckCard({
 }
 
 // ItemEntries is what the execution records of an item: its mark, how many
-// entries of each action name it, the entry that says where it stands and
+// entries of each word name it, the entry that says where it stands and
 // those that name a finding, with the others behind their count.
 export function ItemEntries({ check: { item, entries } }: { check: Check }) {
   const l = useLabels();
   const { data: spec, params } = useSpec();
-  const state = stateOf(item, spec.records.plan.items, spec.summary.reopenings);
+  const state = stateOf(item, spec.records.plan.items);
   return (
     <section className="space-y-2.5" aria-labelledby={`trace-entries-${item.id}`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -145,7 +146,7 @@ export function ItemEntries({ check: { item, entries } }: { check: Check }) {
         </span>
         {entries.length > 0 && (
           <span className="text-muted">
-            {count(l, "entries", entries.length)} · <Actions entries={entries} />
+            {count(l, "entries", entries.length)} · <Words entries={entries} items={[item]} />
           </span>
         )}
       </div>
@@ -161,7 +162,7 @@ export function ItemEntries({ check: { item, entries } }: { check: Check }) {
 }
 
 function namesFinding(entry: Event) {
-  return entry.findings.length > 0;
+  return findingsOf(entry).length > 0;
 }
 
 // JudgementCard is the result one evaluation gave the criterion, with the

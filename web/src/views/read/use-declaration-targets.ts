@@ -4,7 +4,8 @@ import { linkedLines } from "./criterion-links";
 import { mountFacts, recordFields, type FactTargets } from "./mount-facts";
 import { mountRow, type RowTarget } from "./mount-row";
 import { mountPlan, noPlan, type PlanTargets } from "./mount-plan";
-import { mountWork, noWork, type WorkTargets } from "./mount-work";
+import { mountExecution, noExecution, type ExecutionTargets } from "./mount-execution";
+import { mountReview, noReview, type ReviewTargets } from "./mount-review";
 
 type CriterionTarget = { slot: HTMLElement; lines: ReturnType<typeof linkedLines> };
 export type DeclarationTargets = {
@@ -15,7 +16,8 @@ export type DeclarationTargets = {
   responses: Map<number, RowTarget>;
   requirements: Map<string, RowTarget>;
   plan: PlanTargets;
-  work: WorkTargets;
+  execution: ExecutionTargets;
+  review: ReviewTargets;
 };
 
 // The server marks only inspected declarations. Keep the original list items
@@ -42,7 +44,8 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
         requirements: new Map(),
         choices: new Map(),
         plan: noPlan(),
-        work: noWork(),
+        execution: noExecution(),
+        review: noReview(),
       };
       for (const item of root.querySelectorAll<HTMLElement>("li[data-criterion]")) {
         const slot = document.createElement("div");
@@ -70,7 +73,8 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
         if (heading) restore.push(mountChoice(heading, choice, targets));
       }
       targets.plan = mountPlan(root, record, restore);
-      targets.work = mountWork(root, record, items, restore);
+      targets.execution = mountExecution(root, record, items, restore);
+      targets.review = mountReview(root, record, restore);
       setMounted({ html, targets });
       return () => {
         body.current = null;

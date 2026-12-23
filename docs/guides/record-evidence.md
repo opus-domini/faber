@@ -44,7 +44,7 @@ The middle run matters most. A test that has never failed proves little, and thi
 
 ## Record the result
 
-After [recording design approval](plan-a-feature.md#approve-the-design), create the execution record once. `execution new` verifies both approvals and pins the exact requirements and plan. **Creation freezes both files before the first event.** Each milestone repeats the planned descriptions beside its checkboxes. Its evidence appears below the checks. On a later visit, start with `status` and read the existing record.
+After [recording design approval](plan-a-feature.md#approve-the-design), create the execution record once. `execution new` verifies both approvals and pins the exact requirements and plan. **Creation freezes both files before the first entry.** `execution.md` has two sections. The first is the progress, which Faber computes. The second is the evidence, one entry after another. On a later visit, start with `status` and read the existing record.
 
 ```bash
 faber execution new expire-stale-reservations
@@ -57,33 +57,48 @@ Read the digest on the `execution.md` row.
   execution.md     recognized  sha256:7e1883e4…
 ```
 
-Then preview the edit. Use the full digest printed by your own `status`.
+Then preview the entry. Use the full digest printed by your own `status`. An execution record edited since then is refused.
 
 ```bash
 faber execution record expire-stale-reservations --dry-run \
-  --done M01.TASK01,M01.VAL01 \
-  --expect sha256:7e1883e4… \
-  --phase local \
-  --revision "$(cksum expiry-check.sh)" \
-  --evidence "sh expiry-check.sh passed 3 cases, failed at noon with -le, passed after restore."
+  --expect sha256:7e1883e4… --input - <<'JSON'
+[
+  {"op": "title", "text": "The deadline itself is refused"},
+  {"op": "done", "ids": ["M01.TASK01"]},
+  {"op": "pass", "ids": ["M01.VAL01"], "text": "`sh expiry-check.sh`: 3 passed. With `-le` it accepted noon and exited 1."},
+  {"op": "limit", "ids": ["M01.VAL01"], "text": "the rule alone. Checkout and the API were not run."}
+]
+JSON
 ```
 
-| Flag | What to give it |
+| Operation | What to give it |
 |---|---|
-| `--done` | The items this evidence covers, within one milestone. |
-| `--expect` | The execution digest from `faber status`. An execution record edited since then is refused. |
-| `--phase` | Where the verification ran: `local`, `ci` and so on. |
-| `--revision` | Exactly what was tested. In a project, the commit or `working-diff`. Here, the checksum of the script. |
-| `--evidence` | The command and its result. Multiple lines and paragraphs are supported. |
+| `title` | The result in one line that a person understands without the rest. |
+| `done` | The tasks that are finished. |
+| `pass` | The checks that ran. Give the command and the figure that decides it. |
+| `limit` | What the evidence does not cover. |
 
-The preview shows the two boxes and the event it would add. If it matches what you observed, run the same command without `--dry-run`.
+The [reference](../reference/cli.md#faber-execution-record) lists the other six. The preview shows the entry and the progress it would leave. If it matches what you observed, run the same command without `--dry-run`.
 
 ```text
 Faber execution record · 2026-12/13-expire-stale-reservations
   Updated  execution.md  sha256:cc29ebbc…
 ```
 
-Faber changed two checkboxes and added `EV-001` under the evidence of `M01`. Run `faber execution check expire-stale-reservations` to check that the marks agree with the event history. It never runs the evidence text. With `jq`, a script can read the digest directly: `faber status expire-stale-reservations --json | jq -r '.records.execution.digest'`.
+Faber added this entry to the evidence. It writes the date, and in a Git repository also the commit.
+
+```markdown
+### EV-001
+
+**The deadline itself is refused**
+
+- **Recorded** 2026-12-13
+- **Done** M01.TASK01
+- **Passed** M01.VAL01: `sh expiry-check.sh`: 3 passed. With `-le` it accepted noon and exited 1.
+- **Limit** M01.VAL01: the rule alone. Checkout and the API were not run.
+```
+
+It also computed the progress again. Two boxes are marked, each with a link to the entry that proves it, and the limit stays in view until a later entry lifts it. Run `faber execution check expire-stale-reservations` to check that the progress agrees with the entries. Faber never runs the text. With `jq`, a script can read the digest directly: `faber status expire-stale-reservations --json | jq -r '.records.execution.digest'`.
 
 ## Read the handoff
 
@@ -111,7 +126,7 @@ The next session can see that the rule passed in isolation. Neither caller has b
 
 ## When evidence changes
 
-- **The digest is stale.** Someone edited the execution record after you read it. Read the new entries and inspect what already happened before proposing another action. If a reply was lost, establish whether the writer has terminated. Avoid recording a result twice.
+- **The digest is stale.** Someone edited the execution record after you read it. Nothing of yours was written. Read the new entries, leave out what they already record and preview the rest again. If a reply was lost instead, establish whether the writer has ended and look for your entry at the end of the file before you send anything.
 
 ```mermaid
 sequenceDiagram
@@ -128,6 +143,16 @@ sequenceDiagram
   P--xY: Stale digest · nothing is written
   Y->>P: faber status, read the change, record again
 ```
-- **A later edit invalidates the test.** Reopen the item with `--reopen M01.VAL01` in place of `--done`, plus the new digest, the affected revision and the reason as evidence. Include `M01.CLOSE01` if it was already checked. The earlier event stays in the file.
+
+- **A later edit invalidates the test.** Record a `reopen` with the item and the cause. Faber reopens the closure of the milestone and the final checks with it. The earlier entry stays in the file.
+
+```json
+[
+  {"op": "title", "text": "The deadline is accepted again"},
+  {"op": "reopen", "ids": ["M01.VAL01"], "text": "the refactoring brought `-le` back."}
+]
+```
+
+- **The repair works.** Record the new result with `pass`. The entry names the one it repairs without your help.
 
 **Next:** [5 · Hand off the work](../workflow/sessions.md#resume-without-guessing)

@@ -49,9 +49,9 @@ describe("the query of a view", () => {
   });
 
   it("reads an event by ID and an evaluation by line", () => {
-    expect(evidenceSearch({ entry: "EV-002", phase: "ci", action: "Reopened" })).toEqual({
+    expect(evidenceSearch({ entry: "EV-002", group: "M01", action: "Reopened" })).toEqual({
       entry: "EV-002",
-      phase: "ci",
+      group: "M01",
       action: "Reopened",
     });
     expect(reviewSearch({ rv: "EVAL-002", finding: "REV-002" })).toEqual({
@@ -101,8 +101,8 @@ describe("the query of a view", () => {
   });
 
   it("drops empty filter values", () => {
-    expect(evidenceSearch({ phase: "", action: "" })).toEqual({});
-    expect(evidenceSearch({ phase: 2, action: null })).toEqual({});
+    expect(evidenceSearch({ group: "", action: "" })).toEqual({});
+    expect(evidenceSearch({ group: 2, action: null })).toEqual({});
   });
 });
 

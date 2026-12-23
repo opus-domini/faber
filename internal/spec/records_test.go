@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/opus-domini/faber/internal/markdown"
 	"github.com/opus-domini/faber/internal/spec"
@@ -400,94 +399,6 @@ func TestPlanDeclaresGroupedWorkWithoutProgress(t *testing.T) {
 		record := spec.Record{ID: id, Kind: spec.Execution}
 		if err := record.Create(p.root, spec.Options{Language: "en"}, false); err == nil {
 			t.Fatal("started execution against an invalid plan", pair)
-		}
-	}
-}
-
-func TestExecutionHistory(t *testing.T) {
-	p := newProject(t)
-	p.draft(spec.Requirements)
-	p.draft(spec.Plan)
-	initial := p.draft(spec.Execution)
-	req, plan := p.read(spec.Requirements), p.read(spec.Plan)
-	if !strings.Contains(initial, "### Tasks\n\n- [ ] [M01.TASK01](plan.md#m01-tasks) Confirm timeouts") || !strings.Contains(initial, "Confirm timeouts (AC-01)") {
-		t.Fatal("missing context in execution", initial)
-	}
-	record := func(batch spec.Batch) spec.Edit {
-		t.Helper()
-		r := p.inspect()
-		c := spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "local", Revision: "diff 1"}
-		edit, err := r.Record(p.root, c, batch)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return edit
-	}
-	all := []string{"M01.TASK01", "M01.VAL01", "M01.CLOSE01"}
-	first := record(spec.Batch{Done: all, Evidence: "make test passed"})
-	if !strings.Contains(first.Appended, "_"+time.Now().Format(time.DateOnly)+" · local · diff 1_") {
-		t.Fatal(first.Appended)
-	}
-	record(spec.Batch{Done: []string{"FINAL01"}, Evidence: "all integration checks passed"})
-	record(spec.Batch{Reopen: all, Evidence: "flaky on CI"})
-	record(spec.Batch{Observe: "FINAL", Evidence: "CI repeated"})
-	record(spec.Batch{Correct: "EV-001", Evidence: "The focused run used -short"})
-	body := p.read(spec.Execution)
-	if p.read(spec.Requirements) != req || p.read(spec.Plan) != plan || !strings.Contains(body, first.Appended) || strings.Index(body, "EV-003") > strings.Index(body, "## FINAL:") {
-		t.Fatalf("a batch changed the plan or misplaced history: %s", body)
-	}
-	r := p.inspect()
-	events := r.Records[spec.Execution].Evidence
-	if len(events) != 5 || events[1].Group != "FINAL" || events[2].Action != "Reopened" || events[2].Line >= events[1].Line || events[4].Corrects != "EV-001" || events[4].Group != "M01" || r.Records[spec.Plan].Items[0].Checked || !r.Records[spec.Plan].Final[0].Checked {
-		t.Fatalf("wrong history or progress: %+v", events)
-	}
-	for _, pair := range [][2]string{
-		{"- [ ] [M01.TASK01](plan.md#m01-tasks)", "- [x] [M01.TASK01](plan.md#m01-tasks)"},
-		{"M01.VAL01](plan.md#m01-validations) Confirm", "M01.VAL01](plan.md#m01-validations) Ignore"},
-		{"EV-002", "EV-009"}, {"EV-004", "EV-003"},
-		{"Corrected** `EV-001", "Corrected** `EV-004"},
-		{"Reopened** `M01.TASK01", "Reopened** `M02.TASK01"},
-		{"make test passed", "~~~\nmake test passed"},
-		{"**Observed**", "**Completed**"},
-	} {
-		p.write(spec.Execution, strings.Replace(body, pair[0], pair[1], 1))
-		bad := p.inspect()
-		if d := bad.Records[spec.Execution]; d.State != markdown.Invalid || len(d.Evidence) != 0 || spec.Summarize(bad).Plan {
-			t.Errorf("trusted corrupted history %v: %v", pair, issues(d))
-		}
-	}
-	p.write(spec.Execution, body)
-	for kind, src := range map[string]string{spec.Plan: plan, spec.Requirements: req, spec.Execution: body} {
-		p.write(kind, src+"\n")
-		_, err := r.Record(p.root, spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "ci", Revision: "diff 2"}, spec.Batch{Observe: "M01", Evidence: "ran"})
-		if err == nil || p.read(kind) != src+"\n" {
-			t.Errorf("overwrote concurrent edit to %s", kind)
-		}
-		if kind != spec.Execution && p.document(spec.Execution).Valid() {
-			t.Error("accepted stale", kind)
-		}
-		p.write(kind, src)
-	}
-}
-
-func TestExecutionRejectsInvalidTransitions(t *testing.T) {
-	p := newProject(t)
-	p.draft(spec.Requirements)
-	p.draft(spec.Plan)
-	body := p.draft(spec.Execution)
-	r := p.inspect()
-	change := spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "ci", Revision: "abc"}
-	for _, b := range []spec.Batch{
-		{Done: []string{"M01.CLOSE01"}},
-		{Done: []string{"M01.TASK01", "FINAL01"}},
-		{Done: []string{"M01.TASK01", "M01.TASK01"}},
-		{Reopen: []string{"M01.VAL01"}},
-		{Observe: "M02"}, {Correct: "EV-001"},
-		{Observe: "M01", Done: []string{"M01.TASK01"}},
-	} {
-		b.Evidence = "checked"
-		if _, err := r.Record(p.root, change, b); err == nil || p.read(spec.Execution) != body {
-			t.Errorf("accepted %+v", b)
 		}
 	}
 }

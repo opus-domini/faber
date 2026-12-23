@@ -99,6 +99,18 @@ type lab struct{ repo, project string }
 // shows fails when a page shows output that the command does not print. Every documented
 // line must appear in the output, in order. A page that shows the whole output must show
 // all of it.
+// input returns the JSON that a page gives a command on stdin.
+func input(t *testing.T, repo, page, command string) string {
+	t.Helper()
+	_, call, found := strings.Cut(readFile(t, filepath.Join(repo, page)), "\n"+command)
+	_, body, start := strings.Cut(call, "<<'JSON'\n")
+	body, _, end := strings.Cut(body, "\nJSON\n")
+	if !found || !start || !end {
+		t.Fatalf("%s gives no JSON to %s", page, command)
+	}
+	return body
+}
+
 func (l lab) shows(t *testing.T, got string, examples ...example) {
 	t.Helper()
 	printed := comparable(got, l.project)
@@ -128,6 +140,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	t.Run("confirm an amended rule", testDocumentedAmendment)
 	requirements := guideRecord(t, "guides/first-feature", "## 1.")
 	plan := guideRecord(t, "guides/plan-a-feature", "## 1.")
+	shown := guideRecord(t, "guides/record-evidence", "### EV-001")
 	blocked := guideRecord(t, "workflow/review", "- **Verdict** BLOCKED")
 	approved := guideRecord(t, "workflow/review", "- **Verdict** APPROVED")
 
@@ -200,9 +213,16 @@ func TestDocumentedWorkflow(t *testing.T) {
 	execution := cliResult(t, 0, "execution", "show", id)
 	const executionRow = "  execution.md     recognized  sha256:7e1883e4…"
 	pages.shows(t, cliResult(t, 0, "status", id), example{page: record, marker: executionRow, excerpt: true})
-	pages.shows(t, cliResult(t, 0, "execution", "record", id, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(execution),
-		"--phase", "local", "--revision", "lab script", "--evidence", "Example isolated check"),
+	pages.shows(t, callEdit(t, 0, input(t, pages.repo, record, "faber execution record "+slug), "execution", "record", id, "--expect", digest(execution), "--input", "-"),
 		example{page: record, marker: "Faber execution record · " + id})
+	recorded := cliResult(t, 0, "execution", "show", id)
+	entry := regexp.MustCompile(`(Recorded\*\*) \S+`).ReplaceAllString(recorded, "$1 2026-12-13")
+	if !strings.HasSuffix(entry, shown) {
+		t.Fatal(entry)
+	}
+	_, reopening, _ := strings.Cut(readFile(t, filepath.Join(pages.repo, record)), "```json\n")
+	reopening, _, _ = strings.Cut(reopening, "\n```")
+	callEdit(t, 0, reopening, "execution", "record", id, "--expect", digest(recorded), "--input", "-", "--dry-run")
 	status := cliResult(t, 0, "status", id)
 	if strings.Contains(status, "M01.VAL01") {
 		t.Fatal(status)

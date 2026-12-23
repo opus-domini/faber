@@ -44,7 +44,7 @@ describe("the waiting of a closure check", () => {
       item.id === "M02.VAL01" ? { ...item, checked: true } : item,
     );
     expect(waits(at("M02.CLOSE01", items), items)).toBe(false);
-    expect(stateOf(at("M02.CLOSE01", items), items, reopenings)).toBe("open");
+    expect(stateOf(at("M02.CLOSE01", items), items)).toBe("open");
   });
 
   it("never holds for a marked check, for an item that is not a closure check, or for another milestone", () => {
@@ -59,6 +59,8 @@ describe("the waiting of a closure check", () => {
         line: 60,
         checked: false,
         mark: 0,
+        outcome: "",
+        entry: "",
         criteria: [],
         impacts: [],
       },
@@ -67,21 +69,22 @@ describe("the waiting of a closure check", () => {
   });
 
   it("is not the state of a closure check that was reopened", () => {
-    expect(stateOf(at("M02.CLOSE01"), plan.items, reopenings)).toBe("waiting");
-    expect(stateOf(at("M02.CLOSE01"), plan.items, { ...reopenings, "M02.CLOSE01": 1 })).toBe(
-      "reopened",
-    );
+    const check = at("M02.CLOSE01");
+    expect(stateOf(check, plan.items)).toBe("waiting");
+    expect(stateOf({ ...check, outcome: "Reopened" }, plan.items)).toBe("reopened");
+    expect(stateOf({ ...check, outcome: "Also reopened" }, plan.items)).toBe("reopened");
+    expect(stateOf({ ...check, outcome: "Failed" }, plan.items)).toBe("failed");
   });
 });
 
 describe("the state of an item", () => {
   it("is marked for a marked item, reopened or not", () => {
     expect(reopenings["M01.VAL01"]).toBe(1);
-    expect(stateOf(at("M01.VAL01"), plan.items, reopenings)).toBe("marked");
+    expect(stateOf(at("M01.VAL01"), plan.items)).toBe("marked");
   });
 
   it("is open for an open item that waits for nothing and was never reopened", () => {
-    expect(stateOf(at("M02.VAL01"), plan.items, reopenings)).toBe("open");
+    expect(stateOf(at("M02.VAL01"), plan.items)).toBe("open");
   });
 });
 
@@ -116,27 +119,18 @@ describe("the filter of the checklist", () => {
 describe("the detail of an item", () => {
   it("lists the entries that name the item, in record order", () => {
     expect(
-      entriesOf("M01.VAL01", goldens.expire.records.execution.events).map((e) => [
-        e.line,
-        e.action,
-      ]),
-    ).toEqual([
-      [27, "Completed"],
-      [35, "Reopened"],
-      [43, "Completed"],
-    ]);
+      entriesOf("M01.VAL01", goldens.expire.records.execution.events).map((e) => e.id),
+    ).toEqual(["EV-001", "EV-002", "EV-003"]);
     expect(entriesOf("M02.VAL01", goldens.expire.records.execution.events)).toEqual([]);
   });
 
-  it("traces corrections back to the affected items, even if the file places them above newer groups", () => {
+  it("traces corrections back to the affected items, which the entry that corrects does not name", () => {
     const events = copy(goldens.expire).records.execution.events;
+    const [line] = events[0]!.outcomes;
     events.push({
       ...events[0]!,
       id: "EV-006",
-      line: 43,
-      ids: [],
-      corrects: "EV-001",
-      action: "Corrected",
+      outcomes: [{ ...line!, word: "Corrects", ids: [], entries: ["EV-001"] }],
     });
     expect(entriesOf("M01.TASK01", events).map((e) => e.id)).toEqual(["EV-001", "EV-006"]);
     expect(entriesOf("M02.TASK01", events).map((e) => e.id)).toEqual(["EV-004"]);
@@ -164,18 +158,16 @@ describe("the detail of an item", () => {
       history.now.map((entry) => entry.line),
       history.earlier.map((entry) => entry.line),
     ];
-    // A marked item stands at its last completion, and an open one at its last
-    // reopening with what came after it.
-    expect(at(historyOf(item, entries))).toEqual([[43], [35, 27]]);
-    expect(at(historyOf({ ...item, checked: false }, entries))).toEqual([[35, 43], [27]]);
+    expect(at(historyOf(item, entries))).toEqual([[55], [48, 40]]);
+    // What came after that entry stands with it.
+    expect(at(historyOf({ ...item, entry: "EV-002" }, entries))).toEqual([[48, 55], [40]]);
     // An entry the view keeps stands with the one of now, in record order.
-    expect(at(historyOf(item, entries, (entry) => entry.action === "Reopened"))).toEqual([
-      [35, 43],
-      [27],
+    expect(at(historyOf(item, entries, (entry) => entry.id === "EV-002"))).toEqual([
+      [48, 55],
+      [40],
     ]);
-    // Without a completion or a reopening, the last entry is the one of now.
-    const observed = entries.map((entry) => ({ ...entry, action: "Observed" }));
-    expect(at(historyOf(item, observed))).toEqual([[43], [35, 27]]);
+    // Where no entry settled the item, the last one is the one of now.
+    expect(at(historyOf({ ...item, entry: "" }, entries))).toEqual([[55], [48, 40]]);
     expect(at(historyOf(item, []))).toEqual([[], []]);
   });
 

@@ -218,26 +218,20 @@ func TestRecordWarnsAboutAnEarlierOpenClosure(t *testing.T) {
 	start, end := strings.Index(plan, "### M01:"), strings.Index(plan, "## 5.")
 	p.write(spec.Plan, plan[:end]+strings.ReplaceAll(plan[start:end], "M01", "M02")+plan[end:])
 	p.draft(spec.Execution)
-	done := func(ids ...string) []string {
+	mark := func(op string, ids ...string) []string {
 		t.Helper()
-		r := p.inspect()
-		edit, err := r.Record(p.root, spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "local", Revision: "working-diff"},
-			spec.Batch{Done: ids, Evidence: "Checked."})
-		if err != nil {
-			t.Fatal(err)
-		}
-		return edit.Warnings
+		return p.record(entry("Checked", op, "Checked.", ids...)...).Warnings
 	}
-	if got := done("M01.TASK01"); got != nil {
+	if got := mark("done", "M01.TASK01"); got != nil {
 		t.Fatal("a milestone warned about itself", got)
 	}
-	if got := done("M02.TASK01"); !slices.Equal(got, []string{"M01 is not closed yet. Open: M01.CLOSE01"}) {
+	if got := mark("done", "M02.TASK01"); !slices.Equal(got, []string{"M01 is not closed yet. Open: M01.VAL01, M01.CLOSE01"}) {
 		t.Fatal(got)
 	}
-	if got := done("M01.VAL01", "M01.CLOSE01"); got != nil {
+	if got := mark("pass", "M01.VAL01", "M01.CLOSE01"); got != nil {
 		t.Fatal(got)
 	}
-	if got := done("FINAL01"); !slices.Equal(got, []string{"M02 is not closed yet. Open: M02.CLOSE01"}) {
+	if got := mark("pass", "FINAL01"); !slices.Equal(got, []string{"M02 is not closed yet. Open: M02.VAL01, M02.CLOSE01"}) {
 		t.Fatal(got)
 	}
 }

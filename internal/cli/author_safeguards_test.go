@@ -201,8 +201,8 @@ func testSingleValue(t *testing.T) {
 		append(slices.Clone(recoverArgs), "--receipt", secret, "--receipt", "{}"),
 		{"spec", "new", "duplicate-dry-run", "--dry-run", "--dry-run=false", "--json"},
 		{"execution", "record", workflowID, "--expect", secret, "--expect", p.Review, "--json"},
-		{"execution", "record", workflowID, "--phase", "local", "--phase", "ci", "--json"},
-		{"execution", "record", workflowID, "--evidence", secret, "--evidence", "Other evidence", "--json"},
+		{"execution", "record", workflowID, "--input", "-", "--input", secret, "--json"},
+		{"review", "reassess", workflowID, "--phase", "local", "--phase", "ci", "--json"},
 	} {
 		raw := callEdit(t, 64, p.Raw, args...)
 		if strings.Contains(raw, secret) || !strings.Contains(raw, "only once") || !maps.Equal(before, projectTree(t)) {

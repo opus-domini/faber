@@ -11,10 +11,10 @@ import (
 func FuzzRecordInspection(f *testing.F) {
 	r := Report{ID: "2026-01/05-compare-expiry-clocks", Records: map[string]*Document{
 		Requirements: {Report: markdown.Report{State: markdown.Recognized, Digest: "requirements"}, Criteria: []string{"AC-01"}},
-		Plan:         {Report: markdown.Report{State: markdown.Recognized, Digest: "plan"}, Final: []Item{{ID: "FINAL01", Phase: "Local", anchor: "local", Text: "Check both clocks."}}},
+		Plan:         {Report: markdown.Report{State: markdown.Recognized, Digest: "plan"}, Final: []Item{{ID: "FINAL01", Phase: "Local", Text: "Check both clocks."}}},
 	}}
-	initial := r.renderChecklist("en")
-	f.Add(string(bytes.TrimPrefix(initial, []byte(marker(Execution, "en")+"\n"))) + "\n### Evidence\n\n#### EV-001\n\n**Observed**\n\n_2026-12-15 · local · diff_\n\nExample\n")
+	initial := r.renderExecution("en")
+	f.Add(string(bytes.TrimPrefix(initial, []byte(marker(Execution, "en")+"\n"))) + "\n### EV-001\n\n**Both clocks agree**\n\n- **Recorded** 2026-12-15 on abc1234\n- **Observed** FINAL: Example\n")
 
 	f.Add(`- **Track** standard (compact)
 - **Status** pending
@@ -101,9 +101,12 @@ have been measured.`)
 					t.Fatalf("invalid header field: %+v", f)
 				}
 			}
-			for _, item := range d.marks {
-				if item.offset < 3 || !bytes.HasPrefix(raw[item.offset-3:], []byte("- [")) || !bytes.ContainsAny(raw[item.offset:item.offset+1], " xX") {
-					t.Fatal("invalid source offset")
+			if d.Valid() && kind == Execution {
+				lines := strings.Split(strings.ReplaceAll(string(raw), "\r\n", "\n"), "\n")
+				for id, line := range d.past.lines {
+					if box := map[bool]string{true: "- [x] ", false: "- [ ] "}[d.past.marks[id].checked]; !strings.HasPrefix(lines[line-1], box+id) {
+						t.Fatalf("%s is not on line %d", id, line)
+					}
 				}
 			}
 			if d.Valid() && kind == Requirements {

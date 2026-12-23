@@ -16,18 +16,12 @@ func TestPreviewFacts(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	p.draft(spec.Plan)
-	execution := p.draft(spec.Execution)
+	p.draft(spec.Execution)
 	req, plan := p.read(spec.Requirements), p.read(spec.Plan)
-	log := "### Evidence\n\n" +
-		"#### EV-001\n\n**Completed** `M01.TASK01`, `M01.VAL01`\n\n_2026-12-14 · local · diff_\n\nRead &lt;b&gt; · mentions M01.CLOSE01\n\n" +
-		"#### EV-002\n\n**Reopened** `M01.VAL01`\n\n_2026-12-14 · local · diff_\n\ntry again\n\n" +
-		"#### EV-003\n\n**Completed** `M01.VAL01`\n\n_2026-12-15 · local · diff_\n\nlast\n\n"
-	execution = strings.NewReplacer(
-		"- [ ] [M01.TASK01", "- [x] [M01.TASK01",
-		"- [ ] [M01.VAL01", "- [x] [M01.VAL01",
-		"## FINAL:", log+"## FINAL:",
-	).Replace(execution)
-	p.write(spec.Execution, execution)
+	p.record(append(entry("The deadline holds", "done", "", "M01.TASK01"), spec.EntryEdit{Op: "pass", IDs: []string{"M01.VAL01"}, Text: "Mentions M01.CLOSE01 and `<b>`."})...)
+	p.record(entry("The deadline drifts", "reopen", "Try again.", "M01.VAL01")...)
+	p.record(entry("The deadline holds again", "pass", "Last run.", "M01.VAL01")...)
+	execution := p.read(spec.Execution)
 	review := strings.NewReplacer("**Revision** Confirm timeouts", "**Revision** first", "**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — Confirm timeouts", "PASS — native tests").Replace(p.draft(spec.Review))
 	review += `
 ## EVAL-002
@@ -96,7 +90,7 @@ Recheck the open findings.
 	}
 	history := r.Records[spec.Execution]
 	events := history.Evidence
-	if !d.Valid() || !history.Valid() || len(events) != 3 || !slices.Equal(events[0].IDs, []string{"M01.TASK01", "M01.VAL01"}) || events[1].Action != "Reopened" || events[2].Text != "last" || events[0].Text != "Read <b> · mentions M01.CLOSE01" {
+	if !d.Valid() || !history.Valid() || len(events) != 3 || !slices.Equal(events[0].Outcomes[0].IDs, []string{"M01.TASK01"}) || events[1].Outcomes[0].Word != "Reopened" || events[2].Outcomes[0].Text != "Last run." || events[0].Outcomes[1].Text != "Mentions M01.CLOSE01 and `<b>`." {
 		t.Fatalf("%+v %v", events, issues(history))
 	}
 	line := func(s string, n int) string { return strings.Split(s, "\n")[n-1] }
@@ -125,58 +119,6 @@ Recheck the open findings.
 		if doc.State != markdown.Partial || !doc.Evaluations[0].Complete || doc.Evaluations[2].Complete || doc.Evaluations[2].Verdict != "PENDING" || len(doc.Evaluations[2].Results) != 0 {
 			t.Errorf("unexpected evaluation scope: %+v, %v", doc.Evaluations, issues(doc))
 		}
-	}
-}
-
-func TestEvidenceFieldBoundaries(t *testing.T) {
-	for _, tc := range []struct{ phase, revision, text string }{
-		{"local · integration", "abc1234", "repeat only"},
-		{"local", "base · head", "rerun"},
-		{"local", "diff", "one · two · three"},
-		{"local", "diff", "Observed shell prompt:\n#\nExit status 0."},
-		{"local", "diff", "Diff output:\n\n-\n+\n1.\n2)\n###\n====\nNext line."},
-		{"ci", "diff", "Line marker\n=\n\nShell\n##\n\nEnd."},
-		{"ci", "diff", "## FINAL: This is evidence, never a heading"},
-		{"ci", "diff", "1. Repeated the test on CI"},
-		{"ci", "diff", "- [x] M01.CLOSE01"},
-		{"· · tests", "A · · B", "<b> · &#183; · end"},
-	} {
-		p := newProject(t)
-		p.draft(spec.Requirements)
-		p.draft(spec.Plan)
-		p.draft(spec.Execution)
-		report := p.inspect()
-		c := spec.Change{Expected: report.Records[spec.Execution].Digest, Phase: tc.phase, Revision: tc.revision}
-		b := spec.Batch{Done: []string{"M01.VAL01"}, Evidence: tc.text}
-		if _, err := report.Record(p.root, c, b); err != nil {
-			t.Fatal(err)
-		}
-		events := p.document(spec.Execution).Evidence
-		if len(events) != 1 || events[0].Phase != tc.phase || events[0].Revision != tc.revision || events[0].Text != tc.text {
-			t.Errorf("recorded %+v, read %+v", tc, events)
-		}
-	}
-}
-
-func TestExecutionReadableSource(t *testing.T) {
-	p := newProject(t)
-	p.draft(spec.Requirements)
-	p.draft(spec.Plan)
-	p.draft(spec.Execution)
-	r := p.inspect()
-	c := spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "local", Revision: "test_run_2"}
-	const output = `The team's "make fuzz FUZZ_TIME=2s" passed.`
-	text := output + " _emphasis_ [link](url) <tag>"
-	if _, err := r.Record(p.root, c, spec.Batch{Observe: "M01", Evidence: text}); err != nil {
-		t.Fatal(err)
-	}
-	d := p.document(spec.Execution)
-	if !strings.Contains(d.Source(), output+" &#95;emphasis&#95; &#91;link&#93;(url) &lt;tag&gt;") ||
-		!strings.Contains(d.Source(), " · local · test_run_2_") {
-		t.Errorf("expected readable prose and literal markup in the Markdown source:\n%s", d.Source())
-	}
-	if len(d.Evidence) != 1 || d.Evidence[0].Text != text {
-		t.Errorf("evidence changed on read: %+v", d.Evidence)
 	}
 }
 

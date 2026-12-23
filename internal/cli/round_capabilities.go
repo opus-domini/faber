@@ -2,23 +2,35 @@ package cli
 
 import "github.com/opus-domini/faber/internal/spec"
 
-// These established transitions have their own guards. They do not consume
-// an edit proposal or confer the authority to approve or resolve a finding.
+// Recording has its own guards. It does not consume an edit proposal or confer
+// the authority to approve or resolve a finding.
 func executionCapabilities() []authorCapability {
-	record := func(subject, action, guard string) authorCapability {
+	record := func(subject, action, guard string, fields ...string) authorCapability {
 		return authorCapability{
 			Role: spec.Execution, Command: "execution record", Subject: subject, Action: action, Phase: "execution",
-			Fields: []string{action, "expect", phaseField, revisionField, "evidence", "finding?"}, Selector: []string{action},
-			Refusal: "Requires an unchanged execution digest, pinned inputs and valid history. " + guard, Default: true,
+			Fields: fields, Refusal: "Requires an unchanged execution digest, pinned inputs and valid history. " + guard, Default: true,
 		}
 	}
 	return []authorCapability{
-		record("item", "done", "Select open items within one group."),
-		record("item", "reopen", "Select completed items within one group."),
-		record("group", "observe", "Select existing milestones or FINAL."),
-		record("EV", "correct", "Cite one existing event and preserve its evidence."),
+		record(entrySubject, "title", "Supply one title of up to 100 characters.", textField),
+		record(entrySubject, textField, "Open with a sentence. Use paragraphs, lists, tables and code.", textField),
+		record("item", "done", "Select open tasks.", idsField, optionalFindings, "text?"),
+		record("item", "pass", "Select checks. A closure needs every task and validation of its milestone.", idsField, optionalFindings, textField),
+		record("item", "fail", "Select open checks.", idsField, optionalFindings, textField),
+		record("item", "reopen", "Select marked items.", idsField, optionalFindings, textField),
+		record("group", "observe", "Select items, milestones or FINAL.", idsField, optionalFindings, textField),
+		record("item", "limit", "Select items of the plan.", idsField, textField),
+		record("item", "lift", "Name one entry and items that its limit still covers.", "entries", idsField, textField),
+		record(entrySubject, "correct", "Name earlier entries. Their text stays.", "entries", optionalFindings, textField),
 	}
 }
+
+const (
+	entrySubject     = "EV"
+	idsField         = "ids"
+	textField        = "text"
+	optionalFindings = "findings?"
+)
 
 const evaluationSubject = "EVAL"
 

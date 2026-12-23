@@ -22,7 +22,7 @@ describe("the links between the records", () => {
     expect(words(judged)).toEqual([
       "rulesCovered 3/3",
       "criteriaPlanned 2/2",
-      "criteriaCompleted 1/2",
+      "criteriaPassed 1/2",
       "criteriaPassing 2/2",
     ]);
     expect(words(context)).toEqual([

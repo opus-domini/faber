@@ -42,8 +42,10 @@ type Document struct {
 	Branch             *Rule                   `json:"branch,omitempty"`
 	OpenRisks          []Rule                  `json:"open_risks,omitempty"`
 	Evidence           []Event                 `json:"events,omitempty"`
-	marks              map[string]mark
-	insert             map[string]insertion
+	Limits             []Standing              `json:"limits,omitempty"`
+	past               *history
+	progressAt         int
+	evidenceAt         int
 	Findings           []Finding           `json:"findings,omitempty"`
 	UncoveredRules     []RuleLocation      `json:"uncovered_rules,omitempty"`
 	Coverage           map[string][]string `json:"coverage,omitempty"`
@@ -123,8 +125,10 @@ func (r Report) finish() {
 	plan, execution := r.Records[Plan], r.Records[Execution]
 	r.Records[Requirements].traceImpacts(plan)
 	for _, ev := range execution.Evidence {
-		if !validFindings(ev.Findings, r.Records[Review]) {
-			execution.Problem(ev.Line, "finding", "Expected distinct, declared review findings")
+		for _, o := range ev.Outcomes {
+			if !validFindings(o.Findings, r.Records[Review]) {
+				execution.Problem(o.Line, "finding", "Expected distinct, declared review findings")
+			}
 		}
 	}
 	if len(execution.Evidence) > 0 && !execution.Valid() {
@@ -137,10 +141,12 @@ func (r Report) finish() {
 		}
 	}
 	if execution.Valid() {
+		execution.Limits = execution.past.limits
 		for _, items := range [][]Item{plan.Items, plan.Final} {
 			for i := range items {
-				m := execution.marks[items[i].ID]
-				items[i].Checked, items[i].Mark = m.checked, m.line
+				m := execution.past.marks[items[i].ID]
+				items[i].Checked, items[i].Outcome, items[i].Entry = m.checked, m.word, m.entry
+				items[i].Mark = execution.past.lines[items[i].ID]
 			}
 		}
 	} else if execution.State != markdown.Absent {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { pieces, spans } from "./code-spans";
+import { passages, pieces, plain, spans } from "./code-spans";
 
 describe("the code spans of a text", () => {
   it("draw each span between backticks as code and keep the rest as text", () => {
@@ -30,6 +30,30 @@ describe("the code spans of a text", () => {
     expect(spans("an `open run")).toEqual([{ code: false, text: "an `open run" }]);
     expect(spans("``a`")).toEqual([{ code: false, text: "``a`" }]);
     expect(spans("")).toEqual([]);
+  });
+
+  it("drop the backslash of an escaped character, but for one inside code", () => {
+    expect(passages("see \\<b> and \\`x\\`, `a\\*b` C:\\dir")).toEqual([
+      {
+        strong: false,
+        spans: [
+          { code: false, text: "see <b> and `x`, " },
+          { code: true, text: "a\\*b" },
+          { code: false, text: " C:\\dir" },
+        ],
+      },
+    ]);
+    expect(passages("**a\\_b** \\*\\*")).toEqual([
+      { strong: true, spans: [{ code: false, text: "a_b" }] },
+      { strong: false, spans: [{ code: false, text: " **" }] },
+    ]);
+  });
+
+  it("lose their marks where nothing can draw them", () => {
+    expect(plain("Run `make ci-fast` **twice** on \\<main>")).toBe(
+      "Run make ci-fast twice on <main>",
+    );
+    expect(plain("")).toBe("");
   });
 
   it("keep markup as text, inside a span and out of one", () => {

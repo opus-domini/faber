@@ -164,7 +164,7 @@ function Row({
   chosenAs: "" | "first" | undefined;
 }) {
   const l = useLabels();
-  const state = stateOf(row, chosen.rows, chosen.reopenings);
+  const state = stateOf(row, chosen.rows);
   const n = chosen.reopenings[row.id] ?? 0;
   const nested = chosen.nested.get(row.line);
   return (

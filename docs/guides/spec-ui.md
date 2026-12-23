@@ -35,7 +35,7 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 2. Choose **Requirements** among the records. In **Read**, use **Sections** to find the acceptance criteria. Under `AC-01`, select `12:00:00` to see the steps say `reject`, then `11:59:59` for `accept`. **Show template** restores the placeholders. Selecting a row changes only that outline, leaving the address and review result unchanged.
 3. Follow **Trace** beside `AC-01`. Validation `M01.VAL01` has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, has no evidence. **Not passing** includes both criteria because neither has a pass from a completed evaluation.
 4. Select `M01.VAL02` to open **Plan**. The `plan.md` line link opens the declaration in **Read**, where **Source** shows the Markdown. In **Plan**, choose **Open** for `M01` to see the work left to connect and test both callers and close the milestone.
-5. In **Evidence**, open `EV-001`. Check its phase, revision and **What the entry says**. The script caught an inclusive comparison at noon. The item links lead to the task and validation that share this result.
+5. In **Evidence**, open `EV-001`. Its title states the result. Read the line that passed, where the script caught an inclusive comparison at noon, and the limit below it. The item links lead to the task and the validation that share this result.
 
 ![Trace shows the noon example selected for AC-01. Its planned check has one local test result and no review.](../assets/ui/reservation-trace.png)
 
@@ -82,7 +82,7 @@ In **Review**, select **Evaluation 1**. On service diff A, `AC-01` passed and `A
 
 ![Review shows the blocker on service diff A and the decision that resolved it in evaluation 2.](../assets/ui/reservation-review.png)
 
-In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. An item's **History** opens with the entry that says where the item stands. Earlier entries wait below it. In **Evidence**, the newest entry comes first. Filter by **Action**, **Group**, **Links** or **Phase** when the record holds multiple values. Open a **Reopened** entry to read the reason and follow any linked finding to its original evaluation.
+In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. An item's **History** opens with the entry that says where the item stands. Earlier entries wait below it. In **Evidence**, the newest entry comes first. Filter by **Result**, **Group** or **Links** when the record holds more than one value. Open an entry with a **Reopened** line to read the cause, and follow the finding beside it to its evaluation or **Repaired by** to the entry that answered it.
 
 Recording a fix leaves the finding open. In **Review**, compare the phases and revisions. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Resolved at this evaluation**. **Since EVAL-001** lists the results that changed. Expand the passing criteria to see why the reviewer approved service diff B locally. CI still needs its own evidence.
 

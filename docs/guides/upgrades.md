@@ -108,7 +108,7 @@ The current [record formats](../reference/cli.md#record-states) require a struct
 
 ### Convert a record
 
-A plan uses version 8 and every other record version 7. An older marker gives `unrecognized`. You can still read the source with `show`. Neither `faber status`, `faber check` nor `faber update` converts it, and changing the marker alone leaves a header that no command can read.
+A plan and an execution use version 8 and every other record version 7. An older marker gives `unrecognized`. You can still read the source with `show`. Neither `faber status`, `faber check` nor `faber update` converts it, and changing the marker alone leaves a header that no command can read.
 
 From version 6 of requirements and plans, or version 2 of the other records, only the first line and the quotation under each title change:
 
@@ -137,7 +137,20 @@ A plan of version 7 has six sections and one of version 8 has five:
 | `## 5. Implementation Milestones` | `## 4. Milestones` |
 | `## 6. Final Integrated Validation` | `## 5. Final Validation`, also in the checklist of `execution.md` |
 
-In `execution.md` each checkbox of a task also names the impacts of that task, as in the plan.
+An execution of version 7 kept the evidence of each milestone below its checklist. One of version 8 computes the progress and keeps one log:
+
+| Before | After |
+|---|---|
+| `<!-- faber:execution v7 en -->` | `<!-- faber:execution v8 en -->` |
+| One section per milestone, with its checkboxes and its evidence | `## 1. Progress`, computed, and `## 2. Evidence` with every entry in ID order |
+| `#### EV-001` | `### EV-001` and a title in bold that states the result, which someone has to write |
+| `_2026-12-13 · local · 1f2e3d4_` | `- **Recorded** 2026-12-13 on 1f2e3d4`. The phase leaves unless the text needs it |
+| `**Completed** M01.TASK01, M01.VAL01` | `- **Done** M01.TASK01` and `- **Passed** M01.VAL01: ` with its result |
+| `**Reopened** M01.VAL01, M01.CLOSE01` | `- **Reopened** M01.VAL01: ` with the cause, and `- **Also reopened** M01.CLOSE01` |
+| `**Findings** REV-001` | `(REV-001)` after the items on each line that the finding explains |
+| A sentence that says what was not verified | `- **Limit** M01.VAL01: ` with the same words |
+
+The rest of the text stays below the lines, word for word. `faber execution check <id>` names the first line of the progress that differs from the entries and says what it expects, so a conversion can start from the entries. Each checkbox of a task also names the impacts of that task, as in the plan.
 
 For a specifically authorized conversion, work on separate copies. Agree on who will compare them before changing any execution pin.
 

@@ -1,6 +1,7 @@
 import { Link, useParams } from "@tanstack/react-router";
 import { useRef } from "react";
-import type { Records } from "../../api.gen";
+import type { Item, Records } from "../../api.gen";
+import type { Tone } from "../../components/states";
 import { Inline } from "../../components/inline";
 import type { RecordKind } from "../../domain/facts";
 import { isPlainClick } from "../../navigation/place";
@@ -25,6 +26,8 @@ export function DeclarationSource({ item }: { item: { id: string; line: number }
   );
 }
 
+export type LinkTone = Tone | "accent";
+
 export type Reference = {
   id: string;
   title: string;
@@ -36,7 +39,13 @@ export function planItem({ plan }: Records, id: string) {
   return [...plan.items, ...plan.final].find((item) => item.id === id);
 }
 
-export function reference(records: Records, id: string): Reference | undefined {
+export function itemReference({ id, mark, text }: Item): Reference {
+  return { id, record: "execution", line: mark, title: text };
+}
+
+// reference finds what an ID names. The execution repeats the items of the
+// plan, so a link inside it stays there.
+export function reference(records: Records, id: string, from?: string): Reference | undefined {
   const { requirements } = records;
   const item = requirements.scope.find((item) => item.id === id);
   if (item) return { id, record: "requirements", line: item.line, title: item.text };
@@ -49,7 +58,12 @@ export function reference(records: Records, id: string): Reference | undefined {
       title: impact.area ? `${impact.area} — ${impact.text}` : impact.text,
     };
   const task = planItem(records, id);
+  if (task && from === "execution" && task.mark) return itemReference(task);
   if (task) return { id, record: "plan", line: task.line, title: task.text };
+  const event = records.execution.events.find((event) => event.id === id);
+  if (event) return { id, record: "execution", line: event.line, title: event.title };
+  const finding = records.review.findings.find((finding) => finding.id === id);
+  if (finding) return { id, record: "review", line: finding.line, title: finding.title };
   const rule = requirements.rules[id];
   if (rule) return { id, record: "requirements", line: rule.line, title: rule.text };
   const criterion = requirements.criteria.find((c) => c.id === id);
@@ -63,13 +77,23 @@ export function reference(records: Records, id: string): Reference | undefined {
 
 // A link to another record tells its file and its line before it is followed.
 // The ID a row starts with only draws that it leads away.
-function Token({ target, place = true }: { target: Reference; place?: boolean }) {
+function Token({
+  target,
+  name = target.id,
+  tone,
+  place = true,
+}: {
+  target: Reference;
+  name?: string | undefined;
+  tone?: LinkTone | undefined;
+  place?: boolean;
+}) {
   const { record } = useParams({ strict: false });
   const away = target.record !== record;
   return (
     <>
       <span className="relation-token" data-away={away ? "" : undefined}>
-        <DeclarationPill id={target.id} size="sm" />
+        <DeclarationPill id={target.id} name={name} size="sm" {...(tone ? { tone } : {})} />
       </span>
       {away && place && (
         <span className="font-mono text-xs text-muted" translate="no">
@@ -109,12 +133,17 @@ export function CompactLink({ id, target }: { id: string; target: Reference }) {
 export function RelatedLink({
   id,
   target,
+  name,
+  tone,
   relation,
   place,
   preview,
 }: {
   id: string;
   target: Reference;
+  // The ID as the record writes it, where one name stands for a run of them.
+  name?: string;
+  tone?: LinkTone;
   relation: string;
   place?: boolean;
   preview?: (id: string) => void;
@@ -170,7 +199,12 @@ export function RelatedLink({
         }}
         className="relation-link"
       >
-        <Token target={target} {...(place === undefined ? {} : { place })} />
+        <Token
+          target={target}
+          name={name}
+          tone={tone}
+          {...(place === undefined ? {} : { place })}
+        />
       </Link>
       <span
         ref={title}

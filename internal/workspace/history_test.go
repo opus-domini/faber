@@ -290,6 +290,44 @@ func TestFindVersionStopsAtTheLimit(t *testing.T) {
 	}
 }
 
+func TestRevision(t *testing.T) {
+	dir := t.TempDir()
+	root := openRoot(t, dir)
+	want := func(want string) {
+		t.Helper()
+		if got, err := workspace.Revision(root); err != nil || got != want {
+			t.Fatalf("want %q, got %q %v", want, got, err)
+		}
+	}
+	want("")
+	runGit(t, dir, "init", "-q")
+	runGit(t, dir, "config", "user.name", "Ana Lima")
+	runGit(t, dir, "config", "user.email", "ana@example.com")
+	write(t, root, "a.go", "a")
+	want("")
+	runGit(t, dir, "add", "-A")
+	runGit(t, dir, "commit", "-qm", "Start")
+	out, err := exec.CommandContext(t.Context(), "git", "-C", dir, "rev-parse", "--short", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	head := strings.TrimSpace(string(out))
+	if err := root.MkdirAll("docs/specs", 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := root.Mkdir("specs", 0o750); err != nil {
+		t.Fatal(err)
+	}
+	write(t, root, "specs/a.md", "a")
+	want(head)
+	write(t, root, "docs/specs/a.md", "a")
+	want(head + ", uncommitted")
+	t.Setenv("PATH", "")
+	if got, err := workspace.Revision(root); got != "" || err == nil {
+		t.Fatalf("%q %v", got, err)
+	}
+}
+
 func TestUserName(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)

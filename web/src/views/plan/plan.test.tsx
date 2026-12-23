@@ -66,9 +66,9 @@ describe("the Plan", () => {
     openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
     await drawn();
     expect(one("[data-item-state]").dataset.itemState).toBe("marked");
-    expect(text("[data-item-state]")).toBe("Marked[x] in execution.md L19");
+    expect(text("[data-item-state]")).toBe("Marked[x] in execution.md L24");
     expect(one("#plan-detail-mark").getAttribute("href")).toBe(
-      at(goldens.expire, "/read/execution?line=19"),
+      at(goldens.expire, "/read/execution?line=24"),
     );
     expect(text("#plan-detail")).toBe("M01.VAL01Validation of M01");
     // The criterion leads to its trace, and its result stays there.
@@ -83,28 +83,33 @@ describe("the Plan", () => {
     expect(text("#plan-detail-read")).toContain("plan.md L");
   });
 
-  it("shows the last completion whole, and the entries before it on request, newest first", async () => {
+  it("shows the entry behind the mark whole, and the entries before it on request, newest first", async () => {
     openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
     await drawn();
     const entries = () =>
       [...document.querySelectorAll("[data-item-entry]")].map((e) =>
         e.getAttribute("data-item-entry"),
       );
-    expect(entries()).toEqual(["43"]);
+    expect(entries()).toEqual(["55"]);
     const toggle = one('[id="history-M01.VAL01-toggle"]');
     expect(toggle.textContent).toBe("Show 2 earlier entries");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
-    expect(entries()).toEqual(["43", "35", "27"]);
+    expect(entries()).toEqual(["55", "48", "40"]);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    for (const line of [27, 35, 43]) {
-      const shown = one(`[data-item-entry="${line}"]`);
-      const entry = goldens.expire.records.execution.events.find((e) => e.line === line)!;
-      expect(shown.querySelector("[data-entry-text]")!.textContent!.trim()).toBe(entry.text);
-      expect(shown.querySelector("[class*=line-clamp]")).toBeNull();
-    }
+    // Each says only its lines about the item: EV-001 also marks a task.
+    const lines = (entry: number) =>
+      [...document.querySelectorAll(`[data-item-entry="${entry}"] [data-outcome]`)].map(
+        (line) => line.textContent,
+      );
+    expect(lines(40)).toEqual(["PassedTestSweepReleases passed."]);
+    expect(lines(48)).toEqual([
+      "ReopenedThe sweep read the clock twice; see <script>alert(1)</script>.",
+    ]);
+    expect(lines(55)).toEqual(["PassedTestSweepReleases passed on CI.", "Limitone time zone."]);
+    expect(document.querySelector("[data-item-entry] [class*=line-clamp]")).toBeNull();
     fireEvent.click(toggle);
-    expect(entries()).toEqual(["43"]);
+    expect(entries()).toEqual(["55"]);
   });
 
   it("finds an earlier entry open again on Back to its link", async () => {

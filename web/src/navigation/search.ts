@@ -88,13 +88,12 @@ export function traceSearch(search: Record<string, unknown>): TraceSearch {
   });
 }
 
-export const evidenceLinks = ["finding", "no-item"] as const;
+export const evidenceLinks = ["finding"] as const;
 export type EvidenceLink = (typeof evidenceLinks)[number];
 
 export interface EvidenceSearch {
   entry?: string;
   action?: string;
-  phase?: string;
   group?: string;
   links?: EvidenceLink;
   item?: string;
@@ -114,7 +113,6 @@ export function evidenceSearch(search: Record<string, unknown>): EvidenceSearch 
   return kept<EvidenceSearch>({
     entry: word(search.entry),
     action: word(search.action),
-    phase: word(search.phase),
     group: word(search.group),
     links: oneOf(search.links, evidenceLinks),
     item: word(search.item),

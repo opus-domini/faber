@@ -25,6 +25,29 @@ func UserName(root *os.Root) string {
 	return strings.TrimSpace(string(name))
 }
 
+// Revision names what the project holds now: the commit at HEAD and, after a
+// comma, that files outside specs/ differ from it. Writing the records of a spec
+// is no change of the project. It returns nothing without a commit.
+func Revision(root *os.Root) (string, error) {
+	dir := root.Name()
+	if found, err := inCheckout(dir); err != nil || !found {
+		return "", err
+	}
+	head, err := git(dir, "", "rev-parse", "--verify", "--quiet", "--short", "HEAD")
+	if err != nil || len(head) == 0 {
+		return "", err
+	}
+	changed, err := git(dir, "", "status", "--porcelain", "--ignore-submodules=dirty", "--", ".", ":(exclude)specs")
+	if err != nil {
+		return "", err
+	}
+	revision := strings.TrimSpace(string(head))
+	if len(changed) > 0 {
+		revision += ", uncommitted"
+	}
+	return revision, nil
+}
+
 // FindVersion returns the newest version of a file, among the commits that lead
 // to HEAD, that match accepts. It returns nil when there is none, and an error
 // when it cannot tell.

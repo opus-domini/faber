@@ -110,11 +110,11 @@ flowchart TB
 |---|---|
 | `faber requirements show expire-stale-reservations` | The rule rejects noon. Both callers must agree even with a stale row. |
 | `faber requirements show <id> --index --json` and `faber plan show <id> --index --json` | Both approvals cover the chosen records. The plan cites the current requirements digest. Check the named sources for limits on the authorized work. |
-| `faber execution show expire-stale-reservations` | The isolated rule passed. The inclusive version failed as expected. |
+| `faber execution show expire-stale-reservations` | The isolated rule passed and the inclusive version failed as expected. The limit says that neither client was run. |
 | `faber status expire-stale-reservations` | `M01.TASK02` and `M01.VAL02` remain open. A successful read can also return [unrecognized records](../reference/cli.md#record-states). |
 | Working tree | Check the branch, baseline, tracked edits, deletions and new files against the tested revision. Re-run affected checks after a change. |
 
-To [verify the handoff in the browser](../guides/spec-ui.md#check-the-reservation-rule), open `EV-001` in **Evidence**. Check which items it covers and compare its revision with the current checkout before relying on the result.
+To [verify the handoff in the browser](../guides/spec-ui.md#check-the-reservation-rule), open `EV-001` in **Evidence**. Check which items it covers and what its limit leaves out, and compare its commit with the current checkout before relying on the result.
 
 **With the lab approval**, the successor may verify the isolated rule. Client integration awaits a new decision and a real application. **With the service approval from session 2**, the successor can work on both callers locally. Neither decision permits publication.
 

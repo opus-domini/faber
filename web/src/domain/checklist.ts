@@ -1,4 +1,5 @@
 import type { Event, Item, Spec } from "../api.gen";
+import { aboutItem, correctsOf } from "./entries";
 import { milestoneOf } from "./facts";
 
 // The three kinds of item of a milestone, in the order of the checklist. The
@@ -28,16 +29,16 @@ export function waits(item: Item, items: Item[]): boolean {
   );
 }
 
-export type ItemState = "marked" | "reopened" | "waiting" | "open";
+export type ItemState = "marked" | "failed" | "reopened" | "waiting" | "open";
 
 // stateOf gives the state the mark of an item shows: marked, or open and then
-// reopened, waiting for its milestone, or open.
-export function stateOf(item: Item, items: Item[], reopenings: Reopenings): ItemState {
+// what the last entry about it says, waiting for its milestone, or open.
+export function stateOf(item: Item, items: Item[]): ItemState {
   if (item.checked) {
     return "marked";
   }
-  if ((reopenings[item.id] ?? 0) > 0) {
-    return "reopened";
+  if (item.outcome) {
+    return item.outcome === "Failed" ? "failed" : "reopened";
   }
   return waits(item, items) ? "waiting" : "open";
 }
@@ -98,7 +99,9 @@ export function groupsOf(items: Item[], visible: Item[]): Group[] {
 export function entriesOf(id: string, events: Event[]): Event[] {
   const related = new Set<string>();
   return events.filter((event) => {
-    if (!event.ids.includes(id) && !related.has(event.corrects)) return false;
+    if (!aboutItem(event, id).length && !correctsOf(event).some((entry) => related.has(entry))) {
+      return false;
+    }
     related.add(event.id);
     return true;
   });
@@ -112,19 +115,15 @@ export interface History {
   earlier: Event[];
 }
 
-// historyOf splits the entries of an item: a marked item stands at its last
-// completion and an open one at its last reopening. An item with neither
-// stands at its last entry. keeps names entries that a view shows with the
-// ones of now wherever they are.
+// historyOf splits the entries of an item at the one its mark rests on. An
+// item that no entry settled stands at its last one. keeps names entries that
+// a view shows with the ones of now wherever they are.
 export function historyOf(
   item: Item,
   entries: Event[],
   keeps: (entry: Event) => boolean = () => false,
 ): History {
-  const settles = item.checked ? ["Completed", "Archived"] : ["Reopened"];
-  const at = entries.findLastIndex(
-    (entry) => settles.includes(entry.action) && entry.ids.includes(item.id),
-  );
+  const at = entries.findIndex((entry) => entry.id === item.entry);
   const from = at < 0 ? entries.length - 1 : at;
   const shown = (entry: Event, i: number) => i >= from || keeps(entry);
   return {

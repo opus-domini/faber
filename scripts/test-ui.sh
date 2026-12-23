@@ -1716,11 +1716,11 @@ dense() {
 	# the detail stays beside it. The two entries before it wait behind their count.
 	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$dense/plan?m=M07&item=M07.VAL02"
-	check '(inside => (entries => inside(document.querySelector("[id=\"plan-item-M07.VAL02\"]")) && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("#plan-trace-AC-02")) && entries.length === 1 && inside(entries[0]) && entries[0].querySelector("[data-token]").dataset.token === "Completed" && inside(document.querySelector("[id=\"history-M07.VAL02-toggle\"]")))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, AC-02 and the entry that marked the item are on the screen'
+	check '(inside => (entries => inside(document.querySelector("[id=\"plan-item-M07.VAL02\"]")) && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("#plan-trace-AC-02")) && entries.length === 1 && inside(entries[0]) && entries[0].querySelector("[data-outcome]").dataset.outcome === "Passed" && inside(document.querySelector("[id=\"history-M07.VAL02-toggle\"]")))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, AC-02 and the entry that marked the item are on the screen'
 	check 'document.querySelector("[id=\"history-M07.VAL02-toggle\"]").textContent === "Show 2 earlier entries"' 'The other two entries wait behind their count'
 	browser click '[id="history-M07.VAL02-toggle"]' >/dev/null
-	until_true '[...document.querySelectorAll("[data-item-entry]")].map(e => e.querySelector("[data-token]").dataset.token).join() === "Completed,Reopened,Completed"' 'The count opens the reopening and the first completion, the newest first'
-	check '(entries => Number(entries[1].dataset.itemEntry) > Number(entries[2].dataset.itemEntry) && entries.every(e => e.querySelector("button") === null && (t => t.scrollHeight <= t.clientHeight + 1)(e.querySelector("[data-entry-text]"))))([...document.querySelectorAll("[data-item-entry]")])' 'Every entry shows its whole text'
+	until_true '[...document.querySelectorAll("[data-item-entry]")].map(e => e.querySelector("[data-outcome]").dataset.outcome).join() === "Passed,Reopened,Passed"' 'The count opens the reopening and the first pass, the newest first'
+	check '(entries => Number(entries[1].dataset.itemEntry) > Number(entries[2].dataset.itemEntry) && entries.every(e => e.querySelector("button") === null && (t => t.scrollHeight <= t.clientHeight + 1)(e.querySelector("[data-entry-lines]"))))([...document.querySelectorAll("[data-item-entry]")])' 'Every entry shows its whole text'
 	browser click '#plan-trace-AC-02' >/dev/null
 	until_true 'location.pathname.endsWith("/trace") && location.search === "?ac=AC-02"' 'One action opens the trace of AC-02'
 }
@@ -1790,10 +1790,11 @@ execution_digest() {
 	bin/faber -C "$1" status "$2" --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["records"]["execution"]["digest"])'
 }
 
-# record <project> <id> <flag> <item> <revision> <evidence>: faber execution record, as a reader
+# record <project> <id> <operation> <item> <evidence>: faber execution record, as a reader
 # in another terminal would run it.
 record() {
-	bin/faber -C "$1" execution record "$2" "$3" "$4" --expect "$(execution_digest "$1" "$2")" --phase local --revision "$5" --evidence "$6" >/dev/null
+	printf '[{"op":"title","text":"%s"},{"op":"%s","ids":["%s"],"text":"%s"}]' "${5%.}" "$3" "$4" "$5" |
+		bin/faber -C "$1" execution record "$2" --expect "$(execution_digest "$1" "$2")" --input - >/dev/null
 }
 
 # AC-08: a mark that faber execution record writes is read again by the control and by the focus,
@@ -1802,22 +1803,22 @@ read_again() {
 	local id=2026-12/15-check-busy-orders address pid read_at
 	new_project marking en
 	busy_orders
-	record "$project" "$id" --done M02.TASK04 a1b2c3d 'The empty list is drawn.'
-	record "$project" "$id" --reopen M02.TASK04 b2c3d4e 'The empty list shows a zero.'
+	record "$project" "$id" 'done' M02.TASK04 'The empty list is drawn.'
+	record "$project" "$id" reopen M02.TASK04 'The empty list shows a zero.'
 	serve address
 	pid="${servers[-1]}"
 	browser set viewport 1440 900 >/dev/null
 	open_page "$address/specs/$id/plan?m=M02&item=M02.TASK04&filter=reopened"
 	check 'document.querySelector("[data-plan-item=\"M02.TASK04\"] [data-state]").dataset.state === "reopened" && document.querySelector("#line-indicator-plan b").textContent === "9 of 12" && document.querySelector("[data-plan-milestone=M02]").textContent.includes("4 of 7")' 'The reopened item is open, with 9 of 12 and 4 of 7'
 	read_at="$(browser eval 'document.querySelector("[data-read-at]").dataset.readAt')"
-	record "$project" "$id" --done M02.TASK04 c3d4e5f 'The empty list says that nothing is busy.'
+	record "$project" "$id" 'done' M02.TASK04 'The empty list says that nothing is busy.'
 	browser click '#read-again' >/dev/null
 	until_true 'document.querySelector("[data-plan-item=\"M02.TASK04\"] [data-state]")?.dataset.state === "marked"' 'The row shows the mark'
 	check "document.querySelector('#line-indicator-plan b').textContent === '10 of 12' && document.querySelector('[data-plan-milestone=M02]').textContent.includes('5 of 7') && document.querySelector('[data-item-state]').dataset.itemState === 'marked'" 'The counts of the milestone and of the spec line change'
 	check "document.querySelector('[data-source=execution] [data-digest]').textContent === '$(execution_digest "$project" "$id")'" 'Sources shows the new digest'
 	check "Number(document.querySelector('[data-read-at]').dataset.readAt) > Number($read_at) && location.search === '?m=M02&item=M02.TASK04&filter=reopened'" 'The time moves, and the milestone, the item and the filter stay'
 	kill -0 "$pid"
-	record "$project" "$id" --done M02.VAL02 d4e5f6a 'TestBusyAgain passed.'
+	record "$project" "$id" pass M02.VAL02 'TestBusyAgain passed.'
 	# A reading stays fresh for a second: the window gets the attention back after it.
 	browser wait 1100 >/dev/null
 	browser eval 'window.dispatchEvent(new Event("focus"))' >/dev/null
@@ -1842,17 +1843,17 @@ plan_start() {
 path_of() { printf '%s/read/%s?line=%s' "$waitlist" "$1" "$2"; }
 
 # AC-18: the chain of AC-08. Its two validations, the reopening of the second alone, and the
-# action, line and phase of each of its three entries. The result of each evaluation stands
+# title, word and line of each of its three entries. The result of each evaluation stands
 # in the part of the review, apart from every entry. The keyboard reaches the criterion,
 # each validation, each entry and each result in that order, and each leads to its line.
 trace_chain() {
 	local execution="$waitlist_dir/execution.md" review="$waitlist_dir/review.md" size first reopened again held entries results path stops stop line i=0
 	local verdicts=(CHANGES_REQUESTED APPROVED CHANGES_REQUESTED CHANGES_REQUESTED APPROVED)
-	held="$(line_of "$execution" '#### EV-001')"
-	first="$(line_of "$execution" '#### EV-002')"
-	reopened="$(line_of "$execution" '#### EV-003')"
-	again="$(line_of "$execution" '#### EV-004')"
-	entries="EV-004 Completed CI $(path_of execution "$again")|EV-003 Reopened CI $(path_of execution "$reopened")|EV-002 Completed Local $(path_of execution "$first")"
+	held="$(line_of "$execution" '### EV-001')"
+	first="$(line_of "$execution" '### EV-002')"
+	reopened="$(line_of "$execution" '### EV-003')"
+	again="$(line_of "$execution" '### EV-004')"
+	entries="EV-004 A hold reads the party a single time Passed $(path_of execution "$again")|EV-003 A party held twice is called twice Reopened $(path_of execution "$reopened")|EV-002 The next party is called Passed,Limit $(path_of execution "$first")"
 	results=""
 	while read -r line; do
 		results+="$((i + 1)) PASS EVAL-00$((i + 1)) ${verdicts[i]} $(path_of review "$line")|"
@@ -1865,8 +1866,8 @@ trace_chain() {
 		check '[...document.querySelectorAll("[data-check]")].map(c => c.dataset.check).join() === "M01.VAL02,M02.VAL02"' 'The two validations of AC-08 are in its chain'
 		check '[...document.querySelectorAll("[data-history]")].map(h => h.dataset.history + " " + h.querySelectorAll("[data-item-entry]").length).join() === "M01.VAL02 1,M02.VAL02 1" && document.querySelector("[id=\"history-M02.VAL02-toggle\"]").textContent === "Show 2 earlier entries"' 'Each validation shows the entry that says where it stands, and counts the others'
 		browser click '[id="history-M02.VAL02-toggle"]' >/dev/null
-		until_true '[...document.querySelectorAll("[data-history]")].map(h => h.querySelectorAll("[data-item-entry] [data-token=Reopened]").length).join() === "0,1"' 'The second validation alone shows a reopening'
-		check "[...document.querySelectorAll('[data-history=\"M02.VAL02\"] [data-item-entry]')].map(e => [...e.querySelectorAll('code, [data-token]')].slice(0, 3).map(c => c.textContent).concat(e.querySelector('[id$=-read]').getAttribute('href')).join(' ')).join('|') === '$entries'" 'Each of its three entries shows its ID, its action in words and its phase, and leads to its line'
+		until_true '[...document.querySelectorAll("[data-history]")].map(h => h.querySelectorAll("[data-item-entry] [data-outcome=Reopened]").length).join() === "0,1"' 'The second validation alone shows a reopening'
+		check "[...document.querySelectorAll('[data-history=\"M02.VAL02\"] [data-item-entry]')].map(e => [e.querySelector('code').textContent, e.querySelector('[data-entry-title]').textContent, [...e.querySelectorAll('[data-outcome] dt')].map(w => w.textContent).join(), e.querySelector('[id$=-read]').getAttribute('href')].join(' ')).join('|') === '$entries'" 'Each of its three entries shows its ID, its title and its words, and leads to its line'
 		check "[...document.querySelectorAll('[data-step=reviews] [data-judgement]')].map(j => [j.dataset.judgement, j.dataset.result, j.querySelector('code').textContent, j.querySelector('[data-verdict]').dataset.verdict, j.querySelector('[id^=trace-result-]').getAttribute('href')].join(' ')).join('|') === '${results%|}'" 'PASS with CHANGES_REQUESTED at EVAL-001 stands in the part of the review with each evaluation, and leads to its line'
 		check 'document.querySelectorAll("[data-item-entry] [data-judgement], [data-judgement] [data-item-entry], [data-step=plan] [data-judgement], [data-step=evidence] [data-judgement], [data-step=reviews] [data-item-entry], [data-check] [data-judgement]").length === 0' 'No element joins a result to an entry'
 		check "document.querySelector('#trace-criterion').getAttribute('href') === '$(path_of requirements "$(line_of "$waitlist_dir/requirements.md" '- AC-08 (')")' && document.querySelector('[id=\"trace-check-M02.VAL02\"]').getAttribute('href') === '$waitlist/plan?m=M02&item=M02.VAL02'" 'The criterion leads to its line, and a validation to its item'
@@ -1901,11 +1902,11 @@ sums() {
 # entry beside the table with each item it names leading to the Plan.
 evidence_filters() {
 	local execution="$waitlist_dir/execution.md" size all oldest reopenings reopened text item
-	oldest="$(awk '/^#### EV-/ { print NR }' "$execution" | paste -sd,)"
-	all="$(awk '/^#### EV-/ { print NR }' "$execution" | tac | paste -sd,)"
-	reopenings="$(awk '/^#### EV-/ { at=NR } /^\*\*Reopened\*\*/ { print at }' "$execution" | tac | paste -sd,)"
-	reopened="$(line_of "$execution" '#### EV-003')"
-	text="$(sed -n "$((reopened+6))p" "$execution")"
+	oldest="$(awk '/^### EV-/ { print NR }' "$execution" | paste -sd,)"
+	all="$(awk '/^### EV-/ { print NR }' "$execution" | tac | paste -sd,)"
+	reopenings="$(awk '/^### EV-/ { at=NR } /^- \*\*Reopened\*\*/ { print at }' "$execution" | tac | paste -sd,)"
+	reopened="$(line_of "$execution" '### EV-003')"
+	text="$(sed -n "$((reopened+2))p" "$execution")"
 	for size in "1440 900" "720 900"; do
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
@@ -1915,30 +1916,28 @@ evidence_filters() {
 		rows_are "$oldest" 'The other order is the one of the record'
 		browser click '#evidence-order-newest' >/dev/null
 		rows_are "$all" 'The newest is first again'
-		sums phase
-		sums action
 		sums group
-		check 'document.querySelector("[data-log-filters] [data-action=Observed] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-log-filters] [data-phase=manual] [data-filter-count]")?.textContent === "1" && document.querySelector("[data-log-filters] [data-links=no-item] [data-filter-count]")?.textContent === "1"' 'A manual observation that names no item has a phase, an action and a link of its own'
+		check '["Observed", "Limit"].every(word => document.querySelector("[data-log-filters] [data-action=" + word + "] [data-filter-count]")?.textContent === "1")' 'The observation and the limit have a word of their own in the filter'
 		browser click '[data-log-filters] [data-action=Reopened]' >/dev/null
 		rows_are "$reopenings" 'Reopened leaves the reopenings alone'
-		sums phase
-		browser click '[data-log-filters] [data-phase=ci]' >/dev/null
-		rows_are "$reopened" 'A phase as well leaves their intersection'
-		browser click '[data-log-filters] [data-phase=all]' >/dev/null
+		sums group
+		browser click '[data-log-filters] [data-group=M02]' >/dev/null
+		rows_are "$reopened" 'A milestone as well leaves their intersection'
+		browser click '[data-log-filters] [data-group=all]' >/dev/null
 		browser click '[data-log-filters] [data-action=all]' >/dev/null
 		rows_are "$all" 'Clearing both restores every row'
 		check 'location.search === ""' 'Clearing both leaves the address with no filter'
 		browser eval "document.getElementById('evidence-entry-EV-003').scrollIntoView({ block: 'center' })" >/dev/null
 		browser click "#evidence-entry-EV-003" >/dev/null
-		until_true "document.querySelector('[data-entry-detail=\"$reopened\"] [data-entry-text]')?.textContent.trim() === $(printf '%s' "$text" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))')" 'The chosen row opens its whole text'
+		until_true "document.querySelector('[data-entry-detail=\"$reopened\"] #evidence-entry')?.textContent === $(printf '%s' "$text" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().strip("*")))') && document.querySelectorAll('[data-entry-lines] > div').length === 2" 'The chosen row opens under its title with each of its lines'
 		if [ "$size" = "1440 900" ]; then
 			side_by_side 'The entry opens beside the table' '[data-list-column]' '[data-detail-column]'
 		else
 			check 'document.querySelector("[data-panel=evidence-log]").getClientRects().length === 0' 'At 720 × 900 the entry takes the place of the table'
 		fi
 		for item in M02.VAL02 M02.CLOSE01; do
-			browser eval "document.getElementById('evidence-item-$item').scrollIntoView({ block: 'center' })" >/dev/null
-			browser click "[id=\"evidence-item-$item\"]" >/dev/null
+			browser eval "document.querySelector('[data-entry-lines] [id\$=\"-$item\"]').scrollIntoView({ block: 'center' })" >/dev/null
+			browser click "[data-entry-lines] [id\$=\"-$item\"]" >/dev/null
 			until_true "location.pathname === '$waitlist/plan' && location.search === '?m=M02&item=$item' && document.querySelector('[data-detail=\"$item\"]') !== null" "$item opens in the Plan"
 			browser back >/dev/null
 			until_true "document.querySelector('[data-entry-detail=\"$reopened\"]') !== null" 'Back returns to the entry'
@@ -2021,7 +2020,7 @@ two_screens() {
 # sizes and in a narrow window.
 detail_screens() {
 	local size by fifth third
-	fifth="$(line_of "$waitlist_dir/execution.md" '#### EV-004')"
+	fifth="$(line_of "$waitlist_dir/execution.md" '### EV-004')"
 	third=EVAL-003
 	for size in "360 640 browser" "390 844 button" "720 900 browser"; do
 		# shellcheck disable=SC2086
@@ -2067,8 +2066,8 @@ cat >"$work/marks.js" <<'JS'
     PASS: ["green", "circle-check"], APPROVED: ["green", "circle-check"],
     FAIL: ["red", "circle-x"], BLOCKED: ["red", "ban"], CHANGES_REQUESTED: ["amber", "rotate-ccw"],
     invalid: ["red", "circle-x"], unreadable: ["red", "triangle-alert"],
-    Completed: ["none", "check"], RESOLVED: ["none", "check"], recognized: ["none", "check"], marked: ["none", "check"],
-    Reopened: ["none", "rotate-ccw"], reopened: ["none", "rotate-ccw"],
+    RESOLVED: ["none", "check"], recognized: ["none", "check"], marked: ["none", "check"],
+    reopened: ["none", "rotate-ccw"],
     DEFERRED: ["none", "clock"], PARTIAL: ["none", "clock"], partial: ["none", "clock"], waiting: ["none", "clock"],
     MISSING: ["none", "triangle-alert"], PENDING: ["none", "circle"], OPEN: ["none", "circle"], open: ["none", "circle"],
     absent: ["none", "circle"], unrecognized: ["none", "circle"], approved: ["none", "check"],
@@ -2157,7 +2156,7 @@ every_state_marks() {
 	done
 	browser set media light >/dev/null
 	all="$(sort -u <<<"$seen" | sed '/^$/d')"
-	for state in PASS FAIL MISSING DEFERRED APPROVED CHANGES_REQUESTED BLOCKED PENDING BLOCKER MAJOR MINOR SUGGESTION RESOLVED PARTIAL OPEN approved Completed Reopened marked open reopened waiting; do
+	for state in PASS FAIL MISSING DEFERRED APPROVED CHANGES_REQUESTED BLOCKED PENDING BLOCKER MAJOR MINOR SUGGESTION RESOLVED PARTIAL OPEN approved marked open reopened waiting; do
 		if ! grep -q "^$state " <<<"$all"; then
 			printf 'No view showed the state %s.\n' "$state" >&2
 			exit 1
@@ -2334,8 +2333,8 @@ selection_controls() {
 	entry=EV-003
 	third=EVAL-003
 	browser set viewport 1366 768 >/dev/null
-	open_page "$orders$waitlist/evidence?phase=ci&action=Reopened&entry=$entry"
-	current_filter '[data-log-filters] [data-phase=ci]'
+	open_page "$orders$waitlist/evidence?group=M02&action=Reopened&entry=$entry"
+	current_filter '[data-log-filters] [data-group=M02]'
 	current_filter '[data-log-filters] [data-action=Reopened]'
 	open_page "$orders$busy/trace?ac=AC-02&filter=failing"
 	current_filter '#trace-filter-failing'

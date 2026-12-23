@@ -23,14 +23,16 @@ func (s *installedCommands) records() {
 	t := s.t
 	s.values["<phase>"] = "local"
 	s.values["<snapshot>"] = "diff A"
-	s.values["<items>"] = "M01.TASK01,M01.VAL01,M01.CLOSE01"
 	first := s.run("execution show <id>")
 	cliResult(t, 1, s.args("execution new <id> --json")...)
 	assertFile(t, s.record("execution"), first)
-	s.event("--done <items>", "The clock test passed.")
-	s.cover("execution record", "item", "done")
-	s.values["<items>"] = "FINAL01,FINAL02"
-	s.event("--done <items>", "The integration test passed.")
+	s.event(s.sample("execution", 1))
+	for _, action := range []string{"done", "pass", "limit"} {
+		s.cover("execution record", "item", action)
+	}
+	s.cover("execution record", "EV", "title")
+	s.event(`[{"op":"title","text":"The milestone is closed"},{"op":"pass","ids":["M01.CLOSE01"],"text":"The clock test passed."},
+{"op":"pass","ids":["FINAL01","FINAL02"],"text":"The integration test passed."}]`)
 
 	s.run("review list")
 	s.run("review new <id> --json")
@@ -194,24 +196,25 @@ func (s *installedCommands) completeFirstReview() {
 func (s *installedCommands) repairAndReview() {
 	t := s.t
 	prior := s.run("review show <id>")
-	s.values["<findings>"] = "REV-002"
-	s.values["<reopen>"] = "M01.VAL01,M01.CLOSE01"
-	s.event("--reopen <reopen> --finding <findings>", "The cutoff test missed noon.")
+	s.event(`[{"op":"title","text":"Noon is still accepted"},{"op":"reopen","ids":["M01.VAL01"],"findings":["REV-002"],"text":"The cutoff test missed noon."}]`)
 	s.cover("execution record", "item", "reopen")
-	if ids := s.summary().OpenItems; !slices.Equal(ids, []string{"M01.VAL01", "M01.CLOSE01"}) {
+	if ids := s.summary().OpenItems; !slices.Equal(ids, []string{"M01.VAL01", "M01.CLOSE01", "FINAL01", "FINAL02"}) {
 		t.Fatal(ids)
 	}
+	s.event(`[{"op":"title","text":"The repair is incomplete"},{"op":"fail","ids":["M01.VAL01"],"text":"Noon passed once."},{"op":"text","text":"Two runs:\n\n- noon refused\n- noon accepted"}]`)
+	s.cover("execution record", "item", "fail")
+	s.cover("execution record", "EV", "text")
 	s.values["<snapshot>"] = "diff B"
-	s.values["<repaired>"] = "M01.VAL01,M01.CLOSE01"
-	s.event("--done <repaired> --finding <findings>", "The repaired check rejects noon.")
-	s.values["<group>"] = "M01"
-	s.event("--observe <group>", "The local clock was UTC.")
+	s.event(`[{"op":"title","text":"Noon is refused"},{"op":"pass","ids":["M01.VAL01","M01.CLOSE01"],"findings":["REV-002"],"text":"The repaired check rejects noon."},
+{"op":"pass","ids":["FINAL01","FINAL02"],"text":"The suite passed again."},{"op":"lift","entries":["EV-001"],"ids":["M01.VAL01"],"text":"ran in three time zones."}]`)
+	s.cover("execution record", "item", "lift")
+	s.event(`[{"op":"title","text":"The local clock was UTC"},{"op":"observe","ids":["M01"],"text":"The local clock was UTC."}]`)
 	s.cover("execution record", "group", "observe")
-	s.values["<event-id>"] = "EV-005"
-	s.event("--correct <event-id>", "The simulated clock was UTC.")
+	s.event(`[{"op":"title","text":"The clock was simulated"},{"op":"correct","entries":["EV-006"],"text":"The simulated clock was UTC."}]`)
 	s.cover("execution record", "EV", "correct")
 	execution := s.run("execution show <id>")
-	if strings.Count(execution, "**Findings** REV-002") != 2 || !strings.Contains(execution, "**Corrected** `EV-005`") || !strings.Contains(execution, "The local clock was UTC.") {
+	if strings.Count(execution, " (REV-002): ") != 2 || !strings.Contains(execution, "- **Repairs** [EV-003](#ev-003), [EV-004](#ev-004)\n") ||
+		!strings.Contains(execution, "- **Corrects** [EV-006](#ev-006): The simulated clock was UTC.") || strings.Contains(strings.Split(execution, "## 2. Evidence")[0], "**Limit**") {
 		t.Fatal(execution)
 	}
 	if state := s.summary(); state.OpenItems == nil || len(state.OpenItems) != 0 || state.Latest == nil || !slices.Equal(state.Latest.Open, []string{"REV-002"}) {

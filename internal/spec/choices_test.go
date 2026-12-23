@@ -175,7 +175,7 @@ func TestChoicesFreezeWithExecution(t *testing.T) {
 		p.write(spec.Requirements, scope)
 		p.write(spec.Plan, plan)
 	}
-	p.record(spec.Batch{Observe: "M01", Evidence: "The owner confirmed AMD-01 on 2026-12-16 in the pilot review."})
+	p.record(entry("The owner confirmed the amendment", "observe", "The owner confirmed AMD-01 on 2026-12-16 in the pilot review.", "M01")...)
 	r := p.inspect()
 	if !r.Records[spec.Execution].Valid() || spec.Summarize(r).Items.Marked != 0 || r.Records[spec.Requirements].Choices[1].State != "pending" || p.read(spec.Plan) != plan || p.read(spec.Requirements) != scope {
 		t.Fatal("an observation changed the agreed work")

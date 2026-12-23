@@ -245,6 +245,10 @@ linters:
     goconst:
       min-len: 3
       min-occurrences: 4
+    misspell:
+      # The heading of a record in Portuguese.
+      ignore-rules:
+        - progresso
     revive:
       rules:
         - name: exported

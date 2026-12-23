@@ -91,7 +91,7 @@ func markLines(doc ast.Node, source []byte, first int, declarations map[int]stri
 // Only annotate references to records of this spec. The client resolves these
 // against inspected IDs and builds its own routes, never a URL from Markdown.
 var recordTarget = regexp.MustCompile(`^(?:` +
-	`(?:review\.md)?#eval-[0-9]{3,}|execution\.md#ev-[0-9]{3,}|` +
+	`(?:review\.md)?#eval-[0-9]{3,}|(?:execution\.md)?#ev-[0-9]{3,}|` +
 	`(?:requirements\.md)?#(?:q|dec|amd)-[0-9]{2,}|plan\.md#[\pL0-9-]+|` +
 	`(?:requirements|plan|execution|research|review)\.md)$`)
 

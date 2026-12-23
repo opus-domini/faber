@@ -50,7 +50,7 @@ var (
 // recordFormats holds the format of each record. A reader of another one would
 // have to guess. One record can take a new form and leave the others, with what
 // people approved in them, as they are.
-var recordFormats = map[string]string{Requirements: "v7", Research: "v7", Plan: "v8", Execution: "v7", Review: "v7"}
+var recordFormats = map[string]string{Requirements: "v7", Research: "v7", Plan: "v8", Execution: "v8", Review: "v7"}
 
 func marker(kind, language string) string {
 	return "<!-- faber:" + kind + " " + recordFormats[kind] + " " + language + " -->"

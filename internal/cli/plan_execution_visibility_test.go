@@ -119,9 +119,7 @@ func TestPlanKeepsExecutionVisible(t *testing.T) {
 	publishDraftEdit(t, "plan", strings.Replace(replace, "<span hidden>", "<span hidden>note</span>", 1), grant, true)
 	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
-	const file = workflowDir + "execution.md"
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, file)),
-		"--phase", "local", "--revision", "diff A", "--done", "FINAL03", "--evidence", "The examples ran.")
+	recordEntry(t, 0, "pass", "The examples ran.", "FINAL03")
 	cliResult(t, 0, "execution", "check", workflowID)
 }
 
@@ -131,10 +129,8 @@ func TestExecutionKeepsEventsVisible(t *testing.T) {
 	cliResult(t, 0, "execution", "new", workflowID)
 	const file = workflowDir + "execution.md"
 	const first, last = "The examples ran.", "The test passed."
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, file)),
-		"--phase", "local", "--revision", "diff A", "--observe", "FINAL", "--evidence", first)
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, file)),
-		"--phase", "local", "--revision", "diff A", "--done", "FINAL01", "--evidence", last)
+	recordEntry(t, 0, "observe", first, "FINAL")
+	recordEntry(t, 0, "pass", last, "FINAL01")
 	body := readFile(t, file)
 	for _, broken := range []string{
 		strings.NewReplacer("# Execution —", "# Execution — <span hidden>", first, "</span> "+first).Replace(body),
@@ -146,10 +142,7 @@ func TestExecutionKeepsEventsVisible(t *testing.T) {
 		if out := cliResult(t, 0, "status", workflowID, "--summary", "--json"); !strings.Contains(out, `"open_items": null`) {
 			t.Fatal(out)
 		}
-		cliResult(t, 1, "execution", "record", workflowID, "--expect", digest(broken),
-			"--phase", "local", "--revision", "diff B", "--observe", "FINAL", "--evidence", "Later check.")
+		recordEntry(t, 1, "observe", "Later check.", "FINAL")
 		assertFile(t, file, broken)
 	}
-	putFile(t, file, strings.Replace(body, first, first+" <span hidden>Note.\n\nEnd.</span>", 1))
-	cliResult(t, 0, "execution", "check", workflowID)
 }

@@ -128,9 +128,11 @@ type Document struct {
 	Items       []Item                       `json:"items"`
 	Final       []Item                       `json:"final"`
 
-	Events      []Event      `json:"events"`
-	Evaluations []Evaluation `json:"evaluations"`
-	Findings    []Finding    `json:"findings"`
+	Events []Event `json:"events"`
+	// Limits are those that no later entry lifted.
+	Limits      []spec.Standing `json:"limits"`
+	Evaluations []Evaluation    `json:"evaluations"`
+	Findings    []Finding       `json:"findings"`
 }
 
 // Impact includes the entire source span and always supplies an area,
@@ -167,25 +169,33 @@ type Item struct {
 	Text     string   `json:"text"`
 	Line     int      `json:"line"`
 	Checked  *bool    `json:"checked"`
-	Mark     int      `json:"mark"` // The line of its checkbox in execution.md, or zero.
+	Mark     int      `json:"mark"`    // The line of its checkbox in execution.md, or zero.
+	Outcome  string   `json:"outcome"` // The last word of the evidence about it, or empty.
+	Entry    string   `json:"entry"`   // The entry with that word, or empty.
 	Criteria []string `json:"criteria"`
 	Impacts  []string `json:"impacts"`
 }
 
-// Event locates an entry in execution.md.
+// Event is one entry of the evidence, at its line of execution.md.
 type Event struct {
-	Milestones []string `json:"milestones"`
-	Findings   []string `json:"findings"`
-	Group      string   `json:"group"`
-	ID         string   `json:"id"`
-	Corrects   string   `json:"corrects"`
-	Line       int      `json:"line"`
-	Date       string   `json:"date"`
-	Action     string   `json:"action"`
-	IDs        []string `json:"ids"`
-	Phase      string   `json:"phase"`
-	Revision   string   `json:"revision"`
-	Text       string   `json:"text"`
+	ID       string    `json:"id"`
+	Line     int       `json:"line"`
+	Title    string    `json:"title"`
+	Date     string    `json:"date"`
+	Revision string    `json:"revision"`
+	Repairs  []string  `json:"repairs"`
+	Outcomes []Outcome `json:"outcomes"`
+	Text     string    `json:"text"`
+}
+
+// Outcome is one line of an entry: a word and the items it is about.
+type Outcome struct {
+	Word     string   `json:"word"`
+	IDs      []string `json:"ids"`
+	Findings []string `json:"findings"`
+	Entries  []string `json:"entries"`
+	Text     string   `json:"text"`
+	Line     int      `json:"line"`
 }
 
 // Evaluation is one evaluation of the review, in record order.
@@ -307,7 +317,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		Impacts: []Impact{}, Retired: append([]spec.RuleLocation{}, d.Retired...),
 		Scope: []spec.ScopeItem{}, ScopeLinks: map[string][]spec.ChoiceLink{},
 		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Boundaries: []spec.Boundary{}, Milestones: []Milestone{}, Items: []Item{}, Final: []Item{},
-		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
+		Events: []Event{}, Limits: []spec.Standing{}, Evaluations: []Evaluation{}, Findings: []Finding{},
 	}
 	for _, issue := range d.Issues {
 		r.Diagnostics = append(r.Diagnostics, Diagnostic{Line: issue.Line, Code: issue.Code, Message: issue.Message})
@@ -332,8 +342,9 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		for _, item := range slices.Concat(r.Items, r.Final) {
 			declarations[item.Line] = item.ID
 		}
+		r.Limits = append(r.Limits, d.Limits...)
 		for _, e := range d.Evidence {
-			r.Events = append(r.Events, Event{Milestones: append([]string{}, e.Milestones...), Findings: append([]string{}, e.Findings...), Group: e.Group, ID: e.ID, Corrects: e.Corrects, Line: e.Line, Date: e.Date, Action: e.Action, IDs: append([]string{}, e.IDs...), Phase: e.Phase, Revision: e.Revision, Text: e.Text})
+			r.Events = append(r.Events, event(e))
 		}
 	}
 	// A draft at the end of a review leaves the earlier evaluations readable.
@@ -431,7 +442,15 @@ func items(in []spec.Item, known bool) []Item {
 		if known {
 			checked = &i.Checked
 		}
-		out = append(out, Item{Phase: i.Phase, ID: i.ID, Text: i.Text, Line: i.Line, Checked: checked, Mark: i.Mark, Criteria: append([]string{}, i.Criteria...), Impacts: append([]string{}, i.Impacts...)})
+		out = append(out, Item{Phase: i.Phase, ID: i.ID, Text: i.Text, Line: i.Line, Checked: checked, Mark: i.Mark, Outcome: i.Outcome, Entry: i.Entry, Criteria: append([]string{}, i.Criteria...), Impacts: append([]string{}, i.Impacts...)})
+	}
+	return out
+}
+
+func event(e spec.Event) Event {
+	out := Event{ID: e.ID, Line: e.Line, Title: e.Title, Date: e.Date, Revision: e.Revision, Repairs: append([]string{}, e.Repairs...), Outcomes: []Outcome{}, Text: e.Text}
+	for _, o := range e.Outcomes {
+		out.Outcomes = append(out.Outcomes, Outcome{Word: o.Word, IDs: append([]string{}, o.IDs...), Findings: append([]string{}, o.Findings...), Entries: append([]string{}, o.Entries...), Text: o.Text, Line: o.Line})
 	}
 	return out
 }

@@ -28,7 +28,7 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
   const router = useRouter();
   const fromList = useLocation({ select: (location) => location.state.fromList });
   const { spec, params, search } = chosen;
-  const state = stateOf(item, chosen.rows, chosen.reopenings);
+  const state = stateOf(item, chosen.rows);
   const place = placeOf(chosen.visible, item.id);
   const milestone = milestoneOf(item.id);
   const text =

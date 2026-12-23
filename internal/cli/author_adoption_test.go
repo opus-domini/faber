@@ -36,16 +36,7 @@ func establishedDefaults() map[adoptionKey]authorCapability {
 		Refusal: create + " Requires exact scope approval, known research dependencies and no execution or review."})
 	accept(authorCapability{Role: "execution", Command: "execution new", Subject: "execution", Action: "new", Phase: "absent",
 		Refusal: create + " Requires approval of both exact baselines."})
-	for _, event := range []struct{ subject, action, rule string }{
-		{"item", "done", "Select open items within one group."},
-		{"item", "reopen", "Select completed items within one group."},
-		{"group", "observe", "Select existing milestones or FINAL."},
-		{"EV", "correct", "Cite one existing event and preserve its evidence."},
-	} {
-		accept(authorCapability{Role: "execution", Command: "execution record", Subject: event.subject, Action: event.action, Phase: "execution",
-			Fields: []string{event.action, "expect", "phase", "revision", "evidence", "finding?"}, Selector: []string{event.action},
-			Refusal: "Requires an unchanged execution digest, pinned inputs and valid history. " + event.rule})
-	}
+
 	accept(authorCapability{Role: "review", Command: "review new", Subject: "EVAL", Action: "new", Phase: "absent",
 		Refusal: "Requires checked requirements and no existing review."})
 	accept(authorCapability{Role: "review", Command: "review reassess", Subject: "EVAL", Action: "reassess", Phase: "complete",
@@ -196,6 +187,7 @@ func TestOperationAdoption(t *testing.T) {
 	acceptDraftDefaults(t, accepted)
 	acceptProtectedDefaults(t, accepted, v.Authoring.Operations)
 	acceptPlanDesignDefaults(t, accepted)
+	acceptExecutionDefaults(t, accepted)
 	seen := map[adoptionKey]authorCapability{}
 	counts := map[adoptionRisk]int{}
 	for _, c := range v.Authoring.Operations {

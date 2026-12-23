@@ -16,11 +16,8 @@
 }
 .record :is([data-choice], [data-entry], [data-evaluation], [data-record-finding])[data-chosen] {
   color: inherit;
-  & h4 {
+  & :is(h4, [data-entry-body] > p:first-child) {
     color: var(--color-accent);
-  }
-  & > [data-card] {
-    border-color: var(--color-accent);
   }
 }
 .record :is(h2, h3)[data-chosen]:not([data-reading]) {
@@ -218,6 +215,9 @@
     }
     & > .declaration-links {
       grid-area: 1 / 2;
+      flex-flow: row wrap;
+      align-items: center;
+      justify-content: end;
       justify-self: end;
     }
     @container (min-width: 42rem) {
@@ -624,15 +624,30 @@
     & [data-choice-body] > :not(header),
     & [data-milestone] p,
     & [data-finding-body] > :not(h4),
-    & [data-entry] > [data-card] > header ~ p ~ *,
+    & [data-entry-body] > * + *,
     & [data-requirement] > ul:has(> [data-response]),
     & .declaration-links {
       display: none;
     }
-    & :is([data-requirement-body], [data-choice-body], [data-finding-body], .criterion-head) {
+    &
+      :is(
+        [data-requirement-body],
+        [data-choice-body],
+        [data-finding-body],
+        [data-entry-body],
+        .criterion-head
+      ) {
       grid-column-end: -1;
     }
-    & .record :is([data-requirement], [data-criterion], [data-choice], [data-record-finding]) {
+    &
+      .record
+      :is(
+        [data-requirement],
+        [data-criterion],
+        [data-choice],
+        [data-entry],
+        [data-record-finding]
+      ) {
       padding-block: 0.5rem;
     }
   }
@@ -676,10 +691,9 @@
     }
   }
 
-  /* An entry of the execution and an evaluation of the review stand beside
-     their ID as a card that holds their facts. */
-  .record :is([data-entry], [data-evaluation]) {
-    & > :is(h2, h4) {
+  /* An evaluation of the review stands beside its ID over its facts. */
+  .record [data-evaluation] {
+    & > h2 {
       margin: 0;
       padding: 0.5rem 0 0;
       border: 0;
@@ -687,36 +701,8 @@
       line-height: 1.5;
       letter-spacing: 0;
     }
-    & > [data-card] {
-      @apply rounded-panel border border-line;
-      min-width: 0;
-      margin: 0;
-      grid-column: 1 / -1;
-      @container (min-width: 42rem) {
-        grid-column: 2 / -1;
-      }
-    }
     & .relation-exit {
       @apply ml-auto;
-    }
-  }
-  .record [data-entry] {
-    margin-top: 0.75rem;
-    font-size: 1rem;
-    line-height: 1.6;
-    & > [data-card] > header {
-      @apply flex flex-wrap items-center gap-1.5 border-b border-line px-3.5 py-1.5 text-sm;
-    }
-    & > [data-card] > :not(header) {
-      margin: 0.75rem 0.875rem;
-      max-width: 46rem;
-    }
-    & > [data-card] > table {
-      max-width: calc(100% - 1.75rem);
-    }
-    /* The date, the phase and the revision, as one line of facts. */
-    & > [data-card] > header + p {
-      @apply mt-2.5 mb-2 text-sm text-muted;
     }
   }
   .record [data-evaluation] {
@@ -734,15 +720,219 @@
       }
     }
   }
-  /* A hint over the head of a card, or over the ID of a row, has no column
-     of text to its left. */
-  .record :is([data-entry], li > span) .criterion-hint {
+  /* A hint over the ID of a row has no column of text to its left. */
+  .record li > span .criterion-hint {
     inset: auto;
     position-area: top span-right;
     position-try-fallbacks: flip-block, flip-inline;
     align-self: end;
     justify-self: start;
     padding: 0 0 0.5rem;
+  }
+
+  /* How far each milestone is, one per row: its ID and title, the marks and
+     what stays open. A narrow record puts what is open under the title. */
+  .record[data-rendered-of] table[data-board] {
+    display: block;
+    overflow: visible;
+    background: none;
+    font-size: inherit;
+    & thead {
+      @apply sr-only;
+    }
+    & :is(tbody, tr) {
+      display: block;
+    }
+    & tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 1rem;
+      align-items: center;
+      padding-block: 0.5625rem;
+      border-bottom: 1px solid var(--color-line);
+    }
+    & td {
+      border: 0;
+      padding: 0;
+    }
+    & td:first-child {
+      display: grid;
+      grid-template-columns: 4.25rem minmax(0, 1fr);
+      gap: 0.5rem;
+      align-items: center;
+      font-weight: var(--font-weight-semibold);
+      line-height: 1.4;
+      & > span:first-child {
+        display: flex;
+      }
+    }
+    & td:nth-child(2) {
+      font-size: 0.9375rem;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    & td:nth-child(3) {
+      grid-column: 1 / -1;
+      line-height: 1.4;
+      &:not(:has(.relation-link)) {
+        display: none;
+      }
+    }
+    @container (min-width: 42rem) {
+      & tr {
+        grid-template-columns: minmax(0, 1fr) auto minmax(13rem, 17rem);
+        column-gap: 1.25rem;
+      }
+      & td:nth-child(3) {
+        grid-column: 3;
+        &:not(:has(.relation-link)) {
+          display: block;
+        }
+      }
+    }
+  }
+  .record h2:has(+ table[data-board]) + table {
+    margin-top: 0;
+  }
+  .record[data-rendered-of] [data-limits] {
+    margin-top: 1.5rem;
+    & > h3 {
+      margin: 0;
+      font-size: 1em;
+    }
+    & > ul {
+      padding: 0;
+      margin-top: 0.25rem;
+      list-style: none;
+    }
+    & li {
+      display: grid;
+      gap: 0.25rem 1.25rem;
+      margin: 0;
+      max-width: none;
+      padding-block: 0.4375rem;
+      @container (min-width: 42rem) {
+        grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem);
+      }
+    }
+    & li > * {
+      margin: 0;
+    }
+    & li > :first-child {
+      max-width: 46rem;
+    }
+    & .declaration-links {
+      grid-column: auto;
+    }
+  }
+
+  /* An entry stands beside its ID: its title, when it was recorded, and its
+     lines in two columns. What later entries replaced steps back. */
+  .record [data-entry] {
+    --id-column: 4.75rem;
+    overflow-wrap: anywhere;
+    margin-top: 0;
+    padding-block: 1.125rem;
+    & + [data-entry] {
+      border-top: 1px solid var(--color-line);
+    }
+    & > span:first-child {
+      display: flex;
+    }
+    & > span > h3 {
+      display: flex;
+      margin: 0;
+      font-size: 1em;
+      line-height: 1.5;
+    }
+    & > [data-entry-body] {
+      min-width: 0;
+      grid-column: 1 / -1;
+      @container (min-width: 42rem) {
+        grid-column: 2;
+      }
+      & > * + * {
+        margin-top: 0.625rem;
+      }
+      & > p:first-child {
+        line-height: 1.5;
+        text-wrap: pretty;
+      }
+      & > table {
+        max-width: 100%;
+      }
+    }
+    &:has([data-past]) > [data-entry-body] > p:first-child {
+      color: var(--color-muted);
+    }
+  }
+  .record ul[data-entry-lines] {
+    padding: 0;
+    list-style: none;
+  }
+  .record[data-rendered-of] ul[data-entry-lines] > li,
+  .entry-lines > div {
+    display: grid;
+    align-items: baseline;
+    gap: 0 0.75rem;
+    margin: 0;
+    max-width: none;
+    @container (min-width: 24rem) {
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+    }
+    & > * {
+      margin: 0;
+    }
+    & + * {
+      margin-top: 0.4375rem;
+    }
+    & > :first-child {
+      @apply text-sm font-semibold text-ink;
+    }
+    & > [data-same] {
+      @apply sr-only;
+    }
+    & > [data-same] + * {
+      @container (min-width: 24rem) {
+        grid-column: 2;
+      }
+    }
+    &:is([data-outcome="Reopened"], [data-outcome="Failed"]) > :first-child {
+      color: var(--color-warning);
+    }
+    &:is(
+        [data-outcome="Also reopened"],
+        [data-outcome="Limit"],
+        [data-outcome="Lifted"],
+        [data-outcome="Corrects"]
+      )
+      > :first-child {
+      color: var(--color-muted);
+    }
+  }
+  .record[data-rendered-of] ul[data-entry-lines] {
+    /* When it was recorded reads as one quiet line under the title. */
+    & > li[data-outcome="Recorded"] {
+      @apply flex flex-wrap gap-x-1.5 text-sm text-muted;
+      & > :first-child {
+        @apply font-normal text-muted;
+      }
+      & [data-about] {
+        @apply font-sans text-sm text-ink;
+        margin: 0;
+      }
+    }
+    & [data-about] {
+      @apply font-mono text-muted;
+      margin-right: 0.5rem;
+      font-size: 0.8125rem;
+    }
+  }
+  .entry-lines {
+    container-type: inline-size;
+    & dd > * + * {
+      margin-top: 0.25rem;
+    }
   }
 
   .record :is([data-choice], [data-record-finding]) {

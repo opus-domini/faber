@@ -202,10 +202,10 @@ func impactTasks(t *testing.T) {
 	}
 	check(true, false)
 	initial := p.draft(spec.Execution)
-	if !strings.Contains(initial, "](plan.md#m01-tasks) Confirm timeouts (IMP-01, IMP-02)\n") {
+	if !strings.Contains(initial, "- [ ] M01.TASK01 (IMP-01, IMP-02): Confirm timeouts\n") {
 		t.Fatal("the checklist lost what a task answers for", initial)
 	}
-	p.record(spec.Batch{Done: []string{"M01.TASK01"}, Evidence: "The existing timeout message was printed."})
+	p.record(entry("The message stays", "done", "The existing timeout message was printed.", "M01.TASK01")...)
 	check(true, true)
 	p.write(spec.Execution, strings.Replace(p.read(spec.Execution), "- [x]", "- [ ]", 1))
 	if d := p.document(spec.Execution); d.Valid() {

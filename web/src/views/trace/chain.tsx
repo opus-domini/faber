@@ -13,7 +13,7 @@ import { CriterionBody, CriterionTitle } from "../../spec/criterion";
 import { LineLink } from "../../spec/line-link";
 import { Status } from "../../spec/marks";
 import { nestedContent, resultContent } from "../../spec/nested";
-import { Actions, CheckCard, ItemEntries, JudgementCard } from "./cards";
+import { CheckCard, ItemEntries, JudgementCard, Words } from "./cards";
 import { Declaration, Links, Part, Thread } from "./parts";
 import type { Chosen } from "./selection";
 
@@ -186,7 +186,7 @@ function Glance({ chain, criterion }: { chain: Chain; criterion: Criterion }) {
             </span>
           )}
           <span>{count(l, "entries", entries.length)}</span>
-          <Actions entries={entries} />
+          <Words entries={entries} items={checks.map((check) => check.item)} />
         </Glimpse>
         <Glimpse record="review">
           {judgements.length === 0 && <span className="text-muted">{l.noJudgement}</span>}

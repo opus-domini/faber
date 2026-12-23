@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -14,247 +15,226 @@ import (
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-// Batch records one action. Only completion and reopening change marks.
-type Batch struct {
-	Done, Reopen []string
-	Findings     []string
-	Observe      string
-	Correct      string
-	Evidence     string
+// EntryEdit is one operation of a new entry. Each one writes a line, except
+// title and text, which an entry has once.
+type EntryEdit struct {
+	Op       string   `json:"op"`
+	IDs      []string `json:"ids"`
+	Findings []string `json:"findings"`
+	Entries  []string `json:"entries"`
+	Text     string   `json:"text"`
 }
 
-// Update describes the proposed checkbox at an exact source line.
+const (
+	entryTitle = "title"
+	entryText  = "text"
+)
+
+// EntryWords gives the word that each operation writes.
+var EntryWords = map[string]string{
+	"done": doneWord, "pass": passedWord, "fail": failedWord, "reopen": reopenedWord,
+	"observe": observedWord, "limit": limitWord, "lift": liftedWord, "correct": correctsWord,
+}
+
+// Update describes the proposed checkbox at a source line of the result.
 type Update struct {
 	ID      string `json:"id"`
 	Line    int    `json:"line"`
 	Checked bool   `json:"checked"`
 }
 
-func (b Batch) event(events []Event) (Event, error) {
-	e := Event{ID: eventID(len(events)), Text: strings.ReplaceAll(b.Evidence, "\r\n", "\n"), Findings: b.Findings}
-	actions := 0
-	if len(b.Done) > 0 {
-		actions++
-		e.Action, e.IDs = completed, b.Done
-		e.Group = milestoneOf(b.Done[0])
-	}
-	if len(b.Reopen) > 0 {
-		actions++
-		e.Action, e.IDs = reopened, b.Reopen
-		e.Group = milestoneOf(b.Reopen[0])
-	}
-	if b.Observe != "" {
-		actions++
-		e.Action, e.Group = observed, b.Observe
-		if strings.Contains(b.Observe, ",") {
-			e.Milestones = strings.Split(b.Observe, ",")
-			e.Group = e.Milestones[0]
-		}
-	}
-	if b.Correct != "" {
-		actions++
-		e.Action, e.Corrects = corrected, b.Correct
-		for _, earlier := range events {
-			if earlier.ID == b.Correct {
-				e.Group = earlier.Group
-				e.Milestones = earlier.Milestones
+func entryError(format string, args ...any) error {
+	return fmt.Errorf("%w: "+format, append([]any{faber.ErrUsage}, args...)...)
+}
+
+// newEntry turns the operations into an entry, with everything that follows
+// from the history: what it repairs and which later marks fall with a reopening.
+func (d *Document) newEntry(edits []EntryEdit, revision string) (Event, error) {
+	e := Event{ID: eventID(len(d.Evidence)), Date: time.Now().Format(time.DateOnly), Revision: revision, Outcomes: []Outcome{}}
+	for i, op := range edits {
+		op.Text = strings.TrimSpace(strings.ReplaceAll(op.Text, "\r\n", "\n"))
+		word, line := EntryWords[op.Op]
+		if !line {
+			if err := e.describe(op); err != nil {
+				return e, entryError("operation %d: %v", i+1, err)
 			}
+			continue
 		}
+		slices.Sort(op.Findings)
+		e.Outcomes = append(e.Outcomes, Outcome{Word: word, IDs: d.past.sorted(op.IDs), Findings: op.Findings, Entries: op.Entries, Text: d.linkEntries(op.Text)})
 	}
-	if actions != 1 || !validEvidence(e.Text) {
-		return Event{}, fmt.Errorf("%w: choose --done, --reopen, --observe or --correct and provide --evidence", faber.ErrUsage)
+	e.Text = d.linkEntries(e.Text)
+	if e.Title == "" {
+		return e, entryError("supply a title that says the result, for example {\"op\":\"title\",\"text\":\"The deadline itself is refused\"}")
 	}
-	return e, nil
+	if ids := d.past.cascade(e.Outcomes); len(ids) > 0 {
+		e.Outcomes = append(e.Outcomes, Outcome{Word: alsoReopenedWord, IDs: ids})
+	}
+	slices.SortStableFunc(e.Outcomes, func(a, b Outcome) int {
+		return slices.Index(entryWords, a.Word) - slices.Index(entryWords, b.Word)
+	})
+	e.Repairs = d.past.repairs(e)
+	return e, e.check()
 }
 
-var blockStart = regexp.MustCompile(`^(?:(?:#{1,6}|[-+]|[0-9]+[.)])(?: |$)|[-=]+$|[-=~]{3}|-(?: +-)+$)`)
+// describe takes the title or the text, which belong to the whole entry.
+func (e *Event) describe(op EntryEdit) error {
+	field := map[string]*string{entryTitle: &e.Title, entryText: &e.Text}[op.Op]
+	switch {
+	case field == nil:
+		return fmt.Errorf("choose title, text, %s", strings.Join(sortedOps(), ", "))
+	case op.IDs != nil || op.Findings != nil || op.Entries != nil || op.Text == "":
+		return fmt.Errorf("%s takes only a text", op.Op)
+	case *field != "":
+		return fmt.Errorf("supply one %s", op.Op)
+	}
+	*field = op.Text
+	return nil
+}
 
-func (e Event) markdown() string {
-	action := "**" + e.Action + "**"
-	if e.Action == observed && len(e.Milestones) > 0 {
-		action += " `" + strings.Join(e.Milestones, "`, `") + "`"
+func sortedOps() []string {
+	ops := make([]string, 0, len(EntryWords))
+	for op := range EntryWords {
+		ops = append(ops, op)
 	}
-	if len(e.IDs) > 0 {
-		action += " `" + strings.Join(e.IDs, "`, `") + "`"
-	}
-	if e.Corrects != "" {
-		action += " `" + e.Corrects + "`"
-	}
-	var body strings.Builder
-	fmt.Fprintf(&body, "#### %s\n\n%s\n\n_%s · %s · %s_\n\n", e.ID, action, e.Date, evidenceField(e.Phase), evidenceField(e.Revision))
-	if len(e.Findings) > 0 {
-		fmt.Fprintf(&body, "**Findings** %s\n\n", strings.Join(e.Findings, ", "))
-	}
-	for line := range strings.SplitSeq(e.Text, "\n") {
-		value := literal(line)
-		if blockStart.MatchString(value) {
-			value = fmt.Sprintf("&#%d;%s", value[0], value[1:])
+	slices.SortFunc(ops, func(a, b string) int {
+		return slices.Index(entryWords, EntryWords[a]) - slices.Index(entryWords, EntryWords[b])
+	})
+	return ops
+}
+
+// sorted puts the items in the order of the plan. Unknown ones stay last, for
+// the check to name them.
+func (h *history) sorted(ids []string) []string {
+	place := func(id string) int {
+		if i := slices.Index(h.order, id); i >= 0 {
+			return i
 		}
-		body.WriteString(value + "\n")
+		return len(h.order)
 	}
-	return body.String()
+	ids = slices.Clone(ids)
+	slices.SortStableFunc(ids, func(a, b string) int { return place(a) - place(b) })
+	return ids
 }
 
-func validEvidence(s string) bool {
-	if markdown.Empty(s) || strings.TrimSpace(s) != s {
-		return false
+var citedRecord = regexp.MustCompile(`\bEV-[0-9]{3,}\b`)
+
+// linkEntries turns the plain mention of an earlier entry into a link to it.
+func (d *Document) linkEntries(text string) string {
+	source := []byte(text)
+	for _, span := range slices.Backward(markdown.PlainText(source)) {
+		linked := citedRecord.ReplaceAllFunc(source[span.Start:span.End], func(id []byte) []byte {
+			if !slices.Contains(d.past.seen, string(id)) {
+				return id
+			}
+			return []byte(eventLink(string(id)))
+		})
+		source = slices.Concat(source[:span.Start], linked, source[span.End:])
 	}
-	for line := range strings.SplitSeq(s, "\n") {
-		if line != "" && !singleLine(line) {
-			return false
-		}
-	}
-	return true
+	return string(source)
 }
 
-func milestoneOf(id string) string {
-	if strings.HasPrefix(id, finalGroup) {
-		return finalGroup
-	}
-	m, _, _ := strings.Cut(id, ".")
-	return m
-}
-
-// Record publishes marks and their evidence together in execution.md.
-// Neither the plan nor the earlier events are rewritten.
-func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
+// Record adds one entry and computes section 1 again. Neither the plan nor the
+// earlier entries are rewritten.
+func (r Report) Record(root *os.Root, c Change, edits []EntryEdit) (Edit, error) {
 	d := r.Records[Execution]
 	if err := c.validate(d); err != nil {
 		return Edit{}, err
 	}
-	e, err := b.event(d.Evidence)
+	e, err := d.newEntry(edits, c.Revision)
 	if err != nil {
 		return Edit{}, err
 	}
-	// An unrelated new event must not turn a missing citation into proof
+	// An unrelated new entry must not turn a missing citation into proof
 	// of a decision that was already written, even on the same day.
 	if review := r.Records[Review]; review != nil && slices.Contains(review.missingProof, e.ID) {
 		return Edit{}, fmt.Errorf("review.md already cites the unrecorded %s. Correct the citation before recording", e.ID)
 	}
-	if c.Phase == "archive" {
-		return Edit{}, errors.New("archive is reserved for historical transcriptions")
+	for _, o := range e.Outcomes {
+		if !validFindings(o.Findings, r.Records[Review]) {
+			return Edit{}, fmt.Errorf("%s: name distinct findings that review.md declares, not %s", o.Word, strings.Join(o.Findings, ", "))
+		}
 	}
-	if !validFindings(b.Findings, r.Records[Review]) {
-		return Edit{}, fmt.Errorf("select distinct, declared findings with --finding")
-	}
-	position, ok := d.insert[e.Group]
-	if !ok {
-		return Edit{}, errors.New("select an existing milestone, FINAL or the ID of an earlier event")
-	}
-	if !d.validMilestones(e.Milestones) {
-		return Edit{}, errors.New("select distinct, declared milestones with --observe")
-	}
-	data, appended, changes, err := r.appendEvent(c, d, e, position)
-	if err != nil {
+	past := d.past.clone()
+	if err := past.apply(e); err != nil {
 		return Edit{}, err
 	}
-	edit, err := r.publish(root, d, data, appended, c.Preview)
-	edit.Updates = changes
-	if e.Action == completed {
-		edit.Warnings = r.openClosures(e.Group)
-	}
-	return edit, err
-}
-
-// openClosures lists the milestones before a group that still have an open
-// closure. Working on two at once can be right, so the record only says it.
-func (r Report) openClosures(group string) []string {
-	plan := r.Records[Plan]
-	var warnings []string
-	for _, m := range plan.Milestones {
-		if m.ID == group {
-			break
-		}
-		var open []string
-		for _, item := range plan.Items {
-			if !item.Checked && strings.HasPrefix(item.ID, m.ID+".CLOSE") {
-				open = append(open, item.ID)
-			}
-		}
-		if len(open) > 0 {
-			warnings = append(warnings, m.ID+" is not closed yet. Open: "+strings.Join(open, ", "))
-		}
-	}
-	return warnings
-}
-
-func (r Report) appendEvent(c Change, d *Document, e Event, position insertion) ([]byte, string, []Update, error) {
-	data := bytes.Clone(d.source)
-	var changes []Update
-	done := e.Action == completed
-	for _, id := range e.IDs {
-		m, ok := d.marks[id]
-		if !ok {
-			return nil, "", nil, fmt.Errorf("unknown plan item %q", id)
-		}
-		data[m.offset] = ' '
-		if done {
-			data[m.offset] = 'x'
-		}
-		changes = append(changes, Update{id, m.line, done})
-	}
-	e.Phase, e.Revision, e.Date = c.Phase, c.Revision, time.Now().Format(time.DateOnly)
-	entry := gap(data[:position.offset])
-	if position.heading != "" {
-		entry += position.heading + "\n\n"
-	}
-	entry += e.markdown()
-	if position.offset < len(data) {
-		entry += "\n"
-	}
-	appended := ending(data, entry)
-	data = slices.Insert(data, position.offset, []byte(appended)...)
+	data, appended := d.withEntry(past, e)
 	candidate := Document{source: data}
 	r.analyze(Execution, &candidate)
 	if !candidate.Valid() {
-		return nil, "", nil, fmt.Errorf("refusing invalid result: %s", candidate.Issues[0].Message)
+		return Edit{}, fmt.Errorf("refusing invalid result: %s", candidate.Issues[0].Message)
 	}
-	if len(candidate.Evidence) != len(d.Evidence)+1 {
-		return nil, "", nil, errors.New("cannot append visible evidence. Check the end of the Markdown file")
+	if len(candidate.Evidence) != len(d.Evidence)+1 || !candidate.Evidence[len(d.Evidence)].same(e) {
+		return Edit{}, errors.New("cannot preserve the supplied entry in execution.md. Check the end of the Markdown file")
 	}
-	read := candidate.Evidence[len(candidate.Evidence)-1]
-	if !read.sameEvent(e) {
-		return nil, "", nil, errors.New("cannot preserve the supplied event in execution.md")
-	}
-	return data, appended, changes, nil
+	edit, err := r.publish(root, d, data, appended, c.Preview)
+	edit.Updates = candidate.updates(e)
+	edit.Warnings = r.openClosures(e)
+	return edit, err
 }
 
-func (read Event) sameEvent(e Event) bool {
-	return read.ID == e.ID && read.Text == e.Text && read.Phase == e.Phase && read.Revision == e.Revision &&
-		read.Action == e.Action && read.Group == e.Group && read.Corrects == e.Corrects && read.Date == e.Date &&
-		slices.Equal(read.IDs, e.IDs) && slices.Equal(read.Findings, e.Findings) && slices.Equal(read.Milestones, e.Milestones)
+// withEntry replaces section 1 and appends the entry to section 2.
+func (d *Document) withEntry(past *history, e Event) (data []byte, appended string) {
+	section := ending(d.source, past.progress(d.portuguese())+"\n")
+	data = slices.Concat(d.source[:d.progressAt], []byte(section), d.source[d.evidenceAt:])
+	appended = ending(d.source, gap(data)+e.markdown())
+	return append(bytes.TrimRight(data, " \t"), appended...), appended
 }
 
-// Reserve literal middle dots for the field boundaries in an execution record.
-func evidenceField(s string) string {
-	return strings.ReplaceAll(literal(s), "·", "&#183;")
+func (e Event) same(other Event) bool {
+	plain := func(e Event) Event {
+		e.Line, e.Outcomes = 0, slices.Clone(e.Outcomes)
+		for i := range e.Outcomes {
+			e.Outcomes[i].Line = 0
+		}
+		return e
+	}
+	return reflect.DeepEqual(plain(e), plain(other))
 }
 
-// Keep prose, quoted output and names like FUZZ_TIME readable in the source.
-// An underscore between letters or digits cannot open or close Markdown emphasis.
-func literal(s string) string {
-	var b strings.Builder
-	for i, ch := range s {
-		switch ch {
-		case '&':
-			b.WriteString("&amp;")
-		case '<':
-			b.WriteString("&lt;")
-		case '>':
-			b.WriteString("&gt;")
-		case '_', '`', '[', ']', '\\', '*':
-			if ch == '_' && i > 0 && i+1 < len(s) && alphanumeric(s[i-1]) && alphanumeric(s[i+1]) {
-				b.WriteRune(ch)
-			} else {
-				fmt.Fprintf(&b, "&#%d;", ch)
-			}
-		default:
-			b.WriteRune(ch)
+func (d *Document) updates(e Event) []Update {
+	var updates []Update
+	for _, id := range d.past.order {
+		if m := d.past.marks[id]; m.entry == e.ID {
+			updates = append(updates, Update{id, d.past.lines[id], m.checked})
 		}
 	}
-	return b.String()
+	return updates
 }
 
-func alphanumeric(c byte) bool {
-	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+// openClosures lists the milestones before the marked work that still have an
+// open closure. Working on two at once can be right, so the record only says it.
+func (r Report) openClosures(e Event) []string {
+	last := -1
+	milestones := r.Records[Plan].Milestones
+	for _, o := range e.Outcomes {
+		if o.Word != doneWord && o.Word != passedWord {
+			continue
+		}
+		for _, id := range o.IDs {
+			at := slices.IndexFunc(milestones, func(m Milestone) bool { return m.ID == milestoneOf(id) })
+			if at < 0 {
+				at = len(milestones)
+			}
+			last = max(last, at)
+		}
+	}
+	var warnings []string
+	past := r.Records[Execution].past.clone()
+	if last < 0 || past.apply(e) != nil {
+		return nil
+	}
+	for _, m := range milestones[:last] {
+		open, closed := []string(nil), true
+		for _, id := range past.order {
+			if milestoneOf(id) == m.ID && !past.marks[id].checked {
+				open, closed = append(open, id), closed && !isClosure(id)
+			}
+		}
+		if !closed {
+			warnings = append(warnings, m.ID+" is not closed yet. Open: "+compactIDs(open))
+		}
+	}
+	return warnings
 }

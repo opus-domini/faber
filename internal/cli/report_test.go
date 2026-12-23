@@ -52,14 +52,18 @@ func TestAlignRows(t *testing.T) {
 
 var (
 	fullDigest   = regexp.MustCompile(`sha256:[0-9a-f]{64}`)
-	evidenceDate = regexp.MustCompile(`_\d{4}-\d{2}-\d{2} · `)
+	evidenceDate = regexp.MustCompile(`- \*\*Recorded\*\* \d{4}-\d{2}-\d{2}`)
 )
 
 // report runs a command and returns its text with the values that change from run to run
 // replaced: the project path, every digest and the date of an evidence line.
 func report(t *testing.T, project string, code int, args ...string) string {
 	t.Helper()
-	got := cliResult(t, code, args...)
+	return layout(t, project, cliResult(t, code, args...), args)
+}
+
+func layout(t *testing.T, project, got string, args []string) string {
+	t.Helper()
 	for line := range strings.SplitSeq(got, "\n") {
 		indent := len(line) - len(strings.TrimLeft(line, " "))
 		if line != strings.TrimRight(line, " \t") || strings.Contains(line, "\t") || indent != 0 && indent != 2 && indent != 4 {
@@ -68,7 +72,7 @@ func report(t *testing.T, project string, code int, args ...string) string {
 	}
 	got = strings.ReplaceAll(got, project, "<project>")
 	got = fullDigest.ReplaceAllString(got, "sha256:<digest>")
-	return evidenceDate.ReplaceAllString(got, "_<date> · ")
+	return evidenceDate.ReplaceAllString(got, "- **Recorded** <date>")
 }
 
 // Every report has one layout: a title that names the command and its subject, rows in
@@ -85,8 +89,8 @@ func TestReportLayout(t *testing.T) {
 	if project, err = filepath.EvalSymlinks(project); err != nil {
 		t.Fatal(err)
 	}
-	record := []string{"execution", "record", workflowSlug, "--done", "M01.TASK01,M01.VAL01", "--expect", digest(execution),
-		"--phase", "local", "--revision", "diff 1", "--evidence", "make test passed"}
+	record := []string{"execution", "record", workflowSlug, "--expect", digest(execution), "--input", "-"}
+	const entry = `[{"op":"title","text":"The deadline is refused"},{"op":"done","ids":["M01.TASK01"]},{"op":"pass","ids":["M01.VAL01"],"text":"make test passed"}]`
 	steps := []struct {
 		name string
 		code int
@@ -112,17 +116,15 @@ func TestReportLayout(t *testing.T) {
 `},
 		{"an edit preview reads like a diff", 0, append(slices.Clone(record), "--dry-run"), `Faber execution record · 2026-01/05-compare-expiry-clocks
   Would update  execution.md
-    L15  [x]  M01.TASK01
-    L19  [x]  M01.VAL01
-    +    ### Evidence
+    L20  [x]  M01.TASK01
+    L21  [x]  M01.VAL01
+    +    ### EV-001
     +
-    +    #### EV-001
+    +    **The deadline is refused**
     +
-    +    **Completed** ` + "`M01.TASK01`, `M01.VAL01`" + `
-    +
-    +    _<date> · local · diff 1_
-    +
-    +    make test passed
+    +    - **Recorded** <date>
+    +    - **Done** M01.TASK01
+    +    - **Passed** M01.VAL01: make test passed
 Dry run. No files written.
 `},
 		{"an edit prints the digest for the next one", 0, record, `Faber execution record · 2026-01/05-compare-expiry-clocks
@@ -169,7 +171,7 @@ Saved to .faber.json. Existing pages and records keep their language.
 		{"a setting that is already there", 0, []string{"config", "set", "--specs-lang", "pt-BR"}, "Faber config set · <project>\nAlready set. No changes required.\n"},
 	}
 	for _, step := range steps {
-		if got := report(t, project, step.code, step.args...); got != step.want {
+		if got := layout(t, project, callEdit(t, step.code, entry, step.args...), step.args); got != step.want {
 			t.Fatalf("%s:\n got:\n%s\nwant:\n%s", step.name, got, step.want)
 		}
 	}

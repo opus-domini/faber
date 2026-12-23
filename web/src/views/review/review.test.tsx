@@ -25,7 +25,7 @@ describe("the Review", () => {
     const link = one('[data-passes] a[href*="entry=EV-003"]');
     link.focus();
     fireEvent.click(link);
-    await waitFor(() => expect(text("[data-entry-text]")).toContain("TestSweepReleases"));
+    await waitFor(() => expect(text("#evidence-entry")).toContain("One reading of the clock"));
     act(() => app.router.history.back());
     await waitFor(() => expect(document.activeElement?.id).toBe(link.id));
     expect(one("[data-passes]").contains(document.activeElement)).toBe(true);
@@ -268,7 +268,7 @@ describe("the open findings of the Review", () => {
 
   it("follow a finding over the whole review: where it was raised, what named it and each decision", async () => {
     const spec = copy(goldens.expire);
-    spec.records.execution.events[2]!.findings = ["REV-001"];
+    spec.records.execution.events[2]!.outcomes[0]!.findings = ["REV-001"];
     openSpec(at(spec, "/review?rv=EVAL-001&finding=REV-001"), spec);
     await drawn();
     expect(text("[data-raised]")).toBe("Raised in EVAL-001");

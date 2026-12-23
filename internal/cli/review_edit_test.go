@@ -308,8 +308,7 @@ func testReviewReferenceIsolation(t *testing.T) {
 	prepareWorkflow(t, false)
 	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
-	pin := digest(cliResult(t, 0, "execution", "show", workflowID))
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", pin, "--observe", "M01", "--phase", "local", "--revision", "diff A", "--evidence", "Observed the boundary.")
+	recordEntry(t, 0, "observe", "Observed the boundary.", "M01")
 	cliResult(t, 0, "review", "new", workflowID)
 	first := strings.Replace(initialReview, "The request passed at noon.", "The request passed at noon [ EV-001 ][sample].", 1)
 	first = strings.Replace(first, "Checked the exact boundary.", "Checked the [clock][guide].", 1)
@@ -640,8 +639,7 @@ func testPendingReviewLinks(t *testing.T) {
 	cliResult(t, 0, "review", "new", workflowID)
 	const add = `[{"op":"add-finding","round":"EVAL-001","title":"Clock skew","severity":"MINOR","evidence":"One clock was slow."}]`
 	applyReview(t, "EVAL-001", add, "add-finding REV")
-	pin := digest(cliResult(t, 0, "execution", "show", workflowID))
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", pin, "--observe", "M01", "--phase", "local", "--revision", "diff A", "--evidence", "Recorded clock skew.", "--finding", "REV-001")
+	recordInput(t, 0, `[{"op":"title","text":"One clock is slow"},{"op":"observe","ids":["M01"],"findings":["REV-001"],"text":"Recorded clock skew."}]`)
 	f := selectedReview(t, "--round", "EVAL-001", "--item", "REV-001").Pending.Fields[0]
 	if len(f.Incoming) != 1 || f.Incoming[0].ID != "EV-001" || f.Incoming[0].Line == 0 {
 		t.Fatal(f)

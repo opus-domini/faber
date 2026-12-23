@@ -1,4 +1,4 @@
-<!-- faber:execution v7 en -->
+<!-- faber:execution v8 en -->
 # Execution — verified harness adoption
 
 - **Plan** [plan.md](plan.md)
@@ -8,214 +8,95 @@
      plan.md sha256:cba053dc29134a0e49d1d3d36336aa422b8e92b8481a3d698908c47f128e353f
      requirements.md sha256:b640fe686acd383dd018afedfdfbef76e83de485c52ca7d2127d3567339f3bd3 -->
 
-## M01: Guard cleanup and invalid input
+## 1. Progress
 
-### Tasks
+| Milestone | Done | Open |
+| --- | ---: | --- |
+| M01: Guard cleanup and invalid input | 3 of 3 | — |
+| M02: Share planning and verification | 3 of 3 | — |
+| M03: Provision and protect the workspace | 3 of 3 | — |
+| M04: Make adoption repeatable | 3 of 3 | — |
+| M05: Unify targeting, errors and output | 3 of 3 | — |
+| M06: Drafts and the optional portal | 3 of 3 | — |
+| M07: Documentation, skills and installer | 3 of 3 | — |
+| FINAL: Final Validation | 2 of 2 | — |
 
-- [x] [M01.TASK01](plan.md#m01-tasks) Refuse blank targets, empty arguments and invalid commands before any write.
+### M01: Guard cleanup and invalid input
 
-### Validations
+- [x] M01.TASK01: Refuse blank targets, empty arguments and invalid commands before any write. · [EV-008](#ev-008)
+- [x] M01.VAL01 (AC-04): Run the negative CLI tests for usage errors and exit codes. · [EV-008](#ev-008)
+- [x] M01.CLOSE01: Inspect the diff and the exit classes. · [EV-008](#ev-008)
 
-- [x] [M01.VAL01](plan.md#m01-validations) Run the negative CLI tests for usage errors and exit codes. (AC-04)
+### M02: Share planning and verification
 
-### Closure criteria
+- [x] M02.TASK01: Plan adoption and update from one confined root and verify each applied batch with the audit. · [EV-009](#ev-009)
+- [x] M02.VAL01 (AC-02): Exercise conflicts, partial writes, invalid baselines and version transitions. · [EV-009](#ev-009)
+- [x] M02.CLOSE01: Inspect the diff and the report of interrupted batches. · [EV-009](#ev-009)
 
-- [x] [M01.CLOSE01](plan.md#m01-closure-criteria) Inspect the diff and the exit classes.
+### M03: Provision and protect the workspace
 
-### Evidence
+- [x] M03.TASK01: Create and protect `.work/`, restrict ignore edits and confine cleanup. · [EV-010](#ev-010)
+- [x] M03.VAL01 (AC-03): Exercise real Git checkouts, plain folders, tracked material and concurrent attempts. · [EV-010](#ev-010)
+- [x] M03.CLOSE01: Inspect the diff and confirm that team rules, notes and references survive. · [EV-010](#ev-010)
 
-#### EV-001
+### M04: Make adoption repeatable
 
-**Observed** `M01`, `M02`, `M03`, `M04`, `M05`
+- [x] M04.TASK01: Make `faber init` the single entry point, with a preview and an idempotent repeat. · [EV-011](#ev-011)
+- [x] M04.VAL01 (AC-01): Test the first run, the repeat, the preview and explicit languages in an empty directory. · [EV-011](#ev-011)
+- [x] M04.CLOSE01: Inspect the diff and the installer path. · [EV-011](#ev-011)
 
-_2026-12-12 · local · working diff_
+### M05: Unify targeting, errors and output
 
-M01 to M05: `make ci-fast` passed, including `TestWorkClean`, `TestMachineErrors`, `TestInterruptedBatch`, `TestReadOnlyDestination`, `TestAdoptionGitPolicy`, `TestGitMaterial`, `TestConcurrentPolicyEdit`, `TestIndependentAdoption`, `TestInstallerWalkthrough` and `TestUnifiedProjectSelection`.
+- [x] M05.TASK01: Select the project with `-C` in every command and return typed errors in text and JSON. · [EV-012](#ev-012)
+- [x] M05.VAL01 (AC-04): Test project selection, the JSON envelope and the human output of each operation. · [EV-012](#ev-012)
+- [x] M05.CLOSE01: Inspect the diff and the command help. · [EV-012](#ev-012)
 
-#### EV-008
+### M06: Drafts and the optional portal
 
-**Archived** `M01.TASK01`, `M01.VAL01`, `M01.CLOSE01`
+- [x] M06.TASK01: Compose draft IDs, recover an interrupted portal installation and verify navigation. · [EV-013](#ev-013)
+- [x] M06.VAL01 (AC-05): Test draft addressing, template languages, portal recovery and an existing site. · [EV-013](#ev-013)
+- [x] M06.CLOSE01: Inspect the diff and confirm the portal stays optional. · [EV-013](#ev-013)
 
-_2026-12-17 · archive · 75cf984_
+### M07: Documentation, skills and installer
 
-Transcribed the checked M01 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
+- [x] M07.TASK01: Align the examples, skills, installer, architecture documentation and ADR 0004 with the commands. · [EV-014](#ev-014)
+- [x] M07.VAL01 (AC-06): Run the published walkthrough in a blank directory and the documentation contracts. · [EV-014](#ev-014)
+- [x] M07.CLOSE01: Inspect the rendered adoption and architecture pages. · [EV-014](#ev-014)
 
-## M02: Share planning and verification
+### FINAL: Final Validation
 
-### Tasks
+- [x] FINAL01: Run `make ci-fast`, `make ci-full` and `make fuzz` on the complete working diff. · [EV-015](#ev-015)
+- [x] FINAL02: Review the working diff independently and resolve every finding. · [EV-015](#ev-015)
 
-- [x] [M02.TASK01](plan.md#m02-tasks) Plan adoption and update from one confined root and verify each applied batch with the audit.
+## 2. Evidence
 
-### Validations
+### EV-001
 
-- [x] [M02.VAL01](plan.md#m02-validations) Exercise conflicts, partial writes, invalid baselines and version transitions. (AC-02)
+**`make ci-fast` passes for the first five milestones**
 
-### Closure criteria
+- **Recorded** 2026-12-12 on working diff
+- **Observed** M01–M05: M01 to M05: `make ci-fast` passed, including `TestWorkClean`, `TestMachineErrors`, `TestInterruptedBatch`, `TestReadOnlyDestination`, `TestAdoptionGitPolicy`, `TestGitMaterial`, `TestConcurrentPolicyEdit`, `TestIndependentAdoption`, `TestInstallerWalkthrough` and `TestUnifiedProjectSelection`.
 
-- [x] [M02.CLOSE01](plan.md#m02-closure-criteria) Inspect the diff and the report of interrupted batches.
+### EV-002
 
-### Evidence
+**The optional portal is verified with its recovery and report tests**
 
-#### EV-009
+- **Recorded** 2026-12-12 on working diff
+- **Observed** M06: M06: `TestSpecFlow`, `TestOperationReports`, `TestExistingSite` and `TestPortalRecovery` passed. Verified the optional portal with `bin/faber docs check`.
 
-**Archived** `M02.TASK01`, `M02.VAL01`, `M02.CLOSE01`
+### EV-003
 
-_2026-12-17 · archive · 75cf984_
+**Conflicting files stop adoption, and retries pass once they are moved**
 
-Transcribed the checked M02 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
+- **Recorded** 2026-12-12 on working diff
+- **Observed** M07: M07: The documentation contracts and `make test-adr test-mermaid` passed. Inspected the adoption and architecture pages on desktop. A conflicting specs guide and a root coverage file each stopped adoption with exit 1. After moving the files elsewhere, both retries passed.
 
-## M03: Provision and protect the workspace
+### EV-004
 
-### Tasks
+**The first review's findings are fixed and `make ci-fast` passes**
 
-- [x] [M03.TASK01](plan.md#m03-tasks) Create and protect `.work/`, restrict ignore edits and confine cleanup.
-
-### Validations
-
-- [x] [M03.VAL01](plan.md#m03-validations) Exercise real Git checkouts, plain folders, tracked material and concurrent attempts. (AC-03)
-
-### Closure criteria
-
-- [x] [M03.CLOSE01](plan.md#m03-closure-criteria) Inspect the diff and confirm that team rules, notes and references survive.
-
-### Evidence
-
-#### EV-010
-
-**Archived** `M03.TASK01`, `M03.VAL01`, `M03.CLOSE01`
-
-_2026-12-17 · archive · 75cf984_
-
-Transcribed the checked M03 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
-
-## M04: Make adoption repeatable
-
-### Tasks
-
-- [x] [M04.TASK01](plan.md#m04-tasks) Make `faber init` the single entry point, with a preview and an idempotent repeat.
-
-### Validations
-
-- [x] [M04.VAL01](plan.md#m04-validations) Test the first run, the repeat, the preview and explicit languages in an empty directory. (AC-01)
-
-### Closure criteria
-
-- [x] [M04.CLOSE01](plan.md#m04-closure-criteria) Inspect the diff and the installer path.
-
-### Evidence
-
-#### EV-011
-
-**Archived** `M04.TASK01`, `M04.VAL01`, `M04.CLOSE01`
-
-_2026-12-17 · archive · 75cf984_
-
-Transcribed the checked M04 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
-
-## M05: Unify targeting, errors and output
-
-### Tasks
-
-- [x] [M05.TASK01](plan.md#m05-tasks) Select the project with `-C` in every command and return typed errors in text and JSON.
-
-### Validations
-
-- [x] [M05.VAL01](plan.md#m05-validations) Test project selection, the JSON envelope and the human output of each operation. (AC-04)
-
-### Closure criteria
-
-- [x] [M05.CLOSE01](plan.md#m05-closure-criteria) Inspect the diff and the command help.
-
-### Evidence
-
-#### EV-012
-
-**Archived** `M05.TASK01`, `M05.VAL01`, `M05.CLOSE01`
-
-_2026-12-17 · archive · 75cf984_
-
-Transcribed the checked M05 items from the original plan. [EV-001](execution.md#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
-
-## M06: Drafts and the optional portal
-
-### Tasks
-
-- [x] [M06.TASK01](plan.md#m06-tasks) Compose draft IDs, recover an interrupted portal installation and verify navigation.
-
-### Validations
-
-- [x] [M06.VAL01](plan.md#m06-validations) Test draft addressing, template languages, portal recovery and an existing site. (AC-05)
-
-### Closure criteria
-
-- [x] [M06.CLOSE01](plan.md#m06-closure-criteria) Inspect the diff and confirm the portal stays optional.
-
-### Evidence
-
-#### EV-002
-
-**Observed**
-
-_2026-12-12 · local · working diff_
-
-M06: `TestSpecFlow`, `TestOperationReports`, `TestExistingSite` and `TestPortalRecovery` passed. Verified the optional portal with `bin/faber docs check`.
-
-#### EV-013
-
-**Archived** `M06.TASK01`, `M06.VAL01`, `M06.CLOSE01`
-
-_2026-12-17 · archive · 75cf984_
-
-Transcribed the checked M06 items from the original plan. No new verification or per-item run is claimed.
-
-## M07: Documentation, skills and installer
-
-### Tasks
-
-- [x] [M07.TASK01](plan.md#m07-tasks) Align the examples, skills, installer, architecture documentation and ADR 0004 with the commands.
-
-### Validations
-
-- [x] [M07.VAL01](plan.md#m07-validations) Run the published walkthrough in a blank directory and the documentation contracts. (AC-06)
-
-### Closure criteria
-
-- [x] [M07.CLOSE01](plan.md#m07-closure-criteria) Inspect the rendered adoption and architecture pages.
-
-### Evidence
-
-#### EV-003
-
-**Observed**
-
-_2026-12-12 · local · working diff_
-
-M07: The documentation contracts and `make test-adr test-mermaid` passed. Inspected the adoption and architecture pages on desktop. A conflicting specs guide and a root coverage file each stopped adoption with exit 1. After moving the files elsewhere, both retries passed.
-
-#### EV-014
-
-**Archived** `M07.TASK01`, `M07.VAL01`, `M07.CLOSE01`
-
-_2026-12-17 · archive · 75cf984_
-
-Transcribed the checked M07 items from the original plan. No new verification or per-item run is claimed.
-
-## FINAL: Final Validation
-
-### Local
-
-- [x] [FINAL01](plan.md#local) Run `make ci-fast`, `make ci-full` and `make fuzz` on the complete working diff.
-- [x] [FINAL02](plan.md#local) Review the working diff independently and resolve every finding.
-
-### Evidence
-
-#### EV-004
-
-**Observed**
-
-_2026-12-12 · local · working diff A_
-
-**Findings** REV-001, REV-002, REV-003, REV-004, REV-005, REV-006, REV-007, REV-008
+- **Recorded** 2026-12-12 on working diff A
+- **Observed** FINAL (REV-001–REV-008)
 
 Final validation, first independent review: The reviewer opened REV-001 through REV-008.
 
@@ -223,13 +104,12 @@ After the fixes, `make ci-fast` passed with 86.7% coverage.
 
 New checks include `TestPhysicalProjectSelection`, `TestUpdateRestoresExecutableBitAndRejectsAncestorSymlinkTwoPhase`, `TestProtectionChangedBeforeProvisioning`, `TestWriterLock`, `TestGitExclusions`, `TestVersionFormats`, `TestUsageWithoutAdoption` and `TestTargetedHints`.
 
-#### EV-005
+### EV-005
 
-**Observed**
+**Seven findings closed, and directory-only Git exceptions are now checked too**
 
-_2026-12-12 · local · working diff B_
-
-**Findings** REV-003
+- **Recorded** 2026-12-12 on working diff B
+- **Observed** FINAL (REV-003)
 
 Final validation, second independent review: Seven findings closed. REV-003 also required checking directory-only Git exceptions before the directory exists.
 
@@ -237,21 +117,23 @@ The next `make ci-fast` passed with 86.5% coverage, including `TestInheritGitExc
 
 Preview and application both preserve conflicting policy files and leave the index untouched.
 
-#### EV-006
+### EV-006
 
-**Observed**
+**The third independent review approves after all eight findings are resolved**
 
-_2026-12-12 · local · working diff C_
+- **Recorded** 2026-12-12 on working diff C
+- **Observed** FINAL
 
 Final validation, third independent review: The [independent review](review.md) approved AC-01 through AC-06 after 28 Git policy scenarios.
 
 All eight findings are resolved. `make ci-full` passed with 86.5% coverage, the upgrade checks and no reported vulnerabilities. `make fuzz`, `make test-adr test-mermaid` and `bin/faber docs check` passed.
 
-#### EV-007
+### EV-007
 
-**Observed**
+**Concurrent and repeated adoption behave safely in a real monorepo**
 
-_2026-12-12 · local · working diff C_
+- **Recorded** 2026-12-12 on working diff C
+- **Observed** FINAL
 
 Final validation, local operation: In a real monorepo, 12 concurrent processes yielded one writer and 11 lock refusals.
 
@@ -263,10 +145,58 @@ Linux amd64 was exercised locally.
 
 Linux arm64 and macOS amd64 and arm64 were cross-compiled only.
 
-#### EV-015
+### EV-008
 
-**Archived** `FINAL01`, `FINAL02`
+**Old marks of the first milestone transcribed**
 
-_2026-12-17 · archive · 75cf984_
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** M01.TASK01, M01.VAL01, M01.CLOSE01: Transcribed the checked M01 items from the original plan. [EV-001](#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
 
-Transcribed the checked FINAL items from the original plan. No new verification or per-item run is claimed.
+### EV-009
+
+**Old marks of the second milestone transcribed**
+
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** M02.TASK01, M02.VAL01, M02.CLOSE01: Transcribed the checked M02 items from the original plan. [EV-001](#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
+
+### EV-010
+
+**Old marks of the third milestone transcribed**
+
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** M03.TASK01, M03.VAL01, M03.CLOSE01: Transcribed the checked M03 items from the original plan. [EV-001](#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
+
+### EV-011
+
+**Old marks of the fourth milestone transcribed**
+
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** M04.TASK01, M04.VAL01, M04.CLOSE01: Transcribed the checked M04 items from the original plan. [EV-001](#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
+
+### EV-012
+
+**Old marks of the fifth milestone transcribed**
+
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** M05.TASK01, M05.VAL01, M05.CLOSE01: Transcribed the checked M05 items from the original plan. [EV-001](#ev-001) covers M01 through M05 together. No new verification or per-item run is claimed.
+
+### EV-013
+
+**Old marks of the sixth milestone transcribed**
+
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** M06.TASK01, M06.VAL01, M06.CLOSE01: Transcribed the checked M06 items from the original plan. No new verification or per-item run is claimed.
+
+### EV-014
+
+**Old marks of the seventh milestone transcribed**
+
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** M07.TASK01, M07.VAL01, M07.CLOSE01: Transcribed the checked M07 items from the original plan. No new verification or per-item run is claimed.
+
+### EV-015
+
+**Old marks of final validation transcribed**
+
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** FINAL01, FINAL02: Transcribed the checked FINAL items from the original plan. No new verification or per-item run is claimed.

@@ -1,4 +1,4 @@
-<!-- faber:execution v7 en -->
+<!-- faber:execution v8 en -->
 # Execution — latest stable versions
 
 - **Plan** [plan.md](plan.md)
@@ -8,29 +8,117 @@
      plan.md sha256:9a486fa13f36490c8a2a4c9900e1423e1eaf0fac816baf511167c62258d2ad31
      requirements.md sha256:0f4f9a01a925f8a1db5df6bbd841bc743f684cd4904a29c67f758a7dfbdb4c10 -->
 
-## M01: Name every version the repository writes
+## 1. Progress
 
-### Tasks
+| Milestone | Done | Open |
+| --- | ---: | --- |
+| M01: Name every version the repository writes | 5 of 5 | — |
+| M02: Compare every entry with its source | 9 of 9 | — |
+| M03: Move the tools | 5 of 5 | — |
+| M04: Move the portal to Docsify 5 | 10 of 10 | — |
+| M05: Move the portal to Mermaid 12 | 9 of 9 | — |
+| M06: Ask every week and refuse a release | 6 of 6 | — |
+| M07: Record the decision and teach it | 8 of 8 | — |
+| FINAL: Final Validation | 5 of 5 | — |
 
-- [x] [M01.TASK01](plan.md#m01-tasks) Create a single inventory of third-party versions.
-- [x] [M01.TASK02](plan.md#m01-tasks) Derive toolchain versions from their primary declarations.
-- [x] [M01.TASK03](plan.md#m01-tasks) Test inventory completeness, consistency and exact pins.
+### M01: Name every version the repository writes
 
-### Validations
+- [x] M01.TASK01: Create a single inventory of third-party versions. · [EV-001](#ev-001)
+- [x] M01.TASK02: Derive toolchain versions from their primary declarations. · [EV-001](#ev-001)
+- [x] M01.TASK03: Test inventory completeness, consistency and exact pins. · [EV-001](#ev-001)
+- [x] M01.VAL01 (AC-05): Prove each inventory check catches invalid declarations. · [EV-001](#ev-001)
+- [x] M01.CLOSE01: Run `make ci-fast` and read the inventory against the table of section 1. · [EV-001](#ev-001)
 
-- [x] [M01.VAL01](plan.md#m01-validations) Prove each inventory check catches invalid declarations. (AC-05)
+### M02: Compare every entry with its source
 
-### Closure criteria
+- [x] M02.TASK01: Add the five sources behind one interface, each with its base address and the clock given by its caller. · [EV-002](#ev-002)
+- [x] M02.TASK02: Add the rule of the version that counts, the hold, the advisories and the four states. · [EV-002](#ev-002)
+- [x] M02.TASK03: Add `cmd/versions`, its rule in `.golangci.yml`, the report with the three exit codes and `make versions-check`. · [EV-002](#ev-002)
+- [x] M02.VAL01 (AC-02, AC-03): Exercise version comparison against local registries. · [EV-002](#ev-002)
+- [x] M02.VAL02 (AC-04): Check the recorded npm responses against the comparison. · [EV-002](#ev-002)
+- [x] M02.VAL03 (AC-06, AC-07): Verify the expiry of version holds. · [EV-014](#ev-014)
+- [x] M02.VAL04 (AC-20, AC-21): Test the seven-day waiting period with a fixed clock. · [EV-014](#ev-014)
+- [x] M02.VAL05 (AC-02): Compare all pins with their live sources. · [EV-002](#ev-002)
+- [x] M02.CLOSE01: Pass the fast checks and the offline test suite. · [EV-014](#ev-014)
 
-- [x] [M01.CLOSE01](plan.md#m01-closure-criteria) Run `make ci-fast` and read the inventory against the table of section 1.
+### M03: Move the tools
 
-### Evidence
+- [x] M03.TASK01: Update the Go tools and release workflow dependencies. · [EV-003](#ev-003)
+- [x] M03.TASK02: Fix in the code whatever the newer linter reports. · [EV-003](#ev-003)
+- [x] M03.VAL01 (AC-14): Check the new linter without weakening the rules. · [EV-003](#ev-003)
+- [x] M03.VAL02 (AC-01): Verify the tool, module and action versions against their sources. · [EV-003](#ev-003)
+- [x] M03.CLOSE01: Run `make ci-full` and `make release-check`. · [EV-003](#ev-003)
 
-#### EV-001
+### M04: Move the portal to Docsify 5
 
-**Completed** `M01.TASK01`, `M01.TASK02`, `M01.TASK03`, `M01.VAL01`, `M01.CLOSE01`
+- [x] M04.TASK01: Load Docsify 5 and its plugins from the new locations. · [EV-004](#ev-004)
+- [x] M04.TASK02: In `theme.css`, restore the spacing of 0.3.1 under Docsify 5 and style Docsify's skip link as the button it replaces. · [EV-004](#ev-004)
+- [x] M04.TASK03: Build a page covering the supported Markdown constructs. · [EV-004](#ev-004)
+- [x] M04.TASK04: Compare the Go heading rules with Docsify fixtures. · [EV-004](#ev-004)
+- [x] M04.TASK05: Check the skip link on both portal variants. · [EV-004](#ev-004)
+- [x] M04.VAL01 (AC-09, AC-10): Verify reader interactions on both sites. · [EV-004](#ev-004)
+- [x] M04.VAL02 (AC-13): Match generated anchors to the heading contract. · [EV-004](#ev-004)
+- [x] M04.VAL03 (AC-08): Exercise the upgrade from a recorded 0.3.1 portal. · [EV-004](#ev-004)
+- [x] M04.VAL04 (AC-17): Check catalog navigation, comparisons and page layouts. · [EV-004](#ev-004)
+- [x] M04.CLOSE01: Run `make ci-fast` and read the page of TASK03 in both languages. · [EV-004](#ev-004)
 
-_2026-12-14 · local · working-diff_
+### M05: Move the portal to Mermaid 12
+
+- [x] M05.TASK01: Load Mermaid 12 and use its default layout. · [EV-005](#ev-005)
+- [x] M05.TASK02: Review all 23 diagrams for readability under ELK. · [EV-005](#ev-005)
+- [x] M05.TASK03: Test explicit layouts and failure to load Mermaid. · [EV-005](#ev-005)
+- [x] M05.TASK04: Measure Mermaid downloads and time to first diagram. · [EV-005](#ev-005)
+- [x] M05.VAL01 (AC-11): Verify diagram layouts and page widths in the browser. · [EV-007](#ev-007)
+- [x] M05.VAL02 (AC-12): Keep diagram source readable when Mermaid is unavailable. · [EV-005](#ev-005)
+- [x] M05.VAL03 (AC-08): Repeat the update from the published 0.3.1 with the binary of this milestone. · [EV-012](#ev-012)
+- [x] M05.VAL04 (AC-17): Run `make test-portal`, `make test-mermaid`, `make test-adr`, `make test-comparison` and `make test-upgrade`: each exits 0. · [EV-005](#ev-005)
+- [x] M05.CLOSE01: Run `make ci-fast` and `make versions-check`, which must exit 0 with every row current, held or floating. · [EV-012](#ev-012)
+
+### M06: Ask every week and refuse a release
+
+- [x] M06.TASK01: Add `.github/workflows/versions.yml` and `scripts/versions-issue.sh`. · [EV-008](#ev-008)
+- [x] M06.TASK02: Add the step for a release pull request to the job `Fast CI Gate (PR)`. · [EV-008](#ev-008)
+- [x] M06.TASK03: Read the documentation of Dependabot for the cooldown and give both ecosystems seven days. · [EV-008](#ev-008)
+- [x] M06.VAL01 (AC-15): Check issue creation and updates with a simulated GitHub CLI. · [EV-008](#ev-008)
+- [x] M06.VAL02 (AC-16): Exercise the release refusal on a pull request with authorization. · [EV-009](#ev-009)
+- [x] M06.CLOSE01: Run `make ci-fast` and read the permissions and the triggers of the new workflow line by line (NFR-08). · [EV-009](#ev-009)
+
+### M07: Record the decision and teach it
+
+- [x] M07.TASK01: Create ADR 0010 with `faber adr new` and write the policy of section 3 into it, with the numbers of M05.TASK04. · [EV-010](#ev-010)
+- [x] M07.TASK02: Document the version policy and how to release. · [EV-010](#ev-010)
+- [x] M07.TASK03: Add the test that no page of `docs/` cites the exact version of a pinned library, and run it from `make docs-check`. · [EV-010](#ev-010)
+- [x] M07.TASK04: Write the items of FR-18 into the description of the pull request, for the notes of 0.4.0. · [EV-015](#ev-015)
+- [x] M07.VAL01 (AC-18): Check the documentation for forbidden version pins. · [EV-010](#ev-010)
+- [x] M07.VAL02 (AC-01): Run `make versions-check` on the final tree: exit 0. · [EV-010](#ev-010)
+- [x] M07.VAL03 (AC-19): Compare the published portal with the expected release. · [EV-016](#ev-016)
+- [x] M07.CLOSE01: Run `make ci-full` and the four browser checks, and ask for an independent review of the whole diff. · [EV-017](#ev-017)
+
+### FINAL: Final Validation
+
+#### Publication
+
+- [x] FINAL01: Verify all twenty-one criteria against the final revision. · [EV-019](#ev-019)
+- [x] FINAL02: Recheck documentation and outstanding work for this phase. · [EV-019](#ev-019)
+
+#### CI
+
+- [x] FINAL03: Exercise the weekly workflow with an outdated dependency. · [EV-019](#ev-019)
+
+#### Release
+
+- [x] FINAL04: Confirm that the release pull request ran the version check. · [EV-019](#ev-019)
+- [x] FINAL05: Confirm that the notes of 0.4.0 carry the items of FR-18. · [EV-019](#ev-019)
+
+## 2. Evidence
+
+### EV-001
+
+**Every written version is listed, copies agree and shipped addresses name exact versions**
+
+- **Recorded** 2026-12-14 on working-diff
+- **Done** M01.TASK01–TASK03
+- **Passed** M01.VAL01, M01.CLOSE01
 
 scripts/go-test-nonempty.sh for TestEveryWrittenVersionIsListed, TestCopiesOfAVersionAgree and TestEveryShippedAddressNamesAnExactVersion in ./internal/versions: 1 passed each, over this repository and over in-memory trees.
 
@@ -42,33 +130,13 @@ After the last restore make ci-fast exited 0 with 0 lint issues.
 
 The inventory reads 21 pinned entries and 3 floating ones, the rows of section 1. FuzzNumbers ran 15s without a failure.
 
-## M02: Compare every entry with its source
+### EV-002
 
-### Tasks
+**The version comparison reports entries behind and never reads a missing answer as current**
 
-- [x] [M02.TASK01](plan.md#m02-tasks) Add the five sources behind one interface, each with its base address and the clock given by its caller.
-- [x] [M02.TASK02](plan.md#m02-tasks) Add the rule of the version that counts, the hold, the advisories and the four states.
-- [x] [M02.TASK03](plan.md#m02-tasks) Add `cmd/versions`, its rule in `.golangci.yml`, the report with the three exit codes and `make versions-check`.
-
-### Validations
-
-- [x] [M02.VAL01](plan.md#m02-validations) Exercise version comparison against local registries. (AC-02, AC-03)
-- [x] [M02.VAL02](plan.md#m02-validations) Check the recorded npm responses against the comparison. (AC-04)
-- [x] [M02.VAL03](plan.md#m02-validations) Verify the expiry of version holds. (AC-06, AC-07)
-- [x] [M02.VAL04](plan.md#m02-validations) Test the seven-day waiting period with a fixed clock. (AC-20, AC-21)
-- [x] [M02.VAL05](plan.md#m02-validations) Compare all pins with their live sources. (AC-02)
-
-### Closure criteria
-
-- [x] [M02.CLOSE01](plan.md#m02-closure-criteria) Pass the fast checks and the offline test suite.
-
-### Evidence
-
-#### EV-002
-
-**Completed** `M02.TASK01`, `M02.TASK02`, `M02.TASK03`, `M02.VAL01`, `M02.VAL02`, `M02.VAL03`, `M02.VAL04`, `M02.VAL05`, `M02.CLOSE01`
-
-_2026-12-14 · local · working-diff_
+- **Recorded** 2026-12-14 on working-diff
+- **Done** M02.TASK01–TASK03
+- **Passed** M02.VAL01–VAL05, M02.CLOSE01
 
 scripts/go-test-nonempty.sh for TestAnEntryOneReleaseBackReadsBehind, TestASourceThatGivesNoAnswerIsNeverCurrent (4 sources by 6 ways of not answering), TestRecordedAnswersNameTheLatestStableVersion, TestAHoldKeepsAnEntryBehindUntilItsDate, TestAReleaseCountsSevenDaysAfterItsPublication and TestAnAdvisoryFailsAtOnce in ./internal/versions: 1 passed each, against local servers with a fixed clock.
 
@@ -84,55 +152,13 @@ make ci-fast exited 0 with 0 lint issues.
 
 make test with HTTP_PROXY, HTTPS_PROXY and ALL_PROXY on a port that refuses and GOPROXY=off exited 0, and the built command under the same refusal exited 2 with 21 entries without an answer.
 
-#### EV-013
+### EV-003
 
-**Reopened** `M02.VAL03`, `M02.VAL04`, `M02.CLOSE01`
+**GoReleaser, Cosign and goldmark move up; three younger releases are held back**
 
-_2026-12-14 · local · 4a1663d_
-
-**Findings** REV-009, REV-010
-
-Re-evaluation: a hold outside the portal ended with any advisory once every pin was looked up (REV-009, AC-06), and an advisory GitHub reviewed under the module without its major version was dropped (REV-010, AC-21).
-
-#### EV-014
-
-**Completed** `M02.VAL03`, `M02.VAL04`, `M02.CLOSE01`
-
-_2026-12-14 · local · working-diff_
-
-**Findings** REV-009, REV-010, REV-011, REV-012
-
-Fixes of the re-evaluation (REV-009 to REV-012), on the diff over 4a1663d. scripts/go-test-nonempty.sh is not needed to show a match: go test -v lists TestAHoldKeepsAnEntryBehindUntilItsDate/an_advisory_on_a_held_tool, TestAnAdvisoryFailsAtOnce/an_advisory_GitHub_reviewed_under_the_module_without_its_major_version and .../under_another_name_for_older_versions, TestReviewOfAnAdvisory, the lower edge of a range in TestARangeOfVersionsAsARepositoryWritesIt and TestGitHubSource/a_rate_limit_used_up_without_a_token, all passing.
-
-Six mutations, each restored from its copy and compared with cmp, each fail one of them: the hold ended by any advisory, a reviewed advisory always dropped, a reviewed advisory kept whatever its range, the ecosystem filter of a review, the message of a spent anonymous limit, and &gt;= read as &gt;.
-
-Real sources in a scratch copy: Cosign at v3.0.4 names seven advisories, GHSA-wfqv-66vq-46rm among them; Cosign at v3.1.5 under a hold until 2027-06-30 reads held, names four advisories and exits 0.
-
-make ci-full exit 0 (0 lint issues, coverage 92.4%, no vulnerability); make test-portal exit 0; scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against port 3142 exit 0; make versions-check exit 0, 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories.
-
-## M03: Move the tools
-
-### Tasks
-
-- [x] [M03.TASK01](plan.md#m03-tasks) Update the Go tools and release workflow dependencies.
-- [x] [M03.TASK02](plan.md#m03-tasks) Fix in the code whatever the newer linter reports.
-
-### Validations
-
-- [x] [M03.VAL01](plan.md#m03-validations) Check the new linter without weakening the rules. (AC-14)
-- [x] [M03.VAL02](plan.md#m03-validations) Verify the tool, module and action versions against their sources. (AC-01)
-
-### Closure criteria
-
-- [x] [M03.CLOSE01](plan.md#m03-closure-criteria) Run `make ci-full` and `make release-check`.
-
-### Evidence
-
-#### EV-003
-
-**Completed** `M03.TASK01`, `M03.TASK02`, `M03.VAL01`, `M03.VAL02`, `M03.CLOSE01`
-
-_2026-12-14 · local · working-diff_
+- **Recorded** 2026-12-14 on working-diff
+- **Done** M03.TASK01, M03.TASK02
+- **Passed** M03.VAL01, M03.VAL02, M03.CLOSE01
 
 GoReleaser moved to v2.20.5 and Cosign to v3.1.6, both releases that fix advisories of their own, and goldmark moved to github.com/yuin/goldmark/v2 v2.1.16. golangci-lint, govulncheck and the release-please action stay, because the release after each is younger than seven days.
 
@@ -146,34 +172,13 @@ VAL02: the built comparison exits 1 with 18 current, 0 held, 3 floating, 3 behin
 
 The release workflow itself runs only on a release, so the two tools are proven there by the release of 0.4.0.
 
-## M04: Move the portal to Docsify 5
+### EV-004
 
-### Tasks
+**The portal loads Docsify 5.1.0 and Prism 1.30.0, and an update from 0.3.1 applies cleanly**
 
-- [x] [M04.TASK01](plan.md#m04-tasks) Load Docsify 5 and its plugins from the new locations.
-- [x] [M04.TASK02](plan.md#m04-tasks) In `theme.css`, restore the spacing of 0.3.1 under Docsify 5 and style Docsify's skip link as the button it replaces.
-- [x] [M04.TASK03](plan.md#m04-tasks) Build a page covering the supported Markdown constructs.
-- [x] [M04.TASK04](plan.md#m04-tasks) Compare the Go heading rules with Docsify fixtures.
-- [x] [M04.TASK05](plan.md#m04-tasks) Check the skip link on both portal variants.
-
-### Validations
-
-- [x] [M04.VAL01](plan.md#m04-validations) Verify reader interactions on both sites. (AC-09, AC-10)
-- [x] [M04.VAL02](plan.md#m04-validations) Match generated anchors to the heading contract. (AC-13)
-- [x] [M04.VAL03](plan.md#m04-validations) Exercise the upgrade from a recorded 0.3.1 portal. (AC-08)
-- [x] [M04.VAL04](plan.md#m04-validations) Check catalog navigation, comparisons and page layouts. (AC-17)
-
-### Closure criteria
-
-- [x] [M04.CLOSE01](plan.md#m04-closure-criteria) Run `make ci-fast` and read the page of TASK03 in both languages.
-
-### Evidence
-
-#### EV-004
-
-**Completed** `M04.TASK01`, `M04.TASK02`, `M04.TASK03`, `M04.TASK04`, `M04.TASK05`, `M04.VAL01`, `M04.VAL02`, `M04.VAL03`, `M04.VAL04`, `M04.CLOSE01`
-
-_2026-12-14 · local · working-diff_
+- **Recorded** 2026-12-14 on working-diff
+- **Done** M04.TASK01–TASK05
+- **Passed** M04.VAL01–VAL04, M04.CLOSE01
 
 The portal loads Docsify 5.1.0 and the Prism components of 1.30.0, and section 2 names what the port changed and what a page gets differently.
 
@@ -195,33 +200,13 @@ That comparison found five notices of this repository written as raw HTML with t
 
 make test-upgrade exit 0. CLOSE01: make ci-fast exit 0, and the page of constructs was read at both widths in English and in Portuguese, with the five kinds of callout labeled in each language.
 
-## M05: Move the portal to Mermaid 12
+### EV-005
 
-### Tasks
+**The portal loads Mermaid 12.4.1 and `make versions-check` finds nothing behind**
 
-- [x] [M05.TASK01](plan.md#m05-tasks) Load Mermaid 12 and use its default layout.
-- [x] [M05.TASK02](plan.md#m05-tasks) Review all 23 diagrams for readability under ELK.
-- [x] [M05.TASK03](plan.md#m05-tasks) Test explicit layouts and failure to load Mermaid.
-- [x] [M05.TASK04](plan.md#m05-tasks) Measure Mermaid downloads and time to first diagram.
-
-### Validations
-
-- [x] [M05.VAL01](plan.md#m05-validations) Verify diagram layouts and page widths in the browser. (AC-11)
-- [x] [M05.VAL02](plan.md#m05-validations) Keep diagram source readable when Mermaid is unavailable. (AC-12)
-- [x] [M05.VAL03](plan.md#m05-validations) Repeat the update from the published 0.3.1 with the binary of this milestone. (AC-08)
-- [x] [M05.VAL04](plan.md#m05-validations) Run `make test-portal`, `make test-mermaid`, `make test-adr`, `make test-comparison` and `make test-upgrade`: each exits 0. (AC-17)
-
-### Closure criteria
-
-- [x] [M05.CLOSE01](plan.md#m05-closure-criteria) Run `make ci-fast` and `make versions-check`, which must exit 0 with every row current, held or floating.
-
-### Evidence
-
-#### EV-005
-
-**Completed** `M05.TASK01`, `M05.TASK02`, `M05.TASK03`, `M05.TASK04`, `M05.VAL01`, `M05.VAL02`, `M05.VAL03`, `M05.VAL04`, `M05.CLOSE01`
-
-_2026-12-14 · local · working-diff_
+- **Recorded** 2026-12-14 on working-diff
+- **Done** M05.TASK01–TASK04
+- **Passed** M05.VAL01–VAL04, M05.CLOSE01
 
 The portal loads Mermaid 12.4.1 with no layout named, and a node of a flowchart or a state diagram is as wide as its text; section 2 names what the port found and what ELK costs.
 
@@ -241,19 +226,21 @@ make versions-check exit 0: 21 current, 0 held, 3 floating, 0 behind, 0 without 
 
 The make targets of the three browser scripts point at port 3000, which another session holds, so the scripts ran against a server of the working tree on port 3142.
 
-#### EV-006
+### EV-006
 
-**Reopened** `M05.VAL01`, `M05.CLOSE01`
+**The diagram walk measured the box around a label, so an oversized label passed**
 
-_2026-12-14 · local · working-diff_
+- **Recorded** 2026-12-14 on working-diff
+- **Reopened** M05.VAL01: The walk of scripts/test-mermaid.sh measured the box around a label, so a label the theme scaled past its node passed, and the line above names one mutation as two. The walk now measures the label itself.
+- **Also reopened** M05.CLOSE01
 
-The walk of scripts/test-mermaid.sh measured the box around a label, so a label the theme scaled past its node passed, and the line above names one mutation as two. The walk now measures the label itself.
+### EV-007
 
-#### EV-007
+**The diagram check measures the label itself and fails on each of eight broken sites**
 
-**Completed** `M05.VAL01`, `M05.CLOSE01`
-
-_2026-12-14 · local · working-diff_
+- **Recorded** 2026-12-14 on working-diff
+- **Repairs** [EV-006](#ev-006)
+- **Passed** M05.VAL01, M05.CLOSE01
 
 scripts/test-mermaid.sh now measures the label itself, the span or text a node draws.
 
@@ -263,56 +250,13 @@ Each of eight changes to the served site fails it: the CLI labels on one line (d
 
 make ci-fast exit 0.
 
-#### EV-011
+### EV-008
 
-**Reopened** `M05.VAL03`, `M05.CLOSE01`
+**A workflow keeps one issue for versions behind and release pull requests run the check**
 
-_2026-12-14 · local · f0254f2_
-
-**Findings** REV-006
-
-REV-006: the evidence of AC-08 predates the sentence of the faber-docs skill that M07 changed, so an update from 0.3.1 now applies eight changes and not seven.
-
-#### EV-012
-
-**Completed** `M05.VAL03`, `M05.CLOSE01`
-
-_2026-12-14 · local · working-diff_
-
-**Findings** REV-001, REV-002, REV-003, REV-004, REV-005, REV-006, REV-007, REV-008
-
-Review fixes (REV-001 to REV-008), on the diff over f0254f2.
-
-AC-08 again after the sentence of the faber-docs skill changed (REV-006): a clone of the published 0.3.1 lab updated by the branch built as 0.4.0 reports Applied 8 changes; git status lists .faber.json, six files of docs/assets/faber/ and .agents/skills/faber-docs/SKILL.md, a file Faber manages, and no file of the team; the eight portal files and the skill are byte for byte the shipped ones; faber check 6 passed; a second run Already verified.
-
-Every pin is now looked up where its advisories are published (REV-001, REV-004): the comparison found GHSA-5gw7-cgm7-rvfg, which GoReleaser published on its repository alone and which affects v2.20.5, so v2.20.6 counted at once and the release workflow moved to it; the real comparison then exits 0 with 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories. Mutations, each restored from its copy and compared with cmp: 13 on the database lookups, 14 on the repository advisories and the reading of their ranges, 5 on floating references, 2 on the decision records, 2 on the draft and prerelease filters; each failed a test.
-
-make ci-full exit 0 (0 lint issues, coverage 92.4%, test-upgrade, no vulnerability); make test-portal exit 0; scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against port 3142 exit 0; make versions-check exit 0; make release-check exit 0 with GoReleaser 2.20.6; actionlint and shellcheck clean; the issue script passes six cases of a fake gh that refuses --search.
-
-## M06: Ask every week and refuse a release
-
-### Tasks
-
-- [x] [M06.TASK01](plan.md#m06-tasks) Add `.github/workflows/versions.yml` and `scripts/versions-issue.sh`.
-- [x] [M06.TASK02](plan.md#m06-tasks) Add the step for a release pull request to the job `Fast CI Gate (PR)`.
-- [x] [M06.TASK03](plan.md#m06-tasks) Read the documentation of Dependabot for the cooldown and give both ecosystems seven days.
-
-### Validations
-
-- [x] [M06.VAL01](plan.md#m06-validations) Check issue creation and updates with a simulated GitHub CLI. (AC-15)
-- [x] [M06.VAL02](plan.md#m06-validations) Exercise the release refusal on a pull request with authorization. (AC-16)
-
-### Closure criteria
-
-- [x] [M06.CLOSE01](plan.md#m06-closure-criteria) Run `make ci-fast` and read the permissions and the triggers of the new workflow line by line (NFR-08).
-
-### Evidence
-
-#### EV-008
-
-**Completed** `M06.TASK01`, `M06.TASK02`, `M06.TASK03`, `M06.VAL01`
-
-_2026-12-14 · local · working-diff_
+- **Recorded** 2026-12-14 on working-diff
+- **Done** M06.TASK01–TASK03
+- **Passed** M06.VAL01
 
 Added .github/workflows/versions.yml, which runs on Monday at 06:23 UTC and by hand, builds cmd/versions and runs it itself, so the exit code reaches scripts/versions-issue.sh, which keeps the one issue titled Versions behind the latest stable.
 
@@ -328,11 +272,12 @@ The harness does not apply the filter of gh, so the exact title was checked with
 
 make ci-fast exit 0.
 
-#### EV-009
+### EV-009
 
-**Completed** `M06.VAL02`, `M06.CLOSE01`
+**A rehearsal pull request fails on Mermaid written as 12.4.0 and is closed unmerged**
 
-_2026-12-14 · ci · d1f8385_
+- **Recorded** 2026-12-14 on d1f8385, ci
+- **Passed** M06.VAL02, M06.CLOSE01
 
 Pull request #21 from release-please--branches--main--rehearsal, the commit d1f8385 plus one that set the Mermaid address to 12.4.0 in the template, the managed copy and .faber.json.
 
@@ -346,32 +291,13 @@ NFR-08, read line by line in .github/workflows/versions.yml: triggers schedule a
 
 make ci-fast exit 0 on d1f8385 locally and in that run.
 
-## M07: Record the decision and teach it
+### EV-010
 
-### Tasks
+**ADR 0010 records the version policy and a test refuses pinned versions in the docs**
 
-- [x] [M07.TASK01](plan.md#m07-tasks) Create ADR 0010 with `faber adr new` and write the policy of section 3 into it, with the numbers of M05.TASK04.
-- [x] [M07.TASK02](plan.md#m07-tasks) Document the version policy and how to release.
-- [x] [M07.TASK03](plan.md#m07-tasks) Add the test that no page of `docs/` cites the exact version of a pinned library, and run it from `make docs-check`.
-- [x] [M07.TASK04](plan.md#m07-tasks) Write the items of FR-18 into the description of the pull request, for the notes of 0.4.0.
-
-### Validations
-
-- [x] [M07.VAL01](plan.md#m07-validations) Check the documentation for forbidden version pins. (AC-18)
-- [x] [M07.VAL02](plan.md#m07-validations) Run `make versions-check` on the final tree: exit 0. (AC-01)
-- [x] [M07.VAL03](plan.md#m07-validations) Compare the published portal with the expected release. (AC-19)
-
-### Closure criteria
-
-- [x] [M07.CLOSE01](plan.md#m07-closure-criteria) Run `make ci-full` and the four browser checks, and ask for an independent review of the whole diff.
-
-### Evidence
-
-#### EV-010
-
-**Completed** `M07.TASK01`, `M07.TASK02`, `M07.TASK03`, `M07.VAL01`, `M07.VAL02`
-
-_2026-12-14 · local · working-diff_
+- **Recorded** 2026-12-14 on working-diff
+- **Done** M07.TASK01–TASK03
+- **Passed** M07.VAL01, M07.VAL02
 
 ADR 0010 created with faber adr new and accepted with its catalog row: the policy of section 2, the alternatives, and the numbers of M05.TASK04. docs/project/documentation.md states the policy, the team's own Prism entries and plugins, --danger-accent, notices, the frontmatter that keeps dagre, ES2024 and the source shown when Mermaid cannot load; docs/internals/releasing.md the refusal, the hold, the rule to run the gate again and the weekly issue; docs/guides/upgrades.md what a team checks and what a reader sees after the move; docs/internals/architecture.md the tooling of internal/versions and ten rows of proof; CONTRIBUTING.md how to move a version and the two install targets; AGENTS.md the two packages, the ported anchor tests, the new test and make versions-check; the faber-docs skill, in both copies, the judgment on ELK and layout: dagre.
 
@@ -391,53 +317,83 @@ make ci-full exit 0 (No vulnerabilities found), make test-portal exit 0, and scr
 
 The four changed pages were read in a browser at 1440 px with no page error.
 
-#### EV-015
+### EV-011
 
-**Completed** `M07.TASK04`
+**AC-08 evidence was stale: an update from 0.3.1 now applies eight changes, not seven**
 
-_2026-12-14 · pr · de7ef5d_
+- **Recorded** 2026-12-14 on f0254f2
+- **Reopened** M05.VAL03 (REV-006): REV-006: the evidence of AC-08 predates the sentence of the faber-docs skill that M07 changed, so an update from 0.3.1 now applies eight changes and not seven.
+- **Also reopened** M05.CLOSE01
 
-Pull request #22 carries the items of FR-18 under For the notes of 0.4.0: the three versions, what a reader sees differently, the browsers that draw a diagram (ES2024, Safari 17.4 or later), and for a team its diagrams with the frontmatter that keeps dagre, its links to headings, raw HTML notices, its own Prism entries and its own plugins.
+### EV-012
 
-#### EV-016
+**Review fixes look up every pin's advisories and GoReleaser moves to v2.20.6**
 
-**Completed** `M07.VAL03`
+- **Recorded** 2026-12-14 on working-diff
+- **Repairs** [EV-011](#ev-011)
+- **Passed** M05.VAL03, M05.CLOSE01 (REV-001–REV-008)
 
-_2026-12-14 · publication · v0.4.0_
+Review fixes (REV-001 to REV-008), on the diff over f0254f2.
+
+AC-08 again after the sentence of the faber-docs skill changed (REV-006): a clone of the published 0.3.1 lab updated by the branch built as 0.4.0 reports Applied 8 changes; git status lists .faber.json, six files of docs/assets/faber/ and .agents/skills/faber-docs/SKILL.md, a file Faber manages, and no file of the team; the eight portal files and the skill are byte for byte the shipped ones; faber check 6 passed; a second run Already verified.
+
+Every pin is now looked up where its advisories are published (REV-001, REV-004): the comparison found GHSA-5gw7-cgm7-rvfg, which GoReleaser published on its repository alone and which affects v2.20.5, so v2.20.6 counted at once and the release workflow moved to it; the real comparison then exits 0 with 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories. Mutations, each restored from its copy and compared with cmp: 13 on the database lookups, 14 on the repository advisories and the reading of their ranges, 5 on floating references, 2 on the decision records, 2 on the draft and prerelease filters; each failed a test.
+
+make ci-full exit 0 (0 lint issues, coverage 92.4%, test-upgrade, no vulnerability); make test-portal exit 0; scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against port 3142 exit 0; make versions-check exit 0; make release-check exit 0 with GoReleaser 2.20.6; actionlint and shellcheck clean; the issue script passes six cases of a fake gh that refuses --search.
+
+### EV-013
+
+**A hold ended on any advisory and one reviewed under a shorter module name was dropped**
+
+- **Recorded** 2026-12-14 on 4a1663d
+- **Reopened** M02.VAL03, M02.VAL04 (REV-009, REV-010): Re-evaluation: a hold outside the portal ended with any advisory once every pin was looked up (REV-009, AC-06), and an advisory GitHub reviewed under the module without its major version was dropped (REV-010, AC-21).
+- **Also reopened** M02.CLOSE01
+
+### EV-014
+
+**Holds and reviewed advisories are fixed, and six planted mutations are caught**
+
+- **Recorded** 2026-12-14 on working-diff
+- **Repairs** [EV-013](#ev-013)
+- **Passed** M02.VAL03, M02.VAL04, M02.CLOSE01 (REV-009–REV-012)
+
+Fixes of the re-evaluation (REV-009 to REV-012), on the diff over 4a1663d. scripts/go-test-nonempty.sh is not needed to show a match: go test -v lists TestAHoldKeepsAnEntryBehindUntilItsDate/an_advisory_on_a_held_tool, TestAnAdvisoryFailsAtOnce/an_advisory_GitHub_reviewed_under_the_module_without_its_major_version and .../under_another_name_for_older_versions, TestReviewOfAnAdvisory, the lower edge of a range in TestARangeOfVersionsAsARepositoryWritesIt and TestGitHubSource/a_rate_limit_used_up_without_a_token, all passing.
+
+Six mutations, each restored from its copy and compared with cmp, each fail one of them: the hold ended by any advisory, a reviewed advisory always dropped, a reviewed advisory kept whatever its range, the ecosystem filter of a review, the message of a spent anonymous limit, and >= read as >.
+
+Real sources in a scratch copy: Cosign at v3.0.4 names seven advisories, GHSA-wfqv-66vq-46rm among them; Cosign at v3.1.5 under a hold until 2027-06-30 reads held, names four advisories and exits 0.
+
+make ci-full exit 0 (0 lint issues, coverage 92.4%, no vulnerability); make test-portal exit 0; scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against port 3142 exit 0; make versions-check exit 0, 21 current, 0 held, 3 floating, 0 behind, 0 without an answer, 0 advisories.
+
+### EV-015
+
+**The notes for 0.4.0 in pull request #22 say what readers and teams will see differently**
+
+- **Recorded** 2026-12-14 on de7ef5d, pr
+- **Done** M07.TASK04: Pull request #22 carries the items of FR-18 under For the notes of 0.4.0: the three versions, what a reader sees differently, the browsers that draw a diagram (ES2024, Safari 17.4 or later), and for a team its diagrams with the frontmatter that keeps dagre, its links to headings, raw HTML notices, its own Prism entries and its own plugins.
+
+### EV-016
+
+**The public site serves the shipped portal files and passes the browser checks**
+
+- **Recorded** 2026-12-14 on v0.4.0, publication
+- **Passed** M07.VAL03
 
 The public site, deployed from main at 6b19356 (Last-Modified 2026-12-15 00:31:27 GMT): the eight files of docs/assets/faber/ are byte for byte the shipped ones; scripts/test-mermaid.sh, test-adr.sh and test-comparison.sh against https://opus-domini.github.io/faber exit 0; the page of ADR 0010 loads docsify@5.1.0, prismjs@1.30.0 and mermaid@12.4.1 with no console error; the upgrades guide shows one skip control, Skip to content, a search field, and a copy button on every code block but its diagram.
 
-#### EV-017
+### EV-017
 
-**Completed** `M07.CLOSE01`
+**Pull request #22 is merged and release v0.4.0 is published with verified checksums**
 
-_2026-12-14 · publication · v0.4.0_
+- **Recorded** 2026-12-14 on v0.4.0, publication
+- **Passed** M07.CLOSE01: Every item of M07 is verified: make ci-full and the four browser checks on 69872f5, the review APPROVED on 69872f5 with no open finding, pull request #22 merged by rebase as ba0e274, and release v0.4.0 published from 6b19356 with its signed checksums verified by cosign verify-blob and every archive matching them.
 
-Every item of M07 is verified: make ci-full and the four browser checks on 69872f5, the review APPROVED on 69872f5 with no open finding, pull request #22 merged by rebase as ba0e274, and release v0.4.0 published from 6b19356 with its signed checksums verified by cosign verify-blob and every archive matching them.
+### EV-018
 
-## FINAL: Final Validation
+**All twenty-one acceptance criteria are verified and nothing is outstanding**
 
-### Publication
-
-- [x] [FINAL01](plan.md#publication) Verify all twenty-one criteria against the final revision.
-- [x] [FINAL02](plan.md#publication) Recheck documentation and outstanding work for this phase.
-
-### CI
-
-- [x] [FINAL03](plan.md#ci) Exercise the weekly workflow with an outdated dependency.
-
-### Release
-
-- [x] [FINAL04](plan.md#release) Confirm that the release pull request ran the version check.
-- [x] [FINAL05](plan.md#release) Confirm that the notes of 0.4.0 carry the items of FR-18.
-
-### Evidence
-
-#### EV-018
-
-**Observed**
-
-_2026-12-14 · publication · v0.4.0_
+- **Recorded** 2026-12-14 on v0.4.0, publication
+- **Observed** FINAL
 
 Final validation: All twenty-one criteria are verified.
 
@@ -457,10 +413,9 @@ Nothing is outstanding for this phase.
 
 The next comparison runs on the weekly schedule; golangci-lint v2.16.0 and goldmark v2.1.17 count from 2026-12-16, govulncheck v1.11.0 from 2026-12-17 and the release-please action v5.0.3 from 2026-12-21.
 
-#### EV-019
+### EV-019
 
-**Archived** `FINAL01`, `FINAL02`, `FINAL03`, `FINAL04`, `FINAL05`
+**Old marks of the final items transcribed from the original plan**
 
-_2026-12-17 · archive · 75cf984_
-
-Transcribed the checked FINAL items from the original plan. No new verification or per-item run is claimed.
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** FINAL01–FINAL05: Transcribed the checked FINAL items from the original plan. No new verification or per-item run is claimed.

@@ -1,8 +1,8 @@
 // The text of an item, a criterion or an entry is Markdown that the server
-// gives as written. Its code spans are the one part the interface draws: each
-// becomes an element of code, a passage between two pairs of asterisks is
-// strong, and the rest stays text. Nothing else of the Markdown is read, so no
-// text of a record ever becomes markup.
+// gives as written. Its code spans become elements of code and a passage
+// between two pairs of asterisks is strong. A character that the writer escaped
+// stands alone, and the rest stays text, so no text of a record ever becomes
+// markup.
 
 export interface Span {
   code: boolean;
@@ -27,7 +27,7 @@ export function passages(text: string): Passage[] {
     return mark === "**" && inner !== undefined && /\S/.test(inner);
   });
   if (marks.length === 0 || marks.length % 2 === 1 || !paired) {
-    return [{ strong: false, spans: all }];
+    return [{ strong: false, spans: all.map((s) => (s.code ? s : { ...s, text: bare(s.text) })) }];
   }
   const out: Passage[] = [{ strong: false, spans: [] }];
   for (const span of all) {
@@ -37,10 +37,22 @@ export function passages(text: string): Passage[] {
     }
     span.text.split("**").forEach((part, i) => {
       if (i > 0) out.push({ strong: !out.at(-1)!.strong, spans: [] });
-      if (part !== "") out.at(-1)!.spans.push({ code: false, text: part });
+      if (part !== "") out.at(-1)!.spans.push({ code: false, text: bare(part) });
     });
   }
   return out.filter((passage) => passage.spans.length > 0);
+}
+
+// plain gives a text without its marks, for a place that draws none.
+export function plain(text: string): string {
+  return passages(text)
+    .flatMap((passage) => passage.spans.map((span) => span.text))
+    .join("");
+}
+
+// bare drops the backslash of each escaped character.
+function bare(text: string): string {
+  return text.replace(/\\([!-/:-@[-`{-~])/g, "$1");
 }
 
 // run gives the length of the run of backticks that starts at i.
@@ -61,7 +73,7 @@ export function spans(text: string): Span[] {
   let i = 0;
   while (i < text.length) {
     if (text[i] !== "`") {
-      i++;
+      i += text[i] === "\\" ? 2 : 1;
       continue;
     }
     const n = run(text, i);

@@ -5,7 +5,7 @@ import { Icon } from "../../components/icons";
 import { pinned } from "../../components/layout";
 import { Pill } from "../../components/pill";
 import { recordKinds, type RecordKind } from "../../domain/facts";
-import { count, useLabels } from "../../i18n/labels";
+import { count, fill, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
 import { DeskSearch, PhoneSearch } from "./record-search";
 import type { CurrentSection, Heading } from "./use-current-section";
@@ -168,7 +168,10 @@ function SectionLink({
   const { record: kind } = useParams({ from: "/specs/$month/$day/read/$record" });
   const active = section.current === heading;
   // The execution counts its entries, the only declarations it writes itself.
-  const held = count(l, kind === "execution" ? "entries" : "items", heading.items);
+  const { marks } = heading;
+  const held = marks
+    ? fill(l.itemsMarked, marks)
+    : count(l, kind === "execution" ? "entries" : "items", heading.items);
   const link = useLinkProps({
     from: "/specs/$month/$day/read/$record",
     search: (previous) => ({ ...previous, line: heading.line }),
@@ -189,9 +192,9 @@ function SectionLink({
         {heading.text}
       </span>
       {heading.latest && <Pill size="sm">{l.latest}</Pill>}
-      {heading.items > 0 && (
+      {(heading.items > 0 || marks) && (
         <span className="shrink-0 text-xs text-muted tabular-nums" title={held}>
-          <span aria-hidden="true">{heading.items}</span>
+          <span aria-hidden="true">{marks ? `${marks.marked}/${marks.total}` : heading.items}</span>
           <span className="sr-only">, {held}</span>
         </span>
       )}

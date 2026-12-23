@@ -14,7 +14,8 @@ import { RecordCriteria } from "./record-criteria";
 import { RecordFacts } from "./record-facts";
 import { RecordLegend } from "./record-legend";
 import { RecordPlan } from "./record-plan";
-import { RecordWork } from "./record-work";
+import { RecordExecution } from "./record-execution";
+import { RecordReview } from "./record-review";
 import type { Heading } from "./use-current-section";
 import { useRecordLinks } from "./use-record-links";
 import type { useRecordPosition } from "./use-record-position";
@@ -230,7 +231,8 @@ export function RecordBody({
                       />
                       <RecordChoices document={document} targets={targets} />
                       <RecordPlan document={document} targets={targets} />
-                      <RecordWork document={document} items={items} targets={targets} />
+                      <RecordExecution document={document} items={items} targets={targets} />
+                      <RecordReview document={document} targets={targets} />
                     </>
                   )}
                 </>

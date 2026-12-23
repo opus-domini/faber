@@ -93,21 +93,24 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 // Item locates a plan declaration. Inspection joins its state from the verified execution log.
 type Item struct {
 	Phase   string `json:"phase,omitempty"`
-	anchor  string
 	ID      string `json:"id,omitempty"`
 	Text    string `json:"text"`
 	Line    int    `json:"line"`
 	Checked bool   `json:"checked"`
 	// Mark is the line of the checkbox in execution.md, or zero without one.
-	Mark     int      `json:"-"`
+	Mark int `json:"-"`
+	// Outcome is the last word of the evidence about the item, and Entry is
+	// where it stands. Both are empty while nothing was recorded.
+	Outcome  string   `json:"outcome,omitempty"`
+	Entry    string   `json:"entry,omitempty"`
 	Criteria []string `json:"criteria,omitempty"`
 	Impacts  []string `json:"impacts,omitempty"`
 }
 
 func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 	section := 0
-	current, anchor, phase := "", "", ""
-	anchors := map[string]bool{}
+	current, phase := "", ""
+	phases := map[string]bool{}
 	subsection := 0
 	for i, l := range lines {
 		if l.Level == 2 {
@@ -123,21 +126,16 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 		}
 		if current != "" {
 			subsection = d.checkItemGroup(l, current, subsection)
-			if l.Level == 4 {
-				anchor = headingAnchor(strings.TrimPrefix(l.Raw, "#### "))
-				anchors[anchor] = true
-			}
 		}
 		if section == planFinal && l.Level == 3 {
 			phase = strings.TrimPrefix(l.Raw, "### ")
-			anchor = headingAnchor(phase)
-			if anchors[anchor] {
+			if phases[strings.ToLower(phase)] {
 				d.Problem(l.Number, "phase", "Give each final phase a distinct heading")
 			}
-			anchors[anchor] = true
+			phases[strings.ToLower(phase)] = true
 		}
 		if looksTask.MatchString(l.Raw) && !l.Quote {
-			d.addItem(l, current, section, Item{Line: l.Number, anchor: anchor, Phase: phase})
+			d.addItem(l, current, section, Item{Line: l.Number, Phase: phase})
 		}
 	}
 	d.checkMilestones(lines)
@@ -145,10 +143,6 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 	if len(d.Final) == 0 {
 		d.Incomplete(1, "final integration checks")
 	}
-}
-
-func headingAnchor(title string) string {
-	return strings.ReplaceAll(strings.ToLower(title), " ", "-")
 }
 
 func (d *Document) checkItemGroup(l markdown.Line, current string, subsection int) int {

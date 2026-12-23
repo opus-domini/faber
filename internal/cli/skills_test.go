@@ -424,21 +424,22 @@ func (s *installedCommands) approve(kind string) {
 	}
 }
 
-func (s *installedCommands) event(action, result string) {
+// event records an entry with the two calls that the skill shows.
+func (s *installedCommands) event(input string) {
 	t := s.t
 	s.values["<exec>"] = s.summary().Records[spec.Execution].Digest
-	s.values["<result>"] = result
 	before := s.run("execution show <id>")
-	cmd := "execution record <id> " + action + ` --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>"`
-	s.run(cmd + " --dry-run --json")
+	const cmd = "execution record <id> --expect <exec> --input -"
+	callEdit(t, 0, input, s.args(cmd+" --dry-run --json")...)
 	assertFile(t, s.record("execution"), before)
-	s.run(cmd + " --json")
+	callEdit(t, 0, input, s.args(cmd+" --json")...)
 	s.run("execution check <id>")
 	after := s.run("execution show <id>")
-	if !strings.Contains(after, result) || strings.Contains(before, result) {
+	_, entries, _ := strings.Cut(before, "## 2. Evidence")
+	if !strings.Contains(after, entries) || strings.Count(after, "\n### EV-") != strings.Count(before, "\n### EV-")+1 {
 		t.Fatal(after)
 	}
-	cliResult(t, 1, s.args(cmd+" --json")...)
+	callEdit(t, 1, input, s.args(cmd+" --json")...)
 	assertFile(t, s.record("execution"), after)
 }
 

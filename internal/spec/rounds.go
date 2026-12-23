@@ -114,7 +114,7 @@ func (r Report) IndexReview(root *os.Root, expect string, preview bool) (Edit, e
 		return Edit{}, fmt.Errorf("%w: supply --expect with the review digest", faber.ErrUsage)
 	}
 	if d.Digest != expect {
-		return Edit{}, fmt.Errorf("stale digest for %s. Refresh status before retrying", d.Path)
+		return Edit{}, fmt.Errorf("stale digest for %s. Someone else wrote first, so read what changed before retrying", d.Path)
 	}
 	if d.index == "" || (!d.Valid() && d.State != markdown.Partial) {
 		return Edit{}, fmt.Errorf("check the review structure before indexing")
@@ -128,4 +128,33 @@ func (r Report) IndexReview(root *os.Root, expect string, preview bool) (Edit, e
 	edit, err := r.publish(root, d, data, "", preview)
 	edit.Index = d.index
 	return edit, err
+}
+
+// Keep prose, quoted output and names like FUZZ_TIME readable in the source.
+// An underscore between letters or digits cannot open or close Markdown emphasis.
+func literal(s string) string {
+	var b strings.Builder
+	for i, ch := range s {
+		switch ch {
+		case '&':
+			b.WriteString("&amp;")
+		case '<':
+			b.WriteString("&lt;")
+		case '>':
+			b.WriteString("&gt;")
+		case '_', '`', '[', ']', '\\', '*':
+			if ch == '_' && i > 0 && i+1 < len(s) && alphanumeric(s[i-1]) && alphanumeric(s[i+1]) {
+				b.WriteRune(ch)
+			} else {
+				fmt.Fprintf(&b, "&#%d;", ch)
+			}
+		default:
+			b.WriteRune(ch)
+		}
+	}
+	return b.String()
+}
+
+func alphanumeric(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
 }

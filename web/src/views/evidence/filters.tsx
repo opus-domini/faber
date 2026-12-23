@@ -3,26 +3,23 @@ import type { ReactNode } from "react";
 import { Icon } from "../../components/icons";
 import { logShown, type LogKey } from "../../domain/log";
 import { useLabels, type Labels } from "../../i18n/labels";
-import { phaseLabel, statusLabel } from "../../i18n/status";
+import { statusLabel } from "../../i18n/status";
 import { evidenceAt, type EvidenceSearch } from "../../navigation/search";
 import { DeclarationPill } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 const words = {
-  action: "action",
+  action: "result",
   group: "group",
   links: "links",
-  phase: "phase",
 } as const satisfies Record<LogKey, keyof Labels>;
 
 function labelOf(l: Labels, by: LogKey, value: string): string {
   switch (by) {
     case "action":
       return statusLabel(l, value);
-    case "phase":
-      return phaseLabel(l, value);
     case "links":
-      return value === "finding" ? l.namesFinding : l.namesNoItem;
+      return l.namesFinding;
     default:
       return value === "FINAL" ? l.finalChecks : value;
   }
