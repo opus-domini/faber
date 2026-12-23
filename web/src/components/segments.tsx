@@ -7,7 +7,7 @@ export const filterBar =
   "flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-2";
 
 export const segment =
-  "flex min-h-target items-center gap-1.5 rounded-chip px-3 text-sm font-medium whitespace-nowrap text-ink hover:bg-panel desk:min-h-8";
+  "flex min-h-target min-w-target items-center justify-center gap-1.5 rounded-chip px-3 text-sm font-medium whitespace-nowrap text-ink hover:bg-panel desk:min-h-8 desk:min-w-0";
 
 export function Segments({
   label,

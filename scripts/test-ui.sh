@@ -1123,9 +1123,18 @@ structured_criteria() {
 # Records fill the panel. The content of a criterion shares the requirement column.
 reading_column() {
 	local width
-	for width in 360 760 761 1117 1260 1372 1440 1920; do
+	for width in 360 430 760 761 960 1117 1260 1372 1440 1920; do
 		browser set viewport "$width" 900 >/dev/null
 		open_page "$orders$long/read/requirements"
+		check '(() => {
+			const head = document.querySelector("[data-record-head]").getBoundingClientRect();
+			const [name, titles, legend, form] = ["#read-record", "#read-titles", "#read-legend-button", "#read-source"].map(id => document.querySelector(id));
+			const middle = element => (box => (box.top + box.bottom) / 2)(element.getBoundingClientRect());
+			return Math.abs(middle(titles) - middle(legend)) < 1 && Math.abs(middle(legend) - middle(form)) < 1 &&
+				(innerWidth === 360 ? middle(name) < titles.getBoundingClientRect().top : Math.abs(middle(name) - middle(titles)) < 1) &&
+				name.scrollWidth <= name.clientWidth && form.getBoundingClientRect().right < head.right &&
+				titles.textContent === "Titles only" && form.textContent === "Source";
+		})()' "The head of a record holds its controls on one line at $width"
 		check '(() => {
 			const root = document.querySelector("[data-rendered-of]");
 			const box = root.getBoundingClientRect();
