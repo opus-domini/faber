@@ -138,6 +138,21 @@ describe("the fields under a title", () => {
     expect(text(".record")).not.toContain("sha256:");
   });
 
+  it.each([
+    ["reopened", "Reopened", "grey"],
+    ["proposed", "Amendment proposed", "grey"],
+    ["invalid", "Invalid", "red"],
+  ])("show an approval that is %s, and what the file says in the title", async (...state) => {
+    const [approval, label, tone] = state;
+    const spec = copy(goldens.expire);
+    spec.records.requirements.approval = approval;
+    await read("requirements", spec);
+    const { dataset, title, textContent } = one(`${strip} [data-fact="Status"] [data-token]`);
+    expect([dataset.token, textContent, dataset.tone]).toEqual([approval, label, tone]);
+    expect(title).toBe("Recorded value · approved");
+    expect(fields(strip)).toHaveLength(5);
+  });
+
   it("lead to the records that this one follows, at the line of each field", async () => {
     await read("execution?line=5");
     expect(ids(`${strip} a`, "href")).toEqual([

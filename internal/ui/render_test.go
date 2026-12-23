@@ -458,3 +458,43 @@ func TestAPIAgreesWithStatus(t *testing.T) {
 		t.Fatalf("decisions: %+v", d)
 	}
 }
+
+// The status of a file outlives an edit, so the answer carries the state of the
+// approval beside the text.
+func TestAPISaysWhenAnApprovalIsOver(t *testing.T) {
+	h, dir := handler(t)
+	folder := filepath.Join(dir, "specs", filepath.FromSlash(expireID))
+	scope := filepath.Join(folder, "requirements.md")
+	approved, err := os.ReadFile(scope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	states := func(want ...string) {
+		t.Helper()
+		var s Spec
+		if err := json.Unmarshal(get(h, http.MethodGet, "/api/specs/"+expireID).Body.Bytes(), &s); err != nil {
+			t.Fatal(err)
+		}
+		if got := []string{s.Records.Requirements.Approval, s.Records.Plan.Approval, s.Records.Execution.Approval}; !slices.Equal(got, want) {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+		if !strings.Contains(s.Records.Requirements.Source, "- **Status** approved\n") {
+			t.Fatal("the text of the file changed")
+		}
+	}
+	states("approved", "approved", "")
+	if err := os.WriteFile(scope, append(slices.Clone(approved), "One more line.\n"...), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	states("invalid", "invalid", "")
+	for _, name := range []string{"execution.md", "review.md"} {
+		if err := os.Remove(filepath.Join(folder, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	states("reopened", "reopened", "")
+	if err := os.WriteFile(scope, approved, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	states("approved", "approved", "")
+}

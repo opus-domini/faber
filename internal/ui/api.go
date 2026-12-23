@@ -105,6 +105,9 @@ type Document struct {
 	Diagnostics []Diagnostic `json:"diagnostics"`
 	Title       string       `json:"title"`
 	Lines       int          `json:"lines"`
+	// Approval is the state of the approval of the requirements or the plan, which
+	// can differ from the status that the file still says. Empty for other records.
+	Approval string `json:"approval"`
 	// Source is the text of the file. Bytes that are not UTF-8 read as U+FFFD,
 	// and InvalidUTF8 says so; the digest is always that of the bytes.
 	Source      string                       `json:"source"`
@@ -249,6 +252,12 @@ func describe(r spec.Report) (Spec, error) {
 		record, err := describeRecord(kind, r.Records[kind])
 		if err != nil {
 			return Spec{}, err
+		}
+		if kind == spec.Requirements || kind == spec.Plan {
+			switch record.State {
+			case markdown.Recognized, markdown.Partial, markdown.Invalid:
+				record.Approval = r.Approval(kind).State
+			}
 		}
 		*target = record
 	}

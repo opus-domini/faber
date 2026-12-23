@@ -68,7 +68,7 @@ Use the ID on the left of a goal, non-goal or risk to read its source. Hover or 
 
 ## Trace a decision
 
-Open `requirements.md` in **Read**. When there is outstanding work on a choice, **Needs attention** lists its ID and state and links to the passage. A proposed default may still be open. A deferral shows the condition for returning to it. Draft questions of uncertain outcome stay in the document, outside current work.
+Open `requirements.md` in **Read**. **Status** gives the [state of the approval](../workflow/lifecycle.md#check-the-revision-before-advancing): before execution, an edit turns **Approved** into **Reopened**. When there is outstanding work on a choice, **Needs attention** lists its ID and state and links to the passage. A proposed default may still be open. A deferral shows the condition for returning to it. Draft questions of uncertain outcome stay in the document, outside current work.
 
 Hover or focus a linked ID for its title. Follow the effective decision, even when it lives in `plan.md`. Follow an affected requirement to its acceptance criteria and use **Trace** for the validations and evidence. Back returns to the original link. The ID on the left opens the exact declaration in **Source**. For an amendment, compare the date of the change with the date of confirmation. A resolved finding alone says nothing about scope approval.
 
