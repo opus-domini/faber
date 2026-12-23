@@ -939,8 +939,18 @@ reading_sections() {
 		const frame = list.getBoundingClientRect();
 		const item = list.querySelector("[data-chosen]").getBoundingClientRect();
 		return list.scrollTop > 0 && item.top >= frame.top && item.bottom <= frame.bottom + 1 &&
-			document.querySelector("#read-record-requirements").getBoundingClientRect().top > 0;
+			document.querySelector("#read-record-requirements").getBoundingClientRect().top > 0 &&
+			(column => column.scrollHeight === column.clientHeight)(list.closest(".pinned"));
 	})()' 'Only the sections list scrolls to show the current entry'
+	browser set viewport 1280 480 >/dev/null
+	until_true '(() => {
+		const list = document.querySelector("[data-outline=desk]");
+		const column = list.closest(".pinned");
+		const frame = column.getBoundingClientRect();
+		const item = list.querySelector("[data-chosen]").getBoundingClientRect();
+		return list.scrollHeight === list.clientHeight && column.scrollTop > 0 && item.top >= frame.top && item.bottom <= frame.bottom + 1;
+	})()' 'In a short window the column scrolls in place of the list'
+	browser set viewport 1280 640 >/dev/null
 	browser eval 'scrollTo(0, 0)' >/dev/null
 	until_true "document.querySelector('#outline-desk-${first}[data-chosen]') !== null" 'The outline follows the reader back to the top'
 	browser click "#outline-desk-$section" >/dev/null

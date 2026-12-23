@@ -563,7 +563,6 @@
     max-height: 100%;
     overflow: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
     padding-right: 0.5rem;
     background: transparent;
     & > span {
