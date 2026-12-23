@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.8.0](https://github.com/opus-domini/faber/compare/v0.7.0...v0.8.0) (2026-12-23)
+
+Every record of a spec now opens with one list of fields under its title, in the same order and with the same words. `faber ui` shows the state of a spec at a glance, lists its evaluations from the latest and keeps one scroll in **Read**.
+
+### ⚠ BREAKING CHANGES
+
+* **Record formats** — Requirements, plans, executions, reviews and each evaluation use format v7. Faber no longer reads earlier formats and reports them as `unrecognized`.
+
+Before upgrading, save the original records and the output of `faber status <id> --json`. Run `faber update --dry-run` and `faber update` with the new binary to refresh the managed files. Existing specs need a [separate conversion](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-a-record). A decision written as free text becomes an unrecorded status, never an approval, and a converted record that nobody has started to execute needs a new approval from its owner.
+
+### Features
+
+* **spec:** write the fields of every record as one list under its title ([3920970](https://github.com/opus-domini/faber/commit/3920970651a67d3b6e79371b1ebee4938e473b57))
+* **ui:** end every verb of a scenario next to its text ([0450b25](https://github.com/opus-domini/faber/commit/0450b253133a053b95f9dcc20537d1061dccc5e6))
+* **ui:** fit the head of a record to its panel ([80e0bde](https://github.com/opus-domini/faber/commit/80e0bdeb1c75b1ed90ebd01b65169f0d531cf9af))
+* **ui:** give every record of a spec the same shape in the Overview ([a3536c7](https://github.com/opus-domini/faber/commit/a3536c72805227e7967089e92cef52e4fb53a583))
+* **ui:** let the verdict lead the Overview without a frame ([e3f69f8](https://github.com/opus-domini/faber/commit/e3f69f8b764c29d6f23bec44335360d573fe6aa8))
+* **ui:** list the evaluations of the Review from the latest ([8b3c27a](https://github.com/opus-domini/faber/commit/8b3c27a7f8c162c1386e8d0ad48af4b90d59c2ed))
+* **ui:** make the Overview readable at a glance ([ad8959d](https://github.com/opus-domini/faber/commit/ad8959db4c8473f5b8f2b4c8defbaff80e848162))
+
+
+### Bug Fixes
+
+* **review:** keep a retired ID out of the list of fields ([552fbf7](https://github.com/opus-domini/faber/commit/552fbf71d834a273d97777523aacf158e9630faa))
+* **spec:** keep the author's text around an approval ([2a73353](https://github.com/opus-domini/faber/commit/2a73353d7cb840d7da5102b24c8fb0df41bc2692))
+* **spec:** name the approval that an amendment waits for ([d6f5909](https://github.com/opus-domini/faber/commit/d6f59096496a0765ff457f37a6a6ba6fb7823aaf))
+* **ui:** scroll one part of Read at a time ([0ba0847](https://github.com/opus-domini/faber/commit/0ba0847105895da40626013c96b4722712d2afbe))
+
+
+### Documentation
+
+* **ui:** show the interface as it is now ([c8b3b5a](https://github.com/opus-domini/faber/commit/c8b3b5ac0afc66dec535319b7d0793071635178d))
+
 ## [0.7.0](https://github.com/opus-domini/faber/compare/v0.6.1...v0.7.0) (2026-12-22)
 
 
