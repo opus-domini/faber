@@ -7,7 +7,7 @@ import { Pill } from "../../components/pill";
 import { recordKinds, type RecordKind } from "../../domain/facts";
 import { count, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
-import { RecordSearch } from "./record-search";
+import { DeskSearch, PhoneSearch } from "./record-search";
 import type { CurrentSection, Heading } from "./use-current-section";
 
 // On a desk the records stay in view and only the list of sections scrolls. A
@@ -76,24 +76,22 @@ export function RecordNavigation({
             <summary className="flex min-h-target cursor-pointer items-center px-4 text-sm font-semibold">
               {l.sections} · {outline.length}
             </summary>
-            <RecordSearch key={kind} document={records[kind]} place="phone">
+            <PhoneSearch key={kind} document={records[kind]}>
               <Outline outline={outline} section={section} place="phone" />
-            </RecordSearch>
+            </PhoneSearch>
           </details>
           <nav
             aria-label={l.sections}
             className="hidden min-h-36 flex-col overflow-clip rounded-panel border border-line bg-panel desk:flex desk-short:shrink-0"
           >
-            <h3
-              className="flex min-h-target items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-muted uppercase"
-              data-head=""
+            <DeskSearch
+              key={kind}
+              document={records[kind]}
+              title={l.sections}
+              total={outline.length}
             >
-              {l.sections}
-              <span>{outline.length}</span>
-            </h3>
-            <RecordSearch key={kind} document={records[kind]} place="desk">
               <Outline outline={outline} section={section} place="desk" />
-            </RecordSearch>
+            </DeskSearch>
           </nav>
         </>
       )}
