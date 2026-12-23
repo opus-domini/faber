@@ -51,3 +51,51 @@ export function rowParts() {
   links.className = "declaration-links";
   return { label, prose, links };
 }
+
+// partOf gives an entry or a finding the blocks under its heading, up to the
+// next one of its level. The text of a finding can hold smaller headings.
+export function partOf(heading: HTMLElement): HTMLElement[] {
+  const blocks: HTMLElement[] = [];
+  for (
+    let next = heading.nextElementSibling;
+    next instanceof HTMLElement && !/^H[1-4]$/.test(next.tagName);
+    next = next.nextElementSibling
+  ) {
+    blocks.push(next);
+  }
+  return blocks;
+}
+
+// slotIn puts one place for React where an element holds its text.
+export function slotIn(parent: HTMLElement, restore: (() => void)[]): HTMLElement {
+  const slot = document.createElement("span");
+  const original = [...parent.childNodes];
+  parent.replaceChildren(slot);
+  restore.push(() => parent.replaceChildren(...original));
+  return slot;
+}
+
+// shorten takes off the start of a text what the ID beside it already says.
+export function shorten(parent: HTMLElement, prefix: string, restore: (() => void)[]): boolean {
+  const first = parent.firstChild;
+  if (!(first instanceof Text) || !first.data.startsWith(prefix)) return false;
+  const full = first.data;
+  first.data = full.slice(prefix.length);
+  restore.push(() => {
+    first.data = full;
+  });
+  return true;
+}
+
+// mountHead gives the title of a milestone its ID and its links on one row.
+export function mountHead(heading: HTMLElement, id: string, restore: (() => void)[]) {
+  if (!shorten(heading, `${id}: `, restore)) return undefined;
+  const head = document.createElement("header");
+  const parts = rowParts();
+  head.dataset.milestone = id;
+  heading.before(head);
+  parts.prose.append(heading);
+  head.append(parts.label, parts.prose, parts.links);
+  restore.push(() => head.replaceWith(heading));
+  return { head, ...parts };
+}

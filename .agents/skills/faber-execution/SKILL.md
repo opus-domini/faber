@@ -5,7 +5,7 @@ description: Executes an approved plan milestone by milestone on a dedicated bra
 
 # Faber Execution
 
-Execute the approved `plan.md`. Keep the design stable. Record progress and verification in `execution.md` under the milestone they concern.
+Execute the approved `plan.md`. Keep the design stable. Record each verified result in `execution.md`, where Faber computes the progress from it.
 
 ## Check support before opening the project
 
@@ -16,11 +16,11 @@ Use the established execution commands below. Each operation has its own default
 | Command | Subject and action | Boundary |
 | --- | --- | --- |
 | `execution new` | Start the approved execution | Separate authority to create a missing record. Check approval of the exact scope and plan, including amendments. |
-| `execution record` | `item` / `done` or `reopen` | In the pinned execution, select open or completed items respectively within one group. |
-| `execution record` | `group` / `observe` | Select known milestones or FINAL. Preserve all marks. |
-| `execution record` | `EV` / `correct` | Name a prior event and the correction. Keep every prior event. |
+| `execution record` | `EV` / `title`, `text` or `correct` | Append one entry. A correction names earlier entries, whose text stays. |
+| `execution record` | `item` / `done`, `pass`, `fail`, `reopen`, `limit` or `lift` | Name items of the pinned plan. A task is done. A check passes or fails. |
+| `execution record` | `group` / `observe` | Name items, milestones or FINAL. Marks stay. |
 
-A stale digest, changed pin, missing event, unknown finding or invalid transition requires inspection. Never change a baseline, generated index or checkboxes by hand. An executor may cite a finding and cannot resolve it.
+A stale digest, changed pin, missing entry, unknown finding or invalid transition requires inspection. Never edit `execution.md` by hand: its first section is computed and its entries are history. An executor may cite a finding and cannot resolve it.
 
 Before writing under `.work/`, confirm `work-gitignored` passes in `faber -C "<root>" check --json`. Inspect `faber -C "<root>" work prepare --dry-run --json`. An empty `prepared` list on success means ready. If paths are missing, run `faber -C "<root>" work prepare --json` only for authorized paths. Stop workspace writes on failure or missing authority. Leave existing files and ignore rules intact. Never read or write `.work/notes/`. Read-only analysis can continue in memory.
 
@@ -70,7 +70,7 @@ Use `faber -C "<root>" execution list` to locate existing execution records. For
 
 Before starting or resuming formal execution, run `faber -C "<root>" requirements show <id> --index --json` and `faber -C "<root>" plan show <id> --index --json`. Match the index operations under the `requirements` and `plan` roles respectively. Keep the execution role. Check both `approval.state` values for `approved` and the plan’s `approval.requirements` against the current requirements `digest`. The draft identified by `approval.reviewed` predates approval. Preserve historical records that lack a verifiable approval. Report the gap before acting on them.
 
-For an approved plan, run `faber -C "<root>" plan check <id>`. If execution is absent and creation is authorized, run `faber -C "<root>" execution new <id> --json` once. Check an existing record with `faber -C "<root>" execution check <id>`. Check each requirement and plan pin against the approved revision. Stop on a mismatch. Once execution starts, a scope or design change requires a linked dated spec, even before the first event. Never replace a history or edit a digest to bypass the check.
+For an approved plan, run `faber -C "<root>" plan check <id>`. If execution is absent and creation is authorized, run `faber -C "<root>" execution new <id> --json` once. Check an existing record with `faber -C "<root>" execution check <id>`. Check each requirement and plan pin against the approved revision. Stop on a mismatch. Once execution starts, a scope or design change requires a linked dated spec, even before the first entry. Never replace a history or edit a digest to bypass the check.
 
 ## Work one milestone at a time
 
@@ -84,55 +84,53 @@ For each milestone (`M01`, `M02`, ...):
    - inspect `git diff --check` and `git status --short`;
    - run the project’s fast checks after the last edit. Capture the real exit status, tested revision or diff and any failures. Keep logs under `.work/tmp/`;
    - record the verified items and concise evidence as described below (if a validation fails or code is reverted, reopen the item);
-   - record the phase, tested revision (or explicitly identify an uncommitted diff), exact command, outcome and remaining conditions. CI requires evidence for that revision. Installation needs a running version check. For observation, record the window and qualifying workload;
+   - Faber names the commit and says when the tree holds uncommitted work. State the exact command, its outcome and what you did not verify, and where it ran when that was not this checkout. CI requires evidence for that revision. Installation needs a running version check. For observation, record the window and qualifying workload;
    - when authorized, stage only the milestone's files including `execution.md` and commit them following the project's convention. Otherwise leave the work unstaged and continue once the needed checks pass. Keep later operational checks open.
 
-At creation, `execution.md` pins the complete requirements and plan, including all decisions. Preserve both from the first byte. For a later fact that changes no rule, record a scoped observation naming the choice, date and source. A changed baseline requires a linked dated spec. A mark or a resolved finding cannot confirm an amendment.
+At creation, `execution.md` pins the complete requirements and plan, including all decisions. Preserve both from the first byte. For a later fact that changes no rule, observe the milestones it concerns and name the choice, date and source. A changed baseline requires a linked dated spec. A mark or a resolved finding cannot confirm an amendment.
 
 ## Record evidence after verification
 
-Read each linked criterion, including all scenarios, examples and constraints. Keep unverified cases open. Use one action per call. Group items verified together in one milestone. Record final checks separately.
+Read each linked criterion, including all scenarios, examples and constraints. Keep unverified cases open. Record when a milestone reaches a result, not after each command. One entry covers what you verified together, even across milestones.
 
-Before each pair, take `<exec>` from `records.execution.digest` in `faber -C "<root>" status <id> --summary --json`. Use the actual phase and tested commit or identified working diff for `<snapshot>`. Write the outcome first in `<result>`, including the exact checks and limits. Faber records this text without executing it.
+Supply one JSON array on stdin. `title` states the result in one line that a person understands without the rest. Each other operation is one line of the entry, so give one line to each separate result or cause.
 
-Inspect the first command's proposed changes. Run the second only for the same verified result and unchanged arguments. Keep the actual writer exit separate from its reply. After a conflict or lost reply, wait for confirmed termination. Read the current record and compare the event IDs, text, group, marks, finding links and pins with the proposal. State which changes survive. Matching evidence cannot identify the writer. Preserve concurrent work and stop on uncertainty. Never replay with a fresh digest.
-
-**Complete verified work.** Use comma-separated item IDs for `<items>` or a separate call for final IDs such as `FINAL01`. An entry in `warnings` names an earlier milestone that is still open. Close it first or report why the order changed.
-
-```text
-faber -C "<root>" execution record <id> --done <items> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --dry-run --json
-faber -C "<root>" execution record <id> --done <items> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --json
+```json
+[
+  {"op": "title", "text": "The deadline itself is refused"},
+  {"op": "done", "ids": ["M01.TASK01"]},
+  {"op": "pass", "ids": ["M01.VAL01"], "text": "`sh expiry-check.sh`: 3 passed, and 1 failed with `-le` as expected."},
+  {"op": "limit", "ids": ["M01.VAL01"], "text": "one time zone. The two callers were not run."}
+]
 ```
 
-**Reopen invalidated work.** Include affected marked closures in `<reopen>`. Give the reason and comma-separated review IDs in `<findings>`. Omit the entire finding option when unrelated to review.
+| Operation | When |
+| --- | --- |
+| `done` | Tasks are finished. A text is optional, because the checks prove them. |
+| `pass`, `fail` | A check ran. Give the command and the figure that decides it. A check that already holds can pass again after a later edit. One that no longer holds is reopened. |
+| `reopen` | A mark no longer holds. Give the cause of these items in one line. Faber reopens the closure of the milestone and the final checks with them. |
+| `limit`, `lift` | What the evidence of an item does not cover stays in view until an entry lifts it. |
+| `observe` | A fact worth keeping that changes no mark. |
+| `correct` | An earlier entry says something wrong. |
+| `text` | A cause, a table of runs or an output that no line can hold. Most entries need none. |
+
+Put review IDs such as `REV-001` in `findings`, on each line that a finding explains. An entry that closes what another reopened links to it without your help. Keep raw logs under `.work/tmp/` and quote only the lines that prove the result.
+
+Take `<exec>` from `records.execution.digest` in `faber -C "<root>" status <id> --summary --json`. Inspect the first command's proposed entry. Run the second only for the same verified result and unchanged input. Faber records the text without executing it.
 
 ```text
-faber -C "<root>" execution record <id> --reopen <reopen> --finding <findings> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --dry-run --json
-faber -C "<root>" execution record <id> --reopen <reopen> --finding <findings> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --json
+faber -C "<root>" execution record <id> --expect <exec> --input - --dry-run --json
+faber -C "<root>" execution record <id> --expect <exec> --input - --json
 ```
 
-**Verify a repair.** Repeat failed checks. Use the repaired snapshot, fresh evidence and the same finding IDs.
+An entry in `warnings` names an earlier milestone that is still open. Close it first or report why the order changed. Keep the actual writer exit separate from its reply.
 
-```text
-faber -C "<root>" execution record <id> --done <repaired> --finding <findings> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --dry-run --json
-faber -C "<root>" execution record <id> --done <repaired> --finding <findings> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --json
-```
+- **A stale digest** means that someone else wrote first and nothing of yours was recorded. Read the entries added since. Leave out what they already record and stop if one contradicts your result. Preview the rest as a new entry.
+- **A lost reply** does not say whether the entry was recorded. Wait for confirmed termination, then compare the last entries with the proposal. An entry that is there is recorded, so never send it again. One that is absent was not recorded: preview it against the new digest and send it once. Matching evidence cannot identify the writer.
 
-**Observe without changing marks.** Scope `<group>` to `M01`, a shared observation such as `M01,M02` or `FINAL`.
+Preserve concurrent work, stop on uncertainty and state what the file holds now.
 
-```text
-faber -C "<root>" execution record <id> --observe <group> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --dry-run --json
-faber -C "<root>" execution record <id> --observe <group> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --json
-```
-
-**Correct a fact.** Cite the original event such as `EV-001`. Keep its text intact. A correction leaves marks unchanged.
-
-```text
-faber -C "<root>" execution record <id> --correct <event-id> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --dry-run --json
-faber -C "<root>" execution record <id> --correct <event-id> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --json
-```
-
-After each write run `faber -C "<root>" execution check <id>` and inspect the updated status and event, including the generated ID, affected group, original correction target, current marks and finding links. An archived mark or a structural check alone cannot prove a result.
+After each write run `faber -C "<root>" execution check <id>` and inspect the updated status and entry. An archived mark or a structural check alone cannot prove a result.
 
 ## Session handoff
 
@@ -143,7 +141,7 @@ In the execution record, conversation or PR, identify the authorized scope and d
 When addressing findings, including those left open by an approval, follow these steps.
 
 1. Read `faber -C "<root>" review show <id>` in full. Compare `latest_complete.open_findings` in `faber -C "<root>" status <id> --summary --json` with the recorded decisions. Prioritize open blockers and major findings within the authorized scope. A resolved ID or a finding only in a pending round cannot authorize remediation. Stop on inconsistent records.
-2. Attach the relevant `--finding REV-001,REV-002` to each related event. Reopen only affected work and its marked closure criteria. Reopen any invalidated final checks in a separate call. Record a fresh result with the same finding IDs. An observation or a correction can also refer to a finding. Only the independent reviewer closes one.
+2. Reopen only the affected work, with the finding on the line that states its cause. After the repair, repeat the failed checks and record the fresh result with the same finding. Only the independent reviewer closes one.
 3. Fix findings on the **same branch** without rewriting history (never run `git commit --amend` on already closed milestones).
 4. Add or strengthen tests covering every fixed finding.
 5. Repeat the failing check, the project’s fast checks and the integrated checks when the fixes are done.

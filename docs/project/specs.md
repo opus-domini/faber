@@ -7,7 +7,7 @@ specs/2026-12/13-expire-stale-reservations/
 ├── research.md        Optional. A comparison of competing approaches.
 ├── requirements.md    What must be true, and how to tell.
 ├── plan.md            Design, milestones and planned checks.
-├── execution.md       Progress, evidence and corrections per milestone.
+├── execution.md       Computed progress, then one log of evidence.
 └── review.md          Independent findings and every later evaluation.
 ```
 
@@ -66,7 +66,7 @@ IDs tie the files together. Follow one criterion from the requirements to its ch
 ```mermaid
 flowchart LR
   accTitle: One criterion, followed through four records
-  accDescr: A criterion declared in requirements.md gets a validation in plan.md. Recording a result marks the validation in execution.md and adds a dated event. review.md gives every criterion a result, and a failed one produces a finding.
+  accDescr: A criterion declared in requirements.md gets a validation in plan.md. Recording a result adds a dated entry to execution.md, which marks the validation. review.md gives every criterion a result, and a failed one produces a finding.
   subgraph REQ["requirements.md"]
     AC("<b>AC-01</b><br/>A criterion"):::action
   end
@@ -90,7 +90,7 @@ flowchart LR
   classDef group fill:none,stroke:#64748b,stroke-width:1px,stroke-dasharray:4 4
 ```
 
-A completed validation and a passing review answer different questions. The event says what ran on a revision. The reviewer decides whether the criterion holds on the revision under review. [Open Trace in the UI](../guides/spec-ui.md#check-the-reservation-rule) to see an example with evidence and no verdict yet.
+A validation that passed and a passing review answer different questions. The entry says what ran and what it does not cover. The reviewer decides whether the criterion holds on the revision under review. [Open Trace in the UI](../guides/spec-ui.md#check-the-reservation-rule) to see an example with evidence and no verdict yet.
 
 `faber plan new` requires [approved requirements](../guides/first-feature.md#approve-the-scope). `faber execution new` also needs an [approved plan](../guides/plan-a-feature.md#approve-the-design) for that exact scope. These decisions are required even for handwritten drafts. `faber review new` needs requirements that pass their structural check. If the spec has none, use `faber requirements new`. Architecture decisions live in a [numbered catalog](documentation.md#give-a-decision-a-permanent-address).
 
@@ -444,7 +444,7 @@ When reading an older amendment, distinguish the previous wording, the change an
 
 An existing `- Authorized by [DEC-02](#dec-02)` points to the decision that expressly authorized the change. `Changes` can also name a linked decision. Verify the authority and meaning independently. The link cannot stand in for scope or design approval. Run `faber requirements check <id>` and `faber plan check <id>`. Inspect outstanding choices with `faber status <id>`.
 
-Creation of `execution.md` freezes both input files, even before the first event. Record later facts that leave the baseline unchanged with `faber execution record` and `--observe M01`, naming the entry, date and source. For a changed baseline open a linked, dated spec. During an explicit format conversion verify both original hashes first. Preserve the original records for comparison. A drafting question with unknown outcome uses `- **Origin** Draft` and `- **Outcome** Unrecorded` in place of an assignment. Never infer delegation or approval from later work.
+Creation of `execution.md` freezes both input files, even before the first entry. Record later facts that leave the baseline unchanged as an observation with `faber execution record`, naming the choice, date and source. For a changed baseline open a linked, dated spec. During an explicit format conversion verify both original hashes first. Preserve the original records for comparison. A drafting question with unknown outcome uses `- **Origin** Draft` and `- **Outcome** Unrecorded` in place of an assignment. Never infer delegation or approval from later work.
 
 Older records can lack exact dates. During a verified conversion use `- **Origin** Historical` with `Unrecorded` for a missing actor or date. Preserve a known bound such as `Before release`. For an amendment use `Recorded` instead of `Changed` when only the disclosure date is known. `Confirmation` can be `Unrecorded` for a historical amendment. An active proposal uses `Pending`.
 
@@ -458,35 +458,50 @@ Follow `AC-01 (FR-01, NFR-01)` to the rule and invariant it tests. When a choice
 
 In `plan.md` read the tasks, validations and closure criteria of one milestone. The first line of each item must make sense on its own. Put implementation details, commands and expected failures on indented lines below it. Group the final integrated checks by phase.
 
-After design approval, run `faber execution new <id>`. Each checkbox links back to the plan and repeats only the title and criterion IDs. Each milestone's evidence follows its checklist. Event IDs give the overall order across milestones. A correction adds information to an earlier event. A reopening changes the mark. [Record the first result](../guides/record-evidence.md#record-the-result).
+After design approval, run `faber execution new <id>`. The file it creates has two sections:
+
+- **Progress** is computed from the plan and the entries. A table counts what holds in each milestone and names what is open. Below it stand the limits of the evidence, then one checklist per milestone. Each item repeats its title and links from the plan and leads to the entry it stands on. An open item that once held says which entry reopened it.
+- **Evidence** is a log that only grows. Each entry has a title that states the result, the date with the commit, and one line per result or cause.
+
+The first word of a line says what it does. **Done** is for tasks, **Passed** and **Failed** for checks. **Reopened** gives the cause that undid a mark, and **Also reopened** lists the closure and the final checks that fell with it. **Observed** changes no mark. **Limit** says what the evidence does not cover, until an entry has **Lifted** it. **Corrects** and **Repairs** name earlier entries, whose text stays. An item that rests on a corrected entry names the correction too. These words are in English in every language, like the labels under each title.
+
+```mermaid
+stateDiagram-v2
+  accTitle: The marks of an item
+  accDescr: An item starts open. A task that is done or a check that passes marks it. A failed check stays open. A reopening takes the mark away until the item is done or passes again. A marked check can pass again with a newer result.
+  [*] --> Open
+  Open --> Marked: Done or Passed
+  Open --> Open: Failed
+  Marked --> Marked: Passed again
+  Marked --> Open: Reopened
+```
+
+[Record the first result](../guides/record-evidence.md#record-the-result).
 
 ## Follow a repair
 
-Suppose the first evaluation raises `REV-001` after a local test passed. The implementer records what happened in the affected milestone of `execution.md`.
+Suppose the first evaluation raises `REV-001` after a local test passed. The implementer records what happened.
 
 ```markdown
-#### EV-002
+### EV-002
 
-**Reopened** `M01.VAL01`, `M01.CLOSE01`
+**Checkout still accepts a reservation at noon**
 
-_2026-12-14 · local · service diff A_
+- **Recorded** 2026-12-14 on 3c1b2a0
+- **Reopened** M01.VAL02 (REV-001): checkout reads the row before the rule.
+- **Also reopened** M01.CLOSE01
 
-**Findings** REV-001
+### EV-003
 
-Checkout still accepts a reservation at noon.
+**Both clients refuse the stale row at noon**
 
-#### EV-003
-
-**Completed** `M01.VAL01`, `M01.CLOSE01`
-
-_2026-12-15 · local · service diff B_
-
-**Findings** REV-001
-
-Both clients rejected the stale row at noon. The fast checks passed.
+- **Recorded** 2026-12-15 on 8d4e5f6
+- **Repairs** [EV-002](#ev-002)
+- **Passed** M01.VAL02 (REV-001): `make test-clients`: 6 passed, checkout and the API at all three times.
+- **Passed** M01.CLOSE01: `make check` exited 0.
 ```
 
-Use `--finding REV-001` on both operations. Reopen invalidated final checks separately. Unaffected work keeps its marks. The finding stays open until an independent reviewer resolves it.
+The implementer names the finding on both lines. Faber adds the closure that falls with the check and the link to the entry that a repair answers. Unaffected work keeps its marks. The finding stays open until an independent reviewer resolves it.
 
 Open `review.md`. The generated index lists the last complete evaluation and any draft, then every round from newest to oldest. Follow `EVAL-002` to see the new revision, each criterion result and the decision on `REV-001`. The reviewer can cite `EV-003` with an explanation of the behavior they verified. The body of `EVAL-001` still describes the first revision. [Review a repair](../workflow/review.md#close-the-loop).
 

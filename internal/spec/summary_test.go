@@ -175,12 +175,11 @@ func TestSummarizeCountsAndTheLatestEvaluation(t *testing.T) {
 		Final: []spec.Item{{Text: "CI passes", Checked: true}, {Text: "Docs agree"}},
 	}
 	execution := &spec.Document{Report: markdown.Report{State: markdown.Recognized}, Evidence: []spec.Event{
-		{Action: "Completed", IDs: []string{"M01.TASK01", "M01.VAL01"}},
-		{Action: "Reopened", IDs: []string{"M02.VAL01", "M02.VAL02"}},
-		{Action: "Reopened", IDs: []string{"M02.VAL01"}},
-		{Action: "Completed", IDs: []string{"M02.TASK01"}},
-	},
-	}
+		{Outcomes: []spec.Outcome{{Word: "Done", IDs: []string{"M01.TASK01"}}, {Word: "Passed", IDs: []string{"M01.VAL01", "M02.CLOSE01"}}}},
+		{Outcomes: []spec.Outcome{{Word: "Reopened", IDs: []string{"M02.VAL01"}}, {Word: "Reopened", IDs: []string{"M02.VAL02"}}, {Word: "Also reopened", IDs: []string{"M02.CLOSE01"}}}},
+		{Outcomes: []spec.Outcome{{Word: "Failed", IDs: []string{"M02.VAL02"}}, {Word: "Reopened", IDs: []string{"M02.VAL01"}}}},
+		{Outcomes: []spec.Outcome{{Word: "Done", IDs: []string{"M02.TASK01"}}}},
+	}}
 	evaluation := func(complete bool) spec.Evaluation { return spec.Evaluation{Complete: complete} }
 	review := &spec.Document{
 		Report:      markdown.Report{State: markdown.Partial},
@@ -193,7 +192,7 @@ func TestSummarizeCountsAndTheLatestEvaluation(t *testing.T) {
 	if want := []spec.Progress{{ID: "M01", Marked: 3, Total: 3}, {ID: "M02", Marked: 1, Total: 4, Reopenings: 2}}; !slices.Equal(s.Milestones, want) {
 		t.Fatalf("milestones: %+v", s.Milestones)
 	}
-	if s.Reopenings["M02.VAL01"] != 2 || s.Reopenings["M02.VAL02"] != 1 || s.Reopenings["M01.TASK01"] != 0 || len(s.Reopenings) != 2 {
+	if s.Reopenings["M02.VAL01"] != 2 || s.Reopenings["M02.VAL02"] != 1 || s.Reopenings["M02.CLOSE01"] != 1 || len(s.Reopenings) != 3 {
 		t.Fatalf("reopenings: %v", s.Reopenings)
 	}
 	// The draft at the end is pending, and the latest completed evaluation is the one before it.

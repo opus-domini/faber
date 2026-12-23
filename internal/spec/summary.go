@@ -76,18 +76,26 @@ func (s *Summary) count(plan, execution *Document) {
 		return
 	}
 	for _, event := range execution.Evidence {
-		if event.Action != "Reopened" {
-			continue
+		// An entry counts once in each place where it reopened something.
+		groups := map[string]bool{}
+		for _, o := range event.Outcomes {
+			if !o.reopens() {
+				continue
+			}
+			for _, id := range o.IDs {
+				s.Reopenings[id]++
+				groups[milestoneOf(id)] = true
+			}
 		}
-		// An entry names items of one milestone only.
-		if group := milestoneOf(event.IDs[0]); group == finalGroup {
+		if groups[finalGroup] {
 			s.Final.Reopenings++
-		} else {
-			s.Milestones[index[group]].Reopenings++
+			delete(groups, finalGroup)
+		}
+		if len(groups) > 0 {
 			s.Items.Reopenings++
 		}
-		for _, id := range event.IDs {
-			s.Reopenings[id]++
+		for id := range groups {
+			s.Milestones[index[id]].Reopenings++
 		}
 	}
 }

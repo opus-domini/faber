@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"encoding/json/v2"
 	"fmt"
 	"io"
 	"os"
@@ -10,63 +11,84 @@ import (
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/spec"
+	"github.com/opus-domini/faber/internal/workspace"
 )
 
-// IDs are comma separated. Never let a CSV reader silently drop a second line.
-func collectIDs(dst *[]string) func(string) error {
-	return func(value string) error {
-		ids := strings.Split(value, ",")
-		for _, id := range ids {
-			if id == "" || strings.ContainsAny(id, "\r\n") {
-				return fmt.Errorf("expected nonempty IDs on one line")
-			}
-		}
-		*dst = append(*dst, ids...)
-		return nil
-	}
-}
+const recordHelpText = `Append one entry of evidence to execution.md and compute its first section
+again: the marks, what is open and which entry each item stands on. Supply
+one JSON array on stdin. An entry can cover several milestones.
+
+  title    the result in one line, up to 100 characters. Required
+  done     ids of tasks. Text is optional
+  pass     ids of checks (VAL, CLOSE, FINAL), and the result in text. A
+           check that already holds can pass again with a newer result
+  fail     ids of open checks that were tried, and what happened
+  reopen   ids of marked items, the findings that ask for it, and why
+  observe  ids of items, milestones or FINAL, without a change of marks
+  limit    ids of items, and what their evidence does not cover
+  lift     the entry that stated a limit, its ids, and why it is gone
+  correct  the entries that say something wrong, and what is right
+  text     paragraphs, lists, tables and code that belong to the whole entry
+
+Use one operation for each separate result or reason. Faber writes the date
+and the commit, reopens the closure of the milestone and the final checks
+with anything else that reopens, and links the entries that this one
+repairs. Text is Markdown and never executed.
+
+Take the digest for --expect from faber status. Recording is refused if the
+plan or the requirements changed. After a lost reply, read the last entry
+with faber execution show. Send again only what is not there.`
 
 func newExecutionRecordCmd() *cobra.Command {
 	var change spec.Change
-	var batch spec.Batch
-	var observed []string
+	var input string
 	cmd := &cobra.Command{
 		Use:   "record <id-or-slug>",
-		Short: "Mark plan items done with their evidence, or reopen them",
-		Long: "Update one milestone or the final checks and append the evidence to execution.md.\n" +
-			"Observe a result or correct an earlier entry without changing any checkboxes.\n" +
-			"Use the execution digest from faber status. If the plan or requirements\n" +
-			"have changed, recording is refused. Evidence is text and never executed.",
-		Example: "  faber status expire-stale-reservations\n" +
-			"  faber execution record expire-stale-reservations --dry-run \\\n" +
-			"    --done M01.TASK01,M01.VAL01 --expect sha256:8f2c... \\\n" +
-			"    --phase local --revision working-diff \\\n" +
-			"    --evidence \"sh expiry-check.sh: 3 passed\"\n" +
-			"  faber execution record expire-stale-reservations --reopen M01.VAL01,M01.CLOSE01 --finding REV-001 \\\n" +
-			"    --expect sha256:41d0... --phase local --revision working-diff \\\n" +
-			"    --evidence \"REV-001: the deadline itself is still accepted\"",
+		Short: "Add an entry of evidence and mark or reopen the items it names",
+		Long:  recordHelpText,
+		Example: `  faber status expire-stale-reservations
+  faber execution record expire-stale-reservations --expect sha256:8f2c... --input - --dry-run
+
+  Choose one entry for stdin.
+  [{"op":"title","text":"A request at the deadline is refused"},{"op":"done","ids":["M01.TASK01"]},{"op":"pass","ids":["M01.VAL01"],"text":"` + "`sh expiry-check.sh`" + `: 3 passed."}]
+  [{"op":"title","text":"The deadline itself is still accepted"},{"op":"reopen","ids":["M01.TASK01","M01.VAL01"],"findings":["REV-001"],"text":"The check compares the day and drops the hour."}]`,
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			edits, err := readEntry(cmd, input)
+			if err != nil {
+				return err
+			}
 			return runEdit(cmd, args[0], change.Preview, func(root *os.Root, r spec.Report) (spec.Edit, error) {
-				batch.Observe = strings.Join(observed, ",")
-				return r.Record(root, change, batch)
+				revision, err := workspace.Revision(root)
+				if err != nil {
+					return spec.Edit{}, err
+				}
+				change.Revision = revision
+				return r.Record(root, change, edits)
 			})
 		},
 	}
-	cmd.Flags().Func("done", "Comma-separated item IDs to mark complete", collectIDs(&batch.Done))
-	cmd.Flags().Func("reopen", "Comma-separated item IDs to reopen", collectIDs(&batch.Reopen))
-	cmd.Flags().Func("finding", "Review findings motivating this event (REV-001,REV-002)", collectIDs(&batch.Findings))
-	cmd.Flags().StringVar(&batch.Evidence, "evidence", "", "Verification and outcome or reason to reopen. Supports multiple lines")
-	cmd.Flags().Func("observe", "Record a result for milestones (M01 or M01,M02) or FINAL without changing progress", collectIDs(&observed))
-	cmd.Flags().Func("correct", "Correct an earlier event by ID, for example EV-001", func(id string) error {
-		if batch.Correct != "" || strings.TrimSpace(id) == "" || strings.ContainsAny(id, ",\r\n") {
-			return fmt.Errorf("expected one event ID")
-		}
-		batch.Correct = id
-		return nil
-	})
+	cmd.Flags().StringVar(&input, "input", "", "Read a nonempty JSON array from stdin with -")
 	addChangeFlags(cmd, &change, spec.Execution)
 	return cmd
+}
+
+func readEntry(cmd *cobra.Command, input string) ([]spec.EntryEdit, error) {
+	if input != "-" {
+		return nil, inputError("input", "Supply the entry as one JSON array on stdin, with --input -.")
+	}
+	body, err := readAuthorStdin(cmd.InOrStdin(), "input", authorInputLimit)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateAuthorJSON(body, "input", '['); err != nil {
+		return nil, err
+	}
+	var edits []spec.EntryEdit
+	if err := json.Unmarshal(body, &edits, json.RejectUnknownMembers(true)); err != nil {
+		return nil, inputError("input", "Use only op, ids, findings, entries and text. The three lists hold strings.")
+	}
+	return edits, nil
 }
 
 func newReviewIndexCmd() *cobra.Command {
@@ -107,14 +129,14 @@ func newReviewReassessCmd() *cobra.Command {
 			})
 		},
 	}
+	cmd.Flags().StringVar(&change.Phase, "phase", "", "Where the verification ran, for example local or ci")
+	cmd.Flags().StringVar(&change.Revision, "revision", "", "What was verified: a commit, or working-diff for uncommitted work")
 	addChangeFlags(cmd, &change, spec.Review)
 	return cmd
 }
 
 func addChangeFlags(cmd *cobra.Command, change *spec.Change, kind string) {
 	cmd.Flags().StringVar(&change.Expected, "expect", "", "Current "+kind+" digest from faber status")
-	cmd.Flags().StringVar(&change.Phase, "phase", "", "Where the verification ran, for example local or ci")
-	cmd.Flags().StringVar(&change.Revision, "revision", "", "What was verified: a commit, or working-diff for uncommitted work")
 	cmd.Flags().BoolVar(&change.Preview, "dry-run", false, "Show the edit without writing")
 }
 

@@ -28,8 +28,7 @@ func TestSessionStatus(t *testing.T) {
 	}
 	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
-	exec := cliResult(t, 0, "execution", "show", workflowID)
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(exec), "--phase", "local", "--revision", "diff A", "--evidence", "Verified fixture", "--done", "M01.TASK01")
+	recordEntry(t, 0, "done", "Verified fixture", "M01.TASK01")
 	cliResult(t, 0, "review", "new", workflowID)
 	putFile(t, workflowDir+"review.md", completedReview(t))
 	first := indexReview(t, workflowID)

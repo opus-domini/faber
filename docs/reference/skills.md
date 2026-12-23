@@ -48,7 +48,7 @@ flowchart LR
 | `faber-requirements` | `requirements.md` | Code, `docs/`, the plan |
 | `faber-research` | `research.md`, authorized reference material in `.work/refs/` and disposable analysis in `.work/tmp/` | Product files, other records and existing reference edits |
 | `faber-plan` | `plan.md` | Code, `docs/`, branches and commits |
-| `faber-execution` | Code, tests, `execution.md` checkboxes and evidence | Anything outside the approved plan |
+| `faber-execution` | Code, tests and the evidence in `execution.md` | Anything outside the approved plan |
 | `faber-review` | The selected `review.md` only | All other checkout files. Keep proposals and receipts outside it. |
 | `faber-docs` | `docs/`, ADRs, `README.md` | Product code and tests |
 | `faber-preview` | Mockups in `.work/tmp/previews/` and local screenshots in `.work/tmp/screenshots/` | Code, `specs/`, `docs/` |
@@ -104,7 +104,7 @@ Start with [the installed capabilities](cli.md#version). For planning, execution
 |---|---|
 | Read `.faber.json` | [`faber config show`](cli.md#faber-config) prints the languages, from any directory. |
 | Guess a record's path | `status` and [focused reads](cli.md#focused-reads) identify the dated record. Create one only when authorized. |
-| Edit progress marks by hand | [`faber execution record`](cli.md#faber-execution-record) updates marks and adds the event under the same milestone or the final checks. |
+| Edit progress marks by hand | [`faber execution record`](cli.md#faber-execution-record) adds one entry of evidence and computes the marks from it. |
 | Rebuild the review index by hand | [`faber review index`](cli.md#faber-review-index) refreshes the table after the reviewer edits a draft. |
 | Compute milestone counts or trace a criterion to its evidence | [`faber ui`](cli.md#faber-ui) shows them from the same inspection as `faber status`. |
 | Decide whether `.work/` is safe | Check `work-gitignored` with `faber check` and inspect `faber work prepare --dry-run --json` before writing to a fresh checkout. Prepare only authorized paths. |

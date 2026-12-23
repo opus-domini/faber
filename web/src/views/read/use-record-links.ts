@@ -34,9 +34,9 @@ export function resolveRecordLink(
     const round = records.review.evaluations.find((e) => e.id === label);
     if (round) return { record: "review", line: round.line };
   }
-  if (dest === `execution.md${fragment}`) {
+  if (dest === fragment || dest === `execution.md${fragment}`) {
     const event = records.execution.events.find((e) => e.id === label);
-    if (event) return { record: "execution", line: event.line };
+    if (event) return { record: "execution", line: event.line, id: event.id };
   }
   if (dest.startsWith("plan.md#") && !dest.startsWith("plan.md#dec-")) {
     const item = [...records.plan.items, ...records.plan.final].find((i) => i.id === label);

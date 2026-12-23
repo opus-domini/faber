@@ -93,7 +93,7 @@ The [Markdown records](adr/0005-executable-engineering-workflow.md) are the sour
 | `research.md` | Registered `REF-` sources for citations in the requirements and plan. |
 | `requirements.md` | Each [criterion](adr/0014-structured-acceptance-criteria.md) links to requirement IDs and owns its constraints, scenarios and examples. The inspector preserves each step's keyword and the phase that `And` or `But` continues. |
 | `plan.md` | Milestone tasks linked to their intended impacts, validations linked to criteria, closure criteria and final checks grouped by phase. Each declaration has a stable ID and a source line. |
-| `execution.md` | The [execution history](adr/0013-separate-execution-record.md) records digests of the plan and requirements. Faber replays events in ID order and compares the resulting marks with the checklist. |
+| `execution.md` | The [execution](adr/0022-compute-the-progress-of-an-execution.md) records digests of the plan and requirements. Faber replays its entries in order, computes section 1 from them and compares it with the file. |
 | `review.md` | Each evaluation judges one phase and revision. It gives a result per AC and a decision on each prior open finding. A pending draft leaves the latest complete verdict and prior unresolved findings visible. |
 
 With a recognized plan and no execution, all items start open. A valid execution supplies their marks. A broken execution makes progress unknown. In this case [status JSON](../reference/cli.md#status) omits the item lists. The interface API retains the plan declarations and source lines with `checked: null` so **Read** can still link to them. Each item also carries the line of its box in `execution.md` as `mark`, which is zero without a readable execution.
@@ -173,8 +173,8 @@ These tests cover the main contracts of the CLI, records, interface and portal.
 | Neighbors and reserved IDs survive corrections and removals | `TestAuthorDependencies` (`internal/spec`) |
 | Dated records preserve task references, checked work and prior reviews | `TestPlanTrace`, `TestRecordGuardedBatch` and `TestIndependentReview` (`internal/cli`) |
 | Criteria own their scenarios and examples, and each step keeps its phase and source line | `TestCriterionTrace`, `TestCriterionBoundaries` and `TestCriterionOwnership` (`internal/spec`) |
-| The plan holds declarations, and execution replays changes to marks across milestones | `TestPlanDeclaresGroupedWorkWithoutProgress`, `TestExecutionHistory` and `TestExecutionRejectsInvalidTransitions` (`internal/spec`) |
-| A shared observation appears once and corrections preserve its scope | `TestSharedObservation` (`internal/spec`) |
+| The plan holds declarations, and the entries of an execution decide every mark | `TestPlanDeclaresGroupedWorkWithoutProgress`, `TestExecutionHistory` and `TestExecutionRefusesWhatTheHistoryDoesNotAllow` (`internal/spec`) |
+| The progress of an execution cannot differ from its entries, and a limit stands until an entry lifts it | `TestExecutionRefusesTamperedHistory` and `TestExecutionLimitsStandUntilLifted` (`internal/spec`) |
 | Reassessment preserves prior bodies, checks citations and leaves draft resolutions pending | `TestReviewRoundTrip` and `TestReviewRechecksSnapshot` (`internal/spec`) |
 | The summary counts final checks separately and keeps the latest complete evaluation beside a draft | `TestSummarizeCountsAndTheLatestEvaluation` (`internal/spec`) |
 | Published examples become valid records and expose open client checks | `TestDocumentedWorkflow` (`internal/cli`) |

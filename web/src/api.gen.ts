@@ -95,6 +95,7 @@ export interface Document {
   items: Item[];
   final: Item[];
   events: Event[];
+  limits: Standing[];
   evaluations: Evaluation[];
   findings: Finding[];
 }
@@ -181,23 +182,27 @@ export interface Item {
   line: number;
   checked: boolean | null;
   mark: number;
+  outcome: string;
+  entry: string;
   criteria: string[];
   impacts: string[];
 }
 
 export interface Event {
-  milestones: string[];
-  findings: string[];
-  group: string;
   id: string;
-  corrects: string;
   line: number;
+  title: string;
   date: string;
-  action: string;
-  ids: string[];
-  phase: string;
   revision: string;
+  repairs: string[];
+  outcomes: Outcome[];
   text: string;
+}
+
+export interface Standing {
+  ids: string[];
+  text: string;
+  entry: string;
 }
 
 export interface Evaluation {
@@ -241,6 +246,15 @@ export interface Scenario {
   line: number;
   steps: Step[];
   examples: Examples | null;
+}
+
+export interface Outcome {
+  word: string;
+  ids: string[];
+  findings: string[];
+  entries: string[];
+  text: string;
+  line: number;
 }
 
 export interface Result {

@@ -560,7 +560,7 @@ func TestIncompleteReviewAndInvalidExecution(t *testing.T) {
 		answer.Summary.Latest != 1 || !answer.Summary.Pending || !strings.Contains(review.HTML, "Tested again.") {
 		t.Fatalf("draft changed outcome: %+v, %+v", draft, answer.Summary)
 	}
-	change("execution.md", "- [x] [M01.TASK01]", "- [ ] [M01.TASK01]")
+	change("execution.md", "- [x] M01.TASK01", "- [ ] M01.TASK01")
 	var broken Spec
 	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &broken)
 	plan := broken.Records.Plan

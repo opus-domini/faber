@@ -310,9 +310,19 @@ func TestAPILocatesTheWork(t *testing.T) {
 		t.Fatal("no items to locate")
 	}
 	for _, item := range items {
-		box := map[bool]string{true: "- [x] [", false: "- [ ] ["}[*item.Checked]
-		if item.Mark < 1 || !strings.HasPrefix(execution[item.Mark-1], box+item.ID+"](plan.md#") {
+		box := map[bool]string{true: "- [x] ", false: "- [ ] "}[*item.Checked]
+		if item.Mark < 1 || !strings.HasPrefix(execution[item.Mark-1], box+item.ID) || !strings.HasSuffix(execution[item.Mark-1], item.Entry+"](#"+strings.ToLower(item.Entry)+")") == (item.Entry != "") {
 			t.Errorf("%s: line %d is not its box", item.ID, item.Mark)
+		}
+	}
+	for _, event := range answer.Records.Execution.Events {
+		if execution[event.Line-1] != "### "+event.ID || execution[event.Line+1] != "**"+event.Title+"**" {
+			t.Errorf("%s: line %d is not its heading", event.ID, event.Line)
+		}
+		for _, outcome := range event.Outcomes {
+			if !strings.HasPrefix(execution[outcome.Line-1], "- **"+outcome.Word+"** ") {
+				t.Errorf("%s: line %d is not %s", event.ID, outcome.Line, outcome.Word)
+			}
 		}
 	}
 	review := strings.Split(answer.Records.Review.Source, "\n")

@@ -89,37 +89,39 @@ describe("the content under a result", () => {
 });
 
 describe("what an entry of the execution says", () => {
-  it("is the blocks after its action, its date and the findings it names, by its ID", () => {
-    const head = (id: string, action: string) =>
-      `<h4 data-line="1">${id}</h4><p><strong>${action}</strong></p><p><em>2026-12-15 · local · a1b2c3d</em></p>`;
+  it("is the text of each line and the blocks under them, by its ID", () => {
     const html = [
-      "<h3>Evidence</h3>",
-      head("EV-001", "Observed"),
+      '<h2 data-line="1">2. Evidence</h2>',
+      '<h3 data-line="3">EV-001</h3><p data-line="5"><strong>A title: with a colon</strong></p>',
+      '<ul data-line="7">',
+      '<li data-line="7"><strong>Recorded</strong> 2026-12-15 on a1b2c3d</li>',
+      '<li data-line="8"><strong>Done</strong> M01.TASK01</li>',
+      '<li data-line="9"><strong>Passed</strong> M01.VAL01 (REV-001): <code>a: b</code> ran: twice.</li>',
+      "</ul>",
       "<p>Before.</p><table><tbody><tr><td>one</td></tr></tbody></table>",
-      head("EV-002", "Completed"),
-      "<p><strong>Findings</strong> REV-001</p><p>Fixed.</p>",
-      head("EV-003", "Observed"),
-      "<p><strong>Requirements</strong> are clear.</p>",
-      "<h2>M02: Next</h2><p>Not an entry.</p>",
+      '<h3 data-line="14">EV-002</h3><p data-line="16"><strong>Another</strong></p>',
+      '<ul data-line="18"><li data-line="18"><strong>Recorded</strong> 2026-12-15</li></ul>',
     ].join("");
     const said = entryContent(html);
-    expect([...said.keys()]).toEqual(["EV-001", "EV-002", "EV-003"]);
-    expect(said.get("EV-001")?.html).toBe(
+    expect([...said.keys()]).toEqual(["EV-001", "EV-002"]);
+    expect([...said.get("EV-001")!.lines]).toEqual([[9, "<p><code>a: b</code> ran: twice.</p>"]]);
+    expect(said.get("EV-001")!.html).toBe(
       "<p>Before.</p><table><tbody><tr><td>one</td></tr></tbody></table>",
     );
-    expect(said.get("EV-002")?.html).toBe("<p>Fixed.</p>");
-    expect(said.get("EV-003")?.html).toBe("<p><strong>Requirements</strong> are clear.</p>");
+    expect(said.get("EV-002")).toEqual({ lines: new Map(), html: "" });
   });
 
-  it("matches the text the inspection gives each entry of a record", () => {
+  it("holds each line the inspection reads with a text, and the text of the entry", () => {
     const { execution } = goldens.expire.records;
     const said = entryContent(execution.html);
-    const holder = document.createElement("div");
-    expect(
-      execution.events.map((event) => {
-        holder.innerHTML = said.get(event.id)!.html;
-        return holder.textContent;
-      }),
-    ).toEqual(execution.events.map((event) => event.text));
+    for (const event of execution.events) {
+      const written = event.outcomes.filter(({ text }) => text).map(({ line }) => line);
+      expect([...said.get(event.id)!.lines.keys()], event.id).toEqual(written);
+      expect(said.get(event.id)!.html !== "", event.id).toBe(event.text !== "");
+    }
+    // The text of a record stays text.
+    expect(said.get("EV-002")!.lines.get(53)).toBe(
+      "<p>The sweep read the clock twice; see &lt;script&gt;alert(1)&lt;/script&gt;.</p>",
+    );
   });
 });

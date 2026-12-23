@@ -1,15 +1,18 @@
 import type { ReactNode } from "react";
+import { useParams } from "@tanstack/react-router";
 import type { Records } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { fill, useLabels, type Labels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
-import { CompactLink, RelatedLink, reference, type Reference } from "./related-link";
+import { CompactLink, RelatedLink, reference, type LinkTone, type Reference } from "./related-link";
 
 export interface Relation {
   id: string;
   label: keyof Labels;
   // What the hint says when it tells more than the name of the group.
   hint?: string;
+  // Color says that the relation asks for work.
+  tone?: LinkTone;
 }
 
 // The other declaration writes these links. Read derives them from it, so
@@ -27,6 +30,9 @@ const incoming = new Set<keyof Labels>([
   "choiceAmendedBy",
   "choiceAffectedBy",
   "choiceAuthorizes",
+  "proof",
+  "repairedBy",
+  "correctedByEntry",
 ]);
 
 const scopeRelations: Record<string, keyof Labels> = {
@@ -90,14 +96,15 @@ export function RelationGroups({
   const {
     data: { records },
   } = useSpec();
+  const { record } = useParams({ strict: false });
   const l = useLabels();
   const groups = [...Map.groupBy(links, (link) => link.label)].sort(
     ([a], [b]) => Number(incoming.has(a)) - Number(incoming.has(b)),
   );
   return groups.map(([label, group]) => {
-    const known = group.flatMap(({ id, hint }) => {
-      const target = reference(records, id);
-      return target ? [{ target, hint: hint ?? l[label] }] : [];
+    const known = group.flatMap(({ id, hint, tone }) => {
+      const target = reference(records, id, record);
+      return target ? [{ target, hint: hint ?? l[label], tone }] : [];
     });
     if (!known.length) return null;
     return (
@@ -110,12 +117,13 @@ export function RelationGroups({
             linkID={linkID}
           />
         ) : (
-          known.map(({ target, hint }) => (
+          known.map(({ target, hint, tone }) => (
             <RelatedLink
               key={target.id}
               id={linkID(target.id)}
               target={target}
               relation={hint}
+              {...(tone ? { tone } : {})}
               {...(preview && target.id.startsWith("AC-") ? { preview } : {})}
             />
           ))

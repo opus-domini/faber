@@ -287,7 +287,7 @@ func TestArtifactRoundTrip(t *testing.T) {
 				}
 				if kind == "execution" {
 					cliResult(t, 0, kind, "check", query, "--json")
-					if !strings.Contains(string(body), "### Tarefas") || !strings.Contains(string(body), "### Critérios de fechamento") {
+					if !strings.Contains(string(body), "## 1. Progresso") || !strings.Contains(string(body), "## 2. Evidências") {
 						t.Fatal(string(body))
 					}
 					continue

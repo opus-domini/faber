@@ -19,7 +19,7 @@ export interface LinkCount {
   link:
     | "rulesCovered"
     | "criteriaPlanned"
-    | "criteriaCompleted"
+    | "criteriaPassed"
     | "criteriaPassing"
     | "goalsSupported"
     | "risksAnswered"
@@ -59,10 +59,8 @@ export function linksOf(spec: Spec): Links {
       ...(planned
         ? [
             count("criteriaPlanned", criteria, (c) => chains.get(c.id)!.checks.length > 0),
-            count("criteriaCompleted", criteria, (c) =>
-              chains
-                .get(c.id)!
-                .checks.some((check) => check.entries.some((e) => e.action === "Completed")),
+            count("criteriaPassed", criteria, (c) =>
+              chains.get(c.id)!.checks.some(({ item }) => item.outcome === "Passed"),
             ),
           ]
         : []),

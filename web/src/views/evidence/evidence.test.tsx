@@ -9,6 +9,8 @@ describe("the Evidence", () => {
   const counts = (by: string) =>
     [...document.querySelectorAll(`[id^="evidence-${by}-"][data-${by}]`)].map((a) => a.textContent);
   const rows = () => ids("[data-log] [data-entry]", "data-entry");
+  const words = () =>
+    [...document.querySelectorAll("[data-entry-lines] dt")].map((word) => word.textContent);
 
   it("restores the exact earlier entry link on Back", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence?entry=EV-003"), goldens.expire);
@@ -23,7 +25,7 @@ describe("the Evidence", () => {
 
   it("links to the evaluation that raised a finding even after resolution", async () => {
     const spec = copy(goldens.expire);
-    spec.records.execution.events[2]!.findings = ["REV-001"];
+    spec.records.execution.events[2]!.outcomes[0]!.findings = ["REV-001"];
     openSpec(at(spec, "/evidence?entry=EV-003"), spec);
     await drawn();
     const link = one('a[href*="finding=REV-001"]');
@@ -34,21 +36,46 @@ describe("the Evidence", () => {
   it("counts every entry in each filter, including observations", async () => {
     openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
-    expect(counts("phase")).toEqual(["All", "Local4", "CI1"]);
-    expect(counts("action")).toEqual(["All", "Completed3", "Reopened1", "Observed1"]);
+    expect(counts("action")).toEqual([
+      "All",
+      "Done2",
+      "Passed2",
+      "Reopened1",
+      "Observed1",
+      "Limit1",
+    ]);
     expect(counts("group")).toEqual(["All", "M013", "M021", "Final checks1"]);
-    expect(counts("links")).toEqual(["All", "Names no item1"]);
-    expect(rows()).toEqual(["84", "67", "43", "35", "27"]);
+    // No entry names a finding, so nothing tells the entries apart by it.
+    expect(counts("links")).toEqual([]);
+    expect(rows()).toEqual(["77", "70", "55", "48", "40"]);
+  });
+
+  it("says in the list what each entry did, and colors only what took a mark away", async () => {
+    openSpec(at(goldens.expire, "/evidence?order=oldest"), goldens.expire);
+    await drawn();
+    const row = (line: number) => `[data-log] [data-entry="${line}"]`;
+    expect([40, 48, 55, 77].map((line) => text(`${row(line)} [data-about]`))).toEqual([
+      "Done 1 · Passed 1",
+      "Reopened 1",
+      "Passed 2",
+      "Observed",
+    ]);
+    expect(text(`${row(48)} [data-written]`)).toBe(
+      "A reservation expires twice when the clock is read twice",
+    );
+    expect(
+      [...document.querySelectorAll("[data-log] .text-warning")].map((word) => word.textContent),
+    ).toEqual(["Reopened 1"]);
   });
 
   it("shows the newest entry first, or the order of the record when asked", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
-    expect(one("[data-entry-detail]").dataset.entryDetail).toBe("84");
+    expect(one("[data-entry-detail]").dataset.entryDetail).toBe("77");
     fireEvent.click(one("#evidence-order-oldest"));
-    await waitFor(() => expect(rows()).toEqual(["27", "35", "43", "67", "84"]));
+    await waitFor(() => expect(rows()).toEqual(["40", "48", "55", "70", "77"]));
     expect(app.router.state.location.search).toEqual({ order: "oldest" });
-    expect(one("[data-entry-detail]").dataset.entryDetail).toBe("27");
+    expect(one("[data-entry-detail]").dataset.entryDetail).toBe("40");
     fireEvent.click(one("#evidence-order-newest"));
     await waitFor(() => expect(app.router.state.location.search).toEqual({}));
   });
@@ -56,52 +83,55 @@ describe("the Evidence", () => {
   it("shows the entries of the item the address asks about, and leads back to every one", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence?item=M01.VAL01"), goldens.expire);
     await drawn();
-    expect(rows()).toEqual(["43", "35", "27"]);
+    expect(rows()).toEqual(["55", "48", "40"]);
     expect(one("[data-item-filter]").dataset.itemFilter).toBe("M01.VAL01");
-    expect(counts("action")).toEqual(["All", "Completed2", "Reopened1", "Observed0"]);
+    expect(counts("action")).toEqual([
+      "All",
+      "Done1",
+      "Passed2",
+      "Reopened1",
+      "Observed0",
+      "Limit1",
+    ]);
     fireEvent.click(one("#evidence-item-clear"));
     await waitFor(() => expect(rows()).toHaveLength(5));
     expect(app.router.state.location.search).toEqual({});
     expect(document.querySelector("[data-item-filter]")).toBeNull();
   });
 
-  it("localizes actions and common phases, preserving the filter values and custom phase names", async () => {
-    const spec = copy(goldens.expire);
-    spec.records.execution.events[0]!.phase = "QA Brasil";
+  it("translates the words of the entries and keeps the values of the filter", async () => {
     const pt = { "/api/project": { name: "reservas", language: "pt-BR" } };
-    const { app } = openSpec(at(spec, "/evidence?entry=EV-001"), spec, pt);
+    const { app } = openSpec(at(goldens.expire, "/evidence?entry=EV-001"), goldens.expire, pt);
     await drawn();
-    expect(counts("phase")).toContain("QA Brasil1");
-    expect(text("[data-entry-detail]")).toContain("QA Brasil");
-    expect(text('[data-entry-detail] [data-token="Completed"]')).toBe("Concluído");
+    expect(words()).toEqual(["Feito", "Passou"]);
     expect(text('[data-action="Reopened"]')).toBe("Reaberto1");
     fireEvent.click(one('[data-action="Reopened"]'));
     await waitFor(() => expect(app.router.state.location.search).toEqual({ action: "Reopened" }));
-    expect(text('[data-entry-detail] [data-token="Reopened"]')).toBe("Reaberto");
+    expect(words()).toEqual(["Reaberto"]);
   });
 
   it("keeps the intersection of two choices, and clearing both restores every entry", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
     fireEvent.click(one('[data-action="Reopened"]'));
-    await waitFor(() => expect(rows()).toEqual(["35"]));
-    expect(counts("phase")).toEqual(["All", "Local1", "CI0"]);
-    fireEvent.click(one('[data-phase="ci"]'));
+    await waitFor(() => expect(rows()).toEqual(["48"]));
+    expect(counts("group")).toEqual(["All", "M011", "M020", "Final checks0"]);
+    fireEvent.click(one('[data-group="M02"]'));
     await waitFor(() => expect(text("[data-none] p")).toBe("No entry holds these choices."));
     fireEvent.click(one("[data-none] a"));
-    await waitFor(() => expect(rows()).toEqual(["84", "67", "43", "35", "27"]));
+    await waitFor(() => expect(rows()).toHaveLength(5));
     expect(app.router.state.location.search).toEqual({});
   });
 
   it("keeps the chosen entry under a filter that keeps it, and opens the latest one kept otherwise", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence?entry=EV-002"), goldens.expire);
     await drawn();
-    // L33 is a local reopening: the local phase keeps it, ci leaves it out.
-    expect(one('[data-phase="local"]').getAttribute("href")).toContain("entry=EV-002");
-    expect(one('[data-phase="ci"]').getAttribute("href")).not.toContain("entry=");
-    fireEvent.click(one('[data-phase="ci"]'));
-    await waitFor(() => expect(app.router.state.location.search).toEqual({ phase: "ci" }));
-    expect(one("[data-entry-detail]").getAttribute("data-entry-detail")).toBe("43");
+    // EV-002 reopens a validation of M01, and says nothing of M02.
+    expect(one('[data-group="M01"]').getAttribute("href")).toContain("entry=EV-002");
+    expect(one('[data-action="Passed"]').getAttribute("href")).not.toContain("entry=");
+    fireEvent.click(one('[data-action="Passed"]'));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ action: "Passed" }));
+    expect(one("[data-entry-detail]").getAttribute("data-entry-detail")).toBe("55");
     // An earlier entry the filter leaves out leads to the whole log.
     expect(one("#entry-earlier-EV-003-EV-002").getAttribute("href")).toBe(
       at(goldens.expire, "/evidence?entry=EV-002"),
@@ -110,65 +140,78 @@ describe("the Evidence", () => {
 
   it("shows a filter only where the entries differ, or where the address chose", async () => {
     const plain = copy(goldens.expire);
-    plain.records.execution.events = plain.records.execution.events.map((event) => ({
-      ...event,
-      phase: "local",
-      action: "Completed",
-      group: "M01",
-      ids: ["M01.VAL01"],
-    }));
+    for (const event of plain.records.execution.events) {
+      event.outcomes = [{ ...event.outcomes[0]!, word: "Passed", ids: ["M01.VAL01"] }];
+    }
     openSpec(at(plain, "/evidence"), plain);
     await drawn();
     expect(document.querySelector("[data-log-filters]")).toBeNull();
     cleanup();
-    openSpec(at(plain, "/evidence?phase=local"), plain);
+    openSpec(at(plain, "/evidence?group=M01"), plain);
     await drawn();
-    expect(counts("phase")).toEqual(["All", "Local5"]);
+    expect(counts("group")).toEqual(["All", "M015"]);
     expect(counts("action")).toEqual([]);
   });
 
-  it("explains an entry outside the requested phase and shows only matching evidence", async () => {
-    openSpec(at(goldens.expire, "/evidence?phase=ci&entry=EV-001"), goldens.expire);
+  it("explains an entry outside the filters and shows only matching evidence", async () => {
+    openSpec(at(goldens.expire, "/evidence?action=Reopened&entry=EV-001"), goldens.expire);
     await drawn();
     expect(document.body.textContent).toContain("Entry EV-001 is outside the selected filters.");
-    expect(text("[data-entry-detail] [data-entry-text]").trim()).toBe(
-      "TestSweepReleases passed on CI",
+    expect(text("#evidence-entry")).toBe(
+      "A reservation expires twice when the clock is read twice",
     );
   });
 
   it("links a shared observation to each milestone without implying a final check", async () => {
     const spec = copy(goldens.expire);
-    const observation = spec.records.execution.events.find((e) => e.id === "EV-005")!;
-    observation.group = "M01";
-    observation.milestones = ["M01", "M02"];
+    spec.records.execution.events[4]!.outcomes[0]!.ids = ["M01", "M02"];
     openSpec(at(spec, "/evidence?entry=EV-005"), spec);
     await drawn();
-    expect(ids("[data-event-group]", "data-event-group")).toEqual(["M01", "M02"]);
-    expect(one('[data-event-group="M02"]').getAttribute("href")).toContain("/plan?m=M02");
+    expect(
+      [...document.querySelectorAll("[data-entry-detail] [data-about] a")].map((a) => [
+        a.textContent,
+        a.getAttribute("href"),
+      ]),
+    ).toEqual([
+      ["M01", at(spec, "/plan?m=M01")],
+      ["M02", at(spec, "/plan?m=M02")],
+    ]);
   });
 
-  it("filters observations by action", async () => {
+  it("filters observations by their word", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
     fireEvent.click(one('[data-action="Observed"]'));
-    await waitFor(() => expect(rows()).toEqual(["84"]));
-    expect(app.router.state.location.search).toEqual({ action: "Observed" });
+    await waitFor(() => expect(rows()).toEqual(["77"]));
     expect(app.router.state.location.href).toContain("action=Observed");
+    // The final checks as a whole have a page of their own in the Plan.
+    expect(one("[data-entry-detail] [data-about] a").getAttribute("href")).toBe(
+      at(goldens.expire, "/plan?m=final"),
+    );
   });
 
-  it("opens an entry whole beside the table, with each item it names leading to the Plan", async () => {
+  it("opens an entry whole beside the list, each line with its word and the way to what it names", async () => {
     openSpec(at(goldens.expire, "/evidence?entry=EV-003"), goldens.expire);
     await drawn();
-    expect(one('[data-entry="43"]').hasAttribute("data-chosen")).toBe(true);
-    expect(
-      [...document.querySelectorAll("[data-entry-items] a")].map((a) => a.getAttribute("href")),
-    ).toEqual([
-      `${at(goldens.expire, "/plan")}?m=M01&item=M01.VAL01`,
-      `${at(goldens.expire, "/plan")}?m=M01&item=M01.CLOSE01`,
-    ]);
-    expect(text("[data-entry-detail] [data-entry-text]").trim()).toBe(
-      "TestSweepReleases passed on CI",
+    expect(one('[data-entry="55"]').hasAttribute("data-chosen")).toBe(true);
+    expect(text("#evidence-entry")).toBe("One reading of the clock decides every reservation");
+    expect(one("#evidence-related-EV-003-EV-002").getAttribute("href")).toBe(
+      at(goldens.expire, "/evidence?entry=EV-002"),
     );
+    // The word of the second line is the one above it.
+    expect(words()).toEqual(["Passed", "Passed", "Limit"]);
+    expect(document.querySelectorAll("[data-entry-lines] [data-same]")).toHaveLength(1);
+    expect(
+      [...document.querySelectorAll("[data-entry-lines] dd")].map((line) => [
+        line.querySelector("a")?.getAttribute("href"),
+        line.querySelector(":scope > [data-written]")?.textContent,
+      ]),
+    ).toEqual([
+      [at(goldens.expire, "/plan?m=M01&item=M01.VAL01"), "TestSweepReleases passed on CI."],
+      [at(goldens.expire, "/plan?m=M01&item=M01.CLOSE01"), "The fast checks passed."],
+      [at(goldens.expire, "/plan?m=M01&item=M01.VAL01"), "one time zone."],
+    ]);
+    expect(document.querySelectorAll("[data-entry-text] li")).toHaveLength(2);
     expect(ids("[data-earlier] a", "id")).toEqual([
       "entry-earlier-EV-003-EV-002",
       "entry-earlier-EV-003-EV-001",
@@ -176,10 +219,17 @@ describe("the Evidence", () => {
     expect(document.querySelector("#evidence-earlier-toggle")).toBeNull();
   });
 
+  it("leads from an entry to the one that repaired it", async () => {
+    const { app } = openSpec(at(goldens.expire, "/evidence?entry=EV-002"), goldens.expire);
+    await drawn();
+    expect(text("[data-entry-detail] header dl")).toBe("Repaired byEV-003");
+    fireEvent.click(one("#evidence-related-EV-002-EV-003"));
+    await waitFor(() => expect(app.router.state.location.search).toEqual({ entry: "EV-003" }));
+  });
+
   it("lists the three nearest entries before one, and the others on request", async () => {
     const spec = copy(goldens.expire);
-    const { events } = spec.records.execution;
-    for (const event of events) event.ids = ["M01.VAL01"];
+    for (const event of spec.records.execution.events) event.outcomes[0]!.ids = ["M01.VAL01"];
     openSpec(at(spec, "/evidence?entry=EV-005"), spec);
     await drawn();
     const listed = () => ids("[data-earlier] a", "id").map((id) => id!.slice(-6));
@@ -189,43 +239,25 @@ describe("the Evidence", () => {
     expect(listed()).toEqual(["EV-004", "EV-003", "EV-002", "EV-001"]);
   });
 
-  it("shows an observation, naming no item", async () => {
-    openSpec(at(goldens.expire, "/evidence?entry=EV-005"), goldens.expire);
-    await drawn();
-    expect(text('[data-entry-detail] [data-token="Observed"]')).toBe("Observed");
-    expect(text("[data-event-group]")).toBe("Final checks");
-    expect(one("[data-event-group]").getAttribute("href")).toContain("/plan?m=final");
-    expect(text("[data-no-item]")).toBe("The entry names no item.");
-    expect(text("[data-entry-detail] [data-entry-text]").trim()).toBe(
-      "The final run still needs a clean checkout.",
-    );
-  });
-
-  it("keeps a stable link to a correction and back when lines shift", async () => {
+  it("leads from a correction to the entry it corrects and back", async () => {
     const spec = copy(goldens.expire);
-    const current = spec.records.execution.events[0]!;
-    const original = current.line;
-    current.line += 8;
-    const events = spec.records.execution.events;
+    const { events } = spec.records.execution;
+    const [line] = events[0]!.outcomes;
     events.push({
-      ...current,
-      line: original + 14,
+      ...events[0]!,
       id: "EV-006",
-      action: "Corrected",
-      corrects: current.id,
-      ids: [],
-      text: "Only the focused case ran.",
+      line: 90,
+      title: "Only the focused case ran",
+      outcomes: [{ ...line!, word: "Corrects", ids: [], entries: ["EV-001"], line: 94 }],
     });
     openSpec(at(spec, "/evidence?entry=EV-006"), spec);
     await drawn();
-    expect(text("[data-event-group]")).toBe("M01 · Release stale seats");
-    fireEvent.click(one('[data-entry-detail] a[href$="entry=EV-001"]'));
-    await waitFor(() =>
-      expect(text("[data-entry-detail] [data-entry-text]")).toContain(current.text),
+    expect(words()).toEqual(["Corrects"]);
+    fireEvent.click(one('[data-entry-lines] a[href$="entry=EV-001"]'));
+    await waitFor(() => expect(text("#evidence-entry")).toBe(events[0]!.title));
+    expect(one("#evidence-entry-read").getAttribute("href")).toBe(
+      at(spec, `/read/execution?line=${events[0]!.line}`),
     );
-    expect(one("#evidence-entry-read").getAttribute("href")).toContain(
-      `/read/execution?line=${current.line}`,
-    );
-    expect(text('[data-entry-detail] a[href$="entry=EV-006"]')).toBe("Corrected by EV-006");
+    expect(text("[data-entry-detail] header dl")).toBe("Corrected byEV-006");
   });
 });

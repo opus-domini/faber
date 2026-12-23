@@ -1,36 +1,39 @@
 import { Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Event } from "../../api.gen";
 import { moreButton } from "../../components/clamp";
 import { Inline } from "../../components/inline";
 import { Heading } from "../../components/panel";
-import { milestoneOf } from "../../domain/facts";
+import { correctsOf, wordsOf } from "../../domain/entries";
 import { earlierOn } from "../../domain/log";
-import { raisedIn } from "../../domain/verdicts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { useNavigation } from "../../navigation/place";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { evidenceAt } from "../../navigation/search";
+import { EntryDate } from "../../spec/entry-history";
+import { EntryLines, EntryText } from "../../spec/entry-lines";
 import { EntryLinks } from "../../spec/entry-links";
-import { EntryText } from "../../spec/entry-text";
 import { LineLink } from "../../spec/line-link";
-import { DeclarationPill, Phase, Status } from "../../spec/marks";
+import { DeclarationPill } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 const target = "inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0";
 
-// EntryDetail shows one entry whole: what it did, when and at which revision,
-// the section, the items and the findings it names, what it says, and the
-// entries before it on those items.
+// EntryDetail shows one entry whole: its title, when and at which revision it
+// was recorded, the entries it answers or that answer it, its lines, its text
+// and the entries before it on the same items.
 export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
   const l = useLabels();
   const router = useRouter();
   const { spec, params, search, rows } = chosen;
-  const { plan, execution } = spec.records;
-  const related = execution.events.filter(
-    (event) => event.id === entry.corrects || event.corrects === entry.id,
-  );
-  const sections = entry.milestones.length ? entry.milestones : [entry.group];
+  const { execution } = spec.records;
+  const repairedBy = execution.events.filter(({ repairs }) => repairs.includes(entry.id));
+  const correctedBy = execution.events.filter((event) => correctsOf(event).includes(entry.id));
+  const others = [
+    { label: l.repairs, ids: entry.repairs },
+    { label: l.repairedBy, ids: repairedBy.map(({ id }) => id) },
+    { label: l.correctedByEntry, ids: correctedBy.map(({ id }) => id) },
+  ].filter(({ ids }) => ids.length > 0);
   const at = rows.indexOf(entry);
   const earlier = earlierOn(entry, execution.events);
   useScreen("evidence-back", entry.id);
@@ -60,145 +63,58 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
         data-panel="evidence-entry"
         data-entry-detail={entry.line}
       >
-        <header className="space-y-3 border-b border-line px-4 py-3 text-sm">
+        <header className="space-y-2.5 border-b border-line px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h3 id="evidence-entry" className="flex items-center gap-x-3">
-              <DeclarationPill id={entry.id} />
-              <Status token={entry.action} ground={false} />
-            </h3>
-            {related.map((event) => (
-              <Link
-                key={event.id}
-                id={`evidence-related-${entry.id}-${event.id}`}
-                to="/specs/$month/$day/evidence"
-                params={params}
-                search={{ entry: event.id }}
-                className={`${target} text-accent`}
-              >
-                {fill(event.id === entry.corrects ? l.correctsEntry : l.correctedBy, {
-                  id: event.id,
-                })}
-              </Link>
-            ))}
-            <span className="ml-auto">
-              <LineLink
-                params={params}
-                record="execution"
-                line={entry.line}
-                id="evidence-entry-read"
-              />
-            </span>
+            <DeclarationPill id={entry.id} />
+            <EntryDate entry={entry} />
+            <LineLink
+              params={params}
+              record="execution"
+              line={entry.line}
+              id="evidence-entry-read"
+            />
           </div>
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2">
-            <dt className="text-muted">{l.date}</dt>
-            <dd translate="no">{entry.date}</dd>
-            <dt className="text-muted">{l.phase}</dt>
-            <dd className="flex">
-              <Phase phase={entry.phase} />
-            </dd>
-            <dt className="text-muted">{l.revision}</dt>
-            <dd>
-              <code className="text-xs break-words" translate="no" data-revision={entry.revision}>
-                {entry.revision}
-              </code>
-            </dd>
-            <dt className="text-muted">{l.section}</dt>
-            <dd>
-              <ul className="space-y-1">
-                {sections.map((section) => {
-                  const milestone = plan.milestones.find((m) => m.id === section);
-                  return (
-                    <li key={section}>
+          <h3
+            id="evidence-entry"
+            className="max-w-measure text-base/snug font-semibold break-words"
+            data-written=""
+          >
+            <Inline text={entry.title} />
+          </h3>
+          {others.length > 0 && (
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1.5">
+              {others.map(({ label, ids }) => (
+                <Fragment key={label}>
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="flex flex-wrap gap-1.5">
+                    {ids.map((id) => (
                       <Link
-                        id={`evidence-group-${entry.id}-${section}`}
-                        to="/specs/$month/$day/plan"
+                        key={id}
+                        id={`evidence-related-${entry.id}-${id}`}
+                        to="/specs/$month/$day/evidence"
                         params={params}
-                        search={{ m: section === "FINAL" ? "final" : section }}
-                        className={`${target} text-ink`}
-                        data-event-group={section}
-                      >
-                        {milestone ? (
-                          <span data-written="">
-                            {milestone.id} · <Inline text={milestone.text} />
-                          </span>
-                        ) : (
-                          l.finalChecks
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </dd>
-            <dt className="text-muted">{l.items}</dt>
-            <dd>
-              {entry.ids.length === 0 ? (
-                <span className="text-muted" data-no-item="">
-                  {l.entryNamesNoItem}
-                </span>
-              ) : (
-                <ul className="flex flex-wrap gap-x-2 gap-y-1.5" data-entry-items="">
-                  {entry.ids.map((id) => (
-                    <li key={id}>
-                      <Link
-                        to="/specs/$month/$day/plan"
-                        params={params}
-                        search={{ m: milestoneOf(id), item: id }}
-                        id={`evidence-item-${id}`}
+                        search={{ entry: id }}
                         className={target}
-                        title={plan.items.concat(plan.final).find((each) => each.id === id)?.text}
-                        data-entry-item={id}
-                        data-written=""
                       >
                         <DeclarationPill id={id} size="sm" />
                       </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </dd>
-            {entry.findings.length > 0 && (
-              <>
-                <dt className="text-muted">{l.findingsTitle}</dt>
-                <dd>
-                  <ul className="flex flex-wrap gap-x-2 gap-y-1.5" data-entry-findings="">
-                    {entry.findings.map((id) => {
-                      const raised = raisedIn(spec, id);
-                      const pill = <DeclarationPill id={id} size="sm" />;
-                      return (
-                        <li key={id}>
-                          {raised ? (
-                            <Link
-                              id={`evidence-finding-${entry.id}-${id}`}
-                              to="/specs/$month/$day/review"
-                              params={params}
-                              search={{ rv: raised.evaluation.id, finding: id }}
-                              className={target}
-                            >
-                              {pill}
-                            </Link>
-                          ) : (
-                            pill
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </dd>
-              </>
-            )}
-          </dl>
+                    ))}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
         </header>
         <div className="space-y-5 px-4 py-4">
-          <section aria-labelledby="evidence-text" className="space-y-2">
-            <Heading id="evidence-text" title={l.whatTheEntrySays} />
-            {entry.action === "Archived" && (
+          <div className="space-y-4">
+            {wordsOf(entry).includes("Archived") && (
               <p className="text-sm text-muted" data-archive-notice="">
                 {l.archiveNotice}
               </p>
             )}
+            <EntryLines entry={entry} origin={`evidence-${entry.id}`} />
             <EntryText entry={entry} />
-          </section>
+          </div>
           {earlier.length > 0 && <Earlier key={entry.id} entry={entry} entries={earlier} />}
         </div>
       </article>

@@ -1,4 +1,4 @@
-<!-- faber:execution v7 en -->
+<!-- faber:execution v8 en -->
 # Execution — teach engineering workflow
 
 - **Plan** [plan.md](plan.md)
@@ -8,62 +8,58 @@
      plan.md sha256:cd32dc8257fecccb7ad6f88f9b8a53ce26bb340c63763acedf0f4d4e3571ba7f
      requirements.md sha256:af9a5fc908e638424a54b71638f1232fdc0ed44a926de74ffa2edae0a168957a -->
 
-## M01: Teach a verifiable workflow
+## 1. Progress
 
-### Tasks
+| Milestone | Done | Open |
+| --- | ---: | --- |
+| M01: Teach a verifiable workflow | 5 of 5 | — |
+| M02: Verify the desktop experience | 4 of 4 | — |
+| FINAL: Final Validation | 2 of 2 | — |
 
-- [x] [M01.TASK01](plan.md#m01-tasks) Replace the circular path with a worked rule, plan, handoff and review.
-- [x] [M01.TASK02](plan.md#m01-tasks) Align entry, operations, agent instructions and ownership with the actual CLI.
+### M01: Teach a verifiable workflow
 
-### Validations
+- [x] M01.TASK01: Replace the circular path with a worked rule, plan, handoff and review. · [EV-001](#ev-001)
+- [x] M01.TASK02: Align entry, operations, agent instructions and ownership with the actual CLI. · [EV-001](#ev-001)
+- [x] M01.VAL01 (AC-01): Run the examples, negative controls and the documentation contract tests. · [EV-001](#ev-001)
+- [x] M01.VAL02 (AC-02): Check the isolated rule and a fresh reader's interpretation of open work. · [EV-001](#ev-001)
+- [x] M01.CLOSE01: Inspect the resulting reading paths and run make ci-fast. · [EV-001](#ev-001)
 
-- [x] [M01.VAL01](plan.md#m01-validations) Run the examples, negative controls and the documentation contract tests. (AC-01)
-- [x] [M01.VAL02](plan.md#m01-validations) Check the isolated rule and a fresh reader's interpretation of open work. (AC-02)
+### M02: Verify the desktop experience
 
-### Closure criteria
+- [x] M02.TASK01: Make navigation accessible and verify shared assets and routes. · [EV-002](#ev-002)
+- [x] M02.VAL01 (AC-03): Check lesson layout, keyboard handoff and the existing browser exercises. · [EV-002](#ev-002)
+- [x] M02.VAL02 (AC-04): Run CLI checks, make ci-full and an independent local review. · [EV-003](#ev-003)
+- [x] M02.CLOSE01: Confirm navigation, tests, tracked files and local documentation. · [EV-003](#ev-003)
 
-- [x] [M01.CLOSE01](plan.md#m01-closure-criteria) Inspect the resulting reading paths and run make ci-fast.
+### FINAL: Final Validation
 
-### Evidence
+- [x] FINAL01: Review all four criteria and any remediation. · [EV-004](#ev-004)
+- [x] FINAL02: Verify the staged scope, local documentation and final commit series. · [EV-004](#ev-004)
 
-#### EV-001
+## 2. Evidence
 
-**Completed** `M01.TASK01`, `M01.TASK02`, `M01.VAL01`, `M01.VAL02`, `M01.CLOSE01`
+### EV-001
 
-_2026-12-13 · local · Workflow guide diff_
+**The lab rejects the planted mutation and a fresh agent spots the missing authorization**
 
-make ci-fast passed at 88.9% with TestDocumentedWorkflow. Direct lab run accepted three times, rejected the inclusive mutation at noon, and passed after restoration. A fresh read-only agent identified AC-02 and missing authorization with only the disposable repository. Links and sidebar passed. git diff --check passed.
+- **Recorded** 2026-12-13 on Workflow guide diff
+- **Done** M01.TASK01, M01.TASK02
+- **Passed** M01.VAL01, M01.VAL02, M01.CLOSE01: make ci-fast passed at 88.9% with TestDocumentedWorkflow. Direct lab run accepted three times, rejected the inclusive mutation at noon, and passed after restoration. A fresh read-only agent identified AC-02 and missing authorization with only the disposable repository. Links and sidebar passed. git diff --check passed.
 
-## M02: Verify the desktop experience
+### EV-002
 
-### Tasks
+**Diagrams and controls pass in the browser and 24 article routes show no overflow**
 
-- [x] [M02.TASK01](plan.md#m02-tasks) Make navigation accessible and verify shared assets and routes.
+- **Recorded** 2026-12-13 on Guide diff A
+- **Done** M02.TASK01
+- **Passed** M02.VAL01: make test-adr test-mermaid passed with keyboard and desktop controls. 24 article routes passed at 1280 and 1440 with no measured overflow. The source matched the rendered examples. Tested focus and current-page navigation in new English and pt-BR portals. make ci-full passed at 88.9%. Independent review pending.
 
-### Validations
+### EV-003
 
-- [x] [M02.VAL01](plan.md#m02-validations) Check lesson layout, keyboard handoff and the existing browser exercises. (AC-03)
-- [x] [M02.VAL02](plan.md#m02-validations) Run CLI checks, make ci-full and an independent local review. (AC-04)
+**Independent review approves the guide series with four criteria passed and no findings**
 
-### Closure criteria
-
-- [x] [M02.CLOSE01](plan.md#m02-closure-criteria) Confirm navigation, tests, tracked files and local documentation.
-
-### Evidence
-
-#### EV-002
-
-**Completed** `M02.TASK01`, `M02.VAL01`
-
-_2026-12-13 · local · Guide diff A_
-
-make test-adr test-mermaid passed with keyboard and desktop controls. 24 article routes passed at 1280 and 1440 with no measured overflow. The source matched the rendered examples. Tested focus and current-page navigation in new English and pt-BR portals. make ci-full passed at 88.9%. Independent review pending.
-
-#### EV-003
-
-**Completed** `M02.VAL02`, `M02.CLOSE01`
-
-_2026-12-13 · local · Guide diff A, final pass_
+- **Recorded** 2026-12-13 on Guide diff A, final pass
+- **Passed** M02.VAL02, M02.CLOSE01
 
 Independent review APPROVED, four criteria passed and no findings.
 
@@ -73,19 +69,9 @@ Repeated the first isolated fast gate after a transient lint lock, then verified
 
 No publication or installation.
 
-## FINAL: Final Validation
+### EV-004
 
-### Local
+**Old marks of the final items transcribed from the original plan**
 
-- [x] [FINAL01](plan.md#local) Review all four criteria and any remediation.
-- [x] [FINAL02](plan.md#local) Verify the staged scope, local documentation and final commit series.
-
-### Evidence
-
-#### EV-004
-
-**Archived** `FINAL01`, `FINAL02`
-
-_2026-12-17 · archive · 75cf984_
-
-Transcribed the checked FINAL items from the original plan. No new verification or per-item run is claimed.
+- **Recorded** 2026-12-17 on 75cf984
+- **Archived** FINAL01, FINAL02: Transcribed the checked FINAL items from the original plan. No new verification or per-item run is claimed.

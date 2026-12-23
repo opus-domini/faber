@@ -116,8 +116,7 @@ func TestVisibleFinalChecksAndEvidence(t *testing.T) {
 	cliResult(t, 0, "execution", "new", workflowID)
 	const execution = workflowDir + "execution.md"
 	const proof = "The request was rejected."
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, execution)),
-		"--phase", "local", "--revision", "diff A", "--done", "FINAL01", "--evidence", proof)
+	recordEntry(t, 0, "pass", proof, "FINAL01")
 	body := readFile(t, execution)
 	putFile(t, execution, strings.Replace(body, proof, "<span hidden>First\n\n"+proof+"\n\nLast</span>", 1))
 	cliResult(t, 1, "execution", "check", workflowID)

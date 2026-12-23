@@ -24,7 +24,7 @@ A change to an approved rule needs a new approval of the affected records. Edit 
 
 ### Keep the history legible
 
-The first line of a record names its format and language, as in `<!-- faber:requirements v7 en -->`. A plan uses v8 and every other record v7. Under the title comes one short list of fields, and Faber writes it:
+The first line of a record names its format and language, as in `<!-- faber:requirements v7 en -->`. A plan and an execution use v8 and every other record v7. Under the title comes one short list of fields, and Faber writes it:
 
 ```markdown
 - **Track** standard (compact)
@@ -44,7 +44,7 @@ specs/{YYYY-MM}/{DD}-{slug}/
   requirements.md   # Problem, scope, non-goals, requirements and acceptance criteria
   research.md       # (Optional) Formal comparison with external references (.work/refs/)
   plan.md           # Technical design, milestone items, validation and final check IDs
-  execution.md      # Progress, evidence and corrections grouped by milestone
+  execution.md      # Computed progress, then one log of evidence
   review.md         # Independent diff audit against requirements, plan and architecture
 ```
 
@@ -286,14 +286,43 @@ Preserve the current declaration while the amendment is pending. After a sourced
 
 Use `- Authorized by [DEC-02](#dec-02)` in place of confirmation fields only when that decision expressly authorizes the change. `Changes` can also name a linked decision. The reviewer verifies the authority and meaning. Run `faber requirements check <id>` and `faber plan check <id>`. Inspect outstanding choices with `faber status <id>`.
 
-Creation of `execution.md` freezes both input files, even before the first event. Record later facts that leave the baseline unchanged with `faber execution record` and `--observe M01`, naming the entry, date and source. For a changed baseline open a linked, dated spec. During an explicit format conversion verify both original hashes first. Preserve the original records for comparison. A drafting question with unknown outcome uses `- **Origin** Draft` and `- **Outcome** Unrecorded` in place of an assignment. Never infer delegation or approval from later work.
+Creation of `execution.md` freezes both input files, even before the first entry. Record later facts that leave the baseline unchanged as an observation with `faber execution record`, naming the choice, date and source. For a changed baseline open a linked, dated spec. During an explicit format conversion verify both original hashes first. Preserve the original records for comparison. A drafting question with unknown outcome uses `- **Origin** Draft` and `- **Outcome** Unrecorded` in place of an assignment. Never infer delegation or approval from later work.
+
+## Evidence of the execution
+
+`execution.md` has two sections. Faber computes the first from the plan and the entries: how many items of each milestone hold, the limits that stand and the entry behind every mark. The second is a log that only grows.
+
+```markdown
+### EV-004
+
+**The deadline itself is refused again**
+
+- **Recorded** 2026-12-13 on 1f2e3d4, uncommitted
+- **Repairs** [EV-003](#ev-003)
+- **Done** M01.TASK01
+- **Passed** M01.VAL01 (REV-001): `sh expiry-check.sh`: 3 passed.
+- **Limit** M01.VAL01: one time zone.
+```
+
+| Word | What it says |
+|---|---|
+| **Recorded** | The date and the commit the project held, with `uncommitted` when files outside `specs/` differ from it. It is not proof of where the checks ran. |
+| **Repairs** | The entries that had reopened or failed what this one marks. Faber derives it. |
+| **Done** | Tasks that are finished. |
+| **Passed**, **Failed** | Checks that ran, with their result. |
+| **Reopened** | Marks that no longer hold, with the cause. |
+| **Also reopened** | The closure of the milestone and the final checks that fall with them. Faber derives it. |
+| **Observed** | A fact that changes no mark. |
+| **Limit**, **Lifted** | What the evidence of an item does not cover, until an entry lifts it. |
+| **Corrects** | An earlier entry that says something wrong. Its text stays, and the items that rest on it name the correction. |
+| **Archived** | Marks transcribed from before the log. They prove nothing. |
 
 ## Rules
 
 1. **Record the decision.** Keep proposed defaults, owner decisions and dated amendments separate. Link each criterion to the requirements it tests. Cite registered research with `[REF-01](research.md)`.
 2. **Keep the plan stable.** Name each part that carries the design and its role, the branch and the risks that stay open. Say what a milestone delivers. Group it into tasks, validations and closure criteria. Give each item a short first line. Indent the details below it. Close a milestone only on what can be proved before the next one. Group final checks by phase.
-3. **Record what ran.** After approval use `faber execution new <id>`. Each checkbox links back to the plan. Record outcomes under the affected milestone or final checks with `faber execution record`. Keep earlier events intact. Use `--finding REV-001` on a reopening and its new result. Only the reviewer resolves a finding.
-4. **Keep one review history.** Each evaluation has five sections. Use `faber review reassess` to add a pending round after a fix. Explain every AC result and earlier open finding, citing events when applicable. Preserve prior evaluations. The guarded editor refreshes the index. After manual drafting, use `faber review index <id> --expect <review-digest>` with the current digest. Verify with `faber review check <id>`. The generated Markdown index links to complete and pending rounds.
+3. **Record what ran.** After approval use `faber execution new <id>`. Add each verified result with `faber execution record`, which computes the progress from the entries. State the result in the title, one result or cause per line, and as a limit what the evidence does not cover. Keep earlier entries intact. Name the finding on the line of a reopening and of its new result. Only the reviewer resolves a finding.
+4. **Keep one review history.** Each evaluation has five sections. Use `faber review reassess` to add a pending round after a fix. Explain every AC result and earlier open finding, citing entries when applicable. Preserve prior evaluations. The guarded editor refreshes the index. After manual drafting, use `faber review index <id> --expect <review-digest>` with the current digest. Verify with `faber review check <id>`. The generated Markdown index links to complete and pending rounds.
 5. **Strict separation from `docs/`:** living documentation (current architecture, guides, CLI/API reference, and permanent ADRs) lives exclusively under `docs/`. When a spec changes behavior or architecture, permanent knowledge is distilled into `docs/` via `faber-docs`; code, `README.md`, and `docs/` never depend on `specs/`.
 6. **Text and versionable diagrams only (no binary media or HTML previews):** `specs/` accepts text only (Markdown, Mermaid, contract snippets). Binary media and HTML previews (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`, `.html`, `.htm`) are forbidden under `specs/` and blocked by `specs-no-binaries` in `faber check`. Durable documentation images live in `docs/assets/<topic>/`, and disposable visual previews live in `.work/tmp/previews/<slug>/<view>.html` (never linked from `specs/`; accepted visual decisions must be written back into `requirements.md` or `plan.md`).
 7. **No secrets or sensitive data:** everything in `specs/` enters Git history; never include tokens, passwords, private internal URLs, or customer payloads.

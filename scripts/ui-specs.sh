@@ -63,11 +63,20 @@ start_execution() {
 	bin/faber -C "$project" execution new "$id" >/dev/null
 }
 
-# Write evidence through the same guarded batches the UI will read.
+# event <id> <title> (<operation> <items> <text>)...: one entry of evidence, written
+# through the same guarded batches the UI will read. The items are separated by commas.
 event() {
-	local now
-	now="$(digest "$1" execution)"
-	bin/faber -C "$project" execution record "$1" "$2" "$3" --phase "$4" --revision "$5" --evidence "$6" --expect "$now" >/dev/null
+	local id="$1" now
+	shift
+	now="$(digest "$id" execution)"
+	python3 - "$@" <<'PY' | bin/faber -C "$project" execution record "$id" --expect "$now" --input - >/dev/null
+import json, sys
+title, *rest = sys.argv[1:]
+batch = [{"op": "title", "text": title}]
+for op, ids, text in zip(*[iter(rest)] * 3, strict=True):
+    batch.append({"op": op, **({"ids": ids.split(",")} if ids else {}), **({"text": text} if text else {})})
+json.dump(batch, sys.stdout)
+PY
 }
 
 index_review() {
@@ -127,8 +136,8 @@ busy_orders() {
 MD
 	} >"$project/specs/$id/plan.md"
 	start_execution "$id"
-	event "$id" --done M01.TASK01,M01.TASK02,M01.VAL01,M01.VAL02,M01.CLOSE01 local a1b2c3d 'make ci-fast passed'
-	event "$id" --done M02.TASK01,M02.TASK02,M02.TASK03,M02.VAL01 local b2c3d4e 'TestList passed'
+	event "$id" 'The busy orders are counted' 'done' M01.TASK01,M01.TASK02 '' pass M01.VAL01,M01.VAL02,M01.CLOSE01 '`make ci-fast` passed.'
+	event "$id" 'The list, the counts and the filter are drawn' 'done' M02.TASK01,M02.TASK02,M02.TASK03 '' pass M02.VAL01 '`TestList` passed.'
 	cat >"$project/specs/$id/review.md" <<MD
 <!-- faber:review v7 en -->
 # Independent review — Check busy orders before the evening rush
@@ -282,14 +291,14 @@ MD
 	start_execution "$id"
 	for i in $(seq -w 1 19); do
 		if [ "$i" != 07 ]; then
-			event "$id" --done "M$i.TASK01,M$i.VAL01,M$i.CLOSE01" local a1b2c3d "Step $i passed."
+			event "$id" "Step $i holds" 'done' "M$i.TASK01" '' pass "M$i.VAL01,M$i.CLOSE01" "Step $i passed."
 		fi
 	done
-	event "$id" --done M07.TASK01,M07.TASK02,M07.TASK03,M07.TASK04,M07.TASK05,M07.TASK06,M07.TASK08,M07.TASK09,M07.VAL03 local a1b2c3d 'make check passed'
-	event "$id" --reopen M07.TASK05 local b2c3d4e 'The fifth row counts a seat twice when it is held and released in the same minute, so the count is wrong.'
-	event "$id" --done M07.VAL01,M07.VAL02 local c3d4e5f 'TestRow1 and TestRow2 passed: the count of row 1 and the count of row 2 match the seats the floor plan lists, held seats included, and a seat released in the same minute counts once. The floor plan of the terrace was read as well, and its three rows match. The run took 0.4 s on the laptop of the lab.'
-	event "$id" --reopen M07.VAL02 ci d4e5f6a 'TestRow2 failed on CI: the runner sits in another time zone, so a seat held at 23:59 counted for the next evening and the count of row 2 was one short.'
-	event "$id" --done M07.VAL02 ci e5f6a7b 'TestRow2 passed on CI after the count read the time zone of the restaurant: the count of row 2 matches the floor plan on the runner and on the laptop, and a seat held at 23:59 counts for its own evening. The run took 0.5 s on the runner and 0.4 s on the laptop of the lab.'
+	event "$id" 'Eight rows are counted' 'done' M07.TASK01,M07.TASK02,M07.TASK03,M07.TASK04,M07.TASK05,M07.TASK06,M07.TASK08,M07.TASK09 '' pass M07.VAL03 '`make check` passed.'
+	event "$id" 'The fifth row counts a seat twice' reopen M07.TASK05 'The fifth row counts a seat twice when it is held and released in the same minute, so the count is wrong.'
+	event "$id" 'The first two rows match the floor plan' pass M07.VAL01,M07.VAL02 'TestRow1 and TestRow2 passed: the count of row 1 and the count of row 2 match the seats the floor plan lists, held seats included, and a seat released in the same minute counts once. The floor plan of the terrace was read as well, and its three rows match. The run took 0.4 s on the laptop of the lab.'
+	event "$id" 'The second row is one short on CI' reopen M07.VAL02 'TestRow2 failed on CI: the runner sits in another time zone, so a seat held at 23:59 counted for the next evening and the count of row 2 was one short.'
+	event "$id" 'The count reads the time zone of the restaurant' pass M07.VAL02 'TestRow2 passed on CI after the count read the time zone of the restaurant: the count of row 2 matches the floor plan on the runner and on the laptop, and a seat held at 23:59 counts for its own evening. The run took 0.5 s on the runner and 0.4 s on the laptop of the lab.'
 	cat >"$project/specs/$id/review.md" <<MD
 <!-- faber:review v7 en -->
 # Independent review — Dense plan
@@ -365,9 +374,9 @@ waitlist_findings() {
 }
 
 # The spec of AC-18, AC-19 and AC-20, after the shapes of two real ones. AC-08 is declared
-# by two validations, and the second alone was reopened, on CI: its three entries are a
-# completion, the reopening and a completion again. The evidence holds two phases, two
-# reopenings and one manual observation. Of five evaluations,
+# by two validations, and the second alone was reopened: its three entries are a
+# pass, the reopening and a pass again. The evidence holds two reopenings, a limit and one
+# observation. Of five evaluations,
 # the first asks for changes at f0254f2 with AC-08 passing, the third leaves sixteen
 # findings open, and the fourth leaves five open, resolves fourteen and fails AC-13 alone
 # of its 23 results.
@@ -432,14 +441,14 @@ evening_waitlist() {
 MD
 	} >"$project/specs/$id/plan.md"
 	start_execution "$id"
-	event "$id" --done M01.TASK01,M01.VAL01,M01.VAL02,M01.CLOSE01 local a1b2c3d 'make ci-fast passed and TestHold read the held parties.'
-	event "$id" --done M02.TASK01,M02.VAL01,M02.VAL02,M02.CLOSE01 local b2c3d4e 'TestCall and TestHoldAgain passed on the laptop.'
-	event "$id" --reopen M02.VAL02,M02.CLOSE01 ci f0254f2 'TestHoldAgain failed on CI: a party held twice was called twice, once for each hold.'
-	event "$id" --done M02.VAL02,M02.CLOSE01 ci c3d4e5f 'TestHoldAgain passed on CI once a hold reads the party a single time.'
-	event "$id" --done M03.TASK01,M03.VAL01,M03.CLOSE01 local d4e5f6a 'The suite of the waitlist passed.'
-	event "$id" --reopen M03.TASK01,M03.VAL01,M03.CLOSE01 local e5f6a7b 'A party that leaves stays on the list until the evening ends.'
-	event "$id" --done M03.TASK01,M03.VAL01,M03.CLOSE01 local 6a7b8c9 'A party that leaves is dropped at once, and the suite of the waitlist passed.'
-	event "$id" --observe FINAL manual 6a7b8c9 'The final validation ran by hand on the floor of the restaurant, with the waitlist of a Friday.'
+	event "$id" 'The waitlist keeps the order of arrival' 'done' M01.TASK01 '' pass M01.VAL01,M01.VAL02,M01.CLOSE01 '`make ci-fast` passed and `TestHold` read the held parties.'
+	event "$id" 'The next party is called' 'done' M02.TASK01 '' pass M02.VAL01,M02.VAL02,M02.CLOSE01 '`TestCall` and `TestHoldAgain` passed on the laptop.' limit M02.VAL02 'one restaurant.'
+	event "$id" 'A party held twice is called twice' reopen M02.VAL02 'TestHoldAgain failed on CI: a party held twice was called twice, once for each hold.'
+	event "$id" 'A hold reads the party a single time' pass M02.VAL02,M02.CLOSE01 '`TestHoldAgain` passed on CI.'
+	event "$id" 'A party that leaves is dropped' 'done' M03.TASK01 '' pass M03.VAL01,M03.CLOSE01 'The suite of the waitlist passed.'
+	event "$id" 'A party that leaves stays on the list' reopen M03.TASK01,M03.VAL01 'A party that leaves stays on the list until the evening ends.'
+	event "$id" 'A party that leaves is dropped at once' 'done' M03.TASK01 '' pass M03.VAL01,M03.CLOSE01 'The suite of the waitlist passed.'
+	event "$id" 'The final validation ran by hand' observe FINAL 'The final validation ran by hand on the floor of the restaurant, with the waitlist of a Friday.'
 	{
 		cat <<MD
 <!-- faber:review v7 en -->
@@ -686,10 +695,10 @@ MD
 MD
 	} >"$dir/plan.md"
 	start_execution "$id"
-	event "$id" --done M01.TASK01,M01.TASK02 local 'working diff A on d96b230' 'go test ./internal/booking/...: TestAssignKeepsTheOrderOfArrival, TestAssignNeverMovesASeatedParty, TestAssignFreesTheTableOfAPartyThatLeaves and TestAssignRefusesASecondHold pass, the two fuzz targets ran for a minute each without a failure, and the coverage of internal/booking/evening/tables is 94.6%.'
-	event "$id" --done M02.TASK01,M02.VAL01,M02.CLOSE01 ci 3c4d5e6 'make ci-fast exit 0 on the runner: the forty parties are answered in 0.41 s, a second hold is refused with a message that names the first, and the last bill of the bar closes the evening.'
-	event "$id" --reopen M02.VAL01,M02.CLOSE01 ci 4d5e6f7 'TestAssignAnswersInUnderOneSecond took 1.3 s on the runner of CI, whose clock is slower than the laptop of the lab, so the answer to the host was late.'
-	event "$id" --done M02.VAL01,M02.CLOSE01 ci 5e6f7a8 'TestAssignAnswersInUnderOneSecond takes 0.52 s on the runner once the floor plan is read once per evening instead of once per call, and 0.18 s on the laptop of the lab.'
+	event "$id" 'Tables keep the order of arrival and a second hold is refused in `internal/booking/evening`' 'done' M01.TASK01,M01.TASK02 'go test ./internal/booking/...: TestAssignKeepsTheOrderOfArrival, TestAssignNeverMovesASeatedParty, TestAssignFreesTheTableOfAPartyThatLeaves and TestAssignRefusesASecondHold pass, the two fuzz targets ran for a minute each without a failure, and the coverage of internal/booking/evening/tables is 94.6%.'
+	event "$id" 'Forty parties are answered in under a second' 'done' M02.TASK01 '' pass M02.VAL01,M02.CLOSE01 'make ci-fast exit 0 on the runner: the forty parties are answered in 0.41 s, a second hold is refused with a message that names the first, and the last bill of the bar closes the evening.'
+	event "$id" 'The answer to the host is late on the runner' reopen M02.VAL01 'TestAssignAnswersInUnderOneSecond took 1.3 s on the runner of CI, whose clock is slower than the laptop of the lab, so the answer to the host was late.'
+	event "$id" 'The floor plan is read once per evening' pass M02.VAL01,M02.CLOSE01 'TestAssignAnswersInUnderOneSecond takes 0.52 s on the runner once the floor plan is read once per evening instead of once per call, and 0.18 s on the laptop of the lab.'
 	{
 		printf '<!-- faber:review v7 en -->\n# Independent review — Book every table of a long evening\n\n'
 		printf -- '- **Requirements** [requirements.md](requirements.md)\n\n<!-- faber:index -->\n<!-- /faber:index -->\n\n## EVAL-001\n\n- **Verdict** CHANGES_REQUESTED\n- **Date** 2026-12-07\n- **Phase** local\n- **Revision** working diff A on d96b230\n\n'
@@ -819,8 +828,8 @@ every_state() {
 MD
 	} >"$project/specs/$id/plan.md"
 	start_execution "$id"
-	event "$id" --done M01.TASK01,M01.TASK02,M01.VAL01,M01.VAL02 local a1b2c3d 'TestMarks and TestStates passed.'
-	event "$id" --reopen M01.TASK02 ci b2c3d4e 'The reopened item lost its mark on CI.'
+	event "$id" 'Marks and states are drawn' 'done' M01.TASK01,M01.TASK02 '' pass M01.VAL01,M01.VAL02 '`TestMarks` and `TestStates` passed.'
+	event "$id" 'A reopened item loses its mark' reopen M01.TASK02 'The reopened item lost its mark on CI.'
 	cat >"$project/specs/$id/review.md" <<MD
 <!-- faber:review v7 en -->
 # Independent review — Mark every state

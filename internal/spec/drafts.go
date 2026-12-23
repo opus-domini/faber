@@ -166,7 +166,7 @@ func (r Record) checkDraftStart(report Report) error {
 	return nil
 }
 
-// A milestone has the same three sections in the plan and the execution record.
+// Each milestone of a plan has these three groups, in this order.
 var milestoneKinds = []string{"TASK", "VAL", "CLOSE"}
 
 func milestoneHeadings(pt bool) [3]string {

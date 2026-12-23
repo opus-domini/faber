@@ -1,11 +1,14 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { Fragment } from "react";
 import type { Event } from "../../api.gen";
 import { Inline } from "../../components/inline";
 import { Segments, segment } from "../../components/segments";
-import { count, fill, useLabels, type Labels } from "../../i18n/labels";
+import { inkClass, lookOf } from "../../components/states";
+import { tallyOf, wordsOf } from "../../domain/entries";
+import { count, fill, useLabels } from "../../i18n/labels";
+import { statusLabel } from "../../i18n/status";
 import { useReveal } from "../../navigation/place";
 import { evidenceAt } from "../../navigation/search";
-import { Status } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 // Log lists the entries the filters keep, the newest first unless the address
@@ -88,24 +91,6 @@ export function Log({
   );
 }
 
-// aboutOf says what an entry is about in a few words: the one item it names or
-// how many, the milestones of an observation, and the findings.
-function aboutOf(l: Labels, event: Event): string {
-  const { ids, findings, milestones } = event;
-  const group = event.group === "FINAL" ? l.finalChecks : event.group;
-  const parts =
-    ids.length === 1
-      ? [ids[0]!]
-      : milestones.length > 1
-        ? [count(l, "milestones", milestones.length)]
-        : [group];
-  if (ids.length > 1) parts.push(count(l, "items", ids.length));
-  if (event.corrects) parts.push(fill(l.correctsEntry, { id: event.corrects }));
-  if (findings.length === 1) parts.push(findings[0]!);
-  else if (findings.length > 1) parts.push(count(l, "findings", findings.length));
-  return parts.join(" · ");
-}
-
 function Row({
   chosen,
   event,
@@ -115,7 +100,6 @@ function Row({
   event: Event;
   chosenAs: "" | "first" | undefined;
 }) {
-  const l = useLabels();
   return (
     <Link
       to="/specs/$month/$day/evidence"
@@ -132,19 +116,35 @@ function Row({
         {event.id}
       </code>
       <span className="min-w-0">
-        <span className="flex flex-wrap items-center justify-between gap-x-3">
-          <Status token={event.action} ground={false} />
-          <span className="text-xs text-muted" translate="no">
-            {event.date}
+        <span className="line-clamp-2 font-medium break-words" data-written="">
+          <Inline text={event.title} />
+        </span>
+        <span className="mt-0.5 flex flex-wrap items-baseline gap-x-3 text-xs text-muted">
+          <span className="min-w-0 flex-1" data-about="">
+            <Tally event={event} />
           </span>
-        </span>
-        <span className="block text-xs break-words text-muted" data-about="">
-          {aboutOf(l, event)}
-        </span>
-        <span className="mt-0.5 line-clamp-2 break-words" data-written="">
-          <Inline text={event.text} />
+          <span translate="no">{event.date}</span>
         </span>
       </span>
     </Link>
   );
+}
+
+// Tally says what an entry did in a few words: the items each word settles, or
+// the words of an entry that settles none. Color says that a mark went away.
+function Tally({ event }: { event: Event }) {
+  const l = useLabels();
+  const settled = tallyOf(event);
+  const parts = settled.length
+    ? settled.filter(({ word }) => word !== "Also reopened")
+    : wordsOf(event).map((word) => ({ word, count: 0 }));
+  return parts.map(({ word, count: n }, i) => (
+    <Fragment key={word}>
+      {i > 0 && " · "}
+      <span data-outcome={word} className={inkClass[lookOf(word).tone]}>
+        {statusLabel(l, word)}
+        {n > 0 && ` ${n}`}
+      </span>
+    </Fragment>
+  ));
 }

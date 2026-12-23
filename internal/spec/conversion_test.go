@@ -81,37 +81,34 @@ Start with a test.
 `
 	digest := func(data string) string { return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(data))) }
 	oldPin, planPin := digest(original), digest(plan)
-	const evidence = `## M01: Expiry
+	const evidence = `## 1. Progress
 
-### Tasks
+| Milestone | Done | Open |
+| --- | ---: | --- |
+| M01: Expiry | 3 of 3 | — |
+| FINAL: Final Validation | 0 of 1 | FINAL01 |
 
-- [x] [M01.TASK01](plan.md#m01-tasks) Check the stored deadline
+### M01: Expiry
 
-### Validations
+- [x] M01.TASK01: Check the stored deadline · [EV-001](#ev-001)
+- [x] M01.VAL01 (AC-01): Exercise late checkout · [EV-001](#ev-001)
+- [x] M01.CLOSE01: Verify both callers · [EV-001](#ev-001)
 
-- [x] [M01.VAL01](plan.md#m01-validations) Exercise late checkout (AC-01)
+### FINAL: Final Validation
 
-### Closure criteria
+- [ ] FINAL01: Inspect the result
 
-- [x] [M01.CLOSE01](plan.md#m01-closure-criteria) Verify both callers
+## 2. Evidence
 
-### Evidence
+### EV-001
 
-#### EV-001
+**Late checkout is refused**
 
-**Completed** ` + "`M01.TASK01`, `M01.VAL01`, `M01.CLOSE01`" + `
-
-_2026-12-18 · local · 123abc_
-
-Both callers refused late checkout.
-
-## FINAL: Final Validation
-
-### Local
-
-- [ ] [FINAL01](plan.md#local) Inspect the result
+- **Recorded** 2026-12-18 on 123abc
+- **Done** M01.TASK01
+- **Passed** M01.VAL01, M01.CLOSE01: Both callers refused late checkout.
 `
-	history := "<!-- faber:execution v7 en -->\n# Execution — expiry\n\n- **Plan** [plan.md](plan.md)\n- **Requirements** [requirements.md](requirements.md)\n\n<!-- faber:baseline\n     plan.md " + planPin + "\n     requirements.md " + oldPin + " -->\n\n" + evidence
+	history := "<!-- faber:execution v8 en -->\n# Execution — expiry\n\n- **Plan** [plan.md](plan.md)\n- **Requirements** [requirements.md](requirements.md)\n\n<!-- faber:baseline\n     plan.md " + planPin + "\n     requirements.md " + oldPin + " -->\n\n" + evidence
 	p := newProject(t)
 	if err := p.root.MkdirAll("specs/"+id, 0700); err != nil {
 		t.Fatal(err)
@@ -133,7 +130,7 @@ Both callers refused late checkout.
 	p.write(spec.Execution, updated)
 	r := p.inspect()
 	d := r.Records[spec.Execution]
-	if !d.Valid() || len(d.Evidence) != 1 || d.Evidence[0].Text != "Both callers refused late checkout." || d.Evidence[0].Revision != "123abc" || spec.Summarize(r).Items.Marked != 3 || r.Records[spec.Requirements].Digest != newPin || r.Records[spec.Plan].Digest != planPin || strings.Replace(d.Source(), newPin, oldPin, 1) != history {
+	if !d.Valid() || len(d.Evidence) != 1 || d.Evidence[0].Outcomes[1].Text != "Both callers refused late checkout." || d.Evidence[0].Revision != "123abc" || spec.Summarize(r).Items.Marked != 3 || r.Records[spec.Requirements].Digest != newPin || r.Records[spec.Plan].Digest != planPin || strings.Replace(d.Source(), newPin, oldPin, 1) != history {
 		t.Fatal("converted baseline changed prior meaning, marks or a pin", d.Issues, d.Evidence)
 	}
 	req := []spec.RequirementOperation{{Op: "add", Kind: "G", Text: "Extend the deadline."}}
@@ -162,8 +159,8 @@ Both callers refused late checkout.
 				t.Fatal("unverified inputs allowed execution progress", x.Issues)
 			}
 			// Exercise an actual publication from a valid, now-stale read.
-			c := spec.Change{Expected: d.Digest, Phase: "local", Revision: "diff C"}
-			if _, err := r.Record(p.root, c, spec.Batch{Observe: "M01", Evidence: "No change."}); err == nil || p.read(spec.Execution) != before {
+			c := spec.Change{Expected: d.Digest, Revision: "diff C"}
+			if _, err := r.Record(p.root, c, entry("Nothing changed", "observe", "No change.", "M01")); err == nil || p.read(spec.Execution) != before {
 				t.Fatal("stale publication changed evidence", err)
 			}
 		})

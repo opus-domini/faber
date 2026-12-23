@@ -107,3 +107,41 @@ func literalRuns(data []byte, parent func(ast.Node) bool) []Span {
 	visit(rendered.Parse(data))
 	return spans
 }
+
+// OneParagraph checks one line of written text: words, code and links, and
+// nothing that a reader could not see or that would start another block.
+func OneParagraph(text string) bool {
+	return !strings.ContainsAny(text, "\r\n") && passage(text, false)
+}
+
+// Passage checks a text of paragraphs, lists, tables and code. It opens with a
+// sentence, because a list would join the one written above it.
+func Passage(text string) bool { return passage(text, true) }
+
+func passage(text string, blocks bool) bool {
+	if strings.TrimSpace(text) != text || !ValidProseCharacters(text) || !HasVisibleContent([]byte(text)) || EmptyInline(text) {
+		return false
+	}
+	if _, closed := ParseFragment(text); !closed {
+		return false
+	}
+	allowed := true
+	document := narrative.Parse([]byte(text))
+	if _, sentence := document.FirstChild().(*ast.Paragraph); !sentence || !blocks && document.FirstChild().NextSibling() != nil {
+		return false
+	}
+	_ = ast.Walk(document, func(node ast.Node, _ bool) (ast.WalkStatus, error) {
+		switch node.(type) {
+		case *ast.Document, *ast.Paragraph, *ast.List, *ast.ListItem, *ast.CodeBlock, *ast.CodeSpan,
+			*ast.Text, *ast.Emphasis, *ast.Strong, *ast.Link, *ast.AutoLink, *ext.Strikethrough,
+			*ext.Table, *ext.TableHeader, *ext.TableBody, *ext.TableRow, *ext.TableCell:
+			// A checkbox in a text would look like a mark of the record.
+			if !extension.IsTask(node) {
+				return ast.WalkContinue, nil
+			}
+		}
+		allowed = false
+		return ast.WalkStop, nil
+	})
+	return allowed
+}

@@ -1,3 +1,5 @@
+import { lineParts } from "./entry-line";
+
 // The inspection exposes a short title. The rendered Markdown keeps the rest
 // of the title's paragraph and any paragraphs and lists that follow it inside
 // the same item.
@@ -69,29 +71,36 @@ export const nestedContent = remembered((page) => detailsOf(page, restOf));
 // already holds them.
 export const resultContent = remembered((page) => detailsOf(page, () => ""));
 
-// entryContent gives what each entry of an execution says by its ID, with its
-// tables and lists drawn: the blocks under its heading, after the action, the
-// date and the findings it names.
+// Said is what an entry says: the text of each line, by its line in the record,
+// and the blocks under them.
+export interface Said {
+  lines: Map<number, string>;
+  html: string;
+}
+
+// entryContent gives what each entry of an execution says by its ID, drawn as
+// Read draws it: its title and the word of a line stand apart.
 export const entryContent = remembered((page) => {
-  const entries = new Map<string, { html: string }>();
-  for (const heading of page.querySelectorAll("h4[data-line]")) {
+  const entries = new Map<string, Said>();
+  for (const heading of page.querySelectorAll("h3[data-line]")) {
+    if (!/^EV-\d+$/.test(heading.textContent)) continue;
     const blocks: Element[] = [];
     let block = heading.nextElementSibling;
     while (block && !/^H[1-6]$/.test(block.tagName)) {
       blocks.push(block);
       block = block.nextElementSibling;
     }
-    const names = blocks[2]?.firstElementChild;
-    const said = blocks.slice(
-      names?.tagName === "STRONG" &&
-        names.textContent === "Findings" &&
-        blocks[2]!.firstChild === names
-        ? 3
-        : 2,
-    );
-    if (said.length > 0) {
-      entries.set(heading.textContent, { html: said.map((each) => each.outerHTML).join("") });
+    const [, list, ...said] = blocks;
+    const lines = new Map<number, string>();
+    for (const line of list?.children ?? []) {
+      const text = page.createElement("p");
+      text.append(...lineParts(line.cloneNode(true) as Element).text);
+      if (text.hasChildNodes()) lines.set(Number(line.getAttribute("data-line")), text.outerHTML);
     }
+    entries.set(heading.textContent, {
+      lines,
+      html: said.map((each) => each.outerHTML).join(""),
+    });
   }
   return entries;
 });

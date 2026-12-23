@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-17
 
+**Amended by [ADR 0022](0022-compute-the-progress-of-an-execution.md).** Faber computes the progress from one log of entries, which no longer sit under each milestone.
+
 ## 1. Context
 
 In a long change, working through review findings can produce more text than the design itself. A reader opening a milestone needs to know both what was agreed and why a validation was reopened. Recording new results in the plan also changes the digest of a design that a person has already approved.

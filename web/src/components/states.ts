@@ -1,9 +1,10 @@
 import type { IconName } from "./icons";
 
-// Color tells a judgement alone: the result an evaluation gives a criterion,
-// PASS or FAIL, and its verdict. Every other state says itself with its word
-// and its icon, in grey. A record Faber cannot read is the one exception: it
-// is a fault, not a state of the work. Blue marks a selection and a link.
+// Color tells a judgement: the result an evaluation gives a criterion, PASS or
+// FAIL, its verdict, and an entry of the evidence that takes a mark away. Every
+// other state says itself with its word and its icon, in grey. A record Faber
+// cannot read is the one exception: it is a fault, not a state of the work.
+// Blue marks a selection and a link.
 export type Tone = "green" | "amber" | "red" | "grey";
 
 export interface Look {
@@ -31,11 +32,16 @@ const tokens: Record<string, Look> = {
   proposed: waits,
   reopened: back,
   unrecorded: { tone: "grey", icon: "minus" },
+  Done: done,
+  Passed: done,
+  Failed: { tone: "amber", icon: "circle-x" },
+  Reopened: { tone: "amber", icon: "rotate-ccw" },
+  "Also reopened": back,
   Archived: note,
-  Completed: done,
   Observed: note,
-  Corrected: back,
-  Reopened: back,
+  Limit: { tone: "grey", icon: "triangle-alert" },
+  Lifted: done,
+  Corrects: back,
   RESOLVED: done,
   PARTIAL: waits,
   DEFERRED: waits,
@@ -63,6 +69,7 @@ export const item = {
   marked: done,
   open,
   waiting: waits,
+  failed: { tone: "grey", icon: "circle-x" },
   reopened: back,
 } as const;
 

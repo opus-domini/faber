@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -26,32 +27,32 @@ func TestAuthorExecution(t *testing.T) {
 	if !strings.Contains(initial, "requirements.md "+digest(requirements)) || !strings.Contains(initial, "plan.md "+digest(plan)) {
 		t.Fatal(initial)
 	}
-	event := func(code int, proof string, args ...string) string {
+	event := func(code int, op, proof, id string, findings ...string) string {
 		t.Helper()
 		before := read()
-		call := append([]string{"execution", "record", workflowID, "--expect", digest(before), "--phase", "local", "--revision", "checked diff", "--evidence", proof, "--json"}, args...)
+		input := entryInput(t, op, proof, []string{id}, findings...)
 		if code == 0 {
-			cliResult(t, 0, append(call, "--dry-run")...)
+			recordInput(t, 0, input, "--dry-run")
 			assertFile(t, file, before)
 		}
-		cliResult(t, code, call...)
+		recordInput(t, code, input)
 		if code != 0 {
 			assertFile(t, file, before)
 		}
 		return read()
 	}
 	for _, invisible := range []string{"\u3164", "\u200b", "\ufe0f", "\u3164\n\n\u200b"} {
-		event(64, invisible, "--done", "M01.VAL01")
+		event(1, "pass", invisible, "M01.VAL01")
 	}
-	event(0, "The first boundary check passed.", "--done", "M01.VAL01")
+	event(0, "pass", "The first boundary check passed.", "M01.VAL01")
 	cliResult(t, 0, "review", "new", workflowID)
 	review, _, _ := applyReview(t, "EVAL-001", initialReview, initialReviewGrant)
-	event(1, "Unknown reference.", "--reopen", "M01.VAL01", "--finding", "REV-002")
-	event(0, "Review reproduced the missed boundary.", "--reopen", "M01.VAL01", "--finding", "REV-001")
-	event(0, "The repaired clock test passed.", "--done", "M01.VAL01", "--finding", "REV-001")
-	event(0, "The test ran at noon, not midnight.", "--correct", "EV-003", "--finding", "REV-001")
+	event(1, "reopen", "Unknown reference.", "M01.VAL01", "REV-002")
+	event(0, "reopen", "Review reproduced the missed boundary.", "M01.VAL01", "REV-001")
+	event(0, "pass", "The repaired clock test passed.", "M01.VAL01", "REV-001")
+	recordInput(t, 0, `[{"op":"title","text":"The hour was wrong"},{"op":"correct","entries":["EV-003"],"findings":["REV-001"],"text":"The test ran at noon, not midnight."}]`)
 	const observed = "The test preserved the joined sequence 👩\u200d💻."
-	final := event(0, observed, "--observe", "M01")
+	final := event(0, "observe", observed, "M01")
 	assertFile(t, scopeFile, requirements)
 	assertFile(t, workflowDir+"plan.md", plan)
 	assertFile(t, reviewFile, review.Proposal.Files[0].After)
@@ -60,25 +61,24 @@ func TestAuthorExecution(t *testing.T) {
 		t.Fatal(err)
 	}
 	events := report.Records[spec.Execution].Evidence
-	want := []string{"Completed", "Reopened", "Completed", "Corrected", "Observed"}
-	if len(events) != len(want) || events[3].Corrects != "EV-003" || events[0].Text != "The first boundary check passed." || events[2].Text != "The repaired clock test passed." || events[4].Text != observed {
+	want := []string{"Passed", "Reopened", "Passed", "Corrects", "Observed"}
+	if len(events) != len(want) || !slices.Equal(events[2].Repairs, []string{"EV-002"}) || !slices.Equal(events[3].Outcomes[0].Entries, []string{"EV-003"}) || events[4].Outcomes[0].Text != observed {
 		t.Fatal(events)
 	}
 	for i, e := range events {
-		if e.Group != "M01" || e.Action != want[i] || i > 0 && e.Line <= events[i-1].Line ||
-			i > 0 && i < 4 && !slices.Equal(e.Findings, []string{"REV-001"}) {
+		if len(e.Outcomes) != 1 || e.Outcomes[0].Word != want[i] || i > 0 && e.Line <= events[i-1].Line || i > 0 && i < 4 && !slices.Equal(e.Findings(), []string{"REV-001"}) {
 			t.Fatal(events)
 		}
 	}
-	if strings.Count(final, "- [x] ") != 1 || !strings.Contains(final, "- [x] [M01.VAL01]") || !slices.Equal(report.Records[spec.Review].Evaluations[0].Open, []string{"REV-001"}) {
+	if strings.Count(final, "- [x] ") != 1 || !strings.Contains(final, "- [x] M01.VAL01 ") || !slices.Equal(report.Records[spec.Review].Evaluations[0].Open, []string{"REV-001"}) {
 		t.Fatal(final)
 	}
 	for _, path := range []string{scopeFile, workflowDir + "plan.md"} {
 		if err := os.Link(path, "peer"); err != nil {
 			t.Fatal(err)
 		}
-		event(1, "A duplicate input name.", "--observe", "M01", "--dry-run")
-		event(1, "A duplicate input name.", "--observe", "M01")
+		recordInput(t, 1, entryInput(t, "observe", "A duplicate input name.", []string{"M01"}), "--dry-run")
+		event(1, "observe", "A duplicate input name.", "M01")
 		if err := os.Remove("peer"); err != nil {
 			t.Fatal(err)
 		}
@@ -87,33 +87,57 @@ func TestAuthorExecution(t *testing.T) {
 			base = requirements
 		}
 		putFile(t, path, base+"\nA changed input.\n")
-		event(1, "A pin changed.", "--observe", "M01")
+		event(1, "observe", "A pin changed.", "M01")
 		putFile(t, path, base)
 	}
 	// A removed event leaves a gap even if the current checkboxes still agree.
-	start, end := strings.Index(final, "#### EV-001"), strings.Index(final, "#### EV-002")
+	start, end := strings.Index(final, "### EV-001"), strings.Index(final, "### EV-002")
 	if start < 0 || end <= start {
 		t.Fatal(final)
 	}
 	putFile(t, file, final[:start]+final[end:])
-	event(1, "Cannot erase the first completion.", "--observe", "M01")
+	event(1, "observe", "Cannot erase the first completion.", "M01")
 	putFile(t, file, final)
 	if err := os.Link(file, "evidence-copy"); err != nil {
 		t.Fatal(err)
 	}
-	event(1, "Do not replace an alias.", "--observe", "M01", "--dry-run")
-	event(1, "Do not replace an alias.", "--observe", "M01")
+	recordInput(t, 1, entryInput(t, "observe", "Do not replace an alias.", []string{"M01"}), "--dry-run")
+	event(1, "observe", "Do not replace an alias.", "M01")
 	assertFile(t, "evidence-copy", final)
 }
 
-func TestExecutionRequiresVisibleEventFields(t *testing.T) {
+// recordInput adds an entry to the execution of the workflow, from stdin.
+func recordInput(t *testing.T, code int, input string, args ...string) {
+	t.Helper()
+	callEdit(t, code, input, append([]string{"execution", "record", workflowID, "--expect", digest(readFile(t, workflowDir+"execution.md")), "--input", "-", "--json"}, args...)...)
+}
+
+// recordEntry adds an entry with one operation.
+func recordEntry(t *testing.T, code int, op, text string, ids ...string) {
+	t.Helper()
+	recordInput(t, code, entryInput(t, op, text, ids))
+}
+
+func entryInput(t *testing.T, op, text string, ids []string, findings ...string) string {
+	t.Helper()
+	line := map[string]any{"op": op, "ids": ids, "text": text}
+	if len(findings) > 0 {
+		line["findings"] = findings
+	}
+	data, err := json.Marshal([]map[string]any{{"op": "title", "text": "One result"}, line})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func TestExecutionRequiresVisibleEntries(t *testing.T) {
 	prepareWorkflow(t, false)
 	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	const path = workflowDir + "execution.md"
 	const proof = "The boundary check failed."
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, path)),
-		"--phase", "local", "--revision", "diff A", "--done", "M01.TASK01", "--evidence", proof)
+	recordEntry(t, 0, "observe", proof, "M01.TASK01")
 	body := readFile(t, path)
 	cliResult(t, 0, "review", "new", workflowID)
 	request := strings.Replace(initialReview, `"evidence":"The request passed at noon."`,
@@ -122,33 +146,79 @@ func TestExecutionRequiresVisibleEventFields(t *testing.T) {
 	applyReview(t, "EVAL-001", request, grant)
 	cliResult(t, 0, "review", "check", workflowID)
 
-	for _, field := range []string{"local", "diff A", proof} {
+	for _, field := range []string{"One result", proof} {
 		for _, hidden := range []string{"**...**", "<span hidden>Missing</span>", "<template>Missing</template>"} {
 			bad := strings.Replace(body, field, hidden, 1)
 			putFile(t, path, bad)
 			cliResult(t, 1, "execution", "check", workflowID)
 			cliResult(t, 1, "review", "check", workflowID)
-			cliResult(t, 1, "execution", "record", workflowID, "--expect", digest(bad),
-				"--phase", "local", "--revision", "diff B", "--observe", "M01", "--evidence", "Later check.")
+			recordEntry(t, 1, "observe", "Later check.", "M01")
 			assertFile(t, path, bad)
 		}
 	}
-
-	// The CLI escapes literal markup, so those characters remain visible.
 	putFile(t, path, body)
-	const literal = "<span hidden>Missing</span>"
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(body),
-		"--phase", "**...**", "--revision", "<!-- diff B -->", "--observe", "M01", "--evidence", literal)
-	var report spec.Report
-	raw := cliResult(t, 0, "status", workflowID, "--json")
-	if err := json.Unmarshal([]byte(raw), &report); err != nil {
+	recordEntry(t, 1, "observe", "<span hidden>Missing</span>", "M01")
+	assertFile(t, path, body)
+	recordEntry(t, 0, "observe", "`<span hidden>` stays visible in code.", "M01")
+	cliResult(t, 0, "review", "check", workflowID)
+}
+
+// A request that is not the one Faber documents never reaches the record.
+func TestExecutionInputIsStrict(t *testing.T) {
+	prepareWorkflow(t, false)
+	approveFixture(t, "plan")
+	cliResult(t, 0, "execution", "new", workflowID)
+	const path = workflowDir + "execution.md"
+	before := readFile(t, path)
+	for _, input := range []string{
+		"", "[]", "{}", "null", `[{"op":"title"}]`, `[{"op":"title","text":"A"},{"op":"pass","ids":"M01.VAL01","text":"Ran."}]`,
+		`[{"op":"title","text":"A"},{"op":"pass","ids":["M01.VAL01"],"evidence":"Ran."}]`,
+		`[{"op":"title","text":"A"},{"op":"pass","ids":["M01.VAL01"],"text":"Ran.","text":"Ran twice."}]`,
+		`[{"op":"title","text":"A"},{"op":"complete","ids":["M01.VAL01"],"text":"Ran."}]`,
+		`[{"op":"pass","ids":["M01.VAL01"],"text":"Ran."}]`,
+	} {
+		recordInput(t, 64, input)
+		assertFile(t, path, before)
+	}
+	cliResult(t, 64, "execution", "record", workflowID, "--expect", digest(before))
+	cliResult(t, 64, "execution", "record", workflowID, "--expect", digest(before), "--input", "entry.json")
+	callEdit(t, 64, `[{"op":"title","text":"A"},{"op":"observe","ids":["M01"],"text":"Ran."}]`, "execution", "record", workflowID, "--input", "-", "--json")
+	assertFile(t, path, before)
+}
+
+// The revision comes from Git and says when the project holds more than the commit.
+func TestExecutionNamesTheRevision(t *testing.T) {
+	prepareWorkflow(t, false)
+	approveFixture(t, "plan")
+	cliResult(t, 0, "execution", "new", workflowID)
+	revision := func() string {
+		t.Helper()
+		recordEntry(t, 0, "observe", "Ran.", "M01")
+		var report spec.Report
+		if err := json.Unmarshal([]byte(cliResult(t, 0, "status", workflowID, "--json")), &report); err != nil {
+			t.Fatal(err)
+		}
+		entries := report.Records[spec.Execution].Evidence
+		return entries[len(entries)-1].Revision
+	}
+	if got := revision(); got != "" {
+		t.Fatalf("a project without Git recorded %q", got)
+	}
+	gitRun(t, "init", "-q")
+	commitAll(t)
+	out, err := exec.CommandContext(t.Context(), "git", "rev-parse", "--short", "HEAD").Output()
+	if err != nil {
 		t.Fatal(err)
 	}
-	events := report.Records[spec.Execution].Evidence
-	if len(events) != 2 || events[1].Text != literal || events[1].Phase != "**...**" || events[1].Revision != "<!-- diff B -->" {
-		t.Fatal("lost literal execution text", events)
+	head := strings.TrimSpace(string(out))
+	// The entry above already changed a record, which is no change of the project.
+	if got := revision(); got != head {
+		t.Fatalf("want %s, got %q", head, got)
 	}
-	cliResult(t, 0, "review", "check", workflowID)
+	putFile(t, "new.txt", "A change.\n")
+	if got := revision(); got != head+", uncommitted" {
+		t.Fatalf("want %s and the change, got %q", head, got)
+	}
 }
 
 func testAuthorEventAlias(t *testing.T) {
@@ -184,12 +254,12 @@ func testRoundCapabilities(t *testing.T) {
 			t.Fatal(command)
 		}
 	}
-	want := map[string]bool{"done": true, "reopen": true, "observe": true, "correct": true}
+	want := map[string]bool{"title": true, "text": true, "done": true, "pass": true, "fail": true, "reopen": true, "observe": true, "limit": true, "lift": true, "correct": true}
 	complete, reassess := false, false
 	for _, capability := range version.Authoring.Operations {
 		switch capability.Command {
 		case "execution record":
-			if capability.Role != "execution" || !want[capability.Action] || !capability.Default || capability.Phase != "execution" || !slices.Contains(capability.Fields, "evidence") || !slices.Contains(capability.Fields, "expect") {
+			if capability.Role != "execution" || !want[capability.Action] || !capability.Default || capability.Phase != "execution" || len(capability.Fields) == 0 {
 				t.Fatal(capability)
 			}
 			delete(want, capability.Action)

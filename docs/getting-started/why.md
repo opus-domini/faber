@@ -7,7 +7,7 @@ A checkout bug resurfaces a week after a change. The diff shows a comparison. Wh
 | Question | What to leave for the next session |
 |---|---|
 | Why reject at noon? | Requirements with the exact boundary and a reference to the owner's decision. |
-| Can checkout ship? | Separate checks for the rule and its callers in the plan, with results and revisions in the execution record. |
+| Can checkout ship? | Separate checks for the rule and its callers in the plan, with the results, their commit and their limits in the execution record. |
 | What failed in review? | A finding with a reproducible failure and a later assessment of the fix. |
 | What should users rely on today? | A maintained guide that describes the current behavior. |
 

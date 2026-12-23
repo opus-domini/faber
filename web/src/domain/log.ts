@@ -1,15 +1,15 @@
 import type { Event } from "../api.gen";
 import { entriesOf } from "./checklist";
+import { findingsOf, groupsOf, itemsOf, wordsOf } from "./entries";
 
 // The filters of the log, in the order the view lists them.
-export const logKeys = ["action", "group", "links", "phase"] as const;
+export const logKeys = ["action", "group", "links"] as const;
 export type LogKey = (typeof logKeys)[number];
 
 export interface LogFilter {
   action?: string;
   group?: string;
   links?: string;
-  phase?: string;
   item?: string;
 }
 
@@ -18,13 +18,12 @@ export interface Choice {
   count: number;
 }
 
-// An observation can stand in one group and name others, and it belongs to
-// each of them.
+// An entry can write several words and stand in several groups, and it belongs
+// to each of them.
 const holds: Record<LogKey, (event: Event, value: string) => boolean> = {
-  action: (event, value) => event.action === value,
-  group: (event, value) => event.group === value || event.milestones.includes(value),
-  links: (event, value) => (value === "finding" ? event.findings.length > 0 : !event.ids.length),
-  phase: (event, value) => event.phase === value,
+  action: (event, value) => wordsOf(event).includes(value),
+  group: (event, value) => groupsOf(event).includes(value),
+  links: (event) => findingsOf(event).length > 0,
 };
 
 function keeps(event: Event, filter: LogFilter, except?: LogKey): boolean {
@@ -43,20 +42,33 @@ export function logShown(events: Event[], filter: LogFilter): Event[] {
   return about(events, filter.item).filter((event) => keeps(event, filter));
 }
 
-// valuesOf are the values one key can filter by: those the record writes, in
-// the order it first writes them, and the groups in the order of the plan.
+// The words of an entry, in the order the record writes them.
+const words = [
+  "Done",
+  "Passed",
+  "Failed",
+  "Reopened",
+  "Archived",
+  "Observed",
+  "Limit",
+  "Lifted",
+  "Corrects",
+];
+
+// valuesOf are the values one key can filter by: those the record writes, with
+// the groups in the order of the plan.
 function valuesOf(events: Event[], key: LogKey): string[] {
   switch (key) {
     case "links":
-      return ["finding", "no-item"].filter((value) => events.some((e) => holds.links(e, value)));
+      return events.some((event) => holds.links(event, "finding")) ? ["finding"] : [];
     case "group":
-      return [...new Set(events.flatMap((event) => [event.group, ...event.milestones]))].sort(
+      return [...new Set(events.flatMap(groupsOf))].sort(
         (a, b) =>
           Number(a === "FINAL") - Number(b === "FINAL") ||
           a.localeCompare(b, "en", { numeric: true }),
       );
     default:
-      return [...new Set(events.map((event) => event[key]))];
+      return words.filter((word) => events.some((event) => holds.action(event, word)));
   }
 }
 
@@ -73,17 +85,12 @@ export function choicesOf(events: Event[], key: LogKey, filter: LogFilter): Choi
 // earlierOn are the entries before this one that name one of its items,
 // newest first.
 export function earlierOn(entry: Event, events: Event[]): Event[] {
-  const at = events.findIndex((event) => event.id === entry.id);
-  if (at < 1) return [];
+  const own = itemsOf(entry);
   return events
-    .slice(0, at)
-    .filter((event) => event.ids.some((id) => entry.ids.includes(id)))
+    .slice(
+      0,
+      events.findIndex((event) => event.id === entry.id),
+    )
+    .filter((event) => itemsOf(event).some((id) => own.includes(id)))
     .reverse();
-}
-
-// actionsOf counts the entries of each action, the most frequent first.
-export function actionsOf(entries: Event[]): { action: string; count: number }[] {
-  return [...Map.groupBy(entries, (entry) => entry.action)]
-    .map(([action, group]) => ({ action, count: group.length }))
-    .sort((a, b) => b.count - a.count);
 }

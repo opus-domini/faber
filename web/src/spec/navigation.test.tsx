@@ -39,12 +39,10 @@ describe("a view whose address chooses no row", () => {
     await drawn();
     expect(first()).toEqual(["evidence-entry-EV-005"]);
     cleanup();
-    openSpec(at(goldens.expire, "/evidence?phase=local&action=Completed"), goldens.expire);
+    openSpec(at(goldens.expire, "/evidence?action=Passed"), goldens.expire);
     await drawn();
-    expect(first()).toEqual(["evidence-entry-EV-004"]);
-    expect(text("[data-detail-column] [data-entry-text]").trim()).toBe(
-      "Confirmed reservations skipped",
-    );
+    expect(first()).toEqual(["evidence-entry-EV-003"]);
+    expect(text("#evidence-entry")).toBe("One reading of the clock decides every reservation");
   });
 
   it("marks a row the reader chose as a choice of the reader's", async () => {

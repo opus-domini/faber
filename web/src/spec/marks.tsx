@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { Icon } from "../components/icons";
 import { Mark } from "../components/mark";
 import { Pill } from "../components/pill";
@@ -92,6 +93,7 @@ const stateWords: Record<ItemState, keyof Labels> = {
   marked: "stateMarked",
   open: "stateOpen",
   waiting: "stateWaiting",
+  failed: "wordFailed",
   reopened: "stateReopened",
 };
 
@@ -155,13 +157,15 @@ export function DeclarationPill({
   id,
   name = id,
   size = "md",
+  tone = declarationStyle(id).tone,
 }: {
   id: string;
   name?: string;
   size?: "sm" | "md";
+  tone?: ComponentProps<typeof Pill>["tone"];
 }) {
   return (
-    <Pill size={size} tone={declarationStyle(id).tone}>
+    <Pill size={size} tone={tone}>
       <code translate="no">{name}</code>
     </Pill>
   );

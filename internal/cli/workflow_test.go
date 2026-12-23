@@ -335,42 +335,40 @@ func TestRecordGuardedBatch(t *testing.T) {
 	cliResult(t, 0, "execution", "new", workflowID)
 	body := strings.ReplaceAll(cliResult(t, 0, "execution", "show", workflowID), "\n", "\r\n")
 	putFile(t, file, body)
-	const both = "M01.TASK01,M01.VAL01"
-	record := func(body, evidence string, args ...string) []string {
-		return append([]string{"execution", "record", workflowSlug, "--expect", digest(body), "--phase", "local", "--revision", "diff 1", "--evidence", evidence, "--json"}, args...)
+	call := func(code int, body, input string, args ...string) {
+		t.Helper()
+		callEdit(t, code, input, append([]string{"execution", "record", workflowSlug, "--expect", digest(body), "--input", "-", "--json"}, args...)...)
 	}
-	batch := func(body string, args ...string) []string {
-		return record(body, "make test passed <x>", args...)
-	}
-	for _, ids := range []string{"M01.TASK01,M01.TASK01", "M01.VAL01,M01.TASK99", "M01.CLOSE01"} {
-		cliResult(t, 1, batch(body, "--done", ids)...)
+	const (
+		done = `[{"op":"title","text":"The deadline is refused"},{"op":"done","ids":["M01.TASK01"]},{"op":"pass","ids":["M01.VAL01"],"text":"make test passed"}]`
+		undo = `[{"op":"title","text":"The hour is dropped"},{"op":"reopen","ids":["M01.TASK01","M01.VAL01"],"text":"It compares the day."}]`
+	)
+	for _, ids := range []string{`"M01.VAL01","M01.VAL01"`, `"M01.VAL01","M01.VAL99"`, `"M01.CLOSE01"`} {
+		call(1, body, strings.Replace(done, `"M01.VAL01"`, ids, 1))
 		assertFile(t, file, body)
 	}
-	cliResult(t, 64, batch(body, "--done", both, "--reopen", "M01.VAL02")...)
-	cliResult(t, 64, batch(body, "--done", both, "--evidence", "second claim")...)
-	cliResult(t, 0, record(body, "yes\n- [x]", "--done", both, "--dry-run")...)
-	cliResult(t, 0, batch(body, "--done", both, "--dry-run")...)
+	call(0, body, done, "--dry-run")
 	assertFile(t, file, body)
-	cliResult(t, 0, batch(body, "--done", both)...)
-	after := cliResult(t, 0, "execution", "show", workflowID)
-	before, tail, _ := strings.Cut(body, "## FINAL:")
-	want := strings.Replace(before, "[ ]", "[x]", 2)
-	if !strings.HasPrefix(after, want+"### Evidence\r\n\r\n#### EV-001\r\n\r\n**Completed** `M01.TASK01`, `M01.VAL01`") || !strings.HasSuffix(after, "## FINAL:"+tail) || !strings.Contains(after, "make test passed &lt;x&gt;\r\n\r\n") {
+	call(0, body, done)
+	after := readFile(t, file)
+	if strings.Contains(strings.ReplaceAll(after, "\r\n", ""), "\n") || strings.Count(after, "- [x] ") != 2 ||
+		!strings.Contains(after, "\r\n- **Done** M01.TASK01\r\n- **Passed** M01.VAL01: make test passed\r\n") {
 		t.Fatal(after)
 	}
-	cliResult(t, 1, batch(body, "--done", "M01.VAL02")...)
-	cliResult(t, 1, batch(after, "--done", both)...)
+	call(1, body, undo)
+	call(1, after, done)
 	assertFile(t, file, after)
-	cliResult(t, 0, batch(after, "--reopen", both)...)
-	reopened := cliResult(t, 0, "execution", "show", workflowSlug)
-	if !strings.HasPrefix(reopened, before) || !strings.Contains(reopened, "**Reopened** `M01.TASK01`, `M01.VAL01`") ||
-		strings.Count(reopened, "### Evidence") != 1 || strings.Count(reopened, "make test passed &lt;x&gt;\r\n\r\n") != 2 {
+	call(0, after, undo)
+	reopened := readFile(t, file)
+	_, entries, _ := strings.Cut(after, "## 2. Evidence")
+	if strings.Contains(reopened, "- [x] ") || strings.Count(reopened, "## 2. Evidence") != 1 || !strings.Contains(reopened, entries) ||
+		!strings.Contains(reopened, "- **Reopened** M01.TASK01, M01.VAL01: It compares the day.") {
 		t.Fatal(reopened)
 	}
 	assertFile(t, workflowDir+"plan.md", plan)
 	for _, broken := range []string{body + "\n~~~\n", "unrecognized plan", strings.Replace(body, "M01.VAL02", "M01.VAL01", 1)} {
 		putFile(t, file, broken)
-		cliResult(t, 1, batch(broken, "--done", both)...)
+		call(1, broken, done)
 		assertFile(t, file, broken)
 	}
 }
@@ -450,8 +448,12 @@ func TestMalformedCheckboxCannotHideOpenWork(t *testing.T) {
 	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
 	body := cliResult(t, 0, "execution", "show", workflowID)
-	args := []string{"execution", "record", workflowID, "--done", "M01.TASK01,M01.VAL01,M01.VAL02,M01.CLOSE01", "--phase", "local", "--revision", "working diff", "--expect", digest(body), "--evidence", "test passed"}
-	cliResult(t, 0, append(args, "--dry-run")...)
+	record := func(code int, args ...string) string {
+		t.Helper()
+		return callEdit(t, code, `[{"op":"title","text":"Done"},{"op":"done","ids":["M01.TASK01"]},{"op":"pass","ids":["M01.VAL01","M01.VAL02","M01.CLOSE01"],"text":"test passed"}]`,
+			append([]string{"execution", "record", workflowID, "--expect", digest(body), "--input", "-", "--json"}, args...)...)
+	}
+	record(0, "--dry-run")
 	for _, bad := range []string{"- [ ]M01.TASK02: Missing space", "- [x]M01.TASK01: Hidden duplicate", "- [ ] M01.TASK01: Duplicate", "- []M01.TASK02: Broken", "- [ ]M01.VAL01 (AC-01): Lost check"} {
 		broken := strings.Replace(plan, "- M01.CLOSE01:", bad+"\n- M01.CLOSE01:", 1)
 		putFile(t, path, broken)
@@ -461,7 +463,7 @@ func TestMalformedCheckboxCannotHideOpenWork(t *testing.T) {
 		if out := cliResult(t, 1, "execution", "check", workflowID, "--json"); !strings.Contains(out, "Check the plan and requirements before checking execution") {
 			t.Fatal(out)
 		}
-		if out := cliError(t, args...); !strings.Contains(out, "execution.md (invalid)") {
+		if out := record(1); !strings.Contains(out, "execution.md (invalid)") {
 			t.Fatal(out)
 		}
 		assertFile(t, workflowDir+"execution.md", body)
@@ -487,29 +489,6 @@ func TestReviewReferencesRequirements(t *testing.T) {
 func completedReview(t *testing.T) string {
 	t.Helper()
 	return filled(strings.NewReplacer("**Phase** ...", "**Phase** local", "**Revision** ...", "**Revision** diff A", "**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — ...", "PASS — native tests").Replace(cliResult(t, 0, "review", "show", workflowID)))
-}
-
-func TestExecutionRejectsTruncatedFlags(t *testing.T) {
-	prepareWorkflow(t, false)
-	approveFixture(t, "plan")
-	cliResult(t, 0, "execution", "new", workflowID)
-	before := cliResult(t, 0, "execution", "show", workflowID)
-	args := []string{"execution", "record", workflowID, "--expect", digest(before), "--phase", "local", "--revision", "diff A", "--evidence", "Tests passed"}
-	out := cliResult(t, 0, append(args, "--done", "M01.TASK01,M01.VAL01", "--done", "M01.VAL02", "--dry-run")...)
-	if !strings.Contains(out, "**Completed** `M01.TASK01`, `M01.VAL01`, `M01.VAL02`") {
-		t.Fatal(out)
-	}
-	if out := cliError(t, append(args, "--observe", "M01", "--observe", "M01")...); !strings.Contains(out, "distinct") {
-		t.Fatal(out)
-	}
-	for _, bad := range [][]string{
-		{"--correct", "EV-001", "--correct", "EV-002"}, {"--correct", "", "--done", "M01.TASK01"}, {"--observe", "M01\nM02"},
-		{"--done", "M01.TASK01\nM01.VAL01"}, {"--reopen", "M01.TASK01\rM01.VAL01"},
-		{"--done", "M01.TASK01", "--finding", "REV-001\nREV-999"}, {"--done", "M01.TASK01,"}, {"--observe", "M01", "--finding", ""},
-	} {
-		cliResult(t, 64, append(args, bad...)...)
-		assertFile(t, workflowDir+"execution.md", before)
-	}
 }
 
 func TestStatusChoices(t *testing.T) {

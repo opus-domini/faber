@@ -15,7 +15,8 @@ import (
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-// Change names the exact document and the independently scoped work under inspection.
+// Change names the exact document and the revision under inspection. Only a
+// review has a phase.
 type Change struct {
 	Expected, Phase, Revision string
 	Preview                   bool
@@ -51,14 +52,14 @@ func singleLine(s string) bool {
 }
 
 func (c Change) validate(d *Document) error {
-	if c.Expected == "" || !singleLine(c.Phase) || !singleLine(c.Revision) {
-		return fmt.Errorf("%w: supply --expect, --phase and --revision with single-line values", faber.ErrUsage)
+	if c.Expected == "" {
+		return fmt.Errorf("%w: supply --expect with the digest from faber status", faber.ErrUsage)
 	}
 	if !d.Valid() {
 		return fmt.Errorf("cannot edit %s (%s). Check its structure first", d.Path, d.State)
 	}
 	if d.Digest != c.Expected {
-		return fmt.Errorf("stale digest for %s. Refresh status before retrying", d.Path)
+		return fmt.Errorf("stale digest for %s. Someone else wrote first, so read what changed before retrying", d.Path)
 	}
 	return nil
 }
@@ -66,6 +67,9 @@ func (c Change) validate(d *Document) error {
 // Reassess appends a pending evaluation. A person must supply results and verdict.
 func (r Report) Reassess(root *os.Root, c Change) (Edit, error) {
 	d := r.Records[Review]
+	if !singleLine(c.Phase) || !singleLine(c.Revision) {
+		return Edit{}, fmt.Errorf("%w: supply --phase and --revision with single-line values", faber.ErrUsage)
+	}
 	if err := c.validate(d); err != nil {
 		return Edit{}, err
 	}

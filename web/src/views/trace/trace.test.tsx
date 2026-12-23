@@ -21,12 +21,12 @@ describe("the Trace", () => {
       "NFR-01",
     ]);
     expect(ids("[data-step=plan] [data-check]", "data-check")).toEqual(["M01.VAL01"]);
-    expect(ids("[data-step=evidence] [data-item-entry]", "data-item-entry")).toEqual(["43"]);
+    expect(ids("[data-step=evidence] [data-item-entry]", "data-item-entry")).toEqual(["55"]);
     fireEvent.click(one('[id="history-M01.VAL01-toggle"]'));
     expect(ids("[data-step=evidence] [data-item-entry]", "data-item-entry")).toEqual([
-      "43",
-      "35",
-      "27",
+      "55",
+      "48",
+      "40",
     ]);
     expect(ids("[data-judgement]", "data-result")).toEqual(["PASS", "PASS"]);
     expect(ids("[data-judgement] [data-verdict]", "data-verdict")).toEqual([
@@ -46,7 +46,7 @@ describe("the Trace", () => {
     ).toEqual([
       "requirements.mdCovers FR-01 NFR-01",
       "plan.md1 itemM01.VAL01",
-      "execution.md1 of 1 marked3 evidence entries2 Completed · 1 Reopened",
+      "execution.md1 of 1 marked3 evidence entries2 Passed · 1 Reopened · 1 Limit",
       "review.mdEVAL-001PassedEVAL-002Passedin 2 of 3 evaluations",
     ]);
   });
@@ -75,8 +75,8 @@ describe("the Trace", () => {
       "rule",
       "rule",
       "item",
-      "entry 43",
-      "entry 43",
+      "entry 55",
+      "entry 55",
       "result",
       "result",
     ]);
@@ -84,7 +84,7 @@ describe("the Trace", () => {
       `${at(goldens.expire, "/read/requirements")}?line=${goldens.expire.records.requirements.criteria[0]!.line}`,
     );
     expect(one('[id="trace-mark-M01.VAL01"]').getAttribute("href")).toBe(
-      at(goldens.expire, "/read/execution?line=19"),
+      at(goldens.expire, "/read/execution?line=24"),
     );
     expect(one("#trace-result-1").getAttribute("href")).toContain("/read/review?line=");
     expect(one("#trace-review-1").getAttribute("href")).toContain("/review?rv=EVAL-001");
@@ -96,7 +96,7 @@ describe("the Trace", () => {
     const height = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(120);
     openSpec(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
     await drawn();
-    const completed = one('[data-item-entry="43"]');
+    const completed = one('[data-item-entry="55"]');
     const toggle = completed.querySelector("button")!;
     expect(completed.querySelector(".line-clamp-3 [data-entry-text]")).not.toBeNull();
     expect(toggle.textContent).toBe("Show the whole entry");
@@ -106,21 +106,21 @@ describe("the Trace", () => {
     expect(toggle.textContent).toBe("Show less");
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(one('[id="history-M01.VAL01-toggle"]'));
-    expect(one('[data-item-entry="35"]').querySelector("button, .line-clamp-3")).toBeNull();
+    expect(one('[data-item-entry="48"]').querySelector("button, .line-clamp-3")).toBeNull();
     height.mockRestore();
     cleanup();
     openSpec(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
     await drawn();
-    expect(one('[data-item-entry="43"]').querySelector("button")).toBeNull();
+    expect(one('[data-item-entry="55"]').querySelector("button")).toBeNull();
   });
 
-  it("shows beside the last completion every entry that names a finding", async () => {
+  it("shows beside the entry behind the mark every one that names a finding", async () => {
     const spec = copy(goldens.expire);
-    spec.records.execution.events[1]!.findings = ["REV-001"];
+    spec.records.execution.events[1]!.outcomes[0]!.findings = ["REV-001"];
     openSpec(at(spec, "/trace?ac=AC-01"), spec);
     await drawn();
-    expect(ids("[data-item-entry]", "data-item-entry")).toEqual(["35", "43"]);
-    expect(one('[id="history-M01.VAL01-EV-002-REV-001"]').getAttribute("href")).toBe(
+    expect(ids("[data-item-entry]", "data-item-entry")).toEqual(["48", "55"]);
+    expect(one('[id="history-M01.VAL01-EV-002-53-REV-001"]').getAttribute("href")).toBe(
       at(spec, "/review?rv=EVAL-001&finding=REV-001"),
     );
   });
@@ -221,7 +221,7 @@ describe("the Trace", () => {
     expect(ids("[data-links=judged] [data-link]", "data-link")).toEqual([
       "rulesCovered",
       "criteriaPlanned",
-      "criteriaCompleted",
+      "criteriaPassed",
       "criteriaPassing",
     ]);
     expect(text("[data-link=criteriaPassing]")).toBe("Criteria passing at EVAL-002 2 of 2");

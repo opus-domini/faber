@@ -29,7 +29,7 @@ An agent can write the code in minutes. What usually goes missing is everything 
 | What goes missing | What Faber keeps in the repository |
 |---|---|
 | **The decision.** Who chose this rule, and what exactly was agreed? | `requirements.md`: requirements and acceptance criteria that a person approves before any plan. |
-| **The evidence.** Was it tested, and on which revision? | `execution.md`: a checkbox is ticked only together with the command that ran and its result. |
+| **The evidence.** Was it tested, and on which revision? | `execution.md`: Faber computes the progress from a log of evidence. Every mark links to the entry with the command that ran and its result. |
 | **The second opinion.** Who tried to break it? | `review.md`: an independent audit whose findings and verdicts are never rewritten. |
 | **The current truth.** What should a reader rely on today? | `docs/` and decision records, updated when the change is accepted. |
 

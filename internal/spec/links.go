@@ -93,7 +93,7 @@ func (d *Document) proofTarget(id, date string, execution *Document) (string, bo
 		})
 	} else if execution != nil && execution.Valid() {
 		valid = slices.ContainsFunc(execution.Evidence, func(ev Event) bool {
-			return ev.ID == id && ev.Action != archived && (date == unrecorded || ev.Date <= date)
+			return ev.ID == id && !ev.archived() && (date == unrecorded || ev.Date <= date)
 		})
 	}
 	return proofDestination(id), valid

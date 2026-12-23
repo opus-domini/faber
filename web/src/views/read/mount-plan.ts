@@ -1,6 +1,6 @@
 import type { Boundary, Document, Milestone } from "../../api.gen";
 import { mountFacts, strategyFields, type FactTargets } from "./mount-facts";
-import { blockAt, rowParts, type RowTarget } from "./mount-row";
+import { blockAt, mountHead, shorten, type RowTarget } from "./mount-row";
 
 // The places a plan gives to React: the branch, and the head of each milestone.
 export type PlanTargets = {
@@ -70,14 +70,9 @@ function mountMilestone(
   restore: Restore,
 ) {
   const heading = blockAt(root, "h3", line);
-  if (!heading || !shorten(heading, `${id}: `, restore)) return;
-  const head = document.createElement("header");
-  const { label, prose, links } = rowParts();
-  head.dataset.milestone = id;
-  heading.before(head);
-  prose.append(heading);
-  head.append(label, prose, links);
-  restore.push(() => head.replaceWith(heading));
+  const mounted = heading && mountHead(heading, id, restore);
+  if (!mounted) return;
+  const { head, label, prose, links } = mounted;
   const item = delivers && blockAt(root, "ul > li", delivers.line);
   const list = item?.parentElement;
   if (item && list) {
@@ -104,15 +99,4 @@ function mountMilestone(
     });
   }
   milestones.set(id, { label, links });
-}
-
-function shorten(heading: HTMLElement, prefix: string, restore: Restore): boolean {
-  const first = heading.firstChild;
-  if (!(first instanceof Text) || !first.data.startsWith(prefix)) return false;
-  const full = first.data;
-  first.data = full.slice(prefix.length);
-  restore.push(() => {
-    first.data = full;
-  });
-  return true;
 }

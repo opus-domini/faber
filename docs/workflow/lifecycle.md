@@ -99,7 +99,7 @@ Before execution or review, an approved FR or NFR can still [change with a new d
 
 ## Record evidence by phase
 
-A local test says nothing about CI, and CI says nothing about production. Record only what you observed, and name the phase.
+A local test says nothing about CI, and CI says nothing about production. Record only what you observed, and say where it ran when that was not your checkout.
 
 | Phase | Evidence to ask for | What stays open |
 |---|---|---|
@@ -109,7 +109,7 @@ A local test says nothing about CI, and CI says nothing about production. Record
 | Installation | Running version and the response to a controlled request | Behavior under representative traffic |
 | Observation | Time window, workload and observed outcomes | Conditions outside that window |
 
-Each acceptance criterion is tied to a check in the plan, such as `M01.VAL01 (AC-01)`. Record the outcome in `execution.md` after the last edit and name the revision it ran on. [The tutorial shows the command](../guides/record-evidence.md#record-the-result).
+Each acceptance criterion is tied to a check in the plan, such as `M01.VAL01 (AC-01)`. Record the outcome in `execution.md` after the last edit. Faber names the commit, and a limit says what the check left out. [The tutorial shows the command](../guides/record-evidence.md#record-the-result).
 
 ## Follow work in a browser
 

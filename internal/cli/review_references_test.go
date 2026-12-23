@@ -73,9 +73,7 @@ func TestReviewIndexKeepsReferences(t *testing.T) {
 	prepareWorkflow(t, false)
 	approveFixture(t, "plan")
 	cliResult(t, 0, "execution", "new", workflowID)
-	const execution = workflowDir + "execution.md"
-	cliResult(t, 0, "execution", "record", workflowID, "--expect", digest(readFile(t, execution)),
-		"--phase", "local", "--revision", "diff A", "--observe", "M01", "--evidence", "Checked the boundary.")
+	recordEntry(t, 0, "observe", "Checked the boundary.", "M01")
 	cliResult(t, 0, "review", "new", workflowID)
 	first := strings.Replace(initialReview, "The request passed at noon.", "The request passed at noon [ EV-001 ][proof].", 1)
 	applyReview(t, "EVAL-001", first, initialReviewGrant)

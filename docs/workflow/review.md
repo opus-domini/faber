@@ -120,7 +120,7 @@ For `review edit` and `review reconcile`, follow the [preview and publication se
 
 ## Close the loop
 
-The implementer reopens the affected checks and any dependent closure or final check. They add the failing test, repair checkout and repeat the checks. Attach `--finding REV-001` to the reopening and the new result. This leaves the finding open until the reviewer decides. A reviewer then inspects that new revision. Take the review digest from `faber status` and name the revision that was fixed.
+The implementer reopens the affected checks, and Faber reopens the closure and the final checks with them. They add the failing test, repair checkout and repeat the checks. Name `REV-001` in `findings` on the reopening and on the new result. This leaves the finding open until the reviewer decides. A reviewer then inspects that new revision. Take the review digest from `faber status` and name the revision that was fixed.
 
 ```mermaid
 sequenceDiagram

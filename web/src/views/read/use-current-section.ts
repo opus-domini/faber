@@ -9,6 +9,8 @@ export interface Heading {
   text: string;
   // The declarations under the heading, down to the next one of its level.
   items: number;
+  // The marks of an execution under the heading, and all its boxes.
+  marks?: { marked: number; total: number };
   // The latest complete evaluation of a review.
   latest?: boolean;
 }
@@ -17,9 +19,9 @@ export type CurrentSection = ReturnType<typeof useCurrentSection>;
 
 // outlineOf gives the headings of a rendered record, sections and their parts,
 // each with the line it starts at. The HTML is parsed, never run. An execution
-// repeats the same parts under every milestone, so it lists the milestones
-// alone, each with its entries. A review lists the findings under their
-// section, and counts nothing for a whole evaluation.
+// lists its milestones with their marks and counts its entries, which are too
+// many to list. A review lists the findings under their section, and counts
+// nothing for a whole evaluation.
 export function outlineOf(record: Document): Heading[] {
   const parsed = new DOMParser().parseFromString(record.html, "text/html");
   const { events, evaluations, findings } = record;
@@ -41,20 +43,27 @@ export function outlineOf(record: Document): Heading[] {
   const named = new Map(findings.map(({ id, line }) => [line, id]));
   const rounds = new Map(evaluations.map((evaluation) => [evaluation.line, evaluation]));
   const latest = evaluations.findLast(({ complete }) => complete);
-  const headings = [...parsed.querySelectorAll(events.length ? "h2" : "h2, h3, h4")].flatMap(
-    (heading) => {
-      const level = Number(heading.tagName.slice(1));
-      const line = Number(heading.getAttribute("data-line"));
-      const text = level < 4 ? heading.textContent : named.get(line);
-      return text === undefined ? [] : [{ level, line, text }];
-    },
+  const entries = new Set(events.map(({ line }) => line));
+  const boxes = [...parsed.querySelectorAll<HTMLInputElement>("li[data-line] > input")].map(
+    (box) => ({ line: Number(box.parentElement!.dataset.line), marked: box.checked }),
   );
+  const headings = [...parsed.querySelectorAll("h2, h3, h4")].flatMap((heading) => {
+    const level = Number(heading.tagName.slice(1));
+    const line = Number(heading.getAttribute("data-line"));
+    const text = level < 4 ? heading.textContent : named.get(line);
+    return text === undefined || entries.has(line) ? [] : [{ level, line, text }];
+  });
   return headings.map((heading, i) => {
     const { level, line } = heading;
     const end = headings.slice(i + 1).find((next) => next.level <= level)?.line ?? Infinity;
     const counted = level < 4 && !rounds.has(line);
+    const held =
+      record.kind === "execution" ? boxes.filter((b) => b.line > line && b.line < end) : [];
     return {
       ...heading,
+      ...(held.length && {
+        marks: { marked: held.filter(({ marked }) => marked).length, total: held.length },
+      }),
       items: counted ? lines.filter((n) => n > line && n < end).length : 0,
       ...(latest && rounds.get(line) === latest && { latest: true }),
     };

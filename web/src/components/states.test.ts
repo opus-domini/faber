@@ -8,13 +8,15 @@ describe("the states", () => {
     ["APPROVED", "green", "circle-check"],
     ["CHANGES_REQUESTED", "amber", "rotate-ccw"],
     ["BLOCKED", "red", "ban"],
+    ["Reopened", "amber", "rotate-ccw"],
+    ["Failed", "amber", "circle-x"],
   ])("color the judgement %s in %s with the icon %s", (token, tone, icon) => {
     expect(lookOf(token)).toEqual({ tone, icon });
   });
 
   it.each([
-    ["Completed", "check"],
-    ["Reopened", "rotate-ccw"],
+    ["Done", "check"],
+    ["Passed", "check"],
     ["RESOLVED", "check"],
     ["PARTIAL", "clock"],
     ["DEFERRED", "clock"],
@@ -39,6 +41,6 @@ describe("the states", () => {
   });
 
   it("leave every state of an item in grey", () => {
-    expect(Object.values(item).map((look) => look.tone)).toEqual(["grey", "grey", "grey", "grey"]);
+    expect(new Set(Object.values(item).map((look) => look.tone))).toEqual(new Set(["grey"]));
   });
 });

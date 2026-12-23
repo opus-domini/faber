@@ -1,4 +1,5 @@
 import type { Decision, Evaluation, Event, Finding, Result, Spec } from "../api.gen";
+import { findingsOf } from "./entries";
 
 // An evaluation of the review lists its findings in two groups, those open at
 // it and those it resolved, and its results with the passes apart. Only a
@@ -157,7 +158,7 @@ export function findingStory(spec: Spec, id: string): FindingStory {
     id,
     finding: findingOf(spec, id),
     raised: raisedIn(spec, id),
-    entries: spec.records.execution.events.filter((event) => event.findings.includes(id)),
+    entries: spec.records.execution.events.filter((event) => findingsOf(event).includes(id)),
     decisions: spec.records.review.evaluations.flatMap((evaluation, i) => {
       const decision = decisionOf(evaluation, id);
       return decision ? [{ number: i + 1, evaluation, decision }] : [];

@@ -9,13 +9,29 @@ import (
 	"github.com/opus-domini/faber/internal/spec"
 )
 
-func (p project) record(b spec.Batch) {
+// entry is what one call records: a title and one operation, with its IDs.
+func entry(title, op, text string, ids ...string) []spec.EntryEdit {
+	return []spec.EntryEdit{{Op: "title", Text: title}, {Op: op, IDs: ids, Text: text}}
+}
+
+func (p project) tryRecord(edits ...spec.EntryEdit) (spec.Edit, error) {
 	p.t.Helper()
 	r := p.inspect()
-	c := spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: "local", Revision: "diff B"}
-	if _, err := r.Record(p.root, c, b); err != nil {
+	return r.Record(p.root, spec.Change{Expected: r.Records[spec.Execution].Digest, Revision: "abc1234"}, edits)
+}
+
+func (p project) record(edits ...spec.EntryEdit) spec.Edit {
+	p.t.Helper()
+	edit, err := p.tryRecord(edits...)
+	if err != nil {
 		p.t.Fatal(err)
 	}
+	return edit
+}
+
+// finish does and checks all the work of the first milestone.
+func finish(title, text string) []spec.EntryEdit {
+	return append(entry(title, "done", "", "M01.TASK01"), spec.EntryEdit{Op: "pass", IDs: []string{"M01.VAL01", "M01.CLOSE01"}, Text: text})
 }
 
 func TestReviewRoundTrip(t *testing.T) {
@@ -24,7 +40,7 @@ func TestReviewRoundTrip(t *testing.T) {
 	p.draft(spec.Plan)
 	p.draft(spec.Execution)
 	plan := p.read(spec.Plan)
-	p.record(spec.Batch{Done: []string{"M01.TASK01", "M01.VAL01", "M01.CLOSE01"}, Evidence: "Expiry after one hour passed."})
+	p.record(finish("Expiry works", "Expiry after one hour passed.")...)
 	review := p.draft(spec.Review)
 	body := strings.NewReplacer(
 		"**Phase** Confirm timeouts", "**Phase** local",
@@ -48,14 +64,17 @@ func TestReviewRoundTrip(t *testing.T) {
 	}
 	first := p.indexReview()
 	_, immutable, _ := strings.Cut(first, "\n## EVAL-001")
-	p.record(spec.Batch{Reopen: []string{"M01.VAL01", "M01.CLOSE01"}, Findings: []string{"REV-001"}, Evidence: "Two timers raced."})
-	p.record(spec.Batch{Done: []string{"M01.VAL01", "M01.CLOSE01"}, Findings: []string{"REV-001"}, Evidence: "Two timers ran.\n\nOnly one released the reservation."})
+	p.record(spec.EntryEdit{Op: "title", Text: "Two timers race"},
+		spec.EntryEdit{Op: "reopen", IDs: []string{"M01.VAL01"}, Findings: []string{"REV-001"}, Text: "Two timers raced."})
+	p.record(spec.EntryEdit{Op: "title", Text: "One timer wins"},
+		spec.EntryEdit{Op: "pass", IDs: []string{"M01.VAL01", "M01.CLOSE01"}, Findings: []string{"REV-001"}},
+		spec.EntryEdit{Op: "text", Text: "Two timers ran.\n\nOnly one released the reservation."})
 	if p.read(spec.Plan) != plan || p.read(spec.Review) != first {
 		t.Fatal("execution changed a plan or review")
 	}
 	r = p.inspect()
 	events := r.Records[spec.Execution].Evidence
-	if len(events) != 3 || !slices.Equal(events[2].Findings, []string{"REV-001"}) || !strings.Contains(events[2].Text, "ran.\n\nOnly") {
+	if len(events) != 3 || !slices.Equal(events[2].Findings(), []string{"REV-001"}) || !slices.Equal(events[2].Repairs, []string{"EV-002"}) || !strings.Contains(events[2].Text, "ran.\n\nOnly") {
 		t.Fatalf("lost execution context: %+v", events)
 	}
 	c := spec.Change{Expected: r.Records[spec.Review].Digest, Phase: "local", Revision: "diff C"}
@@ -159,7 +178,7 @@ func TestReviewRoundTrip(t *testing.T) {
 			t.Fatal("review accepted an unrecorded event")
 		}
 		c = spec.Change{Phase: "local", Revision: "diff D", Expected: r.Records[spec.Execution].Digest}
-		if _, err := r.Record(p.root, c, spec.Batch{Observe: "M01", Evidence: "Something else."}); err == nil || !strings.Contains(err.Error(), "unrecorded EV-004") || p.read(spec.Execution) != before {
+		if _, err := r.Record(p.root, c, entry("Another run", "observe", "Something else.", "M01")); err == nil || !strings.Contains(err.Error(), "unrecorded EV-004") || p.read(spec.Execution) != before {
 			t.Fatalf("retroactive verification: %v", err)
 		}
 	}
@@ -206,15 +225,10 @@ func TestExplicitRecordLinks(t *testing.T) {
 	p.write(spec.Plan, plan)
 	execution := p.draft(spec.Execution)
 	r := p.inspect()
-	for _, phase := range []string{"archive", "local"} {
-		c := spec.Change{Expected: r.Records[spec.Execution].Digest, Phase: phase, Revision: "working tree"}
-		b := spec.Batch{Observe: "M01", Evidence: "Observed a timeout."}
-		if phase == "local" {
-			b.Findings = []string{"REV-001"}
-		}
-		if _, err := r.Record(p.root, c, b); err == nil || p.read(spec.Execution) != execution {
-			t.Errorf("allowed an ungrounded event for %s", phase)
-		}
+	timeout := entry("A request timed out", "observe", "Observed a timeout.", "M01")
+	timeout[1].Findings = []string{"REV-001"}
+	if _, err := r.Record(p.root, spec.Change{Expected: r.Records[spec.Execution].Digest}, timeout); err == nil || p.read(spec.Execution) != execution {
+		t.Error("an entry named a finding that no review declares")
 	}
 }
 
@@ -225,7 +239,7 @@ func TestReviewRechecksSnapshot(t *testing.T) {
 	p.write(spec.Requirements, scope+"\nSee [REF-01](research.md).\n")
 	p.draft(spec.Plan)
 	p.draft(spec.Execution)
-	p.record(spec.Batch{Observe: "M01", Evidence: "No clock skew."})
+	p.record(entry("Both clocks agree", "observe", "No clock skew.", "M01")...)
 	p.write(spec.Review, strings.NewReplacer("**Phase** Confirm timeouts", "**Phase** local", "**Revision** Confirm timeouts", "**Revision** diff B", "**Verdict** PENDING", "**Verdict** APPROVED", "PENDING — Confirm timeouts", "PASS — [EV-001](execution.md#ev-001) ruled out clock skew.").Replace(p.draft(spec.Review)))
 	first := p.indexReview()
 	r := p.inspect()
@@ -248,33 +262,5 @@ func TestReviewRechecksSnapshot(t *testing.T) {
 			t.Fatalf("reassessment ignored %s: %v", kind, err)
 		}
 		p.write(kind, before)
-	}
-}
-
-func TestSharedObservation(t *testing.T) {
-	p := newProject(t)
-	p.draft(spec.Requirements)
-	plan := p.draft(spec.Plan)
-	start, end := strings.Index(plan, "### M01:"), strings.Index(plan, "## 5.")
-	p.write(spec.Plan, plan[:end]+strings.ReplaceAll(plan[start:end], "M01", "M02")+plan[end:])
-	p.draft(spec.Execution)
-	p.record(spec.Batch{Observe: "M01,M02", Evidence: "Ran the clock suite across both milestones."})
-	r := p.inspect()
-	d := r.Records[spec.Execution]
-	if !d.Valid() || len(d.Evidence) != 1 || !slices.Equal(d.Evidence[0].Milestones, []string{"M01", "M02"}) ||
-		spec.Summarize(r).Items.Marked != 0 || !strings.Contains(p.read(spec.Execution), "**Observed** `M01`, `M02`") {
-		t.Fatalf("shared observation: %+v %v", d.Evidence, issues(d))
-	}
-	p.record(spec.Batch{Correct: "EV-001", Evidence: "Two clocks differed."})
-	r = p.inspect()
-	d = r.Records[spec.Execution]
-	if !slices.Equal(d.Evidence[1].Milestones, d.Evidence[0].Milestones) {
-		t.Fatalf("lost shared scope: %+v", d.Evidence)
-	}
-	for _, scope := range []string{"M01,M01", "M01,FINAL", "M01,M03", "M01,"} {
-		change := spec.Change{Expected: d.Digest, Phase: "local", Revision: "diff"}
-		if _, err := r.Record(p.root, change, spec.Batch{Observe: scope, Evidence: "Ran tests"}); err == nil || p.document(spec.Execution).Digest != d.Digest {
-			t.Fatalf("accepted invalid scope %q", scope)
-		}
 	}
 }
