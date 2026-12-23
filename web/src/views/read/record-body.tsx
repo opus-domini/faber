@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { Document, Item } from "../../api.gen";
-import { Icon } from "../../components/icons";
+import { Icon, type IconName } from "../../components/icons";
 import { Notice } from "../../components/notice";
 import { Segments, segment } from "../../components/segments";
 import { recordKinds, type RecordKind } from "../../domain/facts";
@@ -22,6 +22,21 @@ import type { useRecordPosition } from "./use-record-position";
 // the lines put together are the source byte for byte.
 function sourceLines(source: string): string[] {
   return source.split(/(?<=\n)/).filter((line) => line !== "");
+}
+
+// A control of the head is an icon where its panel has no room for the words of
+// all of them. The narrowest head has a second line for the form of the record.
+function HeadLabel({ icon, text, form }: { icon: IconName; text: string; form?: boolean }) {
+  return (
+    <>
+      <span className={`@min-[36rem]:hidden ${form ? "@max-[23rem]:hidden" : ""}`}>
+        <Icon name={icon} />
+      </span>
+      <span className={`@max-[36rem]:sr-only ${form ? "@max-[23rem]:not-sr-only" : ""}`}>
+        {text}
+      </span>
+    </>
+  );
 }
 
 // RecordBody draws a record as written, rendered or as its source, and marks
@@ -52,71 +67,79 @@ export function RecordBody({
       className="min-w-0 overflow-clip rounded-panel border border-line bg-panel"
       data-body={kind}
     >
-      <div
-        className="record-inset flex min-h-target flex-wrap items-center gap-2 border-b border-line bg-panel py-0.5"
-        data-record-head=""
-      >
-        <h3 className="font-mono text-sm font-semibold" id="read-record" translate="no">
-          {kind}.md
-        </h3>
-        <span
-          className="mr-auto min-w-0 flex-1 truncate text-sm text-muted"
-          title={section?.text}
-          data-written=""
-        >
-          {section && (
-            <span className="hidden desk:inline" data-reading-section="">
-              / {section.text}
+      <div className="record-inset @container border-b border-line bg-panel" data-record-head="">
+        <div className="flex min-h-target items-center gap-x-2 gap-y-1 py-0.5 @max-[23rem]:flex-wrap @max-[23rem]:py-2">
+          <h3
+            className="min-w-0 truncate font-mono text-sm font-semibold"
+            id="read-record"
+            translate="no"
+          >
+            {kind}.md
+          </h3>
+          {document.state !== "recognized" && <RecordState state={document.state} />}
+          <span
+            className="min-w-0 flex-1 truncate text-sm text-muted @max-[23rem]:basis-full"
+            title={section?.text}
+            data-written=""
+          >
+            {section && (
+              <span className="hidden @min-[30rem]:inline" data-reading-section="">
+                / {section.text}
+              </span>
+            )}
+          </span>
+          {!source && foldable(document) && (
+            <Link
+              from="/specs/$month/$day/read/$record"
+              search={titles ? {} : { titles: true as const }}
+              resetScroll={false}
+              id="read-titles"
+              role="button"
+              aria-pressed={titles}
+              title={l.titlesOnly}
+              data-chosen={titles ? "" : undefined}
+              className={`${segment} border border-line`}
+            >
+              <HeadLabel icon="chevrons-down-up" text={l.titlesOnly} />
+            </Link>
+          )}
+          {!source && <RecordLegend document={document} items={items} />}
+          {document.state !== "absent" && document.state !== "unreadable" && (
+            <span className="ml-auto shrink-0">
+              <Segments labelledBy="read-record">
+                <Link
+                  from="/specs/$month/$day/read/$record"
+                  search={(previous) => (previous.line ? { line: previous.line } : {})}
+                  resetScroll={false}
+                  activeOptions={{ exact: true }}
+                  onClick={(event) => switchMode(event, false)}
+                  id="read-rendered"
+                  title={l.rendered}
+                  className={segment}
+                  data-chosen={source ? undefined : ""}
+                >
+                  <HeadLabel icon="eye" text={l.rendered} form />
+                </Link>
+                <Link
+                  from="/specs/$month/$day/read/$record"
+                  search={(previous) => ({
+                    ...(previous.line && { line: previous.line }),
+                    source: true as const,
+                  })}
+                  resetScroll={false}
+                  activeOptions={{ exact: true }}
+                  onClick={(event) => switchMode(event, true)}
+                  id="read-source"
+                  title={l.source}
+                  className={segment}
+                  data-chosen={source ? "" : undefined}
+                >
+                  <HeadLabel icon="code" text={l.source} form />
+                </Link>
+              </Segments>
             </span>
           )}
-        </span>
-        {!source && foldable(document) && (
-          <Link
-            from="/specs/$month/$day/read/$record"
-            search={titles ? {} : { titles: true as const }}
-            resetScroll={false}
-            id="read-titles"
-            role="button"
-            aria-pressed={titles}
-            data-chosen={titles ? "" : undefined}
-            className={`${segment} border border-line`}
-          >
-            {l.titlesOnly}
-          </Link>
-        )}
-        {!source && <RecordLegend document={document} items={items} />}
-        {document.state !== "recognized" && <RecordState state={document.state} />}
-        {document.state !== "absent" && document.state !== "unreadable" && (
-          <Segments labelledBy="read-record">
-            <Link
-              from="/specs/$month/$day/read/$record"
-              search={(previous) => (previous.line ? { line: previous.line } : {})}
-              resetScroll={false}
-              activeOptions={{ exact: true }}
-              onClick={(event) => switchMode(event, false)}
-              id="read-rendered"
-              className={segment}
-              data-chosen={source ? undefined : ""}
-            >
-              {l.rendered}
-            </Link>
-            <Link
-              from="/specs/$month/$day/read/$record"
-              search={(previous) => ({
-                ...(previous.line && { line: previous.line }),
-                source: true as const,
-              })}
-              resetScroll={false}
-              activeOptions={{ exact: true }}
-              onClick={(event) => switchMode(event, true)}
-              id="read-source"
-              className={segment}
-              data-chosen={source ? "" : undefined}
-            >
-              {l.source}
-            </Link>
-          </Segments>
-        )}
+        </div>
       </div>
       {document.state === "absent" ? (
         <p className="record-inset py-6 text-muted" data-absent="">
