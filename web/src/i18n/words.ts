@@ -382,7 +382,6 @@ export const en = {
   statusPending: "Pending",
   statusApproved: "Approved",
   statusAmendment: "Amendment proposed",
-  statusRenewal: "Renewal required",
   decisionSource: "Source",
 
   // The Evidence.
@@ -894,7 +893,6 @@ export const ptBR: Record<keyof Labels, string> = {
   statusPending: "Pendente",
   statusApproved: "Aprovado",
   statusAmendment: "Emenda proposta",
-  statusRenewal: "Requer nova aprovação",
   decisionSource: "Origem",
 
   phase: "Fase",

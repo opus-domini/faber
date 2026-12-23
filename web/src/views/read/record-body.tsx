@@ -218,7 +218,9 @@ export function RecordBody({
                   <RecordContent content={document} data-written="" data-rendered-of={kind} />
                   {targets && (
                     <>
-                      {targets.facts && <RecordFacts targets={targets.facts} />}
+                      {targets.facts && (
+                        <RecordFacts targets={targets.facts} approval={document.approval} />
+                      )}
                       <RecordCriteria
                         document={document}
                         targets={targets}

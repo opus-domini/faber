@@ -76,6 +76,7 @@ export interface Document {
   diagnostics: Diagnostic[];
   title: string;
   lines: number;
+  approval: string;
   source: string;
   invalid_utf8: boolean;
   html: string;

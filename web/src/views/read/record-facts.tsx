@@ -22,11 +22,15 @@ const names: Record<FieldName, keyof Labels> = {
 
 // RecordFacts names the fields of a strip in the language of the interface.
 // The words that Faber writes follow it, and any other value stays as written.
+// A file keeps the status of its last decision after an edit, so the state of
+// the approval takes its place, and the title tells what the file says.
 export function RecordFacts({
   targets: { facts, links },
+  approval,
   children,
 }: {
   targets: FactTargets;
+  approval?: string;
   children?: ReactNode;
 }) {
   const l = useLabels();
@@ -35,7 +39,15 @@ export function RecordFacts({
       {facts.map(({ name, label, word }) => (
         <Fragment key={name}>
           {createPortal(l[names[name]], label)}
-          {word && createPortal(<Word name={name} token={word.token} />, word.slot)}
+          {word &&
+            createPortal(
+              <Word
+                name={name}
+                token={(name === "Status" && approval) || word.token}
+                written={word.token}
+              />,
+              word.slot,
+            )}
         </Fragment>
       ))}
       {children && createPortal(children, links)}
@@ -45,9 +57,9 @@ export function RecordFacts({
 
 // A status and a verdict say themselves with their word and their icon, and
 // only the verdict is a judgement with a color.
-function Word({ name, token }: { name: FieldName; token: string }) {
+function Word({ name, token, written }: { name: FieldName; token: string; written: string }) {
   const l = useLabels();
-  const title = fill(l.recordedValue, { value: token });
+  const title = fill(l.recordedValue, { value: written });
   if (name === "Status" || name === "Verdict") {
     return <Mark token={token} label={statusLabel(l, token)} ground={false} title={title} />;
   }

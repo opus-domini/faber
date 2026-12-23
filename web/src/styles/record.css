@@ -146,6 +146,12 @@
     & [data-fact="Date"] dd {
       font-variant-numeric: tabular-nums;
     }
+    /* Who decided on an earlier text steps back once that decision is over. */
+    &:has([data-token="reopened"], [data-token="invalid"])
+      :is([data-fact="Decided by"], [data-fact="Date"], [data-fact="Source"])
+      dd {
+      color: var(--color-muted);
+    }
   }
   .record code {
     border-radius: var(--radius-chip);
