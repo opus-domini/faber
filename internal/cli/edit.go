@@ -2,6 +2,7 @@ package cli
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -135,15 +136,25 @@ func runEdit(cmd *cobra.Command, query string, preview bool, apply func(*os.Root
 		file := strings.TrimPrefix(edit.Path, "specs/"+r.ID+"/")
 		if !preview {
 			printRows(out, rowIndent, [][]string{{"Updated", file, edit.After}})
+			printEditWarnings(out, edit)
 			return nil
 		}
 		printRows(out, rowIndent, [][]string{{"Would update", file}})
 		for _, line := range editLines(edit) {
 			_, _ = fmt.Fprintln(out, line)
 		}
+		printEditWarnings(out, edit)
 		_, _ = fmt.Fprintln(out, dryRunResult)
 		return nil
 	})
+}
+
+func printEditWarnings(out io.Writer, edit spec.Edit) {
+	var rows [][]string
+	for _, warning := range edit.Warnings {
+		rows = append(rows, []string{"Warning", warning})
+	}
+	printRows(out, rowIndent, rows)
 }
 
 // editLines shows an edit the way a diff would: each checkbox at its line with the mark it

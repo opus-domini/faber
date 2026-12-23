@@ -1,10 +1,10 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — author requirements with agents
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 The owner approved the consolidated requirements including AMD-01 and then approved the eight-milestone plan on 2026-12-18. The reviewed plan had SHA-256 `02cbccb3f6f6f0fa4921be65647b41afb2d66eac09de8b465fe8c4b381853c63`. Before implementation the owner selected [DEC-09](requirements.md#dec-09) and [DEC-10](requirements.md#dec-10) to answer Q-01 and Q-03.
 
@@ -14,7 +14,7 @@ An agent adding a goal, a rule and a criterion should see three allocated IDs an
 
 The delivery covers G, NG, FR, NFR and AC in full and compact v5 drafts. Keep narrative editing, risk and choice authorship, approvals, historical records, evidence pins and the read-only UI outside the writer. Use the selected agent interface. Changing the skill default or releasing the build requires separate approval.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -82,13 +82,7 @@ Cooperating writers serialize. A noncooperating editor can still intervene betwe
   - A fair comparison costs more than an editor benchmark. Prove each control can complete each task, set the budget before collection and keep missing evidence open.
 - **Residual Dissent and Falsifiers** — No planning blocker remains. A redirected edit, lost peer work or retry while the first writer can still publish invalidates the design. If guarded Markdown is equally safe and effective at lower cost, reconsider the proposed interface. The owner retains the adoption decision.
 
-## 3. Impact on docs and ADRs
-
-An ADR is required for the new write boundary. During implementation use `bin/faber adr new guarded-requirements-authoring`, keep its assigned ID and Proposed status, and update the catalog under `docs/internals/adr/`. Relate the proposal to ADRs 0006, 0008 and 0014–0016. Record candidate transport, selection, authority, concurrency limits and the guarded Markdown alternative. Use DEC-09 for transport and DEC-10 for the comparison. Refresh the two tutorial transcripts in M01, ahead of the wider documentation work in M07.
-
-Keep the local candidate's help, `docs/reference/cli.md`, `docs/project/specs.md`, `docs/guides/first-feature.md`, `docs/guides/troubleshooting.md`, `docs/reference/skills.md` and `docs/internals/architecture.md` consistent. Preserve direct editing and the worked tutorial. Describe opt-in discovery and reconciliation in the candidate `faber-requirements` skill and `specs/README.md`. Synchronize their copies under `internal/templates/assets/harness/` and the corresponding `.faber.json` hashes in the same change. No installation, release or consumer update is part of this plan.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Use the existing dedicated `codex/ui-refinements` branch. Its planning baseline is `65d2842`. Check the working diff, current instructions and scope on resumption. Keep unrelated changes separate. Use `make build-go` for a current CLI. Set `spec=2026-12/18-author-requirements-with-agents`, check `bin/faber status "$spec"`, then run `bin/faber requirements check "$spec"`, `bin/faber research check "$spec"` and `bin/faber plan check "$spec"`. Verify the approval covers this design before `bin/faber execution new "$spec"` freezes both inputs. Use temporary projects for writer tests. This spec already has a plan and is ineligible for the new writer.
 
@@ -98,7 +92,13 @@ Each focused authoring test named below is a proposed test to add with its behav
 
 For each closure review the scoped diff and run `make test-short` after the last edit. Record each milestone's actual checks, negative controls, revision and limits in `execution.md` via `bin/faber execution record "$spec"` with the current execution digest, phase and evidence. Keep missing checks open. Reopen invalidated evidence. Put disposable logs under `.work/tmp/` and retain enough detail in the record for independent review.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+An ADR is required for the new write boundary. During implementation use `bin/faber adr new guarded-requirements-authoring`, keep its assigned ID and Proposed status, and update the catalog under `docs/internals/adr/`. Relate the proposal to ADRs 0006, 0008 and 0014–0016. Record candidate transport, selection, authority, concurrency limits and the guarded Markdown alternative. Use DEC-09 for transport and DEC-10 for the comparison. Refresh the two tutorial transcripts in M01, ahead of the wider documentation work in M07.
+
+Keep the local candidate's help, `docs/reference/cli.md`, `docs/project/specs.md`, `docs/guides/first-feature.md`, `docs/guides/troubleshooting.md`, `docs/reference/skills.md` and `docs/internals/architecture.md` consistent. Preserve direct editing and the worked tutorial. Describe opt-in discovery and reconciliation in the candidate `faber-requirements` skill and `specs/README.md`. Synchronize their copies under `internal/templates/assets/harness/` and the corresponding `.faber.json` hashes in the same change. No installation, release or consumer update is part of this plan.
+
+## 4. Milestones
 
 ### M01: Start with an unnumbered draft
 
@@ -294,7 +294,7 @@ For each closure review the scoped diff and run `make test-short` after the last
 - M08.CLOSE01: Record what the comparison supports and where it falls short.
   Keep M08 and AC-17 open until the actual paired study and independent assessment exist with the required measurements. If a productive control, exposure, counters or resources are missing, record the specific gap and retain the verified M01–M07 results separately. An inconclusive completed study can document uncertainty. A rehearsal, an earlier pilot or green unit tests cannot stand in for the study. No recommendation changes the default in this delivery.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

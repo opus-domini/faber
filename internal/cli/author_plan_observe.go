@@ -58,16 +58,10 @@ func inspectDraftEffect(effect authorEffect, actual, expected *spec.DraftField) 
 }
 
 func inspectDraftValue(effect authorEffect, actual, expected *spec.DraftField) string {
+	if actual == nil || expected == nil {
+		return inspectAbsentValue(effect, actual, expected)
+	}
 	switch {
-	case expected == nil:
-		return authorUnknown
-	case actual == nil:
-		// Absence of the declaration and presence of the reservation
-		// are independent effects. Report a lost reservation separately.
-		if effect.Op == removeDraftItem && expected.Retired {
-			return authorMatches
-		}
-		return authorMissing
 	case actual.Kind != expected.Kind || actual.Parent != expected.Parent || actual.Hidden != expected.Hidden:
 		return draftDifferent
 	case effect.Op == linkDraftItem || effect.Op == unlinkDraftItem:
@@ -78,6 +72,26 @@ func inspectDraftValue(effect authorEffect, actual, expected *spec.DraftField) s
 		return draftDifferent
 	default:
 		return authorMatches
+	}
+}
+
+// inspectAbsentValue reads an effect whose value the file or the reviewed
+// result does not hold.
+func inspectAbsentValue(effect authorEffect, actual, expected *spec.DraftField) string {
+	cleared := effect.Op == clearDraftField && expected == nil
+	switch {
+	case cleared && actual == nil:
+		return authorMatches
+	case cleared:
+		return draftDifferent
+	case expected == nil:
+		return authorUnknown
+	// Absence of the declaration and presence of the reservation
+	// are independent effects. Report a lost reservation separately.
+	case effect.Op == removeDraftItem && expected.Retired:
+		return authorMatches
+	default:
+		return authorMissing
 	}
 }
 

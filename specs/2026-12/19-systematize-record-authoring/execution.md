@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:5e48ef3680eee9a7977581df49ac0b5ffe7021e379f2515868c6dc898196cfc7
+     plan.md sha256:23589331330ec0b1334ba1a56733e5c9d8eda91fd050425eeb6aa605e3c5c647
      requirements.md sha256:94d6faebf7cd3ff6ca31454d50856c8220966a94ee2c6f1f9444911420d3f03b -->
 
 ## M01: Make impacts traceable and convert the complete corpus
@@ -1675,7 +1675,7 @@ There were 2,378 sessions with supported effects and 2,192 with supported report
 
 TestOperationAdoption, TestInstalledSkillCommands and make ci-fast passed on the integrated revision. The adoption check rejects a substituted model even at the correct session count. The four-environment requirement still applies separately to each operation. No new default was accepted. The 14 established defaults remain and the other 174 operations stay opt-in. The earlier pilot and all observed failures are unchanged.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

@@ -45,7 +45,7 @@ describe("impact traces", () => {
     );
     expect(ids("[data-impact-task]", "data-impact-task")).toEqual(["M01.TASK01", "M02.TASK01"]);
     expect(one('[id="trace-task-line-M01.TASK01"]').getAttribute("href")).toBe(
-      at(spec, "/read/plan?line=37"),
+      at(spec, "/read/plan?line=46"),
     );
     expect(one('[id="trace-M02.TASK01-to-IMP-03"]').getAttribute("href")).toBe(
       at(spec, "/trace?impact=IMP-03"),
@@ -89,7 +89,7 @@ describe("impact traces", () => {
       ),
     ).toBeNull();
     expect(one('[id="trace-task-line-M01.TASK01"]').getAttribute("href")).toContain(
-      "/read/plan?line=37",
+      "/read/plan?line=46",
     );
   });
 

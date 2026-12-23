@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — Consistent artifact commands
 
 - **Requirements** [requirements.md](requirements.md)
@@ -8,11 +8,11 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Apply the approved resource-first grammar to every record command. Leave the records of other specs untouched.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -26,15 +26,15 @@ Apply the approved resource-first grammar to every record command. Leave the rec
 
 Make identity resolution a single domain operation under the existing write lock. Share structural checks between dated records and numbered decisions. Keep catalog lookup in the portal and presentation in the CLI.
 
-## 3. Impact on docs and ADRs
-
-Align English docs, canonical skills, embedded copies and the manifest. Explain the JSON change, ID rules and exceptions in ADR 0006.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Start with failing CLI examples, then run the repository checks and verify the installed skills in a disposable checkout. No publication or installation is in scope.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+Align English docs, canonical skills, embedded copies and the manifest. Explain the JSON change, ID rules and exceptions in ADR 0006.
+
+## 4. Milestones
 
 ### M01: Resolve dated identities
 
@@ -79,7 +79,7 @@ Start with failing CLI examples, then run the repository checks and verify the i
 
 - M03.CLOSE01: Verify the assembled working tree and record remaining limitations.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

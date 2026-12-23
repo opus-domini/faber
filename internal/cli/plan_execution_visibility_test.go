@@ -98,7 +98,7 @@ func TestPlanKeepsExecutionVisible(t *testing.T) {
 
 	// The last title is copied into execution.md immediately before
 	// evidence. It must leave the next event visible even in a manual plan.
-	body := readFile(t, planDraftFile)
+	body := strings.Replace(readFile(t, planDraftFile), "- **Delivers** Late orders stay out.\n\n", "", 1)
 	for _, tc := range []struct{ id, title string }{
 		{"M01", "Enforce expiry"}, {"M01.TASK01", "Set one deadline."}, {"FINAL03", "Inspect the docs."},
 	} {

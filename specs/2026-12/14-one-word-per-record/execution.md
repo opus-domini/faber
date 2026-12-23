@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:3cd871b3ab8d018c3ae47a88df2a2a81b65d33c39323e941ae0a7cba021da7d2
+     plan.md sha256:cac35c50025df3b657bf7f4afcab7afa3f87532dd996feb38475908ea84d8e0d
      requirements.md sha256:4c591b94fec270fae7f7a9d564a9ea0b7cf885f2958011be8b45bc3058f0fa1e -->
 
 ## M01: Name the unit and its records
@@ -149,7 +149,7 @@ make test-mermaid, make test-adr and make test-comparison passed against a local
 
 The independent review ended APPROVED in its seventh evaluation with no open findings: REV-001 to REV-021 are resolved.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

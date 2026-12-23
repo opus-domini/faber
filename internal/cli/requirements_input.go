@@ -112,7 +112,7 @@ func decodeRequirementFields(op spec.RequirementOperation, fields map[string]jso
 func requirementDestinations(op *spec.RequirementOperation) map[string]any {
 	fields := map[string]any{
 		"op": &op.Op, "id": &op.ID, "kind": &op.Kind, "as": &op.As, "text": &op.Text, "title": &op.Title,
-		"body": &op.Body, oldField: &op.Old, "new": &op.New, "outline": &op.Outline, "column": &op.Column,
+		"body": &op.Body, oldField: &op.Old, newField: &op.New, "outline": &op.Outline, "column": &op.Column,
 		"scenario": &op.Scenario, "keyword": &op.Keyword, "goals": &op.Goals, "covers": &op.Covers,
 		"sources": &op.Sources, "area": &op.Area, "target": &op.Target, "targets": &op.Targets, "field": &op.Field,
 		"before": &op.Before, "after": &op.After,

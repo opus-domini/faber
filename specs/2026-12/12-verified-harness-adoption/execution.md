@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:3efcd75028f26408c544a3a3c2fa92cea25256fc689305f4bad09e260cdc988e
+     plan.md sha256:cba053dc29134a0e49d1d3d36336aa422b8e92b8481a3d698908c47f128e353f
      requirements.md sha256:b640fe686acd383dd018afedfdfbef76e83de485c52ca7d2127d3567339f3bd3 -->
 
 ## M01: Guard cleanup and invalid input
@@ -200,7 +200,7 @@ _2026-12-17 · archive · 75cf984_
 
 Transcribed the checked M07 items from the original plan. No new verification or per-item run is claimed.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — Teach a portable engineering workflow
 
 - **Requirements** [requirements.md](requirements.md)
@@ -8,11 +8,11 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Teach one engineering decision across roles. Keep adoption simple and the worked laboratory optional.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -34,15 +34,15 @@ Keep the established routes. Use a runnable example for the rule and a separate 
 - **Accepted Trade-offs and Mitigations:** Check published Markdown with the CLI. Reuse the portal's time ruler and pairs. Test keyboard access and real desktop rendering.
 - **Residual Dissent and Falsifiers:** Three instants could be independent criteria. Group them under one rule and reserve the second criterion for agreement between consumers. Reconsider if a cold reader cannot identify that work.
 
-## 3. Impact on docs and ADRs
-
-The product and command contract are unchanged. Apply existing decisions 0001, 0003, 0005 and 0006. Keep shared portal assets synchronized and guidance scoped to the project that owns each check.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 The user authorized applying the consensus and local commits. Check examples in disposable repositories, then preview on desktop and verify the final tree. Keep the local server available.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+The product and command contract are unchanged. Apply existing decisions 0001, 0003, 0005 and 0006. Keep shared portal assets synchronized and guidance scoped to the project that owns each check.
+
+## 4. Milestones
 
 ### M01: Teach a verifiable workflow
 
@@ -75,7 +75,7 @@ The user authorized applying the consensus and local commits. Check examples in 
 
 - M02.CLOSE01: Confirm navigation, tests, tracked files and local documentation.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

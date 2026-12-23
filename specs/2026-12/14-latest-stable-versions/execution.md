@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:f55d47e7a5f602ae3c9ba00a0c59b95e11b942f1220dea97d3914e90d93bf2c1
+     plan.md sha256:9a486fa13f36490c8a2a4c9900e1423e1eaf0fac816baf511167c62258d2ad31
      requirements.md sha256:0f4f9a01a925f8a1db5df6bbd841bc743f684cd4904a29c67f758a7dfbdb4c10 -->
 
 ## M01: Name every version the repository writes
@@ -415,7 +415,7 @@ _2026-12-14 · publication · v0.4.0_
 
 Every item of M07 is verified: make ci-full and the four browser checks on 69872f5, the review APPROVED on 69872f5 with no open finding, pull request #22 merged by rebase as ba0e274, and release v0.4.0 published from 6b19356 with its signed checksums verified by cosign verify-blob and every archive matching them.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Publication
 

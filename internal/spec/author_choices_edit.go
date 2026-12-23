@@ -116,7 +116,7 @@ func (d *Document) authorChoices() []Choice {
 		return d.draft.choices
 	}
 	raw := Document{identities: map[string]string{}}
-	raw.readChoices(markdown.Parse(d.source), 2, true)
+	raw.readChoices(markdown.Parse(d.source), planDecisions, true)
 	return raw.Choices
 }
 
@@ -271,7 +271,7 @@ func groupFamily(l markdown.Line) string {
 // Use the group's own boundary when present. Ungrouped records may end
 // directly after prose or a choice, including at a compact EOF.
 func (d *Document) choiceOffset(kind, family string) (int, error) {
-	section := 2
+	section := planDecisions
 	if kind == Requirements {
 		section = len(form(kind, d.draft.compact, false).sections)
 	}

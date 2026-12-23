@@ -1,14 +1,14 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — trace goals and risks
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Give goals, exclusions and risks a stable local identity in the approved Markdown and Read layout. Preserve the existing unit of work, evidence and judgment. Convert all records in this checkout without a second reader.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 Keep the existing Markdown block reader. Inspect top-level items and typed risk responses in `internal/spec`. Resolve only explicit targets. Keep optional families outside the required family set and restrict criterion coverage to FRs and NFRs. Derive reverse links in inspection. Share the inspection with the CLI and UI. A partial or invalid declaration set cannot provide reliable links.
 
@@ -16,15 +16,15 @@ Requirements and plan advance together to v5 because both can name the new targe
 
 Reuse the existing Read grid, link popovers, source navigation and criterion dialog. Preserve the rendered Markdown and the original text. Do not infer a verdict from a link. The Graph and review records retain their own checks and judgments.
 
-## 3. Impact on docs and ADRs
-
-Record the contract alongside ADR 0015. Update the managed guide and authoring skill, copies, digests, portal guides, CLI reference, examples, tests and generated API types. Keep product fixtures independent of this repository's historical records.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Use the current `codex/ui-refinements` branch. First verify the eleven original execution pins and preserve the original reports. Establish the grammar and API before annotating records. Check every converted record with the new binary. Review the local interface on real records. Keep the current draft's own history under the same conversion rules. Local verification only. No commit or publication in this change.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+Record the contract alongside ADR 0015. Update the managed guide and authoring skill, copies, digests, portal guides, CLI reference, examples, tests and generated API types. Keep product fixtures independent of this repository's historical records.
+
+## 4. Milestones
 
 ### M01: Inspect scope and risk references
 
@@ -82,7 +82,7 @@ Use the current `codex/ui-refinements` branch. First verify the eleven original 
 
 - M03.CLOSE01: Account for every historical record and verify guidance against the shipped files.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

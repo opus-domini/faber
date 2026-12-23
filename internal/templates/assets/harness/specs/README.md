@@ -24,7 +24,7 @@ A change to an approved rule needs a new approval of the affected records. Edit 
 
 ### Keep the history legible
 
-Every record uses format v7. Its first line names the format and the language, as in `<!-- faber:requirements v7 en -->`. Under the title comes one short list of fields, and Faber writes it:
+The first line of a record names its format and language, as in `<!-- faber:requirements v7 en -->`. A plan uses v8 and every other record v7. Under the title comes one short list of fields, and Faber writes it:
 
 ```markdown
 - **Track** standard (compact)
@@ -291,7 +291,7 @@ Creation of `execution.md` freezes both input files, even before the first event
 ## Rules
 
 1. **Record the decision.** Keep proposed defaults, owner decisions and dated amendments separate. Link each criterion to the requirements it tests. Cite registered research with `[REF-01](research.md)`.
-2. **Keep the plan stable.** Group each milestone into tasks, validations and closure criteria. Give each item a short first line. Indent the details below it. Group final checks by phase.
+2. **Keep the plan stable.** Name each part that carries the design and its role, the branch and the risks that stay open. Say what a milestone delivers. Group it into tasks, validations and closure criteria. Give each item a short first line. Indent the details below it. Close a milestone only on what can be proved before the next one. Group final checks by phase.
 3. **Record what ran.** After approval use `faber execution new <id>`. Each checkbox links back to the plan. Record outcomes under the affected milestone or final checks with `faber execution record`. Keep earlier events intact. Use `--finding REV-001` on a reopening and its new result. Only the reviewer resolves a finding.
 4. **Keep one review history.** Each evaluation has five sections. Use `faber review reassess` to add a pending round after a fix. Explain every AC result and earlier open finding, citing events when applicable. Preserve prior evaluations. The guarded editor refreshes the index. After manual drafting, use `faber review index <id> --expect <review-digest>` with the current digest. Verify with `faber review check <id>`. The generated Markdown index links to complete and pending rounds.
 5. **Strict separation from `docs/`:** living documentation (current architecture, guides, CLI/API reference, and permanent ADRs) lives exclusively under `docs/`. When a spec changes behavior or architecture, permanent knowledge is distilled into `docs/` via `faber-docs`; code, `README.md`, and `docs/` never depend on `specs/`.

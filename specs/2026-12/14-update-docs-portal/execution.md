@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:c1630ce8b95afa01053a6cec5d940931287db84cd45313929257e274fda9f1da
+     plan.md sha256:fee5b1300ee607726e9126f6f7892b9986555c13e3644dcbe177d1d35496db29
      requirements.md sha256:6fca28290e89780040693b58d3169cb81f3da6637a6644a79e2844a66774b86d -->
 
 ## M01: Divide the page between the team and Faber
@@ -227,7 +227,7 @@ Its second re-evaluation approved cf99032 with no blocker, major or minor findin
 
 One item of REV-008 waits for the owner: the fonts in the managed theme.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

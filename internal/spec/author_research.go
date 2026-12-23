@@ -30,6 +30,7 @@ type DraftEdit struct {
 	As         string   `json:"as,omitempty"`
 	ID         string   `json:"id,omitempty"`
 	Field      string   `json:"field,omitempty"`
+	Name       string   `json:"name,omitempty"`
 	Parent     string   `json:"parent,omitempty"`
 	Old        string   `json:"old,omitempty"`
 	New        string   `json:"new,omitempty"`
@@ -113,6 +114,8 @@ func (r Report) PrepareDraft(kind string, op DraftEdit) (ChoiceChange, error) {
 		}
 		result.ID, result.Target = op.Field, op.Field
 		result.Source, err = d.replaceNarrative(kind, op.Field, op.Old, op.New)
+	case fieldSet, fieldClear:
+		result, err = d.setDesignField(kind, op, fields)
 	case "add":
 		result, err = d.addDraftItem(kind, op)
 	case "complete", "replace", draftRemove, draftLink, draftUnlink:
@@ -150,9 +153,9 @@ func (r Report) verifyDraft(kind string, op DraftEdit, before []DraftField, resu
 	if err != nil {
 		return ChoiceChange{}, err
 	}
-	selected := fieldByID(after, result.ID)
-	if selected == nil || selected.Retired != (op.Op == draftRemove) {
-		return ChoiceChange{}, fmt.Errorf("could not locate the edited %s", result.ID)
+	selected, err := editedField(after, result.ID, op)
+	if err != nil {
+		return ChoiceChange{}, err
 	}
 	if err := verifyDraftFields(before, after, *selected, op); err != nil {
 		return ChoiceChange{}, err
@@ -168,6 +171,21 @@ func (r Report) verifyDraft(kind string, op DraftEdit, before []DraftField, resu
 	return result, nil
 }
 
+// editedField finds what an edit left behind. A cleared field leaves nothing,
+// so only its removal is verified.
+func editedField(after []DraftField, id string, op DraftEdit) (*DraftField, error) {
+	f := fieldByID(after, id)
+	switch {
+	case op.Op == fieldClear && f == nil:
+		return &DraftField{ID: id}, nil
+	case op.Op == fieldClear:
+		return nil, fmt.Errorf("could not clear %s", id)
+	case f == nil || f.Retired != (op.Op == draftRemove):
+		return nil, fmt.Errorf("could not locate the edited %s", id)
+	}
+	return f, nil
+}
+
 func verifyDraftFields(before, after []DraftField, selected DraftField, op DraftEdit) error {
 	expected := len(before)
 	for _, f := range before {
@@ -178,7 +196,10 @@ func verifyDraftFields(before, after []DraftField, selected DraftField, op Draft
 			return fmt.Errorf("edit would also change %s", f.ID)
 		}
 	}
-	if fieldByID(before, selected.ID) == nil {
+	switch {
+	case op.Op == fieldClear:
+		expected--
+	case fieldByID(before, selected.ID) == nil:
 		expected++
 	}
 	if len(after) != expected {
@@ -200,8 +221,12 @@ func verifyDraftValue(selected DraftField, op DraftEdit) error {
 		if hasDraftTarget(selected.Links, op.Target) != (op.Op == draftLink) {
 			return fmt.Errorf("could not verify link to %s", op.Target)
 		}
-	case draftRemove:
-		// The reservation was checked above.
+	case fieldSet:
+		if selected.Text != op.New {
+			return fmt.Errorf("the new value of %s was not read back exactly", selected.ID)
+		}
+	case fieldClear, draftRemove:
+		// The absence or the reservation was checked above.
 	default:
 		text, err := op.draftText(selected.Kind)
 		if err != nil || selected.Text != text || op.Op == "add" && (selected.Kind != op.Kind || selected.Parent != op.Parent) {

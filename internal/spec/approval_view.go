@@ -26,7 +26,9 @@ type ApprovalView struct {
 	Open        []Choice       `json:"open"`
 	Unconfirmed []Choice       `json:"unconfirmed"`
 	Uncovered   []RuleLocation `json:"uncovered"`
-	Comparisons []Comparison   `json:"comparisons"`
+	// OpenRisks lists what a plan accepts without a solution.
+	OpenRisks   []Rule       `json:"open_risks,omitempty"`
+	Comparisons []Comparison `json:"comparisons"`
 }
 
 // Count is the number of declarations of one family.
@@ -91,6 +93,7 @@ func (r Report) ViewApproval(kind string, find FindVersion) ApprovalView {
 	}
 	if kind == Plan {
 		v.Requirements = scope.Digest
+		v.OpenRisks = d.OpenRisks
 		work, final, _ := d.PlanDeclarations()
 		v.Counts = []Count{{"milestone", len(d.Milestones)}, {"item", len(work)}, {"final check", len(final)}}
 	} else {

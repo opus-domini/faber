@@ -255,7 +255,7 @@ func TestSharedObservation(t *testing.T) {
 	p := newProject(t)
 	p.draft(spec.Requirements)
 	plan := p.draft(spec.Plan)
-	start, end := strings.Index(plan, "### M01:"), strings.Index(plan, "## 6.")
+	start, end := strings.Index(plan, "### M01:"), strings.Index(plan, "## 5.")
 	p.write(spec.Plan, plan[:end]+strings.ReplaceAll(plan[start:end], "M01", "M02")+plan[end:])
 	p.draft(spec.Execution)
 	p.record(spec.Batch{Observe: "M01,M02", Evidence: "Ran the clock suite across both milestones."})

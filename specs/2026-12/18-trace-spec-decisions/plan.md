@@ -1,14 +1,14 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — trace spec decisions
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Read one revision of the existing five records. Report the effective answer, a delegation or the condition of a deferral at the question. Present historical uncertainty and amendment confirmation separately. The header remains the human decision on the scope.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -32,15 +32,15 @@ Use v4 for requirements and plans and keep the other markers unchanged. A single
 
 Validate the questions and decisions of the requirements first. A plan may contribute answers only to bounded technical delegations. Resolve replacements by identity even after reordering. Only a consistent set contributes answers. Preserve the independent requirements check. The UI places links beside the existing reading content and keeps the source locations of the inspected declarations.
 
-## 3. Impact on docs and ADRs
-
-Extend ADRs 0013 and 0014 with the new format and boundary. Update the workflow templates, installed copies and digests together. Cover status, examples, Read and explicit conversion in the guides. Keep the old review prose, results and evidence as dated testimony.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Work locally on the existing codex/ui-refinements branch. Use the owner's approval of the pattern, visual design and complete conversion on December 18. Verify the original bytes and save the inspection before conversion. Include this spec in the marker transition. Recompute only the two pins in each verified execution after checking the converted declarations. No release, installation, remote work or edits to another repository are part of the local checks.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+Extend ADRs 0013 and 0014 with the new format and boundary. Update the workflow templates, installed copies and digests together. Cover status, examples, Read and explicit conversion in the guides. Keep the old review prose, results and evidence as dated testimony.
+
+## 4. Milestones
 
 ### M01: Recognize and validate the decision history
 
@@ -94,7 +94,7 @@ Work locally on the existing codex/ui-refinements branch. Use the owner's approv
 
 - M03.CLOSE01: Verify the converted records, architecture decision and installed workflow agree.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

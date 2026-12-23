@@ -5,14 +5,14 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:36d6ba0d301a7f15428903626fdaf88cc2e4b9e0a6f1e1d0147201f5e9d04606
+     plan.md sha256:b18932675bbbdcd6b6bc67303f7b0334edf593b582d7b51849de7164a84c44fc
      requirements.md sha256:383a46960c0185eb3687ce13d0c149d840c0ea10197657e57fa208f0c2aa4a2a -->
 
 ## M01: Release stale seats
 
 ### Tasks
 
-- [x] [M01.TASK01](plan.md#m01-tasks) Add the sweep.
+- [x] [M01.TASK01](plan.md#m01-tasks) Add the sweep. (IMP-01)
 
 ### Validations
 
@@ -72,7 +72,7 @@ _2026-12-15 · local · c3d4e5f_
 
 Confirmed reservations skipped
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

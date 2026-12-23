@@ -39,7 +39,7 @@ type RequirementError struct {
 func (e *RequirementError) Error() string {
 	path := e.ID
 	if e.Index != nil {
-		path = fmt.Sprintf("operation %d %s", *e.Index, path)
+		path = strings.TrimSpace(fmt.Sprintf("operation %d %s", *e.Index, path))
 	}
 	if e.Field != "" {
 		path += " " + e.Field
@@ -129,7 +129,7 @@ func (r Report) draftIndex() (*draftIndex, error) {
 		return nil, &RequirementError{Reason: "record_absent", Detail: "requirements.md is absent. Confirm the destination and obtain explicit authorization before creating it."}
 	}
 	if !utf8.Valid(d.source) || bytes.IndexByte(d.source, 0) >= 0 || d.draft == nil {
-		return nil, &RequirementError{Reason: lockedDraft, Detail: "Read the original Markdown. Expected UTF-8 requirements " + recordFormat + " without NUL bytes."}
+		return nil, &RequirementError{Reason: lockedDraft, Detail: "Read the original Markdown. Expected UTF-8 requirements " + recordFormats[Requirements] + " without NUL bytes."}
 	}
 	idx := &draftIndex{doc: d, byID: map[string]*draftItem{}, reasons: []string{}}
 	if d.State != markdown.Recognized && d.State != markdown.Partial {

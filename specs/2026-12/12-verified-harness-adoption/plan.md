@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — Verified harness adoption
 
 - **Requirements** [requirements.md](requirements.md)
@@ -8,11 +8,11 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Deliver the seven approved milestones on a dedicated branch. One command adopts a directory, protects the local workspace and verifies the result. Verification is local. Commits, installation, publication and remote CI are outside scope.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -26,15 +26,15 @@ Deliver the seven approved milestones on a dedicated branch. One command adopts 
 
 Cobra selects the directory and renders typed results. The updater plans from one confined root and verifies with the audit package. Workspace policy owns ignore coverage and disposal. The portal and spec services keep their independent scope. No compatibility shims.
 
-## 3. Impact on docs and ADRs
-
-ADR 0004 records the adoption and workspace ownership decision. The adoption, upgrade, troubleshooting, architecture and CLI pages describe the single entry point and its guarantees.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Guard destructive paths first, then share planning and verification, then protect the workspace. Exercise real Git checkouts, plain folders and concurrent writers. Finish with the integrated gates and an independent review of the working diff.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+ADR 0004 records the adoption and workspace ownership decision. The adoption, upgrade, troubleshooting, architecture and CLI pages describe the single entry point and its guarantees.
+
+## 4. Milestones
 
 ### M01: Guard cleanup and invalid input
 
@@ -134,7 +134,7 @@ Guard destructive paths first, then share planning and verification, then protec
 
 - M07.CLOSE01: Inspect the rendered adoption and architecture pages.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

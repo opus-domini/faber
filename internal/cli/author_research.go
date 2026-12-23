@@ -12,6 +12,8 @@ const (
 	draftRetire       = "retire"
 	setDraftSection   = "set-section"
 	clearDraftSection = "clear-section"
+	setDraftField     = "set-field"
+	clearDraftField   = "clear-field"
 	completeDraftItem = "complete"
 	replaceDraftItem  = "replace"
 	removeDraftItem   = "remove"
@@ -80,7 +82,7 @@ func researchCapabilities() []authorCapability {
 func sectionCapabilities(kind string, fields ...string) []authorCapability {
 	var ops []authorCapability
 	for _, field := range fields {
-		ops = append(ops, draftCapability(kind, field, setDraftSection, "field", oldField, "new"),
+		ops = append(ops, draftCapability(kind, field, setDraftSection, "field", oldField, newField),
 			draftCapability(kind, field, clearDraftSection, "field", oldField))
 	}
 	return ops
@@ -99,9 +101,9 @@ func draftCapability(kind, subject, action string, fields ...string) authorCapab
 	case removeDraftItem:
 		op.Generated = []string{draftRetire}
 		op.Relations = []string{uncitesRelation}
-	case clearDraftSection:
+	case clearDraftSection, clearDraftField:
 		op.Relations = []string{uncitesRelation}
-	case replaceDraftItem, setDraftSection:
+	case replaceDraftItem, setDraftSection, setDraftField:
 		op.Relations = []string{uncitesRelation, citesRelation}
 	}
 	return op

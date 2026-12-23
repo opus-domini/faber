@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:8535adc48a4bd9fa2332734c09fa0d0d49057d2aa1016f702362fba14fa332b1
+     plan.md sha256:4952cf8a1b6478a1b7ae6869f935ba50acfdd705623b6f71b22833c57b91a117
      requirements.md sha256:54f70fa1d77366d195b3bd6798994cc3f5b7377650244cb073dc0381e4736b99 -->
 
 ## M01: Inspect scope and risk references
@@ -185,7 +185,7 @@ Before writing, I checked both pins against the original and converted records, 
 
 A fresh adoption passed all six checks. Both the compact Portuguese fixture and the full example from the installed guide passed requirements check and opened in Read. DEC-01 addressed RISK-02 while RISK-03 stayed unanswered. The palette reorder, tutorial with zero or one optional family, documentation checks and ADR 0016 passed.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

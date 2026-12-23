@@ -143,6 +143,7 @@ func (d *Document) planFields(lines []markdown.Line) []DraftField {
 		}
 		fields = append(fields, f)
 	}
+	fields = append(fields, d.designFields(byLine)...)
 	for _, c := range d.authorChoices() {
 		end := len(d.source)
 		if c.End != 0 {

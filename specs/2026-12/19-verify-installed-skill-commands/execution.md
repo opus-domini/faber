@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:e6cac7d316cde720348dc6d30e4a1f2280e6c6a6a0f1105dd60c5b38f33ce9b6
+     plan.md sha256:71fd2ee6b1f0e331aeb36d77a9b1689c7887a95a7df136942df4962c7dde5fa0
      requirements.md sha256:f77b2881703017c5ea5a277b8feffd7ae9c99d3f84a72977217db8d51f401ffe -->
 
 ## M01: Verify the command contract installed in a project
@@ -73,7 +73,7 @@ _2026-12-19 · local · Working diff 587852efe4b5 over e4e9827 on codex/ui-refin
 
 make ci-fast passed after the fixes with zero lint issues, 93.5% Go coverage, 314 web tests, a rebuilt binary and six repository checks. The managed copies matched. The fast gate covered the focused regressions. make test-upgrade and git diff --check passed. No release or installation was performed.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

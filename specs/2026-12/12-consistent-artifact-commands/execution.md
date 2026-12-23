@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:9ebf29bfd0efb3f42de1ec644332e60d97adcfaf6551b7ffdf54eeece20ed4e6
+     plan.md sha256:cb25281976b591ec478f5e706ea3be67c0a5523a20ab15cb2bbcf6912b006da1
      requirements.md sha256:5facf346d2796efb5d7b54ee7027c6ae1077b73ea39af131582f63a706e2cf34 -->
 
 ## M01: Resolve dated identities
@@ -137,7 +137,7 @@ Local validation only.
 
 No installation or publication.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

@@ -267,10 +267,8 @@ func acceptDraftDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision
 	})
 	accept(plan, "set-section", "field old new", "", recite, samples{
 		"strategy":  {{"t207-clean-gb", "t207-refusal-gb", "t207-conflict-gb", "t207-lost-gb"}},
-		"challenge": {{"t208-clean-gb", "t208-refusal-gb", "t208-conflict-gb", "t208-lost-gz"}},
 		"summary":   {{"t070-clean-gb", "t070-refusal-gb", "t070-conflict-gz", "t070-lost-gb"}},
 		"decisions": {{"t205-clean-gb", "t205-refusal-gb", "t205-conflict-gb", "t205-lost-gb"}},
-		"docs":      {{"t206-clean-gb", "t206-refusal-gb", "t206-conflict-gz", "t206-lost-gb"}},
 	})
 	accept(plan, "add", "kind text as?", "", cite, samples{
 		"M": {{"t076-clean-gb", "t076-refusal-gb", "t076-conflict-gz", "t076-lost-gb"}},
@@ -332,7 +330,7 @@ func acceptDraftDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision
 	// A well-formed name may be a rejected run. Keep every variant attached
 	// to its own contract. Update only after reviewing the new selection.
 	slices.Sort(selection)
-	const reviewed = "sha256:31b4d756249bd3c2f505a95d32c9b36a3c8b69d7ee6fd13401940bd86edee1c1"
+	const reviewed = "sha256:099b60e05de7fd1ca88d868b2fd4a41e5b048c2b708960a8371f9d7d0275b5a2"
 	if digest(strings.Join(selection, "\n")) != reviewed {
 		t.Error("draft evidence differs from the reviewed contract, variant and scenario selection")
 	}

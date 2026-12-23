@@ -251,7 +251,7 @@ describe("impact links in Read", () => {
     expect(text("[data-requirement=IMP-02] [data-response-state]")).toBe("No planned response");
     expect(one("#read-trace-IMP-02").getAttribute("href")).toBe(at(spec, "/trace?impact=IMP-02"));
     fireEvent.click(one('[id="read-IMP-01-to-M01.TASK01"]'));
-    await waitFor(() => expect(one("[data-requirement][data-chosen]").dataset.line).toBe("37"));
+    await waitFor(() => expect(one("[data-requirement][data-chosen]").dataset.line).toBe("46"));
     expect(text("[data-requirement-body]").trim()).toBe("Add the sweep.");
     expect(text('[id="read-M01.TASK01-to-IMP-01-title"]')).toContain("Addresses Scheduler");
     fireEvent.click(one('[id="read-M01.TASK01-to-IMP-01"]'));

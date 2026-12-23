@@ -43,9 +43,9 @@ func form(kind string, compact, pt bool) layout {
 		return layout{"Independent review", []string{"Executive Summary", "Verification by Axis", "AC Traceability", "Findings", "Recommended Next Steps"}}
 	case Plan:
 		if pt {
-			return layout{"Plano de implementação", []string{"Resumo e objetivo", "Decisões e limites", "Documentação e ADRs", "Estratégia e sequência", "Marcos de implementação", "Validação integrada final"}}
+			return layout{"Plano de implementação", []string{"Resumo e objetivo", "Decisões e limites", "Estratégia e sequência", "Marcos de implementação", "Validação integrada final"}}
 		}
-		return layout{"Implementation plan", []string{"Executive Summary and Target State", "Architectural Decisions and Boundaries", "Impact on docs and ADRs", "Execution Strategy and Ordering", "Implementation Milestones", "Final Integrated Validation"}}
+		return layout{"Implementation plan", []string{"Summary and Goal", "Decisions and Boundaries", "Strategy and Order", "Milestones", "Final Validation"}}
 	case Execution:
 		return layout{title: executionForm(pt).title}
 	case Research:
@@ -127,7 +127,7 @@ func (r Record) writeSections(body *strings.Builder, f layout, scope *Document, 
 			}
 		}
 		if r.Kind == Plan {
-			writePlan(body, i, scope.Criteria, pt)
+			writePlan(body, i+1, scope.Criteria, pt)
 		}
 		if r.Kind == Research && i == 1 {
 			body.WriteString("\n- REF-01: ...\n")
@@ -176,16 +176,26 @@ func milestoneHeadings(pt bool) [3]string {
 	return [3]string{"Tasks", "Validations", "Closure criteria"}
 }
 
-func writePlan(b *strings.Builder, i int, criteria []string, pt bool) {
-	if i == 4 {
+func writePlan(b *strings.Builder, section int, criteria []string, pt bool) {
+	group := func(titles []string) string {
+		if pt {
+			return titles[1]
+		}
+		return titles[0]
+	}
+	switch section {
+	case planDecisions:
+		fmt.Fprintf(b, "\n%s\n\n%s\n", group(boundaryHeadings), group([]string{"### Decisions", "### Decisões"}))
+	case planStrategy:
+		fmt.Fprintf(b, "\n- **%s** ...\n\n%s\n", branchLabel, group(riskHeadings))
+	case planMilestones:
 		labels := milestoneHeadings(pt)
 		fmt.Fprintf(b, "\n### M01: ...\n\n#### M01 %s\n\n- M01.TASK01: ...\n\n#### M01 %s\n\n", labels[0], labels[1])
 		for j, ac := range criteria {
 			fmt.Fprintf(b, "- M01.VAL%02d (%s): ...\n", j+1, ac)
 		}
 		fmt.Fprintf(b, "\n#### M01 %s\n\n- M01.CLOSE01: ...\n", labels[2])
-	}
-	if i == 5 {
+	case planFinal:
 		b.WriteString("\n### Local\n")
 		if pt {
 			b.WriteString("\n- FINAL01: Verificar todos os critérios na revisão final.\n- FINAL02: Conferir documentação e pendências da fase.\n")

@@ -38,33 +38,42 @@ Inspect `faber plan show <id> --index --json` to discover the plan's items and s
 
 Check the [default for each operation](../reference/skills.md#draft-editing). For an authorized edit, use `complete` on a placeholder, `replace` on authored text and `add` to allocate a new declaration. For a new TASK, VAL or CLOSE, name its milestone as `parent`. For FINAL, name the phase. Keep the initial final checks or explicitly replace them. Verify that each resulting declaration appears under its intended heading.
 
-**Working by hand?** Keep the title and the list with the link to `requirements.md`. Replace the six numbered sections with this plan.
+**Working by hand?** Keep the title and the list with the link to `requirements.md`. Replace the five numbered sections with this plan.
 
 <details>
 <summary>Copy the complete example plan · 2 tasks and 2 validations</summary>
 
 ```markdown
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Enforce one strict deadline even when cleanup runs late.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 Compare the supplied instant to expiry. Reading the clock inside
 the rule would make the exact instant hard to reproduce.
 
-## 3. Impact on docs and ADRs
+### Boundaries
 
-Document the cutoff for both callers. Leave cleanup unchanged.
+- **`expiry-check.sh`** — Holds the rule and its test.
+- **Checkout and API** — Ask the rule before accepting a reservation.
+- **Cleanup** — Keeps its schedule and decides nothing.
 
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
-Use a disposable directory. Test the isolated rule first.
-The lab has no consumers. Keep their checks open for a real project.
+- **Branch** `reservation-expiry`, from `main`
 
-## 5. Implementation Milestones
+Test the isolated rule first, then connect its callers.
+
+### Open risks
+
+- The lab has no callers, so their checks stay open.
+
+## 4. Milestones
 
 ### M01: Enforce the deadline
+
+- **Delivers** Checkout and the API refuse a reservation at its deadline.
 
 #### M01 Tasks
 
@@ -80,7 +89,7 @@ The lab has no consumers. Keep their checks open for a real project.
 
 - M01.CLOSE01: Review the diff and run the project's checks.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 
@@ -90,13 +99,15 @@ The lab has no consumers. Keep their checks open for a real project.
 
 </details>
 
+The first three sections explain the design. **Boundaries** names each part and its role. **Branch** says where the work happens. **Open risks** lists what this plan does not remove, and the owner reads it again before approving. **Delivers** says what a milestone leaves working. Leave out a line that has nothing to add.
+
 Read the IDs as a sentence. `M01.VAL01 (AC-01)` is the first validation of milestone 1. Its job is to test `AC-01`.
 
 | Item | Meaning |
 |---|---|
 | `M01.TASK01` | Work to do. |
 | `M01.VAL01 (AC-01)` | A check mapped to one acceptance criterion. |
-| `M01.CLOSE01` | The closing review of the milestone. |
+| `M01.CLOSE01` | What must be true before the next milestone starts. A check that needs the published result belongs in the final validation. |
 | `FINAL01` | A check on the integrated change, recorded after verification. |
 
 ## Check the trace
@@ -107,14 +118,14 @@ faber plan check expire-stale-reservations
 
 ```text
 Faber plan check · 2026-12/13-expire-stale-reservations
-  plan.md  recognized  sha256:7eb5a8da…
-    L31  [ ]  M01.TASK01   Implement the isolated rule in expiry-check.sh.
-    L32  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L36  [ ]  M01.VAL01    Run sh expiry-check.sh and reject an inclusive rule.
-    L37  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L41  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L47  [ ]  FINAL01      Verify both criteria on the integrated revision.
-    L48  [ ]  FINAL02      Check published guidance against the observed cutoff.
+  plan.md  recognized  sha256:d6d13f7c…
+    L40  [ ]  M01.TASK01   Implement the isolated rule in expiry-check.sh.
+    L41  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L45  [ ]  M01.VAL01    Run sh expiry-check.sh and reject an inclusive rule.
+    L46  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L50  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L56  [ ]  FINAL01      Verify both criteria on the integrated revision.
+    L57  [ ]  FINAL02      Check published guidance against the observed cutoff.
 ```
 
 A recognized plan can have every item open. Group the declarations under the generated headings. Faber checks that every criterion has a validation and every validation names an existing criterion. It creates the checklist separately when execution starts.
@@ -137,17 +148,21 @@ faber approve expire-stale-reservations
 
 ```text
 Faber approve · 2026-12/13-expire-stale-reservations
-  Record       specs/2026-12/13-expire-stale-reservations/plan.md
-  Digest       sha256:7eb5a8da41c9
-  Approval     none yet
-  Declares     1 milestone, 5 items, 2 final checks
-  Open points  none
+  Record    specs/2026-12/13-expire-stale-reservations/plan.md
+  Digest    sha256:d6d13f7cf522
+  Approval  none yet
+  Declares  1 milestone, 5 items, 2 final checks
+  Covers    the work of this plan, and no commit, push, pull request or release
+Open risks
+  The lab has no callers, so their checks stay open.
 
 Faber records the decision. It does not verify the person.
 Record that Lab owner approves specs/2026-12/13-expire-stale-reservations/plan.md? [y/N] y
 Recorded in specs/2026-12/13-expire-stale-reservations/plan.md: approved by Lab owner on 2026-12-13
 Hint: Start the execution record with `faber execution new 2026-12/13-expire-stale-reservations`
 ```
+
+Before the question, the command repeats each open risk and says what the approval covers. A commit, a push, a pull request or a release always needs its own authorization.
 
 The approval of a plan also names the requirements it follows. If they change before execution, both need a new decision. `faber approve` asks for the scope first. If the earlier scope is committed in Git, it shows what changed in it when you come back to the plan.
 

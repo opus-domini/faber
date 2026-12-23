@@ -63,7 +63,7 @@ func (batch *draftBatch) operation(raw jsontext.Value) (authorCapability, error)
 	}
 	subject := header.Kind
 	switch header.Op {
-	case setDraftSection, clearDraftSection:
+	case setDraftSection, clearDraftSection, setDraftField, clearDraftField:
 		subject = header.Field
 	case decideOp, answerOp, deferOp, supersedeOp:
 		subject = draftDecision

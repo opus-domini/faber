@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — latest stable versions
 
 - **Requirements** [requirements.md](requirements.md)
@@ -6,7 +6,7 @@
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Every third-party version in this repository is written in one place, named in one inventory and compared with its source by one command. A pull request cannot add a version the inventory does not name. A workflow asks the sources every week, and a release pull request cannot merge while an entry is behind.
 
@@ -35,7 +35,7 @@ The portal loads Docsify 5.1.0, Prism 1.30.0 and Mermaid 12.4.1, or whatever cou
 
 The release is 0.4.0.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -239,7 +239,7 @@ The heading cases and the link cases move from the test into `internal/contract/
 - **Decided by** Owner
 - **Date** 2026-12-14
 
-The owner kept the layout chosen in [DEC-03](requirements.md#dec-03) after seeing the measured cost. Section 4 records that approval. The implementation and measurements below explain the trade-off.
+The owner kept the layout chosen in [DEC-03](requirements.md#dec-03) after seeing the measured cost. Section 3 records that approval. The implementation and measurements below explain the trade-off.
 
 **Technical application.** The portal names no layout, so ELK lays out flowcharts, state diagrams and class diagrams, and a diagram keeps dagre with `layout: dagre` in its frontmatter.
 
@@ -278,7 +278,17 @@ The site of 0.3.1 and the branch, served on two local ports and read at 1440 px 
 
 Mermaid reports `layout: elk` in its configuration, and an edge of an ELK flowchart is made of straight segments where dagre draws curves. The portal check draws one flowchart twice, with and without the frontmatter line, and reads both.
 
-## 3. Impact on docs and ADRs
+## 3. Strategy and Order
+
+The owner approved this design on 2026-12-14 and kept ELK as the default layout after seeing its measured cost. The same day the owner authorized one local commit per milestone, an independent review, the push, the rehearsal pull request of M06, the pull request of the change and its merge when `Fast CI Gate (PR)` passes, and then the release of 0.4.0. Work on `feat/latest-stable-versions`, one diff per milestone. Run focused tests with `scripts/go-test-nonempty.sh`, and `make ci-fast` at the close of each milestone.
+
+The inventory comes first, then the comparison, then the tools. The comparison is run once against the real sources while the portal is still on its old versions, which is its control on live data. The portal moves next, Docsify before Mermaid, because the two changes are read by different checks. The weekly workflow and the refusal come after the portal, so that their rehearsal has exactly one entry behind. The decision record and the documentation come last, when every command they show exists.
+
+A mutation that proves a check is made on a copy of the file or undone by restoring the file from a copy. No `git checkout --` and no `git stash`.
+
+The browser checks need a local docs server on a port of its own and `agent-browser`, and stay outside `make ci-fast`. AC-08 names the published 0.3.1 binary, which is the one installed on the owner's machine until the next release. Three checks need GitHub: the rehearsal of the refusal before the merge, the weekly workflow after it, and the published site after the release. They stay open until then.
+
+### Documentation and ADRs
 
 ADR 0010 records the policy: what Faber pins and what it lets float, what counts as the latest stable version, the seven days, the hold, where a release is refused and why there, and the choice of ELK with its measured cost.
 
@@ -294,17 +304,7 @@ A new test, run by `make docs-check`, fails when a page of `docs/` cites the exa
 
 The notes of 0.4.0 are written on its release pull request and carry the items of FR-18.
 
-## 4. Execution Strategy and Ordering
-
-The owner approved this design on 2026-12-14 and kept ELK as the default layout after seeing its measured cost. The same day the owner authorized one local commit per milestone, an independent review, the push, the rehearsal pull request of M06, the pull request of the change and its merge when `Fast CI Gate (PR)` passes, and then the release of 0.4.0. Work on `feat/latest-stable-versions`, one diff per milestone. Run focused tests with `scripts/go-test-nonempty.sh`, and `make ci-fast` at the close of each milestone.
-
-The inventory comes first, then the comparison, then the tools. The comparison is run once against the real sources while the portal is still on its old versions, which is its control on live data. The portal moves next, Docsify before Mermaid, because the two changes are read by different checks. The weekly workflow and the refusal come after the portal, so that their rehearsal has exactly one entry behind. The decision record and the documentation come last, when every command they show exists.
-
-A mutation that proves a check is made on a copy of the file or undone by restoring the file from a copy. No `git checkout --` and no `git stash`.
-
-The browser checks need a local docs server on a port of its own and `agent-browser`, and stay outside `make ci-fast`. AC-08 names the published 0.3.1 binary, which is the one installed on the owner's machine until the next release. Three checks need GitHub: the rehearsal of the refusal before the merge, the weekly workflow after it, and the published site after the release. They stay open until then.
-
-## 5. Implementation Milestones
+## 4. Milestones
 
 ### M01: Name every version the repository writes
 
@@ -535,7 +535,7 @@ Requirements: FR-18, NFR-07.
 
 - M07.CLOSE01: Run `make ci-full` and the four browser checks, and ask for an independent review of the whole diff.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Publication
 

@@ -39,7 +39,7 @@ const pendingItems = `<!-- faber:requirements v7 en -->
 
 ### Adversarial Consensus Summary
 `
-const partialChecks = `<!-- faber:plan v7 en -->
+const partialChecks = `<!-- faber:plan v8 en -->
 # Implementation plan — verify expiry cutoffs
 
 - **Requirements** [requirements.md](requirements.md)
@@ -53,15 +53,11 @@ Exercise the deadline.
 
 Keep one clock.
 
-## 3. Documentation
-
-Explain expiration.
-
-## 4. Strategy
+## 3. Strategy
 
 Test before rollout.
 
-## 5. Milestones
+## 4. Milestones
 
 ### M01: Test the deadline
 
@@ -77,7 +73,7 @@ Test before rollout.
 
 - M01.CLOSE01: Check the deadline.
 
-## 6. Final checks
+## 5. Final checks
 
 ### Local
 

@@ -122,7 +122,9 @@ type Document struct {
 	ScopeLinks  map[string][]spec.ChoiceLink `json:"scope_links"`
 	Choices     []spec.Choice                `json:"choices"`
 	Criteria    []spec.Criterion             `json:"criteria"`
-	Milestones  []Passage                    `json:"milestones"`
+	Boundaries  []spec.Boundary              `json:"boundaries"`
+	Branch      *spec.Rule                   `json:"branch"`
+	Milestones  []Milestone                  `json:"milestones"`
 	Items       []Item                       `json:"items"`
 	Final       []Item                       `json:"final"`
 
@@ -149,11 +151,13 @@ type Diagnostic struct {
 	Message string `json:"message"`
 }
 
-// Passage is a milestone, at its line.
-type Passage struct {
-	ID   string `json:"id"`
-	Text string `json:"text"`
-	Line int    `json:"line"`
+// Milestone is a milestone of the plan, at its line, with what it delivers if
+// the plan says it.
+type Milestone struct {
+	ID       string     `json:"id"`
+	Text     string     `json:"text"`
+	Line     int        `json:"line"`
+	Delivers *spec.Rule `json:"delivers"`
 }
 
 // Item is one item of a milestone, or a final check declared by ID.
@@ -302,7 +306,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		Title: d.Title(), Lines: lineCount(source), Source: string(source), InvalidUTF8: !utf8.Valid(source),
 		Impacts: []Impact{}, Retired: append([]spec.RuleLocation{}, d.Retired...),
 		Scope: []spec.ScopeItem{}, ScopeLinks: map[string][]spec.ChoiceLink{},
-		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Milestones: []Passage{}, Items: []Item{}, Final: []Item{},
+		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Boundaries: []spec.Boundary{}, Milestones: []Milestone{}, Items: []Item{}, Final: []Item{},
 		Events: []Event{}, Evaluations: []Evaluation{}, Findings: []Finding{},
 	}
 	for _, issue := range d.Issues {
@@ -317,7 +321,11 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 			r.describeRequirements(d, declarations)
 		}
 		r.Choices = append(r.Choices, d.Choices...)
-		r.Milestones = passages(d.Milestones)
+		r.Boundaries = append(r.Boundaries, d.Boundaries...)
+		r.Branch = d.Branch
+		for _, m := range d.Milestones {
+			r.Milestones = append(r.Milestones, Milestone{ID: m.ID, Text: m.Text, Line: m.Line, Delivers: m.Delivers})
+		}
 		work, final, known := d.PlanDeclarations()
 		r.Items = items(work, known)
 		r.Final = items(final, known)
@@ -394,14 +402,6 @@ func lineCount(source []byte) int {
 		n++
 	}
 	return n
-}
-
-func passages(in []spec.Passage) []Passage {
-	out := []Passage{}
-	for _, p := range in {
-		out = append(out, Passage{ID: p.ID, Text: p.Text, Line: p.Line})
-	}
-	return out
 }
 
 // section renders the lines of a passage and names the first one that holds

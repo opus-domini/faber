@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:c4cd06daf90ef1afa0f260753e2d7d966c0211692843ffbb4cc8270c687cc89a
+     plan.md sha256:cac9ba613574038d5f16836c0827b90b1a91ed0da2cecad3bc772ba02d77553c
      requirements.md sha256:d07c84750a8cbfe9402c48118ed9567f8047322be5ea09986555234baf70445b -->
 
 ## M01: Decide with one command
@@ -15,7 +15,7 @@
 - [x] [M01.TASK01](plan.md#m01-tasks) In `internal/spec`, name the record that waits or the reason that none does, accept every state of FR-06, keep a decision written by hand and drop the comparisons between dates.
 - [x] [M01.TASK02](plan.md#m01-tasks) In `internal/workspace`, return the committed versions of one file, newest first, and the value of `git config user.name`.
 - [x] [M01.TASK03](plan.md#m01-tasks) In `internal/spec`, recognise the approved text among those versions and compare two texts line by line, under the declaration, section or header that holds each line.
-- [x] [M01.TASK04](plan.md#m01-tasks) In `internal/cli`, recognise a terminal and add `faber approve` with the screen, the question, `--expect`, `--requirements`, `--by`, `--source`, `--dry-run` and `--json`.
+- [x] [M01.TASK04](plan.md#m01-tasks) In `internal/cli`, recognise a terminal and add `faber approve` with the screen, the question, `--expect`, `--requirements`, `--by`, `--source`, `--dry-run` and `--json`. (IMP-01)
 
 ### Validations
 
@@ -213,8 +213,8 @@ TestApproveOnlyTheTextShown runs each named command and finds the new text in al
 
 ### Tasks
 
-- [x] [M02.TASK01](plan.md#m02-tasks) Make the shared approval helper of the tests run `faber approve`, and move the tests that inspect the JSON operation itself to the new command.
-- [x] [M02.TASK02](plan.md#m02-tasks) Remove `approve` from `requirements edit`, `plan edit`, their reconciliation, their help and `authoring.operations`, and answer such a request with the new command.
+- [x] [M02.TASK01](plan.md#m02-tasks) Make the shared approval helper of the tests run `faber approve`, and move the tests that inspect the JSON operation itself to the new command. (IMP-05)
+- [x] [M02.TASK02](plan.md#m02-tasks) Remove `approve` from `requirements edit`, `plan edit`, their reconciliation, their help and `authoring.operations`, and answer such a request with the new command. (IMP-02)
 
 ### Validations
 
@@ -261,9 +261,9 @@ A search of every tracked and new file outside specs/, scripts/ and .github/ inc
 
 ### Tasks
 
-- [x] [M03.TASK01](plan.md#m03-tasks) Update the guides, the references, the lifecycle, the quickstart, troubleshooting and `specs/README.md`, and move the publication sequence to the spec guide first.
-- [x] [M03.TASK02](plan.md#m03-tasks) Update `faber-requirements` and `faber-plan`, their embedded copies and the digests in `.faber.json`.
-- [x] [M03.TASK03](plan.md#m03-tasks) Write ADR 0019, list it in the catalog and link it from ADR 0006 and ADR 0018.
+- [x] [M03.TASK01](plan.md#m03-tasks) Update the guides, the references, the lifecycle, the quickstart, troubleshooting and `specs/README.md`, and move the publication sequence to the spec guide first. (IMP-03)
+- [x] [M03.TASK02](plan.md#m03-tasks) Update `faber-requirements` and `faber-plan`, their embedded copies and the digests in `.faber.json`. (IMP-04)
+- [x] [M03.TASK03](plan.md#m03-tasks) Write ADR 0019, list it in the catalog and link it from ADR 0006 and ADR 0018. (IMP-01)
 
 ### Validations
 
@@ -383,7 +383,7 @@ _2026-12-22 · local · working-diff_
 
 The command reference says that the message names every file that changed and the command that shows it. make docs-check and make self-check passed (6 of 6).
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

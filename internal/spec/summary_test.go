@@ -167,7 +167,7 @@ func TestSummarizeCountsAndTheLatestEvaluation(t *testing.T) {
 	item := func(id string, checked bool) spec.Item { return spec.Item{ID: id, Checked: checked} }
 	plan := &spec.Document{
 		Report:     markdown.Report{State: markdown.Recognized},
-		Milestones: []spec.Passage{{ID: "M01"}, {ID: "M02"}},
+		Milestones: []spec.Milestone{{Passage: spec.Passage{ID: "M01"}}, {Passage: spec.Passage{ID: "M02"}}},
 		Items: []spec.Item{
 			item("M01.TASK01", true), item("M01.VAL01", true), item("M01.CLOSE01", true),
 			item("M02.TASK01", true), item("M02.VAL01", false), item("M02.VAL02", false), item("M02.CLOSE01", false),

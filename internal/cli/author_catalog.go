@@ -40,6 +40,7 @@ const (
 	deferOp                 = "defer"
 	answerOp                = "answer"
 	oldField                = "old"
+	newField                = "new"
 	citesRelation           = "Cites"
 )
 
@@ -79,7 +80,8 @@ var (
 		"impact-context", "risks", "choices", "challenge", "scope", "rules",
 	}
 	researchSections = []string{"question", "comparison", "recommendation", "challenge"}
-	planSections     = []string{summaryField, "strategy", "decisions", "docs", "challenge"}
+	planSections     = []string{summaryField, "strategy", "decisions", "risks"}
+	planFields       = []string{"branch", "boundary", "delivers"}
 	planItems        = []string{"M", taskSubject, validationSubject, closureSubject, finalSubject}
 )
 
@@ -124,6 +126,8 @@ var editorDefaults = map[editorAction][]string{
 
 	{spec.Plan, planEditCommand, setDraftSection}:   planSections,
 	{spec.Plan, planEditCommand, clearDraftSection}: planSections,
+	{spec.Plan, planEditCommand, setDraftField}:     planFields,
+	{spec.Plan, planEditCommand, clearDraftField}:   planFields,
 	{spec.Plan, planEditCommand, addDraftItem}:      planItems,
 	{spec.Plan, planEditCommand, completeDraftItem}: planItems,
 	{spec.Plan, planEditCommand, replaceDraftItem}:  planItems,

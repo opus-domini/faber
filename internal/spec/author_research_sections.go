@@ -18,7 +18,7 @@ const (
 var draftSections = map[string][]string{
 	Requirements: {"problem", "context", goalsField, "non-goals", "functional", "non-functional", "criteria", "impact-context", "risks", "choices"},
 	Research:     {"question", "", "comparison", "recommendation"},
-	Plan:         {"summary", "decisions", "docs", "strategy", "", ""},
+	Plan:         {"summary", "decisions", strategyField, "", ""},
 }
 
 var compactFields = []string{"scope", "rules", "criteria", "impact-context"}
@@ -90,13 +90,14 @@ func (d *Document) narrativeRanges(kind string, lines []markdown.Line) (map[stri
 	section := 0
 	for i, l := range lines {
 		field := ""
-		if l.Level == 2 {
+		switch l.Level {
+		case 2:
 			section++
 			if section <= len(names) {
 				field = names[section-1]
 			}
-		} else if d.isChallengeHeading(kind, section, l) {
-			field = challengeField
+		case 3:
+			field = d.groupField(kind, section, l.Raw)
 		}
 		if field == "" {
 			continue
@@ -104,42 +105,52 @@ func (d *Document) narrativeRanges(kind string, lines []markdown.Line) (map[stri
 		if _, duplicate := fields[field]; duplicate {
 			return nil, &RequirementError{Reason: ambiguousPassage, Field: field, Line: l.Number, Detail: "Multiple groups address the same field in " + kind + "."}
 		}
-		start := l.Offset + len(l.Raw)
-		end := d.narrativeEnd(kind, start, lines[i+1:])
-		body := d.source[start:end]
-		value := bytes.Trim(body, "\r\n")
-		first := l.Number + 1
-		if len(value) != 0 {
-			prefix := len(body) - len(bytes.TrimLeft(body, "\r\n"))
-			start += prefix
-			first = l.Number + bytes.Count(body[:prefix], []byte("\n"))
-		}
-		hidden := markdown.Empty(l.WithLabels) || len(value) > 0 && !visibleNarrative(lines[i+1:], start, start+len(value))
-		fields[field] = sectionRange{start: start, end: start + len(value), line: first, hidden: hidden}
+		fields[field] = d.narrativeRange(kind, field, l, lines[i+1:])
 	}
 	return fields, nil
 }
 
-func (d *Document) challengeSection(kind string) int {
-	switch kind {
-	case Requirements:
-		if d.draft != nil && d.draft.compact {
-			return 4
-		}
-		return 9
-	case Research:
-		return 4
-	default:
-		return 2 // Plan
+// narrativeRange selects the prose under a heading. In a plan the strategy
+// begins after its branch.
+func (d *Document) narrativeRange(kind, field string, heading markdown.Line, rest []markdown.Line) sectionRange {
+	opener := heading
+	if field == strategyField && len(rest) > 0 && d.Branch != nil && d.Branch.Line == rest[0].Number {
+		opener, rest = rest[0], rest[1:]
 	}
+	start := opener.Offset + len(opener.Raw)
+	body := d.source[start:d.narrativeEnd(kind, start, rest)]
+	value := bytes.Trim(body, "\r\n")
+	first := opener.Number + 1
+	if len(value) != 0 {
+		prefix := len(body) - len(bytes.TrimLeft(body, "\r\n"))
+		start += prefix
+		first = opener.Number + bytes.Count(body[:prefix], []byte("\n"))
+	}
+	hidden := markdown.Empty(heading.WithLabels) || len(value) > 0 && !visibleNarrative(rest, start, start+len(value))
+	return sectionRange{start: start, end: start + len(value), line: first, hidden: hidden}
 }
 
-func (d *Document) isChallengeHeading(kind string, section int, line markdown.Line) bool {
-	eligible := section == d.challengeSection(kind) || kind == Research && section == 3
-	if line.Level != 3 || !eligible {
-		return false
+func (d *Document) challengeSection(kind string) int {
+	if kind == Requirements && (d.draft == nil || !d.draft.compact) {
+		return 9
 	}
-	return line.Raw == challengeHeading || line.Raw == "### Resumo do consenso adversarial"
+	return 4
+}
+
+// groupField names the prose under a subordinate heading, or nothing when the
+// record has no field for it.
+func (d *Document) groupField(kind string, section int, heading string) string {
+	if kind == Plan {
+		if section == planStrategy && slices.Contains(riskHeadings, heading) {
+			return risksField
+		}
+		return ""
+	}
+	eligible := section == d.challengeSection(kind) || kind == Research && section == 3
+	if eligible && (heading == challengeHeading || heading == "### Resumo do consenso adversarial") {
+		return challengeField
+	}
+	return ""
 }
 
 // An opaque line locates content, not necessarily the opening fence.

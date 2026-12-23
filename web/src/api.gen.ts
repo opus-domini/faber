@@ -89,7 +89,9 @@ export interface Document {
   scope_links: { [key: string]: ChoiceLink[] };
   choices: Choice[];
   criteria: Criterion[];
-  milestones: Passage[];
+  boundaries: Boundary[];
+  branch: Rule | null;
+  milestones: Milestone[];
   items: Item[];
   final: Item[];
   events: Event[];
@@ -159,10 +161,17 @@ export interface Criterion {
   notes: Clause[];
 }
 
-export interface Passage {
+export interface Boundary {
+  name: string;
+  text: string;
+  line: number;
+}
+
+export interface Milestone {
   id: string;
   text: string;
   line: number;
+  delivers: Rule | null;
 }
 
 export interface Item {

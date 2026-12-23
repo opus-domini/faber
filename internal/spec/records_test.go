@@ -72,7 +72,7 @@ func (p project) draft(kind string) string {
 	var b strings.Builder
 	for line := range strings.SplitSeq(strings.TrimSuffix(p.read(kind), "\n"), "\n") {
 		b.WriteString(strings.ReplaceAll(line, "...", "Confirm timeouts") + "\n")
-		if (strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) && !strings.HasPrefix(line, "## EVAL-") {
+		if takesProse(line) {
 			b.WriteString("\nUse a fake clock.\n")
 		}
 		if kind == spec.Requirements {
@@ -88,6 +88,14 @@ func (p project) draft(kind string) string {
 	}
 	p.write(kind, b.String())
 	return b.String()
+}
+
+// takesProse finds the lines that a paragraph can follow in a draft. The branch
+// opens its section, and the open risks are a list.
+func takesProse(line string) bool {
+	return strings.HasPrefix(line, "- **Branch** ") ||
+		(strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) &&
+			!strings.HasPrefix(line, "## EVAL-") && line != "## 3. Strategy and Order" && line != "### Open risks"
 }
 
 func (p project) approve(kind string) {
@@ -376,14 +384,14 @@ func TestPlanDeclaresGroupedWorkWithoutProgress(t *testing.T) {
 		t.Fatal("expected a complete design with no recorded progress", plan)
 	}
 	for _, pair := range [][2]string{
-		{"faber:plan v7", "faber:plan v6"},
+		{"faber:plan v8", "faber:plan v7"},
 		{"#### M01 Tasks", "#### M01 Closure criteria"},
 		{"#### M01 Validations", ""},
 		{"#### M01 Closure criteria", "#### M01 Tasks"},
 		{"- M01.TASK01:", "- [x] M01.TASK01:"},
 		{"- FINAL01:", "- [ ]"},
 		{"- FINAL02:", "- FINAL01:"},
-		{"## 6.", "## Evidence\n\n## 6."},
+		{"## 5.", "## Evidence\n\n## 5."},
 	} {
 		p.write(spec.Plan, strings.Replace(plan, pair[0], pair[1], 1))
 		if d := p.document(spec.Plan); d.Valid() {

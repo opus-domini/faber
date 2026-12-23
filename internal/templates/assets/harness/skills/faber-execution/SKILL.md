@@ -97,7 +97,7 @@ Before each pair, take `<exec>` from `records.execution.digest` in `faber -C "<r
 
 Inspect the first command's proposed changes. Run the second only for the same verified result and unchanged arguments. Keep the actual writer exit separate from its reply. After a conflict or lost reply, wait for confirmed termination. Read the current record and compare the event IDs, text, group, marks, finding links and pins with the proposal. State which changes survive. Matching evidence cannot identify the writer. Preserve concurrent work and stop on uncertainty. Never replay with a fresh digest.
 
-**Complete verified work.** Use comma-separated item IDs for `<items>` or a separate call for final IDs such as `FINAL01`.
+**Complete verified work.** Use comma-separated item IDs for `<items>` or a separate call for final IDs such as `FINAL01`. An entry in `warnings` names an earlier milestone that is still open. Close it first or report why the order changed.
 
 ```text
 faber -C "<root>" execution record <id> --done <items> --expect <exec> --phase <phase> --revision "<snapshot>" --evidence "<result>" --dry-run --json

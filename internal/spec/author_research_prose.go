@@ -20,11 +20,14 @@ func (d *Document) replaceNarrative(kind, field, old, value string) (string, err
 		return "", fmt.Errorf("use visible prose without headings, declarations or metadata")
 	}
 	span, ok := fields[field]
-	if !ok && field == challengeField && old == "" && value != "" {
+	if !ok && kind != Plan && field == challengeField && old == "" && value != "" {
 		return d.addChallenge(kind, value)
 	}
-	if !ok || old != string(d.source[span.start:span.end]) {
-		return "", fmt.Errorf("unknown field or stale text in %s", kind)
+	if !ok {
+		return "", fmt.Errorf("%s has no field %q", kind, field)
+	}
+	if old != string(d.source[span.start:span.end]) {
+		return "", fmt.Errorf("stale text for %s", field)
 	}
 	value = ending(d.source, value)
 	if value == old {

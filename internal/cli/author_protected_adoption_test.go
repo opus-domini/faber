@@ -22,11 +22,12 @@ var protectedTrials string
 // only the recommendation bit cleared. A new selector, link, refusal or
 // generated effect needs review even if its key stays the same. The review
 // covered 88 contracts. The two approvals left when faber approve replaced
-// them, and the other 86 stayed as they were.
+// them. Ten more left with the plan format of ADR 0021, which dropped two
+// sections and gave the decisions two fields. The other 76 stayed as they were.
 func acceptProtectedDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision, ops []authorCapability) {
 	t.Helper()
-	const trials = "sha256:c39c11dc3572e277b779eae0880fbdb5e97f0ad702094c303b32fa1384588f14"
-	const contracts = "sha256:3f5640a031d8e7f6baf71cff3acc26332c10c3189d66a21e34238c4677938de4"
+	const trials = "sha256:0e250af36ab4830cc23141197adc63304f9908795032937dab3c01fa194ea8b8"
+	const contracts = "sha256:2c9bec7381f7fad80075e47014ee60e6db9283dd9fc2f0743eeb31951cffaab9"
 	if digest(protectedTrials) != trials {
 		t.Fatal("protected trial selection differs from the independent review")
 	}

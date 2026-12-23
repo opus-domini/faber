@@ -19,10 +19,10 @@ requirements() {
 
 # plan_head <id> <title>: the sections of a plan before its milestones.
 plan_head() {
-	printf '<!-- faber:plan v7 en -->\n# Implementation plan — %s\n\n' "$2"
+	printf '<!-- faber:plan v8 en -->\n# Implementation plan — %s\n\n' "$2"
 	printf -- '- **Requirements** [requirements.md](requirements.md)\n- **Status** pending\n\n'
-	printf '## 1. Executive Summary and Target State\n\nDone.\n\n## 2. Architectural Decisions and Boundaries\n\nNone.\n\n'
-	printf '## 3. Impact on docs and ADRs\n\nNone.\n\n## 4. Execution Strategy and Ordering\n\nIn order.\n\n## 5. Implementation Milestones\n\n'
+	printf '## 1. Summary and Goal\n\nDone.\n\n## 2. Decisions and Boundaries\n\nNone.\n\n'
+	printf '## 3. Strategy and Order\n\nIn order.\n\n## 4. Milestones\n\n'
 }
 
 # Publish one reviewed fixture operation from stdin, keeping the reviewed
@@ -119,7 +119,7 @@ busy_orders() {
 
 - M02.CLOSE01: Run the fast checks.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 
@@ -272,7 +272,7 @@ dense_plan() {
 			fi
 		done
 		cat <<'MD'
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 
@@ -424,7 +424,7 @@ evening_waitlist() {
 
 - M03.CLOSE01: Run the fast checks.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 
@@ -610,9 +610,13 @@ flowchart LR
 MD
 	fi
 	{
-		plan_head "$id" "Book every table of a long evening"
+		plan_head "$id" "Book every table of a long evening" | sed \
+			-e 's/^None\.$/### Boundaries\n\n- **`internal\/booking\/evening\/tables`** — Keeps the order of arrival, and holds one table for each party.\n- **Host** — Reads the order and calls each party./' \
+			-e 's/^In order\.$/- **Branch** `long-evening`, from `main`\n\nIn order.\n\n### Open risks\n\n- A slow floor plan can delay the first call./'
 		cat <<'MD'
 ### M01: Assign every table of the evening, from the terrace to the bar, in the order the parties came
+
+- **Delivers** A table for each party of the evening, in the order the host reads.
 
 #### M01 Tasks
 
@@ -671,7 +675,7 @@ MD
 
 - M02.CLOSE01: Run the fast checks.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 
@@ -807,7 +811,7 @@ every_state() {
 
 - M01.CLOSE01: Run the fast checks.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 
@@ -1189,7 +1193,7 @@ MD
 
 - M01.CLOSE01: Run the checks.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 
@@ -1375,7 +1379,7 @@ impact_record() {
 
 - M01.CLOSE01: $close
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

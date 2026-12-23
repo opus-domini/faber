@@ -131,12 +131,12 @@ $ faber status expire-stale-reservations
 Faber status · 2026-12/13-expire-stale-reservations
   research.md      absent
   requirements.md  recognized  sha256:13c36012…
-  plan.md          recognized  sha256:7eb5a8da…
-    L40  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L45  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L49  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L55  [ ]  FINAL01      Verify both criteria on the integrated revision.
-    L56  [ ]  FINAL02      Check published guidance against the observed cutoff.
+  plan.md          recognized  sha256:d6d13f7c…
+    L49  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L58  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L64  [ ]  FINAL01      Verify both criteria on the integrated revision.
+    L65  [ ]  FINAL02      Check published guidance against the observed cutoff.
   execution.md     recognized  sha256:cc29ebbc…
   review.md        absent
 ```
@@ -188,7 +188,7 @@ The skills are plain Markdown, so any agent that can read files can follow them.
 
 This repository follows its own workflow. The [`specs/`](specs) directory holds the specs behind the CLI, [`docs/internals/adr/`](docs/internals/adr) the decisions, and [`AGENTS.md`](AGENTS.md) the rules every agent reads first.
 
-**Upgrading an existing project?** Every record uses format v7. Older records remain readable as source. `faber update` refreshes managed files and leaves project history alone. Follow the [conversion guide](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-a-record) before changing a historical baseline.
+**Upgrading an existing project?** The first line of a record names its format. An older one stays readable as source. `faber update` refreshes managed files and leaves project history alone. Follow the [conversion guide](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-a-record) before changing a historical baseline.
 
 ## Documentation
 

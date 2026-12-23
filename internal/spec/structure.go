@@ -109,7 +109,7 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 	current, anchor, phase := "", "", ""
 	anchors := map[string]bool{}
 	subsection := 0
-	for _, l := range lines {
+	for i, l := range lines {
 		if l.Level == 2 {
 			section++
 			if l.Raw == "## Evidence" {
@@ -117,8 +117,8 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 			}
 			current = ""
 		}
-		if section == 5 && l.Level == 3 && startsMilestone.MatchString(l.Raw) {
-			current = d.addMilestone(l)
+		if section == planMilestones && l.Level == 3 && startsMilestone.MatchString(l.Raw) {
+			current = d.addMilestone(l, lines[i+1:])
 			subsection = 0
 		}
 		if current != "" {
@@ -128,7 +128,7 @@ func (d *Document) inspectPlan(lines []markdown.Line, scope *Document) {
 				anchors[anchor] = true
 			}
 		}
-		if section == 6 && l.Level == 3 {
+		if section == planFinal && l.Level == 3 {
 			phase = strings.TrimPrefix(l.Raw, "### ")
 			anchor = headingAnchor(phase)
 			if anchors[anchor] {
@@ -177,7 +177,7 @@ func (d *Document) addItem(l markdown.Line, current string, section int, item It
 	if strings.HasSuffix(strings.TrimSpace(text), ":") {
 		d.Problem(l.Number, "title", "Give the item a self-contained title before its details")
 	}
-	if section == 6 {
+	if section == planFinal {
 		if !validPhase.MatchString(item.Phase) {
 			d.Problem(l.Number, "phase", "Group final checks under a named phase such as ### Local")
 		}
@@ -303,14 +303,14 @@ func (d *Document) addCriterion(lines []markdown.Line, id, refs, text string) {
 	d.Declarations = append(d.Declarations, c)
 }
 
-func (d *Document) addMilestone(l markdown.Line) string {
+func (d *Document) addMilestone(l markdown.Line, rest []markdown.Line) string {
 	parts := milestone.FindStringSubmatch(l.Raw)
 	if parts == nil {
 		d.Problem(l.Number, "milestone", "Expected ### M01: title")
 		return ""
 	}
 	current := parts[1]
-	d.Milestones = append(d.Milestones, Passage{current, parts[2], l.Number})
+	d.Milestones = append(d.Milestones, Milestone{Passage{current, parts[2], l.Number}, d.openingField(rest, deliversLabel)})
 	if markdown.EmptyInline(parts[2]) || emptyDescription(l) {
 		d.Incomplete(l.Number, current)
 	}

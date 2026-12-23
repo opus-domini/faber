@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:576ac5bf0f4115f0f0a542d572a49364d3faf4aa214952d3fbd4d3ba05bc3327
+     plan.md sha256:281657fa20b1405f6b28b4d9f96849df707c670fe9fba6c58d47a3d4925ec262
      requirements.md sha256:a59c51f95bd14e0a28bc8ee9c7f43e48aea8b6c883470cc98e14a34fda0b5395 -->
 
 ## M01: Move every color of a diagram into the theme
@@ -351,7 +351,7 @@ The baseline worktree is removed.
 
 The review of 333ac70 asked for changes (REV-001 to REV-007), fixed in 318e430, 7e603dc, 3ccb136 and c2fbb54; its re-evaluation of c2fbb54 resolved them and opened REV-008, fixed in 2a5ad7e, and a second re-evaluation is asked for.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 
