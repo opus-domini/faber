@@ -413,28 +413,29 @@ func printPoints(out io.Writer, title string, choices []spec.Choice) {
 }
 
 func approvalState(r approvalReport) string {
-	const void = "void, because the file changed after it"
+	const damaged = "damaged, because an edit changed its lines"
 	switch g := r.Approval; g.State {
 	case spec.GatePending:
 		// What is left of a damaged entry can look like none at all.
 		if slices.ContainsFunc(r.Comparisons, func(c spec.Comparison) bool { return c.Result == spec.ComparedUnreadable }) {
-			return void
+			return damaged
 		}
 		return "none yet"
 	case spec.GateUnrecorded:
 		return "not recorded, because it came before Faber wrote approvals"
-	case spec.GateStale:
-		// Only an unchanged plan proves which scope it was approved for.
-		if len(r.Comparisons) == 0 || r.Comparisons[0].Result != spec.ComparedSame {
-			return void
-		}
-		return "given to this plan for an earlier scope"
 	case spec.GateProposed:
 		return "on hold since " + g.Amendment + " was proposed"
-	case spec.GateRenew:
-		return "to be renewed, because " + g.Amendment + " was confirmed"
+	case spec.GateReopened:
+		if g.Amendment != "" {
+			return "reopened, because " + g.Amendment + " was confirmed"
+		}
+		// Only an unchanged plan proves which scope it was approved for.
+		if len(r.Comparisons) > 0 && r.Comparisons[0].Result == spec.ComparedSame {
+			return "reopened, because the scope changed after it"
+		}
+		return "reopened, because the file changed after it"
 	default:
-		return void
+		return damaged
 	}
 }
 

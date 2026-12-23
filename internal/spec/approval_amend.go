@@ -48,7 +48,7 @@ func (r Report) prepareAmendment(ops []RequirementOperation, prior Approval) (Re
 			return RequirementsEdit{}, err
 		}
 	case prior.State == GateProposed && proposal.Op == confirmChoice && prior.Amendment == proposal.ID && len(ops) == 2:
-		gate.State = GateRenew
+		gate.State = GateReopened
 		updated, c, err := d.confirmedRule(body, proposal.ID, ops[1])
 		if err != nil {
 			return RequirementsEdit{}, err

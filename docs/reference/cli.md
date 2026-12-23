@@ -389,7 +389,7 @@ Before execution or review, an approved FR or NFR can [change by hand or with an
 
 1. Submit `amend` alone with one complete rule's before and after values. Grant `amend` on `AMD` with the `Changes` link, then `invalidate` on requirements and any approved plan. The original rule remains in force while `proposed`.
 2. After explicit confirmation, submit `confirm` on the AMD followed by `replace-text` on the rule in one new batch. Grant the exact replacement in `exact`. The invalidation grants belong only to the first batch.
-3. Run `faber approve` for the scope and then for the plan. A `stale` design needs approval for the new scope.
+3. Run `faber approve` for the scope and then for the plan, which the new scope reopened.
 
 ### faber requirements edit
 

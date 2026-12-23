@@ -55,7 +55,7 @@ Every record says where it stands in a short list right under its title. The lis
 | Review | `Requirements`. |
 | Each evaluation of a review | `Verdict`, `Date`, `Phase` and `Revision`. |
 
-**Faber writes this list.** `Status` is `pending` until the owner runs [`faber approve`](../reference/cli.md#faber-approve). An amendment to an approved scope turns it into `amendment proposed` and then into `renewal required`, with a link under `Amendment` in place of the decision. `unrecorded` marks a record from before Faber wrote approvals.
+**Faber writes this list.** `Status` is `pending` until the owner runs [`faber approve`](../reference/cli.md#faber-approve). An amendment to an approved scope turns it into `amendment proposed` and then into `reopened`, with a link under `Amendment` in place of the decision. `unrecorded` marks a record from before Faber wrote approvals.
 
 The labels stay in English in every language, and the first line names the language of the record. The digests and one line for each earlier approval sit in a comment, which a rendered page hides. A check refuses a missing, repeated or unknown field, another order and a wrong `Track`, `Status` or link. It says nothing about the decision: [`approval.state`](../workflow/lifecycle.md#check-the-revision-before-advancing) tells whether Faber wrote it for this exact text. A note of your own goes in a paragraph below the list. [ADR 0020](../internals/adr/0020-one-list-of-fields.md) explains the choice.
 
@@ -358,9 +358,9 @@ Until `execution.md` or `review.md` exists, there are two ways to change an appr
 | **What you do** | Commit the approved record. Then edit the Markdown and run [`faber approve`](../reference/cli.md#faber-approve) again. | Propose, confirm and approve again, as described below. |
 | **Where the earlier text stays** | In the Git history, if you committed the approved record. `faber approve` then shows the lines that changed since. | In the record too, with the reason, the date and the person who confirmed it. |
 
-An edit voids the approval of the requirements, and a plan that followed them needs a new approval too.
+An edit [reopens](../workflow/lifecycle.md#check-the-revision-before-advancing) the requirements and the plan that follows them, so both need a new approval.
 
-An approved goal, criterion or plan has only the first way. The editors of the CLI refuse to change a record that was approved, so an agent edits the Markdown by hand, and only on the owner's explicit instruction. A plan that was approved for an earlier scope is the exception. Once the new scope is approved, `faber plan edit` still changes it.
+An approved goal, criterion or plan has only the first way. The editors of the CLI refuse to change a record that was approved, so an agent edits the Markdown by hand, and only on the owner's explicit instruction. A reopened plan is the exception. Once its scope is approved, `faber plan edit` changes it.
 
 ### Amend a rule before execution
 

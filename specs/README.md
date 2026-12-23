@@ -31,7 +31,7 @@ Every record uses format v7. Its first line names the format and the language, a
 - **Status** pending
 ```
 
-`Status` is `pending`, `approved`, `amendment proposed` or `renewal required`. After a decision the list also says who decided, when and where. `unrecorded` marks a record from before Faber wrote approvals. Digests stay in a comment below the list. Never edit those lines or that comment by hand. Put a note in a paragraph below them.
+`Status` is `pending`, `approved`, `amendment proposed` or `reopened`. After a decision the list also says who decided, when and where. `unrecorded` marks a record from before Faber wrote approvals. Digests stay in a comment below the list. Never edit those lines or that comment by hand. Put a note in a paragraph below them.
 
 Preserve earlier formats as raw source until an explicitly authorized conversion has verified any original pins and compared the result with the original records. A harness update never converts team records.
 

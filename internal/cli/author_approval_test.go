@@ -70,11 +70,11 @@ func authorRenewal(t *testing.T) {
 	inspectDraftEdit(t, "requirements", "["+confirmRule+","+ruleChange+"]", confirmRuleGrant+`,{"op":"invalidate","target":"requirements"}`, 64)
 	publishDraftEdit(t, "requirements", "["+confirmRule+","+ruleChange+"]", confirmRuleGrant, true)
 	changed := readFile(t, scopeFile)
-	if !strings.Contains(changed, "- FR-01 (G-01): Reject payments at or after noon.") || !strings.Contains(changed, "- **Confirmed by** Owner") || !strings.Contains(changed, "**Before** Reject late payments.") || !strings.Contains(changed, "- **Status** renewal required\n- **Amendment** [AMD-01](#amd-01)\n") {
+	if !strings.Contains(changed, "- FR-01 (G-01): Reject payments at or after noon.") || !strings.Contains(changed, "- **Confirmed by** Owner") || !strings.Contains(changed, "**Before** Reject late payments.") || !strings.Contains(changed, "- **Status** reopened\n- **Amendment** [AMD-01](#amd-01)\n") {
 		t.Fatal(changed)
 	}
 	// Without a current approval there is nothing to amend yet.
-	for _, status := range []string{"- **Status** renewal required", "- **Status** unrecorded"} {
+	for _, status := range []string{"- **Status** reopened", "- **Status** unrecorded"} {
 		body := changed
 		if !strings.Contains(body, status+"\n") {
 			from, to := strings.Index(body, "- **Status** "), strings.Index(body, " -->\n\n")+len(" -->")
@@ -89,7 +89,7 @@ func authorRenewal(t *testing.T) {
 	cliResult(t, 1, "execution", "new", workflowID)
 	renewed := approveFixture(t, "requirements")
 	cliResult(t, 1, "execution", "new", workflowID)
-	if f := readDraftFocus(t, "plan", "--index"); f.Approval == nil || f.Approval.State != "stale" || !f.Eligible {
+	if f := readDraftFocus(t, "plan", "--index"); f.Approval == nil || f.Approval.State != spec.GateReopened || !f.Eligible {
 		t.Fatal(f)
 	}
 	if out := cliError(t, "approve", workflowID, "--expect", digest(design), "--requirements", digest(scope), "--by", "Owner", "--source", "Meeting"); !strings.Contains(out, digest(renewed)) {
@@ -173,7 +173,7 @@ func TestApprovalAuthority(t *testing.T) {
 		// A later edit voids the approval, while the structure of the record stays valid.
 		putFile(t, path, approved+"\n")
 		cliResult(t, 0, gate.kind, "check", workflowID)
-		if g := readDraftFocus(t, gate.kind, "--index").Approval; g == nil || g.State != spec.GateInvalid {
+		if g := readDraftFocus(t, gate.kind, "--index").Approval; g == nil || g.State != spec.GateReopened {
 			t.Fatal(g)
 		}
 		putFile(t, path, approved)

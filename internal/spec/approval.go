@@ -19,12 +19,15 @@ import (
 
 // States of an approval. Only GateApproved lets the work advance.
 const (
-	GateApproved = "approved"
 	GatePending  = "pending"
+	GateApproved = "approved"
 	GateProposed = "proposed"
-	GateRenew    = "renewal"
-	GateStale    = "stale"
-	GateInvalid  = "invalid"
+	// GateReopened marks an approval that no longer covers the text: the record
+	// or the scope under a plan changed, or an amendment was confirmed.
+	GateReopened = "reopened"
+	// GateInvalid marks approval lines that say nothing, and an approved text
+	// that changed after the work began, when no decision can cover it anymore.
+	GateInvalid = "invalid"
 	// GateUnrecorded marks a record that was decided on before Faber wrote
 	// approvals. Its words can tell who decided, and nothing here proves it.
 	GateUnrecorded = "unrecorded"
@@ -33,7 +36,7 @@ const (
 // The text of each state in the header.
 var statusText = map[string]string{
 	GatePending: GatePending, GateUnrecorded: GateUnrecorded, GateApproved: GateApproved,
-	GateProposed: "amendment proposed", GateRenew: "renewal required",
+	GateProposed: "amendment proposed", GateReopened: GateReopened,
 }
 
 func stateOf(status string) string {
@@ -50,7 +53,7 @@ func stateOf(status string) string {
 func headerStates(kind string) []string {
 	states := []string{GatePending, GateUnrecorded, GateApproved}
 	if kind == Requirements {
-		states = append(states, GateProposed, GateRenew)
+		states = append(states, GateProposed, GateReopened)
 	}
 	return states
 }
@@ -134,10 +137,22 @@ func (r Report) Approval(kind string) Approval {
 	}
 	g, ok := d.gate()
 	switch {
-	case ok && !g.decided():
-	case kind == Plan && g.Requirements != "" && g.Requirements != r.Records[Requirements].Digest:
-		g.State = GateStale
-	case !ok || !d.Valid():
+	case !g.decided():
+		if !ok {
+			g.State = GateInvalid
+		}
+		return g
+	case g.State == GateInvalid:
+		return g
+	case !ok:
+		// The words of an amendment say nothing about a text that changed later.
+		g.State, g.Amendment = GateReopened, ""
+	case kind == Plan && g.Requirements != r.Records[Requirements].Digest:
+		g.State = GateReopened
+	case !d.Valid():
+		g.State = GateInvalid
+	}
+	if g.State == GateReopened && r.openBaseline() != nil {
 		g.State = GateInvalid
 	}
 	return g
@@ -222,7 +237,7 @@ func (g Approval) valid(kind string) bool {
 		return false
 	case g.State == GateApproved:
 		return (kind == Requirements || kind == Plan) && g.Amendment == "" && g.attributed()
-	case g.State == GateProposed || g.State == GateRenew:
+	case g.State == GateProposed || g.State == GateReopened:
 		return kind == Requirements && retiredIDs[Requirements].MatchString(g.Amendment) && g.Actor+g.Date+g.Source == ""
 	}
 	return false
