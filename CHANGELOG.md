@@ -2,10 +2,13 @@
 
 ## [0.8.0](https://github.com/opus-domini/faber/compare/v0.7.0...v0.8.0) (2026-12-23)
 
+Every record of a spec now opens with one list of fields under its title, in the same order and with the same words. `faber ui` shows the state of a spec at a glance, lists its evaluations from the latest and keeps one scroll in **Read**.
 
 ### ⚠ BREAKING CHANGES
 
-* **spec:** Every record uses format v7, and Faber no longer reads earlier formats. The upgrade guide shows how to convert a record.
+* **Record formats** — Requirements, plans, executions, reviews and each evaluation use format v7. Faber no longer reads earlier formats and reports them as `unrecognized`.
+
+Before upgrading, save the original records and the output of `faber status <id> --json`. Run `faber update --dry-run` and `faber update` with the new binary to refresh the managed files. Existing specs need a [separate conversion](https://opus-domini.github.io/faber/#/guides/upgrades?id=convert-a-record). A decision written as free text becomes an unrecorded status, never an approval, and a converted record that nobody has started to execute needs a new approval from its owner.
 
 ### Features
 
