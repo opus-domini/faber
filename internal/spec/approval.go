@@ -76,7 +76,9 @@ var (
 		` {5}reviewed (sha256:[0-9a-f]{64})\r?\n(?: {5}scope (sha256:[0-9a-f]{64})\r?\n)? {5}bound (sha256:[0-9a-f]{64}) -->`)
 	// A person can respell, break or move the comment. Whatever is left of it
 	// still tells that the record had an approval.
-	brokenNote = regexp.MustCompile(`^\s*<!--\s*(?i:faber:(?:approval|amendment))\b(?s:.*?)-->`)
+	brokenNote = regexp.MustCompile(`^\s*<!--\s*(?i:faber:(?:approval|amendment))\b`)
+	noteLines  = regexp.MustCompile(`^[^\r\n]*(?:\r?\n[ \t]+(?:earlier|reviewed|scope|bound)\b[^\r\n]*)*`)
+	otherText  = regexp.MustCompile(`<!--|\n[ \t]*\r?\n`)
 	noteTrace  = regexp.MustCompile(`(?i)^[\s>*_+-]*(?:<!--\s*)?(?:faber:(?:approval|amendment)\b|bound\W+sha256:[0-9a-f]{64})`)
 	anyNote    = regexp.MustCompile(`(?i)faber:(?:approval|amendment)\b|bound\W+sha256:[0-9a-f]{64}`)
 	amendedBy  = regexp.MustCompile(`^\[(AMD-[0-9]{2,})\]\(#amd-[0-9]{2,}\)$`)
@@ -88,13 +90,28 @@ func readApprovalNote(source []byte, end int) (approvalNote, int) {
 	rest := source[end:]
 	m := wholeNote.FindSubmatch(rest)
 	if m == nil {
-		return approvalNote{}, end + len(brokenNote.Find(rest))
+		return approvalNote{}, end + damagedNote(rest)
 	}
 	n := approvalNote{kind: string(m[1]), reviewed: string(m[3]), scope: string(m[4]), bound: string(m[5])}
 	for line := range strings.Lines(string(m[2])) {
 		n.earlier = append(n.earlier, strings.TrimPrefix(strings.TrimRight(line, "\r\n"), noteIndent+"earlier "))
 	}
 	return n, end + len(m[0])
+}
+
+// damagedNote returns the length of a comment that an edit damaged. The next
+// approval replaces it, so a comment without its end stops at the last line
+// that Faber wrote, and the text of the author below it stays.
+func damagedNote(rest []byte) int {
+	at := len(brokenNote.Find(rest))
+	if at == 0 {
+		return 0
+	}
+	body, _, closed := bytes.Cut(rest[at:], []byte("-->"))
+	if closed && !otherText.Match(body) {
+		return at + len(body) + len("-->")
+	}
+	return at + len(noteLines.Find(rest[at:]))
 }
 
 // Approval describes the latest recorded scope or design gate.
@@ -137,7 +154,7 @@ func (d *Document) gate() (Approval, bool) {
 	g := h.approval()
 	raw := string(d.source[h.from:h.to])
 	if !g.decided() {
-		return g, raw == statusLine(g.State)
+		return g, sameWords(raw, statusLine(g.State))
 	}
 	seal := h.note.bound
 	if !g.valid(h.kind) || raw != ending(d.source, g.block(h.note.earlier, seal)) {

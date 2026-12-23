@@ -257,7 +257,7 @@ func (d *Document) lastApproved() (seal string, had bool) {
 		return seal, true
 	}
 	state := h.approval().State
-	return "", string(d.source[h.from:h.to]) != statusLine(state) || state != GatePending && state != GateUnrecorded
+	return "", !sameWords(string(d.source[h.from:h.to]), statusLine(state)) || state != GatePending && state != GateUnrecorded
 }
 
 // textLine is a source line and the declaration, section or header around it.
@@ -302,18 +302,22 @@ func (d *Document) ownApproval(before *Document) bool {
 }
 
 // authoredLines returns every source line, without the approval lines if Faber
-// wrote them.
+// wrote them. What follows their comment on its last line is the author's.
 func (d *Document) authoredLines(own bool) []textLine {
 	h := d.header()
-	first, last := -1, -1
+	first, last, rest := -1, -1, ""
 	if own {
 		first, last = bytes.Count(d.source[:h.from], []byte("\n")), bytes.Count(d.source[:h.to], []byte("\n"))
+		rest, _, _ = strings.Cut(string(d.source[h.to:]), "\n")
 	}
 	where := holders(d.source)
 	var out []textLine
 	for i, raw := range slices.Collect(strings.Lines(string(d.source))) {
 		if own && i >= first && i <= last {
-			continue
+			if i < last || strings.TrimSpace(rest) == "" {
+				continue
+			}
+			raw = rest + "\n"
 		}
 		l := textLine{raw: raw, text: strings.TrimRight(raw, "\r\n"), where: where[i]}
 		if strings.TrimSpace(l.text) == "" {
