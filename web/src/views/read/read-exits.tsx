@@ -34,7 +34,7 @@ export function ReadPlanLink({ id }: { id: string }) {
     <Link
       to="/specs/$month/$day/plan"
       params={params}
-      search={{ m: milestoneOf(id), item: id }}
+      search={{ m: milestoneOf(id), ...(id !== milestoneOf(id) && { item: id }) }}
       id={`read-plan-${id}`}
       className="relation-exit"
     >

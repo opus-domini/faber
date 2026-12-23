@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { createPortal } from "react-dom";
 import type { Criterion } from "../../api.gen";
+import { milestoneOf } from "../../domain/facts";
 import { useSpec } from "../../spec/context";
 import { responseState } from "../../spec/impact";
 import { DeclarationPill } from "../../spec/marks";
@@ -72,7 +73,8 @@ export function RecordRequirements({
               </span>
             )}
             {impact && <ReadTraceLink id={id} />}
-            {task && <ReadPlanLink id={id} />}
+            {/* The head of a milestone leads there for all its items. */}
+            {task && !targets.plan.milestones.has(milestoneOf(id)) && <ReadPlanLink id={id} />}
           </>,
           target.links,
         )}

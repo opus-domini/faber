@@ -18,6 +18,7 @@ const names: Record<FieldName, keyof Labels> = {
   Verdict: "verdict",
   Phase: "phase",
   Revision: "revision",
+  Branch: "planBranch",
 };
 
 // RecordFacts names the fields of a strip in the language of the interface.

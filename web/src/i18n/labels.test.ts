@@ -23,6 +23,7 @@ describe("the labels", () => {
       "phaseLocal",
       "phaseCI",
       "phasePR",
+      "planBranch",
     ];
     const english = Object.entries(en).filter(
       ([key, value]) => !same.includes(key) && ptBR[key as keyof typeof en] === value,

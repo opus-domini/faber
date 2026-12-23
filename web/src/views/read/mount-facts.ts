@@ -10,8 +10,13 @@ export const recordFields = [
   "Source",
 ] as const;
 export const evaluationFields = ["Verdict", "Date", "Phase", "Revision"] as const;
+// The field that opens the strategy of a plan.
+export const strategyFields = ["Branch"] as const;
 
-export type FieldName = (typeof recordFields)[number] | (typeof evaluationFields)[number];
+export type FieldName =
+  | (typeof recordFields)[number]
+  | (typeof evaluationFields)[number]
+  | (typeof strategyFields)[number];
 
 // A field gives React the place of its label, and that of its value when the
 // value is one of the words Faber writes.

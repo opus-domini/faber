@@ -383,6 +383,7 @@ export const en = {
   statusApproved: "Approved",
   statusAmendment: "Amendment proposed",
   decisionSource: "Source",
+  planBranch: "Branch",
 
   // The Evidence.
   phase: "Phase",
@@ -894,6 +895,7 @@ export const ptBR: Record<keyof Labels, string> = {
   statusApproved: "Aprovado",
   statusAmendment: "Emenda proposta",
   decisionSource: "Origem",
+  planBranch: "Branch",
 
   phase: "Fase",
   verdict: "Veredito",
