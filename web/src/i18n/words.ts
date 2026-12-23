@@ -530,7 +530,7 @@ export const ptBR: Record<keyof Labels, string> = {
   searchSpecs: "Buscar por título ou ID",
   specID: "ID da spec",
   specDate: "Data da spec",
-  planProgress: "Progresso do plano",
+  planProgress: "Progresso",
   latestReview: "Última revisão",
   recordedVerdict: "Veredito registrado · {verdict}",
   reviewedRevision: "Revisão avaliada",

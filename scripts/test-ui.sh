@@ -246,6 +246,7 @@ select_controls() {
 # Sort and filter the whole catalog. Its technical fields stay available
 # without making the revision a permanent, unlabeled column.
 spec_table() {
+	local size
 	browser set viewport 1260 900 >/dev/null
 	open_page "$orders/"
 	check 'document.querySelector("table th[aria-sort=descending] button")?.id === "sort-date"' 'Date starts with newest first'
@@ -273,6 +274,15 @@ spec_table() {
 	until_true 'location.pathname === "/specs/2026-12/15-check-busy-orders"' 'The row opens the spec'
 	browser click 'header a[href^="/"]' >/dev/null
 	until_true 'location.pathname === "/" && document.querySelector("#filter-review")?.value === "changes" && document.querySelector("th[aria-sort=ascending] button")?.id === "sort-date" && document.querySelectorAll("[data-spec]").length === 1' 'The brand returns to the search, review filter and order'
+	for size in 761 900 1160; do
+		browser set viewport "$size" 740 >/dev/null
+		check '[...document.querySelectorAll(".spec-table thead button")].every(name => {
+		  const text = document.createRange();
+		  text.selectNodeContents(name);
+		  const box = text.getBoundingClientRect();
+		  return box.height > 0 && box.height < 30 && box.right <= name.closest("th").getBoundingClientRect().right;
+		})' "At $size px each name of the table keeps to one line of its own column"
+	done
 	browser set viewport 360 740 >/dev/null
 	choose_option '#filter-sort' title
 	until_true 'new URLSearchParams(location.search).get("sort") === "title" && document.documentElement.scrollWidth <= innerWidth' 'A phone can change the order without scrolling sideways'
