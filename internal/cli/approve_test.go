@@ -1542,6 +1542,31 @@ func TestApproveAfterAnEditOfTheApproval(t *testing.T) {
 		replaceOnce(t, scopeFile, status+"\n", status+"  \n", "Refuse a second hold", "Allow a second hold")
 		showsChanges(t, "void, because the file changed after it", "Changes in requirements.md since Ana Lima approved it", reversed)
 	})
+	// The next approval replaces a damaged comment. It never takes the text of
+	// the author with it.
+	for _, below := range []string{"\n\nAsk about refunds.\n\n<!-- reviewer: ask legal -->", "\nAsk about refunds.\n<!-- reviewer: ask legal -->", "\n<!-- reviewer: ask legal -->\n\nAsk about refunds."} {
+		t.Run("comment without its end, above "+strconv.Quote(below), func(t *testing.T) {
+			committedScope(t, holdScope)
+			replaceOnce(t, scopeFile, note(t), strings.TrimSuffix(note(t), " -->")+below)
+			showsChanges(t, "void, because the file changed after it", "An edit damaged or removed the last approval")
+			approveNow(t, spec.Requirements)
+			body := readFile(t, scopeFile)
+			if !strings.Contains(body, " -->"+below+"\n") || strings.Count(body, "faber:approval") != 1 {
+				t.Fatal(body)
+			}
+			cliResult(t, 0, "requirements", "check", workflowID)
+		})
+	}
+	// Nobody sees these spaces, and they claim no approval.
+	for _, value := range []string{"pending  ", "  pending", "pending\u00a0"} {
+		t.Run("a draft with the status "+strconv.Quote(value), func(t *testing.T) {
+			approveProject(t, strings.Replace(holdScope, "- **Status** pending\n", "- **Status** "+value+"\n", 1))
+			without(t, showsChanges(t, "  Approval     none yet\n"), "An edit damaged")
+			contains(t, cliResult(t, 0, "requirements", "show", workflowID, "--index", "--json"), `"state": "pending"`)
+			approveNow(t, spec.Requirements)
+			contains(t, readFile(t, scopeFile), status+"\n- **Decided by** Ana Lima\n")
+		})
+	}
 	t.Run("another person", func(t *testing.T) {
 		committedScope(t, holdScope)
 		replaceOnce(t, scopeFile, "- **Decided by** Ana Lima\n", "- **Decided by** Bob\n")
@@ -1583,6 +1608,13 @@ func TestApproveAfterAnAmendment(t *testing.T) {
 	publishDraftEdit(t, spec.Requirements, `[{"op":"confirm","id":"AMD-01","actor":"Owner","date":"2026-12-19","source":"Recorded confirmation"},{"op":"replace-text","id":"FR-02","old":"Show the holder.","new":"Show the holder and the hour."}]`,
 		`{"op":"confirm","target":"AMD-01"},{"op":"replace-text","target":"FR-02","exact":"Show the holder and the hour."}`, true)
 	commitAll(t)
+	// The end of the comment of the amendment hides nothing that follows it.
+	proposed := readFile(t, scopeFile)
+	_, last, _ := strings.Cut(proposed, "     bound ")
+	last, _, _ = strings.Cut(last, "\n")
+	replaceOnce(t, scopeFile, last+"\n", last+" The refund clause is out of scope.\n")
+	showsChanges(t, added[0]+"  Header\n    +  The refund clause is out of scope.\n")
+	putFile(t, scopeFile, proposed)
 	want := []string{added[0], "  FR-02\n    - - FR-02 (G-02): Show the holder.\n    + - FR-02 (G-02): Show the holder and the hour.\n", added[1], added[2]}
 	without(t, showsChanges(t, append([]string{"to be renewed, because AMD-01 was confirmed\n", "  Open points  none\n"}, want...)...), append(ownLines, "without a confirmation")...)
 	amended := readFile(t, scopeFile)
