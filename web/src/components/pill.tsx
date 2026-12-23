@@ -29,7 +29,7 @@ export function Pill({ children, icon, tone = "grey", size = "md", ...props }: P
       className={`inline-flex max-w-full min-w-0 items-center gap-1 rounded-xl align-middle font-medium wrap-anywhere whitespace-normal ${sizes[size]} ${colors[tone]}`}
     >
       {icon && <Icon name={icon} />}
-      {children}
+      {typeof children === "object" ? children : <span>{children}</span>}
     </span>
   );
 }

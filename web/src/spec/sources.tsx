@@ -105,14 +105,14 @@ export function Sources({ spec }: { spec: Spec }) {
                           params={{ month, day, record: kind }}
                           search={record.state === "unreadable" ? {} : { line: diagnostic.line }}
                           onClick={close}
-                          className="-mx-2 flex min-h-target items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover"
+                          className="-mx-2 flex min-h-target flex-wrap content-center items-baseline gap-2 rounded-control px-2 py-1 text-sm text-ink hover:bg-hover"
                           data-diagnostic={diagnostic.line}
                         >
                           {record.state !== "unreadable" && (
                             <code className="text-accent">L{diagnostic.line}</code>
                           )}
                           <code className="text-muted">{diagnostic.code}</code>
-                          <span translate="no" lang="en">
+                          <span className="min-w-0 flex-1" translate="no" lang="en">
                             {diagnostic.message}
                           </span>
                         </Link>

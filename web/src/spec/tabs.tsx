@@ -58,7 +58,7 @@ export function Tabs({ spec }: { spec: Spec }) {
                   data-locked=""
                 >
                   <Icon name="lock" />
-                  <span>{name}</span>
+                  <span className="caps-middle">{name}</span>
                   <span className="sr-only">
                     , {l.locked}: {text}
                   </span>
@@ -74,9 +74,7 @@ export function Tabs({ spec }: { spec: Spec }) {
             <>
               <Icon name={icons[view]} />
               <span
-                className={
-                  chosen ? "underline decoration-2 underline-offset-4 desk:no-underline" : ""
-                }
+                className={`caps-middle ${chosen ? "underline decoration-2 underline-offset-4 desk:no-underline" : ""}`}
               >
                 {name}
               </span>

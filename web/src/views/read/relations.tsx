@@ -161,7 +161,7 @@ function FoldedLinks({
   return (
     <>
       <button type="button" id={`${id}-count`} className="relation-count" popoverTarget={id}>
-        {fill(l.linkedItems, { n: targets.length })}
+        <span className="caps-middle">{fill(l.linkedItems, { n: targets.length })}</span>
         <Icon name="chevron-down" />
       </button>
       <div id={id} popover="auto" className="relation-list" role="dialog" aria-label={title}>

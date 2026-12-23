@@ -50,7 +50,7 @@ export function SpecTable({
                     )
                   }
                 >
-                  {l[columnLabels[column]]}
+                  <span className="caps-middle">{l[columnLabels[column]]}</span>
                   <Icon name={active ? (desc ? "arrow-down" : "arrow-up") : "arrow-up-down"} />
                 </button>
               </th>

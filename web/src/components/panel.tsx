@@ -37,7 +37,7 @@ export function Panel({
           className={`flex min-w-0 items-baseline gap-2 ${subject ? "flex-[1_1_0%]" : "flex-auto"}`}
         >
           <span
-            className={`${subject ? "shrink-0" : "min-w-0 break-words"} text-xs font-semibold tracking-wider text-muted uppercase`}
+            className={`${subject ? "shrink-0" : "min-w-0 break-words"} caps-middle text-xs font-semibold tracking-wider text-muted uppercase`}
           >
             {title}
           </span>
@@ -51,7 +51,13 @@ export function Panel({
             </span>
           )}
         </h3>
-        {aside && <span className="shrink-0 text-xs text-muted">{aside}</span>}
+        {aside && (
+          <span
+            className={`shrink-0 text-xs text-muted ${typeof aside === "object" ? "" : "caps-middle"}`}
+          >
+            {aside}
+          </span>
+        )}
       </div>
       {children}
     </section>

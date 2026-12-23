@@ -29,7 +29,7 @@ export function LineLink({
       className="inline-flex min-h-target min-w-target shrink-0 items-center justify-end font-mono text-xs whitespace-nowrap text-accent hover:underline desk:min-h-0 desk:min-w-0"
       translate="no"
     >
-      {bare ? `L${line}` : `${record}.md L${line}`}
+      <span className="caps-middle">{bare ? `L${line}` : `${record}.md L${line}`}</span>
     </Link>
   );
 }

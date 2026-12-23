@@ -27,7 +27,7 @@ export function Notice({
           <Icon name={icon} />
         </span>
       )}
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="caps-middle min-w-0 flex-1">{children}</div>
     </div>
   );
 }

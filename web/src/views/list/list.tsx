@@ -85,7 +85,7 @@ export function Specs() {
           <h1
             id="view-title"
             tabIndex={-1}
-            className="text-2xl font-semibold tracking-tight desk:text-page-title"
+            className="caps-middle text-2xl font-semibold tracking-tight desk:text-page-title"
           >
             {l.specifications}
           </h1>

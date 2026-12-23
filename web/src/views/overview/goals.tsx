@@ -56,12 +56,12 @@ export function Goals() {
                 <DeclarationPill id={goal.id} size="sm" />
               </span>
               <span
-                className={`min-w-0 flex-1 text-base @max-2xl:order-last @max-2xl:basis-full ${rowText}`}
+                className={`caps-middle min-w-0 flex-1 text-base @max-2xl:order-last @max-2xl:basis-full ${rowText}`}
                 data-written=""
               >
                 <Inline text={goal.text} />
               </span>
-              <span className="shrink-0 text-muted @max-2xl:ml-auto">
+              <span className="caps-middle shrink-0 text-muted @max-2xl:ml-auto">
                 {rules === 0 ? l.noRuleSupports : count(l, "rules", rules)}
               </span>
             </>

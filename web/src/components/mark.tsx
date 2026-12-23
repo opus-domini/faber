@@ -20,7 +20,7 @@ export function Mark({
 }) {
   const props = { "data-tone": look.tone, "data-token": token, title };
   const word = (
-    <span className="self-baseline" translate={label === token ? "no" : undefined}>
+    <span className="caps-middle self-baseline" translate={label === token ? "no" : undefined}>
       {label}
     </span>
   );

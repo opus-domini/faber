@@ -18,10 +18,13 @@ export function EntryLinks({ origin, entries }: { origin: string; entries: Event
           <>
             <DeclarationPill id={entry.id} size="sm" />
             <Status token={entry.action} ground={false} />
-            <code className="min-w-0 flex-1 text-xs break-words text-muted" translate="no">
+            <code
+              className="caps-middle min-w-0 flex-1 text-xs break-words text-muted"
+              translate="no"
+            >
               {entry.group || entry.ids.join(", ")}
             </code>
-            <code className="text-xs text-muted" translate="no">
+            <code className="caps-middle text-xs text-muted" translate="no">
               L{entry.line}
             </code>
           </>

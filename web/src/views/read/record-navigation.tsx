@@ -36,8 +36,8 @@ export function RecordNavigation({
           className="hidden min-h-target items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-muted uppercase desk:flex"
           data-head=""
         >
-          {l.records}
-          <span>{recordKinds.length}</span>
+          <span className="caps-middle">{l.records}</span>
+          <span className="caps-middle">{recordKinds.length}</span>
         </h3>
         <ul className="flex gap-1 overflow-x-auto p-1.5 desk:flex-col desk:gap-0.5">
           {recordKinds.map((each) => {
@@ -54,10 +54,10 @@ export function RecordNavigation({
                   data-read-record={each}
                 >
                   <Icon name="file-text" />
-                  <code className="min-w-0 truncate font-semibold" title={`${each}.md`}>
+                  <code className="caps-middle min-w-0 truncate font-semibold" title={`${each}.md`}>
                     {each}.md
                   </code>
-                  <span className="ml-auto text-xs whitespace-nowrap text-muted">
+                  <span className="caps-middle ml-auto text-xs whitespace-nowrap text-muted">
                     {other.state === "absent"
                       ? l.recordAbsent
                       : other.state === "unreadable"
@@ -179,13 +179,13 @@ function SectionLink({
     <a
       {...link}
       id={`outline-${place}-${heading.line}`}
-      className={`flex min-h-target items-baseline gap-2 rounded-control px-2.5 py-1.5 text-sm hover:bg-hover desk:min-h-9 ${indent[heading.level] ?? "text-ink"}`}
+      className={`flex min-h-target flex-wrap content-center items-baseline gap-2 rounded-control px-2.5 py-1.5 text-sm hover:bg-hover desk:min-h-9 ${indent[heading.level] ?? "text-ink"}`}
       aria-current={active ? "location" : undefined}
       data-chosen={active ? "" : undefined}
       data-outline-level={heading.level}
       data-outline-line={heading.line}
     >
-      <span className="min-w-0 flex-1" data-written="">
+      <span className="caps-middle min-w-0 flex-1" data-written="">
         {heading.text}
       </span>
       {heading.latest && <Pill size="sm">{l.latest}</Pill>}
