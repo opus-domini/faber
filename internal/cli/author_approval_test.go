@@ -73,6 +73,19 @@ func authorRenewal(t *testing.T) {
 	if !strings.Contains(changed, "- FR-01 (G-01): Reject payments at or after noon.") || !strings.Contains(changed, "- **Confirmed by** Owner") || !strings.Contains(changed, "**Before** Reject late payments.") || !strings.Contains(changed, "- **Status** renewal required\n- **Amendment** [AMD-01](#amd-01)\n") {
 		t.Fatal(changed)
 	}
+	// Without a current approval there is nothing to amend yet.
+	for _, status := range []string{"- **Status** renewal required", "- **Status** unrecorded"} {
+		body := changed
+		if !strings.Contains(body, status+"\n") {
+			from, to := strings.Index(body, "- **Status** "), strings.Index(body, " -->\n\n")+len(" -->")
+			body = body[:from] + status + body[to:]
+		}
+		putFile(t, scopeFile, body)
+		if reply := inspectDraftEdit(t, "requirements", amendRuleInput, renewRuleGrant, 1); !strings.Contains(reply, "faber approve "+workflowID) {
+			t.Fatal(status, reply)
+		}
+	}
+	putFile(t, scopeFile, changed)
 	cliResult(t, 1, "execution", "new", workflowID)
 	renewed := approveFixture(t, "requirements")
 	cliResult(t, 1, "execution", "new", workflowID)
