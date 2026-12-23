@@ -185,6 +185,6 @@ The file now tells the whole story: what was wrong, on which revision, and which
 
 Local approval leaves CI and the release unverified. Use `DEFERRED` only for a criterion that belongs to a later phase, and name the owner, the phase and the condition that completes it. A check that is required now and is missing prevents approval.
 
-To [compare both evaluations in the UI](../guides/spec-ui.md#follow-a-repair-through-review), open **Review** and select the first one. Expand `REV-001` to see the original blocker and the later decision that resolved it. The revision on each evaluation tells you which code the reviewer examined.
+To [compare both evaluations in the UI](../guides/spec-ui.md#follow-a-repair-through-review), open **Review** and select **Evaluation 1**. Expand `REV-001` to see the original blocker and the later decision that resolved it. The revision on each evaluation tells you which code the reviewer examined.
 
 [Distill the result into living docs](../project/documentation.md) · [See evidence by phase](lifecycle.md#record-evidence-by-phase)
