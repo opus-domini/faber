@@ -77,7 +77,10 @@ export function RecordSearch({
         </p>
       </div>
       {searching ? (
-        <ul className="space-y-0.5 p-1.5 desk:overflow-y-auto" data-found={place}>
+        <ul
+          className="space-y-0.5 p-1.5 desk:overflow-y-auto desk-short:overflow-visible"
+          data-found={place}
+        >
           {found.slice(0, shown).map(({ line, text }) => (
             <li key={line}>
               <Link

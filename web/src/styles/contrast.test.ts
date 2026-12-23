@@ -46,6 +46,7 @@ const pairs = [
   ...tones.flatMap((tone) => on(tone, [...surfaces, `${tone}-ground`])),
 ];
 const rings = on("focus", grounds);
+const handles = on("handle", ["page", "panel"]);
 
 function below(minimum: number, list: [string, string][]): string[] {
   const colors = palette();
@@ -63,7 +64,7 @@ function below(minimum: number, list: [string, string][]): string[] {
 describe("the palette", () => {
   it("declares every color each pair needs, in both themes", () => {
     const colors = palette();
-    const named = new Set([...pairs, ...rings].flat());
+    const named = new Set([...pairs, ...rings, ...handles].flat());
     expect([...named].filter((name) => !colors[name])).toEqual([]);
   });
 
@@ -73,6 +74,10 @@ describe("the palette", () => {
 
   it("gives the ring of the focus 3 to 1 or more against what surrounds it", () => {
     expect(below(3, rings)).toEqual([]);
+  });
+
+  it("gives the handle of a scrollbar 3 to 1 or more against what it moves over", () => {
+    expect(below(3, handles)).toEqual([]);
   });
 
   it("measures as WCAG does", () => {

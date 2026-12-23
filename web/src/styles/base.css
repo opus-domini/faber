@@ -12,12 +12,18 @@
   html {
     background-color: var(--color-page);
     color: var(--color-ink);
+    scrollbar-color: var(--color-handle) transparent;
     /* Keep a focused control clear of the sticky tabs. */
     scroll-padding-block: var(--spacing-content) 0.5rem;
 
     @variant max-desk {
       scroll-padding-block: 0.5rem calc(var(--spacing-mobile-tabs) + 1rem);
     }
+  }
+
+  /* The page keeps a bar of the usual width, and a box inside it a thin one. */
+  body * {
+    scrollbar-width: thin;
   }
 
   a {

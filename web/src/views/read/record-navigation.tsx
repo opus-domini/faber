@@ -10,6 +10,8 @@ import type { SpecParams } from "../../spec/context";
 import { RecordSearch } from "./record-search";
 import type { CurrentSection, Heading } from "./use-current-section";
 
+// On a desk the records stay in view and only the list of sections scrolls. A
+// window too short for that scrolls the column instead, never both.
 export function RecordNavigation({
   records,
   params,
@@ -25,7 +27,7 @@ export function RecordNavigation({
 }) {
   const l = useLabels();
   return (
-    <aside className={`min-w-0 space-y-4 desk:flex desk:flex-col ${pinned}`}>
+    <aside className={`flex min-w-0 flex-col gap-4 ${pinned}`}>
       <nav
         aria-label={l.records}
         className="shrink-0 overflow-clip rounded-panel border border-line bg-panel"
@@ -80,7 +82,7 @@ export function RecordNavigation({
           </details>
           <nav
             aria-label={l.sections}
-            className="hidden min-h-36 flex-col overflow-clip rounded-panel border border-line bg-panel desk:flex"
+            className="hidden min-h-36 flex-col overflow-clip rounded-panel border border-line bg-panel desk:flex desk-short:shrink-0"
           >
             <h3
               className="flex min-h-target items-center justify-between border-b border-line bg-panel px-4 text-xs font-semibold tracking-wider text-muted uppercase"
@@ -111,25 +113,35 @@ function Outline({
   const { current } = section;
   const list = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
-    const column = list.current;
-    if (place !== "desk" || !column || !current) return;
-    const entry = column.querySelector("[aria-current=location]");
-    if (!entry) return;
-    // Keep the entry in view without moving the page or the list of records.
+    const own = list.current;
+    if (place !== "desk" || !own || !current) return;
+    const entry = own.querySelector("[aria-current=location]");
+    const column = own.closest(".pinned");
+    if (!entry || !column) return;
+    // Keep the entry in view without moving the page. Only the one of the two
+    // that scrolls in this window moves.
     const reveal = () => {
-      const box = entry.getBoundingClientRect();
-      const frame = column.getBoundingClientRect();
-      if (box.top < frame.top || box.bottom > frame.bottom) {
-        column.scrollTop += box.top - frame.top - (frame.height - box.height) / 2;
+      for (const scroller of [own, column]) {
+        const box = entry.getBoundingClientRect();
+        const frame = scroller.getBoundingClientRect();
+        if (box.top < frame.top || box.bottom > frame.bottom) {
+          scroller.scrollTop += box.top - frame.top - (frame.height - box.height) / 2;
+        }
       }
     };
     reveal();
     const observer = new ResizeObserver(reveal);
+    observer.observe(own);
     observer.observe(column);
     return () => observer.disconnect();
   }, [current, place]);
   return (
-    <ul ref={list} className="space-y-0.5 p-1.5 desk:overflow-y-auto" data-outline={place}>
+    // The list holds the hidden words of its rows, which would lengthen the column.
+    <ul
+      ref={list}
+      className="relative space-y-0.5 p-1.5 desk:overflow-y-auto desk-short:overflow-visible"
+      data-outline={place}
+    >
       {outline.map((heading) => (
         <li key={heading.line}>
           <SectionLink heading={heading} section={section} place={place} />

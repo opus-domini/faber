@@ -27,6 +27,9 @@
      both themes. */
   --color-hover: light-dark(#eef2f7, #22324a);
 
+  /* The handle of a scrollbar, over a panel or the page. */
+  --color-handle: light-dark(#8090a6, #5f7596);
+
   /* The shade at the edge of a box that scrolls sideways. */
   --color-shade: light-dark(rgb(15 23 42 / 0.16), rgb(0 0 0 / 0.55));
 
@@ -81,3 +84,6 @@
   --radius-control: var(--radius-md);
   --radius-panel: var(--radius-lg);
 }
+
+/* A desk window with no room for a list of its own under another panel. */
+@custom-variant desk-short (@media (width >= 761px) and (height < 37rem));
