@@ -1,26 +1,26 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — verify installed skill commands
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Ship complete operations for the eight skills and exercise them as installed. A successful write must remain observable within the documented limits.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 Keep candidate and observation semantics in the spec package. Measure the encoded responses in the CLI before any write. Reuse the report and its summary for focused status. Check HTML in the portal with confined file reads and remove the embedded shell guard.
 
-## 3. Impact on docs and ADRs
-
-Update the command reference, managed file inventory, guide and examples with the implementation. Preserve the existing ownership and authority model.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 On codex/ui-refinements, verify recovery first. Then implement the read and preview checks before updating the distributed skills, examples and contract tests. Use an adopted project and verify state transitions without running shell text from Markdown.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+Update the command reference, managed file inventory, guide and examples with the implementation. Preserve the existing ownership and authority model.
+
+## 4. Milestones
 
 ### M01: Verify the command contract installed in a project
 
@@ -41,7 +41,7 @@ On codex/ui-refinements, verify recovery first. Then implement the read and prev
 
 - M01.CLOSE01: Pass the fast gate and verify that managed copies agree.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

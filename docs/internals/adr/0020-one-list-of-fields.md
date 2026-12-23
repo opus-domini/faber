@@ -17,6 +17,8 @@ Labels stay in English. Every kind of record uses the same format number, and th
 
 Faber writes these fields. A check refuses a missing, repeated or unknown field, another order and a status that no command writes. `unrecorded` is the honest status of a record that someone decided on before Faber wrote approvals. Its original words stay in a paragraph below the list and never count as an approval.
 
+**Amended by [ADR 0021](0021-state-the-design-of-a-plan.md).** Each kind of record has a format number of its own.
+
 This changes the notation of [ADR 0018](0018-guard-record-authoring.md) and [ADR 0019](0019-approve-in-one-question.md), and none of their rules. A seal still covers the path and every other byte of the file.
 
 ## 3. Alternatives considered

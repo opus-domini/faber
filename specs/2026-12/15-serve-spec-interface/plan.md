@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — serve spec interface
 
 - **Requirements** [requirements.md](requirements.md)
@@ -6,7 +6,7 @@
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 After this plan, `faber ui [id-or-slug]` serves an interface on `127.0.0.1`. The interface is a React application built from `web/` and embedded in the binary at build time. It lists the specs of the project and shows each one in six views, and every page reads the records as they are on disk at that moment. `faber preview render`, its page and its browser suite are gone. `faber preview check` and the mockups stay.
 
@@ -83,7 +83,7 @@ Serving the interface at http://127.0.0.1:41877/specs/2026-12/13-expire-stale-re
 
 The neutral colors are the page (`#f3f6fa`, `#0c121d`), the panel (`#ffffff`, `#141f30`), the sunk ground (`#eef2f7`, `#101a29`), the line (`#d5dde8`, `#2b3d55`) and the ink (`#14233a`, `#ebf1fb`). The lock marks a locked view and nothing else.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -409,30 +409,7 @@ Planning found six points to read precisely. The owner approves them with this p
   - TanStack Router and TanStack Query add no inline script or style in an application without a server renderer. The check after every step of the suite falsifies it at once.
   - If the weekly bumps of the npm packages hold releases of Faber for more than a week, twice, ADR 0012 is reopened.
 
-## 3. Impact on docs and ADRs
-
-**ADR 0012, "Serve a spec in an interface on loopback".** It is created with `faber adr new` in M01 and accepted with that milestone. It records:
-- the decision of the owner on 2026-12-15;
-- the shape of decisions 1 to 7 and 12 to 15;
-- the two new sources of versions (Node, and the packages of the interface) and the rule for each;
-- what ADR 0011 keeps: Markdown is the source, record content is inert, the reader does not depend on the portal, and nothing about a spec leaves the machine.
-
-Its alternatives are the offline file, committing the bundle, a server reachable beyond loopback, a library of components, serving from the portal and building the bundle inside GoReleaser. ADR 0011 changes its status to "Superseded by 0012", in its file and in the catalog, and nothing else.
-
-**The shipped harness changes in M01.** `TestShippedSkillOperations` fails when a shipped skill names a command that does not exist, so the skill changes with the removal of `faber preview render`. The skill `faber-preview` follows decision 16, the template of `specs/README.md` names `faber ui`, and their copies in this repository and the digests in `.faber.json` follow through `bin/faber update`. `scripts/test-upgrade.sh:37` and `:38` check the new sentences of the skill.
-
-**The instructions of this repository change with the milestone that changes their facts.** In M01, `AGENTS.md` describes `internal/ui` in place of `internal/preview` and the skill by `faber ui`, and `AGENTS.md` and `CONTRIBUTING.md` drop `make test-preview`. M01 also replaces, in `docs/internals/architecture.md:103` and `:105`, the names of the two tests it removes (`TestSnapshot`, `TestPreviewRender`), because `TestDocsReferences` fails on a cited test that does not exist; M08 rewrites the rest of that page. In M02, they gain `web/`, Node, `make test-ui`, `make web-check`, `make web-dev`, `make build-go` and the rule that a package the source imports is under `dependencies`.
-
-**The living documentation changes in M08.**
-- `docs/reference/cli.md`: a section `faber ui`, which defines the interface as what that command serves, and gives the address, the views, the query of each view, `--port` and the refusals. `faber preview render` goes from the table of commands (line 40), its section (lines 253 to 276) and the table of JSON fields (line 413), and `faber preview` keeps `check`.
-- How to follow a spec in a browser, in `docs/workflow/lifecycle.md:77`, `docs/reference/skills.md` (lines 29, 38, 40 and 103), `docs/reference/manifest.md:96`, `docs/project/workspace.md:22` and `README.md` (lines 136 and 152).
-- `docs/internals/architecture.md` (lines 38, 56, 103 and 105): the package `internal/ui`, `web/`, the flow of section 1 and the tests that prove the server.
-- `docs/internals/releasing.md`: the job that builds the bundle, the SBOM of the interface and Node.
-- `docs/getting-started/installation.md`, "Build from source": Node joins Go.
-
-`CHANGELOG.md` is history and is not edited. Release-please writes the notes of 0.4.3 from the commits. Before that release is merged, its notes are corrected to describe the interface and not the snapshot that never left `main`. That happens outside this plan, with the owner.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Branch `feat/serve-spec-interface`, from `main` at `164d559`. The requirements and this plan are its first commits. The paused branch `feat/snapshot-redesign` stays local and untouched as a reference until this change is merged.
 
@@ -482,7 +459,30 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 
 **Publication is outside the milestones.** The pull request, the change of the ruleset and the merge each need the owner's word. So do release 0.4.3 and the correction of its notes.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+**ADR 0012, "Serve a spec in an interface on loopback".** It is created with `faber adr new` in M01 and accepted with that milestone. It records:
+- the decision of the owner on 2026-12-15;
+- the shape of decisions 1 to 7 and 12 to 15;
+- the two new sources of versions (Node, and the packages of the interface) and the rule for each;
+- what ADR 0011 keeps: Markdown is the source, record content is inert, the reader does not depend on the portal, and nothing about a spec leaves the machine.
+
+Its alternatives are the offline file, committing the bundle, a server reachable beyond loopback, a library of components, serving from the portal and building the bundle inside GoReleaser. ADR 0011 changes its status to "Superseded by 0012", in its file and in the catalog, and nothing else.
+
+**The shipped harness changes in M01.** `TestShippedSkillOperations` fails when a shipped skill names a command that does not exist, so the skill changes with the removal of `faber preview render`. The skill `faber-preview` follows decision 16, the template of `specs/README.md` names `faber ui`, and their copies in this repository and the digests in `.faber.json` follow through `bin/faber update`. `scripts/test-upgrade.sh:37` and `:38` check the new sentences of the skill.
+
+**The instructions of this repository change with the milestone that changes their facts.** In M01, `AGENTS.md` describes `internal/ui` in place of `internal/preview` and the skill by `faber ui`, and `AGENTS.md` and `CONTRIBUTING.md` drop `make test-preview`. M01 also replaces, in `docs/internals/architecture.md:103` and `:105`, the names of the two tests it removes (`TestSnapshot`, `TestPreviewRender`), because `TestDocsReferences` fails on a cited test that does not exist; M08 rewrites the rest of that page. In M02, they gain `web/`, Node, `make test-ui`, `make web-check`, `make web-dev`, `make build-go` and the rule that a package the source imports is under `dependencies`.
+
+**The living documentation changes in M08.**
+- `docs/reference/cli.md`: a section `faber ui`, which defines the interface as what that command serves, and gives the address, the views, the query of each view, `--port` and the refusals. `faber preview render` goes from the table of commands (line 40), its section (lines 253 to 276) and the table of JSON fields (line 413), and `faber preview` keeps `check`.
+- How to follow a spec in a browser, in `docs/workflow/lifecycle.md:77`, `docs/reference/skills.md` (lines 29, 38, 40 and 103), `docs/reference/manifest.md:96`, `docs/project/workspace.md:22` and `README.md` (lines 136 and 152).
+- `docs/internals/architecture.md` (lines 38, 56, 103 and 105): the package `internal/ui`, `web/`, the flow of section 1 and the tests that prove the server.
+- `docs/internals/releasing.md`: the job that builds the bundle, the SBOM of the interface and Node.
+- `docs/getting-started/installation.md`, "Build from source": Node joins Go.
+
+`CHANGELOG.md` is history and is not edited. Release-please writes the notes of 0.4.3 from the commits. Before that release is merged, its notes are corrected to describe the interface and not the snapshot that never left `main`. That happens outside this plan, with the owner.
+
+## 4. Milestones
 
 ### M01: The server, the API, the facts and the end of the snapshot
 
@@ -671,7 +671,7 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 - M03.TASK01: Build the list of specs (FR-09), Theme and the language of the labels, with their unit tests.
 - M03.TASK02: Create the browser harness and its first navigation checks.
 
-  Write `scripts/test-ui.sh` as section 4 says, with its project, its server, `CHECK`, the assertion of the policy after every check, and the first checks:
+  Write `scripts/test-ui.sh` as section 3 says, with its project, its server, `CHECK`, the assertion of the policy after every check, and the first checks:
   - the list, its filter and its order;
   - the empty project;
   - Theme kept after a reload.
@@ -1027,7 +1027,7 @@ The numbers go into the evidence. The suite proves the same behavior on its synt
 
   `make ci-fast`, `make test-ui` and `make test-upgrade` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

@@ -150,7 +150,7 @@ func impactContract(t *testing.T) {
 	first, task := req.Impacts[0], plan.Items[0]
 	if first.Area != "Scheduler" || first.Line != 43 || first.EndLine != 43 || strings.Join(first.Sources, ",") != "FR-01,NFR-01" ||
 		!strings.Contains(req.HTML, `data-requirement="IMP-01"`) || !strings.Contains(plan.HTML, `data-requirement="M01.TASK01"`) ||
-		task.ID != "M01.TASK01" || task.Line != 37 || task.Text != "Add the sweep." || task.Checked == nil || !*task.Checked ||
+		task.ID != "M01.TASK01" || task.Line != 46 || task.Text != "Add the sweep." || task.Checked == nil || !*task.Checked ||
 		len(task.Criteria) != 0 || strings.Join(task.Impacts, ",") != first.ID || len(req.ScopeLinks["IMP-02"]) != 0 {
 		t.Fatal(first, task, req.ScopeLinks)
 	}

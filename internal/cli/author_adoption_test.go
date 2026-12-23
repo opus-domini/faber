@@ -96,7 +96,7 @@ func operationRisk(c authorCapability) adoptionRisk {
 			return draftChange
 		}
 	case "plan edit":
-		if c.Action == "set-section" || c.Action == "complete" || c.Action == "replace" || (c.Action == "add" && c.Subject != "VAL") {
+		if c.Action == "set-section" || c.Action == "set-field" || c.Action == "complete" || c.Action == "replace" || (c.Action == "add" && c.Subject != "VAL") {
 			return draftChange
 		}
 	case "review edit":
@@ -195,6 +195,7 @@ func TestOperationAdoption(t *testing.T) {
 	accepted := acceptedReadDefaults()
 	acceptDraftDefaults(t, accepted)
 	acceptProtectedDefaults(t, accepted, v.Authoring.Operations)
+	acceptPlanDesignDefaults(t, accepted)
 	seen := map[adoptionKey]authorCapability{}
 	counts := map[adoptionRisk]int{}
 	for _, c := range v.Authoring.Operations {

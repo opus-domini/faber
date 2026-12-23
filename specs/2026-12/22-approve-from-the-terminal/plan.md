@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — approve from the terminal
 
 - **Requirements** [requirements.md](requirements.md)
@@ -10,23 +10,30 @@
 <!-- faber:approval
      reviewed sha256:f5413ef376a7a42d7831f88fb9ffabfb3631e992e47abf1103b84d1188ffa465
      scope sha256:d07c84750a8cbfe9402c48118ed9567f8047322be5ea09986555234baf70445b
-     bound sha256:9f5cfa0f83e8777a00f127b29d999db89bbf8d45b0d944e2f7059339bde142a1 -->
+     bound sha256:23d5d8a086deee0a68516d441c2ff8ad359c7e548c8440981beab080516fa776 -->
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 A person decides the scope and the plan with `faber approve <id>`. The command shows what the decision covers and what changed since the last approval, asks one question at a terminal and writes the approval block that exists today. A script or an agent runs the same command with the digest, the person and the source.
 
 The JSON `approve` operation goes away in the same change. The other operations of the edit protocol keep working.
 
-## 2. Architectural Decisions and Boundaries
-
-`internal/spec` owns the rules and stays pure. It says which record waits and why none does, builds the approval on the inspected bytes, recognises the approved text among candidates and compares two texts. `internal/workspace` stays the only package that runs Git, and it returns the versions of a file and the configured name. `internal/cli` recognises the terminal, prints the screen, asks and publishes. No package gains an import, so `.golangci.yml` does not change.
+## 2. Decisions and Boundaries
 
 The command inspects the spec without a lock, shows it and waits. After the answer it takes the project lock, inspects again and compares the digest of the record and, for a plan, the digest of the requirements. It then uses the publication that `review` and `execution` already use, which reads every input again before it replaces the file.
 
 A decision written by hand moves to a header line `> Earlier decision: <text>` below `Decision`. The current reader accepts that line, so an older CLI still reads the record.
 
 `Ctrl+C` has to end the question. `cmd/faber` turns the signal into a cancelled context, so the command waits for the answer and for the context together.
+
+### Boundaries
+
+- **`internal/spec`** — Owns the rules and stays pure. It says which record waits and why none does, builds the approval on the inspected bytes, recognises the approved text among candidates and compares two texts.
+- **`internal/workspace`** — Stays the only package that runs Git. It returns the versions of a file and the configured name.
+- **`internal/cli`** — Recognises the terminal, prints the screen, asks and publishes.
+- **`.golangci.yml`** — Does not change, because no package gains an import.
+
+### Decisions
 
 #### DEC-02
 
@@ -50,25 +57,28 @@ A decision written by hand moves to a header line `> Earlier decision: <text>` b
 - **Date** 2026-12-22
 - **Source** Owner message of 2026-12-22 that follows the recommendations
 
-**Why** Faber asks the operating system for the terminal settings of the input and of the output, through the standard library. `/dev/null`, a pipe and a file have none. Both ends must have them, so a redirected output counts as no terminal. `golang.org/x/term` does the same with two more modules in the binary, the inventory and the notices.
+**Why** Faber asks the operating system for the terminal settings of the input and of the output, through the standard library. `/dev/null`, a pipe and a file have none. Both ends must have them, so a redirected output counts as no terminal.
 
-## 3. Impact on docs and ADRs
+**Alternative** `golang.org/x/term` does the same with two more modules in the binary, the inventory and the notices.
 
-Add ADR 0019 for a command that acts on a spec and records approvals outside the edit protocol. It amends ADR 0006 and ADR 0018, and each of them points to it.
+## 3. Strategy and Order
 
-Replace the JSON steps in `docs/guides/first-feature.md` and `docs/guides/plan-a-feature.md`. Before that, move the sequence of preview, publication and reconciliation that amendments and reviews link to into `docs/project/specs.md`. Update the CLI reference, the lifecycle, the sessions page, the quickstart, troubleshooting, the skills reference and `specs/README.md`. Update `faber-requirements`, `faber-plan`, their embedded copies and the digests in `.faber.json`.
+- **Branch** `claude/funny-brahmagupta-410hrz`, from `main` at 845afea
 
-## 4. Execution Strategy and Ordering
+Commits, a push and a pull request need a separate instruction from the owner.
 
-Work on `claude/funny-brahmagupta-410hrz`, which starts from `main` at 845afea. Commits, a push and a pull request need a separate instruction from the owner.
+M02 moves the shared test helper to the new command before it removes the operation, and runs the whole suite between the two steps. A failure in that order points to the command and not to the removal.
 
-M01 adds the command next to the JSON operation, so both exist while the new path is proved. M02 moves the shared test helper to the new command before it removes the operation, and runs the whole suite between the two steps. A failure in that order points to the command and not to the removal. M03 changes the texts and runs the commands they print.
+### Open risks
 
-Risks that stay open: a very large repository can take longer than the five seconds that Faber gives to Git, and the screen then says that the comparison is missing. The terminal check for macOS compiles here and runs only on a Mac.
+- A very large repository can take longer than the five seconds that Faber gives to Git. The screen then says that the comparison is missing.
+- The terminal check for macOS compiles here and runs only on a Mac.
 
-## 5. Implementation Milestones
+## 4. Milestones
 
 ### M01: Decide with one command
+
+- **Delivers** `faber approve` next to the JSON operation, so both exist while the new path is proved.
 
 #### M01 Tasks
 
@@ -117,13 +127,19 @@ Risks that stay open: a very large repository can take longer than the five seco
 
 ### M03: Teach the command
 
+- **Delivers** The texts changed, and the commands they print run.
+
 #### M03 Tasks
 
 - M03.TASK01 (IMP-03): Update the guides, the references, the lifecycle, the quickstart, troubleshooting and `specs/README.md`, and move the publication sequence to the spec guide first.
 
+  Move the sequence of preview, publication and reconciliation that amendments and reviews link to into `docs/project/specs.md`. Then replace the JSON steps in `docs/guides/first-feature.md` and `docs/guides/plan-a-feature.md`. Update the CLI reference, the lifecycle, the sessions page, the quickstart, troubleshooting, the skills reference and `specs/README.md`.
+
 - M03.TASK02 (IMP-04): Update `faber-requirements` and `faber-plan`, their embedded copies and the digests in `.faber.json`.
 
 - M03.TASK03 (IMP-01): Write ADR 0019, list it in the catalog and link it from ADR 0006 and ADR 0018.
+
+  It covers a command that acts on a spec and records approvals outside the edit protocol. It amends both, and each of them points to it.
 
 #### M03 Validations
 
@@ -135,7 +151,7 @@ Risks that stay open: a very large repository can take longer than the five seco
 
 - M03.CLOSE01: `make docs-check` and `make self-check` pass.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -62,11 +63,20 @@ func filled(s string) string {
 	for line := range strings.SplitSeq(s, "\n") {
 		b.WriteString(strings.ReplaceAll(line, "...", "Confirm timeouts"))
 		b.WriteByte('\n')
-		if (strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) && !strings.HasPrefix(line, "## EVAL-") {
+		if takesProse(line) {
 			b.WriteString("\nUse a fake clock.\n\n")
 		}
 	}
 	return b.String()
+}
+
+// takesProse finds the lines that a paragraph can follow in a draft. The branch
+// opens its section, and the open risks are a list.
+func takesProse(line string) bool {
+	listed := []string{"## 3. Strategy and Order", "## 3. Estratégia e sequência", "### Open risks", "### Riscos em aberto"}
+	return strings.HasPrefix(line, "- **Branch** ") ||
+		(strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) &&
+			!strings.HasPrefix(line, "## EVAL-") && !slices.Contains(listed, line)
 }
 
 func completeScope(draft string, compact bool) string {

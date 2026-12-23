@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:98b13697c33820cbc826c20fc1b294f431a614b3c6d9f0b80c761ea64a7e81f1
+     plan.md sha256:d78729d0cd6ec68bddb8a8889f1511852f9cb9045cb8b8f07a6923e000530aee
      requirements.md sha256:e4c9a1585c61bfd782aed2ae63c3d743be33d901ba85b05d57b9255b3113bdea -->
 
 ## M01: Start with an unnumbered draft
@@ -1131,7 +1131,7 @@ _2026-12-19 · local · Working diff 49fede820b7e over 84eb05a on codex/ui-refin
 
 The file-mode comparison in EV-090 covers the persistent project files. The verifier restored the contents of the saved proposals under the private temporary directory. It did not reproduce the individual permissions of those temporary files. The command replay did not rerun arbitrary shell instructions or client reasoning. This clarification leaves every measured result and the adoption decision unchanged.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

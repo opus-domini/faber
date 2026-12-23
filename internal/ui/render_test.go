@@ -196,7 +196,7 @@ func TestRenderedRecordsLeaveOutComments(t *testing.T) {
 	for _, c := range []struct {
 		source, shown, hidden string
 	}{
-		{"<!-- faber:plan v7 en -->\n# Title\n", `<h1 data-line="2">Title</h1>`, "faber:plan"},
+		{"<!-- faber:plan v8 en -->\n# Title\n", `<h1 data-line="2">Title</h1>`, "faber:plan"},
 		{"<!--\na note\nover lines\n-->\n\nText\n", `<p data-line="6">Text</p>`, "a note"},
 		{"<!-- a --> beside it\n", `<pre data-line="1">&lt;!-- a --&gt; beside it`, "<!--"},
 	} {

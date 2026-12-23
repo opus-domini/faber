@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — expire stale reservations
 
 - **Requirements** [requirements.md](requirements.md)
@@ -10,27 +10,36 @@
 <!-- faber:approval
      reviewed sha256:30c4012877cd6e096b8a6e5cd3f0435363e8ac42daf7b41090b4e61e6dea5132
      scope sha256:383a46960c0185eb3687ce13d0c149d840c0ea10197657e57fa208f0c2aa4a2a
-     bound sha256:c2c8df04682b20b81eb8b4f485951bffbd97cbe6fe6d0d9766e3e9d5760a6fe9 -->
+     bound sha256:6ce79de7f57196a4f1253353cbe5deed1322da313beceabadae601c2e36596ea -->
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 A sweep releases stale seats every minute.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 The sweep lives in the scheduler and reads one clock.
 
-## 3. Impact on docs and ADRs
+### Boundaries
 
-None.
+- **`internal/scheduler`** — Runs the sweep and owns its clock.
+- **Bookings** — Keeps the state of a reservation and decides what releases it.
 
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
+
+- **Branch** `expire-stale-reservations`, from `main`
 
 M01 then M02.
 
-## 5. Implementation Milestones
+### Open risks
+
+- A slow database can delay a release past the next sweep.
+
+## 4. Milestones
 
 ### M01: Release stale seats
+
+- **Delivers** A seat nobody confirmed is free again within a minute.
 
 #### M01 Tasks
 
@@ -58,7 +67,7 @@ M01 then M02.
 
 - M02.CLOSE01: Run the fast checks.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

@@ -101,12 +101,12 @@ func TestReportLayout(t *testing.T) {
   research.md      absent
   requirements.md  recognized  sha256:<digest>
   plan.md          recognized  sha256:<digest>
-    L47  [ ]  M01.TASK01   Confirm timeouts
-    L51  [ ]  M01.VAL01    Confirm timeouts
-    L52  [ ]  M01.VAL02    Confirm timeouts
-    L56  [ ]  M01.CLOSE01  Confirm timeouts
-    L68  [ ]  FINAL01      Verify all criteria against the final revision.
-    L69  [ ]  FINAL02      Recheck documentation and outstanding work for this phase.
+    L56  [ ]  M01.TASK01   Confirm timeouts
+    L60  [ ]  M01.VAL01    Confirm timeouts
+    L61  [ ]  M01.VAL02    Confirm timeouts
+    L65  [ ]  M01.CLOSE01  Confirm timeouts
+    L77  [ ]  FINAL01      Verify all criteria against the final revision.
+    L78  [ ]  FINAL02      Recheck documentation and outstanding work for this phase.
   execution.md     recognized  sha256:<digest>
   review.md        absent
 `},

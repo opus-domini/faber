@@ -176,6 +176,24 @@ A rule can support several goals or mitigate several risks. Write it once. List 
 
 The diagram palette change in this repository illustrates the distinction. In `14-portal-diagram-palette`, `NG-01` excludes a light theme. `FR-07` requires a color written in `classDef` to win over the palette. `AC-06` tests that guarantee. In **Read**, follow `FR-07` to `AC-06`. The exclusion contributes no result to the review.
 
+## The design in a plan
+
+Sections 1 to 3 of `plan.md` explain the design. The milestones and the final validation say what to do and how to prove it. A few lines have a fixed form, so that `faber approve` and [`faber ui`](../guides/spec-ui.md) can show them where they matter.
+
+| Where | Line | What it says |
+|---|---|---|
+| Section 2, **Boundaries** | `- **Name** — Role` | A part that carries the design, and its role in it. |
+| Section 2, **Decisions** | `#### DEC-01` | A [choice](#trace-a-choice), with the alternative that lost. |
+| Section 3, first line | `- **Branch** name` | Where the work happens. |
+| Section 3, **Open risks** | One item per risk | What this plan does not remove. The owner reads it again before approving. |
+| Section 4, under a milestone | `- **Delivers** text` | What the milestone leaves working. |
+
+Each line is optional. Leave out a group that would only say "none".
+
+**Where do the files go?** In the task that changes them. A page of documentation or an ADR is a task too, linked to the impact it addresses, so its checkbox and its evidence follow it into `execution.md`.
+
+**When does a milestone close?** When its closure criteria hold, and before the next milestone starts. Put a check that needs a published or installed result in the final validation. If you record work on a later milestone first, `faber execution record` warns you and names what is still open.
+
 ## Trace an expected impact
 
 Give each consequence worth citing its own stable `IMP` ID. When the owner explicitly promises stability, such as keeping a response format unchanged, give that promise an ID too. Put these declarations at the top level of full section 8 or compact section 4, before any risks or groups of choices. One impact can cite several source rules. Omit the parentheses if no FR or NFR is its source. The short `**Area** — ` prefix is optional.

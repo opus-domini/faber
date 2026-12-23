@@ -367,7 +367,7 @@ func (s authorScope) excluded(e authorEffect) bool {
 		}
 		// Only address-bearing selectors are IDs. A literal table cell
 		// or response text can happen to contain the same string.
-		for _, key := range []string{roundKey, "parent", "before", "after", "item"} {
+		for _, key := range []string{roundKey, "parent", "name", "before", "after", "item"} {
 			if e.Selector[key] == name {
 				return true
 			}

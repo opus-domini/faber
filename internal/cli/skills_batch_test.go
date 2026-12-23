@@ -57,9 +57,14 @@ func installedEffects(scope authorScope, requests []map[string]any, effects []au
 			if scope.Role == "review" {
 				id = "verdict"
 			}
-		case "set-field":
-			if scope.Role == "docs" {
+		case "set-field", "clear-field":
+			switch {
+			case scope.Role == "docs":
 				id, _, _ = strings.Cut(filepath.Base(e.Path), "-")
+			case e.Target == "boundary":
+				id += ":" + g.Selector["name"]
+			case e.Target == "delivers":
+				id = g.Selector["parent"] + "." + id
 			}
 		case "create", "set-link":
 			id = ""

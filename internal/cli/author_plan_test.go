@@ -12,9 +12,12 @@ const (
 	summaryGrant = `{"op":"set-section","target":"summary"}`
 	planFill     = `[
   {"op":"set-section","field":"decisions","old":"","new":"Protect open orders."},
-  {"op":"set-section","field":"docs","old":"","new":"Revise the guide."},
+  {"op":"set-field","field":"boundary","name":"Clock","old":"","new":"Reads the deadline."},
+  {"op":"set-field","field":"branch","old":"...","new":"Expiry work"},
   {"op":"set-section","field":"strategy","old":"","new":"Read before replacing."},
+  {"op":"set-section","field":"risks","old":"","new":"- A clock can drift."},
   {"op":"complete","id":"M01","old":"...","text":"Enforce expiry"},
+  {"op":"set-field","field":"delivers","parent":"M01","old":"","new":"Late orders stay out."},
   {"op":"complete","id":"M01.TASK01","old":"...","text":"Set one deadline."},
   {"op":"link","id":"M01.TASK01","target":"IMP-01"},
   {"op":"link","id":"M01.TASK01","target":"IMP-02"},
@@ -24,9 +27,12 @@ const (
 ]`
 	planFillGrant = `
   {"op":"set-section","target":"decisions"},
-  {"op":"set-section","target":"docs"},
+  {"op":"set-field","target":"boundary","selector":{"name":"Clock"}},
+  {"op":"set-field","target":"branch"},
   {"op":"set-section","target":"strategy"},
+  {"op":"set-section","target":"risks"},
   {"op":"complete","target":"M01"},
+  {"op":"set-field","target":"delivers","selector":{"parent":"M01"}},
   {"op":"complete","target":"M01.TASK01"},
   {"op":"link","target":"M01.TASK01","links":[{"relation":"Addresses","id":"IMP-01"}]},
   {"op":"link","target":"M01.TASK01","links":[{"relation":"Addresses","id":"IMP-02"}]},
@@ -68,13 +74,14 @@ func TestAuthorPlan(t *testing.T) {
 		}
 		publishDraftEdit(t, "plan", planSummary, summaryGrant, false)
 		index := readDraftFocus(t, "plan", "--index")
-		if index.State != "partial" || len(*index.Items) != 10 || !(*index.Items)[0].Complete {
+		if index.State != "partial" || len(*index.Items) != 11 || !(*index.Items)[0].Complete {
 			t.Fatal(index)
 		}
 		edit, raw, receipt := publishDraftEdit(t, "plan", planFill, planFillGrant, true)
 		body := readFile(t, planDraftFile)
-		for _, fragment := range []string{"### M01: Enforce expiry", "- M01.TASK01 (IMP-01, IMP-02): Set one deadline.", "- M01.VAL01 (AC-10): Check late orders.",
-			"- M01.CLOSE01: Verify the clock.", "### Staging\n\n- FINAL03: Inspect the docs."} {
+		for _, fragment := range []string{"### M01: Enforce expiry\n\n- **Delivers** Late orders stay out.\n\n#### ", "- M01.TASK01 (IMP-01, IMP-02): Set one deadline.", "- M01.VAL01 (AC-10): Check late orders.",
+			"- M01.CLOSE01: Verify the clock.", "### Staging\n\n- FINAL03: Inspect the docs.",
+			"### Boundaries\n\n- **Clock** — Reads the deadline.\n\n", "- **Branch** Expiry work\n\nRead before replacing.\n\n### Open risks\n\n- A clock can drift.\n"} {
 			if !strings.Contains(body, fragment) {
 				t.Fatal(body)
 			}
@@ -91,7 +98,7 @@ func TestAuthorPlan(t *testing.T) {
 		publishDraftEdit(t, "plan", `[{"op":"unlink","id":"M01.TASK01","target":"IMP-02"}]`,
 			`{"op":"unlink","target":"M01.TASK01","links":[{"relation":"Addresses","id":"IMP-02"}]}`, true)
 		recovery := reconcileDraftEdit(t, "plan", raw, edit.Review, receipt, 1)
-		if recovery.Effects[4].Status != "matches" || recovery.Effects[5].Links[0].Status != "matches" || recovery.Effects[6].Links[0].Status != "missing" {
+		if recovery.Effects[7].Status != "matches" || recovery.Effects[8].Links[0].Status != "matches" || recovery.Effects[9].Links[0].Status != "missing" {
 			t.Fatal(recovery.Effects)
 		}
 		assertFile(t, planDraftFile, strings.Replace(body, "IMP-01, IMP-02", "IMP-01", 1))

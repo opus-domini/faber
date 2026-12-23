@@ -37,6 +37,13 @@ describe("the execution in Read", () => {
       "read-M01.VAL01-to-AC-01",
       "read-plan-M01.VAL01",
     ]);
+    expect(ids('li[data-requirement="M01.TASK01"] .declaration-links a', "id")).toEqual([
+      "read-M01.TASK01-to-IMP-01",
+      "read-plan-M01.TASK01",
+    ]);
+    expect(text('li[data-requirement="M01.TASK01"] [data-requirement-body]').trim()).toBe(
+      "Add the sweep.",
+    );
     expect(one("#read-plan-M01\\.VAL01").getAttribute("href")).toBe(
       at(goldens.expire, "/plan?m=M01&item=M01.VAL01"),
     );
@@ -268,7 +275,7 @@ describe("the outline of the work", () => {
     expect(outlineOf(execution).map(({ level, text, items }) => [level, text, items])).toEqual([
       [2, "M01: Release stale seats", 3],
       [2, "M02: Keep confirmed seats", 1],
-      [2, "FINAL: Final Integrated Validation", 1],
+      [2, "FINAL: Final Validation", 1],
     ]);
   });
 

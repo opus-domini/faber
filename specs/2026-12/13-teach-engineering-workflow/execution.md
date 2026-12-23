@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:1242399f5a9c93ce17d276f187a35696e45a2f6712d2d6ec8157b8b4a7089ab1
+     plan.md sha256:cd32dc8257fecccb7ad6f88f9b8a53ce26bb340c63763acedf0f4d4e3571ba7f
      requirements.md sha256:af9a5fc908e638424a54b71638f1232fdc0ed44a926de74ffa2edae0a168957a -->
 
 ## M01: Teach a verifiable workflow
@@ -73,7 +73,7 @@ Repeated the first isolated fast gate after a transient lint lock, then verified
 
 No publication or installation.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

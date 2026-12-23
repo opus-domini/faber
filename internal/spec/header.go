@@ -44,24 +44,26 @@ var headerFields = map[string][]string{
 var (
 	fieldLine  = regexp.MustCompile(`^- \*\*([^*]+)\*\*(?: +(.*))?$`)
 	fieldStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+[*_]{2}\s*([^*_:]+?)\s*:?\s*[*_]{2}`)
-	recordMark = regexp.MustCompile(`^<!-- faber:([a-z]+) ` + recordFormat + ` (\S+) -->$`)
+	recordMark = regexp.MustCompile(`^<!-- faber:([a-z]+) (v[0-9]+) (\S+) -->$`)
 )
 
-// The format of every record. A reader of another one would have to guess.
-const recordFormat = "v7"
+// recordFormats holds the format of each record. A reader of another one would
+// have to guess. One record can take a new form and leave the others, with what
+// people approved in them, as they are.
+var recordFormats = map[string]string{Requirements: "v7", Research: "v7", Plan: "v8", Execution: "v7", Review: "v7"}
 
 func marker(kind, language string) string {
-	return "<!-- faber:" + kind + " " + recordFormat + " " + language + " -->"
+	return "<!-- faber:" + kind + " " + recordFormats[kind] + " " + language + " -->"
 }
 
 // recordLanguage reads the language that the first line of a record names.
 func recordLanguage(kind string, source []byte) (string, bool) {
 	first, _, _ := bytes.Cut(source, []byte("\n"))
 	m := recordMark.FindStringSubmatch(strings.TrimSuffix(string(first), "\r"))
-	if m == nil || m[1] != kind || lang.Validate(m[2]) != nil || lang.Normalize(m[2]) != m[2] {
+	if m == nil || m[1] != kind || m[2] != recordFormats[kind] || lang.Validate(m[3]) != nil || lang.Normalize(m[3]) != m[3] {
 		return "", false
 	}
-	return m[2], true
+	return m[3], true
 }
 
 // portuguese tells which headings Faber writes in a record.

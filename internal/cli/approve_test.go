@@ -199,19 +199,15 @@ func approveNow(t *testing.T, kind string) approvalReport {
 const holdPlan = `
 Use one lock for every hold.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 The booking service owns the lock.
 
-## 3. Impact on docs and ADRs
-
-Revise the booking guide.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Add the lock before the name.
 
-## 5. Implementation Milestones
+## 4. Milestones
 
 ### M01: Refuse a second hold
 
@@ -241,7 +237,7 @@ Add the lock before the name.
 
 - M02.CLOSE01: The desk agrees.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 
@@ -253,7 +249,7 @@ Add the lock before the name.
 func openPlan(t *testing.T) {
 	t.Helper()
 	cliResult(t, 0, "plan", "new", workflowID)
-	const summary = "## 1. Executive Summary and Target State\n"
+	const summary = "## 1. Summary and Goal\n"
 	header, _, ok := strings.Cut(readFile(t, planDraftFile), summary)
 	if !ok {
 		t.Fatal("the plan has another form")

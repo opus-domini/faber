@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — update docs portal
 
 - **Requirements** [requirements.md](requirements.md)
@@ -6,7 +6,7 @@
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 The portal has two owners, and the tree shows which is which. Everything under `docs/assets/faber/` is Faber's: the manifest records it, `faber update` keeps it current and `faber check` verifies it. Everything else under `docs/` is the team's, `docs/index.html` included.
 
@@ -20,7 +20,7 @@ The portal has two owners, and the tree shows which is which. Everything under `
 
 `faber docs init` creates both parts and records the first. `faber update` then treats the recorded files as it treats the skills. `faber docs eject` removes them from the manifest and leaves the files. A site that the manifest does not record is never touched.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -122,13 +122,7 @@ A team links its own after the theme. A file that exists only to be edited would
 
 No package gains an import, so `.golangci.yml` keeps its lists.
 
-## 3. Impact on docs and ADRs
-
-A new decision record, ADR 0009, states the boundary and why the page belongs to the team. ADR 0002 keeps its text: the rule it describes now reaches the portal.
-
-`docs/project/documentation.md` loses "The files become yours" and gains the two owners, the table of what to edit for each choice, and the way out. `docs/reference/manifest.md` gains schema 4 and the portal rows of the managed-file table. `docs/reference/cli.md` changes the rows of `faber update` and `faber docs init` and gains `faber docs eject`. `docs/guides/upgrades.md` gains the steps for a portal created by 0.0.1 through 0.2.0. `AGENTS.md` describes the new duties of `internal/manifest`, `internal/updater` and `internal/portal`, the new contract test and `make test-portal`. The records guide and the skills do not change.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 The owner approved this design on 2026-12-14, chose the name `docs/assets/faber/` and authorized one local commit per milestone. Pushing, the pull request and the release wait for a separate decision. Work on `feat/update-docs-portal`, one diff per milestone. Run focused tests with `scripts/go-test-nonempty.sh`, and `make ci-fast` at the close of each milestone.
 
@@ -136,7 +130,13 @@ Divide the page first, in the shipped portal and in this repository's own `docs/
 
 The browser checks need a local docs server and `agent-browser`, and stay outside `make ci-fast`. Two criteria name the published 0.2.0 binary. They are checked by hand with the release archive under `.work/tmp/`, and the result is recorded in the closing item.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+A new decision record, ADR 0009, states the boundary and why the page belongs to the team. ADR 0002 keeps its text: the rule it describes now reaches the portal.
+
+`docs/project/documentation.md` loses "The files become yours" and gains the two owners, the table of what to edit for each choice, and the way out. `docs/reference/manifest.md` gains schema 4 and the portal rows of the managed-file table. `docs/reference/cli.md` changes the rows of `faber update` and `faber docs init` and gains `faber docs eject`. `docs/guides/upgrades.md` gains the steps for a portal created by 0.0.1 through 0.2.0. `AGENTS.md` describes the new duties of `internal/manifest`, `internal/updater` and `internal/portal`, the new contract test and `make test-portal`. The records guide and the skills do not change.
+
+## 4. Milestones
 
 ### M01: Divide the page between the team and Faber
 
@@ -292,7 +292,7 @@ The browser checks need a local docs server and `agent-browser`, and stay outsid
 
 - M05.CLOSE01: Run `make ci-full` and `make test-portal`, and ask for an independent review of the whole diff.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

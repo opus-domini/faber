@@ -37,7 +37,10 @@ type Document struct {
 	Evaluations        []Evaluation            `json:"evaluations,omitempty"`
 	Declarations       []Criterion             `json:"declarations,omitempty"`
 	Rules              map[string]Rule         `json:"-"` // FR and NFR declarations by ID.
-	Milestones         []Passage               `json:"-"`
+	Milestones         []Milestone             `json:"-"`
+	Boundaries         []Boundary              `json:"boundaries,omitempty"`
+	Branch             *Rule                   `json:"branch,omitempty"`
+	OpenRisks          []Rule                  `json:"open_risks,omitempty"`
 	Evidence           []Event                 `json:"events,omitempty"`
 	marks              map[string]mark
 	insert             map[string]insertion
@@ -208,7 +211,8 @@ func (r Report) analyze(kind string, d *Document) {
 	case Plan:
 		d.CheckSections(lines, len(form(kind, false, false).sections))
 		d.inspectPlan(lines, scope)
-		d.readChoices(lines, 2, true)
+		d.readDesign(lines)
+		d.readChoices(lines, planDecisions, true)
 		d.checkSources(r.Records[Research])
 		d.resolveChoices(scope)
 	}

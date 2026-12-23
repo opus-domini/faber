@@ -202,8 +202,8 @@ func impactTasks(t *testing.T) {
 	}
 	check(true, false)
 	initial := p.draft(spec.Execution)
-	if strings.Contains(initial, "IMP-") || !strings.Contains(initial, "]"+"(plan.md#m01-tasks) Confirm timeouts\n") {
-		t.Fatal("task relationships were copied to the execution wording", initial)
+	if !strings.Contains(initial, "](plan.md#m01-tasks) Confirm timeouts (IMP-01, IMP-02)\n") {
+		t.Fatal("the checklist lost what a task answers for", initial)
 	}
 	p.record(spec.Batch{Done: []string{"M01.TASK01"}, Evidence: "The existing timeout message was printed."})
 	check(true, true)
@@ -247,7 +247,7 @@ func impactPlanStates(t *testing.T) {
 		p.write(spec.Plan, strings.Replace(plan, pair[0], pair[1], 1))
 		check(markdown.Invalid, "invalid")
 	}
-	p.write(spec.Plan, strings.Replace(plan, "plan v7", "plan v6", 1))
+	p.write(spec.Plan, strings.Replace(plan, "plan v8", "plan v7", 1))
 	check(markdown.Unrecognized, "invalid")
 	p.write(spec.Plan, plan)
 	if err := p.root.Chmod(p.path(spec.Plan), 0); err != nil {
@@ -415,11 +415,12 @@ func unsupportedImpacts(t *testing.T) {
 	plan := p.draft(spec.Plan)
 	exec := p.draft(spec.Execution)
 	for kind, raw := range map[string]string{spec.Requirements: req, spec.Plan: plan} {
-		old := strings.Replace(raw, "v7 en -->", "v6 -->", 1)
+		current := map[string]string{spec.Requirements: "v7", spec.Plan: "v8"}[kind]
+		old := strings.Replace(raw, current+" en -->", "v6 -->", 1)
 		p.write(kind, old)
 		r := p.inspect()
 		d := r.Records[kind]
-		if d.State != markdown.Unrecognized || len(d.Issues) != 1 || !strings.Contains(d.Issues[0].Message, "v7") || d.Impacts != nil || d.Items != nil || d.ScopeLinks != nil || d.Digest == "" || d.Source() != old {
+		if d.State != markdown.Unrecognized || len(d.Issues) != 1 || !strings.Contains(d.Issues[0].Message, current) || d.Impacts != nil || d.Items != nil || d.ScopeLinks != nil || d.Digest == "" || d.Source() != old {
 			t.Fatal(d.Issues, d.State, d.Impacts, d.Items)
 		}
 		if _, src, err := spec.Show(p.root, kind, id); err != nil || string(src) != old || p.read(spec.Execution) != exec || r.Records[spec.Execution].Valid() {

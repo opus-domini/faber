@@ -1,16 +1,16 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — systematize record authoring
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** unrecorded
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 The owner approved the scope at `a6945d6` on 2026-12-19, including [the complete conversion](requirements.md#dec-03) and [the adoption rule](requirements.md#dec-04). The scope digest is `sha256:e391334a67005c68c9e5d9803369e8872bf819f8fb27fdf8bf9c885720e0318b`. This plan has a separate design gate before execution. The conversion in M01 is the sole exception to the frozen byte representation. Preserve the approved revisions for comparison.
 
 A person can open a Markdown file, see what a change affects and follow its links. An agent can inspect a specific field, propose a typed change within the original request, submit the reviewed proposal and establish what survived an interruption. Each installed skill explains the calls within its authority. Changing a skill’s default requires a later decision for each operation.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Design decisions
 
@@ -76,11 +76,7 @@ Freeze a fresh task matrix and independent expected effects before collecting ag
 - **Accepted Trade-offs and Mitigations** — A separate reference and proposal cost another argument. They permit precise review without copying two digests. A lock cannot prove that an earlier waiter has terminated. Preserve ambiguous attempts for the owner.
 - **Residual Dissent and Falsifiers** — Treat the compact certification disclaimer as a qualified statement in its original words with no invented links. Any disputed mapping stops that conversion pending review. Any changed historical judgment, false success report or unintended write blocks the affected claim.
 
-## 3. Impact on docs and ADRs
-
-Create a proposed ADR extending the decisions on scope and guarded authoring. Explain the single format, explicit approval, proposal identity, concurrency boundaries and operation-by-operation rollout. Update the CLI reference, skills, workflow, UI guide, record examples, installation and upgrade instructions, managed templates, source copies and digests. Keep durable documentation independent of the historical corpus. Exercise the published examples from the installed files.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Continue on `codex/ui-refinements` from `a6945d6`. Preserve unrelated work. Use the existing Makefile, Go race checks, Vite+ and pinned browser tooling. Record local working diff identities and commands under each milestone. Local commits after the approved scope need separate authorization. Remote CI, publication, changes to other projects and replacement of the installed binary are outside this run.
 
@@ -88,7 +84,11 @@ Before the first change, verify the gate and both pinned inputs, then preserve t
 
 The focused command for a test named below is `scripts/go-test-nonempty.sh NAME -count=1 -run '^NAME$' PACKAGE` with NAME and PACKAGE replaced literally. Each invocation needs a named pass. Use the named package and exact test in each validation. Run actual negative controls and retain failure diagnostics. New tests named below are deliverables of their milestone.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+Create a proposed ADR extending the decisions on scope and guarded authoring. Explain the single format, explicit approval, proposal identity, concurrency boundaries and operation-by-operation rollout. Update the CLI reference, skills, workflow, UI guide, record examples, installation and upgrade instructions, managed templates, source copies and digests. Keep durable documentation independent of the historical corpus. Exercise the published examples from the installed files.
+
+## 4. Milestones
 
 ### M01: Make impacts traceable and convert the complete corpus
 
@@ -251,7 +251,7 @@ The focused command for a test named below is `scripts/go-test-nonempty.sh NAME 
 
 - M09.CLOSE01: Account for every required trial and its limits, retain the pilot unchanged and pass the fast gate. Do not infer a default from this milestone.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

@@ -35,7 +35,10 @@ export function RecordWork({
                 <>
                   <RelationGroups
                     origin={item.id}
-                    links={item.criteria.map((id) => ({ id, label: "validates" }))}
+                    links={[
+                      ...item.criteria.map((id) => ({ id, label: "validates" }) as const),
+                      ...item.impacts.map((id) => ({ id, label: "impactAddresses" }) as const),
+                    ]}
                   />
                   <ReadPlanLink id={item.id} />
                 </>,

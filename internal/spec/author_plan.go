@@ -57,18 +57,18 @@ func (d *Document) draftGroup(kind string, op DraftEdit) (int, string, bool, err
 	case kind != Plan:
 		return 0, "", false, fmt.Errorf("expected a research source")
 	case op.Kind == "M" && op.Parent == "":
-		_, end, err := d.choiceHeadings(5)
+		_, end, err := d.choiceHeadings(planMilestones)
 		return end, "M", false, err
 	case op.Kind == "FINAL" && validPhase.MatchString(op.Parent):
-		at, present, err := d.groupEnd(6, []string{"### " + op.Parent})
+		at, present, err := d.groupEnd(planFinal, []string{"### " + op.Parent})
 		return at, "FINAL", !present, err
 	}
 	i := slices.Index(milestoneKinds, op.Kind)
-	if i < 0 || planFamily(op.Parent) != "M" || !slices.ContainsFunc(d.Milestones, func(m Passage) bool { return m.ID == op.Parent }) {
+	if i < 0 || planFamily(op.Parent) != "M" || !slices.ContainsFunc(d.Milestones, func(m Milestone) bool { return m.ID == op.Parent }) {
 		return 0, "", false, fmt.Errorf("select a live milestone and child group or a named final phase")
 	}
 	prefix := "#### " + op.Parent + " "
-	at, present, err := d.groupEnd(5, []string{prefix + milestoneHeadings(false)[i], prefix + milestoneHeadings(true)[i]})
+	at, present, err := d.groupEnd(planMilestones, []string{prefix + milestoneHeadings(false)[i], prefix + milestoneHeadings(true)[i]})
 	if err != nil || !present {
 		return 0, "", false, fmt.Errorf("missing or ambiguous %s group in %s", op.Kind, op.Parent)
 	}

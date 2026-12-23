@@ -24,3 +24,4 @@ Each record explains a choice that constrains how Faber works across repositorie
 | 0018 | [Bind each record change to its scope and reviewed proposal](0018-guard-record-authoring.md) | Proposed | 2026-12-19 | Extends [0016](0016-trace-goals-and-risks.md) and [0017](0017-guarded-requirements-authoring.md) |
 | 0019 | [A person approves with one command](0019-approve-in-one-question.md) | Accepted | 2026-12-22 | Amends [0006](0006-consistent-artifact-commands.md) and [0018](0018-guard-record-authoring.md) |
 | 0020 | [One list of fields under every title](0020-one-list-of-fields.md) | Accepted | 2026-12-22 | Amends [0018](0018-guard-record-authoring.md) and [0019](0019-approve-in-one-question.md) |
+| 0021 | [State the design of a plan in fields of its own](0021-state-the-design-of-a-plan.md) | Accepted | 2026-12-23 | Amends [0020](0020-one-list-of-fields.md) |

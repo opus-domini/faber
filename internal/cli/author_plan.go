@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"slices"
+
 	"github.com/opus-domini/faber/internal/spec"
 )
 
@@ -8,9 +10,14 @@ const planEditHelp = `Inspect an existing dated plan with plan show --index, --s
 Use the plan role and specs/<id>/plan.md as the destination. Supply one JSON
 array even for one operation. Inspect the resulting check for remaining gaps.
 
-  set-section     field, old, new. Use "" in an empty slot.
-  clear-section   field, old. Name summary, decisions, docs, strategy or
-                  challenge. Set challenge with old "" to open that group.
+  set-section     field, old, new. Use "" in an empty slot. Name summary,
+                  decisions, strategy or risks. Write risks as a list with
+                  one open risk per item.
+  clear-section   field, old.
+  set-field       field, old, new. Name branch, boundary with its name or
+                  delivers with the milestone as its parent. Use old "" to
+                  write the first value.
+  clear-field     field, old and the same name or parent.
   add             kind, text and optional as. M opens a milestone with three
                   groups. Supply parent for TASK, VAL and CLOSE (milestone)
                   or FINAL (phase title). Use @name for an earlier addition.
@@ -20,12 +27,14 @@ array even for one operation. Inspect the resulting check for remaining gaps.
   link, unlink    id and target. TASK addresses an IMP, VAL validates an AC.
   remove          id and old. Retire a declaration without removing children.
   decide          title, actor, date (YYYY-MM-DD), source, why and either
-                  affects or scope. Record only an explicit instruction.
-  answer, defer   decision fields plus answers or defers and revisit_when.
+                  affects or scope. Add the alternative that lost and
+                  revisit_when if known. Record only an explicit instruction.
+  answer, defer   decision fields plus answers or defers. A deferral
+                  requires revisit_when.
   supersede       decision fields and id of the predecessor. Keep history.
 
 Target a named field, a new family or an existing ID in scope. Include parent
-in the selector for grouped additions. Grant each changed link in order,
+in the selector for grouped additions and delivers, and name for a boundary. Grant each changed link in order,
 including Cites and Uncites. Grant retire for the removed ID. Addresses
 and Validates have separate targets. Use direct prose without code fences
 for set-section. No plan edit creates execution marks. Any execution or
@@ -38,6 +47,7 @@ const planExamples = `  faber plan show <id> --index --json
   Choose one request for stdin and verify its targets.
   [{"op":"complete","id":"M01.TASK01","old":"...","text":"Document retries."},{"op":"link","id":"M01.TASK01","target":"IMP-01"}]
   [{"op":"add","kind":"M","as":"test","text":"Verify retries"},{"op":"add","kind":"VAL","parent":"@test","criteria":["AC-01"],"text":"Test expiry."}]
+  [{"op":"set-field","field":"boundary","name":"internal/retry","old":"","new":"Owns the retry limit."}]
 
   faber plan edit <id> --input - --scope '<scope>' --dry-run --json
   faber plan edit <id> --from - --review <reference> --json
@@ -56,7 +66,7 @@ func preparePlan(snapshot map[string]string, id string, input []byte) (authorPla
 }
 
 func planCapabilities() []authorCapability {
-	ops := sectionCapabilities(spec.Plan, "summary", "decisions", "docs", "strategy", "challenge")
+	ops := slices.Concat(sectionCapabilities(spec.Plan, "summary", "decisions", "strategy", "risks"), planFieldCapabilities())
 	for _, family := range []string{"M", "TASK", "VAL", "CLOSE", "FINAL"} {
 		add := draftCapability(spec.Plan, family, addDraftItem, "kind", "text", "as?")
 		remove := draftCapability(spec.Plan, family, removeDraftItem, "id", oldField)
@@ -87,12 +97,34 @@ func planCapabilities() []authorCapability {
 	return ops
 }
 
+// planFieldCapabilities covers the fields that stand on a line of their own. The
+// selector tells which milestone or which boundary the line belongs to.
+func planFieldCapabilities() []authorCapability {
+	var ops []authorCapability
+	for _, field := range planFields {
+		var selector []string
+		switch field {
+		case "delivers":
+			selector = []string{"parent"}
+		case "boundary":
+			selector = []string{"name"}
+		}
+		set := draftCapability(spec.Plan, field, setDraftField, slices.Concat([]string{"field"}, selector, []string{oldField, newField})...)
+		remove := draftCapability(spec.Plan, field, clearDraftField, slices.Concat([]string{"field"}, selector, []string{oldField})...)
+		set.Selector, remove.Selector = selector, selector
+		ops = append(ops, set, remove)
+	}
+	return ops
+}
+
 func planDecisionCapability(action string) authorCapability {
-	op := draftCapability(spec.Plan, draftDecision, action, "actor", "date", "source", "title", "why", "scope?", "affects?")
+	op := draftCapability(spec.Plan, draftDecision, action, "actor", "date", "source", "title", "why", "alternative?", "scope?", "affects?")
 	op.Relations = choiceRelations(action)
 	switch action {
+	case decideOp:
+		op.Fields = append(op.Fields, "revisit_when?")
 	case answerOp:
-		op.Fields = append(op.Fields, "answers")
+		op.Fields = append(op.Fields, "answers", "revisit_when?")
 	case deferOp:
 		op.Fields = append(op.Fields, "defers", "revisit_when")
 	case supersedeOp:

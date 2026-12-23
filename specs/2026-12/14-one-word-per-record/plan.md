@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — one word per record
 
 - **Requirements** [requirements.md](requirements.md)
@@ -6,11 +6,11 @@
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 A spec is one dated directory, created once by `faber spec new`. Its four records are requirements, research, plan and review, and each word names a skill, a command and a file. `faber update` removes the skill that the rename retires, and `faber check` tells an earlier harness from a damaged one.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -44,15 +44,15 @@ Removal lives in the updater, beside replacement, and follows the same three-way
 
 No alias, fallback or migration code is kept for a retired name.
 
-## 3. Impact on docs and ADRs
-
-ADR 0008 records the decision. ADR 0006 and ADR 0007 keep their text and gain a note on what 0008 amends. The page about specs, the CLI reference, the skills reference, the guides and the tutorial move to the new words. The upgrade guide gains two sections: what happens to a file a release retires, and what to do with a record a release renames. The comparison page shows what other tools call the same unit.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Start with the commands and the packages, because every other change cites them. Add the removal before the skill is renamed in the shipped harness, so the rename never leaves two skills installed. Fix the check last, against harnesses written by the published 0.1.0 binary. Then rewrite skills and documentation, and ask an agent that did not write the change to review the diff.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+ADR 0008 records the decision. ADR 0006 and ADR 0007 keep their text and gain a note on what 0008 amends. The page about specs, the CLI reference, the skills reference, the guides and the tutorial move to the new words. The upgrade guide gains two sections: what happens to a file a release retires, and what to do with a record a release renames. The comparison page shows what other tools call the same unit.
+
+## 4. Milestones
 
 ### M01: Name the unit and its records
 
@@ -131,7 +131,7 @@ Start with the commands and the packages, because every other change cites them.
 
 - M04.CLOSE01: Run `make ci-full` and the three browser checks, and close the findings of the independent review.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

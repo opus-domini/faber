@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:54fb1fc2222219629e384fd5c0a71d9b5b4938373b228f45cc585948fbe11ca5
+     plan.md sha256:6a689355d61bd6d1ae56e215429219d58c08ecc50c0c197a2b445f2ea04cc4b7
      requirements.md sha256:d4998c67d5c94185b4d4486ee59076efed7526bb0c458c7c5b75caeed8d74ae0 -->
 
 ## M01: The server, the API, the facts and the end of the snapshot
@@ -333,7 +333,7 @@ In the portal, the sequence of the interface, the import map and the pair of the
 
 VAL01: grep -rn 'preview render' over docs/, internal/templates/, .agents/, AGENTS.md, CONTRIBUTING.md, README.md and specs/README.md finds nothing outside ADR 0011 and ADR 0012 (exit 1); make docs-check exit 0 (TestDocsReferences: 44 files, 385 links, 175 anchors, 105 cited tests); TestOwnManagedFilesAreTheShippedOnes and TestHarnessPortableText pass. CLOSE01: make ci-fast exit 0 (Go coverage 92.6%, web 177 tests), make test-ui exit 0 (29 checks), make test-upgrade exit 0, git diff --check clean.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

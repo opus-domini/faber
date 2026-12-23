@@ -5,8 +5,8 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:563533318cf9d61af0a1c0534ce60b1359827c0c8763dbd2d61141e8a83c1302
-     requirements.md sha256:a8ae965d8476a156e2e6a76e42be90d04a43daeb9b6de304a6c6374bc82f5c12 -->
+     plan.md sha256:ac6e3a86e32d0255d91bb7fad830d20a82b37628fe080ef21cf5cc2a343da9a5
+     requirements.md sha256:df746a02daba603968deb1ace24ddab7e0507c5f3761bc3f8f928cf179b64f3e -->
 
 ## M01: Recognize and validate the decision history
 
@@ -193,7 +193,7 @@ _2026-12-18 · local · Working diff fbaec0eadb9f over e825799_
 
 Compared all ten historical specs against 828a2e9 and e825799 after verifying both input hashes at each revision. All 133 criteria, 305 marks, 151 events, 41 evaluations and 125 findings agreed. The original review files and the execution bytes outside the hashes stayed identical. The vocabulary history dates the twelve edits across four specs separately from confirmation and identifies the retrospective rules. The portal records the approved font loader beside the former approach. The ELK and sRGB choices retain the recorded dates and the limits on attribution. CLI and API agreed on the 87 decisions, 14 historical questions and seven amendments, including the two unknown confirmations. Stale input tests refused edits. The documented drafts, guide and ADR 0015 passed their checks.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

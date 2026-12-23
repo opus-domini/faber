@@ -30,6 +30,7 @@ type ChoiceEdit struct {
 	Before      string   `json:"before,omitempty"`
 	After       string   `json:"after,omitempty"`
 	Why         string   `json:"why,omitempty"`
+	Alternative string   `json:"alternative,omitempty"`
 }
 
 // ChoiceChange is an in-memory proposal for one record. Links contains
@@ -110,7 +111,7 @@ func (op ChoiceEdit) checkOperation(family string) error {
 
 func (op ChoiceEdit) checkValues() error {
 	for _, value := range []string{op.Actor, op.Source, op.Title, op.For, op.Impact, op.Suggested,
-		op.Scope, op.RevisitWhen, op.Before, op.After, op.Why} {
+		op.Scope, op.RevisitWhen, op.Before, op.After, op.Why, op.Alternative} {
 		if value != "" && (!singleLine(value) || !utf8.ValidString(value) || markdown.HasComment(value)) {
 			return fmt.Errorf("use one visible line per choice field, without comments or placeholders")
 		}
@@ -148,8 +149,8 @@ func (op ChoiceEdit) checkExtraFields(family string) error {
 		return fmt.Errorf("amendments use changes")
 	case op.Op != amendChoice && (op.Changes != nil || op.Before != "" || op.After != ""):
 		return fmt.Errorf("only a new amendment can declare a change")
-	case family != decisionKind && (op.Scope != "" || op.Answers != nil || op.Defers != nil || op.RevisitWhen != ""):
-		return fmt.Errorf("only decisions can set scope or resolve a question")
+	case family != decisionKind && (op.Scope != "" || op.Answers != nil || op.Defers != nil || op.RevisitWhen != "" || op.Alternative != ""):
+		return fmt.Errorf("only decisions can set scope, weigh an alternative or resolve a question")
 	}
 	return nil
 }
@@ -161,7 +162,7 @@ func (op ChoiceEdit) checkDecision() error {
 	if op.Op != supersedeChoice && ((op.Op == answerChoice) != (len(op.Answers) != 0) || (op.Op == deferChoice) != (len(op.Defers) != 0)) {
 		return fmt.Errorf("provide answers for answer and defers for defer")
 	}
-	if len(op.Defers) != 0 && len(op.Answers) != 0 || (len(op.Defers) != 0) != (op.RevisitWhen != "") {
+	if len(op.Defers) != 0 && (len(op.Answers) != 0 || op.RevisitWhen == "") {
 		return fmt.Errorf("keep answers and deferrals separate and include revisit_when with deferrals")
 	}
 	return nil
@@ -204,6 +205,7 @@ func (op ChoiceEdit) declaration(kind, id string) string {
 		field(choiceDateField, op.Date)
 		field(sourceField, op.Source)
 		paragraph("Why", op.Why)
+		paragraph(alternative, op.Alternative)
 		paragraph(revisit, op.RevisitWhen)
 	case amendmentKind:
 		writeChoiceLinks(&b, kind, changes, op.Changes)

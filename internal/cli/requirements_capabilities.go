@@ -73,7 +73,7 @@ func requirementsCapabilities() []authorCapability {
 func requirementAction(kind, op, selector string, relations ...string) authorCapability {
 	a := requirementCapability(kind, op, strings.Fields(editFields[op])...)
 	if op == textOperation {
-		a.Exact = "new"
+		a.Exact = newField
 	}
 	if op == textOperation && (kind == "FR" || kind == nonFunctional) {
 		relations = []string{uncitesRelation, citesRelation}
@@ -91,10 +91,10 @@ func requirementAction(kind, op, selector string, relations ...string) authorCap
 func requirementChoices() []authorCapability {
 	fields := map[string]string{
 		askOp:       "title for? delegated_to? impact suggested? affects?",
-		decideOp:    "title affects? scope? why",
-		answerOp:    "title affects? scope? why answers",
-		deferOp:     "title affects? scope? why defers revisit_when",
-		supersedeOp: "id title affects? scope? why answers? defers? revisit_when?",
+		decideOp:    "title affects? scope? why alternative? revisit_when?",
+		answerOp:    "title affects? scope? why alternative? answers revisit_when?",
+		deferOp:     "title affects? scope? why alternative? defers revisit_when",
+		supersedeOp: "id title affects? scope? why alternative? answers? defers? revisit_when?",
 		amendOp:     "title changes before after why impact",
 		confirmOp:   "id",
 	}

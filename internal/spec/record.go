@@ -150,7 +150,32 @@ func (r Report) Record(root *os.Root, c Change, b Batch) (Edit, error) {
 	}
 	edit, err := r.publish(root, d, data, appended, c.Preview)
 	edit.Updates = changes
+	if e.Action == completed {
+		edit.Warnings = r.openClosures(e.Group)
+	}
 	return edit, err
+}
+
+// openClosures lists the milestones before a group that still have an open
+// closure. Working on two at once can be right, so the record only says it.
+func (r Report) openClosures(group string) []string {
+	plan := r.Records[Plan]
+	var warnings []string
+	for _, m := range plan.Milestones {
+		if m.ID == group {
+			break
+		}
+		var open []string
+		for _, item := range plan.Items {
+			if !item.Checked && strings.HasPrefix(item.ID, m.ID+".CLOSE") {
+				open = append(open, item.ID)
+			}
+		}
+		if len(open) > 0 {
+			warnings = append(warnings, m.ID+" is not closed yet. Open: "+strings.Join(open, ", "))
+		}
+	}
+	return warnings
 }
 
 func (r Report) appendEvent(c Change, d *Document, e Event, position insertion) ([]byte, string, []Update, error) {

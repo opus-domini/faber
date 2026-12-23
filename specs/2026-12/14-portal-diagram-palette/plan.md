@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — portal diagram palette
 
 - **Requirements** [requirements.md](requirements.md)
@@ -6,7 +6,7 @@
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 The theme holds every color of a diagram. Twelve variables name what they color, `--accent` gives the border of a node, and six private mixes derive the fills, the actor border and a softer shade of the text from their hue. The diagram script holds a table from each key of Mermaid to the variable that feeds it, and no color. Before each pass over a page it reads the variables as the browser computes them, turns each one into the hex digits Mermaid reads, and gives Mermaid the palette again when it changed.
 
@@ -48,7 +48,7 @@ flowchart LR
 
 The thirty-two keys of today map onto nineteen sources, one for each of the nineteen distinct colors of today. A site that sets nothing gives Mermaid the same thirty-two values as before.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -151,16 +151,7 @@ A `classDef` in the Markdown keeps winning for its nodes (FR-07): Mermaid applie
 
 The decision that Faber owns the portal files and a team customizes through its own sheet is ADR 0009, and this spec applies it.
 
-## 3. Impact on docs and ADRs
-
-- `docs/project/documentation.md`: the row "Colors, fonts and spacing" loses "A diagram keeps the palette of the portal, which these variables do not reach." A new subsection, "Color the diagrams", lists the twelve variables with what each colors and its shipped value. It says that `--accent` also gives the border of a node, the border and fill of an actor and the fill of a label box. It says which roles sit under text, and that a `classDef` keeps its colors.
-- `docs/internals/architecture.md`: two rows of proof, for the test of NFR-01 and for the test of AC-11, beside `TestThemeMixesEveryTintFromItsVariable`.
-- `theme.css`: the opening comment of `:root` says that the diagrams take their colors from the variables below it.
-- `.agents/skills/faber-docs/SKILL.md`: no change. Its advice on `classDef` stands, and it says nothing about a fixed palette.
-- The notes of the release that ships this say that diagrams now follow `--accent`, a change a site that set its accent will see.
-- No ADR.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Branch `feat/portal-diagram-palette` from `main` at `5074e05` or later, with Mermaid 12.4.1 and ELK as the latest-stable-versions spec left them.
 
@@ -171,7 +162,16 @@ Branch `feat/portal-diagram-palette` from `main` at `5074e05` or later, with Mer
 
 Each milestone ends with `make ci-fast` and, when authorized, one local commit. This repository's copies of `theme.css` and `mermaid.js` come from `bin/faber update` after `make build`, as in the previous spec, so `TestOwnManagedFilesAreTheShippedOnes` and `faber check` keep passing. A browser check runs against `make docs-serve` on a free port (`DOCS_PORT`, never 3000). A mutation is restored from a byte copy and compared with `cmp`.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+- `docs/project/documentation.md`: the row "Colors, fonts and spacing" loses "A diagram keeps the palette of the portal, which these variables do not reach." A new subsection, "Color the diagrams", lists the twelve variables with what each colors and its shipped value. It says that `--accent` also gives the border of a node, the border and fill of an actor and the fill of a label box. It says which roles sit under text, and that a `classDef` keeps its colors.
+- `docs/internals/architecture.md`: two rows of proof, for the test of NFR-01 and for the test of AC-11, beside `TestThemeMixesEveryTintFromItsVariable`.
+- `theme.css`: the opening comment of `:root` says that the diagrams take their colors from the variables below it.
+- `.agents/skills/faber-docs/SKILL.md`: no change. Its advice on `classDef` stands, and it says nothing about a fixed palette.
+- The notes of the release that ships this say that diagrams now follow `--accent`, a change a site that set its accent will see.
+- No ADR.
+
+## 4. Milestones
 
 ### M01: Move every color of a diagram into the theme
 
@@ -299,7 +299,7 @@ Each milestone ends with `make ci-fast` and, when authorized, one local commit. 
 
   `make ci-full` exits 0 on the final revision, the baseline worktree is removed, and an independent review of the whole diff is asked for.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

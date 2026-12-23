@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — visualize engineering records
 
 - **Requirements** [requirements.md](requirements.md)
@@ -6,11 +6,11 @@
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 
 Implement the approved first version of the snapshot of a spec. One invocation of `faber preview render <id-or-slug>` replaces one disposable page. A browser opens it directly. No portal, server, agent, live updates or separate exports are required.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -44,15 +44,15 @@ Introduce `internal/preview` as a consumer of these facts. Embed its own present
 
 Keep the approved order Read, Plan, Trace, Evidence and Review, with one overview and System, Light and Dark choices. Use a searchable index, checklist grouped by task, validation and closure, and adjacent item detail. Collapse the index before crowding evidence. Preserve denominators while filtering. Show long histories vertically with an adjacent explanation, short histories inline when space permits. In Trace, show a criterion with one branch per validation, highlight only the path to the selected node, and keep the selected passage beside the tree. Give revision verdicts their own area. Switching to text or following an event to the plan preserves its identity. Use the latest reopening when there is no explicit selection. Show source lines, diagnostics and a return path. Avoid colored left-edge stripes.
 
-## 3. Impact on docs and ADRs
-
-Record the snapshot boundary in ADR 0011 and amend ADR 0008. Update the shared preview skill and records guide, managed digests, repository guidance, README, command reference, workflow and workspace documentation. Explain the privacy scope of the complete file and the difference between an offline snapshot and a custom prototype.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 
 Work locally on `codex/visualize-engineering-records` from main. The original checkout at 3965f2b was six commits behind, including a Goldmark update. The record shapes and example plans are unchanged. Keep changes uncommitted. Run each named focused test through `scripts/go-test-nonempty.sh <name> -count=1 -run '^<name>$' <package>`, requiring a matching pass. Run `make ci-fast` after each increment, inspect the diff and record local evidence. Test the actual file in a browser offline. Publication, installation, and remote CI are outside this delivery.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+Record the snapshot boundary in ADR 0011 and amend ADR 0008. Update the shared preview skill and records guide, managed digests, repository guidance, README, command reference, workflow and workspace documentation. Explain the privacy scope of the complete file and the difference between an offline snapshot and a custom prototype.
+
+## 4. Milestones
 
 ### M01: Share observed records and protect disposable output
 
@@ -125,7 +125,7 @@ Work locally on `codex/visualize-engineering-records` from main. The original ch
 
 - M03.CLOSE01: Review docs, ADR catalog, working tree and checks. Record the local result.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

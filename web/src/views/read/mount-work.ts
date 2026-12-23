@@ -94,8 +94,8 @@ function mountToken(
   });
 }
 
-// An item keeps the box its line holds. The criteria written after its text
-// become links beside it.
+// An item keeps the box its line holds. The criteria and the impacts written
+// after its text become links beside it.
 function mountItem(root: HTMLElement, item: Item, { items }: WorkTargets, restore: Restore) {
   const row = blockAt(root, "ul > li", item.mark);
   const box = row?.firstElementChild;
@@ -106,9 +106,9 @@ function mountItem(root: HTMLElement, item: Item, { items }: WorkTargets, restor
   prose.dataset.requirementBody = "";
   links.dataset.requirementLinks = "";
   const text = original.at(-1);
-  const criteria = ` (${item.criteria.join(", ")})`;
-  const full = text instanceof Text && text.data.endsWith(criteria) ? text.data : undefined;
-  if (full !== undefined) (text as Text).data = full.slice(0, -criteria.length);
+  const declared = ` (${[...item.criteria, ...item.impacts].join(", ")})`;
+  const full = text instanceof Text && text.data.endsWith(declared) ? text.data : undefined;
+  if (full !== undefined) (text as Text).data = full.slice(0, -declared.length);
   box.setAttribute("aria-label", item.id);
   label.append(box);
   prose.append(...original.filter((node) => node !== box && node !== name));

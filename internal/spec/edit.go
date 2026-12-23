@@ -30,6 +30,8 @@ type Edit struct {
 	After    string   `json:"after"`
 	Appended string   `json:"appended"`
 	DryRun   bool     `json:"dry_run"`
+	// Warnings name what the edit leaves behind. None of them refuses it.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 func visibleLine(s string) bool {

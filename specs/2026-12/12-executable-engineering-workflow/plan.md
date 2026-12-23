@@ -1,4 +1,4 @@
-<!-- faber:plan v7 en -->
+<!-- faber:plan v8 en -->
 # Implementation plan — Executable engineering workflow
 
 - **Requirements** [requirements.md](requirements.md)
@@ -8,10 +8,10 @@ Vocabulary: updated on 2026-12-14 by `specs/2026-12/14-one-word-per-record`. Com
 
 Execution: [checklist and history](execution.md), separated on 2026-12-17. Earlier line references refer to the plan at `75cf984`.
 
-## 1. Executive Summary and Target State
+## 1. Summary and Goal
 Deliver the five approved stages. Implement, test and review locally. The existing conversation authorizes the scope and execution of this design.
 
-## 2. Architectural Decisions and Boundaries
+## 2. Decisions and Boundaries
 
 ### Decisions
 
@@ -32,13 +32,14 @@ One Markdown record per phase. Share structural interpretation across read opera
 - **Accepted Trade-offs and Mitigations:** Constrained machine-readable lines, free prose elsewhere. Concurrency guards and explicit unknown results take priority over convenience.
 - **Residual Dissent and Falsifiers:** Prefer refusing uncertain edits over creating a second patch path. Withhold direct editing if the pilot loses unrelated bytes or misrepresents work.
 
-## 3. Impact on docs and ADRs
-ADR 0005 and workflow, command, adoption and contributor documentation describe responsibilities and evidence limits. Durable documentation is delivered in M05.
-
-## 4. Execution Strategy and Ordering
+## 3. Strategy and Order
 Use the existing CLI boundary and confined writes. Inspect the Markdown syntax tree. Verify behavioral tests with the repository Makefile, then exercise real disposable projects. Re-evaluate findings on the same working diff.
 
-## 5. Implementation Milestones
+### Documentation and ADRs
+
+ADR 0005 and workflow, command, adoption and contributor documentation describe responsibilities and evidence limits. Durable documentation is delivered in M05.
+
+## 4. Milestones
 
 ### M01: Spec records
 
@@ -112,7 +113,7 @@ Use the existing CLI boundary and confined writes. Inspect the Markdown syntax t
 
 - M05.CLOSE01: Verify the final diff and local server. Preserve the uncommitted working tree.
 
-## 6. Final Integrated Validation
+## 5. Final Validation
 
 ### Local
 

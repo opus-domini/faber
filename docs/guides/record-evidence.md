@@ -95,12 +95,12 @@ faber status expire-stale-reservations
 Faber status · 2026-12/13-expire-stale-reservations
   research.md      absent
   requirements.md  recognized  sha256:13c36012…
-  plan.md          recognized  sha256:7eb5a8da…
-    L40  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L45  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L49  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L55  [ ]  FINAL01      Verify both criteria on the integrated revision.
-    L56  [ ]  FINAL02      Check published guidance against the observed cutoff.
+  plan.md          recognized  sha256:d6d13f7c…
+    L49  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+    L58  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
+    L64  [ ]  FINAL01      Verify both criteria on the integrated revision.
+    L65  [ ]  FINAL02      Check published guidance against the observed cutoff.
   execution.md     recognized  sha256:cc29ebbc…
   review.md        absent
 ```

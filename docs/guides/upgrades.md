@@ -108,7 +108,7 @@ The current [record formats](../reference/cli.md#record-states) require a struct
 
 ### Convert a record
 
-Every record uses version 7. An older marker gives `unrecognized`. You can still read the source with `show`. Neither `faber status`, `faber check` nor `faber update` converts it, and changing the marker alone leaves a header that no command can read.
+A plan uses version 8 and every other record version 7. An older marker gives `unrecognized`. You can still read the source with `show`. Neither `faber status`, `faber check` nor `faber update` converts it, and changing the marker alone leaves a header that no command can read.
 
 From version 6 of requirements and plans, or version 2 of the other records, only the first line and the quotation under each title change:
 
@@ -124,6 +124,20 @@ From version 6 of requirements and plans, or version 2 of the other records, onl
 | The links and the digests that open `execution.md` | A list with `Plan` and `Requirements`, and the digests in `<!-- faber:baseline … -->` |
 
 Any other line of the quotation becomes a paragraph below the list. Requirements of version 5 also need each expected impact as a declaration.
+
+A plan of version 7 has six sections and one of version 8 has five:
+
+| Before | After |
+|---|---|
+| `<!-- faber:plan v7 en -->` | `<!-- faber:plan v8 en -->` |
+| `## 1. Executive Summary and Target State` | `## 1. Summary and Goal` |
+| `## 2. Architectural Decisions and Boundaries` | `## 2. Decisions and Boundaries`, where the parts of the design can move to a list under `### Boundaries` |
+| `## 3. Impact on docs and ADRs` | A task that addresses each impact. In a plan with an execution record, keep the text under a heading in section 3 |
+| `## 4. Execution Strategy and Ordering` | `## 3. Strategy and Order`, where the branch can move to `- **Branch**` and what stays uncertain to `### Open risks` |
+| `## 5. Implementation Milestones` | `## 4. Milestones` |
+| `## 6. Final Integrated Validation` | `## 5. Final Validation`, also in the checklist of `execution.md` |
+
+In `execution.md` each checkbox of a task also names the impacts of that task, as in the plan.
 
 For a specifically authorized conversion, work on separate copies. Agree on who will compare them before changing any execution pin.
 

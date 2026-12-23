@@ -39,7 +39,7 @@ Avoid a double booking.
 
 The API message stays the same.
 `
-	const plan = `<!-- faber:plan v7 en -->
+	const plan = `<!-- faber:plan v8 en -->
 # Expiry
 
 - **Requirements** [requirements.md](requirements.md)
@@ -53,15 +53,11 @@ Check the deadline.
 
 Keep the stored value.
 
-## 3. Documentation
-
-Describe the cutoff.
-
-## 4. Strategy
+## 3. Strategy
 
 Start with a test.
 
-## 5. Work
+## 4. Work
 
 ### M01: Expiry
 
@@ -77,7 +73,7 @@ Start with a test.
 
 - M01.CLOSE01: Verify both callers
 
-## 6. Final
+## 5. Final
 
 ### Local
 
@@ -109,7 +105,7 @@ _2026-12-18 · local · 123abc_
 
 Both callers refused late checkout.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

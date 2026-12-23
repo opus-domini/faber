@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:ffa2e08fa6bacfb047d4187cdae799f63c183319c1243d1962e69c8ce4a9c244
+     plan.md sha256:59805515486aebcdb106ee4bd7566900f6833c6a5c795c08bfbbed8d3c77f507
      requirements.md sha256:7e52dc6ed2458b6c21ab7f00f284850110f1ed8684a3aab02c98933da94a746c -->
 
 ## M01: Spec records
@@ -206,7 +206,7 @@ Confirmed ten rendered desktop pages, a Portuguese Python demo, concurrent write
 
 Independent local review approved all six criteria with no unresolved findings. git diff --check passed, local server HTTP 200, changes unstaged.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

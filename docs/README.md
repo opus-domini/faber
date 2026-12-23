@@ -58,9 +58,9 @@ flowchart LR
 
 ```text
 $ faber status expire-stale-reservations
-  plan.md          recognized  sha256:7eb5a8da…
-    L40  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L45  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
+  plan.md          recognized  sha256:d6d13f7c…
+    L49  [ ]  M01.TASK02   Connect checkout and API to the rule.
+    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
 ```
 
 The [tutorial](getting-started/quickstart.md) builds this exact state from an empty directory. Run `faber ui expire-stale-reservations` and open [**Trace**](guides/spec-ui.md#check-the-reservation-rule) to see which check ran. A teammate can [resume the work](workflow/sessions.md#resume-without-guessing) from those same files.

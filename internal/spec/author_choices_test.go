@@ -246,7 +246,7 @@ func choiceBoundaries(t *testing.T) {
 	}
 	p.write(spec.Requirements, original)
 	plan := p.draft(spec.Plan)
-	p.write(spec.Plan, strings.Replace(plan, "v7 en -->", "v6 -->", 1))
+	p.write(spec.Plan, strings.Replace(plan, "v8 en -->", "v6 -->", 1))
 	rejectChoice(p, spec.Requirements, ownerDecision())
 	p.write(spec.Plan, plan)
 	for _, change := range []func(spec.Report){

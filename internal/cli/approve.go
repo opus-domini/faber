@@ -374,7 +374,10 @@ func printApprovalView(cmd *cobra.Command, r approvalReport) {
 	}
 	const shortDigest = len("sha256:") + 12
 	rows := [][]string{{"Record", r.Path}, {"Digest", r.Digest[:shortDigest]}, {"Approval", approvalState(r)}, {"Declares", strings.Join(counts, ", ")}}
-	if len(r.Open)+len(r.Unconfirmed)+len(r.Uncovered) == 0 {
+	if r.Kind == spec.Plan {
+		rows = append(rows, []string{"Covers", "the work of this plan, and no commit, push, pull request or release"})
+	}
+	if len(r.Open)+len(r.Unconfirmed)+len(r.Uncovered)+len(r.OpenRisks) == 0 {
 		rows = append(rows, []string{"Open points", "none"})
 	}
 	printRows(out, rowIndent, rows)
@@ -384,6 +387,12 @@ func printApprovalView(cmd *cobra.Command, r approvalReport) {
 		_, _ = fmt.Fprintln(out, "Rules without a criterion")
 		for _, rule := range r.Uncovered {
 			_, _ = fmt.Fprintf(out, "%s%s\n", rowIndent, rule.ID)
+		}
+	}
+	if len(r.OpenRisks) > 0 {
+		_, _ = fmt.Fprintln(out, "Open risks")
+		for _, risk := range r.OpenRisks {
+			_, _ = fmt.Fprintf(out, "%s%s\n", rowIndent, terminalText(risk.Text))
 		}
 	}
 	for _, c := range r.Comparisons {

@@ -5,7 +5,7 @@
 - **Requirements** [requirements.md](requirements.md)
 
 <!-- faber:baseline
-     plan.md sha256:5b438995348de16dc4f3056ab421749b4f1314feb2316206fc5fdb38033c1d3c
+     plan.md sha256:dae37409244c5b00efe03a19d4c476b6984267acf4b2f0a9930b730feace24b3
      requirements.md sha256:2fd9c16d164837e305b4b7ba0f69edc42979baa195d4f02021c65ee7c65755a6 -->
 
 ## M01: Share observed records and protect disposable output
@@ -458,7 +458,7 @@ make docs-check inside make ci-fast: exit 0.
 
 make test-upgrade: exit 0.
 
-## FINAL: Final Integrated Validation
+## FINAL: Final Validation
 
 ### Local
 

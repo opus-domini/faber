@@ -48,6 +48,7 @@ const (
 	confirmedBy     = "Confirmed by"
 	confirmedDate   = "Confirmed"
 	revisit         = "Revisit when"
+	alternative     = "Alternative"
 	askedBy         = "Asked by"
 	proposedBy      = "Proposed by"
 	proposalSource  = "Proposal source"
@@ -191,7 +192,7 @@ func (d *Document) readChoice(c *Choice, lines []markdown.Line, plan bool) {
 		if !emptyCriterionValue(l.Prose) && !strings.HasPrefix(l.Raw, "**Revisit when** ") {
 			prose = true
 		}
-		if field := choiceField.FindStringSubmatch(l.Raw); field != nil && slices.Contains([]string{"Impact", "Suggested", "Why", "Alternative", "Before", "After", revisit}, field[1]) {
+		if field := choiceField.FindStringSubmatch(l.Raw); field != nil && slices.Contains([]string{"Impact", "Suggested", "Why", alternative, "Before", "After", revisit}, field[1]) {
 			d.setChoiceField(c, l, field[1], paragraphValue(field[2], lines[i+2:]))
 		}
 	}
@@ -464,7 +465,7 @@ func (d *Document) checkDecision(c *Choice, prose bool) {
 	if f["Origin"] == "" && (f["Decided by"] == unrecorded || !c.has(affects) && f["Scope"] == "") {
 		d.Incomplete(c.Line, "a known decision maker and the scope or affected rules for "+c.ID)
 	}
-	if c.has(defers) != (f[revisit] != "") || (c.has(defers) && c.has(answers)) {
+	if c.has(defers) && (f[revisit] == "" || c.has(answers)) {
 		d.Problem(c.Line, "choice", "Pair Defers with Revisit when and keep answers separate")
 	}
 }

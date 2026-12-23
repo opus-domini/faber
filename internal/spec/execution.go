@@ -47,7 +47,7 @@ type insertion struct {
 	heading string
 }
 
-// A group is generated from the plan, keeping the same wording and criteria.
+// A group is generated from the plan, keeping the same wording and links.
 // Matching those lines on read prevents a mark from describing a different job.
 type executionGroup struct {
 	id    string
@@ -56,7 +56,7 @@ type executionGroup struct {
 
 func executionGroups(plan *Document, pt bool) []executionGroup {
 	labels := milestoneHeadings(pt)
-	titles := map[string]string{finalGroup: form(Plan, false, pt).sections[5]}
+	titles := map[string]string{finalGroup: form(Plan, false, pt).sections[planFinal-1]}
 	for _, m := range plan.Milestones {
 		titles[m.ID] = m.Text
 	}
@@ -78,8 +78,8 @@ func executionGroups(plan *Document, pt bool) []executionGroup {
 		}
 		last = kind
 		line := "- [ ] [" + item.ID + "](plan.md#" + item.anchor + ") " + item.Text
-		if len(item.Criteria) > 0 {
-			line += " (" + strings.Join(item.Criteria, ", ") + ")"
+		if links := slices.Concat(item.Criteria, item.Impacts); len(links) > 0 {
+			line += " (" + strings.Join(links, ", ") + ")"
 		}
 		g.lines = append(g.lines, line)
 	}
