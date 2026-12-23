@@ -217,7 +217,7 @@ func reviewProofChanges(f ReviewField, sources []string) []ChoiceLink {
 func (b *reviewBatch) result() ([]byte, error) {
 	if b.retired.Len() > 0 {
 		start := b.doc.indexFrom - len(indexStart)
-		b.patches = append(b.patches, reviewReplacement{start, start, ending(b.doc.source, b.retired.String()+"\n")})
+		b.patches = append(b.patches, reviewReplacement{start, start, ending(b.doc.source, gap(b.doc.source[:start])+b.retired.String()+"\n")})
 	}
 	if b.added.Len() > 0 {
 		start := b.page.addAt
