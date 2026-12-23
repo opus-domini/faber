@@ -79,6 +79,30 @@ func TestReviewVisibleMetadata(t *testing.T) {
 	}
 }
 
+// The fields that point to another record take one value. Any other would send
+// a reader to a file that this one does not follow.
+func TestRecordLinks(t *testing.T) {
+	prepareWorkflow(t, false)
+	approveFixture(t, "plan")
+	cliResult(t, 0, "execution", "new", workflowID)
+	cliResult(t, 0, "review", "new", workflowID)
+	for kind, names := range map[string][]string{"plan": {"requirements"}, "execution": {"plan", "requirements"}, "review": {"requirements"}} {
+		path := workflowDir + kind + ".md"
+		body := readFile(t, path)
+		for _, name := range names {
+			field := "- **" + strings.ToUpper(name[:1]) + name[1:] + "** "
+			link := "[" + name + ".md](" + name + ".md)"
+			for _, other := range []string{name + ".md", "[" + name + ".md](../01-other/" + name + ".md)", "[Read it](" + name + ".md)", link + " and more"} {
+				replaceOnce(t, path, field+link+"\n", field+other+"\n")
+				if out := cliResult(t, 1, kind, "check", workflowID); !strings.Contains(out, "Expected "+field+link) {
+					t.Errorf("%s accepted %q\n%s", kind, other, out)
+				}
+				putFile(t, path, body)
+			}
+		}
+	}
+}
+
 func TestVisibleFinalChecksAndEvidence(t *testing.T) {
 	plan := prepareWorkflow(t, false)
 	const first = "- FINAL01: Verify all criteria against the final revision."

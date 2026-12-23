@@ -57,7 +57,7 @@ Every record says where it stands in a short list right under its title. The lis
 
 **Faber writes this list.** `Status` is `pending` until the owner runs [`faber approve`](../reference/cli.md#faber-approve). An amendment to an approved scope turns it into `amendment proposed` and then into `renewal required`, with a link under `Amendment` in place of the decision. `unrecorded` marks a record from before Faber wrote approvals.
 
-The labels stay in English in every language, and the first line names the language of the record. The digests and one line for each earlier approval sit in a comment, which a rendered page hides. A check refuses a missing, repeated or unknown field, another order and a value that Faber would not write. A note of your own goes in a paragraph below the list. [ADR 0020](../internals/adr/0020-one-list-of-fields.md) explains the choice.
+The labels stay in English in every language, and the first line names the language of the record. The digests and one line for each earlier approval sit in a comment, which a rendered page hides. A check refuses a missing, repeated or unknown field, another order and a wrong `Track`, `Status` or link. It says nothing about the decision: [`approval.state`](../workflow/lifecycle.md#check-the-revision-before-advancing) tells whether Faber wrote it for this exact text. A note of your own goes in a paragraph below the list. [ADR 0020](../internals/adr/0020-one-list-of-fields.md) explains the choice.
 
 ## One criterion, four records
 

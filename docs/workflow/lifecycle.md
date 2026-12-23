@@ -65,6 +65,7 @@ Use `faber requirements show <id> --index --json` and `faber plan show <id> --in
 | Approval state | Next step |
 |---|---|
 | `pending` | Finish the draft and obtain a decision. |
+| `unrecorded` | The record is from before Faber wrote approvals. Read it and obtain a decision. |
 | `approved` | Verify the actor, source and limits. A plan must also name the current approved requirements digest. |
 | `proposed` | An amendment awaits confirmation. The original rule still applies. |
 | `renewal` | Review the confirmed change and obtain scope approval again. |

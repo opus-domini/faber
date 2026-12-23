@@ -23,6 +23,9 @@ func (r Report) amendRule(ops []RequirementOperation, prior Approval) (Requireme
 	if len(ops) == 0 || ops[0].Choice == nil {
 		return RequirementsEdit{}, fmt.Errorf("submit a sourced amendment before changing an approved rule")
 	}
+	if prior.State != GateApproved && prior.State != GateProposed {
+		return RequirementsEdit{}, r.requireApproval(Requirements)
+	}
 	return r.prepareAmendment(ops, prior)
 }
 
