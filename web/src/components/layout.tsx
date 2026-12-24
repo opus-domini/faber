@@ -53,17 +53,21 @@ export function ListDetail({
   choice,
   implicit,
   detail,
+  wide = true,
   children,
 }: {
   choice: string | number | undefined;
   implicit: boolean;
   detail: ReactNode;
+  // Whether the list takes the room of the detail when there is none. A list
+  // whose head holds a choice keeps its width, so the choice does not move.
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <>
       <div
-        className={`min-w-0 space-y-3 ${choice === undefined ? "desk:col-span-2" : ""} ${implicit ? "" : "hidden desk:block"}`}
+        className={`min-w-0 space-y-3 ${choice === undefined && wide ? "desk:col-span-2" : ""} ${implicit ? "" : "hidden desk:block"}`}
         data-list-column=""
       >
         {children}

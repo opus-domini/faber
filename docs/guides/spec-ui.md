@@ -33,7 +33,7 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 
 1. In **Overview**, compare what each record holds. **What is left** counts the three open plan items and both final checks. **Review** is locked because the lab has no evaluation.
 2. Choose **Requirements** among the records. In **Read**, use **Sections** to find the acceptance criteria. Under `AC-01`, select `12:00:00` to see the steps say `reject`, then `11:59:59` for `accept`. **Show template** restores the placeholders. Selecting a row changes only that outline, leaving the address and review result unchanged.
-3. Follow **Trace** beside `AC-01`. Validation `M01.VAL01` has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, has no evidence. **Not passing** includes both criteria because no evaluation has passed either of them.
+3. Follow **Trace** beside `AC-01`. The thread goes from what the criterion requires to what validates it and what a review found. Validation `M01.VAL01` is marked and has evidence from the isolated test. Select `AC-02`. Its check for both callers, `M01.VAL02`, is open and has no evidence. Neither criterion has a result yet, so the list counts the validations marked for each.
 4. Select `M01.VAL02` to open **Plan**. The `plan.md` line link opens the declaration in **Read**, where **Source** shows the Markdown. In **Plan**, choose **Open** for `M01` to see the work left to connect and test both callers and close the milestone.
 5. In **Evidence**, open `EV-001`. Its title states the result. Read the line that passed, where the script caught an inclusive comparison at noon, and the limit below it. The item links lead to the task and the validation that share this result.
 
@@ -45,7 +45,7 @@ Open the lab after [recording the local result](record-evidence.md#record-the-re
 
 Open section 4 of the [reservation example](first-feature.md) in **Read**. `IMP-01` asks for documentation of the cutoff. Hover over its link to `FR-01` or use Tab to focus it. **Source rule** tells you which requirement led to this impact. From `FR-01`, **Source of** takes you back.
 
-Choose **Trace** beside `IMP-01` or select **Impacts** in **Trace**. Check the source rules, related choices and tasks under **Addressed by**. A task can address multiple impacts. Follow a task's ID to the work or its line number to the exact declaration. On a narrow screen, **Back to impacts** returns you to the list.
+Choose **Trace** beside `IMP-01` or select **Impacts** above the list in **Trace**, where the first line counts the impacts that the plan names. Check the source rules, related choices and tasks under **Addressed by**. A task can address multiple impacts. Follow a task's ID to the work or its line number to the exact declaration. On a narrow screen, **Back to impacts** returns you to the list.
 
 The lab has a complete plan with no task citing `IMP-01`. Expect **No planned response** even though `FINAL02` mentions the guidance. The author can decide whether to add a task when planning a future change. The missing link leaves the evidence, criterion coverage and verdicts unchanged.
 

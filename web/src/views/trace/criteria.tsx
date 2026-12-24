@@ -1,20 +1,21 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import type { Criterion } from "../../api.gen";
+import { Link } from "@tanstack/react-router";
+import { Fragment } from "react";
+import type { Criterion, Spec } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { rowText, selectableRow } from "../../components/layout";
-import { Panel } from "../../components/panel";
-import { Segments, filterBar, segment } from "../../components/segments";
-import { criteriaShown, resultsAcross, type CriteriaFilter } from "../../domain/chain";
+import { Segments, segment } from "../../components/segments";
+import { chainOf, criteriaShown, runsAcross, type CriteriaFilter } from "../../domain/chain";
+import { uncoveredRules } from "../../domain/links";
 import { fill, useLabels } from "../../i18n/labels";
-import { useReveal } from "../../navigation/place";
-import { ResultIcon } from "../../spec/marks";
+import { ResultIcon, StateIcon } from "../../spec/marks";
+import { Linked } from "./kinds";
+import { Row, Rows } from "./parts";
 import type { Chosen } from "./selection";
 
-// Criteria lists the criteria with one mark for the result of each
-// evaluation, under the filters of those that do not pass and those whose
-// result changed. A filter that leaves the chosen criterion out leaves it
-// unchosen.
+// Criteria lists the criteria with where each one stands, under the filters of
+// those that do not pass and those whose result changed, and names the rules
+// that no criterion covers. A filter that leaves the chosen criterion out
+// leaves it unchosen.
 export function Criteria({
   chosen,
   current,
@@ -26,13 +27,8 @@ export function Criteria({
 }) {
   const l = useLabels();
   const { spec, params, search, visible, filters } = chosen;
-  const fromList = useLocation({ select: (location) => location.state.fromList });
-  // A criterion chosen by a link of another view or by the steps of the
-  // chain, or opened by the view itself, is brought into sight beside its
-  // chain.
-  useReveal(current && !fromList ? `trace-ac-${current.id}` : undefined, "center", implicit);
   const words = { failing: l.filterFailing, changed: l.filterChanged };
-  const first = visible[0] && resultsAcross(spec, visible[0].id);
+  const uncovered = uncoveredRules(spec);
   const choice = (filter: CriteriaFilter | undefined) => {
     const on = search.filter === filter;
     const rows = criteriaShown(spec, filter);
@@ -57,57 +53,102 @@ export function Criteria({
     );
   };
   return (
-    <Panel title={l.criteria} id="trace-criteria">
-      <div className={filterBar}>
-        <Segments label={l.filterItems}>{[undefined, ...filters].map(choice)}</Segments>
-        {first && first.length > 1 && (
-          <p className="text-xs text-muted" data-marks-note="">
-            {fill(l.markPerEvaluation, { id: first[0]!.evaluation })}
+    <>
+      <Linked
+        spec={spec}
+        kind="criteria"
+        filter={
+          filters.length > 0 && (
+            <Segments label={l.filterItems}>{[undefined, ...filters].map(choice)}</Segments>
+          )
+        }
+      >
+        {uncovered.length > 0 && (
+          <p className="flex flex-wrap items-baseline gap-x-2" data-uncovered="">
+            <span className="text-ink">{l.rulesUncovered}</span>
+            {uncovered.map((id) => (
+              <Link
+                key={id}
+                to="/specs/$month/$day/read/$record"
+                params={{ ...params, record: "requirements" }}
+                search={{ line: spec.records.requirements.rules[id]!.line }}
+                id={`trace-uncovered-${id}`}
+                className="inline-flex min-h-target min-w-target items-center font-mono text-xs text-accent hover:underline desk:min-h-0 desk:min-w-0"
+                translate="no"
+              >
+                {id}
+              </Link>
+            ))}
           </p>
         )}
-      </div>
+      </Linked>
       {visible.length === 0 ? (
         <p className="px-4 py-3 text-sm text-muted" data-none="">
           {search.filter === "changed" ? l.noResultChanged : l.everyCriterionPasses}
         </p>
       ) : (
-        <ul className="space-y-0.5 p-1.5" data-criteria="">
+        <Rows opened={current && `trace-ac-${current.id}`} implicit={implicit}>
           {visible.map((criterion) => (
-            <li key={criterion.id}>
-              <Link
-                to="/specs/$month/$day/trace"
-                params={params}
-                search={{ ac: criterion.id, ...(search.filter ? { filter: search.filter } : {}) }}
-                state={{ fromList: true }}
-                resetScroll={false}
-                id={`trace-ac-${criterion.id}`}
-                className={selectableRow}
-                data-chosen={criterion === current ? (implicit ? "first" : "") : undefined}
-                data-criterion={criterion.id}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center justify-between gap-x-3">
-                    <code className="text-xs font-semibold" translate="no">
-                      {criterion.id}
-                    </code>
-                    <span className="flex gap-1" data-marks="">
-                      {resultsAcross(spec, criterion.id).map(({ evaluation, word }) => (
-                        <ResultIcon key={evaluation} evaluation={evaluation} word={word} />
-                      ))}
-                    </span>
-                  </span>
-                  <span className={rowText} data-written="">
-                    <Inline text={criterion.text} />
-                  </span>
-                </span>
-                <span className="self-center text-muted desk:hidden">
-                  <Icon name="chevron-right" />
-                </span>
-              </Link>
-            </li>
+            <Row
+              key={criterion.id}
+              id={criterion.id}
+              dom={`trace-ac-${criterion.id}`}
+              search={{ ac: criterion.id, ...(search.filter ? { filter: search.filter } : {}) }}
+              chosenAs={criterion === current ? (implicit ? "first" : "") : undefined}
+              mark={<Standing spec={spec} id={criterion.id} />}
+              data-criterion={criterion.id}
+            >
+              <span data-written="">
+                <Inline text={criterion.text} />
+              </span>
+            </Row>
           ))}
-        </ul>
+        </Rows>
       )}
-    </Panel>
+    </>
+  );
+}
+
+// Standing is where a criterion stands in its row: the result of the latest
+// evaluation, after the ones it changed from. Until an evaluation judges it,
+// how many of its validations are marked.
+function Standing({ spec, id }: { spec: Spec; id: string }) {
+  const l = useLabels();
+  const runs = runsAcross(spec, id);
+  if (spec.records.review.evaluations.length > 0) {
+    return (
+      <span className="flex h-5 items-center gap-0.5">
+        {runs.map(({ word, from, to }, i) => (
+          <Fragment key={from}>
+            {i > 0 && (
+              <span className="flex text-muted [&>svg]:size-3">
+                <Icon name="chevron-right" />
+              </span>
+            )}
+            <ResultIcon
+              evaluation={from === to ? from : fill(l.idRange, { first: from, last: to })}
+              word={word}
+            />
+          </Fragment>
+        ))}
+        {runs.length === 0 && (
+          <ResultIcon evaluation={spec.records.review.evaluations.at(-1)!.id} word={undefined} />
+        )}
+      </span>
+    );
+  }
+  const { checks } = chainOf(spec, id);
+  const marked = checks.filter(({ item }) => item.checked).length;
+  const whole = checks.length > 0 && marked === checks.length;
+  return (
+    <span
+      className="flex h-5 items-center gap-1.5 text-xs whitespace-nowrap text-muted [&>[data-state]>svg]:size-3.5"
+      data-checks=""
+    >
+      <StateIcon state={whole ? "marked" : "open"} />
+      <span className={whole ? "" : "font-semibold text-ink"}>
+        {checks.length > 0 ? fill(l.itemsMarked, { marked, total: checks.length }) : l.noValidation}
+      </span>
+    </span>
   );
 }

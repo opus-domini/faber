@@ -15,13 +15,14 @@ export function criteriaOf(spec: Spec, rules: string[]): Criterion[] {
   );
 }
 
-export interface LinkCount {
+// Kind is what the Trace can follow through the records.
+export type Kind = "goals" | "criteria" | "risks" | "impacts";
+
+export interface Coverage {
   link:
-    | "rulesCovered"
-    | "criteriaPlanned"
-    | "criteriaPassed"
-    | "criteriaPassing"
     | "goalsSupported"
+    | "criteriaMarked"
+    | "criteriaPassing"
     | "risksAnswered"
     | "impactsSourced"
     | "impactsPlanned";
@@ -29,61 +30,51 @@ export interface LinkCount {
   total: number;
 }
 
-export interface Links {
-  // judged are the links a review follows from a rule to its result.
-  judged: LinkCount[];
-  // context are the links that explain the work and that nothing judges.
-  context: LinkCount[];
-}
-
-// linksOf counts, for each link between the records, how many declarations
-// have it. A kind the requirements do not declare has no count, and neither
-// has a result that no evaluation gave.
-export function linksOf(spec: Spec): Links {
-  const { requirements } = spec.records;
-  const { criteria, impacts, scope, scope_links } = requirements;
-  const rules = Object.keys(requirements.rules);
-  const count = <T>(link: LinkCount["link"], all: T[], has: (one: T) => boolean): LinkCount => ({
-    link,
-    n: all.filter(has).length,
-    total: all.length,
-  });
+// coverageOf counts how many declarations of a kind are linked as far as the
+// records can say: a goal to a rule, a criterion to a pass of the latest
+// evaluation, or to validations that are all marked before any evaluation, a
+// risk to a mitigation and a check, and an impact to an item of the plan, or to
+// its source before the plan is complete. A kind with no declaration has no
+// count.
+export function coverageOf(spec: Spec, kind: Kind): Coverage | undefined {
+  const { criteria, impacts, impact_plan, scope, scope_links } = spec.records.requirements;
+  const count = <T>(link: Coverage["link"], all: T[], has: (one: T) => boolean) =>
+    all.length > 0 ? { link, n: all.filter(has).length, total: all.length } : undefined;
   const relates = (id: string, relation: string) =>
     scope_links[id]?.some((link) => link.relation === relation) ?? false;
-  const chains = new Map(criteria.map((c) => [c.id, chainOf(spec, c.id)]));
-  const present = (counts: LinkCount[]) => counts.filter(({ total }) => total > 0);
-  const planned = spec.summary.plan;
-  return {
-    judged: present([
-      count("rulesCovered", rules, (id) => criteria.some((c) => c.requirements.includes(id))),
-      ...(planned
-        ? [
-            count("criteriaPlanned", criteria, (c) => chains.get(c.id)!.checks.length > 0),
-            count("criteriaPassed", criteria, (c) =>
-              chains.get(c.id)!.checks.some(({ item }) => item.outcome === "Passed"),
-            ),
-          ]
-        : []),
-      ...(spec.summary.latest >= 0
-        ? [count("criteriaPassing", criteria, (c) => passes(spec, c.id))]
-        : []),
-    ]),
-    context: present([
-      count(
+  switch (kind) {
+    case "goals":
+      return count(
         "goalsSupported",
         scope.filter((item) => item.kind === "G"),
         (goal) => relates(goal.id, "Supported by"),
-      ),
-      count(
+      );
+    case "criteria":
+      if (spec.summary.latest >= 0) {
+        return count("criteriaPassing", criteria, (c) => passes(spec, c.id));
+      }
+      return spec.summary.plan
+        ? count("criteriaMarked", criteria, (c) => {
+            const { checks } = chainOf(spec, c.id);
+            return checks.length > 0 && checks.every(({ item }) => item.checked);
+          })
+        : undefined;
+    case "risks":
+      return count(
         "risksAnswered",
         scope.filter((item) => item.kind === "RISK"),
         (risk) =>
           ["Mitigation", "Check"].every((kind) => risk.responses.some((r) => r.kind === kind)),
-      ),
-      count("impactsSourced", impacts, (impact) => impact.sources.length > 0),
-      ...(requirements.impact_plan === "complete"
-        ? [count("impactsPlanned", impacts, (impact) => relates(impact.id, "Addressed by"))]
-        : []),
-    ]),
-  };
+      );
+    case "impacts":
+      return impact_plan === "complete"
+        ? count("impactsPlanned", impacts, (impact) => relates(impact.id, "Addressed by"))
+        : count("impactsSourced", impacts, (impact) => impact.sources.length > 0);
+  }
+}
+
+// uncoveredRules are the rules that no criterion covers.
+export function uncoveredRules(spec: Spec): string[] {
+  const { criteria, rules } = spec.records.requirements;
+  return Object.keys(rules).filter((id) => !criteria.some((c) => c.requirements.includes(id)));
 }

@@ -70,8 +70,8 @@ declare module "@tanstack/react-router" {
     missing?: string;
     // An address that named no view, and led to the nearest one.
     nowhere?: string;
-    // The screen of an item on a phone was opened from the list, so its way
-    // back is the Back of the history.
+    // The reader chose in the list: the page stays where it is, and the way
+    // back of a screen of its own on a phone is the Back of the history.
     fromList?: boolean;
   }
 }

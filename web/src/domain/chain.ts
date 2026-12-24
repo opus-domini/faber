@@ -17,8 +17,6 @@ export interface Judged {
   // number counts the evaluations of the review from 1.
   number: number;
   result: Result;
-  // latest is true for the result of the latest evaluation.
-  latest: boolean;
 }
 
 export interface Chain {
@@ -41,9 +39,7 @@ export function chainOf(spec: Spec, id: string): Chain {
     entries: [...events.values()],
     judgements: review.evaluations.flatMap((evaluation, i) => {
       const result = evaluation.results.find(({ ids }) => ids.includes(id));
-      return result
-        ? [{ evaluation, number: i + 1, result, latest: i === spec.summary.latest }]
-        : [];
+      return result ? [{ evaluation, number: i + 1, result }] : [];
     }),
   };
 }
@@ -54,20 +50,27 @@ export function passes(spec: Spec, id: string): boolean {
   return judgementOf(spec, id)?.word === "Passed";
 }
 
-// resultsAcross are the results the evaluations gave a criterion, in their
-// order. An evaluation that did not judge it gives none.
-export function resultsAcross(spec: Spec, id: string): { evaluation: string; word?: string }[] {
-  return spec.records.review.evaluations.map((evaluation) => {
-    const word = evaluation.results.find(({ ids }) => ids.includes(id))?.word;
-    return { evaluation: evaluation.id, ...(word ? { word } : {}) };
-  });
+export interface Run {
+  word: string;
+  // from and to are the first and the last evaluation that gave the result.
+  from: string;
+  to: string;
 }
 
-// changes tells whether two evaluations gave a criterion different results.
-// Only a pass can be carried, so carrying one changes nothing.
-export function changes(spec: Spec, id: string): boolean {
-  const given = resultsAcross(spec, id).flatMap(({ word }) => word ?? []);
-  return new Set(given.map((word) => (word === "Carried" ? "Passed" : word))).size > 1;
+// runsAcross are the results of a criterion with the equal ones in a row put
+// together, so each run after the first is a change. Only a pass can be
+// carried, so carrying one changes nothing.
+export function runsAcross(spec: Spec, id: string): Run[] {
+  const runs: Run[] = [];
+  for (const evaluation of spec.records.review.evaluations) {
+    const given = evaluation.results.find(({ ids }) => ids.includes(id))?.word;
+    if (!given) continue;
+    const word = given === "Carried" ? "Passed" : given;
+    const last = runs.at(-1);
+    if (last?.word === word) last.to = evaluation.id;
+    else runs.push({ word, from: evaluation.id, to: evaluation.id });
+  }
+  return runs;
 }
 
 export type CriteriaFilter = "failing" | "changed";
@@ -80,7 +83,7 @@ export function criteriaShown(spec: Spec, filter: CriteriaFilter | undefined): C
     case "failing":
       return criteria.filter((c) => !passes(spec, c.id));
     case "changed":
-      return criteria.filter((c) => changes(spec, c.id));
+      return criteria.filter((c) => runsAcross(spec, c.id).length > 1);
     default:
       return criteria;
   }

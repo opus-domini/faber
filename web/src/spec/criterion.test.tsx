@@ -76,7 +76,7 @@ describe("structured acceptance criteria", () => {
     const b = `[data-scenario="${second.line}"]`;
     expect(text(a)).toContain("Esquema do cenário");
     expect(text("[data-acceptance]")).toContain("Note: Compare both cases.");
-    const result = text("[data-steps]");
+    const result = text("[data-step=reviews]");
     fireEvent.click(one(`${a} tbody tr:last-child button`));
     fireEvent.click(one(`${b} tbody tr:first-child button`));
     expect(text(`${a} [data-phase=Then]`)).toContain("<img src=x> <days>");
@@ -91,7 +91,7 @@ describe("structured acceptance criteria", () => {
     expect(text(`${b} [data-phase=Then]`)).toContain("current key");
     fireEvent.click(one(`${b} tbody tr:first-child button`));
     expect(text(`${b} [data-phase=Then]`)).toContain("<key>");
-    expect(text("[data-steps]")).toBe(result);
+    expect(text("[data-step=reviews]")).toBe(result);
   });
 
   it("opens the corresponding trace from the rendered criterion", async () => {

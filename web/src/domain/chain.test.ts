@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { chainOf, changes, criteriaShown, passes, resultsAcross } from "./chain";
+import { chainOf, criteriaShown, passes, runsAcross } from "./chain";
 import { copy, goldens } from "../testing/test-goldens";
 
 const expire = goldens.expire;
@@ -11,11 +11,9 @@ describe("the chain of a criterion", () => {
     expect(chain.checks.map((check) => check.item.id)).toEqual(["M01.VAL01"]);
     expect(chain.checks[0]!.entries.map((entry) => entry.line)).toEqual([43, 51, 58]);
     expect(chain.entries.map((entry) => entry.line)).toEqual([43, 51, 58]);
-    expect(
-      chain.judgements.map((j) => [j.number, j.result.word, j.evaluation.verdict, j.latest]),
-    ).toEqual([
-      [1, "Passed", "changes requested", false],
-      [2, "Carried", "approved", true],
+    expect(chain.judgements.map((j) => [j.number, j.result.word, j.evaluation.verdict])).toEqual([
+      [1, "Passed", "changes requested"],
+      [2, "Carried", "approved"],
     ]);
   });
 
@@ -54,23 +52,23 @@ describe("the criteria that do not pass", () => {
   });
 
   it("are apart from those that two evaluations judged in different ways", () => {
-    expect(resultsAcross(expire, "AC-02")).toEqual([
-      { evaluation: "EVAL-001", word: "Failed" },
-      { evaluation: "EVAL-002", word: "Passed" },
+    expect(runsAcross(expire, "AC-02")).toEqual([
+      { word: "Failed", from: "EVAL-001", to: "EVAL-001" },
+      { word: "Passed", from: "EVAL-002", to: "EVAL-002" },
     ]);
     // A pass that was carried is the same pass.
-    expect(resultsAcross(expire, "AC-01").map(({ word }) => word)).toEqual(["Passed", "Carried"]);
-    expect([changes(expire, "AC-01"), changes(expire, "AC-02")]).toEqual([false, true]);
+    expect(runsAcross(expire, "AC-01")).toEqual([
+      { word: "Passed", from: "EVAL-001", to: "EVAL-002" },
+    ]);
     expect(criteriaShown(expire, "changed").map((c) => c.id)).toEqual(["AC-02"]);
     // An evaluation that did not judge a criterion did not change its result.
     const silent = copy(expire);
     const [first] = silent.records.review.evaluations;
     first!.results = first!.results.filter(({ ids }) => !ids.includes("AC-02"));
-    expect(resultsAcross(silent, "AC-02")).toEqual([
-      { evaluation: "EVAL-001" },
-      { evaluation: "EVAL-002", word: "Passed" },
+    expect(runsAcross(silent, "AC-02")).toEqual([
+      { word: "Passed", from: "EVAL-002", to: "EVAL-002" },
     ]);
-    expect(changes(silent, "AC-02")).toBe(false);
+    expect(criteriaShown(silent, "changed")).toEqual([]);
   });
 
   it("include every criterion when the review has no evaluation", () => {
