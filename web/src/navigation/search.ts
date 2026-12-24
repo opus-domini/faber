@@ -123,13 +123,17 @@ export function evidenceSearch(search: Record<string, unknown>): EvidenceSearch 
 export interface ReviewSearch {
   rv?: string;
   finding?: string;
+  group?: "findings";
 }
 
+// An address names a finding, the list of the findings, or an evaluation. The
+// evaluations are the list of an address that names none of them.
 export function reviewSearch(search: Record<string, unknown>): ReviewSearch {
-  return kept<ReviewSearch>({
-    rv: typeof search.rv === "string" && /^EVAL-\d{3,}$/.test(search.rv) ? search.rv : undefined,
-    finding: word(search.finding),
-  });
+  const finding = word(search.finding);
+  if (finding) return { finding };
+  const group = oneOf(search.group, ["findings"] as const);
+  if (group) return { group };
+  return typeof search.rv === "string" && /^EVAL-\d{3,}$/.test(search.rv) ? { rv: search.rv } : {};
 }
 
 export const specColumns = ["title", "date", "milestones", "progress", "review"] as const;

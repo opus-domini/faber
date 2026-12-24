@@ -395,7 +395,7 @@ overview() {
 	leads line-indicator-final "$busy/plan" "?m=final"
 	leads line-indicator-review "$busy/review" "?rv=$second"
 	leads overview-standing-latest "$busy/review" "?rv=$second"
-	leads overview-finding-REV-001 "$busy/review" "?rv=$second&finding=REV-001"
+	leads overview-finding-REV-001 "$busy/review" "?finding=REV-001"
 	leads overview-failing-AC-02 "$busy/trace" "?ac=AC-02"
 	leads overview-record-requirements "$busy/read/requirements"
 	leads overview-record-plan "$busy/plan"
@@ -436,9 +436,9 @@ marks() {
 	browser set viewport 320 740 >/dev/null
 	open_page "$orders$waitlist/review?rv=$third"
 	check '(() => {
-	  const label = document.querySelector("[data-selector] [data-verdict^=changes] [data-token] > span");
+	  const label = document.querySelector("[data-standing] [data-verdict^=changes] [data-token] > span");
 	  return label.textContent === "Changes requested" && label.offsetHeight <= parseFloat(getComputedStyle(label).lineHeight) && label.scrollWidth <= label.clientWidth;
-	})()' 'The verdict fits between the previous and next evaluation arrows'
+	})()' 'The verdict of an evaluation keeps to one line on a phone'
 }
 
 # ink_is <selector> <tone> <reason>: the element draws its text in the ink of the tone.
@@ -1364,7 +1364,7 @@ kept_records() {
 	open_page "$kept$old"
 	check '(s => s.dataset.tone === "grey" && s.innerText.includes("No verdict") && s.innerText.includes("Not recorded"))(document.querySelector("[data-standing=latest]")) && document.querySelector("p[data-limits]").innerText === "This evaluation states no limit."' 'The Overview says that the evaluation kept no verdict, no date and no limit'
 	open_page "$kept$old/review"
-	check '!document.querySelector("[data-criterion], [data-finding]") && document.querySelector("[data-not-covered]") !== null' 'The Review invents no result and no finding'
+	check '!document.querySelector("[data-criterion], [data-finding]") && document.querySelector("[data-account=limits]") !== null' 'The Review invents no result and no finding'
 	open_page "$kept$old/read/review"
 	check 'document.querySelector("[data-rendered-of=review]").innerText.includes("This evaluation states no limit.")' 'Read says that no limit is stated'
 	open_page "$kept$broken"
@@ -1460,7 +1460,7 @@ language() {
 		for pair in "en $orders" "pt-BR $reservas"; do
 			# shellcheck disable=SC2086
 			set -- $pair
-			speaks "$1" "$2/" "$2$busy" "$2$busy/read/requirements" "$2$busy/read/review?source=true" "$2/specs/2026-12/14-rotate-keys" "$2/specs/2026-11/03-legacy-notes" "$2$busy/plan?m=M02&item=M02.VAL02" "$2$busy/plan?m=M01&item=M01.VAL01" "$2$busy/trace?ac=AC-02" "$2$busy/trace?filter=failing" "$2$busy/evidence?entry=$entry" "$2$busy/evidence?action=" "$2$busy/review?finding=REV-001" "$2$busy/review?rv=$first&finding=REV-002"
+			speaks "$1" "$2/" "$2$busy" "$2$busy/read/requirements" "$2$busy/read/review?source=true" "$2/specs/2026-12/14-rotate-keys" "$2/specs/2026-11/03-legacy-notes" "$2$busy/plan?m=M02&item=M02.VAL02" "$2$busy/plan?m=M01&item=M01.VAL01" "$2$busy/trace?ac=AC-02" "$2$busy/trace?filter=failing" "$2$busy/evidence?entry=$entry" "$2$busy/evidence?action=" "$2$busy/review" "$2$busy/review?rv=$first" "$2$busy/review?finding=REV-001"
 		done
 	done
 	open_page "$reservas$busy"
@@ -1664,7 +1664,7 @@ desk() {
 	for size in "1024 768" "1280 800" "1440 900" "1920 1080"; do
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
-		for path in / "$long" "$long/read/requirements" "$long/plan?m=M01&item=M01.TASK02" "$long/plan?m=final" "$long/plan?m=M01&item=M01.CLOSE01" "$long/trace?ac=AC-01" "$long/review?finding=REV-001"; do
+		for path in / "$long" "$long/read/requirements" "$long/plan?m=M01&item=M01.TASK02" "$long/plan?m=final" "$long/plan?m=M01&item=M01.CLOSE01" "$long/trace?ac=AC-01" "$long/review?finding=REV-001" "$dense/review"; do
 			on_a_desk "$orders$path"
 		done
 		on_a_desk "$orders$long/read/requirements"
@@ -1712,11 +1712,10 @@ desk() {
 	browser eval 'scrollBy(0, 300)' >/dev/null
 	top="$(switch_read '[data-source-of]' '#read-rendered')"
 	until_true "location.search === '' && $(lands "blocks('[data-rendered-of]').filter(e => Number(e.dataset.line) <= $top).at(-1)") && document.querySelector('[data-rendered-of] [data-chosen]') === null" "The rendered record opens at the block of line $top, where the source was"
-	# In a short window, a finding the address opens comes with the heading of its group and
-	# the heads of the columns, which fit with it on the screen.
+	# In a short window, a finding the address opens comes with its row, down a long list.
 	browser set viewport 1024 600 >/dev/null
-	open_page "$orders$long/review?rv=$first&finding=REV-003"
-	until_true "$(inside '"#review-raised"') && $(inside '"[id=\"review-finding-REV-003\"]"') && scrollY > 0" 'A finding opened from its address shows the heading of its group'
+	open_page "$orders$waitlist/review?finding=REV-016"
+	until_true "$(inside '"#review-finding-REV-016"') && $(inside '"#review-finding"') && scrollY > 0" 'A finding opened from its address is on the screen with its row'
 	# The detail of a new choice starts at its top, though both are taller than their column.
 	open_page "$orders$long/plan?m=M01&item=M01.TASK02"
 	check '(c => c.scrollHeight > c.clientHeight + 100)(document.querySelector("[data-detail-column]"))' 'The list of fifteen tests is taller than its column'
@@ -1733,11 +1732,11 @@ desk() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders$dense/plan?m=final"
 	until_true "$(inside '"[id=\"plan-m-final\"]"') && document.querySelector('[data-panel=plan-milestones]').closest('.pinned').scrollTop > 0" 'The final checks, at the end of a long index, come into sight'
-	# A finding opens under its row, which stays on the screen with the start of the finding.
-	open_page "$orders$long/review?rv=$first"
-	browser eval 'document.querySelector("[id=\"review-finding-REV-003\"]").scrollIntoView({ block: "end" })' >/dev/null
-	browser click '[id="review-finding-REV-003"]' >/dev/null
-	until_true "$(inside '"[id=\"review-finding-REV-003\"]"') && (d => d !== null && d.getBoundingClientRect().top < innerHeight - 40)(document.querySelector('[data-finding-detail=\"REV-003\"]'))" 'The opened finding stays on the screen with the start of its passage'
+	# A finding opens beside its row, down a long list, and both stay on the screen.
+	open_page "$orders$waitlist/review?group=findings"
+	browser eval 'document.querySelector("#review-finding-REV-016").scrollIntoView({ block: "end" })' >/dev/null
+	browser click '#review-finding-REV-016' >/dev/null
+	until_true "$(inside '"#review-finding-REV-016"') && $(inside '"[data-finding-detail=REV-016] #review-finding"')" 'The opened finding stays on the screen with its row'
 }
 
 # --- The Plan --------------------------------------------------------------------------
@@ -2039,54 +2038,55 @@ evidence_filters() {
 	done
 }
 
-# heights_by <group> <n>: the group holds n findings, each in a row whose title takes three
-# lines or less, every title starting at one edge.
+# heights_by <part> <n>: the part of an evaluation lists n findings, each in a row whose
+# title takes three lines or less, every title starting at one edge.
 heights_by() {
-	check "(rows => rows.length === $2 && rows.every(r => r.getBoundingClientRect().height <= 80 && (t => t.scrollWidth <= t.clientWidth + 1)(r.querySelector('[data-written]'))) && new Set(rows.map(r => Math.round(r.querySelector('[data-written]').getBoundingClientRect().left))).size <= 1)([...document.querySelectorAll('[data-group=$1] [data-finding]')])" "The group $1 holds $2 findings, each in a row of three lines or less, at one edge"
+	check "(rows => rows.length === $2 && rows.every(r => r.getBoundingClientRect().height <= 80 && (t => t.scrollWidth <= t.clientWidth + 1)(r.querySelector('[data-written]'))) && new Set(rows.map(r => Math.round(r.querySelector('[data-written]').getBoundingClientRect().left))).size <= 1)([...document.querySelectorAll('[data-step=$1] [data-finding]')])" "The part $1 lists $2 findings, each in a row of three lines or less, at one edge"
 }
 
-# AC-20: the findings of the third and fourth evaluations in rows that share their columns,
-# in their groups, the result that fails open with its explanation, the passes closed until
-# asked for, and the finding as the record wrote it.
+# The evaluations of a long review from the latest to the first, what the third and the
+# fourth found and decided by what became of it, the result that fails open with its
+# explanation, the passes closed until asked for, and a finding as the record wrote it.
 review_groups() {
-	local review="$waitlist_dir/review.md" third failing first passed passage
-	third=EVAL-003
+	local review="$waitlist_dir/review.md" failing passage
 	failing="$(grep -m 1 '^- \*\*Failed\*\* AC-13 (' "$review" | sed 's/^[^:]*: //')"
-	first="$(grep -n -m 1 '^- \*\*Failed\*\* AC-13 (' "$review" | cut -d: -f1)"
-	passed="$(awk -v after="$first" 'NR > after && /^- \*\*Passed\*\* AC-08: / { print NR; exit }' "$review")"
 	passage="$(curl -fsS "$orders/api$waitlist" | python3 -c 'import json, sys; print(json.dumps(next(f for f in json.load(sys.stdin)["records"]["review"]["findings"] if f["id"] == "REV-019")["text"]["html"]))')"
 	browser set viewport 1440 900 >/dev/null
-	open_page "$orders$waitlist/review?rv=$third"
-	check 'document.querySelector("#review-evaluation").textContent === "Evaluation 3 of 5"' 'The third evaluation is shown'
-	check '[...document.querySelectorAll("[data-group]")].map(g => g.dataset.group).join() === "raised"' 'It raised findings and settled none'
-	heights_by raised 16
-	browser click "#review-rv-$(line_of "$review" "### EVAL-004")" >/dev/null
-	until_true 'document.querySelector("#review-evaluation").textContent === "Evaluation 4 of 5"' 'The fourth evaluation is shown'
+	open_page "$orders$waitlist/review?rv=EVAL-003"
+	check '[...document.querySelectorAll("[data-evaluation-row]")].map(r => r.dataset.evaluationRow).join() === "EVAL-005,EVAL-004,EVAL-003,EVAL-002,EVAL-001" && document.querySelector("[data-evaluation-row][data-chosen]").dataset.evaluationRow === "EVAL-003"' 'The list goes from the latest evaluation to the first, with the third chosen'
+	check 'document.querySelector("[data-evaluation-row=EVAL-003] [data-left]").textContent === "16 resolved, last in EVAL-005" && document.querySelector("[data-evaluation-row=EVAL-005] [data-left]").textContent === "Nothing open"' 'Each row says what the evaluation leaves today'
+	check '[...document.querySelectorAll("[data-judged] [data-group]")].map(g => g.dataset.group).join() === "EVAL-005,EVAL-004"' 'What it raised stands by the evaluation that resolved it, and it settled none'
+	heights_by raised 10
+	browser click '#review-EVAL-004-toggle' >/dev/null
+	until_true 'document.querySelectorAll("[data-step=raised] [data-finding]").length === 16 && document.activeElement.closest("[data-finding]") !== null' 'The other findings of a long group open on request, with the focus on the first of them'
+	browser click '#review-rv-EVAL-004' >/dev/null
+	until_true 'document.querySelector("[data-judged]").dataset.judged === "EVAL-004"' 'The fourth evaluation is shown'
 	heights_by raised 3
-	heights_by kept 2
-	heights_by resolved 14
-	check "(row => row.querySelector('[data-result-text] [data-written]').textContent === $(printf '%s' "$failing" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))') && (t => t.scrollWidth <= t.clientWidth && t.scrollHeight > 0)(row.querySelector('[data-result-text] [data-written]')) && row.querySelector('[data-criterion-result]').dataset.criterionResult === 'AC-13')(document.querySelector('[data-results] [data-result=Failed]'))" 'AC-13 is open with its explanation whole'
-	check 'document.querySelector("[data-result=Passed] [data-result-text]") === null && [...document.querySelectorAll("[data-results] > ul > [data-result]")].map(r => r.dataset.result).join() === "Failed,Passed,Carried"' 'What passes stays closed under what fails'
-	browser click "#review-result-$passed-toggle" >/dev/null
-	until_true 'document.querySelector("[data-result=Passed] [data-criterion-result=AC-08]") !== null' 'A result that passes opens on request, with its criterion'
-	check '(() => {
-	  const center = el => (box => box.top + box.height / 2)(el.getBoundingClientRect());
-	  return [...document.querySelectorAll("[data-results] > ul > [data-result]")].every(row => {
-	    const [word, pill] = [row.querySelector("[data-tone]"), row.querySelector("[data-pill]")];
-	    return Math.abs(center(word) - center(pill.closest("span.flex"))) <= 1;
-	  });
-	})()' 'The word of each result and its criteria share a vertical center'
-	browser click '[id="review-finding-REV-019"]' >/dev/null
-	until_true "(p => p !== null && (h => { const d = document.createElement('div'); d.innerHTML = h; return p.innerHTML.includes(d.innerHTML); })($passage))(document.querySelector('[data-finding-detail=\"REV-019\"] [data-passage]'))" 'An opened row shows the finding as the record wrote it'
-	browser click '[id="review-finding-REV-003"]' >/dev/null
-	until_true "(d => d !== null && d.querySelector('h4').textContent === 'Resolved' && d.textContent.includes('Party 3 is called at once.'))(document.querySelector('[data-finding-detail=\"REV-003\"] [data-decision=EVAL-004]'))" 'A resolved finding shows the text of its decision'
-	check "document.querySelector('#review-finding').textContent === document.querySelector('[id=\"review-finding-REV-003\"] [data-written]').textContent && (t => t.scrollHeight <= t.clientHeight + 1)(document.querySelector('#review-finding'))" 'The opened finding shows its title whole'
+	check '[...document.querySelectorAll("[data-step=decided] h5")].map(h => h.textContent).join("|") === "2 left open here, resolved in EVAL-005|14 resolved here"' 'What it decided about the earlier ones stands by the decision'
+	heights_by decided 10
+	check "(t => t.textContent === $(printf '%s' "$failing" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read()))') && t.scrollWidth <= t.clientWidth && t.scrollHeight > 0)(document.querySelector('[data-results=Failed] [data-criterion=AC-13] [data-result-text] [data-written]'))" 'AC-13 is open with its explanation whole'
+	check 'document.querySelector("#review-passed-toggle").textContent === "22 passed, 21 carried" && document.querySelector("[data-results=Passed] [data-criterion]") === null' 'What passes is a count under what fails'
+	browser click '#review-passed-toggle' >/dev/null
+	until_true '[...document.querySelectorAll("[data-results=Passed] [data-from]")].map(g => [g.dataset.from, g.querySelectorAll("[data-criterion]").length].join(" ")).join() === "EVAL-004 1,EVAL-001 21"' 'What passes opens on request, by the evaluation that checked it'
+	browser click '#review-result-AC-08' >/dev/null
+	until_true 'document.querySelector("[data-criterion=AC-08] [data-result-text] [data-written]")?.getClientRects().length > 0' 'A result that passes opens under its row'
+	browser click '#review-to-REV-019' >/dev/null
+	until_true "(p => p !== null && (h => { const d = document.createElement('div'); d.innerHTML = h; return p.innerHTML.includes(d.innerHTML); })($passage))(document.querySelector('[data-finding-detail=\"REV-019\"] [data-passage]')) && $(inside '"#review-finding-REV-019"')" 'A finding opens in the list of all of them, as the record wrote it'
+	browser click '#review-finding-REV-003' >/dev/null
+	until_true "(d => d !== null && d.closest('[data-step]').textContent.includes('Resolved') && d.textContent.includes('Party 3 is called at once.'))(document.querySelector('[data-finding-detail=\"REV-003\"] [data-decision=EVAL-004]'))" 'A resolved finding shows the text of its decision'
+	check "document.querySelector('[data-story]').textContent === 'RaisedEVAL-003ResolvedEVAL-004'" 'The head tells the path of the finding in a line'
+	check "document.querySelector('#review-finding').textContent === document.querySelector('#review-finding-REV-003 [data-written]').textContent && (t => t.scrollHeight <= t.clientHeight + 1)(document.querySelector('#review-finding'))" 'The opened finding shows its title whole'
+	# On a phone the findings behind a result take several lines, and each has its own target.
+	browser set viewport 390 844 >/dev/null
+	open_page "$orders$long/review?rv=EVAL-001"
+	browser eval '(a => { for (let i = 0; i < 6; i++) a.after(a.cloneNode(true)); a.scrollIntoView({ block: "center" }); })(document.querySelector("#review-result-AC-01-REV-001"))' >/dev/null
+	check '(links => links.length === 7 && new Set(links.map(a => a.getBoundingClientRect().bottom)).size > 1 && links.every(a => (r => document.elementFromPoint((r.left + r.right) / 2, r.bottom - 8) === a)(a.getBoundingClientRect())))([...document.querySelectorAll("[data-criterion=AC-01] [id=review-result-AC-01-REV-001]")])' 'Each finding behind a result takes the taps on its ID'
 }
 
 # two_screens <by> <address> <row> <detail> <list> <place> <text> <back>: at 760 px and
 # under the row opens its detail in place of the list, saying its place in it, with the focus
 # on the way back, and Back returns to the list at the place it was left, with the focus on
-# the row. <by> is "button" for the way back of the screen, whose ID is <back>, or "browser"
+# the row. The place and its text are empty for a detail that states none. <by> is "button" for the way back of the screen, whose ID is <back>, or "browser"
 # for Back of the browser.
 two_screens() {
 	local by="$1"
@@ -2097,8 +2097,8 @@ two_screens() {
 	browser eval "document.getElementById('$2').scrollIntoView({ block: 'center' })" >/dev/null
 	left="$(browser eval 'scrollY')"
 	browser click "[id=\"$2\"]" >/dev/null
-	until_true "document.querySelector('$3')?.getClientRects().length > 0 && document.querySelector('$4').getClientRects().length === 0 && document.querySelector('[data-place]')?.dataset.place === '$5'" "The detail of $2 replaces the list and says its place $5"
-	check "document.querySelector('[data-place]').textContent === '$6'" "The detail says $6"
+	until_true "document.querySelector('$3')?.getClientRects().length > 0 && document.querySelector('$4').getClientRects().length === 0 && (document.querySelector('[data-place]')?.dataset.place ?? '') === '$5'" "The detail of $2 replaces the list and says its place $5"
+	check "(document.querySelector('[data-place]')?.textContent ?? '') === '$6'" "The detail says $6"
 	check "document.activeElement?.id === '$7' && scrollY === 0" "The detail opens from its top with the focus on $7"
 	on_a_phone_screen acted
 	if [ "$by" = browser ]; then
@@ -2113,10 +2113,9 @@ two_screens() {
 # AC-24: the two screens of the Plan, the Trace, the Evidence and the Review at both phone
 # sizes and in a narrow window.
 detail_screens() {
-	local size by fifth newest third
+	local size by fifth newest
 	newest="$(line_of "$waitlist_dir/execution.md" '### EV-008')"
 	fifth="$(line_of "$waitlist_dir/execution.md" '### EV-004')"
-	third=EVAL-003
 	for size in "360 640 browser" "390 844 button" "720 900 browser"; do
 		# shellcheck disable=SC2086
 		set -- $size
@@ -2128,7 +2127,8 @@ detail_screens() {
 		# The row that the view opens beside the list on a desk leads to its screen too.
 		two_screens "$by" "$waitlist/evidence" "evidence-entry-EV-008" "[data-entry-detail=\"$newest\"]" '[data-panel=evidence-log]' 1 'Entry 1 of 8' evidence-back
 		check '(ids => ids.length > 0 && ids.every(id => id.getBoundingClientRect().height < 20))([...document.querySelectorAll("[data-pill] > code")])' 'No ID breaks inside its pill'
-		two_screens "$by" "$waitlist/review?rv=$third" review-finding-REV-007 '[data-finding-detail="REV-007"]' '[id="review-finding-REV-006"]' 5 'Finding 5 of 16' review-back
+		two_screens "$by" "$waitlist/review" review-rv-EVAL-003 '[data-evaluation="EVAL-003"]' '[data-panel=review-list]' '' '' review-back
+		two_screens "$by" "$waitlist/review?group=findings" review-finding-REV-007 '[data-finding-detail="REV-007"]' '[data-panel=review-list]' 9 'Finding 9 of 21' review-back
 	done
 }
 
@@ -2174,10 +2174,9 @@ cat >"$work/marks.js" <<'JS'
   for (const [word, icon] of Object.entries({ Done: "check", Passed: "check", Lifted: "check", Limit: "triangle-alert", Observed: "eye", Archived: "file-text", Corrects: "rotate-ccw", "Also reopened": "rotate-ccw" })) look[`entry ${word}`] = ["none", icon];
   look["entry Reopened"] = ["amber", "rotate-ccw"];
   look["entry Failed"] = ["amber", "circle-x"];
-  // A severity, and a result in the list of the Review, are their word alone. A finding
-  // that is resolved takes the color of its severity away.
-  const words = { blocker: "red", major: "amber", Failed: "red", Missing: "amber", minor: "none", suggestion: "none", Passed: "none", Carried: "none", Deferred: "none" };
-  const wordOf = (el) => el.dataset.severity ?? (el.matches("[data-results] li > div > [data-tone]") ? el.closest("[data-result]").dataset.result : undefined);
+  // A severity is its word alone, and a finding that is resolved takes its color away.
+  const words = { blocker: "red", major: "amber", minor: "none", suggestion: "none" };
+  const wordOf = (el) => el.dataset.severity;
   const lookOf = (m) => (m.alone ? words[m.word] && [m.resolved ? "none" : words[m.word], ""] : look[m.word]);
   const probe = (value) => {
     const span = document.createElement("span");
@@ -2243,14 +2242,12 @@ JS
 # least, and keeps its icon and its word with the colors taken away. Failed and Deferred
 # never share a tone.
 every_state_marks() {
-	local theme path read seen="" second third reopened all
-	second=EVAL-002
-	third=EVAL-003
+	local theme path read seen="" reopened all
 	reopened=EV-002
 	browser set viewport 1440 900 >/dev/null
 	for theme in light dark; do
 		browser set media "$theme" >/dev/null
-		for path in "/" "$every" "$every/read/requirements" "$every/read/review" "$every/plan?m=M01&item=M01.TASK02" "$every/plan?m=M01&item=M01.CLOSE01" "$every/trace?ac=AC-01" "$every/trace?ac=AC-02" "$every/trace?ac=AC-03" "$every/trace?ac=AC-04" "$every/evidence?entry=$reopened" "$every/review?rv=EVAL-001" "$every/review?rv=$second&finding=REV-002" "$every/review?rv=$second&finding=REV-003" "$every/review?rv=$third&finding=REV-004"; do
+		for path in "/" "$every" "$every/read/requirements" "$every/read/review" "$every/plan?m=M01&item=M01.TASK02" "$every/plan?m=M01&item=M01.CLOSE01" "$every/trace?ac=AC-01" "$every/trace?ac=AC-02" "$every/trace?ac=AC-03" "$every/trace?ac=AC-04" "$every/evidence?entry=$reopened" "$every/review?rv=EVAL-001" "$every/review?rv=EVAL-002" "$every/review?rv=EVAL-003" "$every/review?finding=REV-002" "$every/review?finding=REV-003" "$every/review?finding=REV-004"; do
 			open_page "$orders$path"
 			check "document.documentElement.dataset.theme === undefined && matchMedia('(prefers-color-scheme: dark)').matches === ('$theme' === 'dark')" "The page follows the $theme theme of the system"
 			read="$(browser eval "($(cat "$work/marks.js"))()" | python3 -c 'import json, sys; print(json.loads(sys.stdin.read()))')"
@@ -2263,7 +2260,7 @@ every_state_marks() {
 	done
 	browser set media light >/dev/null
 	all="$(sort -u <<<"$seen" | sed '/^$/d')"
-	for state in 'Passed green' 'Passed none' Carried Failed Missing Deferred 'verdict approved' 'verdict changes requested' 'verdict blocked' 'blocker red' 'major amber' minor suggestion approved marked open reopened waiting 'entry Done none' 'entry Reopened amber'; do
+	for state in 'Passed green' Carried Failed Missing Deferred 'verdict approved' 'verdict changes requested' 'verdict blocked' 'blocker red' 'major amber' minor suggestion approved marked open reopened waiting 'entry Done none' 'entry Reopened amber'; do
 		if ! grep -qE "^$state( |\$)" <<<"$all"; then
 			printf 'No view showed the state %s.\n' "$state" >&2
 			exit 1
@@ -2324,7 +2321,7 @@ one_selection() {
 		"$busy/plan?m=M02&item=M02.VAL02|[id=\"plan-item-M02.VAL02\"]" \
 		"$busy/evidence?entry=$entry|#evidence-entry-$entry" \
 		"$busy/trace?ac=AC-02|#trace-ac-AC-02" \
-		"$busy/review?rv=$rv|#review-rv-$(line_of "$orders_dir$busy/review.md" "### EVAL-001")" \
+		"$busy/review?rv=$rv|#review-rv-EVAL-001" \
 		"$busy/plan?m=M02&filter=open|[data-filter=open]"; do
 		page="${selection%%|*}"
 		[ -n "$page" ] && open_page "$orders$page"
@@ -2437,9 +2434,8 @@ current_filter() {
 # width can hide a control that Back would focus. A stale finding in the address must
 # leave an evaluation the reader can still navigate on a phone.
 selection_controls() {
-	local entry third top
+	local entry top
 	entry=EV-003
-	third=EVAL-003
 	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$waitlist/evidence?group=M02&action=Reopened&entry=$entry"
 	check '[...document.querySelectorAll("#evidence-milestones [aria-current]")].map(c => c.id).join() === "evidence-group-M02" && document.querySelector("#evidence-group-M02").matches("[data-chosen]") && document.querySelector("#evidence-milestone").textContent.includes("M02")' 'Only M02 is current among the milestones, and its button names it'
@@ -2520,18 +2516,21 @@ selection_controls() {
 	check '(button => button.getClientRects().length > 0 && button.innerText.match(/M02.*Show them/s) && button.ariaDescribedByElements.map(e => e.innerText).join(" ").includes("4 of 7 marked"))(document.querySelector("#plan-m-selector"))' 'The selector names the chosen milestone and is described by its progress'
 
 	browser set viewport 390 844 >/dev/null
-	open_page "$orders$waitlist/review?rv=$third&finding=REV-099"
-	check "document.querySelector('[data-notice]')?.textContent.includes('REV-099') && document.querySelector('[data-selector]').getClientRects().length > 0 && document.querySelector('#review-finding-REV-007').getClientRects().length > 0" 'The notice about REV-099 leaves the evaluation selector and its findings available'
-	open_page "$orders$waitlist/review?rv=$third&finding=REV-001"
-	check "document.querySelector('[data-notice]') === null && document.querySelector('[data-finding-detail=REV-001]').getClientRects().length > 0" "A finding resolved before $third opens beside it"
+	open_page "$orders$waitlist/review?finding=REV-099"
+	check "document.querySelector('[data-notice]')?.textContent.includes('REV-099') && document.querySelector('#review-show-evaluations').getClientRects().length > 0 && document.querySelector('#review-finding-REV-007').getClientRects().length > 0" 'The notice about REV-099 leaves the list of the findings available'
+	open_page "$orders$waitlist/review?finding=REV-001"
+	check "document.querySelector('[data-notice]') === null && document.querySelector('[data-finding-detail=REV-001]').getClientRects().length > 0" 'A finding that an evaluation resolved opens'
 	browser click '#review-back' >/dev/null
-	until_true "document.querySelector('[data-selector]').getClientRects().length > 0 && document.querySelector('#review-finding-REV-007').getClientRects().length > 0" 'The way back shows the evaluation selector and its findings'
+	until_true "document.querySelector('#review-show-evaluations').getClientRects().length > 0 && document.querySelector('#review-finding-REV-007').getClientRects().length > 0" 'The way back shows the list of the findings'
+	browser click '#review-show-evaluations' >/dev/null
+	until_true "location.search === '' && document.querySelector('[data-evaluation-row]')?.getClientRects().length > 0" 'The choice of the evaluations shows their list'
 }
 
 # AC-24: each of the six views at both phone sizes and in a narrow window: the bar of the
 # views and the time of the last reading on the screen, every control of 44 by 44 px,
 # nothing that scrolls sideways, the heading of every panel whole, and every fact of an
-# entry of the evidence whole inside its row.
+# entry of the evidence whole inside its row. A review with one evaluation shows its
+# account over what it judged.
 six_views() {
 	local size path
 	for size in "360 640" "390 844" "720 900"; do
@@ -2545,6 +2544,9 @@ six_views() {
 			check '[...document.querySelectorAll("[data-head] h3 > span:first-child")].every(s => s.getClientRects().length === 0 || s.scrollWidth <= s.clientWidth + 1)' "The heading of every panel is whole on $path"
 			check '[...document.querySelectorAll("[data-log] [data-entry]")].every(row => (box => [...row.children].every(c => c.getClientRects().length === 0 || (r => r.left >= box.left && r.right <= box.right && c.scrollWidth <= c.clientWidth + 1)(c.getBoundingClientRect())))(row.getBoundingClientRect()))' "Every fact of an entry is whole inside its row on $path"
 		done
+		open_page "$orders$dense/review"
+		check '((account, judged) => account.bottom <= judged.top && judged.height > 0)(...["review-list", "review-judged"].map(p => document.querySelector(`[data-panel=${p}]`).getBoundingClientRect()))' 'The only evaluation shows its account over what it judged'
+		on_a_phone_screen
 	done
 }
 

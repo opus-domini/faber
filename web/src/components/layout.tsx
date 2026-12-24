@@ -21,10 +21,12 @@ export const OpenedByView = createContext(false);
 function DetailColumn({
   choice,
   implicit,
+  together,
   children,
 }: {
   choice: string;
   implicit: boolean;
+  together: boolean;
   children: ReactNode;
 }) {
   const column = useRef<HTMLDivElement>(null);
@@ -36,7 +38,7 @@ function DetailColumn({
   return (
     <div
       ref={column}
-      className={`min-w-0 ${pinned} ${implicit ? "hidden desk:block" : ""}`}
+      className={`min-w-0 ${together ? "" : pinned} ${implicit && !together ? "hidden desk:block" : ""}`}
       data-detail-column=""
     >
       <OpenedByView value={implicit}>{children}</OpenedByView>
@@ -55,6 +57,7 @@ export function ListDetail({
   implicit,
   detail,
   wide = true,
+  together = false,
   children,
 }: {
   choice: string | number | undefined;
@@ -63,18 +66,21 @@ export function ListDetail({
   // Whether the list takes the room of the detail when there is none. A list
   // whose head holds a choice keeps its width, so the choice does not move.
   wide?: boolean;
+  // Whether there is one thing to choose, which stands where the list would. Its
+  // two parts then show at every width, and the long one leads the page.
+  together?: boolean;
   children: ReactNode;
 }) {
   return (
     <>
       <div
-        className={`min-w-0 space-y-3 ${choice === undefined && wide ? "desk:col-span-2" : ""} ${implicit ? "" : "hidden desk:block"}`}
+        className={`min-w-0 space-y-3 ${choice === undefined && wide ? "desk:col-span-2" : ""} ${together ? pinned : ""} ${implicit || together ? "" : "hidden desk:block"}`}
         data-list-column=""
       >
         {children}
       </div>
       {choice !== undefined && (
-        <DetailColumn choice={String(choice)} implicit={implicit}>
+        <DetailColumn choice={String(choice)} implicit={implicit} together={together}>
           {detail}
         </DetailColumn>
       )}

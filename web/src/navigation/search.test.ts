@@ -54,11 +54,17 @@ describe("the query of a view", () => {
       group: "M01",
       action: "Reopened",
     });
-    expect(reviewSearch({ rv: "EVAL-002", finding: "REV-002" })).toEqual({
-      rv: "EVAL-002",
+    expect(reviewSearch({ rv: "EVAL-002" })).toEqual({ rv: "EVAL-002" });
+    expect(reviewSearch({ rv: "first", finding: 2 })).toEqual({});
+  });
+
+  it("reviews one thing at a time: a finding, the list of them, or an evaluation", () => {
+    expect(reviewSearch({ rv: "EVAL-001", finding: "REV-002", group: "findings" })).toEqual({
       finding: "REV-002",
     });
-    expect(reviewSearch({ rv: "first", finding: 2 })).toEqual({});
+    expect(reviewSearch({ rv: "EVAL-001", group: "findings" })).toEqual({ group: "findings" });
+    expect(reviewSearch({ rv: "EVAL-001", group: "evaluations" })).toEqual({ rv: "EVAL-001" });
+    expect(reviewSearch({ group: "evaluations" })).toEqual({});
   });
 
   it("traces one thing at a time: a goal, a risk or an impact, or else the list of one kind", () => {

@@ -104,48 +104,27 @@ describe("structured acceptance criteria", () => {
     expect(text("[data-phase=Then]")).toContain("its seat stays taken");
   });
 
-  it("expands the criterion in the Review beside its result", async () => {
-    const spec = goldens.expire;
-    const row = "[data-criterion-result=AC-02]";
-    openSpec(at(spec, "/review?rv=EVAL-001"), spec);
+  it("clears an example on a new requirements revision", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.requirements.criteria[1]!.scenarios = copy(
+      goldens.rotate,
+    ).records.requirements.criteria[0]!.scenarios;
+    openSpec(at(spec, "/trace?ac=AC-02"), spec);
     await drawn();
-    const detail = one(`${row} details`);
-    expect(detail.hasAttribute("open")).toBe(false);
-    fireEvent.click(one(`${row} summary`));
-    expect(detail.hasAttribute("open")).toBe(true);
-    expect(text(`${row} [data-phase=Then]`)).toContain("its seat stays taken");
-    expect(one(`${row} #requirement-AC-02-FR-02`).getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=27"),
-    );
-    expect(one(`${row} #requirement-AC-02-NFR-01`).getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=29"),
-    );
+    const detail = "[data-criterion-details=AC-02]";
+    fireEvent.click(one(`${detail} summary`));
+    fireEvent.click(one(`${detail} tbody tr:first-child button`));
+    expect(text(`${detail} [data-phase=Given]`)).toContain("aged 89 days");
+    const update = copy(spec);
+    update.records.requirements.digest = "sha256:changed";
+    update.records.requirements.criteria[1]!.scenarios[0]!.examples!.rows.reverse();
+    serve({ "/api/project": english, [`/api/specs/${spec.id}`]: update });
+    fireEvent.click(one("#read-again"));
+    await waitFor(() => expect(text(`${detail} tbody tr:first-child`)).toContain("90"));
+    expect(one(detail).hasAttribute("open")).toBe(true);
+    expect(text(`${detail} [data-phase=Given]`)).toContain("aged <days> days");
+    expect(document.querySelector(`${detail} [aria-pressed=true]`)).toBeNull();
   });
-
-  it.each(["/trace?ac=AC-02", "/review?rv=EVAL-001"])(
-    "clears an example on a new requirements revision in %s",
-    async (route) => {
-      const spec = copy(goldens.expire);
-      spec.records.requirements.criteria[1]!.scenarios = copy(
-        goldens.rotate,
-      ).records.requirements.criteria[0]!.scenarios;
-      openSpec(at(spec, route), spec);
-      await drawn();
-      const detail = "[data-criterion-details=AC-02]";
-      fireEvent.click(one(`${detail} summary`));
-      fireEvent.click(one(`${detail} tbody tr:first-child button`));
-      expect(text(`${detail} [data-phase=Given]`)).toContain("aged 89 days");
-      const update = copy(spec);
-      update.records.requirements.digest = "sha256:changed";
-      update.records.requirements.criteria[1]!.scenarios[0]!.examples!.rows.reverse();
-      serve({ "/api/project": english, [`/api/specs/${spec.id}`]: update });
-      fireEvent.click(one("#read-again"));
-      await waitFor(() => expect(text(`${detail} tbody tr:first-child`)).toContain("90"));
-      expect(one(detail).hasAttribute("open")).toBe(true);
-      expect(text(`${detail} [data-phase=Given]`)).toContain("aged <days> days");
-      expect(document.querySelector(`${detail} [aria-pressed=true]`)).toBeNull();
-    },
-  );
 
   it.each(["tight", "loose"])(
     "preserves internal links in %s lists and keeps example values inert",
@@ -179,27 +158,18 @@ describe("structured acceptance criteria", () => {
 });
 
 describe("links from a criterion to its requirements", () => {
-  it.each([
-    ["/trace?ac=AC-01", "#trace-rule-NFR-01"],
-    ["/review?rv=EVAL-001", "#requirement-AC-01-NFR-01"],
-  ])(
-    "shows the declaration in Read, then restores the criterion and focus in %s",
-    async (route, link) => {
-      const spec = goldens.expire;
-      const { app } = openSpec(at(spec, route), spec);
-      await drawn();
-      if (route.startsWith("/review")) fireEvent.click(one("#review-result-76-toggle"));
-      const detail = "[data-criterion-details=AC-01]";
-      if (route.startsWith("/review")) fireEvent.click(one(detail + " summary"));
-      one(link).focus();
-      fireEvent.click(one(link));
-      await waitFor(() =>
-        expect(one("[data-requirement][data-chosen]").dataset.requirement).toBe("NFR-01"),
-      );
-      expect(app.router.state.location.href).toBe(at(spec, "/read/requirements?line=29"));
-      act(() => app.router.history.back());
-      await waitFor(() => expect(document.activeElement).toBe(one(link)));
-      if (!route.startsWith("/trace")) expect(one(detail).hasAttribute("open")).toBe(true);
-    },
-  );
+  it("show the declaration in Read, then restore the criterion and focus in Trace", async () => {
+    const spec = goldens.expire;
+    const { app } = openSpec(at(spec, "/trace?ac=AC-01"), spec);
+    await drawn();
+    const link = "#trace-rule-NFR-01";
+    one(link).focus();
+    fireEvent.click(one(link));
+    await waitFor(() =>
+      expect(one("[data-requirement][data-chosen]").dataset.requirement).toBe("NFR-01"),
+    );
+    expect(app.router.state.location.href).toBe(at(spec, "/read/requirements?line=29"));
+    act(() => app.router.history.back());
+    await waitFor(() => expect(document.activeElement).toBe(one(link)));
+  });
 });

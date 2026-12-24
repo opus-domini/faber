@@ -5,7 +5,7 @@ import { useLabels } from "../../i18n/labels";
 import { useSpec } from "../../spec/context";
 import { Part } from "../../spec/part";
 import { EntryLink } from "./entry-link";
-import { EntryRow, More, RowList, rowLink, useFold } from "./entry-rows";
+import { NamedRow, More, RowList, rowLink, useFold } from "../../spec/named-rows";
 import { EntryWords } from "./entry-words";
 
 const first = 3;
@@ -59,7 +59,7 @@ function Entries({
         {fold.shown.map((entry) => {
           const past = superseded(entry, execution, items);
           return (
-            <EntryRow
+            <NamedRow
               key={entry.id}
               past={past}
               title={entry.title}

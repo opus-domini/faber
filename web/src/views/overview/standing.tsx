@@ -114,7 +114,7 @@ function LeftOpen({ latest }: { latest: Standings }) {
             <Link
               to="/specs/$month/$day/review"
               params={params}
-              search={{ rv: evaluation.id, finding: id }}
+              search={{ finding: id }}
               id={`overview-finding-${id}`}
               className={shape}
               data-finding={id}

@@ -14,7 +14,7 @@ import { statusLabel } from "../../i18n/status";
 import { useSpec } from "../../spec/context";
 import { Part } from "../../spec/part";
 import { EntryLink } from "./entry-link";
-import { EntryRow, More, RowList, endLink, rowLink, useFold } from "./entry-rows";
+import { NamedRow, More, RowList, endLink, rowLink, useFold } from "../../spec/named-rows";
 import { Milestone, PlanLink, useMilestoneTitle } from "./plan-link";
 import { titlesOf } from "./titles";
 
@@ -61,7 +61,7 @@ export function About({ entry, named, since }: { entry: Event; named: Named[]; s
     const short = id.split(".").at(-1)!;
     const moved = movedTo(each);
     return (
-      <EntryRow
+      <NamedRow
         key={id}
         past={moved !== undefined && !takesAway(word)}
         title={item?.text ?? ""}
@@ -109,7 +109,7 @@ export function About({ entry, named, since }: { entry: Event; named: Named[]; s
           return own.length > 0 && kept.length === 0 ? null : (
             <Fragment key={group}>
               {!alone && (
-                <EntryRow
+                <NamedRow
                   past
                   title={titleOf(group)}
                   link={

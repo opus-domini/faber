@@ -2,81 +2,102 @@ import { Link, useLocation } from "@tanstack/react-router";
 import type { Finding } from "../../api.gen";
 import { Inline } from "../../components/inline";
 import { rowText } from "../../components/layout";
-import { Heading } from "../../components/panel";
-import { useLabels } from "../../i18n/labels";
+import type { Fate } from "../../domain/verdicts";
+import { count, fill, useLabels } from "../../i18n/labels";
+import { Phrase } from "../../i18n/phrase";
 import { useReveal } from "../../navigation/place";
-import { FindingPill, Severity } from "../../spec/marks";
+import { Severity } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
-// Findings lists what the evaluation raised, what it left open from before and
-// what it resolved. The detail of the chosen one stands beside them, and one
-// chosen by a link of another view is brought into sight. One the view opens by
-// itself leaves the page at the verdict.
-export function Findings({ chosen, opened }: { chosen: Chosen; opened: string | undefined }) {
-  const l = useLabels();
-  const { groups, rows } = chosen;
+// Findings lists all that the evaluations found by where it stands now: what is
+// open first, and then what each evaluation resolved.
+export function Findings({
+  chosen,
+  current,
+  implicit,
+}: {
+  chosen: Chosen;
+  current: Finding;
+  implicit: boolean;
+}) {
   const fromList = useLocation({ select: (location) => location.state.fromList });
-  useReveal(chosen.finding && !fromList ? `review-finding-${chosen.finding}` : undefined, "center");
-  const parts = [
-    { name: "raised", title: l.newHere, findings: groups.raised },
-    { name: "kept", title: l.stillOpen, findings: groups.kept },
-    { name: "resolved", title: l.resolvedAtThis, findings: groups.resolved },
-  ];
+  useReveal(fromList ? undefined : `review-finding-${current.id}`, "center", implicit);
   return (
-    <section aria-labelledby="review-findings" className="space-y-2" data-findings="">
-      <Heading id="review-findings" title={l.findingsTitle} />
-      {rows.length === 0 && <p className="text-sm text-muted">{l.nothingOpen}</p>}
-      {parts
-        .filter(({ findings }) => findings.length > 0)
-        .map(({ name, title, findings }) => (
-          <div key={name} data-group={name}>
-            <h5 id={`review-${name}`} className="text-sm text-muted">
-              {title} <span className="tabular-nums">{findings.length}</span>
-            </h5>
-            <ul aria-labelledby={`review-${name}`} className="-mx-2.5 mt-1 space-y-0.5">
-              {findings.map((finding) => (
-                <FindingRow key={finding.id} chosen={chosen} opened={opened} finding={finding} />
-              ))}
-            </ul>
-          </div>
-        ))}
-    </section>
+    <ol className="space-y-2 p-1.5" data-findings="">
+      {chosen.fates.map((fate) => (
+        <li key={`${fate.state}-${fate.evaluation}`} data-fate={fate.evaluation ?? fate.state}>
+          <h4
+            className={`flex min-h-8 items-center px-2.5 text-xs font-semibold ${fate.evaluation ? "text-muted" : "text-ink"}`}
+          >
+            <span>
+              <FateLabel fate={fate} />
+            </span>
+          </h4>
+          <ul className="space-y-0.5">
+            {fate.findings.map((finding) => (
+              <li key={finding.id}>
+                <Row
+                  chosen={chosen}
+                  finding={finding}
+                  chosenAs={finding === current ? (implicit ? "first" : "") : undefined}
+                />
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-function FindingRow({
-  chosen,
-  opened,
+// FateLabel says how many findings share one fate, and where they got it.
+export function FateLabel({ fate: { state, evaluation, findings } }: { fate: Fate }) {
+  const l = useLabels();
+  const n = findings.length;
+  if (state === "open") return fill(l.openCount, { n });
+  if (state === "repaired") return fill(l.repairWaits, { n });
+  return (
+    <Phrase
+      label={count(l, "resolvedIn", n)}
+      values={{ id: <code translate="no">{evaluation}</code> }}
+    />
+  );
+}
+
+// Row is a finding in the list: its ID over its severity, and its whole title.
+// A resolved one steps back.
+function Row({
+  chosen: { params },
   finding,
+  chosenAs,
 }: {
   chosen: Chosen;
-  opened: string | undefined;
   finding: Finding;
+  chosenAs: "" | "first" | undefined;
 }) {
-  const { id, title } = finding;
-  // The row whose detail the view opened by itself is told from a chosen one.
-  const mark = chosen.finding ? "" : "first";
+  const past = finding.word === "Resolved";
   return (
-    <li>
-      <Link
-        to="/specs/$month/$day/review"
-        params={chosen.params}
-        search={{ rv: chosen.evaluation.id, finding: id }}
-        state={{ fromList: true }}
-        resetScroll={false}
-        id={`review-finding-${id}`}
-        className="grid min-h-target grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2.5 py-1.5 text-ink hover:bg-hover @md:grid-cols-[4.5rem_minmax(0,1fr)_auto]"
-        data-chosen={opened === id ? mark : undefined}
-        data-finding={id}
-      >
-        <span className="flex">
-          <FindingPill finding={finding} size="sm" />
-        </span>
-        <span className={`${rowText} @max-md:order-last @max-md:col-span-full`} data-written="">
-          <Inline text={title} />
-        </span>
-        <Severity finding={finding} />
-      </Link>
-    </li>
+    <Link
+      to="/specs/$month/$day/review"
+      params={params}
+      search={{ finding: finding.id }}
+      state={{ fromList: true }}
+      resetScroll={false}
+      id={`review-finding-${finding.id}`}
+      className={`grid min-h-target grid-cols-1 items-baseline gap-x-2.5 gap-y-0.5 rounded-control px-2.5 py-2 text-sm hover:bg-hover @min-[22rem]:grid-cols-[4.25rem_minmax(0,1fr)] ${past ? "text-muted" : "text-ink"}`}
+      data-chosen={chosenAs}
+      data-finding={finding.id}
+      data-past={past ? "" : undefined}
+    >
+      <span className="flex gap-x-2.5 text-xs/5 @min-[22rem]:flex-col [&>span]:leading-5">
+        <code className="font-semibold" translate="no">
+          {finding.id}
+        </code>
+        <Severity finding={finding} size="sm" />
+      </span>
+      <span className={`min-w-0 font-medium ${rowText}`} data-written="">
+        <Inline text={finding.title} />
+      </span>
+    </Link>
   );
 }

@@ -1,10 +1,5 @@
 import type { Decision, Evaluation, Event, Finding, Judgement, Spec } from "../api.gen";
 
-// evaluationOf finds an evaluation of the review by its ID.
-export function evaluationOf(spec: Spec, id: string): Evaluation | undefined {
-  return spec.records.review.evaluations.find((evaluation) => evaluation.id === id);
-}
-
 // judgementOf says where a criterion stands after the latest evaluation. It is
 // nothing for a criterion that no evaluation judged.
 export function judgementOf(spec: Spec, criterion: string): Judgement | undefined {
@@ -61,16 +56,88 @@ export interface Decided {
   decision: Decision;
 }
 
-// decisionsOn are what later evaluations decided about a finding, the latest
-// first: only that one says where the finding stands.
-export function decisionsOn(spec: Spec, finding: string): Decided[] {
-  return spec.records.review.evaluations
-    .flatMap((evaluation) =>
-      evaluation.decisions
-        .filter(({ ids }) => ids.includes(finding))
-        .map((decision) => ({ evaluation, decision })),
-    )
-    .toReversed();
+// decisionsOn are what later evaluations decided about a finding, in order.
+function decisionsOn(spec: Spec, finding: string): Decided[] {
+  return spec.records.review.evaluations.flatMap((evaluation) =>
+    evaluation.decisions
+      .filter(({ ids }) => ids.includes(finding))
+      .map((decision) => ({ evaluation, decision })),
+  );
+}
+
+// A Repair is the entries that an evaluation found recorded when it decided about
+// a finding, or the ones that no evaluation has read yet.
+export interface Repair {
+  repair: Event[];
+}
+
+// storyOf tells what happened to a finding after an evaluation raised it, in
+// order: its repairs and the decisions about them. An evaluation names the last
+// entry it read. For one that names none, a decision that part of the work is done
+// read up to the last entry it rests on, one that leaves the finding open read the
+// entries it rests on, and one that resolves it read them all.
+export function storyOf(spec: Spec, finding: string): (Repair | Decided)[] {
+  const place = (id: string) => spec.records.execution.events.findIndex((each) => each.id === id);
+  const read = ({ id }: Event, { evaluation: { after }, decision: { word, sources } }: Decided) => {
+    const last = after ? [after] : word === "Partial" ? sources : [];
+    return last.length > 0
+      ? place(id) <= Math.max(...last.map(place))
+      : word !== "Open" || sources.includes(id);
+  };
+  const story: (Repair | Decided)[] = [];
+  let repairs = repairsOf(spec, finding);
+  for (const decided of decisionsOn(spec, finding)) {
+    const repair = repairs.filter((entry) => read(entry, decided));
+    if (repair.length > 0) story.push({ repair });
+    repairs = repairs.filter((entry) => !repair.includes(entry));
+    story.push(decided);
+  }
+  return repairs.length > 0 ? [...story, { repair: repairs }] : story;
+}
+
+const severities = ["blocker", "major", "minor", "suggestion"];
+
+// Fate is where some findings of a list stand now: open, open with a repair that
+// no evaluation has read, or resolved in one evaluation.
+export interface Fate {
+  state: "open" | "repaired" | "resolved";
+  // The evaluation that resolved them.
+  evaluation?: string;
+  findings: Finding[];
+}
+
+// fatesOf parts findings by where they stand now, the open ones first and then
+// the ones that the latest evaluations resolved. The worst come first in each.
+export function fatesOf(spec: Spec, findings: Finding[]): Fate[] {
+  const rank = ({ severity }: Finding) => {
+    const at = severities.indexOf(severity);
+    return at < 0 ? severities.length : at;
+  };
+  const sorted = findings.toSorted((a, b) => rank(a) - rank(b));
+  const open = sorted.filter(({ word }) => word !== "Resolved");
+  const repaired = open.filter(({ id }) => {
+    const last = storyOf(spec, id).at(-1);
+    return last !== undefined && "repair" in last;
+  });
+  return [
+    { state: "open" as const, findings: open.filter((each) => !repaired.includes(each)) },
+    { state: "repaired" as const, findings: repaired },
+    ...spec.records.review.evaluations.toReversed().map(({ id }) => ({
+      state: "resolved" as const,
+      evaluation: id,
+      findings: sorted.filter((each) => each.word === "Resolved" && each.evaluation === id),
+    })),
+  ].filter((fate) => fate.findings.length > 0);
+}
+
+// passedAfter is the first evaluation after this one that a criterion passed.
+export function passedAfter(spec: Spec, { id }: Evaluation, criterion: string): string | undefined {
+  const { evaluations } = spec.records.review;
+  return evaluations
+    .slice(evaluations.findIndex((each) => each.id === id) + 1)
+    .find(({ results }) =>
+      results.some(({ word, ids }) => word === "Passed" && ids.includes(criterion)),
+    )?.id;
 }
 
 // runsOf writes IDs the way a record compacts them: AC-01–AC-05 for five.

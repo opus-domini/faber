@@ -115,7 +115,7 @@ function About({
               <Link
                 to="/specs/$month/$day/review"
                 params={params}
-                search={{ rv: finding.raised, finding: id }}
+                search={{ finding: id }}
                 id={`${origin}-${line.line}-${id}`}
                 className={target}
               >

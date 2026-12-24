@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { goldens } from "../testing/test-goldens";
-import { entryContent, nestedContent } from "./nested";
+import { entryContent, nestedContent, openingOf } from "./nested";
 
 describe("the content under an item", () => {
   it("retains supporting paragraphs exactly once without counting them as list entries", () => {
@@ -109,5 +109,33 @@ describe("what an entry of the execution says", () => {
     expect(said.get("EV-002")!.lines.get(56)).toBe(
       "<p>The sweep read the clock twice; see &lt;script&gt;alert(1)&lt;/script&gt;.</p>",
     );
+  });
+});
+
+describe("the opening of a passage", () => {
+  const long = `<p>${"It ran again. ".repeat(8)}</p>`;
+
+  it("ends with a whole block once it holds enough, or before a table", () => {
+    expect(openingOf(`<p>Short.</p>${long}${long}`)).toEqual({
+      html: `<p>Short.</p>${long}`,
+      whole: false,
+    });
+    const table = `<table><tbody><tr><td>${"a cell ".repeat(20)}</td></tr></tbody></table>`;
+    expect(openingOf(`<p>Short.</p>${table}`)).toEqual({ html: "<p>Short.</p>", whole: false });
+  });
+
+  it("is all of one that goes on for less than a line or two", () => {
+    expect(openingOf(`${long}<p>Then it stopped.</p>`).whole).toBe(true);
+  });
+
+  it("never ends on a label of what comes next", () => {
+    for (const label of ["<p><strong>Independent check.</strong></p>", "<h5>Method</h5>"]) {
+      expect(openingOf(`${long}${label}${long}`).html).toBe(long);
+      const named = `<p>${"A".repeat(80)}</p>${label}`;
+      expect(openingOf(`${named}${long}${long}`).html).toBe(`${named}${long}`);
+    }
+    // A paragraph that only starts in bold says something itself.
+    const said = `<p><strong>Method.</strong> ${"I read it. ".repeat(9)}</p>`;
+    expect(openingOf(`${said}${long}`).html).toBe(said);
   });
 });

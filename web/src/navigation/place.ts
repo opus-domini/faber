@@ -28,7 +28,8 @@ export function createNavigation() {
     // Whether the reader has left the address the page was opened at.
     moved: false,
     traversed: false,
-    expandedAttention: new Set<string>(),
+    // What the reader opened, by the entry of the history where that was.
+    opened: new Set<string>(),
     revealLater,
     revealInColumn,
   };

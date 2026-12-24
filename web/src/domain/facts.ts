@@ -71,11 +71,17 @@ export function standing(spec: Spec): Standing | undefined {
 const uncommitted = ", uncommitted";
 
 // revisionOf takes apart the revision an evaluation read: its name, whether
-// that is a commit, and whether it had changes that no commit holds.
+// that is a commit or a digest, and whether it had changes that no commit holds.
+// A digest goes by its first characters, as a commit does.
 export function revisionOf(revision: string) {
   const dirty = revision.endsWith(uncommitted);
   const name = dirty ? revision.slice(0, -uncommitted.length) : revision;
-  return { name, commit: /^[0-9a-f]{4,64}$/.test(name), uncommitted: dirty };
+  const digest = /^sha256:[0-9a-f]{7}(?=[0-9a-f]{57}$)/.exec(name)?.[0];
+  return {
+    name: digest ?? name,
+    commit: digest !== undefined || /^[0-9a-f]{4,64}$/.test(name),
+    uncommitted: dirty,
+  };
 }
 
 // milestoneOf is the milestone of an item: M05 for M05.VAL03.

@@ -84,13 +84,15 @@ The server reads the directory it started with. Check the branch in the header w
 
 The lab ends before integration. The [service example](../workflow/review.md#record-a-verdict) illustrates two later evaluations on a project with both callers.
 
-**Review** opens on the latest evaluation. Select `EVAL-001`. Under its verdict, **Limits** says what the reviewer did not check. On revision `845afea`, `AC-01` passed and `AC-02` failed. Open `REV-001` to see how checkout accepted a stale row. Each evaluation keeps the verdict for its own revision. Find the latest in **Overview** or in the desktop header.
+**Review** opens on the latest evaluation. The list goes from the newest to the first, and each row says what is still open or which evaluation resolved it. Select `EVAL-001`. Under its verdict, **Limits** says what the reviewer did not check. On revision `845afea`, `AC-01` passed and `AC-02` failed. Each evaluation keeps the verdict for its own revision. Find the latest in **Overview** or in the desktop header.
 
-![Review shows EVAL-001, which blocked the change, and the finding that EVAL-002 resolved.](../assets/ui/reservation-review.png)
+![Review shows EVAL-001, which blocked the change. AC-02 failed there and passed in EVAL-002, which also resolved the finding.](../assets/ui/reservation-review.png)
+
+Select `REV-001` to see how checkout accepted a stale row. The line under its title goes from the evaluation that raised it to the repair and the decision that resolved it. **Findings** at the top of the list holds every finding of the spec, the open ones first.
 
 In **Plan**, choose **Reopened** to find items reopened at least once, even those marked again. The choice appears when some items of the milestone were reopened and others were not. An item's **History** lists every entry that names it, from the newest, with its result and title. The entry that says where the item stands is open. Select an earlier one to read it in place. In **Evidence**, the newest entry comes first. One that a later entry answered says how many of its items it still proves, or which entry repaired it or took its place. Choose **Reopened** at the top of the list, a milestone in the menu below or **With findings** to narrow it. A reopening says under **Why it was reopened** which findings caused it and leads to their evaluation. **Repaired by** leads to the entry that answered it.
 
-Recording a fix leaves the finding open. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Resolved in this evaluation**. Under **Criteria**, **Passed** is what the reviewer checked on `37a1ee3`, and **Carried** names the earlier evaluation that checked the rest. Expand a line to read the reason. CI still needs its own evidence.
+Recording a fix leaves the finding open. The [second evaluation](../workflow/review.md#close-the-loop) lists `REV-001` under **Earlier findings** as resolved. Under **Criteria**, `AC-02` was checked on `37a1ee3`, and `AC-01` was carried from the evaluation that checked it. The reason stands under each of them. In a longer review, select a criterion to read it. CI still needs its own evidence.
 
 ## Return to the same place
 

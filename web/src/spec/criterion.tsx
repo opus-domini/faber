@@ -4,8 +4,6 @@ import { Icon } from "../components/icons";
 import { Inline } from "../components/inline";
 import { fill, useLabels } from "../i18n/labels";
 import { useSpec } from "./context";
-import { useNavigation } from "../navigation/place";
-import { RequirementLinks, returningToCriterion } from "./requirement-links";
 
 // Read can supply the inline content of lines with internal record links.
 // Other views only need text. Substitution always operates on text nodes.
@@ -38,37 +36,6 @@ export function CriterionTitle({ criterion }: { criterion: Criterion }) {
     >
       <CriterionText value={criterion} />
     </strong>
-  );
-}
-
-// Plan and Review keep the observed evidence and result visible when collapsed.
-export function CriterionDetails({ criterion }: { criterion: Criterion }) {
-  const l = useLabels();
-  const { returnFocus } = useNavigation();
-  return (
-    <details
-      open={returningToCriterion(returnFocus, criterion.id)}
-      className="group text-sm"
-      data-criterion-details={criterion.id}
-    >
-      <summary className="flex min-h-target cursor-pointer list-none items-start gap-1.5 rounded-control py-1 text-accent hover:underline desk:min-h-0">
-        <span className="mt-0.5 shrink-0 group-open:rotate-90">
-          <Icon name="chevron-right" />
-        </span>
-        <span className="sr-only">
-          {l.showWholeCriterion} · <span translate="no">{criterion.id}</span> ·{" "}
-        </span>
-        <span className="min-w-0 wrap-anywhere" data-written="">
-          <Inline text={criterion.text} />
-        </span>
-      </summary>
-      <div className="pb-1">
-        <div className="mb-2">
-          <RequirementLinks criterion={criterion} />
-        </div>
-        <CriterionBody criterion={criterion} />
-      </div>
-    </details>
   );
 }
 
