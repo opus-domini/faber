@@ -1,57 +1,62 @@
 <!-- faber:review v8 en -->
-# Independent review — approve from the terminal
+
+# Review — approve from the terminal
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The refusal now names the command that prints the changed file**
 
-- **Verdict** APPROVED · [EVAL-007](#eval-007)
+- **Verdict** approved · [EVAL-007](#eval-007)
 - **Reviewed** 2026-12-22 on 37a1ee3
-- **Limit** The question at a macOS terminal was not run. · [EVAL-007](#eval-007)
-- **Limit** I did not run the whole suite, the linter, the upgrade tests, the browser checks or the fuzz targets. For those I rely on the execution record. · [EVAL-007](#eval-007)
-- **Limit** I did not look at remote CI. · [EVAL-007](#eval-007)
+- **Limit** The question at a macOS terminal was not run.
+- **Limit** I did not run the whole suite, the linter, the upgrade tests, the browser checks or the fuzz targets. For those I rely on the execution record.
+- **Limit** I did not look at remote CI.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [BLOCKER]: A changed requirement stays hidden when the Scope line of the plan was edited · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: The browser checks of the interface still approve through the removed operation · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MAJOR]: A name or a source that is not UTF-8 breaks the approved record · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MAJOR]: Open points says none when a question was only deferred · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [MAJOR]: The requirements skill offers an amendment that the CLI refuses · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MINOR]: The screen says none yet although the header still shows an approval · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [MINOR]: Changed blank lines and line endings are left out next to another edit · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [MINOR]: A change of invisible characters shows two lines that look the same · resolved in [EVAL-002](#eval-002)
-- [x] [REV-009](#rev-009) [MINOR]: No test notices when the printed command loses --json · resolved in [EVAL-002](#eval-002)
-- [x] [REV-010](#rev-010) [MINOR]: A hard link in the place of the plan blocks a decision on the requirements · resolved in [EVAL-002](#eval-002)
-- [x] [REV-011](#rev-011) [MINOR]: The skills reference still lists approvals among the operations · resolved in [EVAL-002](#eval-002)
-- [x] [REV-012](#rev-012) [MINOR]: A line that differs only in trailing spaces is listed twice and looks the same · resolved in [EVAL-003](#eval-003)
-- [x] [REV-013](#rev-013) [MINOR]: A second Decision line in the header is called spacing · resolved in [EVAL-003](#eval-003)
-- [x] [REV-014](#rev-014) [MINOR]: The screen repeats an edited header line as a fact · resolved in [EVAL-003](#eval-003)
-- [x] [REV-015](#rev-015) [MINOR]: Approval says none yet for some records that had one · resolved in [EVAL-003](#eval-003)
-- [x] [REV-016](#rev-016) [MINOR]: A cited research record that changes while the question waits goes unnoticed · resolved in [EVAL-003](#eval-003)
-- [x] [REV-017](#rev-017) [MINOR]: Without requirements.md the refusal names a command that also refuses · resolved in [EVAL-003](#eval-003)
-- [x] [REV-018](#rev-018) [MINOR]: The refusal for changed research names a command that never shows it · resolved in [EVAL-004](#eval-004)
-- [x] [REV-019](#rev-019) [MINOR]: The refusal names only the record when the cited research changed with it · resolved in [EVAL-006](#eval-006)
-- [x] [REV-020](#rev-020) [MINOR]: No test runs the new check in a project below the top of the repository · resolved in [EVAL-006](#eval-006)
-- [x] [REV-021](#rev-021) [MINOR]: For a first approval the refusal names a screen without the new text · resolved in [EVAL-007](#eval-007)
+- [x] [REV-001](#rev-001) (blocker): A changed requirement stays hidden when the Scope line of the plan was edited · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): The browser checks of the interface still approve through the removed operation · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (major): A name or a source that is not UTF-8 breaks the approved record · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (major): Open points says none when a question was only deferred · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (major): The requirements skill offers an amendment that the CLI refuses · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (minor): The screen says none yet although the header still shows an approval · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (minor): Changed blank lines and line endings are left out next to another edit · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (minor): A change of invisible characters shows two lines that look the same · resolved in [EVAL-002](#eval-002)
+- [x] [REV-009](#rev-009) (minor): No test notices when the printed command loses --json · resolved in [EVAL-002](#eval-002)
+- [x] [REV-010](#rev-010) (minor): A hard link in the place of the plan blocks a decision on the requirements · resolved in [EVAL-002](#eval-002)
+- [x] [REV-011](#rev-011) (minor): The skills reference still lists approvals among the operations · resolved in [EVAL-002](#eval-002)
+- [x] [REV-012](#rev-012) (minor): A line that differs only in trailing spaces is listed twice and looks the same · resolved in [EVAL-003](#eval-003)
+- [x] [REV-013](#rev-013) (minor): A second Decision line in the header is called spacing · resolved in [EVAL-003](#eval-003)
+- [x] [REV-014](#rev-014) (minor): The screen repeats an edited header line as a fact · resolved in [EVAL-003](#eval-003)
+- [x] [REV-015](#rev-015) (minor): Approval says none yet for some records that had one · resolved in [EVAL-003](#eval-003)
+- [x] [REV-016](#rev-016) (minor): A cited research record that changes while the question waits goes unnoticed · resolved in [EVAL-003](#eval-003)
+- [x] [REV-017](#rev-017) (minor): Without requirements.md the refusal names a command that also refuses · resolved in [EVAL-003](#eval-003)
+- [x] [REV-018](#rev-018) (minor): The refusal for changed research names a command that never shows it · resolved in [EVAL-004](#eval-004)
+- [x] [REV-019](#rev-019) (minor): The refusal names only the record when the cited research changed with it · resolved in [EVAL-006](#eval-006)
+- [x] [REV-020](#rev-020) (minor): No test runs the new check in a project below the top of the repository · resolved in [EVAL-006](#eval-006)
+- [x] [REV-021](#rev-021) (minor): For a first approval the refusal names a screen without the new text · resolved in [EVAL-007](#eval-007)
 
 ### Criteria
 
-- **Passed** AC-01–AC-12 · [EVAL-007](#eval-007)
+- **Passed** AC-01–AC-12
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-007](#eval-007) The refusal now names the command that prints the changed file | 2026-12-22 on 37a1ee3 | APPROVED | — |
-| [EVAL-006](#eval-006) The refusal names every changed file, but a first approval gets a screen without the text | 2026-12-22 on fb0c797 | APPROVED | 1 |
-| [EVAL-005](#eval-005) A partial clone no longer reads as a history without the approval | 2026-12-22 on c571309 | APPROVED | 2 |
-| [EVAL-004](#eval-004) That command is right now, but two changes at once name only the record | 2026-12-22 on 845afea, uncommitted | APPROVED | 1 |
-| [EVAL-003](#eval-003) The six are resolved, but changed research gets a command that never shows it | 2026-12-22 on 845afea, uncommitted | APPROVED | 1 |
-| [EVAL-002](#eval-002) The eleven findings are resolved, and six minor ones appear in unusual states | 2026-12-22 on 845afea, uncommitted | APPROVED | 6 |
-| [EVAL-001](#eval-001) A changed requirement can stay hidden, and the browser checks no longer run | 2026-12-22 on 845afea, uncommitted | BLOCKED | 11 |
+| [EVAL-007](#eval-007) The refusal now names the command that prints the changed file | 2026-12-22 on 37a1ee3 | approved | — |
+| [EVAL-006](#eval-006) The refusal names every changed file, but a first approval gets a screen without the text | 2026-12-22 on fb0c797 | approved | 1 |
+| [EVAL-005](#eval-005) A partial clone no longer reads as a history without the approval | 2026-12-22 on c571309 | approved | 2 |
+| [EVAL-004](#eval-004) That command is right now, but two changes at once name only the record | 2026-12-22 on 845afea, uncommitted | approved | 1 |
+| [EVAL-003](#eval-003) The six are resolved, but changed research gets a command that never shows it | 2026-12-22 on 845afea, uncommitted | approved | 1 |
+| [EVAL-002](#eval-002) The eleven findings are resolved, and six minor ones appear in unusual states | 2026-12-22 on 845afea, uncommitted | approved | 6 |
+| [EVAL-001](#eval-001) A changed requirement can stay hidden, and the browser checks no longer run | 2026-12-22 on 845afea, uncommitted | blocked | 11 |
 
 ## 2. Evaluations
 
@@ -59,7 +64,7 @@
 
 **A changed requirement can stay hidden, and the browser checks no longer run**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-22 on 845afea, uncommitted
 - **Limit** The terminal check for macOS was not run. The browser checks were not run with a real browser, because they stop before they open one.
 
@@ -75,7 +80,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **A changed requirement stays hidden when the Scope line of the plan was edited**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 - **Where** `internal/spec/approval_view.go:167` and `:174`.
 
 **Steps** Approve and commit the requirements. Commit a complete plan, then approve it without a commit. Change FR-01 from "Refuse a second hold" to "Allow a second hold", approve the requirements again and commit only that file. In `plan.md`, replace the digest in `> Scope:` with the digest of the current requirements. Run `faber approve <id>`.
@@ -92,7 +97,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **The browser checks of the interface still approve through the removed operation**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 - **Where** `start_execution` in `scripts/ui-specs.sh:50`, used by `make test-ui` and by the CI job "Interface in a browser".
 
 **Steps** Source `scripts/ui-specs.sh` in a scratch project, write one spec and call `start_execution`. Do it with the binary of 845afea and with the new one. Then run `scripts/test-ui.sh` with a stub in place of `agent-browser`.
@@ -107,7 +112,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **A name or a source that is not UTF-8 breaks the approved record**
 
-- **Severity** MAJOR
+- **Severity** major
 - **Where** `ValidApprovalAttribution` in `internal/spec/approval.go:154`.
 
 **Steps** With complete, pending requirements, run `faber approve <id>` with the current digest and a `--by` that holds the Latin-1 byte 0xE9. The same happens at a terminal when `user.name` in the Git configuration holds that byte.
@@ -122,7 +127,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **Open points says none when a question was only deferred**
 
-- **Severity** MAJOR
+- **Severity** major
 - **Where** `ViewApproval` in `internal/spec/approval_view.go:94`.
 
 **Steps** Approve requirements that delegate Q-02 to the plan. In the plan, add a decision with `Defers` for Q-02 and a condition to return to it. Run `faber approve <id> --dry-run` and `faber requirements check <id>`. Repeat with a question that the owner deferred in the requirements, and with a historical amendment whose confirmation is `Unrecorded`.
@@ -137,7 +142,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **The requirements skill offers an amendment that the CLI refuses**
 
-- **Severity** MAJOR
+- **Severity** major
 - **Where** `.agents/skills/faber-requirements/SKILL.md:122` and its embedded copy.
 
 **Steps** Approve the requirements and change one word by hand, so that `approval.state` is `invalid`. Follow the skill and preview one complete `amend` for FR-02 with the grants `amend` and `invalidate`.
@@ -152,7 +157,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **The screen says none yet although the header still shows an approval**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `lostApproval` in `internal/spec/approval_view.go:218` and `approvalState` in `internal/cli/approve.go:366`.
 
 **Steps** Approve requirements without a commit. Delete the approval lines, leave `Decision` as it is, change FR-01 and run `faber approve <id> --dry-run`.
@@ -167,7 +172,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **Changed blank lines and line endings are left out next to another edit**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `compareText` in `internal/spec/approval_view.go:288`.
 
 **Steps** Approve and commit requirements. Change one word in NFR-01 and add blank lines in section 3. Run `faber approve <id> --dry-run`. Repeat with a CRLF record that becomes LF.
@@ -182,7 +187,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **A change of invisible characters shows two lines that look the same**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `terminalText` in `internal/cli/requirements_show.go:53`, called by `printChanges`.
 
 **Steps** Approve and commit requirements. Append U+E0041, U+E0042 and U+200B to FR-02. Run `faber approve <id> --dry-run`.
@@ -197,7 +202,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **No test notices when the printed command loses --json**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** The row "terminal with --json alone" of `TestApproveOutsideATerminal`, in `internal/cli/approve_linux_test.go:203`.
 
 **Steps** Remove the branch that adds `--json` in `approveArgs.command` and run the approve and documentation tests of `internal/cli`.
@@ -212,7 +217,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **A hard link in the place of the plan blocks a decision on the requirements**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `approve` in `internal/spec/approval.go:254`.
 
 **Steps** With complete, pending requirements, create `plan.md` as a hard link to another file. Run `faber approve <id>` with all options. Repeat with a `research.md` that the record does not cite.
@@ -227,7 +232,7 @@ Three earlier rounds took place before this record. They reported 45, 44 and 10 
 
 **The skills reference still lists approvals among the operations**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `docs/reference/skills.md:159`.
 
 **Steps** Compare the table "How an operation becomes a default" with `faber version --json`.
@@ -289,7 +294,7 @@ This verdict covers the local phase only. It gives no permission to commit, push
 
 **The eleven findings are resolved, and six minor ones appear in unusual states**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-22 on 845afea, uncommitted
 - **Limit** The terminal check for macOS was not run.
 
@@ -319,7 +324,7 @@ All reviewers in this round were AI agents separate from the author. This record
 
 **A line that differs only in trailing spaces is listed twice and looks the same**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `visibleText` in `internal/cli/approve.go:454` and `same` in `internal/spec/approval_view.go:293`.
 
 **Steps** Write complete requirements where FR-02 and NG-01 end in two spaces, which is a line break in Markdown. Approve and commit them. Change one word in NFR-01 and remove the trailing spaces, as many editors do on save. Run `faber approve <id> --dry-run`. Repeat with a tab added at the end of FR-02.
@@ -334,7 +339,7 @@ All reviewers in this round were AI agents separate from the author. This record
 
 **A second Decision line in the header is called spacing**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `authoredLines` in `internal/spec/approval_view.go:386` and `decide` in `internal/spec/approval.go:328`.
 
 **Steps** Approve and commit requirements. Below `> Decision: APPROVED` add a blank line and `> Decision: PENDING`. Run `faber approve <id>` and answer `y`. Then approve and commit a plan, add `> Decision: APPROVED` to its header and run the command with `--dry-run`.
@@ -349,7 +354,7 @@ All reviewers in this round were AI agents separate from the author. This record
 
 **The screen repeats an edited header line as a fact**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `approvalState` in `internal/cli/approve.go:400` and `compareApproved` in `internal/spec/approval_view.go:175`.
 
 **Steps** First case: approve the requirements, change NFR-01 and approve them again. Approve the plan and commit everything. In `plan.md`, replace the digest in `> Scope:` with the one of the first approval. Second case: approve requirements without a commit, change `> By: Ana Lima` to `> By: Bob` and reverse FR-01. Run `faber approve <id> --dry-run` each time.
@@ -364,7 +369,7 @@ All reviewers in this round were AI agents separate from the author. This record
 
 **Approval says none yet for some records that had one**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `lostApproval` in `internal/spec/approval_view.go:232` and `FindVersion` in `internal/workspace/history.go:29`.
 
 **Steps** First case: approve scope and plan and commit. Delete the approval from `plan.md` and commit. Reverse FR-01, approve the requirements again and commit. Run `faber approve <id> --dry-run` there and in a clone made with `git clone --depth 1`. Second case: approve scope and plan without a commit, reverse FR-01 and approve the requirements again. Delete only the `Gate` and `Bound` lines of `plan.md` and run the command.
@@ -379,7 +384,7 @@ All reviewers in this round were AI agents separate from the author. This record
 
 **A cited research record that changes while the question waits goes unnoticed**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** The comparison of digests in `recordApproval`, `internal/cli/approve.go:300`.
 
 **Steps** Write a recognized `research.md` with REF-01 and cite it in complete, pending requirements. Run `faber approve <id>` at a terminal. While the question waits, change "Use the server clock." to "Never use the server clock." in the research. Answer `y`. Repeat for the plan.
@@ -394,7 +399,7 @@ All reviewers in this round were AI agents separate from the author. This record
 
 **Without requirements.md the refusal names a command that also refuses**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** The case for an absent record in `NextApproval`, `internal/spec/approval.go:190`.
 
 **Steps** Approve the requirements, create a plan and delete `requirements.md`. Run `faber approve <id>` and then the command that it names.
@@ -459,7 +464,7 @@ This verdict covers the local phase only. Remote CI is still to run on a pull re
 
 **The six are resolved, but changed research gets a command that never shows it**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-22 on 845afea, uncommitted
 - **Limit** The terminal check for macOS was not run.
 
@@ -484,7 +489,7 @@ All reviewers in this round were AI agents separate from the author. This record
 
 **The refusal for changed research names a command that never shows it**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** The loop over `report.basis` in `recordApproval`, `internal/cli/approve.go:305`. The repair of REV-016 added this case.
 
 **Steps** Write a recognized `research.md` with REF-01 and cite it in NFR-01 of complete, pending requirements. Run `faber approve <id>` at a terminal. While the question waits, change "Use the server clock." to "Never use the server clock." in the research. Answer `y`. Then run the command that the message names. Repeat with a plan.
@@ -549,7 +554,7 @@ This verdict covers the local phase only. Remote CI is still to run on a pull re
 
 **That command is right now, but two changes at once name only the record**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-22 on 845afea, uncommitted
 - **Limit** The terminal check for macOS was not run.
 
@@ -569,7 +574,7 @@ An AI agent separate from the author made this review. This record contains no r
 
 **The refusal names only the record when the cited research changed with it**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** The loop over `report.basis` in `recordApproval`, `internal/cli/approve.go:303`. It stops at the first record that changed, and the research always comes last.
 
 **Steps** Write a recognized `research.md` with REF-01 and cite it in NFR-01 of complete, pending requirements. Run `faber approve <id>` at a terminal. While the question waits, change NFR-01 in the requirements and "Use the server clock." to "Never use the server clock." in the research. Answer `y`. Run the command that the message names and answer `y` again. Repeat with a plan, and change `plan.md` and the research.
@@ -634,7 +639,7 @@ This verdict covers the local phase only. Remote CI is still to run on a pull re
 
 **A partial clone no longer reads as a history without the approval**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-22 on c571309
 - **Limit** The terminal check for macOS was not run.
 - **Limit** I did not look at remote CI.
@@ -657,7 +662,7 @@ An AI agent separate from the author made this review. This record contains no r
 
 **No test runs the new check in a project below the top of the repository**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** `TestFindVersionWithoutOneObject` in `internal/workspace/history_test.go:233`, for `absent` in `internal/workspace/history.go:88`.
 
 **Steps** In `absent`, replace `commit+":./"+path` with `commit+":"+path`. Run the tests that match `^TestFindVersion` in `internal/workspace`. Then build that code, put a project in the directory `app` of a repository, commit an approved text and one edit, remove the object of the approved text and run `faber approve <id> --dry-run`.
@@ -727,7 +732,7 @@ This verdict covers the local phase only. It gives no permission to commit, push
 
 **The refusal names every changed file, but a first approval gets a screen without the text**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-22 on fb0c797
 - **Limit** The question at a macOS terminal was not run.
 - **Limit** I did not look at remote CI.
@@ -751,7 +756,7 @@ An AI agent separate from the author made this review. This record contains no r
 
 **For a first approval the refusal names a screen without the new text**
 
-- **Severity** MINOR
+- **Severity** minor
 - **Where** The words "Read the new text with `faber approve <id>`" in `unchanged`, `internal/cli/approve.go:313`, and the comment above that function.
 
 **Steps** Take complete requirements that never had an approval. Run `faber approve <id>` at a terminal. While the question waits, change NFR-01 from "Read one clock." to "Never read one clock." and answer `y`. Run the command that the message names. Repeat with a plan that never had an approval.
@@ -823,7 +828,7 @@ This verdict covers the local phase only. It gives no permission to commit, push
 
 **The refusal now names the command that prints the changed file**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-22 on 37a1ee3
 - **Limit** The question at a macOS terminal was not run.
 - **Limit** I did not run the whole suite, the linter, the upgrade tests, the browser checks or the fuzz targets. For those I rely on the execution record.

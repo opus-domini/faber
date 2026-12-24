@@ -1,42 +1,47 @@
 <!-- faber:review v8 en -->
-# Independent review — trace spec decisions
+
+# Review — trace spec decisions
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The thirteen findings are resolved**
 
-- **Verdict** APPROVED · [EVAL-002](#eval-002)
+- **Verdict** approved · [EVAL-002](#eval-002)
 - **Reviewed** 2026-12-18 on e825799, uncommitted
-- **Limit** This verdict covers local verification only. · [EVAL-002](#eval-002)
+- **Limit** This verdict covers local verification only.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [BLOCKER]: An unknown actor can confirm an amendment or answer a question · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: The outstanding question loses part of its deferral condition · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MAJOR]: An almost valid amendment ID silently drops pending work · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [BLOCKER]: A quoted answer can supply the scope decision · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [BLOCKER]: Read groups superseded decisions under the effective label · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [BLOCKER]: Following an amendment to a criterion leaves keyboard focus behind · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [BLOCKER]: Returning from a plan loses the outstanding question · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [MAJOR]: Localization changes free-text identities · resolved in [EVAL-002](#eval-002)
-- [x] [REV-009](#rev-009) [MAJOR]: A revision in the attention panel is clipped on a phone · resolved in [EVAL-002](#eval-002)
-- [x] [REV-010](#rev-010) [BLOCKER]: AMD-03 reduces twelve historical records to four · resolved in [EVAL-002](#eval-002)
-- [x] [REV-011](#rev-011) [MAJOR]: The final portal font choice remains hidden behind the earlier design · resolved in [EVAL-002](#eval-002)
-- [x] [REV-012](#rev-012) [MAJOR]: Two technical decisions hide provenance already in the record · resolved in [EVAL-002](#eval-002)
-- [x] [REV-013](#rev-013) [MAJOR]: The vocabulary amendments misstate the earlier behavior · resolved in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) (blocker): An unknown actor can confirm an amendment or answer a question · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): The outstanding question loses part of its deferral condition · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (major): An almost valid amendment ID silently drops pending work · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (blocker): A quoted answer can supply the scope decision · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (blocker): Read groups superseded decisions under the effective label · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (blocker): Following an amendment to a criterion leaves keyboard focus behind · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (blocker): Returning from a plan loses the outstanding question · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (major): Localization changes free-text identities · resolved in [EVAL-002](#eval-002)
+- [x] [REV-009](#rev-009) (major): A revision in the attention panel is clipped on a phone · resolved in [EVAL-002](#eval-002)
+- [x] [REV-010](#rev-010) (blocker): AMD-03 reduces twelve historical records to four · resolved in [EVAL-002](#eval-002)
+- [x] [REV-011](#rev-011) (major): The final portal font choice remains hidden behind the earlier design · resolved in [EVAL-002](#eval-002)
+- [x] [REV-012](#rev-012) (major): Two technical decisions hide provenance already in the record · resolved in [EVAL-002](#eval-002)
+- [x] [REV-013](#rev-013) (major): The vocabulary amendments misstate the earlier behavior · resolved in [EVAL-002](#eval-002)
 
 ### Criteria
 
-- **Passed** AC-01–AC-17 · [EVAL-002](#eval-002)
+- **Passed** AC-01–AC-17
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-002](#eval-002) The thirteen findings are resolved | 2026-12-18 on e825799, uncommitted | APPROVED | — |
-| [EVAL-001](#eval-001) An unrecorded person can confirm an amendment, and Read gives replaced decisions as effective | 2026-12-18 on e825799 | BLOCKED | 13 |
+| [EVAL-002](#eval-002) The thirteen findings are resolved | 2026-12-18 on e825799, uncommitted | approved | — |
+| [EVAL-001](#eval-001) An unrecorded person can confirm an amendment, and Read gives replaced decisions as effective | 2026-12-18 on e825799 | blocked | 13 |
 
 ## 2. Evaluations
 
@@ -44,7 +49,7 @@
 
 **An unrecorded person can confirm an amendment, and Read gives replaced decisions as effective**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-18 on e825799
 
 <!-- faber:reviewed content sha256:fa246898778dbb9eaa073c370c6b84cb9e3f631933ecc9f8437e64b377e14c25 -->
@@ -59,7 +64,7 @@ Three independent reviewers examined the Go inspector, the reader and the histor
 
 **An unknown actor can confirm an amendment or answer a question**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/choices.go:134-140,295-312` stores raw field bytes and compares them literally. `internal/spec/choice_links.go:87-98` uses the same test. In an otherwise valid pending amendment, supply a confirmation date, a source and `- **Confirmed by** Unrecorded` with two trailing spaces. The plain token was rejected. The padded value passed and Read showed both “Confirmed” and “Confirmed by Unrecorded”. A comment after the source token had the same effect. A plan with the padded actor also answered a delegated question.
 
@@ -69,7 +74,7 @@ Validate the visible, normalized metadata or reject ambiguous markup before chec
 
 **The outstanding question loses part of its deferral condition**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/choices.go:107-120` skips continuation lines while retaining just the first raw line of each named paragraph. Write `**Revisit when** The pilot ends` followed on the next line by `and both clients sign off.` The check passed. The decision showed the entire paragraph, but the question, text status and JSON omitted the second prerequisite. The same field reader handles impact, suggestions, before, after and rationale.
 
@@ -79,7 +84,7 @@ Preserve the complete paragraph in the inspected value or reject the unsupported
 
 **An almost valid amendment ID silently drops pending work**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/spec/choices.go:51-56,73-85` only checks a heading after an exact prefix match. Change the heading of a valid pending amendment from `#### AMD-01` to `#### amd-01`, `#### AMD01` or an ID with an en dash. The record still passed and the pending confirmation disappeared. A single-digit ID with the proper prefix did trigger a diagnostic.
 
@@ -89,7 +94,7 @@ Diagnose likely declaration typos when the heading and following metadata form a
 
 **A quoted answer can supply the scope decision**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/structure.go:26-48` scans every top-level quotation. Remove the header decision and put `> Decision: Approved by a guest` in Q-01. Both the base and reviewed CLI accepted the file and exposed that text as the scope decision. With a real pending header the body quote instead caused a duplicate diagnostic and replaced its value in JSON.
 
@@ -99,7 +104,7 @@ This defect predates v4 and directly affects the new separation of scope from th
 
 **Read groups superseded decisions under the effective label**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `web/src/views/read/record-choices.tsx:163-208` emits the current link followed by unlabeled backlinks. Defer Q-01 with DEC-01, then supersede it with DEC-02 answering Q-01. The API named DEC-02 alone. The reader showed “Effective / DEC-02 / DEC-01” under one label. With two replacements all three appeared there. A backlink from an amendment also appeared under the preceding direct “Affects” label.
 
@@ -109,7 +114,7 @@ Give the current disposition its own group and identify prior decisions and reve
 
 **Following an amendment to a criterion leaves keyboard focus behind**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 Open `14-portal-diagram-palette/read/requirements?line=242`, press Tab to reach AC-04 in AMD-01 and activate it. The URL moved to line 91 but focus stayed on the originating link, 4,971 pixels down in the 1,309-pixel-wide window. Tab returned to the amendment's source link. The same failure occurred at 360 pixels.
 
@@ -119,7 +124,7 @@ Open `14-portal-diagram-palette/read/requirements?line=242`, press Tab to reach 
 
 **Returning from a plan loses the outstanding question**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 Expand Needs attention with four entries. Activate a delegated deferral, follow the effective decision in the plan and go Back twice. The first return collapsed the panel while retaining the old scroll offset. At 360 pixels the focused link was 215 pixels above the viewport. The second return focused the view title. Selecting an already active question from the panel after scrolling up also left the target below the viewport.
 
@@ -129,7 +134,7 @@ Expand Needs attention with four entries. Activate a delegated deferral, follow 
 
 **Localization changes free-text identities**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `web/src/views/read/record-choices.tsx:97-130` translates values through a shared dictionary without considering the field. In Portuguese, two different `For` values, `Plan` and `Plano`, both appeared as “Para Plano”. The same substitution affects author, scope and source fields. Readers cannot reliably tell who can answer.
 
@@ -139,7 +144,7 @@ Translate reserved values only in the fields that define them. Preserve literal 
 
 **A revision in the attention panel is clipped on a phone**
 
-- **Severity** MAJOR
+- **Severity** major
 
 Put `sha256:` followed by 64 hexadecimal digits in a deferral condition and expand Needs attention at 360 pixels. The document width remained 360 but the 334-pixel panel contained 568 pixels in the English reproduction. The end of the condition vanished in the clipped section. The Portuguese case reproduced in all three themes.
 
@@ -149,7 +154,7 @@ Allow the condition in `web/src/views/read/record-choices.tsx:86-90` to shrink a
 
 **AMD-03 reduces twelve historical records to four**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 In `14-one-word-per-record/requirements.md:191-200` the new After text says four prior records and the rationale joins “specs of” into “specsof”. The original `requirements.md:44,116,136` and both revisions of `review.md:357,363,399` establish four specs and twelve records. All twelve vocabulary notes date the change to 2026-12-14. The new fields lose that known date by using the confirmation bound for the change too.
 
@@ -159,7 +164,7 @@ Restore the original wording, distinguish four specs from twelve records and set
 
 **The final portal font choice remains hidden behind the earlier design**
 
-- **Severity** MAJOR
+- **Severity** major
 
 In `14-update-docs-portal` the original plan at line 28 became DEC-09 in `plan.md:47-55`. It still instructs the theme to import the fonts. The later owner decision survives only as a note under FR-08 in `requirements.md:57-58`. The sole amendment at lines 289-305 covers NFR-02. `execution.md:226,265` and `review.md:355,452` establish that the loader took over and that teams could turn off the requests with `portal.fonts: false`.
 
@@ -169,7 +174,7 @@ Make the FR-08 change addressable and retain the former approach as historical. 
 
 **Two technical decisions hide provenance already in the record**
 
-- **Severity** MAJOR
+- **Severity** major
 
 In `14-latest-stable-versions/plan.md:232-240` DEC-22 marks the layout actor and date unrecorded. Line 293 and `requirements.md:349-358` explicitly record that the owner kept ELK on December 14. Distinguish that choice from its technical application and point to DEC-03 and FR-05. Keep measurements separate from owner approval.
 
@@ -179,7 +184,7 @@ In `14-portal-diagram-palette/plan.md:96-105` DEC-08 marks the date unknown. Its
 
 **The vocabulary amendments misstate the earlier behavior**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `14-one-word-per-record/requirements.md:147-183` maps two fixes to AC-03 and NFR-02 and calls the former handling of `spec.md` unspecified. The first three reviews predated the written requirements, as `review.md:32,138` records. The guide had promised record preservation. Evaluation 1 found that status instead lost the old file and that rename instructions were absent. Lines 73 and 164 describe this failure and the owner's later decision.
 
@@ -227,7 +232,7 @@ Record the relevant findings when reopening affected work and final checks. Repe
 
 **The thirteen findings are resolved**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-18 on e825799, uncommitted
 - **Limit** This verdict covers local verification only.
 

@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — visualize engineering records
 
 - **Track** architectural
@@ -409,6 +410,7 @@ The snapshot records what Faber read from each file. It cannot promise that an e
 
 - RISK-02: A reader sharing just the plan could send the whole history by mistake.
   - Mitigation (FR-03, FR-10): List the included records on the page and explain the scope of fragment links in the skill.
+
 - RISK-03: A static guard alone cannot prove safe rendering.
   - Mitigation (NFR-04): Verify actual browser behavior as well as the guard.
   - Check (AC-11): Read an inert snapshot offline.
@@ -446,10 +448,10 @@ See the [accepted layout](#dec-01) and its design decisions in section 10.
 
 **Keep one overview and the accepted desktop layout**
 
-- Affects FR-04
-- **Origin** Historical
+- **Affects** FR-04
+- **Origin** historical
 - **Decided by** Owner
-- **Date** Unrecorded
+- **Date** unrecorded
 
 The owner accepted a single overview. See the [implementation plan](plan.md) for the accepted layout.
 
@@ -457,10 +459,10 @@ The owner accepted a single overview. See the [implementation plan](plan.md) for
 
 **Align the view order and keyboard navigation**
 
-- Affects NFR-06
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Affects** NFR-06
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 Order the main views as Read, Plan, Trace, Evidence and Review. Use the same order for keyboard navigation. An item link opens its own view directly.
 
@@ -468,10 +470,10 @@ Order the main views as Read, Plan, Trace, Evidence and Review. Use the same ord
 
 **Keep evidence labels and explanations together**
 
-- Affects FR-07
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Affects** FR-07
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 Avoid colored stripes along the left edge of evidence, notices and selected rows. Name the event and pair it with its icon. Keep the selected event and its explanation together.
 
@@ -479,10 +481,10 @@ Avoid colored stripes along the left edge of evidence, notices and selected rows
 
 **Adapt the sequence to the available width**
 
-- Affects FR-07
-- **Origin** Historical
-- **Decided by** Unrecorded
-- **Date** Unrecorded
+- **Affects** FR-07
+- **Origin** historical
+- **Decided by** unrecorded
+- **Date** unrecorded
 
 Adapt the event sequence to the width of the detail pane. Preserve the labels, source lines and order when the sequence needs more room.
 
@@ -492,8 +494,8 @@ Adapt the event sequence to the width of the detail pane. Preserve the labels, s
 
 **How much width does each part need?**
 
-- **Origin** Draft
-- **Outcome** Unrecorded
+- **Origin** draft
+- **Outcome** unrecorded
 
 **Suggested** Try a searchable index with titles beside the checklist and detail where all three fit, and a compact milestone selector otherwise. Test the dense case in AC-19 alongside the real reopening in AC-20. If a person must scroll past the list to see why the selected item was reopened or loses the active milestone, revise the arrangement before planning. The exact layout remains under review.
 
@@ -501,8 +503,8 @@ Adapt the event sequence to the width of the detail pane. Preserve the labels, s
 
 **Should a focused plan become a separate export?**
 
-- **Origin** Draft
-- **Outcome** Unrecorded
+- **Origin** draft
+- **Outcome** unrecorded
 
 **Suggested** Revisit after testing the unified view. A request to share only a plan would require a file with the other records excluded and an explicit boundary for linked evidence. A fragment or focus control alone cannot provide this.
 
@@ -510,8 +512,8 @@ Adapt the event sequence to the width of the detail pane. Preserve the labels, s
 
 **How much history should the first release connect?**
 
-- **Origin** Draft
-- **Outcome** Unrecorded
+- **Origin** draft
+- **Outcome** unrecorded
 
 **Suggested** Direct links to explicit item lists make the reason for a reopening discoverable. Inferring relationships from prose could attribute evidence to the wrong item. The proposed boundary is FR-07. Preserve everything else in document order.
 
@@ -519,8 +521,8 @@ Adapt the event sequence to the width of the detail pane. Preserve the labels, s
 
 **How should we judge usefulness?**
 
-- **Origin** Draft
-- **Outcome** Unrecorded
+- **Origin** draft
+- **Outcome** unrecorded
 
 **Suggested** During a handoff, ask a reader without the chat to identify open work and review reservations in ten seconds. Ask a developer to explain a reopening and resume a late milestone. Compare time and accuracy. Mistaking a recorded correction for reviewer confirmation disqualifies a design.
 

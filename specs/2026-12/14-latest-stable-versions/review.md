@@ -1,46 +1,50 @@
 <!-- faber:review v8 en -->
-# Independent review — latest stable versions
+
+# Review — latest stable versions
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The last four findings are resolved**
 
-- **Verdict** APPROVED · [EVAL-003](#eval-003)
+- **Verdict** approved · [EVAL-003](#eval-003)
 - **Reviewed** 2026-12-14 on 69872f5
-- **Limit** This approval covers local integration only. · [EVAL-003](#eval-003)
-- **Deferred** AC-15: Neither the workflow nor `scripts/versions-issue.sh` changed since the second evaluation. The criterion completes after the merge, when the step at line 237 of the plan runs on GitHub. · [EVAL-003](#eval-003)
-- **Deferred** AC-16: The first half stands from the first evaluation, and `.github/workflows/ci.yml` is unchanged. The second half completes on the release pull request of 0.4.0, the step at line 238 of the plan. · [EVAL-003](#eval-003)
-- **Deferred** AC-19: This completes after the release, on the public site, as step M07.VAL03 of the plan. · [EVAL-003](#eval-003)
+- **Limit** This approval covers local integration only.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [MAJOR]: A fixing release counts at once only for the three libraries of the portal · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [MINOR]: `make versions-check` exits 2 whether an entry is behind or a source gave no answer · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MINOR]: A floating or inexact reference outside the portal passes the completeness checks · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MINOR]: The advisory lookup leaves malware advisories out · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [MINOR]: The test of the GitHub source cannot tell whether drafts and prereleases are filtered · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MINOR]: The evidence of AC-08 predates the last change to a managed file · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [SUGGESTION]: Least privilege and a consistent lookup for the weekly issue · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [SUGGESTION]: Small edges of the documentation check · resolved in [EVAL-002](#eval-002)
-- [x] [REV-009](#rev-009) [MAJOR]: A hold on a pin outside the portal ends whenever an advisory affects its version · resolved in [EVAL-003](#eval-003)
-- [x] [REV-010](#rev-010) [MINOR]: A reviewed advisory filed under the module path without its major version is lost · resolved in [EVAL-003](#eval-003)
-- [x] [REV-011](#rev-011) [MINOR]: Without a token the comparison can no longer finish · resolved in [EVAL-003](#eval-003)
-- [x] [REV-012](#rev-012) [SUGGESTION]: No case decides the lower bound of a range · resolved in [EVAL-003](#eval-003)
+- [x] [REV-001](#rev-001) (major): A fixing release counts at once only for the three libraries of the portal · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (minor): `make versions-check` exits 2 whether an entry is behind or a source gave no answer · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (minor): A floating or inexact reference outside the portal passes the completeness checks · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (minor): The advisory lookup leaves malware advisories out · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (minor): The test of the GitHub source cannot tell whether drafts and prereleases are filtered · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (minor): The evidence of AC-08 predates the last change to a managed file · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (suggestion): Least privilege and a consistent lookup for the weekly issue · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (suggestion): Small edges of the documentation check · resolved in [EVAL-002](#eval-002)
+- [x] [REV-009](#rev-009) (major): A hold on a pin outside the portal ends whenever an advisory affects its version · resolved in [EVAL-003](#eval-003)
+- [x] [REV-010](#rev-010) (minor): A reviewed advisory filed under the module path without its major version is lost · resolved in [EVAL-003](#eval-003)
+- [x] [REV-011](#rev-011) (minor): Without a token the comparison can no longer finish · resolved in [EVAL-003](#eval-003)
+- [x] [REV-012](#rev-012) (suggestion): No case decides the lower bound of a range · resolved in [EVAL-003](#eval-003)
 
 ### Criteria
 
-- **Deferred** AC-15, AC-16, AC-19 · [EVAL-003](#eval-003)
-- **Passed** AC-01–AC-14, AC-17, AC-18, AC-20, AC-21 · [EVAL-003](#eval-003)
+- **Deferred** AC-15: Neither the workflow nor `scripts/versions-issue.sh` changed since the second evaluation. The criterion completes after the merge, when the step at line 237 of the plan runs on GitHub.
+- **Deferred** AC-16: The first half stands from the first evaluation, and `.github/workflows/ci.yml` is unchanged. The second half completes on the release pull request of 0.4.0, the step at line 238 of the plan.
+- **Deferred** AC-19: This completes after the release, on the public site, as step M07.VAL03 of the plan.
+- **Passed** AC-01–AC-14, AC-17, AC-18, AC-20, AC-21
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-003](#eval-003) The last four findings are resolved | 2026-12-14 on 69872f5 | APPROVED | — |
-| [EVAL-002](#eval-002) The eight findings are resolved, but any advisory now ends a hold outside the portal | 2026-12-14 on 4a1663d | CHANGES_REQUESTED | 4 |
-| [EVAL-001](#eval-001) The rule for a fixing release covers three libraries, and the documents state it for every pin | Unrecorded on f0254f2 | CHANGES_REQUESTED | 8 |
+| [EVAL-003](#eval-003) The last four findings are resolved | 2026-12-14 on 69872f5 | approved | — |
+| [EVAL-002](#eval-002) The eight findings are resolved, but any advisory now ends a hold outside the portal | 2026-12-14 on 4a1663d | changes requested | 4 |
+| [EVAL-001](#eval-001) The rule for a fixing release covers three libraries, and the documents state it for every pin | unrecorded on f0254f2 | changes requested | 8 |
 
 ## 2. Evaluations
 
@@ -48,8 +52,8 @@
 
 **The rule for a fixing release covers three libraries, and the documents state it for every pin**
 
-- **Verdict** CHANGES_REQUESTED
-- **Reviewed** Unrecorded on f0254f2
+- **Verdict** changes requested
+- **Reviewed** unrecorded on f0254f2
 - **Limit** This verdict covers local verification.
 
 <!-- faber:reviewed content sha256:569ef37528d7e1a92518ee230709b4e2b6bd6ab5baeb9c8308b974e3903520cc -->
@@ -70,7 +74,7 @@ AC-15 needs the workflow on `main`, the second half of AC-16 needs the release p
 
 **A fixing release counts at once only for the three libraries of the portal**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/versions/compare.go:88` asks for advisories only when `l.Entry.Browser` is true, and `fixed`, the release that counts at once, comes from that lookup alone. Three entries set `Browser`: Docsify, Prism and Mermaid. The test `only what a browser loads is looked up` (`internal/versions/compare_test.go:333`) holds the code to that.
 
@@ -84,7 +88,7 @@ Remedy, one of two. Extend the lookup: the advisory database of GitHub has the `
 
 **`make versions-check` exits 2 whether an entry is behind or a source gave no answer**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `AGENTS.md:53` says `make versions-check` exits "0 when every entry is current, held or floating, 1 when one is behind, 2 when a source gave no answer". ADR 0010 (line 36) states the three codes for `make versions-check` too. The target is `$(GOCMD) run ./cmd/versions` (`Makefile:172`). `go run` turns any failure into 1 and `make` turns that into 2. In the copy the target exited 2 with Mermaid one release back and exited 2 with every source refused. Only the built command gives 1 and 2, which is why `versions.yml` builds it, as its comment says. FR-12 asks only for a non-zero exit and a report that says which, so the requirement holds and the text does not. An agent that follows `AGENTS.md` and branches on 1 or 2 gets the wrong answer. Remedy: say that the target exits non-zero and that the command `cmd/versions` gives the three codes, or make the target build the command and return its code.
 
@@ -92,7 +96,7 @@ Remedy, one of two. Extend the lookup: the advisory database of GitHub has the `
 
 **A floating or inexact reference outside the portal passes the completeness checks**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `Unlisted` sees only numbers of three parts (`internal/versions/check.go:16`), and `Inexact` (`check.go:137`) reads only the shipped templates. In the copy, each of these left `TestEveryWrittenVersionIsListed` and `TestEveryShippedAddressNamesAnExactVersion` green:
 
@@ -106,7 +110,7 @@ FR-09 asks the inventory to list everything third-party that the repository lets
 
 **The advisory lookup leaves malware advisories out**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/versions/source.go:337` asks `/advisories?ecosystem=npm&affects=…` without a `type`, and GitHub then answers with reviewed advisories alone. I checked: the same query for npm returns only `"reviewed"`, while `type=malware` lists npm malware advisories. FR-17 asks the comparison to fail for a pin of the portal that "a published security advisory" affects, and the ADR gives a compromised account as the reason for the wait of seven days. That is the case a malware advisory records. Scenario: a pinned Mermaid release is later flagged as malware while npm still serves it, and the comparison reads it as current. Remedy: also ask with `type=malware`, and add a case to `TestAdvisorySource`.
 
@@ -114,7 +118,7 @@ FR-09 asks the inventory to list everything third-party that the repository lets
 
 **The test of the GitHub source cannot tell whether drafts and prereleases are filtered**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `TestGitHubSource/drafts, prereleases, nightlies and what is above the latest do not count` (`internal/versions/source_test.go:94`) puts its draft (`v3.5.1`) and its prerelease (`v3.6.0-abc123-nightly`) above the latest release, `v3.5.0`, so the bound `compare(version, latest) >= 0` drops them first. With `r.Draft` removed from `internal/versions/source.go:167`, and in a second run with `r.Prerelease` removed, every test of the package passed. Scenario: the latest is v2.0.0, three days old, a v1.9.9 flagged as a prerelease is ten days old and the pin is v1.9.8. With the filter gone the comparison counts v1.9.9 and reads the pin as behind. FR-13 excludes drafts and prereleases explicitly. Remedy: add a draft and a prerelease below the latest release and past the wait, so that each filter has a case that only it decides.
 
@@ -122,7 +126,7 @@ FR-09 asks the inventory to list everything third-party that the repository lets
 
 **The evidence of AC-08 predates the last change to a managed file**
 
-- **Severity** MINOR
+- **Severity** minor
 
 The plan records AC-08 in M04.VAL03 ("changed .faber.json and six files of docs/assets/faber/ and nothing else") and M05.VAL03 ("Applied 7 changes … only"). Both ran before M07 added a sentence to the `faber-docs` skill. With this revision `faber update` from 0.3.1 applies 8 changes and also rewrites `.agents/skills/faber-docs/SKILL.md`. That file is managed by Faber, so no file of the team changes and FR-02 and NFR-06 hold in intent. But AC-08 says "changes files in `docs/assets/faber/` and `.faber.json` alone", and FR-02 says "portal files and `.faber.json` alone". Remedy: run the move from 0.3.1 again on the final revision and record it, and add a planning note to AC-08 and FR-02 that the update may also refresh other files Faber manages.
 
@@ -130,7 +134,7 @@ The plan records AC-08 in M04.VAL03 ("changed .faber.json and six files of docs/
 
 **Least privilege and a consistent lookup for the weekly issue**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 The step that builds and runs the comparison in `.github/workflows/versions.yml` gets `GH_TOKEN` (line 37) under the job's `issues: write`, though it only reads. Two jobs would keep that token read-only: one that compares with `contents: read` and passes the report and the code as outputs, and one that keeps the issue with `issues: write`. NFR-08 holds as written. Separately, `scripts/versions-issue.sh:24` finds the issue with `gh issue list --search`, which reads GitHub's search index. That index can lag behind an issue created a moment before. Listing the open issues without `--search` and keeping the `jq` filter on the exact title reads the same state that `gh issue create` wrote, so the two runs of AC-15 cannot open a second issue.
 
@@ -138,7 +142,7 @@ The step that builds and runs the comparison in `.github/workflows/versions.yml`
 
 **Small edges of the documentation check**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 `TestDocsNameNoPinnedVersion` does not see a version glued to its name, as in `GOTOOLCHAIN=go1.27.5`. It also exempts `docs/internals/adr/README.md`, the catalog page, along with the decision records under the same directory. I appended `The portal runs Mermaid 12.4.1.` to that page and the test passed. Neither one is in the pages today. Exempting only the numbered records, and counting a name that runs straight into its number, would close both.
 
@@ -205,7 +209,7 @@ The step that builds and runs the comparison in `.github/workflows/versions.yml`
 
 **The eight findings are resolved, but any advisory now ends a hold outside the portal**
 
-- **Verdict** CHANGES_REQUESTED
+- **Verdict** changes requested
 - **Reviewed** 2026-12-14 on 4a1663d
 
 <!-- faber:reviewed content sha256:189bbaac737f2fb487ed329443d30ea6caef975baf555c853afa1d1ab3c2dbf9 -->
@@ -225,7 +229,7 @@ The step that builds and runs the comparison in `.github/workflows/versions.yml`
 
 **A hold on a pin outside the portal ends whenever an advisory affects its version**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `decide` passes `len(advisories) > 0` to `Hold.at` (`internal/versions/compare.go:259`), and `at` ends the hold when that is true (`compare.go:309-310`). Before the fixes, only the three libraries of the portal had advisories, so this was FR-17. Now every pin has them. The requirements and the docs do not agree on what follows:
 
@@ -247,7 +251,7 @@ Scenario: in a copy, I held Cosign at v3.1.5 until 2027-06-30 with a reason. v3.
 
 **A reviewed advisory filed under the module path without its major version is lost**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `affecting` asks the database of GitHub for a tool by `withMajor(e.Module, version)` (`compare.go:216`), so Cosign v3 is asked for as `github.com/sigstore/cosign/v3`. Then `lookup` drops each advisory of the repository that GitHub reviewed (`compare.go:168-181`), because it assumes that the first query already answered for it. GitHub does not always file a reviewed advisory under the path with the suffix. GHSA-wfqv-66vq-46rm (low, fixed in 3.0.5) is reviewed as `github.com/sigstore/cosign <= 3.0.4`. The query for `/v3@3.0.4` returns only GHSA-w6c6-c85g-mmv6, and the same query without the suffix returns GHSA-wfqv-66vq-46rm.
 
@@ -259,7 +263,7 @@ Scenario: in a copy with Cosign at v3.0.4, the command named six advisories, and
 
 **Without a token the comparison can no longer finish**
 
-- **Severity** MINOR
+- **Severity** minor
 
 With a token, the lookup sent 62 requests to the API of GitHub on `4a1663d`, against 24 on `f0254f2`. Without a token, GitHub allows 60 an hour. Run without one, the command exited 2:
 
@@ -274,7 +278,7 @@ With a token, the lookup sent 62 requests to the API of GitHub on `4a1663d`, aga
 
 **No case decides the lower bound of a range**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 Changing `>=` to `>` in `holds` (`internal/versions/source.go:565`) passed every test. No case of `TestARangeOfVersionsAsARepositoryWritesIt` puts the version on a `>=` bound, so after that change an advisory written `>= 3.0.0, < 3.0.6` would miss 3.0.0. Add `{">= 2.14.0, <= 2.20.5", "2.14.0", true, true}` next to `source_test.go:514`.
 
@@ -331,7 +335,7 @@ I applied 28 single mutations to the changed code of `internal/versions`, and 26
 
 **The last four findings are resolved**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-14 on 69872f5
 - **Limit** This approval covers local integration only.
 

@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — approve from the terminal
 
 - **Track** architectural
@@ -9,7 +10,7 @@
 
 <!-- faber:approval
      reviewed sha256:e05b96da28f648771f34fd0105cda319402052b1ba327fe3f0e1df812dfcc679
-     bound sha256:1793112f3690f9534c4e70e8b5d5e25fd98bda1c1918c950b3441920f2cf1d74 -->
+     bound sha256:982f21df49ae1eab707d74308a2a5b92c82a6edb12876037d443919ac501583d -->
 
 ## 1. Summary and Problem
 
@@ -361,7 +362,7 @@ The approval block itself works. It keeps the person, the date, the source and t
 **Can an approved FR or NFR change without an amendment?**
 
 - **For** Owner
-- Affects FR-05, FR-06, NG-03
+- **Affects** FR-05, FR-06, NG-03
 - **Asked by** Requirements author
 - **Date** 2026-12-22
 - **Source** Draft of this scope
@@ -375,7 +376,7 @@ The approval block itself works. It keeps the person, the date, the source and t
 **How does Faber find the approved text in Git?**
 
 - **Delegated to** Plan
-- Affects FR-05
+- **Affects** FR-05
 - **Asked by** Requirements author
 - **Date** 2026-12-22
 - **Source** Draft of this scope
@@ -387,7 +388,7 @@ The approval block itself works. It keeps the person, the date, the source and t
 **How does Faber recognise a real terminal?**
 
 - **Delegated to** Plan
-- Affects FR-02, FR-03
+- **Affects** FR-02, FR-03
 - **Asked by** Requirements author
 - **Date** 2026-12-22
 - **Source** Draft of this scope
@@ -400,12 +401,10 @@ The approval block itself works. It keeps the person, the date, the source and t
 
 **An approved rule can change without an amendment**
 
-- Answers [Q-01](#q-01)
-- Affects FR-05, FR-06, NG-03
+- **Answers** [Q-01](#q-01)
+- **Affects** FR-05, FR-06, NG-03
 - **Decided by** Owner
 - **Date** 2026-12-22
 - **Source** Owner message of 2026-12-22 that approves the scope and follows the recommendations
 
 **Why** The screen and Git show the change, and the commit message can carry the reason. An amendment stays available for a change that deserves an explanation in the record.
-
-### Amendments

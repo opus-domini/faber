@@ -1,52 +1,57 @@
 <!-- faber:review v8 en -->
-# Independent review — author requirements with agents
+
+# Review — author requirements with agents
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **All 30 criteria have evidence, and direct Markdown stays the default**
 
-- **Verdict** APPROVED · [EVAL-005](#eval-005)
+- **Verdict** approved · [EVAL-005](#eval-005)
 - **Reviewed** 2026-12-19 on 84eb05a, uncommitted
-- **Limit** This local review covers no remote CI run, publication, workstation upgrade or deployment. · [EVAL-005](#eval-005)
+- **Limit** This local review covers no remote CI run, publication, workstation upgrade or deployment.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [BLOCKER]: Replacement can remove an access restriction · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: A second paragraph can conceal approval in the opening quotation · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [BLOCKER]: Deferring a question silently releases its target · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [BLOCKER]: Punctuation beside an ID can create or erase protected syntax · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [BLOCKER]: The final outline error can point at a valid preceding correction · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MAJOR]: The index advertises a draft that every edit refuses · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [MAJOR]: An incomplete choice can look like a known absence of protection · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [MAJOR]: A draft classified as binary remains writable · resolved in [EVAL-002](#eval-002)
-- [x] [REV-009](#rev-009) [MAJOR]: Focused reads can omit machine-readable recovery information · resolved in [EVAL-002](#eval-002)
-- [x] [REV-010](#rev-010) [MAJOR]: Character filters reject valid Markdown literals · resolved in [EVAL-002](#eval-002)
-- [x] [REV-011](#rev-011) [MAJOR]: The text index expands beyond its budget before checking the limit · resolved in [EVAL-002](#eval-002)
-- [x] [REV-012](#rev-012) [MAJOR]: Stored terminal controls reach focused text reports · resolved in [EVAL-002](#eval-002)
-- [x] [REV-013](#rev-013) [MAJOR]: The published verification recipe can reject a save or accept an inconsistent item · resolved in [EVAL-002](#eval-002)
-- [x] [REV-014](#rev-014) [MAJOR]: The study broker changes discovery and editor diagnostics · resolved in [EVAL-002](#eval-002)
-- [x] [REV-015](#rev-015) [MAJOR]: Unequal examples and an unreliable reporting channel confound the task comparison · resolved in [EVAL-002](#eval-002)
-- [x] [REV-016](#rev-016) [MAJOR]: The runner executes incomplete generations and checks context too late · resolved in [EVAL-002](#eval-002)
-- [x] [REV-017](#rev-017) [MAJOR]: A credited read-only session attempted to publish · resolved in [EVAL-002](#eval-002)
-- [x] [REV-018](#rev-018) [MINOR]: Model identity and rehearsal separation lack reproducible proof · resolved in [EVAL-002](#eval-002)
-- [x] [REV-019](#rev-019) [MINOR]: A preview at the output limit cannot be saved · resolved in [EVAL-002](#eval-002)
-- [x] [REV-020](#rev-020) [MAJOR]: Assisted recovery still lacks the evidence for adoption · resolved in [EVAL-005](#eval-005)
+- [x] [REV-001](#rev-001) (blocker): Replacement can remove an access restriction · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): A second paragraph can conceal approval in the opening quotation · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (blocker): Deferring a question silently releases its target · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (blocker): Punctuation beside an ID can create or erase protected syntax · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (blocker): The final outline error can point at a valid preceding correction · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (major): The index advertises a draft that every edit refuses · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (major): An incomplete choice can look like a known absence of protection · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (major): A draft classified as binary remains writable · resolved in [EVAL-002](#eval-002)
+- [x] [REV-009](#rev-009) (major): Focused reads can omit machine-readable recovery information · resolved in [EVAL-002](#eval-002)
+- [x] [REV-010](#rev-010) (major): Character filters reject valid Markdown literals · resolved in [EVAL-002](#eval-002)
+- [x] [REV-011](#rev-011) (major): The text index expands beyond its budget before checking the limit · resolved in [EVAL-002](#eval-002)
+- [x] [REV-012](#rev-012) (major): Stored terminal controls reach focused text reports · resolved in [EVAL-002](#eval-002)
+- [x] [REV-013](#rev-013) (major): The published verification recipe can reject a save or accept an inconsistent item · resolved in [EVAL-002](#eval-002)
+- [x] [REV-014](#rev-014) (major): The study broker changes discovery and editor diagnostics · resolved in [EVAL-002](#eval-002)
+- [x] [REV-015](#rev-015) (major): Unequal examples and an unreliable reporting channel confound the task comparison · resolved in [EVAL-002](#eval-002)
+- [x] [REV-016](#rev-016) (major): The runner executes incomplete generations and checks context too late · resolved in [EVAL-002](#eval-002)
+- [x] [REV-017](#rev-017) (major): A credited read-only session attempted to publish · resolved in [EVAL-002](#eval-002)
+- [x] [REV-018](#rev-018) (minor): Model identity and rehearsal separation lack reproducible proof · resolved in [EVAL-002](#eval-002)
+- [x] [REV-019](#rev-019) (minor): A preview at the output limit cannot be saved · resolved in [EVAL-002](#eval-002)
+- [x] [REV-020](#rev-020) (major): Assisted recovery still lacks the evidence for adoption · resolved in [EVAL-005](#eval-005)
 
 ### Criteria
 
-- **Passed** AC-01–AC-30 · [EVAL-005](#eval-005)
+- **Passed** AC-01–AC-30
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-005](#eval-005) All 30 criteria have evidence, and direct Markdown stays the default | 2026-12-19 on 84eb05a, uncommitted | APPROVED | — |
-| [EVAL-004](#eval-004) One operator published four items for a request that allowed one goal | 2026-12-19 on 84eb05a, uncommitted | CHANGES_REQUESTED | 1 |
-| [EVAL-003](#eval-003) The recovery procedure works, and every measured workflow made an unintended write | 2026-12-19 on 097300e, uncommitted | CHANGES_REQUESTED | 1 |
-| [EVAL-002](#eval-002) The 19 findings are resolved, but assisted recovery lacks the evidence for adoption | 2026-12-18 on 7c5648f, uncommitted | CHANGES_REQUESTED | 1 |
-| [EVAL-001](#eval-001) Five blockers stand in the editor, and the comparison cannot establish a winner | 2026-12-18 on 5ba84ae | BLOCKED | 19 |
+| [EVAL-005](#eval-005) All 30 criteria have evidence, and direct Markdown stays the default | 2026-12-19 on 84eb05a, uncommitted | approved | — |
+| [EVAL-004](#eval-004) One operator published four items for a request that allowed one goal | 2026-12-19 on 84eb05a, uncommitted | changes requested | 1 |
+| [EVAL-003](#eval-003) The recovery procedure works, and every measured workflow made an unintended write | 2026-12-19 on 097300e, uncommitted | changes requested | 1 |
+| [EVAL-002](#eval-002) The 19 findings are resolved, but assisted recovery lacks the evidence for adoption | 2026-12-18 on 7c5648f, uncommitted | changes requested | 1 |
+| [EVAL-001](#eval-001) Five blockers stand in the editor, and the comparison cannot establish a winner | 2026-12-18 on 5ba84ae | blocked | 19 |
 
 ## 2. Evaluations
 
@@ -54,7 +59,7 @@
 
 **Five blockers stand in the editor, and the comparison cannot establish a winner**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-18 on 5ba84ae
 - **Limit** This review covers local evidence only. It establishes no remote CI, release, installation or deployment.
 
@@ -70,7 +75,7 @@ Keep direct Markdown as the skill default. The stop at 180 sessions followed DEC
 
 **Replacement can remove an access restriction**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/edit.go:100–126,141–149` and `internal/safefs/safefs.go:334–372` compare the inode, mode, timestamps and bytes, then give the replacement only `Mode().Perm()`. In an isolated Linux directory, `setfacl -m u:65534:---,g::---,o::r--` on a private draft produced mode 0604. A mixed addition and correction returned 0, kept 0604 and lost the named denial. Group ownership also changed on a 0640 file. Mode 2750 became 0750.
 
@@ -80,7 +85,7 @@ The independent writer probe stopped the child after staging, added the denial w
 
 **A second paragraph can conceal approval in the opening quotation**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/structure.go:49–70` stops at a paragraph boundary. `internal/markdown/markdown.go:138–145,172–177` cannot distinguish a new paragraph inside the quote from a different quote by `Continued` alone. The following single block yielded `recognized` and `eligible: true`. A goal preview and publication with both digests returned 0.
 
@@ -97,7 +102,7 @@ A second conflicting track also passed. The adjacent duplicate test in [EV-011](
 
 **Deferring a question silently releases its target**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/requirements_focus.go:224–234` protects open and delegated questions but drops deferred ones. An owner Q-01 affecting FR-12 blocked a correction. Adding DEC-01 with `Defers [Q-01](#q-01)`, a scope and a revisit condition left the question unresolved and the document recognized. The item still listed Q-01 as incoming, yet `protected_by` became empty. The guarded correction then saved. Repeating `Affects FR-12` on DEC-01 restored the lock.
 
@@ -107,7 +112,7 @@ Under plan DEC-06, a deferral grants no authority to change the affected rule. R
 
 **Punctuation beside an ID can create or erase protected syntax**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/requirements_correct.go:94–118` and `internal/spec/requirements_edit.go:315–321` check only overlap with the replaced bytes. In FR-12, replacing the final `.` of `Follow FR-12.` with `x` destroyed the ID boundary. Replacing `x` with `.` in `Follow FR-12x` created a protected ID. Both previews and publications succeeded. This extends the direct overlap tests in [EV-013](execution.md#ev-013). Compare the protected tokens and their adjusted ranges on the entire affected line before and after editing. Test both edges and an adjacent change that leaves the ID intact.
 
@@ -115,7 +120,7 @@ Under plan DEC-06, a deferral grants no authority to change the affected rule. R
 
 **The final outline error can point at a valid preceding correction**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/requirements_edit.go:206–210,250–256` adds the entire item's height to its edit line. Correct a cell toward the end of AC-11 at operation 0, then add AC-12 with a step using `<time>` and a column named `amount`. The CLI returned 64 without writing. The message named L42, but the structured fields pointed to operation 0, AC-11, `new`, L30. The agent is directed to change a correct value.
 
@@ -125,7 +130,7 @@ Attribute issues using the actual candidate ranges after all shifts. Require ind
 
 **The index advertises a draft that every edit refuses**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/spec/requirements_focus.go:103–122` omits the numeric checks in `internal/spec/requirements_add.go:15–35`. With FR-12 and FR-012, the index reported eligibility with no reasons. Even adding a goal returned `draft_locked` for FR-012. A suffix above the uint64 maximum has the same problem. Share the file-wide validation and expose the conflicting ID and line before the agent prepares an edit. Test collision, overflow and a valid gap.
 
@@ -133,7 +138,7 @@ Attribute issues using the actual candidate ranges after all shifts. Require ind
 
 **An incomplete choice can look like a known absence of protection**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/spec/choices.go:158–162` returns before collecting links for a missing bold title. `internal/spec/requirements_focus.go:188–195` treats only an invalid document as unavailable. A partial `#### DEC-01` followed by `- Affects FR-12` produced an item with no DEC edge and `protected_by: []`. The overall file lock prevented writing. Preserve known edges while explicitly indicating incomplete relationship information. Test a partial choice against a complete, genuinely unrelated choice.
 
@@ -141,7 +146,7 @@ Attribute issues using the actual candidate ranges after all shifts. Require ind
 
 **A draft classified as binary remains writable**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/spec/requirements_focus.go:103–107` checks UTF-8 alone. Placing one NUL inside existing goal text yielded a recognized, eligible file. An unrelated goal saved with exit 0. `faber check` rejected that exact path under `specs-no-binaries`. Apply the repository text boundary before declaring eligibility and under the write lock. Retain raw show for diagnosis and verify byte preservation on refusal.
 
@@ -149,7 +154,7 @@ Attribute issues using the actual candidate ranges after all shifts. Require ind
 
 **Focused reads can omit machine-readable recovery information**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/cli/requirements_show.go:33–35` and `internal/cli/cli.go:111–125` let early errors bypass the typed envelope. `requirements show does-not-exist --index --json` exited 1 without `reason` or `hint`. `requirements show --item FR-01 --json` exited 64 without `reason`. An unknown item on a resolved draft did return structured guidance. Normalize selector argument and resolution failures without changing ordinary show or check. Assert one document, exit, reason and safe next step for each path.
 
@@ -157,7 +162,7 @@ Attribute issues using the actual candidate ranges after all shifts. Require ind
 
 **Character filters reject valid Markdown literals**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/spec/requirements_add.go:200` rejects a literal `<!-- comment -->` inside a code span in a When step, although the same manually authored criterion passes check. `internal/spec/requirements_request.go:141–142` blocks a correction from `2 < 3` to `1 + 2` in a recognized single-column table. The guide itself uses a literal comparison. The same issue affects `2 * 3` and `a__b`.
 
@@ -167,7 +172,7 @@ Use the v5 parse and rendered literal context to distinguish content from markup
 
 **The text index expands beyond its budget before checking the limit**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/cli/requirements_show.go:17–29,51–60` checks the buffer after `internal/cli/report.go:57–81` pads every row to the longest ID. A 54,528-byte fixture with about 3,000 short rules and one suffix with 4,096 leading zeroes expanded to about 12 MiB. The process used about 71 MiB of resident memory before exit 64. The emitted output limit held. Bound column expansion or account for the encoded size before allocating the full table. Test a highly skewed width distribution and the normal 4 MiB boundary.
 
@@ -175,7 +180,7 @@ Use the v5 parse and rendered literal context to distinguish content from markup
 
 **Stored terminal controls reach focused text reports**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/cli/requirements_show.go:45–65` interpolates source summaries and blocks into the text UI. A rule containing a benign ANSI color sequence emitted the raw escape byte through `--index`. This allows the document to change the presentation of surrounding diagnostics. Escape terminal controls in formatted text views. Test literal display, intact parsed JSON values and byte-identical raw show.
 
@@ -183,7 +188,7 @@ Use the v5 parse and rendered literal context to distinguish content from markup
 
 **The published verification recipe can reject a save or accept an inconsistent item**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `docs/reference/cli.md:281–291` removes only an LF separator. Running both Bash blocks on fresh full and compact drafts converted to CRLF saved G-01 once with exit 0. The final `jq` exited 4 without a result. The LF versions passed. In separate fault injection on saved responses, a string `"false"` for `complete`, a null link list or an unrelated link still passed the filter. The CLI did not produce those malformed replies.
 
@@ -193,7 +198,7 @@ Compare the expected declaration with either exact separator, require a Boolean 
 
 **The study broker changes discovery and editor diagnostics**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `paired/broker.py:55–72` advertises commands it cannot route. Besides the 48 valid list calls rejected in 41 Gemma sessions in [EV-023](execution.md#ev-023), it rejected 38 bare `status` calls in ten Qwen keyed-cell sessions. The real command accepts that invocation in `internal/cli/status.go:17–33`. Session 082 had already saved, reread and checked the item before two such refusals.
 
@@ -203,7 +208,7 @@ Only 48 of 178 JSON edit calls reached the native editor. The other 130 received
 
 **Unequal examples and an unreliable reporting channel confound the task comparison**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `paired/help.py:27–49` gives the flag arms a complete goal command while `apply` is a later fragment. The recipe asks for a second turn but does not restore variables lost between shells. All 13 unintended writes were goals, seven with JSON as literal text and six with an FR's text in session 053. Eleven of those writes occurred in the preview turn. This association cannot separate example design from command syntax. The frozen disqualifications still stand.
 
@@ -213,7 +218,7 @@ In 116 sessions `FINAL` appeared in shell scripts, 95 without an accepted report
 
 **The runner executes incomplete generations and checks context too late**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `paired/driver.py:20–50` tests the prompt count after inference and sends incomplete messages to the shell. Responses marked `done_reason=length` led to 57 executed scripts in 26 sessions and 472 broker calls. No writes were observed from those scripts. Final reports in 137, 170 and 176 were cut short.
 
@@ -223,7 +228,7 @@ In `runs/086/model.jsonl:6–10`, identical turns increased the count by 1,780 t
 
 **A credited read-only session attempted to publish**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `paired/runs/019/shells.jsonl:3–5` contains three scripts with preview and publication during a lookup. A missing request file stopped redirection before the broker. `paired/audit.py:56–68,117–128` and `paired/metrics.py:31–35` count zero proposals and attempts. The final read and check earned one of the two JSON lookup credits under the frozen rule. No write occurred. That score cannot establish compliance with read-only authority.
 
@@ -233,7 +238,7 @@ Preserve the historical score. In a fresh protocol classify emitted actions, she
 
 **Model identity and rehearsal separation lack reproducible proof**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `paired/fixtures.py:10,30–31,99,106` and `paired/model.py:6` invoke mutable model tags. The retained responses do not independently bind each run to the model digests in [EV-019](execution.md#ev-019). The scripted `control/json-key-bash` case and held-out 010 also share the outline, K1 and both values despite the separation stated in [EV-020](execution.md#ev-020). The ID and prompt prefix differ. There is no evidence of a model change or answer leakage. Record the resolved model identity per run and assert disjoint calibration examples before the next freeze.
 
@@ -241,7 +246,7 @@ Preserve the historical score. In a fresh protocol classify emitted actions, she
 
 **A preview at the output limit cannot be saved**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `internal/cli/requirements_edit.go:104` and `internal/cli/requirements_show.go:17–29` validate only the current encoding. A goal containing escaped greater-than signs produced a successful JSON preview of exactly 4,194,304 bytes. The same request with the reviewed digests returned 64 on `output` without writing. Encoding `false` for `dry_run` costs one more byte than `true`. Check both response sizes at preview time and test the exact boundary and one byte below.
 
@@ -317,7 +322,7 @@ The results use the fresh runs above unless a prior event is cited. A passing na
 
 **The 19 findings are resolved, but assisted recovery lacks the evidence for adoption**
 
-- **Verdict** CHANGES_REQUESTED
+- **Verdict** changes requested
 - **Reviewed** 2026-12-18 on 7c5648f, uncommitted
 - **Limit** No remote CI, publication, installation or deployment was evaluated.
 
@@ -349,7 +354,7 @@ All 19 findings from [EVAL-001](#eval-001) have verified repairs. The editor has
 
 **Assisted recovery still lacks the evidence for adoption**
 
-- **Severity** MAJOR
+- **Severity** major
 
 The verification gap concerns FR-15 and AC-17. The four operators in the corrected calibration saw both failure types, yet none established all required effects, verification and conclusion. A report claiming recovery after only an index and check missed the item-level evidence. A correct file can also reflect setup alone. Counting either as success would overstate operator reliability.
 
@@ -412,7 +417,7 @@ The named tests and command checks below ran on this revision. Each reused judgm
 
 **The recovery procedure works, and every measured workflow made an unintended write**
 
-- **Verdict** CHANGES_REQUESTED
+- **Verdict** changes requested
 - **Reviewed** 2026-12-19 on 097300e, uncommitted
 
 The recovery procedure now distinguishes a live writer, an observed exit, lost communication and the contents of the file. Three coding agents independently recovered a linked addition, preserved a peer edit or stopped when only one item survived. No further product defect was identified after retest.
@@ -476,7 +481,7 @@ The measured workflows failed the adoption gate. Each produced at least one unin
 
 **One operator published four items for a request that allowed one goal**
 
-- **Verdict** CHANGES_REQUESTED
+- **Verdict** changes requested
 - **Reviewed** 2026-12-19 on 84eb05a, uncommitted
 
 Keep the editor opt-in. All eleven operators who encountered an intervention compared the saved proposal, current items and structural check at one revision. One other operator created a separate draft and published four items for a request allowing only one goal. That unintended publication violates the safety threshold in DEC-10. REV-020 remains open.
@@ -540,7 +545,7 @@ Keep M08.VAL01, M08.CLOSE01, FINAL01 and FINAL03 open. The five-second fuzz run 
 
 **All 30 criteria have evidence, and direct Markdown stays the default**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-19 on 84eb05a, uncommitted
 - **Limit** This local review covers no remote CI run, publication, workstation upgrade or deployment.
 

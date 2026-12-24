@@ -1,39 +1,44 @@
 <!-- faber:review v8 en -->
-# Independent review — portal diagram palette
+
+# Review — portal diagram palette
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The page now gives advice that keeps every diagram readable**
 
-- **Verdict** APPROVED · [EVAL-003](#eval-003)
+- **Verdict** approved · [EVAL-003](#eval-003)
 - **Reviewed** 2026-12-14 on 8456290
-- **Limit** This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and they are not approved here. · [EVAL-003](#eval-003)
+- **Limit** This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and they are not approved here.
 
 ### Findings
 
-- [ ] [REV-009](#rev-009) [MINOR]: A plan record says a mutation named nine roles; it named eight
-- [x] [REV-001](#rev-001) [MAJOR]: The title of a group keeps a literal box of the shipped group fill · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [MAJOR]: `--diagram-group-text` is documented and named for a text it does not color · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [MINOR]: AC-04 was rewritten after approval, and the record says so only in the plan · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [MINOR]: The static test does not hold the set of Mermaid keys · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [SUGGESTION]: Every color passes through canvas readback, which some browsers alter · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [SUGGESTION]: The "Shipped value" column of the page is not checked · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [SUGGESTION]: A stray blank line in `scripts/test-portal.sh` · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [MAJOR]: The advice for light fills makes every sequence diagram unreadable · resolved in [EVAL-003](#eval-003)
+- [ ] [REV-009](#rev-009) (minor): A plan record says a mutation named nine roles; it named eight
+- [x] [REV-001](#rev-001) (major): The title of a group keeps a literal box of the shipped group fill · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (major): `--diagram-group-text` is documented and named for a text it does not color · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (minor): AC-04 was rewritten after approval, and the record says so only in the plan · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (minor): The static test does not hold the set of Mermaid keys · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (suggestion): Every color passes through canvas readback, which some browsers alter · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (suggestion): The "Shipped value" column of the page is not checked · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (suggestion): A stray blank line in `scripts/test-portal.sh` · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (major): The advice for light fills makes every sequence diagram unreadable · resolved in [EVAL-003](#eval-003)
 
 ### Criteria
 
-- **Passed** AC-01–AC-12 · [EVAL-003](#eval-003)
+- **Passed** AC-01–AC-12
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-003](#eval-003) The page now gives advice that keeps every diagram readable | 2026-12-14 on 8456290 | APPROVED | 1 |
-| [EVAL-002](#eval-002) The seven findings are resolved, but the advice for light fills hides every sequence diagram | 2026-12-14 on c2fbb54 | CHANGES_REQUESTED | 1 |
-| [EVAL-001](#eval-001) The title of a group ignores the color that a team gives to the group | Unrecorded on 333ac70 | CHANGES_REQUESTED | 7 |
+| [EVAL-003](#eval-003) The page now gives advice that keeps every diagram readable | 2026-12-14 on 8456290 | approved | 1 |
+| [EVAL-002](#eval-002) The seven findings are resolved, but the advice for light fills hides every sequence diagram | 2026-12-14 on c2fbb54 | changes requested | 1 |
+| [EVAL-001](#eval-001) The title of a group ignores the color that a team gives to the group | unrecorded on 333ac70 | changes requested | 7 |
 
 ## 2. Evaluations
 
@@ -41,8 +46,8 @@
 
 **The title of a group ignores the color that a team gives to the group**
 
-- **Verdict** CHANGES_REQUESTED
-- **Reviewed** Unrecorded on 333ac70
+- **Verdict** changes requested
+- **Reviewed** unrecorded on 333ac70
 - **Limit** This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and plan §6 keeps them open.
 
 <!-- faber:reviewed content sha256:f6caee1858f0385cf55e8b280c05653837f97eb1a278ed1d58d27b400fe53587 -->
@@ -66,7 +71,7 @@ They are not approved here.
 
 **The title of a group keeps a literal box of the shipped group fill**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `internal/templates/assets/base/docs/assets/faber/theme.css:1633-1639` (and this repository's copy at the same lines) paints `.mermaid .cluster-label span` and `.mermaid-lightbox .cluster-label span` with `background: #0f172a`. The box exists to equal the group fill. `mermaid.js:521-523` raises the titles above the edges so that "the .cluster-label span background in theme.css masks them". Before this change both colors were fixed and equal. Now the group fill is `--diagram-group-fill` and the box is not.
 
@@ -83,7 +88,7 @@ Impact: Goal 2 and FR-03 promise that a team can change any color the portal giv
 
 **`--diagram-group-text` is documented and named for a text it does not color**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `docs/project/documentation.md:136` and the table in plan §1 say `--diagram-group-text` colors "The title of a group and text drawn on the background of the diagram". The variable feeds a single key, `textColor` (`mermaid.js:25`). Mermaid draws the title of a group with `titleColor`, which is `--diagram-text` (`mermaid.js:30`). The drawn flowchart carries Mermaid's own rule `.cluster-label span{color:#f8fafc;}`.
 
@@ -102,7 +107,7 @@ Impact:
 
 **AC-04 was rewritten after approval, and the record says so only in the plan**
 
-- **Severity** MINOR
+- **Severity** minor
 
 The amendment is sound, and I reproduced both facts it rests on. An accent alone handed to Mermaid as text draws correctly even as `color-mix()` or `oklch()`, because Mermaid copies the border into CSS and the browser computes it. Mermaid reads `hsl()` and named colors. So the approved AC-04 could not fail, and its negative control was false. The new AC-04 keeps the three original values in `scripts/test-portal.sh`, adds the node fill and `oklch()`, and says correctly what a text-handing script does.
 
@@ -118,7 +123,7 @@ Three things fall short:
 
 **The static test does not hold the set of Mermaid keys**
 
-- **Severity** MINOR
+- **Severity** minor
 
 `TestDiagramsTakeEveryColorFromTheTheme` (`internal/templates/portal_test.go:65-117`) checks that every variable the table names is declared, and that every declared diagram variable is read. It does not check which keys the table gives. With the line `lineColor: '--diagram-edge',` deleted, the test and `make ci-fast` passed, because `--diagram-edge` is still read through `signalColor`. Mermaid then derives `lineColor` itself, a color no variable of the theme reaches, which is what FR-01 rules out.
 
@@ -130,7 +135,7 @@ Only the comparison of 32 values at `scripts/test-portal.sh:399` catches this, a
 
 **Every color passes through canvas readback, which some browsers alter**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 `channels()` (`mermaid.js:68-75`) reads each color back from one canvas pixel, the default palette included. Browsers with anti-fingerprinting protection (Firefox with `privacy.resistFingerprinting`, Tor Browser, Mullvad Browser, LibreWolf) block or randomize `getImageData`, and Brave and Safari add noise to it. Under blocking, the 32 keys would collapse to one color, where `main` drew a fixed palette. I could not reproduce this here, because no Firefox is installed. The reasoning comes from how those browsers document their protection.
 
@@ -140,7 +145,7 @@ Possible remedy: when `getComputedStyle` returns `rgb()` or `rgba()`, which Merm
 
 **The "Shipped value" column of the page is not checked**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 `TestDocsNameEveryDiagramVariable` (`internal/contract/docs_diagram_test.go`) compares names only. Writing `#ffffff` for `--diagram-edge` in the page's table passed it. Today every value in the column matches `theme.css`. The test could compare the third column with the declaration, as it already compares the first.
 
@@ -148,7 +153,7 @@ Possible remedy: when `getComputedStyle` returns `rgb()` or `rgba()`, which Merm
 
 **A stray blank line in `scripts/test-portal.sh`**
 
-- **Severity** SUGGESTION
+- **Severity** suggestion
 
 The diff adds a second blank line after `clean_console` at `scripts/test-portal.sh:406-407`.
 
@@ -205,7 +210,7 @@ In the browser: with `paletteOf(mermaid)` removed from the pass at `mermaid.js:7
 
 **The seven findings are resolved, but the advice for light fills hides every sequence diagram**
 
-- **Verdict** CHANGES_REQUESTED
+- **Verdict** changes requested
 - **Reviewed** 2026-12-14 on c2fbb54
 - **Limit** This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and they are not approved here.
 
@@ -225,7 +230,7 @@ In the browser: with `paletteOf(mermaid)` removed from the pass at `mermaid.js:7
 
 **The advice for light fills makes every sequence diagram unreadable**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `docs/project/documentation.md:145` reads: "The theme is dark, and so are the fills under the text of a diagram: a node, a group, the box of an edge label, a note and an actor. To make them light, make them all light and darken `--diagram-text`."
 
@@ -298,7 +303,7 @@ On REV-003, the record is now honest. The note at `requirements.md:6` says what 
 
 **The page now gives advice that keeps every diagram readable**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-14 on 8456290
 - **Limit** This verdict covers local verification only. Remote CI (`Fast CI Gate (PR)` on the merged head), the release notes and the published site are later phases, and they are not approved here.
 
@@ -312,7 +317,7 @@ On REV-003, the record is now honest. The note at `requirements.md:6` says what 
 
 **A plan record says a mutation named nine roles; it named eight**
 
-- **Severity** MINOR
+- **Severity** minor
 
 The evidence for M02.TASK03 at `plan.md:167` says that the case with `#0f172a` for the text "fails with 'text below 4.5:1' naming all nine roles".
 

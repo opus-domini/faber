@@ -1,14 +1,17 @@
 <!-- faber:execution v8 en -->
+
 # Execution — verified harness adoption
 
-- **Plan** [plan.md](plan.md)
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
 
 <!-- faber:baseline
-     plan.md sha256:cba053dc29134a0e49d1d3d36336aa422b8e92b8481a3d698908c47f128e353f
-     requirements.md sha256:b640fe686acd383dd018afedfdfbef76e83de485c52ca7d2127d3567339f3bd3 -->
+     requirements.md sha256:ae4ba9a1c1b4474cf299036619ab5845b1ccafefa34e091b2faccba21fd1b9d4
+     plan.md sha256:0a3631b6998e129b44ceabe54e05360e689dd720295c77e55f8abbbc9486add3 -->
 
 ## 1. Progress
+
+<!-- Faber computes this section from the plan and section 2. -->
 
 | Milestone | Done | Open |
 | --- | ---: | --- |
@@ -23,50 +26,50 @@
 
 ### M01: Guard cleanup and invalid input
 
-- [x] M01.TASK01: Refuse blank targets, empty arguments and invalid commands before any write. · [EV-008](#ev-008)
-- [x] M01.VAL01 (AC-04): Run the negative CLI tests for usage errors and exit codes. · [EV-008](#ev-008)
-- [x] M01.CLOSE01: Inspect the diff and the exit classes. · [EV-008](#ev-008)
+- [x] M01.TASK01: Refuse blank targets, empty arguments and invalid commands before any write · [EV-008](#ev-008)
+- [x] M01.VAL01 (AC-04): Run the negative CLI tests for usage errors and exit codes · [EV-008](#ev-008)
+- [x] M01.CLOSE01: Inspect the diff and the exit classes · [EV-008](#ev-008)
 
 ### M02: Share planning and verification
 
-- [x] M02.TASK01: Plan adoption and update from one confined root and verify each applied batch with the audit. · [EV-009](#ev-009)
-- [x] M02.VAL01 (AC-02): Exercise conflicts, partial writes, invalid baselines and version transitions. · [EV-009](#ev-009)
-- [x] M02.CLOSE01: Inspect the diff and the report of interrupted batches. · [EV-009](#ev-009)
+- [x] M02.TASK01: Plan adoption and update from one confined root and verify each applied batch with the audit · [EV-009](#ev-009)
+- [x] M02.VAL01 (AC-02): Exercise conflicts, partial writes, invalid baselines and version transitions · [EV-009](#ev-009)
+- [x] M02.CLOSE01: Inspect the diff and the report of interrupted batches · [EV-009](#ev-009)
 
 ### M03: Provision and protect the workspace
 
-- [x] M03.TASK01: Create and protect `.work/`, restrict ignore edits and confine cleanup. · [EV-010](#ev-010)
-- [x] M03.VAL01 (AC-03): Exercise real Git checkouts, plain folders, tracked material and concurrent attempts. · [EV-010](#ev-010)
-- [x] M03.CLOSE01: Inspect the diff and confirm that team rules, notes and references survive. · [EV-010](#ev-010)
+- [x] M03.TASK01: Create and protect `.work/`, restrict ignore edits and confine cleanup · [EV-010](#ev-010)
+- [x] M03.VAL01 (AC-03): Exercise real Git checkouts, plain folders, tracked material and concurrent attempts · [EV-010](#ev-010)
+- [x] M03.CLOSE01: Inspect the diff and confirm that team rules, notes and references survive · [EV-010](#ev-010)
 
 ### M04: Make adoption repeatable
 
-- [x] M04.TASK01: Make `faber init` the single entry point, with a preview and an idempotent repeat. · [EV-011](#ev-011)
-- [x] M04.VAL01 (AC-01): Test the first run, the repeat, the preview and explicit languages in an empty directory. · [EV-011](#ev-011)
-- [x] M04.CLOSE01: Inspect the diff and the installer path. · [EV-011](#ev-011)
+- [x] M04.TASK01: Make `faber init` the single entry point, with a preview and an idempotent repeat · [EV-011](#ev-011)
+- [x] M04.VAL01 (AC-01): Test the first run, the repeat, the preview and explicit languages in an empty directory · [EV-011](#ev-011)
+- [x] M04.CLOSE01: Inspect the diff and the installer path · [EV-011](#ev-011)
 
 ### M05: Unify targeting, errors and output
 
-- [x] M05.TASK01: Select the project with `-C` in every command and return typed errors in text and JSON. · [EV-012](#ev-012)
-- [x] M05.VAL01 (AC-04): Test project selection, the JSON envelope and the human output of each operation. · [EV-012](#ev-012)
-- [x] M05.CLOSE01: Inspect the diff and the command help. · [EV-012](#ev-012)
+- [x] M05.TASK01: Select the project with `-C` in every command and return typed errors in text and JSON · [EV-012](#ev-012)
+- [x] M05.VAL01 (AC-04): Test project selection, the JSON envelope and the human output of each operation · [EV-012](#ev-012)
+- [x] M05.CLOSE01: Inspect the diff and the command help · [EV-012](#ev-012)
 
 ### M06: Drafts and the optional portal
 
-- [x] M06.TASK01: Compose draft IDs, recover an interrupted portal installation and verify navigation. · [EV-013](#ev-013)
-- [x] M06.VAL01 (AC-05): Test draft addressing, template languages, portal recovery and an existing site. · [EV-013](#ev-013)
-- [x] M06.CLOSE01: Inspect the diff and confirm the portal stays optional. · [EV-013](#ev-013)
+- [x] M06.TASK01: Compose draft IDs, recover an interrupted portal installation and verify navigation · [EV-013](#ev-013)
+- [x] M06.VAL01 (AC-05): Test draft addressing, template languages, portal recovery and an existing site · [EV-013](#ev-013)
+- [x] M06.CLOSE01: Inspect the diff and confirm the portal stays optional · [EV-013](#ev-013)
 
 ### M07: Documentation, skills and installer
 
-- [x] M07.TASK01: Align the examples, skills, installer, architecture documentation and ADR 0004 with the commands. · [EV-014](#ev-014)
-- [x] M07.VAL01 (AC-06): Run the published walkthrough in a blank directory and the documentation contracts. · [EV-014](#ev-014)
-- [x] M07.CLOSE01: Inspect the rendered adoption and architecture pages. · [EV-014](#ev-014)
+- [x] M07.TASK01: Align the examples, skills, installer, architecture documentation and ADR 0004 with the commands · [EV-014](#ev-014)
+- [x] M07.VAL01 (AC-06): Run the published walkthrough in a blank directory and the documentation contracts · [EV-014](#ev-014)
+- [x] M07.CLOSE01: Inspect the rendered adoption and architecture pages · [EV-014](#ev-014)
 
 ### FINAL: Final Validation
 
-- [x] FINAL01: Run `make ci-fast`, `make ci-full` and `make fuzz` on the complete working diff. · [EV-015](#ev-015)
-- [x] FINAL02: Review the working diff independently and resolve every finding. · [EV-015](#ev-015)
+- [x] FINAL01: Run `make ci-fast`, `make ci-full` and `make fuzz` on the complete working diff · [EV-015](#ev-015)
+- [x] FINAL02: Review the working diff independently and resolve every finding · [EV-015](#ev-015)
 
 ## 2. Evidence
 
@@ -74,21 +77,21 @@
 
 **`make ci-fast` passes for the first five milestones**
 
-- **Recorded** 2026-12-12 on working diff
+- **Recorded** 2026-12-12 on an uncommitted diff
 - **Observed** M01–M05: M01 to M05: `make ci-fast` passed, including `TestWorkClean`, `TestMachineErrors`, `TestInterruptedBatch`, `TestReadOnlyDestination`, `TestAdoptionGitPolicy`, `TestGitMaterial`, `TestConcurrentPolicyEdit`, `TestIndependentAdoption`, `TestInstallerWalkthrough` and `TestUnifiedProjectSelection`.
 
 ### EV-002
 
 **The optional portal is verified with its recovery and report tests**
 
-- **Recorded** 2026-12-12 on working diff
+- **Recorded** 2026-12-12 on an uncommitted diff
 - **Observed** M06: M06: `TestSpecFlow`, `TestOperationReports`, `TestExistingSite` and `TestPortalRecovery` passed. Verified the optional portal with `bin/faber docs check`.
 
 ### EV-003
 
 **Conflicting files stop adoption, and retries pass once they are moved**
 
-- **Recorded** 2026-12-12 on working diff
+- **Recorded** 2026-12-12 on an uncommitted diff
 - **Observed** M07: M07: The documentation contracts and `make test-adr test-mermaid` passed. Inspected the adoption and architecture pages on desktop. A conflicting specs guide and a root coverage file each stopped adoption with exit 1. After moving the files elsewhere, both retries passed.
 
 ### EV-004
@@ -96,7 +99,7 @@
 **The first review's findings are fixed and `make ci-fast` passes**
 
 - **Recorded** 2026-12-12 on working diff A
-- **Observed** FINAL (REV-001–REV-008)
+- **Observed** FINAL ([REV-001](review.md#rev-001), [REV-002](review.md#rev-002), [REV-003](review.md#rev-003), [REV-004](review.md#rev-004), [REV-005](review.md#rev-005), [REV-006](review.md#rev-006), [REV-007](review.md#rev-007), [REV-008](review.md#rev-008))
 
 Final validation, first independent review: The reviewer opened REV-001 through REV-008.
 
@@ -109,7 +112,7 @@ New checks include `TestPhysicalProjectSelection`, `TestUpdateRestoresExecutable
 **Seven findings closed, and directory-only Git exceptions are now checked too**
 
 - **Recorded** 2026-12-12 on working diff B
-- **Observed** FINAL (REV-003)
+- **Observed** FINAL ([REV-003](review.md#rev-003))
 
 Final validation, second independent review: Seven findings closed. REV-003 also required checking directory-only Git exceptions before the directory exists.
 

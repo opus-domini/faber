@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — latest stable versions
 
 - **Track** architectural
@@ -67,22 +68,18 @@ Read on 2026-12-14 at `391f499`. "Latest" is what each source named as its lates
 - NG-01: No copy of the libraries inside the portal: it keeps loading them from jsDelivr. No way for a recorded portal to choose other versions: `faber docs eject` stays the way out.
 
 - NG-02: No change to the team's part of the portal.
-
-An entry of `portal.languages` stays a path or an object with `src` and `integrity`, and Faber rewrites no entry a team wrote.
+  An entry of `portal.languages` stays a path or an object with `src` and `integrity`, and Faber rewrites no entry a team wrote.
 
 - NG-03: No feature of Docsify 5 or Mermaid 12 is adopted for its own sake: no right sidebar, no collapsible root groups, no key bindings.
-
-The portal keeps its behavior and takes the defaults of the libraries, ELK among them, and a new feature is a later spec.
+  The portal keeps its behavior and takes the defaults of the libraries, ELK among them, and a new feature is a later spec.
 
 - NG-04: No check of versions inside the `faber` binary.
-
-`faber check` stays offline and judges no library version.
+  `faber check` stays offline and judges no library version.
 
 - NG-05: No way for a team to change the palette of a diagram. That is the spec `2026-12/14-portal-diagram-palette`.
 
 - NG-06: The repositories that adopted Faber are updated after the release, by the process the owner already uses. That round is not part of this spec, and it includes the Go port of the Docsify rules that one of them carries.
-
-Tools a contributor installs without a pinned version, such as the browser driver of the four browser checks, are named as floating and stay so.
+  Tools a contributor installs without a pinned version, such as the browser driver of the four browser checks, are named as floating and stay so.
 
 ## 5. Functional Requirements
 
@@ -101,10 +98,13 @@ Tools a contributor installs without a pinned version, such as the browser drive
 - FR-13 (G-01): The latest stable version is the one its source marks as such: the `latest` tag of an npm package, the latest release of a GitHub repository that is neither a draft nor a prerelease, the newest stable Go, and the newest version of a Go module that is neither a prerelease nor retracted. The highest version number that a source lists is not the rule.
 - FR-14 (G-02): A scheduled workflow runs the comparison every week and on demand. When an entry is behind it opens one issue that lists the entries, the written and the latest versions. A later run updates that issue and opens no second one, and a run that finds everything current closes it.
 - FR-15 (G-01, G-02): A release is not published while an entry is behind. The refusal comes before the tag and any artifact exist, and it names the entry, the written version and the latest one.
+
 - FR-16 (G-01): An entry can be held behind with a reason and a review date written in the inventory. The comparison reports it as held, with both, and passes until the date. From the date on it fails.
   - Note of 2026-12-14, from review (REV-009): an advisory ends the hold of a pin of the portal alone, as FR-17 says. On any other pin the hold stands until its date, and the row names the advisory.
+
 - FR-17 (G-01, G-02): The comparison names every pin of the portal whose written version a published security advisory affects, held or not, and fails for it.
 - FR-18 (G-03): The release notes of the release that moves the portal name the three versions, what a reader sees differently, the browsers that draw a diagram and three things for a team: its flowcharts, state and class diagrams are laid out again, with the frontmatter line that keeps dagre for one diagram; the version in the address of its own Prism entries can move; and a plugin of its own is the team's to verify.
+
 - FR-19 (G-01): A version counts as the latest stable one seven days after its publication. A version that fixes a published advisory affecting the written one counts at once.
   - Note of 2026-12-14, from review (REV-001): the immediate count holds for every pin, so the comparison looks up the advisories of every pin where they are published: the advisory database of GitHub, reviewed ones and reports of malware, for npm packages, Go modules, tools and actions; the advisories a repository publishes itself and GitHub has not reviewed; and the Go vulnerability database, through OSV, for Go. An advisory fails only a pin of the portal, as FR-17 says; for any other pin it is named and its fix counts at once.
 
@@ -112,6 +112,7 @@ Tools a contributor installs without a pinned version, such as the browser drive
 
 - NFR-01: `make ci-fast` and `make test` never reach a registry for this spec. An outage of npm, GitHub or the Go proxy cannot fail a pull request that moves no version.
   - Note of 2026-12-14, from planning: the release pull request is the one exception, by FR-15. Its check reaches the sources, in a step outside `make ci-fast`, so an outage can hold a release and nothing else.
+
 - NFR-02 (G-02): The comparison never passes on missing data. A source that is unreachable, answers an error or answers without a version is a failure of its own kind, never "current".
 - NFR-03: Everything the portal loads from a CDN names an exact version. No range, no `latest` and no major-only address ships.
 - NFR-04: No lint rule, exclusion, test or assertion is removed or weakened to move a version. A finding of a newer linter is fixed in the code.
@@ -327,19 +328,25 @@ Tools a contributor installs without a pinned version, such as the browser drive
   - Mitigation (FR-05): Leave one frontmatter line as the way back for a diagram.
   - Mitigation (FR-18): Put both layouts and the override in the release notes.
   - Check (AC-11): Read every diagram of this repository.
+
 - RISK-02: Docsify 5 can change markup that the theme and the six scripts select, and a broken selector fails without an error.
   - Check (AC-09, AC-17): Read the site in a browser.
   - Mitigation: The plan compares pages before and after by pixels against the capture noise of the day.
+
 - RISK-03: The spacing the portal gives a flowchart was tuned for dagre, and ELK is a larger download.
   - Mitigation: The plan measures the size and the time to the first diagram before and after, and tunes the spacing against the diagrams of this repository.
+
 - RISK-04: A team entry at Prism 1.29.0 runs beside a newer Prism core. The component files have the same bytes in both versions.
   - Check (AC-08, AC-09): Carry such an entry.
   - Mitigation (FR-18): Tell the team how to move it.
+
 - RISK-05: The Go port can pass with the new version string and the old rules.
   - Check (AC-13): Use a case that tells the two versions apart.
+
 - RISK-06: A release can be blocked by a library published an hour earlier, or by one that breaks the portal.
   - Mitigation (FR-19): Wait seven days before counting a release, except when it fixes a published advisory affecting the pinned version. Such a fix counts immediately for any pin.
   - Mitigation (FR-16): Give a hold with a date.
+
 - RISK-07: A hold can become permanent.
   - Mitigation (FR-16, FR-17): Fail the comparison on the review date. An advisory affecting a portal pin ends its hold immediately. For other pins, report the advisory and keep the hold until its date.
 
@@ -352,12 +359,16 @@ Tools a contributor installs without a pinned version, such as the browser drive
 - RISK-08: The comparison can rot into a check that always passes.
   - Mitigation (NFR-02): Make missing data a failure.
   - Check (AC-02, AC-03): Exercise a stale pin and an unreachable source.
+
 - RISK-09: The weekly issue can be ignored.
   - Mitigation (FR-15): Block publication at the next release.
+
 - RISK-10: A registry can be down on the day of a release.
   - Mitigation (NFR-02): The refusal then says that the source gave no answer, and the release waits or the run is repeated. The plan decides whether a hold may cover an outage.
+
 - RISK-11: An anchor that moves breaks a link from another site.
   - Mitigation (FR-18): The release is 0.4.0, and its notes name the shapes of heading that change.
+
 - RISK-12: The work is larger than the 82 lines the earlier generation needed, because the portal gained a loader and a style sheet since.
   - Mitigation: The plan orders it so that the tools and the comparison land before the portal.
 
@@ -371,8 +382,8 @@ No question of scope is open. The owner decided each point on 2026-12-14 and app
 
 **Report drift weekly and refuse stale releases**
 
-- Affects FR-14, FR-15, FR-16
-- **Origin** Historical
+- **Affects** FR-14, FR-15, FR-16
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -382,8 +393,8 @@ A version that falls behind meets both the weekly issue of FR-14 and the refusal
 
 **Allow seven days except for security fixes**
 
-- Affects FR-19
-- **Origin** Historical
+- **Affects** FR-19
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -393,8 +404,8 @@ A version counts seven days after its publication, and at once when it fixes an 
 
 **Use ELK unless the diagram selects its layout**
 
-- Affects FR-05, G-03, RISK-01
-- **Origin** Historical
+- **Affects** FR-05, G-03, RISK-01
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -404,8 +415,8 @@ A diagram that names no layout is drawn by ELK (FR-05). The suggested default wa
 
 **Refuse vulnerable portal pins, even on hold**
 
-- Affects FR-17
-- **Origin** Historical
+- **Affects** FR-17
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 
@@ -415,7 +426,7 @@ The comparison looks for published security advisories and fails for a pin of th
 
 **Keep version changes in pull requests**
 
-- **Origin** Historical
+- **Origin** historical
 - **Decided by** Owner
 - **Date** 2026-12-14
 

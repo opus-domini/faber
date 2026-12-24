@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — trace spec decisions
 
 - **Track** architectural
@@ -21,8 +22,8 @@ At `828a2e9` all ten earlier requirements records have a Decisions section. Two 
 - [Latest stable versions](../14-latest-stable-versions/requirements.md#decisions) preserves both the suggested dagre layout and the owner's choice of ELK. FR-05 leads to AC-11 and M05.VAL01. The decision itself has no stable address.
 - [Serve spec interface](../15-serve-spec-interface/requirements.md#open-questions-at-drafting-time) suggests a component library. [The plan](../15-serve-spec-interface/plan.md#2-decisions-and-boundaries) chooses native controls. The same section records new FR-28 and AC-33 for scope approval. These choices require different authority.
 - [Visualize engineering records](../15-visualize-engineering-records/requirements.md#open-questions-at-drafting-time) preserves a suggested revisit of a plan-only export and a dissent paragraph among the questions. Counting bullets would invent current work.
-- [Portal diagram palette](../14-portal-diagram-palette/requirements.md#amendments) records an AC-04 change on December 14 and confirmation after release on December 15. [REV-003](../14-portal-diagram-palette/review.md) was resolved while owner confirmation was still outstanding.
-- [Update docs portal](../14-update-docs-portal/requirements.md#amendments) leaves the original fixed list at NFR-02 and its replacement directory rule in a note. [One word per record](../14-one-word-per-record/requirements.md#amendments) groups three later choices in a single paragraph without individual dates.
+- [Portal diagram palette](../14-portal-diagram-palette/requirements.md#decisions) records an AC-04 change on December 14 and confirmation after release on December 15. [REV-003](../14-portal-diagram-palette/review.md) was resolved while owner confirmation was still outstanding.
+- [Update docs portal](../14-update-docs-portal/requirements.md#decisions) leaves the original fixed list at NFR-02 and its replacement directory rule in a note. [One word per record](../14-one-word-per-record/requirements.md#decisions) groups three later choices in a single paragraph without individual dates.
 
 `internal/spec/drafts.go` creates the three subsections and one decision header. `internal/spec/structure.go` inspects the header and declarations for requirements and acceptance criteria. `internal/cli/status.go` reports issues, evaluations and open work. Read already connects declarations in `web/src/views/read/record-requirements.tsx`. None of those paths exposes an answer to a question as an inspected relationship.
 
@@ -236,7 +237,7 @@ At `828a2e9` all ten earlier requirements records have a Decisions section. Two 
 
 **How much structure belongs in Markdown?**
 
-- Affects FR-01, FR-02
+- **Affects** FR-01, FR-02
 - **For** Owner
 
 **Impact** A long form adds work to a one-line choice.
@@ -247,7 +248,7 @@ At `828a2e9` all ten earlier requirements records have a Decisions section. Two 
 
 **How should a reader scan a long section?**
 
-- Affects FR-12, FR-13
+- **Affects** FR-12, FR-13
 - **For** Owner
 
 **Impact** Hiding deferrals makes them easy to forget.
@@ -258,7 +259,7 @@ At `828a2e9` all ten earlier requirements records have a Decisions section. Two 
 
 **What should happen to historical prose?**
 
-- Affects NFR-04
+- **Affects** NFR-04
 - **For** Owner
 
 **Impact** Old suggestions can look like active work or consent.
@@ -271,8 +272,8 @@ At `828a2e9` all ten earlier requirements records have a Decisions section. Two 
 
 **Give choices a stable Markdown address**
 
-- Answers [Q-01](#q-01)
-- Affects FR-01, FR-02
+- **Answers** [Q-01](#q-01)
+- **Affects** FR-01, FR-02
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -282,8 +283,8 @@ Use the reviewed ID heading, short title, named relationships and prose. A choic
 
 **Read choices and their sources in the existing interface**
 
-- Answers [Q-02](#q-02)
-- Affects FR-12, FR-13
+- **Answers** [Q-02](#q-02)
+- **Affects** FR-12, FR-13
 - **Decided by** Owner
 - **Date** 2026-12-18
 
@@ -293,13 +294,9 @@ Use the three-column reading layout with linked targets, visible question states
 
 **Convert the complete history in one change**
 
-- Answers [Q-03](#q-03)
-- Affects NFR-03, NFR-04
+- **Answers** [Q-03](#q-03)
+- **Affects** NFR-03, NFR-04
 - **Decided by** Owner
 - **Date** 2026-12-18
 
 Adopt one format across all records here. Preserve ambiguous statements as historical, verify the old baselines first and keep the existing evidence and reviews intact.
-
-### Amendments
-
-No amendments recorded.

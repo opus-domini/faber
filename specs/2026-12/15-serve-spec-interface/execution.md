@@ -1,14 +1,17 @@
 <!-- faber:execution v8 en -->
+
 # Execution — serve spec interface
 
-- **Plan** [plan.md](plan.md)
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
 
 <!-- faber:baseline
-     plan.md sha256:6a689355d61bd6d1ae56e215429219d58c08ecc50c0c197a2b445f2ea04cc4b7
-     requirements.md sha256:d4998c67d5c94185b4d4486ee59076efed7526bb0c458c7c5b75caeed8d74ae0 -->
+     requirements.md sha256:84c0a056d47b54940dd604d5b32ebc5cc1f148d86f5f8f3456354514ad7b676b
+     plan.md sha256:4559100d49ae14a01289be867c7cae57bf82a8119ab9f16394a8f0ed996263da -->
 
 ## 1. Progress
+
+<!-- Faber computes this section from the plan and section 2. -->
 
 | Milestone | Done | Open |
 | --- | ---: | --- |
@@ -24,122 +27,122 @@
 
 ### M01: The server, the API, the facts and the end of the snapshot
 
-- [x] M01.TASK01: Expose inspection results and missing spec errors to the server. · [EV-001](#ev-001)
-- [x] M01.TASK02: Render Markdown and serve inspection results from the UI package. · [EV-001](#ev-001)
-- [x] M01.TASK03: Embed the browser bundle and provide a clear missing-build error. · [EV-001](#ev-001)
-- [x] M01.TASK04: Add the local UI command and its options. · [EV-001](#ev-001)
-- [x] M01.TASK05: Cover server lifecycle, confinement, policy and record rendering. · [EV-001](#ev-001)
-- [x] M01.TASK06: Record the architecture of the loopback interface in ADR 0012. · [EV-001](#ev-001)
-- [x] M01.TASK07: Align the preview skill and commands with the new interface. · [EV-001](#ev-001)
-- [x] M01.VAL01 (AC-01): Verify that serving lasts until the command is interrupted. · [EV-001](#ev-001)
-- [x] M01.VAL02 (AC-02): `scripts/go-test-nonempty.sh TestUIRefusesBeforeListening -count=1 -run '^TestUIRefusesBeforeListening$' ./internal/cli` passes. · [EV-001](#ev-001)
-- [x] M01.VAL03 (AC-03): Enforce loopback hosts, safe origins and read-only methods. · [EV-001](#ev-001)
-- [x] M01.VAL04 (AC-04): Prove that serving a project leaves it unchanged. · [EV-001](#ev-001)
-- [x] M01.VAL05 (AC-05): Verify the error from a binary built without the interface. · [EV-001](#ev-001)
-- [x] M01.VAL06 (AC-06): `bin/faber preview render x` exits 64 as an unknown command. · [EV-001](#ev-001)
-- [x] M01.VAL07 (AC-07): Compare every API response with the CLI inspection. · [EV-001](#ev-001)
-- [x] M01.VAL08 (AC-09, AC-10): Check the response policy and the rendered markup. · [EV-001](#ev-001)
-- [x] M01.CLOSE01: Pass the fast checks and the upgrade suite. · [EV-001](#ev-001)
+- [x] M01.TASK01: Expose inspection results and missing spec errors to the server · [EV-001](#ev-001)
+- [x] M01.TASK02: Render Markdown and serve inspection results from the UI package · [EV-001](#ev-001)
+- [x] M01.TASK03: Embed the browser bundle and provide a clear missing-build error · [EV-001](#ev-001)
+- [x] M01.TASK04: Add the local UI command and its options · [EV-001](#ev-001)
+- [x] M01.TASK05: Cover server lifecycle, confinement, policy and record rendering · [EV-001](#ev-001)
+- [x] M01.TASK06: Record the architecture of the loopback interface in ADR 0012 · [EV-001](#ev-001)
+- [x] M01.TASK07: Align the preview skill and commands with the new interface · [EV-001](#ev-001)
+- [x] M01.VAL01 (AC-01): Verify that serving lasts until the command is interrupted · [EV-001](#ev-001)
+- [x] M01.VAL02 (AC-02): Run `TestUIRefusesBeforeListening` · [EV-001](#ev-001)
+- [x] M01.VAL03 (AC-03): Enforce loopback hosts, safe origins and read-only methods · [EV-001](#ev-001)
+- [x] M01.VAL04 (AC-04): Prove that serving a project leaves it unchanged · [EV-001](#ev-001)
+- [x] M01.VAL05 (AC-05): Verify the error from a binary built without the interface · [EV-001](#ev-001)
+- [x] M01.VAL06 (AC-06): `bin/faber preview render x` exits 64 as an unknown command · [EV-001](#ev-001)
+- [x] M01.VAL07 (AC-07): Compare every API response with the CLI inspection · [EV-001](#ev-001)
+- [x] M01.VAL08 (AC-09, AC-10): Check the response policy and the rendered markup · [EV-001](#ev-001)
+- [x] M01.CLOSE01: Pass the fast checks and the upgrade suite · [EV-001](#ev-001)
 
 ### M02: The toolchain, the supply chain and the release
 
-- [x] M02.TASK01: Create the web package with pinned dependencies and a lockfile. · [EV-002](#ev-002)
-- [x] M02.TASK02: Integrate the web package into the build and verification targets. · [EV-002](#ev-002)
-- [x] M02.TASK03: Add Node and web dependencies to the version inventory. · [EV-002](#ev-002)
-- [x] M02.TASK04: Set up the pinned Node runtime in CI. · [EV-002](#ev-002)
-- [x] M02.VAL01 (AC-28, AC-01): In a clean worktree of the branch with the pinned Go and Node, `make build` builds the interface and then `bin/faber`. · [EV-002](#ev-002)
-- [x] M02.VAL02 (AC-29): Check the web package and generated API types for drift. · [EV-002](#ev-002)
-- [x] M02.VAL03 (AC-30): `go test ./internal/versions` passes. · [EV-004](#ev-004)
-- [x] M02.VAL04 (AC-31): Measure binary growth against the agreed limit. · [EV-002](#ev-002)
-- [x] M02.CLOSE01: Verify the full build, web checks and upgrade path. · [EV-004](#ev-004)
+- [x] M02.TASK01: Create the web package with pinned dependencies and a lockfile · [EV-002](#ev-002)
+- [x] M02.TASK02: Integrate the web package into the build and verification targets · [EV-002](#ev-002)
+- [x] M02.TASK03: Add Node and web dependencies to the version inventory · [EV-002](#ev-002)
+- [x] M02.TASK04: Set up the pinned Node runtime in CI · [EV-002](#ev-002)
+- [x] M02.VAL01 (AC-28, AC-01): `make build` works in a clean worktree of the branch · [EV-002](#ev-002)
+- [x] M02.VAL02 (AC-29): Check the web package and generated API types for drift · [EV-002](#ev-002)
+- [x] M02.VAL03 (AC-30): `go test ./internal/versions` passes · [EV-004](#ev-004)
+- [x] M02.VAL04 (AC-31): Measure binary growth against the agreed limit · [EV-002](#ev-002)
+- [x] M02.CLOSE01: Verify the full build, web checks and upgrade path · [EV-004](#ev-004)
 
 ### M03: The list of specs
 
-- [x] M03.TASK01: Build the list of specs (FR-09), Theme and the language of the labels, with their unit tests. · [EV-005](#ev-005)
-- [x] M03.TASK02: Create the browser harness and its first navigation checks. · [EV-005](#ev-005)
-- [x] M03.TASK03: Measure the time of `/api/specs` on a synthetic project of 200 specs, and record it. · [EV-005](#ev-005)
-- [x] M03.VAL01 (AC-11): Verify ordering, filtering and progress in the spec list. · [EV-005](#ev-005)
-- [x] M03.VAL02 (AC-10): Check that the browser stays inside the local content policy. · [EV-005](#ev-005)
-- [x] M03.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded. · [EV-005](#ev-005)
+- [x] M03.TASK01: Build the list of specs (FR-09), Theme and the language of the labels, with their unit tests · [EV-005](#ev-005)
+- [x] M03.TASK02: Create the browser harness and its first navigation checks · [EV-005](#ev-005)
+- [x] M03.TASK03: Measure the time of `/api/specs` on a synthetic project of 200 specs, and record it · [EV-005](#ev-005)
+- [x] M03.VAL01 (AC-11): Verify ordering, filtering and progress in the spec list · [EV-005](#ev-005)
+- [x] M03.VAL02 (AC-10): Check that the browser stays inside the local content policy · [EV-005](#ev-005)
+- [x] M03.CLOSE01: Every gate passes and the evidence is recorded · [EV-005](#ev-005)
 
 ### M04: One spec: the frame, the states, the Overview, Read and Sources
 
-- [x] M04.TASK01: Validate spec routes and query selections. · [EV-006](#ev-006)
-- [x] M04.TASK02: Define state indicators and test contrast in both themes. · [EV-006](#ev-006)
-- [x] M04.TASK03: Build the shared frame, overview, reader and source inspector. · [EV-006](#ev-006)
-- [x] M04.TASK04: Translate the first views into Brazilian Portuguese. · [EV-006](#ev-006)
-- [x] M04.VAL01 (AC-12): Confirm that the top of each view leaves room for content. · [EV-006](#ev-006)
-- [x] M04.VAL02 (AC-13): Check the overview against a completed real plan. · [EV-006](#ev-006)
-- [x] M04.VAL03 (AC-14): Distinguish the latest completed evaluation from a pending draft. · [EV-006](#ev-006)
-- [x] M04.VAL04 (AC-15): Preserve selections through reload and browser history. · [EV-006](#ev-006)
-- [x] M04.VAL05 (AC-16): Check the reading outline, source text and diagnostic links. · [EV-006](#ev-006)
-- [x] M04.VAL06 (AC-23): Verify which views are unavailable for incomplete records. · [EV-006](#ev-006)
-- [x] M04.VAL07 (AC-25, AC-26): Check source information and labels in both languages and themes. · [EV-006](#ev-006)
-- [x] M04.VAL08 (AC-09): Render hostile document content without executing it. · [EV-006](#ev-006)
-- [x] M04.VAL09 (AC-21): The unit test of contrast passes, with 4.5 or more for every ink and 3 or more for the ring of the focus. · [EV-006](#ev-006)
-- [x] M04.VAL10 (AC-33): Keep the last successful reading during an outage and recover. · [EV-006](#ev-006)
-- [x] M04.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded. · [EV-006](#ev-006)
+- [x] M04.TASK01: Validate spec routes and query selections · [EV-006](#ev-006)
+- [x] M04.TASK02: Define state indicators and test contrast in both themes · [EV-006](#ev-006)
+- [x] M04.TASK03: Build the shared frame, overview, reader and source inspector · [EV-006](#ev-006)
+- [x] M04.TASK04: Translate the first views into Brazilian Portuguese · [EV-006](#ev-006)
+- [x] M04.VAL01 (AC-12): Confirm that the top of each view leaves room for content · [EV-006](#ev-006)
+- [x] M04.VAL02 (AC-13): Check the overview against a completed real plan · [EV-006](#ev-006)
+- [x] M04.VAL03 (AC-14): Distinguish the latest completed evaluation from a pending draft · [EV-006](#ev-006)
+- [x] M04.VAL04 (AC-15): Preserve selections through reload and browser history · [EV-006](#ev-006)
+- [x] M04.VAL05 (AC-16): Check the reading outline, source text and diagnostic links · [EV-006](#ev-006)
+- [x] M04.VAL06 (AC-23): Verify which views are unavailable for incomplete records · [EV-006](#ev-006)
+- [x] M04.VAL07 (AC-25, AC-26): Check source information and labels in both languages and themes · [EV-006](#ev-006)
+- [x] M04.VAL08 (AC-09): Render hostile document content without executing it · [EV-006](#ev-006)
+- [x] M04.VAL09 (AC-21): The unit test of contrast passes · [EV-006](#ev-006)
+- [x] M04.VAL10 (AC-33): Keep the last successful reading during an outage and recover · [EV-006](#ev-006)
+- [x] M04.CLOSE01: Every gate passes and the evidence is recorded · [EV-006](#ev-006)
 
 ### M05: The Plan at every width
 
-- [x] M05.TASK01: Lay out the milestone list and item details on desktop. · [EV-007](#ev-007)
-- [x] M05.TASK02: Build the grouped checklist and filtering controls. · [EV-007](#ev-007)
-- [x] M05.TASK03: Give small screens a separate item view with return navigation. · [EV-007](#ev-007)
-- [x] M05.TASK04: Test filtering and closure dependencies. · [EV-007](#ev-007)
-- [x] M05.VAL01 (AC-17): Navigate and filter a plan with nineteen milestones. · [EV-007](#ev-007)
-- [x] M05.VAL02 (AC-24): Keep item selection and focus on narrow screens. · [EV-007](#ev-007)
-- [x] M05.VAL03 (AC-08): Refresh the current item when its mark changes on disk. · [EV-007](#ev-007)
-- [x] M05.VAL04 (AC-12): Check the space available for plan content on desktop. · [EV-007](#ev-007)
-- [x] M05.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded. · [EV-007](#ev-007)
+- [x] M05.TASK01: Lay out the milestone list and item details on desktop · [EV-007](#ev-007)
+- [x] M05.TASK02: Build the grouped checklist and filtering controls · [EV-007](#ev-007)
+- [x] M05.TASK03: Give small screens a separate item view with return navigation · [EV-007](#ev-007)
+- [x] M05.TASK04: Test filtering and closure dependencies · [EV-007](#ev-007)
+- [x] M05.VAL01 (AC-17): Navigate and filter a plan with nineteen milestones · [EV-007](#ev-007)
+- [x] M05.VAL02 (AC-24): Keep item selection and focus on narrow screens · [EV-007](#ev-007)
+- [x] M05.VAL03 (AC-08): Refresh the current item when its mark changes on disk · [EV-007](#ev-007)
+- [x] M05.VAL04 (AC-12): Check the space available for plan content on desktop · [EV-007](#ev-007)
+- [x] M05.CLOSE01: Every gate passes and the evidence is recorded · [EV-007](#ev-007)
 
 ### M06: The Trace, the Evidence and the Review at every width
 
-- [x] M06.TASK01: Build the criterion trace and its validation branches. · [EV-008](#ev-008)
-- [x] M06.TASK02: Build the evidence log, filters and entry detail. · [EV-008](#ev-008)
-- [x] M06.TASK03: Build review navigation, findings and criterion results. · [EV-008](#ev-008)
-- [x] M06.TASK04: Preserve selection between lists and details on small screens. · [EV-008](#ev-008)
-- [x] M06.VAL01 (AC-18): Follow both validation branches for a shared criterion. · [EV-008](#ev-008)
-- [x] M06.VAL02 (AC-19): Verify evidence filter counts, intersection and reset. · [EV-008](#ev-008)
-- [x] M06.VAL03 (AC-20): Check finding density and earlier evaluation results. · [EV-008](#ev-008)
-- [x] M06.VAL04 (AC-24, AC-12): Check the three new views and their detail screens on phones. · [EV-008](#ev-008)
-- [x] M06.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded. · [EV-008](#ev-008)
+- [x] M06.TASK01: Build the criterion trace and its validation branches · [EV-008](#ev-008)
+- [x] M06.TASK02: Build the evidence log, filters and entry detail · [EV-008](#ev-008)
+- [x] M06.TASK03: Build review navigation, findings and criterion results · [EV-008](#ev-008)
+- [x] M06.TASK04: Preserve selection between lists and details on small screens · [EV-008](#ev-008)
+- [x] M06.VAL01 (AC-18): Follow both validation branches for a shared criterion · [EV-008](#ev-008)
+- [x] M06.VAL02 (AC-19): Verify evidence filter counts, intersection and reset · [EV-008](#ev-008)
+- [x] M06.VAL03 (AC-20): Check finding density and earlier evaluation results · [EV-008](#ev-008)
+- [x] M06.VAL04 (AC-24, AC-12): Check the three new views and their detail screens on phones · [EV-008](#ev-008)
+- [x] M06.CLOSE01: Every gate passes and the evidence is recorded · [EV-008](#ev-008)
 
 ### M07: The interface as a whole
 
-- [x] M07.TASK01: Exercise all six views across themes, screen sizes and keyboard paths. · [EV-009](#ev-009)
-- [x] M07.TASK02: Translate every label into Brazilian Portuguese and remove unused code. · [EV-009](#ev-009)
-- [x] M07.VAL01 (AC-21): Distinguish each state even when colors are removed. · [EV-009](#ev-009)
-- [x] M07.VAL02 (AC-22): Keep selections consistent and distinguish the active tab. · [EV-009](#ev-009)
-- [x] M07.VAL03 (AC-27): Keep keyboard focus visible at desktop and phone sizes. · [EV-009](#ev-009)
-- [x] M07.VAL04 (AC-24, AC-26, AC-12): Check the six views across widths and languages. · [EV-009](#ev-009)
-- [x] M07.VAL05 (AC-10): Catch a style that violates the browser policy. · [EV-009](#ev-009)
-- [x] M07.VAL06 (AC-31): The size of `bin/faber` is measured again against 11,911,328 bytes, and stays within 2,000,000 more. · [EV-009](#ev-009)
-- [x] M07.VAL07 (AC-32): Verify a failing negative control for each interface criterion. · [EV-009](#ev-009)
-- [x] M07.CLOSE01: `make ci-fast` and `make test-ui` exit 0 after the last edit, `git diff --check` is clean, and the evidence is recorded. · [EV-009](#ev-009)
+- [x] M07.TASK01: Exercise all six views across themes, screen sizes and keyboard paths · [EV-009](#ev-009)
+- [x] M07.TASK02: Translate every label into Brazilian Portuguese and remove unused code · [EV-009](#ev-009)
+- [x] M07.VAL01 (AC-21): Distinguish each state even when colors are removed · [EV-009](#ev-009)
+- [x] M07.VAL02 (AC-22): Keep selections consistent and distinguish the active tab · [EV-009](#ev-009)
+- [x] M07.VAL03 (AC-27): Keep keyboard focus visible at desktop and phone sizes · [EV-009](#ev-009)
+- [x] M07.VAL04 (AC-24, AC-26, AC-12): Check the six views across widths and languages · [EV-009](#ev-009)
+- [x] M07.VAL05 (AC-10): Catch a style that violates the browser policy · [EV-009](#ev-009)
+- [x] M07.VAL06 (AC-31): The size of `bin/faber` is measured again against 11,911,328 bytes, and stays within 2,000,000 more · [EV-009](#ev-009)
+- [x] M07.VAL07 (AC-32): Verify a failing negative control for each interface criterion · [EV-009](#ev-009)
+- [x] M07.CLOSE01: Every gate passes and the evidence is recorded · [EV-009](#ev-009)
 
 ### M08: The living documentation
 
-- [x] M08.TASK01: Document the UI command, build, release and architecture. · [EV-010](#ev-010)
-- [x] M08.VAL01 (AC-06): Remove obsolete snapshot instructions and validate the updated links. · [EV-010](#ev-010)
-- [x] M08.CLOSE01: Pass the fast checks, browser suite and upgrade tests. · [EV-010](#ev-010)
+- [x] M08.TASK01: Document the UI command, build, release and architecture · [EV-010](#ev-010)
+- [x] M08.VAL01 (AC-06): Remove obsolete snapshot instructions and validate the updated links · [EV-010](#ev-010)
+- [x] M08.CLOSE01: Pass the fast checks, browser suite and upgrade tests · [EV-010](#ev-010)
 
 ### FINAL: Final Validation
 
 #### Local
 
-- [x] FINAL01: Verify the final branch against every criterion. · [EV-014](#ev-014)
+- [x] FINAL01: Verify the final branch against every criterion · [EV-014](#ev-014)
 
 #### CI
 
-- [x] FINAL02: Confirm the pull request checks and the authorized ruleset change. · [EV-014](#ev-014)
+- [x] FINAL02: Confirm the pull request checks and the authorized ruleset change · [EV-014](#ev-014)
 
 #### Review
 
-- [x] FINAL03: Verify the independent review and post-merge documentation. · [EV-014](#ev-014)
+- [x] FINAL03: Verify the independent review and post-merge documentation · [EV-014](#ev-014)
 
 #### Release
 
-- [x] FINAL04: The notes of release 0.4.3 describe the interface before that release is merged, with the owner's word. · [EV-014](#ev-014)
+- [x] FINAL04: The notes of release 0.4.3 describe the interface · [EV-014](#ev-014)
 
 ## 2. Evidence
 
@@ -147,7 +150,7 @@
 
 **`faber ui` serves the read-only API, and twelve mutations of the server fail their tests**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Done** M01.TASK01–TASK07
 - **Passed** M01.VAL01–VAL08, M01.CLOSE01
 
@@ -165,7 +168,7 @@ make ci-fast exited 0 (coverage 92.6%, self-check 6 passed), make test-upgrade e
 
 **The embedded web bundle builds, serves and passes its checks**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Done** M02.TASK01–TASK04
 - **Passed** M02.VAL01–VAL04, M02.CLOSE01
 
@@ -185,7 +188,7 @@ VAL04: bin/faber 12,247,200 bytes against 11,911,328 for git archive 164d559 bui
 
 **The bundle's package count was wrong: `make versions-check` lists 11, not 9**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Reopened** M02.VAL03: The previous line miscounts the packages carried in the bundle: make versions-check lists 11, not 9. M02.CLOSE01 reopens with it.
 - **Also reopened** M02.CLOSE01
 
@@ -193,7 +196,7 @@ VAL04: bin/faber 12,247,200 bytes against 11,911,328 for git archive 164d559 bui
 
 **The version check passes with 11 packages carried in the bundle**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Repairs** [EV-003](#ev-003)
 - **Passed** M02.VAL03, M02.CLOSE01
 
@@ -205,7 +208,7 @@ The four mutations and the checks of CLOSE01 in the line before the previous one
 
 **The spec list and theme work in the browser under the policy of the server**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Done** M03.TASK01–TASK03
 - **Passed** M03.VAL01, M03.VAL02, M03.CLOSE01
 
@@ -219,7 +222,7 @@ TASK03: /api/specs on 200 synthetic specs (112,503 bytes) answers in 0.040 s med
 
 **Overview and reading views of a spec pass 15 browser checks**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Done** M04.TASK01–TASK04
 - **Passed** M04.VAL01–VAL10, M04.CLOSE01
 
@@ -235,7 +238,7 @@ In the lab (.work/tmp/ui-lab): the view starts at 166 px at 1366 x 768 and at 87
 
 **The Plan view and its checklist pass 19 browser checks**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Done** M05.TASK01–TASK04
 - **Passed** M05.VAL01–VAL04, M05.CLOSE01
 
@@ -251,7 +254,7 @@ In the lab (.work/tmp/m05-lab-val03.json): at 1366 x 768 and 1117 x 1279, with t
 
 **Trace, Evidence and Review views pass, with unformed entries kept whole**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Done** M06.TASK01–TASK04
 - **Passed** M06.VAL01–VAL04, M06.CLOSE01
 
@@ -269,7 +272,7 @@ Each validation failed under its mutation, restored byte for byte (.work/tmp/m06
 
 **Every state, keyboard path and narrow screens pass after interface defects were fixed**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Done** M07.TASK01, M07.TASK02
 - **Passed** M07.VAL01–VAL07, M07.CLOSE01
 
@@ -291,7 +294,7 @@ VAL07: each of AC-08 to AC-27 names a mutation that failed its check: AC-08 M05.
 
 **Living documentation and the shipped specs guide lead to `faber ui`**
 
-- **Recorded** 2026-12-15 on working-diff
+- **Recorded** 2026-12-15 on an uncommitted diff
 - **Done** M08.TASK01
 - **Passed** M08.VAL01, M08.CLOSE01
 
@@ -310,7 +313,7 @@ VAL01: grep -rn 'preview render' over docs/, internal/templates/, .agents/, AGEN
 **Final gates pass and the review approves, with only a lost executable bit left unfixed**
 
 - **Recorded** 2026-12-16 on 594aa17
-- **Observed** FINAL (REV-001–REV-018)
+- **Observed** FINAL ([REV-001](review.md#rev-001), [REV-002](review.md#rev-002), [REV-003](review.md#rev-003), [REV-004](review.md#rev-004), [REV-005](review.md#rev-005), [REV-006](review.md#rev-006), [REV-007](review.md#rev-007), [REV-008](review.md#rev-008), [REV-009](review.md#rev-009), [REV-010](review.md#rev-010), [REV-011](review.md#rev-011), [REV-012](review.md#rev-012), [REV-013](review.md#rev-013), [REV-014](review.md#rev-014), [REV-015](review.md#rev-015), [REV-016](review.md#rev-016), [REV-017](review.md#rev-017), [REV-018](review.md#rev-018))
 
 Final validation: make ci-full exit 0 (Go coverage 92.6%; web 186 tests, statements 97.01%; govulncheck clean; the harness upgrades pass) and make test-ui exit 0 (29 checks) on 594aa17, the last commit that changes code; the commits after it change review.md and plan.md alone. git diff --check main..HEAD is clean and bin/faber is 12,402,848 bytes, 491,520 over main.
 
@@ -320,7 +323,7 @@ Six evaluations in review.md trace AC-01 to AC-33; the last, APPROVED at 594aa17
 
 **Pull request 39 passes its CI jobs, and main now requires the browser job**
 
-- **Recorded** 2026-12-16 on e802c6c, ci
+- **Recorded** 2026-12-16 on e802c6c
 - **Observed** FINAL
 
 Final validation: Pull request 39, run 49721452996: `Fast CI Gate (PR)`, `Harness upgrades` and `Interface in a browser` pass, the last in the Chrome of the runner.
@@ -328,6 +331,8 @@ Final validation: Pull request 39, run 49721452996: `Fast CI Gate (PR)`, `Harnes
 Its first two runs at f3acded failed the second Back of `addresses`: the router keeps the place of an entry only after it has seen the page scroll, and the key came before the next frame. 44e7ab3 makes a wait that fails say what the page showed (the focus was right and the place 0, not 40); e802c6c lets a frame pass between the scroll and the key, as a person's scroll does, and the check passes even when the choice follows that frame at once, and fails as on the runner without it. `make test-ui` passes 29 checks locally at e802c6c.
 
 The ruleset of main now requires `Fast CI Gate (PR)` and `Interface in a browser`, and nothing else in it changed.
+
+The result comes from CI.
 
 ### EV-013
 

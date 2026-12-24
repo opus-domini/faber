@@ -1,37 +1,42 @@
 <!-- faber:review v8 en -->
-# Independent review — trace goals and risks
+
+# Review — trace goals and risks
 
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
+- **Execution** [execution.md](execution.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The eight findings are resolved**
 
-- **Verdict** APPROVED · [EVAL-002](#eval-002)
+- **Verdict** approved · [EVAL-002](#eval-002)
 - **Reviewed** 2026-12-18 on a3b2f3f, uncommitted
-- **Limit** Remote CI, publication and installation on the workstation are outside this assessment. · [EVAL-002](#eval-002)
+- **Limit** Remote CI, publication and installation on the workstation are outside this assessment.
 
 ### Findings
 
-- [x] [REV-001](#rev-001) [BLOCKER]: Comments split across lines make empty declarations usable · resolved in [EVAL-002](#eval-002)
-- [x] [REV-002](#rev-002) [BLOCKER]: Ordinary challenge bullets invalidate the entire record · resolved in [EVAL-002](#eval-002)
-- [x] [REV-003](#rev-003) [BLOCKER]: A mistyped non-goal disappears without a diagnostic · resolved in [EVAL-002](#eval-002)
-- [x] [REV-004](#rev-004) [BLOCKER]: Read drops inspected links when Markdown changes the first node · resolved in [EVAL-002](#eval-002)
-- [x] [REV-005](#rev-005) [BLOCKER]: A long popover hides the focused link on a narrow screen · resolved in [EVAL-002](#eval-002)
-- [x] [REV-006](#rev-006) [MAJOR]: A rule preview can omit the exception that changes its meaning · resolved in [EVAL-002](#eval-002)
-- [x] [REV-007](#rev-007) [MAJOR]: The conversion makes example filtering a safeguard for slug resolution · resolved in [EVAL-002](#eval-002)
-- [x] [REV-008](#rev-008) [MAJOR]: The server check overstates what a failed request proves · resolved in [EVAL-002](#eval-002)
+- [x] [REV-001](#rev-001) (blocker): Comments split across lines make empty declarations usable · resolved in [EVAL-002](#eval-002)
+- [x] [REV-002](#rev-002) (blocker): Ordinary challenge bullets invalidate the entire record · resolved in [EVAL-002](#eval-002)
+- [x] [REV-003](#rev-003) (blocker): A mistyped non-goal disappears without a diagnostic · resolved in [EVAL-002](#eval-002)
+- [x] [REV-004](#rev-004) (blocker): Read drops inspected links when Markdown changes the first node · resolved in [EVAL-002](#eval-002)
+- [x] [REV-005](#rev-005) (blocker): A long popover hides the focused link on a narrow screen · resolved in [EVAL-002](#eval-002)
+- [x] [REV-006](#rev-006) (major): A rule preview can omit the exception that changes its meaning · resolved in [EVAL-002](#eval-002)
+- [x] [REV-007](#rev-007) (major): The conversion makes example filtering a safeguard for slug resolution · resolved in [EVAL-002](#eval-002)
+- [x] [REV-008](#rev-008) (major): The server check overstates what a failed request proves · resolved in [EVAL-002](#eval-002)
 
 ### Criteria
 
-- **Passed** AC-01–AC-20 · [EVAL-002](#eval-002)
+- **Passed** AC-01–AC-20
 
 ### History
 
 | Evaluation | Reviewed | Verdict | Open |
 | --- | --- | --- | ---: |
-| [EVAL-002](#eval-002) The eight findings are resolved | 2026-12-18 on a3b2f3f, uncommitted | APPROVED | — |
-| [EVAL-001](#eval-001) The inspector accepts empty content, and Read can lose links | 2026-12-18 on a3b2f3f | BLOCKED | 8 |
+| [EVAL-002](#eval-002) The eight findings are resolved | 2026-12-18 on a3b2f3f, uncommitted | approved | — |
+| [EVAL-001](#eval-001) The inspector accepts empty content, and Read can lose links | 2026-12-18 on a3b2f3f | blocked | 8 |
 
 ## 2. Evaluations
 
@@ -39,7 +44,7 @@
 
 **The inspector accepts empty content, and Read can lose links**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-18 on a3b2f3f
 - **Limit** The verdict covers local integration only. No remote CI, push, release, deployment or system installation was performed.
 
@@ -55,7 +60,7 @@ Three independent reviewers examined Go and CLI behavior, browser interaction an
 
 **Comments split across lines make empty declarations usable**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/scope.go:78–81,87–99` checks only the first physical line for missing text. Replace a compact goal's description with `<!-- to do` and continue on the next line with `  later -->`. A single-line comment yields `partial`. The wrapped comment instead yields `recognized`, exit 0 and active rule links. A risk and its check containing only wrapped comments also pass. This defeats the incomplete-draft guard in FR-08.
 
@@ -65,7 +70,7 @@ Validate the complete paragraph with Markdown-aware comment handling before expo
 
 **Ordinary challenge bullets invalidate the entire record**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/spec/scope.go:34–36,58–67` accepts a broad prefix as sufficient evidence of intent. In a valid compact draft under a challenge heading, `- Check (before launch) whether the users have access.` gave a response error at line 34. Replacing that line with `- Risk-based: test refunds more often.` gave a scope error. Each check exited 1. This makes ordinary commentary disable unrelated navigation, contrary to FR-02 and NFR-01.
 
@@ -75,7 +80,7 @@ Distinguish natural language from a declaration or response using the whole cand
 
 **A mistyped non-goal disappears without a diagnostic**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 At `internal/spec/scope.go:34,62–68` the candidate pattern skips mixed letter and digit suffixes. In section 1 of a compact record `- NG-O1: Bad ID.` at line 12, with the letter O, returned `recognized` and exit 0. Status and the API silently omitted the boundary. The existing malformed-ID test covers `NG-1` and `NG-abc`.
 
@@ -85,7 +90,7 @@ Recognize malformed ID-shaped tokens before checking the exact numeric grammar. 
 
 **Read drops inspected links when Markdown changes the first node**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `internal/markdown/markdown.go:96,173–176` and `internal/ui/render.go:22,69–87` can give the same line different block shapes. `web/src/views/read/use-declaration-targets.ts:47–52,80–81` expects text or a paragraph first. `record-scope.tsx:44–46` silently skips a missing slot.
 
@@ -105,7 +110,7 @@ Agree on which blocks can own declarations and responses. Preserve links for val
 
 **A long popover hides the focused link on a narrow screen**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 
 `web/src/styles/record.css:401–425` lets the hint grow beyond the available height. In the browser fixture use `Never extend ` followed by 900 unbroken letters and ` reservation.` as NFR-01. Focus the source link of RISK-01 and press Tab twice. At 360 × 900, the focused NFR link occupied y=484–528 and the popover y=0–534. Hit testing the link's center returned the popover. Both themes reproduced the obstruction at 360 × 800. Escape uncovered the link. The 1280 px control passed.
 
@@ -115,7 +120,7 @@ Constrain the hint to space clear of the focus indicator. Keep the full destinat
 
 **A rule preview can omit the exception that changes its meaning**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `web/src/views/read/related-link.tsx:39–42` takes one source line as the entire FR or NFR description. A recognized NFR reading `Never extend a reservation` followed on the next line by `  except on Saturdays and Sundays.` displayed the exception in Read. Hover and keyboard focus from the mitigation showed only the unconditional prohibition. Goal links use the same helper.
 
@@ -125,7 +130,7 @@ Use the inspected rule paragraph, retaining its soft wraps and stopping before d
 
 **The conversion makes example filtering a safeguard for slug resolution**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `specs/2026-12/12-consistent-artifact-commands/requirements.md:93–96` turns the last sentence of the original paragraph at line 92 into a second mitigation of silent retargeting. The original merely placed the sentences together. The plan separates dated selection at line 45 from example validation at line 60. Review lines 83, 87 and 97 likewise separate ambiguous names from fenced examples. Filtering code samples cannot select the intended dated record.
 
@@ -135,7 +140,7 @@ Keep the original sentence as independent prose unless the record supports a par
 
 **The server check overstates what a failed request proves**
 
-- **Severity** MAJOR
+- **Severity** major
 
 `specs/2026-12/15-serve-spec-interface/requirements.md:659–661` promotes the generalization at original line 647 into a structured check under RISK-06. It attributes every protection, including absence of writes, to FR-02 and a request that must fail under AC-03. In the review lab, a GET of `/api/specs` with `Origin: https://example.com` returned HTTP 200 and no `Access-Control-Allow-Origin`. This is precisely the outcome allowed by lines 215–216. FR-03 and AC-04 cover absence of writes. The original evaluation at `review.md:201–202` distinguishes the two.
 
@@ -190,7 +195,7 @@ After accounting for digests, source positions, new scope data and explicit scop
 
 **The eight findings are resolved**
 
-- **Verdict** APPROVED
+- **Verdict** approved
 - **Reviewed** 2026-12-18 on a3b2f3f, uncommitted
 - **Limit** Remote CI, publication and installation on the workstation are outside this assessment.
 

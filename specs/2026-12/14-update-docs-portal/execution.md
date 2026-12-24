@@ -1,14 +1,17 @@
 <!-- faber:execution v8 en -->
+
 # Execution — update docs portal
 
-- **Plan** [plan.md](plan.md)
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
 
 <!-- faber:baseline
-     plan.md sha256:fee5b1300ee607726e9126f6f7892b9986555c13e3644dcbe177d1d35496db29
-     requirements.md sha256:6fca28290e89780040693b58d3169cb81f3da6637a6644a79e2844a66774b86d -->
+     requirements.md sha256:945a3e79981ccb145fcf0239f7345f18b9e21c4002803b9ad78f8fd06eed1d19
+     plan.md sha256:cfe1307ebb9908329c87e4b079aecf8a6d9b620ee6bbd33b10eeea87fb8ef479 -->
 
 ## 1. Progress
+
+<!-- Faber computes this section from the plan and section 2. -->
 
 | Milestone | Done | Open |
 | --- | ---: | --- |
@@ -21,63 +24,63 @@
 
 ### M01: Divide the page between the team and Faber
 
-- [x] M01.TASK01: Separate shipped assets from team-owned portal files. · [EV-001](#ev-001)
-- [x] M01.TASK02: Move this repository's site to the same layout. · [EV-001](#ev-001)
-- [x] M01.TASK03: Add an end-to-end browser check for a new portal. · [EV-001](#ev-001)
-- [x] M01.VAL01 (AC-06): Verify the starter site and its customization in a browser. · [EV-001](#ev-001)
-- [x] M01.VAL02 (AC-07): Check that page metadata works without JavaScript. · [EV-001](#ev-001)
-- [x] M01.VAL03 (AC-12): Ensure shipped files are identical across projects. · [EV-001](#ev-001)
-- [x] M01.VAL04 (AC-15): Check diagrams, decision navigation and workflow comparison. · [EV-001](#ev-001)
-- [x] M01.CLOSE01: Run `make ci-fast` and read the team's page of a new portal line by line. · [EV-001](#ev-001)
+- [x] M01.TASK01: Separate shipped assets from team-owned portal files · [EV-001](#ev-001)
+- [x] M01.TASK02: Move this repository's site to the same layout · [EV-001](#ev-001)
+- [x] M01.TASK03: Add an end-to-end browser check for a new portal · [EV-001](#ev-001)
+- [x] M01.VAL01 (AC-06): Verify the starter site and its customization in a browser · [EV-001](#ev-001)
+- [x] M01.VAL02 (AC-07): Check that page metadata works without JavaScript · [EV-001](#ev-001)
+- [x] M01.VAL03 (AC-12): Ensure shipped files are identical across projects · [EV-001](#ev-001)
+- [x] M01.VAL04 (AC-15): Check diagrams, decision navigation and workflow comparison · [EV-001](#ev-001)
+- [x] M01.CLOSE01: Run `make ci-fast` and read the team's page of a new portal line by line · [EV-001](#ev-001)
 
 ### M02: Record the portal
 
-- [x] M02.TASK01: Raise the manifest to schema 4, read schema 3, and let `Managed` accept a file directly inside `docs/assets/faber/`. · [EV-002](#ev-002)
-- [x] M02.TASK02: Record managed portal files when initializing documentation. · [EV-002](#ev-002)
-- [x] M02.TASK03: Let `internal/audit` add the portal files to what it expects when the manifest records a portal path. · [EV-002](#ev-002)
-- [x] M02.VAL01 (AC-01): Verify the manifest of a newly initialized portal. · [EV-002](#ev-002)
-- [x] M02.VAL02 (AC-05): Detect edited portal files against the recorded baseline. · [EV-002](#ev-002)
-- [x] M02.VAL03 (AC-10): Protect starter files and recover missing ones. · [EV-002](#ev-002)
-- [x] M02.VAL04 (AC-14): Test the previous binary against the new manifest. · [EV-002](#ev-002)
-- [x] M02.VAL05 (AC-08): Enforce the portal's managed path boundary. · [EV-002](#ev-002)
-- [x] M02.CLOSE01: Run `make ci-fast`, create a portal in an empty repository and read the report of `faber docs init` as a newcomer would. · [EV-002](#ev-002)
+- [x] M02.TASK01: Raise the manifest to schema 4 · [EV-002](#ev-002)
+- [x] M02.TASK02: Record managed portal files when initializing documentation · [EV-002](#ev-002)
+- [x] M02.TASK03: Let `internal/audit` add the portal files to what it expects · [EV-002](#ev-002)
+- [x] M02.VAL01 (AC-01): Verify the manifest of a newly initialized portal · [EV-002](#ev-002)
+- [x] M02.VAL02 (AC-05): Detect edited portal files against the recorded baseline · [EV-002](#ev-002)
+- [x] M02.VAL03 (AC-10): Protect starter files and recover missing ones · [EV-002](#ev-002)
+- [x] M02.VAL04 (AC-14): Test the previous binary against the new manifest · [EV-002](#ev-002)
+- [x] M02.VAL05 (AC-08): Enforce the portal's managed path boundary · [EV-002](#ev-002)
+- [x] M02.CLOSE01: Run `make ci-fast`, create a portal in an empty repository · [EV-002](#ev-002)
 
 ### M03: Let the update reach the portal
 
-- [x] M03.TASK01: Include recorded portal files in the update plan. · [EV-003](#ev-003)
-- [x] M03.TASK02: Cover recorded portals in the upgrade suite. · [EV-003](#ev-003)
-- [x] M03.VAL01 (AC-02): Update a recorded portal from an earlier version. · [EV-003](#ev-003)
-- [x] M03.VAL02 (AC-03, AC-04): Refuse the whole update on a single portal conflict. · [EV-003](#ev-003)
-- [x] M03.VAL03 (AC-06, AC-08): Preserve every team-owned file during updates. · [EV-003](#ev-003)
-- [x] M03.VAL04 (AC-11): Run `TestUpdateRefusesASymlinkedPortalFile`: nothing is written and the link's target keeps its bytes. · [EV-003](#ev-003)
-- [x] M03.VAL05 (AC-12): Run `TestUpdateIgnoresTheDirectoryName`: the same repository under two names reports nothing to update. · [EV-003](#ev-003)
-- [x] M03.CLOSE01: Run `make test-upgrade` and `make ci-fast`. · [EV-003](#ev-003)
+- [x] M03.TASK01: Include recorded portal files in the update plan · [EV-003](#ev-003)
+- [x] M03.TASK02: Cover recorded portals in the upgrade suite · [EV-003](#ev-003)
+- [x] M03.VAL01 (AC-02): Update a recorded portal from an earlier version · [EV-003](#ev-003)
+- [x] M03.VAL02 (AC-03, AC-04): Refuse the whole update on a single portal conflict · [EV-003](#ev-003)
+- [x] M03.VAL03 (AC-06, AC-08): Preserve every team-owned file during updates · [EV-003](#ev-003)
+- [x] M03.VAL04 (AC-11): Run `TestUpdateRefusesASymlinkedPortalFile` · [EV-003](#ev-003)
+- [x] M03.VAL05 (AC-12): Run `TestUpdateIgnoresTheDirectoryName` · [EV-003](#ev-003)
+- [x] M03.CLOSE01: Run `make test-upgrade` and `make ci-fast` · [EV-003](#ev-003)
 
 ### M04: Hand the portal back
 
-- [x] M04.TASK01: Add a command to return the portal to the team. · [EV-004](#ev-004)
-- [x] M04.VAL01 (AC-13): Verify that ejecting leaves the site intact and untracked by Faber. · [EV-004](#ev-004)
-- [x] M04.CLOSE01: Run `make ci-fast` and read the help of `faber docs` and of its two commands that write, `init` and `eject`. · [EV-004](#ev-004)
+- [x] M04.TASK01: Add a command to return the portal to the team · [EV-004](#ev-004)
+- [x] M04.VAL01 (AC-13): Verify that ejecting leaves the site intact and untracked by Faber · [EV-004](#ev-004)
+- [x] M04.CLOSE01: Run `make ci-fast` and read the help of `faber docs` · [EV-004](#ev-004)
 
 ### M05: Move this repository and teach the rule
 
-- [x] M05.TASK01: Adopt the new portal layout in this repository. · [EV-005](#ev-005)
-- [x] M05.TASK02: Write ADR 0009 and update the documentation page, the manifest reference, the CLI reference, the upgrade guide and `AGENTS.md`. · [EV-005](#ev-005)
-- [x] M05.VAL01 (AC-09): Verify the upgrade path for customized 0.2.0 sites. · [EV-005](#ev-005)
-- [x] M05.VAL02 (AC-15): Check this repository against the embedded assets. · [EV-005](#ev-005)
-- [x] M05.VAL03 (AC-16): Check the documentation and the managed-file inventory. · [EV-005](#ev-005)
-- [x] M05.CLOSE01: Run `make ci-full` and `make test-portal`, and ask for an independent review of the whole diff. · [EV-006](#ev-006)
+- [x] M05.TASK01: Adopt the new portal layout in this repository · [EV-005](#ev-005)
+- [x] M05.TASK02: Write ADR 0009 and update the pages that the change touches · [EV-005](#ev-005)
+- [x] M05.VAL01 (AC-09): Verify the upgrade path for customized 0.2.0 sites · [EV-005](#ev-005)
+- [x] M05.VAL02 (AC-15): Check this repository against the embedded assets · [EV-005](#ev-005)
+- [x] M05.VAL03 (AC-16): Check the documentation and the managed-file inventory · [EV-005](#ev-005)
+- [x] M05.CLOSE01: Run `make ci-full` and `make test-portal`, and ask for an independent review of the whole diff · [EV-006](#ev-006)
 
 ### FINAL: Final Validation
 
 #### Local
 
-- [x] FINAL01: Verify all sixteen criteria against the final revision. · [EV-012](#ev-012)
-- [x] FINAL02: Recheck documentation and outstanding work for this phase. · [EV-012](#ev-012)
+- [x] FINAL01: Verify all sixteen criteria against the final revision · [EV-012](#ev-012)
+- [x] FINAL02: Recheck documentation and outstanding work for this phase · [EV-012](#ev-012)
 
 #### Publication
 
-- [x] FINAL03: Inspect the published site after the merge. · [EV-012](#ev-012)
+- [x] FINAL03: Inspect the published site after the merge · [EV-012](#ev-012)
 
 ## 2. Evidence
 
@@ -85,7 +88,7 @@
 
 **The updated portal matches the published site apart from diagram anti-aliasing**
 
-- **Recorded** 2026-12-14 on working-diff
+- **Recorded** 2026-12-14 on an uncommitted diff
 - **Done** M01.TASK01–TASK03
 - **Passed** M01.VAL01–VAL04, M01.CLOSE01
 
@@ -103,7 +106,7 @@ New page read line by line in en and pt-BR.
 
 **`docs init` records the portal, and older releases refuse the new manifest**
 
-- **Recorded** 2026-12-14 on working-diff
+- **Recorded** 2026-12-14 on an uncommitted diff
 - **Done** M02.TASK01–TASK03
 - **Passed** M02.VAL01–VAL05, M02.CLOSE01
 
@@ -131,7 +134,7 @@ TestPortalFilesAreTheSameEverywhere (M01.VAL03) moved to internal/cli, where doc
 
 **Updates replace portal and skills in one batch, and a conflict stops all of it**
 
-- **Recorded** 2026-12-14 on working-diff
+- **Recorded** 2026-12-14 on an uncommitted diff
 - **Done** M03.TASK01, M03.TASK02
 - **Passed** M03.VAL01–VAL05, M03.CLOSE01
 
@@ -149,7 +152,7 @@ AC-11 names docs/assets/js/sidebar.js, which this plan moved: the test links doc
 
 **`docs eject` hands the portal back to the team**
 
-- **Recorded** 2026-12-14 on working-diff
+- **Recorded** 2026-12-14 on an uncommitted diff
 - **Done** M04.TASK01
 - **Passed** M04.VAL01, M04.CLOSE01
 
@@ -165,7 +168,7 @@ Help of faber docs, docs init and docs eject read after the last edit. CLOSE01 s
 
 **A portal made by 0.2.0 moves to the new build by the steps of the guide**
 
-- **Recorded** 2026-12-14 on working-diff
+- **Recorded** 2026-12-14 on an uncommitted diff
 - **Done** M05.TASK01, M05.TASK02
 - **Passed** M05.VAL01–VAL03
 
@@ -190,7 +193,7 @@ Once this repository's manifest moved to schema 4, the installed 0.2.0 binary an
 **The full gate passes and the independent review approves cf99032 after its fixes**
 
 - **Recorded** 2026-12-14 on cf99032
-- **Passed** M05.CLOSE01 (REV-001–REV-010)
+- **Passed** M05.CLOSE01 ([REV-001](review.md#rev-001), [REV-002](review.md#rev-002), [REV-003](review.md#rev-003), [REV-004](review.md#rev-004), [REV-005](review.md#rev-005), [REV-006](review.md#rev-006), [REV-007](review.md#rev-007), [REV-008](review.md#rev-008), [REV-009](review.md#rev-009), [REV-010](review.md#rev-010))
 
 make ci-full: exit 0, golangci-lint 0 issues, coverage 91.5% against the 75% gate, make test-upgrade and govulncheck with no vulnerabilities.
 
@@ -215,7 +218,7 @@ One item of REV-008 waits for the owner: the fonts in the managed theme.
 **All sixteen criteria pass, with the fonts decision and the release still outstanding**
 
 - **Recorded** 2026-12-14 on cf99032
-- **Observed** FINAL (REV-008)
+- **Observed** FINAL ([REV-008](review.md#rev-008))
 
 Final validation: All sixteen criteria were verified on this revision, by the checks above and by the reviewer, who reran each one and reports AC-01 to AC-16 as passing in review.md.
 
@@ -230,7 +233,7 @@ Outstanding for later phases: the decision about the fonts of REV-008, the pull 
 **The font request moves to the loader with a switch to turn it off, and the gate passes**
 
 - **Recorded** 2026-12-14 on 48f69b1
-- **Observed** FINAL (REV-008, REV-011)
+- **Observed** FINAL ([REV-008](review.md#rev-008), [REV-011](review.md#rev-011))
 
 Final validation after the owner's decision about the fonts: Three commits followed the validation above, and the two checked items of section 6 now rest on this revision. ee62645 moves the request for the web fonts from the theme to the loader, with portal.fonts: false as the switch the owner chose for REV-008. a1c075a proves the three ways out of the loader's wait for the fonts (REV-011). 48f69b1 mixes every tint of the accent from --accent, found while reading the portals of earlier releases for their hand-over.
 
@@ -259,7 +262,7 @@ Outstanding for later phases, as above: the pull request with its remote CI, the
 **Warning washes are mixed from their variable, and literal tints fail the test**
 
 - **Recorded** 2026-12-14 on cecf64e
-- **Observed** FINAL (REV-011–REV-014)
+- **Observed** FINAL ([REV-011](review.md#rev-011), [REV-012](review.md#rev-012), [REV-013](review.md#rev-013), [REV-014](review.md#rev-014))
 
 Final validation after the fourth re-evaluation: One commit followed the validation above, and the two checked items of section 6 now rest on this revision.
 
@@ -288,7 +291,7 @@ Outstanding for later phases, as above: the remote CI of the pull request, the r
 **Old pixel figures were sums, not counts, and the differences are still capture noise**
 
 - **Recorded** 2026-12-14 on 7e9109b
-- **Observed** FINAL (REV-013–REV-015)
+- **Observed** FINAL ([REV-013](review.md#rev-013), [REV-014](review.md#rev-014), [REV-015](review.md#rev-015))
 
 Correction to the figures in pixels, and final validation after the fifth re-evaluation: Five lines above count pixels between captures of pages: the prototype in section 2 and the evidence of M01, of M05 and of the two final validations.
 

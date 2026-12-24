@@ -1,4 +1,5 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — Consistent artifact commands
 
 - **Track** architectural
@@ -107,9 +108,9 @@ Use structure-aware parsing to exclude code samples from validation.
 
 **Use the approved command grammar and explicit dates**
 
-- Affects FR-01
-- **Origin** Historical
+- **Affects** FR-01
+- **Origin** historical
 - **Decided by** User
-- **Date** Unrecorded
+- **Date** unrecorded
 
 The user approved the grammar and the explicit-date rule. Keep setup, site initialization, evidence edits and reassessments distinct.

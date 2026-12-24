@@ -1,14 +1,17 @@
 <!-- faber:execution v8 en -->
+
 # Execution — teach engineering workflow
 
-- **Plan** [plan.md](plan.md)
 - **Requirements** [requirements.md](requirements.md)
+- **Plan** [plan.md](plan.md)
 
 <!-- faber:baseline
-     plan.md sha256:cd32dc8257fecccb7ad6f88f9b8a53ce26bb340c63763acedf0f4d4e3571ba7f
-     requirements.md sha256:af9a5fc908e638424a54b71638f1232fdc0ed44a926de74ffa2edae0a168957a -->
+     requirements.md sha256:b69ac8ce175615c09ced98ffa57e247475bd778da56ffd08ae994c3351f8652f
+     plan.md sha256:5f4f6cf4fef95354e5971108d8374d60801a7d16db18c5341426bb778c443997 -->
 
 ## 1. Progress
+
+<!-- Faber computes this section from the plan and section 2. -->
 
 | Milestone | Done | Open |
 | --- | ---: | --- |
@@ -18,23 +21,23 @@
 
 ### M01: Teach a verifiable workflow
 
-- [x] M01.TASK01: Replace the circular path with a worked rule, plan, handoff and review. · [EV-001](#ev-001)
-- [x] M01.TASK02: Align entry, operations, agent instructions and ownership with the actual CLI. · [EV-001](#ev-001)
-- [x] M01.VAL01 (AC-01): Run the examples, negative controls and the documentation contract tests. · [EV-001](#ev-001)
-- [x] M01.VAL02 (AC-02): Check the isolated rule and a fresh reader's interpretation of open work. · [EV-001](#ev-001)
-- [x] M01.CLOSE01: Inspect the resulting reading paths and run make ci-fast. · [EV-001](#ev-001)
+- [x] M01.TASK01: Replace the circular path with a worked rule, plan, handoff and review · [EV-001](#ev-001)
+- [x] M01.TASK02: Align entry, operations, agent instructions and ownership with the actual CLI · [EV-001](#ev-001)
+- [x] M01.VAL01 (AC-01): Run the examples, negative controls and the documentation contract tests · [EV-001](#ev-001)
+- [x] M01.VAL02 (AC-02): Check the isolated rule and a fresh reader's interpretation of open work · [EV-001](#ev-001)
+- [x] M01.CLOSE01: Inspect the resulting reading paths and run make ci-fast · [EV-001](#ev-001)
 
 ### M02: Verify the desktop experience
 
-- [x] M02.TASK01: Make navigation accessible and verify shared assets and routes. · [EV-002](#ev-002)
-- [x] M02.VAL01 (AC-03): Check lesson layout, keyboard handoff and the existing browser exercises. · [EV-002](#ev-002)
-- [x] M02.VAL02 (AC-04): Run CLI checks, make ci-full and an independent local review. · [EV-003](#ev-003)
-- [x] M02.CLOSE01: Confirm navigation, tests, tracked files and local documentation. · [EV-003](#ev-003)
+- [x] M02.TASK01: Make navigation accessible and verify shared assets and routes · [EV-002](#ev-002)
+- [x] M02.VAL01 (AC-03): Check lesson layout, keyboard handoff and the existing browser exercises · [EV-002](#ev-002)
+- [x] M02.VAL02 (AC-04): Run CLI checks, make ci-full and an independent local review · [EV-003](#ev-003)
+- [x] M02.CLOSE01: Confirm navigation, tests, tracked files and local documentation · [EV-003](#ev-003)
 
 ### FINAL: Final Validation
 
-- [x] FINAL01: Review all four criteria and any remediation. · [EV-004](#ev-004)
-- [x] FINAL02: Verify the staged scope, local documentation and final commit series. · [EV-004](#ev-004)
+- [x] FINAL01: Review all four criteria and any remediation · [EV-004](#ev-004)
+- [x] FINAL02: Verify the staged scope, local documentation and final commit series · [EV-004](#ev-004)
 
 ## 2. Evidence
 
