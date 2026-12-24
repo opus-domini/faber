@@ -26,7 +26,7 @@ export type ExecutionTargets = {
   entries: Map<string, EntryTarget>;
 };
 
-type EntryTarget = RowTarget & { words: LineTarget[] };
+type EntryTarget = RowTarget & { words: LineTarget[]; recorded: HTMLElement | undefined };
 
 type Restore = (() => void)[];
 
@@ -163,5 +163,11 @@ function mountEntry(root: HTMLElement, event: Event, targets: ExecutionTargets, 
     restore.push(() => list.insertBefore(line, next));
   }
   const words = mountLines(list, () => true, restore);
-  targets.entries.set(event.id, { label: slotIn(heading, restore), links, words });
+  const recorded = words.find(({ word }) => word === "Recorded")?.text;
+  targets.entries.set(event.id, {
+    label: slotIn(heading, restore),
+    links,
+    words,
+    recorded: recorded && slotIn(recorded, restore),
+  });
 }

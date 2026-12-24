@@ -14,50 +14,60 @@ import (
 // templates. A requirements-only mapping must leave the plan pin and every
 // event byte intact. No historical reader or conversion runs on inspection.
 func TestConversionBaseline(t *testing.T) {
-	const original = `<!-- faber:requirements v6 en -->
-# Expiry
+	const mapped = `<!-- faber:requirements v8 en -->
+
+# Requirements — expiry
 
 - **Track** standard (compact)
 - **Status** pending
 
-## 1. Problem
+## 1. Problem and Scope (Including Out of Scope)
 
 Avoid a double booking.
 
-## 2. Rules
+## 2. Requirements (FR / NFR)
 
 - FR-01: Refuse late checkout.
 - NFR-01: Read the stored deadline.
 
-## 3. Criteria
+## 3. Acceptance Criteria
 
 - AC-01 (FR-01, NFR-01): Check expiry
   - When I pay after the deadline
   - Then checkout refuses the payment
 
-## 4. Impacts
+## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
-The API message stays the same.
+- IMP-01: The API message stays the same.
 `
 	const plan = `<!-- faber:plan v8 en -->
-# Expiry
+
+# Plan — expiry
 
 - **Requirements** [requirements.md](requirements.md)
 - **Status** pending
 
-## 1. Summary
+## 1. Summary and Goal
 
 Check the deadline.
 
-## 2. Decisions
+## 2. Decisions and Parts
 
 Keep the stored value.
 
-## 3. Strategy
+### Parts
+
+- **Checkout** — Reads the deadline.
+
+## 3. Strategy and Order
 
 Start with a test.
 
-## 4. Work
+### Open risks
+
+None known.
+
+## 4. Milestones
 
 ### M01: Expiry
 
@@ -73,15 +83,18 @@ Start with a test.
 
 - M01.CLOSE01: Verify both callers
 
-## 5. Final
+## 5. Final Validation
 
 ### Local
 
 - FINAL01: Inspect the result
 `
 	digest := func(data string) string { return fmt.Sprintf("sha256:%x", sha256.Sum256([]byte(data))) }
+	original := strings.Replace(mapped, "requirements v8", "requirements v6", 1)
 	oldPin, planPin := digest(original), digest(plan)
 	const evidence = `## 1. Progress
+
+<!-- Faber computes this section from the plan and section 2. -->
 
 | Milestone | Done | Open |
 | --- | ---: | --- |
@@ -108,7 +121,7 @@ Start with a test.
 - **Done** M01.TASK01
 - **Passed** M01.VAL01, M01.CLOSE01: Both callers refused late checkout.
 `
-	history := "<!-- faber:execution v8 en -->\n# Execution — expiry\n\n- **Plan** [plan.md](plan.md)\n- **Requirements** [requirements.md](requirements.md)\n\n<!-- faber:baseline\n     plan.md " + planPin + "\n     requirements.md " + oldPin + " -->\n\n" + evidence
+	history := "<!-- faber:execution v8 en -->\n\n# Execution — expiry\n\n- **Requirements** [requirements.md](requirements.md)\n- **Plan** [plan.md](plan.md)\n\n<!-- faber:baseline\n     requirements.md " + oldPin + "\n     plan.md " + planPin + " -->\n\n" + evidence
 	p := newProject(t)
 	if err := p.root.MkdirAll("specs/"+id, 0700); err != nil {
 		t.Fatal(err)
@@ -120,7 +133,6 @@ Start with a test.
 	if d := report.Records[spec.Requirements]; d.State != markdown.Unrecognized || d.Digest != oldPin || d.Source() != original || report.Records[spec.Plan].Digest != planPin || report.Records[spec.Execution].Valid() || p.read(spec.Execution) != history {
 		t.Fatal("a read must preserve unsupported originals and both pins")
 	}
-	mapped := strings.NewReplacer("requirements v6", "requirements v7", "The API message", "- IMP-01: The API message").Replace(original)
 	p.write(spec.Requirements, mapped)
 	if d := p.document(spec.Execution); d.Valid() || len(d.Issues) != 1 || d.Issues[0].Code != "stale" || len(d.Evidence) != 0 || p.read(spec.Execution) != history {
 		t.Fatal("missing pin update was accepted or the old execution changed", d.Issues)
@@ -132,10 +144,6 @@ Start with a test.
 	d := r.Records[spec.Execution]
 	if !d.Valid() || len(d.Evidence) != 1 || d.Evidence[0].Outcomes[1].Text != "Both callers refused late checkout." || d.Evidence[0].Revision != "123abc" || spec.Summarize(r).Items.Marked != 3 || r.Records[spec.Requirements].Digest != newPin || r.Records[spec.Plan].Digest != planPin || strings.Replace(d.Source(), newPin, oldPin, 1) != history {
 		t.Fatal("converted baseline changed prior meaning, marks or a pin", d.Issues, d.Evidence)
-	}
-	req := []spec.RequirementOperation{{Op: "add", Kind: "G", Text: "Extend the deadline."}}
-	if _, err := r.PrepareRequirements(req); err == nil || p.read(spec.Requirements) != mapped {
-		t.Fatal("an ordinary edit bypassed the execution pin")
 	}
 	for name, change := range map[string]struct{ kind, value string }{
 		"mismatched requirements pin": {spec.Execution, history},

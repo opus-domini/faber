@@ -94,7 +94,7 @@ func TestApproveScopeAndPlan(t *testing.T) {
 	if code != 0 {
 		t.Fatal(code, plan)
 	}
-	contains(t, plan, "Record that Ana Lima approves "+planDraftFile+"?", "Recorded in "+planDraftFile, "`faber execution new "+workflowID+"`")
+	contains(t, plan, "Record that Ana Lima approves "+planFile+"?", "Recorded in "+planFile, "`faber execution new "+workflowID+"`")
 	if g := approvalOf(t, spec.Plan); g.State != spec.GateApproved || g.Requirements != digest(readFile(t, scopeFile)) {
 		t.Fatal(g)
 	}
@@ -338,8 +338,7 @@ func TestApproveOnlyTheTextShown(t *testing.T) {
 		approveProject(t, holdScope)
 		gitName(t, "Ana Lima")
 		code, shown := atTerminal(t, func(keyboard io.Writer, _ func()) {
-			publishDraftEdit(t, spec.Requirements, `[{"op":"replace-text","id":"NFR-01","old":"Read one clock.","new":"Read one shared clock."}]`,
-				`{"op":"replace-text","target":"NFR-01","exact":"Read one shared clock."}`, true)
+			replaceOnce(t, scopeFile, "Read one clock.", "Read one shared clock.")
 			_, _ = io.WriteString(keyboard, "y\n")
 		}, "approve", workflowID)
 		if code != 1 {
@@ -421,7 +420,7 @@ func TestApproveOnlyTheTextShown(t *testing.T) {
 		gitName(t, "Ana Lima")
 		approveNow(t, spec.Requirements)
 		openPlan(t)
-		plan := readFile(t, planDraftFile)
+		plan := readFile(t, planFile)
 		project, err := os.Getwd()
 		if err != nil {
 			t.Fatal(err)
@@ -436,6 +435,6 @@ func TestApproveOnlyTheTextShown(t *testing.T) {
 		}
 		contains(t, shown, " requirements.md changed before the decision was recorded. Nothing was recorded. Read the new text with `faber -C '"+project+"' requirements show "+workflowID+"`. Then run")
 		t.Chdir(project)
-		assertFile(t, planDraftFile, plan)
+		assertFile(t, planFile, plan)
 	})
 }

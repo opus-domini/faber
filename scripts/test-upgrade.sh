@@ -117,34 +117,24 @@ cp "$work/before/specs/README.md" "$project/specs/README.md"
 "$current" -C "$project" check
 cmp "$skill" "$project/$skill"
 cmp "$added" "$project/$added"
-# Inspect the installed examples and the actual binary, even outside a project.
+# The skills an update installs name only commands of the binary that installed them.
 "$current" -C "$work/no-project" version --json >"$work/support"
 test ! -e "$work/no-project"
 python3 - "$project" "$work/support" <<'PYTHON'
 import json, pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
-v = json.loads(pathlib.Path(sys.argv[2]).read_bytes())
-assert v["authoring"]["limits"]["version"] == 1
-roles = {op["role"] for op in v["authoring"]["operations"]}
-assert roles == {"requirements", "research", "plan", "execution", "review", "docs", "preview", "challenge"}
-for role in roles:
+known = json.loads(pathlib.Path(sys.argv[2]).read_bytes())["capabilities"]
+for role in ("requirements", "research", "plan", "execution", "review", "docs", "preview", "challenge"):
     name = pathlib.Path(".agents/skills/faber-" + role + "/SKILL.md")
     data = (root / name).read_bytes()
     assert data == name.read_bytes(), name
-    examples = re.findall(r"(?:^|`)faber ([^`\n]+)", data.decode(), re.M)
-    assert examples[0] == "version --json" and b"authoring.operations" in data, name
-    assert b"--expect-after" not in data, name
-    for line in examples[1:]:
-        assert line.startswith('-C "<root>" '), line
-        command = line[len('-C "<root>" '):]
-        assert any(command == k or command.startswith(k + " ") for k in v["capabilities"]), command
-        if " reconcile " in line:
-            assert all(flag in line for flag in ("--from ", "--review ", "--writer-status ")), line
-readme = (root / "specs/README.md").read_bytes()
-assert readme == pathlib.Path("specs/README.md").read_bytes() and b"--expect-after" not in readme
+    commands = re.findall(r'(?:^|`)faber -C "<root>" ([^`\n]+)', data.decode(), re.M)
+    assert commands, name
+    for command in commands:
+        assert any(command == k or command.startswith(k + " ") for k in known), (name, command)
+name = pathlib.Path("specs/README.md")
+assert (root / name).read_bytes() == name.read_bytes()
 PYTHON
-"$current" -C "$project" requirements reconcile --help >"$work/reconcile"
-grep -Fq -- '--from' "$work/reconcile"
 test ! -e "$project/$(dirname "$retired")"
 if grep -Fq "$retired" "$project/.faber.json"; then
 	printf 'The manifest still records %s\n' "$retired" >&2

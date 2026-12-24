@@ -2,14 +2,10 @@ import type { Labels } from "./words";
 
 // The stored token controls filtering, icons and colors regardless of the language.
 const labels: Record<string, keyof Labels> = {
-  APPROVED: "reviewApproved",
-  CHANGES_REQUESTED: "reviewChanges",
-  BLOCKED: "reviewBlocked",
-  Unrecorded: "verdictUnrecorded",
-  BLOCKER: "severityBlocker",
-  MAJOR: "severityMajor",
-  MINOR: "severityMinor",
-  SUGGESTION: "severitySuggestion",
+  blocker: "severityBlocker",
+  major: "severityMajor",
+  minor: "severityMinor",
+  suggestion: "severitySuggestion",
   Resolved: "decisionResolved",
   Partial: "decisionPartial",
   Open: "stateOpen",
@@ -18,7 +14,6 @@ const labels: Record<string, keyof Labels> = {
   Deferred: "wordDeferred",
   pending: "statusPending",
   approved: "statusApproved",
-  proposed: "statusAmendment",
   reopened: "stateReopened",
   unrecorded: "unrecorded",
   Archived: "phaseArchive",
@@ -44,6 +39,17 @@ const labels: Record<string, keyof Labels> = {
 
 export function statusLabel(l: Labels, token: string): string {
   return Object.hasOwn(labels, token) ? l[labels[token]!] : token;
+}
+
+const verdicts: Record<string, keyof Labels> = {
+  approved: "reviewApproved",
+  "changes requested": "reviewChanges",
+  blocked: "reviewBlocked",
+  unrecorded: "verdictUnrecorded",
+};
+
+export function verdictLabel(l: Labels, verdict: string): string {
+  return Object.hasOwn(verdicts, verdict) ? l[verdicts[verdict]!] : verdict;
 }
 
 // What to do with a point of a research.

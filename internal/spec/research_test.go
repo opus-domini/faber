@@ -10,6 +10,7 @@ import (
 )
 
 const clocks = `<!-- faber:research v8 en -->
+
 # Research — compare expiry clocks
 
 - **Examined** 2026-12-13 on 65d2842
@@ -73,11 +74,11 @@ func TestResearchReading(t *testing.T) {
 			t.Fatal(d.Issues)
 		}
 		a := d.Answer
-		if a == nil || !strings.HasSuffix(a.Question, "a reservation expired?") || a.Date != "2026-12-13" || a.Revision != "65d2842" || a.Line != 8 ||
-			!slices.Equal(a.Limits, []string{"Nothing ran under production load.", "Offline clients were not examined."}) || a.Text.Start != 10 || a.Text.End != 14 {
+		if a == nil || !strings.HasSuffix(a.Question, "a reservation expired?") || a.Date != "2026-12-13" || a.Revision != "65d2842" || a.Line != 9 ||
+			!slices.Equal(a.Limits, []string{"Nothing ran under production load.", "Offline clients were not examined."}) || a.Text.Start != 11 || a.Text.End != 15 {
 			t.Fatalf("%+v", a)
 		}
-		if !slices.Equal(d.References, []spec.Source{{ID: "REF-01", Line: 36, Text: "Two-client run, 2026-12-13."}, {ID: "REF-02", Line: 37, Text: "[Manual](https://example.org/clocks), version 18."}}) || len(d.Recommendations) != 4 {
+		if !slices.Equal(d.References, []spec.Source{{ID: "REF-01", Line: 37, Text: "Two-client run, 2026-12-13."}, {ID: "REF-02", Line: 38, Text: "[Manual](https://example.org/clocks), version 18."}}) || len(d.Recommendations) != 4 {
 			t.Fatal(d.References, d.Recommendations)
 		}
 		fix, open := d.Recommendations[0], d.Recommendations[3]
@@ -89,7 +90,8 @@ func TestResearchReading(t *testing.T) {
 	for name, text := range map[string]string{
 		"no evidence":       strings.SplitAfter(clocks, "version 18.\n")[0],
 		"no limit":          strings.Replace(clocks, "- **Limit** Nothing ran under production load.\n- **Limit** Offline clients were not examined.\n\n", "", 1),
-		"nobody wrote when": strings.Replace(clocks, "2026-12-13 on 65d2842", "Unrecorded", 1),
+		"nobody wrote when": strings.Replace(clocks, "2026-12-13 on 65d2842", "unrecorded", 1),
+		"a word like limit": strings.Replace(clocks, "- Checkout reads its own.", "- **Limiter** holds the count.", 1),
 		"an own section":    clocks + "\n## Notes\n\nFree text.\n",
 	} {
 		if d := p.research(text); !d.Valid() {
@@ -106,32 +108,34 @@ func TestResearchProblems(t *testing.T) {
 		line                 int
 	}{
 		{"no day", "- **Examined** 2026-12-13 on 65d2842\n", "", "Examined", 1},
-		{"impossible day", "2026-12-13 on", "2026-13-40 on", "**Examined** YYYY-MM-DD on the revision", 4},
-		{"plain question", "**Which clock decides that a reservation expired?**", "Which clock decides?", "question in bold", 8},
-		{"question in the answer", "expired?**\n", "expired?** The database clock.\n", "question in bold", 8},
-		{"no blank line after the question", "expired?**\n\n", "expired?**\n", "a blank line after it", 8},
-		{"subheading in the answer", "- Checkout reads its own.", "### Why\n\n- Checkout reads its own.", "without subheadings", 12},
-		{"hidden answer", clocks[strings.Index(clocks, "The database clock."):strings.Index(clocks, "- **Limit**")], "&#x3164;\n\n", "no visible words", 10},
-		{"text after a limit", "- **Limit** Offline clients were not examined.\n", "- **Limit** Offline clients were not examined.\n\nMore text.\n", "one line for each limit", 18},
-		{"another field", "- **Limit** Offline", "- **Limits** Offline", "one line for each limit", 16},
-		{"a limit in the plural", "- **Limit** Nothing", "- **Limits** Nothing", "one line for each limit", 15},
-		{"a translated limit", "- **Limit** Nothing", "- **Limite** Nothing", "one line for each limit", 15},
-		{"unknown word", "**Fix** —", "**Maybe** —", "Fix, Adopt, Open, Keep, Defer, Reject", 22},
-		{"lowercase word", "**Fix** —", "**fix** —", "Fix, Adopt, Open, Keep, Defer, Reject", 22},
-		{"no word", "**Keep** — The hourly", "The hourly", "Fix, Adopt, Open, Keep, Defer, Reject", 30},
-		{"long title", "Checkout trusts", strings.Repeat("a", 101) + " trusts", "REC-01", 22},
-		{"item without an ID", "- REC-03: **Keep** —", "- **Keep** —", "Give each item of this section an ID, as - REC-01", 30},
-		{"source without an ID", "- REF-02: [Manual]", "- [Manual]", "Give each item of this section an ID, as - REF-01", 37},
-		{"indented recommendation", "- REC-02 (", "  - REC-02 (", "without indentation", 25},
-		{"indented source", "- REF-02: ", "  - REF-02: ", "without indentation", 37},
-		{"another section before the evidence", "## 4. Evidence", "## Notes\n\nText.\n\n## 4. Evidence", "Expected ## 4.", 39},
-		{"retired source", "\n## 1. Answer", "\n- Retired: REF-03\n\n## 1. Answer", "Remove this line", 6},
-		{"unknown source", "(REF-01, REF-02)", "(REF-01, REF-09)", "Section 3 has no REF-09", 25},
-		{"repeated source", "(REF-01, REF-02)", "(REF-01, REF-01)", "Duplicate target REF-01", 25},
-		{"requirement as a source", "(REF-01, REF-02)", "(FR-01)", "Section 3 has no FR-01", 25},
-		{"repeated number", "REC-03", "REC-02", "Duplicate REC-02", 30},
-		{"source that cites", "- REF-02: ", "- REF-02 (REF-01): ", "without other IDs", 37},
-		{"recommendation in another section", "- REF-02: [Manual](https://example.org/clocks), version 18.", "- REF-02: Manual.\n- REC-09: **Keep** — The rest", "REC-09", 38},
+		{"impossible day", "2026-12-13 on", "2026-13-40 on", "**Examined** YYYY-MM-DD on the revision", 5},
+		{"plain question", "**Which clock decides that a reservation expired?**", "Which clock decides?", "question in bold", 9},
+		{"question in the answer", "expired?**\n", "expired?** The database clock.\n", "question in bold", 9},
+		{"no blank line after the question", "expired?**\n\n", "expired?**\n", "a blank line after it", 9},
+		{"subheading in the answer", "- Checkout reads its own.", "### Why\n\n- Checkout reads its own.", "without subheadings", 13},
+		{"hidden answer", clocks[strings.Index(clocks, "The database clock."):strings.Index(clocks, "- **Limit**")], "&#x3164;\n\n", "no visible words", 11},
+		{"text after a limit", "- **Limit** Offline clients were not examined.\n", "- **Limit** Offline clients were not examined.\n\nMore text.\n", "one line for each limit", 19},
+		{"another field", "- **Limit** Offline", "- **Limits** Offline", "one line for each limit", 17},
+		{"a limit in the plural", "- **Limit** Nothing", "- **Limits** Nothing", "one line for each limit", 16},
+		{"a translated limit", "- **Limit** Nothing", "- **Limite** Nothing", "one line for each limit", 16},
+		{"a limit without bold", "- **Limit** Nothing", "- Limit: nothing", "one line for each limit", 16},
+		{"a limit as a paragraph", "- **Limit** Nothing", "**Limit** Nothing", "one line for each limit", 16},
+		{"recommendation in the evidence", "### Runs\n", "### Runs\n\n- REC-07 (REF-01): **Fix** — The rest\n", "Move REC-07 to section 2", 44},
+		{"unknown word", "**Fix** —", "**Maybe** —", "Fix, Adopt, Open, Keep, Defer, Reject", 23},
+		{"lowercase word", "**Fix** —", "**fix** —", "Fix, Adopt, Open, Keep, Defer, Reject", 23},
+		{"no word", "**Keep** — The hourly", "The hourly", "Fix, Adopt, Open, Keep, Defer, Reject", 31},
+		{"long title", "Checkout trusts", strings.Repeat("a", 101) + " trusts", "REC-01", 23},
+		{"item without an ID", "- REC-03: **Keep** —", "- **Keep** —", "Give each item of this section an ID, as - REC-01", 31},
+		{"source without an ID", "- REF-02: [Manual]", "- [Manual]", "Give each item of this section an ID, as - REF-01", 38},
+		{"indented recommendation", "- REC-02 (", "  - REC-02 (", "at the start of a line", 26},
+		{"indented source", "- REF-02: ", "  - REF-02: ", "at the start of a line", 38},
+		{"another section before the evidence", "## 4. Evidence", "## Notes\n\nText.\n\n## 4. Evidence", "Expected ## 4.", 40},
+		{"unknown source", "(REF-01, REF-02)", "(REF-01, REF-09)", "Section 3 has no REF-09", 26},
+		{"repeated source", "(REF-01, REF-02)", "(REF-01, REF-01)", "Duplicate target REF-01", 26},
+		{"requirement as a source", "(REF-01, REF-02)", "(FR-01)", "Section 3 has no FR-01", 26},
+		{"repeated number", "REC-03", "REC-02", "Duplicate REC-02", 31},
+		{"source that cites", "- REF-02: ", "- REF-02 (REF-01): ", "without other IDs", 38},
+		{"recommendation in another section", "- REF-02: [Manual](https://example.org/clocks), version 18.", "- REF-02: Manual.\n- REC-09: **Keep** — The rest", "REC-09", 39},
 	} {
 		d := p.research(strings.Replace(clocks, tc.from, tc.to, 1))
 		if d.State != markdown.Invalid || !slices.ContainsFunc(d.Issues, func(i markdown.Issue) bool { return i.Line == tc.line && strings.Contains(i.Message, tc.says) }) {
@@ -253,18 +257,15 @@ func TestResearchFreedom(t *testing.T) {
 	if d := r.Records[spec.Research]; !d.Valid() || len(d.References) != 2 || len(d.Recommendations) != 4 {
 		t.Fatal(d.Issues)
 	}
-	fields, err := r.DraftFields(spec.Research)
+	f, err := r.Focus(spec.Research, "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	named := map[string]int{}
-	for _, f := range fields {
-		named[f.ID]++
-		if f.ID == "evidence" && !strings.Contains(f.Text, "- REC-09 fell.") {
-			t.Fatal("the reader of a section gets it whole", f.Text)
-		}
+	for _, part := range f.Items {
+		named[part.ID]++
 	}
-	if named["evidence"] != 1 || named["REF-01"] != 1 || named["REC-09"] != 0 {
+	if named["REF-01"] != 1 || named["REF-02"] != 1 || named["REC-09"] != 0 {
 		t.Fatal(named)
 	}
 }
@@ -285,7 +286,7 @@ func TestAnswersThatCount(t *testing.T) {
 	if by("REC-02") != "DEC-01" || by("REC-04") != "DEC-01" {
 		t.Fatal(by("REC-02"), by("REC-04"), p.document(spec.Requirements).Issues)
 	}
-	p.write(spec.Requirements, scope+question+cite+strings.NewReplacer("DEC-01", "DEC-02", "- Answers [Q-01](#q-01)", "- Supersedes [DEC-01](#dec-01)\n- Answers [Q-01](#q-01)").Replace(answer))
+	p.write(spec.Requirements, scope+question+cite+strings.NewReplacer("DEC-01", "DEC-02", "- **Answers** [Q-01](#q-01)", "- **Supersedes** [DEC-01](#dec-01)\n- **Answers** [Q-01](#q-01)").Replace(answer))
 	if d := p.document(spec.Requirements); by("REC-02") != "" || !d.Valid() {
 		t.Fatal(by("REC-02"), d.Issues)
 	}

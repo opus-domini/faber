@@ -40,9 +40,9 @@ func TestVisibilityAcrossBlocks(t *testing.T) {
 
 func TestVisibleListLabels(t *testing.T) {
 	for _, body := range []string{
-		"<div hidden>\n\n- **Verdict** APPROVED\n\n</div>",
-		"- <span hidden>**Verdict** APPROVED</span>",
-		"<!--\n- **Verdict** APPROVED\n-->",
+		"<div hidden>\n\n- **Verdict** approved\n\n</div>",
+		"- <span hidden>**Verdict** approved</span>",
+		"<!--\n- **Verdict** approved\n-->",
 	} {
 		lines := markdown.Parse([]byte(body + "\n\n- **Date** 2026-12-19\n- **Phase** local\n"))
 		if len(lines) < 2 || lines[len(lines)-2].WithLabels != "Date 2026-12-19" || lines[len(lines)-1].WithLabels != "Phase local" {

@@ -7,43 +7,22 @@ requirements() {
 	local id="$1" title="$2" n="$3" dir="$project/specs/$1"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v7 en -->\n# Requirements — %s\n\n' "$title"
+		printf '<!-- faber:requirements v8 en -->\n\n# Requirements — %s\n\n' "$title"
 		printf -- '- **Track** standard (compact)\n- **Status** pending\n\n'
 		printf '## 1. Problem and Scope (Including Out of Scope)\n\n%s, read in a browser.\n\n' "$title"
 		printf '## 2. Requirements (FR / NFR)\n\n- FR-01: Show %s.\n\n- NFR-01: Answer in one second.\n\n' "$title"
 		printf '## 3. Acceptance Criteria\n\n'
 		for i in $(seq 1 "$n"); do printf -- '- AC-%02d (FR-01, NFR-01): Criterion %d of %s holds.\n  - When I open the list\n  - Then I see the expected order within one second.\n' "$i" "$i" "$title"; done
-		printf '\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- No impacts: This exercise keeps the interface.\n'
+		printf '\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- **No impacts** This exercise keeps the interface.\n'
 	} >"$dir/requirements.md"
 }
 
 # plan_head <id> <title>: the sections of a plan before its milestones.
 plan_head() {
-	printf '<!-- faber:plan v8 en -->\n# Implementation plan — %s\n\n' "$2"
+	printf '<!-- faber:plan v8 en -->\n\n# Plan — %s\n\n' "$2"
 	printf -- '- **Requirements** [requirements.md](requirements.md)\n- **Status** pending\n\n'
-	printf '## 1. Summary and Goal\n\nDone.\n\n## 2. Decisions and Boundaries\n\nNone.\n\n'
-	printf '## 3. Strategy and Order\n\nIn order.\n\n## 4. Milestones\n\n'
-}
-
-# Publish one reviewed fixture operation from stdin, keeping the reviewed
-# bytes outside the served project. Check that only the selected file changes.
-fixture_edit() {
-	local id="$1" kind="$2" grant="$3" path="specs/$1/$2.md" scope reference receipt status=0
-	local -a editor=(bin/faber -C "$project" "$kind" edit "$id")
-	printf -v scope '{"origin":"UI fixture","role":"%s","destination":"%s","required":[%s],"exclude":["create"]}' "$kind" "$path" "$grant"
-	"${editor[@]}" --input - --scope "$scope" --dry-run --json >"$work/fixture.json"
-	reference="$(python3 - "$work/fixture.json" "$project" "$path" <<'PY'
-import json, pathlib, sys
-preview = json.loads(pathlib.Path(sys.argv[1]).read_bytes())
-record, = preview["proposal"]["files"]
-if record["path"] != sys.argv[3] or record["before"].encode() != (pathlib.Path(sys.argv[2]) / sys.argv[3]).read_bytes():
-    raise SystemExit("Unexpected fixture proposal")
-print(preview["review"])
-PY
-)"
-	receipt="$("${editor[@]}" --from - --review "$reference" --json <"$work/fixture.json")" || status=$?
-	bin/faber -C "$project" "$kind" reconcile "$id" --from - --review "$reference" \
-		--writer-status "$status" --receipt "$receipt" --json <"$work/fixture.json" >/dev/null
+	printf '## 1. Summary and Goal\n\nDone.\n\n## 2. Decisions and Parts\n\n### Parts\n\n- **The project** — Holds every change.\n\n'
+	printf '## 3. Strategy and Order\n\nIn order.\n\n### Open risks\n\nNone known.\n\n## 4. Milestones\n\n'
 }
 
 # digest <id> <kind>: the digest of the record as it is now.
@@ -143,7 +122,7 @@ MD
 	event "$id" 'The busy orders are counted' 'done' M01.TASK01,M01.TASK02 '' pass M01.VAL01,M01.VAL02,M01.CLOSE01 '`make ci-fast` passed.'
 	event "$id" 'The list, the counts and the filter are drawn' 'done' M02.TASK01,M02.TASK02,M02.TASK03 '' pass M02.VAL01 '`TestList` passed.'
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"The count of the busy orders holds"},{"op":"verdict","text":"APPROVED"},
+[{"op":"title","text":"The count of the busy orders holds"},{"op":"verdict","text":"approved"},
  {"op":"limit","text":"Nobody counted the orders of a whole week."},
  {"op":"pass","ids":["AC-01"],"text":"`TestCount` passed."},
  {"op":"pass","ids":["AC-02"],"text":"`TestBusy` passed."},
@@ -151,11 +130,11 @@ MD
  {"op":"checks","text":"I ran the three tests."}]
 JSON
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"On CI a busy order is counted twice"},{"op":"verdict","text":"CHANGES_REQUESTED"},
+[{"op":"title","text":"On CI a busy order is counted twice"},{"op":"verdict","text":"changes requested"},
  {"op":"limit","text":"The empty list was not read, because it is not drawn yet."},
  {"op":"text","text":"The list is right on the laptop and wrong on the runner."},
- {"op":"finding","ids":["REV-001"],"severity":"MAJOR","title":"A busy order is counted twice","where":"`orders/count.go:41`","text":"The count reads the orders twice.","fix":"Read them once."},
- {"op":"finding","ids":["REV-002"],"severity":"MINOR","title":"Name the count `busy`","where":"`orders/count.go:12`","text":"A clearer name.","fix":"Rename it."},
+ {"op":"finding","ids":["REV-001"],"severity":"major","title":"A busy order is counted twice","where":"`orders/count.go:41`","text":"The count reads the orders twice.","fix":"Read them once."},
+ {"op":"finding","ids":["REV-002"],"severity":"minor","title":"Name the count `busy`","where":"`orders/count.go:12`","text":"A clearer name.","fix":"Rename it."},
  {"op":"pass","ids":["AC-01"],"text":"`TestCount` passed on CI."},
  {"op":"fail","ids":["AC-02"],"findings":["REV-001"],"text":"A busy order is counted twice."},
  {"op":"carry","ids":["AC-03"],"text":"The list did not change."},
@@ -212,7 +191,7 @@ MD
 	event "$id" 'The second row is one short on CI' reopen M07.VAL02 'TestRow2 failed on CI: the runner sits in another time zone, so a seat held at 23:59 counted for the next evening and the count of row 2 was one short.'
 	event "$id" 'The count reads the time zone of the restaurant' pass M07.VAL02 'TestRow2 passed on CI after the count read the time zone of the restaurant: the count of row 2 matches the floor plan on the runner and on the laptop, and a seat held at 23:59 counts for its own evening. The run took 0.5 s on the runner and 0.4 s on the laptop of the lab.'
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"Every row counts its seats once"},{"op":"verdict","text":"APPROVED"},
+[{"op":"title","text":"Every row counts its seats once"},{"op":"verdict","text":"approved"},
  {"op":"pass","ids":["AC-01","AC-02","AC-03","AC-04","AC-05","AC-06"],"text":"`TestRow1` to `TestRow6` passed on CI."},
  {"op":"checks","text":"I ran the tests of the six rows."}]
 JSON
@@ -235,7 +214,7 @@ def finding(id, first):
     title = f"The call of party {n} waits"
     if n % 3 == 0:
         title += " for the table, then for the waiter, then for the host to read the list"
-    severity = "MAJOR" if id == first else "SUGGESTION" if n % 4 == 0 else "MINOR"
+    severity = "major" if id == first else "suggestion" if n % 4 == 0 else "minor"
     text = f"Party {n} is called after the table is free. The host reads the list again before calling, so the call waits."
     return {"op": "finding", "ids": [id], "severity": severity, "title": title, "where": f"`waitlist/call.go:{n}`", "text": text, "fix": "Call the party at once."}
 
@@ -256,12 +235,12 @@ def evaluation(title, verdict, raised=(), resolved=(), kept=(), judged=None):
 
 hold = {"op": "pass", "ids": ["AC-08"], "text": "`TestHold` and `TestHoldAgain` passed."}
 phone = "The waitlist passed at 1440 and 360 px, but at 360 px choosing a party moves the focus out of the screen, so the reader of a phone loses the place."
-evaluation("A party held twice is called twice", "CHANGES_REQUESTED", raised=rev(1, 2))
-evaluation("Each party is called once", "APPROVED", resolved=rev(1, 2), judged=[hold])
-evaluation("The call of sixteen parties waits for the host", "CHANGES_REQUESTED", raised=rev(3, 18), judged=[hold])
-evaluation("Fourteen calls are immediate, and a phone loses the place", "CHANGES_REQUESTED", raised=rev(19, 21), resolved=rev(3, 16), kept=rev(17, 18),
+evaluation("A party held twice is called twice", "changes requested", raised=rev(1, 2))
+evaluation("Each party is called once", "approved", resolved=rev(1, 2), judged=[hold])
+evaluation("The call of sixteen parties waits for the host", "changes requested", raised=rev(3, 18), judged=[hold])
+evaluation("Fourteen calls are immediate, and a phone loses the place", "changes requested", raised=rev(19, 21), resolved=rev(3, 16), kept=rev(17, 18),
            judged=[{"op": "fail", "ids": ["AC-13"], "findings": ["REV-019"], "text": phone}, hold])
-evaluation("Every party is called at once", "APPROVED", resolved=rev(17, 21), judged=[hold, {"op": "pass", "ids": ["AC-13"], "text": "`TestWaitlist13` passed at 360 px."}])
+evaluation("Every party is called at once", "approved", resolved=rev(17, 21), judged=[hold, {"op": "pass", "ids": ["AC-13"], "text": "`TestWaitlist13` passed at 360 px."}])
 PY
 }
 
@@ -354,7 +333,7 @@ long_evening() {
 	dir="$project/specs/$id"
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v7 en -->\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
+		printf '<!-- faber:requirements v8 en -->\n\n# Requirements — Book every table of a long evening, from the first call of the host to the last bill of the bar\n\n'
 		printf -- '- **Track** standard (compact)\n- **Status** pending\n\n'
 		cat <<'MD'
 ## 1. Problem and Scope (Including Out of Scope)
@@ -454,8 +433,9 @@ MD
 	fi
 	{
 		plan_head "$id" "Book every table of a long evening" | sed \
-			-e 's/^None\.$/### Boundaries\n\n- **`internal\/booking\/evening\/tables`** — Keeps the order of arrival, and holds one table for each party.\n- **Host** — Reads the order and calls each party./' \
-			-e 's/^In order\.$/- **Branch** `long-evening`, from `main`\n\nIn order.\n\n### Open risks\n\n- A slow floor plan can delay the first call./'
+			-e 's/^- \*\*The project.*$/- **`internal\/booking\/evening\/tables`** — Keeps the order of arrival, and holds one table for each party.\n- **Host** — Reads the order and calls each party./' \
+			-e 's/^In order\.$/- **Branch** `long-evening`, from `main`\n\nIn order./' \
+			-e 's/^None known\.$/- A slow floor plan can delay the first call./'
 		cat <<'MD'
 ### M01: Assign every table of the evening, from the terrace to the bar, in the order the parties came
 
@@ -497,7 +477,9 @@ MD
 
 #### M01 Validations
 
-- M01.VAL01 (AC-01, AC-02): Run `TestAssignKeepsTheOrderOfTheWaitlistAcrossTheWholeEvening` and `TestAssignNeverMovesASeatedParty` with `-race -shuffle=on`, and read the order of the forty parties against the waitlist the host wrote by hand.
+- M01.VAL01 (AC-01, AC-02): Run `TestAssignKeepsTheOrderOfTheWaitlistAcrossTheWholeEvening` with the race detector
+
+  Run `TestAssignNeverMovesASeatedParty` as well, both with `-race -shuffle=on`, and read the order of the forty parties against the waitlist the host wrote by hand.
 - M01.VAL02 (AC-03): Change the floor plan of the terrace and read the count the host sees in the same minute.
 
 #### M01 Closure criteria
@@ -512,7 +494,9 @@ MD
 
 #### M02 Validations
 
-- M02.VAL01 (AC-04, AC-05, AC-06): Run `TestAssignAnswersInUnderOneSecond`, `TestAssignRefusesASecondHold` and `TestTheLastBillClosesTheEvening` on the laptop and on CI.
+- M02.VAL01 (AC-04, AC-05, AC-06): Run the three tests of the evening on the laptop and on CI
+
+  They are `TestAssignAnswersInUnderOneSecond`, `TestAssignRefusesASecondHold` and `TestTheLastBillClosesTheEvening`.
 
 #### M02 Closure criteria
 
@@ -525,7 +509,7 @@ MD
 - FINAL01: Verify all criteria against the final revision.
   - at the tag of the release;
   - on CI, under the policy of the server.
-- FINAL02: Recheck documentation and outstanding work for this phase.
+- FINAL02: Verify that the documentation and the open risks match the result.
 MD
 	} >"$dir/plan.md"
 	start_execution "$id"
@@ -534,11 +518,11 @@ MD
 	event "$id" 'The answer to the host is late on the runner' reopen M02.VAL01 'TestAssignAnswersInUnderOneSecond took 1.3 s on the runner of CI, whose clock is slower than the laptop of the lab, so the answer to the host was late.'
 	event "$id" 'The floor plan is read once per evening' pass M02.VAL01,M02.CLOSE01 'TestAssignAnswersInUnderOneSecond takes 0.52 s on the runner once the floor plan is read once per evening instead of once per call, and 0.18 s on the laptop of the lab.'
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"The order holds, and the answer to the host is late on the runner of CI"},{"op":"verdict","text":"CHANGES_REQUESTED"},
+[{"op":"title","text":"The order holds, and the answer to the host is late on the runner of CI"},{"op":"verdict","text":"changes requested"},
  {"op":"limit","text":"The clock of the runner was not changed, so the answer to the host was measured on the laptop of the lab alone."},
- {"op":"finding","ids":["REV-001"],"severity":"MAJOR","title":"On the runner of CI a party that leaves frees its table one call late, so the next party waits","where":"`internal/booking/evening/tables/assign.go:118-131`","text":"The table of a party that leaves is freed after the next call of the host, not at once. On the runner of CI, whose clock is slower than the laptop of the lab, the next party waits a whole call for a table that is already free, and the host reads the order of the previous call.\n\nThe check below seats forty parties and lets every fifth one leave.","fix":"Free the table in the same pass that drops the party, and add a check that a table is free before the next call starts."},
- {"op":"finding","ids":["REV-002"],"severity":"MINOR","title":"The summary counts the held seats of the terrace twice when a hold is renewed in the same minute","where":"`Summarize`","text":"It adds the held seats of each hold, so a hold renewed in the same minute counts twice.","fix":"Count each seat once."},
- {"op":"finding","ids":["REV-003"],"severity":"SUGGESTION","title":"The message of a second hold names the party but not the table it holds","where":"`Hold`","text":"The host has to look the table up.","fix":"Name the table too."},
+ {"op":"finding","ids":["REV-001"],"severity":"major","title":"On the runner of CI a party that leaves frees its table one call late, so the next party waits","where":"`internal/booking/evening/tables/assign.go:118-131`","text":"The table of a party that leaves is freed after the next call of the host, not at once. On the runner of CI, whose clock is slower than the laptop of the lab, the next party waits a whole call for a table that is already free, and the host reads the order of the previous call.\n\nThe check below seats forty parties and lets every fifth one leave.","fix":"Free the table in the same pass that drops the party, and add a check that a table is free before the next call starts."},
+ {"op":"finding","ids":["REV-002"],"severity":"minor","title":"The summary counts the held seats of the terrace twice when a hold is renewed in the same minute","where":"`Summarize`","text":"It adds the held seats of each hold, so a hold renewed in the same minute counts twice.","fix":"Count each seat once."},
+ {"op":"finding","ids":["REV-003"],"severity":"suggestion","title":"The message of a second hold names the party but not the table it holds","where":"`Hold`","text":"The host has to look the table up.","fix":"Name the table too."},
  {"op":"fail","ids":["AC-01"],"findings":["REV-001"],"text":"The forty parties keep their order on the laptop, but on the runner of CI a party that leaves frees its table one call late, so the next party waits for a table that is already free and the host reads the order of the previous call."},
  {"op":"pass","ids":["AC-02"],"text":"`TestAssignNeverMovesASeatedParty` seats twelve parties and frees the terrace twice; the twelve keep their tables at every call of the host."},
  {"op":"pass","ids":["AC-03"],"text":"The three tables write their seats under `internal/booking/evening/floor/`, and a change of the terrace reaches the host in the same minute."},
@@ -547,8 +531,8 @@ MD
  {"op":"checks","text":"Tests, the floor plan and the clock of the runner.\n\n| Check | Laptop | Runner |\n| --- | ---: | ---: |\n| `TestAssignFreesTheTableOfAPartyThatLeaves` | 0.18 s | 1.3 s |"}]
 JSON
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"The table is freed at once, and the next evening starts with the waitlist of the day before"},{"op":"verdict","text":"CHANGES_REQUESTED"},
- {"op":"finding","ids":["REV-004"],"severity":"MAJOR","title":"The next evening starts with yesterday's waitlist","where":"`internal/booking/evening/close.go:22`","text":"Closing the last bill keeps the parties that left after the final call. The host calls them again the next day.","fix":"Clear the waitlist at closing."},
+[{"op":"title","text":"The table is freed at once, and the next evening starts with the waitlist of the day before"},{"op":"verdict","text":"changes requested"},
+ {"op":"finding","ids":["REV-004"],"severity":"major","title":"The next evening starts with yesterday's waitlist","where":"`internal/booking/evening/close.go:22`","text":"Closing the last bill keeps the parties that left after the final call. The host calls them again the next day.","fix":"Clear the waitlist at closing."},
  {"op":"resolve","ids":["REV-001"],"text":"The table of a party that leaves is freed in the same pass that drops the party: `TestAssignFreesTheTableOfAPartyThatLeaves` seats forty parties, lets every fifth one leave between two calls and checks after each call that the next party takes the table the leaver freed, on the laptop of the lab and on the runner of CI, with `-race -shuffle=on` and a clock slowed by half. The order the host reads after every call is the order the parties came, and no party waits for a table that is already free."},
  {"op":"open","ids":["REV-002"],"text":"The held seats of the terrace still count twice when a hold is renewed in the same minute."},
  {"op":"resolve","ids":["REV-003"],"text":"The message names the table."},
@@ -597,17 +581,17 @@ MD
 	event "$id" 'Marks and states are drawn' 'done' M01.TASK01,M01.TASK02 '' pass M01.VAL01,M01.VAL02 '`TestMarks` and `TestStates` passed.'
 	event "$id" 'A reopened item loses its mark' reopen M01.TASK02 'The reopened item lost its mark on CI.'
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"Every state is drawn on the laptop"},{"op":"verdict","text":"APPROVED"},
+[{"op":"title","text":"Every state is drawn on the laptop"},{"op":"verdict","text":"approved"},
  {"op":"limit","text":"The icons were read at one size."},
- {"op":"finding","ids":["REV-001"],"severity":"SUGGESTION","title":"Draw the icons a little larger","where":"`icons.go:2`","text":"They read better.","fix":"Add two pixels."},
- {"op":"finding","ids":["REV-002"],"severity":"MINOR","title":"Name the waiting state","where":"`marks.go:14`","text":"A clearer word.","fix":"Call it waiting."},
+ {"op":"finding","ids":["REV-001"],"severity":"suggestion","title":"Draw the icons a little larger","where":"`icons.go:2`","text":"They read better.","fix":"Add two pixels."},
+ {"op":"finding","ids":["REV-002"],"severity":"minor","title":"Name the waiting state","where":"`marks.go:14`","text":"A clearer word.","fix":"Call it waiting."},
  {"op":"pass","ids":["AC-01","AC-02","AC-03"],"text":"`TestMarks`, `TestReopened` and `TestOpen` passed."},
  {"op":"defer","ids":["AC-04"],"text":"The waiting item waits for the next release."},
  {"op":"checks","text":"I ran the tests."}]
 JSON
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"On CI the reopened item has no mark"},{"op":"verdict","text":"CHANGES_REQUESTED"},
- {"op":"finding","ids":["REV-003"],"severity":"MAJOR","title":"The reopened item has no mark","where":"`marks.go:9`","text":"The reopened item is drawn as open.","fix":"Draw its own mark."},
+[{"op":"title","text":"On CI the reopened item has no mark"},{"op":"verdict","text":"changes requested"},
+ {"op":"finding","ids":["REV-003"],"severity":"major","title":"The reopened item has no mark","where":"`marks.go:9`","text":"The reopened item is drawn as open.","fix":"Draw its own mark."},
  {"op":"resolve","ids":["REV-002"],"text":"The state is named Waiting."},
  {"op":"carry","ids":["AC-01","AC-03"],"text":"The marks did not change."},
  {"op":"fail","ids":["AC-02"],"findings":["REV-003"],"text":"The reopened item has no mark on CI."},
@@ -615,8 +599,8 @@ JSON
  {"op":"checks","text":"I ran the tests on CI."}]
 JSON
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"No mark is drawn on a phone, which stops the work"},{"op":"verdict","text":"BLOCKED"},
- {"op":"finding","ids":["REV-004"],"severity":"BLOCKER","title":"The marks are not drawn on a phone","where":"`marks.go:3`","text":"No mark is drawn.","fix":"Draw them."},
+[{"op":"title","text":"No mark is drawn on a phone, which stops the work"},{"op":"verdict","text":"blocked"},
+ {"op":"finding","ids":["REV-004"],"severity":"blocker","title":"The marks are not drawn on a phone","where":"`marks.go:3`","text":"No mark is drawn.","fix":"Draw them."},
  {"op":"partial","ids":["REV-003"],"text":"The mark is drawn on the laptop alone."},
  {"op":"open","ids":["REV-001"],"text":"The icons have the size they had."},
  {"op":"pass","ids":["AC-01"],"text":"`TestMarks` passed on CI."},
@@ -632,32 +616,33 @@ scope_record() {
 	local dir="$project/specs/$1"
 	mkdir -p "$dir"
 	cat >"$dir/requirements.md" <<'MD'
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — Reserve a seat
 
 - **Track** standard (compact)
 - **Status** pending
 
-## 1. Scope
+## 1. Problem and Scope (Including Out of Scope)
 
 - G-01: Keep seats available.
 - NG-01: Changing the cleanup schedule.
 
-## 2. Requirements
+## 2. Requirements (FR / NFR)
 
 - FR-01 (G-01): Check the deadline.
 - NFR-01 (G-01): Never extend a reservation.
 
-## 3. Criteria
+## 3. Acceptance Criteria
 
 - AC-01 (FR-01, NFR-01): Refuse a late reservation
   - Constraint: Reject at the deadline.
 - AC-02 (FR-01): Check both clients
   - Constraint: Both clients must refuse.
 
-## 4. Risks
+## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
-- No impacts: Both clients already share the interface.
+- **No impacts** Both clients already share the interface.
 
 - RISK-01: A late request can double book a seat.
   - Mitigation (FR-01, NFR-01): Check `sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef`. ![external](https://example.invalid/no.png)
@@ -673,6 +658,7 @@ research_record() {
 	sed -i 's/Check the deadline\.$/Check the deadline [REC-01](research.md)./' "$dir/requirements.md"
 	cat >"$dir/research.md" <<'MD'
 <!-- faber:research v8 pt-BR -->
+
 # Pesquisa — relógio do prazo
 
 - **Examined** 2026-12-13 on 65d2842
@@ -695,7 +681,7 @@ O relógio do banco. Hoje dois decidem:
   - `internal/checkout/deadline_of_a_reservation_that_nobody_confirmed.go:41` compara com a hora local.
 
 - REC-02 (REF-01, REF-02): **Adopt** — Ler o relógio do banco uma vez por requisição
-  - Contra: um argumento a mais em quatro chamadas.
+  - Against: um argumento a mais em quatro chamadas.
 
 - REC-03: **Open** — Um pagamento que começou antes do prazo vale?
 
@@ -712,19 +698,20 @@ scope_tables() {
 	mkdir -p "$dir"
 	printf -v token '%0900d' 0
 	cat >"$dir/requirements.md" <<MD
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — Seat limits
 
 - **Track** standard (compact)
 - **Status** pending
 
-## 1. Scope
+## 1. Problem and Scope (Including Out of Scope)
 
 - G-01: Keep seats available | Time
   --- | ---
   One seat | At noon
 
-## 2. Requirements
+## 2. Requirements (FR / NFR)
 
 - FR-01 (G-01): Check the deadline | Time
   --- | ---
@@ -735,16 +722,16 @@ $(printf -- '- FR-%02d (G-01): Verify the reservation on the specified day.\n' {
   except on weekends. $token
   - Note: This is a separate paragraph.
 
-## 3. Criteria
+## 3. Acceptance Criteria
 
 - AC-01 (FR-01, NFR-01): Refuse a late reservation
   - Constraint: Reject at the deadline.
 - AC-02 (FR-01): Check both clients
   - Constraint: Both clients must refuse.
 
-## 4. Risks
+## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
-- No impacts: Both clients already share the interface.
+- **No impacts** Both clients already share the interface.
 
 - RISK-01: A late request | Consequence
   --- | ---
@@ -777,29 +764,25 @@ rotate_keys() {
 
 **Wait for the pilot**
 
-- Defers [Q-01](#q-01)
-- Affects FR-01
+- **Defers** [Q-01](#q-01)
+- **Affects** FR-01
 - **Decided by** Owner
 - **Date** 2026-12-14
+- **Source** Owner response
 
 A second key may still be in use.
 
 **Revisit when** Both clients accept the new key
 and approve sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.
 
-#### AMD-01
+#### DEC-02
 
 **Retain the previous key during the rollout even if the first client has already switched**
 
-- Changes FR-01, AC-01, AC-02
-- **Changed** 2026-12-14
-- **Confirmed by** Owner
-- **Confirmed** 2026-12-15
+- **Affects** FR-01, AC-01, AC-02
+- **Decided by** Owner
+- **Date** 2026-12-15
 - **Source** Owner response
-
-**Before** One key.
-
-**After** Keep two keys during the rollout.
 
 **Why** An old client may still need it. <img src="https://example.invalid/key">
 
@@ -840,14 +823,15 @@ MD
 	{
 		plan_head "$id" "Rotate keys" | sed '/^## 3\./,$d'
 		cat <<'MD'
-#### DEC-02
+#### DEC-03
 
 **Wait for the first pilot**
 
-- Defers [Q-04](requirements.md#q-04)
-- Affects FR-01
+- **Defers** [Q-04](requirements.md#q-04)
+- **Affects** FR-01
 - **Decided by** Designer
 - **Date** 2026-12-14
+- **Source** Design session
 
 The second client needs the pilot key.
 
@@ -889,7 +873,7 @@ unmarked_plan() {
 		printf '### M01: Hold a seat\n\n- [x] M01.TASK01: Hold it.\n'
 	} >"$project/specs/$id/plan.md"
 	evaluation "$id" <<'JSON'
-[{"op":"title","text":"A seat is held and released"},{"op":"verdict","text":"APPROVED"},
+[{"op":"title","text":"A seat is held and released"},{"op":"verdict","text":"approved"},
  {"op":"pass","ids":["AC-01","AC-02"],"text":"`TestHold` and `TestRelease` passed."},
  {"op":"checks","text":"I ran both tests."}]
 JSON
@@ -902,17 +886,20 @@ kept_reviews() {
 	requirements "$id" "Import old notes" 1
 	cat >"$project/specs/$id/review.md" <<'MD'
 <!-- faber:review v8 en -->
-# Independent review — Import old notes
+
+# Review — Import old notes
 
 - **Requirements** [requirements.md](requirements.md)
 
 ## 1. Verdict
 
+<!-- Faber computes this section from section 2. -->
+
 **The import was read in part**
 
-- **Verdict** Unrecorded · [EVAL-001](#eval-001)
-- **Reviewed** Unrecorded on the second draft
-- **Limit** none stated · [EVAL-001](#eval-001)
+- **Verdict** unrecorded · [EVAL-001](#eval-001)
+- **Reviewed** unrecorded on the second draft
+- **Limit** none stated
 
 ### Findings
 
@@ -922,20 +909,14 @@ No findings.
 
 No criterion has a result.
 
-### History
-
-| Evaluation | Reviewed | Verdict | Open |
-| --- | --- | --- | ---: |
-| [EVAL-001](#eval-001) The import was read in part | Unrecorded on the second draft | Unrecorded | — |
-
 ## 2. Evaluations
 
 ### EVAL-001
 
 **The import was read in part**
 
-- **Verdict** Unrecorded
-- **Reviewed** Unrecorded on the second draft
+- **Verdict** unrecorded
+- **Reviewed** unrecorded on the second draft
 
 #### Checks
 
@@ -944,8 +925,8 @@ MD
 	bin/faber -C "$project" review check "$id" >/dev/null
 	requirements "$broken" "Break the review" 1
 	evaluation "$broken" <<'JSON'
-[{"op":"title","text":"The name is unclear"},{"op":"verdict","text":"APPROVED"},
- {"op":"finding","ids":["REV-001"],"severity":"MINOR","title":"Name it","where":"`name.go:1`","text":"Nobody knows it.","fix":"Rename it."},
+[{"op":"title","text":"The name is unclear"},{"op":"verdict","text":"approved"},
+ {"op":"finding","ids":["REV-001"],"severity":"minor","title":"Name it","where":"`name.go:1`","text":"Nobody knows it.","fix":"Rename it."},
  {"op":"pass","ids":["AC-01"],"text":"`TestName` passed."},{"op":"checks","text":"I ran the test."}]
 JSON
 	sed -i '/^Nobody knows it\.$/d' "$project/specs/$broken/review.md"
@@ -961,7 +942,7 @@ import pathlib, sys
 p = pathlib.Path(sys.argv[1])
 s = p.read_text()
 s = s.replace("Hostile markup, read in a browser.", 'The purpose holds <script>window.ran = 1</script>, <img src="https://example.com/x.png" onerror="window.ran = 1"> and [a link](<javascript:window.ran = 1>).')
-s = s.replace("## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- No impacts: This exercise keeps the interface.\n", "## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- No impacts: This exercise keeps the interface.\n\n| Risk | Cost | Answer |\n|:-----|-----:|:------:|\n| A script runs | 9 | inert |\n")
+s = s.replace("## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- **No impacts** This exercise keeps the interface.\n", "## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- **No impacts** This exercise keeps the interface.\n\n| Risk | Cost | Answer |\n|:-----|-----:|:------:|\n| A script runs | 9 | inert |\n")
 p.write_text(s)
 PY
 }
@@ -972,27 +953,28 @@ legacy_notes() {
 	printf '# Notes from before\n\nWritten before the records had a format.\n' >"$project/specs/2026-11/03-legacy-notes/requirements.md"
 }
 
-# Exercise a real guarded correction before serving the read-only record.
-edited_deadline() {
+# A criterion with examples, whose table keeps the padding that its author gave it.
+padded_examples() {
 	local id="$1" file="$project/specs/$1/requirements.md"
 	bin/faber -C "$project" spec new check-the-deadline --date 2026-12-18 --compact >/dev/null
 	cat >"$file" <<'MD'
-<!-- faber:requirements v7 en -->
-# Check the deadline
+<!-- faber:requirements v8 en -->
+
+# Requirements — check the deadline
 
 - **Track** standard (compact)
 - **Status** pending
 
-## 1. Scope
+## 1. Problem and Scope (Including Out of Scope)
 
 Keep reservations fair.
 
-## 2. Requirements
+## 2. Requirements (FR / NFR)
 
 - FR-01: Reject payment at or after noon.
 - NFR-01: Read the clock once.
 
-## 3. Criteria
+## 3. Acceptance Criteria
 
 - AC-01 (FR-01, NFR-01): Charge a reservation
 
@@ -1006,18 +988,13 @@ Keep reservations fair.
   | time | result |
   | --- | --- |
   | 11:59 | accepted |
-  | 12:00 |  accepted  |
+  | 12:00 |  rejected  |
   | 12:01 | rejected |
 
-## 4. Impacts
+## 4. Impacts and Risks (Code, Docs, and Open Questions)
 
 - IMP-01: Update the checkout guide.
 MD
-	sed 's/12:00 |  accepted/12:00 |  rejected/' "$file" >"$work/expected.md"
-	fixture_edit "$id" requirements '{"op":"replace-cell","target":"AC-01","selector":{"outline":"Pay at the boundary","column":"result","key":"time","value":"12:00"}}' <<'JSON'
-[{"op":"replace-cell","id":"AC-01","outline":"Pay at the boundary","where":{"time":"12:00"},"column":"result","old":"accepted","new":"rejected"}]
-JSON
-	cmp "$file" "$work/expected.md"
 	bin/faber -C "$project" requirements check "$id" >/dev/null
 }
 
@@ -1026,12 +1003,18 @@ JSON
 impact_record() {
 	local id="$1" shape="$2" lang="$3" state="${4:-complete}" dir="$project/specs/$1"
 	local track="standard (compact)" title="Release old holds" text="Checkout must keep the original deadline through retries, reconnects, a repeated confirmation and a change of device."
-	local source=FR-01 target=IMP-01 close="Run the fast checks."
+	local source=FR-01 target=IMP-01 close="Run the fast checks." name=Requirements
+	local -a h=("1. Problem and Scope (Including Out of Scope)" "2. Requirements (FR / NFR)" "3. Acceptance Criteria" "4. Impacts and Risks (Code, Docs, and Open Questions)")
 	if [ "$lang" = pt-BR ]; then
-		title="Liberar reservas antigas"
+		title="Liberar reservas antigas" name=Requisitos
 		text="O pagamento deve preservar o prazo original em novas tentativas, reconexões, confirmações repetidas e trocas de dispositivo."
+		h=("1. Problema e escopo (incluindo fora de escopo)" "2. Requisitos (FR / NFR)" "3. Critérios de aceitação" "4. Consequências, riscos e questões em aberto")
 	fi
-	if [ "$shape" = full ]; then track=architectural; fi
+	if [ "$shape" = full ]; then
+		track=architectural
+		h=("1. Summary and Problem" "2. Current Context (Repository Evidence)" "3. Goals" "4. Out of Scope (Non-Goals)" "5. Functional Requirements" "6. Non-Functional Requirements and Invariants" "7. Acceptance Criteria" "8. Expected Impacts (Architecture, Contracts, CLI/API, Docs)" "9. Risks and Mitigations" "10. Decisions and Open Questions")
+		if [ "$lang" = pt-BR ]; then h=("1. Resumo e problema" "2. Contexto atual e evidências" "3. Objetivos" "4. Fora de escopo" "5. Requisitos funcionais" "6. Requisitos não funcionais e invariantes" "7. Critérios de aceitação" "8. Consequências esperadas" "9. Riscos e mitigação" "10. Decisões e questões em aberto"); fi
+	fi
 	case "$state" in
 		broken-source) source=FR-99 ;;
 		invalid) target=IMP-09 ;;
@@ -1039,24 +1022,20 @@ impact_record() {
 	esac
 	mkdir -p "$dir"
 	{
-		printf '<!-- faber:requirements v7 %s -->\n# Requirements — %s\n\n' "$lang" "$title"
+		printf '<!-- faber:requirements v8 %s -->\n\n# %s — %s\n\n' "$lang" "$name" "$title"
 		printf -- '- **Track** %s\n- **Status** pending\n\n' "$track"
-		printf '%s\n\n' '- Retired: IMP-09' '## 1. Scope' "$title."
+		printf '## %s\n\n%s.\n\n' "${h[0]}" "$title"
 		if [ "$shape" = full ]; then
-			printf '%s\n\n' '## 2. Context' 'New checkout.' '## 3. Goals' 'One deadline.' '## 4. Limits' 'No extensions.' '## 5. Rules'
+			printf '## %s\n\n%s\n\n' "${h[1]}" 'New checkout.' "${h[2]}" 'One deadline.' "${h[3]}" 'No extensions.' "${h[4]}" '- FR-01: Check the deadline.' "${h[5]}" '- NFR-01: Read the clock once.' "${h[6]}" '- AC-01 (FR-01, NFR-01): Charge a reservation'
 		else
-			printf '## 2. Rules\n\n'
-		fi
-		printf '%s\n\n' '- FR-01: Check the deadline.'
-		if [ "$shape" = full ]; then printf '## 6. Quality\n\n'; fi
-		printf '%s\n\n' '- NFR-01: Read the clock once.'
-		if [ "$shape" = full ]; then printf '## 7. Criteria\n\n'; else printf '## 3. Criteria\n\n'; fi
-		printf '%s\n' '- AC-01 (FR-01, NFR-01): Charge a reservation' '  - Constraint: Reject at the deadline.'
-		if [ "$shape" = full ]; then printf '\n## 8. Impacts\n\n'; else printf '\n## 4. Impacts\n\n'; fi
+			printf '## %s\n\n%s\n\n' "${h[1]}" $'- FR-01: Check the deadline.\n- NFR-01: Read the clock once.' "${h[2]}" '- AC-01 (FR-01, NFR-01): Charge a reservation'
+		fi | sed '$d'
+		printf '%s\n\n' '  - Constraint: Reject at the deadline.'
+		if [ "$shape" = full ]; then printf '## %s\n\n' "${h[7]}"; else printf '## %s\n\n' "${h[3]}"; fi
 		printf -- '- IMP-01 (%s, NFR-01): **Checkout** — %s\n  `booking/confirmations/confirmTheOriginalDeadlineWheneverTheCustomerCompletesTheReservation`\n' "$source" "$text"
 		printf '%s\n' '- IMP-02: A new support guide describes the timeout.'
 		if [ "$shape" = full ]; then
-			printf '\n## 9. Risks\n\nClock drift.\n\n## 10. Choices\n\nConfirm with the operator.\n'
+			printf '\n## %s\n\n%s\n' "${h[8]}" 'Clock drift.' "${h[9]}" 'Confirm with the operator.'
 		fi
 	} >"$dir/requirements.md"
 	if [ "$state" = missing ] || [ "$state" = broken-source ]; then return; fi

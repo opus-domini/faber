@@ -31,11 +31,11 @@ type Summary struct {
 func Summarize(r Report) Summary {
 	s := Summary{Latest: -1, Reopenings: map[string]int{}, Milestones: []Progress{}}
 	execution := r.Records[Execution]
-	if plan := r.Records[Plan]; plan != nil && plan.Valid() && (execution == nil || execution.State == markdown.Absent || execution.Valid()) {
+	if plan := r.Records[Plan]; plan != nil && plan.Valid() && (execution == nil || execution.State == markdown.Absent || execution.Replays()) {
 		s.Plan = true
 		s.count(plan, execution)
 	}
-	if review := r.Records[Review]; review != nil && review.Valid() {
+	if review := r.Records[Review]; review != nil && review.Replays() {
 		s.Latest = len(review.Evaluations) - 1
 	}
 	return s

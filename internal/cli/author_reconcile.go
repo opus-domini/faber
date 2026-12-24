@@ -55,14 +55,13 @@ type authorCurrent struct {
 }
 
 type authorEffectResult struct {
-	Op       string             `json:"op"`
-	Target   string             `json:"target"`
-	ID       string             `json:"id,omitempty"`
-	Path     string             `json:"path"`
-	Selector map[string]string  `json:"selector,omitempty"`
-	Status   string             `json:"status"`
-	Links    []authorLinkResult `json:"links,omitempty"`
-	Details  any                `json:"details,omitempty"`
+	Op      string             `json:"op"`
+	Target  string             `json:"target"`
+	ID      string             `json:"id,omitempty"`
+	Path    string             `json:"path"`
+	Status  string             `json:"status"`
+	Links   []authorLinkResult `json:"links,omitempty"`
+	Details any                `json:"details,omitempty"`
 }
 
 type authorLinkResult struct {
@@ -149,7 +148,7 @@ func reconcileAuthor(cmd *cobra.Command, d authorDomain, id string, a authorArgs
 	if err != nil {
 		return err
 	}
-	if err := deliverRequirements(cmd.OutOrStdout(), reply); err != nil {
+	if err := deliverReply(cmd.OutOrStdout(), reply); err != nil {
 		return err
 	}
 	if !report.OK {
@@ -167,11 +166,9 @@ func (d authorDomain) recoverySnapshot(root *os.Root, p authorProposal) (authorS
 	if err != nil {
 		return authorSnapshot{}, err
 	}
-	if d.Paths != nil {
-		current, err := d.recoveryPaths(root, p)
-		if err != nil || !slices.Equal(paths, current) {
-			return authorSnapshot{}, authorConflict("dependency list")
-		}
+	current, err := d.recoveryPaths(root, p)
+	if err != nil || !slices.Equal(paths, current) {
+		return authorSnapshot{}, authorConflict("dependency list")
 	}
 	return s, s.verify(root)
 }
@@ -302,7 +299,7 @@ func (r *authorReconciliation) compareEffects(p authorProposal, observed []autho
 		if o.Status == "" {
 			o.Status = authorUnknown
 		}
-		item := authorEffectResult{Op: e.Op, Target: e.Target, ID: e.ID, Path: e.Path, Selector: e.Selector, Status: o.Status, Details: o.Details}
+		item := authorEffectResult{Op: e.Op, Target: e.Target, ID: e.ID, Path: e.Path, Status: o.Status, Details: o.Details}
 		match = match && o.Status == authorMatches && len(o.Links) == len(e.Links)
 		for j, l := range e.Links {
 			status := authorUnknown

@@ -47,9 +47,9 @@ func fillResearch(t *testing.T) {
 }
 
 // citedBy lists the lines of the other records that cite an item of the research.
-func citedBy(t *testing.T, id string) []spec.ChoiceLink {
+func citedBy(t *testing.T, id string) []spec.Edge {
 	t.Helper()
-	return slices.DeleteFunc(readDraftFocus(t, "research", "--item", id).Item.Incoming, func(l spec.ChoiceLink) bool { return l.Relation != "Cited by" })
+	return slices.DeleteFunc(readFocus(t, "research", "--item", id).Item.Incoming, func(l spec.Edge) bool { return l.Relation != "Cites" })
 }
 
 func TestResearchDraft(t *testing.T) {
@@ -70,7 +70,8 @@ func TestResearchDraft(t *testing.T) {
 				contains(t, draft, "\n## "+strconv.Itoa(i+1)+". "+heading+"\n")
 			}
 			contains(t, cliResult(t, 1, "research", "check", workflowID), "partial", "Complete the question", "Complete the title of REC-01", "Complete REF-01")
-			fillResearch(t)
+			putFile(t, researchDraftFile, filled(draft))
+			cliResult(t, 0, "research", "check", workflowID)
 		})
 	}
 	// The draft names the commit that the author is about to read.
@@ -86,6 +87,13 @@ func TestResearchDraft(t *testing.T) {
 			t.Fatal(readFile(t, researchDraftFile))
 		}
 	})
+}
+
+func researchLinkProject(t *testing.T) {
+	t.Helper()
+	draftProject(t)
+	cliResult(t, 0, "research", "new", workflowID)
+	fillResearch(t)
 }
 
 // The commands that lead to a decision name the points of the research that no
@@ -117,19 +125,15 @@ func TestUnansweredResearch(t *testing.T) {
 	putFile(t, scopeFile, strings.Replace(approved, "Show the deadline.", "Show the new deadline.", 1))
 	contains(t, cliResult(t, 0, "requirements", "check", workflowID), row)
 	putFile(t, scopeFile, approved)
-	publishDraftEdit(t, spec.Requirements, `[{"op":"amend","actor":"Engineer","source":"Planning session","date":"2026-12-19","title":"Name the hour","changes":["FR-02"],"before":"Show the deadline.","after":"Show the hour.","why":"The desk plans the day.","impact":"Repeat AC-01."}]`,
-		`{"op":"amend","target":"AMD","links":[{"relation":"Changes","id":"FR-02"}]},{"op":"invalidate","target":"requirements"}`, true)
-	contains(t, cliResult(t, 0, "requirements", "check", workflowID), row)
-	putFile(t, scopeFile, approved)
 
 	cliResult(t, 0, "plan", "new", workflowID)
-	putFile(t, planDraftFile, filled(readFile(t, planDraftFile)))
+	putFile(t, planFile, filled(readFile(t, planFile)))
 	contains(t, cliResult(t, 0, "plan", "check", workflowID), "plan.md", row)
 	contains(t, cliResult(t, 0, "approve", workflowID, "--dry-run"), title, shown)
-	answer(planDraftFile, "- M01.TASK01: Confirm timeouts")
+	answer(planFile, "- M01.TASK01: Confirm timeouts")
 	without(t, cliResult(t, 0, "plan", "check", workflowID), row)
 	without(t, cliResult(t, 0, "approve", workflowID, "--dry-run"), title)
-	if by := citedBy(t, "REC-01"); len(by) != 1 || by[0].ID != planDraftFile {
+	if by := citedBy(t, "REC-01"); len(by) != 1 || by[0].Path != planFile {
 		t.Fatal(by)
 	}
 }
@@ -146,17 +150,11 @@ func TestUnreadResearch(t *testing.T) {
 	contains(t, cliResult(t, 0, "requirements", "check", workflowID, "--json"), `"unread_research": "invalid"`)
 }
 
-// Whoever reads one item sees both sides of it, and a challenge reaches the
-// author with the command that checks the research.
+// Whoever reads one item sees both sides of it.
 func TestResearchLinks(t *testing.T) {
 	researchLinkProject(t)
-	source := readDraftFocus(t, "research", "--item", "REF-01").Item
-	if !slices.ContainsFunc(source.Incoming, func(l spec.ChoiceLink) bool { return l.Relation == "Supports" && l.ID == "REC-01" }) {
+	source := readFocus(t, "research", "--item", "REF-01").Item
+	if !slices.ContainsFunc(source.Incoming, func(l spec.Edge) bool { return l.Relation == "Rests on" && l.ID == "REC-01" }) {
 		t.Fatal(source.Incoming)
-	}
-	var h challengeHandoff
-	raw := callEdit(t, 0, challengeInput, "challenge", "handoff", researchDraftFile, "--field", "recommendations", "--input", "-", "--json")
-	if err := json.Unmarshal([]byte(raw), &h); err != nil || h.Owner != spec.Research || h.Command != "research check "+workflowID || !strings.Contains(h.Current, "The hourly cleanup") {
-		t.Fatal(err, raw)
 	}
 }

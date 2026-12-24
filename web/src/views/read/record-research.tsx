@@ -22,7 +22,7 @@ export function RecordResearch({
   const l = useLabels();
   return (
     <>
-      {limits && createPortal(l.notCovered, limits.title)}
+      {limits && createPortal(l.limits, limits.title)}
       {limits?.none &&
         createPortal(<span className="text-muted">{l.noResearchLimits}</span>, limits.none)}
       {recommendations.map((point) => {

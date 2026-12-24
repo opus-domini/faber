@@ -70,7 +70,9 @@ describe("Sources", () => {
     expect(review.querySelector("[data-digest]")?.textContent).toBe(
       goldens.expire.records.review.digest,
     );
-    expect(review.querySelector("[data-lines]")?.textContent).toBe("103");
+    expect(review.querySelector("[data-lines]")?.textContent).toBe(
+      String(goldens.expire.records.review.lines),
+    );
     expect(one('[data-source="research"]').querySelector("[data-digest]")).toBeNull();
     fireEvent.click(one('[data-source="review"] [data-diagnostic="89"]'));
     await waitFor(() =>

@@ -43,15 +43,15 @@ func TestPreviewFacts(t *testing.T) {
 
 func TestRecordTitle(t *testing.T) {
 	for _, tc := range []struct{ kind, body, want string }{
-		{spec.Requirements, "<!-- faber:requirements v7 en -->\n# Requirements — latest stable versions\n", "latest stable versions"},
+		{spec.Requirements, "<!-- faber:requirements v8 en -->\n# Requirements — latest stable versions\n", "latest stable versions"},
 		{spec.Requirements, "# Requisitos — CI da main sob carga\n", "CI da main sob carga"},
 		{spec.Research, "# Pesquisa — fila de builds\n", "fila de builds"},
-		{spec.Plan, "# Implementation plan — Teach a portable workflow\n", "Teach a portable workflow"},
-		{spec.Plan, "# Plano de implementação — fila\n", "fila"},
+		{spec.Plan, "# Plan — Teach a portable workflow\n", "Teach a portable workflow"},
+		{spec.Plan, "# Plano — fila\n", "fila"},
 		{spec.Execution, "# Execution — expire stale reservations\n", "expire stale reservations"},
 		{spec.Execution, "# Execução — fila\n", "fila"},
-		{spec.Review, "# Independent review — one word per record\n", "one word per record"},
-		{spec.Review, "# Revisão técnica — fila\n", "fila"},
+		{spec.Review, "# Review — one word per record\n", "one word per record"},
+		{spec.Review, "# Revisão — fila\n", "fila"},
 		// A heading the team wrote is the title as it stands.
 		{spec.Requirements, "# CI da main sob carga\n\n## Contexto\n", "CI da main sob carga"},
 		{spec.Requirements, "# Notes — not a form name\n", "Notes — not a form name"},

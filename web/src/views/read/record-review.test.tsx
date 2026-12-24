@@ -32,10 +32,10 @@ describe("the first section of a review in Read", () => {
     expect(texts(".verdict-line")[0]).toBe("Approved2026-12-16 · d4e5f6aEVAL-002");
     expect(text("[data-verdict-title]")).toBe("The sweep keeps a seat that a guest confirms");
     expect(texts("[data-limits] li")).toEqual([
-      "One region, with now fixed.EVAL-002",
+      "One region, with now fixed.",
       "The mobile client was read and not run.EVAL-001",
     ]);
-    expect(href("#read-limit-1-to-EVAL-001")).toBe(line(34));
+    expect(href("#read-limit-1-to-EVAL-001")).toBe(line(39));
   });
 
   it.each(["none stated", "nenhum declarado"])(
@@ -74,15 +74,16 @@ describe("the first section of a review in Read", () => {
       ["REV-002", false],
       ["REV-001", true],
     ]);
-    expect(href("#read-board-to-REV-002")).toBe(line(60));
+    expect(href("#read-board-to-REV-002")).toBe(line(65));
   });
 
   it("leads each criterion to the evaluation that checked it", async () => {
     await read();
-    expect(href("#read-standing-0-to-EVAL-001")).toBe(line(34));
-    expect(href("#read-standing-1-to-EVAL-002")).toBe(line(77));
+    expect(href("#read-standing-0-to-EVAL-001")).toBe(line(39));
+    // The latest evaluation checked it, so the line names none.
+    expect(document.querySelector("#read-standing-1-to-EVAL-002")).toBeNull();
     expect(href("#read-standing-1-to-AC-02")).toBe(
-      at(goldens.expire, "/read/requirements?line=36"),
+      at(goldens.expire, "/read/requirements?line=37"),
     );
   });
 
@@ -134,15 +135,15 @@ describe("an evaluation in Read", () => {
 
   it("starts each result and each decision with what it is about", async () => {
     await read();
-    expect(texts('li[data-line="70"]')[0]).toBe(
+    expect(texts('li[data-line="75"]')[0]).toBe(
       "FailedAC-02REV-001A confirmed reservation lost its seat when it was confirmed during the sweep.",
     );
-    expect(href("#read-70-to-REV-001")).toBe(line(46));
-    expect(texts('li[data-line="95"]')[0]).toMatch(/^CarriedAC-01EVAL-001/);
-    expect(href("#read-90-to-REV-002")).toBe(line(60));
+    expect(href("#read-75-to-REV-001")).toBe(line(51));
+    expect(texts('li[data-line="100"]')[0]).toMatch(/^CarriedAC-01EVAL-001/);
+    expect(href("#read-95-to-REV-002")).toBe(line(65));
     // An open finding is amber wherever a line names it.
-    expect(one("#read-90-to-REV-002 [data-pill]").className).toContain("warning");
-    expect(one("#read-89-to-REV-001 [data-pill]").className).not.toContain("warning");
+    expect(one("#read-95-to-REV-002 [data-pill]").className).toContain("warning");
+    expect(one("#read-94-to-REV-001 [data-pill]").className).not.toContain("warning");
   });
 
   it("keeps the whole text of a finding, and leads to what settled it", async () => {
@@ -177,13 +178,13 @@ describe("the outline of a review", () => {
     expect(
       outlineOf(review).map(({ level, line, text, items }) => [level, line, text, items]),
     ).toEqual([
-      [2, 6, "1. Verdict", 0],
-      [3, 15, "Findings", 2],
-      [3, 20, "Criteria", 2],
-      [3, 25, "History", 0],
-      [2, 32, "2. Evaluations", 2],
-      [3, 34, "EVAL-001: A confirmed seat can still be released", 0],
-      [3, 77, "EVAL-002: The sweep keeps a seat that a guest confirms", 0],
+      [2, 9, "1. Verdict", 0],
+      [3, 20, "Findings", 2],
+      [3, 25, "Criteria", 2],
+      [3, 30, "History", 0],
+      [2, 37, "2. Evaluations", 2],
+      [3, 39, "EVAL-001: A confirmed seat can still be released", 0],
+      [3, 82, "EVAL-002: The sweep keeps a seat that a guest confirms", 0],
     ]);
   });
 

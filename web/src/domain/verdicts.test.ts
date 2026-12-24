@@ -2,7 +2,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { copy, goldens } from "../testing/test-goldens";
 import {
   decisionsOn,
-  deferredAt,
   evaluationOf,
   findingsAt,
   firstOf,
@@ -83,14 +82,6 @@ describe("what an evaluation does not cover", () => {
     const latest = spec.records.review.evaluations[1]!;
     latest.results = latest.results.filter(({ word }) => word !== "Carried");
     expect(limitsOf(spec, latest).map((limit) => limit.evaluation)).toEqual(["EVAL-002"]);
-  });
-
-  it("lists the results it puts off", () => {
-    expect(deferredAt(second!)).toEqual([]);
-    const spec = copy(expire);
-    const latest = spec.records.review.evaluations[1]!;
-    latest.results[0]!.word = "Deferred";
-    expect(deferredAt(latest).map(({ ids }) => ids)).toEqual([["AC-02"]]);
   });
 });
 

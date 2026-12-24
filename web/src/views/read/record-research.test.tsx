@@ -33,13 +33,13 @@ describe("a research in Read", () => {
     await read();
     expect(shown(one('[data-fact="Examined"]'))).toBe("Examined2026-12-13 · 65d2842");
     expect(text("[data-question]")).toBe("How often should we change the key that signs sessions?");
-    expect(shown(one("[data-limits]"))).toContain("Not covered");
+    expect(shown(one("[data-limits]"))).toContain("Limits");
     expect([...document.querySelectorAll("[data-limits] li")].map(shown)).toEqual([
       "Nothing ran under production load.",
       "The mobile client was read and not run.",
     ]);
     // The list of the answer keeps its own lines alone.
-    expect([...document.querySelectorAll("ul[data-line='12'] > li")].map(shown)).toEqual([
+    expect([...document.querySelectorAll("ul[data-line='13'] > li")].map(shown)).toEqual([
       "A leaked key is found after eleven days on average.",
       "Each change costs one restart.",
     ]);
@@ -86,7 +86,7 @@ describe("a research in Read", () => {
     expect(parts("REC-01")).toEqual([
       "REC-01Fix",
       "No job changes the key keys.go:41 reads it once, at the start.",
-      "Rests onREF-01Answered byFR-01requirements.md L15",
+      "Rests onREF-01Answered byFR-01",
     ]);
     expect(parts("REC-02")[2]).toBe("Rests onREF-01REF-02No item answers it yet");
     expect(parts("REC-04")).toEqual([
@@ -113,7 +113,7 @@ describe("a research in Read", () => {
   it("speaks the language of the interface, and keeps what the author wrote", async () => {
     await read(rotate, "", { "/api/project": { name: "chaves", language: "pt-BR" } });
     expect(parts("REC-04")[0]).toBe("REC-04Em aberto");
-    expect(shown(one("[data-limits] h3"))).toBe("Não coberto");
+    expect(shown(one("[data-limits] h3"))).toBe("Limites");
     expect(shown(row("REC-05").children[1]!)).toBe("One key for each guest");
   });
 
@@ -129,8 +129,8 @@ describe("a research in Read", () => {
     const { records } = rotate;
     const target = (label: string) =>
       resolveRecordLink(records, "requirements", label, "research.md");
-    expect(target("REC-04")).toEqual({ record: "research", line: 32, id: "REC-04" });
-    expect(target("REF-02, REF-01")).toEqual({ record: "research", line: 38, id: "REF-02" });
+    expect(target("REC-04")).toEqual({ record: "research", line: 33, id: "REC-04" });
+    expect(target("REF-02, REF-01")).toEqual({ record: "research", line: 39, id: "REF-02" });
     expect(target("REC-09")).toEqual({ record: "research" });
     expect(target("the study")).toEqual({ record: "research" });
     for (const dest of ["./research.md", "research.md#rec-04", "./research.md#rec-04"]) {

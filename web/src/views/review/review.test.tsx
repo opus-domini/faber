@@ -24,7 +24,7 @@ const rows = (group: string) => ids(`[data-group=${group}] [data-finding]`, "dat
 describe("an evaluation in the Review", () => {
   it("opens the latest one: its verdict, its title and what it does not cover come first", async () => {
     await open("/review");
-    expect(one('[data-evaluation-line="77"]').dataset.chosen).toBe("");
+    expect(one('[data-evaluation-line="82"]').dataset.chosen).toBe("");
     expect(text("#review-evaluation")).toBe("Evaluation 2 of 2");
     expect(text("[data-evaluation] .verdict-line")).toBe("Approved2026-12-16 · d4e5f6a");
     expect(text("[data-evaluation-title]")).toBe("The sweep keeps a seat that a guest confirms");
@@ -59,14 +59,15 @@ describe("an evaluation in the Review", () => {
     expect(text("p[data-limits]")).toBe("This evaluation states no limit.");
   });
 
-  it("lists a criterion it puts off with what is not covered, and its condition", async () => {
+  it("lists a criterion it puts off once, among the criteria", async () => {
     await open(
       "/review",
       changed(1, ({ results }) => {
         results[0] = { ...results[0]!, word: "Deferred", text: "After the release." };
       }),
     );
-    expect(text("[data-deferred]")).toBe("DeferredAC-02After the release.");
+    expect(text("[data-limits]")).not.toContain("After the release.");
+    expect(text("[data-result=Deferred]")).toContain("AC-02");
   });
 
   it("tells whether the project still is what it read, without judging it", async () => {
@@ -134,14 +135,14 @@ describe("the criteria of an evaluation", () => {
     expect(text('[data-result="Failed"] [data-result-text] [data-written]')).toContain(
       "A confirmed reservation lost its seat",
     );
-    expect(one("#review-result-70-REV-001").getAttribute("href")).toBe(
+    expect(one("#review-result-75-REV-001").getAttribute("href")).toBe(
       at(goldens.expire, "/review?rv=EVAL-001&finding=REV-001"),
     );
     // Only what does not pass has a color of its own.
     expect(ids("[data-result] > div > [data-tone]", "data-tone")).toEqual(["red", "grey"]);
     const passed = one('[data-result="Passed"]');
     expect(passed.querySelector("[data-result-text]")).toBeNull();
-    const toggle = one("#review-result-71-toggle");
+    const toggle = one("#review-result-76-toggle");
     expect(screen.getByRole("button", { name: "Passed AC-01" })).toBe(toggle);
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -151,7 +152,7 @@ describe("the criteria of an evaluation", () => {
   it("lead a carried result to the evaluation that checked it", async () => {
     await open("/review?rv=EVAL-002");
     expect(ids("[data-result]", "data-result")).toEqual(["Passed", "Carried"]);
-    expect(one("#review-result-95-EVAL-001").getAttribute("href")).toBe(
+    expect(one("#review-result-100-EVAL-001").getAttribute("href")).toBe(
       at(goldens.expire, "/review?rv=EVAL-001"),
     );
   });
@@ -164,8 +165,8 @@ describe("the criteria of an evaluation", () => {
       }),
     );
     expect(
-      [...one("#review-result-94-ids").querySelectorAll("code")].map((run) => run.textContent),
-    ).toEqual(["AC-02–AC-04", "AC-06"]);
+      [...one("#review-result-99-ids").querySelectorAll("code")].map((run) => run.textContent),
+    ).toEqual(["AC-02 to AC-04", "AC-06"]);
   });
 
   it("open again on return from the evidence or the source they led to", async () => {
@@ -175,7 +176,7 @@ describe("the criteria of an evaluation", () => {
       results[1]!.sources = ["EV-003"];
     });
     const { router: app } = await open("/review?rv=EVAL-001", spec);
-    fireEvent.click(one("#review-result-71-toggle"));
+    fireEvent.click(one("#review-result-76-toggle"));
     const written = '[data-result="Passed"] [data-written]';
     expect(text(`${written} code:last-of-type`)).toBe("[EV-003](wrong)");
     expect(text(written)).not.toContain("execution.md#ev-003");
@@ -269,11 +270,11 @@ describe("the findings of an evaluation", () => {
     await open("/review?rv=EVAL-001", goldens.expire, {
       "/api/project": { name: "reservas", language: "pt-BR" },
     });
-    expect(text('[data-group=raised] [data-severity="MAJOR"]')).toBe("Maior");
-    expect(text('[data-group=raised] [data-severity="MINOR"]')).toBe("Menor");
+    expect(text('[data-group=raised] [data-severity="major"]')).toBe("Maior");
+    expect(text('[data-group=raised] [data-severity="minor"]')).toBe("Menor");
     expect(text('[data-result="Failed"] [data-tone]')).toBe("Falhou");
     expect(text("[data-evaluation] [data-verdict]")).toBe("Mudanças pedidas");
-    expect(text("#review-limits")).toBe("Não coberto");
+    expect(text("#review-limits")).toBe("Limites");
   });
 });
 

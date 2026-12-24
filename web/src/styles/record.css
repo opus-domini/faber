@@ -606,14 +606,16 @@
     }
   }
 
-  /* Titles alone: one line of each item, with no steps, responses or links. */
+  /* Titles alone: what opens each item, with no steps, responses or links. A
+     title of 100 characters fits its two lines. */
   [data-titles] {
     & [data-requirement-body],
     & [data-choice-body] h4 {
       display: -webkit-box;
       overflow: hidden;
       -webkit-box-orient: vertical;
-      -webkit-line-clamp: 1;
+      -webkit-line-clamp: 2;
+      max-width: none;
     }
     & [data-requirement-body] > * + *,
     & [data-choice-body] > :not(header),
@@ -779,7 +781,7 @@
     display: block;
     overflow: visible;
     background: none;
-    font-size: inherit;
+    font-size: 0.9375rem;
     margin-top: 0.25rem;
     & thead {
       @apply sr-only;
@@ -808,6 +810,7 @@
       gap: 0.5rem;
       align-items: center;
       font-size: 1em;
+      font-weight: 500;
       line-height: 1.4;
       & > span:last-child {
         text-wrap: pretty;
@@ -850,7 +853,7 @@
     display: block;
     overflow: visible;
     background: none;
-    font-size: inherit;
+    font-size: 0.9375rem;
     & thead {
       @apply sr-only;
     }
@@ -874,14 +877,16 @@
       grid-template-columns: 4.25rem minmax(0, 1fr);
       gap: 0.5rem;
       align-items: center;
-      font-weight: var(--font-weight-semibold);
+      font-weight: 500;
       line-height: 1.4;
       & > span:first-child {
         display: flex;
       }
+      & > span:last-child {
+        text-wrap: pretty;
+      }
     }
     & td:nth-child(2) {
-      font-size: 0.9375rem;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
@@ -939,13 +944,6 @@
       grid-column: auto;
     }
   }
-  /* A review names one evaluation at the end of the line. */
-  .record[data-rendered-of="review"] [data-limits] li {
-    @container (min-width: 42rem) {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-  }
-
   /* The question opens the research as its largest line. The word of each
      point stands beside its ID, and its title over what it rests on. */
   .record[data-rendered-of="research"] {

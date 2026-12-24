@@ -18,7 +18,7 @@ it("keeps a diagram at its line across a refresh and removes it when the passage
   const spec = copy(goldens.expire);
   spec.records.requirements.html =
     '<pre data-line="7"><code class="language-mermaid">flowchart LR\nHost --&gt; Party</code></pre>';
-  openSpec(at(spec, "/read/requirements?line=7"), spec);
+  openSpec(at(spec, "/read/requirements?line=8"), spec);
   await drawn();
   const image = await waitFor(() => one("pre[data-chosen] [data-diagram] img"));
   expect(decodeURIComponent(image.getAttribute("src")!)).toContain("Host");

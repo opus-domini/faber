@@ -31,7 +31,9 @@ func guideRecord(t *testing.T, page, start string) string {
 }
 
 var (
-	exampleDate    = regexp.MustCompile(`(EVAL-[0-9]+  |Reviewed\*\* )[0-9]{4}-[0-9]{2}-[0-9]{2}(  | on )[0-9a-f]{7}`)
+	exampleDate    = regexp.MustCompile(`(EVAL-[0-9]+  |(?:Reviewed|Recorded)\*\* )[0-9]{4}-[0-9]{2}-[0-9]{2}(  | on )[0-9a-f]{7}`)
+	exampleDay     = regexp.MustCompile(`(approved (?:by|it) .*?on )[0-9]{4}-[0-9]{2}-[0-9]{2}`)
+	exampleCommit  = regexp.MustCompile(`(  Project  )[0-9a-f]{7}`)
 	exampleDigest  = regexp.MustCompile(`sha256:[0-9a-f]+…?`)
 	exampleProject = regexp.MustCompile(`/home/you/[a-z-]+`)
 	exampleVersion = regexp.MustCompile(`\(faber [^,]+,`)
@@ -44,6 +46,8 @@ func comparable(text, project string) []string {
 	text = strings.ReplaceAll(text, project, "<project>")
 	text = exampleProject.ReplaceAllString(text, "<project>")
 	text = exampleDate.ReplaceAllString(text, "${1}<date>${2}<commit>")
+	text = exampleDay.ReplaceAllString(text, "${1}<date>")
+	text = exampleCommit.ReplaceAllString(text, "${1}<commit>")
 	text = exampleDigest.ReplaceAllString(text, "sha256:<digest>")
 	text = exampleVersion.ReplaceAllString(text, "(faber <version>,")
 	text = exampleHarness.ReplaceAllString(text, "Harness$1 <version>")
@@ -139,7 +143,6 @@ func (l lab) shows(t *testing.T, got string, examples ...example) {
 }
 
 func TestDocumentedWorkflow(t *testing.T) {
-	t.Run("confirm an amended rule", testDocumentedAmendment)
 	requirements := guideRecord(t, "guides/first-feature", "## 1.")
 	plan := guideRecord(t, "guides/plan-a-feature", "## 1.")
 	shown := guideRecord(t, "guides/record-evidence", "### EV-001")
@@ -212,7 +215,7 @@ func TestDocumentedWorkflow(t *testing.T) {
 	approveAsShown(t, pages, "docs/guides/plan-a-feature.md", id, "plan")
 	cliResult(t, 0, "execution", "new", id)
 	execution := cliResult(t, 0, "execution", "show", id)
-	const executionRow = "  execution.md     recognized  sha256:7e1883e4…"
+	const executionRow = "  execution.md     recognized  sha256:8b79d8f9…  0 of 7"
 	pages.shows(t, cliResult(t, 0, "status", id), example{page: record, marker: executionRow, excerpt: true})
 	pages.shows(t, callEdit(t, 0, input(t, pages.repo, record, "faber execution record "+slug), "execution", "record", id, "--expect", digest(execution), "--input", "-"),
 		example{page: record, marker: "Faber execution record · " + id})
@@ -362,143 +365,167 @@ func TestNoPageApprovesInJSON(t *testing.T) {
 	}
 }
 
-func testDocumentedAmendment(t *testing.T) {
-	scope := guideRecord(t, "project/specs", "## 1. Summary and Problem")
-	_, section, _ := strings.Cut(readFile(t, "../../docs/project/specs.md"), "### Amend a rule before execution")
-	section, _, _ = strings.Cut(section, "\n## ")
-	blocks := regexp.MustCompile("(?s)```json\n(.*?)\n```").FindAllStringSubmatch(section, -1)
-	if len(blocks) != 4 {
-		t.Fatalf("expected both grants and inputs for the two requests, got %d blocks", len(blocks))
-	}
-	t.Chdir(t.TempDir())
-	cliResult(t, 0, "init", "--lang", "en")
-	cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05")
-	header, _, _ := strings.Cut(readFile(t, scopeFile), "## 1.")
-	putFile(t, scopeFile, header+scope)
-	approveFixture(t, "requirements")
-	cliResult(t, 0, "plan", "new", workflowID)
-	putFile(t, planDraftFile, filled(readFile(t, planDraftFile)))
-	approveFixture(t, "plan")
-	for _, i := range []int{0, 2} {
-		grants := strings.TrimSuffix(strings.TrimPrefix(blocks[i][1], "["), "]")
-		publishDraftEdit(t, "requirements", blocks[i+1][1], grants, true)
-	}
-	if !strings.Contains(readFile(t, scopeFile), "- FR-01 (G-01, G-02): Reject reservations at or after expiry in checkout and the API.") {
-		t.Fatal("the confirmed rule must keep both goal links and the approved wording")
-	}
-	cliResult(t, 1, "execution", "new", workflowID, "--dry-run")
-}
-
-func TestDocumentedChoices(t *testing.T) {
-	const page = "project/specs"
-	scope := guideRecord(t, page, "## 1. Summary and Problem")
-	full := guideRecord(t, page, "### Questions")
-	compact := guideRecord(t, page, "#### Q-01")
-	design := guideRecord(t, page, "#### DEC-01")
-	amendment := guideRecord(t, page, "#### AMD-01")
-	for _, short := range []bool{false, true} {
-		t.Run(map[bool]string{true: "compact", false: "full"}[short], func(t *testing.T) {
-			plan := prepareWorkflow(t, short)
-			installed, err := os.ReadFile("specs/README.md")
-			if err != nil {
-				t.Fatal(err)
-			}
-			for _, example := range []string{scope, full, compact, design, amendment} {
-				if !strings.Contains(string(installed), example) {
-					t.Fatalf("missing installed example %s", example)
-				}
-			}
-			req := cliResult(t, 0, "requirements", "show", workflowID)
-			if short {
-				putFile(t, workflowDir+"requirements.md", req+"\n"+compact)
-				if status := cliResult(t, 0, "requirements", "check", workflowID); !strings.Contains(status, "delegated") {
-					t.Fatal(status)
-				}
-				putFile(t, workflowDir+"plan.md", strings.Replace(plan, "\n## 3.", "\n"+design+"\n## 3.", 1))
-				cliResult(t, 0, "plan", "check", workflowID)
-				if status := cliResult(t, 0, "status", workflowID); strings.Contains(status, "delegated") {
-					t.Fatal(status)
-				}
-			} else {
-				header, _, _ := strings.Cut(req, "## 1.")
-				putFile(t, workflowDir+"requirements.md", header+scope)
-				cliResult(t, 0, "requirements", "check", workflowID)
-				status := cliResult(t, 0, "status", workflowID, "--json")
-				if !strings.Contains(status, `"RISK-02"`) || !strings.Contains(status, `"Checks"`) {
-					t.Fatal(status)
-				}
-				putFile(t, workflowDir+"requirements.md", req+"\n"+full+"\n"+amendment)
-				if status := cliResult(t, 0, "requirements", "check", workflowID); !strings.Contains(status, "deferred") || !strings.Contains(status, "Both clients finish the pilot.") {
-					t.Fatal(status)
-				}
-			}
-		})
-	}
-}
-
-// The example research stands in the guide, in the installed README and in the
-// skill, and the check lists the point that the guide shows.
-func TestDocumentedResearch(t *testing.T) {
+// The guide of the records tells one story in examples. Follow it with the
+// binary, and compare each example with what the records hold at that point.
+func TestDocumentedRecords(t *testing.T) {
 	const (
-		page = "docs/project/specs.md"
-		id   = "2026-12/13-compare-expiry-clocks"
+		id   = "2026-12/13-expire-stale-reservations"
+		slug = "expire-stale-reservations"
 		dir  = "specs/" + id + "/"
 	)
-	repo, err := filepath.Abs("../..")
+	guide := readFile(t, "../../specs/README.md")
+	pages := map[string]string{}
+	for _, page := range []string{"docs/project/specs.md", "docs/reference/cli.md"} {
+		pages[page] = readFile(t, "../../"+page)
+	}
+	draftProject(t)
+	project, err := filepath.EvalSymlinks(".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	research := guideRecord(t, "project/specs", "## 1. Answer")
-	shown := example{page: page, marker: "$ faber requirements check compare-expiry-clocks"}
-	project := t.TempDir()
-	t.Chdir(project)
-	cliResult(t, 0, "init")
-	cliResult(t, 0, "spec", "new", "compare-expiry-clocks", "--date", "2026-12-13")
+	example := func(start string) string {
+		t.Helper()
+		_, block, found := strings.Cut(guide, "```markdown\n"+start)
+		body, _, closed := strings.Cut(block, "\n```\n")
+		if !found || !closed {
+			t.Fatalf("the guide has no example that starts with %q", start)
+		}
+		return start + body + "\n"
+	}
+	// The record, or the page, has to hold the whole text of the other.
+	holds := func(where, whole, part string) {
+		t.Helper()
+		if !strings.Contains(strings.Join(comparable(whole, project), "\n")+"\n", strings.Join(comparable(part, project), "\n")+"\n") {
+			t.Fatalf("%s does not show\n%s", where, part)
+		}
+	}
+	shows := func(page, command string) {
+		t.Helper()
+		holds(page, pages[page], "$ faber "+command+"\n"+cliResult(t, 0, strings.Fields(command)...))
+	}
+	approve := func(kind, source string, more ...string) {
+		t.Helper()
+		cliResult(t, 0, append([]string{"approve", id, "--expect", digest(readFile(t, dir+kind+".md")), "--by", "Ana Lima", "--source", source}, more...)...)
+		commitAll(t)
+	}
+
+	gitRun(t, "init", "-q")
+	cliResult(t, 0, "spec", "new", slug, "--date", "2026-12-13")
 	cliResult(t, 0, "research", "new", id)
-	contains(t, readFile(t, "specs/README.md"), research)
-	contains(t, readFile(t, ".agents/skills/faber-research/SKILL.md"), research)
-	header, _, _ := strings.Cut(readFile(t, dir+"research.md"), "## 1.")
-	putFile(t, dir+"research.md", header+research)
+	research, scope, plan := example("<!-- faber:research"), example("<!-- faber:requirements"), example("<!-- faber:plan")
+	putFile(t, dir+"research.md", research)
 	cliResult(t, 0, "research", "check", id)
-	putFile(t, dir+"requirements.md", strings.NewReplacer(
-		"- NFR-01: Read one clock.", "- NFR-01: Read one clock, as in [REC-01](research.md) and [REC-02](research.md).",
-	).Replace(holdScope))
-	lab{repo, project}.shows(t, cliResult(t, 0, "requirements", "check", id), shown)
+
+	putFile(t, dir+"requirements.md", scope)
+	replaceOnce(t, dir+"requirements.md", "This is [REC-03](research.md).\n\n", "")
+	shows("docs/project/specs.md", "requirements check "+slug)
+	// The page on criteria brings its own rules.
+	replaceOnce(t, dir+"requirements.md",
+		"- NFR-01 (G-01): A late cleanup never extends a reservation.\n", "- NFR-01 (G-01): A late cleanup never extends a reservation.\n- NFR-02: Answer in time.\n",
+		scope[strings.Index(scope, "- AC-01 ("):strings.Index(scope, "\n## 8.")], example("- AC-01 (FR-01): Reject"),
+		"  - Mitigation (FR-01, NFR-01):", "  - Mitigation (FR-01):")
+	cliResult(t, 0, "requirements", "check", id)
+	putFile(t, dir+"requirements.md", scope+"\n"+example("#### DEC-03"))
+	contains(t, cliResult(t, 0, "requirements", "check", id), "deferred", "One month of payments is measured.")
+	putFile(t, dir+"requirements.md", scope)
+	approve(spec.Requirements, "Comment on the draft")
+	approved := readFile(t, dir+"requirements.md")
+
+	cliResult(t, 0, "plan", "new", id)
+	putFile(t, dir+"plan.md", plan)
+	replaceOnce(t, dir+"requirements.md", "refuse a reservation at or after its expiry", "refuse a reservation from its expiry on")
+	shows("docs/project/specs.md", "requirements check "+slug)
+	putFile(t, dir+"requirements.md", approved)
+	approve(spec.Plan, "Comment on the plan", "--requirements", digest(approved))
+
+	record := func(input string) {
+		t.Helper()
+		callEdit(t, 0, input, "execution", "record", id, "--expect", digest(readFile(t, dir+"execution.md")), "--input", "-")
+		commitAll(t)
+	}
+	review := func(input string) {
+		t.Helper()
+		var state sessionReport
+		if err := json.Unmarshal([]byte(cliResult(t, 0, "status", id, "--summary", "--json")), &state); err != nil {
+			t.Fatal(err)
+		}
+		callEdit(t, 0, input, "review", "record", id, "--expect", state.Records[spec.Review].Digest, "--read", state.Project, "--input", "-")
+		commitAll(t)
+	}
+	cliResult(t, 0, "execution", "new", id)
+	record(`[{"op":"title","text":"Checkout and the API refuse a reservation at noon"},
+		{"op":"done","ids":["M01.TASK01","M01.TASK02","M01.TASK03"]},
+		{"op":"pass","ids":["M01.VAL01"],"text":"` + "`make test-expiry`" + `: 6 passed. With ` + "`<=`" + ` in the rule, noon was accepted and the run exited 1."},
+		{"op":"limit","ids":["M01.VAL01"],"text":"one time zone."}]`)
+	cliResult(t, 0, "review", "new", id)
+	review(`[{"op":"title","text":"The API still accepts a retry at noon"},{"op":"verdict","text":"changes requested"},
+		{"op":"limit","text":"Nobody ran a slow network."},
+		{"op":"finding","ids":["REV-001"],"severity":"major","title":"The API retries with the old answer","where":"` + "`api.go:88`" + `",
+			"text":"The retry reuses the answer from 11:59:59. A second request at noon books the seat.","fix":"Ask the rule again before each retry."},
+		{"op":"fail","ids":["AC-01"],"findings":["REV-001"],"text":"the retry at noon was accepted."},
+		{"op":"checks","text":"I ran ` + "`make test-expiry`" + ` and then two requests against the API with the clock at noon."}]`)
+	record(`[{"op":"title","text":"A retry in the API still accepts noon"},
+		{"op":"reopen","ids":["M01.VAL01"],"findings":["REV-001"],"text":"the test never retried a request."}]`)
+	record(`[{"op":"title","text":"The API asks the rule again before a retry"},
+		{"op":"pass","ids":["M01.VAL01"],"findings":["REV-001"],"text":"` + "`make test-expiry`" + `: 8 passed, with a retry."},
+		{"op":"pass","ids":["M01.CLOSE01"],"text":"` + "`make check`" + ` exited 0."}]`)
+	review(`[{"op":"title","text":"Both callers refuse noon, retries included"},{"op":"verdict","text":"approved"},
+		{"op":"limit","text":"Nobody ran a slow network."},
+		{"op":"resolve","ids":["REV-001"],"text":"the retry at noon is refused, see EV-003."},
+		{"op":"pass","ids":["AC-01"],"text":"8 requests around noon gave the expected answer."},
+		{"op":"checks","text":"I ran ` + "`make test-expiry`" + ` with and without the repair."}]`)
+	holds("execution.md", readFile(t, dir+"execution.md"), example("## 1. Progress"))
+	holds("execution.md", readFile(t, dir+"execution.md"), example("### EV-002"))
+	holds("review.md", readFile(t, dir+"review.md"), example("## 1. Verdict"))
+	holds("review.md", readFile(t, dir+"review.md"), example("### EVAL-001"))
+	shows("docs/reference/cli.md", "status "+slug)
+	shows("docs/reference/cli.md", "requirements show "+slug+" --item FR-01")
+
+	// The other pages repeat the examples of the guide and add none.
+	_, answer, _ := strings.Cut(research, "\n## 1. Answer\n")
+	contains(t, pages["docs/project/specs.md"], answer)
+	for _, block := range strings.Split(pages["docs/project/specs.md"], "```markdown\n")[1:] {
+		block, _, _ = strings.Cut(block, "\n```\n")
+		contains(t, guide, block)
+	}
 }
 
-// The guide to specs publishes one edit with three commands. Run them as they
-// stand there, with the values that the reader fills in.
+// The reference publishes one reviewed edit with three commands. Run them as
+// they stand there, with the values that the reader fills in.
 func TestDocumentedEdit(t *testing.T) {
-	_, section, _ := strings.Cut(readFile(t, "../../docs/project/specs.md"), "\n### Publish a reviewed edit\n")
-	section, _, _ = strings.Cut(section, "\n### ")
+	const sidebar = "docs/_sidebar.md"
+	_, section, _ := strings.Cut(readFile(t, "../../docs/reference/cli.md"), "\n### Reviewed edits\n")
+	section, _, _ = strings.Cut(section, "\n| Report | Meaning |\n")
 	blocks := func(language string) (found []string) {
 		for _, part := range strings.Split(section, "\n```"+language+"\n")[1:] {
 			text, _, _ := strings.Cut(part, "\n```")
-			found = append(found, strings.ReplaceAll(text, "<id>", workflowID))
+			found = append(found, text)
 		}
 		return found
 	}
-	inputs, commands := blocks("json"), strings.Split(strings.Join(blocks("text"), "\n"), "\n")
+	inputs, commands := blocks("json"), blocks("text")
 	if len(inputs) != 2 || len(commands) != 3 {
 		t.Fatal(section)
 	}
-	approveProject(t, holdScope)
-	putFile(t, ".work/tmp/operations.json", inputs[1])
-	run := func(command string, values ...string) string {
+	draftProject(t)
+	cliResult(t, 0, "docs", "init")
+	putFile(t, "docs/booking.md", "# Booking\n")
+	before := readFile(t, sidebar)
+	run := func(input, command string, values ...string) string {
 		t.Helper()
-		code, out := inShell(t, strings.NewReplacer(values...).Replace(command))
+		code, out := inShell(t, "printf %s "+shellQuote(input)+" | "+strings.NewReplacer(values...).Replace(command))
 		if code != 0 {
 			t.Fatal(command, code, out)
 		}
 		return out
 	}
-	run(commands[0], "'<scope>'", shellQuote(inputs[0]))
-	assertFile(t, scopeFile, holdScope)
+	proposal := run(inputs[1], commands[0], "'<scope>'", shellQuote(inputs[0]))
+	assertFile(t, sidebar, before)
 	var preview struct{ Review string }
-	if err := json.Unmarshal([]byte(readFile(t, ".work/tmp/preview.json")), &preview); err != nil || preview.Review == "" {
+	if err := json.Unmarshal([]byte(proposal), &preview); err != nil || preview.Review == "" {
 		t.Fatal(preview, err)
 	}
-	receipt := run(commands[1], "<reference>", preview.Review)
-	assertFile(t, scopeFile, strings.Replace(holdScope, "- G-02: Tell the desk at once.\n", "- G-02: Tell the desk at once.\n- G-03: Keep the deadline visible.\n", 1))
-	run(commands[2], "<reference>", preview.Review, "<exit>", "0", "'<receipt>'", shellQuote(receipt))
+	receipt := run(proposal, commands[1], "<reference>", preview.Review)
+	contains(t, readFile(t, sidebar), "[Expiry](/booking.md)")
+	run(proposal, commands[2], "<reference>", preview.Review, "<exit>", "0", "'<receipt>'", shellQuote(receipt))
 }

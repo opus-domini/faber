@@ -15,7 +15,6 @@ import (
 // Verify the installed execution verbs separately from review authority.
 // A repair is evidence for a reviewer, never a resolution by the executor.
 func TestAuthorExecution(t *testing.T) {
-	t.Run("capabilities before project access", testRoundCapabilities)
 	t.Run("aliases in other records", testAuthorEventAlias)
 	prepareWorkflow(t, false)
 	plan := approveFixture(t, "plan")
@@ -237,32 +236,5 @@ func testAuthorEventAlias(t *testing.T) {
 		if err := os.Remove("peer"); err != nil {
 			t.Fatal(err)
 		}
-	}
-}
-
-func testRoundCapabilities(t *testing.T) {
-	t.Chdir(t.TempDir())
-	var version versionOutput
-	if err := json.Unmarshal([]byte(cliResult(t, 0, "-C", "missing", "version", "--json")), &version); err != nil {
-		t.Fatal(err)
-	}
-	assertMissing(t, "missing")
-	for _, command := range []string{"execution record", "review show", "review record"} {
-		if !slices.Contains(version.Capabilities, command) {
-			t.Fatal(command)
-		}
-	}
-	want := map[string]bool{"title": true, "text": true, "done": true, "pass": true, "fail": true, "reopen": true, "observe": true, "limit": true, "lift": true, "correct": true}
-	for _, capability := range version.Authoring.Operations {
-		if capability.Command != "execution record" {
-			continue
-		}
-		if capability.Role != "execution" || !want[capability.Action] || !capability.Default || capability.Phase != "execution" || len(capability.Fields) == 0 {
-			t.Fatal(capability)
-		}
-		delete(want, capability.Action)
-	}
-	if len(want) > 0 {
-		t.Fatal("missing operations", want)
 	}
 }

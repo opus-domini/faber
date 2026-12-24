@@ -132,11 +132,10 @@ func impactContract(t *testing.T) {
 	}
 	const rotate = "2026-12/14-rotate-signing-keys"
 	alone := read(rotate).Records.Requirements
-	if alone.ImpactPlan != "missing" || len(alone.Impacts) != 1 || len(alone.Retired) != 1 ||
-		alone.Retired[0].ID != "IMP-04" || alone.Retired[0].Line != 7 {
-		t.Fatal("missing plan lost declarations or reservations", alone.ImpactPlan, alone.Impacts, alone.Retired)
+	if alone.ImpactPlan != "missing" || len(alone.Impacts) != 1 {
+		t.Fatal("missing plan lost declarations", alone.ImpactPlan, alone.Impacts)
 	}
-	write(rotate+"/requirements.md", strings.Replace(alone.Source, "- IMP-01:", "- No impacts:", 1))
+	write(rotate+"/requirements.md", strings.Replace(alone.Source, "- IMP-01:", "- **No impacts**", 1))
 	absence := read(rotate).Records.Requirements
 	if len(absence.Impacts) != 0 || absence.NoImpacts == nil || absence.NoImpacts.Line != alone.Impacts[0].Line || absence.NoImpacts.Text != alone.Impacts[0].Text {
 		t.Fatal("explicit absence became an impact", absence.Impacts, absence.NoImpacts)
@@ -148,9 +147,9 @@ func impactContract(t *testing.T) {
 		t.Fatal(req.Impacts, req.ImpactPlan, plan.Items, base.Summary)
 	}
 	first, task := req.Impacts[0], plan.Items[0]
-	if first.Area != "Scheduler" || first.Line != 43 || first.EndLine != 43 || strings.Join(first.Sources, ",") != "FR-01,NFR-01" ||
+	if first.Area != "Scheduler" || first.Line != 44 || first.EndLine != 44 || strings.Join(first.Sources, ",") != "FR-01,NFR-01" ||
 		!strings.Contains(req.HTML, `data-requirement="IMP-01"`) || !strings.Contains(plan.HTML, `data-requirement="M01.TASK01"`) ||
-		task.ID != "M01.TASK01" || task.Line != 46 || task.Text != "Add the sweep." || task.Checked == nil || !*task.Checked ||
+		task.ID != "M01.TASK01" || task.Line != 47 || task.Text != "Add the sweep" || task.Checked == nil || !*task.Checked ||
 		len(task.Criteria) != 0 || strings.Join(task.Impacts, ",") != first.ID || len(req.ScopeLinks["IMP-02"]) != 0 {
 		t.Fatal(first, task, req.ScopeLinks)
 	}
@@ -171,7 +170,7 @@ func impactContract(t *testing.T) {
 		}
 		return p
 	}
-	write(expireID+"/plan.md", strings.Replace(plan.Source, "Run the fast checks.", "...", 1))
+	write(expireID+"/plan.md", strings.Replace(plan.Source, "Run the fast checks", "...", 1))
 	check("partial")
 	badLink := strings.Replace(plan.Source, "(IMP-01)", "(IMP-99)", 1)
 	write(expireID+"/plan.md", badLink)

@@ -36,7 +36,9 @@ export function RecordNavigation({
           data-head=""
         >
           <span className="caps-middle">{l.records}</span>
-          <span className="caps-middle">{recordKinds.length}</span>
+          <span className="caps-middle">
+            {recordKinds.filter((each) => records[each].state !== "absent").length}
+          </span>
         </h3>
         <ul className="flex gap-1 overflow-x-auto p-1.5 desk:flex-col desk:gap-0.5">
           {recordKinds.map((each) => {
@@ -184,8 +186,8 @@ function SectionLink({
       data-outline-level={heading.level}
       data-outline-line={heading.line}
     >
-      <span className="caps-middle min-w-0 flex-1" data-written="">
-        {heading.text}
+      <span className="caps-middle min-w-0 flex-1" title={heading.text} data-written="">
+        {heading.level === 2 ? heading.text.replace(/ \([^()]*\)$/, "") : heading.text}
       </span>
       {(heading.items > 0 || marks) && (
         <span className="shrink-0 text-xs text-muted tabular-nums" title={held}>

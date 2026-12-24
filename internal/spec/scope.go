@@ -27,7 +27,12 @@ type Response struct {
 }
 
 // A rule citing a boundary should report the wrong family at the rule.
-const riskKind = "RISK"
+const (
+	guaranteeKind  = "NFR"
+	impactKind     = "IMP"
+	riskKind       = "RISK"
+	validationKind = "VAL"
+)
 const localID = `(?:N?FR|AC|G|NG|RISK|REF)-[0-9]{2,}`
 const localTargets = localID + `(?:, *` + localID + `)*`
 
@@ -43,7 +48,7 @@ var (
 	scopeStart = regexp.MustCompile(listPrefix +
 		`(?:(?i:G|NG|RISK)(?:` + numbered + `|\s*[-_]?\s*[0-9]+\s*:)|(?:G|NG|RISK)-(?:[A-Za-z]*:|\s|$))`)
 	responseStart = regexp.MustCompile(listPrefix +
-		`(?i)(?:Mitigation|Check)\s*(?::|\(\s*(?:\)|(?:N?FR|AC|G|NG|RISK|REF|DEC|Q|AMD)` + numbered + `))`)
+		`(?i)(?:Mitigation|Check)\s*(?::|\(\s*(?:\)|(?:N?FR|AC|G|NG|RISK|REF|DEC|Q)` + numbered + `))`)
 	scopeDeclaration = regexp.MustCompile(`^- ((G|NG|RISK)-[0-9]{2,}): *(.*)$`)
 	riskResponse     = regexp.MustCompile(`^  - (Mitigation|Check)(?: \((` + localTargets + `)\))?: *(.*)$`)
 )
@@ -83,7 +88,7 @@ func (d *Document) readScope(lines []markdown.Line, compact bool) {
 		id, kind := m[1], m[2]
 		d.claimID(id, l.Number)
 		if choice || sections[kind] != section {
-			d.Problem(l.Number, "location", "Move "+id+" to its numbered section outside a choice")
+			d.Problem(l.Number, "location", "Move "+id+" to "+d.place(kind)+", outside a choice")
 		}
 		d.addScope(lines[i:i+l.ItemLines], id, kind, m[3])
 		i += l.ItemLines - 1
@@ -107,8 +112,12 @@ func (d *Document) addScope(lines []markdown.Line, id, kind, title string) {
 			continue
 		}
 		match := riskResponse.FindStringSubmatch(l.Raw)
-		if kind != riskKind || !l.NestedItem || match == nil {
-			d.Problem(l.Number, "response", "Expected a two-space Mitigation or Check item under a risk")
+		if kind != riskKind {
+			d.Problem(l.Number, "scope", id+" takes no list and no second paragraph. Continue its text on the next line, or write another item")
+			continue
+		}
+		if !l.NestedItem || match == nil {
+			d.Problem(l.Number, "response", "Write each response two spaces in and without bold, as in - Mitigation (FR-01): text or - Check (AC-01): text")
 			continue
 		}
 		response := Response{Kind: match[1], Line: l.Number, Text: paragraphValue(match[3], lines[i+2:]), Targets: []string{}}

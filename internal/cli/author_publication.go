@@ -10,7 +10,6 @@ import (
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/safefs"
-	"github.com/opus-domini/faber/internal/spec"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
@@ -132,12 +131,12 @@ func runAuthorEdit(cmd *cobra.Command, d authorDomain, id string, a authorArgs) 
 		return nil
 	})
 	if errors.Is(err, safefs.ErrWriterBusy) {
-		return &spec.RequirementError{Reason: "draft_locked", Detail: "Another writer is active. Wait for termination and reconcile before deciding what remains."}
+		return &problem{Reason: "draft_locked", Detail: "Another writer is active. Wait for termination and reconcile before deciding what remains."}
 	}
 	if err != nil {
 		return err
 	}
-	if err := deliverRequirements(cmd.OutOrStdout(), reply); err != nil {
+	if err := deliverReply(cmd.OutOrStdout(), reply); err != nil {
 		return err
 	}
 	if failed {
@@ -150,7 +149,7 @@ func (p authorProposal) address(root *os.Root, id string, d authorDomain) error 
 	if p.Project != root.Name() || p.ID != id || p.Kind != d.Kind {
 		return inputError("from", "Use the reviewed project, command and destination.")
 	}
-	return d.checkScope(id, p.Scope)
+	return d.checkScope(p.Scope)
 }
 
 type authorGuard struct {
@@ -165,7 +164,7 @@ type authorGuard struct {
 func (d authorDomain) inspectAuthor(root *os.Root, id string, input []byte, scope authorScope, save string, submitted authorPreview) (authorPreview, authorGuard, error) {
 	var empty authorPreview
 	g := authorGuard{root: root, domain: d, id: id, input: input}
-	if err := d.checkScope(id, scope); err != nil {
+	if err := d.checkScope(scope); err != nil {
 		return empty, g, err
 	}
 	if len(input) > authorInputLimit {
@@ -222,14 +221,12 @@ func (g authorGuard) verify() error {
 			return authorConflict(g.archive.Path)
 		}
 	}
-	if g.domain.Paths != nil {
-		paths, err := g.domain.paths(g.root, g.id, g.input)
-		if err != nil {
-			return err
-		}
-		if !slices.EqualFunc(paths, g.snapshot.deps, func(path string, dep authorDependency) bool { return path == dep.Path }) {
-			return authorConflict("dependency list")
-		}
+	paths, err := g.domain.paths(g.root, g.id, g.input)
+	if err != nil {
+		return err
+	}
+	if !slices.EqualFunc(paths, g.snapshot.deps, func(path string, dep authorDependency) bool { return path == dep.Path }) {
+		return authorConflict("dependency list")
 	}
 	return g.snapshot.verify(g.root)
 }
@@ -245,11 +242,11 @@ func (g authorGuard) publish(v authorPreview, text bool) ([]byte, bool, error) {
 			if len(files) == 1 {
 				return nil, true, err
 			}
-			var problem *spec.RequirementError
+			var conflict *problem
 			switch {
-			case errors.As(err, &problem) && problem.Reason == publishStale:
+			case errors.As(err, &conflict) && conflict.Reason == publishStale:
 				reason = publishStale
-				if problem.Field == f.Path {
+				if conflict.Field == f.Path {
 					failure = authorStale
 				}
 			case errors.Is(err, errDestinationPermissions), errors.Is(err, os.ErrPermission):

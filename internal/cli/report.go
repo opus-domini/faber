@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/spf13/cobra"
@@ -45,6 +46,24 @@ func printTitle(w io.Writer, command, subject string) {
 
 func printHint(w io.Writer, s styler, hint string) {
 	_, _ = fmt.Fprintf(w, "%s %s\n", s.hintLabel(), hint)
+}
+
+// terminalText keeps text from the project from driving the terminal. Only text
+// output needs it, so JSON and a whole record keep their exact characters.
+func terminalText(s string) string {
+	var out strings.Builder
+	for _, r := range strings.ReplaceAll(s, "\r\n", "\n") {
+		switch {
+		case r == '\n' || r == '\t':
+			out.WriteRune(r)
+		case unicode.IsControl(r) || unicode.In(r, unicode.Bidi_Control):
+			quoted := strconv.QuoteRuneToASCII(r)
+			out.WriteString(quoted[1 : len(quoted)-1])
+		default:
+			out.WriteRune(r)
+		}
+	}
+	return out.String()
 }
 
 func printRows(w io.Writer, indent string, rows [][]string) {

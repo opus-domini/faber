@@ -8,7 +8,6 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"io/fs"
-	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -16,7 +15,6 @@ import (
 
 	"github.com/opus-domini/faber/internal/manifest"
 	"github.com/opus-domini/faber/internal/safefs"
-	"github.com/opus-domini/faber/internal/spec"
 )
 
 // The record command computes the change and inspects its effects. Only the
@@ -45,14 +43,12 @@ type authorFile struct {
 }
 
 type authorEffect struct {
-	Op       string            `json:"op"`
-	Target   string            `json:"target"`
-	ID       string            `json:"id,omitempty"`
-	As       string            `json:"as,omitempty"`
-	Path     string            `json:"path"`
-	Selector map[string]string `json:"selector,omitempty"`
-	Links    []authorLink      `json:"links,omitempty"`
-	Details  any               `json:"details,omitempty"`
+	Op      string       `json:"op"`
+	Target  string       `json:"target"`
+	ID      string       `json:"id,omitempty"`
+	Path    string       `json:"path"`
+	Links   []authorLink `json:"links,omitempty"`
+	Details any          `json:"details,omitempty"`
 }
 
 type authorLink struct {
@@ -96,12 +92,10 @@ type authorScope struct {
 }
 
 type authorPermission struct {
-	Op       string            `json:"op"`
-	Target   string            `json:"target"`
-	Exact    *string           `json:"exact,omitzero"`
-	Path     string            `json:"path,omitempty"`
-	Selector map[string]string `json:"selector,omitempty"`
-	Links    []authorLink      `json:"links,omitempty"`
+	Op     string       `json:"op"`
+	Target string       `json:"target"`
+	Path   string       `json:"path,omitempty"`
+	Links  []authorLink `json:"links,omitempty"`
 }
 
 type authorDependency struct {
@@ -127,15 +121,9 @@ type authorSnapshot struct {
 }
 
 func (d authorDomain) paths(root *os.Root, id string, input []byte) ([]string, error) {
-	var paths []string
-	if d.Paths == nil {
-		paths = spec.RecordPaths(id)
-	} else {
-		var err error
-		paths, err = d.Paths(root, id, input)
-		if err != nil {
-			return nil, err
-		}
+	paths, err := d.Paths(root, id, input)
+	if err != nil {
+		return nil, err
 	}
 	paths = append(paths, manifest.FileName)
 	slices.Sort(paths)
@@ -197,7 +185,7 @@ func authorConflict(name string, changed ...string) error {
 	if len(changed) > 0 {
 		detail = "Observed differences in " + strings.Join(changed, ", ") + "."
 	}
-	return &spec.RequirementError{
+	return &problem{
 		Reason: publishStale, Field: name, Changed: changed,
 		Detail: detail + " Inspect the current project and reconcile before any new proposal.",
 	}
@@ -245,7 +233,7 @@ func (s authorSnapshot) verify(root *os.Root) error {
 	return nil
 }
 
-func (s authorSnapshot) validateFiles(root *os.Root, d authorDomain, p authorProposal) error {
+func (s authorSnapshot) validateFiles(root *os.Root, p authorProposal) error {
 	if len(p.Files) == 0 || len(p.Files) > authorOperations {
 		return inputError("path", "Expected between one and 128 changed files.")
 	}
@@ -254,34 +242,12 @@ func (s authorSnapshot) validateFiles(root *os.Root, d authorDomain, p authorPro
 		if seen[file.Path] || file.Path == manifest.FileName || !slices.ContainsFunc(s.deps, func(v authorDependency) bool { return v.Path == file.Path }) {
 			return inputError("path", "Change only distinct, inspected destinations.")
 		}
-		if d.Paths == nil && (file.Create || file.Path != p.Scope.Destination) {
-			return inputError("path", "Edit only the existing dated record. Creation is a separate command.")
-		}
 		seen[file.Path] = true
 		if err := s.checkCandidate(root, &p.Files[i]); err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-// A focused read and a dry run must agree about the ability to stage a
-// replacement. File ownership alone says nothing about its directory.
-// A focused read can still expose the text of a protected draft. Only
-// offer edits when the complete set of inputs can be captured unchanged.
-func checkDraftAccess(root *os.Root, r spec.Report, target string) error {
-	for _, kind := range slices.Sorted(maps.Keys(r.Records)) {
-		d := r.Records[kind]
-		dep, _, err := authorRead(root, d.Path)
-		if err != nil {
-			return err
-		}
-		if dep.Digest != d.Digest {
-			return authorConflict(d.Path)
-		}
-	}
-	_, err := statAuthorTarget(root, target)
-	return err
 }
 
 func statAuthorTarget(root *os.Root, path string) (os.FileInfo, error) {
@@ -323,7 +289,7 @@ func (d authorDomain) prepare(root *os.Root, s authorSnapshot, id string, input 
 		ID: id, Kind: d.Kind, Scope: scope, Input: string(input),
 		Files: plan.Files, Effects: plan.Effects, Check: plan.Check, Dependencies: slices.Clone(s.deps),
 	}
-	if err := s.validateFiles(root, d, p); err != nil {
+	if err := s.validateFiles(root, p); err != nil {
 		return out, err
 	}
 	if err := scope.authorize(p.Files, p.Effects); err != nil {
@@ -342,7 +308,7 @@ func (d authorDomain) prepare(root *os.Root, s authorSnapshot, id string, input 
 
 // Canonicalize member order even inside typed domain output. After JSON
 // transport those objects are maps. Input itself is an exact UTF-8 string,
-// so even a selector change that leaves the resulting bytes intact is bound.
+// so even a change of spacing that leaves the resulting bytes intact is bound.
 func authorJSON(v any) (jsontext.Value, error) {
 	body, err := json.Marshal(v, json.Deterministic(true))
 	if err != nil {

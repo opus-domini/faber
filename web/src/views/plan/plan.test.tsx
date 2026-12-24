@@ -66,9 +66,9 @@ describe("the Plan", () => {
     openSpec(at(goldens.expire, "/plan?item=M01.VAL01"), goldens.expire);
     await drawn();
     expect(one("[data-item-state]").dataset.itemState).toBe("marked");
-    expect(text("[data-item-state]")).toBe("Marked[x] in execution.md L24");
+    expect(text("[data-item-state]")).toBe("Marked[x] in execution.md L27");
     expect(one("#plan-detail-mark").getAttribute("href")).toBe(
-      at(goldens.expire, "/read/execution?line=24"),
+      at(goldens.expire, "/read/execution?line=27"),
     );
     expect(text("#plan-detail")).toBe("M01.VAL01Validation of M01");
     // The criterion leads to its trace, and its result stays there.
@@ -90,26 +90,26 @@ describe("the Plan", () => {
       [...document.querySelectorAll("[data-item-entry]")].map((e) =>
         e.getAttribute("data-item-entry"),
       );
-    expect(entries()).toEqual(["55"]);
+    expect(entries()).toEqual(["58"]);
     const toggle = one('[id="history-M01.VAL01-toggle"]');
     expect(toggle.textContent).toBe("Show 2 earlier entries");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
-    expect(entries()).toEqual(["55", "48", "40"]);
+    expect(entries()).toEqual(["58", "51", "43"]);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     // Each says only its lines about the item: EV-001 also marks a task.
     const lines = (entry: number) =>
       [...document.querySelectorAll(`[data-item-entry="${entry}"] [data-outcome]`)].map(
         (line) => line.textContent,
       );
-    expect(lines(40)).toEqual(["PassedTestSweepReleases passed."]);
-    expect(lines(48)).toEqual([
+    expect(lines(43)).toEqual(["PassedTestSweepReleases passed."]);
+    expect(lines(51)).toEqual([
       "ReopenedThe sweep read the clock twice; see <script>alert(1)</script>.",
     ]);
-    expect(lines(55)).toEqual(["PassedTestSweepReleases passed on CI.", "Limitone time zone."]);
+    expect(lines(58)).toEqual(["PassedTestSweepReleases passed on CI.", "Limitone time zone."]);
     expect(document.querySelector("[data-item-entry] [class*=line-clamp]")).toBeNull();
     fireEvent.click(toggle);
-    expect(entries()).toEqual(["55"]);
+    expect(entries()).toEqual(["58"]);
   });
 
   it("finds an earlier entry open again on Back to its link", async () => {
@@ -185,11 +185,11 @@ describe("the lists under an item of the plan", () => {
       plan.html = `${plan.html.slice(0, at)}${item}${lists}</li>${plan.html.slice(at + item.length + 5)}`;
     };
     under(
-      "M02.VAL01 (AC-02): Run <code><span>TestSweepKeepsConfirmed</span></code>.",
+      "M02.VAL01 (AC-02): Run <code><span>TestSweepKeepsConfirmed</span></code>",
       "<ul><li>a confirmed seat</li><li>a paid seat<ul><li>by card</li></ul></li><li>a held seat</li></ul>",
     );
     under(
-      "FINAL01: Verify all criteria against the final revision.",
+      "FINAL01: Verify all criteria against the final revision",
       "<ol><li>at the tag</li><li>on CI</li></ol>",
     );
     return spec;

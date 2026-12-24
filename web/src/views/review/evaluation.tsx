@@ -77,7 +77,7 @@ export function EvaluationView({ chosen, opened }: { chosen: Chosen; opened: str
           )}
         </div>
         <section aria-labelledby="review-limits" className="space-y-1.5" data-not-covered="">
-          <Heading id="review-limits" title={l.notCovered} />
+          <Heading id="review-limits" title={l.limits} />
           <Limits evaluation={evaluation} origin="review" />
         </section>
         <Findings chosen={chosen} opened={opened} />

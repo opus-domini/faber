@@ -67,6 +67,8 @@ func TestExecutionStartsWithEveryItemOpen(t *testing.T) {
 	body := p.read(spec.Execution)
 	const want = `## 1. Progress
 
+<!-- Faber computes this section from the plan and section 2. -->
+
 | Milestone | Done | Open |
 | --- | ---: | --- |
 | M01: Confirm timeouts | 0 of 3 | M01.TASK01, M01.VAL01, M01.CLOSE01 |
@@ -80,8 +82,8 @@ func TestExecutionStartsWithEveryItemOpen(t *testing.T) {
 
 ### FINAL: Final Validation
 
-- [ ] FINAL01: Verify all criteria against the final revision.
-- [ ] FINAL02: Recheck documentation and outstanding work for this phase.
+- [ ] FINAL01: Verify all criteria against the final revision
+- [ ] FINAL02: Verify that the documentation and the open risks match the result
 
 ## 2. Evidence
 `
@@ -118,6 +120,8 @@ func TestExecutionHistory(t *testing.T) {
 
 	want := `## 1. Progress
 
+<!-- Faber computes this section from the plan and section 2. -->
+
 | Milestone | Done | Open |
 | --- | ---: | --- |
 | M01: Confirm timeouts | 2 of 3 | M01.CLOSE01 |
@@ -131,8 +135,8 @@ func TestExecutionHistory(t *testing.T) {
 
 ### FINAL: Final Validation
 
-- [ ] FINAL01: Verify all criteria against the final revision. · reopened in [EV-003](#ev-003)
-- [ ] FINAL02: Recheck documentation and outstanding work for this phase. · reopened in [EV-003](#ev-003)
+- [ ] FINAL01: Verify all criteria against the final revision · reopened in [EV-003](#ev-003)
+- [ ] FINAL02: Verify that the documentation and the open risks match the result · reopened in [EV-003](#ev-003)
 
 ## 2. Evidence
 
@@ -316,12 +320,6 @@ func TestExecutionRefusesTamperedHistory(t *testing.T) {
 	p.record(title("The hour counts"), op("pass", "Ran again.", "M01.VAL01"))
 	body := p.read(spec.Execution)
 	for _, pair := range [][2]string{
-		{"- [ ] M01.CLOSE01", "- [x] M01.CLOSE01"},
-		{"| 2 of 3 |", "| 3 of 3 |"},
-		{"- [x] M01.VAL01 (AC-01): Confirm timeouts", "- [x] M01.VAL01 (AC-01): Ignore timeouts"},
-		{"- [x] M01.VAL01 (AC-01): Confirm timeouts · [EV-003](#ev-003)", "- [x] M01.VAL01 (AC-01): Confirm timeouts · [EV-001](#ev-001)"},
-		{"- **Limit** M01.VAL01: one zone. · [EV-001](#ev-001)\n\n", ""},
-		{"### FINAL: Final Validation", "A note.\n\n### FINAL: Final Validation"},
 		{"### EV-002", "### EV-009"},
 		{"### EV-003", "### EV-002"},
 		{"- **Repairs** [EV-002](#ev-002)\n", ""},
@@ -354,9 +352,43 @@ func TestExecutionRefusesTamperedHistory(t *testing.T) {
 	if got := issues(p.document(spec.Execution)); !slices.Equal(got, []string{"event: Expected EV-001 here. Entries follow each other and none is removed"}) {
 		t.Error(got)
 	}
-	p.write(spec.Execution, strings.Replace(body, "- [ ] M01.CLOSE01: Confirm timeouts", "- [x] M01.CLOSE01: Confirm timeouts", 1))
-	if got := issues(p.document(spec.Execution)); !slices.Equal(got, []string{`progress: Section 1 disagrees with the plan and the evidence. Expected "- [ ] M01.CLOSE01: Confirm timeouts"`}) {
-		t.Error(got)
+}
+
+// Section 1 follows from the plan and the log. An edit there says nothing, so
+// the record is only out of date and the next entry writes the section again.
+func TestExecutionWritesItsProgressAgain(t *testing.T) {
+	p := executing(t)
+	p.record(title("The deadline is refused"), op("done", "", "M01.TASK01"), op("pass", "Ran.", "M01.VAL01"), op("limit", "one zone.", "M01.VAL01"))
+	body := p.read(spec.Execution)
+	for _, tc := range []struct{ old, new, dropped string }{
+		{"- [ ] M01.CLOSE01", "- [x] M01.CLOSE01", "- [x] M01.CLOSE01: Confirm timeouts"},
+		{"| 2 of 3 |", "| 3 of 3 |", "| M01: Confirm timeouts | 3 of 3 | M01.CLOSE01 |"},
+		{"(AC-01): Confirm timeouts", "(AC-01): Ignore timeouts", "- [x] M01.VAL01 (AC-01): Ignore timeouts · [EV-001](#ev-001)"},
+		{"- **Limit** M01.VAL01: one zone. · [EV-001](#ev-001)\n\n", "", ""},
+		{"### FINAL: Final Validation", "A note.\n\n### FINAL: Final Validation", "A note."},
+	} {
+		if !strings.Contains(body, tc.old) {
+			t.Fatalf("the record has no %q\n%s", tc.old, body)
+		}
+		p.write(spec.Execution, strings.Replace(body, tc.old, tc.new, 1))
+		r := p.inspect()
+		if d := r.Records[spec.Execution]; d.State != markdown.Partial || len(d.Issues) != 1 || d.Issues[0].Code != "computed" || d.Issues[0].Line < 12 {
+			t.Errorf("%q: %s %v", tc.new, d.State, d.Issues)
+		}
+		edit := p.record(entry("Looked again", "observe", "Nothing changed.", "M01")...)
+		var want []string
+		if tc.dropped != "" {
+			want = []string{tc.dropped}
+		}
+		section, _, _ := strings.Cut(body, "## 2.")
+		if !slices.Equal(edit.Dropped, want) || !strings.HasPrefix(p.read(spec.Execution), section) {
+			t.Errorf("%q: dropped %q", tc.new, edit.Dropped)
+		}
+	}
+	// The way a file is wrapped or spaced is no difference.
+	p.write(spec.Execution, strings.Replace(body, "| --- | ---: | --- |", "|-----------|------:|:--|", 1))
+	if d := p.document(spec.Execution); !d.Valid() {
+		t.Error("a formatter broke the record", d.Issues)
 	}
 }
 
@@ -461,7 +493,7 @@ func TestExecutionInPortuguese(t *testing.T) {
 	p.record(title("Ainda some"), op("fail", "Não passou.", "FINAL01"))
 	d := p.readable()
 	for _, want := range []string{
-		"## 1. Progresso\n\n| Marco | Feito | Em aberto |", "| 1 de 3 | M01.TASK01, M01.CLOSE01 |", "· reaberto em [EV-002](#ev-002)",
+		"## 1. Progresso\n\n<!-- O Faber calcula esta seção a partir do plano e da seção 2. -->\n\n| Marco | Feito | Em aberto |", "| 1 de 3 | M01.TASK01, M01.CLOSE01 |", "· reaberto em [EV-002](#ev-002)",
 		"· falhou em [EV-003](#ev-003)", "\n## 2. Evidências\n", "- **Reopened** M01.TASK01: Compara só o dia.",
 	} {
 		if !strings.Contains(d.Source(), want) {

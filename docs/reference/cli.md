@@ -4,7 +4,7 @@
 faber <resource> <action> [id-or-slug] [flags]
 ```
 
-Every command prints its own help with `--help`. Jump to the [command list](#commands), [record states](#record-states), [reviewed edits](#reviewed-edits), [spec interface](#faber-ui) or [JSON output](#json-output).
+Every command prints its own help with `--help`. Jump to the [command list](#commands), [record states](#record-states), [spec interface](#faber-ui) or [JSON output](#json-output).
 
 ## Conventions
 
@@ -13,8 +13,8 @@ Every command prints its own help with `--help`. Jump to the [command list](#com
 | Project | Commands work on the nearest directory, from the current one upwards, that holds `.faber.json`. `-C <dir>` (or `--dir`) names another project. `faber init` adopts exactly the directory it is given. |
 | Output | [Text](#text-output) by default. Commands with [JSON output](#json-output) accept `--json` before or after the command. |
 | Dry run | Every command that writes accepts `--dry-run` and then writes nothing. |
-| Writes | Cooperating writers serialize on the project lock. After half a second of waiting, the command refuses the write. A dry run holds no reservation. Check the previous attempt before taking further action. |
-| Specs | `<id-or-slug>` accepts a dated ID or a unique slug. Use a full dated `<id>` such as `2026-12/13-expire-stale-reservations` for guarded record edits and reconciliation. |
+| Writes | One command writes at a time, under the project lock. After half a second of waiting, the next one refuses. A dry run reserves nothing. |
+| Specs | `<id-or-slug>` accepts a dated ID or a unique slug. |
 
 | Exit code | Meaning |
 |---|---|
@@ -32,18 +32,14 @@ Every command prints its own help with `--help`. Jump to the [command list](#com
 | [`faber config`](#faber-config) | Show or change the languages of `docs/` and `specs/`. |
 | [`faber status`](#faber-status) | List specs, or show where one stands. |
 | [`faber spec new`](#start-a-spec) | Start one change with its requirements draft. |
-| [`faber requirements`](#record-commands) · `research` · `plan` · `execution` · `review` | Create, list, read and check each record of a spec. |
+| [`faber requirements`](#record-commands) · `research` · `plan` · `execution` · `review` | Create, read and check each record of a spec. |
 | [`faber approve`](#faber-approve) | Record the next decision that waits, on the requirements or on the plan. |
-| [`faber requirements edit`](#faber-requirements-edit) | Draft scope and traceability, or [amend an approved rule](#approvals-and-amendments). |
-| [`faber plan edit`](#faber-plan-edit) | Edit design and milestones. |
-| [`faber requirements reconcile`](#faber-requirements-reconcile) and the other [reconciliation commands](#reviewed-edits) | Inspect the proposed effects, current files and writer receipt without writing. |
 | [`faber execution record`](#faber-execution-record) | Append one entry of evidence and compute the progress again. |
 | [`faber review record`](#faber-review-record) | Append a whole evaluation with its verdict, findings and results. |
 | [`faber ui`](#faber-ui) | Serve the specs on `127.0.0.1` in an interface that reads them as they are on disk. |
-| [`faber adr`](#faber-adr) | Manage decisions, their catalog and relationships. |
+| [`faber adr`](#faber-adr) | Manage architecture decisions, their catalog and relationships. |
 | [`faber docs`](#faber-docs) | Set up, check and serve the portal or edit a sidebar link. |
-| [`faber preview prepare`](#faber-preview-prepare) · [`faber preview check`](#faber-preview-check) | Prepare or check a disposable HTML mockup. |
-| [`faber challenge handoff`](#faber-challenge-handoff) | Return a summary to the owning author without editing a record. |
+| [`faber preview new`](#faber-preview-new) · [`faber preview check`](#faber-preview-check) | Create or check a disposable HTML mockup. |
 | [`faber work`](#faber-work) | Prepare `.work/` in a new clone, or remove `.work/tmp/`. |
 | `faber version` · `faber --version` · `faber -v` | Print the version and the commit when available. |
 | `faber completion <shell>` · `faber help [command]` | Print a completion script for bash, zsh or fish, or the help for a command. |
@@ -112,23 +108,23 @@ A change applies to what is written from then on. Faber translates nothing. `set
 
 ## Record commands
 
-A [spec](../project/specs.md) holds up to five records. Each one has a single word, [shared](../project/specs.md#one-word-per-record) by the skill that writes it, the command that acts on it and the file itself. Decision records take the same four actions.
+A [spec](../project/specs.md) holds up to five records. Each one has a single word, [shared](../project/specs.md#one-word-per-record) by the skill that writes it, the command that acts on it and the file itself.
 
-| Record | Create | List | Read | Check |
+| Record | Create | Read | Check | Write |
 |---|---|---|---|---|
-| `requirements.md` | `faber requirements new` | `faber requirements list` | `faber requirements show` | `faber requirements check` |
-| `research.md` | `faber research new` | `faber research list` | `faber research show` | `faber research check` |
-| `plan.md` | `faber plan new` | `faber plan list` | `faber plan show` | `faber plan check` |
-| `execution.md` | `faber execution new` | `faber execution list` | `faber execution show` | `faber execution check` |
-| `review.md` | `faber review new` | `faber review list` | `faber review show` | `faber review check` |
-| ADR | `faber adr new` | `faber adr list` | `faber adr show` | `faber adr check` |
+| `requirements.md` | `faber requirements new` | `faber requirements show` | `faber requirements check` | By hand |
+| `research.md` | `faber research new` | `faber research show` | `faber research check` | By hand |
+| `plan.md` | `faber plan new` | `faber plan show` | `faber plan check` | By hand |
+| `execution.md` | `faber execution new` | `faber execution show` | `faber execution check` | [`faber execution record`](#faber-execution-record) |
+| `review.md` | `faber review new` | `faber review show` | `faber review check` | [`faber review record`](#faber-review-record) |
 
-| Action | Argument | Behavior |
-|---|---|---|
-| `new` | `<id-or-slug>` | Adds a record to an existing spec and prints its ID. Never replaces a file. Accepts `--dry-run`. [`faber adr new`](#faber-adr) uses a separate catalog. |
-| `list` | none | Prints the IDs that have this record, in order. |
-| `show` | `<id-or-slug>` | Prints the Markdown as stored. [Focused reads](#focused-reads) inspect one subject or list available fields. |
-| `check` | `<id-or-slug>` | Prints the [state](#record-states), the digest and every issue with its line. Exits 0 only for `recognized`. |
+| Action | Behavior |
+|---|---|
+| `new <id-or-slug>` | Adds the record to an existing spec and prints its ID. Never replaces a file. Accepts `--dry-run`. |
+| `show <id-or-slug>` | Prints the Markdown as stored, or [one part of it](#focused-reads). |
+| `check <id-or-slug>` | Prints the [state](#record-states), the digest and every issue with its line. Exits 0 only for `recognized`. |
+
+[`faber status`](#faber-status) lists every spec with the records it has. Architecture decisions live in a [catalog of their own](#faber-adr), with `faber adr new`, `faber adr list`, `faber adr show` and `faber adr check`.
 
 ### Start a spec
 
@@ -152,9 +148,9 @@ Each record's `new` command adds it to an existing spec. A mistyped slug is an e
 |---|---|
 | `faber requirements new` | A spec that has no requirements, plan, execution or review yet. Restore missing requirements from the original revision if later records exist. `faber spec new` already wrote the draft for every other one. Takes `--compact` and `--track`. |
 | `faber research new` | An existing spec without `review.md`. The new file names today and the commit of the checkout under `Examined`. |
-| `faber plan new` | Recognized requirements and [scope approval](#approvals-and-amendments) for those exact bytes, before execution or review. Any research record must be recognized or partial. |
+| `faber plan new` | Recognized requirements and [scope approval](#approvals) for those exact bytes, before execution or review. Any research record must be recognized or partial. |
 | `faber review new` | Recognized requirements. The new file holds no evaluation. It already closes scope and design changes and approval, even when the requirements are pending. |
-| `faber execution new` | Recognized, [approved requirements and plan](#approvals-and-amendments) for the same scope. Creates the open checklist and immediately pins both inputs. |
+| `faber execution new` | Recognized, [approved requirements and plan](#approvals) for the same scope. Creates the open checklist and immediately pins both inputs. |
 
 ### Record states
 
@@ -188,19 +184,18 @@ stateDiagram-v2
 | `invalid` | The structure or a reference is inconsistent. The issues name the lines. |
 | `recognized` | Complete and consistent. Open work and a blocked verdict are still possible. |
 
-Keep the first line generated by `new`, such as `<!-- faber:requirements v7 en -->`. It names the record, the format and the language. Requirements use v7. The other four use v8. Older records need [explicit conversion](../guides/upgrades.md#convert-a-record). Neither a read nor `faber update` converts them. Examples inside code fences are inert.
+Keep the first line that `new` writes, such as `<!-- faber:requirements v8 en -->`. It names the record, the format and the language. All five records are in format 8. An older one needs an [explicit conversion](../guides/upgrades.md#convert-a-record), and neither a read nor `faber update` makes it.
 
-- [Goals, non-goals and risks](../project/specs.md#trace-goals-and-risks) are optional in both formats. FRs and NFRs can name goals. Risk responses can cite rules in `Mitigation` and criteria in `Check`.
-- Requirements link each criterion to one or more declared FRs or NFRs. Under `- AC-01 (FR-01, NFR-01): Title`, indent the [scenarios, examples and constraints](../project/specs.md#write-an-acceptance-criterion) by two spaces. Include at least one scenario or constraint. An outline and all its example rows share one AC ID, which validations and review results use. The [`Status` field](../project/specs.md#the-fields-under-each-title) reports the owner's decision. A structural check grants no authorization.
-- [Impacts](../project/specs.md#trace-an-expected-impact) belong in full section 8 or compact section 4 before risks or choice groups. Use `- IMP-01 (FR-01): **Docs** — Explain expiry.` with optional source rules and area, or one `- No impacts:` line with a substantive reason. A TASK may address several impacts. Only VAL links to criteria.
-- [Choice declarations](../project/specs.md#trace-a-choice) live in requirements section 10 or compact section 4. Plan section 2 can hold technical decisions. Only the plan can answer an explicit delegation to it. Keep exact question and decision anchors.
-- A reservation such as `- Retired: IMP-03` in the preamble keeps a removed ID unavailable. It cannot satisfy a link. Preserve retired IDs and never renumber surviving entries.
-- [A research](../project/specs.md#answer-one-question-first) opens with one question in bold, its answer and any `- **Limit**`. Section 2 holds the points, such as `- REC-01 (REF-01): **Fix** — Title`, with one of six words. Section 3 holds the sources. An optional `## 4. Evidence` closes the file. Cite a point as `[REC-01](research.md)`. A check refuses a `REF` that section 3 does not declare.
-- [Plan sections 2 and 3](../project/specs.md#the-design-in-a-plan) take a list of boundaries, the branch and a list of open risks. Write `- **Name** — Role` for a boundary and one risk per item. `- **Branch**` comes first in its section.
-- A milestone such as `### M01: Release a seat` can open with `- **Delivers**` and one line of text. Then it has three groups. Keep the prefix in `#### M01 Tasks`, `#### M01 Validations` and `#### M01 Closure criteria`. Write a short title after each item ID. Indent any additional instructions. The final section groups `- FINAL01: ...` and subsequent checks by phase under level-three headings.
-- [Section 1 of an execution](../project/specs.md#read-a-milestone) is computed: a table of progress, the limits that stand and a checklist whose items link to the entry they stand on. Section 2 holds the entries, each under a heading such as `### EV-001` with a title in bold and one line per result. An `Archived` line records a historical mark whose individual result was unavailable. No command writes one.
-- A [review](../workflow/review.md#record-a-verdict) has two sections. Section 2 holds the evaluations in order, each under a heading such as `### EVAL-001`. An evaluation has a title in bold, `Verdict`, `Reviewed` and any `Limit`, and then `Findings`, `Criteria` and `Checks`. Every criterion has one result. Section 1 is computed from them: the latest verdict with its limits, the findings, the criteria and the history.
-- In the text of an entry or an evaluation, write `EV-003`, `EVAL-001` or `REV-002` in plain words. The command turns each one into a link and says which ones the spec does not have. A check refuses a link to an entry or an evaluation that is missing or that came later.
+`specs/README.md` in your project shows each record in full, and [Specs](../project/specs.md#one-form-for-the-five) explains the form that they share. The check refuses these, with the line and what to write instead:
+
+- A title or a numbered heading that differs from the one `new` writes, or a heading without a blank line on each side. Text inside a code fence is inert.
+- A code fence or a comment without its own closing mark. Under an item the mark is indented like the opening one.
+- A line that opens like an item and is none, such as `- AC 01: title`, and a plain bullet where only items go.
+- An ID used twice, a link to an ID that nothing declares, and an item of the wrong family in a section.
+- The first line of a criterion, a recommendation, a finding or an item of the plan with more than 100 characters, without its ID and links.
+- A section that still has `...`, or a numbered section with nothing in it. Write `None.` when there is nothing to say.
+- A criterion without a scenario or a constraint, a validation without a criterion, a criterion that no validation covers, and a plan without a part or without its open risks.
+- A computed section that does not agree with the entries or the evaluations below it.
 
 ### faber status
 
@@ -210,127 +205,67 @@ faber status expire-stale-reservations    # one spec in detail
 faber status expire-stale-reservations --summary --json
 ```
 
-For one spec, `status` prints each record's state and digest, diagnostics, the evaluations of the review and open plan items. A successful read can show invalid records. Run the individual [record checks](#record-commands) when the exit code matters.
+For one spec, `status` prints each record with its state, its digest and where it stands. Below a record come its issues, its evaluations and the items still open. The last two lines are about the whole spec:
 
-Before a guarded edit, verify [installed support](#version). Use `status` to locate the spec, then [inspect the target](#focused-reads). A successful status read alone cannot establish eligibility or approval.
+```console
+$ faber status expire-stale-reservations
+Faber status · 2026-12/13-expire-stale-reservations
+  research.md      recognized  sha256:367de1b9…
+  requirements.md  recognized  sha256:8759499c…  approved by Ana Lima on 2026-12-14
+    L65  Q-01  open  Does a payment that started before the deadline count?
+  plan.md          recognized  sha256:7c242c0e…  approved by Ana Lima on 2026-12-14
+    L80  [ ]  FINAL01  Verify all criteria against the final revision
+  execution.md     recognized  sha256:f3a33d32…  5 of 6, 1 limit
+  review.md        recognized  sha256:7f22a7d7…  approved in EVAL-002
+    L36  EVAL-001  2026-12-15  4c1d9e0  changes requested  open: REV-001
+    L67  EVAL-002  2026-12-16  37a1ee3  approved           no open findings
+  Stands   Open: FINAL01
+  Project  5e0b7a9 sha256:d7d02fda… after EV-003
+```
 
-With one spec, `--summary --json` returns its ID and the state, path, digest and diagnostics of each record under `records`. Read `open_items` for pending IDs. An empty array means all items are marked. A null value means progress is unavailable. `latest_evaluation` holds the verdict, the limits and the open findings of the last evaluation. `next_finding` is the ID that a new finding gets, and `project` names what a reviewer who starts now would read. If Git cannot read every file, `project` has no digest and `project_unread` gives the reason. Use the full JSON for evidence, finding decisions and criterion results.
+- **Stands** says what the spec waits for. If somebody changed approved requirements, it says that the owner has to approve them again, even while the file still says `approved`.
+- **Project** names the commit and the content of the project now. A reviewer takes this line before reading and hands it to [`faber review record`](#faber-review-record) with `--read`. If Git cannot read every file, the line has no digest and a hint gives the reason.
 
-For valid requirements, `uncovered_rules` lists any FR or NFR without an explicit AC link, by ID and source line. Look at the top level of the summary, `records.requirements.uncovered_rules` in full status or `record.uncovered_rules` in `requirements check --json`. Check the record state first. Invalid records omit this list, as do records without gaps. The notice does not fail the check. Read the criterion and its tests to judge actual coverage.
+A successful read can show invalid records. Run the [record check](#record-commands) when the exit code matters.
 
-For a recognized requirements record, `faber status <id> --json` includes `records.requirements.scope` when there are declarations. Each item has its ID, kind, line, text and ordered responses. Each response has its own kind, line, text and targets. `scope_links` groups relationships by ID, including reverse references. A link carries the line where it was written. A valid plan can add a technical decision to those references. The UI returns empty collections when there are no links or declarations. A risk has no completion count.
+Take a digest from here for `--expect`: the one of `execution.md` for `execution record`, and the one of `review.md` for `review record`.
 
-The lines beside open items point to declarations in `plan.md`. Their marks come from `execution.md`. With no execution record, every item starts open. An existing execution record that fails its check makes progress unknown. In that case `status` omits the item lists even if the plan itself is recognized.
+The lines beside open items point to `plan.md`. Their marks come from `execution.md`. With no execution, every item is open. With an execution that fails its check, the progress is unknown and the items are left out.
 
-Use the digest of the file you are editing as `--expect`. Use the execution digest for `execution record` and the review digest for `review record`.
-
-Writers hold the project lock and recheck the records after staging each edit. A changed dependency or target stops publication. An editor that ignores the lock can still replace a file between the final check and rename. Avoid simultaneous manual saves while recording results.
+`--summary --json` has the same facts without the parsed records. [The fields](#status) are described below.
 
 ### Focused reads
 
-Check [installed support](#version) first. For a specific question, choose one of these selectors and add `--json`. Use plain `show` to read the complete Markdown. Choose one selector unless a combination is shown.
+`show` prints a whole record. Two flags print a part of it.
 
-| Command | Selectors |
+| Flag | What it prints |
 |---|---|
-| `faber requirements show <id>` | `--index` lists declarations and section names. `--item FR-01` returns a block, source lines, links and protection. Use `--section scope` in a compact draft or `--section problem` in a full draft to read `section.value`. |
-| `faber research show <id>` | `--index`, `--item REC-01` or `--section answer`. Read `item.text`, `item.block`, incoming citations and outgoing links. |
-| `faber plan show <id>` | `--index`, `--item M01.VAL01` or `--section strategy`. Check the parent, links and exact text. |
-| `faber review show <id>` | `--index` lists the evaluations, the findings with the last word on each and the evaluation behind each criterion. `--item EVAL-001`, `--item REV-001` or `--item AC-01` returns that part with its source and everything said about it. |
-| `faber adr show 0001` | `--index` includes fields, path, catalog, row and `matches_catalog`. |
+| `--index` | Every ID with its line, where it stands and its title. |
+| `--item <ID>` | One item with its source, what it names, what names it and, in an execution or a review, everything said about it. |
 
-Read a known item or section directly. Use the index for discovery. Before editing, confirm that the index, target and linked items in the same record share a digest.
+```console
+$ faber requirements show expire-stale-reservations --item FR-01
+Faber requirements show · 2026-12/13-expire-stale-reservations
+  requirements.md  recognized  sha256:8759499c…
+  Approval         approved
+  FR-01  L34–L35
 
-- A narrative selector returns the editable prose directly under a heading. A comparison stored under subheadings can have an empty `item.text`. Read the complete record before concluding that content is missing.
-- An unknown requirements section reports the available narrative fields. A duplicate challenge group makes the index and section lookup ambiguous. Invalid requirements may still expose diagnostic items. Treat missing relationships and section names as unknown. An empty `no-impacts` at line 0 means no reason was recorded.
-- A review lookup requires a recognized review, or a new one without evaluations. Any other state returns exit 1. Inspect the original Markdown and run `review check` for diagnostics.
-- An unlisted ADR can be read by ID. Check `listed` before interpreting `matches_catalog`. A listed ADR can disagree with its row.
+- FR-01 (G-01, G-02): Checkout and the API refuse a reservation at or after its expiry.
+  The database clock decides. This takes up [REC-01](research.md) and [REC-02](research.md).
 
-Confirm the path, digest, state, diagnostics and any eligibility reasons. Check `complete` and `protected_by` where present. A draft marked ineligible for ordinary edits may still support an [amendment or an approval](#approvals-and-amendments). An unavailable relationship is unknown. A read grants no authority to edit or create.
-
-### Reviewed edits
-
-Use the same protocol for these command pairs. Replace placeholders with single arguments. The destination is a project-relative path. `-C <dir>` selects the adopted project.
-
-| Role | Prepare and publish | Inspect the outcome |
-|---|---|---|
-| `requirements` | [`faber requirements edit <id>`](#faber-requirements-edit) | `faber requirements reconcile <id>` |
-| `plan` | [`faber plan edit <id>`](#faber-plan-edit) | `faber plan reconcile <id>` |
-| `docs` | [`faber adr edit 0001`](#faber-adr) | `faber adr reconcile 0001` |
-| `docs` | [`faber docs edit docs/_sidebar.md`](#faber-docs) | `faber docs reconcile docs/_sidebar.md` |
-| `preview` | [`faber preview prepare <path>`](#faber-preview-prepare) | `faber preview reconcile <path>` |
-
-**Fix the scope first.** From the owner's instruction, specify an `origin` without private details, `role`, `destination`, nonempty `required` grants, optional `permitted` grants and explicit `exclude` list. Exclude operations, targets, IDs or paths. Exclusions apply to addressed selectors too, including the milestone parent and move anchor. Supply each scalar flag once. Use `[]` for no exclusions. Editing an existing record gives no permission to create another.
-
-Each grant covers one effect. Name `op` and `target`, plus `path` for another file, `selector` for nested keys and `links` for the exact ordered changes. A link has `relation` and `id`. Use separate grants for generated effects such as `retire`, `invalidate` or `index`. Leave those effects out of the operation array. When `version --json` lists `"exact":"new"`, the grant must carry the authorized replacement in `exact`. For example, `{"op":"replace-text","target":"IMP-02","exact":"Print the room name."}` authorizes only those words in `new`. Keep the wording independent of the edit. Use the owner's instruction, the confirmed amendment or a wording decision made under delegated authority.
-
-Faber compares the decoded UTF-8 bytes before returning or saving a proposal and again before publication. A missing value, a changed space or different punctuation rejects the entire batch. JSON escapes for the same character are equivalent. Check the original request separately. The CLI cannot detect the same transcription error in both inputs.
-
-This scope allows one new goal. Pass it as the single `--scope` argument.
-
-```json
-{"origin":"Issue 47","role":"requirements","destination":"specs/2026-12/13-expire-stale-reservations/requirements.md","required":[{"op":"add","target":"G"}],"exclude":["create"]}
+    Names     G-01     Supports    requirements.md:34
+    Names     G-02     Supports    requirements.md:34
+    Names     REC-01   Cites       requirements.md:35
+    Names     REC-02   Cites       requirements.md:35
+    Named by  AC-01    Covers      requirements.md:43
+    Named by  IMP-01   Comes from  requirements.md:51
+    Named by  RISK-01  Mitigation  requirements.md:56
+    Named by  Q-01     Affects     requirements.md:70
+    Named by  Q-02     Affects     requirements.md:83
+    Named by  DEC-02   Affects     plan.md:34
 ```
 
-Supply a separate nonempty JSON array on stdin, even for one operation.
-
-```json
-[{"op":"add","kind":"G","text":"Keep the deadline visible."}]
-```
-
-**Inspect one proposal.** Use `--dry-run` to write nothing. Where authorized, use `--save .work/tmp/expiry/proposal.json` in place of `--dry-run` to save privately in a fresh directory in a prepared workspace.
-
-```text
-faber requirements edit 2026-12/13-expire-stale-reservations --input - --scope '<scope>' --dry-run --json
-```
-
-Keep `review` independently. Compare the entire `proposal` with the original instruction, including project, scope, input, dependencies, exact file contents, effects, links, allocated IDs and check. Stop on extra, missing or substituted changes. Inspect the allocated IDs again after publication. The preview holds no reservation.
-
-**Publish once.** After authorization, pass the entire unchanged JSON response on stdin. For an archive, substitute its path for `-` in both `--from` arguments. Preserve the actual process exit and the receipt separately. The complete JSON object marked `"type":"receipt"` is the receipt. Its `review` must match the proposal. Pass the whole object to `--receipt` even after partial publication.
-
-```text
-faber requirements edit 2026-12/13-expire-stale-reservations --from - --review <reference> --json
-```
-
-The writer regenerates the proposal under the project lock and checks the destinations and dependencies again, including previously absent records. Replacements must preserve owner, group and ordinary permissions. Special mode bits, extended access lists, Linux file capabilities or unverifiable permissions prevent replacement. A new file must also match the owner, group and mode the proposal specified. Dry runs check the nearest existing parent, including inherited permissions. The writer inspects the staged file before publishing.
-
-When a comparison rejects a stale proposal, read `error.field` and the optional `error.changed` array. For example, `["digest","identity"]` means both the contents and the file identity differed at the comparison. Identity includes the device, inode and modification time. A change in time alone can change that identity. A permissions difference covers owner, group or mode. A presence difference means the file appeared or disappeared. Report only the differences the CLI observed. An absent array leaves the cause unspecified.
-
-Each file publishes separately. An interrupted multi-file change may leave only some files saved. Preserve the entire receipt. Its first unsaved entry gives a `reason` such as `stale_dependency`, `permission_check_failed`, `saved_file_changed` or `could_not_publish_destination`. Inspect even a saved file again before planning a repair.
-
-### faber requirements reconcile
-
-For every [command pair](#reviewed-edits), supply the original proposal and independent reference again. Supply the writer’s observed exit code from `0` to `255`. Use `terminated` when the supervisor confirms that the same writer ended but lost its exit code. Use `unknown` when termination is uncertain. A transport failure, a free lock and matching bytes cannot prove that a writer stopped. Omit `--receipt` when no response arrived.
-
-A rejected stale proposal can give you an exit code and no receipt. Keep the exit code, omit `--receipt` and report the current state separately. A usage error before dispatch tells you only that the command line failed. A dry run gives no writer result.
-
-```text
-faber requirements reconcile 2026-12/13-expire-stale-reservations --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json
-```
-
-For example, a supervisor waited for the writer but lost the exit code and receipt. Supply the original proposal on stdin. The command still exits 1 even if every requested effect is visible.
-
-```text
-faber requirements reconcile 2026-12/13-expire-stale-reservations --from - --review <reference> --writer-status terminated --json
-```
-
-| Report | Meaning |
-|---|---|
-| `writer_status`, `may_still_write` | Both reflect the caller's `--writer-status`. Only `unknown` leaves the attempt outstanding. With `terminated` the caller confirmed that the writer ended but lacks its exit code. Reconciliation does not observe the process. |
-| `receipt` | `matches`, `mismatch`, `partial`, `missing` or `unverified`. Here `missing` means that reconciliation received no receipt argument or an empty one. |
-| `files`, `changed_dependencies` | Compare the bytes and `permissions_match` at each path with the proposed result. Absence can match the base of a creation. Check for changed inputs. |
-| `effects` | Inspect each target and intended link separately. Verify missing IDs against the original instruction. |
-| `check`, `check_ok`, `unavailable` | The check on the inspected revision or a gap in the evidence. For a record, `check.state` describes its structure. An ADR also needs a matching catalog row. |
-| `evidence_limit` | A short explanation of the caller's report, receipt, current observations and any uncertainty. Use the structured fields above for automation. |
-
-For a requirements section, `effects[].details` gives the same field as `requirements show --section`. Compare its `name`, `value`, `line`, `end_line` and links with the intended passage. Clearing a section leaves the heading in place. The empty value describes the current text. Check the record separately for completeness.
-
-Read each observation in its original context. For example, a different plan cannot prove the effect of an amendment on the reviewed plan. A missing evaluation cannot establish that a finding was withdrawn. If the sidebar points to a different ADR catalog, inspect the original files and the new catalog separately. A matching ID alone cannot confirm the change.
-
-Exit 0 requires writer exit 0, a matching receipt, file contents and permissions, unchanged dependencies, matching effects and a passing check. Invalid usage exits 64. Keep status lines and logs separate from the JSON passed to `--from -`. Matching bytes cannot prove authorship or termination. [Preserve conflicting work](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file) and never replay a lost reply.
-
-For example, an author saves five declarations and leaves other sections empty. The writer exits 0. The receipt, files and all six links match, with unchanged dependencies. Reconciliation exits 1 because the record is still partial. Report the saved IDs and links, then list the unfinished sections from `check`. Leave the saved batch in place.
-
-If the transport loses that same reply, the supervisor might confirm only that the writer ended. Report the matching effects, the unknown writer exit, the missing receipt and the partial record separately. Even a complete record would leave the writer exit and receipt unverified.
+The item can be in one record and the lines that name it in another. An ID that the record does not have exits 1 and says so. The index of a record that fails its check can miss items, so read the issues first. For an ADR, `--index` shows [its row in the catalog](#faber-adr).
 
 ### faber approve
 
@@ -341,9 +276,9 @@ faber approve <id-or-slug> [--dry-run] [--by <person>] [--source <place>]
 
 Record the next decision that waits in a spec, first the requirements and then the plan. One run records one decision. This is the only command that records an approval. The [requirements guide](../guides/first-feature.md#approve-the-scope) shows a complete run.
 
-Before any decision the command shows the path, the start of the digest, how many declarations the record has, its open points and the [points of the research](../project/specs.md#answer-one-question-first) that no item answers. If the record had an approval, it also shows each line removed or added since the approved text, under the declaration, section or header that holds it. That includes approval lines that someone edited by hand. Blank lines and line endings that changed next to other lines are left out. A character that a terminal does not draw appears as its code, such as `\u200b`. So does a space at the end of a line, as `\x20`.
+Before any decision the command shows the path, the start of the digest, how many declarations the record has, the questions without an answer and the [points of the research](../project/specs.md#answer-one-question-first) that no item answers. If the record had an approval, it also shows each line removed or added since the approved text, under the declaration, section or header that holds it. That includes approval lines that someone edited by hand. Blank lines and line endings that changed next to other lines are left out. A character that a terminal does not draw appears as its code, such as `\u200b`. So does a space at the end of a line, as `\x20`.
 
-For a plan it also lists the open risks and says that the approval covers no commit, push, pull request or release.
+For a plan it also lists the open risks and the impacts that no task answers, and says that the approval covers no commit, push, pull request or release.
 
 The approved text comes from the Git history reachable from `HEAD`. If nobody committed it under this path, if an edit damaged the last approval, or if the clone lacks older commits or versions, the command says so and shows no comparison. It also says so if no approval is left in the record but it had one.
 
@@ -356,15 +291,15 @@ For a plan approved for an earlier scope, the command also shows what changed in
 | **Source** | `Answered at a terminal`, or `--source` | `--source` |
 | **Digest** | The text on the screen. `--expect` is optional. | `--expect`, and `--requirements` for a plan |
 
-Faber asks only when its input and its output are both a terminal. Without the options it needs, the command records nothing, prints the complete call and exits 64. The placeholders for the person and the place are refused until you replace them. A digest that names another text is refused first, so a decision on one record never turns into a command for the next. A digest has to be complete, with its `sha256:`. It covers only its record, so read cited research again if it can have changed. `faber requirements check` and `faber plan check` print it. Write the person and the place as one line of plain text without `<` and `>`.
+Faber asks only when its input and its output are both a terminal. Without the options it needs, the command records nothing, prints the complete call and exits 64. The placeholders for the person and the place are refused until you replace them, and so are words such as `Pending` or `TBD`. A digest that names another text is refused first, so a decision on one record never turns into a command for the next. A digest has to be complete, with its `sha256:`. It covers only its record, so read cited research again if it can have changed. `faber requirements check` and `faber plan check` print it. Write the person and the place as one line of plain text without `<` and `>`.
 
 **Faber records the decision. It does not verify the person.** The date is the local day of the run, and no option changes it. An answer covers only the text that was shown, so keys pressed before the question do not count. If the record, the scope under a plan or research that they cite changes while the question waits, or if the command is interrupted before it writes, nothing is recorded. The message names every file that changed and the command that shows it.
 
-The command accepts every state of an existing record except a current approval. It replaces the fields of the earlier approval and keeps one line about it in the comment below them: its seal, date, person and place. An unconfirmed amendment stays unconfirmed. Approving the record keeps the original rule in force.
+The command accepts every state of an existing record except a current approval. It replaces the fields of the earlier approval and keeps one line about it in the comment below them: its seal, date, person and place. 
 
 It exits 1 before asking when a record fails its check, when no decision waits, when `execution.md` or `review.md` exists, and when the file cannot be replaced.
 
-With `--json` the reply has `id`, `kind`, `path`, `digest`, `approval`, `counts`, `open`, `unconfirmed`, `uncovered`, `comparisons` and `dry_run`, plus `requirements` for a plan. `open` includes the questions put off until later, with their `condition`. `open_risks` lists the risks a plan leaves open, each with its `line` and `text`. `after` is the new digest of the file and appears once the decision is recorded.
+With `--json` the reply has `id`, `kind`, `path`, `digest`, `approval`, `counts`, `open`, `uncovered`, `unanswered`, `comparisons` and `dry_run`, plus `requirements` for a plan. `open` includes the questions put off until later, with their `condition`. For a plan, `open_risks` lists the risks it leaves open and `unaddressed` the impacts that no task answers. `after` is the new digest of the file and appears once the decision is recorded.
 
 Each entry of `comparisons` has a `path` and a `result`. If the approval is known, `actor` and `date` name it. `scope` is true for the requirements under a plan, and `unverified` is true if nothing proves that the plan was approved for the scope they are compared with. The list is empty for a record that never had an approval. If Git gives no answer about that, the entry is `unknown`.
 
@@ -374,103 +309,25 @@ Each entry of `comparisons` has a `path` and a `result`. If the approval is know
 | `same`, `spacing`, `approval lines` | The text is the same, or only spacing or the lines that Faber writes differ. |
 | `missing`, `unknown`, `unreadable` | Git does not have the approved text, Git gave no answer, or an edit damaged or removed the approval. For the requirements under a plan, `unreadable` means that nothing tells which scope the plan was approved for. Read the whole record. For `unknown`, `reason` says what Git answered, or that the clone lacks older commits or versions. |
 
-### Approvals and amendments
+### Approvals
 
-Read `approval.state` in the requirements and plan indexes separately from the structural check. `approval.reviewed` identifies the draft the person read. The approval changes the file, so its top-level `digest` is new. The `approval.requirements` of a plan is the digest of the approved requirements it follows. `faber plan new` needs the first approval and `faber execution new` needs both, even for handwritten drafts. See [approval states](../workflow/lifecycle.md#check-the-revision-before-advancing).
+`faber plan new` needs an approval of the requirements, and `faber execution new` needs one of the requirements and one of the plan. Both compare the digest that the owner decided on with the file as it is now.
 
-Check that each field of a reviewed edit has visible text. A label, empty link, formatting character or emphasized placeholder cannot complete a description. Put a literal fragment of markup in a code span. Use a separate `set-area` operation to label an impact after filling its description.
-
-Name the person or authority and cite the decision itself. A complete inline Markdown link to the meeting record can identify the source. Place research citations in the draft before approval. Placeholders such as `Pending`, `Unrecorded`, `TBD` and `N/A` cannot supply either field.
-
-Confirm any draft amendments the owner accepts before the scope is approved. A draft confirmation takes only the `confirm` grant. Approval leaves other draft proposals unconfirmed. To revisit one after approval, start a new amendment against the approved text.
-
-Before execution or review, an approved FR or NFR can [change by hand or with an amendment](../project/specs.md#change-an-approved-rule). Both need a new approval. For an amendment:
-
-1. Submit `amend` alone with one complete rule's before and after values. Grant `amend` on `AMD` with the `Changes` link, then `invalidate` on requirements and any approved plan. The original rule remains in force while `proposed`.
-2. After explicit confirmation, submit `confirm` on the AMD followed by `replace-text` on the rule in one new batch. Grant the exact replacement in `exact`. The invalidation grants belong only to the first batch.
-3. Run `faber approve` for the scope and then for the plan, which the new scope reopened.
-
-### faber requirements edit
-
-For ordinary draft changes require requirements in readable UTF-8 with the status `pending` and no plan, execution or review. Inspect active decisions, amendments, open questions and deferrals for protections. For research citations in prose, grant `Cites` for added links and `Uncites` for removed ones. [Amendments](#approvals-and-amendments) have distinct rules.
-
-Throughout the tables supply `op` plus the listed fields. Target an existing ID for changes, the family for a new declaration, or the named field for prose. For additions, optional `as` gives a [temporary name](../project/specs.md#add-linked-items) like `expiry`. Refer to it as `@expiry` later in that request and in the corresponding grant links.
-
-| Operation | Fields and rules |
+| State | Meaning |
 |---|---|
-| `add` | `kind` and `text` for G, NG, FR, NFR, IMP or RISK. FR and NFR may supply `goals` (`Supports`). IMP may supply `area` and `sources` (`Sourced from`). AC takes `kind`, `title`, `covers` (`Covers`) and a relative Markdown `body`. Start steps and headings in column one. The writer adds the indentation under the AC. |
-| `complete` | `id`, `old` and `new` fill an exact single-line placeholder on G, NG, FR, NFR, RISK or IMP. |
-| `replace-text` | `id`, `old`, `new`. Grant the replacement in `exact`. Match one literal in ordinary prose on one line. Preserve identifiers, links and code. For draft corrections, `edit_line` identifies the resulting line. `prose_column` counts UTF-8 bytes from one within the paragraph or clause, excluding IDs, links in the prefix and the impact area. A soft wrap counts as one space. |
-| `link`, `unlink` | `id` and `target`. FR or NFR links to G, AC to FR or NFR, IMP to FR or NFR. Use the relation above in either direction of change. |
-| `remove` | `id` and exact `old` block, or its single-line value. Grant outgoing links under their original relations, including `Cites`, and grant `retire` separately on that ID. Resolve incoming references first. Remove a risk's responses in an earlier authorized batch. |
-| `set-area`, `clear-area` | IMP `id`, `old` area and `new` for a change. Use `""` for an absent area. |
-| `move` | IMP `id` and exactly one of `before` or `after` naming another impact. Repeat that key and ID in `selector`. |
-| `set-section`, `clear-section` | `field`, exact `old` and `new` for a set. Select only the narrative before the next group or declaration. |
-| `set-track` | `old`, `new`. Target `track` on a full draft and choose `standard` or `architectural`. |
-| `set-no-impacts`, `clear-no-impacts` | Target `no-impacts` with `old` and, for a set, a visible single-line `new` reason. A reason cannot coexist with active impacts. |
+| `pending` | Nobody decided yet. |
+| `approved` | The decision covers this exact text. The one of a plan also names the requirements that it follows. |
+| `reopened` | The text changed after the decision, or the plan follows requirements that changed. |
+| `invalid` | The record fails its check, somebody edited the lines that Faber wrote about the approval, or the text changed after the execution began. |
+| `unrecorded` | The record comes from before Faber wrote approvals. |
 
-Use `--section` with `problem`, `context`, `goals`, `non-goals`, `functional`, `non-functional`, `criteria`, `impact-context`, `risks` or `choices` in full requirements. Compact prose fields are `scope`, `rules`, `criteria` and `impact-context`. Inspect `track`, `no-impacts` or an existing `challenge` separately. A new challenge group uses `set-section` with `old` set to `""`.
+`faber status` and `--index` print the computed state. Before execution or review starts, an approved text can change by hand. The check then lists what is new, changed or gone and what cites it, as in [this example](../project/specs.md#change-an-approved-rule).
 
-#### Risk and criterion selectors
-
-| Operation | Input and grant selector |
-|---|---|
-| `add-response` | Risk `id`, `kind` (`Mitigation` or `Check`), `text` and any `targets`. Select `kind`. Mitigations may cite rules. Checks cite criteria. |
-| `replace-response`, `remove-response` | Risk `id`, `kind`, exact `old` and `new` for replacement. Select `kind` and `text` equal to the prior wording. For removal grant each `Mitigation` or `Check` link followed by `Uncites` for removed citations. |
-| `link-response`, `unlink-response` | Same selector and prior wording. Supply `target` and grant the `Mitigation` or `Check` link. |
-| `replace-scenario` | AC `id`, `old` title and `new` title. Select `scenario` with the old title. |
-| `replace-step` | AC `id`, `scenario`, `keyword`, `old` and `new`. Select `scenario`, `keyword` and `text` equal to the old step text. |
-| `replace-example` | AC `id`, `outline`, `where` and complete `old` and `new` row objects. Select `outline`, `key` and `value`. |
-| `replace-cell` | AC `id`, `outline`, `column`, `old` and `new`. Select `outline` and `column`. For a named row, add `where` with one other column and its exact value, and include `key` and `value` in the selector. Omit the row key only for a unique whole value. |
-
-Suppose the answer at noon is wrong **before** any choice protects the criterion. The grant and input below select that row even if the same answer appears elsewhere. In the [completed tutorial draft](../guides/first-feature.md#fill-in-the-requirements), `DEC-01` already protects `AC-01`. Inspect the decision with the owner instead of applying this correction there.
-
-```json
-{"op":"replace-cell","target":"AC-01","selector":{"outline":"A reservation expires at noon","column":"decision","key":"time","value":"12:00:00"}}
-```
-
-```json
-[{"op":"replace-cell","id":"AC-01","outline":"A reservation expires at noon",
-  "where":{"time":"12:00:00"},"column":"decision","old":"accept","new":"reject"}]
-```
-
-#### Questions, decisions and amendments
-
-Supply the actual `actor`, `date` (`YYYY-MM-DD`) and `source` on every operation. Keep links in the order of the new declaration. Existing choices stay in the record. A partial research allows unrelated choices. A citation requires a recognized research with that ID.
-
-| Operation | Target and fields |
-|---|---|
-| `ask` | Requirements only. Target `Q` with `title` and `impact`. Name the respondent in `for` or set `delegated_to` to `Plan`. Optional `suggested` and `affects`. |
-| `decide` | Target `DEC`. Supply `title`, `why` and either `scope` or `affects` (`Affects` links). Optional `alternative` names the option that lost and `revisit_when` the fact that would reopen the choice. |
-| `answer`, `defer` | Target `DEC` with decision fields. Add `answers` (`Answers`) or `defers` (`Defers`). `defers` requires `revisit_when`. Keep the outcomes separate. In requirements the actor must match the question’s `For` value. The plan can settle only questions delegated to it. |
-| `supersede` | Target the prior DEC `id` with decision fields and a `Supersedes` link. Restate any question outcomes in the successor. For decision grants use `Supersedes` first, then `Answers` or `Defers`, then `Affects` and finally `Cites`. Omit absent links. |
-| `amend`, `confirm` | Requirements only. Target `AMD` with `title`, `changes` (`Changes` links), `before`, `after`, `why` and `impact`. Confirm separately with the allocated AMD `id` and confirmation provenance. For an approved rule follow [both steps](#approvals-and-amendments). |
-
-### faber plan edit
-
-Target `specs/<id>/plan.md` before execution or review, with current scope approval and a pending or stale design. `set-section` and `clear-section` take `field`, the exact `old` prose and `new` for a set. Choose `summary`, `decisions`, `strategy` or `risks`, and grant the field by name. Use `old` set to `""` for an empty section. Edit direct prose only, and leave diagrams, code fences and subheadings in place. Write `risks` as a list with one item per risk. Use [decision operations](#questions-decisions-and-amendments) for technical choices. A draft plan cannot establish a final answer to a delegated question.
-
-| Operation | Input and grants |
-|---|---|
-| `add` | Target the `kind` and supply `text` and optional `as`. `M` creates a milestone. For `TASK`, `VAL` or `CLOSE` name its milestone as `parent`. For `FINAL` name a phase. Repeat `parent` in the selector, including an alias like `@docs` for an earlier addition. |
-| `set-field`, `clear-field` | One line of the plan. Name `field`, the exact `old` value and `new` for a set. Use `old` set to `""` for a new line. `branch` stands alone. `boundary` takes the part in `name`, and `delivers` the milestone in `parent`. Repeat the name or the parent in the selector. |
-| `complete`, `replace` | Give `id`, `old` and `text`. Complete placeholders only. Replace authored text, including prefilled final checks. Preserve existing links. |
-| `link`, `unlink` | Name `id` and `target`. TASK addresses an IMP, VAL validates an AC. Keep every VAL linked and every AC covered. |
-| `remove` | Give `id` and `old`. Grant outgoing link removals and a separate `retire` effect on the ID. A milestone with children or with `delivers` stays protected. |
-
-On addition, TASK takes optional `impacts` (`Addresses`), VAL requires `criteria` (`Validates`). Grant item links first, then `Uncites` for removed research citations and `Cites` for added ones. For example, this grant and operation add one task under `M01`.
-
-```json
-{"op":"add","target":"TASK","selector":{"parent":"M01"},"links":[{"relation":"Addresses","id":"IMP-01"}]}
-```
-
-```json
-[{"op":"add","kind":"TASK","parent":"M01","text":"Document the cutoff.","impacts":["IMP-01"]}]
-```
+The comparison reads the approved text from the Git history. If nobody committed it, the check says so and cannot name the items. With `--json`, `since_approval` holds the same list as the `comparisons` of [`faber approve`](#faber-approve), with the `items` that changed. The difference alone never fails the check. Until the owner decides again, `plan new` and `execution new` refuse.
 
 ### faber execution record
 
-After `faber execution new <id>`, append one entry of evidence. The entry can cover several milestones. Faber writes only `execution.md`, where it also computes the progress again. The plan and the requirements must still match their original digests. Preview with `--dry-run`, then repeat the same verified entry without it. [See it in the tutorial](../guides/record-evidence.md#record-the-result).
+After `faber execution new <id>`, append one entry of evidence. The entry can cover several milestones. Faber writes only `execution.md`, where it also computes the progress again. The plan and the requirements must still match their original digests. Preview with `--dry-run`, then repeat the same verified entry without it. If somebody had written in the computed section, the reply shows each line that goes away. [See it in the tutorial](../guides/record-evidence.md#record-the-result).
 
 | Flag | Required | Value |
 |---|---|---|
@@ -508,11 +365,11 @@ Run `faber execution check <id>` to check the entries, the baselines and that th
 
 `pass` and `done` warn when an earlier milestone is still open and name its open closure criteria. The entry goes through.
 
-If a reply is lost, establish whether the writer has exited. Read the last entry and the progress before deciding what remains. Never repeat a result merely to recover a receipt.
+If a reply is lost, send the same call again. `--expect` makes Faber refuse it if the first one was recorded.
 
 ### faber review record
 
-After `faber review new <id>`, append one whole evaluation. Faber writes only `review.md`, where it also computes the verdict section again. No earlier evaluation changes. Preview with `--dry-run`, then repeat the same evaluation without it. [See it in use](../workflow/review.md#record-a-verdict).
+After `faber review new <id>`, append one whole evaluation. Faber writes only `review.md`, where it also computes the first section again, under the same rule about lines that somebody wrote there. No earlier evaluation changes. Preview with `--dry-run`, then repeat the same evaluation without it. [See it in use](../workflow/review.md#record-a-verdict).
 
 | Flag | Required | Value |
 |---|---|---|
@@ -524,22 +381,22 @@ After `faber review new <id>`, append one whole evaluation. Faber writes only `r
 | Operation | Other fields | What it records |
 |---|---|---|
 | `title` | `text` | The result in one line of up to 100 characters. |
-| `verdict` | `text` | `APPROVED`, `CHANGES_REQUESTED` or `BLOCKED`. |
+| `verdict` | `text` | `approved`, `changes requested` or `blocked`. |
 | `limit` | `text` | One thing that this evaluation does not cover. |
 | `text` | `text` | An opening paragraph. |
-| `finding` | `ids` with the next number, `severity`, `title`, `where`, `text`, `fix` | A new problem and its proof. The severity is `BLOCKER`, `MAJOR`, `MINOR` or `SUGGESTION`. |
+| `finding` | `ids` with the next number, `severity`, `title`, `where`, `text`, `fix` | A new problem and its proof. The severity is `blocker`, `major`, `minor` or `suggestion`. |
 | `resolve`, `partial`, `open` | `ids` of earlier findings, `text` | How you checked the repair. A finding without a word anywhere in the evaluation stays open, and the reply names it. |
 | `pass` | `ids` of criteria, `text` | What you checked now and what you saw. |
 | `carry` | `ids` of criteria, `text` | Why an earlier result still holds. Faber names the evaluation that checked each criterion. |
-| `fail`, `missing` | `ids` of criteria, `findings`, `text` | A case that fails, or proof that nobody has. Name the open `BLOCKER` or `MAJOR` that says what to repair. |
+| `fail`, `missing` | `ids` of criteria, `findings`, `text` | A case that fails, or proof that nobody has. Name the open `blocker` or `major` that says what to repair. |
 | `defer` | `ids` of criteria, `text` | The later phase and the condition that completes it. |
 | `checks` | `text` | How you checked: commands, results and what they prove. |
 
-Faber refuses a verdict that the evaluation contradicts. An open `BLOCKER` requires `BLOCKED`, and `BLOCKED` requires an open `BLOCKER`. `CHANGES_REQUESTED` needs an open `MAJOR` or two open `MINOR` findings. `APPROVED` excludes an open `MAJOR` and any `Failed` or `Missing` criterion. It also refuses to carry a result when a check of that criterion failed or was reopened and nothing shows that the earlier evaluation had read that entry. While `execution.md` breaks its format, no result can be carried.
+Faber refuses a verdict that the evaluation contradicts. An open `blocker` requires `blocked`, and `blocked` requires an open `blocker`. `changes requested` needs an open `major` or two open `minor` findings. `approved` excludes an open `major` and any `Failed` or `Missing` criterion. It also refuses to carry a result when a check of that criterion failed or was reopened and nothing shows that the earlier evaluation had read that entry. While `execution.md` breaks its format, no result can be carried.
 
 The evaluation covers what `--read` names. If the project changed while you read, or Faber cannot tell, it writes the evaluation anyway and the reply says so. The text is Markdown and never runs. HTML in it is refused.
 
-If a reply is lost, establish whether the writer has exited and read `faber review show <id> --index --json`. Send the evaluation again only if it is not there.
+If a reply is lost, send the same call again. `--expect` makes Faber refuse it if the first one was recorded.
 
 ### faber ui
 
@@ -623,12 +480,12 @@ Decision records live in the catalog that `docs/_sidebar.md` marks with `<!-- ad
 |---|---|
 | `faber adr new <slug>` | Picks the next four-digit ID, creates the file as Proposed and adds the catalog row. `--title <text>` sets the title. Accepts `--dry-run`. |
 | `faber adr list` | Prints ID, title, status and path. |
-| `faber adr show <id-or-slug>` | Prints the Markdown. Four digits always select an ID. |
+| `faber adr show <id-or-slug>` | Prints the Markdown. Four digits always select an ID. `--index` adds the path, the catalog row and whether both agree. |
 | `faber adr check <id-or-slug>` | Compares title, ID, date and status with the catalog and verifies the four sections. |
 
 #### Edit a decision and its row
 
-Use [reviewed edits](#reviewed-edits) with the `docs` role and a four-digit ID. Inspect the exact document and catalog paths with `faber adr show 0001 --index --json`. A unique document with a missing row can still be inspected. After interruption, preserve any saved document and reconcile the affected paths before repairing the row.
+Write an ADR by hand, as any other page, and run `faber adr check` to compare it with its row in the catalog. When an agent has to change a decision and its row together and somebody else approves the change first, use [a reviewed edit](#reviewed-edits) with the `docs` role and a four-digit ID. `faber adr show 0001 --index --json` gives the exact paths, the row and `matches_catalog`.
 
 | Operation | Scope and input |
 |---|---|
@@ -665,15 +522,13 @@ Choose a unique list entry. Removing a parent could move its children under anot
 | A sidebar link that leads nowhere | Fix the link. `faber docs check` lists every one. |
 | A directory it may not write to | Make the named directory writable. |
 
-### faber preview prepare
+### faber preview new
 
-For an authorized mockup, select a fresh `.work/tmp/previews/<slug>/<view>.html` in a [prepared workspace](../project/workspace.md#prepare-a-new-clone). Use lowercase kebab-case names. Grant `create` on `mockup` with one `Source` link to the exact dated path of an existing recognized or partial requirements or plan record. Send one operation through [reviewed edits](#reviewed-edits).
-
-```json
-[{"op":"create","source":"specs/2026-12/13-expire-stale-reservations/plan.md"}]
+```bash
+faber preview new .work/tmp/previews/expiry-boundary/timeline.html --source specs/2026-12/13-expire-stale-reservations/plan.md
 ```
 
-The offline shell includes the spec ID and source path. It copies no record prose. Customize the disposable copy only after `faber preview reconcile` exits 0 with `ok: true`. A valid source can change after publication. In that case the link may still match and `check_ok` may be true. Stop and inspect `changed_dependencies`.
+Copies an offline HTML template to a new file and prints its `file://` URL. The notice in it names the source, the requirements or the plan of a spec, and no text of the record goes into the file. Use lowercase kebab-case names, in a workspace that [`faber work prepare`](#faber-work) protects. An existing file is refused. `--dry-run` checks the path and the source without writing.
 
 ### faber preview check
 
@@ -687,19 +542,56 @@ Use a protected `.work/` and a nonempty `.html` or `.htm` file under `.work/tmp/
 
 Keep scripts and styles inline. Refer to images by relative paths inside the preview tree. The check rejects missing files, symlinks, remote resources, module scripts and common network calls. It never executes page code and cannot predict dynamic requests. Open the printed `file://` URL to verify the mockup works offline.
 
-### faber challenge handoff
+### Reviewed edits
 
-This command is read-only. Name an existing, visible narrative field in dated requirements, research or plan, or `alternatives` or `consequences` in a listed Proposed ADR that matches its catalog row. For example, select the plan's strategy and send a single operation on stdin.
+Two commands publish a change that somebody reviews first: `faber adr edit 0001` and `faber docs edit docs/_sidebar.md`. Both work the same way, and each has a `reconcile` beside it.
 
-```text
-faber challenge handoff specs/2026-12/13-expire-stale-reservations/plan.md --field strategy --input - --json
-```
+**Say what the change may do.** `--scope` holds the owner's instruction as one JSON object: an `origin` without private details, the `role` (`docs`), the `destination`, the `required` effects, any `permitted` ones and an `exclude` list, which can be empty. An effect names `op` and `target`, plus `path` for another file and `links` for the exact relations.
 
 ```json
-[{"op":"handoff","summary":"Keep a stale reservation in the fixture. An empty table would hide a missing deadline check."}]
+{"origin":"Issue 47","role":"docs","destination":"docs/_sidebar.md","required":[{"op":"set-link","target":"Expiry","links":[{"relation":"Links","id":"/booking.md"}]}],"exclude":["create"]}
 ```
 
-Check `owner`, `path`, `field`, `line`, `current`, `digest` and `summary`. The returned `command` identifies the author who can consider the suggestion. [A challenge](../workflow/review.md#before-implementing-challenge-a-costly-choice) creates no record or proposal and grants no permission.
+**Prepare it.** Send the operations as one JSON array on stdin, and read the whole proposal. `--dry-run` writes nothing. `--save .work/tmp/expiry/proposal.json` keeps the proposal in a fresh private directory.
+
+```json
+[{"op":"set-link","name":"Expiry","old":"","new":"/booking.md"}]
+```
+
+```text
+faber docs edit docs/_sidebar.md --input - --scope '<scope>' --dry-run --json
+```
+
+**Publish it once.** Send the unchanged reply on stdin, or name the saved file in `--from`, with the reference that `review` gave you.
+
+```text
+faber docs edit docs/_sidebar.md --from - --review <reference> --json
+```
+
+Under the project lock, Faber builds the proposal again and compares it, the files and everything it depends on. A difference stops the write, and `error.changed` names what moved: `digest`, `identity`, `permissions` or `presence`. A file with special mode bits, an access list or Linux capabilities is not replaced.
+
+Each file publishes separately. An interrupted change can leave only some of them saved. The receipt, the object with `"type":"receipt"`, says which, and its first unsaved file gives a `reason`.
+
+#### Reconcile
+
+If the reply is lost, compare the proposal with what is on disk before you do anything else. This writes nothing.
+
+```text
+faber docs reconcile docs/_sidebar.md --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json
+```
+
+Give the exit code of the writer, `terminated` if it ended and the code is lost, or `unknown` if it may still be running. Leave `--receipt` out when none arrived.
+
+| Report | Meaning |
+|---|---|
+| `writer_status`, `may_still_write` | What you said about the writer. Only `unknown` leaves the attempt open. |
+| `receipt` | `matches`, `mismatch`, `partial`, `missing` or `unverified`. |
+| `files`, `changed_dependencies` | Each path compared with the proposal, and the inputs that changed since. |
+| `effects` | Each effect and link that the scope asked for, checked one by one. |
+| `check`, `check_ok`, `unavailable` | The check of the result, or why there is none. |
+| `evidence_limit` | What this comparison cannot tell, in one sentence. |
+
+Exit 0 requires a writer that exited 0, a matching receipt, the expected files and effects, unchanged inputs and a passing check. Matching bytes do not say who wrote them. [Preserve what you find](../guides/troubleshooting.md#did-an-edit-reach-the-file) and never send a lost edit again before this answer.
 
 ### faber work
 
@@ -748,7 +640,7 @@ Hint: Remove root artifacts before retrying. Use .work/tmp/ for disposable outpu
 | Result | One line without indentation, such as `5 passed, 1 failed` or `Dry run. No files written.` |
 | Hint | `Hint:` and the next step, with the command in backticks. |
 
-On success, `new` prints the ID, `list` prints one record per line and `show` prints the Markdown or, for `config show`, the settings. With `--dry-run`, `new` prints a report showing the proposed path. An error goes to stderr as `Error:`, followed by `Hint:` when Faber knows the next step.
+On success, `new` prints the ID, `adr list` prints one decision per line and `show` prints the Markdown or, for `config show`, the settings. With `--dry-run`, `new` prints a report showing the proposed path. An error goes to stderr as `Error:`, followed by `Hint:` when Faber knows the next step.
 
 ## JSON output
 
@@ -772,53 +664,62 @@ On success, `new` prints the ID, `list` prints one record per line and `show` pr
 
 ### Records
 
-The four actions below return `kind`, `id` and a project-relative `path` for each record. ADRs also include `title`, `status` and `date` when present. Keep IDs as strings, so `0006` keeps its zeros. See [edits](#edits) for the other actions.
+These actions return `kind`, `id` and a project-relative `path`. ADRs also include `title`, `status` and `date` when present. Keep IDs as strings, so `0006` keeps its zeros.
 
 | Action | Document |
 |---|---|
 | `new` | One object, plus `dry_run`, `language` and `template_language`. Compact requirements include `compact: true`. The record created by `spec new` has `kind` set to `requirements`. |
-| `list` | An array of objects in ID order, or `[]`. |
-| `show` | Without selectors, one object with the Markdown in `content`. [Focused reads](#focused-reads) return subject-specific fields. |
-| `check` | One object, plus `ok` and `record`. Read `record.state` and `record.diagnostics`. |
+| `show` | One object with the Markdown in `content`. |
+| `show --index` | `state`, `digest`, the computed `approval` and `items`, each with `id`, `line`, `end_line`, `text` and, where it applies, `state`, `severity` and `in`, the entry or evaluation it stands on. |
+| `show --item` | The same fields and `item`, with its `source`, its `links`, the `incoming` ones and the `statements` made about it. |
+| `check` | One object, plus `ok`, `record` and, when an approved text changed, `since_approval`. Read `record.state` and `record.diagnostics`. |
+| `adr list` | An array of objects in ID order, or `[]`. |
 
 ### Status
 
-`faber status --json` returns an array of `{id, files}` in ID order. `faber status <id> --json` returns `id` and `records`, keyed by `research`, `requirements`, `plan`, `execution` and `review`. Every record has a project-relative `path` and a `state`. Empty optional fields can be absent.
+`faber status --json` returns an array of `{id, files}` in ID order. `faber status <id> --json` returns `id` and `records`, keyed by `research`, `requirements`, `plan`, `execution` and `review`, then `approvals`, `stands` and `project`. Every record has a project-relative `path` and a `state`. Empty optional fields can be absent.
 
 | Field | Content |
 |---|---|
+| `approvals.requirements`, `approvals.plan` | The computed [state](#approvals), with `actor`, `date`, `source`, the digest `reviewed` and, for a plan, the `requirements` it follows. |
+| `stands` | What the spec waits for, in one sentence. |
+| `project` | The commit and content of the project now, for `--read`. `project_unread` says why it has no digest. |
 | `records.<kind>.state` | One of the [record states](#record-states). Read it before anything else. |
 | `records.<kind>.digest` | `sha256:` digest of the complete file. `execution record` and `review record` take it as `--expect`. |
-| `records.<kind>.retired` | Reserved IDs with their source lines, when present. |
 | `records.<kind>.diagnostics` | Issues, each with `line`, `code` and `message`. |
 | `records.research.answer` | The `question`, the `date` and `revision` that the author examined and any `limits`. |
 | `records.research.recommendations` | Each point has an `id`, a `word`, a `title`, its `line`, the `sources` it rests on and the items that cite it in `answered_by`. |
 | `records.research.references` | The sources, each with `id`, `line` and `text`. |
 | `records.requirements.unanswered` and `records.plan.unanswered` | The points to fix, adopt or settle that no item answers, while that record waits for a decision. |
+| `records.plan.unaddressed` | The impacts that no task answers, while the plan waits for a decision. |
+| `records.requirements.uncovered_rules` | Each FR or NFR that no criterion covers. |
 | `records.requirements.unread_research` and `records.plan.unread_research` | The state of a research that fails its check, so its points could not be compared. |
 | `records.requirements.criteria` | The acceptance criteria IDs. `coverage` maps each to its requirements. |
 | `records.requirements.declarations` | Each AC has an `id`, title in `text`, source `line`, `requirements`, `constraints`, `scenarios` and `notes`. Each scenario holds `steps` with the written keyword and inherited phase. An outline also has `examples` with ordered columns and rows. |
-| `records.requirements.choices` and `records.plan.choices` | Each entry carries `id`, `title`, `line`, first body boundary `body`, exclusive `end` (zero at EOF), `fields` and directed `links` with a relation, target ID and line. Questions have state `open`, `delegated`, `deferred`, `answered` or `historical`. Decisions are `recorded` or `superseded`. Amendments are `pending`, `confirmed` or `unknown`. `effective` names a disposition or successor and `condition` preserves the reason to return to a deferral. |
+| `records.requirements.scope` | The goals, non-goals, rules, guarantees and risks, each with `id`, `kind`, `line`, `text` and any `responses`. `scope_links` groups the relations by ID, in both directions. |
+| `records.requirements.choices` and `records.plan.choices` | Each question or decision has an `id`, `title`, `line`, `fields` and `links` with a relation, a target and a line. A question is `open`, `delegated`, `deferred`, `answered` or `historical`. A decision is `recorded` or `superseded`. `effective` names the decision that answers or replaces it, and `condition` when to return to a deferral. |
 | `records.requirements.impacts` | Each impact has `id`, optional `area`, `text`, `line`, `end_line` and `sources`. Follow `scope_links` for source rules, choices and task responses. |
 | `records.requirements.no_impacts` | The explicit reason and source line when declared. |
 | `records.requirements.impact_plan` | `missing`, `partial`, `invalid`, `unreadable` or `complete`. Only the last state establishes that an impact without a task link has no declared response. |
 | `records.plan.items` | Each item has `id`, `text`, `line` and `checked`. Validations include `criteria`. Tasks can include `impacts`, which do not establish coverage or progress. |
-| `records.plan.branch`, `boundaries` and `open_risks` | The [design of the plan](../project/specs.md#the-design-in-a-plan), when present. Each entry has `text` and `line`, and a boundary also its `name`. |
+| `records.plan.branch`, `parts` and `open_risks` | The [design of the plan](../project/specs.md#the-design-in-a-plan). Each entry has `text` and `line`, and a part also its `name`. |
 | `records.plan.final_checks` | Checks with an `id`, declared `phase`, `text`, `line` and joined `checked` state. |
 | `records.execution.events` | The entries in ID order, each with `id`, `line`, `title`, `date`, `revision`, the entries it `repairs`, its `outcomes` and any `text`. An outcome is one line: its `word`, `line`, `ids`, `findings`, `entries` and `text`. |
 | `records.execution.limits` | The limits that stand, each with `ids`, `text` and the `entry` that stated it. |
 | `records.review.evaluations` | Each has an `id`, `line`, `title`, `verdict`, `date`, `revision` and `open_findings`, with any `limits`, `text` and `checks`. `content` and `after` name what the reviewer read. `decisions` and `results` hold one line each, with a `word`, `ids`, `text` and `line`. A carried result adds `from`, and a failed one its `findings`. |
 | `records.review.findings` | Findings in ID order with `title`, `severity`, `where`, `text`, `fix` and source lines. `raised` names the evaluation that found it. `word` and `evaluation` give the last word on it. |
 
-Text status lists outstanding questions, deferrals and confirmations by ID and line. It distinguishes uncertain historical outcomes. Always check the record state and diagnostics before interpreting an absent collection. An invalid record contributes no choice conclusions. A broken plan leaves the independent requirements check intact.
+With `--summary`, each record keeps only its `state`, `path`, `digest` and `diagnostics`, and `uncovered_rules` moves to the top. Three fields are its own. `open_items` lists the items still open, and null means that the progress is unknown. `latest_evaluation` is the last one without its text. `next_finding` is the number that a new finding gets.
+
+Read the state and the diagnostics before you conclude something from a field that is absent.
 
 **A successful read can return `unrecognized`.** To report progress, require a recognized plan and an execution that is either absent or recognized. A broken execution suppresses `items`, `final_checks` and `events`. To report a verdict, give its revision and its limits with it. Recover the [decision that covers this revision](../workflow/sessions.md#resume-without-guessing) before acting.
 
 ### Edits
 
-`execution record` and `review record` return `path`, `before`, `after`, `appended` and `dry_run`. Here `before` and `after` are digests. A checkbox edit returns `updates` with `id`, `line` and `checked`. `warnings` holds what the edit leaves behind: an earlier milestone that is still open, a finding that nobody mentioned, or a project that changed while the reviewer read.
+`execution record` and `review record` return `path`, `before`, `after`, `appended` and `dry_run`. Here `before` and `after` are digests. `updates` lists the marks that change, each with `id`, `line` and `checked`. `dropped` lists the lines that somebody had written in the computed section and that go away. `warnings` holds what the edit leaves behind: an earlier milestone that is still open, a finding that nobody mentioned, or a project that changed while the reviewer read.
 
-[Reviewed edits](#reviewed-edits) return `review`, `proposal` and an optional `archive` during preparation. In `proposal.files`, `before` and `after` are complete text. The separate fields `before_digest` and `after_digest` identify those bytes. The `permissions` string gives the owner ID, group ID and octal mode, as in `1000:1000:640`. Inspect `effects`, `dependencies` and `check` too. Publication returns a receipt. [Reconciliation](#faber-requirements-reconcile) compares it with the proposed effects and current files.
+A [reviewed edit](#reviewed-edits) returns `review`, `proposal` and an optional `archive` while it is prepared, and a receipt once it is published. In `proposal.files`, `before` and `after` are the complete text and `permissions` gives owner, group and mode, as in `1000:1000:640`.
 
 ### Setup reports
 
@@ -854,10 +755,6 @@ Text status lists outstanding questions, deferrals and confirmations by ID and l
 
 ### Version
 
-Run `faber version --json` alone before project access. It returns `version`, `go_version`, `schema_version`, `capabilities` and `authoring`. Stamped builds also include `commit`. The command list excludes help and completion and includes `ui` even in a [build without the interface](../guides/troubleshooting.md#spec-interface).
+`faber version --json` returns `version`, `go_version`, `schema_version`, `capabilities` and `authoring`. Stamped builds also include `commit`. `capabilities` lists every command except help and completion, and includes `ui` even in a [build without the interface](../guides/troubleshooting.md#spec-interface).
 
-Verify the exact commands in `capabilities`, including the matching reconciliation command for a reviewed edit. Check `authoring.limits.version` and the specific `role`, `command`, `subject` and `action` together in `authoring.operations`. Inspect `phase`, `fields`, `selector`, `exact`, `relations`, `generated`, `refusal` and `default`. For `replace-text`, require `"exact":"new"`. This names the input field that must match the independently authorized text in the grant. The `generated` list names additional effects that may need grants, such as `retire`, `invalidate` and `index`. Keep them out of the operation array. A trailing `?` marks an optional field or selector. Stop if support is missing or uncertain. A help screen cannot establish support.
-
-Protocol 1 allows 1 MiB of strict UTF-8 JSON input, 128 operations and eight container levels. The scope and receipt limits are 64 KiB each. Proposals and recovery reports each have a 4 MiB limit. A writer checks projected sizes before saving. Later changes can still enlarge a recovery report.
-
-For an authorized edit, `default: true` tells the skill to use the reviewed CLI workflow. `default: false` requires explicit opt-in for that operation. Check [each row in a batch](skills.md#draft-editing) before preparing it. Neither value grants permission to write. No operation approves a record. A person does, with [`faber approve`](#faber-approve).
+`authoring` describes the [reviewed edits](#reviewed-edits) of ADRs and documentation. Each entry of `operations` joins a `role`, a `command`, a `subject` and an `action` with its `phase`, `fields`, `relations` and what it refuses. A trailing `?` marks an optional field. `limits` gives the protocol version and the sizes that a request can have. An operation in the list is supported. It does not say that anybody allowed it.

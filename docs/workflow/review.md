@@ -18,13 +18,9 @@ A five-minute delay exposes the trade-off. Deleting stale data saves storage. En
 
 Use `faber-challenge` for expensive choices. A single reviewer can run a pre-mortem and identify it as one perspective. Use a focused test when it can settle the question.
 
-The challenge is read-only. When the task identifies one existing record and one field, use the CLI handoff by default. Check [support for that operation](harness.md) before opening the project. For a plan, for example, use `faber challenge handoff specs/<id>/plan.md --field strategy --input - --json` with the dated ID. Send one concise summary on stdin. If the discussion has no clear destination, keep the recommendation in the conversation.
+The challenge is read-only. It ends with a short summary: what the reviewer recommends, what it costs and which fact would reopen the choice. The owner of the record decides what to do with it. If the summary changes a decision, the reason goes into that decision, where the next reader looks for it.
 
-```json
-[{"op":"handoff","summary":"Check expiry on read. A cleanup sweep alone leaves a five-minute window. Reassess if the read exceeds its latency budget."}]
-```
-
-Check the owner, source text, line, digest and summary returned. The owning author decides whether to propose an edit. A handoff writes nothing and authorizes no change.
+> Check expiry on read. A cleanup sweep alone leaves a window of five minutes. Reassess if the read exceeds its latency budget.
 
 ## After implementing, audit the diff
 
@@ -58,9 +54,9 @@ faber review record expire-stale-reservations --dry-run \
   --expect sha256:41d0a6b7… --read "845afea sha256:eb5bd1f4… after EV-001" --input - <<'JSON'
 [
   {"op": "title", "text": "Checkout accepts an expired reservation"},
-  {"op": "verdict", "text": "BLOCKED"},
+  {"op": "verdict", "text": "blocked"},
   {"op": "limit", "text": "Both callers ran in one region only."},
-  {"op": "finding", "ids": ["REV-001"], "severity": "BLOCKER", "title": "Checkout bypasses the deadline", "where": "`checkout/hold.go:41`", "text": "The cached lookup skips the shared rule. With a row present at noon, checkout charges the guest.", "fix": "Call the rule on a cache hit, and test a stale hit at noon."},
+  {"op": "finding", "ids": ["REV-001"], "severity": "blocker", "title": "Checkout bypasses the deadline", "where": "`checkout/hold.go:41`", "text": "The cached lookup skips the shared rule. With a row present at noon, checkout charges the guest.", "fix": "Call the rule on a cache hit, and test a stale hit at noon."},
   {"op": "pass", "ids": ["AC-01"], "text": "The rule accepts 11:59:59 and rejects noon and 12:00:01."},
   {"op": "fail", "ids": ["AC-02"], "findings": ["REV-001"], "text": "The API rejects a stale row at noon. Checkout accepts it."},
   {"op": "checks", "text": "I ran both callers against a row that stays in storage. The test of checkout covers a missing row only, so it passed."}
@@ -72,7 +68,7 @@ The preview shows the evaluation as it will stay in the file. If it says what yo
 
 ```text
 Faber review record · 2026-12/13-expire-stale-reservations
-  Updated  review.md  sha256:0587b203…
+  Updated  review.md  sha256:05643f57…
 ```
 
 <details>
@@ -83,7 +79,7 @@ Faber review record · 2026-12/13-expire-stale-reservations
 
 **Checkout accepts an expired reservation**
 
-- **Verdict** BLOCKED
+- **Verdict** blocked
 - **Reviewed** 2026-12-13 on 845afea
 - **Limit** Both callers ran in one region only.
 
@@ -95,7 +91,7 @@ Faber review record · 2026-12/13-expire-stale-reservations
 
 **Checkout bypasses the deadline**
 
-- **Severity** BLOCKER
+- **Severity** blocker
 - **Where** `checkout/hold.go:41`
 
 The cached lookup skips the shared rule. With a row present at noon, checkout charges the guest.
@@ -122,19 +118,19 @@ faber review check expire-stale-reservations
 
 ```text
 Faber review check · 2026-12/13-expire-stale-reservations
-  review.md  recognized  sha256:0587b203…
-    L31  EVAL-001  2026-12-13  845afea  BLOCKED  open: REV-001
+  review.md  recognized  sha256:05643f57…
+    L30  EVAL-001  2026-12-13  845afea  blocked  open: REV-001
 ```
 
-**The check passes for a `BLOCKED` review.** It verifies that the findings, the results and the verdict agree with each other. The verdict itself is the reviewer's. Each line under the file is one evaluation: the line where it starts, its ID, date, revision, verdict and the findings that it left open.
+**The check passes for a `blocked` review.** It verifies that the findings, the results and the verdict agree with each other. The verdict itself is the reviewer's. Each line under the file is one evaluation: the line where it starts, its ID, date, revision, verdict and the findings that it left open.
 
 | Verdict | Meaning |
 |---|---|
-| `BLOCKED` | A `BLOCKER` finding is open. |
-| `CHANGES_REQUESTED` | No open `BLOCKER`. At least one open `MAJOR` or two or more open `MINOR` findings require a fix. |
-| `APPROVED` | No criterion failed or lacks proof, and no `BLOCKER` or `MAJOR` finding is open. |
+| `blocked` | A `blocker` finding is open. |
+| `changes requested` | No open `blocker`. At least one open `major` or two or more open `minor` findings require a fix. |
+| `approved` | No criterion failed or lacks proof, and no `blocker` or `major` finding is open. |
 
-Faber refuses a verdict that contradicts the evaluation, such as `APPROVED` next to a failed criterion. The reviewer decides whether several minor issues together justify holding the change.
+Faber refuses a verdict that contradicts the evaluation, such as `approved` next to a failed criterion. The reviewer decides whether several minor issues together justify holding the change.
 
 Every criterion needs one result.
 
@@ -142,7 +138,7 @@ Every criterion needs one result.
 |---|---|
 | `pass` | You checked it now. |
 | `carry` | It passed before, and you say why that result still holds. Faber names the evaluation that checked it. |
-| `fail`, `missing` | A case failed, or nothing proves it. Name the open `BLOCKER` or `MAJOR` that says what to repair. |
+| `fail`, `missing` | A case failed, or nothing proves it. Name the open `blocker` or `major` that says what to repair. |
 | `defer` | It belongs to a later phase. Name the phase and the condition that completes it. |
 
 A `limit` says what you did not check. It appears next to the verdict, so a reader sees both together.
@@ -160,12 +156,12 @@ sequenceDiagram
   participant V as Reviewer
   participant F as review.md
   participant I as Implementer
-  V->>F: EVAL-001 · BLOCKED · on 845afea
+  V->>F: EVAL-001 · blocked · on 845afea
   F-->>I: REV-001 is open
   I->>I: Failing test, repair, checks · 37a1ee3
   I-->>V: execution.md records the repair
   V->>V: Check the repair again
-  V->>F: EVAL-002 · APPROVED · REV-001 resolved
+  V->>F: EVAL-002 · approved · REV-001 resolved
   Note over F: EVAL-001 stays as written.<br/>The first section is computed again.
 ```
 
@@ -174,7 +170,7 @@ The second evaluation says how the reviewer checked the repair, and which result
 ```json
 [
   {"op": "title", "text": "Checkout refuses a reservation at noon"},
-  {"op": "verdict", "text": "APPROVED"},
+  {"op": "verdict", "text": "approved"},
   {"op": "limit", "text": "The mobile client was read and not run."},
   {"op": "resolve", "ids": ["REV-001"], "text": "A stale row at noon is refused in checkout. Without the repair the new test fails."},
   {"op": "carry", "ids": ["AC-01"], "text": "The rule and its test did not change: `git diff` is empty for both."},
@@ -185,9 +181,9 @@ The second evaluation says how the reviewer checked the repair, and which result
 
 ```text
 Faber review check · 2026-12/13-expire-stale-reservations
-  review.md  recognized  sha256:f345850b…
-    L33  EVAL-001  2026-12-13  845afea  BLOCKED   open: REV-001
-    L65  EVAL-002  2026-12-14  37a1ee3  APPROVED  no open findings
+  review.md  recognized  sha256:629338e7…
+    L38  EVAL-001  2026-12-13  845afea  blocked   open: REV-001
+    L70  EVAL-002  2026-12-14  37a1ee3  approved  no open findings
 ```
 
 The file now tells the whole story: what was wrong, on which revision, and which revision fixed it.

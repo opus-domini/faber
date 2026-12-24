@@ -6,7 +6,7 @@ import { milestoneOf } from "../../domain/facts";
 import { fill, useLabels } from "../../i18n/labels";
 import { statusLabel } from "../../i18n/status";
 import { useSpec } from "../../spec/context";
-import { DeclarationPill } from "../../spec/marks";
+import { DeclarationPill, Reviewed } from "../../spec/marks";
 import type { ExecutionTargets } from "./mount-execution";
 import { ReadEvidenceLink, ReadPlanLink } from "./read-exits";
 import { DeclarationSource, RelatedLink, itemReference, reference } from "./related-link";
@@ -58,6 +58,7 @@ export function RecordExecution({
                 place.label,
               )}
               {place.words.map(({ slot, word }, i) => createPortal(<Word word={word} />, slot, i))}
+              {place.recorded && createPortal(<Reviewed evaluation={event} />, place.recorded)}
               {createPortal(
                 <>
                   <RelationGroups origin={event.id} links={aboutEntry(event, events, items)} />
@@ -181,14 +182,7 @@ function Limits({
             {ids.map((run) => (
               <ItemRun key={run} run={run} items={items} origin={`limit-${i}`} />
             ))}
-            {entry && (
-              <RelatedLink
-                id={`read-limit-${i}`}
-                target={entry}
-                relation={l.evidence}
-                tone="accent"
-              />
-            )}
+            {entry && <RelatedLink id={`read-limit-${i}`} target={entry} relation={l.evidence} />}
           </span>,
           links,
           i,
@@ -223,7 +217,6 @@ function ItemSource({ item: { id, line, text } }: { item: Item }) {
       id={`read-item-${id}`}
       target={{ id, record: "plan", line, title: text }}
       relation={l.plan}
-      place={false}
     />
   );
 }

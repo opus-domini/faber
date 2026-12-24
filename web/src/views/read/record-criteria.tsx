@@ -102,7 +102,8 @@ export function RecordCriteria({
 }
 
 // criterionSize says how much a folded criterion holds.
-function criterionSize(l: Labels, { scenarios }: Criterion): string {
+function criterionSize(l: Labels, { scenarios, constraints }: Criterion): string {
+  if (scenarios.length === 0) return constraints.length > 1 ? l.constraints : l.constraint;
   const steps = count(
     l,
     "steps",

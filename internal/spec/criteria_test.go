@@ -80,7 +80,7 @@ func TestCriterionTrace(t *testing.T) {
 func TestCriterionBoundaries(t *testing.T) {
 	p := newProject(t)
 	base := p.draft(spec.Requirements)
-	p.write(spec.Requirements, strings.Replace(base, "requirements v7", "requirements v6", 1))
+	p.write(spec.Requirements, strings.Replace(base, "requirements v8", "requirements v6", 1))
 	if d := p.document(spec.Requirements); d.State != markdown.Unrecognized || len(d.Criteria) != 0 {
 		t.Fatal("read a retired marker")
 	}

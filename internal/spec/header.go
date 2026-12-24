@@ -16,10 +16,10 @@ import (
 const (
 	trackLabel        = "Track"
 	statusLabel       = "Status"
-	amendmentLabel    = "Amendment"
 	decidedBy         = "Decided by"
 	requirementsLabel = "Requirements"
 	planLabel         = "Plan"
+	executionLabel    = "Execution"
 
 	standardTrack      = "standard"
 	compactTrack       = "standard (compact)"
@@ -29,15 +29,16 @@ const (
 const (
 	scopeLink = "- **" + requirementsLabel + "** [requirements.md](requirements.md)"
 	planLink  = "- **" + planLabel + "** [plan.md](plan.md)"
+	proofLink = "- **" + executionLabel + "** [execution.md](execution.md)"
 )
 
 // headerFields holds the fields of each header, in the order of the file.
 var headerFields = map[string][]string{
-	Requirements: {trackLabel, statusLabel, amendmentLabel, decidedBy, choiceDateField, sourceField},
+	Requirements: {trackLabel, statusLabel, decidedBy, choiceDateField, sourceField},
 	Plan:         {requirementsLabel, statusLabel, decidedBy, choiceDateField, sourceField},
 	Research:     {examinedLabel},
-	Execution:    {planLabel, requirementsLabel},
-	Review:       {requirementsLabel},
+	Execution:    {requirementsLabel, planLabel},
+	Review:       {requirementsLabel, planLabel, executionLabel},
 }
 
 var (
@@ -46,20 +47,19 @@ var (
 	recordMark = regexp.MustCompile(`^<!-- faber:([a-z]+) (v[0-9]+) (\S+) -->$`)
 )
 
-// recordFormats holds the format of each record. A reader of another one would
-// have to guess. One record can take a new form and leave the others, with what
-// people approved in them, as they are.
-var recordFormats = map[string]string{Requirements: "v7", Research: "v8", Plan: "v8", Execution: "v8", Review: "v8"}
+// recordFormat is the one that all records share. A reader of another one would
+// have to guess.
+const recordFormat = "v8"
 
 func marker(kind, language string) string {
-	return "<!-- faber:" + kind + " " + recordFormats[kind] + " " + language + " -->"
+	return "<!-- faber:" + kind + " " + recordFormat + " " + language + " -->"
 }
 
 // recordLanguage reads the language that the first line of a record names.
 func recordLanguage(kind string, source []byte) (string, bool) {
 	first, _, _ := bytes.Cut(source, []byte("\n"))
 	m := recordMark.FindStringSubmatch(strings.TrimSuffix(string(first), "\r"))
-	if m == nil || m[1] != kind || m[2] != recordFormats[kind] || lang.Validate(m[3]) != nil || lang.Normalize(m[3]) != m[3] {
+	if m == nil || m[1] != kind || m[2] != recordFormat || lang.Validate(m[3]) != nil || lang.Normalize(m[3]) != m[3] {
 		return "", false
 	}
 	return m[3], true
@@ -178,36 +178,43 @@ func (h *header) check() {
 	required := map[string][2]string{
 		trackLabel: {standardTrack, ""}, statusLabel: {GatePending, ""},
 		requirementsLabel: {"[requirements.md](requirements.md)", "exact"}, planLabel: {"[plan.md](plan.md)", "exact"},
-		examinedLabel: {"YYYY-MM-DD on the revision", ""},
+		executionLabel: {"[execution.md](execution.md)", "exact"}, examinedLabel: {"YYYY-MM-DD on the revision", ""},
 	}
 	for _, label := range headerFields[h.kind] {
 		want, needed := required[label]
-		if !needed {
+		f, ok := h.field(label)
+		// A review can come before the plan and the execution.
+		if !needed || !ok && h.kind == Review && label != requirementsLabel {
 			continue
 		}
-		f, ok := h.field(label)
-		problem := ""
-		switch {
-		case !ok:
-			f.line, problem = 1, "Add - **"+label+"** "+want[0]+" to the list under the title"
-		case want[1] != "" && f.value != want[0]:
-			problem = "Expected - **" + label + "** " + want[0]
-		case label == trackLabel && !slices.Contains([]string{standardTrack, compactTrack, architecturalTrack}, f.value):
-			problem = "Choose standard, standard (compact) or architectural"
-		case label == examinedLabel && !validReading(f.value):
-			problem = "Expected - **" + label + "** " + want[0]
-		case label == statusLabel && !slices.Contains(headerStates(h.kind), stateOf(f.value)):
-			problem = "Expected - **Status** pending. Only `faber approve` records a decision"
+		if !ok {
+			h.issues = append(h.issues, headerIssue(1, "Add - **%s** %s to the list under the title", label, want[0]))
+			continue
 		}
-		if problem != "" {
+		if problem := valueProblem(label, f.value, want[0], want[1] != ""); problem != "" {
 			h.issues = append(h.issues, headerIssue(f.line, "%s", problem))
 		}
 	}
 }
 
+func valueProblem(label, value, want string, exact bool) string {
+	switch {
+	case exact && value != want, label == examinedLabel && !validReading(value):
+		return "Expected - **" + label + "** " + want
+	case label == trackLabel && !slices.Contains([]string{standardTrack, compactTrack, architecturalTrack}, value):
+		return "Choose standard, standard (compact) or architectural"
+	case label == statusLabel && !slices.Contains(headerStates, value):
+		return "Expected - **Status** pending. Only `faber approve` records a decision"
+	}
+	return ""
+}
+
 func (d *Document) inspectHeader(kind string, lines []markdown.Line) {
 	h := readHeader(kind, d.source, lines)
 	d.head = &h
+	if status, ok := h.field(statusLabel); ok && status.value == GateApproved && h.note.bound == "" && !d.tracesApproval() {
+		d.Problem(status.line, "approval", "Nobody approved this text with Faber. Write - **Status** pending, without the lines that name a person. Only `faber approve` records a decision")
+	}
 	for _, issue := range h.issues {
 		d.Problem(issue.Line, issue.Code, issue.Message)
 	}

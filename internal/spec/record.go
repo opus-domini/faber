@@ -50,7 +50,8 @@ func entryError(format string, args ...any) error {
 
 // newEntry turns the operations into an entry, with everything that follows
 // from the history: what it repairs and which later marks fall with a reopening.
-func (d *Document) newEntry(edits []EntryEdit, revision string) (Event, error) {
+func (r Report) newEntry(edits []EntryEdit, revision string) (Event, error) {
+	d := r.Records[Execution]
 	e := Event{ID: eventID(len(d.Evidence)), Date: time.Now().Format(time.DateOnly), Revision: revision, Outcomes: []Outcome{}}
 	for i, op := range edits {
 		op.Text = strings.TrimSpace(strings.ReplaceAll(op.Text, "\r\n", "\n"))
@@ -62,9 +63,9 @@ func (d *Document) newEntry(edits []EntryEdit, revision string) (Event, error) {
 			continue
 		}
 		slices.Sort(op.Findings)
-		e.Outcomes = append(e.Outcomes, Outcome{Word: word, IDs: d.past.sorted(op.IDs), Findings: op.Findings, Entries: op.Entries, Text: d.linkEntries(op.Text)})
+		e.Outcomes = append(e.Outcomes, Outcome{Word: word, IDs: d.past.sorted(op.IDs), Findings: op.Findings, Entries: op.Entries, Text: r.linkEntry(op.Text)})
 	}
-	e.Text = d.linkEntries(e.Text)
+	e.Text = r.linkEntry(e.Text)
 	if e.Title == "" {
 		return e, entryError("supply a title that says the result, for example {\"op\":\"title\",\"text\":\"The deadline itself is refused\"}")
 	}
@@ -118,17 +119,27 @@ func (h *history) sorted(ids []string) []string {
 	return ids
 }
 
-var citedRecord = regexp.MustCompile(`\bEV-[0-9]{3,}\b`)
-
-// linkEntries turns the plain mention of an earlier entry into a link to it.
-func (d *Document) linkEntries(text string) string {
-	return linkMentions(text, citedRecord, func(id string) string {
-		if !slices.Contains(d.past.seen, id) {
-			return ""
-		}
-		return "#" + strings.ToLower(id)
-	})
+// entryTarget is where a mention in an entry leads: an earlier entry, a finding, an
+// evaluation, a decision or a question of this spec.
+func (r Report) entryTarget(id string) string {
+	known := false
+	switch family, _, _ := strings.Cut(id, "-"); family {
+	case "EV":
+		known = slices.Contains(r.Records[Execution].past.seen, id)
+	case "REV":
+		known = slices.Contains(r.Records[Review].raised, id)
+	case "EVAL":
+		known = slices.ContainsFunc(r.Records[Review].Evaluations, func(e Evaluation) bool { return e.ID == id })
+	default:
+		return r.choiceTarget(id)
+	}
+	if !known {
+		return ""
+	}
+	return destination(id, Execution)
 }
+
+func (r Report) linkEntry(text string) string { return linkMentions(text, mentioned, r.entryTarget) }
 
 // linkMentions links each ID in the prose of a text. An ID without a target, in
 // code or already in a link stays as it is.
@@ -166,7 +177,7 @@ func (r Report) Record(root *os.Root, c Change, edits []EntryEdit) (Edit, error)
 	if err := c.validate(d); err != nil {
 		return Edit{}, err
 	}
-	e, err := d.newEntry(edits, c.Revision)
+	e, err := r.newEntry(edits, c.Revision)
 	if err != nil {
 		return Edit{}, err
 	}
@@ -197,7 +208,7 @@ func (r Report) Record(root *os.Root, c Change, edits []EntryEdit) (Edit, error)
 		return Edit{}, errors.New("cannot preserve the supplied entry in execution.md. Check the end of the Markdown file")
 	}
 	edit, err := r.publish(root, d, data, appended, c.Preview)
-	edit.Updates = candidate.updates(e)
+	edit.Updates, edit.Dropped = candidate.updates(e), d.dropped(d.past.progress(d.portuguese()))
 	edit.Warnings = r.openClosures(e)
 	return edit, err
 }

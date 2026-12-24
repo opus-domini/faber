@@ -7,7 +7,7 @@ import { inkClass, lookOf } from "../../components/states";
 import { recordKinds } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { statusLabel } from "../../i18n/status";
-import { planState } from "./use-spec-table";
+import { marks, planState } from "./use-spec-table";
 import { Verdict } from "../../spec/marks";
 
 export function SpecificationRow({
@@ -24,7 +24,7 @@ export function SpecificationRow({
   const [month = "", day = ""] = spec.id.split("/");
   const date = spec.id.slice(0, 10).replace("/", "-");
   const { summary } = spec;
-  const { marked, total } = summary.items;
+  const { marked, total } = marks(summary);
   const records = spec.records.filter((r) => r.state !== "absent");
   const unread = records.length > 0 && records.every((r) => r.state === "unrecognized");
   const details = fill(l.specDetails, { title: spec.title });

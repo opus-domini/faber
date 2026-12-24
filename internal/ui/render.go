@@ -92,7 +92,7 @@ func markLines(doc ast.Node, source []byte, first int, declarations map[int]stri
 // against inspected IDs and builds its own routes, never a URL from Markdown.
 var recordTarget = regexp.MustCompile(`^(?:` +
 	`(?:review\.md)?#(?:eval|rev)-[0-9]{3,}|(?:execution\.md)?#ev-[0-9]{3,}|` +
-	`(?:requirements\.md)?#(?:q|dec|amd)-[0-9]{2,}|plan\.md#[\pL0-9-]+|` +
+	`(?:requirements\.md)?#(?:q|dec)-[0-9]{2,}|plan\.md#[\pL0-9-]+|` +
 	`(?:requirements|plan|execution|research|review)\.md)$`)
 
 func renderLiteral(w io.Writer, src []byte, node ast.Node, enter bool, _ renderer.Context) (ast.WalkStatus, error) {

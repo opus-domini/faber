@@ -340,7 +340,7 @@ func recordApproval(cmd *cobra.Command, report *approvalReport, a approveArgs) (
 			return err
 		}
 		report.After, report.Approval = edit.After, r.Approval(report.Kind)
-		next = projectHint(root.Name(), afterApproval(r, report.Kind))
+		next = "Commit " + report.Kind + ".md, because the next approval compares with this text. " + projectHint(root.Name(), afterApproval(r, report.Kind))
 		return nil
 	})
 	return next, err
@@ -380,12 +380,11 @@ func printApprovalView(cmd *cobra.Command, r approvalReport) {
 	switch {
 	case r.UnreadResearch != "":
 		rows = append(rows, []string{"Research", r.UnreadResearch + ", so its points were not compared"})
-	case len(r.Open)+len(r.Unconfirmed)+len(r.Uncovered)+len(r.OpenRisks)+len(r.Unanswered) == 0:
+	case len(r.Open)+len(r.Uncovered)+len(r.OpenRisks)+len(r.Unanswered)+len(r.Unaddressed) == 0:
 		rows = append(rows, []string{"Open points", "none"})
 	}
 	printRows(out, rowIndent, rows)
 	printPoints(out, "Questions without an answer", r.Open)
-	printPoints(out, "Amendments without a confirmation", r.Unconfirmed)
 	if len(r.Uncovered) > 0 {
 		_, _ = fmt.Fprintln(out, "Rules without a criterion")
 		for _, rule := range r.Uncovered {
@@ -397,6 +396,10 @@ func printApprovalView(cmd *cobra.Command, r approvalReport) {
 		for _, risk := range r.OpenRisks {
 			_, _ = fmt.Fprintf(out, "%s%s\n", rowIndent, terminalText(risk.Text))
 		}
+	}
+	if len(r.Unaddressed) > 0 {
+		_, _ = fmt.Fprintln(out, "Impacts that no task answers")
+		printRows(out, rowIndent, impactRows(r.Unaddressed, ""))
 	}
 	if len(r.Unanswered) > 0 {
 		_, _ = fmt.Fprintln(out, "Points of the research that no item answers")
@@ -424,8 +427,6 @@ func printPoints(out io.Writer, title string, choices []spec.Choice) {
 			title += " — revisit when " + c.Condition
 		case "historical":
 			title += " — outcome unrecorded"
-		case "unknown":
-			title += " — confirmation unrecorded"
 		}
 		rows = append(rows, []string{c.ID, terminalText(title)})
 	}
@@ -443,12 +444,7 @@ func approvalState(r approvalReport) string {
 		return "none yet"
 	case spec.GateUnrecorded:
 		return "not recorded, because it came before Faber wrote approvals"
-	case spec.GateProposed:
-		return "on hold since " + g.Amendment + " was proposed"
 	case spec.GateReopened:
-		if g.Amendment != "" {
-			return "reopened, because " + g.Amendment + " was confirmed"
-		}
 		// Only an unchanged plan proves which scope it was approved for.
 		if len(r.Comparisons) > 0 && r.Comparisons[0].Result == spec.ComparedSame {
 			return "reopened, because the scope changed after it"
@@ -460,7 +456,16 @@ func approvalState(r approvalReport) string {
 }
 
 func printComparison(out io.Writer, s styler, r approvalReport, c spec.Comparison) {
-	file := strings.TrimPrefix(c.Path, "specs/"+r.ID+"/")
+	_, _ = fmt.Fprintln(out, comparisonText(r.ID, r.Approval.State, c))
+	if c.Result == spec.ComparedChanged {
+		printChanges(out, s, c.Changes)
+	}
+}
+
+// comparisonText says in one line how a record differs from its approved text,
+// or why nobody can tell.
+func comparisonText(id, state string, c spec.Comparison) string {
+	file := strings.TrimPrefix(c.Path, "specs/"+id+"/")
 	since := "since the last approval"
 	if c.Actor != "" && c.Date != "" {
 		since = "since " + terminalText(c.Actor) + " approved it on " + terminalText(c.Date)
@@ -475,29 +480,27 @@ func printComparison(out io.Writer, s styler, r approvalReport, c spec.Compariso
 	}
 	switch c.Result {
 	case spec.ComparedSame:
-		_, _ = fmt.Fprintf(out, "%s has not changed %s\n", file, since)
+		return file + " has not changed " + since
 	case spec.ComparedSpacing:
-		_, _ = fmt.Fprintf(out, "Only the spacing or the line endings of %s changed %s%s\n", file, since, doubt)
+		return "Only the spacing or the line endings of " + file + " changed " + since + doubt
 	case spec.ComparedHeader:
-		_, _ = fmt.Fprintf(out, "Only the approval lines of %s changed %s%s\n", file, since, doubt)
+		return "Only the approval lines of " + file + " changed " + since + doubt
 	case spec.ComparedMissing:
-		_, _ = fmt.Fprintf(out, "Git does not have the approved text of %s under this path. What changed %s is unknown, so read the whole record\n", file, since)
+		return "Git does not have the approved text of " + file + " under this path. What changed " + since + " is unknown, so read the whole record"
 	case spec.ComparedUnknown:
 		unknown := "What changed " + since
-		if !c.Scope && r.Approval.State == spec.GatePending {
+		if !c.Scope && state == spec.GatePending {
 			unknown = "Whether it had an approval"
 		}
-		_, _ = fmt.Fprintf(out, "Faber could not search the whole Git history of %s. %s is unknown, so read the whole record: %s\n", file, unknown, terminalText(c.Reason))
+		return "Faber could not search the whole Git history of " + file + ". " + unknown + " is unknown, so read the whole record: " + terminalText(c.Reason)
 	case spec.ComparedUnreadable:
 		why := "An edit damaged or removed the last approval"
 		if c.Scope {
 			why = "Nothing proves which scope this plan was approved for"
 		}
-		_, _ = fmt.Fprintf(out, "%s. What changed in %s since then is unknown, so read the whole record\n", why, file)
-	default:
-		_, _ = fmt.Fprintf(out, "Changes in %s %s%s\n", file, since, doubt)
-		printChanges(out, s, c.Changes)
+		return why + ". What changed in " + file + " since then is unknown, so read the whole record"
 	}
+	return "Changes in " + file + " " + since + doubt
 }
 
 // visibleText also spells the characters that a terminal does not draw, or

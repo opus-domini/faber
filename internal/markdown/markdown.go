@@ -109,6 +109,16 @@ type reader struct {
 	literalTags map[int]bool
 }
 
+func newReader(data []byte, literalTags map[int]bool) reader {
+	r := reader{data: data, starts: []int{0}, literalTags: literalTags}
+	for i, b := range data {
+		if b == '\n' {
+			r.starts = append(r.starts, i+1)
+		}
+	}
+	return r
+}
+
 // commonMark reads Markdown by the CommonMark rules alone. It keeps no state
 // between calls, so every caller shares it.
 var commonMark = parser.New()
@@ -130,6 +140,37 @@ func ParseFragment(text string) ([]Line, bool) {
 	return lines[:len(lines)-1], true
 }
 
+var closingFence = regexp.MustCompile("^[\\s>]*(?:`{3,}|~{3,})\\s*$")
+
+// Unclosed returns the line of the first code fence or comment without its own
+// closing mark, or zero. A fence inside an item ends with the item, and its mark
+// at the margin then opens another fence, which hides everything up to the next.
+func Unclosed(data []byte) int {
+	type fence struct{ line, next int }
+	var fences []fence
+	opens := map[int]bool{}
+	doc := commonMark.Parse(data)
+	r := newReader(data, nil)
+	source := strings.Split(string(data), "\n")
+	_ = ast.Walk(doc, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if b, ok := n.(*ast.CodeBlock); ok && entering && b.CodeBlockKind == ast.CodeBlockKindFenced {
+			line := r.lineNumber(b.Pos())
+			fences, opens[line] = append(fences, fence{line, line + len(b.Value.Segments()) + 1}), true
+		}
+		return ast.WalkContinue, nil
+	})
+	for _, f := range fences {
+		if f.next > len(source) || opens[f.next] || !closingFence.MatchString(source[f.next-1]) {
+			return f.line
+		}
+	}
+	// The second kind of HTML block is a comment.
+	if last, ok := doc.LastChild().(*ast.HTMLBlock); ok && last.HTMLBlockKind == ast.HTMLBlockKind2 && !strings.Contains(last.Value.Str(data), "-->") {
+		return r.lineNumber(last.Pos())
+	}
+	return 0
+}
+
 // Parse returns source locations for headings, lists, quotations, paragraphs
 // and the blocks nested under them. HTML comments are ignored.
 func Parse(data []byte) []Line {
@@ -141,12 +182,7 @@ func Parse(data []byte) []Line {
 // or disabling HTML visibility checks elsewhere in the document.
 func ParseWithLiteralTags(data []byte, offsets map[int]bool) []Line {
 	doc := commonMark.Parse(data)
-	r := reader{data: data, starts: []int{0}, literalTags: offsets}
-	for i, b := range data {
-		if b == '\n' {
-			r.starts = append(r.starts, i+1)
-		}
-	}
+	r := newReader(data, offsets)
 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
 		switch b := n.(type) {
 		case *ast.Heading:
@@ -268,8 +304,10 @@ func (r *reader) opaque(lines text.Lines, empty bool) {
 
 var numberedHeading = regexp.MustCompile(`^\s*##\s+\d+\.`)
 
-// CheckSections validates the numbered outline and requires content in each section.
-func (d *Report) CheckSections(lines []Line, count int) {
+// CheckSections validates the numbered outline and requires content in each
+// section. An empty title stands for any heading.
+func (d *Report) CheckSections(lines []Line, titles []string) {
+	count := len(titles)
 	next := 1
 	content := false
 	last := 0
@@ -291,10 +329,7 @@ func (d *Report) CheckSections(lines []Line, count int) {
 			}
 			continue
 		}
-		prefix := fmt.Sprintf("## %d. ", next)
-		if !strings.HasPrefix(l.Raw, prefix) || EmptyInline(strings.TrimPrefix(l.Raw, prefix)) {
-			d.Problem(l.Number, "section", "Expected "+prefix+"followed by a heading")
-		}
+		d.checkSectionTitle(l, next, titles[next-1])
 		next++
 		content = false
 		last = l.Number
@@ -303,6 +338,16 @@ func (d *Report) CheckSections(lines []Line, count int) {
 		d.Incomplete(1, fmt.Sprintf("sections through %d", count))
 	} else if last != 0 && !content {
 		d.Incomplete(last, "the final section")
+	}
+}
+
+func (d *Report) checkSectionTitle(l Line, number int, want string) {
+	prefix := fmt.Sprintf("## %d. ", number)
+	switch {
+	case want != "" && l.Raw != prefix+want:
+		d.Problem(l.Number, "section", "Expected "+prefix+want)
+	case !strings.HasPrefix(l.Raw, prefix) || EmptyInline(strings.TrimPrefix(l.Raw, prefix)):
+		d.Problem(l.Number, "section", "Expected "+prefix+"followed by a heading")
 	}
 }
 

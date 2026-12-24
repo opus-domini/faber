@@ -64,10 +64,10 @@ func TestSpecFlow(t *testing.T) {
 	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-24", "--dry-run", "--json")
 	assertMissing(t, dir)
 	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-24", "--compact")
-	if out := cliResult(t, 0, "requirements", "list"); out != id+"\n" {
+	if out := cliResult(t, 0, "status"); !strings.Contains(out, id) {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "requirements", "show", slug); strings.Count(out, "\n## ") != 4 || !strings.Contains(out, "<!-- faber:requirements v7 pt-BR -->") {
+	if out := cliResult(t, 0, "requirements", "show", slug); strings.Count(out, "\n## ") != 4 || !strings.Contains(out, "<!-- faber:requirements v8 pt-BR -->") {
 		t.Fatal(out)
 	}
 	putFile(t, dir+"/requirements.md", "my approved scope")
@@ -75,7 +75,6 @@ func TestSpecFlow(t *testing.T) {
 	cliResult(t, 1, "spec", "new", slug, "--date", "2026-01-24")
 	cliResult(t, 1, "spec", "new", slug)
 	cliResult(t, 0, "spec", "new", slug, "--date", "2026-01-25", "--json")
-	cliResult(t, 0, "requirements", "list", "--json")
 	cliResult(t, 1, "requirements", "show", slug, "--json")
 	cliResult(t, 64, "requirements", "show", "../../.faber.json", "--json")
 	if out := cliResult(t, 0, "requirements", "show", id, "--json"); !strings.Contains(out, "my approved scope") {
@@ -848,7 +847,7 @@ func TestUnifiedProjectSelection(t *testing.T) {
 		t.Fatal(id)
 	}
 	cliResult(t, 0, "-C", dir, "requirements", "show", id)
-	cliResult(t, 0, "--dir", dir, "requirements", "list", "--json")
+	cliResult(t, 0, "--dir", dir, "status", "--json")
 	ambiguous := cliResult(t, 1, "requirements", "show", "make-target-reusable", "--dir", dir, "--json")
 	if !strings.Contains(ambiguous, id) || !strings.Contains(ambiguous, "01-make-target-reusable") {
 		t.Fatal(ambiguous)
@@ -1150,7 +1149,7 @@ func TestWriterLock(t *testing.T) {
 	if out := cliResult(t, 0, "config", "show"); out != "docs-lang   en\nspecs-lang  en\n" {
 		t.Fatal(out)
 	}
-	if out := cliResult(t, 0, "requirements", "list"); out != "" {
+	if out := cliResult(t, 0, "status", "--json"); strings.TrimSpace(out) != "[]" {
 		t.Fatal(out)
 	}
 }

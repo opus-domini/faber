@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { Document, Item } from "../../api.gen";
 import { Icon, type IconName } from "../../components/icons";
+import { Inline } from "../../components/inline";
 import { Notice } from "../../components/notice";
 import { Segments, segment } from "../../components/segments";
 import { recordKinds, type RecordKind } from "../../domain/facts";
@@ -192,7 +193,7 @@ export function RecordBody({
                         <code className="text-accent">L{diagnostic.line}</code>
                         <code className="text-muted">{diagnostic.code}</code>
                         <span className="min-w-0 flex-1" translate="no" lang="en">
-                          {diagnostic.message}
+                          <Inline text={diagnostic.message} />
                         </span>
                       </Link>
                     )}

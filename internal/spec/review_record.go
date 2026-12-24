@@ -154,10 +154,6 @@ func (d *Document) NextFinding() string {
 		_, n := splitID(f.ID)
 		last = max(last, n)
 	}
-	for _, old := range d.Retired {
-		_, n := splitID(old.ID)
-		last = max(last, n)
-	}
 	return fmt.Sprintf("REV-%03d", last+1)
 }
 
@@ -332,26 +328,31 @@ func because(fault string) string {
 	return ": " + fault
 }
 
-var citedInReview = regexp.MustCompile(`\b(?:EV|EVAL|REV)-[0-9]{3,}\b`)
-
-// linkRecords turns each plain mention of a finding, an evaluation or an entry of
-// evidence into a link. It returns the ones that this spec does not have.
+// linkRecords turns each plain mention of a record with a heading into a link. It
+// returns the ones that this spec does not have.
 func (r Report) linkRecords(e *Evaluation) (unknown []string) {
 	d := r.Records[Review]
 	target := func(id string) string {
-		known := slices.ContainsFunc(slices.Concat(d.Findings, e.Raised), func(f Finding) bool { return f.ID == id })
-		if !strings.HasPrefix(id, "REV-") {
-			_, known = d.proofTarget(id, e, r.Records[Execution])
+		var to string
+		known := false
+		switch family, _, _ := strings.Cut(id, "-"); family {
+		case "REV":
+			to, known = destination(id, Review), slices.ContainsFunc(slices.Concat(d.Findings, e.Raised), func(f Finding) bool { return f.ID == id })
+		case "EV", "EVAL":
+			to, known = d.proofTarget(id, e, r.Records[Execution])
+		default:
+			to = r.choiceTarget(id)
+			known = to != ""
 		}
 		if known {
-			return proofDestination(id)
+			return to
 		}
 		if id != e.ID && !slices.Contains(unknown, id) {
 			unknown = append(unknown, id)
 		}
 		return ""
 	}
-	link := func(text *string) { *text = linkMentions(*text, citedInReview, target) }
+	link := func(text *string) { *text = linkMentions(*text, mentioned, target) }
 	link(&e.Text)
 	link(&e.Checks)
 	for i := range e.Limits {
@@ -380,7 +381,7 @@ func (r Report) checkClaims(e Evaluation, after *verdicts) error {
 		switch result.Word {
 		case failedWord, missingWord:
 			if reasons := after.noRepair(result.Findings); reasons != "" {
-				return fmt.Errorf("%s %s: name an open BLOCKER or MAJOR finding that says what to repair. %s", result.Word, compactIDs(result.IDs), reasons)
+				return fmt.Errorf("%s %s: name an open "+blocker+" or "+major+" finding that says what to repair. %s", result.Word, compactIDs(result.IDs), reasons)
 			}
 		case carriedWord:
 			if execution.broken() {
@@ -472,7 +473,7 @@ func (r Report) RecordEvaluation(root *os.Root, c Change, read, now Snapshot, ed
 	if err := c.expects(d); err != nil {
 		return Edit{}, err
 	}
-	if !d.Valid() && d.State != markdown.Partial {
+	if !d.Replays() && d.State != markdown.Partial {
 		return Edit{}, d.unusable()
 	}
 	if read.After != "" && !execution.broken() && !slices.ContainsFunc(execution.Evidence, func(ev Event) bool { return ev.ID == read.After }) {
@@ -500,6 +501,7 @@ func (r Report) RecordEvaluation(root *os.Root, c Change, read, now Snapshot, ed
 		return Edit{}, errors.New("cannot preserve the supplied evaluation in review.md. Check the end of the Markdown file")
 	}
 	edit, err := r.publish(root, d, data, appended, c.Preview)
+	edit.Dropped = d.dropped(d.judged.section(d.portuguese()))
 	edit.Warnings = append(r.unsaid(appended, after), moved(read, now)...)
 	if execution.broken() {
 		edit.Warnings = append(edit.Warnings, "execution.md is "+execution.State+", so Faber cannot tell what was recorded since you read it")
@@ -529,7 +531,7 @@ func moved(read, now Snapshot) (warnings []string) {
 // does not mention. A repair counts if it came after the last word about it.
 func (r Report) unsaid(written string, after *verdicts) (warnings []string) {
 	for _, f := range after.open() {
-		if slices.Contains(citedInReview.FindAllString(written, -1), f.ID) {
+		if slices.Contains(mentioned.FindAllString(written, -1), f.ID) {
 			continue
 		}
 		text := f.ID + " stays open, and this evaluation does not mention it"

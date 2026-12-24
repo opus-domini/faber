@@ -9,13 +9,13 @@ describe("the chain of a criterion", () => {
     const chain = chainOf(expire, "AC-01");
     expect(chain.criterion?.id).toBe("AC-01");
     expect(chain.checks.map((check) => check.item.id)).toEqual(["M01.VAL01"]);
-    expect(chain.checks[0]!.entries.map((entry) => entry.line)).toEqual([40, 48, 55]);
-    expect(chain.entries.map((entry) => entry.line)).toEqual([40, 48, 55]);
+    expect(chain.checks[0]!.entries.map((entry) => entry.line)).toEqual([43, 51, 58]);
+    expect(chain.entries.map((entry) => entry.line)).toEqual([43, 51, 58]);
     expect(
       chain.judgements.map((j) => [j.number, j.result.word, j.evaluation.verdict, j.latest]),
     ).toEqual([
-      [1, "Passed", "CHANGES_REQUESTED", false],
-      [2, "Carried", "APPROVED", true],
+      [1, "Passed", "changes requested", false],
+      [2, "Carried", "approved", true],
     ]);
   });
 
@@ -33,7 +33,7 @@ describe("the chain of a criterion", () => {
     const chain = chainOf(spec, "AC-01");
     expect(chain.checks.map((check) => check.item.id)).toEqual(["M01.TASK01", "M01.VAL01"]);
     expect(chain.checks.map((check) => check.entries.length)).toEqual([1, 3]);
-    expect(chain.entries.map((entry) => entry.line)).toEqual([40, 48, 55]);
+    expect(chain.entries.map((entry) => entry.line)).toEqual([43, 51, 58]);
   });
 
   it("has no step for a criterion the requirements do not declare", () => {

@@ -77,17 +77,17 @@ func TestScope(t *testing.T) {
 
 func TestScopeAuthority(t *testing.T) {
 	p := newProject(t)
-	history := strings.NewReplacer("Affects FR-01", "Affects RISK-05", "Changes AC-01", "Changes NG-01").Replace(question + answer + amendment)
+	history := strings.Replace(question+strings.Replace(answer, "**Affects** FR-01", "**Affects** NG-01", 1), "**Affects** FR-01", "**Affects** RISK-05", 1)
 	p.write(spec.Requirements, scopeDraft(p)+history)
 	p.approve(spec.Requirements)
 	before := p.document(spec.Requirements)
-	if !before.Valid() || len(before.ScopeLinks["RISK-05"]) != 2 ||
-		len(before.ScopeLinks["NG-01"]) != 1 || before.ScopeLinks["NG-01"][0].Relation != "Changed by" ||
-		before.Choices[2].State != "pending" || before.Choices[1].Fields["Decided by"] != "Owner" {
+	if !before.Valid() || len(before.ScopeLinks["RISK-05"]) != 1 ||
+		len(before.ScopeLinks["NG-01"]) != 1 || before.ScopeLinks["NG-01"][0].Relation != "Affected by" ||
+		before.Choices[1].Fields["Decided by"] != "Owner" {
 		t.Fatal(before.Issues, before.ScopeLinks)
 	}
 	plan := p.draft(spec.Plan)
-	decision := strings.NewReplacer("DEC-01", "DEC-02", "Affects FR-01", "Affects G-01", "- Answers [Q-01](#q-01)\n", "").Replace(answer)
+	decision := strings.NewReplacer("DEC-01", "DEC-02", "**Affects** FR-01", "**Affects** G-01", "- **Answers** [Q-01](#q-01)\n", "").Replace(answer)
 	plan = strings.Replace(plan, "\n## 3.", decision+"\n## 3.", 1)
 	p.write(spec.Plan, plan)
 	now := p.inspect().Records
@@ -95,7 +95,7 @@ func TestScopeAuthority(t *testing.T) {
 		len(d.ScopeLinks["G-01"]) != 2 || d.ScopeLinks["G-01"][1].ID != "DEC-02" {
 		t.Fatal(now[spec.Plan].Issues, d.ScopeLinks)
 	}
-	p.write(spec.Plan, strings.Replace(plan, "Affects G-01", "Affects G-01\n- Affects RISK-99", 1))
+	p.write(spec.Plan, strings.Replace(plan, "**Affects** G-01", "**Affects** G-01\n- **Affects** RISK-99", 1))
 	if r := p.inspect().Records; r[spec.Plan].Valid() || len(r[spec.Requirements].ScopeLinks["G-01"]) != 1 {
 		t.Fatal("partial plan leaked into requirements")
 	}
@@ -103,7 +103,7 @@ func TestScopeAuthority(t *testing.T) {
 
 func TestScopeInvalid(t *testing.T) {
 	p := newProject(t)
-	base := scopeDraft(p) + question + amendment
+	base := scopeDraft(p) + question
 	for _, edit := range [][2]string{
 		{"- NFR-01 (G-03): Confirm timeouts", "- NFR-01 (G-03): Confirm timeouts\n  ===="},
 		{"- NFR-01 (G-03):", "- FR-03 (G-01): A rule without an AC.\n  ----\n- NFR-01 (G-03):"},
@@ -121,7 +121,7 @@ func TestScopeInvalid(t *testing.T) {
 		{"Mitigation (FR-01, NFR-01)", "Mitigation (FR-01, FR-01)"}, {"Mitigation (FR-01)", "Mitigation (FR-99)"},
 		{"FR-01 (G-01, G-03)", "FR-01 (G-01, G-01)"}, {"NFR-01 (G-03)", "NFR-01 (NG-01)"},
 		{"NFR-01 (G-03)", "NFR-01 (G-09)"}, {"AC-01 (FR-01, NFR-01)", "AC-01 (G-01)"},
-		{"Affects FR-01", "Affects RISK-99"}, {"Changes AC-01", "Changes G-99"},
+		{"**Affects** FR-01", "**Affects** RISK-99"},
 	} {
 		offset := strings.Index(base, edit[0])
 		if offset < 0 {
@@ -178,7 +178,7 @@ func TestScopeOptionalFamilies(t *testing.T) {
 	}
 	for _, prefix := range []string{"- Just prose.", "- NG-01: Export.", "- G-01: Resume."} {
 		p.write(spec.Requirements, strings.Replace(base, "\n## 2.", "\n"+prefix+"\n  - Check (AC-01): Not a risk.\n\n## 2.", 1))
-		if d := p.document(spec.Requirements); d.Valid() || !slices.ContainsFunc(d.Issues, func(i markdown.Issue) bool { return i.Code == "response" }) {
+		if d := p.document(spec.Requirements); d.Valid() || !slices.ContainsFunc(d.Issues, func(i markdown.Issue) bool { return i.Code == "response" || i.Code == "scope" }) {
 			t.Fatal(prefix, d.Issues)
 		}
 	}

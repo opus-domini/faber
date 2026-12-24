@@ -133,6 +133,14 @@ func TestSharedSlugNeedsTheFullID(t *testing.T) {
 
 var artifactKinds = []string{"research", "requirements", "plan", "execution", "review", "adr"}
 
+// Only decisions have a list of their own, because faber status lists the specs.
+func operationsOf(kind string) []string {
+	if kind == "adr" {
+		return []string{"new", "list", "show", "check"}
+	}
+	return []string{"new", "show", "check"}
+}
+
 // A record has one word. The skill that writes it, the command that acts on it and the
 // file itself all carry it, so nobody has to translate between the three.
 func TestOneWordPerRecord(t *testing.T) {
@@ -163,7 +171,7 @@ func TestOneWordPerRecord(t *testing.T) {
 		if !slices.ContainsFunc(shipped, func(f templates.File) bool { return f.Path == skill }) {
 			t.Errorf("no skill named faber-%s writes %s", word, record.Path)
 		}
-		for _, action := range []string{"new", "list", "show", "check"} {
+		for _, action := range []string{"new", "show", "check"} {
 			if cmd, rest, err := newRoot(defaultDeps()).Find([]string{word, action}); err != nil || len(rest) != 0 || cmd.Name() != action {
 				t.Errorf("no command faber %s %s acts on %s", word, action, record.Path)
 			}
@@ -192,7 +200,7 @@ func TestArtifactGrammar(t *testing.T) {
 	for _, kind := range artifactKinds {
 		t.Run(kind, func(t *testing.T) {
 			help := cliResult(t, 0, kind, "--help")
-			for _, op := range []string{"new", "list", "show", "check"} {
+			for _, op := range operationsOf(kind) {
 				if !slices.Contains(v.Capabilities, kind+" "+op) || !strings.Contains(help, "\n  "+op+" ") {
 					t.Errorf("missing %s %s in help or capabilities", kind, op)
 					continue
@@ -236,7 +244,7 @@ func TestArtifactRoundTrip(t *testing.T) {
 				cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05", "--compact")
 			case "plan", "execution", "review":
 				cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05", "--compact")
-				putFile(t, workflowDir+"requirements.md", completeScope(cliResult(t, 0, "requirements", "show", workflowID), true))
+				putFile(t, workflowDir+"requirements.md", completeScope(cliResult(t, 0, "requirements", "show", workflowID)))
 				if kind != "review" {
 					approveFixture(t, "requirements")
 				}
@@ -245,9 +253,6 @@ func TestArtifactRoundTrip(t *testing.T) {
 					putFile(t, workflowDir+"plan.md", filled(cliResult(t, 0, "plan", "show", workflowID)))
 					approveFixture(t, "plan")
 				}
-			}
-			if out := cliResult(t, 0, kind, "list", "--json"); strings.TrimSpace(out) != "[]" {
-				t.Fatal(out)
 			}
 			var preview struct {
 				artifactID
@@ -268,10 +273,12 @@ func TestArtifactRoundTrip(t *testing.T) {
 				t.Fatal(err)
 			}
 			cliResult(t, 1, append(create, "--json")...)
-			var entries []artifactID
-			out = cliResult(t, 0, kind, "list", "--json")
-			if err := json.Unmarshal([]byte(out), &entries); err != nil || len(entries) != 1 || entries[0] != preview.artifactID {
-				t.Fatal(out, err)
+			if kind == "adr" {
+				var entries []artifactID
+				out = cliResult(t, 0, kind, "list", "--json")
+				if err := json.Unmarshal([]byte(out), &entries); err != nil || len(entries) != 1 || entries[0] != preview.artifactID {
+					t.Fatal(out, err)
+				}
 			}
 			for _, query := range []string{preview.ID, workflowSlug} {
 				var shown struct {
@@ -338,7 +345,7 @@ func TestDecisionCatalogCheck(t *testing.T) {
 			cliResult(t, 0, "docs", "init")
 			cliResult(t, 0, "adr", "new", "expiry-boundary", "--title", "Enforce on read")
 			const file = "docs/internals/adr/0001-expiry-boundary.md"
-			good := filled(cliResult(t, 0, "adr", "show", "0001"))
+			good := filledDecision(cliResult(t, 0, "adr", "show", "0001"))
 			putFile(t, file, good)
 			cliResult(t, 0, "adr", "check", "expiry-boundary")
 			cliResult(t, 0, "adr", "check", "0001", "--json")
@@ -425,7 +432,7 @@ func TestDecisionIDPrecedence(t *testing.T) {
 	if !strings.Contains(body, "# ADR 0002 — later") {
 		t.Fatal(body)
 	}
-	putFile(t, dir+"0002-later.md", filled(body))
+	putFile(t, dir+"0002-later.md", filledDecision(body))
 	cliResult(t, 0, "adr", "check", id)
 	assertFile(t, dir+numeric, earlier)
 }
@@ -455,16 +462,19 @@ func TestExtraNumberedSections(t *testing.T) {
 	t.Chdir(t.TempDir())
 	cliResult(t, 0, "init", "--lang", "pt-BR")
 	cliResult(t, 0, "docs", "init")
-	for _, tc := range []struct{ kind, file, heading string }{
-		{"adr", "docs/internals/adr/0001-" + workflowSlug + ".md", "## 4. Consequências"},
-		{"research", workflowDir + "research.md", "## 8. Questões em aberto"},
+	for _, tc := range []struct {
+		kind, file, heading string
+		fill                func(string) string
+	}{
+		{"adr", "docs/internals/adr/0001-" + workflowSlug + ".md", "## 4. Consequências", filledDecision},
+		{"research", workflowDir + "research.md", "## 8. Questões em aberto", filled},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			if tc.kind == "research" {
 				cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05")
 			}
 			id := strings.TrimSpace(cliResult(t, 0, tc.kind, "new", workflowSlug))
-			good := filled(cliResult(t, 0, tc.kind, "show", id)) + "\n## Local evidence\n\n~~~md\n" + tc.heading + "\n~~~\n\n"
+			good := tc.fill(cliResult(t, 0, tc.kind, "show", id)) + "\n## Local evidence\n\n~~~md\n" + tc.heading + "\n~~~\n\n"
 			putFile(t, tc.file, good)
 			cliResult(t, 0, tc.kind, "check", id)
 			putFile(t, tc.file, good+tc.heading+"\n\nRepeated.\n")
@@ -479,7 +489,7 @@ func TestDecisionFieldDiagnostics(t *testing.T) {
 	cliResult(t, 0, "docs", "init")
 	cliResult(t, 0, "adr", "new", "record")
 	const file = "docs/internals/adr/0001-record.md"
-	good := filled(cliResult(t, 0, "adr", "show", "0001")) + "\n~~~md\n1. **Status:** Accepted\n- **Data:** 2001-01-01\n~~~\n"
+	good := filledDecision(cliResult(t, 0, "adr", "show", "0001")) + "\n~~~md\n1. **Status:** Accepted\n- **Data:** 2001-01-01\n~~~\n"
 	putFile(t, file, strings.ReplaceAll(good, "\n", "\r\n"))
 	cliResult(t, 0, "adr", "check", "0001")
 	for _, tc := range []struct {

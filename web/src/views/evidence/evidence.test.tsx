@@ -47,20 +47,20 @@ describe("the Evidence", () => {
     expect(counts("group")).toEqual(["All", "M013", "M021", "Final checks1"]);
     // No entry names a finding, so nothing tells the entries apart by it.
     expect(counts("links")).toEqual([]);
-    expect(rows()).toEqual(["77", "70", "55", "48", "40"]);
+    expect(rows()).toEqual(["80", "73", "58", "51", "43"]);
   });
 
   it("says in the list what each entry did, and colors only what took a mark away", async () => {
     openSpec(at(goldens.expire, "/evidence?order=oldest"), goldens.expire);
     await drawn();
     const row = (line: number) => `[data-log] [data-entry="${line}"]`;
-    expect([40, 48, 55, 77].map((line) => text(`${row(line)} [data-about]`))).toEqual([
+    expect([43, 51, 58, 80].map((line) => text(`${row(line)} [data-about]`))).toEqual([
       "Done 1 · Passed 1",
       "Reopened 1",
       "Passed 2",
       "Observed",
     ]);
-    expect(text(`${row(48)} [data-written]`)).toBe(
+    expect(text(`${row(51)} [data-written]`)).toBe(
       "A reservation expires twice when the clock is read twice",
     );
     expect(
@@ -71,11 +71,11 @@ describe("the Evidence", () => {
   it("shows the newest entry first, or the order of the record when asked", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
-    expect(one("[data-entry-detail]").dataset.entryDetail).toBe("77");
+    expect(one("[data-entry-detail]").dataset.entryDetail).toBe("80");
     fireEvent.click(one("#evidence-order-oldest"));
-    await waitFor(() => expect(rows()).toEqual(["40", "48", "55", "70", "77"]));
+    await waitFor(() => expect(rows()).toEqual(["43", "51", "58", "73", "80"]));
     expect(app.router.state.location.search).toEqual({ order: "oldest" });
-    expect(one("[data-entry-detail]").dataset.entryDetail).toBe("40");
+    expect(one("[data-entry-detail]").dataset.entryDetail).toBe("43");
     fireEvent.click(one("#evidence-order-newest"));
     await waitFor(() => expect(app.router.state.location.search).toEqual({}));
   });
@@ -83,7 +83,7 @@ describe("the Evidence", () => {
   it("shows the entries of the item the address asks about, and leads back to every one", async () => {
     const { app } = openSpec(at(goldens.expire, "/evidence?item=M01.VAL01"), goldens.expire);
     await drawn();
-    expect(rows()).toEqual(["55", "48", "40"]);
+    expect(rows()).toEqual(["58", "51", "43"]);
     expect(one("[data-item-filter]").dataset.itemFilter).toBe("M01.VAL01");
     expect(counts("action")).toEqual([
       "All",
@@ -114,7 +114,7 @@ describe("the Evidence", () => {
     const { app } = openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
     fireEvent.click(one('[data-action="Reopened"]'));
-    await waitFor(() => expect(rows()).toEqual(["48"]));
+    await waitFor(() => expect(rows()).toEqual(["51"]));
     expect(counts("group")).toEqual(["All", "M011", "M020", "Final checks0"]);
     fireEvent.click(one('[data-group="M02"]'));
     await waitFor(() => expect(text("[data-none] p")).toBe("No entry holds these choices."));
@@ -131,7 +131,7 @@ describe("the Evidence", () => {
     expect(one('[data-action="Passed"]').getAttribute("href")).not.toContain("entry=");
     fireEvent.click(one('[data-action="Passed"]'));
     await waitFor(() => expect(app.router.state.location.search).toEqual({ action: "Passed" }));
-    expect(one("[data-entry-detail]").getAttribute("data-entry-detail")).toBe("55");
+    expect(one("[data-entry-detail]").getAttribute("data-entry-detail")).toBe("58");
     // An earlier entry the filter leaves out leads to the whole log.
     expect(one("#entry-earlier-EV-003-EV-002").getAttribute("href")).toBe(
       at(goldens.expire, "/evidence?entry=EV-002"),
@@ -182,7 +182,7 @@ describe("the Evidence", () => {
     const { app } = openSpec(at(goldens.expire, "/evidence"), goldens.expire);
     await drawn();
     fireEvent.click(one('[data-action="Observed"]'));
-    await waitFor(() => expect(rows()).toEqual(["77"]));
+    await waitFor(() => expect(rows()).toEqual(["80"]));
     expect(app.router.state.location.href).toContain("action=Observed");
     // The final checks as a whole have a page of their own in the Plan.
     expect(one("[data-entry-detail] [data-about] a").getAttribute("href")).toBe(
@@ -193,7 +193,7 @@ describe("the Evidence", () => {
   it("opens an entry whole beside the list, each line with its word and the way to what it names", async () => {
     openSpec(at(goldens.expire, "/evidence?entry=EV-003"), goldens.expire);
     await drawn();
-    expect(one('[data-entry="55"]').hasAttribute("data-chosen")).toBe(true);
+    expect(one('[data-entry="58"]').hasAttribute("data-chosen")).toBe(true);
     expect(text("#evidence-entry")).toBe("One reading of the clock decides every reservation");
     expect(one("#evidence-related-EV-003-EV-002").getAttribute("href")).toBe(
       at(goldens.expire, "/evidence?entry=EV-002"),

@@ -174,7 +174,11 @@ func (d *Document) readScenario(lines []markdown.Line) Scenario {
 		lines = lines[1:]
 		match := stepLine.FindStringSubmatch(l.Raw)
 		if match == nil {
-			d.Problem(l.Number, "step", "Expected a two-space indented step or a named scenario")
+			message := "Indent each step by two spaces under its criterion"
+			if strings.HasPrefix(l.Raw, "  - ") {
+				message = "Open each step with Given, When, Then, And or But, without bold and in English, as in - Given text"
+			}
+			d.Problem(l.Number, "step", message)
 			continue
 		}
 		keyword, value := match[1], strings.TrimSpace(match[2])

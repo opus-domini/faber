@@ -10,11 +10,10 @@ import { count, fill, useLabels } from "../../i18n/labels";
 import { useNavigation } from "../../navigation/place";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { evidenceAt } from "../../navigation/search";
-import { EntryDate } from "../../spec/entry-history";
 import { EntryLines, EntryText } from "../../spec/entry-lines";
 import { EntryLinks } from "../../spec/entry-links";
 import { LineLink } from "../../spec/line-link";
-import { DeclarationPill } from "../../spec/marks";
+import { DeclarationPill, Reviewed } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 const target = "inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0";
@@ -66,7 +65,7 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
         <header className="space-y-2.5 border-b border-line px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <DeclarationPill id={entry.id} />
-            <EntryDate entry={entry} />
+            <Reviewed evaluation={entry} />
             <LineLink
               params={params}
               record="execution"

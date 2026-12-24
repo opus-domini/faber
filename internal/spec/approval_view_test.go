@@ -14,10 +14,60 @@ const (
 	comparedHeader = comparedStart + "- **Status** pending\n"
 )
 
+// comparedDraft shares words between its items, so a change can be put under the
+// wrong one.
+const comparedDraft = `<!-- faber:requirements v8 en -->
+# Validate scope
+
+- **Track** standard (compact)
+- **Status** pending
+
+## 1. Scope
+
+- G-01: One rule.
+
+## 2. Requirements
+
+- FR-01: Clock source.
+- FR-02: One editor.
+- FR-03 (G-01): Run behavior checks.
+- FR-04: Read the clock.
+- FR-15: Keep the wording.
+- NFR-01: Local only.
+
+## 3. Criteria
+
+- AC-10 (FR-01, FR-02, FR-04, FR-15, NFR-01): Reject an invalid reference
+
+  #### Scenario Outline: Reject an invalid edit
+
+  - Given an otherwise valid draft
+  - When I introduce <edit>
+  - Then the report identifies the file, offending line and <reason>
+  - And the edit creates no usable reference
+
+  ##### Examples:
+
+  | edit | reason |
+  | --- | --- |
+  | a second G-01 | duplicate ID |
+  | NG-1 |   malformed ID  |
+  | a RISK-02 declaration in full section 3 | wrong section |
+  | G-03 with only a comment as text | missing description |
+  | a top-level Check in the risk section | missing parent |
+  | an indented Mitigation with no description | missing response text |
+  | a Check with no AC | missing check target |
+  | a repeated FR-01 in one mitigation | duplicate target |
+
+## 4. Risks
+
+- IMP-01: Only the intended row changes.
+`
+
 var comparedPath = Record{draftID, Requirements}.Path()
 
 func compared(source string) *Document {
-	return InspectSnapshot(draftID, map[string]string{comparedPath: "<!-- faber:requirements v7 en -->\n" + source}).Records[Requirements]
+	return InspectSnapshot(draftID, map[string]string{comparedPath: "<!-- faber:requirements v8 en -->\n" + source}).Records[Requirements]
 }
 
 func compareSource(before, after string) (string, []TextChange) {
@@ -25,16 +75,11 @@ func compareSource(before, after string) (string, []TextChange) {
 }
 
 func TestCompareApprovalLines(t *testing.T) {
-	const amendments = "\n#### AMD-01\n\n**Change**\n\n- Changes FR-01\n- **Changed** 2026-01-01\n- **Confirmation** Pending\n\n**Before** A.\n\n**After** B.\n\n**Why** It helps.\n\n**Impact** None.\n" +
-		"\n#### AMD-02\n\n**Another change**\n\n- Changes FR-01\n- **Changed** 2026-01-01\n- **Confirmed by** Eva\n- **Confirmed** 2026-01-02\n- **Source** Talk\n\n**Before** B.\n\n**After** C.\n\n**Why** It helps too.\n\n**Impact** None.\n"
-	_, text, _ := strings.Cut(cellDraft, "\n\n## 1.")
-	body := "\n## 1." + text + amendments
+	_, text, _ := strings.Cut(comparedDraft, "\n\n## 1.")
+	body := "\n## 1." + text
 	hash := func(digit string) string { return "sha256:" + strings.Repeat(digit, 64) }
 	approved := func(by string, earlier ...string) string {
 		return comparedStart + Approval{State: GateApproved, Actor: by, Date: "2026-01-01", Source: "PR", Digest: hash("1")}.block(earlier, hash("a")) + "\n"
-	}
-	amended := func(state, amd string, earlier ...string) string {
-		return comparedStart + Approval{State: state, Amendment: amd, Digest: hash("2")}.block(earlier, hash("b")) + "\n"
 	}
 	sealed := func(h string) string {
 		before, after, _ := strings.Cut(h, "bound "+hash("a"))
@@ -51,9 +96,6 @@ func TestCompareApprovalLines(t *testing.T) {
 		changes             []TextChange
 	}{
 		{"same", ana, ana, ComparedSame, nil},
-		{"amendment", ana, amended(GateProposed, "AMD-01", first), ComparedHeader, nil},
-		{"confirmed amendment", ana, amended(GateReopened, "AMD-02", first), ComparedHeader, nil},
-		{"amendment with other line endings", ana, strings.ReplaceAll(amended(GateProposed, "AMD-01", first), "\n", "\r\n"), ComparedSpacing, nil},
 		{"status by hand", ana, strings.Replace(ana, "** approved", "** pending", 1), ComparedChanged, header([]string{"- **Status** approved"}, []string{"- **Status** pending"})},
 		{"name by hand", ana, approved("Bob"), ComparedChanged, header([]string{"- **Decided by** Ana"}, []string{"- **Decided by** Bob"})},
 		{"digest by hand", ana, strings.Replace(ana, hash("1"), hash("3"), 1), ComparedChanged, header([]string{"     reviewed " + hash("1")}, []string{"     reviewed " + hash("3")})},
@@ -69,22 +111,6 @@ func TestCompareApprovalLines(t *testing.T) {
 			result, changes := compareSource(tc.before+body, tc.after+body)
 			if result != tc.result || !reflect.DeepEqual(changes, tc.changes) {
 				t.Fatalf("got %s %+v\nwant %s %+v", result, changes, tc.result, tc.changes)
-			}
-		})
-	}
-	// An amendment that the record does not declare in this state, or that forgets
-	// the approval it stands on, did not come from Faber.
-	for name, after := range map[string]string{
-		"amendment that nobody declared":  amended(GateProposed, "AMD-03", first),
-		"confirmation that nobody gave":   amended(GateReopened, "AMD-01", first),
-		"amendment confirmed long ago":    amended(GateProposed, "AMD-02", first),
-		"amendment without an approval":   amended(GateProposed, "AMD-01"),
-		"amendment over another approval": amended(GateProposed, "AMD-01", hash("c")+more),
-	} {
-		t.Run(name, func(t *testing.T) {
-			result, changes := compareSource(ana+body, after+body)
-			if result != ComparedChanged || len(changes) != 1 || changes[0].Where != "Header" || !slices.Contains(changes[0].Removed, "- **Decided by** Ana") {
-				t.Fatalf("got %s %+v", result, changes)
 			}
 		})
 	}
@@ -212,7 +238,7 @@ func FuzzCompareText(f *testing.F) {
 		if (result == ComparedSame) != (before == after) || (result == ComparedChanged) != (len(changes) > 0) {
 			t.Fatal(result, changes)
 		}
-		own := second.ownApproval(first)
+		own := second.ownApproval()
 		written := func(d *Document) []textLine {
 			return slices.DeleteFunc(d.authoredLines(own), func(l textLine) bool { return l.text == "" })
 		}

@@ -47,7 +47,7 @@ const approved: SpecRow = {
     items: { id: "", total: 2, marked: 2, reopenings: 0 },
     latest: 0,
     revision: "abcde12",
-    verdict: "APPROVED",
+    verdict: "approved",
   }),
 };
 const blocked: SpecRow = {
@@ -59,7 +59,7 @@ const blocked: SpecRow = {
     items: { id: "", total: 5, marked: 0, reopenings: 0 },
     latest: 0,
     revision: "fedcba2",
-    verdict: "BLOCKED",
+    verdict: "blocked",
   }),
 };
 

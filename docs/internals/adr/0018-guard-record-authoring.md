@@ -21,9 +21,11 @@ Keep meaning and authorization with the author. The CLI lists supported actions,
 
 **Amended by [ADR 0024](0024-answer-one-question-in-a-research.md).** A research no longer goes through this protocol. The author writes the Markdown and a check names what is missing.
 
+**Amended by [ADR 0025](0025-write-the-records-in-markdown.md).** Requirements and plans no longer go through this protocol either, and no record reserves removed IDs. ADRs, pages of documentation and previews still do. No operation is a default of the skills any more, so the evidence that a default needed goes away too.
+
 Keep proposals available through standard output. Saving one is an explicit action in a fresh private location. Review operates without a private archive. After an interruption inspect the writer state, receipt and current effects independently. Preserve uncertainty and never replay automatically. Keep execution events, reassessments and creation as distinct commands.
 
-Match [adoption evidence](../../reference/skills.md#how-an-operation-becomes-a-default) to the risk of the operation. Test reads locally, share representative agent workflows across related edits and add targeted failure and recovery cases for sensitive changes. Evaluate a batch at its highest impact. Compare effects and reports independently. Require independent review and an explicit owner decision for each change to the installed defaults.
+Match adoption evidence to the risk of the operation. Test reads locally, share representative agent workflows across related edits and add targeted failure and recovery cases for sensitive changes. Evaluate a batch at its highest impact. Compare effects and reports independently. Require independent review and an explicit owner decision for each change to the installed defaults.
 
 ## 3. Alternatives considered
 

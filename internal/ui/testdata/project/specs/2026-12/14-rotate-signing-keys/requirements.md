@@ -1,10 +1,9 @@
-<!-- faber:requirements v7 en -->
+<!-- faber:requirements v8 en -->
+
 # Requirements — rotate signing keys
 
 - **Track** standard (compact)
 - **Status** pending
-
-- Retired: IMP-04
 
 ## 1. Problem and Scope (Including Out of Scope)
 

@@ -5,9 +5,11 @@ import { specQuery } from "../api/queries";
 import { entryOf, locks, recordKinds, type RecordKind, type View } from "../domain/facts";
 import { idOf, type SpecParams } from "./context";
 
-// readable is the record Read opens on: the first that exists.
+// readable is the record Read opens on: the requirements, which every spec
+// starts from, or the first record that exists without them.
 export function readable(spec: Spec): RecordKind {
-  return recordKinds.find((kind) => spec.records[kind].state !== "absent") ?? "requirements";
+  const exists = (kind: RecordKind) => spec.records[kind].state !== "absent";
+  return exists("requirements") ? "requirements" : (recordKinds.find(exists) ?? "requirements");
 }
 
 // guard sends an address that names a locked view to the entry of the spec,

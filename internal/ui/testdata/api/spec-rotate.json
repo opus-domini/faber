@@ -22,29 +22,29 @@
     "revision": ""
   },
   "purpose": {
-    "line": 11,
-    "html": "\u003cp data-line=\"11\"\u003eA key that never rotates signs forever.\u003c/p\u003e\n"
+    "line": 10,
+    "html": "\u003cp data-line=\"10\"\u003eA key that never rotates signs forever.\u003c/p\u003e\n"
   },
   "records": {
     "requirements": {
       "kind": "requirements",
       "path": "specs/2026-12/14-rotate-signing-keys/requirements.md",
       "state": "recognized",
-      "digest": "sha256:84cafa446c32ff2819dc0e7edb3ef6ce8e0bfd8e0f1a4e8058e384c438bd1ecf",
+      "digest": "sha256:8a1d34b04c57b15fe2f6b869e2bc69ccec2ccc62ef1de98defff4467f6ea4220",
       "diagnostics": [],
       "title": "rotate signing keys",
-      "lines": 40,
+      "lines": 39,
       "approval": "pending",
-      "source": "\u003c!-- faber:requirements v7 en --\u003e\n# Requirements — rotate signing keys\n\n- **Track** standard (compact)\n- **Status** pending\n\n- Retired: IMP-04\n\n## 1. Problem and Scope (Including Out of Scope)\n\nA key that never rotates signs forever.\n\n## 2. Requirements (FR / NFR)\n\n- FR-01: Rotate the signing key every ninety days [REC-01](research.md).\n\n- NFR-01: Keep the old key for one day.\n\n## 3. Acceptance Criteria\n\n- AC-01 (FR-01, NFR-01): Rotate an old key\n  - Constraint: Keep the previous key for one day.\n\n  #### Scenario Outline: Check the active key\n\n  - Given a key aged `\u003cdays\u003e` days\n  - When the job runs\n  - Then the `\u003ckey\u003e` key signs\n  - But the previous key cannot sign after the grace period\n\n  ##### Examples:\n\n  | days | key     |\n  | ---- | ------- |\n  | 89   | current |\n  | 90   | new     |\n\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- IMP-01: Clients cache the public key for a day.\n",
+      "source": "\u003c!-- faber:requirements v8 en --\u003e\n\n# Requirements — rotate signing keys\n\n- **Track** standard (compact)\n- **Status** pending\n\n## 1. Problem and Scope (Including Out of Scope)\n\nA key that never rotates signs forever.\n\n## 2. Requirements (FR / NFR)\n\n- FR-01: Rotate the signing key every ninety days [REC-01](research.md).\n\n- NFR-01: Keep the old key for one day.\n\n## 3. Acceptance Criteria\n\n- AC-01 (FR-01, NFR-01): Rotate an old key\n  - Constraint: Keep the previous key for one day.\n\n  #### Scenario Outline: Check the active key\n\n  - Given a key aged `\u003cdays\u003e` days\n  - When the job runs\n  - Then the `\u003ckey\u003e` key signs\n  - But the previous key cannot sign after the grace period\n\n  ##### Examples:\n\n  | days | key     |\n  | ---- | ------- |\n  | 89   | current |\n  | 90   | new     |\n\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- IMP-01: Clients cache the public key for a day.\n",
       "invalid_utf8": false,
-      "html": "\u003ch1 data-line=\"2\"\u003eRequirements — rotate signing keys\u003c/h1\u003e\n\u003cul data-line=\"4\"\u003e\n\u003cli data-line=\"4\"\u003e\n\u003cp data-line=\"4\"\u003e\u003cstrong\u003eTrack\u003c/strong\u003e standard (compact)\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"5\"\u003e\n\u003cp data-line=\"5\"\u003e\u003cstrong\u003eStatus\u003c/strong\u003e pending\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"7\"\u003e\n\u003cp data-line=\"7\"\u003eRetired: IMP-04\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"9\"\u003e1. Problem and Scope (Including Out of Scope)\u003c/h2\u003e\n\u003cp data-line=\"11\"\u003eA key that never rotates signs forever.\u003c/p\u003e\n\u003ch2 data-line=\"13\"\u003e2. Requirements (FR / NFR)\u003c/h2\u003e\n\u003cul data-line=\"15\"\u003e\n\u003cli data-line=\"15\" data-requirement=\"FR-01\"\u003e\n\u003cp data-line=\"15\"\u003eFR-01: Rotate the signing key every ninety days \u003cspan data-record-link=\"research.md\"\u003eREC-01\u003c/span\u003e.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"17\" data-requirement=\"NFR-01\"\u003e\n\u003cp data-line=\"17\"\u003eNFR-01: Keep the old key for one day.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"19\"\u003e3. Acceptance Criteria\u003c/h2\u003e\n\u003cul data-line=\"21\"\u003e\n\u003cli data-line=\"21\" data-criterion=\"AC-01\"\u003e\n\u003cp data-line=\"21\"\u003eAC-01 (FR-01, NFR-01): Rotate an old key\u003c/p\u003e\n\u003cul data-line=\"22\"\u003e\n\u003cli data-line=\"22\"\u003eConstraint: Keep the previous key for one day.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch4 data-line=\"24\"\u003eScenario Outline: Check the active key\u003c/h4\u003e\n\u003cul data-line=\"26\"\u003e\n\u003cli data-line=\"26\"\u003eGiven a key aged \u003ccode\u003e\u003cspan\u003e\u0026lt;days\u0026gt;\u003c/span\u003e\u003c/code\u003e days\u003c/li\u003e\n\u003cli data-line=\"27\"\u003eWhen the job runs\u003c/li\u003e\n\u003cli data-line=\"28\"\u003eThen the \u003ccode\u003e\u003cspan\u003e\u0026lt;key\u0026gt;\u003c/span\u003e\u003c/code\u003e key signs\u003c/li\u003e\n\u003cli data-line=\"29\"\u003eBut the previous key cannot sign after the grace period\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch5 data-line=\"31\"\u003eExamples:\u003c/h5\u003e\n\u003ctable data-line=\"33\"\u003e\n\u003cthead data-line=\"33\"\u003e\n\u003ctr\u003e\n\u003cth data-line=\"33\"\u003edays\u003c/th\u003e\n\u003cth data-line=\"33\"\u003ekey\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"35\"\u003e\n\u003ctd data-line=\"35\"\u003e89\u003c/td\u003e\n\u003ctd data-line=\"35\"\u003ecurrent\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"36\"\u003e\n\u003ctd data-line=\"36\"\u003e90\u003c/td\u003e\n\u003ctd data-line=\"36\"\u003enew\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"38\"\u003e4. Impacts and Risks (Code, Docs, and Open Questions)\u003c/h2\u003e\n\u003cul data-line=\"40\"\u003e\n\u003cli data-line=\"40\" data-requirement=\"IMP-01\"\u003eIMP-01: Clients cache the public key for a day.\u003c/li\u003e\n\u003c/ul\u003e\n",
+      "html": "\u003ch1 data-line=\"3\"\u003eRequirements — rotate signing keys\u003c/h1\u003e\n\u003cul data-line=\"5\"\u003e\n\u003cli data-line=\"5\"\u003e\u003cstrong\u003eTrack\u003c/strong\u003e standard (compact)\u003c/li\u003e\n\u003cli data-line=\"6\"\u003e\u003cstrong\u003eStatus\u003c/strong\u003e pending\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"8\"\u003e1. Problem and Scope (Including Out of Scope)\u003c/h2\u003e\n\u003cp data-line=\"10\"\u003eA key that never rotates signs forever.\u003c/p\u003e\n\u003ch2 data-line=\"12\"\u003e2. Requirements (FR / NFR)\u003c/h2\u003e\n\u003cul data-line=\"14\"\u003e\n\u003cli data-line=\"14\" data-requirement=\"FR-01\"\u003e\n\u003cp data-line=\"14\"\u003eFR-01: Rotate the signing key every ninety days \u003cspan data-record-link=\"research.md\"\u003eREC-01\u003c/span\u003e.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"16\" data-requirement=\"NFR-01\"\u003e\n\u003cp data-line=\"16\"\u003eNFR-01: Keep the old key for one day.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"18\"\u003e3. Acceptance Criteria\u003c/h2\u003e\n\u003cul data-line=\"20\"\u003e\n\u003cli data-line=\"20\" data-criterion=\"AC-01\"\u003e\n\u003cp data-line=\"20\"\u003eAC-01 (FR-01, NFR-01): Rotate an old key\u003c/p\u003e\n\u003cul data-line=\"21\"\u003e\n\u003cli data-line=\"21\"\u003eConstraint: Keep the previous key for one day.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch4 data-line=\"23\"\u003eScenario Outline: Check the active key\u003c/h4\u003e\n\u003cul data-line=\"25\"\u003e\n\u003cli data-line=\"25\"\u003eGiven a key aged \u003ccode\u003e\u003cspan\u003e\u0026lt;days\u0026gt;\u003c/span\u003e\u003c/code\u003e days\u003c/li\u003e\n\u003cli data-line=\"26\"\u003eWhen the job runs\u003c/li\u003e\n\u003cli data-line=\"27\"\u003eThen the \u003ccode\u003e\u003cspan\u003e\u0026lt;key\u0026gt;\u003c/span\u003e\u003c/code\u003e key signs\u003c/li\u003e\n\u003cli data-line=\"28\"\u003eBut the previous key cannot sign after the grace period\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch5 data-line=\"30\"\u003eExamples:\u003c/h5\u003e\n\u003ctable data-line=\"32\"\u003e\n\u003cthead data-line=\"32\"\u003e\n\u003ctr\u003e\n\u003cth data-line=\"32\"\u003edays\u003c/th\u003e\n\u003cth data-line=\"32\"\u003ekey\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"34\"\u003e\n\u003ctd data-line=\"34\"\u003e89\u003c/td\u003e\n\u003ctd data-line=\"34\"\u003ecurrent\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"35\"\u003e\n\u003ctd data-line=\"35\"\u003e90\u003c/td\u003e\n\u003ctd data-line=\"35\"\u003enew\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"37\"\u003e4. Impacts and Risks (Code, Docs, and Open Questions)\u003c/h2\u003e\n\u003cul data-line=\"39\"\u003e\n\u003cli data-line=\"39\" data-requirement=\"IMP-01\"\u003eIMP-01: Clients cache the public key for a day.\u003c/li\u003e\n\u003c/ul\u003e\n",
       "rules": {
         "FR-01": {
-          "line": 15,
+          "line": 14,
           "text": "Rotate the signing key every ninety days [REC-01](research.md)."
         },
         "NFR-01": {
-          "line": 17,
+          "line": 16,
           "text": "Keep the old key for one day."
         }
       },
@@ -54,26 +54,20 @@
           "id": "IMP-01",
           "area": "",
           "text": "Clients cache the public key for a day.",
-          "line": 40,
-          "end_line": 40,
+          "line": 39,
+          "end_line": 39,
           "sources": []
         }
       ],
       "no_impacts": null,
       "impact_plan": "missing",
-      "retired": [
-        {
-          "id": "IMP-04",
-          "line": 7
-        }
-      ],
       "scope_links": {},
       "choices": [],
       "criteria": [
         {
           "id": "AC-01",
           "text": "Rotate an old key",
-          "line": 21,
+          "line": 20,
           "requirements": [
             "FR-01",
             "NFR-01"
@@ -81,42 +75,42 @@
           "constraints": [
             {
               "text": "Keep the previous key for one day.",
-              "line": 22
+              "line": 21
             }
           ],
           "scenarios": [
             {
               "title": "Check the active key",
-              "line": 24,
+              "line": 23,
               "steps": [
                 {
                   "keyword": "Given",
                   "phase": "Given",
                   "text": "a key aged `\u003cdays\u003e` days",
-                  "line": 26
+                  "line": 25
                 },
                 {
                   "keyword": "When",
                   "phase": "When",
                   "text": "the job runs",
-                  "line": 27
+                  "line": 26
                 },
                 {
                   "keyword": "Then",
                   "phase": "Then",
                   "text": "the `\u003ckey\u003e` key signs",
-                  "line": 28
+                  "line": 27
                 },
                 {
                   "keyword": "But",
                   "phase": "Then",
                   "text": "the previous key cannot sign after the grace period",
-                  "line": 29
+                  "line": 28
                 }
               ],
               "examples": {
-                "line": 31,
-                "header_line": 33,
+                "line": 30,
+                "header_line": 32,
                 "columns": [
                   "days",
                   "key"
@@ -137,7 +131,7 @@
           "notes": []
         }
       ],
-      "boundaries": [],
+      "parts": [],
       "branch": null,
       "milestones": [],
       "items": [],
@@ -154,24 +148,23 @@
       "kind": "research",
       "path": "specs/2026-12/14-rotate-signing-keys/research.md",
       "state": "recognized",
-      "digest": "sha256:1cf94750157cb23dc6d50cf322e84345332d4eb07f97157d0e73631f4f338c90",
+      "digest": "sha256:63fd93c660844aaa9be7e24bf172502da39b01e7d796f75983e7f76775e6d000",
       "diagnostics": [],
       "title": "how often a signing key should change",
-      "lines": 45,
+      "lines": 46,
       "approval": "",
-      "source": "\u003c!-- faber:research v8 en --\u003e\n# Research — how often a signing key should change\n\n- **Examined** 2026-12-13 on 65d2842\n\n## 1. Answer\n\n**How often should we change the key that signs `sessions`?**\n\nEvery ninety days. Two facts decide it:\n\n- A leaked key is found after eleven days on average.\n- Each change costs one restart.\n\n- **Limit** Nothing ran under production load.\n- **Limit** The mobile client was read and not run.\n\n## 2. Recommendations and Open Points\n\n### The job\n\n- REC-01 (REF-01): **Fix** — No job changes the key\n  - `keys.go:41` reads it once, at the start.\n\n- REC-02 (REF-01, REF-02): **Adopt** — Keep the old key until its last session ends\n  - Nobody signs in again on the day of the change.\n  - Against: Two keys are valid at the same time.\n\n### The rest\n\n- REC-03 (REF-02): **Keep** — The length of the key\n- REC-04: **Open** — Who changes the key after a leak?\n- REC-05: **Reject** — One key for each guest\n\n## 3. Sources\n\n- REF-01: Twelve changes on the test cluster, 2026-12-13.\n- REF-02: [Key management](https://example.com/keys), third edition.\n\n## 4. Evidence\n\n| Change | Sessions lost |\n| :--- | ---: |\n| with the old key | 0 |\n| without it | 214 |\n",
+      "source": "\u003c!-- faber:research v8 en --\u003e\n\n# Research — how often a signing key should change\n\n- **Examined** 2026-12-13 on 65d2842\n\n## 1. Answer\n\n**How often should we change the key that signs `sessions`?**\n\nEvery ninety days. Two facts decide it:\n\n- A leaked key is found after eleven days on average.\n- Each change costs one restart.\n\n- **Limit** Nothing ran under production load.\n- **Limit** The mobile client was read and not run.\n\n## 2. Recommendations and Open Points\n\n### The job\n\n- REC-01 (REF-01): **Fix** — No job changes the key\n  - `keys.go:41` reads it once, at the start.\n\n- REC-02 (REF-01, REF-02): **Adopt** — Keep the old key until its last session ends\n  - Nobody signs in again on the day of the change.\n  - Against: Two keys are valid at the same time.\n\n### The rest\n\n- REC-03 (REF-02): **Keep** — The length of the key\n- REC-04: **Open** — Who changes the key after a leak?\n- REC-05: **Reject** — One key for each guest\n\n## 3. Sources\n\n- REF-01: Twelve changes on the test cluster, 2026-12-13.\n- REF-02: [Key management](https://example.com/keys), third edition.\n\n## 4. Evidence\n\n| Change | Sessions lost |\n| :--- | ---: |\n| with the old key | 0 |\n| without it | 214 |\n",
       "invalid_utf8": false,
-      "html": "\u003ch1 data-line=\"2\"\u003eResearch — how often a signing key should change\u003c/h1\u003e\n\u003cul data-line=\"4\"\u003e\n\u003cli data-line=\"4\"\u003e\u003cstrong\u003eExamined\u003c/strong\u003e 2026-12-13 on 65d2842\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"6\"\u003e1. Answer\u003c/h2\u003e\n\u003cp data-line=\"8\"\u003e\u003cstrong\u003eHow often should we change the key that signs \u003ccode\u003e\u003cspan\u003esessions\u003c/span\u003e\u003c/code\u003e?\u003c/strong\u003e\u003c/p\u003e\n\u003cp data-line=\"10\"\u003eEvery ninety days. Two facts decide it:\u003c/p\u003e\n\u003cul data-line=\"12\"\u003e\n\u003cli data-line=\"12\"\u003e\n\u003cp data-line=\"12\"\u003eA leaked key is found after eleven days on average.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"13\"\u003e\n\u003cp data-line=\"13\"\u003eEach change costs one restart.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"15\"\u003e\n\u003cp data-line=\"15\"\u003e\u003cstrong\u003eLimit\u003c/strong\u003e Nothing ran under production load.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"16\"\u003e\n\u003cp data-line=\"16\"\u003e\u003cstrong\u003eLimit\u003c/strong\u003e The mobile client was read and not run.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"18\"\u003e2. Recommendations and Open Points\u003c/h2\u003e\n\u003ch3 data-line=\"20\"\u003eThe job\u003c/h3\u003e\n\u003cul data-line=\"22\"\u003e\n\u003cli data-line=\"22\" data-requirement=\"REC-01\"\u003e\n\u003cp data-line=\"22\"\u003eREC-01 (REF-01): \u003cstrong\u003eFix\u003c/strong\u003e — No job changes the key\u003c/p\u003e\n\u003cul data-line=\"23\"\u003e\n\u003cli data-line=\"23\"\u003e\u003ccode\u003e\u003cspan\u003ekeys.go:41\u003c/span\u003e\u003c/code\u003e reads it once, at the start.\u003c/li\u003e\n\u003c/ul\u003e\n\u003c/li\u003e\n\u003cli data-line=\"25\" data-requirement=\"REC-02\"\u003e\n\u003cp data-line=\"25\"\u003eREC-02 (REF-01, REF-02): \u003cstrong\u003eAdopt\u003c/strong\u003e — Keep the old key until its last session ends\u003c/p\u003e\n\u003cul data-line=\"26\"\u003e\n\u003cli data-line=\"26\"\u003eNobody signs in again on the day of the change.\u003c/li\u003e\n\u003cli data-line=\"27\"\u003eAgainst: Two keys are valid at the same time.\u003c/li\u003e\n\u003c/ul\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"29\"\u003eThe rest\u003c/h3\u003e\n\u003cul data-line=\"31\"\u003e\n\u003cli data-line=\"31\" data-requirement=\"REC-03\"\u003eREC-03 (REF-02): \u003cstrong\u003eKeep\u003c/strong\u003e — The length of the key\u003c/li\u003e\n\u003cli data-line=\"32\" data-requirement=\"REC-04\"\u003eREC-04: \u003cstrong\u003eOpen\u003c/strong\u003e — Who changes the key after a leak?\u003c/li\u003e\n\u003cli data-line=\"33\" data-requirement=\"REC-05\"\u003eREC-05: \u003cstrong\u003eReject\u003c/strong\u003e — One key for each guest\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"35\"\u003e3. Sources\u003c/h2\u003e\n\u003cul data-line=\"37\"\u003e\n\u003cli data-line=\"37\" data-requirement=\"REF-01\"\u003eREF-01: Twelve changes on the test cluster, 2026-12-13.\u003c/li\u003e\n\u003cli data-line=\"38\" data-requirement=\"REF-02\"\u003eREF-02: Key management (https://example.com/keys), third edition.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"40\"\u003e4. Evidence\u003c/h2\u003e\n\u003ctable data-line=\"42\"\u003e\n\u003cthead data-line=\"42\"\u003e\n\u003ctr\u003e\n\u003cth align=\"left\" data-line=\"42\"\u003eChange\u003c/th\u003e\n\u003cth align=\"right\" data-line=\"42\"\u003eSessions lost\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"44\"\u003e\n\u003ctd align=\"left\" data-line=\"44\"\u003ewith the old key\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"44\"\u003e0\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"45\"\u003e\n\u003ctd align=\"left\" data-line=\"45\"\u003ewithout it\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"45\"\u003e214\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n",
+      "html": "\u003ch1 data-line=\"3\"\u003eResearch — how often a signing key should change\u003c/h1\u003e\n\u003cul data-line=\"5\"\u003e\n\u003cli data-line=\"5\"\u003e\u003cstrong\u003eExamined\u003c/strong\u003e 2026-12-13 on 65d2842\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"7\"\u003e1. Answer\u003c/h2\u003e\n\u003cp data-line=\"9\"\u003e\u003cstrong\u003eHow often should we change the key that signs \u003ccode\u003e\u003cspan\u003esessions\u003c/span\u003e\u003c/code\u003e?\u003c/strong\u003e\u003c/p\u003e\n\u003cp data-line=\"11\"\u003eEvery ninety days. Two facts decide it:\u003c/p\u003e\n\u003cul data-line=\"13\"\u003e\n\u003cli data-line=\"13\"\u003e\n\u003cp data-line=\"13\"\u003eA leaked key is found after eleven days on average.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"14\"\u003e\n\u003cp data-line=\"14\"\u003eEach change costs one restart.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"16\"\u003e\n\u003cp data-line=\"16\"\u003e\u003cstrong\u003eLimit\u003c/strong\u003e Nothing ran under production load.\u003c/p\u003e\n\u003c/li\u003e\n\u003cli data-line=\"17\"\u003e\n\u003cp data-line=\"17\"\u003e\u003cstrong\u003eLimit\u003c/strong\u003e The mobile client was read and not run.\u003c/p\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"19\"\u003e2. Recommendations and Open Points\u003c/h2\u003e\n\u003ch3 data-line=\"21\"\u003eThe job\u003c/h3\u003e\n\u003cul data-line=\"23\"\u003e\n\u003cli data-line=\"23\" data-requirement=\"REC-01\"\u003e\n\u003cp data-line=\"23\"\u003eREC-01 (REF-01): \u003cstrong\u003eFix\u003c/strong\u003e — No job changes the key\u003c/p\u003e\n\u003cul data-line=\"24\"\u003e\n\u003cli data-line=\"24\"\u003e\u003ccode\u003e\u003cspan\u003ekeys.go:41\u003c/span\u003e\u003c/code\u003e reads it once, at the start.\u003c/li\u003e\n\u003c/ul\u003e\n\u003c/li\u003e\n\u003cli data-line=\"26\" data-requirement=\"REC-02\"\u003e\n\u003cp data-line=\"26\"\u003eREC-02 (REF-01, REF-02): \u003cstrong\u003eAdopt\u003c/strong\u003e — Keep the old key until its last session ends\u003c/p\u003e\n\u003cul data-line=\"27\"\u003e\n\u003cli data-line=\"27\"\u003eNobody signs in again on the day of the change.\u003c/li\u003e\n\u003cli data-line=\"28\"\u003eAgainst: Two keys are valid at the same time.\u003c/li\u003e\n\u003c/ul\u003e\n\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch3 data-line=\"30\"\u003eThe rest\u003c/h3\u003e\n\u003cul data-line=\"32\"\u003e\n\u003cli data-line=\"32\" data-requirement=\"REC-03\"\u003eREC-03 (REF-02): \u003cstrong\u003eKeep\u003c/strong\u003e — The length of the key\u003c/li\u003e\n\u003cli data-line=\"33\" data-requirement=\"REC-04\"\u003eREC-04: \u003cstrong\u003eOpen\u003c/strong\u003e — Who changes the key after a leak?\u003c/li\u003e\n\u003cli data-line=\"34\" data-requirement=\"REC-05\"\u003eREC-05: \u003cstrong\u003eReject\u003c/strong\u003e — One key for each guest\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"36\"\u003e3. Sources\u003c/h2\u003e\n\u003cul data-line=\"38\"\u003e\n\u003cli data-line=\"38\" data-requirement=\"REF-01\"\u003eREF-01: Twelve changes on the test cluster, 2026-12-13.\u003c/li\u003e\n\u003cli data-line=\"39\" data-requirement=\"REF-02\"\u003eREF-02: Key management (https://example.com/keys), third edition.\u003c/li\u003e\n\u003c/ul\u003e\n\u003ch2 data-line=\"41\"\u003e4. Evidence\u003c/h2\u003e\n\u003ctable data-line=\"43\"\u003e\n\u003cthead data-line=\"43\"\u003e\n\u003ctr\u003e\n\u003cth align=\"left\" data-line=\"43\"\u003eChange\u003c/th\u003e\n\u003cth align=\"right\" data-line=\"43\"\u003eSessions lost\u003c/th\u003e\n\u003c/tr\u003e\n\u003c/thead\u003e\n\u003ctbody\u003e\n\u003ctr data-line=\"45\"\u003e\n\u003ctd align=\"left\" data-line=\"45\"\u003ewith the old key\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"45\"\u003e0\u003c/td\u003e\n\u003c/tr\u003e\n\u003ctr data-line=\"46\"\u003e\n\u003ctd align=\"left\" data-line=\"46\"\u003ewithout it\u003c/td\u003e\n\u003ctd align=\"right\" data-line=\"46\"\u003e214\u003c/td\u003e\n\u003c/tr\u003e\n\u003c/tbody\u003e\n\u003c/table\u003e\n",
       "rules": {},
       "scope": [],
       "impacts": [],
       "no_impacts": null,
       "impact_plan": "",
-      "retired": [],
       "scope_links": {},
       "choices": [],
       "criteria": [],
-      "boundaries": [],
+      "parts": [],
       "branch": null,
       "milestones": [],
       "items": [],
@@ -181,7 +174,7 @@
           "id": "REC-01",
           "word": "Fix",
           "title": "No job changes the key",
-          "line": 22,
+          "line": 23,
           "sources": [
             "REF-01"
           ],
@@ -194,7 +187,7 @@
           "id": "REC-02",
           "word": "Adopt",
           "title": "Keep the old key until its last session ends",
-          "line": 25,
+          "line": 26,
           "sources": [
             "REF-01",
             "REF-02"
@@ -206,7 +199,7 @@
           "id": "REC-03",
           "word": "Keep",
           "title": "The length of the key",
-          "line": 31,
+          "line": 32,
           "sources": [
             "REF-02"
           ],
@@ -217,7 +210,7 @@
           "id": "REC-04",
           "word": "Open",
           "title": "Who changes the key after a leak?",
-          "line": 32,
+          "line": 33,
           "sources": [],
           "answered_by": [],
           "waits": true
@@ -226,7 +219,7 @@
           "id": "REC-05",
           "word": "Reject",
           "title": "One key for each guest",
-          "line": 33,
+          "line": 34,
           "sources": [],
           "answered_by": [],
           "waits": false
@@ -235,12 +228,12 @@
       "references": [
         {
           "id": "REF-01",
-          "line": 37,
+          "line": 38,
           "text": "Twelve changes on the test cluster, 2026-12-13."
         },
         {
           "id": "REF-02",
-          "line": 38,
+          "line": 39,
           "text": "[Key management](https://example.com/keys), third edition."
         }
       ],
@@ -267,11 +260,10 @@
       "impacts": [],
       "no_impacts": null,
       "impact_plan": "",
-      "retired": [],
       "scope_links": {},
       "choices": [],
       "criteria": [],
-      "boundaries": [],
+      "parts": [],
       "branch": null,
       "milestones": [],
       "items": [],
@@ -301,11 +293,10 @@
       "impacts": [],
       "no_impacts": null,
       "impact_plan": "",
-      "retired": [],
       "scope_links": {},
       "choices": [],
       "criteria": [],
-      "boundaries": [],
+      "parts": [],
       "branch": null,
       "milestones": [],
       "items": [],
@@ -335,11 +326,10 @@
       "impacts": [],
       "no_impacts": null,
       "impact_plan": "",
-      "retired": [],
       "scope_links": {},
       "choices": [],
       "criteria": [],
-      "boundaries": [],
+      "parts": [],
       "branch": null,
       "milestones": [],
       "items": [],

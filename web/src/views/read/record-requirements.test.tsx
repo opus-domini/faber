@@ -9,7 +9,7 @@ afterEach(cleanup);
 describe("requirements in Read", () => {
   it("previews one AC in place, links to its exact line and back to both declarations", async () => {
     const spec = goldens.expire;
-    const { app } = openSpec(at(spec, "/read/requirements?line=25"), spec);
+    const { app } = openSpec(at(spec, "/read/requirements?line=26"), spec);
     await drawn();
     expect(ids("[data-requirement]", "data-requirement")).toEqual([
       "FR-01",
@@ -25,19 +25,19 @@ describe("requirements in Read", () => {
     );
     expect(one("[data-requirement][data-chosen]")).toBe(one(first));
     const link = one(first + " [aria-haspopup=dialog]");
-    expect(link.getAttribute("href")).toBe(at(spec, "/read/requirements?line=32"));
+    expect(link.getAttribute("href")).toBe(at(spec, "/read/requirements?line=33"));
     expect(text("#" + link.getAttribute("aria-describedby"))).toBe(
       "Covered by Release stale seats",
     );
     expect(link.hasAttribute("title")).toBe(false);
     fireEvent.click(link);
-    expect(app.router.state.location.search).toEqual({ line: 25 });
+    expect(app.router.state.location.search).toEqual({ line: 26 });
     expect(text("dialog[open] [data-phase=Then]")).toContain("its seat is free");
     expect(ids("dialog[open] a", "href")).toEqual(
-      [32, 25, 28].map((n) => at(spec, "/read/requirements?line=" + n)),
+      [33, 26, 29].map((n) => at(spec, "/read/requirements?line=" + n)),
     );
     fireEvent.click(one("dialog[open] a"));
-    await waitFor(() => expect(one("[data-rendered-of] [data-chosen]").dataset.line).toBe("32"));
+    await waitFor(() => expect(one("[data-rendered-of] [data-chosen]").dataset.line).toBe("33"));
     expect(document.querySelector("dialog[open]")).toBeNull();
     const back = one("#requirement-AC-01-NFR-01");
     back.focus();
@@ -45,7 +45,7 @@ describe("requirements in Read", () => {
     await waitFor(() =>
       expect(one("[data-requirement][data-chosen]").dataset.requirement).toBe("NFR-01"),
     );
-    expect(app.router.state.location.search).toEqual({ line: 28 });
+    expect(app.router.state.location.search).toEqual({ line: 29 });
     act(() => app.router.history.back());
     await waitFor(() => expect(document.activeElement).toBe(back));
   });
@@ -138,11 +138,11 @@ describe("requirements in Read", () => {
 
   it("preserves source bytes and drops stale links when the snapshot becomes invalid", async () => {
     const spec = goldens.rotate;
-    openSpec(at(spec, "/read/requirements?line=13"), spec);
+    openSpec(at(spec, "/read/requirements?line=14"), spec);
     await drawn();
     fireEvent.click(one("#read-source"));
     await waitFor(() => expect(text("[data-source-of]")).toBe(spec.records.requirements.source));
-    expect(one("[data-source-of] [data-chosen]").dataset.line).toBe("13");
+    expect(one("[data-source-of] [data-chosen]").dataset.line).toBe("14");
     fireEvent.click(one("#read-rendered"));
     await waitFor(() => expect(text("[data-requirement=FR-01] [data-pill]")).toBe("FR-01"));
     fireEvent.click(one("#read-FR-01-to-AC-01"));
@@ -220,7 +220,7 @@ it("keeps responses, their rule links and the criterion dialog attached to the r
   fireEvent.click(one("#read-RISK-01-41-to-AC-01"));
   expect(text("dialog[open] [data-pill]")).toBe("AC-01");
   fireEvent.click(one("dialog[open] a"));
-  await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 32 }));
+  await waitFor(() => expect(app.router.state.location.search).toEqual({ line: 33 }));
   const back = one("#read-AC-01-to-RISK-01");
   back.focus();
   fireEvent.click(back);
@@ -236,7 +236,7 @@ it("keeps responses, their rule links and the criterion dialog attached to the r
 describe("impact links in Read", () => {
   it("preserves Markdown and follows both directions through a task without a criterion", async () => {
     const spec = goldens.expire;
-    openSpec(at(spec, "/read/requirements?line=43"), spec);
+    openSpec(at(spec, "/read/requirements?line=44"), spec);
     await drawn();
     const row = "[data-requirement=IMP-01]";
     expect(text(row + " [data-requirement-body] strong")).toBe("Scheduler");
@@ -247,15 +247,19 @@ describe("impact links in Read", () => {
     expect(text("#read-FR-01-to-IMP-01-title")).toContain("Source of");
     expect(text("#read-IMP-01-to-DEC-01-title")).toContain("Affected by");
     expect(text("#read-DEC-01-to-IMP-01-title")).toContain("Affects");
-    expect(text('[id="read-IMP-01-to-M01.TASK01-title"]')).toBe("Addressed by Add the sweep.");
+    expect(text('[id="read-IMP-01-to-M01.TASK01-title"]')).toBe(
+      "Addressed by · plan.md L47 Add the sweep",
+    );
     expect(text("[data-requirement=IMP-02] [data-response-state]")).toBe("No planned response");
     expect(one("#read-trace-IMP-02").getAttribute("href")).toBe(at(spec, "/trace?impact=IMP-02"));
     fireEvent.click(one('[id="read-IMP-01-to-M01.TASK01"]'));
-    await waitFor(() => expect(one("[data-requirement][data-chosen]").dataset.line).toBe("46"));
-    expect(text("[data-requirement-body]").trim()).toBe("Add the sweep.");
-    expect(text('[id="read-M01.TASK01-to-IMP-01-title"]')).toContain("Addresses Scheduler");
+    await waitFor(() => expect(one("[data-requirement][data-chosen]").dataset.line).toBe("47"));
+    expect(text("[data-requirement-body]").trim()).toBe("Add the sweep");
+    expect(text('[id="read-M01.TASK01-to-IMP-01-title"]')).toContain(
+      "Addresses · requirements.md L44 Scheduler",
+    );
     fireEvent.click(one('[id="read-M01.TASK01-to-IMP-01"]'));
-    await waitFor(() => expect(one("[data-requirement][data-chosen]").dataset.line).toBe("43"));
+    await waitFor(() => expect(one("[data-requirement][data-chosen]").dataset.line).toBe("44"));
     fireEvent.click(one("#read-source-IMP-01"));
     await waitFor(() =>
       expect(text("[data-source-of] [data-chosen]")).toContain(

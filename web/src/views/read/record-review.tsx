@@ -30,7 +30,7 @@ export function RecordReview({
       {review.verdict &&
         createPortal(
           <VerdictLine evaluation={latest}>
-            <EvaluationLink id={latest.id} origin="verdict" />
+            <IDLink id={latest.id} origin="verdict" />
           </VerdictLine>,
           review.verdict,
         )}
@@ -162,23 +162,17 @@ function Tally({ findings }: { findings: Finding[] }) {
 }
 
 // Limits say what the verdict does not cover, each with the evaluation that
-// says so, and the criteria that wait for something else.
+// says so when it is not the latest one.
 function Limits({ targets: { limits } }: { targets: ReviewTargets }) {
   const l = useLabels();
   if (!limits) return null;
   return (
     <>
-      {createPortal(l.notCovered, limits.title)}
+      {createPortal(l.limits, limits.title)}
       {limits.none && createPortal(<span className="text-muted">{l.noLimits}</span>, limits.none)}
-      {limits.rows.map(({ word, criteria, evaluation, links }, i) => (
-        <Fragment key={i}>
-          {criteria.length > 0 && createPortal(<b>{l.wordDeferred}</b>, word)}
-          {createPortal(
-            <About origin={`limit-${i}`} criteria={criteria} evaluation={evaluation} />,
-            links,
-          )}
-        </Fragment>
-      ))}
+      {limits.rows.map(({ evaluation, links }, i) =>
+        createPortal(<About origin={`limit-${i}`} evaluation={evaluation} />, links, i),
+      )}
     </>
   );
 }
@@ -226,7 +220,7 @@ function About({
       {findings.map((id) => (
         <IDLink key={id} id={id} origin={origin} tone={open.has(id) ? "amber" : "grey"} />
       ))}
-      {evaluation && <EvaluationLink id={evaluation} origin={origin} />}
+      {evaluation && <IDLink id={evaluation} origin={origin} />}
     </span>
   );
 }
@@ -243,7 +237,7 @@ function IDLink({
   id,
   name = id,
   origin,
-  tone = "grey",
+  tone,
 }: {
   id: string;
   name?: string;
@@ -262,19 +256,9 @@ function IDLink({
         target={target}
         name={name}
         relation={l[families[id.split("-")[0]!]!]}
-        tone={tone}
-        place={false}
+        {...(tone ? { tone } : {})}
       />
     )
-  );
-}
-
-// EvaluationLink is the evaluation a line rests on, as a word of the line.
-function EvaluationLink(props: { id: string; origin: string }) {
-  return (
-    <span className="plain-id">
-      <IDLink {...props} tone="accent" />
-    </span>
   );
 }
 

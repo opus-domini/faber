@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { counted, entryOf, locks, milestoneOf, revisionOf, shortRevision, standing } from "./facts";
+import { counted, entryOf, locks, milestoneOf, revisionOf, standing } from "./facts";
 import { copy, goldens } from "../testing/test-goldens";
 
 describe("the locks", () => {
@@ -71,7 +71,7 @@ describe("the locks", () => {
 describe("the standing of a review", () => {
   it("names the latest evaluation, with no criterion when each one passes", () => {
     const now = standing(goldens.expire)!;
-    expect([now.evaluation.id, now.evaluation.verdict]).toEqual(["EVAL-002", "APPROVED"]);
+    expect([now.evaluation.id, now.evaluation.verdict]).toEqual(["EVAL-002", "approved"]);
     expect(now.evaluation.open).toEqual(["REV-002"]);
     expect(now.failing).toEqual([]);
   });
@@ -116,10 +116,9 @@ describe("what the inspection counted", () => {
     expect(counted(records.review)).toEqual({ evaluations: 2, findings: 2 });
     expect(counted(records.research)).toEqual({});
     const { research } = goldens.rotate.records;
-    expect(counted(research)).toEqual({ recommendations: 4, openPoints: 1 });
-    const answered = research.recommendations.map((rec) => ({ ...rec, answered_by: ["FR-01"] }));
-    expect(counted({ ...research, recommendations: answered })).toEqual({ recommendations: 4 });
-    expect(counted({ ...research, recommendations: [] })).toEqual({});
+    expect(counted(research)).toEqual({ recommendations: 5, openPoints: 2 });
+    const answered = research.recommendations.map((rec) => ({ ...rec, waits: false }));
+    expect(counted({ ...research, recommendations: answered })).toEqual({ recommendations: 5 });
     expect(counted({ ...research, state: "partial" })).toEqual({});
     expect(counted(goldens.legacy.records.requirements)).toEqual({});
   });
@@ -134,32 +133,6 @@ describe("what the inspection counted", () => {
     expect(counted(spec.records.review)).toEqual({ evaluations: 0, findings: 0 });
     spec.records.review.state = "invalid";
     expect(counted(spec.records.review)).toEqual({});
-  });
-
-  it("shortens a revision that starts with a commit to the commit, and keeps one written in words whole", () => {
-    expect(shortRevision("69872f5 on feat/latest: the fixes over 4a1663d")).toBe("69872f5");
-    expect(shortRevision("working diff b5868b25a5ad")).toBe("working diff b5868b25a5ad");
-    expect(shortRevision(`tree ${"a".repeat(40)} and ${"b".repeat(64)}`)).toBe(
-      `tree aaaaaaa and ${"b".repeat(12)}…`,
-    );
-    expect(shortRevision("working diff A on d96b230")).not.toBe(
-      shortRevision("working diff B on d96b230"),
-    );
-    expect(shortRevision("Guide diff A, final pass")).toBe("Guide diff A, final pass");
-    expect(shortRevision("f0254f2")).toBe("f0254f2");
-    expect(shortRevision("`f0254f2` on `feat/latest`, ten commits over `main`")).toBe("f0254f2");
-    expect(shortRevision("``a1b2c3d``")).toBe("a1b2c3d");
-    expect(shortRevision("a`b")).toBe("a`b");
-    expect(shortRevision("`M05` working diff")).toBe("M05 working diff");
-    expect(shortRevision("")).toBe("");
-    expect(shortRevision("0c84b18ae18411276fb6deb4142f975715f6778e on feat/x, five commits")).toBe(
-      "0c84b18",
-    );
-    expect(shortRevision("`b5868b25a5ad`")).toBe("b5868b2");
-    expect(shortRevision("0c84b18ae18411276fb6deb4142f975715f6778e0")).toBe(
-      "0c84b18ae18411276fb6deb4142f975715f6778e0",
-    );
-    expect(shortRevision("working-diff")).toBe("working-diff");
   });
 
   it("finds the milestone of an item", () => {

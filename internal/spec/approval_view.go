@@ -3,7 +3,6 @@ package spec
 import (
 	"bytes"
 	"cmp"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -21,15 +20,15 @@ type ApprovalView struct {
 	Approval     Approval `json:"approval"`
 	Counts       []Count  `json:"counts"`
 	// Open lists the questions without an answer, also the ones put off.
-	// Unconfirmed lists the amendments without a recorded confirmation, and
-	// Uncovered the rules without a criterion.
-	Open        []Choice       `json:"open"`
-	Unconfirmed []Choice       `json:"unconfirmed"`
-	Uncovered   []RuleLocation `json:"uncovered"`
+	// Uncovered lists the rules without a criterion.
+	Open      []Choice       `json:"open"`
+	Uncovered []RuleLocation `json:"uncovered"`
 	// OpenRisks lists what a plan accepts without a solution.
 	OpenRisks []Rule `json:"open_risks,omitempty"`
 	// Unanswered lists what the research recommends and no item answers.
 	Unanswered []Recommendation `json:"unanswered"`
+	// Unaddressed lists the impacts that no task of the plan answers.
+	Unaddressed []Impact `json:"unaddressed,omitempty"`
 	// UnreadResearch is the state of a research that fails its check, so its
 	// points could not be compared.
 	UnreadResearch string       `json:"unread_research,omitempty"`
@@ -69,11 +68,28 @@ type Comparison struct {
 	Date    string       `json:"date"`
 	Reason  string       `json:"reason,omitempty"`
 	Changes []TextChange `json:"changes,omitempty"`
+	// Items lists the declarations that are no longer what the owner approved.
+	Items []Drift `json:"items,omitempty"`
 	// Scope marks the requirements that changed under an approved plan. They are
 	// compared with the scope that the plan names. It is Unverified when nothing
 	// proves that the plan was approved for that one.
 	Scope      bool `json:"scope,omitempty"`
 	Unverified bool `json:"unverified,omitempty"`
+}
+
+// Words for what happened to an approved declaration.
+const (
+	DriftChanged = "changed"
+	DriftGone    = "gone"
+	DriftNew     = "new"
+)
+
+// Drift is one declaration that differs from the approved text. CitedBy names
+// the items that rest on it, in this record and in the others.
+type Drift struct {
+	ID      string   `json:"id"`
+	Change  string   `json:"change"`
+	CitedBy []string `json:"cited_by"`
 }
 
 // TextChange holds neighboring lines that were removed or added under one
@@ -92,13 +108,13 @@ type FindVersion func(path string, match func([]byte) bool) ([]byte, error)
 func (r Report) ViewApproval(kind string, find FindVersion) ApprovalView {
 	d, scope := r.Records[kind], r.Records[Requirements]
 	v := ApprovalView{Kind: kind, Path: d.Path, Digest: d.Digest, Approval: r.Approval(kind),
-		Open: []Choice{}, Unconfirmed: []Choice{}, Uncovered: scope.UncoveredRules, Unanswered: append([]Recommendation{}, d.Unanswered...), UnreadResearch: d.UnreadResearch, Comparisons: r.compareApproved(kind, find)}
+		Open: []Choice{}, Uncovered: scope.UncoveredRules, Unanswered: append([]Recommendation{}, d.Unanswered...), UnreadResearch: d.UnreadResearch, Comparisons: r.compareApproved(kind, find)}
 	if v.Uncovered == nil {
 		v.Uncovered = []RuleLocation{}
 	}
 	if kind == Plan {
 		v.Requirements = scope.Digest
-		v.OpenRisks = d.OpenRisks
+		v.OpenRisks, v.Unaddressed = d.OpenRisks, d.Unaddressed
 		work, final, _ := d.PlanDeclarations()
 		v.Counts = []Count{{"milestone", len(d.Milestones)}, {"item", len(work)}, {"final check", len(final)}}
 	} else {
@@ -110,8 +126,6 @@ func (r Report) ViewApproval(kind string, find FindVersion) ApprovalView {
 			// The plan still has to answer it.
 		case c.kind() == "Q" && c.State != questionAnswered:
 			v.Open = append(v.Open, c)
-		case c.kind() == amendmentKind && c.State != amendmentConfirmed:
-			v.Unconfirmed = append(v.Unconfirmed, c)
 		}
 	}
 	return v
@@ -128,12 +142,40 @@ func (d *Document) declared() []Count {
 		totals[item.Kind]++
 	}
 	var counts []Count
-	for _, kind := range []string{"G", "NG", "FR", "NFR", "AC", impactKind, riskKind} {
+	for _, kind := range []string{"G", "NG", "FR", guaranteeKind, "AC", impactKind, riskKind} {
 		if totals[kind] > 0 {
 			counts = append(counts, Count{kind, totals[kind]})
 		}
 	}
 	return counts
+}
+
+// SinceApproval tells how the text of a record differs from the one that the
+// owner approved last, and which items rest on what changed. It is empty while
+// the approval still covers the text, and for a record that never had one.
+func (r Report) SinceApproval(kind string, find FindVersion) []Comparison {
+	if r.Approval(kind).State == GateApproved || !inspectable(r.Records[kind]) {
+		return nil
+	}
+	out := r.compareApproved(kind, find)
+	for i := range out {
+		for j := range out[i].Items {
+			out[i].Items[j].CitedBy = r.citing(out[i].Items[j].ID)
+		}
+	}
+	return out
+}
+
+func (r Report) citing(id string) []string {
+	ids := []string{}
+	for _, kind := range kinds {
+		for _, edge := range r.Records[kind].edges(kind) {
+			if edge.ID == id && edge.from != "" && !slices.Contains(ids, edge.from) {
+				ids = append(ids, edge.from)
+			}
+		}
+	}
+	return ids
 }
 
 // compareApproved never stays silent about a record that had an approval: it
@@ -217,9 +259,35 @@ func (find FindVersion) compare(now *Document, match func(*Document) bool) (Comp
 	default:
 		approved := version(now.Path, text)
 		c.Result, c.Changes = compareText(approved, now)
+		if c.Result == ComparedChanged {
+			c.Items = drift(approved.parts(""), now.parts(""), c.Changes)
+		}
 		return c, approved
 	}
 	return c, nil
+}
+
+// drift names the declarations that the changed lines belong to, in the order of
+// the file, and then the ones that are gone.
+func drift(approved, now []Part, changes []TextChange) []Drift {
+	had := func(parts []Part, id string) bool {
+		return slices.ContainsFunc(parts, func(p Part) bool { return p.ID == id })
+	}
+	var out []Drift
+	for _, p := range now {
+		switch {
+		case !had(approved, p.ID):
+			out = append(out, Drift{ID: p.ID, Change: DriftNew, CitedBy: []string{}})
+		case slices.ContainsFunc(changes, func(c TextChange) bool { return c.Where == p.ID }):
+			out = append(out, Drift{ID: p.ID, Change: DriftChanged, CitedBy: []string{}})
+		}
+	}
+	for _, p := range approved {
+		if !had(now, p.ID) {
+			out = append(out, Drift{ID: p.ID, Change: DriftGone, CitedBy: []string{}})
+		}
+	}
+	return out
 }
 
 func version(path string, text []byte) *Document {
@@ -231,14 +299,7 @@ func version(path string, text []byte) *Document {
 // it can have been void already. That version is no text to compare with,
 // because another one can have followed it.
 func (d *Document) lostApproval(find FindVersion) (bool, error) {
-	// The lines of a code block have no text here, so a record can quote the
-	// approval of another one in it.
-	for _, l := range markdown.Parse(d.source) {
-		if noteTrace.MatchString(l.Raw) {
-			return true, nil
-		}
-	}
-	if slices.ContainsFunc(markdown.Comments(d.source), anyNote.MatchString) {
+	if d.tracesApproval() {
 		return true, nil
 	}
 	text, err := find(d.Path, func(text []byte) bool {
@@ -251,18 +312,22 @@ func (d *Document) lostApproval(find FindVersion) (bool, error) {
 	return text != nil, err
 }
 
+// tracesApproval tells whether anything of the comment that Faber writes is left
+// in the record. The lines of a code block have no text here, so a record can
+// quote the approval of another one in it.
+func (d *Document) tracesApproval() bool {
+	return slices.ContainsFunc(markdown.Parse(d.source), func(l markdown.Line) bool { return noteTrace.MatchString(l.Raw) }) ||
+		slices.ContainsFunc(markdown.Comments(d.source), anyNote.MatchString)
+}
+
 // lastApproved reads the seal of the last approval, and reports whether the
 // header has any trace of one. The comment alone tells it, because a person can
 // change the lines above it. A damaged comment never gives way to an earlier
 // approval, whose text is not the last that was approved.
 func (d *Document) lastApproved() (seal string, had bool) {
 	h := d.header()
-	switch n := h.note; {
-	case n.kind == approvedNote:
-		return n.bound, true
-	case n.kind == amendedNote && len(n.earlier) > 0:
-		seal, _, _ = strings.Cut(n.earlier[len(n.earlier)-1], " ")
-		return seal, true
+	if h.note.bound != "" {
+		return h.note.bound, true
 	}
 	state := h.approval().State
 	return "", !sameWords(string(d.source[h.from:h.to]), statusLine(state)) || state != GatePending && state != GateUnrecorded
@@ -281,7 +346,7 @@ func compareText(before, after *Document) (string, []TextChange) {
 	if bytes.Equal(before.source, after.source) {
 		return ComparedSame, nil
 	}
-	own := after.ownApproval(before)
+	own := after.ownApproval()
 	old, now := before.authoredLines(own), after.authoredLines(own)
 	if slices.EqualFunc(old, now, func(a, b textLine) bool { return a.raw == b.raw }) {
 		return ComparedHeader, nil
@@ -296,17 +361,10 @@ func compareText(before, after *Document) (string, []TextChange) {
 
 func sameWords(a, b string) bool { return slices.Equal(strings.Fields(a), strings.Fields(b)) }
 
-// ownApproval tells whether Faber wrote the approval lines after the earlier
-// version. Either their seal still verifies, or they name an amendment that the
-// record declares, on top of the approvals of that version.
-func (d *Document) ownApproval(before *Document) bool {
+// ownApproval tells whether Faber wrote the approval lines for this very text.
+func (d *Document) ownApproval() bool {
 	g, ok := d.gate()
-	if ok {
-		return g.decided()
-	}
-	state := map[string]string{GateProposed: GatePending, GateReopened: amendmentConfirmed}[g.State]
-	return state != "" && slices.Equal(d.header().note.earlier, before.header().superseded()) &&
-		slices.ContainsFunc(d.Choices, func(c Choice) bool { return c.ID == g.Amendment && c.State == state })
+	return ok && g.decided()
 }
 
 // authoredLines returns every source line, without the approval lines if Faber
@@ -335,11 +393,6 @@ func (d *Document) authoredLines(own bool) []textLine {
 	}
 	return out
 }
-
-var (
-	headingID     = regexp.MustCompile(`^(?:M[0-9]{2,}|(?:Q|DEC|AMD)-[0-9]{2,})\b`)
-	declarationID = regexp.MustCompile(`^- ([A-Z]+-[0-9]{2,}|M[0-9]{2,}\.[A-Z]+[0-9]{2,}|FINAL[0-9]{2,})\b`)
-)
 
 // holders names what holds each source line: a declaration by its ID, or the
 // heading above the line, or the header of the record.

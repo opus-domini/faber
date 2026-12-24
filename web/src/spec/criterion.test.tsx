@@ -115,10 +115,10 @@ describe("structured acceptance criteria", () => {
     expect(detail.hasAttribute("open")).toBe(true);
     expect(text(`${row} [data-phase=Then]`)).toContain("its seat stays taken");
     expect(one(`${row} #requirement-AC-02-FR-02`).getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=26"),
+      at(spec, "/read/requirements?line=27"),
     );
     expect(one(`${row} #requirement-AC-02-NFR-01`).getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=28"),
+      at(spec, "/read/requirements?line=29"),
     );
   });
 
@@ -188,7 +188,7 @@ describe("links from a criterion to its requirements", () => {
       const spec = goldens.expire;
       const { app } = openSpec(at(spec, route), spec);
       await drawn();
-      if (route.startsWith("/review")) fireEvent.click(one("#review-result-71-toggle"));
+      if (route.startsWith("/review")) fireEvent.click(one("#review-result-76-toggle"));
       const detail = "[data-criterion-details=AC-01]";
       if (route.startsWith("/review")) fireEvent.click(one(detail + " summary"));
       one(link).focus();
@@ -196,7 +196,7 @@ describe("links from a criterion to its requirements", () => {
       await waitFor(() =>
         expect(one("[data-requirement][data-chosen]").dataset.requirement).toBe("NFR-01"),
       );
-      expect(app.router.state.location.href).toBe(at(spec, "/read/requirements?line=28"));
+      expect(app.router.state.location.href).toBe(at(spec, "/read/requirements?line=29"));
       act(() => app.router.history.back());
       await waitFor(() => expect(document.activeElement).toBe(one(link)));
       if (!route.startsWith("/trace")) expect(one(detail).hasAttribute("open")).toBe(true);

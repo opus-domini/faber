@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"maps"
 	"os"
 	"regexp"
 	"slices"
@@ -111,6 +112,53 @@ func TestNativePreview(t *testing.T) {
 	cliResult(t, 1, "preview", "check", base+"link/previews/check this.html")
 }
 
+// A new preview is a copy of the shipped template that names its source. It never
+// replaces a file, leaves its directory or repeats what the record says.
+func TestNewPreview(t *testing.T) {
+	draftProject(t)
+	const view = ".work/tmp/previews/dates/view.html"
+	create := func(args ...string) []string { return append([]string{"preview", "new"}, args...) }
+	before := projectTree(t)
+	contains(t, cliResult(t, 0, create(view, "--source", scopeFile, "--dry-run")...), "Dry run. No files written.")
+	for _, args := range [][]string{
+		{"docs/test/view.html", "--source", scopeFile},
+		{".work/tmp/previews/view.html", "--source", scopeFile},
+		{".work/tmp/previews/dates/../view.html", "--source", scopeFile},
+		{".work/tmp/previews/dates/view.md", "--source", scopeFile},
+		{view, "--source", testADR},
+		{view, "--source", strings.Replace(scopeFile, "requirements", "review", 1)},
+		{view},
+	} {
+		cliFailure(t, create(args...)...)
+	}
+	cliError(t, create(view, "--source", strings.Replace(scopeFile, "requirements", "plan", 1))...)
+	if !maps.Equal(before, projectTree(t)) {
+		t.Fatal("a refused preview changed the project")
+	}
+
+	var created struct {
+		URL    string `json:"url"`
+		Source string `json:"source"`
+	}
+	if err := json.Unmarshal([]byte(cliResult(t, 0, create(view, "--source", scopeFile, "--json")...)), &created); err != nil || created.Source != scopeFile || !strings.HasSuffix(created.URL, "/"+view) {
+		t.Fatal(err, created)
+	}
+	shell := readFile(t, view)
+	contains(t, shell, `data-faber-preview="non-authoritative"`, "Non-Authoritative Preview", "<code>"+scopeFile+"</code>")
+	without(t, shell, "{YYYY-MM}", "Protect the customer.")
+	contains(t, cliResult(t, 0, "preview", "check", view), created.URL)
+	contains(t, cliError(t, create(view, "--source", scopeFile)...), view+" exists. Choose another name")
+	assertFile(t, view, shell)
+
+	if err := os.Symlink("../../../docs", ".work/tmp/previews/out"); err != nil {
+		t.Fatal(err)
+	}
+	cliError(t, create(".work/tmp/previews/out/view.html", "--source", scopeFile)...)
+	assertMissing(t, "docs/view.html")
+	putFile(t, ".gitignore", "")
+	contains(t, cliError(t, create(".work/tmp/previews/dates/next.html", "--source", scopeFile)...), "faber work prepare")
+}
+
 func TestAdvertisedOperations(t *testing.T) {
 	var result versionOutput
 	if err := json.Unmarshal([]byte(cliResult(t, 0, "version", "--json")), &result); err != nil {
@@ -164,13 +212,13 @@ func TestShippedSkillOperations(t *testing.T) {
 		}
 	}
 	for _, kind := range artifactKinds {
-		for _, action := range []string{"new", "list", "show", "check"} {
+		for _, action := range operationsOf(kind) {
 			if !used[kind+" "+action] {
 				t.Errorf("missing skill command %s %s", kind, action)
 			}
 		}
 	}
-	for _, op := range []string{"spec new", "requirements edit", "requirements reconcile", "execution record", "review record",
+	for _, op := range []string{"spec new", "execution record", "review record",
 		"docs init", "docs serve", "docs check", "adr list", "adr show", "adr new", "adr check", "preview check", "status", "ui", "check", "config show", "work prepare"} {
 		if !used[op] {
 			t.Errorf("missing skill operation %s", op)

@@ -21,11 +21,7 @@ const states: Record<string, Look & { label: keyof Labels }> = {
   deferred: { label: "choiceDeferred", tone: "grey", icon: "clock" },
   answered: { label: "choiceAnswered", tone: "grey", icon: "circle-check" },
   historical: { label: "choiceHistory", tone: "grey", icon: "clock" },
-  recorded: { label: "choiceRecorded", tone: "grey", icon: "file-text" },
   superseded: { label: "choiceSuperseded", tone: "grey", icon: "rotate-ccw" },
-  confirmed: { label: "choiceConfirmed", tone: "grey", icon: "circle-check" },
-  pending: { label: "choicePending", tone: "grey", icon: "clock" },
-  unknown: { label: "choiceUnknown", tone: "grey", icon: "clock" },
 };
 const fields: Record<string, keyof Labels> = {
   For: "choiceFor",
@@ -33,14 +29,8 @@ const fields: Record<string, keyof Labels> = {
   "Decided by": "choiceDecider",
   Scope: "choiceScope",
   Date: "date",
-  Changed: "choiceChanged",
-  Recorded: "choiceDated",
-  "Confirmed by": "choiceActor",
-  Confirmed: "choiceConfirmed",
   Source: "choiceSource",
   Suggested: "choiceSuggested",
-  Before: "choiceBefore",
-  After: "choiceAfter",
   Impact: "choiceImpact",
   Why: "choiceWhy",
   Alternative: "choiceAlternative",
@@ -50,14 +40,14 @@ const relations: Record<string, keyof Labels> = {
   Answers: "choiceAnswers",
   Defers: "choiceDefers",
   Supersedes: "choiceReplaces",
-  Changes: "choiceChanges",
   Affects: "choiceAffects",
-  "Authorized by": "choiceAuthority",
 };
 
 function State({ choice }: { choice: Choice }) {
   const l = useLabels();
-  const state = states[choice.state]!;
+  const state = states[choice.state];
+  // A decision that stands is what its ID and its heading already say.
+  if (!state) return null;
   return (
     <Pill tone={state.tone} icon={state.icon} size="sm">
       {l[state.label]}
@@ -124,11 +114,7 @@ export function OutstandingChoices({ document }: { document: Document }) {
 
 function fieldValue(key: string, value: string, l: Labels) {
   if (key === "Delegated to" && value === "Plan") return l.plan;
-  if (["Date", "Changed", "Recorded", "Confirmed"].includes(key)) {
-    if (value === "Before release") return l.choiceRelease;
-    if (value === "Unrecorded") return l.choiceNoData;
-  }
-  if (key === "Decided by" && value === "Unrecorded") return l.choiceNoData;
+  if (["Date", "Decided by"].includes(key) && value === "unrecorded") return l.unrecorded;
   return value;
 }
 
@@ -141,18 +127,7 @@ function Header({ choice: c }: { choice: Choice }) {
       </h4>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
         <State choice={c} />
-        {[
-          "For",
-          "Delegated to",
-          "Scope",
-          "Decided by",
-          "Date",
-          "Changed",
-          "Recorded",
-          "Confirmed by",
-          "Confirmed",
-          "Source",
-        ].map((key) => {
+        {["For", "Delegated to", "Scope", "Decided by", "Date", "Source"].map((key) => {
           const value = c.fields[key];
           if (!value) return null;
           return (
@@ -169,9 +144,6 @@ function Header({ choice: c }: { choice: Choice }) {
         <p className="text-sm font-medium">
           {l.choiceRevisit} <Inline text={c.condition} />
         </p>
-      )}
-      {(c.state === "pending" || c.state === "unknown") && (
-        <p className="text-sm font-medium">{l.choiceReview}</p>
       )}
     </>
   );

@@ -9,11 +9,13 @@ import (
 	"github.com/opus-domini/faber/internal/markdown"
 )
 
+const draftID = "2026-12/18-test-edited-draft"
+
 // Neither the plan nor research that the record does not cite blocks a decision on
 // the requirements, not even when nobody can read them.
 func TestApproveNextToUnreadableRecords(t *testing.T) {
-	const scope = "<!-- faber:requirements v7 en -->\n# Clock\n\n- **Track** standard (compact)\n- **Status** pending\n\n## 1. Scope\n\nOne clock.\n\n- G-01: One rule.\n\n" +
-		"## 2. Rules\n\n- FR-01 (G-01): Read one clock.\n- NFR-01: Local only.\n\n## 3. Criteria\n\n- AC-01 (FR-01, NFR-01): Read it\n  - When a service asks\n  - Then it reads one clock\n\n## 4. Risks\n\n- IMP-01: Change the guide.\n- RISK-01: The clock drifts.\n"
+	const scope = "<!-- faber:requirements v8 en -->\n\n# Requirements — clock\n\n- **Track** standard (compact)\n- **Status** pending\n\n## 1. Problem and Scope (Including Out of Scope)\n\nOne clock.\n\n- G-01: One rule.\n\n" +
+		"## 2. Requirements (FR / NFR)\n\n- FR-01 (G-01): Read one clock.\n- NFR-01: Local only.\n\n## 3. Acceptance Criteria\n\n- AC-01 (FR-01, NFR-01): Read it\n  - When a service asks\n  - Then it reads one clock\n\n## 4. Impacts and Risks (Code, Docs, and Open Questions)\n\n- IMP-01: Change the guide.\n- RISK-01: The clock drifts.\n"
 	root, err := os.OpenRoot(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

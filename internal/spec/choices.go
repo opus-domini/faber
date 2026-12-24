@@ -11,7 +11,7 @@ import (
 	"github.com/opus-domini/faber/internal/markdown"
 )
 
-// Choice describes a question, decision or amendment. End is the next heading
+// Choice describes a question or a decision. End is the next heading
 // (zero at EOF). Body starts after the title and the structured list.
 type Choice struct {
 	ID        string            `json:"id"`
@@ -38,20 +38,15 @@ const (
 	answers         = "Answers"
 	defers          = "Defers"
 	replaces        = "Supersedes"
-	changes         = "Changes"
 	affects         = "Affects"
-	authority       = "Authorized by"
 	delegated       = "Delegated to"
-	unrecorded      = "Unrecorded"
-	historical      = "Historical"
-	confirmation    = "Confirmation"
-	confirmedBy     = "Confirmed by"
-	confirmedDate   = "Confirmed"
+	unrecorded      = "unrecorded"
+	historical      = "historical"
+	drafted         = "draft"
+	byAgent         = "Agent"
 	revisit         = "Revisit when"
 	alternative     = "Alternative"
 	askedBy         = "Asked by"
-	proposedBy      = "Proposed by"
-	proposalSource  = "Proposal source"
 	sourceField     = "Source"
 	choiceDateField = "Date"
 
@@ -60,24 +55,26 @@ const (
 	questionAnswered  = "answered"
 	questionDeferred  = "deferred"
 
-	amendmentConfirmed = "confirmed"
 	decisionSuperseded = "superseded"
 )
 
 var (
-	choiceTypo     = regexp.MustCompile(`(?i)^[^\pL\pN]*(Q|DEC|AMD)[^\pL\pN]*\pN+[^\pL\pN]*$`)
-	choiceStart    = regexp.MustCompile("^(Q|DEC|AMD)-")
-	choiceHeading  = regexp.MustCompile("^#### (Q|DEC|AMD)-[0-9]{2,}$")
-	choiceField    = regexp.MustCompile("^[*][*]([^*]+)[*][*] (.+)$")
+	choiceTypo     = regexp.MustCompile(`(?i)^[^\pL\pN]*(Q|DEC)[^\pL\pN]*\pN+[^\pL\pN]*$`)
+	choiceStart    = regexp.MustCompile("^(Q|DEC)-")
+	choiceHeading  = regexp.MustCompile("^#### (Q|DEC)-[0-9]{2,}$")
+	choiceField    = regexp.MustCompile("^[*][*]([^*]+)[*][*] +(.+)$")
 	choiceTarget   = regexp.MustCompile(`^\[((Q|DEC)-[0-9]{2,})\]\(([^)]+)\)$`)
-	choiceRelation = regexp.MustCompile("^(Answers|Defers|Supersedes|Changes|Affects|Authorized by) (.+)$")
+	choiceRelation = regexp.MustCompile("^[*][*](Answers|Defers|Supersedes|Affects)[*][*] +(.+)$")
+	// plainRelation names a relation without the form of a field.
+	plainRelation = regexp.MustCompile(`^(?i:[*_]*(Answers|Defers|Supersedes|Affects)\b[*_:]*) +\[?[A-Z]+-[0-9]`)
 	// Joining several provisional labels still leaves the authority unknown.
 	authorityPlaceholders = regexp.MustCompile(`(?i)^(pending|unrecorded|tbd)+$`)
 	notApplicable         = regexp.MustCompile(`(?i)n[\s\pZ\p{Cf}]*/[\s\pZ\p{Cf}]*a`)
-	choiceFields          = map[string][]string{
+	// slippedField matches the label of a paragraph in another form.
+	slippedField = regexp.MustCompile(`^[*_]*(?i:(Impact|Suggested|Why|Alternative|Revisit when))(?:[*_]*:[*_]*|[*_]+)(?:\s|$)`)
+	choiceFields = map[string][]string{
 		"Q":          {"For", delegated, "Origin", "Outcome", askedBy, choiceDateField, sourceField},
-		decisionKind: {"Decided by", choiceDateField, "Origin", "Scope", sourceField},
-		"AMD":        {"Changed", "Recorded", confirmation, confirmedBy, confirmedDate, sourceField, "Origin", proposedBy, proposalSource},
+		decisionKind: {decidedBy, choiceDateField, "Origin", "Scope", sourceField},
 	}
 )
 
@@ -101,7 +98,7 @@ func startsChoice(lines []markdown.Line) bool {
 		return false
 	}
 	item := strings.TrimPrefix(lines[2].Raw, "- ")
-	if !choiceRelation.MatchString(item) {
+	if !choiceRelation.MatchString(item) && !plainRelation.MatchString(item) {
 		field := choiceField.FindStringSubmatch(item)
 		if field == nil || !knownChoiceField(field[1]) {
 			return false
@@ -114,25 +111,7 @@ func startsChoice(lines []markdown.Line) bool {
 		}
 		id = strings.TrimSpace(strings.TrimPrefix(l.Raw, "####"))
 	}
-	return choiceTypo.MatchString(id) || amendmentFields(lines[2:])
-}
-
-// The change list and its date identify an amendment even if the author
-// mistyped the prefix itself (for example, ADM-01).
-func amendmentFields(items []markdown.Line) bool {
-	var changed, dated bool
-	for _, item := range items {
-		if !item.List {
-			break
-		}
-		switch {
-		case strings.HasPrefix(item.Raw, "- Changes "):
-			changed = true
-		case strings.HasPrefix(item.Raw, "- **Changed** "), strings.HasPrefix(item.Raw, "- **Recorded** "):
-			dated = true
-		}
-	}
-	return changed && dated
+	return choiceTypo.MatchString(id)
 }
 
 func knownChoiceField(name string) bool {
@@ -154,7 +133,7 @@ func (d *Document) readChoices(lines []markdown.Line, section int, plan bool) {
 			continue
 		}
 		if current != section || !choiceHeading.MatchString(l.Raw) || (plan && !strings.HasPrefix(l.Prose, "DEC-")) {
-			d.Problem(l.Number, "choice", "Use a level-four choice ID in the final requirements section or a decision ID in plan section 2")
+			d.Problem(l.Number, "choice", "Use #### Q-01 or #### DEC-01 in the last section of the requirements, or #### DEC-01 in section 2 of the plan")
 			continue
 		}
 		end := i + 1
@@ -174,9 +153,6 @@ func (d *Document) readChoices(lines []markdown.Line, section int, plan bool) {
 func (d *Document) readChoice(c *Choice, lines []markdown.Line, plan bool) {
 	if invalidTitle(lines) {
 		d.Incomplete(c.Line, "bold title of "+c.ID)
-		if d.draft != nil {
-			d.draft.keepUntitledTargets(c, lines)
-		}
 		return
 	}
 	c.Title = strings.TrimSuffix(strings.TrimPrefix(lines[0].Raw, "**"), "**")
@@ -193,34 +169,14 @@ func (d *Document) readChoice(c *Choice, lines []markdown.Line, plan bool) {
 		if !emptyCriterionValue(l.Prose) && !strings.HasPrefix(l.Raw, "**Revisit when** ") {
 			prose = true
 		}
-		if field := choiceField.FindStringSubmatch(l.Raw); field != nil && slices.Contains([]string{"Impact", "Suggested", "Why", alternative, "Before", "After", revisit}, field[1]) {
+		if field := choiceField.FindStringSubmatch(l.Raw); field != nil && slices.Contains([]string{"Impact", "Suggested", "Why", alternative, revisit}, field[1]) {
 			d.setChoiceField(c, l, field[1], paragraphValue(field[2], lines[i+2:]))
+		} else if m := slippedField.FindStringSubmatch(l.Raw); m != nil {
+			label := sentence(strings.ToLower(m[1]))
+			d.Problem(l.Number, "choice", "Open the paragraph with **"+label+"**, without a colon, and then its text")
 		}
 	}
 	d.checkChoice(c, prose)
-}
-
-// A choice without a title cannot participate in v6 resolution. Retain
-// explicit one-line targets for focused reads without assigning an outcome.
-func (f *draftFacts) keepUntitledTargets(c *Choice, lines []markdown.Line) {
-	if f.untitledLinks == nil {
-		f.untitledLinks = map[string][]ChoiceLink{}
-	}
-	for _, l := range lines {
-		if l.ItemLines != 1 {
-			continue
-		}
-		m := choiceRelation.FindStringSubmatch(strings.TrimPrefix(l.Raw, "- "))
-		if m == nil || (m[1] != affects && m[1] != changes) || !c.allows(m[1]) {
-			continue
-		}
-		for part := range strings.SplitSeq(m[2], ",") {
-			id := strings.TrimSpace(part)
-			if itemID.MatchString(id) {
-				f.untitledLinks[id] = append(f.untitledLinks[id], ChoiceLink{m[1], c.ID, l.Number})
-			}
-		}
-	}
 }
 
 // Soft wraps belong to the same value. Preserve inline Markdown and stop at
@@ -239,7 +195,7 @@ func paragraphValue(first string, rest []markdown.Line) string {
 func (d *Document) readField(c *Choice, l markdown.Line) {
 	field := choiceField.FindStringSubmatch(strings.TrimPrefix(l.Raw, "- "))
 	if field == nil || !slices.Contains(choiceFields[c.kind()], field[1]) {
-		d.Problem(l.Number, "choice", "Unknown "+c.ID+" field or relationship")
+		d.Problem(l.Number, "choice", "Unknown field of "+c.ID+". Expected "+strings.Join(append(slices.Clone(choiceFields[c.kind()]), c.relations()...), ", "))
 		return
 	}
 	d.setChoiceField(c, l, field[1], field[2])
@@ -249,16 +205,16 @@ func (d *Document) setChoiceField(c *Choice, l markdown.Line, label, value strin
 	value = strings.TrimSpace(value)
 	visible := strings.TrimSpace(strings.TrimPrefix(l.Prose, label))
 	// A source may consist entirely of one or more citations and punctuation.
-	if (label == sourceField || label == proposalSource) && len(l.Links) != 0 && authorityName(visible) == "" &&
+	if label == sourceField && len(l.Links) != 0 && authorityName(visible) == "" &&
 		!slices.ContainsFunc(l.Links, func(link markdown.Link) bool { return link.Target == "" }) {
 		visible = strings.TrimSpace(strings.TrimPrefix(l.WithLabels, label))
 	}
 	if _, ok := c.Fields[label]; ok || emptyCriterionValue(value) || emptyCriterionValue(visible) {
-		d.Problem(l.Number, "choice", "Expected one nonempty "+label+" for "+c.ID)
+		d.Problem(l.Number, "choice", "Write "+label+" once for "+c.ID+", with a text")
 		return
 	}
 	switch label {
-	case "For", "Decided by", confirmedBy, sourceField, askedBy, proposedBy, proposalSource:
+	case "For", decidedBy, sourceField, askedBy:
 		// A comment, emphasis or an entity cannot turn a missing authority
 		// into a name. Keep the actual citation intact for the reader.
 		withLabels := strings.TrimPrefix(l.WithLabels, label)
@@ -289,7 +245,7 @@ func missingAuthority(text, value string) bool {
 }
 
 func (d *Document) readRelation(c *Choice, l markdown.Line, name, value string, plan bool) {
-	if !c.allows(name) {
+	if !slices.Contains(c.relations(), name) {
 		d.Problem(l.Number, "choice", "Unexpected "+name+" on "+c.ID)
 		return
 	}
@@ -316,20 +272,16 @@ func (d *Document) readRelation(c *Choice, l markdown.Line, name, value string, 
 	}
 }
 
-func (c Choice) allows(rel string) bool {
-	switch c.kind() {
-	case "Q":
-		return rel == affects
-	case decisionKind:
-		return rel == answers || rel == defers || rel == replaces || rel == affects
-	default:
-		return rel == changes || rel == authority
+func (c Choice) relations() []string {
+	if c.kind() == decisionKind {
+		return []string{answers, defers, replaces, affects}
 	}
+	return []string{affects}
 }
 
 func (d *Document) checkChoice(c *Choice, prose bool) {
 	f := c.Fields
-	if f["Origin"] != "" && f["Origin"] != historical && (c.kind() != "Q" || f["Origin"] != "Draft") {
+	if f["Origin"] != "" && f["Origin"] != historical && (c.kind() != "Q" || f["Origin"] != drafted) {
 		d.Problem(c.Line, "choice", "Expected a historical origin")
 	}
 	switch c.kind() {
@@ -339,15 +291,10 @@ func (d *Document) checkChoice(c *Choice, prose bool) {
 		}
 		d.checkQuestion(c)
 	case decisionKind:
-		if f[sourceField] != "" {
-			d.checkProvenance(c, "Decided by", choiceDateField, sourceField)
+		if f[sourceField] != "" && f[decidedBy] != byAgent {
+			d.checkProvenance(c, decidedBy, choiceDateField, sourceField)
 		}
 		d.checkDecision(c, prose)
-	case "AMD":
-		if f[proposedBy] != "" || f[proposalSource] != "" {
-			d.checkProvenance(c, proposedBy, "Changed", proposalSource)
-		}
-		d.checkAmendment(c)
 	}
 }
 
@@ -360,16 +307,16 @@ func (d *Document) checkProvenance(c *Choice, who, when, where string) {
 
 func choiceDate(s, origin string) bool {
 	_, err := time.Parse(time.DateOnly, s)
-	return err == nil || origin == historical && (s == unrecorded || s == "Before release")
+	return err == nil || origin == historical && s == unrecorded
 }
 
 func (d *Document) checkQuestion(c *Choice) {
 	f := c.Fields
 	switch {
 	case f["Origin"] != "":
-		c.State = "historical"
+		c.State = historical
 		if f["Outcome"] != unrecorded || f["For"] != "" || f[delegated] != "" {
-			d.Problem(c.Line, "choice", "Preserve uncertain drafting questions with Outcome Unrecorded")
+			d.Problem(c.Line, "choice", "Write - **Outcome** unrecorded for a question whose answer nobody recorded")
 		}
 	case f[delegated] == "Plan" && f["For"] == "":
 		c.State = questionDelegated
@@ -378,45 +325,8 @@ func (d *Document) checkQuestion(c *Choice) {
 	default:
 		d.Problem(c.Line, "choice", "Name who should answer or delegate the question to Plan")
 	}
-	if c.State != "historical" && (f["Impact"] == "" || f["Outcome"] != "") {
+	if c.State != historical && (f["Impact"] == "" || f["Outcome"] != "") {
 		d.Problem(c.Line, "choice", "An active question needs Impact and no recorded outcome")
-	}
-}
-
-func (d *Document) checkAmendment(c *Choice) {
-	f := c.Fields
-	when := f["Changed"]
-	if when == "" && f["Origin"] == historical {
-		when = f["Recorded"]
-	}
-	if f["Recorded"] != "" && (f["Changed"] != "" || f["Origin"] != historical) {
-		d.Problem(c.Line, "choice", "Use Recorded only for historical changes without a known date")
-	}
-	if !c.has(changes) || !choiceDate(when, f["Origin"]) || f["Before"] == "" || f["After"] == "" || f["Why"] == "" || f["Impact"] == "" {
-		d.Incomplete(c.Line, "changed IDs, date, before, after and impact for "+c.ID)
-	}
-	d.checkConfirmation(c)
-}
-
-func (d *Document) checkConfirmation(c *Choice) {
-	f := c.Fields
-	switch {
-	case c.has(authority):
-		if f[confirmation] != "" || f[confirmedBy] != "" || f[confirmedDate] != "" {
-			d.Problem(c.Line, "choice", "Cite one authorization or record the confirmation directly")
-		}
-		c.State = amendmentConfirmed
-	case f[confirmedBy] != "" || f[confirmedDate] != "":
-		if !validConfirmation(f) {
-			d.Problem(c.Line, "choice", "Record the confirming person, date and source separately")
-		}
-		c.State = amendmentConfirmed
-	case f[confirmation] == "Pending":
-		c.State = "pending"
-	case f[confirmation] == unrecorded && f["Origin"] == historical:
-		c.State = "unknown"
-	default:
-		d.Incomplete(c.Line, "confirmation or an explicit pending state for "+c.ID)
 	}
 }
 
@@ -429,9 +339,14 @@ func invalidTitle(lines []markdown.Line) bool {
 }
 
 func (d *Document) readChoiceItem(c *Choice, l markdown.Line, prose, plan bool) {
-	match := choiceRelation.FindStringSubmatch(strings.TrimPrefix(l.Raw, "- "))
+	item := strings.TrimPrefix(l.Raw, "- ")
+	match := choiceRelation.FindStringSubmatch(item)
+	if plain := plainRelation.FindStringSubmatch(item); match == nil && plain != nil {
+		d.Problem(l.Number, "choice", "Write the relation as - **"+sentence(strings.ToLower(plain[1]))+"** and its IDs, on one line below the title")
+		return
+	}
 	if prose && match == nil {
-		field := choiceField.FindStringSubmatch(strings.TrimPrefix(l.Raw, "- "))
+		field := choiceField.FindStringSubmatch(item)
 		if field == nil || !slices.Contains(choiceFields[c.kind()], field[1]) {
 			return
 		}
@@ -447,32 +362,33 @@ func (d *Document) readChoiceItem(c *Choice, l markdown.Line, prose, plan bool) 
 	c.Body = l.Number + 1
 }
 
-func (c Choice) authorizedOnce() bool {
-	count := 0
-	for _, l := range c.Links {
-		if l.Relation == authority {
-			count++
-		}
-	}
-	return count == 1
-}
-
 func (d *Document) checkDecision(c *Choice, prose bool) {
 	f := c.Fields
 	c.State = "recorded"
-	if f["Decided by"] == "" || !choiceDate(f[choiceDateField], f["Origin"]) || !prose {
-		d.Incomplete(c.Line, "responsible party, date and rationale for "+c.ID)
+	if dated := d.checkAuthor(c); f[decidedBy] == "" || !dated || !prose {
+		d.Incomplete(c.Line, c.ID+" with who decided, the date and the reason")
 	}
-	if f["Origin"] == "" && (f["Decided by"] == unrecorded || !c.has(affects) && f["Scope"] == "") {
-		d.Incomplete(c.Line, "a known decision maker and the scope or affected rules for "+c.ID)
+	if f["Origin"] == "" && (f[decidedBy] == unrecorded || !c.has(affects) && f["Scope"] == "") {
+		d.Incomplete(c.Line, c.ID+" with a known decision maker, and with - **Affects** FR-01 or - **Scope** text")
 	}
 	if c.has(defers) && (f[revisit] == "" || c.has(answers)) {
 		d.Problem(c.Line, "choice", "Pair Defers with Revisit when and keep answers separate")
 	}
 }
 
-func validConfirmation(f map[string]string) bool {
-	return f[confirmation] == "" && f[confirmedBy] != "" && f[confirmedBy] != unrecorded &&
-		choiceDate(f[confirmedDate], f["Origin"]) && f[confirmedDate] != unrecorded &&
-		f[sourceField] != "" && f[sourceField] != unrecorded
+// checkAuthor tells whether a choice has its date. The approval of the record
+// dates the one of an agent. A person needs the source too while the owner still
+// has to approve the record. An older one can lack it.
+func (d *Document) checkAuthor(c *Choice) (dated bool) {
+	f := c.Fields
+	if strings.EqualFold(f[decidedBy], byAgent) {
+		if f[decidedBy] != byAgent || f[choiceDateField] != "" || f[sourceField] != "" || f["Origin"] != "" {
+			d.Problem(c.Line, "choice", "Write only - **"+decidedBy+"** "+byAgent+" for a choice of the author of "+c.ID+". The approval of the record dates it")
+		}
+		return true
+	}
+	if f[decidedBy] != "" && f[decidedBy] != unrecorded && f["Origin"] == "" && f[sourceField] == "" && d.header().value(statusLabel) == GatePending {
+		d.Incomplete(c.Line, c.ID+" with - **"+sourceField+"** and where "+f[decidedBy]+" decided it")
+	}
+	return choiceDate(f[choiceDateField], f["Origin"])
 }

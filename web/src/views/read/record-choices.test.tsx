@@ -8,7 +8,7 @@ afterEach(cleanup);
 describe("choices in Read", () => {
   it("keeps the suggestion, the effective response and the rule reachable in both directions", async () => {
     const spec = goldens.expire;
-    const { app } = openSpec(at(spec, "/read/requirements?line=45"), spec);
+    const { app } = openSpec(at(spec, "/read/requirements?line=47"), spec);
     await drawn();
     expect(text("[data-choice=Q-01] header")).toContain("Answered");
     expect(text("[data-choice-field=Suggested]")).toContain("Check every minute.");
@@ -23,13 +23,13 @@ describe("choices in Read", () => {
     await waitFor(() => expect(one("[data-choice][data-chosen]").dataset.choice).toBe("DEC-01"));
     expect(text("#read-DEC-01-to-FR-01-title")).toContain("fifteen minutes");
     expect(one("#read-DEC-01-to-Q-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=45"),
+      at(spec, "/read/requirements?line=47"),
     );
     expect(one("#read-FR-01-to-DEC-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=56"),
+      at(spec, "/read/requirements?line=58"),
     );
     expect(one("#read-AC-01-to-DEC-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=56"),
+      at(spec, "/read/requirements?line=58"),
     );
     act(() => app.router.history.back());
     await waitFor(() => expect(document.activeElement).toBe(link));
@@ -69,14 +69,6 @@ describe("choices in Read", () => {
           { relation: "Answers", id: "Q-01", line: 77 },
         ],
       },
-      {
-        ...first,
-        id: "AMD-01",
-        line: 85,
-        state: "pending",
-        effective: "",
-        links: [{ relation: "Changes", id: "DEC-01", line: 90 }],
-      },
     );
     openSpec(at(spec, "/read/requirements"), spec);
     await drawn();
@@ -87,14 +79,12 @@ describe("choices in Read", () => {
     expect(ids("Q-01", "Effective")).toEqual(["read-Q-01-to-DEC-03"]);
     expect(text("#read-Q-01-to-DEC-03-title")).toContain("Effective");
     expect(text("#read-Q-01-to-DEC-01-title")).toContain("Prior decisions");
-    expect(text("#read-DEC-01-to-AMD-01-title")).toContain("Amended by");
     expect(ids("Q-01", "Prior decisions")).toEqual(["read-Q-01-to-DEC-01", "read-Q-01-to-DEC-02"]);
     expect(ids("DEC-01", "Affects")).toEqual([
       "read-DEC-01-to-FR-01",
       "read-DEC-01-to-AC-01",
       "read-DEC-01-to-IMP-01",
     ]);
-    expect(ids("DEC-01", "Amended by")).toEqual(["read-DEC-01-to-AMD-01"]);
     expect(ids("DEC-01", "Superseded by")).toEqual(["read-DEC-01-to-DEC-02"]);
     expect(ids("DEC-01", "Effective")).toEqual(["read-DEC-01-to-DEC-03"]);
     expect(one("#read-DEC-01-to-DEC-03").getAttribute("href")).toBe(
@@ -119,7 +109,7 @@ describe("choices in Read", () => {
     };
     decision.links[0]!.relation = "Defers";
     plan.choices.push(decision);
-    const split = requirements.html.indexOf('<h4 data-line="56">');
+    const split = requirements.html.indexOf('<h4 data-line="58">');
     plan.html = requirements.html.slice(split);
     plan.lines = 66;
     requirements.html = requirements.html.slice(0, split);
@@ -140,7 +130,7 @@ describe("choices in Read", () => {
       expect(one("[data-rendered-of=plan] [data-chosen]").dataset.choice).toBe("DEC-01"),
     );
     expect(one("#read-DEC-01-to-Q-01").getAttribute("href")).toBe(
-      at(spec, "/read/requirements?line=45"),
+      at(spec, "/read/requirements?line=47"),
     );
     fireEvent.click(one("#read-DEC-01-to-Q-01"));
     await waitFor(() =>
@@ -155,8 +145,8 @@ describe("choices in Read", () => {
     choices[1]!.fields = {
       "Decided by": "Plan",
       Scope: "Before release",
-      Date: "Before release",
-      Source: "Unrecorded",
+      Date: "unrecorded",
+      Source: "unrecorded",
     };
     openSpec(at(spec, "/read/requirements"), spec, {
       "/api/project": { name: "teste", language: "pt-BR" },
@@ -167,7 +157,7 @@ describe("choices in Read", () => {
     const values = [...one("[data-choice=DEC-01] header").querySelectorAll("b")].map(
       (b) => b.textContent,
     );
-    expect(values).toEqual(["Before release", "Plan", "Antes da publicação", "Unrecorded"]);
+    expect(values).toEqual(["Before release", "Plan", "Sem registro", "unrecorded"]);
   });
 
   it("moves keyboard focus to the whole criterion when the line marks its title", async () => {
@@ -192,7 +182,7 @@ describe("choices in Read", () => {
     openSpec(at(spec, "/read/requirements"), spec);
     await drawn();
     expect(document.querySelector("[data-choice]")).toBeNull();
-    expect(text('h4[data-line="56"]')).toBe("DEC-01");
+    expect(text('h4[data-line="58"]')).toBe("DEC-01");
     expect(text("[data-diagnostic]")).toContain("Mismatched answer");
   });
 });

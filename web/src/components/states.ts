@@ -23,13 +23,8 @@ const note: Look = { tone: "grey", icon: "file-text" };
 // The tokens a record writes and the states the inspection gives a record.
 // Each has one tone and one icon across languages.
 const tokens: Record<string, Look> = {
-  APPROVED: approves,
-  CHANGES_REQUESTED: { tone: "amber", icon: "rotate-ccw" },
-  BLOCKED: { tone: "red", icon: "ban" },
-  Unrecorded: { tone: "grey", icon: "minus" },
   pending: open,
   approved: done,
-  proposed: waits,
   reopened: back,
   unrecorded: { tone: "grey", icon: "minus" },
   Done: done,
@@ -55,6 +50,18 @@ export function lookOf(token: string): Look {
   return tokens[token] ?? open;
 }
 
+// The verdict of an evaluation. A decision on the requirements or the plan is
+// also written as approved, and it is a state of the work, not a judgement.
+const verdicts: Record<string, Look> = {
+  approved: approves,
+  "changes requested": { tone: "amber", icon: "rotate-ccw" },
+  blocked: { tone: "red", icon: "ban" },
+};
+
+export function verdictLook(verdict: string): Look {
+  return verdicts[verdict] ?? { tone: "grey", icon: "minus" };
+}
+
 // The results an evaluation gives a criterion. The evidence uses some of the
 // same words for an item, which a review judges and the evidence only reports.
 // A carried result was checked by an earlier evaluation, so it has no color.
@@ -71,7 +78,7 @@ export function resultLook(word: string): Look {
 }
 
 // A finding that stays open has the color of its severity.
-const severities: Record<string, Tone> = { BLOCKER: "red", MAJOR: "amber" };
+const severities: Record<string, Tone> = { blocker: "red", major: "amber" };
 
 export function severityTone(token: string): Tone {
   return severities[token] ?? "grey";

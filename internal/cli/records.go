@@ -59,10 +59,9 @@ var recordHelp = map[string]struct{ short, long, example string }{
 			"that has none yet.\n" +
 			"check reports structure only. Approving the content is a human decision.",
 		example: "  faber requirements new expire-stale-reservations --compact\n" +
-			"  faber requirements edit --help\n" +
 			"  faber requirements check expire-stale-reservations\n" +
-			"  faber requirements show expire-stale-reservations\n" +
-			"  faber requirements list --json",
+			"  faber requirements show expire-stale-reservations --index\n" +
+			"  faber requirements show expire-stale-reservations --item FR-01",
 	},
 	spec.Research: {
 		short: "Answer one question before deciding",
@@ -74,18 +73,17 @@ var recordHelp = map[string]struct{ short, long, example string }{
 			"faber approve name each point to fix, adopt or settle that no item answers.",
 		example: "  faber research new expire-stale-reservations\n" +
 			"  faber research check expire-stale-reservations\n" +
-			"  faber research show expire-stale-reservations --item REC-01\n" +
-			"  faber research list --json",
+			"  faber research show expire-stale-reservations --item REC-01",
 	},
 	spec.Plan: {
 		short:   "Break the requirements into verifiable milestones",
 		long:    "A plan declares tasks, validations, closure and final checks by ID.\nRecord progress separately with faber execution.",
-		example: "  faber plan new expire-stale-reservations\n  faber plan check expire-stale-reservations\n  faber plan show expire-stale-reservations\n  faber plan list --json",
+		example: "  faber plan new expire-stale-reservations\n  faber plan check expire-stale-reservations\n  faber plan show expire-stale-reservations --item M01.TASK01",
 	},
 	spec.Execution: {
 		short:   "Track progress and evidence against a plan",
-		long:    "Start a checklist from a complete plan. Record verified work or reopen it\nwithout modifying the plan. The history and checklist must agree.",
-		example: "  faber execution new expire-stale-reservations\n  faber execution check expire-stale-reservations\n  faber execution show expire-stale-reservations\n  faber execution list --json\n  faber execution record --help",
+		long:    "An execution is a log of evidence against the approved plan. record adds an\nentry, and Faber computes the progress from the entries.",
+		example: "  faber execution new expire-stale-reservations\n  faber execution check expire-stale-reservations\n  faber execution show expire-stale-reservations --index\n  faber execution record --help",
 	},
 	spec.Review: {
 		short: "Record findings and a verdict for each evaluation",
@@ -97,8 +95,7 @@ var recordHelp = map[string]struct{ short, long, example string }{
 			"  faber review record --help\n" +
 			"  faber review check expire-stale-reservations\n" +
 			"  faber review show expire-stale-reservations --index\n" +
-			"  faber review show expire-stale-reservations --item REV-001\n" +
-			"  faber review list --json",
+			"  faber review show expire-stale-reservations --item REV-001",
 	},
 	adrKind: {
 		short: "Record architecture decisions in the documentation portal",
@@ -115,16 +112,10 @@ var recordHelp = map[string]struct{ short, long, example string }{
 func newRecordCmd(kind string) *cobra.Command {
 	help := recordHelp[kind]
 	group := &cobra.Command{Use: kind, Short: help.short, Long: help.long, Example: help.example}
-	group.AddCommand(newListCmd(kind), newShowCmd(kind), newRecordCheck(kind))
+	group.AddCommand(newShowCmd(kind), newRecordCheck(kind))
 	switch kind {
 	case adrKind:
-		group.AddCommand(newDecisionDraftCmd(), newAuthorEditCmd(decisionDomain()), newAuthorReconcileCmd(decisionDomain()))
-	case spec.Requirements:
-		group.AddCommand(newDraftCmd(kind), newRequirementsEditCmd(), newRequirementsReconcileCmd())
-	case spec.Research:
-		group.AddCommand(newDraftCmd(kind))
-	case spec.Plan:
-		group.AddCommand(newDraftCmd(kind), newAuthorEditCmd(planDomain()), newAuthorReconcileCmd(planDomain()))
+		group.AddCommand(newDecisionListCmd(), newDecisionDraftCmd(), newAuthorEditCmd(decisionDomain()), newAuthorReconcileCmd(decisionDomain()))
 	case spec.Execution:
 		group.AddCommand(newDraftCmd(kind), newExecutionRecordCmd())
 	case spec.Review:
@@ -143,51 +134,24 @@ func newSpecCmd() *cobra.Command {
 	return group
 }
 
-func listArtifacts(root *os.Root, kind string) ([]artifact, error) {
-	rows := []artifact{}
-	if kind == adrKind {
-		entries, err := portal.Decisions(root)
-		if err != nil {
-			return nil, err
-		}
-		for _, d := range entries {
-			rows = append(rows, decisionArtifact(d))
-		}
-	} else {
-		entries, err := spec.List(root, kind)
-		if err != nil {
-			return nil, err
-		}
-		for _, r := range entries {
-			rows = append(rows, datedArtifact(r))
-		}
-	}
-	return rows, nil
-}
-
-func newListCmd(kind string) *cobra.Command {
-	return &cobra.Command{Use: "list", Short: "List records in ID order", Args: noArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+func newDecisionListCmd() *cobra.Command {
+	return &cobra.Command{Use: "list", Short: "List the decisions in ID order", Args: noArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 		return readProject(cmd, func(root *os.Root) error {
-			records, err := listArtifacts(root, kind)
+			decisions, err := portal.Decisions(root)
 			if err != nil {
 				return err
 			}
-			if len(records) == 0 {
-				// As in status: nothing listed and nothing adopted means the next step is init.
-				if _, err := projectInfo(root); err != nil {
-					return err
-				}
-			}
 			if asJSON(cmd) {
+				records := make([]artifact, len(decisions))
+				for i, d := range decisions {
+					records[i] = decisionArtifact(d)
+				}
 				return writeJSON(cmd.OutOrStdout(), records)
 			}
 			// A listing is its rows and nothing else, so the IDs can be piped to another command.
-			rows := make([][]string, len(records))
-			for i, r := range records {
-				rows[i] = []string{r.ID, r.Status, r.Title, r.Path}
-				if r.Kind != adrKind {
-					rows[i] = []string{r.ID}
-				}
+			rows := make([][]string, len(decisions))
+			for i, d := range decisions {
+				rows[i] = []string{d.ID, d.Status, d.Title, d.Path}
 			}
 			printRows(cmd.OutOrStdout(), "", rows)
 			return nil
@@ -204,24 +168,15 @@ func readArtifact(root *os.Root, kind, query string) (artifact, []byte, error) {
 	return datedArtifact(spec.Record{Kind: kind, ID: id}), b, err
 }
 
-func showArtifact(cmd *cobra.Command, root *os.Root, kind, query string, index bool, item, section string) error {
-	if kind == adrKind && index {
+func showArtifact(cmd *cobra.Command, root *os.Root, kind, query string, focus focusFlags) error {
+	if err := focus.validate(cmd); err != nil {
+		return err
+	}
+	switch {
+	case kind == adrKind && focus.index:
 		return showDecisionIndex(cmd, root, query)
-	}
-	if kind == spec.Review && (index || cmd.Flags().Changed("item")) {
-		return showReview(cmd, root, query, index, item)
-	}
-	if draftRequested(cmd, kind, index) {
-		if invalidDraftSelection(cmd, index, item, section) {
-			if cmd.Flags().Changed("section") {
-				return inputError("section", "Choose --index, --item ID or --section NAME.")
-			}
-			return inputError("item", "Choose --index, --item ID or --section NAME.")
-		}
-		if kind == spec.Requirements {
-			return showRequirements(cmd, root, query, item, section)
-		}
-		return showDraft(cmd, root, kind, query, item, section)
+	case focus.index || focus.item != "":
+		return showFocus(cmd, root, kind, query, focus.item)
 	}
 	file, body, err := readArtifact(root, kind, query)
 	if err != nil {
@@ -238,30 +193,19 @@ func showArtifact(cmd *cobra.Command, root *os.Root, kind, query string, index b
 }
 
 func newShowCmd(kind string) *cobra.Command {
-	var item, section string
-	var index bool
-	cmd := &cobra.Command{Use: "show <id-or-slug>", Short: "Print the record's Markdown", Args: oneArg, RunE: func(cmd *cobra.Command, args []string) error {
+	var focus focusFlags
+	cmd := &cobra.Command{Use: "show <id-or-slug>", Short: "Print the record's Markdown, or one part of it", Args: oneArg, RunE: func(cmd *cobra.Command, args []string) error {
 		return readProject(cmd, func(root *os.Root) error {
-			return showArtifact(cmd, root, kind, args[0], index, item, section)
+			return showArtifact(cmd, root, kind, args[0], focus)
 		})
 	}}
 	if kind == adrKind {
-		cmd.Flags().BoolVar(&index, "index", false, "Inspect exact fields and the catalog row by four-digit ID, including unlisted decisions")
+		cmd.Short = "Print the record's Markdown"
+		cmd.Flags().BoolVar(&focus.index, "index", false, "Inspect exact fields and the catalog row by four-digit ID, including unlisted decisions")
+		return cmd
 	}
-	if kind == spec.Review {
-		cmd.Flags().BoolVar(&index, "index", false, "List where the evaluations, findings and criteria stand")
-		cmd.Flags().StringVar(&item, "item", "", "Read one evaluation, finding or criterion with what was said about it")
-	}
-	if kind == spec.Research || kind == spec.Plan {
-		cmd.Flags().BoolVar(&index, "index", false, "List named sections, declarations, draft slots and retired IDs")
-		cmd.Flags().StringVar(&item, "item", "", "Read a declaration with its exact source and links")
-		cmd.Flags().StringVar(&section, "section", "", "Read a named narrative without subordinate headings")
-	}
-	if kind == spec.Requirements {
-		cmd.Flags().BoolVar(&index, "index", false, "List current declarations, choices, sections and retired IDs")
-		cmd.Flags().StringVar(&section, "section", "", "Read the exact named narrative, track or no-impacts field")
-		cmd.Flags().StringVar(&item, "item", "", "Read a declaration by ID, with its source range and declared links")
-	}
+	cmd.Flags().BoolVar(&focus.index, "index", false, "List every ID of the record with its line and where it stands")
+	cmd.Flags().StringVar(&focus.item, "item", "", "Read one ID with its source, its links and what was said about it")
 	return cmd
 }
 
@@ -357,9 +301,9 @@ func newDraftCmd(kind string) *cobra.Command {
 	case spec.Research:
 		cmd.Long += "\nCreate research before the review. Its first line under the title names the\nday and the commit that you start to examine."
 	case spec.Plan:
-		cmd.Long += "\nVerify scope approval and research dependencies before execution or review."
+		cmd.Long += "\nIt needs approved requirements."
 	case spec.Review:
-		cmd.Long += "\nStarting review closes scope and design edits and approvals."
+		cmd.Long += "\nAn approval of the requirements or the plan is not possible once a review exists."
 	}
 	cmd.Flags().BoolVar(&preview, "dry-run", false, "Show the path without writing")
 	return cmd

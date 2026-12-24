@@ -60,42 +60,37 @@ The [skills](../reference/skills.md#what-each-skill-may-edit) tell an agent when
 
 ## Check the revision before advancing
 
-Use `faber requirements show <id> --index --json` and `faber plan show <id> --index --json` for existing records. Check `approval.state` separately from the structural `state`. The top-level `digest` identifies the file now. `approval.reviewed` identifies the revision the person read before the decision was recorded.
+`faber status <id>` shows both approvals and, in its last lines, what the spec waits for. With `--json`, `approvals` has the state of each one, separate from the structural `state` of the record. `reviewed` is the digest of the text that the person read before the decision was written into it.
 
 An approval covers one exact text. An edit reopens the record, and undoing the edit restores the approval.
 
 ```mermaid
 stateDiagram-v2
   accTitle: The states of an approval
-  accDescr: A draft is pending until a person approves it. An edit reopens an approved record, and so does a new scope under a plan. Approving again or undoing the edit makes it approved. An amendment is proposed until someone confirms it, and that reopens the record too. Execution starts from approved alone.
+  accDescr: A draft is pending until a person approves it. An edit reopens an approved record, and so does a new scope under a plan. Approving again or undoing the edit makes it approved. Execution starts from approved alone.
   direction LR
   [*] --> pending
   pending --> approved: Approve
   approved --> reopened: Edit the text<br/>or its scope
   reopened --> approved: Approve again<br/>or undo the edit
-  approved --> proposed: Propose an<br/>amendment
-  proposed --> reopened: Confirm it
   approved --> [*]: Start execution
   classDef core fill:#10433f,stroke:#3dd9ae,color:#f8fafc,stroke-width:1.5px
   classDef gate fill:#513619,stroke:#ffbe52,color:#f8fafc,stroke-width:1.5px
-  classDef action fill:#302d60,stroke:#a6a1ff,color:#f8fafc,stroke-width:1.5px
   class approved core
   class pending,reopened gate
-  class proposed action
 ```
 
 | Approval state | Next step |
 |---|---|
 | `pending` | Finish the draft and obtain a decision. |
 | `approved` | Verify the actor, source and limits. A plan must also name the current approved requirements digest. |
-| `reopened` | The text changed after the decision, the plan follows an earlier scope, or an amendment was confirmed. Read what changed and obtain a new decision. |
-| `proposed` | An amendment awaits confirmation. The original rule still applies. |
+| `reopened` | The text changed after the decision, or the plan follows an earlier scope. The check lists what changed. Obtain a new decision. |
 | `invalid` | The record fails its check, an edit damaged its approval lines, or an approved text changed after execution or review began. Fix the record or undo the edit. |
 | `unrecorded` | The record is from before Faber wrote approvals. Read it and obtain a decision. |
 
 The owner runs [`faber approve <id>`](../reference/cli.md#faber-approve) to record the [scope](../guides/first-feature.md#approve-the-scope) and then the [design](../guides/plan-a-feature.md#approve-the-design). Before it asks, the command shows what is still open and what changed since the last approval, if Git has that text. This also applies to handwritten drafts. Faber records who decided, when and where, and does not verify the person. A declaration such as `DEC-01` explains a choice and cannot substitute for either approval.
 
-Before execution or review, an approved FR or NFR can still [change with a new decision](../project/specs.md#change-an-approved-rule). Creating `execution.md` freezes both inputs immediately. An existing `review.md` also closes amendments and approvals. A later rule change needs a linked spec. For a defect against the existing rule, preserve the baseline and follow the repair cycle below.
+Before execution or review, an approved rule can still [change with a new decision](../project/specs.md#change-an-approved-rule). Creating `execution.md` freezes both inputs immediately. An existing `review.md` also closes them. A later rule change needs a linked spec. For a defect against the existing rule, preserve the baseline and follow the repair cycle below.
 
 ## Record evidence by phase
 

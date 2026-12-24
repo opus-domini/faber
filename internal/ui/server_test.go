@@ -286,7 +286,7 @@ func TestAPIListsSpecsNewestFirst(t *testing.T) {
 	if expire.Title != "expire stale reservations" || !expire.Summary.Plan || expire.Summary.Items != (Progress{Marked: 4, Total: 6, Reopenings: 1}) {
 		t.Errorf("expire: %+v", expire)
 	}
-	if expire.Summary.Latest != 1 || expire.Summary.Verdict != "APPROVED" || expire.Summary.Revision != "d4e5f6a" {
+	if expire.Summary.Latest != 1 || expire.Summary.Verdict != "approved" || expire.Summary.Revision != "d4e5f6a" {
 		t.Errorf("expire review: %+v", expire.Summary)
 	}
 	if rotate.Summary.Plan || rotate.Summary.Latest != -1 || rotate.Summary.Verdict != "" {
@@ -584,15 +584,25 @@ func TestInvalidExecutionKeepsThePlan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	after := strings.Replace(string(before), "- [x] M01.TASK01", "- [ ] M01.TASK01", 1)
-	if after == string(before) {
-		t.Fatal("unchanged execution.md")
+	read := func(old, new string) (answer Spec) {
+		t.Helper()
+		after := strings.Replace(string(before), old, new, 1)
+		if after == string(before) {
+			t.Fatal("unchanged execution.md")
+		}
+		if err := os.WriteFile(path, []byte(after), 0600); err != nil {
+			t.Fatal(err)
+		}
+		decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &answer)
+		return answer
 	}
-	if err := os.WriteFile(path, []byte(after), 0600); err != nil {
-		t.Fatal(err)
+	// The log decides, so an edit in the section that Faber computes hides nothing.
+	edited := read("- [x] M01.TASK01", "- [ ] M01.TASK01")
+	if run := edited.Records.Execution; !edited.Summary.Plan || run.State != "partial" || len(run.Diagnostics) != 1 || len(run.Events) == 0 ||
+		edited.Records.Plan.Items[0].Checked == nil || !*edited.Records.Plan.Items[0].Checked {
+		t.Fatalf("an edit in section 1 hid the evidence: %+v", run)
 	}
-	var broken Spec
-	decode(t, get(h, http.MethodGet, "/api/specs/"+expireID), http.StatusOK, &broken)
+	broken := read("### EV-001", "### EV-009")
 	plan := broken.Records.Plan
 	if broken.Summary.Plan || plan.State != "recognized" || broken.Records.Execution.State != "invalid" || len(plan.Items) != 6 || len(plan.Final) != 2 ||
 		plan.Items[0].Mark != 0 || plan.Final[0].Mark != 0 || plan.Items[0].Checked != nil || plan.Final[0].Checked != nil || plan.Final[0].Phase != "Local" || plan.Items[0].Line == 0 {

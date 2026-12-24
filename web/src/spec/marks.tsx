@@ -2,12 +2,12 @@ import type { ComponentProps } from "react";
 import { Icon } from "../components/icons";
 import { Mark } from "../components/mark";
 import { Pill } from "../components/pill";
-import { inkClass, item, resultLook, severityTone } from "../components/states";
+import { inkClass, item, resultLook, severityTone, verdictLook } from "../components/states";
 import type { Evaluation, Finding } from "../api.gen";
 import type { ItemState } from "../domain/checklist";
 import { revisionOf } from "../domain/facts";
 import { fill, useLabels, type Labels } from "../i18n/labels";
-import { phaseLabel, statusLabel } from "../i18n/status";
+import { phaseLabel, statusLabel, verdictLabel } from "../i18n/status";
 
 // ResultWord is what an evaluation concluded about a criterion.
 export function ResultWord({ word }: { word: string }) {
@@ -70,12 +70,17 @@ export function Verdict({ verdict, ground = true }: { verdict: string; ground?: 
       data-verdict={verdict}
       title={fill(l.recordedVerdict, { verdict })}
     >
-      <Mark token={verdict} label={statusLabel(l, verdict)} ground={ground} />
+      <Mark
+        token={verdict}
+        label={verdictLabel(l, verdict)}
+        look={verdictLook(verdict)}
+        ground={ground}
+      />
     </span>
   );
 }
 
-// Reviewed says when an evaluation or a research read the project, and at which commit. A
+// Reviewed says when an evaluation, a research or an entry of evidence held the project, and at which commit. A
 // record of older work can name the revision in words.
 export function Reviewed({
   evaluation: { date, revision },
@@ -88,7 +93,7 @@ export function Reviewed({
   const { name, commit, uncommitted } = revisionOf(revision);
   return (
     <span className="caps-middle text-muted" data-reviewed={revision}>
-      {date === "Unrecorded" ? l.unrecorded : date}
+      {date === "unrecorded" ? l.unrecorded : date}
       {name && " · "}
       {commit ? (
         <code className="bg-transparent p-0 text-[0.875em]" translate="no" title={revision}>
@@ -172,8 +177,7 @@ export function declarationStyle(id: string) {
   }
   if (id.startsWith("G-")) return { tone: "green", ink: inkClass.green } as const;
   if (id.startsWith("NG-")) return { tone: "grey", ink: inkClass.grey } as const;
-  if (id.startsWith("RISK-") || id.startsWith("AMD-"))
-    return { tone: "amber", ink: inkClass.amber } as const;
+  if (id.startsWith("RISK-")) return { tone: "amber", ink: inkClass.amber } as const;
   // The parts of the work carry no color of their own: an item, an entry, an
   // evaluation, a finding, which is amber only while it stays open, and what a
   // research says.
@@ -186,7 +190,8 @@ export function declarationStyle(id: string) {
 // its line, also where its declaration has no color of its own.
 export function proseLink(id: string) {
   const { ink } = declarationStyle(id);
-  return `${ink === "text-ink" ? "text-accent" : ink} underline decoration-current/40 underline-offset-3 hover:decoration-current`;
+  const whole = /\s/.test(id) ? "" : "whitespace-nowrap";
+  return `${whole} ${ink === "text-ink" ? "text-accent" : ink} underline decoration-current/40 underline-offset-3 hover:decoration-current`;
 }
 
 export function DeclarationPill({
@@ -200,9 +205,17 @@ export function DeclarationPill({
   size?: "sm" | "md";
   tone?: ComponentProps<typeof Pill>["tone"];
 }) {
+  const l = useLabels();
+  // A record compacts a run of IDs to its ends.
+  const [first = name, last] = name.split("–");
   return (
     <Pill size={size} tone={tone}>
-      <code translate="no">{name}</code>
+      <code
+        translate={last ? undefined : "no"}
+        className={id.length > 12 ? undefined : "whitespace-nowrap"}
+      >
+        {last ? fill(l.idRange, { first, last }) : name}
+      </code>
     </Pill>
   );
 }

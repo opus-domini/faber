@@ -84,11 +84,10 @@ export interface Document {
   impacts: Impact[];
   no_impacts: Rule | null;
   impact_plan: string;
-  retired: RuleLocation[];
   scope_links: { [key: string]: ChoiceLink[] };
   choices: Choice[];
   criteria: Criterion[];
-  boundaries: Boundary[];
+  parts: PlanPart[];
   branch: Rule | null;
   milestones: Milestone[];
   items: Item[];
@@ -130,11 +129,6 @@ export interface Impact {
   sources: string[];
 }
 
-export interface RuleLocation {
-  id: string;
-  line: number;
-}
-
 export interface ChoiceLink {
   relation: string;
   id: string;
@@ -164,7 +158,7 @@ export interface Criterion {
   notes: Clause[];
 }
 
-export interface Boundary {
+export interface PlanPart {
   name: string;
   text: string;
   line: number;

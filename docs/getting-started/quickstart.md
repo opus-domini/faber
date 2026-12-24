@@ -8,8 +8,6 @@ In about fifteen minutes you take one small decision from a request to recorded 
 
 ## Start a disposable project
 
-Run `faber version --json` first and look for `approve` in `capabilities`. If it is missing, this installation cannot complete the lab. [Check the binary](installation.md#check-the-installation) before touching a project.
-
 Create an empty directory **outside any existing checkout** and adopt it.
 
 ```bash
@@ -48,7 +46,7 @@ faber spec new expire-stale-reservations --compact
 2026-12/13-expire-stale-reservations
 ```
 
-The **spec ID** combines the start date and slug. The example starts on December 13, 2026, so its records share `specs/2026-12/13-expire-stale-reservations/`. Keep the actual ID printed in your terminal. You can read the draft by a unique slug. For a reviewed edit, its destination and reconciliation, use the full dated ID.
+The **spec ID** combines the start date and slug. The example starts on December 13, 2026, so its records share `specs/2026-12/13-expire-stale-reservations/`. Keep the actual ID printed in your terminal. Every command also takes the slug alone while it is unique.
 
 ## See what is missing
 
@@ -58,15 +56,19 @@ faber requirements check expire-stale-reservations
 
 ```text
 Faber requirements check · 2026-12/13-expire-stale-reservations
-  requirements.md  partial  sha256:4fb580aa…
-    L1   incomplete  Complete at least one AC declaration
-    L1   incomplete  Complete at least one FR declaration
-    L1   incomplete  Complete at least one NFR declaration
-    L7   incomplete  Complete the empty section
-    L9   incomplete  Complete the empty section
-    L11  incomplete  Complete the empty section
-    L13  incomplete  Complete the final section
-    L13  incomplete  Complete an expected impact or give a reason with - No impacts: ...
+  requirements.md  partial  sha256:0039d0c2…
+    L10  incomplete  Complete this line, or remove it
+    L12  incomplete  Complete G-01
+    L14  incomplete  Complete NG-01
+    L18  incomplete  Complete FR-01
+    L22  incomplete  Complete AC-01
+    L23  incomplete  Complete the Given step
+    L24  incomplete  Complete the When step
+    L25  incomplete  Complete the Then step
+    L29  incomplete  Complete the area of IMP-01
+    L29  incomplete  Complete IMP-01
+    L31  incomplete  Complete RISK-01
+    L32  incomplete  Complete Mitigation text
 ```
 
 `partial` means the structure is there and the content is not. The command exits 1 until the record is `recognized`, so a script or an agent cannot mistake a draft for finished requirements.

@@ -15,8 +15,9 @@ func designedPlan(p project) string {
 	p.draft(spec.Requirements)
 	plan := strings.NewReplacer(
 		"- **Branch** Confirm timeouts", "- **Branch** `expiry`, from `main`",
-		"### Boundaries\n\nUse a fake clock.\n", "### Boundaries\n\nTwo parts change.\n\n- **`internal/clock`** — Owns the time\n  and nothing else.\n- **Desk** — Reads it.\n",
-		"### Open risks\n", "### Open risks\n\n- A clock can drift\n  between hosts.\n- Nobody watches the queue.\n",
+		"### Parts\n\nUse a fake clock.\n", "### Parts\n\nTwo parts change.\n\n- **`internal/clock`** — Owns the time\n  and nothing else.\n- **Desk** — Reads it.\n",
+		"\n- **Confirm timeouts** — Confirm timeouts\n", "",
+		"### Open risks\n\n- Confirm timeouts\n", "### Open risks\n\n- A clock can drift\n  between hosts.\n- Nobody watches the queue.\n",
 		"### M01: Confirm timeouts\n", "### M01: Confirm timeouts\n\n- **Delivers** Late requests are refused.\n",
 	).Replace(p.draft(spec.Plan))
 	p.write(spec.Plan, plan)
@@ -40,8 +41,8 @@ func TestPlanStatesItsDesign(t *testing.T) {
 	if d.Branch == nil || *d.Branch != (spec.Rule{Line: line("- **Branch**"), Text: "`expiry`, from `main`"}) {
 		t.Error("branch", d.Branch)
 	}
-	if want := []spec.Boundary{{"internal/clock", "Owns the time and nothing else.", line("- **`internal/clock`**")}, {"Desk", "Reads it.", line("- **Desk**")}}; !slices.Equal(d.Boundaries, want) {
-		t.Error("boundaries", d.Boundaries)
+	if want := []spec.PlanPart{{"internal/clock", "Owns the time and nothing else.", line("- **`internal/clock`**")}, {"Desk", "Reads it.", line("- **Desk**")}}; !slices.Equal(d.Parts, want) {
+		t.Error("parts", d.Parts)
 	}
 	if want := []spec.Rule{{Line: line("- A clock"), Text: "A clock can drift between hosts."}, {Line: line("- Nobody"), Text: "Nobody watches the queue."}}; !slices.Equal(d.OpenRisks, want) {
 		t.Error("open risks", d.OpenRisks)
@@ -55,15 +56,20 @@ func TestPlanStatesItsDesign(t *testing.T) {
 	for _, tc := range []struct{ name, old, new, state, code string }{
 		{"without a branch", "- **Branch** `expiry`, from `main`\n", "", markdown.Recognized, ""},
 		{"without a delivery", "- **Delivers** Late requests are refused.\n", "", markdown.Recognized, ""},
-		{"without risks", "\n- A clock can drift\n  between hosts.\n- Nobody watches the queue.\n", "", markdown.Recognized, ""},
+		{"no risk known", "- A clock can drift\n  between hosts.\n- Nobody watches the queue.\n", "None known.\n", markdown.Recognized, ""},
+		{"no word about risks", "### Open risks\n\n- A clock can drift\n  between hosts.\n- Nobody watches the queue.\n", "", markdown.Partial, "incomplete"},
+		{"empty risks", "\n- A clock can drift\n  between hosts.\n- Nobody watches the queue.\n", "", markdown.Partial, "incomplete"},
+		{"no parts", "### Parts\n\nTwo parts change.\n\n- **`internal/clock`** — Owns the time\n  and nothing else.\n- **Desk** — Reads it.\n", "", markdown.Partial, "incomplete"},
 		{"placeholder branch", "`expiry`, from `main`", "...", markdown.Partial, "incomplete"},
 		{"placeholder role", "— Reads it.", "— ...", markdown.Partial, "incomplete"},
 		{"placeholder risk", "- Nobody watches the queue.", "- ...", markdown.Partial, "incomplete"},
 		{"branch below prose", "- **Branch** `expiry`", "Start small.\n\n- **Branch** `expiry`", markdown.Invalid, "field"},
+		{"branch without a list", "- **Branch** `expiry`", "**Branch:** `expiry`", markdown.Invalid, "field"},
+		{"branch with a colon", "- **Branch** `expiry`", "- **Branch:** `expiry`", markdown.Invalid, "field"},
 		{"two branches", "from `main`\n", "from `main`\n- **Branch** `other`\n", markdown.Invalid, "field"},
 		{"delivery on two lines", "Late requests are refused.", "Late requests\n  are refused.", markdown.Invalid, "field"},
-		{"boundary without a role", "**Desk** — Reads it.", "Desk reads it.", markdown.Invalid, "boundary"},
-		{"boundary twice", "**Desk**", "**internal/clock**", markdown.Invalid, "boundary"},
+		{"part without a role", "**Desk** — Reads it.", "Desk reads it.", markdown.Invalid, "part"},
+		{"part twice", "**Desk**", "**internal/clock**", markdown.Invalid, "part"},
 		{"risk as prose", "- Nobody watches the queue.", "\nNobody watches the queue.", markdown.Invalid, "risk"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -81,134 +87,42 @@ func TestPlanStatesItsDesign(t *testing.T) {
 
 func noVersion(string, func([]byte) bool) ([]byte, error) { return nil, nil }
 
-func TestPlanFieldsAreEditedAlone(t *testing.T) {
-	field := func(op, name, old, text string) spec.DraftEdit {
-		return spec.DraftEdit{Op: op, Field: name, Old: old, New: text}
-	}
-	delivers := func(op, old, text string) spec.DraftEdit {
-		e := field(op, "delivers", old, text)
-		e.Parent = "M01"
-		return e
-	}
-	boundary := func(op, name, old, text string) spec.DraftEdit {
-		e := field(op, "boundary", old, text)
-		e.Name = name
-		return e
-	}
-	for _, ending := range []string{"\n", "\r\n"} {
-		p := newProject(t)
-		p.draft(spec.Requirements)
-		start := strings.Replace(p.draft(spec.Plan), "### Boundaries\n\nUse a fake clock.\n", "### Boundaries\n", 1)
-		p.write(spec.Plan, strings.ReplaceAll(start, "\n", ending))
-		for _, step := range []struct {
-			edit              spec.DraftEdit
-			id, gone, written string
-		}{
-			{field("set-field", "branch", "Confirm timeouts", "`expiry`"), "branch", "- **Branch** Confirm timeouts", "Order\n\n- **Branch** `expiry`\n\nUse a fake clock.\n"},
-			{field("set-section", "strategy", "Use a fake clock.", "Test first."), "strategy", "", "- **Branch** `expiry`\n\nTest first.\n"},
-			{field("clear-field", "branch", "`expiry`", ""), "branch", "**Branch**", "Order\n\nTest first.\n"},
-			{field("set-field", "branch", "", "`cutoff`"), "branch", "", "Order\n\n- **Branch** `cutoff`\n\nTest first.\n"},
-			{boundary("set-field", "internal/clock", "", "Owns the time."), "boundary:internal/clock", "", "### Boundaries\n\n- **internal/clock** — Owns the time.\n\n### Decisions\n"},
-			{boundary("set-field", "Desk", "", "Reads it."), "boundary:Desk", "", "Owns the time.\n- **Desk** — Reads it.\n\n### Decisions\n"},
-			{boundary("set-field", "internal/clock", "Owns the time.", "Owns every clock."), "boundary:internal/clock", "Owns the time.", "- **internal/clock** — Owns every clock.\n- **Desk**"},
-			{boundary("clear-field", "internal/clock", "Owns every clock.", ""), "boundary:internal/clock", "internal/clock", "### Boundaries\n\n- **Desk** — Reads it.\n"},
-			{field("set-section", "risks", "", "- A clock can drift."), "risks", "", "### Open risks\n\n- A clock can drift.\n\n## 4."},
-			{delivers("set-field", "", "Late requests are refused."), "M01.delivers", "", "### M01: Confirm timeouts\n\n- **Delivers** Late requests are refused.\n\nUse a fake clock.\n"},
-			{delivers("clear-field", "Late requests are refused.", ""), "M01.delivers", "**Delivers**", "### M01: Confirm timeouts\n\nUse a fake clock.\n"},
-		} {
-			got, err := p.inspect().PrepareDraft(step.edit)
-			if err != nil {
-				t.Fatalf("%+v: %v", step.edit, err)
-			}
-			text := strings.ReplaceAll(got.Source, "\r\n", "\n")
-			if got.ID != step.id || got.Target != step.edit.Field || !strings.Contains(text, step.written) || step.gone != "" && strings.Contains(text, step.gone) {
-				t.Fatalf("%+v: %s %s\n%s", step.edit, got.ID, got.Target, text)
-			}
-			if strings.Count(got.Source, "\r\n") != strings.Count(got.Source, "\n")*strings.Count(ending, "\r") {
-				t.Fatalf("%+v mixed the line endings", step.edit)
-			}
-			p.write(spec.Plan, got.Source)
-		}
-		before := p.read(spec.Plan)
-		for name, edit := range map[string]spec.DraftEdit{
-			"stale value":           field("set-field", "branch", "`expiry`", "`other`"),
-			"nothing to clear":      delivers("clear-field", "", ""),
-			"unknown milestone":     {Op: "set-field", Field: "delivers", Parent: "M09", New: "Nothing."},
-			"unknown field":         field("set-field", "status", "", "approved"),
-			"two lines":             field("set-field", "branch", "`cutoff`", "`a`\n- **Branch** `b`"),
-			"markup in a name":      boundary("set-field", "**Desk**", "", "Reads."),
-			"no name":               boundary("set-field", "", "", "Reads."),
-			"empty value":           boundary("set-field", "API", "", "..."),
-			"prose instead of list": field("set-section", "risks", "- A clock can drift.", "A clock can drift."),
-			"branch in the prose":   field("set-section", "strategy", "Test first.", "Test first.\n\n- **Branch** `b`"),
-		} {
-			if got, err := p.inspect().PrepareDraft(edit); err == nil || got.Source != "" || p.read(spec.Plan) != before {
-				t.Errorf("%s was accepted: %+v", name, got)
-			}
-		}
-		// A part that is not there and a value that changed need different answers.
-		for want, edit := range map[string]spec.DraftEdit{
-			"the plan has no boundary:Warehouse": boundary("clear-field", "Warehouse", "Counts the seats.", ""),
-			"stale text for branch":              field("clear-field", "branch", "`expiry`", ""),
-			"stale text for risks":               field("clear-section", "risks", "- The network can fail.", ""),
-			`plan has no field "docs"`:           field("set-section", "docs", "", "Update the guide."),
-		} {
-			if _, err := p.inspect().PrepareDraft(edit); err == nil || !strings.Contains(err.Error(), want) {
-				t.Errorf("want %q, got %v", want, err)
-			}
-		}
-	}
-}
-
-func TestPlanKeepsAMilestoneThatDelivers(t *testing.T) {
-	p := newProject(t)
-	p.draft(spec.Requirements)
-	p.draft(spec.Plan)
-	apply := func(op spec.DraftEdit) error {
-		got, err := p.inspect().PrepareDraft(op)
-		if err == nil {
-			p.write(spec.Plan, got.Source)
-		}
-		return err
-	}
-	for _, op := range []spec.DraftEdit{
-		{Op: "add", Kind: "M", Text: "Tell the desk"},
-		{Op: "set-field", Field: "delivers", Parent: "M02", New: "The desk knows."},
-	} {
-		if err := apply(op); err != nil {
-			t.Fatal(err)
-		}
-	}
-	remove := spec.DraftEdit{Op: "remove", ID: "M02", Old: "Tell the desk"}
-	if err := apply(remove); err == nil || !strings.Contains(err.Error(), "M02.delivers") {
-		t.Fatal("removed a milestone with its delivery", err)
-	}
-	if err := apply(spec.DraftEdit{Op: "clear-field", Field: "delivers", Parent: "M02", Old: "The desk knows."}); err != nil {
-		t.Fatal(err)
-	}
-	if err := apply(remove); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func TestDecisionsNameTheAlternativeAndWhenToRevisit(t *testing.T) {
 	p := newProject(t)
-	p.draft(spec.Requirements)
-	op := ownerDecision()
-	op.Alternative, op.RevisitWhen = "A strict comparison needs no second clock.", "A partner asks for seconds."
-	got, err := p.inspect().PrepareChoice(spec.Requirements, op)
-	const written = "\n\n**Why** Both clients agree at noon.\n\n**Alternative** A strict comparison needs no second clock.\n\n**Revisit when** A partner asks for seconds.\n"
-	if err != nil || !strings.Contains(got.Source, written) {
-		t.Fatal(err, got.Source)
+	base := p.draft(spec.Requirements)
+	decided := strings.Replace(answer, "- **Answers** [Q-01](#q-01)\n", "", 1)
+	p.write(spec.Requirements, base+decided+"\n**Alternative** A strict comparison needs no second clock.\n\n**Revisit when** A partner asks for seconds.\n")
+	d := p.document(spec.Requirements)
+	if !d.Valid() {
+		t.Fatal(d.Issues)
 	}
-	p.write(spec.Requirements, got.Source)
-	c := p.document(spec.Requirements).Choices[0]
-	if c.State != "recorded" || c.Condition != "" || c.Fields["Alternative"] != op.Alternative || c.Fields["Revisit when"] != op.RevisitWhen {
+	c := d.Choices[0]
+	if c.State != "recorded" || c.Condition != "" || c.Fields["Alternative"] != "A strict comparison needs no second clock." || c.Fields["Revisit when"] != "A partner asks for seconds." {
 		t.Fatal("a condition turned a decision into a deferral", c)
 	}
-	amendment := proposeAmendment()
-	amendment.Alternative = "Keep the rule."
-	rejectChoice(p, spec.Requirements, amendment)
+}
+
+// A label in another form would leave the record without the text below it.
+func TestChoiceLabelsInAnotherForm(t *testing.T) {
+	p := newProject(t)
+	base := p.draft(spec.Requirements)
+	decided := strings.Replace(answer, "- **Answers** [Q-01](#q-01)\n", "", 1)
+	for body, label := range map[string]string{
+		decided + "\n**Alternative:** A strict comparison.\n":                              "Alternative",
+		decided + "\n**Alternative**: A strict comparison.\n":                              "Alternative",
+		decided + "\nRevisit when: A partner asks for seconds.\n":                          "Revisit when",
+		strings.Replace(question, "**Suggested** ", "**suggested** ", 1):                   "Suggested",
+		strings.Replace(question, "**Impact** Diagrams", "**Impact:** Diagrams", 1) + "\n": "Impact",
+	} {
+		p.write(spec.Requirements, base+body)
+		if d := p.document(spec.Requirements); d.Valid() || !strings.Contains(strings.Join(issues(d), "\n"), "Open the paragraph with **"+label+"**, without a colon") {
+			t.Errorf("%q: %v", body, d.Issues)
+		}
+	}
+	p.write(spec.Requirements, base+decided+"\nWhy the clock? Alternatives were weak, and the impact is small.\n")
+	if d := p.document(spec.Requirements); !d.Valid() {
+		t.Error("a sentence is no label", d.Issues)
+	}
 }
 
 func TestRecordWarnsAboutAnEarlierOpenClosure(t *testing.T) {

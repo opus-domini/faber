@@ -12,7 +12,7 @@ describe("a view whose address chooses no row", () => {
     const { app } = openSpec(at(goldens.expire, "/plan?m=M02"), goldens.expire);
     await drawn();
     expect(first()).toEqual(["plan-item-M02.VAL01"]);
-    expect(text("[data-detail-column] #plan-detail-read")).toBe("plan.md L64");
+    expect(text("[data-detail-column] #plan-detail-read")).toBe("plan.md L65");
     expect(app.router.state.location.search).toEqual({ m: "M02" });
     cleanup();
     openSpec(at(goldens.expire, "/plan?m=M01"), goldens.expire);
@@ -78,7 +78,7 @@ describe("the addresses", () => {
   it("open the passage of a finding the address names, at its evaluation", async () => {
     openSpec(at(goldens.expire, "/review?rv=EVAL-002&finding=REV-002"), goldens.expire);
     await drawn();
-    expect(one('[data-evaluation-line="77"]').hasAttribute("data-chosen")).toBe(true);
+    expect(one('[data-evaluation-line="82"]').hasAttribute("data-chosen")).toBe(true);
     expect(one('[data-group="kept"] [data-finding="REV-002"]').hasAttribute("data-chosen")).toBe(
       true,
     );

@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"maps"
 	"os"
-	"slices"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -29,7 +29,7 @@ func TestResearchBeforeRequirements(t *testing.T) {
 		t.Fatal(got)
 	}
 	requirements := cliResult(t, 0, "requirements", "show", id)
-	if !strings.HasPrefix(requirements, "<!-- faber:requirements v7 pt-BR -->\n# Requisitos — compare expiry clocks\n") ||
+	if !strings.HasPrefix(requirements, "<!-- faber:requirements v8 pt-BR -->\n\n# Requisitos — compare expiry clocks\n") ||
 		!strings.Contains(requirements, "- **Track** architectural") || strings.Count(requirements, "\n## ") != 10 {
 		t.Fatal(requirements)
 	}
@@ -58,47 +58,22 @@ const (
 	workflowDir  = "specs/" + workflowID + "/"
 )
 
-func filled(s string) string {
-	var b strings.Builder
-	for line := range strings.SplitSeq(s, "\n") {
-		b.WriteString(strings.ReplaceAll(line, "...", "Confirm timeouts"))
-		b.WriteByte('\n')
-		if takesProse(line) {
-			b.WriteString("\nUse a fake clock.\n\n")
-		}
-	}
-	return b.String()
+// filled completes a draft: every place that waits for a text gets the same one.
+func filled(draft string) string { return strings.ReplaceAll(draft, "...", "Confirm timeouts") }
+
+// filledDecision writes a text under every section of an ADR draft.
+func filledDecision(draft string) string {
+	return regexp.MustCompile(`(?m)^## .*$`).ReplaceAllString(draft, "$0\n\nUse a fake clock.")
 }
 
-// takesProse finds the lines that a paragraph can follow in a draft. The branch
-// opens its section, and so does the question. The open risks are a list.
-func takesProse(line string) bool {
-	listed := []string{"## 1. Answer", "## 1. Resposta", "## 3. Strategy and Order", "## 3. Estratégia e sequência", "### Open risks", "### Riscos em aberto"}
-	return strings.HasPrefix(line, "- **Branch** ") ||
-		(strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) &&
-			!slices.Contains(listed, line)
-}
-
-func completeScope(draft string, compact bool) string {
-	const fr = "- FR-01: Confirm timeouts\n"
-	const nfr = "- NFR-01: Confirm timeouts\n"
-	const ac = "- AC-01 (FR-01, NFR-01): Confirm timeouts\n  - Given a reservation\n  - When the deadline passes\n  - Then it expires\n"
-	var b strings.Builder
-	for line := range strings.SplitSeq(filled(draft), "\n") {
-		switch {
-		case compact && strings.HasPrefix(line, "## 3."):
-			b.WriteString(fr + "\n" + nfr + "\n")
-		case !compact && strings.HasPrefix(line, "## 6."):
-			b.WriteString(fr + "\n")
-		case !compact && strings.HasPrefix(line, "## 7."):
-			b.WriteString(nfr + "\n")
-		case compact && strings.HasPrefix(line, "## 4."), !compact && strings.HasPrefix(line, "## 8."):
-			b.WriteString(ac + "\n")
-			line += "\n\n- IMP-01: Update the checkout instructions."
-		}
-		b.WriteString(line + "\n")
+// completeScope completes a draft of requirements, with both rules under one criterion.
+func completeScope(draft string) string {
+	const rule = "- FR-01 (G-01): Confirm timeouts\n"
+	body := filled(draft)
+	if !strings.Contains(body, "- NFR-01 ") {
+		body = strings.Replace(body, rule, rule+"\n- NFR-01 (G-01): Confirm timeouts\n", 1)
 	}
-	return b.String()
+	return strings.Replace(body, "AC-01 (FR-01)", "AC-01 (FR-01, NFR-01)", 1)
 }
 
 func prepareWorkflow(t *testing.T, compact bool) string {
@@ -116,7 +91,7 @@ func prepareWorkflow(t *testing.T, compact bool) string {
 	cliResult(t, 0, args...)
 	cliResult(t, 1, "requirements", "check", workflowID, "--json")
 	cliResult(t, 1, "plan", "new", workflowID)
-	scope := completeScope(cliResult(t, 0, "requirements", "show", workflowID), compact)
+	scope := completeScope(cliResult(t, 0, "requirements", "show", workflowID))
 	scope = strings.Replace(scope, "AC-01 (FR-01, NFR-01): Confirm timeouts", "AC-01 (FR-01, NFR-01): Confirm timeouts\n  - Constraint: The timeout is checked.\n- AC-02 (FR-01): Reject expired reservations", 1)
 	putFile(t, workflowDir+"requirements.md", scope)
 	cliResult(t, 0, "requirements", "check", workflowID)
@@ -147,9 +122,8 @@ func TestRequirementsDraft(t *testing.T) {
 				cliResult(t, 0, append([]string{"spec", "new", workflowSlug, "--date", "2026-01-05"}, opts...)...)
 				file := workflowDir + "requirements.md"
 				first := cliResult(t, 0, "requirements", "show", workflowID)
-				title := map[string]string{"en": "### Questions", "pt-BR": "### Questões"}[lang]
-				if !strings.HasPrefix(first, "<!-- faber:requirements v7 "+lang+" -->\n") || !strings.Contains(first, title) ||
-					!strings.Contains(first, "- **Track** "+track+"\n- **Status** pending\n") || strings.Count(first, "\n## ") != sections || strings.Count(first, "\n- ") != 2 {
+				if !strings.HasPrefix(first, "<!-- faber:requirements v8 "+lang+" -->\n\n# ") || strings.Contains(first, "\n### ") ||
+					!strings.Contains(first, "- **Track** "+track+"\n- **Status** pending\n") || strings.Count(first, "\n## ") != sections {
 					t.Fatal(first)
 				}
 				cliResult(t, 0, "research", "new", workflowID)
@@ -163,14 +137,8 @@ func TestRequirementsDraft(t *testing.T) {
 				assertFile(t, file, first)
 				assertFile(t, workflowDir+"research.md", research)
 				out := cliResult(t, 1, "requirements", "check", workflowID, "--json")
-				var check struct {
-					Record struct {
-						State    string
-						Criteria []string
-						Coverage map[string][]string
-					}
-				}
-				if err := json.Unmarshal([]byte(out), &check); err != nil || check.Record.State != "partial" || len(check.Record.Criteria) != 0 || len(check.Record.Coverage) != 0 {
+				var check struct{ Record struct{ State string } }
+				if err := json.Unmarshal([]byte(out), &check); err != nil || check.Record.State != "partial" {
 					t.Fatal(out)
 				}
 				cliResult(t, 1, "plan", "new", workflowID)
@@ -185,10 +153,10 @@ func TestPlanTrace(t *testing.T) {
 		t.Chdir(t.TempDir())
 		cliResult(t, 0, "init", "--lang", "en")
 		cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05")
-		full := completeScope(cliResult(t, 0, "requirements", "show", workflowID), false)
+		full := completeScope(cliResult(t, 0, "requirements", "show", workflowID))
 		above, rest, _ := strings.Cut(full, "- AC-01")
 		_, below, _ := strings.Cut(rest, "## 8.")
-		for _, bad := range []string{strings.Replace(full, "- NFR-01: Confirm timeouts", "", 1), strings.Replace(full, "  - Then it expires", "", 1), above + "## 8." + below} {
+		for _, bad := range []string{strings.Replace(full, "- NFR-01 (G-01): Confirm timeouts", "", 1), strings.Replace(full, "  - Then Confirm timeouts", "", 1), above + "## 8." + below} {
 			putFile(t, workflowDir+"requirements.md", bad)
 			cliResult(t, 1, "requirements", "check", workflowID)
 			cliResult(t, 1, "plan", "new", workflowID)
@@ -234,7 +202,7 @@ func exampleWith(body, example string) string {
 func TestUnrecognizedSpec(t *testing.T) {
 	t.Chdir(t.TempDir())
 	// Nothing to list and nothing adopted: point at init instead of an empty list.
-	for _, list := range [][]string{{"status", "--json"}, {"requirements", "list", "--json"}, {"plan", "list", "--json"}} {
+	for _, list := range [][]string{{"status", "--json"}} {
 		if out := cliResult(t, 1, list...); !strings.Contains(out, "faber init") {
 			t.Fatal(list, out)
 		}
@@ -297,7 +265,7 @@ func TestRecordGuardedBatch(t *testing.T) {
 		t.Fatal(reopened)
 	}
 	assertFile(t, workflowDir+"plan.md", plan)
-	for _, broken := range []string{body + "\n~~~\n", "unrecognized plan", strings.Replace(body, "M01.VAL02", "M01.VAL01", 1)} {
+	for _, broken := range []string{body + "\n~~~\n", "unrecognized plan", strings.Replace(body, "- **Plan**", "- **Plans**", 1)} {
 		putFile(t, file, broken)
 		call(1, broken, done)
 		assertFile(t, file, broken)
@@ -320,7 +288,7 @@ func TestAmbiguousAcrossKinds(t *testing.T) {
 func TestTopLevelSyntax(t *testing.T) {
 	body := prepareWorkflow(t, false)
 	const file = workflowDir + "plan.md"
-	linked := strings.Replace(body, "Use a fake clock.", "- [Design context](https://example.org)\n- [X](./X)", 1)
+	linked := strings.Replace(body, "### Parts\n", "[Design context](https://example.org)\n\n### Parts\n\nRead [X](./X) first.", 1)
 	putFile(t, file, linked)
 	cliResult(t, 0, "plan", "check", workflowID)
 	for _, bad := range []string{
@@ -358,7 +326,7 @@ func TestMalformedCheckboxCannotHideOpenWork(t *testing.T) {
 		if out := cliResult(t, 1, "execution", "check", workflowID, "--json"); !strings.Contains(out, "Check the plan and requirements before checking execution") {
 			t.Fatal(out)
 		}
-		if out := record(1); !strings.Contains(out, "execution.md (invalid)") {
+		if out := record(1); !strings.Contains(out, "execution.md does not pass its check (invalid)") {
 			t.Fatal(out)
 		}
 		assertFile(t, workflowDir+"execution.md", body)
@@ -385,8 +353,9 @@ func TestStatusChoices(t *testing.T) {
 
 - **Decided by** Owner
 - **Date** 2026-12-14
-- Affects AC-01
-- Defers [Q-01](#q-01)
+- **Source** Planning
+- **Affects** AC-01
+- **Defers** [Q-01](#q-01)
 
 The pilot is still running.
 
@@ -420,28 +389,23 @@ func TestChoiceDiagnostics(t *testing.T) {
 			const file = workflowDir + "requirements.md"
 			base := cliResult(t, 0, "requirements", "show", workflowID)
 			const pending = `
-#### AMD-01
+#### DEC-01
 
 **Change the cutoff**
 
-- Changes AC-01
-- **Changed** 2026-12-15
-- **Confirmation** Pending
+- **Affects** AC-01
+- **Decided by** Owner
+- **Date** 2026-12-15
+- **Source** Planning
 
-**Before** Tomorrow.
-
-**After** Today.
-
-**Why** A shorter deadline.
-
-**Impact** Recheck the plan.
+The desk closes earlier.
 `
-			putFile(t, file, base+pending+"\n#### Q1 results\n\nOrdinary prose.\n\n#### Q1\n\n**Budget**\n\n- **Risk** Too large.\n\n> #### amd-01\n\n~~~md\n"+pending+"\n~~~\n")
+			putFile(t, file, base+pending+"\n#### Q1 results\n\nOrdinary prose.\n\n#### Q1\n\n**Budget**\n\n- **Risk** Too large.\n\n> #### dec-01\n\n~~~md\n"+pending+"\n~~~\n")
 			cliResult(t, 0, "requirements", "check", workflowID)
-			for _, heading := range []string{"#### amd-01", "#### AMD01", "#### AMD–01", "####AMD-01", "#### [AMD-01](#amd-01)",
-				"#### ADM-01", "#### AMD.01", "#### [AMD-01]", "#### AMD\u200b-01", "#### AMD_01", "#### AMD–01.",
+			for _, heading := range []string{"#### dec-01", "#### DEC01", "#### DEC–01", "####DEC-01", "#### [DEC-01](#dec-01)",
+				"#### DEC.01", "#### [DEC-01]", "#### DEC\u200b-01", "#### DEC_01", "#### DEC–01.",
 			} {
-				putFile(t, file, base+strings.Replace(pending, "#### AMD-01", heading, 1))
+				putFile(t, file, base+strings.Replace(pending, "#### DEC-01", heading, 1))
 				data := cliResult(t, 1, "requirements", "check", workflowID, "--json")
 				var result struct {
 					Record markdown.Report
@@ -452,14 +416,12 @@ func TestChoiceDiagnostics(t *testing.T) {
 				}
 			}
 			for _, fields := range []string{
-				"- **Confirmation** Pending\n- Changes AC-01\n- **Changed** 2026-12-15",
-				"- Changes AC-01\n- **Origin** Historical\n- **Recorded** 2026-12-15\n- **Confirmation** Unrecorded",
+				"- **Date** 2026-12-15\n- **Affects** AC-01\n- **Source** Planning\n- **Decided by** Owner",
+				"- **Affects** AC-01\n- **Origin** historical\n- **Decided by** unrecorded\n- **Date** unrecorded",
 			} {
-				reordered := strings.Replace(pending, "- Changes AC-01\n- **Changed** 2026-12-15\n- **Confirmation** Pending", fields, 1)
+				reordered := strings.Replace(pending, "- **Affects** AC-01\n- **Decided by** Owner\n- **Date** 2026-12-15\n- **Source** Planning", fields, 1)
 				putFile(t, file, base+reordered)
 				cliResult(t, 0, "requirements", "check", workflowID)
-				putFile(t, file, base+strings.Replace(reordered, "AMD-01", "ADM-01", 1))
-				cliResult(t, 1, "requirements", "check", workflowID)
 			}
 			// Only the list under the title says where the record stands.
 			header, rest, _ := strings.Cut(base, "\n## 1.")
@@ -487,9 +449,9 @@ func TestScopeStatus(t *testing.T) {
 				marker := "\n## " + section + "."
 				source = strings.Replace(source, marker, "\n"+rows+"\n"+marker, 1)
 			}
-			add(form.next, "- G-01: Allow retries.")
-			add(form.afterRisk, "- RISK-01: A retry can time out.\n  - Check (AC-02): Retry after expiry.")
-			source = strings.Replace(source, "- FR-01:", "- FR-01 (G-01):", 1)
+			add(form.next, "- G-02: Allow retries.")
+			add(form.afterRisk, "- RISK-02: A retry can time out.\n  - Check (AC-02): Retry after expiry.")
+			source = strings.Replace(source, "- FR-01 (G-01):", "- FR-01 (G-01, G-02):", 1)
 			file := workflowDir + "requirements.md"
 			putFile(t, file, source)
 			cliResult(t, 0, "requirements", "check", workflowID)
@@ -499,7 +461,7 @@ func TestScopeStatus(t *testing.T) {
 				!strings.Contains(got, `"Retry after expiry."`) || strings.Count(got, "M01.TASK01") != 1 {
 				t.Fatal(got)
 			}
-			putFile(t, file, strings.Replace(source, "G-01: Allow retries.", "RISK-02: Misplaced.", 1))
+			putFile(t, file, strings.Replace(source, "G-02: Allow retries.", "RISK-03: Misplaced.", 1))
 			cliResult(t, 1, "requirements", "check", workflowID)
 			invalid := cliResult(t, 0, "status", workflowID, "--json")
 			if strings.Contains(invalid, `"scope_links"`) || !strings.Contains(invalid, `"location"`) {
@@ -515,7 +477,7 @@ func TestScopeStatus(t *testing.T) {
 func TestDraftCreationBoundaries(t *testing.T) {
 	for _, gate := range []string{"plan", "execution", "review"} {
 		t.Run(gate, func(t *testing.T) {
-			draftProject(t, completeDraft)
+			draftProject(t)
 			if gate == "review" {
 				cliResult(t, 0, "review", "new", workflowID)
 				assertCreationRefused(t, "research", "review.md")
@@ -523,7 +485,7 @@ func TestDraftCreationBoundaries(t *testing.T) {
 				approveFixture(t, "requirements")
 				cliResult(t, 0, "plan", "new", workflowID)
 				if gate == "execution" {
-					putFile(t, planDraftFile, filled(readFile(t, planDraftFile)))
+					putFile(t, planFile, filled(readFile(t, planFile)))
 					approveFixture(t, "plan")
 					cliResult(t, 0, "execution", "new", workflowID)
 				}
@@ -539,7 +501,7 @@ func TestDraftCreationBoundaries(t *testing.T) {
 				assertCreationRefused(t, "review", restore)
 			}
 			if gate == "execution" {
-				if err := os.Remove(planDraftFile); err != nil {
+				if err := os.Remove(planFile); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -562,7 +524,7 @@ func assertCreationRefused(t *testing.T, kind, reason string) {
 }
 
 func TestPlanCreationWithResearch(t *testing.T) {
-	draftProject(t, completeDraft)
+	draftProject(t)
 	approveFixture(t, "requirements")
 	cliResult(t, 0, "research", "new", workflowID)
 	partial := readFile(t, researchDraftFile)
@@ -570,7 +532,7 @@ func TestPlanCreationWithResearch(t *testing.T) {
 	assertCreationRefused(t, "plan", "research.md")
 	putFile(t, researchDraftFile, partial)
 	cliResult(t, 0, "plan", "new", workflowID)
-	if !*readDraftFocus(t, "plan", "--index").Eligible {
-		t.Fatal("a partial source register should not block a plan without citations")
+	if f := readFocus(t, "plan", "--index"); len(f.Items) == 0 {
+		t.Fatal("a research without its answer should not block a plan without citations", f)
 	}
 }

@@ -1,4 +1,4 @@
-import type { Boundary, Document, Milestone } from "../../api.gen";
+import type { Document, Milestone, PlanPart } from "../../api.gen";
 import { mountFacts, strategyFields, type FactTargets } from "./mount-facts";
 import { blockAt, mountHead, shorten, type RowTarget } from "./mount-row";
 
@@ -14,7 +14,7 @@ export const noPlan = (): PlanTargets => ({ branch: undefined, milestones: new M
 
 export function mountPlan(
   root: HTMLElement,
-  { branch, boundaries, milestones }: Document,
+  { branch, parts, milestones }: Document,
   restore: Restore,
 ): PlanTargets {
   const targets = noPlan();
@@ -22,7 +22,7 @@ export function mountPlan(
     const item = blockAt(root, "ul > li", branch.line);
     targets.branch = mountFacts(item?.parentElement, strategyFields, restore);
   }
-  mountBoundaries(root, boundaries, restore);
+  mountParts(root, parts, restore);
   for (const milestone of milestones) mountMilestone(root, milestone, targets, restore);
   return targets;
 }
@@ -34,15 +34,15 @@ function labelled(item: Element): [Node[], Node[]] {
   return [[...(label?.childNodes ?? [])], text];
 }
 
-// The boundaries become two columns, the part and its role. The list of the
+// The parts become two columns, the part and its role. The list of the
 // record waits aside, and comes back as it was.
-function mountBoundaries(root: HTMLElement, boundaries: Boundary[], restore: Restore) {
+function mountParts(root: HTMLElement, parts: PlanPart[], restore: Restore) {
   const lists = new Set(
-    boundaries.flatMap(({ line }) => blockAt(root, "ul > li", line)?.parentElement ?? []),
+    parts.flatMap(({ line }) => blockAt(root, "ul > li", line)?.parentElement ?? []),
   );
   for (const list of lists) {
-    const parts = document.createElement("dl");
-    parts.dataset.parts = "";
+    const table = document.createElement("dl");
+    table.dataset.parts = "";
     for (const item of list.children) {
       const [name, role] = labelled(item);
       const [dash] = role;
@@ -54,10 +54,10 @@ function mountBoundaries(root: HTMLElement, boundaries: Boundary[], restore: Res
       term.append(...name);
       text.append(...role);
       row.append(term, text);
-      parts.append(row);
+      table.append(row);
     }
-    list.replaceWith(parts);
-    restore.push(() => parts.replaceWith(list));
+    list.replaceWith(table);
+    restore.push(() => table.replaceWith(list));
   }
 }
 

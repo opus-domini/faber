@@ -54,14 +54,14 @@ faber status expire-stale-reservations
 Read the digest on the `execution.md` row.
 
 ```text
-  execution.md     recognized  sha256:7e1883e4…
+  execution.md     recognized  sha256:8b79d8f9…  0 of 7
 ```
 
 Then preview the entry. Use the full digest printed by your own `status`. An execution record edited since then is refused.
 
 ```bash
 faber execution record expire-stale-reservations --dry-run \
-  --expect sha256:7e1883e4… --input - <<'JSON'
+  --expect sha256:8b79d8f9… --input - <<'JSON'
 [
   {"op": "title", "text": "The deadline itself is refused"},
   {"op": "done", "ids": ["M01.TASK01"]},
@@ -82,7 +82,7 @@ The [reference](../reference/cli.md#faber-execution-record) lists the other six.
 
 ```text
 Faber execution record · 2026-12/13-expire-stale-reservations
-  Updated  execution.md  sha256:cc29ebbc…
+  Updated  execution.md  sha256:6635e593…
 ```
 
 Faber added this entry to the evidence. It writes the date, and in a Git repository also the commit.
@@ -109,15 +109,17 @@ faber status expire-stale-reservations
 ```text
 Faber status · 2026-12/13-expire-stale-reservations
   research.md      absent
-  requirements.md  recognized  sha256:13c36012…
-  plan.md          recognized  sha256:d6d13f7c…
-    L49  [ ]  M01.TASK02   Connect checkout and API to the rule.
-    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row.
-    L58  [ ]  M01.CLOSE01  Review the diff and run the project's checks.
-    L64  [ ]  FINAL01      Verify both criteria on the integrated revision.
-    L65  [ ]  FINAL02      Check published guidance against the observed cutoff.
-  execution.md     recognized  sha256:cc29ebbc…
+  requirements.md  recognized  sha256:d7775b73…  approved by Lab owner on 2026-12-13
+  plan.md          recognized  sha256:4e90da8a…  approved by Lab owner on 2026-12-13
+    L49  [ ]  M01.TASK02   Connect checkout and the API to the rule
+    L54  [ ]  M01.VAL02    Check both callers at all three times with a stale row
+    L58  [ ]  M01.CLOSE01  Review the diff and run the project's checks
+    L64  [ ]  FINAL01      Verify both criteria on the integrated revision
+    L65  [ ]  FINAL02      Check published guidance against the observed cutoff
+  execution.md     recognized  sha256:6635e593…  2 of 7, 1 limit
   review.md        absent
+  Stands   Open: M01.TASK02 and 4 more
+  Project  no commit after EV-001
 ```
 
 The next session can see that the rule passed in isolation. Neither caller has been tested and no one has reviewed the change. Read the result with `faber execution show expire-stale-reservations` or open [the same handoff in the UI](spec-ui.md#check-the-reservation-rule) with `faber ui expire-stale-reservations`. In **Trace**, compare the evidence for `AC-01` with the missing check result for `AC-02`.
@@ -126,7 +128,7 @@ The next session can see that the rule passed in isolation. Neither caller has b
 
 ## When evidence changes
 
-- **The digest is stale.** Someone edited the execution record after you read it. Nothing of yours was written. Read the new entries, leave out what they already record and preview the rest again. If a reply was lost instead, establish whether the writer has ended and look for your entry at the end of the file before you send anything.
+- **The digest is stale.** Someone edited the execution record after you read it. Nothing of yours was written. Read the new entries, leave out what they already record and preview the rest again. If only the reply was lost, send the same call again. Faber refuses it if the first one was recorded.
 
 ```mermaid
 sequenceDiagram
@@ -136,10 +138,10 @@ sequenceDiagram
   participant P as execution.md
   participant O as Another session
   Y->>P: faber status
-  P-->>Y: sha256:7e1883e4…
-  O->>P: Record with --expect sha256:7e1883e4…
+  P-->>Y: sha256:8b79d8f9…
+  O->>P: Record with --expect sha256:8b79d8f9…
   Note over P: New evidence changes the digest
-  Y->>P: Record with --expect sha256:7e1883e4…
+  Y->>P: Record with --expect sha256:8b79d8f9…
   P--xY: Stale digest · nothing is written
   Y->>P: faber status, read the change, record again
 ```

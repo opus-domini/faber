@@ -68,26 +68,48 @@ func (p project) draft(kind string) string {
 	if kind == spec.Execution || kind == spec.Review {
 		return p.read(kind)
 	}
+	if kind == spec.Requirements {
+		header, _, _ := strings.Cut(p.read(kind), "## 1. ")
+		p.write(kind, header+agreedScope)
+		return p.read(kind)
+	}
 	var b strings.Builder
 	for line := range strings.SplitSeq(strings.TrimSuffix(p.read(kind), "\n"), "\n") {
 		b.WriteString(strings.ReplaceAll(line, "...", "Confirm timeouts") + "\n")
 		if takesProse(line) {
 			b.WriteString("\nUse a fake clock.\n")
 		}
-		if kind == spec.Requirements {
-			switch {
-			case strings.HasPrefix(line, "## 2."):
-				b.WriteString("\n- FR-01: Confirm timeouts\n\n- NFR-01: Confirm timeouts\n")
-			case strings.HasPrefix(line, "## 4."):
-				b.WriteString("\n- IMP-01: Keep the existing timeout message.\n")
-			case strings.HasPrefix(line, "## 3."):
-				b.WriteString("\n- AC-01 (FR-01, NFR-01): Confirm timeouts\n" + draftSteps + "\n")
-			}
-		}
 	}
 	p.write(kind, b.String())
 	return b.String()
 }
+
+// agreedScope fills the four sections of compact requirements.
+const agreedScope = `## 1. Problem and Scope (Including Out of Scope)
+
+Use a fake clock.
+
+## 2. Requirements (FR / NFR)
+
+- FR-01: Confirm timeouts
+
+- NFR-01: Confirm timeouts
+
+Use a fake clock.
+
+## 3. Acceptance Criteria
+
+- AC-01 (FR-01, NFR-01): Confirm timeouts
+` + draftSteps + `
+
+Use a fake clock.
+
+## 4. Impacts and Risks (Code, Docs, and Open Questions)
+
+` + compactImpact + `
+
+Use a fake clock.
+`
 
 // takesProse finds the lines that a paragraph can follow in a draft. The branch
 // opens its section, and so does the question. The open risks are a list.
@@ -164,7 +186,7 @@ func TestNestedCheckboxCannotHideOpenWork(t *testing.T) {
 			p.write(spec.Plan, strings.Replace(plan, parent, parent+nested, 1))
 			d := p.document(spec.Plan)
 			line := strings.Count(above, "\n") + strings.Count(nested, "\n") + 1
-			want := markdown.Issue{Line: line, Code: "checkbox", Message: "Declare a top-level item by ID without a checkbox"}
+			want := markdown.Issue{Line: line, Code: "checkbox", Message: "Remove the checkbox. The plan says what to do, and execution.md says what is done"}
 			if d.State != markdown.Invalid || !slices.Contains(d.Issues, want) {
 				t.Fatalf("expected %+v, got %s %+v", want, d.State, d.Issues)
 			}
@@ -213,7 +235,7 @@ func TestDiagnosticsFollowTheDocument(t *testing.T) {
 	p.draft(spec.Requirements)
 	p.draft(spec.Review)
 	d := p.document(spec.Review)
-	want := []markdown.Issue{{Line: 10, Code: "incomplete", Message: "Complete the first evaluation, with `faber review record`"}}
+	want := []markdown.Issue{{Line: 13, Code: "incomplete", Message: "Complete the first evaluation, with `faber review record`"}}
 	if d.State != markdown.Partial || !slices.Equal(d.Issues, want) {
 		t.Fatalf("fresh review draft: %s\n%+v", d.State, d.Issues)
 	}

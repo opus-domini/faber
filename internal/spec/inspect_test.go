@@ -10,6 +10,8 @@ import (
 
 func FuzzRecordInspection(f *testing.F) {
 	r := Report{ID: "2026-01/05-compare-expiry-clocks", Records: map[string]*Document{
+		Research:     {Report: markdown.Report{State: markdown.Absent}},
+		Execution:    {Report: markdown.Report{State: markdown.Absent}},
 		Requirements: {Report: markdown.Report{State: markdown.Recognized, Digest: "requirements"}, Criteria: []string{"AC-01"}},
 		Plan:         {Report: markdown.Report{State: markdown.Recognized, Digest: "plan"}, Final: []Item{{ID: "FINAL01", Phase: "Local", Text: "Check both clocks."}}},
 	}}
@@ -18,8 +20,6 @@ func FuzzRecordInspection(f *testing.F) {
 
 	f.Add(`- **Track** standard (compact)
 - **Status** pending
-
-- Retired: IMP-07
 
 ## 1. Scope
 
@@ -72,17 +72,18 @@ Clock drift.
 
 **Wait for the pilot**
 
-- Defers [Q-01](#q-01)
-- Affects FR-01, IMP-02
+- **Defers** [Q-01](#q-01)
+- **Affects** FR-01, IMP-02
 - **Decided by** Owner
 - **Date** 2026-12-18
+- **Source** Planning
 
 Measure drift in the pilot.
 
 **Revisit when** Both clocks
 have been measured.`)
 
-	for _, s := range []string{"", "### M01: step\r\n- [ ] M01.TASK01: read\r\n", "- [ ] broken", "~~~\n- [x] M01.TASK01: skip", "# Review\n\n## 1. Verdict\n\nNo evaluation yet.\n\n## 2. Evaluations\n\n### EVAL-001\n\n**One timer wins**\n\n- **Verdict** BLOCKED\n- **Reviewed** 2026-12-12 on abc1234\n- **Limit** One client.\n\n<!-- faber:reviewed after EV-001 -->\n\n#### Findings\n\n##### REV-001\n\n**Two win**\n\n- **Severity** BLOCKER\n- **Where** `a.go:1`\n\nBoth won.\n\n- **Fix** Lock.\n\n#### Criteria\n\n- **Failed** AC-01 ([REV-001](#rev-001)): both won.\n\n#### Checks\n\nTwo clients.", "<div>\n- [ ] item\n</div>", "- [ ] item\n===\n", "## 5. Milestones\n\n### M01: Work\n- [X] M01.VAL01 (AC-01): check"} {
+	for _, s := range []string{"", "### M01: step\r\n- [ ] M01.TASK01: read\r\n", "- [ ] broken", "~~~\n- [x] M01.TASK01: skip", "# Review\n\n## 1. Verdict\n\nNo evaluation yet.\n\n## 2. Evaluations\n\n### EVAL-001\n\n**One timer wins**\n\n- **Verdict** blocked\n- **Reviewed** 2026-12-12 on abc1234\n- **Limit** One client.\n\n<!-- faber:reviewed after EV-001 -->\n\n#### Findings\n\n##### REV-001\n\n**Two win**\n\n- **Severity** blocker\n- **Where** `a.go:1`\n\nBoth won.\n\n- **Fix** Lock.\n\n#### Criteria\n\n- **Failed** AC-01 ([REV-001](#rev-001)): both won.\n\n#### Checks\n\nTwo clients.", "<div>\n- [ ] item\n</div>", "- [ ] item\n===\n", "## 5. Milestones\n\n### M01: Work\n- [X] M01.VAL01 (AC-01): check", "* 0\n~~~", "## 1. Verdict\n## 2. Evaluations\n### EVAL-000\n[EV-0]()0"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
@@ -92,6 +93,7 @@ have been measured.`)
 		for _, kind := range []string{Research, Requirements, Plan, Execution, Review} {
 			raw := []byte(marker(kind, "en") + "\n" + s)
 			d := Document{source: bytes.Clone(raw)}
+			d.Path = kind + ".md"
 			r.analyze(kind, &d)
 			if !bytes.Equal(raw, d.source) {
 				t.Fatal("inspection changed source")

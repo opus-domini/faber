@@ -218,7 +218,7 @@ func newWorkCmd() *cobra.Command {
 				return err
 			}
 			if asJSON(cmd) {
-				return writeJSON(cmd.OutOrStdout(), map[string]any{"path": path, dryRunField: preview, "exists_before": exists})
+				return writeJSON(cmd.OutOrStdout(), map[string]any{pathField: path, dryRunField: preview, "exists_before": exists})
 			}
 			out := cmd.OutOrStdout()
 			printTitle(out, commandName(cmd), dir)
@@ -258,7 +258,7 @@ func newWorkPrepareCmd() *cobra.Command {
 				return err
 			}
 			if asJSON(cmd) {
-				result := map[string]any{"path": dir, dryRunField: preview, "prepared": append([]string{}, paths...)}
+				result := map[string]any{pathField: dir, dryRunField: preview, "prepared": append([]string{}, paths...)}
 				if err == nil {
 					return writeJSON(cmd.OutOrStdout(), result)
 				}
@@ -423,4 +423,7 @@ func siteResult(preview bool, writes, files int, linked bool) string {
 	return result
 }
 
-const dryRunField = "dry_run"
+const (
+	dryRunField = "dry_run"
+	pathField   = "path"
+)
