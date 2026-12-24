@@ -3,11 +3,10 @@ import type { Event, Outcome } from "../api.gen";
 import { plain } from "../components/code-spans";
 import { isItem } from "../domain/entries";
 import { milestoneOf } from "../domain/facts";
-import { raisedIn } from "../domain/verdicts";
 import { useLabels } from "../i18n/labels";
 import { statusLabel } from "../i18n/status";
 import { useSpec } from "./context";
-import { DeclarationPill } from "./marks";
+import { DeclarationPill, FindingPill } from "./marks";
 import { entryContent } from "./nested";
 import { RecordContent } from "./record-content";
 
@@ -104,22 +103,21 @@ function About({
         </li>
       ))}
       {line.findings.map((id) => {
-        const raised = raisedIn(spec, id);
-        const pill = <DeclarationPill id={id} size="sm" />;
+        const finding = spec.records.review.findings.find((each) => each.id === id);
         return (
           <li key={id}>
-            {raised ? (
+            {finding ? (
               <Link
                 to="/specs/$month/$day/review"
                 params={params}
-                search={{ rv: raised.evaluation.id, finding: id }}
+                search={{ rv: finding.raised, finding: id }}
                 id={`${origin}-${line.line}-${id}`}
                 className={target}
               >
-                {pill}
+                <FindingPill finding={finding} size="sm" />
               </Link>
             ) : (
-              pill
+              <DeclarationPill id={id} size="sm" />
             )}
           </li>
         );

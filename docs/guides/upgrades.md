@@ -104,11 +104,11 @@ Faber looks for each record by file name, then checks the marker on its first li
 
 Neither `faber check` nor `faber update` checks record structure. Run `faber status` to see what the new binary recognizes.
 
-The current [record formats](../reference/cli.md#record-states) require a structural conversion. A marker change alone cannot recover the links between requirements, planned items, execution events and review rounds. `faber update` only refreshes managed files. It never converts the history of a project. Check the converted records individually and compare the IDs, marks, evidence, verdicts and open findings against the originals.
+The current [record formats](../reference/cli.md#record-states) require a structural conversion. A marker change alone cannot recover the links between requirements, planned items, execution entries and evaluations. `faber update` only refreshes managed files. It never converts the history of a project. Check the converted records individually and compare the IDs, marks, evidence, verdicts and open findings against the originals.
 
 ### Convert a record
 
-A plan and an execution use version 8 and every other record version 7. An older marker gives `unrecognized`. You can still read the source with `show`. Neither `faber status`, `faber check` nor `faber update` converts it, and changing the marker alone leaves a header that no command can read.
+A plan, an execution and a review use version 8. Requirements and research use version 7. An older marker gives `unrecognized`. You can still read the source with `show`. Neither `faber status`, `faber check` nor `faber update` converts it, and changing the marker alone leaves a header that no command can read.
 
 From version 6 of requirements and plans, or version 2 of the other records, only the first line and the quotation under each title change:
 
@@ -120,7 +120,6 @@ From version 6 of requirements and plans, or version 2 of the other records, onl
 | `> Decision:` with a sentence, and no approval block | `- **Status** unrecorded`, and the sentence as a paragraph below the list |
 | `> Gate:` with its block | The [fields of an approval](../project/specs.md#the-fields-under-each-title) |
 | `> Requirements: <path>` | `- **Requirements** [requirements.md](requirements.md)` |
-| `> Date:`, `> Phase:`, `> Revision:` and `> Verdict:` in an evaluation | A list with `Verdict`, `Date`, `Phase` and `Revision`, in this order |
 | The links and the digests that open `execution.md` | A list with `Plan` and `Requirements`, and the digests in `<!-- faber:baseline … -->` |
 
 Any other line of the quotation becomes a paragraph below the list. Requirements of version 5 also need each expected impact as a declaration.
@@ -151,6 +150,24 @@ An execution of version 7 kept the evidence of each milestone below its checklis
 | A sentence that says what was not verified | `- **Limit** M01.VAL01: ` with the same words |
 
 The rest of the text stays below the lines, word for word. `faber execution check <id>` names the first line of the progress that differs from the entries and says what it expects, so a conversion can start from the entries. Each checkbox of a task also names the impacts of that task, as in the plan.
+
+A review of version 7 kept an index above its evaluations, and five numbered sections in each. One of version 8 computes the verdict and gives each evaluation one form:
+
+| Before | After |
+|---|---|
+| `<!-- faber:review v7 en -->` | `<!-- faber:review v8 en -->` |
+| The generated index | `## 1. Verdict`, computed, with the findings, the criteria and the history |
+| `## EVAL-001` | `### EVAL-001` under `## 2. Evaluations`, and a title in bold that states the result, which someone has to write |
+| `Date` and `Revision` | `- **Reviewed** 2026-12-13 on 845afea` |
+| `Phase` | A `Limit` when it was not a local review |
+| `PENDING` | The evaluation leaves if nobody finished it. If its text matters, `- **Verdict** Unrecorded` keeps it |
+| `AC-01: PASS`, `FAIL`, `MISSING` or `DEFERRED` | `- **Passed** AC-01: `, `Failed`, `Missing` or `Deferred`, with the same text. A `PASS` that only cites an earlier evaluation is `- **Carried** AC-01 from [EVAL-001](#eval-001): ` |
+| `#### REV-001: Title [MAJOR]` | `##### REV-001`, the title in bold and `- **Severity** MAJOR`. The location can move to `Where` and the remedy to `Fix` |
+| `RESOLVED`, `PARTIAL` or `OPEN` on an earlier finding | `- **Resolved** [REV-001](#rev-001): `, `Partial` or `Open` |
+| A sentence that says what was not checked | `- **Limit** ` with the same words |
+| The other sections | An opening paragraph, or prose under `#### Checks` |
+
+`faber review check <id>` names the first line of the verdict section that differs from the evaluations and says what it expects.
 
 For a specifically authorized conversion, work on separate copies. Agree on who will compare them before changing any execution pin.
 

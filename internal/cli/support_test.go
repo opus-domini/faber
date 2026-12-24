@@ -119,7 +119,7 @@ func TestAdvertisedOperations(t *testing.T) {
 	if !slices.IsSorted(result.Capabilities) || slices.Contains(result.Capabilities, "spec") {
 		t.Fatal(result)
 	}
-	for _, operation := range []string{"spec new", "requirements check", "execution record", "review reassess", "preview check", "status", "ui", "research new", "adr new", "docs serve", "work clean"} {
+	for _, operation := range []string{"spec new", "requirements check", "execution record", "review record", "preview check", "status", "ui", "research new", "adr new", "docs serve", "work clean"} {
 		if !slices.Contains(result.Capabilities, operation) {
 			t.Fatalf("missing %s in %v", operation, result)
 		}
@@ -170,7 +170,7 @@ func TestShippedSkillOperations(t *testing.T) {
 			}
 		}
 	}
-	for _, op := range []string{"spec new", "requirements edit", "requirements reconcile", "execution record", "review reassess", "review index",
+	for _, op := range []string{"spec new", "requirements edit", "requirements reconcile", "execution record", "review record",
 		"docs init", "docs serve", "docs check", "adr list", "adr show", "adr new", "adr check", "preview check", "status", "ui", "check", "config show", "work prepare"} {
 		if !used[op] {
 			t.Errorf("missing skill operation %s", op)

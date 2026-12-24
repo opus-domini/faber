@@ -3,7 +3,6 @@ import { useLayoutEffect, useRef } from "react";
 import type { Records } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { pinned } from "../../components/layout";
-import { Pill } from "../../components/pill";
 import { recordKinds, type RecordKind } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
@@ -149,10 +148,7 @@ function Outline({
   );
 }
 
-const indent: Record<number, string> = {
-  3: "pl-6 text-muted",
-  4: "pl-10 font-mono text-xs/5 text-muted",
-};
+const indent: Record<number, string> = { 3: "pl-6 text-muted" };
 
 // The current location in the text can differ from the last clicked link.
 function SectionLink({
@@ -191,7 +187,6 @@ function SectionLink({
       <span className="caps-middle min-w-0 flex-1" data-written="">
         {heading.text}
       </span>
-      {heading.latest && <Pill size="sm">{l.latest}</Pill>}
       {(heading.items > 0 || marks) && (
         <span className="shrink-0 text-xs text-muted tabular-nums" title={held}>
           <span aria-hidden="true">{marks ? `${marks.marked}/${marks.total}` : heading.items}</span>

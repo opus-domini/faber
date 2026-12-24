@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Inline } from "../../components/inline";
-import { latestResult } from "../../domain/checklist";
 import type { RecordKind } from "../../domain/facts";
+import { judgementOf } from "../../domain/verdicts";
 import { useLabels } from "../../i18n/labels";
 import type { TraceSearch } from "../../navigation/search";
 import { useSpec } from "../../spec/context";
@@ -165,9 +165,7 @@ export function CriterionLinks({ ids, origin }: { ids: string[]; origin: string 
         const row = "flex min-h-target items-start gap-2 rounded-control text-ink desk:min-h-0";
         const cells = (
           <>
-            {latest && (
-              <ResultIcon evaluation={latest.id} status={latestResult(spec, id)?.status} />
-            )}
+            {latest && <ResultIcon evaluation={latest.id} word={judgementOf(spec, id)?.word} />}
             <DeclarationPill id={id} size="sm" />
             <span className="min-w-0 flex-1 break-words group-hover:underline" data-written="">
               {criterion ? <Inline text={criterion.text} /> : l.notDeclared}

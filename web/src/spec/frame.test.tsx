@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { goldens } from "../testing/test-goldens";
-import { at, drawn, one, openSpec, text } from "../testing/test-view";
+import { at, diagnosed, drawn, one, openSpec, text } from "../testing/test-view";
 
 afterEach(cleanup);
 
@@ -60,17 +60,17 @@ describe("the locks", () => {
 
 describe("Sources", () => {
   it("gives each record its path, state, digest and lines, and its diagnostics lead to their lines", async () => {
-    const { app } = openSpec(at(goldens.expire), goldens.expire);
+    const { app } = openSpec(at(goldens.expire), diagnosed());
     await drawn();
     fireEvent.click(one("#sources-button"));
     expect(one("#sources").hasAttribute("open")).toBe(true);
     const review = one('[data-source="review"]');
     expect(review.textContent).toContain("specs/2026-12/15-expire-stale-reservations/review.md");
-    expect(review.querySelector("[data-tone]")?.textContent).toBe("Partial");
+    expect(review.querySelector("[data-tone]")?.textContent).toBe("Invalid");
     expect(review.querySelector("[data-digest]")?.textContent).toBe(
       goldens.expire.records.review.digest,
     );
-    expect(review.querySelector("[data-lines]")?.textContent).toBe("114");
+    expect(review.querySelector("[data-lines]")?.textContent).toBe("103");
     expect(one('[data-source="research"]').querySelector("[data-digest]")).toBeNull();
     fireEvent.click(one('[data-source="review"] [data-diagnostic="89"]'));
     await waitFor(() =>

@@ -39,8 +39,7 @@ export function planState({ summary, records }: SpecRow) {
   return share === 1 ? "complete" : "in-progress";
 }
 
-// A pending re-evaluation can coexist with the last completed verdict.
-function matchesReview({ latest, verdict, pending }: Summary, filter: ListSearch["review"]) {
+function matchesReview({ latest, verdict }: Summary, filter: ListSearch["review"]) {
   const approved = latest >= 0 && verdict === "APPROVED";
   switch (filter) {
     case "approved":
@@ -51,10 +50,8 @@ function matchesReview({ latest, verdict, pending }: Summary, filter: ListSearch
       return latest >= 0 && verdict === "CHANGES_REQUESTED";
     case "blocked":
       return latest >= 0 && verdict === "BLOCKED";
-    case "pending":
-      return pending;
     case "unreviewed":
-      return latest < 0 && !pending;
+      return latest < 0;
     default:
       return true;
   }
@@ -94,8 +91,7 @@ function columnsFor(language: string): ColumnDef<typeof features, SpecRow>[] {
     },
     {
       id: "review",
-      accessorFn: ({ summary }) =>
-        summary.latest >= 0 ? summary.verdict : summary.pending ? "PENDING" : undefined,
+      accessorFn: ({ summary }) => (summary.latest >= 0 ? summary.verdict : undefined),
       sortFn: sortFn_basic,
       sortUndefined: "last",
       filterFn: ({ original }, _, filter: ListSearch["review"]) =>

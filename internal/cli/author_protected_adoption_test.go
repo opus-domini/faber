@@ -23,11 +23,12 @@ var protectedTrials string
 // generated effect needs review even if its key stays the same. The review
 // covered 88 contracts. The two approvals left when faber approve replaced
 // them. Ten more left with the plan format of ADR 0021, which dropped two
-// sections and gave the decisions two fields. The other 76 stayed as they were.
+// sections and gave the decisions two fields. Nine left with the review format
+// of ADR 0023, which records a whole evaluation at once. The other 67 stayed.
 func acceptProtectedDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision, ops []authorCapability) {
 	t.Helper()
-	const trials = "sha256:0e250af36ab4830cc23141197adc63304f9908795032937dab3c01fa194ea8b8"
-	const contracts = "sha256:2c9bec7381f7fad80075e47014ee60e6db9283dd9fc2f0743eeb31951cffaab9"
+	const trials = "sha256:51f4e4e43eb5df5c48a07fa655b70223efe51933eb38a7ccfc8864141ba20872"
+	const contracts = "sha256:52469f3544a0f6328f82fb7ea9d5410f42b0f3d5357d9e9cf321d1fcc756a1d2"
 	if digest(protectedTrials) != trials {
 		t.Fatal("protected trial selection differs from the independent review")
 	}

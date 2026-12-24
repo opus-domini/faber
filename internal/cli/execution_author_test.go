@@ -46,7 +46,8 @@ func TestAuthorExecution(t *testing.T) {
 	}
 	event(0, "pass", "The first boundary check passed.", "M01.VAL01")
 	cliResult(t, 0, "review", "new", workflowID)
-	review, _, _ := applyReview(t, "EVAL-001", initialReview, initialReviewGrant)
+	evaluate(t, 0, requestedChanges)
+	review := readFile(t, reviewFile)
 	event(1, "reopen", "Unknown reference.", "M01.VAL01", "REV-002")
 	event(0, "reopen", "Review reproduced the missed boundary.", "M01.VAL01", "REV-001")
 	event(0, "pass", "The repaired clock test passed.", "M01.VAL01", "REV-001")
@@ -55,7 +56,7 @@ func TestAuthorExecution(t *testing.T) {
 	final := event(0, "observe", observed, "M01")
 	assertFile(t, scopeFile, requirements)
 	assertFile(t, workflowDir+"plan.md", plan)
-	assertFile(t, reviewFile, review.Proposal.Files[0].After)
+	assertFile(t, reviewFile, review)
 	var report spec.Report
 	if err := json.Unmarshal([]byte(cliResult(t, 0, "status", workflowID, "--json")), &report); err != nil {
 		t.Fatal(err)
@@ -140,10 +141,7 @@ func TestExecutionRequiresVisibleEntries(t *testing.T) {
 	recordEntry(t, 0, "observe", proof, "M01.TASK01")
 	body := readFile(t, path)
 	cliResult(t, 0, "review", "new", workflowID)
-	request := strings.Replace(initialReview, `"evidence":"The request passed at noon."`,
-		`"evidence":"The request passed at noon.","sources":["EV-001"]`, 1)
-	grant := strings.Replace(initialReviewGrant, "set-result AC-01", "set-result AC-01 Cites=EV-001", 1)
-	applyReview(t, "EVAL-001", request, grant)
+	evaluate(t, 0, strings.Replace(requestedChanges, "The request at noon was accepted.", "EV-001 shows the request at noon accepted.", 1))
 	cliResult(t, 0, "review", "check", workflowID)
 
 	for _, field := range []string{"One result", proof} {
@@ -249,37 +247,22 @@ func testRoundCapabilities(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertMissing(t, "missing")
-	for _, command := range []string{"execution record", "review show", "review reassess", "review edit", "review reconcile"} {
+	for _, command := range []string{"execution record", "review show", "review record"} {
 		if !slices.Contains(version.Capabilities, command) {
 			t.Fatal(command)
 		}
 	}
 	want := map[string]bool{"title": true, "text": true, "done": true, "pass": true, "fail": true, "reopen": true, "observe": true, "limit": true, "lift": true, "correct": true}
-	complete, reassess := false, false
 	for _, capability := range version.Authoring.Operations {
-		switch capability.Command {
-		case "execution record":
-			if capability.Role != "execution" || !want[capability.Action] || !capability.Default || capability.Phase != "execution" || len(capability.Fields) == 0 {
-				t.Fatal(capability)
-			}
-			delete(want, capability.Action)
-		case "review reassess":
-			reassess = capability.Role == "review" && capability.Phase == "complete" && capability.Default
-		case "review edit":
-			if capability.Role != "review" || capability.Phase != "pending" || !capability.Default || !slices.Equal(capability.Selector, []string{"round"}) {
-				t.Fatal(capability)
-			}
-			adding := capability.Action == "add-finding"
-			if slices.Contains(capability.Fields, "old") == adding {
-				t.Fatal(capability)
-			}
-			if adding && (!slices.Equal(capability.Relations, []string{"Cites"}) || !strings.Contains(capability.Refusal, "Omit old")) {
-				t.Fatal(capability)
-			}
-			complete = complete || capability.Action == "complete" && capability.Subject == "EVAL"
+		if capability.Command != "execution record" {
+			continue
 		}
+		if capability.Role != "execution" || !want[capability.Action] || !capability.Default || capability.Phase != "execution" || len(capability.Fields) == 0 {
+			t.Fatal(capability)
+		}
+		delete(want, capability.Action)
 	}
-	if !complete || !reassess || len(want) > 0 {
-		t.Fatal("missing operations", complete, reassess, want)
+	if len(want) > 0 {
+		t.Fatal("missing operations", want)
 	}
 }

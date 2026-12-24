@@ -110,26 +110,35 @@ func literalRuns(data []byte, parent func(ast.Node) bool) []Span {
 
 // OneParagraph checks one line of written text: words, code and links, and
 // nothing that a reader could not see or that would start another block.
-func OneParagraph(text string) bool {
-	return !strings.ContainsAny(text, "\r\n") && passage(text, false)
-}
+func OneParagraph(text string) bool { return LineFault(text) == "" }
 
 // Passage checks a text of paragraphs, lists, tables and code. It opens with a
 // sentence, because a list would join the one written above it.
-func Passage(text string) bool { return passage(text, true) }
+func Passage(text string) bool { return PassageFault(text) == "" }
 
-func passage(text string, blocks bool) bool {
-	if strings.TrimSpace(text) != text || !ValidProseCharacters(text) || !HasVisibleContent([]byte(text)) || EmptyInline(text) {
-		return false
+// LineFault says what keeps a text from being one paragraph, or nothing.
+func LineFault(text string) string {
+	if strings.ContainsAny(text, "\r\n") {
+		return "it has more than one line"
 	}
-	if _, closed := ParseFragment(text); !closed {
-		return false
+	return fault(text, false)
+}
+
+// PassageFault says what keeps a text from being a passage, or nothing.
+func PassageFault(text string) string { return fault(text, true) }
+
+func fault(text string, blocks bool) string {
+	switch {
+	case strings.TrimSpace(text) != text:
+		return "it starts or ends with blank space"
+	case !ValidProseCharacters(text):
+		return "it has a character that nobody can see"
 	}
-	allowed := true
 	document := narrative.Parse([]byte(text))
-	if _, sentence := document.FirstChild().(*ast.Paragraph); !sentence || !blocks && document.FirstChild().NextSibling() != nil {
-		return false
+	if _, sentence := document.FirstChild().(*ast.Paragraph); document.FirstChild() != nil && !sentence {
+		return "it opens with " + nameOf(document.FirstChild())
 	}
+	found := ""
 	_ = ast.Walk(document, func(node ast.Node, _ bool) (ast.WalkStatus, error) {
 		switch node.(type) {
 		case *ast.Document, *ast.Paragraph, *ast.List, *ast.ListItem, *ast.CodeBlock, *ast.CodeSpan,
@@ -139,9 +148,46 @@ func passage(text string, blocks bool) bool {
 			if !extension.IsTask(node) {
 				return ast.WalkContinue, nil
 			}
+			found = "it has a checkbox"
+			return ast.WalkStop, nil
 		}
-		allowed = false
+		found = "it has " + nameOf(node)
 		return ast.WalkStop, nil
 	})
-	return allowed
+	if found != "" {
+		return found
+	}
+	if _, closed := ParseFragment(text); !closed {
+		return "it leaves code open"
+	}
+	if !HasVisibleContent([]byte(text)) || EmptyInline(text) {
+		return "it has no visible words"
+	}
+	if !blocks && document.FirstChild().NextSibling() != nil {
+		return "it has more than one paragraph"
+	}
+	return ""
+}
+
+func nameOf(node ast.Node) string {
+	switch node.(type) {
+	case *ast.HTMLBlock, *ast.RawHTML:
+		return "HTML"
+	case *ast.Heading:
+		return "a heading"
+	case *ast.Image:
+		return "an image"
+	case *ast.List:
+		return "a list"
+	case *ast.CodeBlock:
+		return "a block of code"
+	case *ast.Blockquote:
+		return "a quotation"
+	case *ast.ThematicBreak:
+		return "a rule across the page"
+	case *ext.Table:
+		return "a table"
+	default:
+		return "something else than text"
+	}
 }

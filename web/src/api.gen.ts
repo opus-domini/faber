@@ -40,7 +40,6 @@ export interface Summary {
   latest: number;
   verdict: string;
   revision: string;
-  pending: boolean;
 }
 
 export interface Fragment {
@@ -98,6 +97,7 @@ export interface Document {
   limits: Standing[];
   evaluations: Evaluation[];
   findings: Finding[];
+  judgements: Judgement[];
 }
 
 export interface Diagnostic {
@@ -207,14 +207,17 @@ export interface Standing {
 
 export interface Evaluation {
   id: string;
-  date: string;
   line: number;
-  phase: string;
-  revision: string;
+  title: string;
   verdict: string;
-  complete: boolean;
-  summary: Fragment;
-  next: Fragment;
+  date: string;
+  revision: string;
+  after: string;
+  held: Held;
+  limits: string[];
+  text: Fragment;
+  checks: Fragment;
+  raised: string[];
   open: string[];
   results: Result[];
   decisions: Decision[];
@@ -226,7 +229,20 @@ export interface Finding {
   severity: string;
   line: number;
   end: number;
-  passage: Fragment;
+  where: string;
+  text: Fragment;
+  fix: string;
+  raised: string;
+  word: string;
+  evaluation: string;
+}
+
+export interface Judgement {
+  id: string;
+  word: string;
+  evaluation: string;
+  findings: string[];
+  text: string;
 }
 
 export interface Response {
@@ -257,20 +273,28 @@ export interface Outcome {
   line: number;
 }
 
+export interface Held {
+  known: boolean;
+  now: boolean;
+  commit: string;
+}
+
 export interface Result {
-  sources: string[];
-  id: string;
-  status: string;
+  word: string;
+  ids: string[];
+  findings: string[];
+  from: string;
   text: string;
   line: number;
+  sources: string[];
 }
 
 export interface Decision {
-  sources: string[];
-  id: string;
-  status: string;
+  word: string;
+  ids: string[];
   text: string;
   line: number;
+  sources: string[];
 }
 
 export interface Step {

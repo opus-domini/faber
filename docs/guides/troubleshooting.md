@@ -34,8 +34,8 @@ faber status <slug>      # where does this spec stand?
 | `execution check` reports a stale baseline | The recorded plan or requirements digest differs from the file on disk. Compare both files with the approved revision. Resolve the change with the owner before recording more evidence. A fresh `--expect` alone cannot reconcile the history. |
 | `execution record` refuses a closure | Every task and validation of that milestone has to hold first, or in the same entry. See [the operations](../reference/cli.md#faber-execution-record). |
 | `execution check` says that the progress differs | Section 1 of `execution.md` is computed, and someone edited it or an entry by hand. Restore the file from the Git history, then record the change as a new entry. |
-| `review check` reports a stale index | After saving the draft, get the **review** digest from `faber status <slug>`. Run `faber review index <slug> --expect <digest>`, then repeat `faber review check <slug>`. [Refreshing the index](../reference/cli.md#faber-review-index) leaves the evaluation bodies untouched. |
-| A review result stays pending despite an evidence link | Explain why the cited result applies to this phase and revision in the same paragraph. A link alone leaves the claim incomplete. See [record states](../reference/cli.md#record-states). |
+| `review check` says that the verdict section differs | Section 1 of `review.md` is computed, and someone edited it or an evaluation by hand. Restore the file from the Git history. A correction goes in a new evaluation. |
+| `review record` refuses to carry a criterion | A check of it failed or was reopened and the evaluation that passed it does not show that it had read that entry, `execution.md` breaks its format, or the criterion never passed. Check it now and record `pass`, `fail` or `missing`. See [the operations](../reference/cli.md#faber-review-record). |
 | `review check` passes on a blocked review | The check verifies structure. The [verdict](../workflow/review.md#record-a-verdict) is still `BLOCKED`, and the change still needs repairs. |
 | An earlier spec disappeared from `faber status` or shows `requirements.md` as `absent` | Look for the original `spec.md` before creating anything. [Check the file name and format](upgrades.md#when-a-release-renames-a-record) and preserve the original decisions. |
 | `plan new` or `review new` says the spec has no requirements yet | Look in the directory first. If the spec began from another record and there are no earlier requirements, add the draft with `faber requirements new <slug>`, then complete it. |
@@ -69,7 +69,6 @@ Start [`faber ui`](spec-ui.md) in the checkout you want to read. The page shows 
 | The spec opens in **Read** or a view is locked | Open **Sources** and follow a diagnostic to its line. **Overview** needs a recognized record. **Review** needs an evaluation. **Evidence** needs a recognized execution. See the [view addresses](../reference/cli.md#view-addresses). |
 | The plan or its marks are unavailable | If `execution.md` exists, run `faber execution check <slug>`. A broken history makes progress unknown. Read the declarations at their source. Recognized requirements can still support [impact tracing](spec-ui.md#follow-an-expected-impact) when progress is unavailable. |
 | A plan says **Complete** while `status` lists open checks | The table counts milestone items. Open **Plan** and select **Final checks** to inspect the separate list. |
-| An approval and a pending review appear together | The approval covers the revision of the last complete evaluation. A [reassessment](../reference/cli.md#faber-review-reassess) leaves that verdict visible while the new round is pending. |
 
 ## Adoption and updates
 

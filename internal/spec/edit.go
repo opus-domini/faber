@@ -5,8 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/opus-domini/faber/internal/manifest"
@@ -15,16 +15,15 @@ import (
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
-// Change names the exact document and the revision under inspection. Only a
-// review has a phase.
+// Change names the exact document that an edit starts from and the revision that
+// the project holds.
 type Change struct {
-	Expected, Phase, Revision string
-	Preview                   bool
+	Expected, Revision string
+	Preview            bool
 }
 
 // Edit reports the original digest, the exact appended text and the resulting digest.
 type Edit struct {
-	Index    string   `json:"index,omitempty"`
 	Updates  []Update `json:"updates,omitempty"`
 	Path     string   `json:"path"`
 	Before   string   `json:"before"`
@@ -52,37 +51,40 @@ func singleLine(s string) bool {
 }
 
 func (c Change) validate(d *Document) error {
+	if !d.Valid() && c.Expected != "" {
+		return d.unusable()
+	}
+	return c.expects(d)
+}
+
+// unusable says why a record takes no edit: it is not there, or its first problem.
+func (d *Document) unusable() error {
+	if d.State == markdown.Absent {
+		name := strings.TrimSuffix(path.Base(d.Path), ".md")
+		return fmt.Errorf("%s does not exist. Create it with `faber %s new`", d.Path, name)
+	}
+	if len(d.Issues) == 0 {
+		return fmt.Errorf("cannot edit %s (%s). Check its structure first", d.Path, d.State)
+	}
+	return fmt.Errorf("cannot edit %s (%s). L%d: %s", d.Path, d.State, d.Issues[0].Line, d.Issues[0].Message)
+}
+
+// broken tells whether a record is there and cannot be read as what it is.
+func (d *Document) broken() bool {
+	return !d.Valid() && d.State != markdown.Absent && d.State != markdown.Partial
+}
+
+func (c Change) expects(d *Document) error {
 	if c.Expected == "" {
 		return fmt.Errorf("%w: supply --expect with the digest from faber status", faber.ErrUsage)
 	}
-	if !d.Valid() {
-		return fmt.Errorf("cannot edit %s (%s). Check its structure first", d.Path, d.State)
+	if d.State == markdown.Absent {
+		return d.unusable()
 	}
 	if d.Digest != c.Expected {
-		return fmt.Errorf("stale digest for %s. Someone else wrote first, so read what changed before retrying", d.Path)
+		return fmt.Errorf("stale digest for %s. Nothing was recorded, because someone else wrote first. Read what changed before retrying", d.Path)
 	}
 	return nil
-}
-
-// Reassess appends a pending evaluation. A person must supply results and verdict.
-func (r Report) Reassess(root *os.Root, c Change) (Edit, error) {
-	d := r.Records[Review]
-	if !singleLine(c.Phase) || !singleLine(c.Revision) {
-		return Edit{}, fmt.Errorf("%w: supply --phase and --revision with single-line values", faber.ErrUsage)
-	}
-	if err := c.validate(d); err != nil {
-		return Edit{}, err
-	}
-	part := roundDraft(d.portuguese(), len(d.Evaluations)+1, time.Now().Format(time.DateOnly), c.Phase, c.Revision, r.Records[Requirements].Criteria, d.Evaluations[len(d.Evaluations)-1].Open)
-	appended := ending(d.source, gap(d.source)+strings.TrimPrefix(part, "\n"))
-	candidate := Document{source: append(bytes.Clone(d.source), appended...)}
-	r.analyze(Review, &candidate)
-	if len(candidate.Evaluations) != len(d.Evaluations)+1 || candidate.State != markdown.Partial || candidate.index == "" {
-		return Edit{}, fmt.Errorf("cannot append a distinct evaluation. Check the phase, revision and Markdown structure")
-	}
-	edit, err := r.publish(root, d, candidate.indexed(), appended, c.Preview)
-	edit.Index = candidate.index
-	return edit, err
 }
 
 // Include the selected line's own terminator, leaving any blank line

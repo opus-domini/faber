@@ -83,18 +83,17 @@ var recordHelp = map[string]struct{ short, long, example string }{
 		example: "  faber execution new expire-stale-reservations\n  faber execution check expire-stale-reservations\n  faber execution show expire-stale-reservations\n  faber execution list --json\n  faber execution record --help",
 	},
 	spec.Review: {
-		short: "Record findings and a verdict for each revision",
-		long: "A review traces every acceptance criterion to a result, lists findings\n" +
-			"(REV-001, ...) and ends in a verdict for one phase and revision.\n\n" +
-			"reassess appends a numbered evaluation after a fix. review edit keeps the\n" +
-			"index current. Use review index after an authorized manual draft change.",
+		short: "Record findings and a verdict for each evaluation",
+		long: "A review holds one evaluation after the other. Each one gives every acceptance\n" +
+			"criterion a result, lists what it found (REV-001, ...) and ends in a verdict.\n\n" +
+			"new creates the record. record appends a whole evaluation and computes the\n" +
+			"first section again. No earlier evaluation changes.",
 		example: "  faber review new expire-stale-reservations\n" +
-			"  faber review index expire-stale-reservations --expect sha256:41d0...\n" +
+			"  faber review record --help\n" +
 			"  faber review check expire-stale-reservations\n" +
-			"  faber review show expire-stale-reservations\n" +
-			"  faber review list --json\n" +
-			"  faber review reassess expire-stale-reservations \\\n" +
-			"    --expect sha256:41d0... --phase local --revision working-diff",
+			"  faber review show expire-stale-reservations --index\n" +
+			"  faber review show expire-stale-reservations --item REV-001\n" +
+			"  faber review list --json",
 	},
 	adrKind: {
 		short: "Record architecture decisions in the documentation portal",
@@ -124,7 +123,7 @@ func newRecordCmd(kind string) *cobra.Command {
 	case spec.Execution:
 		group.AddCommand(newDraftCmd(kind), newExecutionRecordCmd())
 	case spec.Review:
-		group.AddCommand(newDraftCmd(kind), newReviewReassessCmd(), newReviewIndexCmd(), newAuthorEditCmd(reviewDomain()), newAuthorReconcileCmd(reviewDomain()))
+		group.AddCommand(newDraftCmd(kind), newReviewRecordCmd())
 	default:
 		group.AddCommand(newDraftCmd(kind))
 	}
@@ -200,12 +199,12 @@ func readArtifact(root *os.Root, kind, query string) (artifact, []byte, error) {
 	return datedArtifact(spec.Record{Kind: kind, ID: id}), b, err
 }
 
-func showArtifact(cmd *cobra.Command, root *os.Root, kind, query string, index bool, item, section, round string) error {
+func showArtifact(cmd *cobra.Command, root *os.Root, kind, query string, index bool, item, section string) error {
 	if kind == adrKind && index {
 		return showDecisionIndex(cmd, root, query)
 	}
-	if kind == spec.Review && (index || cmd.Flags().Changed("item") || cmd.Flags().Changed("round")) {
-		return showReview(cmd, root, query, round, item)
+	if kind == spec.Review && (index || cmd.Flags().Changed("item")) {
+		return showReview(cmd, root, query, index, item)
 	}
 	if draftRequested(cmd, kind, index) {
 		if invalidDraftSelection(cmd, index, item, section) {
@@ -234,20 +233,19 @@ func showArtifact(cmd *cobra.Command, root *os.Root, kind, query string, index b
 }
 
 func newShowCmd(kind string) *cobra.Command {
-	var item, section, round string
+	var item, section string
 	var index bool
 	cmd := &cobra.Command{Use: "show <id-or-slug>", Short: "Print the record's Markdown", Args: oneArg, RunE: func(cmd *cobra.Command, args []string) error {
 		return readProject(cmd, func(root *os.Root) error {
-			return showArtifact(cmd, root, kind, args[0], index, item, section, round)
+			return showArtifact(cmd, root, kind, args[0], index, item, section)
 		})
 	}}
 	if kind == adrKind {
 		cmd.Flags().BoolVar(&index, "index", false, "Inspect exact fields and the catalog row by four-digit ID, including unlisted decisions")
 	}
 	if kind == spec.Review {
-		cmd.Flags().BoolVar(&index, "index", false, "List round outcomes and separate pending proposals")
-		cmd.Flags().StringVar(&round, "round", "", "Read one evaluation by ID, such as EVAL-002")
-		cmd.Flags().StringVar(&item, "item", "", "Focus an AC result, REV finding or decision, or a named field inside --round")
+		cmd.Flags().BoolVar(&index, "index", false, "List where the evaluations, findings and criteria stand")
+		cmd.Flags().StringVar(&item, "item", "", "Read one evaluation, finding or criterion with what was said about it")
 	}
 	if kind == spec.Research || kind == spec.Plan {
 		cmd.Flags().BoolVar(&index, "index", false, "List named sections, declarations, draft slots and retired IDs")
@@ -352,7 +350,7 @@ func newDraftCmd(kind string) *cobra.Command {
 	}
 	switch kind {
 	case spec.Research:
-		cmd.Long += "\nCreate research before the first review, including a pending one."
+		cmd.Long += "\nCreate research before the review."
 	case spec.Plan:
 		cmd.Long += "\nVerify scope approval and research dependencies before execution or review."
 	case spec.Review:

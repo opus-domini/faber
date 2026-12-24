@@ -53,26 +53,6 @@ type Passage struct {
 	Line int    `json:"line"`
 }
 
-// Result locates a reviewer's explanation of one criterion.
-type Result struct {
-	Passage
-	Status string `json:"status"`
-}
-
-// Finding locates what a reviewer raised. Text is the title of its heading, and
-// the passage runs from the heading to End, exclusive, or to the end of the file at zero.
-type Finding struct {
-	Passage
-	Severity string `json:"severity"`
-	End      int    `json:"end"`
-}
-
-// Decision locates what an evaluation decided for a finding raised earlier.
-type Decision struct {
-	Passage
-	Status string `json:"status"`
-}
-
 // Section begins at a top-level heading. End is exclusive, or zero at EOF.
 type Section struct {
 	Start int `json:"start"`

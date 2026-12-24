@@ -82,7 +82,7 @@ A recognized draft can still await approval. The owner decides whether the rule 
 
 ## Watch the records change
 
-To follow along, open a second terminal in the lab directory and run `faber ui expire-stale-reservations`. Open the printed address. The draft opens in **Read**. **Plan** unlocks when the plan passes its check. **Review** needs at least one evaluation, even a pending one.
+To follow along, open a second terminal in the lab directory and run `faber ui expire-stale-reservations`. Open the printed address. The draft opens in **Read**. **Plan** unlocks when the plan passes its check. **Review** needs at least one evaluation.
 
 Leave the tab open while you work through the tutorial. By default the UI checks for changes every 30 seconds while visible. Choose **Read again** to refresh sooner. After the test, [compare the two criteria in Trace](../guides/spec-ui.md#check-the-reservation-rule). Stop the server with Ctrl+C.
 

@@ -8,19 +8,20 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/opus-domini/faber/internal/markdown"
 )
 
+// validFindings tells whether the review raises each finding once. A review that
+// breaks its format still names them.
 func validFindings(ids []string, review *Document) bool {
 	for i, id := range ids {
 		if review == nil || slices.Contains(ids[:i], id) {
 			return false
 		}
 		matches := 0
-		for _, f := range review.Findings {
-			if f.ID == id {
+		for _, raised := range review.raised {
+			if raised == id {
 				matches++
 			}
 		}
@@ -33,48 +34,55 @@ func validFindings(ids []string, review *Document) bool {
 
 // Cross-record links are retrospective. Recording an event never changes an
 // independent decision, and a later evaluation may cite any earlier proof.
-var brokenCitation = regexp.MustCompile(`\[(?:EV|EVAL)-[0-9]+\]`)
+var (
+	proofID     = regexp.MustCompile(`^(?:EV|EVAL)-[0-9]+$`)
+	findingLink = regexp.MustCompile(`^REV-[0-9]+$`)
+)
 
-var proofID = regexp.MustCompile(`^(?:EV|EVAL)-[0-9]+$`)
-
-func (d *Document) proof(e *Evaluation, l markdown.Line, claim string, execution *Document) {
-	for i, link := range l.Links {
-		id := link.Label
-		if !proofID.MatchString(id) {
+// checkProofs follows every link of an evaluation to an entry of evidence or to
+// an earlier evaluation, and gives each claim the ones that its line cites.
+func (d *Document) checkProofs(e *Evaluation, lines []markdown.Line, execution *Document) {
+	for _, l := range lines {
+		var sources []string
+		for i, link := range l.Links {
+			id := link.Label
+			if findingLink.MatchString(id) {
+				d.checkFindingLink(link, l.LinkLines[i])
+			}
+			if !proofID.MatchString(id) {
+				continue
+			}
+			target, valid := d.proofTarget(id, e, execution)
+			if !valid && strings.HasPrefix(id, "EV-") {
+				d.missingProof = append(d.missingProof, id)
+			}
+			if !valid || link.Target != target {
+				d.Problem(l.LinkLines[i], "proof", "Expected an earlier evaluation or recorded evidence, got "+id)
+			} else if !slices.Contains(sources, id) {
+				sources = append(sources, id)
+			}
+		}
+		if at := slices.IndexFunc(e.Results, func(r Result) bool { return r.Line == l.Number }); at >= 0 {
+			r := &e.Results[at]
+			r.Sources = slices.DeleteFunc(sources, func(id string) bool { return id == r.From })
+		} else if at := slices.IndexFunc(e.Decisions, func(c Decision) bool { return c.Line == l.Number }); at >= 0 {
+			e.Decisions[at].Sources = sources
+		} else {
 			continue
 		}
-		target, valid := d.proofTarget(id, e.Date, execution)
-		if !valid && strings.HasPrefix(id, "EV-") {
-			d.missingProof = append(d.missingProof, id)
+		if !explains(l) {
+			d.Problem(l.Number, "proof", "Say what was seen, next to the record that this line cites")
 		}
-		if !valid || link.Target != target || slices.Contains(e.Sources[claim], id) {
-			d.Problem(l.LinkLines[i], "proof", "Expected an earlier evaluation or recorded evidence, got "+id)
-			continue
-		}
-		if claim == "" {
-			continue
-		}
-		if e.Sources == nil {
-			e.Sources = map[string][]string{}
-		}
-		e.Sources[claim] = append(e.Sources[claim], id)
-	}
-	if claim == "" {
-		return
-	}
-	reason, visible := claimReason(l)
-	if brokenCitation.MatchString(reason) {
-		d.Problem(l.Number, "proof", "Use a complete Markdown link to cite evidence or an earlier evaluation")
-	}
-	if !visible {
-		d.Incomplete(l.Number, "the reason this proof applies to "+claim)
 	}
 }
 
-// A claim needs a written reason beyond its identifier, status and citations.
-func claimReason(l markdown.Line) (string, bool) {
-	_, reason, _ := strings.Cut(l.Prose, "—")
-	return reason, strings.IndexFunc(reason, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) >= 0
+// checkFindingLink wants a link inside this review to reach a finding that is
+// already there.
+func (d *Document) checkFindingLink(link markdown.Link, line int) {
+	known := slices.ContainsFunc(d.Findings, func(f Finding) bool { return f.ID == link.Label })
+	if strings.HasPrefix(link.Target, "#") && (!known || link.Target != proofDestination(link.Label)) {
+		d.Problem(line, "finding", "Expected a finding that this evaluation or an earlier one raises, got "+link.Label+" at "+link.Target)
+	}
 }
 
 func proofDestination(id string) string {
@@ -85,59 +93,19 @@ func proofDestination(id string) string {
 	return target
 }
 
-func (d *Document) proofTarget(id, date string, execution *Document) (string, bool) {
+// proofTarget tells whether an evaluation can rest on a record: an entry that it
+// had read, or one from no later than its day.
+func (d *Document) proofTarget(id string, e *Evaluation, execution *Document) (string, bool) {
 	var valid bool
 	if strings.HasPrefix(id, "EVAL-") {
-		valid = slices.ContainsFunc(d.Evaluations, func(old Evaluation) bool {
-			return old.Complete && old.ID == id && (old.Date == unrecorded || old.Date <= date)
-		})
+		valid = slices.ContainsFunc(d.Evaluations, func(old Evaluation) bool { return old.ID == id })
 	} else if execution != nil && execution.Valid() {
 		valid = slices.ContainsFunc(execution.Evidence, func(ev Event) bool {
-			return ev.ID == id && !ev.archived() && (date == unrecorded || ev.Date <= date)
+			read := e.After != "" && !laterID(id, e.After)
+			return ev.ID == id && !ev.archived() && (read || e.Date == unrecorded || ev.Date <= e.Date)
 		})
 	}
 	return proofDestination(id), valid
-}
-
-const headingReference = "Heading linked from"
-
-var findingAnchor = regexp.MustCompile(`(?i)^(rev-[0-9]{3,})(?:-|$)`)
-
-// A finding heading can be linked by its full Markdown slug or by ID.
-// Resolve the destination, independent of the words shown to the reader.
-func findingReferences(kind, file string, lines []markdown.Line) map[string][]ChoiceLink {
-	var refs map[string][]ChoiceLink
-	dir := path.Dir(file)
-	for _, line := range lines {
-		for i, link := range line.Links {
-			if !strings.Contains(link.Target, "#") {
-				continue
-			}
-			u, err := url.Parse(link.Target)
-			if err != nil || u.IsAbs() || u.Host != "" || path.IsAbs(u.Path) {
-				continue
-			}
-			if u.Path == "" {
-				if kind != Review {
-					continue
-				}
-			} else if path.Join(dir, u.Path) != path.Join(dir, "review.md") {
-				continue
-			}
-			if m := findingAnchor.FindStringSubmatch(u.Fragment); m != nil {
-				if refs == nil {
-					refs = make(map[string][]ChoiceLink)
-				}
-				id := strings.ToUpper(m[1])
-				relation := "Linked from"
-				if len(u.Fragment) > len(m[1]) {
-					relation = headingReference
-				}
-				refs[id] = append(refs[id], ChoiceLink{relation, kind + ".md", line.LinkLines[i]})
-			}
-		}
-	}
-	return refs
 }
 
 var researchID = regexp.MustCompile(`^REF-[0-9]+$`)

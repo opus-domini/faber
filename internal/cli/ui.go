@@ -58,6 +58,7 @@ func newUICmd(deps runtimeDeps) *cobra.Command {
 			}
 			return ui.Serve(cmd.Context(), ui.Options{
 				Root: root, Name: filepath.Base(dir), GitHead: workspace.GitHead,
+				Content: workspace.Content, FindContent: workspace.FindContent,
 				Bundle: bundle, Port: port, Path: address, Out: cmd.OutOrStdout(),
 			})
 		}}

@@ -59,14 +59,18 @@ var ErrNoInterface = errors.New("this faber was built without the interface. Ins
 
 // Options describe one server. Root is the project, opened confined, and Name
 // is the base name of its directory. Path is the address the printed line names.
+// Content identifies what the project holds, and FindContent the commits that
+// hold what a reviewer read.
 type Options struct {
-	Root    *os.Root
-	Name    string
-	GitHead func(*os.Root) (branch, detached string)
-	Bundle  fs.FS
-	Port    int
-	Path    string
-	Out     io.Writer
+	Root        *os.Root
+	Name        string
+	GitHead     func(*os.Root) (branch, detached string)
+	Content     func(*os.Root) (string, error)
+	FindContent func(*os.Root, []string) (map[string]string, error)
+	Bundle      fs.FS
+	Port        int
+	Path        string
+	Out         io.Writer
 }
 
 // Serve listens on 127.0.0.1 alone, prints the address and answers until the
@@ -130,7 +134,7 @@ func Handler(o Options, port int) http.Handler {
 		answer(w, r, http.StatusOK, list)
 	})
 	mux.HandleFunc("GET /api/specs/{month}/{day}", func(w http.ResponseWriter, r *http.Request) {
-		one, err := readSpec(o.Root, r.PathValue("month")+"/"+r.PathValue("day"))
+		one, err := readSpec(o, r.PathValue("month")+"/"+r.PathValue("day"))
 		if err != nil {
 			answer(w, r, status(err), Failure{Error: err.Error()})
 			return
@@ -179,16 +183,18 @@ func listSpecs(root *os.Root) (SpecList, error) {
 	return list, nil
 }
 
-func readSpec(root *os.Root, id string) (Spec, error) {
-	entry, err := spec.Resolve(root, id, "")
+func readSpec(o Options, id string) (Spec, error) {
+	entry, err := spec.Resolve(o.Root, id, "")
 	if err != nil {
 		return Spec{}, err
 	}
-	report, err := spec.Inspect(root, entry)
+	report, err := spec.Inspect(o.Root, entry)
 	if err != nil {
 		return Spec{}, err
 	}
-	return describe(report)
+	out, err := describe(report)
+	out.Records.Review.hold(o, report.Records[spec.Review].Evaluations)
+	return out, err
 }
 
 // status tells a name that matches nothing from a project the server cannot read.

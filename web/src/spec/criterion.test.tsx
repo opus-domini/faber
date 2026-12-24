@@ -188,7 +188,7 @@ describe("links from a criterion to its requirements", () => {
       const spec = goldens.expire;
       const { app } = openSpec(at(spec, route), spec);
       await drawn();
-      if (route.startsWith("/review")) fireEvent.click(one("#review-passes"));
+      if (route.startsWith("/review")) fireEvent.click(one("#review-result-71-toggle"));
       const detail = "[data-criterion-details=AC-01]";
       if (route.startsWith("/review")) fireEvent.click(one(detail + " summary"));
       one(link).focus();

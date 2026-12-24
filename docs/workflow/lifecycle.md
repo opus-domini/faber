@@ -121,7 +121,7 @@ Select a validation to see why it reopened and which revision passed the next ch
 
 1. `faber-review` writes the findings and the acceptance evidence in `review.md`. It leaves the reviewed code as it is.
 2. `faber-execution` fixes the findings on the same branch, repeats the failing check and runs the project’s fast checks. It commits only with permission.
-3. The reviewer [checks the new revision](review.md#close-the-loop) and appends a dated re-evaluation. After approval, `faber-docs` updates the living documentation.
+3. The reviewer [checks the new revision](review.md#close-the-loop) and records another evaluation. After approval, `faber-docs` updates the living documentation.
 
 ## When to pause
 

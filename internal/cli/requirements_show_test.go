@@ -61,7 +61,7 @@ func TestRequirementsFocus(t *testing.T) {
 		t.Fatal(b)
 	}
 	cliResult(t, 64, "requirements", "show", workflowID, "--index", "--item", "G-01", "--json")
-	cliResult(t, 64, "review", "show", workflowID, "--index", "--round", "EVAL-001", "--json")
+	cliResult(t, 64, "review", "show", workflowID, "--index", "--item", "EVAL-001", "--json")
 	cliResult(t, 1, "requirements", "show", workflowID, "--item", "FR-01", "--json")
 	if got := cliResult(t, 0, "requirements", "show", workflowSlug); got != source {
 		t.Fatal(got)

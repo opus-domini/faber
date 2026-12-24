@@ -23,14 +23,11 @@ type Summary struct {
 	Final      Progress
 	// Reopenings counts, per item, the entries that reopened it.
 	Reopenings map[string]int
-	// Latest is the index of the latest completed evaluation, or -1 when none is.
+	// Latest is the index of the latest evaluation, or -1 without one.
 	Latest int
-	// Pending reports that the last evaluation of the review is not complete.
-	Pending bool
 }
 
-// Summarize counts a report. A plan contributes only when it is recognized, and a
-// review whose last evaluation is a draft still gives the evaluations before it.
+// Summarize counts a report. A plan and a review contribute only when they are recognized.
 func Summarize(r Report) Summary {
 	s := Summary{Latest: -1, Reopenings: map[string]int{}, Milestones: []Progress{}}
 	execution := r.Records[Execution]
@@ -38,15 +35,8 @@ func Summarize(r Report) Summary {
 		s.Plan = true
 		s.count(plan, execution)
 	}
-	if review := r.Records[Review]; review != nil && (review.Valid() || review.State == markdown.Partial) {
-		for i, e := range review.Evaluations {
-			if e.Complete {
-				s.Latest = i
-			}
-		}
-		if n := len(review.Evaluations); n > 0 {
-			s.Pending = !review.Evaluations[n-1].Complete
-		}
+	if review := r.Records[Review]; review != nil && review.Valid() {
+		s.Latest = len(review.Evaluations) - 1
 	}
 	return s
 }

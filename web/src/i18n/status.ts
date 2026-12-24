@@ -5,18 +5,17 @@ const labels: Record<string, keyof Labels> = {
   APPROVED: "reviewApproved",
   CHANGES_REQUESTED: "reviewChanges",
   BLOCKED: "reviewBlocked",
-  PENDING: "verdictPending",
+  Unrecorded: "verdictUnrecorded",
   BLOCKER: "severityBlocker",
   MAJOR: "severityMajor",
   MINOR: "severityMinor",
   SUGGESTION: "severitySuggestion",
-  RESOLVED: "decisionResolved",
-  PARTIAL: "decisionPartial",
-  OPEN: "stateOpen",
-  PASS: "resultPassed",
-  FAIL: "resultFailed",
-  MISSING: "resultMissing",
-  DEFERRED: "resultDeferred",
+  Resolved: "decisionResolved",
+  Partial: "decisionPartial",
+  Open: "stateOpen",
+  Carried: "wordCarried",
+  Missing: "wordMissing",
+  Deferred: "wordDeferred",
   pending: "statusPending",
   approved: "statusApproved",
   proposed: "statusAmendment",
@@ -33,6 +32,8 @@ const labels: Record<string, keyof Labels> = {
   Limit: "wordLimit",
   Lifted: "wordLifted",
   Corrects: "wordCorrects",
+  Where: "where",
+  Fix: "fix",
   recognized: "recordRecognized",
   partial: "recordPartial",
   unreadable: "recordUnreadable",
@@ -41,16 +42,8 @@ const labels: Record<string, keyof Labels> = {
   unrecognized: "recordUnrecognized",
 };
 
-const plurals: Record<string, keyof Labels> = {
-  PASS: "resultsPassed",
-  FAIL: "resultsFailed",
-  MISSING: "resultsMissing",
-  DEFERRED: "resultsDeferred",
-};
-
-export function statusLabel(l: Labels, token: string, n = 1): string {
-  const words = n !== 1 && Object.hasOwn(plurals, token) ? plurals : labels;
-  return Object.hasOwn(words, token) ? l[words[token]!] : token;
+export function statusLabel(l: Labels, token: string): string {
+  return Object.hasOwn(labels, token) ? l[labels[token]!] : token;
 }
 
 // Phases are free text. Only exact matches for common phase names have labels.

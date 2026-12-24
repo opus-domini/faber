@@ -378,33 +378,32 @@ func impactIdentities(t *testing.T) {
 }
 
 func reservedFindings(t *testing.T) {
-	p := newProject(t)
-	p.draft(spec.Requirements)
-	review := strings.NewReplacer(
-		"**Verdict** PENDING", "**Verdict** APPROVED",
-		"PENDING — Confirm timeouts", "PASS — Only one timer fired.",
-		"<!-- faber:index -->", "- Retired: REV-007\n\n<!-- faber:index -->",
-	).Replace(p.draft(spec.Review))
-	p.write(spec.Review, review)
-	before := strings.Split(review, "<!-- faber:index -->")[0]
-	indexed := p.indexReview()
-	d := p.document(spec.Review)
-	if !d.Valid() || !strings.HasPrefix(indexed, before) || len(d.Retired) != 1 || len(d.Findings) != 0 || len(d.Evaluations[0].Open) != 0 {
-		t.Fatal("index disturbed a reservation", d.Issues, d.Retired, d.Findings)
+	p := reviewing(t, 1)
+	empty := reserveIn(p.read(spec.Review), "REV-007")
+	p.write(spec.Review, empty)
+	if d := p.document(spec.Review); d.State != markdown.Partial || len(d.Retired) != 1 || d.NextFinding() != "REV-008" {
+		t.Fatal("lost a reservation", d.Issues, d.Retired)
+	}
+	small := raise("REV-008", "MINOR", "Rename the flag")
+	if _, err := p.tryEvaluate("APPROVED", raise("REV-007", "MINOR", "Rename the flag"), judge("pass", "AC-01")); err == nil || !strings.Contains(err.Error(), "the next finding is REV-008") {
+		t.Fatal("reused a retired number", err)
+	}
+	p.evaluate("APPROVED", small, judge("pass", "AC-01"))
+	body := p.read(spec.Review)
+	if !strings.Contains(body, "- Retired: REV-007\n") {
+		t.Fatal("the evaluation dropped a reservation", body)
 	}
 	for _, bad := range []string{
-		strings.Replace(indexed, "### 5.", "#### REV-0007: Reused [MINOR]\n\n### 5.", 1),
-		strings.Replace(indexed, "REV-007", "EVAL-002", 1),
-		strings.Replace(indexed, "<!-- faber:index -->", "<!-- faber:index -->\n- Retired: REV-008\n", 1),
-		strings.Replace(indexed, "### 5.", "- Retired: REV-009\n\n### 5.", 1),
+		strings.ReplaceAll(strings.ReplaceAll(body, "REV-008", "REV-0007"), "rev-008", "rev-0007"),
+		strings.Replace(body, "Retired: REV-007", "Retired: EVAL-002", 1),
+		strings.Replace(body, "## 2. Evaluations\n", "## 2. Evaluations\n\n- Retired: REV-009\n", 1),
 	} {
 		p.write(spec.Review, bad)
-		r := p.inspect()
-		if d := r.Records[spec.Review]; d.State != markdown.Invalid {
+		if d := p.document(spec.Review); d.State != markdown.Invalid {
 			t.Fatal(d.Issues, bad)
 		}
-		if _, err := r.IndexReview(p.root, r.Records[spec.Review].Digest, false); err == nil || p.read(spec.Review) != bad {
-			t.Fatal("index silently removed a malformed reservation", err)
+		if _, err := p.tryEvaluate("APPROVED", judge("pass", "AC-01")); err == nil || p.read(spec.Review) != bad {
+			t.Fatal("recorded over a malformed reservation", err)
 		}
 	}
 }

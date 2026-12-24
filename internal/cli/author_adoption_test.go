@@ -37,12 +37,8 @@ func establishedDefaults() map[adoptionKey]authorCapability {
 	accept(authorCapability{Role: "execution", Command: "execution new", Subject: "execution", Action: "new", Phase: "absent",
 		Refusal: create + " Requires approval of both exact baselines."})
 
-	accept(authorCapability{Role: "review", Command: "review new", Subject: "EVAL", Action: "new", Phase: "absent",
+	accept(authorCapability{Role: "review", Command: "review new", Subject: "review", Action: "new", Phase: "absent",
 		Refusal: "Requires checked requirements and no existing review."})
-	accept(authorCapability{Role: "review", Command: "review reassess", Subject: "EVAL", Action: "reassess", Phase: "complete",
-		Fields: []string{"expect", "phase", "revision"}, Refusal: "Requires an unchanged complete review and a distinct phase and revision pair."})
-	accept(authorCapability{Role: "review", Command: "review index", Subject: "EVAL", Action: "index", Phase: "existing",
-		Fields: []string{"expect"}, Refusal: "Requires an unchanged digest and a structurally readable review."})
 	accept(authorCapability{Role: "docs", Command: "adr new", Subject: "adr", Action: "create", Phase: "absent",
 		Fields: []string{"slug", "title?"}, Refusal: "Refuse duplicate slugs and unlisted decisions. Recover a pending catalog entry first."})
 	accept(authorCapability{Role: "preview", Command: "preview check", Subject: "mockup", Action: "check", Phase: "existing mockup",
@@ -90,10 +86,6 @@ func operationRisk(c authorCapability) adoptionRisk {
 		if c.Action == "set-section" || c.Action == "set-field" || c.Action == "complete" || c.Action == "replace" || (c.Action == "add" && c.Subject != "VAL") {
 			return draftChange
 		}
-	case "review edit":
-		if c.Action == "set-field" && slices.Contains([]string{"summary", "verification", "findings", "next"}, c.Subject) {
-			return draftChange
-		}
 	case "adr edit":
 		if c.Action == "set-field" && slices.Contains([]string{"context", "decision", "alternatives", "consequences"}, c.Subject) {
 			return draftChange
@@ -134,7 +126,7 @@ func acceptedReadDefaults() map[adoptionKey]adoptionDecision {
 	accept := func(c authorCapability) {
 		accepted[operationKey(c)] = adoptionDecision{
 			contract:       c,
-			owner:          "Project owner, 2026-12-20, these 14 reads subject to independent review",
+			owner:          "Project owner, 2026-12-20, these reads subject to independent review",
 			review:         "Three independent reviewers rechecked selection, refusals and skill guidance after fixes",
 			local:          "TestInstalledSkillCommands on fresh and upgraded projects and read-only checks against the project records",
 			correctEffects: true, accurateReports: true,
@@ -153,15 +145,6 @@ func acceptedReadDefaults() map[adoptionKey]adoptionDecision {
 				Phase: "inspection", Selector: []string{action}, Refusal: rule,
 			})
 		}
-	}
-	for action, selector := range map[string][]string{
-		"index": {"index"}, "round": {"round"}, "item": {"round", "item"},
-	} {
-		accept(authorCapability{
-			Role: "review", Command: "review show", Subject: "EVAL", Action: action,
-			Phase: "inspection", Selector: selector,
-			Refusal: "Require a recognized or partial review. Choose the index or an existing evaluation with at most one unambiguous field.",
-		})
 	}
 	accept(authorCapability{
 		Role: "docs", Command: "adr show", Subject: "adr", Action: "index",
@@ -188,6 +171,7 @@ func TestOperationAdoption(t *testing.T) {
 	acceptProtectedDefaults(t, accepted, v.Authoring.Operations)
 	acceptPlanDesignDefaults(t, accepted)
 	acceptExecutionDefaults(t, accepted)
+	acceptReviewDefaults(t, accepted)
 	seen := map[adoptionKey]authorCapability{}
 	counts := map[adoptionRisk]int{}
 	for _, c := range v.Authoring.Operations {

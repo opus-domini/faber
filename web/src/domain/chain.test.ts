@@ -12,10 +12,10 @@ describe("the chain of a criterion", () => {
     expect(chain.checks[0]!.entries.map((entry) => entry.line)).toEqual([40, 48, 55]);
     expect(chain.entries.map((entry) => entry.line)).toEqual([40, 48, 55]);
     expect(
-      chain.judgements.map((j) => [j.number, j.result.status, j.evaluation.verdict, j.latest]),
+      chain.judgements.map((j) => [j.number, j.result.word, j.evaluation.verdict, j.latest]),
     ).toEqual([
-      [1, "PASS", "CHANGES_REQUESTED", false],
-      [2, "PASS", "APPROVED", true],
+      [1, "Passed", "CHANGES_REQUESTED", false],
+      [2, "Carried", "APPROVED", true],
     ]);
   });
 
@@ -24,7 +24,7 @@ describe("the chain of a criterion", () => {
     expect(chain.checks.map((check) => [check.item.id, check.entries.length])).toEqual([
       ["M02.VAL01", 0],
     ]);
-    expect(chain.judgements.map((j) => j.result.status)).toEqual(["FAIL", "PASS"]);
+    expect(chain.judgements.map((j) => j.result.word)).toEqual(["Failed", "Passed"]);
   });
 
   it("counts an entry once when it names two items of the chain", () => {
@@ -44,34 +44,36 @@ describe("the chain of a criterion", () => {
 });
 
 describe("the criteria that do not pass", () => {
-  it("are those whose latest completed evaluation gave anything but a pass", () => {
+  it("are those that stand on anything but a pass", () => {
     expect([passes(expire, "AC-01"), passes(expire, "AC-02")]).toEqual([true, true]);
     expect(criteriaShown(expire, "failing")).toEqual([]);
-    const earlier = copy(expire);
-    earlier.summary.latest = 0;
-    expect(criteriaShown(earlier, "failing").map((c) => c.id)).toEqual(["AC-02"]);
-    expect(criteriaShown(earlier, undefined).map((c) => c.id)).toEqual(["AC-01", "AC-02"]);
+    const failing = copy(expire);
+    failing.records.review.judgements[1]!.word = "Failed";
+    expect(criteriaShown(failing, "failing").map((c) => c.id)).toEqual(["AC-02"]);
+    expect(criteriaShown(failing, undefined).map((c) => c.id)).toEqual(["AC-01", "AC-02"]);
   });
 
-  it("are apart from those that two completed evaluations judged in different ways", () => {
+  it("are apart from those that two evaluations judged in different ways", () => {
     expect(resultsAcross(expire, "AC-02")).toEqual([
-      { evaluation: "EVAL-001", status: "FAIL" },
-      { evaluation: "EVAL-002", status: "PASS" },
+      { evaluation: "EVAL-001", word: "Failed" },
+      { evaluation: "EVAL-002", word: "Passed" },
     ]);
+    // A pass that was carried is the same pass.
+    expect(resultsAcross(expire, "AC-01").map(({ word }) => word)).toEqual(["Passed", "Carried"]);
     expect([changes(expire, "AC-01"), changes(expire, "AC-02")]).toEqual([false, true]);
     expect(criteriaShown(expire, "changed").map((c) => c.id)).toEqual(["AC-02"]);
     // An evaluation that did not judge a criterion did not change its result.
     const silent = copy(expire);
     const [first] = silent.records.review.evaluations;
-    first!.results = first!.results.filter((result) => result.id !== "AC-02");
+    first!.results = first!.results.filter(({ ids }) => !ids.includes("AC-02"));
     expect(resultsAcross(silent, "AC-02")).toEqual([
       { evaluation: "EVAL-001" },
-      { evaluation: "EVAL-002", status: "PASS" },
+      { evaluation: "EVAL-002", word: "Passed" },
     ]);
     expect(changes(silent, "AC-02")).toBe(false);
   });
 
-  it("include every criterion when no evaluation is complete", () => {
+  it("include every criterion when the review has no evaluation", () => {
     expect(criteriaShown(goldens.rotate, "failing").map((c) => c.id)).toEqual(["AC-01"]);
   });
 });

@@ -127,12 +127,11 @@ describe("the language", () => {
     expect(text("#tab-evidence")).toBe("Evidências");
     expect(one("#read-again").getAttribute("aria-label")).toBe("Ler de novo");
     const latest = text('[data-standing="latest"]');
-    expect(latest).toContain("Alterações solicitadas");
+    expect(latest).toContain("Mudanças pedidas");
     expect(latest).toContain("2 achados em aberto. 1 de 2 critérios não passa.");
-    expect(latest).toContain("Revisãof0254f2");
-    expect(text('[data-evaluation="2"] [data-tone]')).toBe("Alterações solicitadas");
-    expect(text("#line-indicator-review [data-tone]")).toBe("Alterações solicitadas");
-    expect(one('[data-evaluation="2"] [data-verdict]').title).toBe(
+    expect(latest).toContain("Sem registro · c3d4e5f + sem commit");
+    expect(text("#line-indicator-review [data-tone]")).toBe("Mudanças pedidas");
+    expect(one('[data-standing="latest"] [data-verdict]').title).toBe(
       "Veredito registrado · CHANGES_REQUESTED",
     );
     expect(document.title).toBe("Resumo · expire stale reservations · Faber");
@@ -150,9 +149,9 @@ describe("the language", () => {
     cleanup();
     openSpec(at(goldens.expire, "/review"), goldens.expire, pt);
     await drawn();
-    const [, second, first] = document.querySelectorAll("[data-evaluation-line]");
-    expect(first?.textContent).toContain("2 em aberto · 0 resolvidos");
-    expect(second?.textContent).toMatch(/1 em aberto · 1 resolvido(?!s)/);
+    const [second, first] = document.querySelectorAll("[data-evaluation-line]");
+    expect(first?.textContent).toMatch(/2 em aberto$/);
+    expect(second?.textContent).toMatch(/1 em aberto$/);
   });
 
   it("writes the state of each record in Portuguese, which no record writes", async () => {
@@ -170,6 +169,6 @@ describe("the language", () => {
       [...document.querySelectorAll("[data-source] h3 [data-tone]")].map(
         (mark) => mark.textContent,
       ),
-    ).toEqual(["Reconhecido", "Ausente", "Parcial", "Reconhecido", "Parcial"]);
+    ).toEqual(["Reconhecido", "Ausente", "Parcial", "Reconhecido", "Reconhecido"]);
   });
 });

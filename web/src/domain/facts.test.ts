@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import {
-  counted,
-  entryOf,
-  failing,
-  locks,
-  milestoneOf,
-  openFindings,
-  shortRevision,
-  standing,
-} from "./facts";
+import { counted, entryOf, locks, milestoneOf, revisionOf, shortRevision, standing } from "./facts";
 import { copy, goldens } from "../testing/test-goldens";
 
 describe("the locks", () => {
@@ -78,37 +69,39 @@ describe("the locks", () => {
 });
 
 describe("the standing of a review", () => {
-  it("names the latest completed evaluation and the pending one after it, apart", () => {
-    const spec = goldens.expire;
-    const { latest, pending } = standing(spec);
-    expect([latest?.number, latest?.evaluation.verdict, latest?.evaluation.revision]).toEqual([
-      2,
-      "APPROVED",
-      "d4e5f6a",
-    ]);
-    expect(latest?.evaluation.open).toEqual(["REV-002"]);
-    expect(latest?.failing).toEqual([]);
-    expect([pending?.number, pending?.evaluation.verdict, pending?.evaluation.revision]).toEqual([
-      3,
-      "PENDING",
-      "e5f6a7b",
-    ]);
+  it("names the latest evaluation, with no criterion when each one passes", () => {
+    const now = standing(goldens.expire)!;
+    expect([now.evaluation.id, now.evaluation.verdict]).toEqual(["EVAL-002", "APPROVED"]);
+    expect(now.evaluation.open).toEqual(["REV-002"]);
+    expect(now.failing).toEqual([]);
   });
 
-  it("gives the failing results and the open findings of an evaluation that asks for changes", () => {
-    const first = goldens.expire.records.review.evaluations[0];
-    expect(first?.verdict).toBe("CHANGES_REQUESTED");
-    expect(failing(first!).map((result) => `${result.id}: ${result.status}`)).toEqual([
-      "AC-02: FAIL",
-    ]);
-    expect(openFindings(goldens.expire, first!).map((finding) => finding.id)).toEqual([
-      "REV-001",
-      "REV-002",
+  it("gives where each criterion that does not pass stands", () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.judgements[1]!.word = "Deferred";
+    expect(standing(spec)!.failing.map(({ id, word }) => [id, word])).toEqual([
+      ["AC-02", "Deferred"],
     ]);
   });
 
   it("says nothing of a spec with no evaluation", () => {
-    expect(standing(goldens.rotate)).toEqual({});
+    expect(standing(goldens.rotate)).toBeUndefined();
+  });
+});
+
+describe("the revision of an evaluation", () => {
+  it("tells a commit from words, and a tree that no commit holds", () => {
+    expect(revisionOf("d4e5f6a")).toEqual({ name: "d4e5f6a", commit: true, uncommitted: false });
+    expect(revisionOf("845afea, uncommitted")).toEqual({
+      name: "845afea",
+      commit: true,
+      uncommitted: true,
+    });
+    expect(revisionOf("working diff A")).toEqual({
+      name: "working diff A",
+      commit: false,
+      uncommitted: false,
+    });
   });
 });
 
@@ -120,24 +113,29 @@ describe("what the inspection counted", () => {
     // which is not an entry.
     expect(counted(records.plan)).toEqual({ milestones: 2, items: 6 });
     expect(counted(records.execution)).toEqual({ entries: 5 });
-    expect(counted(records.review)).toEqual({ evaluations: 3, findings: 2 });
+    expect(counted(records.review)).toEqual({ evaluations: 2, findings: 2 });
     expect(counted(records.research)).toEqual({});
     expect(counted(goldens.legacy.records.requirements)).toEqual({});
   });
 
-  it("counts nothing in partial requirements or a partial plan, and the evaluations of a partial review", () => {
+  it("counts nothing in partial requirements or a partial plan, and no evaluation in a review without one", () => {
     const spec = copy(goldens.expire);
     spec.records.requirements.state = "partial";
     spec.records.plan.state = "partial";
     expect(counted(spec.records.requirements)).toEqual({});
     expect(counted(spec.records.plan)).toEqual({});
-    expect(goldens.expire.records.review.state).toBe("partial");
-    expect(counted(goldens.expire.records.review)).toEqual({ evaluations: 3, findings: 2 });
+    Object.assign(spec.records.review, { state: "partial", evaluations: [], findings: [] });
+    expect(counted(spec.records.review)).toEqual({ evaluations: 0, findings: 0 });
+    spec.records.review.state = "invalid";
+    expect(counted(spec.records.review)).toEqual({});
   });
 
   it("shortens a revision that starts with a commit to the commit, and keeps one written in words whole", () => {
     expect(shortRevision("69872f5 on feat/latest: the fixes over 4a1663d")).toBe("69872f5");
     expect(shortRevision("working diff b5868b25a5ad")).toBe("working diff b5868b25a5ad");
+    expect(shortRevision(`tree ${"a".repeat(40)} and ${"b".repeat(64)}`)).toBe(
+      `tree aaaaaaa and ${"b".repeat(12)}…`,
+    );
     expect(shortRevision("working diff A on d96b230")).not.toBe(
       shortRevision("working diff B on d96b230"),
     );

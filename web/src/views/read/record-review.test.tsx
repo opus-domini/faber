@@ -1,7 +1,8 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { goldens } from "../../testing/test-goldens";
-import { at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
+import type { Spec } from "../../api.gen";
+import { copy, goldens } from "../../testing/test-goldens";
+import { asking, at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
 import { mountReview } from "./mount-review";
 import { outlineOf } from "./use-current-section";
 
@@ -9,115 +10,203 @@ afterEach(cleanup);
 
 const { review } = goldens.expire.records;
 
-async function read(record: string) {
-  openSpec(at(goldens.expire, `/read/${record}`), goldens.expire);
+async function read(spec: Spec = goldens.expire) {
+  openSpec(at(spec, "/read/review"), spec);
   await drawn();
 }
 
-// The names and the values of a strip of fields.
-const fields = (strip: string) =>
-  [...document.querySelectorAll(`${strip} dl > div`)].map((field) =>
-    [...field.children].map((part) => part.textContent.trim()),
+// shown is the text of a part without the hints that stand hidden in its links.
+function shown(part: Element): string {
+  const copied = part.cloneNode(true) as Element;
+  for (const hint of copied.querySelectorAll("[popover]")) hint.remove();
+  return copied.textContent.trim();
+}
+
+const texts = (selector: string) => [...document.querySelectorAll(selector)].map(shown);
+const href = (selector: string) => one(selector).getAttribute("href");
+const line = (n: number) => at(goldens.expire, `/read/review?line=${n}`);
+
+describe("the first section of a review in Read", () => {
+  it("leads with the verdict, the title and what is not covered", async () => {
+    await read();
+    expect(texts(".verdict-line")[0]).toBe("Approved2026-12-16 · d4e5f6aEVAL-002");
+    expect(text("[data-verdict-title]")).toBe("The sweep keeps a seat that a guest confirms");
+    expect(texts("[data-limits] li")).toEqual([
+      "One region, with now fixed.EVAL-002",
+      "The mobile client was read and not run.EVAL-001",
+    ]);
+    expect(href("#read-limit-1-to-EVAL-001")).toBe(line(34));
+  });
+
+  it.each(["none stated", "nenhum declarado"])(
+    "says so when no evaluation states a limit, in the record as %s",
+    async (words) => {
+      const spec = copy(goldens.expire);
+      const { review: record } = spec.records;
+      record.evaluations.forEach((evaluation) => (evaluation.limits = []));
+      // The record writes that line itself, with the last evaluation behind it.
+      record.html = record.html
+        .replace(/<li[^>]*><strong>Limit<\/strong> The mobile client[^]*?<\/li>/, "")
+        .replace("One region, with <code><span>now</span></code> fixed.", words);
+      await read(spec);
+      expect(texts("[data-limits] li")).toEqual(["This evaluation states no limit."]);
+    },
   );
 
-describe("the review in Read", () => {
-  it("states the fields of each evaluation, and only its verdict has a color", async () => {
-    await read("review");
-    expect(ids("[data-evaluation]", "data-evaluation")).toEqual([
-      "EVAL-001",
-      "EVAL-002",
-      "EVAL-003",
+  it("counts the findings that are open and those that are resolved", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.review.findings.forEach((finding) => (finding.word = "Resolved"));
+    await read(spec);
+    expect(text("h3:has(+ [data-findings])")).toBe("Findings2 resolved");
+  });
+
+  it("says where each finding stands, and colors only the open one", async () => {
+    await read();
+    expect(text("h3:has(+ [data-findings])")).toBe("Findings1 open · 1 resolved");
+    expect(texts("[data-findings] > li")).toEqual([
+      "REV-002Name the clock nowMinorPartialEVAL-002",
+      "REV-001A confirmation during the sweep loses its seatMajorResolvedEVAL-002",
     ]);
-    const strip = '[data-evaluation="EVAL-002"] [data-facts]';
-    expect(fields(strip)).toEqual([
-      ["Verdict", "Approved"],
-      ["Date", "2026-12-16"],
-      ["Phase", "CI"],
-      ["Revision", "d4e5f6a"],
+    const pills = [...document.querySelectorAll('[data-findings] a[id*="-to-REV-"] [data-pill]')];
+    expect(pills.map((pill) => pill.className.includes("warning"))).toEqual([true, false]);
+    const boxes = [...document.querySelectorAll<HTMLInputElement>("[data-findings] input")];
+    expect(boxes.map((box) => [box.ariaLabel, box.checked])).toEqual([
+      ["REV-002", false],
+      ["REV-001", true],
     ]);
-    expect(ids(`${strip} [data-tone]`, "data-tone")).toEqual(["green"]);
-    expect(document.querySelectorAll("table [data-tone]")).toHaveLength(0);
-    expect(ids("table [data-token]", "data-token")).toEqual([
-      "PENDING",
-      "APPROVED",
-      "CHANGES_REQUESTED",
-    ]);
-    expect(one("#read-review-EVAL-002").getAttribute("href")).toBe(
-      at(goldens.expire, "/review?rv=EVAL-002"),
+    expect(href("#read-board-to-REV-002")).toBe(line(60));
+  });
+
+  it("leads each criterion to the evaluation that checked it", async () => {
+    await read();
+    expect(href("#read-standing-0-to-EVAL-001")).toBe(line(34));
+    expect(href("#read-standing-1-to-EVAL-002")).toBe(line(77));
+    expect(href("#read-standing-1-to-AC-02")).toBe(
+      at(goldens.expire, "/read/requirements?line=36"),
     );
   });
 
-  it("starts each result with its criterion, and colors the result alone", async () => {
-    await read("review");
-    const row = (line: number) => `li[data-line="${line}"]`;
-    expect(text(`${row(35)} [data-requirement-body]`).trim()).toBe(
-      "Failed — A confirmed reservation lost its seat when it was confirmed during the sweep.",
-    );
-    expect(ids("li[data-requirement] [data-tone]", "data-tone")).toEqual([
-      "green",
-      "red",
-      "green",
-      "green",
+  it("lists the evaluations as rows, and none of it while there is one", async () => {
+    await read();
+    expect(
+      [...document.querySelectorAll("[data-history] tbody tr")].map((row) =>
+        [...row.querySelectorAll("td")].map(shown),
+      ),
+    ).toEqual([
+      [
+        "EVAL-002 The sweep keeps a seat that a guest confirms",
+        "2026-12-16 · d4e5f6a",
+        "Approved",
+        "1 open",
+      ],
+      [
+        "EVAL-001 A confirmed seat can still be released",
+        "Not recorded · c3d4e5f +, uncommitted",
+        "Changes requested",
+        "2 open",
+      ],
     ]);
-    // Two evaluations judge one criterion, each on its own line.
-    expect(ids('li[data-requirement="AC-01"] > span a', "id")).toEqual([
-      "read-33-to-AC-01",
-      "read-73-to-AC-01",
-    ]);
-    expect(text(`${row(81)} [data-token]`)).toBe("Partial");
-    expect(one("#read-81-to-REV-002").getAttribute("href")).toBe(
-      at(goldens.expire, "/read/review?line=48"),
+    cleanup();
+    await read(asking());
+    expect(document.querySelector("[data-history]")).toBeNull();
+    expect(
+      [...document.querySelectorAll<HTMLElement>("h3, table")].filter((e) => e.hidden),
+    ).toHaveLength(2);
+  });
+});
+
+describe("an evaluation in Read", () => {
+  it("opens with its title, and its verdict takes the place of the fields", async () => {
+    await read();
+    expect(texts("[data-evaluation] h3")).toEqual(["EVAL-001", "EVAL-002"]);
+    expect(text('[data-evaluation="EVAL-001"]')).toContain(
+      "A confirmed seat can still be released",
     );
+    expect(texts(".verdict-line")).toEqual([
+      "Approved2026-12-16 · d4e5f6aEVAL-002",
+      "Changes requestedNot recorded · c3d4e5f + uncommitted",
+      "Approved2026-12-16 · d4e5f6a",
+    ]);
+    // The words of the record that the verdict line repeats are gone.
+    expect(texts("li strong").filter((word) => /Verdict|Reviewed|Severity/.test(word))).toEqual([]);
+    expect(href("#read-review-EVAL-002")).toBe(at(goldens.expire, "/review?rv=EVAL-002"));
   });
 
-  it("keeps the whole text of a finding and leads to what later evaluations decided", async () => {
-    await read("review");
+  it("starts each result and each decision with what it is about", async () => {
+    await read();
+    expect(texts('li[data-line="70"]')[0]).toBe(
+      "FailedAC-02REV-001A confirmed reservation lost its seat when it was confirmed during the sweep.",
+    );
+    expect(href("#read-70-to-REV-001")).toBe(line(46));
+    expect(texts('li[data-line="95"]')[0]).toMatch(/^CarriedAC-01EVAL-001/);
+    expect(href("#read-90-to-REV-002")).toBe(line(60));
+    // An open finding is amber wherever a line names it.
+    expect(one("#read-90-to-REV-002 [data-pill]").className).toContain("warning");
+    expect(one("#read-89-to-REV-001 [data-pill]").className).not.toContain("warning");
+  });
+
+  it("keeps the whole text of a finding, and leads to what settled it", async () => {
+    const spec = copy(goldens.expire);
+    spec.records.execution.events[2]!.outcomes[0]!.findings = ["REV-001"];
+    await read(spec);
     const finding = '[data-record-finding="REV-001"]';
-    expect(text(`${finding} h4`)).toBe("A confirmation during the sweep loses its seat Major");
-    expect(text(`${finding} h5`)).toBe("Reproduction");
-    expect(text(`${finding} ol`).trim()).toBe("Confirm while the sweep runs.");
+    expect(text("#read-finding-REV-001")).toBe("A confirmation during the sweep loses its seat");
+    // Markdown joins the bullets of the text and the line that closes the finding.
+    expect(texts(`${finding} ul:not([data-entry-lines]) > li`)).toEqual([
+      "Confirm while the sweep runs.",
+      "Read the seat again.",
+    ]);
+    const fields = [...document.querySelectorAll(`${finding} [data-entry-lines] > li`)].map(
+      (field) => [...field.children].map((part) => part.textContent.trim()),
+    );
+    expect(fields).toEqual([
+      ["Where", "internal/sweep/sweep.go:41"],
+      ["Fix", "Hold the row while the sweep decides."],
+    ]);
+    expect(text(finding).split("Hold the row")).toHaveLength(2);
     expect(ids(`${finding} .declaration-links a`, "id")).toEqual([
       "read-REV-001-to-EVAL-002",
+      "read-REV-001-to-EV-003",
       "read-review-REV-001",
     ]);
-    expect(one("#read-REV-001-to-EVAL-002").getAttribute("href")).toBe(
-      at(goldens.expire, "/read/review?line=79"),
-    );
-    expect(text('[data-record-finding="REV-002"] h4 code')).toBe("now");
   });
 });
 
 describe("the outline of a review", () => {
-  it("lists the findings of a review and names its latest complete evaluation", () => {
-    const outline = outlineOf(review);
-    expect(outline.filter(({ level }) => level === 2)).toEqual([
-      { level: 2, line: 16, text: "EVAL-001", items: 0 },
-      { level: 2, line: 56, text: "EVAL-002", items: 0, latest: true },
-      { level: 2, line: 87, text: "EVAL-003", items: 0 },
+  it("counts the findings and the criteria, and names each evaluation", () => {
+    expect(
+      outlineOf(review).map(({ level, line, text, items }) => [level, line, text, items]),
+    ).toEqual([
+      [2, 6, "1. Verdict", 0],
+      [3, 15, "Findings", 2],
+      [3, 20, "Criteria", 2],
+      [3, 25, "History", 0],
+      [2, 32, "2. Evaluations", 2],
+      [3, 34, "EVAL-001: A confirmed seat can still be released", 0],
+      [3, 77, "EVAL-002: The sweep keeps a seat that a guest confirms", 0],
     ]);
-    const first = outline.filter(({ line }) => line > 16 && line < 56);
-    expect(first.filter(({ items }) => items).map(({ text, items }) => [text, items])).toEqual([
-      ["3. AC Traceability", 2],
-      ["4. Findings", 2],
-    ]);
-    expect(first.filter(({ level }) => level === 4).map(({ text }) => text)).toEqual([
-      "REV-001",
-      "REV-002",
-    ]);
+  });
+
+  it("leaves out the history of a single evaluation", () => {
+    const names = outlineOf(asking().records.review).map(({ text }) => text);
+    expect(names).not.toContain("History");
+    expect(names).toContain("Criteria");
   });
 });
 
 describe("the mounts of the review", () => {
-  it("give its markup back as it was", () => {
-    const root = document.createElement("div");
-    root.innerHTML = `<div class="record">${review.html}</div>`;
-    // The space between two blocks draws nothing, and moves with them.
-    const markup = () => root.innerHTML.replace(/>\s+</g, "><");
-    const before = markup();
-    const restore: (() => void)[] = [];
-    mountReview(root, review, restore);
-    expect(markup()).not.toBe(before);
-    for (const release of restore.reverse()) release();
-    expect(markup()).toBe(before);
+  it("give its markup back as it was, with one evaluation or more", () => {
+    for (const record of [review, asking().records.review]) {
+      const root = document.createElement("div");
+      root.innerHTML = `<div class="record">${record.html}</div>`;
+      // The space between two blocks draws nothing, and moves with them.
+      const markup = () => root.innerHTML.replace(/>\s+</g, "><");
+      const before = markup();
+      const restore: (() => void)[] = [];
+      mountReview(root, record, restore);
+      expect(markup()).not.toBe(before);
+      for (const release of restore.reverse()) release();
+      expect(markup()).toBe(before);
+    }
   });
 });

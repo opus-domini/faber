@@ -6,52 +6,25 @@ import { rowText } from "../../components/layout";
 import { lookOf } from "../../components/states";
 import { locks, standing, type Standing as Standings } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
-import { Phrase } from "../../i18n/phrase";
-import { phaseLabel } from "../../i18n/status";
 import { useSpec } from "../../spec/context";
 import { ExitLabel, exitLink } from "../../spec/exit";
-import { Severity, Status, Verdict } from "../../spec/marks";
-import { Revision, overviewRow } from "./rows";
+import { ResultWord, Reviewed, Severity, Verdict } from "../../spec/marks";
+import { overviewRow } from "./rows";
 
-// Standing says where the review of the spec stands: the verdict of the
-// latest completed evaluation, what it left open, and the evaluation that is
-// pending after it apart.
+// Standing says where the review of the spec stands: the verdict of the latest
+// evaluation and what it left open. A review that the inspection could not read
+// says nothing here, because the notice above it says why.
 export function Standing() {
   const l = useLabels();
-  const { latest, pending } = standing(useSpec().data);
-  if (!latest && !pending) {
-    return (
-      <p className="flex items-center gap-2 py-2 text-muted" data-standing="none" data-tone="grey">
-        <Icon name="circle" />
-        <span className="caps-middle">{l.noEvaluationYet}</span>
-      </p>
-    );
-  }
+  const { data: spec } = useSpec();
+  const latest = standing(spec);
+  if (latest) return <Latest latest={latest} />;
+  if (!["absent", "partial"].includes(spec.records.review.state)) return null;
   return (
-    <div className="space-y-3 py-2">
-      {latest && <Latest latest={latest} />}
-      {pending && (
-        <section
-          className="flex flex-wrap items-center gap-x-4 border-t border-line pt-3 text-sm text-muted"
-          data-standing="pending"
-          data-tone="grey"
-        >
-          <p className="flex min-w-0 items-center gap-2">
-            <Icon name="circle" />
-            <span className="min-w-0">
-              <Phrase
-                label={l.pendingAt}
-                values={{
-                  id: <code translate="no">{pending.evaluation.id}</code>,
-                  revision: <Revision revision={pending.evaluation.revision} />,
-                }}
-              />
-            </span>
-          </p>
-          <ReviewLink id="overview-standing-pending" evaluation={pending.evaluation.id} />
-        </section>
-      )}
-    </div>
+    <p className="flex items-center gap-2 py-2 text-muted" data-standing="none" data-tone="grey">
+      <Icon name="circle" />
+      <span className="caps-middle">{l.noEvaluationYet}</span>
+    </p>
   );
 }
 
@@ -71,50 +44,35 @@ function ReviewLink({ id, evaluation }: { id: string; evaluation: string }) {
   );
 }
 
-// Latest writes the verdict as the headline of the spec, with what the
-// evaluation left open under it and what it judged beside it. It stands on the
-// page without a frame, so it reads before the cards of the records.
-function Latest({ latest }: { latest: NonNullable<Standings["latest"]> }) {
+// Latest writes the verdict as the headline of the spec, with the title of the
+// evaluation and what it left open under it. It stands on the page without a
+// frame, so it reads before the cards of the records.
+function Latest({ latest }: { latest: Standings }) {
   const l = useLabels();
   const { evaluation, failing } = latest;
-  const { open, results } = evaluation;
+  const { open } = evaluation;
+  const { judgements } = useSpec().data.records.review;
   return (
-    <section
-      className="@container"
-      data-standing="latest"
-      data-tone={lookOf(evaluation.verdict).tone}
-    >
-      <div className="grid gap-x-3 gap-y-4 @2xl:grid-cols-2">
-        <div>
-          <p className="text-2xl leading-tight [&_svg]:size-6">
-            <Verdict verdict={evaluation.verdict} ground={false} />
-          </p>
-          <p className="mt-1.5">
-            {open.length === 0 ? l.noFindingLeft : count(l, "findingsLeft", open.length)}{" "}
-            {results.length > 0 &&
-              (failing.length === 0
-                ? count(l, "allPass", results.length)
-                : fill(count(l, "notPassing", failing.length), { total: results.length }))}
-          </p>
+    <section className="py-2" data-standing="latest" data-tone={lookOf(evaluation.verdict).tone}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <p className="text-2xl leading-tight [&_svg]:size-6">
+          <Verdict verdict={evaluation.verdict} ground={false} />
+        </p>
+        <p className="text-sm">
+          <Reviewed evaluation={evaluation} />
+        </p>
+        <span className="ml-auto">
           <ReviewLink id="overview-standing-latest" evaluation={evaluation.id} />
-        </div>
-        <dl className="grid grid-cols-[auto_minmax(0,1fr)] content-start items-baseline gap-x-4 gap-y-1.5 text-sm">
-          <dt className="text-muted">{l.date}</dt>
-          <dd>{evaluation.date === "Unrecorded" ? l.unrecorded : evaluation.date}</dd>
-          {evaluation.phase && (
-            <>
-              <dt className="text-muted">{l.phase}</dt>
-              <dd title={fill(l.recordedValue, { value: evaluation.phase })}>
-                {phaseLabel(l, evaluation.phase)}
-              </dd>
-            </>
-          )}
-          <dt className="text-muted">{l.revision}</dt>
-          <dd>
-            <Revision revision={evaluation.revision} />
-          </dd>
-        </dl>
+        </span>
       </div>
+      <p className="mt-1.5 text-lg leading-snug font-semibold" data-written="">
+        <Inline text={evaluation.title} />
+      </p>
+      <p className="mt-1">
+        {open.length === 0 ? l.noFindingLeft : count(l, "findingsLeft", open.length)}{" "}
+        {failing.length > 0 &&
+          fill(count(l, "notPassing", failing.length), { total: judgements.length })}
+      </p>
       {open.length + failing.length > 0 && <LeftOpen latest={latest} />}
     </section>
   );
@@ -122,7 +80,7 @@ function Latest({ latest }: { latest: NonNullable<Standings["latest"]> }) {
 
 // LeftOpen lists what the evaluation left to do: its open findings, then the
 // criteria that do not pass, each leading to the view that holds it.
-function LeftOpen({ latest }: { latest: NonNullable<Standings["latest"]> }) {
+function LeftOpen({ latest }: { latest: Standings }) {
   const { data: spec, params } = useSpec();
   const { evaluation, failing } = latest;
   const { findings } = spec.records.review;
@@ -157,7 +115,7 @@ function LeftOpen({ latest }: { latest: NonNullable<Standings["latest"]> }) {
               className={shape}
               data-finding={id}
             >
-              {row(id, finding && <Severity token={finding.severity} />, finding?.title ?? "")}
+              {row(id, finding && <Severity finding={finding} />, finding?.title ?? "")}
             </Link>
           </li>
         );
@@ -165,7 +123,7 @@ function LeftOpen({ latest }: { latest: NonNullable<Standings["latest"]> }) {
       {failing.map((result) => {
         const cells = row(
           result.id,
-          <Status token={result.status} ground={false} />,
+          <ResultWord word={result.word} />,
           spec.records.requirements.criteria.find((c) => c.id === result.id)?.text ?? result.text,
         );
         return (

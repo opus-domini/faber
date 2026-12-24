@@ -1,4 +1,4 @@
-// The fields that open a record or an evaluation, in the order of the file.
+// The fields that open a record, in the order of the file.
 export const recordFields = [
   "Track",
   "Requirements",
@@ -9,14 +9,10 @@ export const recordFields = [
   "Date",
   "Source",
 ] as const;
-export const evaluationFields = ["Verdict", "Date", "Phase", "Revision"] as const;
 // The field that opens the strategy of a plan.
 export const strategyFields = ["Branch"] as const;
 
-export type FieldName =
-  | (typeof recordFields)[number]
-  | (typeof evaluationFields)[number]
-  | (typeof strategyFields)[number];
+export type FieldName = (typeof recordFields)[number] | (typeof strategyFields)[number];
 
 // A field gives React the place of its label, and that of its value when the
 // value is one of the words Faber writes.
@@ -27,7 +23,7 @@ export type Fact = {
 };
 export type FactTargets = { strip: HTMLElement; facts: Fact[]; links: HTMLElement };
 
-const words: readonly FieldName[] = ["Track", "Status", "Verdict", "Phase"];
+const words: readonly FieldName[] = ["Track", "Status"];
 
 // mountFacts turns the fields that open a list into the cells of a strip. The
 // value stays the Markdown the record holds, and so does any other item.

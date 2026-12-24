@@ -1,25 +1,27 @@
 import { Link } from "@tanstack/react-router";
+import type { Fragment, Held } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { Heading, Panel } from "../../components/panel";
 import { fill, useLabels } from "../../i18n/labels";
+import { Phrase } from "../../i18n/phrase";
+import { Limits } from "../../spec/limits";
 import { LineLink } from "../../spec/line-link";
-import { Phase, Verdict } from "../../spec/marks";
+import { Reviewed, Verdict } from "../../spec/marks";
+import { RecordContent } from "../../spec/record-content";
 import { Criteria } from "./criteria";
 import { useArrows } from "./evaluations";
 import { Findings } from "./findings";
-import { Since } from "./since";
-import { RecordContent } from "../../spec/record-content";
 import type { Chosen } from "./selection";
 
 // EvaluationView shows one evaluation in the order a reader judges it: its
-// verdict and revision, its summary, what changed since the one before, its
-// results, its findings in two groups and the next steps it recommends.
+// verdict, what the verdict does not cover, its findings, the result of each
+// criterion and how all of it was checked.
 export function EvaluationView({ chosen, opened }: { chosen: Chosen; opened: string | undefined }) {
   const l = useLabels();
   const { evaluations, params, evaluation, index } = chosen;
   const total = evaluations.length;
-  const latest = evaluations[chosen.latest];
+  const latest = evaluations[total - 1]!;
   const arrows = useArrows(chosen, "head");
   return (
     <Panel
@@ -42,29 +44,21 @@ export function EvaluationView({ chosen, opened }: { chosen: Chosen; opened: str
     >
       <div className="@container space-y-6 px-4 py-4" data-evaluation={evaluation.line}>
         <div className="space-y-2">
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 text-sm">
-            <dt className="text-muted">{l.date}</dt>
-            <dd>{evaluation.date === "Unrecorded" ? l.unrecorded : evaluation.date}</dd>
-            <dt className="text-muted">{l.verdict}</dt>
-            <dd className="flex">
-              <Verdict verdict={evaluation.verdict} />
-            </dd>
-            {evaluation.phase && (
-              <>
-                <dt className="text-muted">{l.phase}</dt>
-                <dd className="flex">
-                  <Phase phase={evaluation.phase} />
-                </dd>
-              </>
-            )}
-            <dt className="text-muted">{l.revision}</dt>
-            <dd className="break-words" data-written="">
-              <WholeRevision revision={evaluation.revision} />
-            </dd>
-          </dl>
-          {latest && latest !== evaluation && (
+          <div className="verdict-line">
+            <Verdict verdict={evaluation.verdict} ground={false} />
+            <Reviewed evaluation={evaluation} />
+          </div>
+          <p
+            className="max-w-measure text-lg leading-snug font-semibold break-words"
+            data-evaluation-title=""
+            data-written=""
+          >
+            <Inline text={evaluation.title} />
+          </p>
+          <Content held={evaluation.held} />
+          {latest !== evaluation && (
             <p
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-line bg-sunk px-3 py-2 text-sm"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-sunk px-3 py-2 text-sm"
               data-not-latest=""
             >
               <Icon name="clock" />
@@ -77,64 +71,65 @@ export function EvaluationView({ chosen, opened }: { chosen: Chosen; opened: str
                 id="review-latest"
                 className="inline-flex min-h-target items-center font-semibold text-accent hover:underline desk:min-h-0"
               >
-                {fill(l.goToEvaluation, { n: chosen.latest + 1 })}
+                {fill(l.goToEvaluation, { n: total })}
               </Link>
             </p>
           )}
         </div>
-        <Written chosen={chosen} part="summary" />
-        <Since key={`since-${evaluation.id}`} chosen={chosen} />
-        <Criteria key={evaluation.id} chosen={chosen} />
+        <section aria-labelledby="review-limits" className="space-y-1.5" data-not-covered="">
+          <Heading id="review-limits" title={l.notCovered} />
+          <Limits evaluation={evaluation} origin="review" />
+        </section>
         <Findings chosen={chosen} opened={opened} />
-        <Written chosen={chosen} part="next" />
+        <Criteria key={evaluation.id} chosen={chosen} />
+        <div className="space-y-2" key={`written-${evaluation.id}`}>
+          <Written id="review-summary" title={l.evaluationSummary} text={evaluation.text} />
+          <Written id="review-checks" title={l.howChecked} text={evaluation.checks} />
+        </div>
       </div>
     </Panel>
   );
 }
 
-const parts = {
-  summary: { title: "executiveSummary", id: "review-summary" },
-  next: { title: "nextSteps", id: "review-next-steps" },
-} as const;
-
-// Written is a section of the evaluation as the review wrote it. An evaluation
-// without the section has no heading for it either.
-function Written({ chosen, part }: { chosen: Chosen; part: keyof typeof parts }) {
-  const l = useLabels();
-  const { title, id } = parts[part];
-  const content = chosen.evaluation[part];
-  if (content.line === 0) return null;
+// Written is a longer part of the evaluation, as the review wrote it, on
+// request.
+function Written({ id, title, text }: { id: string; title: string; text: Fragment }) {
+  if (!text.html) return null;
   return (
-    <section aria-labelledby={id} className="space-y-1.5" data-written-part={part}>
-      <Heading
+    <details className="group/written rounded-control border border-line" data-written-part={id}>
+      <summary
         id={id}
-        title={l[title]}
-        aside={
-          <LineLink params={chosen.params} record="review" line={content.line} id={`${id}-line`} />
-        }
-      />
-      <blockquote className="border-l-2 border-line pl-3">
-        <RecordContent content={content} className="max-w-measure" data-written="" />
-      </blockquote>
-    </section>
+        className="flex min-h-target cursor-pointer list-none items-center justify-between gap-3 rounded-control px-3 text-sm font-semibold text-accent hover:bg-hover"
+      >
+        {title}
+        <span className="flex group-open/written:rotate-90">
+          <Icon name="chevron-right" />
+        </span>
+      </summary>
+      <div className="border-t border-line px-3 py-3">
+        <RecordContent content={text} className="max-w-measure text-sm/record" data-written="" />
+      </div>
+    </details>
   );
 }
 
-// WholeRevision writes the revision of an evaluation whole: its commit as
-// code, as every other place writes it, and the words after it as the review
-// writes them.
-function WholeRevision({ revision }: { revision: string }) {
-  const commit = /^`?([0-9a-f]{7,40})`?(?=\s|$)/i.exec(revision.trim());
-  if (!commit) {
-    return <Inline text={revision} />;
-  }
-  const rest = revision.trim().slice(commit[0].length);
+// Content says whether the project still is what the evaluation read. It is a
+// fact, and it judges nothing: a verdict stands on what it was given about.
+function Content({ held: { known, now, commit } }: { held: Held }) {
+  const l = useLabels();
+  if (!known) return null;
   return (
-    <>
-      <code className="text-xs" translate="no">
-        {commit[1]}
-      </code>
-      {rest && <Inline text={rest} />}
-    </>
+    <p className="text-sm text-muted" data-held={now ? "now" : commit}>
+      {now ? (
+        l.heldNow
+      ) : commit ? (
+        <Phrase
+          label={l.heldSince}
+          values={{ commit: <code translate="no">{commit.slice(0, 7)}</code> }}
+        />
+      ) : (
+        l.heldNowhere
+      )}
+    </p>
   );
 }

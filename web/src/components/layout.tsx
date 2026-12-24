@@ -47,9 +47,6 @@ function DetailColumn({
 // whole, and never cut sideways. The detail of the row shows all of it.
 export const rowText = "line-clamp-3 break-words";
 
-// List rows share the column widths of their parent grid on desktop.
-export const subgridRow = "desk:col-span-full desk:grid desk:grid-cols-subgrid";
-
 // The address can choose a detail explicitly. An implicit choice opens beside
 // a list on desktop, while a phone keeps the list until the reader chooses.
 export function ListDetail({

@@ -31,9 +31,7 @@ export function SpecificationRow({
   const verdict = summary.latest >= 0 ? summary.verdict : undefined;
   // The link covers the entire row, including the verdict.
   const title = verdict ? `${spec.id}\n${fill(l.recordedVerdict, { verdict })}` : spec.id;
-  const rechecking = verdict !== undefined && summary.pending;
   const toggleID = `details-toggle-${spec.id}`;
-  const hintID = `recheck-${spec.id}`;
   return (
     <>
       <tr
@@ -98,36 +96,17 @@ export function SpecificationRow({
           )}
         </td>
         <td className="spec-review">
-          <div className="flex items-center gap-1">
-            {verdict !== undefined || summary.pending ? (
-              <Verdict verdict={verdict} />
-            ) : (
-              <span className="text-muted">{l.reviewMissing}</span>
-            )}
-            {rechecking && (
-              <label
-                htmlFor={toggleID}
-                className="spec-recheck relative flex size-6 shrink-0 cursor-pointer items-center justify-center text-muted hover:text-accent"
-              >
-                <Icon name="clock" />
-                <span
-                  id={hintID}
-                  role="tooltip"
-                  hidden={expanded}
-                  className="absolute right-0 bottom-full z-10 rounded-control border border-line bg-sunk px-3 py-1.5 text-xs whitespace-nowrap text-ink shadow-md"
-                >
-                  {l.recheckPending}
-                </span>
-              </label>
-            )}
-          </div>
+          {verdict ? (
+            <Verdict verdict={verdict} />
+          ) : (
+            <span className="text-muted">{l.reviewMissing}</span>
+          )}
         </td>
         <td className="spec-more">
           <button
             type="button"
             id={toggleID}
             aria-label={details}
-            aria-describedby={rechecking ? hintID : undefined}
             title={details}
             aria-expanded={expanded}
             aria-controls={expanded ? `details-${spec.id}` : undefined}
@@ -159,20 +138,11 @@ export function SpecificationRow({
                   </dd>
                 </div>
               )}
-              {verdict !== undefined && summary.revision && (
+              {verdict && summary.revision && (
                 <div className="min-w-0">
                   <dt className="mb-1 text-xs text-muted">{l.reviewedRevision}</dt>
                   <dd className="[overflow-wrap:anywhere]">
                     <code>{summary.revision}</code>
-                  </dd>
-                </div>
-              )}
-              {rechecking && (
-                <div>
-                  <dt className="mb-1 text-xs text-muted">{l.review}</dt>
-                  <dd className="flex items-center gap-1.5">
-                    <Icon name="clock" />
-                    {l.recheckPending}
                   </dd>
                 </div>
               )}

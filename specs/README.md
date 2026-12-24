@@ -12,7 +12,7 @@ Confirm the project, dated spec and exact intent. A request to edit an existing 
 
 Before project access run `faber version --json`. Verify the commands, `authoring.limits.version` and exact role, subject, action, fields, selectors, relations and phase within `authoring.operations`. Stop on unsupported or uncertain operations. Follow the owning skill for complete calls. Inspect the record and affected items at one digest. An empty field, a missing draft and a protected record require different decisions.
 
-For a typed change, prepare the authorized scope independently from the operations. Send one JSON array on stdin. Use `--dry-run` for a read-only proposal or `--save` for an authorized private archive under `.work/tmp/`. Independent review needs only standard output. Compare every target, selector, generated effect and changed byte against the request. Keep the returned `review` reference separately. Submit the complete proposal with `--from` and `--review`. Never reconstruct its input from a summary.
+For a typed change, prepare the authorized scope independently from the operations. Send one JSON array on stdin. Use `--dry-run` for a read-only proposal or `--save` for an authorized private archive under `.work/tmp/`. Whoever checks the proposal needs only standard output. Compare every target, selector, generated effect and changed byte against the request. Keep the returned `review` reference separately. Submit the complete proposal with `--from` and `--review`. Never reconstruct its input from a summary.
 
 Save the writer status separately from its receipt. If interrupted, use the owning command's `reconcile` with the original proposal and review reference. Report possible outstanding writes, missing replies, observed effects, differences and the current check separately. Never retry automatically. Matching bytes cannot show who wrote them.
 
@@ -24,7 +24,7 @@ A change to an approved rule needs a new approval of the affected records. Edit 
 
 ### Keep the history legible
 
-The first line of a record names its format and language, as in `<!-- faber:requirements v7 en -->`. A plan and an execution use v8 and every other record v7. Under the title comes one short list of fields, and Faber writes it:
+The first line of a record names its format and language, as in `<!-- faber:requirements v7 en -->`. A plan, an execution and a review use v8. Requirements and research use v7. Under the title comes one short list of fields, and Faber writes it:
 
 ```markdown
 - **Track** standard (compact)
@@ -317,12 +317,54 @@ Creation of `execution.md` freezes both input files, even before the first entry
 | **Corrects** | An earlier entry that says something wrong. Its text stays, and the items that rest on it name the correction. |
 | **Archived** | Marks transcribed from before the log. They prove nothing. |
 
+## Evaluations of the review
+
+`review.md` has two sections. Faber computes the first from the evaluations: the latest verdict, what nobody checked, each finding with the last word about it and each criterion with the evaluation that checked it. The second is a log that only grows.
+
+```markdown
+### EVAL-002
+
+**The deadline itself is refused**
+
+- **Verdict** APPROVED
+- **Reviewed** 2026-12-14 on 37a1ee3
+- **Limit** One time zone.
+
+<!-- faber:reviewed content sha256:eb5bd1f4… after EV-004 -->
+
+#### Findings
+
+- **Resolved** [REV-001](#rev-001): the request at noon is refused, see [EV-004](execution.md#ev-004).
+
+#### Criteria
+
+- **Passed** AC-01: three requests around noon gave the expected answer.
+- **Carried** AC-02–AC-04 from [EVAL-001](#eval-001): `git diff` is empty for the rule that they test.
+
+#### Checks
+
+I ran `sh expiry-check.sh` with and without the repair.
+```
+
+| Word | What it says |
+|---|---|
+| **Verdict** | `APPROVED`, `CHANGES_REQUESTED` or `BLOCKED`, from the reviewer. The open findings and the results must allow it. |
+| **Reviewed** | The date and the commit that the reviewer read. The comment below keeps a digest of the project outside `specs/` and the last entry of evidence at that moment. |
+| **Limit** | What the evaluation does not cover. |
+| **Resolved**, **Partial**, **Open** | The last word about an earlier finding. One that nobody mentions stays open. |
+| **Passed** | Checked in this evaluation. |
+| **Carried** | Checked in the evaluation that the line names, with the reason why the result still holds. |
+| **Failed**, **Missing** | A case failed, or nothing proves it. The line names the finding to repair. |
+| **Deferred** | It belongs to a later phase, with the condition that completes it. |
+
+A new finding is a heading such as `##### REV-002`, with a title in bold, its **Severity**, **Where** it is, the proof and the **Fix**.
+
 ## Rules
 
 1. **Record the decision.** Keep proposed defaults, owner decisions and dated amendments separate. Link each criterion to the requirements it tests. Cite registered research with `[REF-01](research.md)`.
 2. **Keep the plan stable.** Name each part that carries the design and its role, the branch and the risks that stay open. Say what a milestone delivers. Group it into tasks, validations and closure criteria. Give each item a short first line. Indent the details below it. Close a milestone only on what can be proved before the next one. Group final checks by phase.
 3. **Record what ran.** After approval use `faber execution new <id>`. Add each verified result with `faber execution record`, which computes the progress from the entries. State the result in the title, one result or cause per line, and as a limit what the evidence does not cover. Keep earlier entries intact. Name the finding on the line of a reopening and of its new result. Only the reviewer resolves a finding.
-4. **Keep one review history.** Each evaluation has five sections. Use `faber review reassess` to add a pending round after a fix. Explain every AC result and earlier open finding, citing entries when applicable. Preserve prior evaluations. The guarded editor refreshes the index. After manual drafting, use `faber review index <id> --expect <review-digest>` with the current digest. Verify with `faber review check <id>`. The generated Markdown index links to complete and pending rounds.
+4. **Keep one review history.** After `faber review new <id>`, add each finished evaluation with `faber review record`. State the result in the title, a limit for what nobody checked, one result per criterion and one line about each earlier finding that you checked. A result can be carried from the evaluation that checked it when the reviewer says why it still holds. Earlier evaluations stay as they are.
 5. **Strict separation from `docs/`:** living documentation (current architecture, guides, CLI/API reference, and permanent ADRs) lives exclusively under `docs/`. When a spec changes behavior or architecture, permanent knowledge is distilled into `docs/` via `faber-docs`; code, `README.md`, and `docs/` never depend on `specs/`.
 6. **Text and versionable diagrams only (no binary media or HTML previews):** `specs/` accepts text only (Markdown, Mermaid, contract snippets). Binary media and HTML previews (`.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.webm`, `.mp4`, `.pdf`, `.html`, `.htm`) are forbidden under `specs/` and blocked by `specs-no-binaries` in `faber check`. Durable documentation images live in `docs/assets/<topic>/`, and disposable visual previews live in `.work/tmp/previews/<slug>/<view>.html` (never linked from `specs/`; accepted visual decisions must be written back into `requirements.md` or `plan.md`).
 7. **No secrets or sensitive data:** everything in `specs/` enters Git history; never include tokens, passwords, private internal URLs, or customer payloads.

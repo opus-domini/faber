@@ -3,6 +3,7 @@ package ui
 import (
 	"bytes"
 	"maps"
+
 	"path/filepath"
 	"slices"
 	"unicode/utf8"
@@ -52,13 +53,11 @@ type Summary struct {
 	Final      Progress   `json:"final"`
 	// Reopenings counts, per item, the entries that reopened it.
 	Reopenings map[string]int `json:"reopenings"`
-	// Latest is the index of the latest completed evaluation, or -1.
+	// Latest is the index of the latest evaluation, or -1.
 	Latest int `json:"latest"`
-	// Verdict and Revision are those of the latest completed evaluation, or empty.
+	// Verdict and Revision are those of the latest evaluation, or empty.
 	Verdict  string `json:"verdict"`
 	Revision string `json:"revision"`
-	// Pending reports that the last evaluation of the review is not complete.
-	Pending bool `json:"pending"`
 }
 
 // Progress counts the marked items of a milestone, of the final checks or of a plan.
@@ -133,6 +132,8 @@ type Document struct {
 	Limits      []spec.Standing `json:"limits"`
 	Evaluations []Evaluation    `json:"evaluations"`
 	Findings    []Finding       `json:"findings"`
+	// Judgements say where each criterion stands after the latest evaluation.
+	Judgements []Judgement `json:"judgements"`
 }
 
 // Impact includes the entire source span and always supplies an area,
@@ -200,46 +201,80 @@ type Outcome struct {
 
 // Evaluation is one evaluation of the review, in record order.
 type Evaluation struct {
-	ID        string     `json:"id"`
-	Date      string     `json:"date"`
-	Line      int        `json:"line"`
-	Phase     string     `json:"phase"`
-	Revision  string     `json:"revision"`
-	Verdict   string     `json:"verdict"`
-	Complete  bool       `json:"complete"`
-	Summary   Fragment   `json:"summary"`
-	Next      Fragment   `json:"next"`
+	ID       string `json:"id"`
+	Line     int    `json:"line"`
+	Title    string `json:"title"`
+	Verdict  string `json:"verdict"`
+	Date     string `json:"date"`
+	Revision string `json:"revision"`
+	// After is the last entry of the evidence that the reviewer read, or empty.
+	After  string   `json:"after"`
+	Held   Held     `json:"held"`
+	Limits []string `json:"limits"`
+	// Text opens the evaluation, and Checks says how it was checked.
+	Text   Fragment `json:"text"`
+	Checks Fragment `json:"checks"`
+	// Raised are the findings that it raised, and Open those that stay open after it.
+	Raised    []string   `json:"raised"`
 	Open      []string   `json:"open"`
 	Results   []Result   `json:"results"`
 	Decisions []Decision `json:"decisions"`
 }
 
-// Result is what an evaluation gave one criterion.
+// Held says whether the project holds what the reviewer read. Known is false
+// when the evaluation does not say what that was, or Git gives no answer.
+type Held struct {
+	Known bool `json:"known"`
+	// Now is true while the project outside specs/ is still the same.
+	Now bool `json:"now"`
+	// Commit is the oldest commit of this branch that holds it, or empty.
+	Commit string `json:"commit"`
+}
+
+// Result is what an evaluation concluded about some criteria. From names the
+// evaluation that checked them, when this one carried its result.
 type Result struct {
-	Sources []string `json:"sources"`
-	ID      string   `json:"id"`
-	Status  string   `json:"status"`
-	Text    string   `json:"text"`
-	Line    int      `json:"line"`
-}
-
-// Decision is what an evaluation decided for a finding raised earlier.
-type Decision struct {
-	Sources []string `json:"sources"`
-	ID      string   `json:"id"`
-	Status  string   `json:"status"`
-	Text    string   `json:"text"`
-	Line    int      `json:"line"`
-}
-
-// Finding is what a reviewer raised, with its passage rendered.
-type Finding struct {
-	ID       string   `json:"id"`
-	Title    string   `json:"title"`
-	Severity string   `json:"severity"`
+	Word     string   `json:"word"`
+	IDs      []string `json:"ids"`
+	Findings []string `json:"findings"`
+	From     string   `json:"from"`
+	Text     string   `json:"text"`
 	Line     int      `json:"line"`
-	End      int      `json:"end"`
-	Passage  Fragment `json:"passage"`
+	Sources  []string `json:"sources"`
+}
+
+// Decision is what an evaluation decided about findings raised earlier.
+type Decision struct {
+	Word    string   `json:"word"`
+	IDs     []string `json:"ids"`
+	Text    string   `json:"text"`
+	Line    int      `json:"line"`
+	Sources []string `json:"sources"`
+}
+
+// Judgement is where a criterion stands, and the evaluation that checked it.
+type Judgement struct {
+	ID         string   `json:"id"`
+	Word       string   `json:"word"`
+	Evaluation string   `json:"evaluation"`
+	Findings   []string `json:"findings"`
+	Text       string   `json:"text"`
+}
+
+// Finding is what a reviewer raised, with its text rendered. Word says where it
+// stands now, and Evaluation which one said so.
+type Finding struct {
+	ID         string   `json:"id"`
+	Title      string   `json:"title"`
+	Severity   string   `json:"severity"`
+	Line       int      `json:"line"`
+	End        int      `json:"end"`
+	Where      string   `json:"where"`
+	Text       Fragment `json:"text"`
+	Fix        string   `json:"fix"`
+	Raised     string   `json:"raised"`
+	Word       string   `json:"word"`
+	Evaluation string   `json:"evaluation"`
 }
 
 // row describes one spec for the list.
@@ -293,7 +328,7 @@ func summary(r spec.Report) Summary {
 	s := spec.Summarize(r)
 	out := Summary{
 		Plan: s.Plan, Items: progress(s.Items), Final: progress(s.Final), Milestones: []Progress{},
-		Reopenings: s.Reopenings, Latest: s.Latest, Pending: s.Pending,
+		Reopenings: s.Reopenings, Latest: s.Latest,
 	}
 	for _, m := range s.Milestones {
 		out.Milestones = append(out.Milestones, progress(m))
@@ -317,7 +352,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		Impacts: []Impact{}, Retired: append([]spec.RuleLocation{}, d.Retired...),
 		Scope: []spec.ScopeItem{}, ScopeLinks: map[string][]spec.ChoiceLink{},
 		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Boundaries: []spec.Boundary{}, Milestones: []Milestone{}, Items: []Item{}, Final: []Item{},
-		Events: []Event{}, Limits: []spec.Standing{}, Evaluations: []Evaluation{}, Findings: []Finding{},
+		Events: []Event{}, Limits: []spec.Standing{}, Evaluations: []Evaluation{}, Findings: []Finding{}, Judgements: []Judgement{},
 	}
 	for _, issue := range d.Issues {
 		r.Diagnostics = append(r.Diagnostics, Diagnostic{Line: issue.Line, Code: issue.Code, Message: issue.Message})
@@ -347,8 +382,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 			r.Events = append(r.Events, event(e))
 		}
 	}
-	// A draft at the end of a review leaves the earlier evaluations readable.
-	if d.Valid() || d.State == markdown.Partial {
+	if d.Valid() {
 		if err := r.describeReview(d, source); err != nil {
 			return Document{}, err
 		}
@@ -363,24 +397,53 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 
 func (r *Document) describeReview(d *spec.Document, source []byte) error {
 	for _, e := range d.Evaluations {
-		round := evaluation(e)
-		var err error
-		if round.Summary, err = section(source, e.Summary); err != nil {
-			return err
-		}
-		if round.Next, err = section(source, e.Next); err != nil {
+		round, err := evaluation(e, source)
+		if err != nil {
 			return err
 		}
 		r.Evaluations = append(r.Evaluations, round)
 	}
 	for _, f := range d.Findings {
-		passage, err := section(source, spec.Section{Start: f.Line + 1, End: f.End})
+		text, err := section(source, f.Body)
 		if err != nil {
 			return err
 		}
-		r.Findings = append(r.Findings, Finding{ID: f.ID, Title: f.Text, Severity: f.Severity, Line: f.Line, End: f.End, Passage: passage})
+		r.Findings = append(r.Findings, Finding{
+			ID: f.ID, Title: f.Title, Severity: f.Severity, Line: f.Line, End: f.End,
+			Where: f.Where, Text: text, Fix: f.Fix, Raised: f.Raised, Word: f.Word, Evaluation: f.Evaluation,
+		})
+	}
+	for _, j := range d.Judgements() {
+		r.Judgements = append(r.Judgements, Judgement{ID: j.ID, Word: j.Word, Evaluation: j.Evaluation, Findings: append([]string{}, j.Findings...), Text: j.Text})
 	}
 	return nil
+}
+
+// hold says of each evaluation whether the project still holds what it read. A
+// project without Git, or a slow one, leaves the question without an answer.
+func (r *Document) hold(o Options, evaluations []spec.Evaluation) {
+	contents := map[string]bool{}
+	for i := range r.Evaluations {
+		if content := evaluations[i].Content; content != "" {
+			contents[content] = true
+		}
+	}
+	if len(contents) == 0 || o.Content == nil || o.FindContent == nil {
+		return
+	}
+	now, err := o.Content(o.Root)
+	if err != nil || now == "" {
+		return
+	}
+	commits, err := o.FindContent(o.Root, slices.Sorted(maps.Keys(contents)))
+	if err != nil {
+		return
+	}
+	for i := range r.Evaluations {
+		if content := evaluations[i].Content; content != "" {
+			r.Evaluations[i].Held = Held{Known: true, Now: content == now, Commit: commits[content]}
+		}
+	}
 }
 
 func (r *Document) describeRequirements(d *spec.Document, declarations map[int]string) {
@@ -455,16 +518,24 @@ func event(e spec.Event) Event {
 	return out
 }
 
-func evaluation(e spec.Evaluation) Evaluation {
+func evaluation(e spec.Evaluation, source []byte) (Evaluation, error) {
 	out := Evaluation{
-		ID: e.ID, Date: e.Date, Line: e.Line, Phase: e.Phase, Revision: e.Revision, Verdict: e.Verdict,
-		Complete: e.Complete, Open: append([]string{}, e.Open...), Results: []Result{}, Decisions: []Decision{},
+		ID: e.ID, Line: e.Line, Title: e.Title, Verdict: e.Verdict, Date: e.Date, Revision: e.Revision, After: e.After,
+		Limits: append([]string{}, e.Limits...), Raised: []string{}, Open: append([]string{}, e.Open...), Results: []Result{}, Decisions: []Decision{},
+	}
+	for _, f := range e.Raised {
+		out.Raised = append(out.Raised, f.ID)
 	}
 	for _, r := range e.Results {
-		out.Results = append(out.Results, Result{Sources: append([]string{}, e.Sources[r.ID]...), ID: r.ID, Status: r.Status, Text: r.Text, Line: r.Line})
+		out.Results = append(out.Results, Result{Word: r.Word, IDs: r.IDs, Findings: append([]string{}, r.Findings...), From: r.From, Text: r.Text, Line: r.Line, Sources: append([]string{}, r.Sources...)})
 	}
 	for _, d := range e.Decisions {
-		out.Decisions = append(out.Decisions, Decision{Sources: append([]string{}, e.Sources[d.ID]...), ID: d.ID, Status: d.Status, Text: d.Text, Line: d.Line})
+		out.Decisions = append(out.Decisions, Decision{Word: d.Word, IDs: d.IDs, Text: d.Text, Line: d.Line, Sources: append([]string{}, d.Sources...)})
 	}
-	return out
+	var err error
+	if out.Text, err = section(source, e.Opening); err != nil {
+		return out, err
+	}
+	out.Checks, err = section(source, e.Procedure)
+	return out, err
 }

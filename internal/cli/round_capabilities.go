@@ -1,6 +1,10 @@
 package cli
 
-import "github.com/opus-domini/faber/internal/spec"
+import (
+	"slices"
+
+	"github.com/opus-domini/faber/internal/spec"
+)
 
 // Recording has its own guards. It does not consume an edit proposal or confer
 // the authority to approve or resolve a finding.
@@ -34,19 +38,50 @@ const (
 
 const evaluationSubject = "EVAL"
 
-func reviewTransitions() []authorCapability {
-	read := func(action string, selector ...string) authorCapability {
+// The refusal of each operation of review record, next to the digest and the
+// state of the project that all of them need.
+var reviewGuards = map[string]string{
+	portalTitleKey: "Supply one title of up to 100 characters.",
+	"verdict":      "Choose APPROVED, CHANGES_REQUESTED or BLOCKED. The open findings and the results must allow it.",
+	"limit":        "Write one line for each thing that nobody checked.",
+	textField:      "Open with a sentence. Use paragraphs, lists, tables and code.",
+	"finding":      "Give the next number, a severity, a location, the proof and a fix.",
+	"resolve":      "Select open findings.",
+	"partial":      "Select open findings.",
+	"open":         "Select open findings.",
+	"pass":         "Select criteria that were checked in this evaluation.",
+	"carry":        "Select criteria that passed. No check of them failed or was reopened since.",
+	"fail":         "Select criteria and name an open BLOCKER or MAJOR finding.",
+	"missing":      "Select criteria and name an open BLOCKER or MAJOR finding.",
+	"defer":        "Select criteria. Name the later phase and its condition.",
+	"checks":       "Open with a sentence. Use paragraphs, lists, tables and code.",
+}
+
+func reviewCapabilities() []authorCapability {
+	read := func(action string) authorCapability {
 		return authorCapability{
 			Role: spec.Review, Command: "review show", Subject: evaluationSubject, Action: action, Phase: "inspection",
-			Selector: selector, Refusal: "Require a recognized or partial review. Choose the index or an existing evaluation with at most one unambiguous field.", Default: true,
+			Selector: []string{action}, Refusal: "Require a recognized or partial review, and an evaluation, finding or criterion that it has.", Default: true,
 		}
 	}
-	return []authorCapability{
-		{Role: spec.Review, Command: "review new", Subject: evaluationSubject, Action: "new", Phase: "absent", Refusal: "Requires checked requirements and no existing review.", Default: true},
-		{Role: spec.Review, Command: "review reassess", Subject: evaluationSubject, Action: "reassess", Phase: "complete", Fields: []string{"expect", phaseField, revisionField}, Refusal: "Requires an unchanged complete review and a distinct phase and revision pair.", Default: true},
-		{Role: spec.Review, Command: "review index", Subject: evaluationSubject, Action: "index", Phase: "existing", Fields: []string{"expect"}, Refusal: "Requires an unchanged digest and a structurally readable review.", Default: true},
-		read("index", "index"),
-		read("round", "round"),
-		read("item", "round", "item"),
+	ops := []authorCapability{
+		{Role: spec.Review, Command: "review new", Subject: spec.Review, Action: createRecordAction, Phase: absentPhase, Refusal: "Requires checked requirements and no existing review.", Default: true},
+		read(indexAction),
+		read("item"),
 	}
+	for _, op := range spec.ReviewOps {
+		subject := evaluationSubject
+		switch {
+		case slices.Contains([]string{"finding", "resolve", "partial", "open"}, op.Name):
+			subject = findingSubject
+		case slices.Contains(op.Fields, idsField):
+			subject = "AC"
+		}
+		ops = append(ops, authorCapability{
+			Role: spec.Review, Command: "review record", Subject: subject, Action: op.Name, Phase: "evaluation", Fields: op.Fields,
+			Refusal: "Only the independent reviewer may record. Requires an unchanged review digest and the state of the project that the reviewer read. " + reviewGuards[op.Name],
+			Default: true,
+		})
+	}
+	return ops
 }

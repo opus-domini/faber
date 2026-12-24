@@ -1,4 +1,4 @@
-import type { Event, Item, Spec } from "../api.gen";
+import type { Event, Item } from "../api.gen";
 import { aboutItem, correctsOf } from "./entries";
 import { milestoneOf } from "./facts";
 
@@ -129,27 +129,6 @@ export function historyOf(
   return {
     now: entries.filter(shown),
     earlier: entries.filter((entry, i) => !shown(entry, i)).toReversed(),
-  };
-}
-
-export interface Latest {
-  status: string;
-  revision: string;
-  evaluation: number;
-}
-
-// latestResult gives the result the latest completed evaluation gave a
-// criterion, with its revision, or nothing when it gave none.
-export function latestResult(spec: Spec, criterion: string): Latest | undefined {
-  const evaluation = spec.records.review.evaluations[spec.summary.latest];
-  const result = evaluation?.results.find((each) => each.id === criterion);
-  if (!evaluation || !result) {
-    return undefined;
-  }
-  return {
-    status: result.status,
-    revision: evaluation.revision,
-    evaluation: spec.summary.latest + 1,
   };
 }
 

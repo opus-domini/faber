@@ -54,7 +54,7 @@ func newExecutionRecordCmd() *cobra.Command {
   [{"op":"title","text":"The deadline itself is still accepted"},{"op":"reopen","ids":["M01.TASK01","M01.VAL01"],"findings":["REV-001"],"text":"The check compares the day and drops the hour."}]`,
 		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			edits, err := readEntry(cmd, input)
+			edits, err := readEntry[spec.EntryEdit](cmd, input, "Use only op, ids, findings, entries and text. The three lists hold strings.")
 			if err != nil {
 				return err
 			}
@@ -73,9 +73,10 @@ func newExecutionRecordCmd() *cobra.Command {
 	return cmd
 }
 
-func readEntry(cmd *cobra.Command, input string) ([]spec.EntryEdit, error) {
+// readEntry reads the operations of one new entry or evaluation.
+func readEntry[T any](cmd *cobra.Command, input, known string) ([]T, error) {
 	if input != "-" {
-		return nil, inputError("input", "Supply the entry as one JSON array on stdin, with --input -.")
+		return nil, inputError("input", "Supply one JSON array on stdin, with --input -.")
 	}
 	body, err := readAuthorStdin(cmd.InOrStdin(), "input", authorInputLimit)
 	if err != nil {
@@ -84,55 +85,102 @@ func readEntry(cmd *cobra.Command, input string) ([]spec.EntryEdit, error) {
 	if err := validateAuthorJSON(body, "input", '['); err != nil {
 		return nil, err
 	}
-	var edits []spec.EntryEdit
+	var edits []T
 	if err := json.Unmarshal(body, &edits, json.RejectUnknownMembers(true)); err != nil {
-		return nil, inputError("input", "Use only op, ids, findings, entries and text. The three lists hold strings.")
+		return nil, inputError("input", known)
 	}
 	return edits, nil
 }
 
-func newReviewIndexCmd() *cobra.Command {
-	var digest string
-	var preview bool
+const reviewRecordHelpText = `Append one whole evaluation to review.md and compute its first section again:
+the verdict, what nobody checked, the findings and which evaluation each
+criterion stands on. Supply one JSON array on stdin.
+
+  title    the result in one line, up to 100 characters. Required
+  verdict  APPROVED, CHANGES_REQUESTED or BLOCKED, in text. Required
+  limit    one thing that this evaluation does not cover. Repeat for others
+  text     an opening paragraph
+  finding  a new problem: ids with the next number, severity, title, where,
+           text with the proof, and fix
+  resolve  ids of earlier findings, and how you checked the repair
+  partial  the same, when part of the problem is still there
+  open     the same, when nothing changed. A finding that you leave out also
+           stays open, and the reply names it
+  pass     ids of criteria that you checked now, and what you saw
+  carry    ids of criteria that passed before, and why that result still
+           holds. Faber names the evaluation that checked each one
+  fail     ids of criteria, findings with the open BLOCKER or MAJOR to repair,
+           and what you saw
+  missing  ids of criteria without proof, findings with the open BLOCKER or
+           MAJOR that asks for it, and what is missing
+  defer    ids of criteria, the later phase and its condition
+  checks   how you checked: commands, results and what they prove. Required
+
+Every criterion needs one result. An open BLOCKER asks for BLOCKED. An open
+MAJOR, a failed criterion or a missing proof excludes APPROVED.
+CHANGES_REQUESTED needs an open MAJOR or two open MINOR findings.
+
+Texts are Markdown and never executed. Name EV-003, EVAL-001 or REV-002 in
+plain words and Faber links them. Take project from
+faber status <id> --summary --json before you start to read, and hand it back
+with --read. The evaluation covers what you read, even if the project changed
+since, and the reply says so. Take the digest for --expect from the same
+command. After a lost reply, read faber review show <id> --index. Send again
+only if the evaluation is not there.`
+
+func newReviewRecordCmd() *cobra.Command {
+	var change spec.Change
+	var input, read string
 	cmd := &cobra.Command{
-		Use:   "index <id-or-slug>",
-		Short: "Refresh the generated Markdown index without changing evaluation bodies",
-		Args:  oneArg,
+		Use:   "record <id-or-slug>",
+		Short: "Add a complete evaluation with its verdict, findings and results",
+		Long:  reviewRecordHelpText,
+		Example: `  faber status expire-stale-reservations --summary --json
+  faber review record expire-stale-reservations --expect sha256:41d0... --read "37a1ee3 sha256:eb5b... after EV-004" --input - --dry-run
+
+  [{"op":"title","text":"A request at the deadline is still accepted"},{"op":"verdict","text":"BLOCKED"},{"op":"finding","ids":["REV-001"],"severity":"BLOCKER","title":"The deadline itself is accepted","where":"` + "`expiry.sh:3`" + `","text":"A request at noon returns 0. AC-01 asks for a refusal.","fix":"Compare the hour too."},{"op":"fail","ids":["AC-01"],"findings":["REV-001"],"text":"The request at noon was accepted."},{"op":"checks","text":"I ran ` + "`sh expiry-check.sh`" + ` at 11:59, 12:00 and 12:01."}]
+  [{"op":"title","text":"The deadline itself is refused"},{"op":"verdict","text":"APPROVED"},{"op":"resolve","ids":["REV-001"],"text":"The request at noon returns 1. EV-005 repairs it."},{"op":"pass","ids":["AC-01"],"text":"Three requests around the deadline gave the expected answer."},{"op":"checks","text":"I ran ` + "`sh expiry-check.sh`" + ` again."}]`,
+		Args: oneArg,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return runEdit(cmd, args[0], preview, func(root *os.Root, r spec.Report) (spec.Edit, error) {
-				return r.IndexReview(root, digest, preview)
+			edits, err := readEntry[spec.ReviewEdit](cmd, input, "Use only op, ids, findings, severity, title, where, text and fix. The two lists hold strings.")
+			if err != nil {
+				return err
+			}
+			snapshot, err := spec.ParseSnapshot(read)
+			if err != nil {
+				return err
+			}
+			return runEdit(cmd, args[0], change.Preview, func(root *os.Root, r spec.Report) (spec.Edit, error) {
+				now, unread, err := projectSnapshot(root, r)
+				if err != nil {
+					return spec.Edit{}, err
+				}
+				edit, err := r.RecordEvaluation(root, change, snapshot, now, edits)
+				if unread != "" {
+					edit.Warnings = append(edit.Warnings, unread)
+				}
+				return edit, err
 			})
 		},
 	}
-	cmd.Flags().StringVar(&digest, "expect", "", "Current review digest from faber status")
-	cmd.Flags().BoolVar(&preview, "dry-run", false, "Show the generated index without writing")
+	cmd.Flags().StringVar(&input, "input", "", "Read a nonempty JSON array from stdin with -")
+	cmd.Flags().StringVar(&read, "read", "", "The project as you read it, from faber status --summary --json")
+	addChangeFlags(cmd, &change, spec.Review)
 	return cmd
 }
 
-func newReviewReassessCmd() *cobra.Command {
-	var change spec.Change
-	cmd := &cobra.Command{
-		Use:   "reassess <id-or-slug>",
-		Short: "Append a pending evaluation for a new phase or revision",
-		Long: "Append an evaluation to review.md with the verdict PENDING, the acceptance\n" +
-			"criteria to trace and every finding still open. Earlier evaluations stay\n" +
-			"untouched, so the review keeps its history.\n\n" +
-			"Inspect pending fields with review show --index. Check the completed review with review check.\n" +
-			"--expect takes the review digest printed by faber status.",
-		Example: "  faber status expire-stale-reservations\n" +
-			"  faber review reassess expire-stale-reservations \\\n" +
-			"    --expect sha256:41d0... --phase local --revision working-diff",
-		Args: oneArg,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return runEdit(cmd, args[0], change.Preview, func(root *os.Root, r spec.Report) (spec.Edit, error) {
-				return r.Reassess(root, change)
-			})
-		},
+// projectSnapshot says what a reviewer who starts now would read. If Git cannot
+// read every file, the snapshot has no digest and unread gives the reason.
+func projectSnapshot(root *os.Root, r spec.Report) (now spec.Snapshot, unread string, err error) {
+	revision, err := workspace.Revision(root)
+	if err != nil {
+		return spec.Snapshot{}, "", err
 	}
-	cmd.Flags().StringVar(&change.Phase, "phase", "", "Where the verification ran, for example local or ci")
-	cmd.Flags().StringVar(&change.Revision, "revision", "", "What was verified: a commit, or working-diff for uncommitted work")
-	addChangeFlags(cmd, &change, spec.Review)
-	return cmd
+	content, err := workspace.Content(root)
+	if err != nil {
+		unread = "Git cannot read every file of the project, so a later change goes unnoticed: " + err.Error()
+	}
+	return spec.Snapshot{Revision: revision, Content: content, After: r.LastEntry()}, unread, nil
 }
 
 func addChangeFlags(cmd *cobra.Command, change *spec.Change, kind string) {
@@ -199,7 +247,7 @@ func editLines(edit spec.Edit) []string {
 		added = fmt.Sprintf("%-*s", len(lineRef(widest, widest)), "+")
 	}
 	var appended [][]string
-	for line := range strings.SplitSeq(strings.Trim(edit.Index+edit.Appended, "\r\n"), "\n") {
+	for line := range strings.SplitSeq(strings.Trim(edit.Appended, "\r\n"), "\n") {
 		appended = append(appended, []string{added, strings.TrimRight(line, "\r")})
 	}
 	return append(alignRows(detailIndent, boxes), alignRows(detailIndent, appended)...)

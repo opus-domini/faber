@@ -1,7 +1,8 @@
 import type { IconName } from "./icons";
 
-// Color tells a judgement: the result an evaluation gives a criterion, PASS or
-// FAIL, its verdict, and an entry of the evidence that takes a mark away. Every
+// Color tells a judgement: the verdict of an evaluation, the result it gives a
+// criterion, the severity of a finding that stays open, and an entry of the
+// evidence that takes a mark away. Every
 // other state says itself with its word and its icon, in grey. A record Faber
 // cannot read is the one exception: it is a fault, not a state of the work.
 // Blue marks a selection and a link.
@@ -22,11 +23,10 @@ const note: Look = { tone: "grey", icon: "file-text" };
 // The tokens a record writes and the states the inspection gives a record.
 // Each has one tone and one icon across languages.
 const tokens: Record<string, Look> = {
-  PASS: approves,
-  FAIL: { tone: "red", icon: "circle-x" },
   APPROVED: approves,
   CHANGES_REQUESTED: { tone: "amber", icon: "rotate-ccw" },
   BLOCKED: { tone: "red", icon: "ban" },
+  Unrecorded: { tone: "grey", icon: "minus" },
   pending: open,
   approved: done,
   proposed: waits,
@@ -42,12 +42,6 @@ const tokens: Record<string, Look> = {
   Limit: { tone: "grey", icon: "triangle-alert" },
   Lifted: done,
   Corrects: back,
-  RESOLVED: done,
-  PARTIAL: waits,
-  DEFERRED: waits,
-  MISSING: { tone: "grey", icon: "triangle-alert" },
-  PENDING: open,
-  OPEN: open,
   recognized: done,
   partial: waits,
   invalid: { tone: "red", icon: "circle-x" },
@@ -61,8 +55,27 @@ export function lookOf(token: string): Look {
   return tokens[token] ?? open;
 }
 
-// The severity of a finding has the flag for its icon, and its word says the rest.
-export const severity: Look = { tone: "grey", icon: "flag" };
+// The results an evaluation gives a criterion. The evidence uses some of the
+// same words for an item, which a review judges and the evidence only reports.
+// A carried result was checked by an earlier evaluation, so it has no color.
+const results: Record<string, Look> = {
+  Passed: approves,
+  Carried: done,
+  Failed: { tone: "red", icon: "circle-x" },
+  Missing: { tone: "amber", icon: "triangle-alert" },
+  Deferred: waits,
+};
+
+export function resultLook(word: string): Look {
+  return results[word] ?? open;
+}
+
+// A finding that stays open has the color of its severity.
+const severities: Record<string, Tone> = { BLOCKER: "red", MAJOR: "amber" };
+
+export function severityTone(token: string): Tone {
+  return severities[token] ?? "grey";
+}
 
 // The states of an item of a plan, which the record writes as a box.
 export const item = {

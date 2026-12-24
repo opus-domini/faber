@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { copy, goldens } from "../testing/test-goldens";
-import { at, drawn, one, openSpec, parsed, text } from "../testing/test-view";
+import { goldens } from "../testing/test-goldens";
+import { asking, at, drawn, one, openSpec, parsed, text } from "../testing/test-view";
 
 afterEach(cleanup);
 
@@ -22,9 +22,7 @@ describe("a view whose address chooses no row", () => {
   });
 
   it("opens the first criterion that does not pass in the Trace, else the first", async () => {
-    const earlier = copy(goldens.expire);
-    earlier.summary.latest = 0;
-    openSpec(at(earlier, "/trace"), earlier);
+    openSpec(at(goldens.expire, "/trace"), asking());
     await drawn();
     expect(first()).toEqual(["trace-ac-AC-02"]);
     cleanup();
@@ -80,12 +78,12 @@ describe("the addresses", () => {
   it("open the passage of a finding the address names, at its evaluation", async () => {
     openSpec(at(goldens.expire, "/review?rv=EVAL-002&finding=REV-002"), goldens.expire);
     await drawn();
-    expect(one('[data-evaluation-line="56"]').hasAttribute("data-chosen")).toBe(true);
-    expect(
-      one('[data-group="review-open"] [data-finding="REV-002"]').hasAttribute("data-chosen"),
-    ).toBe(true);
-    expect(one('[data-finding-detail="REV-002"] [data-passage]').innerHTML).toBe(
-      parsed(goldens.expire.records.review.findings[1]!.passage.html),
+    expect(one('[data-evaluation-line="77"]').hasAttribute("data-chosen")).toBe(true);
+    expect(one('[data-group="kept"] [data-finding="REV-002"]').hasAttribute("data-chosen")).toBe(
+      true,
+    );
+    expect(one('[data-finding-detail="REV-002"] [data-passage]').innerHTML).toContain(
+      parsed(goldens.expire.records.review.findings[1]!.text.html),
     );
     expect(document.querySelector('[data-notice="missing"]')).toBeNull();
   });

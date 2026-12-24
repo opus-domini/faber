@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { copy, goldens } from "../../testing/test-goldens";
 import { scoped } from "../../testing/test-scope";
-import { at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
+import { asking, at, drawn, ids, one, openSpec, text } from "../../testing/test-view";
 
 afterEach(cleanup);
 
@@ -28,11 +28,10 @@ describe("the Trace", () => {
       "48",
       "40",
     ]);
-    expect(ids("[data-judgement]", "data-result")).toEqual(["PASS", "PASS"]);
-    expect(ids("[data-judgement] [data-verdict]", "data-verdict")).toEqual([
-      "CHANGES_REQUESTED",
-      "APPROVED",
-    ]);
+    expect(ids("[data-judgement]", "data-result")).toEqual(["Passed", "Carried"]);
+    expect(one("#trace-review-2-from").getAttribute("href")).toBe(
+      at(goldens.expire, "/review?rv=EVAL-001"),
+    );
     expect(one('[data-judgement="2"]').querySelector("[data-latest]")).not.toBeNull();
     // A result never stands beside an entry, nor an entry beside a result.
     expect(document.querySelectorAll("[data-step=reviews] [data-item-entry]")).toHaveLength(0);
@@ -47,7 +46,7 @@ describe("the Trace", () => {
       "requirements.mdCovers FR-01 NFR-01",
       "plan.md1 itemM01.VAL01",
       "execution.md1 of 1 marked3 evidence entries2 Passed · 1 Reopened · 1 Limit",
-      "review.mdEVAL-001PassedEVAL-002Passedin 2 of 3 evaluations",
+      "review.mdEVAL-001PassedEVAL-002Carried",
     ]);
   });
 
@@ -126,32 +125,29 @@ describe("the Trace", () => {
   });
 
   it("keeps the criteria that do not pass, and says when every one passes", async () => {
-    const earlier = copy(goldens.expire);
-    earlier.summary.latest = 0;
-    openSpec(at(earlier, "/trace?filter=failing"), earlier);
+    openSpec(at(goldens.expire, "/trace?filter=failing"), asking());
     await drawn();
     expect(ids("[data-criterion]", "data-criterion")).toEqual(["AC-02"]);
     expect([...document.querySelectorAll("[data-filter]")].map((f) => f.textContent)).toEqual([
       "All2",
       "Not passing1",
-      "Changed1",
     ]);
     cleanup();
     openSpec(at(goldens.expire, "/trace?filter=failing"), goldens.expire);
     await drawn();
-    expect(text("[data-none]")).toBe("Every criterion passes at the latest completed evaluation.");
+    expect(text("[data-none]")).toBe("Every criterion passes at the latest evaluation.");
   });
 
-  it("marks the result of each completed evaluation in the list, and keeps the criteria whose result changed", async () => {
+  it("marks the result of each evaluation in the list, and keeps the criteria whose result changed", async () => {
     openSpec(at(goldens.expire, "/trace?filter=changed"), goldens.expire);
     await drawn();
     expect(ids("[data-criterion]", "data-criterion")).toEqual(["AC-02"]);
-    expect(ids("[data-criterion] [data-result]", "data-result")).toEqual(["FAIL", "PASS"]);
+    expect(ids("[data-criterion] [data-result]", "data-result")).toEqual(["Failed", "Passed"]);
     expect(
       [...document.querySelectorAll("[data-criterion] [data-result]")].map((m) => m.textContent),
     ).toEqual(["EVAL-001 · Failed", "EVAL-002 · Passed"]);
     cleanup();
-    // One completed evaluation has nothing to compare with.
+    // One evaluation has nothing to compare with.
     const once = copy(goldens.expire);
     once.records.review.evaluations.splice(1);
     once.summary.latest = 0;
@@ -242,16 +238,5 @@ describe("the Trace", () => {
     await drawn();
     expect(text("[data-no-check]")).toBe("No item of the plan declares it.");
     expect(text("[data-no-judgement]")).toBe("No evaluation judged it.");
-  });
-
-  it("shows a result written over several lines once", async () => {
-    const spec = copy(goldens.expire);
-    const { review } = spec.records;
-    const result = review.evaluations[0]!.results.find(({ id }) => id === "AC-01")!;
-    result.text = "The check passes only without a cache.";
-    review.html = `<ul><li data-line="${result.line}">AC-01: PASS — The check passes\nonly without a cache.</li></ul>`;
-    openSpec(at(spec, "/trace?ac=AC-01"), spec);
-    await drawn();
-    expect(text('[data-judgement="1"]').match(/without a cache/g)).toHaveLength(1);
   });
 });

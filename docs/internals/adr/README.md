@@ -26,3 +26,4 @@ Each record explains a choice that constrains how Faber works across repositorie
 | 0020 | [One list of fields under every title](0020-one-list-of-fields.md) | Accepted | 2026-12-22 | Amends [0018](0018-guard-record-authoring.md) and [0019](0019-approve-in-one-question.md) |
 | 0021 | [State the design of a plan in fields of its own](0021-state-the-design-of-a-plan.md) | Accepted | 2026-12-23 | Amends [0020](0020-one-list-of-fields.md) |
 | 0022 | [Compute the progress of an execution from its evidence](0022-compute-the-progress-of-an-execution.md) | Accepted | 2026-12-23 | Amends [0013](0013-separate-execution-record.md) |
+| 0023 | [Compute where a review stands from its evaluations](0023-compute-the-verdict-of-a-review.md) | Accepted | 2026-12-23 | Amends [0013](0013-separate-execution-record.md) and [0018](0018-guard-record-authoring.md) |

@@ -14,6 +14,12 @@
   background-color: var(--color-panel);
 }
 
+/* An ID that is a word of its line has no ground of its own. */
+.plain-id [data-pill] {
+  padding-inline: 0;
+  background: none;
+}
+
 /* On a desk a view opens its first row when the address chooses none, and
    marks it. At 760 px and under the list stands alone, so nothing is chosen
    until the reader chooses. */

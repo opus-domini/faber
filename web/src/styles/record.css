@@ -178,9 +178,10 @@
       text-wrap: pretty;
     }
   }
-  /* A milestone opens with its title and what it delivers. The names of its
-     groups repeat in every one of them, so they step back. */
-  .record [data-milestone] {
+  /* A milestone opens with its title and what it delivers, and an evaluation
+     with its title. The names of the groups of a milestone repeat in every one
+     of them, so they step back. */
+  .record :is([data-milestone], [data-evaluation]) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0.25rem 0.875rem;
@@ -237,7 +238,7 @@
     color: var(--color-muted);
     font-size: 0.9375rem;
   }
-  .record code {
+  .record code:where(:not([data-pill] > code)) {
     border-radius: var(--radius-chip);
     background-color: var(--color-code);
     --code-inset: 0.3125rem;
@@ -348,7 +349,7 @@
     & li {
       text-wrap: pretty;
     }
-    & > :is(p, ul, ol):not(:has(> li:is([data-criterion], [data-requirement]))) {
+    & > :is(p, ul, ol):not(:has(> li:is([data-criterion], [data-requirement])), [data-findings]) {
       max-width: 46rem;
     }
     & li + li {
@@ -435,11 +436,6 @@
         }
       }
     }
-    & [data-pill] > code {
-      background: none;
-      padding: 0;
-      font-size: inherit;
-    }
     & [data-examples] table {
       display: table;
       background: none;
@@ -482,7 +478,7 @@
   /* Keep both edges of the reading column aligned across FR, NFR and AC.
      The dialog uses its own available width for the same layout. */
   .record[data-rendered-of] li[data-requirement],
-  .record :is([data-choice], [data-entry], [data-evaluation], [data-record-finding]),
+  .record :is([data-choice], [data-entry], [data-record-finding]),
   .read-criterion {
     display: grid;
     align-items: start;
@@ -501,9 +497,6 @@
     }
     .record[data-rendered-of="execution"] {
       --id-column: 8.75rem;
-    }
-    .record[data-rendered-of="review"] {
-      --id-column: 5.75rem;
     }
   }
 
@@ -613,8 +606,7 @@
   /* Titles alone: one line of each item, with no steps, responses or links. */
   [data-titles] {
     & [data-requirement-body],
-    & [data-choice-body] h4,
-    & [data-finding-body] h4 {
+    & [data-choice-body] h4 {
       display: -webkit-box;
       overflow: hidden;
       -webkit-box-orient: vertical;
@@ -623,20 +615,13 @@
     & [data-requirement-body] > * + *,
     & [data-choice-body] > :not(header),
     & [data-milestone] p,
-    & [data-finding-body] > :not(h4),
+    & [data-detail],
     & [data-entry-body] > * + *,
     & [data-requirement] > ul:has(> [data-response]),
     & .declaration-links {
       display: none;
     }
-    &
-      :is(
-        [data-requirement-body],
-        [data-choice-body],
-        [data-finding-body],
-        [data-entry-body],
-        .criterion-head
-      ) {
+    & :is([data-requirement-body], [data-choice-body], [data-entry-body], .criterion-head) {
       grid-column-end: -1;
     }
     &
@@ -691,32 +676,158 @@
     }
   }
 
-  /* An evaluation of the review stands beside its ID over its facts. */
-  .record [data-evaluation] {
-    & > h2 {
-      margin: 0;
-      padding: 0.5rem 0 0;
-      border: 0;
-      font-size: 1em;
-      line-height: 1.5;
-      letter-spacing: 0;
+  /* The verdict opens what a review says now and each of its evaluations. */
+  .verdict-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    & [data-verdict] {
+      font-size: 1.25rem;
+      & svg {
+        @apply size-5;
+      }
     }
-    & .relation-exit {
-      @apply ml-auto;
+    & [data-reviewed] {
+      font-size: 0.9375rem;
     }
   }
+  .record [data-verdict-title] {
+    margin-top: 0.375rem;
+    max-width: 46rem;
+    text-wrap: pretty;
+  }
   .record [data-evaluation] {
-    margin-top: 2rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--color-line);
-    /* The rule above the evaluation opens the strip too. */
-    & > [data-facts] {
-      grid-column: 1 / -1;
+    & h3 {
+      font-size: 1em;
+    }
+    & p {
       margin: 0;
+      font-size: 1.125rem;
+      line-height: 1.4;
+    }
+    & ~ div:has(> .verdict-line) {
+      margin-top: 1rem;
+    }
+  }
+
+  /* Each finding in one row, the open ones first: its box, its ID, its title,
+     how much it matters and the evaluation that decided it. */
+  .record[data-rendered-of] ul[data-findings] {
+    padding: 0;
+    margin-top: 0.5rem;
+    font-size: 0.9375rem;
+    list-style: none;
+    & > li {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.25rem 0.75rem;
+      align-items: center;
+      max-width: none;
+      margin: 0;
+      padding-block: 0.5625rem;
+      border-bottom: 1px solid var(--color-line);
+      line-height: 1.4;
+    }
+    & > li > * {
+      margin: 0;
+    }
+    & > li > :first-child {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      & input {
+        margin: 0;
+      }
+    }
+    & > li > :nth-child(2) {
+      grid-area: 2 / 1 / auto / -1;
+      font-weight: 500;
+      text-wrap: pretty;
+    }
+    & > li > :nth-child(3) {
+      grid-column: 3;
+    }
+    & > li:has(input:checked) > :nth-child(2) {
+      @apply font-normal text-muted;
+    }
+    & .declaration-links {
+      display: none;
+    }
+    @container (min-width: 42rem) {
+      & > li {
+        grid-template-columns: 6.5rem minmax(0, 1fr) 5.75rem 12.5rem;
+      }
+      & > li > :nth-child(2) {
+        grid-area: 1 / 2;
+      }
+      & .declaration-links {
+        display: flex;
+        grid-column: 4;
+      }
+    }
+  }
+  .record[data-rendered-of="review"] > h3 > span {
+    @apply ml-3 text-sm font-normal tracking-normal text-muted;
+  }
+
+  /* Every evaluation, the latest first, in the columns of the board. */
+  .record[data-rendered-of] table[data-history] {
+    display: block;
+    overflow: visible;
+    background: none;
+    font-size: inherit;
+    margin-top: 0.25rem;
+    & thead {
+      @apply sr-only;
+    }
+    & tbody {
+      display: block;
+    }
+    & tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.25rem 1rem;
+      align-items: center;
+      padding-block: 0.5625rem;
+      border-bottom: 1px solid var(--color-line);
+    }
+    & td {
       border: 0;
-      padding-block: 0.5rem 0;
-      @container (min-width: 42rem) {
-        grid-column: 2 / -1;
+      padding: 0;
+      font-size: var(--text-sm);
+      text-align: start;
+    }
+    & td:first-child {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+      gap: 0.5rem;
+      align-items: center;
+      font-size: 1em;
+      line-height: 1.4;
+      & > span:last-child {
+        text-wrap: pretty;
+      }
+    }
+    & td:nth-child(2) {
+      white-space: nowrap;
+    }
+    & td:nth-child(3) {
+      grid-area: 2 / 2;
+    }
+    @container (min-width: 42rem) {
+      & tr {
+        grid-template-columns: minmax(0, 1fr) 11.5rem 10.5rem 6.5rem;
+      }
+      & td:first-child {
+        grid-column: auto;
+      }
+      & td:nth-child(3) {
+        grid-area: auto;
+      }
+      & td:last-child {
+        text-align: end;
       }
     }
   }
@@ -825,21 +936,28 @@
       grid-column: auto;
     }
   }
+  /* A review names one evaluation at the end of the line. */
+  .record[data-rendered-of="review"] [data-limits] li {
+    @container (min-width: 42rem) {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
 
   /* An entry stands beside its ID: its title, when it was recorded, and its
-     lines in two columns. What later entries replaced steps back. */
-  .record [data-entry] {
+     lines in two columns. What later entries replaced steps back. A finding
+     takes the same place. */
+  .record :is([data-entry], [data-record-finding]) {
     --id-column: 4.75rem;
     overflow-wrap: anywhere;
     margin-top: 0;
     padding-block: 1.125rem;
-    & + [data-entry] {
+    & + :is([data-entry], [data-record-finding]) {
       border-top: 1px solid var(--color-line);
     }
     & > span:first-child {
       display: flex;
     }
-    & > span > h3 {
+    & > span > :is(h3, h5) {
       display: flex;
       margin: 0;
       font-size: 1em;
@@ -861,6 +979,9 @@
       & > table {
         max-width: 100%;
       }
+    }
+    & > [data-entry-body] > div:has(> [data-severity]) {
+      margin-top: 0.25rem;
     }
     &:has([data-past]) > [data-entry-body] > p:first-child {
       color: var(--color-muted);
@@ -926,6 +1047,13 @@
       @apply font-mono text-muted;
       margin-right: 0.5rem;
       font-size: 0.8125rem;
+      &:empty {
+        display: none;
+      }
+      & .relation-ids {
+        display: inline-flex;
+        vertical-align: baseline;
+      }
     }
   }
   .entry-lines {
@@ -935,10 +1063,10 @@
     }
   }
 
-  .record :is([data-choice], [data-record-finding]) {
+  .record [data-choice] {
     overflow-wrap: anywhere;
     padding-block: 1rem;
-    & + :is([data-choice], [data-record-finding]) {
+    & + [data-choice] {
       margin-top: 0;
       border-top: 1px solid var(--color-line);
     }
@@ -950,7 +1078,7 @@
     & header p {
       margin-top: 0.5rem;
     }
-    & :is([data-choice-body], [data-finding-body]) {
+    & [data-choice-body] {
       min-width: 0;
       grid-column: 1 / -1;
       @container (min-width: 42rem) {

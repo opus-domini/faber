@@ -53,7 +53,6 @@ Every record says where it stands in a short list right under its title. The lis
 | Research | None. |
 | Execution | `Plan` and `Requirements`. |
 | Review | `Requirements`. |
-| Each evaluation of a review | `Verdict`, `Date`, `Phase` and `Revision`. |
 
 **Faber writes this list.** `Status` is `pending` until the owner runs [`faber approve`](../reference/cli.md#faber-approve). An amendment to an approved scope turns it into `amendment proposed` and then into `reopened`, with a link under `Amendment` in place of the decision. `unrecorded` marks a record from before Faber wrote approvals.
 
@@ -71,7 +70,7 @@ flowchart LR
     AC("<b>AC-01</b><br/>A criterion"):::action
   end
   subgraph REVIEW["review.md"]
-    RES("<b>AC-01: PASS or FAIL</b><br/>The reviewer's result"):::entry
+    RES("<b>Passed or Failed AC-01</b><br/>The reviewer's result"):::entry
     REV("<b>REV-001</b><br/>A finding to fix"):::stop
   end
   subgraph PLAN["plan.md"]
@@ -364,7 +363,7 @@ faber requirements reconcile <id> --from - --review <reference> --writer-status 
 2. **Publish.** If you may publish, send the unchanged preview on standard input. Keep the exit status and the JSON receipt separately.
 3. **Reconcile.** Send the same preview with that exit status and receipt. While the record is still incomplete it exits 1, also when every change is there. If a reply is missing, use [the recovery procedure](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file). Never send a proposal again automatically.
 
-`faber plan edit` and `faber research edit` work the same way, each with its own role and file. So does `faber review edit`, but keep its files outside the checkout under review. The [CLI reference](../reference/cli.md#reviewed-edits) lists every operation and field.
+`faber plan edit` and `faber research edit` work the same way, each with its own role and file. The [CLI reference](../reference/cli.md#reviewed-edits) lists every operation and field.
 
 ### Change an approved rule
 
@@ -503,7 +502,7 @@ Suppose the first evaluation raises `REV-001` after a local test passed. The imp
 
 The implementer names the finding on both lines. Faber adds the closure that falls with the check and the link to the entry that a repair answers. Unaffected work keeps its marks. The finding stays open until an independent reviewer resolves it.
 
-Open `review.md`. The generated index lists the last complete evaluation and any draft, then every round from newest to oldest. Follow `EVAL-002` to see the new revision, each criterion result and the decision on `REV-001`. The reviewer can cite `EV-003` with an explanation of the behavior they verified. The body of `EVAL-001` still describes the first revision. [Review a repair](../workflow/review.md#close-the-loop).
+Open `review.md`. Its first section says how the change stands: the latest verdict, what nobody checked, each finding with the evaluation that closed it and the history. Follow `EVAL-002` to read how the reviewer checked `REV-001` on the new revision. `EVAL-001` still describes the first one. [Review a repair](../workflow/review.md#close-the-loop).
 
 ## Start a spec
 

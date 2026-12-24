@@ -3,7 +3,6 @@ import type { Document, Spec } from "../api.gen";
 import { Icon } from "../components/icons";
 import { locks } from "../domain/facts";
 import { fill, useLabels } from "../i18n/labels";
-import { phaseLabel } from "../i18n/status";
 import { RecordState, Verdict } from "./marks";
 import { openSources } from "./sources";
 
@@ -56,9 +55,7 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
   }
   const { requirements, plan, review } = spec.records;
   const { summary } = spec;
-  const evaluations = review.evaluations;
-  const latest = evaluations[summary.latest];
-  const shown = latest ?? evaluations.at(-1);
+  const latest = review.evaluations[summary.latest];
   return (
     <div
       className="grid grid-cols-2 gap-2 desk:flex desk:flex-wrap desk:items-center"
@@ -122,19 +119,16 @@ export function Indicators({ spec, place }: { spec: Spec; place: "line" | "overv
           id={id("plan")}
         />
       )}
-      {shown ? (
+      {latest ? (
         <Link
           to="/specs/$month/$day/review"
           params={{ month, day }}
-          search={{ rv: shown.id }}
+          search={{ rv: latest.id }}
           id={id("review")}
           className={`${chip} col-span-2`}
         >
-          {l.review} <Verdict verdict={shown.verdict} ground={false} />
-          <b>
-            · {phaseLabel(l, shown.phase)}
-            {latest && ` · ${fill(l.openCount, { n: latest.open.length })}`}
-          </b>
+          {l.review} <Verdict verdict={latest.verdict} ground={false} />
+          <b>· {fill(l.openCount, { n: latest.open.length })}</b>
         </Link>
       ) : (
         <Unread record={review} label={l.review} id={id("review")} wide />
