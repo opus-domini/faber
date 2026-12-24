@@ -1,37 +1,141 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { Icon, type IconName } from "../../components/icons";
 import { Inline } from "../../components/inline";
+import { rowText, selectableRow } from "../../components/layout";
 import type { RecordKind } from "../../domain/facts";
 import { judgementOf } from "../../domain/verdicts";
-import { useLabels } from "../../i18n/labels";
+import { fill, useLabels } from "../../i18n/labels";
+import { useReveal } from "../../navigation/place";
 import type { TraceSearch } from "../../navigation/search";
 import { useSpec } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
 import { DeclarationPill, ResultIcon } from "../../spec/marks";
 
-// Thread is the detail of the Trace: a declaration at its head, then one
-// section for each record that holds a part of it.
+// Rows is the list of a kind of declaration, one row for each. A row that a
+// link of another view or the arrows of the thread chose, or that the view
+// itself opened, is brought into sight beside its thread. A choice made in the
+// panel of the list, of a row or of a kind, leaves the page where it is.
+export function Rows({
+  opened,
+  implicit,
+  children,
+}: {
+  // The DOM ID of the opened row.
+  opened: string | undefined;
+  implicit: boolean;
+  children: ReactNode;
+}) {
+  const fromList = useLocation({ select: (location) => location.state.fromList });
+  useReveal(fromList ? undefined : opened, "center", implicit);
+  return <ul className="@container space-y-0.5 p-1.5">{children}</ul>;
+}
+
+// Row is a declaration in the list of its kind: its ID and its text, with a
+// mark at the end of the line and a note under the text. The ID stands over the
+// text where the list is narrow.
+export function Row({
+  id,
+  dom,
+  search,
+  chosenAs,
+  mark,
+  note,
+  children,
+  ...data
+}: {
+  id: string;
+  dom: string;
+  search: TraceSearch;
+  chosenAs: "" | "first" | undefined;
+  mark?: ReactNode;
+  note?: ReactNode;
+  children: ReactNode;
+  [name: `data-${string}`]: string;
+}) {
+  const { params } = useSpec();
+  return (
+    <li>
+      <Link
+        to="/specs/$month/$day/trace"
+        params={params}
+        search={search}
+        state={{ fromList: true }}
+        resetScroll={false}
+        id={dom}
+        className={`${selectableRow} desk:min-h-9`}
+        data-chosen={chosenAs}
+        {...data}
+      >
+        <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 self-center @min-[22rem]:grid-cols-[3.25rem_minmax(0,1fr)_auto] @min-[22rem]:items-baseline">
+          <code className="text-xs font-semibold" translate="no">
+            {id}
+          </code>
+          {mark && <span className="@min-[22rem]:col-start-3 @min-[22rem]:self-start">{mark}</span>}
+          <span className="col-span-2 row-start-2 min-w-0 @min-[22rem]:col-span-1 @min-[22rem]:col-start-2 @min-[22rem]:row-start-1">
+            <span className={rowText}>{children}</span>
+            {note && <span className="mt-0.5 block text-xs text-muted">{note}</span>}
+          </span>
+        </span>
+        <span className="self-center text-muted desk:hidden">
+          <Icon name="chevron-right" />
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+// Thread is the detail of the Trace: a declaration at its head, with the way to
+// the ones beside it in the list, then the parts that the records hold of it.
 export function Thread({
   id,
   kind,
   line,
   lineId,
-  steps,
+  ids,
+  searchOf,
   children,
-  sections,
+  parts,
   ...data
 }: {
   id: string;
   kind: string;
   line: number;
   lineId: string;
-  // The way to the declarations beside this one.
-  steps?: ReactNode;
+  // The declarations of the list, in its order.
+  ids: string[];
+  searchOf: (id: string) => TraceSearch;
   children: ReactNode;
-  sections: ReactNode;
+  parts: ReactNode;
   [name: `data-${string}`]: string;
 }) {
+  const l = useLabels();
   const { params } = useSpec();
+  const at = ids.indexOf(id);
+  // The declaration before or after this one, or a faint arrow where there is
+  // none, so neither moves.
+  const around = (other: string | undefined, label: string, which: "previous" | "next") => {
+    const icon = <Icon name={which === "previous" ? "chevron-left" : "chevron-right"} />;
+    const frame = "flex size-7 items-center justify-center rounded-control";
+    return other ? (
+      <Link
+        to="/specs/$month/$day/trace"
+        params={params}
+        search={searchOf(other)}
+        resetScroll={false}
+        id={`trace-${which}`}
+        aria-label={fill(label, { id: other })}
+        title={fill(label, { id: other })}
+        className={`${frame} text-accent hover:bg-hover`}
+      >
+        {icon}
+      </Link>
+    ) : (
+      <span aria-disabled="true" className={`${frame} text-muted opacity-50`}>
+        {icon}
+      </span>
+    );
+  };
   return (
     <article
       className="overflow-clip rounded-panel border border-line bg-panel"
@@ -40,31 +144,45 @@ export function Thread({
       {...data}
     >
       <header className="space-y-2 border-b border-line px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm desk:min-h-7">
           <h3 id="trace-thread" className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <DeclarationPill id={id} />
             <span className="caps-middle font-normal text-muted">{kind}</span>
           </h3>
-          <LineLink params={params} record="requirements" line={line} id={lineId} />
-          {steps && <span className="ml-auto hidden items-center gap-3 desk:flex">{steps}</span>}
+          <LineLink params={params} record="requirements" line={line} id={lineId} bare />
+          {ids.length > 1 && (
+            <span className="ml-auto hidden gap-1 desk:flex" data-around="">
+              {around(at < 0 ? undefined : ids[at - 1], l.previousItem, "previous")}
+              {around(at < 0 ? undefined : ids[at + 1], l.nextItem, "next")}
+            </span>
+          )}
         </div>
         {children}
       </header>
-      <div className="@container divide-y divide-line px-4">{sections}</div>
+      {/* The parts start afresh with each declaration, and the head keeps the
+          focus of the arrow that led to it. */}
+      <div key={id} className="@container px-4 pt-4">
+        {parts}
+      </div>
     </article>
   );
 }
 
-// Part is what one record says of the declaration, with the name of the record
-// beside it, or over it where the thread is narrow.
+// Part is one stop of the thread: what the records named at its end hold of the
+// declaration. A line joins it to the next one, and gives its room to the text
+// where the thread is narrow.
 export function Part({
-  record,
+  icon,
   title,
+  aside,
+  records,
   children,
   step,
 }: {
-  record: RecordKind;
+  icon: IconName;
   title: string;
+  aside?: ReactNode;
+  records: RecordKind[];
   children: ReactNode;
   step: string;
 }) {
@@ -72,35 +190,56 @@ export function Part({
   return (
     <section
       aria-labelledby={id}
-      className="grid gap-x-6 gap-y-3 py-4 @2xl:grid-cols-[8.5rem_minmax(0,1fr)]"
+      className="group/part @lg:grid @lg:grid-cols-[1.75rem_minmax(0,1fr)] @lg:gap-x-3"
       data-step={step}
     >
-      <h4 id={id} className="flex flex-wrap items-baseline gap-x-2 @2xl:block">
-        <code className="block text-xs/5 font-semibold" translate="no">
-          {record}.md
-        </code>
-        <span className="block text-sm/5 font-normal text-muted">{title}</span>
-      </h4>
-      <div className="min-w-0 space-y-4">{children}</div>
+      <span className="hidden flex-col items-center @lg:flex" aria-hidden="true">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line bg-sunk text-muted [&>svg]:size-3.5">
+          <Icon name={icon} />
+        </span>
+        <span className="w-px flex-1 bg-line group-last/part:hidden" />
+      </span>
+      <div className="min-w-0 space-y-3 pb-6 group-last/part:pb-4">
+        <div className="flex min-h-7 flex-wrap items-center gap-x-2.5">
+          <h4 id={id} className="text-sm font-semibold">
+            {title}
+          </h4>
+          {aside && <span className="text-sm text-muted">{aside}</span>}
+          <code className="ml-auto text-xs text-muted" translate="no">
+            {records.map((record) => `${record}.md`).join(" · ")}
+          </code>
+        </div>
+        {children}
+      </div>
     </section>
   );
 }
 
-// Links is a group of declarations that a relation joins to this one.
-export function Links({
-  title,
-  children,
+// Relations pairs each relation of the declaration with what it joins to it.
+export function Relations({ children }: { children: ReactNode }) {
+  return (
+    <dl className="grid items-baseline gap-x-5 gap-y-3 text-sm @2xl:grid-cols-[auto_minmax(0,1fr)]">
+      {children}
+    </dl>
+  );
+}
+
+export function Relation({
+  label,
   data,
+  children,
 }: {
-  title: string;
-  children: ReactNode;
+  label: ReactNode;
   data: string;
+  children: ReactNode;
 }) {
   return (
-    <div className="space-y-2" data-relation={data}>
-      <h5 className="text-sm font-semibold">{title}</h5>
-      <ul className="space-y-3">{children}</ul>
-    </div>
+    <>
+      <dt className="text-muted">{label}</dt>
+      <dd className="min-w-0 space-y-3" data-relation={data}>
+        {children}
+      </dd>
+    </>
   );
 }
 
@@ -115,7 +254,7 @@ export function Declaration({
 }: {
   id: string;
   line: number;
-  text: ReactNode;
+  text: string;
   // The thread of the declaration, when it has one.
   search?: TraceSearch;
   children?: ReactNode;
@@ -124,7 +263,7 @@ export function Declaration({
   const pill = <DeclarationPill id={id} size="sm" />;
   return (
     <li
-      className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-sm"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1.5 text-sm @lg:grid-cols-[4.5rem_minmax(0,1fr)_auto]"
       data-declaration={id}
     >
       <span>
@@ -142,13 +281,14 @@ export function Declaration({
           pill
         )}
       </span>
-      <span className="min-w-0 break-words" data-written="">
-        {text}
+      <span
+        className="col-span-2 row-start-2 min-w-0 break-words @lg:col-span-1 @lg:col-start-2 @lg:row-start-1"
+        data-written=""
+      >
+        <Inline text={text} />
       </span>
-      <span>
-        <LineLink params={params} record="requirements" line={line} id={`trace-rule-${id}`} bare />
-      </span>
-      {children && <div className="col-span-2 col-start-2 min-w-0">{children}</div>}
+      <LineLink params={params} record="requirements" line={line} id={`trace-rule-${id}`} bare />
+      {children && <div className="col-span-2 min-w-0 @lg:col-start-2">{children}</div>}
     </li>
   );
 }

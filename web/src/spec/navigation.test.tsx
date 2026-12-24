@@ -29,7 +29,7 @@ describe("a view whose address chooses no row", () => {
     openSpec(at(goldens.expire, "/trace"), goldens.expire);
     await drawn();
     expect(first()).toEqual(["trace-ac-AC-01"]);
-    expect(document.querySelector("[data-detail-column] [data-steps]")).not.toBeNull();
+    expect(document.querySelector("[data-detail-column] [data-chain]")).not.toBeNull();
   });
 
   it("opens the latest entry the filters keep in the Evidence", async () => {

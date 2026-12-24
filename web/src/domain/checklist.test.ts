@@ -147,12 +147,6 @@ describe("the detail of an item", () => {
       "51 open",
       "43",
     ]);
-    // An entry the view keeps is open in its place.
-    expect(at(historyOf(item, entries, (entry) => entry.id === "EV-001"))).toEqual([
-      "58 open",
-      "51",
-      "43 open",
-    ]);
     // Where no entry settled the item, it stands at the last one.
     expect(at(historyOf({ ...item, entry: "" }, entries))).toEqual(["58 open", "51", "43"]);
     expect(at(historyOf(item, []))).toEqual([]);

@@ -11,7 +11,7 @@ import { Locked } from "../../spec/locks";
 import { ChainView } from "./chain";
 import { Criteria } from "./criteria";
 import { ImpactDetail, Impacts } from "./impacts";
-import { Kinds, LinkCounts } from "./kinds";
+import { KindPanel } from "./kinds";
 import { ScopeDetail, ScopeList } from "./scope";
 import { kindOf, selectTrace } from "./selection";
 
@@ -48,7 +48,7 @@ export function Trace() {
         choice: opened?.id,
         implicit: !criterion,
         list: <Criteria chosen={chosen} current={opened} implicit={!criterion} />,
-        detail: opened && <ChainView key={opened.id} chosen={chosen} criterion={opened} />,
+        detail: opened && <ChainView chosen={chosen} criterion={opened} />,
       };
     }
     if (kind === "impacts") {
@@ -74,7 +74,7 @@ export function Trace() {
       choice: opened?.id,
       implicit: !item,
       list: <ScopeList kind={kind} items={items} opened={opened} implicit={!item} />,
-      detail: opened && <ScopeDetail kind={kind} item={opened} />,
+      detail: opened && <ScopeDetail kind={kind} items={items} item={opened} />,
     };
   };
   const { missing, choice, implicit, list, detail } = shown();
@@ -86,14 +86,11 @@ export function Trace() {
         </Notice>
       )}
       {!spec.summary.plan && <Notice data="criteria-unavailable">{l.criteriaUnavailable}</Notice>}
-      {/* On a phone the thread is a screen of its own, without the counts. */}
-      <div className={`space-y-4 ${implicit ? "" : "hidden desk:block"}`}>
-        <Kinds spec={spec} params={params} kind={kind} />
-        <LinkCounts spec={spec} />
-      </div>
-      <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] trio:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-        <ListDetail choice={choice} implicit={implicit} detail={detail}>
-          {list}
+      <div className="grid grid-cols-1 items-start gap-4 desk:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] trio:grid-cols-[minmax(24rem,1fr)_minmax(0,2fr)]">
+        <ListDetail choice={choice} implicit={implicit} detail={detail} wide={false}>
+          <KindPanel spec={spec} params={params} kind={kind}>
+            {list}
+          </KindPanel>
         </ListDetail>
       </div>
     </View>

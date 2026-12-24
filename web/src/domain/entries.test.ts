@@ -8,7 +8,6 @@ import {
   itemsOf,
   superseded,
   tallyOf,
-  wordsAcross,
   wordsOf,
 } from "./entries";
 import { goldens } from "../testing/test-goldens";
@@ -59,22 +58,6 @@ describe("the lines of an entry", () => {
     expect(tallyOf(write({ ids: ["M01.VAL01", "M01.VAL02"] }, { ids: ["M01.VAL01"] }))).toEqual([
       { word: "Passed", count: 2 },
     ]);
-  });
-});
-
-describe("the words about some items", () => {
-  it("count each entry once, the most frequent first", () => {
-    // EV-001 also marks a task, which is not among the items.
-    expect(wordsAcross(execution.events, ["M01.VAL01"])).toEqual([
-      { word: "Passed", count: 2 },
-      { word: "Reopened", count: 1 },
-      { word: "Limit", count: 1 },
-    ]);
-    expect(wordsAcross(execution.events, ["M01.VAL01", "M01.CLOSE01"])[0]).toEqual({
-      word: "Passed",
-      count: 2,
-    });
-    expect(wordsAcross(execution.events, [])).toEqual([]);
   });
 });
 

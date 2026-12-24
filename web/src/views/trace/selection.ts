@@ -1,9 +1,8 @@
 import type { Spec } from "../../api.gen";
-import { criteriaShown, resultsAcross, type CriteriaFilter } from "../../domain/chain";
-import type { TraceGroup, TraceSearch } from "../../navigation/search";
+import { criteriaShown, type CriteriaFilter } from "../../domain/chain";
+import type { Kind } from "../../domain/links";
+import type { TraceSearch } from "../../navigation/search";
 import type { SpecParams } from "../../spec/context";
-
-export type Kind = "criteria" | TraceGroup;
 
 // kindOf is what the address asks to trace. The criteria need the plan and its
 // marks: without them the impacts stand first.
@@ -15,15 +14,16 @@ export function kindOf(spec: Spec, search: TraceSearch): Kind {
 }
 
 // The view opens the criterion of the address, or the first one that does not
-// pass, or else the first one of the list. A filter shows when it can keep
-// some of the criteria apart, or when the address chose it.
+// pass, or else the first one of the list. A filter that would keep nothing or
+// everything is no choice, unless the address made it.
 export function selectTrace(spec: Spec, search: TraceSearch) {
   const criteria = spec.records.requirements.criteria;
   const visible = criteriaShown(spec, search.filter);
   const criterion = criteria.find((c) => c.id === search.ac);
-  const evaluated = criteria[0] ? resultsAcross(spec, criteria[0].id).length : 0;
-  const filters: CriteriaFilter[] =
-    evaluated > 1 || search.filter === "changed" ? ["failing", "changed"] : ["failing"];
+  const filters = (["failing", "changed"] satisfies CriteriaFilter[]).filter((filter) => {
+    const { length } = criteriaShown(spec, filter);
+    return search.filter === filter || (length > 0 && length < criteria.length);
+  });
   const failing = criteriaShown(spec, "failing")[0];
   return {
     selected: { spec, search, visible, filters },

@@ -1,51 +1,83 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Event, Item } from "../api.gen";
-import { ClampToggle, useClamp } from "../components/clamp";
 import { Icon } from "../components/icons";
 import { Inline } from "../components/inline";
 import { Mark } from "../components/mark";
 import { historyOf } from "../domain/checklist";
 import { aboutItem, wordsOf } from "../domain/entries";
-import { useLabels } from "../i18n/labels";
+import { count, useLabels } from "../i18n/labels";
 import { statusLabel } from "../i18n/status";
 import { useNavigation } from "../navigation/place";
 import { useSpec } from "./context";
 import { EntryLines, EntryText } from "./entry-lines";
 import { ExitLabel } from "./exit";
 import { LineLink } from "./line-link";
-import { Reviewed } from "./marks";
+import { Reviewed, timesReopened } from "./marks";
 
 // EntryHistory shows the entries that name an item, the newest first, each by
 // its word and its title, so the list tells how the item got where it stands.
 // The entry that says where it stands is open, with what came after it, and the
 // earlier ones open in their place. Back to a link inside one of them finds it
-// open. A brief history shows the first lines of the text of each entry and the
-// rest on request, but for a reopening, whose reason is always whole.
+// open. A folded history, for a view that is about more than the item, starts
+// with that entry closed and keeps the earlier ones behind their count.
 export function EntryHistory({
   item,
   entries,
-  keeps,
-  brief = false,
+  folded = false,
 }: {
   item: Item;
   entries: Event[];
-  keeps?: (entry: Event) => boolean;
-  brief?: boolean;
+  folded?: boolean;
 }) {
+  const l = useLabels();
+  const { returnFocus } = useNavigation();
+  const history = historyOf(item, entries);
+  const earlier = history.filter(({ stands }) => !stands);
+  const reopened = entries.filter((entry) =>
+    aboutItem(entry, item.id).some(({ word }) => word === "Reopened"),
+  ).length;
+  const [all, setAll] = useState(
+    () =>
+      !folded ||
+      earlier.some(({ entry }) => returnFocus.startsWith(`history-${item.id}-${entry.id}-`)),
+  );
   return (
-    <ol className="divide-y divide-line border-t border-line" data-history={item.id}>
-      {historyOf(item, entries, keeps).map(({ entry, stands }) => (
-        <Entry
-          key={entry.id}
-          item={item}
-          entry={entry}
-          brief={brief}
-          alone={entries.length === 1}
-          stands={stands}
-        />
-      ))}
-    </ol>
+    <>
+      <ol
+        className={`divide-y divide-line ${folded ? "" : "border-t border-line"}`}
+        id={`history-${item.id}`}
+        data-history={item.id}
+      >
+        {history
+          .filter(({ stands }) => all || stands)
+          .map(({ entry, stands }) => (
+            <Entry
+              key={entry.id}
+              item={item}
+              entry={entry}
+              alone={!folded && entries.length === 1}
+              opens={!folded && stands}
+              folded={folded}
+            />
+          ))}
+      </ol>
+      {folded && earlier.length > 0 && (
+        <p className="flex flex-wrap items-baseline gap-x-2 border-t border-line py-2 text-sm text-muted">
+          <button
+            type="button"
+            onClick={() => setAll(!all)}
+            aria-expanded={all}
+            aria-controls={`history-${item.id}`}
+            id={`history-${item.id}-toggle`}
+            className="inline-flex min-h-target items-center rounded-control font-medium text-accent hover:underline desk:min-h-0"
+          >
+            {all ? l.hideEarlierEntries : count(l, "showEarlierEntries", earlier.length)}
+          </button>
+          {reopened > 0 && <span>· {timesReopened(l, reopened)}</span>}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -55,28 +87,31 @@ export function EntryHistory({
 function Entry({
   item,
   entry,
-  brief,
   alone,
-  stands,
+  opens,
+  folded,
 }: {
   item: Item;
   entry: Event;
-  brief: boolean;
   alone: boolean;
-  stands: boolean;
+  opens: boolean;
+  folded: boolean;
 }) {
   const l = useLabels();
   const { params } = useSpec();
   const { returnFocus } = useNavigation();
   const origin = `history-${item.id}-${entry.id}`;
-  const [open, setOpen] = useState(() => stands || returnFocus.startsWith(`${origin}-`));
+  const [open, setOpen] = useState(() => opens || returnFocus.startsWith(`${origin}-`));
   const own = aboutItem(entry, item.id);
   const lines = own.length ? own : entry.outcomes;
   const words = wordsOf({ ...entry, outcomes: lines });
-  const clamp = useClamp<HTMLDivElement>(!brief || words.includes("Reopened"));
   const title = <Inline text={entry.title} />;
   return (
-    <li className="py-3 text-sm last:pb-0" data-item-entry={entry.line} data-words={words.join()}>
+    <li
+      className={`text-sm ${folded ? "py-2.5" : "py-3 last:pb-0"}`}
+      data-item-entry={entry.line}
+      data-words={words.join()}
+    >
       <div className="relative space-y-1">
         <div className="pointer-events-none relative z-1 flex flex-wrap items-center gap-x-3 gap-y-1 pr-6">
           {words.map((word) => (
@@ -119,12 +154,7 @@ function Entry({
             origin={origin}
             {...(own.length ? { item: item.id } : {})}
           />
-          {entry.text && (
-            <div className={clamp.className} ref={clamp.ref}>
-              <EntryText entry={entry} />
-            </div>
-          )}
-          {clamp.offered && <ClampToggle clamp={clamp} more={l.showWholeEntry} less={l.showLess} />}
+          {entry.text && <EntryText entry={entry} />}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <Link
               to="/specs/$month/$day/evidence"

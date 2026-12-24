@@ -108,17 +108,12 @@ export function entriesOf(id: string, events: Event[]): Event[] {
 }
 
 // historyOf gives the entries of an item, the newest first, and tells which of
-// them a reader needs open: the one its mark rests on, with what came after it.
-// An item that no entry settled stands at its last one. keeps names entries that
-// a view opens as well, wherever they are.
-export function historyOf(
-  item: Item,
-  entries: Event[],
-  keeps: (entry: Event) => boolean = () => false,
-): { entry: Event; stands: boolean }[] {
+// them a reader needs first: the one its mark rests on, with what came after it.
+// An item that no entry settled stands at its last one.
+export function historyOf(item: Item, entries: Event[]): { entry: Event; stands: boolean }[] {
   const at = entries.findIndex((entry) => entry.id === item.entry);
   const from = at < 0 ? entries.length - 1 : at;
-  return entries.map((entry, i) => ({ entry, stands: i >= from || keeps(entry) })).toReversed();
+  return entries.map((entry, i) => ({ entry, stands: i >= from })).toReversed();
 }
 
 export interface Place {

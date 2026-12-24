@@ -72,12 +72,3 @@ export function tallyOf(entry: Event): { word: string; count: number }[] {
     .filter(([word]) => settling.has(word))
     .map(([word, lines]) => ({ word, count: unique(lines.flatMap(({ ids }) => ids)).length }));
 }
-
-// wordsAcross counts the entries that use each word about one of the items, the
-// most frequent first.
-export function wordsAcross(entries: Event[], items: string[]): { word: string; count: number }[] {
-  const words = entries.flatMap((entry) => wordsIn(items.flatMap((id) => aboutItem(entry, id))));
-  return [...Map.groupBy(words, (word) => word)]
-    .map(([word, uses]) => ({ word, count: uses.length }))
-    .sort((a, b) => b.count - a.count);
-}

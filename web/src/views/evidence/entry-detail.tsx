@@ -1,7 +1,6 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import type { Event } from "../../api.gen";
-import { moreButton } from "../../components/clamp";
 import { Inline } from "../../components/inline";
 import { Heading } from "../../components/panel";
 import { correctsOf, wordsOf } from "../../domain/entries";
@@ -17,6 +16,11 @@ import { DeclarationPill, Reviewed } from "../../spec/marks";
 import type { Chosen } from "./selection";
 
 const target = "inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0";
+
+// moreButton asks for the entries or the rows that a part keeps behind their
+// count.
+const moreButton =
+  "inline-flex min-h-target items-center rounded-control text-sm font-medium text-accent underline underline-offset-4 desk:min-h-6";
 
 // EntryDetail shows one entry whole: its title, when and at which revision it
 // was recorded, the entries it answers or that answer it, its lines, its text

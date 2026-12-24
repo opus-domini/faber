@@ -1,19 +1,18 @@
-import { Link, useLocation, useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import type { Impact, Item } from "../../api.gen";
-import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { rowText, selectableRow } from "../../components/layout";
-import { Heading, Panel } from "../../components/panel";
+import { Heading } from "../../components/panel";
 import { linkedBy } from "../../domain/attention";
+import { stateOf } from "../../domain/checklist";
 import { milestoneOf } from "../../domain/facts";
-import { useLabels } from "../../i18n/labels";
-import { useReveal } from "../../navigation/place";
+import { count, useLabels } from "../../i18n/labels";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { useSpec } from "../../spec/context";
 import { ImpactText, responseState } from "../../spec/impact";
 import { LineLink } from "../../spec/line-link";
-import { DeclarationPill } from "../../spec/marks";
-import { Declaration, Links, Part, Thread } from "./parts";
+import { DeclarationPill, StateIcon } from "../../spec/marks";
+import { Linked } from "./kinds";
+import { Declaration, Part, Row, Rows, Thread } from "./parts";
 
 // Impacts lists the expected impacts, or says why the requirements declare
 // that there is none.
@@ -21,10 +20,9 @@ export function Impacts({ opened, implicit }: { opened: Impact | undefined; impl
   const { data, params } = useSpec();
   const l = useLabels();
   const { impacts, no_impacts } = data.records.requirements;
-  const fromList = useLocation({ select: (location) => location.state.fromList });
-  useReveal(opened && !fromList ? `trace-impact-${opened.id}` : undefined, "center", implicit);
   return (
-    <Panel title={l.impacts} id="trace-impacts">
+    <>
+      <Linked spec={data} kind="impacts" />
       {no_impacts ? (
         <div className="space-y-2 px-4 py-3 text-sm" data-no-impacts="">
           <Heading title={l.noImpacts} />
@@ -38,37 +36,38 @@ export function Impacts({ opened, implicit }: { opened: Impact | undefined; impl
           {l.noImpactDeclared}
         </p>
       ) : (
-        <ul className="space-y-0.5 p-1.5">
+        <Rows opened={opened && `trace-impact-${opened.id}`} implicit={implicit}>
           {impacts.map((impact) => (
-            <li key={impact.id}>
-              <Link
-                to="/specs/$month/$day/trace"
-                params={params}
-                search={{ impact: impact.id }}
-                state={{ fromList: true }}
-                resetScroll={false}
-                id={`trace-impact-${impact.id}`}
-                className={selectableRow}
-                data-chosen={impact === opened ? (implicit ? "first" : "") : undefined}
-                data-impact={impact.id}
-              >
-                <span className="min-w-0 flex-1">
-                  <code className="text-xs font-semibold" translate="no">
-                    {impact.id}
-                  </code>
-                  <span className={rowText}>
-                    <ImpactText impact={impact} />
-                  </span>
-                </span>
-                <span className="self-center text-muted desk:hidden">
-                  <Icon name="chevron-right" />
-                </span>
-              </Link>
-            </li>
+            <Row
+              key={impact.id}
+              id={impact.id}
+              dom={`trace-impact-${impact.id}`}
+              search={{ impact: impact.id }}
+              chosenAs={impact === opened ? (implicit ? "first" : "") : undefined}
+              note={<ImpactNote impact={impact} />}
+              data-impact={impact.id}
+            >
+              <ImpactText impact={impact} />
+            </Row>
           ))}
-        </ul>
+        </Rows>
       )}
-    </Panel>
+    </>
+  );
+}
+
+// ImpactNote is how many rules an impact comes from and how many items of the
+// plan answer it, or what keeps either from being known.
+function ImpactNote({ impact }: { impact: Impact }) {
+  const l = useLabels();
+  const { requirements, plan } = useSpec().data.records;
+  const { length } = impact.sources;
+  const items = plan.items.filter((item) => item.impacts.includes(impact.id)).length;
+  return (
+    <span data-linked="">
+      {length > 0 ? count(l, "rules", length) : l.noSourceRule} ·{" "}
+      {responseState(l, requirements, impact.id) ?? count(l, "items", items)}
+    </span>
   );
 }
 
@@ -102,35 +101,42 @@ export function ImpactDetail({ impact }: { impact: Impact }) {
         kind={l.familyIMP}
         line={impact.line}
         lineId="trace-impact-source"
+        ids={requirements.impacts.map(({ id }) => id)}
+        searchOf={(id) => ({ impact: id })}
         data-impact-detail={impact.id}
-        sections={
+        parts={
           <>
-            <Part record="requirements" title={l.whereItComesFrom} step="sources">
+            <Part
+              icon="file-text"
+              title={l.whereItComesFrom}
+              aside={impact.sources.length > 0 && count(l, "rules", impact.sources.length)}
+              records={["requirements"]}
+              step="sources"
+            >
               {impact.sources.length === 0 ? (
                 <p className="text-sm text-muted">{l.impactNoSource}</p>
               ) : (
-                <Links title={l.impactSources} data="sources">
-                  {impact.sources.map((id) => {
-                    const rule = requirements.rules[id]!;
-                    const others = linkedBy(data, id, "Source of").filter(
-                      (other) => other !== impact.id,
-                    );
-                    return (
-                      <Declaration
-                        key={id}
-                        id={id}
-                        line={rule.line}
-                        text={<Inline text={rule.text} />}
-                      >
-                        <Backlinks origin={id} label={l.alsoSourceOf} ids={others} />
-                      </Declaration>
-                    );
-                  })}
-                </Links>
+                <ul className="space-y-3" data-relation="sources">
+                  {impact.sources.map((id) => (
+                    <Declaration key={id} id={id} {...requirements.rules[id]!}>
+                      <Backlinks
+                        origin={id}
+                        label={l.alsoSourceOf}
+                        ids={linkedBy(data, id, "Source of").filter((other) => other !== impact.id)}
+                      />
+                    </Declaration>
+                  ))}
+                </ul>
               )}
               <Choices impact={impact} record="requirements" />
             </Part>
-            <Part record="plan" title={l.impactAddressedBy} step="tasks">
+            <Part
+              icon="list-checks"
+              title={l.impactAddressedBy}
+              aside={tasks.length > 0 && count(l, "items", tasks.length)}
+              records={["plan"]}
+              step="tasks"
+            >
               {state && (
                 <p className="text-sm text-muted" data-response-state={requirements.impact_plan}>
                   {state}
@@ -146,15 +152,19 @@ export function ImpactDetail({ impact }: { impact: Impact }) {
                   )}
                 </p>
               ))}
-              {tasks.map((task) => (
-                <Task key={task.id} task={task} impact={impact.id} />
-              ))}
+              {tasks.length > 0 && (
+                <ul className="divide-y divide-line">
+                  {tasks.map((task) => (
+                    <Task key={task.id} task={task} impact={impact.id} />
+                  ))}
+                </ul>
+              )}
               <Choices impact={impact} record="plan" />
             </Part>
           </>
         }
       >
-        <p className="max-w-measure text-base leading-relaxed break-words">
+        <p className="max-w-measure text-base leading-relaxed font-medium break-words">
           <ImpactText impact={impact} />
         </p>
       </Thread>
@@ -191,31 +201,46 @@ function Choices({ impact, record }: { impact: Impact; record: "requirements" | 
   });
 }
 
-// Task is an item of the plan that answers the impact, with the other impacts
-// it answers.
+// Task is an item of the plan that answers the impact, with its state and the
+// other impacts it answers.
 function Task({ task, impact }: { task: Item; impact: string }) {
   const l = useLabels();
   const { data, params } = useSpec();
   const pill = <DeclarationPill id={task.id} size="sm" />;
   return (
-    <article
-      className="space-y-1.5 rounded-control border border-line px-3 py-2.5 text-sm"
+    <li
+      className="flex items-start gap-2.5 py-2.5 text-sm first:pt-0 last:pb-0"
       data-impact-task={task.id}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {data.summary.plan && (
+        <span className="flex min-h-target items-center desk:min-h-5">
+          <StateIcon state={stateOf(task, data.records.plan.items)} />
+        </span>
+      )}
+      <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 @xl:grid-cols-[5.5rem_minmax(0,1fr)_auto]">
         {data.summary.plan ? (
           <Link
             to="/specs/$month/$day/plan"
             params={params}
             search={{ m: milestoneOf(task.id), item: task.id }}
             id={`trace-task-${task.id}`}
-            className="inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0"
+            className="inline-flex min-h-target items-center justify-self-start rounded-control hover:underline desk:min-h-0"
           >
             {pill}
           </Link>
         ) : (
-          pill
+          <span>{pill}</span>
         )}
+        <div className="col-span-2 row-start-2 min-w-0 space-y-1 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
+          <p className="break-words" data-written="">
+            <Inline text={task.text} />
+          </p>
+          <Backlinks
+            origin={task.id}
+            label={l.alsoAddresses}
+            ids={task.impacts.filter((id) => id !== impact)}
+          />
+        </div>
         <LineLink
           params={params}
           record="plan"
@@ -224,15 +249,7 @@ function Task({ task, impact }: { task: Item; impact: string }) {
           bare
         />
       </div>
-      <p className="max-w-measure leading-relaxed break-words" data-written="">
-        <Inline text={task.text} />
-      </p>
-      <Backlinks
-        origin={task.id}
-        label={l.alsoAddresses}
-        ids={task.impacts.filter((id) => id !== impact)}
-      />
-    </article>
+    </li>
   );
 }
 

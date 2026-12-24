@@ -1677,7 +1677,7 @@ desk() {
 		check '(r => r?.id === "plan-item-M01.VAL01" && document.querySelector("[data-detail=\"M01.VAL01\"]")?.getClientRects().length > 0)(document.querySelector("[data-chosen=first]"))' "At $size the Plan opens the first open item beside the list"
 		check 'location.search === "?m=M01"' 'The address stays as it was'
 		on_a_desk "$orders$long/trace"
-		check 'document.querySelector("[data-chosen=first]")?.id === "trace-ac-AC-06" && document.querySelector("[data-detail-column] [data-steps]") !== null' "At $size the Trace opens the first criterion that does not pass"
+		check 'document.querySelector("[data-chosen=first]")?.id === "trace-ac-AC-06" && document.querySelector("[data-detail-column] [data-chain]") !== null' "At $size the Trace opens the first criterion that does not pass"
 		on_a_desk "$orders$long/evidence"
 		check 'document.querySelector("[data-chosen=first]")?.id === "evidence-entry-EV-004"' "At $size the Evidence opens the latest entry"
 		on_a_desk "$orders$long/review?rv=$first"
@@ -1919,7 +1919,8 @@ path_of() { printf '%s/read/%s?line=%s' "$waitlist" "$1" "$2"; }
 # AC-18: the chain of AC-08. Its two validations, the reopening of the second alone, and the
 # title, word and line of each of its three entries. The result of each evaluation stands
 # in the part of the review, apart from every entry. The keyboard reaches the criterion,
-# each validation, each entry and each result in that order, and each leads to its line.
+# each validation with its entries, and then each result from the newest, and each leads to
+# its line.
 trace_chain() {
 	local execution="$waitlist_dir/execution.md" review="$waitlist_dir/review.md" size first reopened again held entries results path stops stop line i=0
 	held="$(line_of "$execution" '### EV-001')"
@@ -1929,7 +1930,7 @@ trace_chain() {
 	entries="EV-004 A hold reads the party a single time Passed $(path_of execution "$again")|EV-003 A party held twice is called twice Reopened $(path_of execution "$reopened")|EV-002 The next party is called Passed,Limit $(path_of execution "$first")"
 	results=""
 	while read -r line; do
-		results+="$((i + 1)) Passed EVAL-00$((i + 1)) $(path_of review "$line")|"
+		results="$((i + 1)) Passed EVAL-00$((i + 1)) $(path_of review "$line")|$results"
 		i=$((i + 1))
 	done < <(grep -n '^- \*\*Passed\*\* AC-08: ' "$review" | cut -d: -f1)
 	for size in "1440 900" "720 900"; do
@@ -1937,23 +1938,25 @@ trace_chain() {
 		browser set viewport $size >/dev/null
 		open_page "$orders$waitlist/trace?ac=AC-08"
 		check '[...document.querySelectorAll("[data-check]")].map(c => c.dataset.check).join() === "M01.VAL02,M02.VAL02"' 'The two validations of AC-08 are in its chain'
-		check '[...document.querySelectorAll("[data-history]")].map(h => h.dataset.history + " " + h.querySelectorAll("[data-item-entry]").length).join() === "M01.VAL02 1,M02.VAL02 3" && [...document.querySelectorAll("[data-history=\"M02.VAL02\"] [aria-expanded]")].map(b => b.ariaExpanded).join() === "true,false,false"' 'Each validation lists its entries, with the one that says where it stands open'
+		check '[...document.querySelectorAll("[data-history]")].map(h => h.dataset.history + " " + h.querySelectorAll("[data-item-entry]").length).join() === "M01.VAL02 1,M02.VAL02 1" && document.querySelector("[data-history=\"M02.VAL02\"] [data-item-entry]").dataset.itemEntry === "'"$again"'" && document.querySelector("[data-item-entry] [aria-expanded=true]") === null' 'Each validation shows the entry that says where it stands, closed'
+		browser click '[id="history-M02.VAL02-toggle"]' >/dev/null
+		until_true 'document.querySelectorAll("[data-history=\"M02.VAL02\"] [data-item-entry]").length === 3' 'The earlier entries come from behind their count'
 		browser eval '[...document.querySelectorAll("[data-item-entry] [aria-expanded=false]")].forEach(b => b.click())' >/dev/null
 		until_true '[...document.querySelectorAll("[data-history]")].map(h => h.querySelectorAll("[data-item-entry][data-words=Reopened]").length).join() === "0,1" && document.querySelector("[data-item-entry] [aria-expanded=false]") === null' 'The second validation alone shows a reopening'
 		check "[...document.querySelectorAll('[data-history=\"M02.VAL02\"] [data-item-entry]')].map(e => [e.querySelector('code').textContent, e.querySelector('[data-entry-title]').textContent, e.dataset.words, e.querySelector('[id$=-read]').getAttribute('href')].join(' ')).join('|') === '$entries'" 'Each of its three entries shows its ID, its title and its words, and leads to its line'
 		check "[...document.querySelectorAll('[data-step=reviews] [data-judgement]')].map(j => [j.dataset.judgement, j.dataset.result, j.querySelector('code').textContent, j.querySelector('[id^=trace-result-]').getAttribute('href')].join(' ')).join('|') === '${results%|}'" 'The result of each evaluation stands in the part of the review with its ID, and leads to its line'
-		check 'document.querySelectorAll("[data-item-entry] [data-judgement], [data-judgement] [data-item-entry], [data-step=plan] [data-judgement], [data-step=evidence] [data-judgement], [data-step=reviews] [data-item-entry], [data-check] [data-judgement]").length === 0' 'No element joins a result to an entry'
+		check 'document.querySelectorAll("[data-item-entry] [data-judgement], [data-judgement] [data-item-entry], [data-step=checks] [data-judgement], [data-step=reviews] [data-item-entry], [data-check] [data-judgement]").length === 0' 'No element joins a result to an entry'
 		check "document.querySelector('#trace-criterion').getAttribute('href') === '$(path_of requirements "$(line_of "$waitlist_dir/requirements.md" '- AC-08 (')")' && document.querySelector('[id=\"trace-check-M02.VAL02\"]').getAttribute('href') === '$waitlist/plan?m=M02&item=M02.VAL02'" 'The criterion leads to its line, and a validation to its item'
 		# The keyboard, from the criterion to the last result.
 		browser eval 'document.querySelector("#trace-criterion").focus()' >/dev/null
 		stops="criterion"
-		for _ in $(seq 1 40); do
+		for _ in $(seq 1 60); do
 			browser press Tab >/dev/null
 			stop="$(browser eval '(a => a.id.startsWith("trace-check-") ? "validation " + a.id.slice(12) : a.closest("[data-item-entry]") && a.id.endsWith("-read") ? "entry " + a.closest("[data-item-entry]").dataset.itemEntry : a.id.startsWith("trace-result-") ? "result " + a.id.slice(13) : "")(document.activeElement)' | tr -d '"')"
 			[ -n "$stop" ] && stops+="|$stop"
-			[ "$stop" = "result 5" ] && break
+			[ "$stop" = "result 1" ] && break
 		done
-		path="criterion|validation M01.VAL02|validation M02.VAL02|entry $held|entry $again|entry $reopened|entry $first|result 1|result 2|result 3|result 4|result 5"
+		path="criterion|validation M01.VAL02|entry $held|validation M02.VAL02|entry $again|entry $reopened|entry $first|result 5|result 4|result 3|result 2|result 1"
 		if [ "$stops" != "$path" ]; then
 			printf 'At %s the keyboard went %s, not %s.\n' "$size" "$stops" "$path" >&2
 			exit 1
@@ -2101,7 +2104,7 @@ detail_screens() {
 		by="$3"
 		browser set viewport "$1" "$2" >/dev/null
 		two_screens "$by" "$waitlist/plan?m=M02" plan-item-M02.VAL02 '[data-detail="M02.VAL02"]' '[data-panel=plan-checklist]' 3 'Item 3 of 4' plan-back
-		two_screens "$by" "$waitlist/trace" trace-ac-AC-05 '[data-chain="AC-05"]' '[data-panel=trace-criteria]' 5 'Criterion 5 of 23' trace-back
+		two_screens "$by" "$waitlist/trace" trace-ac-AC-05 '[data-chain="AC-05"]' '[data-panel=trace-list]' 5 'Criterion 5 of 23' trace-back
 		two_screens "$by" "$waitlist/evidence" "evidence-entry-EV-004" "[data-entry-detail=\"$fifth\"]" '[data-panel=evidence-log]' 5 'Entry 5 of 8' evidence-back
 		check '(ids => ids.length > 0 && ids.every(id => id.getBoundingClientRect().height < 20))([...document.querySelectorAll("[data-pill] > code")])' 'No ID breaks inside its pill'
 		two_screens "$by" "$waitlist/review?rv=$third" review-finding-REV-007 '[data-finding-detail="REV-007"]' '[id="review-finding-REV-006"]' 5 'Finding 5 of 16' review-back
@@ -2250,7 +2253,8 @@ every_state_marks() {
 }
 
 # The look of the chosen element, its ground and its ink, and every element of the page
-# that has a colored border on some edges and not the others, the current tab aside.
+# that has a colored border on some edges and not the others, the current tab of the views
+# and the one of the Trace aside.
 cat >"$work/look.js" <<'JS'
 (selector) => {
   const chosen = document.querySelector(selector);
@@ -2267,7 +2271,7 @@ cat >"$work/look.js" <<'JS'
   const clear = (color) => /^rgba\(.*, 0\)$/.test(color);
   const edges = [];
   for (const el of document.querySelectorAll("body *")) {
-    if (el.getClientRects().length === 0 || el.matches("nav:has(#tab-overview) [aria-current=page]")) continue;
+    if (el.getClientRects().length === 0 || el.matches("nav:has(#tab-overview) [aria-current=page], [data-segments=kind] [aria-current]")) continue;
     const s = getComputedStyle(el);
     const colored = ["Top", "Right", "Bottom", "Left"].filter((e) => parseFloat(s[`border${e}Width`]) > 0 && s[`border${e}Style`] !== "none" && !clear(s[`border${e}Color`]) && s[`border${e}Color`] !== line);
     if (colored.length > 0 && colored.length < 4) edges.push((el.id || el.tagName.toLowerCase()) + " " + colored.join("+"));
@@ -2410,7 +2414,7 @@ current_filter() {
 # width can hide a control that Back would focus. A stale finding in the address must
 # leave an evaluation the reader can still navigate on a phone.
 selection_controls() {
-	local entry third
+	local entry third top
 	entry=EV-003
 	third=EVAL-003
 	browser set viewport 1366 768 >/dev/null
@@ -2419,6 +2423,25 @@ selection_controls() {
 	current_filter '[data-log-filters] [data-action=Reopened]'
 	open_page "$orders$busy/trace?ac=AC-02&filter=failing"
 	current_filter '#trace-filter-failing'
+	# What to trace is chosen in the head of the list, in parts of one size, and the
+	# choice that was pressed keeps the focus.
+	check '(choices => choices.length > 1 && choices.every(c => Math.abs(c.getBoundingClientRect().width - choices[0].getBoundingClientRect().width) < 1 && c.scrollWidth <= c.clientWidth))([...document.querySelectorAll("[data-panel=trace-list] [data-segments=kind] a")])' 'Every kind to trace has the same width and is whole'
+	browser focus '#trace-show-impacts' >/dev/null
+	browser press Enter >/dev/null
+	until_true 'location.search === "?group=impacts" && document.querySelector("#trace-list").textContent === "Impacts" && document.activeElement.id === "trace-show-impacts" && document.querySelectorAll("[data-segments=kind] [aria-current]").length === 1' 'The kind that was chosen is the only one marked and keeps the focus'
+	focus_shown
+	# In a long list the view opens a criterion that is out of sight. The choice that led
+	# there stays on the screen, level with the ID of the thread beside it.
+	browser set viewport 1366 360 >/dev/null
+	open_page "$orders$long/trace?group=impacts"
+	browser focus '#trace-show-criteria' >/dev/null
+	top="$(browser eval 'document.activeElement.getBoundingClientRect().top')"
+	browser press Enter >/dev/null
+	until_true 'document.querySelector("[data-criterion][data-chosen=first]") && document.querySelector("[data-criterion][data-chosen=first]").getBoundingClientRect().top > innerHeight' 'Criteria opens a row below the screen'
+	check "document.activeElement.id === 'trace-show-criteria' && document.activeElement.getBoundingClientRect().top === $top" 'The kind that was pressed stays in its place'
+	focus_shown
+	check '(middle => Math.abs(middle("#trace-show-criteria > span") - middle("#trace-thread [data-pill]")) < 1)(selector => (r => r.top + r.height / 2)(document.querySelector(selector).getBoundingClientRect()))' 'The kinds stand level with the ID of the thread'
+	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$busy/plan?m=M02&item=M02.VAL02&filter=open"
 	current_filter '#plan-filter-open'
 	choose plan-m-M01 0
