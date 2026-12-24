@@ -133,16 +133,17 @@ describe("the Trace", () => {
     expect(open()).toEqual(["2", "1"]);
   });
 
-  it("walks the list with the arrows and keeps the focus on them", async () => {
+  it("walks the list with the arrows, which stay in place", async () => {
     const { app } = openSpec(at(goldens.expire, "/trace?ac=AC-01"), goldens.expire);
     await drawn();
     fireEvent.click(one('[data-judgement="1"] button'));
-    expect(document.querySelector("#trace-previous")).toBeNull();
+    expect(one("#trace-previous").hasAttribute("href")).toBe(false);
+    expect(one("#trace-previous").getAttribute("aria-disabled")).toBe("true");
     const next = one("#trace-next");
     expect(next.getAttribute("aria-label")).toBe("Next: AC-02");
-    next.focus();
     fireEvent.click(next);
     await waitFor(() => expect(one("[data-chain]").dataset.chain).toBe("AC-02"));
+    expect(one("#trace-next")).toBe(next);
     expect(app.router.state.location.search).toEqual({ ac: "AC-02" });
     // What was open belongs to the criterion that was left.
     expect(ids("[data-judgement]:has([data-written])", "data-judgement")).toEqual(["2"]);

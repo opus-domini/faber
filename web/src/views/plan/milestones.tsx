@@ -5,6 +5,7 @@ import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { Meter } from "../../components/meter";
 import { Panel } from "../../components/panel";
+import { pickLink } from "../../spec/pick-menu";
 import { count, fill, useLabels, type Labels } from "../../i18n/labels";
 import { useNavigation } from "../../navigation/place";
 import { planAt } from "../../navigation/search";
@@ -40,9 +41,6 @@ export function milestoneRows(spec: Spec, l: Labels): MilestoneRow[] {
     },
   ];
 }
-
-export const milestoneLink =
-  "block min-h-target rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover";
 
 // MilestoneLabel is a milestone as the index and the menu show it: its ID, its
 // whole title, its count, and whether every item is marked. A milestone with
@@ -103,7 +101,7 @@ export function MilestoneIndex({ chosen, rows }: { chosen: Chosen; rows: Milesto
               search={planAt({ m: m.id, item: undefined, filter: chosen.search.filter })}
               resetScroll={false}
               id={`plan-m-${m.id}`}
-              className={milestoneLink}
+              className={pickLink}
               data-chosen={m.id === chosen.milestone ? "" : undefined}
               data-plan-milestone={m.id}
             >

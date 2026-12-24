@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createContext, useLayoutEffect, useRef, type ReactNode } from "react";
 
 // page is the frame of a page on a desk. The bar and the content of the list
 // and of a spec share one width and one gutter, so the brand and the controls
@@ -11,12 +11,13 @@ export const page = "mx-auto w-full max-w-page desk:px-8";
 // the end of the page the column never slides under the tabs.
 export const pinned = "pinned desk:sticky desk:top-content desk:max-h-column desk:overflow-y-auto";
 
+// OpenedByView tells a detail whether the view opened it or the reader chose it.
+export const OpenedByView = createContext(false);
+
 // DetailColumn holds the detail beside a list on a desk: it stays under the
 // tabs, scrolls on its own, and starts each choice at its top. A detail that
 // the view opened by default shows on a desk alone, for at 760 px and under
-// the list stands alone until the reader chooses. The detail is drawn anew
-// when the reader chooses the row the view had opened, so on a phone it
-// becomes the screen it would be for any other row.
+// the list stands alone until the reader chooses.
 function DetailColumn({
   choice,
   implicit,
@@ -38,7 +39,7 @@ function DetailColumn({
       className={`min-w-0 ${pinned} ${implicit ? "hidden desk:block" : ""}`}
       data-detail-column=""
     >
-      <Fragment key={implicit ? "opened" : "chosen"}>{children}</Fragment>
+      <OpenedByView value={implicit}>{children}</OpenedByView>
     </div>
   );
 }

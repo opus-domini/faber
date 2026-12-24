@@ -12,7 +12,8 @@ import { LineLink } from "../../spec/line-link";
 import { ResultWord } from "../../spec/marks";
 import { nestedContent } from "../../spec/nested";
 import { Judgement, Validation } from "./cards";
-import { Declaration, Part, Relation, Relations, Thread } from "./parts";
+import { Part } from "../../spec/part";
+import { Declaration, Relation, Relations, Thread } from "./parts";
 import type { Chosen } from "./selection";
 
 // Up to this many validations show whole, and a longer list opens each one on

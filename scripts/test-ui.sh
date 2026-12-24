@@ -1969,13 +1969,22 @@ rows_are() {
 	until_true "[...document.querySelectorAll('[data-log] [data-entry]')].map(r => r.dataset.entry).join() === '$1'" "$2"
 }
 
-# sums <filter>: the counts of the filter, with none of its values chosen, add up to the rows.
-sums() {
-	check "[...document.querySelectorAll('[data-log-filters] [data-$1] [data-filter-count]')].reduce((sum, c) => sum + Number(c.textContent), 0) === document.querySelectorAll('[data-log] [data-entry]').length" "The counts of the $1 filter add up to the rows"
+# milestones_add_up: the counts of the menu of milestones, with none of them chosen, add up to
+# the rows, and so does the count of every milestone.
+milestones_add_up() {
+	check "((counts, rows) => counts[0] === rows && counts.slice(1).reduce((sum, n) => sum + n, 0) === rows)([...document.querySelectorAll('#evidence-milestones [data-filter-count]')].map(c => Number(c.textContent)), document.querySelectorAll('[data-log] [data-entry]').length)" 'The counts of the milestones add up to the rows'
+}
+
+# choose_milestone <id>: the menu opens from its button, and the choice closes it.
+choose_milestone() {
+	browser click '#evidence-milestone' >/dev/null
+	until_true 'document.querySelector("#evidence-milestones").matches(":popover-open")' 'The milestones open from their button'
+	browser click "#evidence-group-$1" >/dev/null
+	until_true '!document.querySelector("#evidence-milestones").matches(":popover-open")' "The choice of $1 closes the menu"
 }
 
 # AC-19: the filters of the evidence, their counts and their intersection, and the chosen
-# entry beside the table with each item it names leading to the Plan.
+# entry beside the list with each item it names leading to the Plan.
 evidence_filters() {
 	local execution="$waitlist_dir/execution.md" size all oldest reopenings reopened text item
 	oldest="$(awk '/^### EV-/ { print NR }' "$execution" | paste -sd,)"
@@ -1983,41 +1992,50 @@ evidence_filters() {
 	reopenings="$(awk '/^### EV-/ { at=NR } /^- \*\*Reopened\*\*/ { print at }' "$execution" | tac | paste -sd,)"
 	reopened="$(line_of "$execution" '### EV-003')"
 	text="$(sed -n "$((reopened+2))p" "$execution")"
-	for size in "1440 900" "720 900"; do
+	for size in "1440 900" "720 900" "320 640"; do
 		# shellcheck disable=SC2086
 		browser set viewport $size >/dev/null
 		open_page "$orders$waitlist/evidence"
 		rows_are "$all" 'Every entry is a row, the newest first'
-		browser click '#evidence-order-oldest' >/dev/null
+		browser click '#evidence-order' >/dev/null
 		rows_are "$oldest" 'The other order is the one of the record'
-		browser click '#evidence-order-newest' >/dev/null
+		browser click '#evidence-order' >/dev/null
 		rows_are "$all" 'The newest is first again'
-		sums group
-		check '["Observed", "Limit"].every(word => document.querySelector("[data-log-filters] [data-action=" + word + "] [data-filter-count]")?.textContent === "1")' 'The observation and the limit have a word of their own in the filter'
-		browser click '[data-log-filters] [data-action=Reopened]' >/dev/null
+		milestones_add_up
+		check '["Observed", "Limit"].every(word => document.querySelector("[data-segments=action] [data-action=" + word + "] [data-filter-count]")?.textContent === "1")' 'The observation and the limit have a word of their own in the filter'
+		check '(tabs => tabs.length > 1 && tabs.every(t => t.scrollWidth <= t.clientWidth && t.getBoundingClientRect().right <= t.closest("section").getBoundingClientRect().right && Math.abs(t.getBoundingClientRect().width - tabs[0].getBoundingClientRect().width) < 1))([...document.querySelectorAll("[data-segments=action] [data-action]")])' 'Every word has the same width in the head of the list and is whole'
+		browser click '[data-segments=action] [data-action=Reopened]' >/dev/null
 		rows_are "$reopenings" 'Reopened leaves the reopenings alone'
-		sums group
-		browser click '[data-log-filters] [data-group=M02]' >/dev/null
+		milestones_add_up
+		choose_milestone M02
 		rows_are "$reopened" 'A milestone as well leaves their intersection'
-		browser click '[data-log-filters] [data-group=all]' >/dev/null
-		browser click '[data-log-filters] [data-action=all]' >/dev/null
+		choose_milestone all
+		browser click '[data-segments=action] [data-action=all]' >/dev/null
 		rows_are "$all" 'Clearing both restores every row'
 		check 'location.search === ""' 'Clearing both leaves the address with no filter'
 		browser eval "document.getElementById('evidence-entry-EV-003').scrollIntoView({ block: 'center' })" >/dev/null
 		browser click "#evidence-entry-EV-003" >/dev/null
-		until_true "document.querySelector('[data-entry-detail=\"$reopened\"] #evidence-entry')?.textContent === $(printf '%s' "$text" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().strip("*")))') && document.querySelectorAll('[data-entry-lines] > div').length === 2" 'The chosen row opens under its title with each of its lines'
+		until_true "document.querySelector('[data-entry-detail=\"$reopened\"] #evidence-entry')?.textContent === $(printf '%s' "$text" | python3 -c 'import json, sys; print(json.dumps(sys.stdin.read().strip("*")))') && [...document.querySelectorAll('[data-step=items] [data-item]')].map(i => i.dataset.item).join() === 'M02.VAL02,M02.CLOSE01' && document.querySelector('[data-step=text] [data-said]').textContent.includes('TestHoldAgain')" 'The chosen row opens under its title with each item it names and its text'
 		if [ "$size" = "1440 900" ]; then
-			side_by_side 'The entry opens beside the table' '[data-list-column]' '[data-detail-column]'
+			side_by_side 'The entry opens beside the list' '[data-list-column]' '[data-detail-column]'
 		else
-			check 'document.querySelector("[data-panel=evidence-log]").getClientRects().length === 0' 'At 720 × 900 the entry takes the place of the table'
+			check 'document.querySelector("[data-panel=evidence-log]").getClientRects().length === 0' "At $size the entry takes the place of the list"
 		fi
 		for item in M02.VAL02 M02.CLOSE01; do
-			browser eval "document.querySelector('[data-entry-lines] [id\$=\"-$item\"]').scrollIntoView({ block: 'center' })" >/dev/null
-			browser click "[data-entry-lines] [id\$=\"-$item\"]" >/dev/null
+			browser eval "document.querySelector('[data-step=items] [id\$=\"-$item\"]').scrollIntoView({ block: 'center' })" >/dev/null
+			browser click "[data-step=items] [id\$=\"-$item\"]" >/dev/null
 			until_true "location.pathname === '$waitlist/plan' && location.search === '?m=M02&item=$item' && document.querySelector('[data-detail=\"$item\"]') !== null" "$item opens in the Plan"
 			browser back >/dev/null
 			until_true "document.querySelector('[data-entry-detail=\"$reopened\"]') !== null" 'Back returns to the entry'
 		done
+	done
+	# The words stand in even parts where the list is narrow beside its detail too, and are
+	# whole targets on a phone.
+	for size in "390 844" "761 800" "1160 800" "1294 800"; do
+		# shellcheck disable=SC2086
+		browser set viewport $size >/dev/null
+		open_page "$orders$waitlist/evidence"
+		check '(widths => Math.max(...widths) - Math.min(...widths) < 1 && (innerWidth > 760 || widths[0] >= 44))([...document.querySelectorAll("[data-segments=action] [data-action]")].map(t => t.getBoundingClientRect().width))' "The words have one width at $size"
 	done
 }
 
@@ -2068,8 +2086,8 @@ review_groups() {
 # two_screens <by> <address> <row> <detail> <list> <place> <text> <back>: at 760 px and
 # under the row opens its detail in place of the list, saying its place in it, with the focus
 # on the way back, and Back returns to the list at the place it was left, with the focus on
-# the row. <by> is "button" for the way back
-# of the screen, whose ID is <back>, or "browser" for Back of the browser.
+# the row. <by> is "button" for the way back of the screen, whose ID is <back>, or "browser"
+# for Back of the browser.
 two_screens() {
 	local by="$1"
 	shift
@@ -2095,7 +2113,8 @@ two_screens() {
 # AC-24: the two screens of the Plan, the Trace, the Evidence and the Review at both phone
 # sizes and in a narrow window.
 detail_screens() {
-	local size by fifth third
+	local size by fifth newest third
+	newest="$(line_of "$waitlist_dir/execution.md" '### EV-008')"
 	fifth="$(line_of "$waitlist_dir/execution.md" '### EV-004')"
 	third=EVAL-003
 	for size in "360 640 browser" "390 844 button" "720 900 browser"; do
@@ -2106,6 +2125,8 @@ detail_screens() {
 		two_screens "$by" "$waitlist/plan?m=M02" plan-item-M02.VAL02 '[data-detail="M02.VAL02"]' '[data-panel=plan-checklist]' 3 'Item 3 of 4' plan-back
 		two_screens "$by" "$waitlist/trace" trace-ac-AC-05 '[data-chain="AC-05"]' '[data-panel=trace-list]' 5 'Criterion 5 of 23' trace-back
 		two_screens "$by" "$waitlist/evidence" "evidence-entry-EV-004" "[data-entry-detail=\"$fifth\"]" '[data-panel=evidence-log]' 5 'Entry 5 of 8' evidence-back
+		# The row that the view opens beside the list on a desk leads to its screen too.
+		two_screens "$by" "$waitlist/evidence" "evidence-entry-EV-008" "[data-entry-detail=\"$newest\"]" '[data-panel=evidence-log]' 1 'Entry 1 of 8' evidence-back
 		check '(ids => ids.length > 0 && ids.every(id => id.getBoundingClientRect().height < 20))([...document.querySelectorAll("[data-pill] > code")])' 'No ID breaks inside its pill'
 		two_screens "$by" "$waitlist/review?rv=$third" review-finding-REV-007 '[data-finding-detail="REV-007"]' '[id="review-finding-REV-006"]' 5 'Finding 5 of 16' review-back
 	done
@@ -2150,7 +2171,7 @@ cat >"$work/marks.js" <<'JS'
     absent: ["none", "circle"], unrecognized: ["none", "circle"], approved: ["none", "check"],
   };
   // The word of an entry of the evidence has a color only when it takes a mark away.
-  for (const [word, icon] of Object.entries({ Done: "check", Passed: "check", Lifted: "check", Limit: "triangle-alert", Observed: "file-text", Archived: "file-text", Corrects: "rotate-ccw", "Also reopened": "rotate-ccw" })) look[`entry ${word}`] = ["none", icon];
+  for (const [word, icon] of Object.entries({ Done: "check", Passed: "check", Lifted: "check", Limit: "triangle-alert", Observed: "eye", Archived: "file-text", Corrects: "rotate-ccw", "Also reopened": "rotate-ccw" })) look[`entry ${word}`] = ["none", icon];
   look["entry Reopened"] = ["amber", "rotate-ccw"];
   look["entry Failed"] = ["amber", "circle-x"];
   // A severity, and a result in the list of the Review, are their word alone. A finding
@@ -2192,14 +2213,16 @@ cat >"$work/marks.js" <<'JS'
       marks.push({ word, alone, resolved: alone && el.dataset.severity !== undefined && el.dataset.tone === "grey", tone: inks[ink] ?? ink, icon: icon?.dataset.icon ?? "", drawn, text: el.textContent.trim(), contrast: contrast(ink, ground(inkOf)) });
     };
     for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, wordOf(el) ?? (el.closest("[data-item-entry]") ? `entry ${el.dataset.token}` : el.closest("[data-verdict]") ? `verdict ${el.dataset.token}` : el.dataset.token ?? el.dataset.result), el, wordOf(el) !== undefined);
+    // The words of an entry share one icon, whose ink is the one of what the entry did.
+    for (const el of document.querySelectorAll("[data-entry-words]")) add(el, `entry ${el.dataset.entryWords.split(",").find((w) => w === "Reopened" || w === "Failed") ?? el.dataset.entryWords.split(",")[0]}`, el.firstElementChild);
     for (const el of document.querySelectorAll("[data-record]")) add(el, el.dataset.recordState, el);
     for (const el of document.querySelectorAll("[data-state], [data-item-state]")) add(el, el.dataset.state ?? el.dataset.itemState, el);
     return marks;
   };
   const marks = read();
-  // A notice and the standing of the spec tell no state, but their
-  // ink stands on their ground as clearly.
-  const faint = [...document.querySelectorAll("[data-notice], [data-standing]")].filter((el) => el.getClientRects().length > 0 && contrast(getComputedStyle(el).color, ground(el)) < 4.5);
+  // A notice and the standing of the spec tell no state, but their ink stands on
+  // their ground as clearly, and so do the words of an entry beside their icon.
+  const faint = [...document.querySelectorAll("[data-notice], [data-standing], [data-entry-words]")].filter((el) => el.getClientRects().length > 0 && contrast(getComputedStyle(el).color, ground(el)) < 4.5);
   const plain = new CSSStyleSheet();
   plain.replaceSync("*, *::before, *::after { color: CanvasText !important; background: Canvas !important; border-color: CanvasText !important; }");
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, plain];
@@ -2254,7 +2277,7 @@ every_state_marks() {
 
 # The look of the chosen element, its ground and its ink, and every element of the page
 # that has a colored border on some edges and not the others, the current tab of the views
-# and the one of the Trace aside.
+# and the one of the head of a list aside.
 cat >"$work/look.js" <<'JS'
 (selector) => {
   const chosen = document.querySelector(selector);
@@ -2271,7 +2294,7 @@ cat >"$work/look.js" <<'JS'
   const clear = (color) => /^rgba\(.*, 0\)$/.test(color);
   const edges = [];
   for (const el of document.querySelectorAll("body *")) {
-    if (el.getClientRects().length === 0 || el.matches("nav:has(#tab-overview) [aria-current=page], [data-segments=kind] [aria-current]")) continue;
+    if (el.getClientRects().length === 0 || el.matches("nav:has(#tab-overview) [aria-current=page], [data-segments] [aria-current]")) continue;
     const s = getComputedStyle(el);
     const colored = ["Top", "Right", "Bottom", "Left"].filter((e) => parseFloat(s[`border${e}Width`]) > 0 && s[`border${e}Style`] !== "none" && !clear(s[`border${e}Color`]) && s[`border${e}Color`] !== line);
     if (colored.length > 0 && colored.length < 4) edges.push((el.id || el.tagName.toLowerCase()) + " " + colored.join("+"));
@@ -2419,8 +2442,54 @@ selection_controls() {
 	third=EVAL-003
 	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$waitlist/evidence?group=M02&action=Reopened&entry=$entry"
-	current_filter '[data-log-filters] [data-group=M02]'
-	current_filter '[data-log-filters] [data-action=Reopened]'
+	check '[...document.querySelectorAll("#evidence-milestones [aria-current]")].map(c => c.id).join() === "evidence-group-M02" && document.querySelector("#evidence-group-M02").matches("[data-chosen]") && document.querySelector("#evidence-milestone").textContent.includes("M02")' 'Only M02 is current among the milestones, and its button names it'
+	check '[...document.querySelectorAll("[data-segments=action] [aria-current]")].map(c => c.dataset.action).join() === "Reopened"' 'Only Reopened is current among the words'
+	# A key pressed on the order, or on an arrow, leaves the focus there: from the entry the
+	# view opened, and at the end of the list too.
+	open_page "$orders$waitlist/evidence"
+	browser focus '#evidence-next' >/dev/null
+	browser press Enter >/dev/null
+	until_true 'location.search.startsWith("?entry=") && document.activeElement.id === "evidence-next"' 'The arrow that leaves the entry the view opened keeps the focus'
+	focus_shown
+	browser focus '#evidence-order' >/dev/null
+	browser press Enter >/dev/null
+	until_true 'location.search.includes("order=oldest") && document.activeElement.id === "evidence-order"' 'The order keeps the focus'
+	open_page "$orders$waitlist/evidence?entry=EV-002"
+	browser focus '#evidence-next' >/dev/null
+	browser press Enter >/dev/null
+	until_true 'location.search === "?entry=EV-001" && document.activeElement.id === "evidence-next" && document.activeElement.ariaDisabled === "true"' 'The arrow keeps the focus at the end of the list'
+	focus_shown
+	# With the page at its top, bringing a row up would move the detail. The arrow that the
+	# mouse presses stays under it, and the next press leads to the next entry.
+	browser set viewport 1366 420 >/dev/null
+	open_page "$orders$waitlist/evidence"
+	top="$(browser eval 'document.querySelector("#evidence-next").getBoundingClientRect().top')"
+	for entry in 2 3 4 5; do
+		browser click '#evidence-next' >/dev/null
+		until_true "document.querySelectorAll('[data-log] [data-entry]')[$((entry-1))].hasAttribute('data-chosen')" "Press $((entry-1)) of the arrow opens entry $entry of the list"
+		browser wait 100 >/dev/null
+		check "document.querySelector('#evidence-next').getBoundingClientRect().top === $top" 'The arrow stays under the mouse'
+	done
+	check '(row => row.getBoundingClientRect().top > innerHeight)(document.querySelector("[data-log] [data-chosen]"))' 'The row of the entry is below the screen'
+	# A link of an entry to another one leaves the focus on the title of that one.
+	browser set viewport 1366 768 >/dev/null
+	open_page "$orders$waitlist/evidence?entry=EV-002"
+	browser focus '[data-step=later] a' >/dev/null
+	browser press Enter >/dev/null
+	until_true 'location.search !== "?entry=EV-002" && document.activeElement.id === "evidence-entry" && (r => r.top >= 0 && r.bottom <= innerHeight)(document.activeElement.getBoundingClientRect())' 'The focus is on the title of the entry that opened'
+	# The menu of milestones closes when the focus leaves it or its button, so it covers no row.
+	browser focus '#evidence-milestone' >/dev/null
+	browser press Enter >/dev/null
+	until_true 'document.querySelector("#evidence-milestones").matches(":popover-open")' 'Enter opens the milestones'
+	browser eval '[...document.querySelectorAll("#evidence-milestones a")].at(-1).focus()' >/dev/null
+	browser press Tab >/dev/null
+	until_true '!document.querySelector("#evidence-milestones").matches(":popover-open") && document.activeElement !== document.body' 'The menu closes when Tab leaves it'
+	focus_shown
+	browser focus '#evidence-milestone' >/dev/null
+	browser press Enter >/dev/null
+	until_true 'document.querySelector("#evidence-milestones").matches(":popover-open")' 'Enter opens the milestones again'
+	browser press Shift+Tab >/dev/null
+	until_true '!document.querySelector("#evidence-milestones").matches(":popover-open") && document.activeElement.matches("[data-segments=action] a")' 'The menu closes when Shift+Tab leaves its button'
 	open_page "$orders$busy/trace?ac=AC-02&filter=failing"
 	current_filter '#trace-filter-failing'
 	# What to trace is chosen in the head of the list, in parts of one size, and the

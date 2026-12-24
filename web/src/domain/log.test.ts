@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { Event } from "../api.gen";
-import { choicesOf, earlierOn, logShown } from "./log";
+import { aroundOn, choicesOf, logShown } from "./log";
 import { goldens } from "../testing/test-goldens";
 
 const events = goldens.expire.records.execution.events;
@@ -81,10 +81,15 @@ describe("the filters of the evidence", () => {
   });
 });
 
-describe("the entries earlier on the items of an entry", () => {
-  it("are those before it that name one of its items, newest first", () => {
-    expect(ids(earlierOn(entry("EV-003"), events))).toEqual(["EV-002", "EV-001"]);
-    expect(ids(earlierOn(entry("EV-001"), events))).toEqual([]);
-    expect(ids(earlierOn(entry("EV-005"), events))).toEqual([]);
+describe("the entries around one on its items", () => {
+  it("are those that name one of its items, the nearest first", () => {
+    const around = (id: string) => {
+      const { earlier, later } = aroundOn(entry(id), events);
+      return [ids(earlier), ids(later)];
+    };
+    expect(around("EV-003")).toEqual([["EV-002", "EV-001"], []]);
+    expect(around("EV-001")).toEqual([[], ["EV-002", "EV-003"]]);
+    // An observation of the final checks names no item.
+    expect(around("EV-005")).toEqual([[], []]);
   });
 });

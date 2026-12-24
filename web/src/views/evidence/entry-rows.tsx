@@ -1,0 +1,107 @@
+import { useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { Inline } from "../../components/inline";
+import { fill, useLabels } from "../../i18n/labels";
+import { useNavigation } from "../../navigation/place";
+
+// The parts of an entry list what they name in rows of one shape: an ID, the
+// title behind it, and at the end what the entry says of it.
+export function RowList({ children, more }: { children: ReactNode; more?: ReactNode }) {
+  return (
+    <div className="-mt-1 space-y-1.5">
+      <ul className="-mx-2 text-sm">{children}</ul>
+      {more}
+    </div>
+  );
+}
+
+// rowLink is the link of a row, on its ID. It covers the row, under the links
+// that the end of the row holds. On a phone its own box is a whole target too,
+// and takes no more room in the row for that.
+export const rowLink =
+  "-my-3.5 inline-block min-w-target rounded-control py-3.5 before:absolute before:inset-0 before:rounded-control hover:before:bg-hover desk:my-0 desk:min-w-0 desk:py-0";
+
+// endLink is a link at the end of a row. Its target grows over its own row.
+export const endLink =
+  "pointer-events-auto -mt-7 inline-block min-w-target pt-7 text-accent hover:underline desk:mt-0 desk:min-w-0 desk:pt-0";
+
+export function EntryRow({
+  link,
+  title,
+  end,
+  past = false,
+  ...data
+}: {
+  // The ID, in the link to what it names.
+  link: ReactNode;
+  // The title as its record writes it, or a label of the interface.
+  title: string | { label: string };
+  end?: ReactNode;
+  past?: boolean;
+  [name: `data-${string}`]: string;
+}) {
+  return (
+    <li
+      className={`relative grid min-h-target grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-x-3 px-2 py-1.5 desk:min-h-0 desk:py-1 @md:grid-cols-[4rem_minmax(0,1fr)_auto] ${past ? "text-muted" : ""}`}
+      data-past={past ? "" : undefined}
+      {...data}
+    >
+      <span className="font-mono text-xs font-semibold" translate="no">
+        {link}
+      </span>
+      <span
+        className="pointer-events-none relative min-w-0 break-words"
+        data-written={typeof title === "string" ? "" : undefined}
+      >
+        {typeof title === "string" ? <Inline text={title} /> : title.label}
+      </span>
+      {end && (
+        <span className="pointer-events-none relative z-1 col-start-2 text-xs text-muted @md:col-start-3">
+          {end}
+        </span>
+      )}
+    </li>
+  );
+}
+
+// useFold keeps the first rows of a long list and the others behind a button.
+// A list never hides just one or two. Back to a link in a hidden row, which
+// inside recognizes by its DOM ID, finds the list whole.
+export function useFold<T>(all: T[], first: number, inside: (row: T, focus: string) => boolean) {
+  const { returnFocus } = useNavigation();
+  const [open, setOpen] = useState(() => all.slice(first).some((row) => inside(row, returnFocus)));
+  const hidden = all.length > first + 2 ? all.length - first : 0;
+  return {
+    shown: hidden && !open ? all.slice(0, first) : all,
+    hidden,
+    open,
+    toggle: () => setOpen(!open),
+  };
+}
+
+export function More({
+  id,
+  fold: { hidden, open, toggle },
+}: {
+  id: string;
+  fold: Pick<ReturnType<typeof useFold>, "hidden" | "open" | "toggle">;
+}) {
+  const l = useLabels();
+  return hidden > 0 ? (
+    <button
+      type="button"
+      onClick={({ currentTarget }) => {
+        const list = currentTarget.previousElementSibling!;
+        const before = list.children.length;
+        flushSync(toggle);
+        // The new rows push the button down, and stand before it.
+        if (!open) list.children[before]?.querySelector("a")?.focus();
+      }}
+      aria-expanded={open}
+      id={id}
+      className="inline-flex min-h-target items-center rounded-control text-sm font-medium text-accent hover:underline desk:min-h-0"
+    >
+      {open ? l.showFewer : fill(l.showMore, { n: hidden })}
+    </button>
+  ) : null;
+}

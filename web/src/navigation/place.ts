@@ -25,6 +25,8 @@ function shown(element: Element): boolean {
 export function createNavigation() {
   const navigation = {
     returnFocus: "",
+    // Whether the reader has left the address the page was opened at.
+    moved: false,
     traversed: false,
     expandedAttention: new Set<string>(),
     revealLater,
@@ -40,7 +42,9 @@ export function createNavigation() {
   // led here. The router places the page when the view is drawn, so the element
   // is brought after that, in the next frame. "start" puts it at the top, for a
   // line of a record; "center" brings a row that is not on the screen to the
-  // middle, and leaves one that is. It gives the way to call it off.
+  // middle, and leaves one that is. An arrow that the pointer pressed stays under
+  // it, so a row whose way to the screen would move the arrow stays out of sight.
+  // It gives the way to call it off.
   function revealLater(
     find: () => Element | null | undefined,
     block: "start" | "center",
@@ -48,7 +52,11 @@ export function createNavigation() {
     return afterPlacement(() => {
       const element = find();
       if (element && (block === "start" || !shown(element))) {
+        const pressed = document.querySelector("[data-around] a:focus:not(:focus-visible)");
+        const from = pressed?.getBoundingClientRect().top;
+        const { scrollY } = window;
         element.scrollIntoView({ block });
+        if (pressed?.getBoundingClientRect().top !== from) window.scrollTo(0, scrollY);
       }
     });
   }

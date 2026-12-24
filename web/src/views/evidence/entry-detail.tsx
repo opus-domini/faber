@@ -1,106 +1,146 @@
-import { Link, useRouter } from "@tanstack/react-router";
-import { Fragment, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { Fragment } from "react";
 import type { Event } from "../../api.gen";
 import { Inline } from "../../components/inline";
-import { Heading } from "../../components/panel";
-import { correctsOf, wordsOf } from "../../domain/entries";
-import { earlierOn } from "../../domain/log";
-import { count, fill, useLabels } from "../../i18n/labels";
-import { useNavigation } from "../../navigation/place";
+import { correctsOf, namedBy, sinceThen, wordsOf } from "../../domain/entries";
+import { fill, useLabels } from "../../i18n/labels";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { evidenceAt } from "../../navigation/search";
-import { EntryLines, EntryText } from "../../spec/entry-lines";
-import { EntryLinks } from "../../spec/entry-links";
+import { Around } from "../../spec/around";
 import { LineLink } from "../../spec/line-link";
 import { DeclarationPill, Reviewed } from "../../spec/marks";
+import { About } from "./about";
+import { EntryLink } from "./entry-link";
+import { EntryWords } from "./entry-words";
+import { headLeft } from "./left";
+import { Neighbors } from "./neighbors";
+import { Says, passageOf } from "./says";
 import type { Chosen } from "./selection";
 
-const target = "inline-flex min-h-target items-center rounded-control hover:underline desk:min-h-0";
-
-// moreButton asks for the entries or the rows that a part keeps behind their
-// count.
-const moreButton =
-  "inline-flex min-h-target items-center rounded-control text-sm font-medium text-accent underline underline-offset-4 desk:min-h-6";
-
-// EntryDetail shows one entry whole: its title, when and at which revision it
-// was recorded, the entries it answers or that answer it, its lines, its text
-// and the entries before it on the same items.
+// EntryDetail shows one entry as a thread: what it did and what is left of it
+// under its title, then the items it names, what it says, and the other
+// entries on the same items.
 export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event }) {
   const l = useLabels();
   const router = useRouter();
   const { spec, params, search, rows } = chosen;
-  const { execution } = spec.records;
-  const repairedBy = execution.events.filter(({ repairs }) => repairs.includes(entry.id));
-  const correctedBy = execution.events.filter((event) => correctsOf(event).includes(entry.id));
-  const others = [
-    { label: l.repairs, ids: entry.repairs },
-    { label: l.repairedBy, ids: repairedBy.map(({ id }) => id) },
-    { label: l.correctedByEntry, ids: correctedBy.map(({ id }) => id) },
-  ].filter(({ ids }) => ids.length > 0);
+  const { plan, execution } = spec.records;
   const at = rows.indexOf(entry);
-  const earlier = earlierOn(entry, execution.events);
+  const written = wordsOf(entry);
+  // The entry a correction is about stands on a line of its own.
+  const words = written.filter((word) => word !== "Corrects");
+  const items = [...plan.items, ...plan.final];
+  const since = sinceThen(entry, execution.events, items);
+  const named = namedBy(entry, items);
+  const passage = passageOf(entry, execution.html);
+  // A milestone named without an item is the subject of the text.
+  const lone =
+    passage && named.length === 1 && !named[0]!.items.length ? named[0]!.group : undefined;
+  const others = [
+    { by: "corrects", label: l.wordCorrects, ids: correctsOf(entry) },
+    { by: "corrected", label: l.correctedByEntry, ids: since.correctedBy },
+    { by: "repairs", label: l.repairs, ids: entry.repairs },
+    { by: "repaired", label: l.repairedBy, ids: since.repairedBy },
+    { by: "superseded", label: l.supersededBy, ids: since.replacedBy },
+  ].filter(({ ids }) => ids.length > 0);
+  const left = headLeft(l, written, since);
   useScreen("evidence-back", entry.id);
-  const toList = () =>
-    void router.navigate({
-      to: "/specs/$month/$day/evidence",
-      params,
-      search: evidenceAt(search, { entry: undefined }),
-    });
+
+  const around = (screen: boolean) => (
+    <Around
+      origin={screen ? "evidence-screen" : "evidence"}
+      ids={rows.map(({ id }) => id)}
+      id={entry.id}
+      screen={screen}
+      linkTo={(id) => ({
+        to: "/specs/$month/$day/evidence",
+        params,
+        search: evidenceAt(search, { entry: id }),
+        ...(screen && { state: true, replace: true }),
+      })}
+    />
+  );
   return (
     <div className="space-y-3">
-      <BackRow
-        id="evidence-back"
-        label={l.backToEvidence}
-        toList={toList}
-        place={
-          at >= 0
-            ? { index: at + 1, text: fill(l.entryPlace, { n: at + 1, total: rows.length }) }
-            : undefined
-        }
-      >
-        {l.evidence}
-      </BackRow>
+      {execution.events.length > 1 && (
+        <BackRow
+          id="evidence-back"
+          label={l.backToEvidence}
+          toList={() =>
+            void router.navigate({
+              to: "/specs/$month/$day/evidence",
+              params,
+              search: evidenceAt(search, { entry: undefined }),
+            })
+          }
+          place={
+            at >= 0
+              ? { index: at + 1, text: fill(l.entryPlace, { n: at + 1, total: rows.length }) }
+              : undefined
+          }
+          around={around(true)}
+        >
+          {l.evidence}
+        </BackRow>
+      )}
       <article
-        className="overflow-clip rounded-panel border border-line bg-panel"
+        className="@container overflow-clip rounded-panel border border-line bg-panel"
         aria-labelledby="evidence-entry"
         data-panel="evidence-entry"
         data-entry-detail={entry.line}
       >
-        <header className="space-y-2.5 border-b border-line px-4 py-3 text-sm">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <header className="space-y-2 border-b border-line px-4 py-3 text-sm">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 desk:min-h-7">
             <DeclarationPill id={entry.id} />
-            <Reviewed evaluation={entry} />
+            <span className="order-last basis-full @md:order-none @md:basis-auto">
+              <Reviewed evaluation={entry} />
+            </span>
             <LineLink
               params={params}
               record="execution"
               line={entry.line}
               id="evidence-entry-read"
+              bare
             />
+            {around(false)}
           </div>
           <h3
             id="evidence-entry"
-            className="max-w-measure text-base/snug font-semibold break-words"
+            className="max-w-measure text-lg/snug font-semibold break-words"
             data-written=""
           >
             <Inline text={entry.title} />
           </h3>
+          {words.length > 0 && (
+            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" data-standing="">
+              <span className="font-semibold">
+                <EntryWords words={words} open={since.open.n > 0} />
+              </span>
+              {left && <span className="text-muted">{left}</span>}
+            </p>
+          )}
           {others.length > 0 && (
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-6 gap-y-1.5">
-              {others.map(({ label, ids }) => (
-                <Fragment key={label}>
+            <dl className="grid items-baseline gap-x-3 gap-y-1 @sm:grid-cols-[auto_minmax(0,1fr)]">
+              {others.map(({ by, label, ids }) => (
+                <Fragment key={by}>
                   <dt className="text-muted">{label}</dt>
-                  <dd className="flex flex-wrap gap-1.5">
+                  <dd className="space-y-1">
                     {ids.map((id) => (
-                      <Link
+                      <EntryLink
                         key={id}
-                        id={`evidence-related-${entry.id}-${id}`}
-                        to="/specs/$month/$day/evidence"
-                        params={params}
-                        search={{ entry: id }}
-                        className={target}
+                        entry={id}
+                        id={`evidence-${by}-${entry.id}-${id}`}
+                        className="group flex min-h-target items-baseline gap-x-2.5 rounded-control text-ink desk:min-h-0"
                       >
-                        <DeclarationPill id={id} size="sm" />
-                      </Link>
+                        <code className="shrink-0 text-xs text-accent" translate="no">
+                          {id}
+                        </code>
+                        <span className="min-w-0 break-words group-hover:underline" data-written="">
+                          <Inline
+                            text={execution.events.find((each) => each.id === id)?.title ?? ""}
+                          />
+                        </span>
+                      </EntryLink>
                     ))}
                   </dd>
                 </Fragment>
@@ -108,50 +148,14 @@ export function EntryDetail({ chosen, entry }: { chosen: Chosen; entry: Event })
             </dl>
           )}
         </header>
-        <div className="space-y-5 px-4 py-4">
-          <div className="space-y-4">
-            {wordsOf(entry).includes("Archived") && (
-              <p className="text-sm text-muted" data-archive-notice="">
-                {l.archiveNotice}
-              </p>
-            )}
-            <EntryLines entry={entry} origin={`evidence-${entry.id}`} />
-            <EntryText entry={entry} />
-          </div>
-          {earlier.length > 0 && <Earlier key={entry.id} entry={entry} entries={earlier} />}
+        {/* The parts start afresh with each entry, and the head keeps the focus
+            of the arrow that led to it. */}
+        <div key={entry.id} className="px-4 pt-4">
+          {named.length > 0 && !lone && <About entry={entry} named={named} since={since} />}
+          <Says entry={entry} passage={passage} milestone={lone} />
+          <Neighbors entry={entry} items={items} told={others.flatMap(({ ids }) => ids)} />
         </div>
       </article>
     </div>
-  );
-}
-
-const nearest = 3;
-
-// Earlier lists the entries before this one on its items. The nearest ones
-// say what it followed, and the others wait behind their count.
-function Earlier({ entry, entries }: { entry: Event; entries: Event[] }) {
-  const l = useLabels();
-  const { returnFocus } = useNavigation();
-  const origin = `earlier-${entry.id}`;
-  const others = entries.slice(nearest);
-  const [all, setAll] = useState(() =>
-    others.some((each) => returnFocus === `entry-${origin}-${each.id}`),
-  );
-  return (
-    <section aria-labelledby="evidence-earlier" className="space-y-2" data-earlier="">
-      <Heading id="evidence-earlier" title={l.earlierOnItems} aside={entries.length} />
-      <EntryLinks origin={origin} entries={all ? entries : entries.slice(0, nearest)} />
-      {others.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setAll(!all)}
-          aria-expanded={all}
-          id="evidence-earlier-toggle"
-          className={moreButton}
-        >
-          {all ? l.hideEarlierEntries : count(l, "showEarlierEntries", others.length)}
-        </button>
-      )}
-    </section>
   );
 }
