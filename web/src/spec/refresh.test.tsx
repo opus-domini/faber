@@ -145,7 +145,9 @@ describe("the language", () => {
       "1 de 1",
       "1 de 1",
     ]);
-    expect(text("[data-plan-milestone=M01] [data-reopened]")).toBe("reaberto em 1 entrada");
+    expect(text("[data-plan-milestone=M01] [data-reopened] .sr-only")).toBe(
+      "reaberto em 1 entrada",
+    );
     cleanup();
     openSpec(at(goldens.expire, "/review"), goldens.expire, pt);
     await drawn();

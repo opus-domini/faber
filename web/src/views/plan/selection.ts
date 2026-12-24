@@ -9,8 +9,10 @@ import type { Nested } from "../../spec/nested";
 // the milestones.
 export const final = "final";
 
-// An item link takes precedence over a milestone in the same URL. Filtering
-// narrows the list but must not lose an explicitly linked detail.
+// An item link takes precedence over a milestone in the same URL. An address
+// that names neither opens where work is left: the first milestone with an open
+// item, or the final checks when only they have one. Filtering narrows the list
+// but must not lose an explicitly linked detail.
 export function selectPlan(spec: Spec, search: PlanSearch) {
   const { plan } = spec.records;
   const { reopenings } = spec.summary;
@@ -18,7 +20,9 @@ export function selectPlan(spec: Spec, search: PlanSearch) {
     ? plan.items.concat(plan.final).find((row) => row.id === search.item)
     : undefined;
   const named = search.m === final ? final : plan.milestones.find((m) => m.id === search.m)?.id;
-  const milestone = item ? milestoneOf(item.id) : (named ?? plan.milestones[0]?.id ?? final);
+  const left = plan.items.concat(plan.final).find((row) => !row.checked);
+  const start = left ? milestoneOf(left.id) : (plan.milestones[0]?.id ?? final);
+  const milestone = item ? milestoneOf(item.id) : (named ?? start);
   const rows =
     milestone === final
       ? plan.final

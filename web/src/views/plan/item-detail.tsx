@@ -7,20 +7,20 @@ import { Heading } from "../../components/panel";
 import { entriesOf, kindOf, placeOf, stateOf } from "../../domain/checklist";
 import { locks, milestoneOf } from "../../domain/facts";
 import { count, fill, useLabels } from "../../i18n/labels";
-import { Phrase } from "../../i18n/phrase";
 import { BackRow, useScreen } from "../../navigation/screen";
 import { planAt, type TraceSearch } from "../../navigation/search";
-import type { SpecParams } from "../../spec/context";
+import { useSpec, type SpecParams } from "../../spec/context";
 import { EntryHistory } from "../../spec/entry-history";
 import { ExitLabel, exitLink } from "../../spec/exit";
 import { ImpactText } from "../../spec/impact";
 import { LineLink } from "../../spec/line-link";
-import { DeclarationPill, Phase, ReopenedChip, StateWord } from "../../spec/marks";
+import { DeclarationPill, Phase, StateWord, timesReopened } from "../../spec/marks";
 import { ItemContent } from "../../spec/record-content";
 import type { Chosen } from "./selection";
 
-// ItemDetail shows the chosen item: its text and its line, the criteria and
-// the impacts it names, its mark, and the entries that name it. The result of
+// ItemDetail shows the chosen item: its title and its line, what the plan says
+// of it, the criteria and the impacts it names, its mark, and the entries that
+// name it. The result of
 // a criterion belongs to Trace and Review. At 760 px and under it is a screen of its
 // own, with the way back to the list, its place and the items around it.
 export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
@@ -63,6 +63,30 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
     ) : (
       <span className="flex-1" />
     );
+  // The same two on a desk, over the item. A faint arrow stands where there is
+  // none, so neither moves.
+  const around = (id: string | undefined, label: string, which: "previous" | "next") => {
+    const icon = <Icon name={which === "previous" ? "chevron-left" : "chevron-right"} />;
+    const frame = "flex size-7 items-center justify-center rounded-control";
+    return id ? (
+      <Link
+        to="/specs/$month/$day/plan"
+        params={params}
+        search={planAt({ m: milestone, item: id, filter: search.filter })}
+        resetScroll={false}
+        id={`plan-around-${which}`}
+        aria-label={fill(label, { id })}
+        title={fill(label, { id })}
+        className={`${frame} text-accent hover:bg-hover`}
+      >
+        {icon}
+      </Link>
+    ) : (
+      <span aria-disabled="true" className={`${frame} text-muted opacity-50`}>
+        {icon}
+      </span>
+    );
+  };
   return (
     <div className="space-y-3">
       <BackRow
@@ -82,43 +106,37 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
         </span>
       </BackRow>
       <article
-        className="overflow-clip rounded-panel border border-line bg-panel"
+        className="@container overflow-clip rounded-panel border border-line bg-panel"
         aria-labelledby="plan-detail"
         data-panel="plan-detail"
         data-detail={item.id}
       >
-        <header className="space-y-2.5 border-b border-line px-4 py-3">
+        <header className="space-y-2 border-b border-line px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <h3 id="plan-detail" className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <DeclarationPill id={item.id} />
               <span className="caps-middle font-normal text-muted">
-                <Phrase
-                  label={milestone === "final" ? l.finalChecks : l[`kind${kindOf(item.id)}`]}
-                  values={{ milestone: <span translate="no">{milestone}</span> }}
-                />
+                {milestone === "final" ? l.finalChecks : l[`kind${kindOf(item.id)}`]}
               </span>
             </h3>
             {item.phase && <Phase phase={item.phase} />}
             <LineLink params={params} record="plan" line={item.line} id="plan-detail-read" />
-            {entries.length > 0 && !locks(spec).evidence && (
-              <Link
-                to="/specs/$month/$day/evidence"
-                params={params}
-                search={{ item: item.id }}
-                id="plan-detail-evidence"
-                className={`${exitLink} ml-auto`}
-              >
-                <ExitLabel id={item.id}>{l.evidence}</ExitLabel>
-              </Link>
-            )}
+            <span className="ml-auto hidden gap-1 desk:flex" data-around="">
+              {around(place?.previous, l.previousItem, "previous")}
+              {around(place?.next, l.nextItem, "next")}
+            </span>
           </div>
-          <p className="max-w-measure text-base leading-relaxed break-words" data-written="">
+          <p
+            className="max-w-measure text-lg/snug font-semibold break-words"
+            data-item-title=""
+            data-written=""
+          >
             <Inline text={item.text} />
           </p>
-          <ItemContent details={chosen.nested.get(item.line)} />
+          <ItemContent details={chosen.nested.get(item.line)} className="text-base/relaxed" />
         </header>
         <div className="space-y-5 px-4 py-4">
-          <dl className="grid gap-x-6 gap-y-3 text-sm desk:grid-cols-[auto_minmax(0,1fr)]">
+          <dl className="grid items-baseline gap-x-6 gap-y-3 text-sm @min-[22rem]:grid-cols-[auto_minmax(0,1fr)]">
             {item.criteria.length > 0 && (
               <>
                 <dt className="text-muted">{l.validates}</dt>
@@ -158,26 +176,14 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
               </>
             )}
             <dt className="text-muted">{l.mark}</dt>
-            <dd className="flex flex-wrap items-center gap-x-2" data-item-state={state}>
+            <dd className="flex flex-wrap items-baseline gap-x-2" data-item-state={state}>
               <StateWord state={state} />
               {item.mark > 0 && (
-                <Phrase
-                  label={l.markIn}
-                  values={{
-                    box: (
-                      <code className="text-xs" translate="no">
-                        {item.checked ? "[x]" : "[ ]"}
-                      </code>
-                    ),
-                    line: (
-                      <LineLink
-                        params={params}
-                        record="execution"
-                        line={item.mark}
-                        id="plan-detail-mark"
-                      />
-                    ),
-                  }}
+                <LineLink
+                  params={params}
+                  record="execution"
+                  line={item.mark}
+                  id="plan-detail-mark"
                 />
               )}
             </dd>
@@ -222,26 +228,35 @@ function Target({
   );
 }
 
-// History says how many entries name the item and how many reopened it, over
-// the entries themselves.
+// History says how many entries name the item, with the way to them in
+// Evidence, and how many reopened it, over the entries themselves.
 function History({ item, entries, n }: { item: Item; entries: Event[]; n: number }) {
   const l = useLabels();
+  const { data: spec, params } = useSpec();
+  const named = count(l, "entries", entries.length);
   return (
-    <section aria-labelledby="plan-history" className="space-y-2.5">
+    <section aria-labelledby="plan-history" className="space-y-2">
       <Heading
         id="plan-history"
         title={l.history}
         aside={
           entries.length > 0 && (
-            <>
-              {count(l, "entries", entries.length)}
-              {n > 0 && (
-                <>
-                  {" "}
-                  · <ReopenedChip n={n} />
-                </>
+            <span className="flex flex-wrap items-baseline gap-x-1.5">
+              {locks(spec).evidence ? (
+                named
+              ) : (
+                <Link
+                  to="/specs/$month/$day/evidence"
+                  params={params}
+                  search={{ item: item.id }}
+                  id="plan-detail-evidence"
+                  className={exitLink}
+                >
+                  <ExitLabel id={item.id}>{named}</ExitLabel>
+                </Link>
               )}
-            </>
+              {n > 0 && <span>· {timesReopened(l, n)}</span>}
+            </span>
           )
         }
       />

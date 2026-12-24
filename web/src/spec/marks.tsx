@@ -142,17 +142,15 @@ export function RecordState({ state, ground = true }: { state: string; ground?: 
 }
 
 // StateIcon is the state of an item as its icon, with its word for a reader
-// that does not see it.
+// that does not see it. A mark is quiet, and what still waits for one is not.
 export function StateIcon({ state }: { state: ItemState }) {
   const l = useLabels();
-  const look = item[state];
   return (
     <span
-      className={`flex shrink-0 ${inkClass[look.tone]}`}
+      className={`flex shrink-0 ${state === "marked" ? "text-muted" : "text-ink"}`}
       data-state={state}
-      data-tone={look.tone}
     >
-      <Icon name={look.icon} />
+      <Icon name={item[state].icon} />
       <span className="sr-only">{l[stateWords[state]]}</span>
     </span>
   );
@@ -165,7 +163,7 @@ export function StateWord({ state }: { state: ItemState }) {
   return (
     <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap">
       <Icon name={item[state].icon} />
-      <span className="caps-middle">{l[stateWords[state]]}</span>
+      <span className="caps-middle self-baseline">{l[stateWords[state]]}</span>
     </span>
   );
 }
@@ -230,14 +228,23 @@ export function Phase({ phase }: { phase: string }) {
   );
 }
 
-export function ReopenedChip({ n, compact = false }: { n: number; compact?: boolean }) {
-  const l = useLabels();
+// Reopenings is how often an item or a milestone was reopened, as its icon and
+// its number where a list has no room for the words.
+export function Reopenings({ n, words }: { n: number; words: string }) {
   return (
     <span
-      className={`whitespace-nowrap text-muted ${compact ? "text-xs" : "text-sm"}`}
+      className="inline-flex items-baseline gap-1 text-xs whitespace-nowrap text-muted [&>svg]:size-3 [&>svg]:self-center"
+      title={words}
       data-reopened={n}
     >
-      {n === 1 ? l.reopenedOnce : fill(l.reopenedTimes, { n })}
+      <Icon name="rotate-ccw" />
+      <span aria-hidden="true">{n}</span>
+      <span className="sr-only">{words}</span>
     </span>
   );
+}
+
+// timesReopened says how often an item was reopened.
+export function timesReopened(l: Labels, n: number) {
+  return n === 1 ? l.reopenedOnce : fill(l.reopenedTimes, { n });
 }

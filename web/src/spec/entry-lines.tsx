@@ -14,7 +14,8 @@ const target = "inline-flex min-h-target items-center rounded-control hover:unde
 
 // EntryLines are the lines of an entry in two columns, the word and what it
 // says. A word that repeats is written once. An item that asks for its own
-// lines leaves itself out of them.
+// lines leaves itself out of them, and one word alone, which the head over the
+// lines already shows, takes no column, nor a line when it says nothing more.
 export function EntryLines({
   entry,
   lines = entry.outcomes,
@@ -29,13 +30,17 @@ export function EntryLines({
   const l = useLabels();
   const { execution } = useSpec().data.records;
   const said = entryContent(execution.html).get(entry.id);
+  const alone = item !== undefined && lines.every(({ word }) => word === lines[0]!.word);
+  const says = (line: Outcome) =>
+    said?.lines.has(line.line) || line.entries.length + line.findings.length > 0;
+  if (alone && !lines.some(says)) return null;
   return (
-    <dl className="entry-lines" data-entry-lines={entry.id}>
+    <dl className="entry-lines" data-entry-lines={entry.id} data-one-word={alone ? "" : undefined}>
       {lines.map((line, i) => {
         const text = said?.lines.get(line.line);
         return (
           <div key={line.line} data-outcome={line.word}>
-            <dt data-same={lines[i - 1]?.word === line.word ? "" : undefined}>
+            <dt data-same={alone || lines[i - 1]?.word === line.word ? "" : undefined}>
               {statusLabel(l, line.word)}
             </dt>
             <dd>

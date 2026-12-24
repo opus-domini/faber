@@ -1683,14 +1683,14 @@ desk() {
 		on_a_desk "$orders$long/review?rv=$first"
 		heights_by raised 3
 	done
-	# The Plan shows its index beside the checklist and the detail only while the checklist
-	# keeps 420 px: under that the selector stands in its place.
+	# The Plan shows its index beside the checklist and the detail only while the detail keeps
+	# more room than the checklist, and that one 320 px: under that the head chooses the milestone.
 	browser set viewport 1150 900 >/dev/null
 	on_a_desk "$orders$long/plan?m=M01"
-	check 'document.querySelector("[data-panel=plan-milestones]").getClientRects().length === 0 && document.querySelector("[data-selector]").getClientRects().length > 0' 'At 1150 px, where the checklist would keep less than 420 px, the selector stands in place of the index'
+	check 'document.querySelector("[data-panel=plan-milestones]").getClientRects().length === 0 && document.querySelector("[data-selector]").getClientRects().length > 0' 'At 1150 px the selector stands in place of the index'
 	browser set viewport 1180 900 >/dev/null
 	on_a_desk "$orders$long/plan?m=M01"
-	check 'document.querySelector("[data-panel=plan-milestones]").getClientRects().length > 0 && document.querySelector("[data-panel=plan-checklist]").getBoundingClientRect().width >= 420' 'At 1180 px the index stands beside a checklist of 420 px or more'
+	check 'document.querySelector("[data-panel=plan-milestones]").getClientRects().length > 0 && ((list, detail) => list >= 320 && detail >= 1.4 * list)(...["[data-panel=plan-checklist]", "[data-panel=plan-detail]"].map(s => document.querySelector(s).getBoundingClientRect().width))' 'At 1180 px the index stands beside a checklist of 320 px or more, and the detail has the most room'
 	# In a window narrower than the line of the spec, its indicators go under its title.
 	browser set viewport 800 900 >/dev/null
 	on_a_desk "$orders$long/plan"
@@ -1766,7 +1766,9 @@ detail_on_screen() {
 dense() {
 	browser set viewport 1440 900 >/dev/null
 	open_page "$orders$dense/plan?m=M07"
-	side_by_side 'At 1440 × 900 the index, the checklist and the detail stand side by side' '[data-panel=plan-milestones]' '[data-panel=plan-checklist]' '[data-detail-column]'
+	side_by_side 'At 1440 × 900 the index stands beside the head of the milestone' '[data-panel=plan-milestones]' '[data-panel=plan-milestone]'
+	side_by_side 'At 1440 × 900 the checklist and the detail stand side by side' '[data-panel=plan-checklist]' '[data-detail-column]'
+	check '((index, head, list) => list.left >= index.right && list.top >= head.bottom && list.top - head.bottom < 20)(...["plan-milestones", "plan-milestone", "plan-checklist"].map(p => document.querySelector(`[data-panel=${p}]`).getBoundingClientRect()))' 'The checklist stands right under the head of the milestone, however tall the index is'
 	check 'document.querySelector("[data-selector]").getClientRects().length === 0' 'At 1440 × 900 the index stands in place of the selector'
 	sections_and_filter
 	browser click '[id="plan-item-M07.CLOSE04"]' >/dev/null
@@ -1784,11 +1786,15 @@ dense() {
 	# the detail stays beside it. The two entries before it wait behind their count.
 	browser set viewport 1366 768 >/dev/null
 	open_page "$orders$dense/plan?m=M07&item=M07.VAL02"
-	check '(inside => (entries => inside(document.querySelector("[id=\"plan-item-M07.VAL02\"]")) && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("#plan-trace-AC-02")) && entries.length === 1 && inside(entries[0]) && entries[0].querySelector("[data-outcome]").dataset.outcome === "Passed" && inside(document.querySelector("[id=\"history-M07.VAL02-toggle\"]")))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, AC-02 and the entry that marked the item are on the screen'
-	check 'document.querySelector("[id=\"history-M07.VAL02-toggle\"]").textContent === "Show 2 earlier entries"' 'The other two entries wait behind their count'
-	browser click '[id="history-M07.VAL02-toggle"]' >/dev/null
-	until_true '[...document.querySelectorAll("[data-item-entry]")].map(e => e.querySelector("[data-outcome]").dataset.outcome).join() === "Passed,Reopened,Passed"' 'The count opens the reopening and the first pass, the newest first'
-	check '(entries => Number(entries[1].dataset.itemEntry) > Number(entries[2].dataset.itemEntry) && entries.every(e => e.querySelector("button") === null && (t => t.scrollHeight <= t.clientHeight + 1)(e.querySelector("[data-entry-lines]"))))([...document.querySelectorAll("[data-item-entry]")])' 'Every entry shows its whole text'
+	check '(inside => (entries => inside(document.querySelector("[id=\"plan-item-M07.VAL02\"]")) && inside(document.querySelector("[data-item-state=marked]")) && inside(document.querySelector("#plan-trace-AC-02")) && entries.length === 3 && inside(entries[0]) && entries[0].dataset.words === "Passed" && inside(entries[1]))([...document.querySelectorAll("[data-item-entry]")]))(e => e !== null && (r => r.top >= 0 && r.bottom <= innerHeight)(e.getBoundingClientRect()))' 'At 1366 × 768 the mark, AC-02, the entry that marked the item and the one before it are on the screen'
+	check '[...document.querySelectorAll("[data-item-entry]")].map(e => e.dataset.words + " " + e.querySelector("[aria-expanded]").ariaExpanded).join() === "Passed true,Reopened false,Passed false"' 'The history tells a pass, a reopening and a first pass, the newest first, with the entry behind the mark open'
+	browser click '[id="plan-around-next"]' >/dev/null
+	until_true 'document.querySelector("[data-plan-item=\"M07.VAL03\"]").hasAttribute("data-chosen")' 'The arrow over an item leads to the next one'
+	browser back >/dev/null
+	until_true 'document.querySelector("[data-detail=\"M07.VAL02\"]") !== null' 'Back returns to the item'
+	browser eval '[...document.querySelectorAll("[data-item-entry] [aria-expanded=false]")].forEach(b => b.click())' >/dev/null
+	until_true 'document.querySelectorAll("[data-item-entry] [aria-expanded=true]").length === 3' 'Each earlier entry opens in its place'
+	check '[...document.querySelectorAll("[data-item-entry]")].every(e => e.querySelector("[class*=line-clamp]") === null && [...e.querySelectorAll("[data-entry-lines], [data-entry-text]")].every(t => t.scrollHeight <= t.clientHeight + 1))' 'Every entry shows its whole text'
 	browser click '#plan-trace-AC-02' >/dev/null
 	until_true 'location.pathname.endsWith("/trace") && location.search === "?ac=AC-02"' 'One action opens the trace of AC-02'
 }
@@ -1931,10 +1937,10 @@ trace_chain() {
 		browser set viewport $size >/dev/null
 		open_page "$orders$waitlist/trace?ac=AC-08"
 		check '[...document.querySelectorAll("[data-check]")].map(c => c.dataset.check).join() === "M01.VAL02,M02.VAL02"' 'The two validations of AC-08 are in its chain'
-		check '[...document.querySelectorAll("[data-history]")].map(h => h.dataset.history + " " + h.querySelectorAll("[data-item-entry]").length).join() === "M01.VAL02 1,M02.VAL02 1" && document.querySelector("[id=\"history-M02.VAL02-toggle\"]").textContent === "Show 2 earlier entries"' 'Each validation shows the entry that says where it stands, and counts the others'
-		browser click '[id="history-M02.VAL02-toggle"]' >/dev/null
-		until_true '[...document.querySelectorAll("[data-history]")].map(h => h.querySelectorAll("[data-item-entry] [data-outcome=Reopened]").length).join() === "0,1"' 'The second validation alone shows a reopening'
-		check "[...document.querySelectorAll('[data-history=\"M02.VAL02\"] [data-item-entry]')].map(e => [e.querySelector('code').textContent, e.querySelector('[data-entry-title]').textContent, [...e.querySelectorAll('[data-outcome] dt')].map(w => w.textContent).join(), e.querySelector('[id$=-read]').getAttribute('href')].join(' ')).join('|') === '$entries'" 'Each of its three entries shows its ID, its title and its words, and leads to its line'
+		check '[...document.querySelectorAll("[data-history]")].map(h => h.dataset.history + " " + h.querySelectorAll("[data-item-entry]").length).join() === "M01.VAL02 1,M02.VAL02 3" && [...document.querySelectorAll("[data-history=\"M02.VAL02\"] [aria-expanded]")].map(b => b.ariaExpanded).join() === "true,false,false"' 'Each validation lists its entries, with the one that says where it stands open'
+		browser eval '[...document.querySelectorAll("[data-item-entry] [aria-expanded=false]")].forEach(b => b.click())' >/dev/null
+		until_true '[...document.querySelectorAll("[data-history]")].map(h => h.querySelectorAll("[data-item-entry][data-words=Reopened]").length).join() === "0,1" && document.querySelector("[data-item-entry] [aria-expanded=false]") === null' 'The second validation alone shows a reopening'
+		check "[...document.querySelectorAll('[data-history=\"M02.VAL02\"] [data-item-entry]')].map(e => [e.querySelector('code').textContent, e.querySelector('[data-entry-title]').textContent, e.dataset.words, e.querySelector('[id$=-read]').getAttribute('href')].join(' ')).join('|') === '$entries'" 'Each of its three entries shows its ID, its title and its words, and leads to its line'
 		check "[...document.querySelectorAll('[data-step=reviews] [data-judgement]')].map(j => [j.dataset.judgement, j.dataset.result, j.querySelector('code').textContent, j.querySelector('[id^=trace-result-]').getAttribute('href')].join(' ')).join('|') === '${results%|}'" 'The result of each evaluation stands in the part of the review with its ID, and leads to its line'
 		check 'document.querySelectorAll("[data-item-entry] [data-judgement], [data-judgement] [data-item-entry], [data-step=plan] [data-judgement], [data-step=evidence] [data-judgement], [data-step=reviews] [data-item-entry], [data-check] [data-judgement]").length === 0' 'No element joins a result to an entry'
 		check "document.querySelector('#trace-criterion').getAttribute('href') === '$(path_of requirements "$(line_of "$waitlist_dir/requirements.md" '- AC-08 (')")' && document.querySelector('[id=\"trace-check-M02.VAL02\"]').getAttribute('href') === '$waitlist/plan?m=M02&item=M02.VAL02'" 'The criterion leads to its line, and a validation to its item'
@@ -2140,6 +2146,10 @@ cat >"$work/marks.js" <<'JS'
     Missing: ["amber", "triangle-alert"], open: ["none", "circle"],
     absent: ["none", "circle"], unrecognized: ["none", "circle"], approved: ["none", "check"],
   };
+  // The word of an entry of the evidence has a color only when it takes a mark away.
+  for (const [word, icon] of Object.entries({ Done: "check", Passed: "check", Lifted: "check", Limit: "triangle-alert", Observed: "file-text", Archived: "file-text", Corrects: "rotate-ccw", "Also reopened": "rotate-ccw" })) look[`entry ${word}`] = ["none", icon];
+  look["entry Reopened"] = ["amber", "rotate-ccw"];
+  look["entry Failed"] = ["amber", "circle-x"];
   // A severity, and a result in the list of the Review, are their word alone. A finding
   // that is resolved takes the color of its severity away.
   const words = { blocker: "red", major: "amber", Failed: "red", Missing: "amber", minor: "none", suggestion: "none", Passed: "none", Carried: "none", Deferred: "none" };
@@ -2178,7 +2188,7 @@ cat >"$work/marks.js" <<'JS'
       const drawn = alone || icon !== null && icon.getClientRects().length > 0 && contrast(getComputedStyle(icon).color, ground(icon)) >= 3;
       marks.push({ word, alone, resolved: alone && el.dataset.severity !== undefined && el.dataset.tone === "grey", tone: inks[ink] ?? ink, icon: icon?.dataset.icon ?? "", drawn, text: el.textContent.trim(), contrast: contrast(ink, ground(inkOf)) });
     };
-    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, wordOf(el) ?? (el.closest("[data-verdict]") ? `verdict ${el.dataset.token}` : el.dataset.token ?? el.dataset.result), el, wordOf(el) !== undefined);
+    for (const el of document.querySelectorAll("[data-tone]:not([data-notice], [data-standing], [data-state], [data-record]), [data-criterion] [data-result]")) add(el, wordOf(el) ?? (el.closest("[data-item-entry]") ? `entry ${el.dataset.token}` : el.closest("[data-verdict]") ? `verdict ${el.dataset.token}` : el.dataset.token ?? el.dataset.result), el, wordOf(el) !== undefined);
     for (const el of document.querySelectorAll("[data-record]")) add(el, el.dataset.recordState, el);
     for (const el of document.querySelectorAll("[data-state], [data-item-state]")) add(el, el.dataset.state ?? el.dataset.itemState, el);
     return marks;
@@ -2227,7 +2237,7 @@ every_state_marks() {
 	done
 	browser set media light >/dev/null
 	all="$(sort -u <<<"$seen" | sed '/^$/d')"
-	for state in 'Passed green' 'Passed none' Carried Failed Missing Deferred 'verdict approved' 'verdict changes requested' 'verdict blocked' 'blocker red' 'major amber' minor suggestion approved marked open reopened waiting; do
+	for state in 'Passed green' 'Passed none' Carried Failed Missing Deferred 'verdict approved' 'verdict changes requested' 'verdict blocked' 'blocker red' 'major amber' minor suggestion approved marked open reopened waiting 'entry Done none' 'entry Reopened amber'; do
 		if ! grep -qE "^$state( |\$)" <<<"$all"; then
 			printf 'No view showed the state %s.\n' "$state" >&2
 			exit 1
@@ -2415,7 +2425,7 @@ selection_controls() {
 	browser set viewport 1024 768 >/dev/null
 	browser back >/dev/null
 	until_true 'document.querySelector("#plan-m-M02").hasAttribute("data-chosen") && document.activeElement.id === "view-title"' 'Back gives focus to the view title when the index is now hidden'
-	check '(button => button.getClientRects().length > 0 && button.ariaDescribedByElements.map(e => e.innerText).join(" ").match(/M02.*Show them.*4 of 7 marked/s))(document.querySelector("#plan-m-selector"))' 'The selector describes the chosen milestone and its progress'
+	check '(button => button.getClientRects().length > 0 && button.innerText.match(/M02.*Show them/s) && button.ariaDescribedByElements.map(e => e.innerText).join(" ").includes("4 of 7 marked"))(document.querySelector("#plan-m-selector"))' 'The selector names the chosen milestone and is described by its progress'
 
 	browser set viewport 390 844 >/dev/null
 	open_page "$orders$waitlist/review?rv=$third&finding=REV-099"
