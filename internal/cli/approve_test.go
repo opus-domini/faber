@@ -1195,7 +1195,7 @@ func TestApproveShowsChanges(t *testing.T) {
 		if err := json.Unmarshal([]byte(cliResult(t, 0, "approve", workflowID, "--dry-run", "--json")), &r); err != nil {
 			t.Fatal(err)
 		}
-		if got, want := slices.Sorted(maps.Keys(r)), []string{"approval", "comparisons", "counts", "digest", "dry_run", "id", "kind", "open", "path", "unconfirmed", "uncovered"}; !slices.Equal(got, want) {
+		if got, want := slices.Sorted(maps.Keys(r)), []string{"approval", "comparisons", "counts", "digest", "dry_run", "id", "kind", "open", "path", "unanswered", "unconfirmed", "uncovered"}; !slices.Equal(got, want) {
 			t.Fatalf("got  %v\nwant %v", got, want)
 		}
 		comparison := r["comparisons"].([]any)[0].(map[string]any)

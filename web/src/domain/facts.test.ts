@@ -115,6 +115,12 @@ describe("what the inspection counted", () => {
     expect(counted(records.execution)).toEqual({ entries: 5 });
     expect(counted(records.review)).toEqual({ evaluations: 2, findings: 2 });
     expect(counted(records.research)).toEqual({});
+    const { research } = goldens.rotate.records;
+    expect(counted(research)).toEqual({ recommendations: 4, openPoints: 1 });
+    const answered = research.recommendations.map((rec) => ({ ...rec, answered_by: ["FR-01"] }));
+    expect(counted({ ...research, recommendations: answered })).toEqual({ recommendations: 4 });
+    expect(counted({ ...research, recommendations: [] })).toEqual({});
+    expect(counted({ ...research, state: "partial" })).toEqual({});
     expect(counted(goldens.legacy.records.requirements)).toEqual({});
   });
 

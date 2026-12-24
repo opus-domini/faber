@@ -90,11 +90,11 @@ func (p project) draft(kind string) string {
 }
 
 // takesProse finds the lines that a paragraph can follow in a draft. The branch
-// opens its section, and the open risks are a list.
+// opens its section, and so does the question. The open risks are a list.
 func takesProse(line string) bool {
 	return strings.HasPrefix(line, "- **Branch** ") ||
 		(strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) &&
-			line != "## 3. Strategy and Order" && line != "### Open risks"
+			line != "## 1. Answer" && line != "## 3. Strategy and Order" && line != "### Open risks"
 }
 
 func (p project) approve(kind string) {

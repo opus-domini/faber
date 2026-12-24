@@ -108,7 +108,8 @@ func (d *Document) proofTarget(id string, e *Evaluation, execution *Document) (s
 	return proofDestination(id), valid
 }
 
-var researchID = regexp.MustCompile(`^REF-[0-9]+$`)
+// One link can name several recommendations or sources of the research.
+var researchIDs = regexp.MustCompile(`^RE[CF]-[0-9]+(?:, *RE[CF]-[0-9]+)*$`)
 
 // Resolve links once in their own document. A reference definition can
 // follow the selected block, and code samples cannot introduce citations.
@@ -117,8 +118,11 @@ func (d *Document) researchCitations(lines []markdown.Line) []ChoiceLink {
 	var links []ChoiceLink
 	for _, l := range lines {
 		for i, link := range l.Links {
-			if researchID.MatchString(link.Label) && researchTarget(dir, link.Target) {
-				links = append(links, ChoiceLink{Relation: citesReference, ID: link.Label, Line: l.LinkLines[i]})
+			if !researchIDs.MatchString(link.Label) || !researchTarget(dir, link.Target) {
+				continue
+			}
+			for id := range strings.SplitSeq(link.Label, ",") {
+				links = append(links, ChoiceLink{Relation: citesReference, ID: strings.TrimSpace(id), Line: l.LinkLines[i]})
 			}
 		}
 	}
@@ -133,8 +137,11 @@ func researchTarget(dir, destination string) bool {
 
 func (d *Document) checkSources(research *Document) {
 	for _, link := range d.citations {
-		if research == nil || research != d && !research.Valid() || !slices.Contains(research.References, link.ID) {
-			d.Problem(link.Line, "reference", "Unknown research source "+link.ID)
+		switch {
+		case research == nil || research != d && !research.Valid():
+			d.Problem(link.Line, "reference", "Cannot resolve "+link.ID+" until research.md passes its check")
+		case !research.hasSource(link.ID) && !slices.ContainsFunc(research.Recommendations, func(rec Recommendation) bool { return rec.ID == link.ID }):
+			d.Problem(link.Line, "reference", "research.md has no "+link.ID)
 		}
 	}
 }

@@ -89,6 +89,18 @@ describe("the Overview", () => {
     ).toEqual(["Plan items2 open", "Final checks2 open"]);
   });
 
+  it("counts the points of a research, and those that no item answers", async () => {
+    openSpec(at(goldens.rotate), goldens.rotate);
+    await drawn();
+    expect(text('[data-overview-record="research"] [data-counted]')).toBe(
+      "4 recommendations · 1 open point",
+    );
+    expect(text('[data-remaining="points"]')).toBe("Points of the research2 open");
+    expect(one("#overview-remaining-points").getAttribute("href")).toBe(
+      at(goldens.rotate, "/read/research?line=25"),
+    );
+  });
+
   it("has a part for what is left only while something is", async () => {
     const spec = copy(goldens.expire);
     spec.summary.milestones.forEach((m) => (m.marked = m.total));

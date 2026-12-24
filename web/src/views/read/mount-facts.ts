@@ -1,5 +1,6 @@
 // The fields that open a record, in the order of the file.
 export const recordFields = [
+  "Examined",
   "Track",
   "Requirements",
   "Plan",
@@ -23,7 +24,7 @@ export type Fact = {
 };
 export type FactTargets = { strip: HTMLElement; facts: Fact[]; links: HTMLElement };
 
-const words: readonly FieldName[] = ["Track", "Status"];
+const words: readonly FieldName[] = ["Examined", "Track", "Status"];
 
 // mountFacts turns the fields that open a list into the cells of a strip. The
 // value stays the Markdown the record holds, and so does any other item.

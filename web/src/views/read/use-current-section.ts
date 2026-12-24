@@ -40,6 +40,8 @@ export function outlineOf(record: Document): Heading[] {
           ...record.choices,
           ...record.items,
           ...record.final,
+          ...record.recommendations,
+          ...record.references,
         ]
   ).map((item) => item.line);
   const boxes = [...parsed.querySelectorAll<HTMLInputElement>("li[data-line] > input")].map(

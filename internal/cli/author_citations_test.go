@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"maps"
 	"os"
-	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -18,7 +17,6 @@ type citationProposal struct {
 	review string
 	kind   string
 	file   authorFile
-	deps   []authorDependency
 }
 
 func previewCitation(t *testing.T, kind, input, grants string) citationProposal {
@@ -28,78 +26,33 @@ func previewCitation(t *testing.T, kind, input, grants string) citationProposal 
 	if err := json.Unmarshal([]byte(raw), &v); err != nil || v.Review == "" || v.Proposal.Kind != kind || len(v.Proposal.Files) != 1 {
 		t.Fatal(err, raw)
 	}
-	return citationProposal{raw: raw, review: v.Review, kind: kind, file: v.Proposal.Files[0], deps: v.Proposal.Dependencies}
+	return citationProposal{raw: raw, review: v.Review, kind: kind, file: v.Proposal.Files[0]}
 }
 
 func (p citationProposal) args() []string {
 	return []string{p.kind, "edit", workflowID, "--from", "-", "--review", p.review, "--json"}
 }
 
-func authorCitationRace(t *testing.T) {
-	t.Run("first citation wins", func(t *testing.T) { competingCitation(t, true) })
-	t.Run("source retirement wins", func(t *testing.T) { competingCitation(t, false) })
-	t.Run("absent dependency created", newCitationDependency)
-}
-
-func competingCitation(t *testing.T, citeFirst bool) {
+// The proposal cites a source that someone removes while it waits.
+func TestCitationRace(t *testing.T) {
 	const cite = `[{"op":"set-section","field":"scope","old":"One clock.","new":"One clock [REF-01](research.md)."}]`
 	const grant = `{"op":"set-section","target":"scope","links":[{"relation":"Cites","id":"REF-01"}]}`
 	base := strings.Replace(completeDraft, "- G-01:", "One clock.\n\n- G-01:", 1)
 	draftProject(t, base)
 	cliResult(t, 0, "research", "new", workflowID)
-	publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
-	research := readFile(t, researchDraftFile)
+	fillResearch(t)
 	citation := previewCitation(t, "requirements", cite, grant)
-	retirement := previewCitation(t, "research", removeSource, removeSourceGrant)
-	if citation.file.After != strings.Replace(base, "One clock.", "One clock [REF-01](research.md).", 1) ||
-		!strings.Contains(retirement.file.After, "- Retired: REF-01") || strings.Contains(retirement.file.After, "- REF-01:") {
-		t.Fatal("the proposals must create the first citation and retire its only source")
+	if citation.file.After != strings.Replace(base, "One clock.", "One clock [REF-01](research.md).", 1) {
+		t.Fatal("the proposal must cite the source for the first time")
 	}
-	winner, waiting := citation, retirement
-	if !citeFirst {
-		winner, waiting = retirement, citation
-	}
-	queueCitation(t, waiting, winner.file.Path, func(t *testing.T) {
-		receipt := callEdit(t, 0, winner.raw, winner.args()...)
-		var saved authorReceipt
-		if err := json.Unmarshal([]byte(receipt), &saved); err != nil || !saved.OK || saved.Review != winner.review {
-			t.Fatal(err, receipt)
-		}
+	var changed string
+	queueCitation(t, citation, researchDraftFile, func(t *testing.T) {
+		changed = strings.ReplaceAll(readFile(t, researchDraftFile), "REF-01", "REF-02")
+		putFile(t, researchDraftFile, changed)
 	})
-	assertFile(t, winner.file.Path, winner.file.After)
-	assertFile(t, waiting.file.Path, waiting.file.Before)
-	if citeFirst {
-		assertFile(t, researchDraftFile, research)
-		if incoming := readDraftFocus(t, "research", "--item", "REF-01").Item.Incoming; len(incoming) != 1 || incoming[0].ID != scopeFile {
-			t.Fatal(incoming)
-		}
-	} else {
-		assertFile(t, scopeFile, base)
-		if !readDraftFocus(t, "research", "--item", "REF-01").Item.Retired {
-			t.Fatal("retired source is still active")
-		}
-	}
+	assertFile(t, scopeFile, base)
+	assertFile(t, researchDraftFile, changed)
 	cliResult(t, 0, "requirements", "check", workflowID, "--json")
-}
-
-func newCitationDependency(t *testing.T) {
-	draftProject(t, completeDraft)
-	cliResult(t, 0, "research", "new", workflowID)
-	if err := os.Remove(scopeFile); err != nil {
-		t.Fatal(err)
-	}
-	publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
-	retirement := previewCitation(t, "research", removeSource, removeSourceGrant)
-	if !slices.ContainsFunc(retirement.deps, func(d authorDependency) bool { return d.Path == scopeFile && d.Absent }) {
-		t.Fatal("removal did not bind the missing dependent record", retirement.deps)
-	}
-	var created string
-	queueCitation(t, retirement, scopeFile, func(t *testing.T) {
-		cliResult(t, 0, "requirements", "new", workflowID, "--json")
-		created = readFile(t, scopeFile)
-	})
-	assertFile(t, scopeFile, created)
-	assertFile(t, researchDraftFile, retirement.file.Before)
 }
 
 // Hold the real directory lock until the queued invocation has consumed

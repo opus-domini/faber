@@ -130,7 +130,7 @@ Pause the affected work when a decision is missing or the boundary of the change
 | Situation | Next step |
 |---|---|
 | Nobody can point to the approval for this revision | Stop and ask. A green check is not permission. |
-| Two approaches compete | Compare them in a [research record](../project/specs.md#start-a-spec). |
+| A fact is in dispute, or two approaches compete | [Answer that question](../project/specs.md#answer-one-question-first) in a research. |
 | The choice is expensive to reverse | Ask for a [challenge](review.md#before-implementing-challenge-a-costly-choice) before committing to it. |
 | A decision was made on a preview | Copy it into the Markdown record before anyone approves. |
 

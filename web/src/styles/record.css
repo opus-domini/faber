@@ -498,6 +498,9 @@
     .record[data-rendered-of="execution"] {
       --id-column: 8.75rem;
     }
+    .record[data-rendered-of="research"] {
+      --id-column: 9.5rem;
+    }
   }
 
   /* Under a narrow item the relations follow its text; beside a wide one
@@ -940,6 +943,39 @@
   .record[data-rendered-of="review"] [data-limits] li {
     @container (min-width: 42rem) {
       grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+
+  /* The question opens the research as its largest line. The word of each
+     point stands beside its ID, and its title over what it rests on. */
+  .record[data-rendered-of="research"] {
+    & [data-question] {
+      max-width: 46rem;
+      font-size: 1.25rem;
+      line-height: 1.35;
+      text-wrap: pretty;
+      & > strong {
+        font-weight: 600;
+      }
+    }
+    & li[data-requirement] > span:has(> [data-point]) {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+    & [data-point] {
+      @apply text-sm font-semibold whitespace-nowrap;
+      &:is([data-point="Keep"], [data-point="Defer"], [data-point="Reject"]) {
+        @apply font-medium text-muted;
+      }
+    }
+    & [data-point-title] {
+      margin: 0;
+      font-weight: 600;
+      text-wrap: pretty;
+    }
+    & [data-limits] li {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

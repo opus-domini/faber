@@ -46,6 +46,20 @@ export function statusLabel(l: Labels, token: string): string {
   return Object.hasOwn(labels, token) ? l[labels[token]!] : token;
 }
 
+// What to do with a point of a research.
+const points: Record<string, keyof Labels> = {
+  Fix: "pointFix",
+  Adopt: "pointAdopt",
+  Open: "pointOpen",
+  Keep: "pointKeep",
+  Defer: "pointDefer",
+  Reject: "pointReject",
+};
+
+export function pointLabel(l: Labels, word: string): string {
+  return Object.hasOwn(points, word) ? l[points[word]!] : word;
+}
+
 // Phases are free text. Only exact matches for common phase names have labels.
 const phases: Record<string, keyof Labels> = {
   local: "phaseLocal",

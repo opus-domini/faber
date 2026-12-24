@@ -182,11 +182,11 @@ func (d *Document) designFields(byLine map[int]markdown.Line) []DraftField {
 
 // setDesignField writes, replaces or clears one field and leaves the prose and
 // the other fields around it alone.
-func (d *Document) setDesignField(kind string, op DraftEdit, fields []DraftField) (ChoiceChange, error) {
+func (d *Document) setDesignField(op DraftEdit, fields []DraftField) (ChoiceChange, error) {
 	change := ChoiceChange{ID: op.designID(), Target: op.Field}
 	switch {
-	case kind != Plan || !slices.Contains([]string{branchField, deliversField, boundaryField}, op.Field):
-		return change, fmt.Errorf("%s has no field %q", kind, op.Field)
+	case !slices.Contains([]string{branchField, deliversField, boundaryField}, op.Field):
+		return change, fmt.Errorf("a plan has no field %q", op.Field)
 	case op.Op == fieldSet && !visibleLine(op.New):
 		return change, fmt.Errorf("supply one visible line for %s", op.Field)
 	}

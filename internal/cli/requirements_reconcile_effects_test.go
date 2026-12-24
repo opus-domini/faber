@@ -244,7 +244,7 @@ func reconcileFieldCitations(t *testing.T) {
 	src := strings.Replace(completeDraft, "- G-01", old+"\n\n- G-01", 1)
 	draftProject(t, completeDraft)
 	cliResult(t, 0, "research", "new", workflowID)
-	publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
+	fillResearch(t)
 	putFile(t, scopeFile, src)
 	const request = `[{"op":"set-section","field":"scope","old":"` + old + `","new":"` + newText + `"},
 {"op":"set-no-impacts","old":"Compare the clock.","new":"No interface changes."}]`

@@ -37,6 +37,8 @@ const incoming = new Set<keyof Labels>([
   "repair",
   "decisionResolved",
   "decisionPartial",
+  "answeredBy",
+  "usedBy",
 ]);
 
 const scopeRelations: Record<string, keyof Labels> = {

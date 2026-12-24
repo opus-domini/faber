@@ -6,6 +6,7 @@ import { mountRow, type RowTarget } from "./mount-row";
 import { mountPlan, noPlan, type PlanTargets } from "./mount-plan";
 import { mountExecution, noExecution, type ExecutionTargets } from "./mount-execution";
 import { mountReview, noReview, type ReviewTargets } from "./mount-review";
+import { mountResearch, noResearch, type ResearchTargets } from "./mount-research";
 
 type CriterionTarget = { slot: HTMLElement; lines: ReturnType<typeof linkedLines> };
 export type DeclarationTargets = {
@@ -18,6 +19,7 @@ export type DeclarationTargets = {
   plan: PlanTargets;
   execution: ExecutionTargets;
   review: ReviewTargets;
+  research: ResearchTargets;
 };
 
 // The server marks only inspected declarations. Keep the original list items
@@ -46,6 +48,7 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
         plan: noPlan(),
         execution: noExecution(),
         review: noReview(),
+        research: noResearch(),
       };
       for (const item of root.querySelectorAll<HTMLElement>("li[data-criterion]")) {
         const slot = document.createElement("div");
@@ -66,7 +69,8 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
             if (row) mountRow(row, response.kind, targets.responses, response.line, restore);
           }
         }
-        mountRow(item, id, targets.requirements, id, restore);
+        const rows = record.kind === "research" ? targets.research.rows : targets.requirements;
+        mountRow(item, id, rows, id, restore);
       }
       for (const choice of choices) {
         const heading = root.querySelector<HTMLElement>(`.record > h4[data-line="${choice.line}"]`);
@@ -75,6 +79,7 @@ export function useDeclarationTargets(record: Document, items: Item[], source: b
       targets.plan = mountPlan(root, record, restore);
       targets.execution = mountExecution(root, record, items, restore);
       targets.review = mountReview(root, record, restore);
+      targets.research = mountResearch(root, record, targets.research.rows, restore);
       setMounted({ html, targets });
       return () => {
         body.current = null;

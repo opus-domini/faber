@@ -32,10 +32,10 @@ const (
 )
 
 // headerFields holds the fields of each header, in the order of the file.
-// Research states none: its title and its sections say everything.
 var headerFields = map[string][]string{
 	Requirements: {trackLabel, statusLabel, amendmentLabel, decidedBy, choiceDateField, sourceField},
 	Plan:         {requirementsLabel, statusLabel, decidedBy, choiceDateField, sourceField},
+	Research:     {examinedLabel},
 	Execution:    {planLabel, requirementsLabel},
 	Review:       {requirementsLabel},
 }
@@ -49,7 +49,7 @@ var (
 // recordFormats holds the format of each record. A reader of another one would
 // have to guess. One record can take a new form and leave the others, with what
 // people approved in them, as they are.
-var recordFormats = map[string]string{Requirements: "v7", Research: "v7", Plan: "v8", Execution: "v8", Review: "v8"}
+var recordFormats = map[string]string{Requirements: "v7", Research: "v8", Plan: "v8", Execution: "v8", Review: "v8"}
 
 func marker(kind, language string) string {
 	return "<!-- faber:" + kind + " " + recordFormats[kind] + " " + language + " -->"
@@ -159,9 +159,6 @@ func (h header) value(label string) string {
 
 func readHeader(kind string, source []byte, lines []markdown.Line) header {
 	h := header{kind: kind}
-	if len(headerFields[kind]) == 0 {
-		return h
-	}
 	if len(lines) > 0 && lines[0].Level == 1 {
 		lines = lines[1:]
 	}
@@ -181,6 +178,7 @@ func (h *header) check() {
 	required := map[string][2]string{
 		trackLabel: {standardTrack, ""}, statusLabel: {GatePending, ""},
 		requirementsLabel: {"[requirements.md](requirements.md)", "exact"}, planLabel: {"[plan.md](plan.md)", "exact"},
+		examinedLabel: {"YYYY-MM-DD on the revision", ""},
 	}
 	for _, label := range headerFields[h.kind] {
 		want, needed := required[label]
@@ -196,6 +194,8 @@ func (h *header) check() {
 			problem = "Expected - **" + label + "** " + want[0]
 		case label == trackLabel && !slices.Contains([]string{standardTrack, compactTrack, architecturalTrack}, f.value):
 			problem = "Choose standard, standard (compact) or architectural"
+		case label == examinedLabel && !validReading(f.value):
+			problem = "Expected - **" + label + "** " + want[0]
 		case label == statusLabel && !slices.Contains(headerStates(h.kind), stateOf(f.value)):
 			problem = "Expected - **Status** pending. Only `faber approve` records a decision"
 		}

@@ -61,6 +61,7 @@ const (
 	questionDeferred  = "deferred"
 
 	amendmentConfirmed = "confirmed"
+	decisionSuperseded = "superseded"
 )
 
 var (

@@ -14,7 +14,6 @@ import (
 )
 
 const (
-	draftREF    = "REF"
 	draftTASK   = "TASK"
 	draftVAL    = "VAL"
 	draftLink   = "link"
@@ -22,58 +21,48 @@ const (
 	draftRemove = "remove"
 )
 
-// DraftEdit selects a narrative or declaration in one research or plan record.
+// DraftEdit selects a narrative or declaration in a plan.
 // The command checks exact field presence against its operation catalog.
 type DraftEdit struct {
-	Op         string   `json:"op"`
-	Kind       string   `json:"kind,omitempty"`
-	As         string   `json:"as,omitempty"`
-	ID         string   `json:"id,omitempty"`
-	Field      string   `json:"field,omitempty"`
-	Name       string   `json:"name,omitempty"`
-	Parent     string   `json:"parent,omitempty"`
-	Old        string   `json:"old,omitempty"`
-	New        string   `json:"new,omitempty"`
-	Text       string   `json:"text,omitempty"`
-	Target     string   `json:"target,omitempty"`
-	Source     string   `json:"source,omitempty"`
-	Revision   string   `json:"revision,omitempty"`
-	Claim      string   `json:"claim,omitempty"`
-	Limitation string   `json:"limitation,omitempty"`
-	Impacts    []string `json:"impacts,omitempty"`
-	Criteria   []string `json:"criteria,omitempty"`
+	Op       string   `json:"op"`
+	Kind     string   `json:"kind,omitempty"`
+	As       string   `json:"as,omitempty"`
+	ID       string   `json:"id,omitempty"`
+	Field    string   `json:"field,omitempty"`
+	Name     string   `json:"name,omitempty"`
+	Parent   string   `json:"parent,omitempty"`
+	Old      string   `json:"old,omitempty"`
+	New      string   `json:"new,omitempty"`
+	Text     string   `json:"text,omitempty"`
+	Target   string   `json:"target,omitempty"`
+	Impacts  []string `json:"impacts,omitempty"`
+	Criteria []string `json:"criteria,omitempty"`
 }
 
 // DraftEligibility checks the whole read set, including empty execution and
 // review files. Approval and authority are separate publication conditions.
-func (r Report) DraftEligibility(kind string) error {
-	if err := r.checkDraftDependencies(kind); err != nil {
+func (r Report) DraftEligibility() error {
+	if err := r.checkDraftDependencies(); err != nil {
 		return err
 	}
-	if kind == Plan {
-		return r.allowPlanEdit()
-	}
-	return nil
+	return r.allowPlanEdit()
 }
 
-func (r Report) checkDraftDependencies(kind string) error {
-	if !slices.Contains([]string{Plan, Research}, kind) {
-		return fmt.Errorf("unsupported draft %q", kind)
-	}
+func (r Report) checkDraftDependencies() error {
 	for _, name := range []string{Review, Execution, Research, Requirements, Plan} {
 		d := r.Records[name]
 		switch {
 		case d == nil:
 			return fmt.Errorf("unknown %s dependency", name)
 		case d.State == markdown.Absent:
-			if name == kind || kind == Plan && name == Requirements {
+			if name == Plan || name == Requirements {
 				return fmt.Errorf("missing %s.md", name)
 			}
-		case name == Review || kind == Plan && name == Execution:
-			return fmt.Errorf("%s.md is protected because %s.md exists", kind, name)
+		case name == Review || name == Execution:
+			return fmt.Errorf("plan.md is protected because %s.md exists", name)
 		case !draftReadable(d):
 			return fmt.Errorf("unknown %s.md dependencies (%s)", name, d.State)
-		case kind == Plan && name == Requirements && !d.Valid():
+		case name == Requirements && !d.Valid():
 			return fmt.Errorf("check requirements before editing a plan")
 		}
 	}
@@ -97,15 +86,15 @@ func draftReadable(d *Document) bool {
 
 // PrepareDraft computes one exact edit without changing the supplied report.
 // Like PrepareChoice, it returns a whole record and just the changed links.
-func (r Report) PrepareDraft(kind string, op DraftEdit) (ChoiceChange, error) {
-	if err := r.DraftEligibility(kind); err != nil {
+func (r Report) PrepareDraft(op DraftEdit) (ChoiceChange, error) {
+	if err := r.DraftEligibility(); err != nil {
 		return ChoiceChange{}, err
 	}
-	fields, err := r.DraftFields(kind)
+	fields, err := r.DraftFields(Plan)
 	if err != nil {
 		return ChoiceChange{}, err
 	}
-	d := r.Records[kind]
+	d := r.Records[Plan]
 	var result ChoiceChange
 	switch op.Op {
 	case sectionSet, sectionClear:
@@ -113,15 +102,15 @@ func (r Report) PrepareDraft(kind string, op DraftEdit) (ChoiceChange, error) {
 			return ChoiceChange{}, fmt.Errorf("set-section requires a new value and clear-section takes none")
 		}
 		result.ID, result.Target = op.Field, op.Field
-		result.Source, err = d.replaceNarrative(kind, op.Field, op.Old, op.New)
+		result.Source, err = d.replaceNarrative(Plan, op.Field, op.Old, op.New)
 	case fieldSet, fieldClear:
-		result, err = d.setDesignField(kind, op, fields)
+		result, err = d.setDesignField(op, fields)
 	case "add":
-		result, err = d.addDraftItem(kind, op)
+		result, err = d.addDraftItem(op)
 	case "complete", "replace", draftRemove, draftLink, draftUnlink:
-		result, err = d.changeDraftItem(kind, op, fieldByID(fields, op.ID))
+		result, err = d.changeDraftItem(op, fieldByID(fields, op.ID))
 	default:
-		return ChoiceChange{}, fmt.Errorf("unsupported %s edit", kind)
+		return ChoiceChange{}, fmt.Errorf("unsupported plan edit")
 	}
 	if err != nil {
 		return ChoiceChange{}, err
@@ -129,27 +118,27 @@ func (r Report) PrepareDraft(kind string, op DraftEdit) (ChoiceChange, error) {
 	if result.Source == string(d.source) {
 		return ChoiceChange{}, fmt.Errorf("expected a change to %s", result.ID)
 	}
-	return r.verifyDraft(kind, op, fields, result)
+	return r.verifyDraft(op, fields, result)
 }
 
-func (r Report) verifyDraft(kind string, op DraftEdit, before []DraftField, result ChoiceChange) (ChoiceChange, error) {
+func (r Report) verifyDraft(op DraftEdit, before []DraftField, result ChoiceChange) (ChoiceChange, error) {
 	files := map[string]string{}
 	for _, d := range r.Records {
 		if d.State != markdown.Absent {
 			files[d.Path] = d.Source()
 		}
 	}
-	files[r.Records[kind].Path] = result.Source
+	files[r.Records[Plan].Path] = result.Source
 	next := InspectSnapshot(r.ID, files)
-	if err := next.DraftEligibility(kind); err != nil {
-		for _, name := range []string{kind, Requirements, Plan} {
+	if err := next.DraftEligibility(); err != nil {
+		for _, name := range []string{Plan, Requirements} {
 			if d := next.Records[name]; !inspectable(d) && len(d.Issues) > 0 {
 				return ChoiceChange{}, fmt.Errorf("%s L%d: %s", name, d.Issues[0].Line, d.Issues[0].Message)
 			}
 		}
 		return ChoiceChange{}, err
 	}
-	after, err := next.DraftFields(kind)
+	after, err := next.DraftFields(Plan)
 	if err != nil {
 		return ChoiceChange{}, err
 	}
@@ -165,7 +154,7 @@ func (r Report) verifyDraft(kind string, op DraftEdit, before []DraftField, resu
 		old = &DraftField{}
 	}
 	result.Links = changedDraftLinks(old.Links, selected.Links)
-	if !r.Records[kind].citationsMatch(next.Records[kind], result.Links, false) {
+	if !r.Records[Plan].citationsMatch(next.Records[Plan], result.Links, false) {
 		return ChoiceChange{}, fmt.Errorf("the edit would change other research citations")
 	}
 	return result, nil
@@ -251,14 +240,6 @@ func changedDraftLinks(before, after []ChoiceLink) []ChoiceLink {
 }
 
 func (op DraftEdit) draftText(family string) (string, error) {
-	if family == draftREF {
-		for _, value := range []string{op.Source, op.Revision, op.Claim, op.Limitation} {
-			if !visibleLine(value) {
-				return "", fmt.Errorf("supply a source, revision or date, claim and limitation, each on one visible line")
-			}
-		}
-		return "**Source** " + op.Source + " · **Revision** " + op.Revision + " · **Claim** " + op.Claim + " · **Limitation** " + op.Limitation, nil
-	}
 	if !visibleLine(op.Text) {
 		return "", fmt.Errorf("supply one visible line for %s", family)
 	}

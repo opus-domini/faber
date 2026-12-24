@@ -364,7 +364,7 @@ func TestApproveOnlyTheTextShown(t *testing.T) {
 			approveProject(t, holdScope)
 			gitName(t, "Ana Lima")
 			cliResult(t, 0, "research", "new", workflowID)
-			putFile(t, workflowDir+"research.md", filled(readFile(t, workflowDir+"research.md")))
+			fillResearch(t)
 			replaceOnce(t, scopeFile, "Read one clock.", "Read one clock, as in [REF-01](research.md).")
 			if c.waits == spec.Plan {
 				approveNow(t, spec.Requirements)

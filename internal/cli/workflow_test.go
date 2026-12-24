@@ -40,7 +40,7 @@ func TestResearchBeforeRequirements(t *testing.T) {
 	if strings.Contains(requirements, "**Requirements**") || strings.Contains(research, "**Requirements**") {
 		t.Fatal("only plans and reviews link to requirements in their header")
 	}
-	if !strings.Contains(research, "Fontes consultadas") {
+	if !strings.Contains(research, "\n## 2. Recomendações e pontos em aberto\n\n- REC-01 (REF-01): **Adopt** — ...\n") {
 		t.Fatal(research)
 	}
 	cliResult(t, 1, "research", "new", id)
@@ -71,9 +71,9 @@ func filled(s string) string {
 }
 
 // takesProse finds the lines that a paragraph can follow in a draft. The branch
-// opens its section, and the open risks are a list.
+// opens its section, and so does the question. The open risks are a list.
 func takesProse(line string) bool {
-	listed := []string{"## 3. Strategy and Order", "## 3. Estratégia e sequência", "### Open risks", "### Riscos em aberto"}
+	listed := []string{"## 1. Answer", "## 1. Resposta", "## 3. Strategy and Order", "## 3. Estratégia e sequência", "### Open risks", "### Riscos em aberto"}
 	return strings.HasPrefix(line, "- **Branch** ") ||
 		(strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "### ")) &&
 			!slices.Contains(listed, line)
@@ -528,7 +528,7 @@ func TestDraftCreationBoundaries(t *testing.T) {
 					cliResult(t, 0, "execution", "new", workflowID)
 				}
 				cliResult(t, 0, "research", "new", workflowID)
-				publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
+				fillResearch(t)
 			}
 			if err := os.Remove(scopeFile); err != nil {
 				t.Fatal(err)
@@ -570,7 +570,7 @@ func TestPlanCreationWithResearch(t *testing.T) {
 	assertCreationRefused(t, "plan", "research.md")
 	putFile(t, researchDraftFile, partial)
 	cliResult(t, 0, "plan", "new", workflowID)
-	if !readDraftFocus(t, "plan", "--index").Eligible {
+	if !*readDraftFocus(t, "plan", "--index").Eligible {
 		t.Fatal("a partial source register should not block a plan without citations")
 	}
 }

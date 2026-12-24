@@ -160,7 +160,7 @@ Check `authoring.operations` in `faber version --json` for the requested action,
 | Skill | Use it to | Writes |
 |---|---|---|
 | `faber-requirements` | Turn a request into scope and testable acceptance criteria. | `requirements.md` |
-| `faber-research` | Compare options and external references before choosing. | `research.md` |
+| `faber-research` | Answer one question with evidence before choosing. | `research.md` |
 | `faber-plan` | Break approved requirements into milestones, with a check for every criterion. | `plan.md` |
 | `faber-execution` | Build one milestone at a time and record what was verified. | Code, tests, `execution.md` |
 | `faber-review` | Audit the diff against the requirements and the plan, looking for what would break. | `review.md` |

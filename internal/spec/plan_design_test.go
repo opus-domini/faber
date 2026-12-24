@@ -116,7 +116,7 @@ func TestPlanFieldsAreEditedAlone(t *testing.T) {
 			{delivers("set-field", "", "Late requests are refused."), "M01.delivers", "", "### M01: Confirm timeouts\n\n- **Delivers** Late requests are refused.\n\nUse a fake clock.\n"},
 			{delivers("clear-field", "Late requests are refused.", ""), "M01.delivers", "**Delivers**", "### M01: Confirm timeouts\n\nUse a fake clock.\n"},
 		} {
-			got, err := p.inspect().PrepareDraft(spec.Plan, step.edit)
+			got, err := p.inspect().PrepareDraft(step.edit)
 			if err != nil {
 				t.Fatalf("%+v: %v", step.edit, err)
 			}
@@ -142,7 +142,7 @@ func TestPlanFieldsAreEditedAlone(t *testing.T) {
 			"prose instead of list": field("set-section", "risks", "- A clock can drift.", "A clock can drift."),
 			"branch in the prose":   field("set-section", "strategy", "Test first.", "Test first.\n\n- **Branch** `b`"),
 		} {
-			if got, err := p.inspect().PrepareDraft(spec.Plan, edit); err == nil || got.Source != "" || p.read(spec.Plan) != before {
+			if got, err := p.inspect().PrepareDraft(edit); err == nil || got.Source != "" || p.read(spec.Plan) != before {
 				t.Errorf("%s was accepted: %+v", name, got)
 			}
 		}
@@ -153,7 +153,7 @@ func TestPlanFieldsAreEditedAlone(t *testing.T) {
 			"stale text for risks":               field("clear-section", "risks", "- The network can fail.", ""),
 			`plan has no field "docs"`:           field("set-section", "docs", "", "Update the guide."),
 		} {
-			if _, err := p.inspect().PrepareDraft(spec.Plan, edit); err == nil || !strings.Contains(err.Error(), want) {
+			if _, err := p.inspect().PrepareDraft(edit); err == nil || !strings.Contains(err.Error(), want) {
 				t.Errorf("want %q, got %v", want, err)
 			}
 		}
@@ -165,7 +165,7 @@ func TestPlanKeepsAMilestoneThatDelivers(t *testing.T) {
 	p.draft(spec.Requirements)
 	p.draft(spec.Plan)
 	apply := func(op spec.DraftEdit) error {
-		got, err := p.inspect().PrepareDraft(spec.Plan, op)
+		got, err := p.inspect().PrepareDraft(op)
 		if err == nil {
 			p.write(spec.Plan, got.Source)
 		}

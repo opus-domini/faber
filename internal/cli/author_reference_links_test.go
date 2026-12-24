@@ -14,7 +14,7 @@ func researchLinkProject(t *testing.T) {
 	t.Helper()
 	draftProject(t, completeDraft)
 	cliResult(t, 0, "research", "new", workflowID)
-	publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
+	fillResearch(t)
 }
 
 func TestResearchLinkProtection(t *testing.T) {
@@ -51,7 +51,7 @@ func TestResearchLinkProtection(t *testing.T) {
 			if err := json.Unmarshal([]byte(cliResult(t, 0, "requirements", "show", workflowID, "--item", "FR-02", "--json")), &f); err != nil || f.Item == nil {
 				t.Fatal(f, err)
 			}
-			in := readDraftFocus(t, "research", "--item", "REF-01").Item.Incoming
+			in := citedBy(t, "REF-01")
 			if in == nil || len(in) != len(tc.lines) || len(f.Item.Links) != len(tc.lines) {
 				t.Fatalf("inbound %v and outbound %v, expected offsets %v", in, f.Item.Links, tc.lines)
 			}
@@ -62,15 +62,10 @@ func TestResearchLinkProtection(t *testing.T) {
 				}
 			}
 			if len(tc.lines) == 0 {
-				inspectDraftEdit(t, "research", removeSource, removeSourceGrant, 0)
 				return
 			}
-			blocked := inspectDraftEdit(t, "research", removeSource, removeSourceGrant, 1)
-			if !strings.Contains(blocked, fmt.Sprintf("%s L%d", scopeFile, in[len(in)-1].Line)) {
-				t.Fatal(blocked)
-			}
 			putFile(t, scopeFile, strings.ReplaceAll(source, "REF-01", "REF-99"))
-			if problem := cliResult(t, 1, "requirements", "check", workflowID, "--json"); !strings.Contains(problem, "Unknown research source REF-99") {
+			if problem := cliResult(t, 1, "requirements", "check", workflowID, "--json"); !strings.Contains(problem, "research.md has no REF-99") {
 				t.Fatal(problem)
 			}
 		})
@@ -116,11 +111,10 @@ func TestResearchLinkEffects(t *testing.T) {
 		inspectDraftEdit(t, "plan", input, grant+`]}`, 64)
 		p, raw, receipt := publishDraftEdit(t, "plan", input, grant+","+grantSource+`]}`, false)
 		item := readDraftFocus(t, "plan", "--item", "M01.TASK01").Item
-		in := readDraftFocus(t, "research", "--item", "REF-01").Item.Incoming
+		in := citedBy(t, "REF-01")
 		if len(item.Links) != 2 || len(in) != 2 || in[0].ID != planDraftFile || in[0].Line != item.Line {
 			t.Fatal(item.Links, in)
 		}
-		inspectDraftEdit(t, "research", removeSource, removeSourceGrant, 1)
 		putFile(t, planDraftFile, strings.TrimSuffix(readFile(t, planDraftFile), laterDefinition))
 		observation := reconcileDraftEdit(t, "plan", raw, p.Review, receipt, 1)
 		if !slices.Equal(observation.Effects[0].Links, []authorLinkResult{{Relation: "Cites", ID: "REF-01", Status: "matches"}, {Relation: "Cites", ID: "REF-01", Status: "missing"}}) {
@@ -253,7 +247,7 @@ func TestResearchLinkSectionLines(t *testing.T) {
 	cliResult(t, 0, "init", "--lang", "en")
 	cliResult(t, 0, "spec", "new", workflowSlug, "--date", "2026-01-05")
 	cliResult(t, 0, "research", "new", workflowID)
-	publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
+	fillResearch(t)
 	const input = `[{"op":"set-section","field":"context","old":"","new":"See [REF-01](research.md)."},
 		{"op":"set-section","field":"problem","old":"","new":"Orders survive the deadline."}]`
 	const grant = `{"op":"set-section","target":"context","links":[` + grantSource + `]},
@@ -288,7 +282,7 @@ func TestResearchLinkDefinitionScope(t *testing.T) {
 			body := strings.NewReplacer("Show the deadline.", "Use [REF-01][r].", "Keep one clock.", "Keep [REF-01][s].",
 				"Verify behavior checks.", "Verify behavior checks.\n\n"+tc.first).Replace(completeDraft) + tc.second
 			putFile(t, scopeFile, body)
-			in := readDraftFocus(t, "research", "--item", "REF-01").Item.Incoming
+			in := citedBy(t, "REF-01")
 			if len(in) != 1 || in[0].ID != scopeFile {
 				t.Fatal(in)
 			}
@@ -307,34 +301,27 @@ func TestResearchLinkDefinitionScope(t *testing.T) {
 }
 
 func TestResearchLinkRemovalBoundaries(t *testing.T) {
-	for _, kind := range []string{"research", "plan"} {
-		t.Run(kind, func(t *testing.T) {
-			researchLinkProject(t)
-			const first = "\n\n  [r]: research.md\n  [s]: other.md"
-			const second = "\n[r]: other.md\n[s]: research.md\n"
-			file, id := researchDraftFile, "REF-02"
-			body := strings.NewReplacer(sourceValue, sourceValue+"\n- REF-02: Other."+first, "One shared deadline.", "Compare [REF-01][r].", "Use the server clock.", "Keep [REF-01][s].").Replace(readFile(t, file))
-			if kind == "plan" {
-				approveFixture(t, "requirements")
-				cliResult(t, 0, "plan", "new", workflowID)
-				file, id = planDraftFile, "M01.TASK01"
-				body = strings.NewReplacer("M01.TASK01: ...", "M01.TASK01: Other."+first, "M01.VAL01 (AC-10): ...", "M01.VAL01 (AC-10): Compare [REF-01][r].", "M01.CLOSE01: ...", "M01.CLOSE01: Keep [REF-01][s].").Replace(readFile(t, file))
-			}
-			putFile(t, file, body+second)
-			in := readDraftFocus(t, "research", "--item", "REF-01").Item.Incoming
-			if len(in) != 1 || in[0].ID != file {
-				t.Fatal(in)
-			}
-			input := fmt.Sprintf(`[{"op":"remove","id":%q,"old":"Other."}]`, id)
-			grant := fmt.Sprintf(`{"op":"remove","target":%q},{"op":"retire","target":%q}`, id, id)
-			reply := inspectDraftEdit(t, kind, input, grant, 1)
-			if !strings.Contains(reply, "outside the selected text") {
-				t.Fatal(reply)
-			}
-			putFile(t, file, strings.Replace(body, first, "", 1)+second)
-			inspectDraftEdit(t, kind, input, grant, 0)
-		})
+	researchLinkProject(t)
+	approveFixture(t, "requirements")
+	cliResult(t, 0, "plan", "new", workflowID)
+	const (
+		first  = "\n\n  [r]: research.md\n  [s]: other.md"
+		second = "\n[r]: other.md\n[s]: research.md\n"
+		input  = `[{"op":"remove","id":"M01.TASK01","old":"Other."}]`
+		grant  = `{"op":"remove","target":"M01.TASK01"},{"op":"retire","target":"M01.TASK01"}`
+	)
+	body := strings.NewReplacer("M01.TASK01: ...", "M01.TASK01: Other."+first, "M01.VAL01 (AC-10): ...", "M01.VAL01 (AC-10): Compare [REF-01][r].", "M01.CLOSE01: ...", "M01.CLOSE01: Keep [REF-01][s].").Replace(readFile(t, planDraftFile))
+	putFile(t, planDraftFile, body+second)
+	in := citedBy(t, "REF-01")
+	if len(in) != 1 || in[0].ID != planDraftFile {
+		t.Fatal(in)
 	}
+	reply := inspectDraftEdit(t, "plan", input, grant, 1)
+	if !strings.Contains(reply, "outside the selected text") {
+		t.Fatal(reply)
+	}
+	putFile(t, planDraftFile, strings.Replace(body, first, "", 1)+second)
+	inspectDraftEdit(t, "plan", input, grant, 0)
 }
 
 func TestNoImpactParagraph(t *testing.T) {
@@ -382,8 +369,8 @@ func TestNoImpactParagraph(t *testing.T) {
 	}
 }
 
-// A source register under construction can coexist with unrelated questions
-// and decisions. Citing one of its sources still requires a checked register.
+// A research under construction can coexist with unrelated questions and
+// decisions. Citing one of its sources still requires a checked research.
 func TestChoicesWithPartialResearch(t *testing.T) {
 	for _, kind := range []string{"requirements", "plan"} {
 		t.Run(kind, func(t *testing.T) {

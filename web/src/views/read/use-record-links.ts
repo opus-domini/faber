@@ -16,6 +16,13 @@ export function resolveRecordLink(
   label: string,
   dest: string,
 ): Target | undefined {
+  if (/^(\.\/)?research\.md(#|$)/.test(dest)) {
+    // One link can name several points, and leads to the first.
+    const [id] = label.match(/^RE[CF]-\d+/) ?? [];
+    const { recommendations, references } = records.research;
+    const point = [...recommendations, ...references].find((each) => each.id === id);
+    if (point) return { record: "research", line: point.line, id: point.id };
+  }
   const kind = recordKinds.find((k) => dest === `${k}.md`);
   if (kind && records[kind].state !== "absent") return { record: kind };
   const fragment = `#${label.toLowerCase()}`;

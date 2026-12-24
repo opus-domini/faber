@@ -12,7 +12,7 @@ A key that never rotates signs forever.
 
 ## 2. Requirements (FR / NFR)
 
-- FR-01: Rotate the signing key every ninety days.
+- FR-01: Rotate the signing key every ninety days [REC-01](research.md).
 
 - NFR-01: Keep the old key for one day.
 

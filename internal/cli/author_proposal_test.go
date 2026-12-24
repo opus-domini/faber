@@ -64,7 +64,7 @@ func TestAuthorProposal(t *testing.T) {
 			{"requirements new", "requirements", "new", []string{"compact?", "track?"}, nil},
 			{"requirements edit", "DEC", "answer", nil, []string{"Answers", "Affects", "Cites"}},
 			{"plan edit", "DEC", "supersede", nil, []string{"Supersedes", "Answers", "Defers", "Affects", "Cites"}},
-			{"research edit", "comparison", "set-section", nil, []string{"Uncites", "Cites"}},
+			{"plan edit", "strategy", "set-section", nil, []string{"Uncites", "Cites"}},
 			{"plan edit", "TASK", "remove", nil, []string{"Addresses", "Uncites"}},
 			{"requirements edit", "FR", "replace-text", nil, []string{"Uncites", "Cites"}},
 			{"requirements edit", "IMP", "remove", nil, []string{"Sourced from", "Cites"}},

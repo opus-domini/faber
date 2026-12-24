@@ -15,10 +15,10 @@ func observeDraft(snapshot map[string]string, proposal authorProposal) (authorOb
 		after[file.Path] = file.After
 	}
 	want := spec.InspectSnapshot(proposal.ID, after)
-	check := now.Records[proposal.Kind]
+	check := now.Records[spec.Plan]
 	observation := authorObservation{OK: check.Valid(), Check: check.Report}
-	current, err := now.DraftFields(proposal.Kind)
-	expected, wantErr := want.DraftFields(proposal.Kind)
+	current, err := now.DraftFields(spec.Plan)
+	expected, wantErr := want.DraftFields(spec.Plan)
 	for _, effect := range proposal.Effects {
 		entry := authorObservedEffect{Status: authorUnknown}
 		if err == nil && wantErr == nil && !check.ConflictingID(effect.ID) {

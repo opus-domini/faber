@@ -16,6 +16,7 @@ import { RecordLegend } from "./record-legend";
 import { RecordPlan } from "./record-plan";
 import { RecordExecution } from "./record-execution";
 import { RecordReview } from "./record-review";
+import { RecordResearch } from "./record-research";
 import type { Heading } from "./use-current-section";
 import { useRecordLinks } from "./use-record-links";
 import type { useRecordPosition } from "./use-record-position";
@@ -233,6 +234,7 @@ export function RecordBody({
                       <RecordPlan document={document} targets={targets} />
                       <RecordExecution document={document} items={items} targets={targets} />
                       <RecordReview document={document} targets={targets} />
+                      <RecordResearch document={document} targets={targets} />
                     </>
                   )}
                 </>
@@ -260,6 +262,7 @@ function foldable(record: Document): boolean {
     record.items,
     record.events,
     record.evaluations,
+    record.recommendations,
   ].some((list) => list.length);
 }
 

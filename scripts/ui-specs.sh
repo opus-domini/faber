@@ -667,6 +667,45 @@ scope_record() {
 MD
 }
 
+# A research beside those requirements. One rule answers its first point.
+research_record() {
+	local dir="$project/specs/$1"
+	sed -i 's/Check the deadline\.$/Check the deadline [REC-01](research.md)./' "$dir/requirements.md"
+	cat >"$dir/research.md" <<'MD'
+<!-- faber:research v8 pt-BR -->
+# Pesquisa — relógio do prazo
+
+- **Examined** 2026-12-13 on 65d2842
+
+## 1. Resposta
+
+**Qual relógio decide que uma reserva venceu?**
+
+O relógio do banco. Hoje dois decidem:
+
+- A tela de pagamento lê o próprio.
+- A API lê o do banco.
+
+- **Limit** Nada rodou com a carga de produção.
+- **Limit** `sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef` não foi examinado.
+
+## 2. Recomendações e pontos em aberto
+
+- REC-01 (REF-01): **Fix** — A tela de pagamento confia no relógio do próprio servidor
+  - `internal/checkout/deadline_of_a_reservation_that_nobody_confirmed.go:41` compara com a hora local.
+
+- REC-02 (REF-01, REF-02): **Adopt** — Ler o relógio do banco uma vez por requisição
+  - Contra: um argumento a mais em quatro chamadas.
+
+- REC-03: **Open** — Um pagamento que começou antes do prazo vale?
+
+## 3. Fontes
+
+- REF-01: Duzentas execuções com dois clientes, falhas incluídas.
+- REF-02: Manual do banco, funções de data e hora.
+MD
+}
+
 # Exercise table headers in the first paragraph of both a declaration and its responses.
 scope_tables() {
 	local dir="$project/specs/$1" token

@@ -66,6 +66,12 @@ Select `AC-02` beside **Check** to preview the criterion. Open it in the documen
 
 Use the ID on the left of a goal, non-goal or risk to read its source. Hover or focus a link on the right to read the relationship and destination before opening it.
 
+## Follow a point of the research
+
+A [research](../project/specs.md#answer-one-question-first) opens in **Read** with its question, its answer and what the author did not cover. Each point shows its word, the sources it rests on under **Rests on** and the item that took it up under **Answered by**. Follow that ID to the rule, decision or task and read what it says about the point.
+
+A point to fix, adopt or settle that no item cites is amber, and **What is left** in **Overview** counts it. The count stops when the owner approves the record that could answer it.
+
 ## Trace a decision
 
 Open `requirements.md` in **Read**. **Status** gives the [state of the approval](../workflow/lifecycle.md#check-the-revision-before-advancing): before execution, an edit turns **Approved** into **Reopened**. When there is outstanding work on a choice, **Needs attention** lists its ID and state and links to the passage. A proposed default may still be open. A deferral shows the condition for returning to it. Draft questions of uncertain outcome stay in the document, outside current work.

@@ -24,6 +24,8 @@ const countKeys: (keyof Counted)[] = [
   "entries",
   "evaluations",
   "findings",
+  "recommendations",
+  "openPoints",
 ];
 
 // Between a phone and the strip, each record is a row on the columns of the list.
@@ -86,7 +88,6 @@ function Facts({ kind }: { kind: RecordKind }) {
   if (kind === "requirements" && record.state === "recognized") {
     facts.unshift(count(l, "rules", Object.keys(record.rules).length));
   }
-  if (kind === "research") facts.push(count(l, "lines", record.lines));
   return (
     <>
       <b className="flex-1">{l[names[kind]]}</b>

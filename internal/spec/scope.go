@@ -28,7 +28,7 @@ type Response struct {
 
 // A rule citing a boundary should report the wrong family at the rule.
 const riskKind = "RISK"
-const localID = `(?:N?FR|AC|G|NG|RISK)-[0-9]{2,}`
+const localID = `(?:N?FR|AC|G|NG|RISK|REF)-[0-9]{2,}`
 const localTargets = localID + `(?:, *` + localID + `)*`
 
 // These prefixes recognize intent even when the exact grammar below fails.

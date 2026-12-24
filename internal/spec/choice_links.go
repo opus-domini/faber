@@ -77,7 +77,7 @@ func (d *Document) setOutcomes(index map[string]*Choice, next map[string]string)
 			if link.Relation == authority && next[link.ID] != "" {
 				d.Problem(link.Line, "choice", "Revisit the superseded authorization "+link.ID)
 			}
-			if c.State == "superseded" || (link.Relation != answers && link.Relation != defers) {
+			if c.State == decisionSuperseded || (link.Relation != answers && link.Relation != defers) {
 				continue
 			}
 			if _, ok := dispositions[link.ID]; ok {
@@ -145,7 +145,7 @@ func (d *Document) followReplacements(c *Choice, next, terminals map[string]stri
 	if next[c.ID] == "" {
 		return
 	}
-	c.State = "superseded"
+	c.State = decisionSuperseded
 	id := c.ID
 	var path []string
 	for next[id] != "" {

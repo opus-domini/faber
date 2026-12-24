@@ -90,6 +90,10 @@ func (h *challengeHandoff) inspect(root *os.Root) error {
 		return err
 	}
 	h.Digest, h.Owner, h.Command = d.Digest, r.Kind, r.Kind+" edit "+r.ID
+	if r.Kind == spec.Research {
+		// The author changes the Markdown and checks it.
+		h.Command = "research check " + r.ID
+	}
 	return snapshot.verify(root)
 }
 

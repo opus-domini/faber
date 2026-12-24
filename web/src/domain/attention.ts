@@ -1,4 +1,4 @@
-import type { Choice, Spec } from "../api.gen";
+import type { Choice, Recommendation, Spec } from "../api.gen";
 
 const waiting = new Set(["open", "delegated", "deferred", "pending"]);
 
@@ -10,6 +10,7 @@ export function needsAnswer(choice: Choice): boolean {
 
 export interface Waiting {
   choices: { record: "requirements" | "plan"; choice: Choice }[];
+  points: Recommendation[];
   milestones: { id: string; open: number }[];
   final: number;
 }
@@ -22,6 +23,7 @@ export function waitingIn(spec: Spec): Waiting {
   const { milestones, final } = spec.summary;
   return {
     choices: choices.filter(({ choice }) => needsAnswer(choice)),
+    points: spec.records.research.recommendations.filter(({ waits }) => waits),
     milestones: milestones
       .map((m) => ({ id: m.id, open: m.total - m.marked }))
       .filter((m) => m.open > 0),

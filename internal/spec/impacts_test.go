@@ -335,15 +335,15 @@ func impactIdentities(t *testing.T) {
 	p := newProject(t)
 	req := p.draft(spec.Requirements)
 	research := p.draft(spec.Research)
-	for _, bad := range []string{reserveIn(research, "REF-001"), reserveIn(research, "IMP-01"), research + "\n- Retired: REF-02\n", strings.Replace(research, "- REF-01:", "- REF-001: Other.\n- REF-01:", 1)} {
+	for _, bad := range []string{reserveIn(research, "REF-03"), reserveIn(research, "IMP-01"), research + "\n- Retired: REF-02\n", strings.Replace(research, "- REF-01:", "- REF-001: Other.\n- REF-01:", 1)} {
 		p.write(spec.Research, bad)
 		if d := p.document(spec.Research); d.State != markdown.Invalid {
 			t.Fatal(d.Issues, bad)
 		}
 	}
-	p.write(spec.Research, reserveIn(research, "REF-03"))
-	if d := p.document(spec.Research); !d.Valid() || len(d.References) != 1 || len(d.Retired) != 1 {
-		t.Fatal(d.Issues, d.References, d.Retired)
+	p.write(spec.Research, research)
+	if d := p.document(spec.Research); !d.Valid() || len(d.References) != 1 || len(d.Recommendations) != 1 {
+		t.Fatal(d.Issues, d.References, d.Recommendations)
 	}
 	p.write(spec.Requirements, reserveIn(req+question+answer, "DEC-03"))
 	plan := p.draft(spec.Plan)

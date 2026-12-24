@@ -24,11 +24,13 @@ var protectedTrials string
 // covered 88 contracts. The two approvals left when faber approve replaced
 // them. Ten more left with the plan format of ADR 0021, which dropped two
 // sections and gave the decisions two fields. Nine left with the review format
-// of ADR 0023, which records a whole evaluation at once. The other 67 stayed.
+// of ADR 0023, which records a whole evaluation at once. Six left with the
+// research format of ADR 0024, because no command edits a research anymore. The
+// other 61 stayed.
 func acceptProtectedDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision, ops []authorCapability) {
 	t.Helper()
-	const trials = "sha256:51f4e4e43eb5df5c48a07fa655b70223efe51933eb38a7ccfc8864141ba20872"
-	const contracts = "sha256:52469f3544a0f6328f82fb7ea9d5410f42b0f3d5357d9e9cf321d1fcc756a1d2"
+	const trials = "sha256:1ed6b1f9f6b50081f1f5fa2f154c5b748351a7592b6ab77ee349a524f32e19f9"
+	const contracts = "sha256:73e7d3b6a69ae020ce7c84e8e3c7208b005204b50b7badb597c7e4b7c22ed13c"
 	if digest(protectedTrials) != trials {
 		t.Fatal("protected trial selection differs from the independent review")
 	}

@@ -67,7 +67,7 @@
       "records": [
         {
           "kind": "research",
-          "state": "absent"
+          "state": "recognized"
         },
         {
           "kind": "requirements",

@@ -31,7 +31,7 @@ func establishedDefaults() map[adoptionKey]authorCapability {
 		Fields: []string{"slug", "date?", "compact?", "track?"}, Refusal: "Requires a new topic, explicit creation authority and one template shape."})
 	accept(authorCapability{Role: "requirements", Command: "requirements new", Subject: "requirements", Action: "new", Phase: "absent",
 		Fields: []string{"compact?", "track?"}, Refusal: create + " Restore the original if a plan, execution or review exists."})
-	accept(authorCapability{Role: "research", Command: "research new", Subject: "research", Action: "new", Phase: "absent", Refusal: create + " Create only before review."})
+	accept(authorCapability{Role: "research", Command: "research new", Subject: "research", Action: "new", Phase: "absent", Refusal: create + " Create only before review. Write the rest in Markdown and run research check."})
 	accept(authorCapability{Role: "plan", Command: "plan new", Subject: "plan", Action: "new", Phase: "absent",
 		Refusal: create + " Requires exact scope approval, known research dependencies and no execution or review."})
 	accept(authorCapability{Role: "execution", Command: "execution new", Subject: "execution", Action: "new", Phase: "absent",
@@ -76,10 +76,6 @@ func operationRisk(c authorCapability) adoptionRisk {
 			}
 		case "set-section", "complete", "move", "set-area", "add-response", "replace-response",
 			"replace-step", "replace-cell", "replace-example", "replace-scenario":
-			return draftChange
-		}
-	case "research edit":
-		if c.Action == "set-section" || c.Action == "add" || c.Action == "complete" {
 			return draftChange
 		}
 	case "plan edit":

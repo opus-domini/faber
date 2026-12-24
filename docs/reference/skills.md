@@ -21,7 +21,7 @@ flowchart LR
 | Skill | Ask for it when you want to | It writes |
 |---|---|---|
 | `faber-requirements` | Agree on scope, testable criteria, impacts and [changes to approved rules](cli.md#approvals-and-amendments). | `requirements.md` |
-| `faber-research` | Compare [cited evidence](cli.md#faber-research-edit) with current behavior. Optional. | `research.md` |
+| `faber-research` | [Answer one question](../project/specs.md#answer-one-question-first) from cited evidence and current behavior. Optional. | `research.md` |
 | `faber-plan` | Turn [approved requirements](cli.md#faber-plan-edit) into milestones, impact responses, validations and final checks. | `plan.md` |
 | `faber-execution` | Build one milestone at a time and [record evidence](../guides/record-evidence.md) against the approved plan. | Code, tests and `execution.md` |
 | `faber-review` | [Audit a revision independently](../workflow/review.md#record-a-verdict) or [check a repair](../workflow/review.md#close-the-loop). | `review.md` |
@@ -46,7 +46,7 @@ flowchart LR
 | Skill | May edit | Leaves alone |
 |---|---|---|
 | `faber-requirements` | `requirements.md` | Code, `docs/`, the plan |
-| `faber-research` | `research.md`, authorized reference material in `.work/refs/` and disposable analysis in `.work/tmp/` | Product files, other records and existing reference edits |
+| `faber-research` | `research.md`, authorized reference material in `.work/refs/` and disposable analysis in `.work/tmp/` | Product files, other records and the material it read |
 | `faber-plan` | `plan.md` | Code, `docs/`, branches and commits |
 | `faber-execution` | Code, tests and the evidence in `execution.md` | Anything outside the approved plan |
 | `faber-review` | The selected `review.md` only | All other checkout files. Only `faber review record` writes the review. |
@@ -133,7 +133,6 @@ Check each operation against the original request. Some changes require a separa
 | Editor | What the author verifies |
 |---|---|
 | `requirements edit` | This editor changes an approved rule only after a [sourced amendment and its confirmation](cli.md#approvals-and-amendments). The owner can also have the rule [edited by hand](../project/specs.md#change-an-approved-rule) and approve again. |
-| `research edit` | Before retiring a source, check citations in research, requirements and the plan. |
 | `plan edit` | A validation names the criteria it tests. This editor leaves an approved plan alone. |
 | `adr edit` | Changing a Proposed decision's status needs the owner's explicit decision and matching catalog metadata. Update the row only if missing or different. Finish authorized relationship edits first. |
 | `docs edit` | Changing a sidebar link needs authority for both the old and new destinations. |

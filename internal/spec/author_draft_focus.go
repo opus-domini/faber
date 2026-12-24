@@ -49,9 +49,10 @@ func (r Report) DraftFields(kind string) ([]DraftField, error) {
 		fields = append(fields, DraftField{ID: name, Kind: sectionField, Text: text, Line: span.line, start: span.start, end: span.end,
 			Hidden: text != "" && span.hidden})
 	}
-	fields = append(fields, draftRegister(kind, lines)...)
 	if kind == Plan {
-		fields = append(fields, d.planFields(lines)...)
+		fields = slices.Concat(fields, reservations(lines), d.planFields(lines))
+	} else {
+		fields = append(fields, d.researchItems(lines)...)
 	}
 	for i := range fields {
 		if fields[i].start < 0 || fields[i].end < fields[i].start || fields[i].end > len(d.source) {
@@ -61,7 +62,7 @@ func (r Report) DraftFields(kind string) ([]DraftField, error) {
 	}
 	slices.SortStableFunc(fields, func(a, b DraftField) int { return a.start - b.start })
 	if kind == Research {
-		r.referenceUsers(fields)
+		r.citingRecords(fields)
 	} else {
 		planParents(fields)
 	}
@@ -82,15 +83,29 @@ func hiddenDescription(l markdown.Line, text string) bool {
 	return markdown.Empty(l.WithLabels) || !markdown.Empty(text) && emptyDescription(l)
 }
 
-func draftRegister(kind string, lines []markdown.Line) []DraftField {
+// researchItems lists what a research declares, with the sources of each
+// recommendation.
+func (d *Document) researchItems(lines []markdown.Line) []DraftField {
 	var fields []DraftField
-	for _, l := range lines {
-		if kind == Research && l.List {
-			if parts := declaration.FindStringSubmatch(l.Raw); parts != nil && parts[2] == draftREF {
-				fields = append(fields, DraftField{ID: parts[1], Kind: draftREF, Text: parts[4], Line: l.Number,
-					start: l.Offset, end: l.ItemEnd, Hidden: hiddenDescription(l, parts[4])})
+	for _, l := range researchParts(lines) {
+		parts := declaration.FindStringSubmatch(l.Raw)
+		if !l.List || parts == nil || parts[2] != recommendationKind && parts[2] != referenceKind {
+			continue
+		}
+		f := DraftField{ID: parts[1], Kind: parts[2], Text: parts[4], Line: l.Number, start: l.Offset, end: l.ItemEnd, Hidden: hiddenDescription(l, parts[4])}
+		if at := slices.IndexFunc(d.Recommendations, func(rec Recommendation) bool { return rec.ID == f.ID }); at >= 0 {
+			for _, id := range d.Recommendations[at].Sources {
+				f.Links = append(f.Links, ChoiceLink{"Rests on", id, l.Number})
 			}
 		}
+		fields = append(fields, f)
+	}
+	return fields
+}
+
+func reservations(lines []markdown.Line) []DraftField {
+	var fields []DraftField
+	for _, l := range lines {
 		if retiredStart.MatchString(l.Raw) && l.List {
 			fields = append(fields, DraftField{ID: strings.TrimPrefix(l.Raw, "- Retired: "), Kind: "reservation", Line: l.Number,
 				Retired: true, start: l.Offset, end: l.Offset + len(l.Raw)})
@@ -169,11 +184,20 @@ func (d *Document) finishDraftField(f *DraftField) {
 	f.Links = append(f.Links, d.sectionCitations(f.Block, f.Line)...)
 }
 
-func (r Report) referenceUsers(fields []DraftField) {
+// citingRecords names each record that cites a source or a recommendation. A
+// record that cannot be read leaves the question open for all of them.
+func (r Report) citingRecords(fields []DraftField) {
 	refs := map[string]*DraftField{}
 	for i := range fields {
-		if fields[i].Kind == draftREF {
+		if fields[i].Kind != sectionField {
 			refs[fields[i].ID] = &fields[i]
+		}
+	}
+	for _, field := range fields {
+		for _, link := range field.Links {
+			if ref := refs[link.ID]; ref != nil && link.Relation == "Rests on" {
+				ref.Incoming = append(ref.Incoming, ChoiceLink{"Supports", field.ID, field.Line})
+			}
 		}
 	}
 	for _, kind := range []string{Research, Requirements, Plan} {

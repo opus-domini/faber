@@ -11,7 +11,6 @@ var (
 	retiredStart = regexp.MustCompile(listPrefix + `(?i:Retired)\s*:`)
 	retiredIDs   = map[string]*regexp.Regexp{
 		Requirements: regexp.MustCompile(`^(?:G|NG|N?FR|AC|RISK|IMP|Q|DEC|AMD)-[0-9]{2,}$`),
-		Research:     regexp.MustCompile(`^REF-[0-9]{2,}$`),
 		Plan:         regexp.MustCompile(`^(?:DEC-[0-9]{2,}|FINAL[0-9]{2,}|M[0-9]{2,}(?:\.(?:TASK|VAL|CLOSE)[0-9]{2,})?)$`),
 		Review:       regexp.MustCompile(`^REV-[0-9]{3,}$`),
 	}
@@ -94,7 +93,11 @@ func listOpener(l markdown.Line) bool {
 func (d *Document) reserve(l markdown.Line, kind string) {
 	id, ok := strings.CutPrefix(l.Raw, "- Retired: ")
 	family := retiredIDs[kind]
-	if !ok || l.ItemLines != 1 || family == nil || !family.MatchString(id) {
+	if family == nil {
+		d.Problem(l.Number, "retired", "Remove this line. Only the requirements, a plan and a review reserve the ID of a removed item")
+		return
+	}
+	if !ok || l.ItemLines != 1 || !family.MatchString(id) {
 		d.Problem(l.Number, "retired", "Use - Retired: followed by one removable ID owned by this record")
 		return
 	}

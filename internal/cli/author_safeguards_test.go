@@ -41,7 +41,7 @@ func testAuthorInputAlias(t *testing.T) {
 	}
 	for _, args := range [][]string{{"--index"}, {"--item", "FR-01"}} {
 		f := readDraftFocus(t, "requirements", args...)
-		if f.Eligible || !strings.Contains(strings.Join(f.Reasons, " "), "hard link") {
+		if *f.Eligible || !strings.Contains(strings.Join(f.Reasons, " "), "hard link") {
 			t.Error("unsafe dependency offered as editable", args, f.Reasons)
 		}
 	}
@@ -55,7 +55,6 @@ func testUnwritableDraft(t *testing.T) {
 		record, item, request, grants string
 	}{
 		{"requirements", "G-01", "[" + addGoal + "]", goalGrant},
-		{"research", "REF-01", fillResearch, fillResearchGrant},
 		{"plan", "M01", planSummary, summaryGrant},
 	} {
 		t.Run(tc.record, func(t *testing.T) {
@@ -63,9 +62,6 @@ func testUnwritableDraft(t *testing.T) {
 				planAuthorProject(t, "")
 			} else {
 				draftProject(t, completeDraft)
-				if tc.record == "research" {
-					cliResult(t, 0, "research", "new", workflowID)
-				}
 			}
 			if err := os.Chmod(workflowDir, 0o555); err != nil {
 				t.Fatal(err)
@@ -77,7 +73,7 @@ func testUnwritableDraft(t *testing.T) {
 			}()
 			for _, args := range [][]string{{"--index"}, {"--item", tc.item}} {
 				f := readDraftFocus(t, tc.record, args...)
-				if f.Eligible || !strings.Contains(strings.Join(f.Reasons, " "), "cannot write") {
+				if *f.Eligible || !strings.Contains(strings.Join(f.Reasons, " "), "cannot write") {
 					t.Error("read offered an edit in a read-only directory", args, f.Reasons)
 				}
 			}

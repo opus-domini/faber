@@ -89,7 +89,7 @@ func authorRenewal(t *testing.T) {
 	cliResult(t, 1, "execution", "new", workflowID)
 	renewed := approveFixture(t, "requirements")
 	cliResult(t, 1, "execution", "new", workflowID)
-	if f := readDraftFocus(t, "plan", "--index"); f.Approval == nil || f.Approval.State != spec.GateReopened || !f.Eligible {
+	if f := readDraftFocus(t, "plan", "--index"); f.Approval == nil || f.Approval.State != spec.GateReopened || !*f.Eligible {
 		t.Fatal(f)
 	}
 	if out := cliError(t, "approve", workflowID, "--expect", digest(design), "--requirements", digest(scope), "--by", "Owner", "--source", "Meeting"); !strings.Contains(out, digest(renewed)) {
@@ -144,7 +144,7 @@ func TestApprovalAuthority(t *testing.T) {
 	t.Run("separate amendment from confirmation grants", testAmendmentGrants)
 	draftProject(t, completeDraft)
 	cliResult(t, 0, "research", "new", workflowID)
-	publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
+	fillResearch(t)
 	for _, gate := range []struct{ kind, next string }{{"requirements", "plan"}, {"plan", "execution"}} {
 		if gate.kind == "plan" {
 			cliResult(t, 0, "plan", "new", workflowID)
