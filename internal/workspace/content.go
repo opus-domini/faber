@@ -76,18 +76,25 @@ func quoted(path string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(path) + `"`
 }
 
+// copyFile keeps the time of the file. Git compares it with the time of each entry
+// to know which files may have changed right after it wrote the index, and a newer
+// copy would hide such a change.
 func copyFile(from, to string) (err error) {
 	in, err := os.Open(from) //nolint:gosec // Git names its own index.
 	if err != nil {
 		return err
 	}
 	defer func() { _ = in.Close() }()
+	info, err := in.Stat()
+	if err != nil {
+		return err
+	}
 	out, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // A new file in a private directory.
 	if err != nil {
 		return err
 	}
 	_, err = io.Copy(out, in)
-	return errors.Join(err, out.Close())
+	return errors.Join(err, out.Close(), os.Chtimes(to, info.ModTime(), info.ModTime()))
 }
 
 // treeDigest reads the top of a tree. Each entry names the object of a file or of

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/opus-domini/faber/internal/workspace"
 )
@@ -235,5 +236,34 @@ func TestContentWithoutAnAnswer(t *testing.T) {
 	}
 	if commits, err := workspace.FindContent(root, []string{"sha256:any"}); err == nil {
 		t.Fatalf("no Git: %v", commits)
+	}
+}
+
+// Two writes in the same instant leave a file with the same size and time, and
+// only the time of the index tells Git to read it again.
+func TestContentSeesAChangeInTheSameInstant(t *testing.T) {
+	dir := t.TempDir()
+	root := openRoot(t, dir)
+	runGit(t, dir, "init", "-q")
+	runGit(t, dir, "config", "user.name", "Ana Lima")
+	runGit(t, dir, "config", "user.email", "ana@example.com")
+	runGit(t, dir, "config", "core.trustctime", "false")
+	instant := time.Now().Add(-time.Minute)
+	set := func(name string) {
+		t.Helper()
+		if err := os.Chtimes(filepath.Join(dir, name), instant, instant); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(t, root, "a.go", "one")
+	set("a.go")
+	runGit(t, dir, "add", "-A")
+	runGit(t, dir, "commit", "-qm", "Start")
+	before := content(t, root)
+	write(t, root, "a.go", "two")
+	set("a.go")
+	set(".git/index")
+	if after := content(t, root); after == before {
+		t.Fatal("the change went unnoticed")
 	}
 }
