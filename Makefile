@@ -43,7 +43,7 @@ FUZZ_TIME        ?= 15s
 # The versions of the tools and of Node are written here. mise.toml and the
 # workflows repeat them, and TestCopiesOfAVersionAgree fails when a copy differs.
 # Node builds the interface and nothing else.
-NODE_VERSION          ?= 26.15.0
+NODE_VERSION          ?= 26.15.1
 GOLANGCI_LINT_VERSION ?= v2.16.0
 GOVULNCHECK_VERSION   ?= v1.11.0
 AGENT_BROWSER_VERSION ?= 0.45.1
