@@ -1,11 +1,11 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "../../components/icons";
+import { Around } from "../../spec/around";
+import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { rowText, selectableRow } from "../../components/layout";
-import type { RecordKind } from "../../domain/facts";
 import { judgementOf } from "../../domain/verdicts";
-import { fill, useLabels } from "../../i18n/labels";
+import { useLabels } from "../../i18n/labels";
 import { useReveal } from "../../navigation/place";
 import type { TraceSearch } from "../../navigation/search";
 import { useSpec } from "../../spec/context";
@@ -109,33 +109,7 @@ export function Thread({
   parts: ReactNode;
   [name: `data-${string}`]: string;
 }) {
-  const l = useLabels();
   const { params } = useSpec();
-  const at = ids.indexOf(id);
-  // The declaration before or after this one, or a faint arrow where there is
-  // none, so neither moves.
-  const around = (other: string | undefined, label: string, which: "previous" | "next") => {
-    const icon = <Icon name={which === "previous" ? "chevron-left" : "chevron-right"} />;
-    const frame = "flex size-7 items-center justify-center rounded-control";
-    return other ? (
-      <Link
-        to="/specs/$month/$day/trace"
-        params={params}
-        search={searchOf(other)}
-        resetScroll={false}
-        id={`trace-${which}`}
-        aria-label={fill(label, { id: other })}
-        title={fill(label, { id: other })}
-        className={`${frame} text-accent hover:bg-hover`}
-      >
-        {icon}
-      </Link>
-    ) : (
-      <span aria-disabled="true" className={`${frame} text-muted opacity-50`}>
-        {icon}
-      </span>
-    );
-  };
   return (
     <article
       className="overflow-clip rounded-panel border border-line bg-panel"
@@ -150,12 +124,16 @@ export function Thread({
             <span className="caps-middle font-normal text-muted">{kind}</span>
           </h3>
           <LineLink params={params} record="requirements" line={line} id={lineId} bare />
-          {ids.length > 1 && (
-            <span className="ml-auto hidden gap-1 desk:flex" data-around="">
-              {around(at < 0 ? undefined : ids[at - 1], l.previousItem, "previous")}
-              {around(at < 0 ? undefined : ids[at + 1], l.nextItem, "next")}
-            </span>
-          )}
+          <Around
+            origin="trace"
+            ids={ids}
+            id={id}
+            linkTo={(other) => ({
+              to: "/specs/$month/$day/trace",
+              params,
+              search: searchOf(other),
+            })}
+          />
         </div>
         {children}
       </header>
@@ -165,53 +143,6 @@ export function Thread({
         {parts}
       </div>
     </article>
-  );
-}
-
-// Part is one stop of the thread: what the records named at its end hold of the
-// declaration. A line joins it to the next one, and gives its room to the text
-// where the thread is narrow.
-export function Part({
-  icon,
-  title,
-  aside,
-  records,
-  children,
-  step,
-}: {
-  icon: IconName;
-  title: string;
-  aside?: ReactNode;
-  records: RecordKind[];
-  children: ReactNode;
-  step: string;
-}) {
-  const id = `trace-part-${step}`;
-  return (
-    <section
-      aria-labelledby={id}
-      className="group/part @lg:grid @lg:grid-cols-[1.75rem_minmax(0,1fr)] @lg:gap-x-3"
-      data-step={step}
-    >
-      <span className="hidden flex-col items-center @lg:flex" aria-hidden="true">
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line bg-sunk text-muted [&>svg]:size-3.5">
-          <Icon name={icon} />
-        </span>
-        <span className="w-px flex-1 bg-line group-last/part:hidden" />
-      </span>
-      <div className="min-w-0 space-y-3 pb-6 group-last/part:pb-4">
-        <div className="flex min-h-7 flex-wrap items-center gap-x-2.5">
-          <h4 id={id} className="text-sm font-semibold">
-            {title}
-          </h4>
-          {aside && <span className="text-sm text-muted">{aside}</span>}
-          <code className="ml-auto text-xs text-muted" translate="no">
-            {records.map((record) => `${record}.md`).join(" · ")}
-          </code>
-        </div>
-        {children}
-      </div>
-    </section>
   );
 }
 

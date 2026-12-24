@@ -31,8 +31,9 @@
     outline-offset: calc(-1 * var(--focus-width));
   }
 
-  /* A view takes focus on its title for screen readers. */
-  [tabindex="-1"]:focus {
+  /* A view takes focus on its title for screen readers. An arrow at the end of a
+     list shows the focus it kept. */
+  [tabindex="-1"]:not(a):focus {
     outline: none;
   }
 
@@ -156,14 +157,13 @@
     margin-top: 4px;
   }
 
-  /* The list of the milestones opens under the head of the chosen one and
-     stays on the screen: it scrolls where the space below is shorter than the
-     list. */
-  .milestone-anchor {
-    anchor-name: --milestone;
+  /* A menu opens under the part that holds its button and stays on the screen: it
+     scrolls where the space below is shorter than its list. */
+  .menu-anchor {
+    anchor-name: --menu;
   }
-  #milestone-menu {
-    position-anchor: --milestone;
+  .anchored-menu {
+    position-anchor: --menu;
     inset: auto;
     position-area: block-end span-inline-end;
     align-self: start;

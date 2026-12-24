@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Spec } from "../../api.gen";
+import { HeadTabLabel, HeadTabs, headTab } from "../../components/head-tabs";
 import { coverageOf, type Coverage, type Kind } from "../../domain/links";
 import { fill, useLabels, type Labels } from "../../i18n/labels";
 import type { SpecParams } from "../../spec/context";
@@ -13,11 +14,10 @@ const words: Record<Kind, keyof Labels> = {
 };
 
 // KindPanel is the list of the Trace, and its head chooses the kind that it
-// lists. Every choice is a name and a count, so none weighs more than another,
-// and it stays drawn and in its place from kind to kind, so the one that was
-// pressed keeps the focus and stays in sight. A kind the requirements do not declare is left out, but for the
-// impacts, which a record can also declare to be none, and the one the address
-// asked for.
+// lists. The head stays drawn and in its place from kind to kind, so the choice
+// that was pressed keeps the focus and stays in sight. A kind the requirements
+// do not declare is left out, but for the impacts, which a record can also
+// declare to be none, and the one the address asked for.
 export function KindPanel({
   spec,
   params,
@@ -46,7 +46,7 @@ export function KindPanel({
   const choice = (each: Kind) => {
     const coverage = coverageOf(spec, each);
     return (
-      <li key={each} className="min-w-0">
+      <li key={each}>
         <Link
           to="/specs/$month/$day/trace"
           params={params}
@@ -57,14 +57,9 @@ export function KindPanel({
           activeOptions={{ exact: true, includeSearch: true }}
           aria-current={each === kind ? "true" : undefined}
           title={coverage && Object.values(wordsOf(coverage, l)).join(" ")}
-          className={`flex min-h-13 flex-col items-center justify-center border-y-2 border-transparent text-xs font-medium whitespace-nowrap @min-[23rem]:flex-row @min-[23rem]:gap-1.5 @min-[23rem]:text-sm ${
-            each === kind ? "border-b-accent text-accent" : "text-muted hover:text-ink"
-          }`}
+          className={headTab(each === kind, kinds.length)}
         >
-          <span className="caps-middle">{l[words[each]]}</span>{" "}
-          <b className={`text-sm font-semibold caps-middle ${each === kind ? "" : "text-ink"}`}>
-            {counts[each]}
-          </b>
+          <HeadTabLabel name={l[words[each]]} n={counts[each]} current={each === kind} />
         </Link>
       </li>
     );
@@ -78,9 +73,9 @@ export function KindPanel({
       <h3 id="trace-list" className="sr-only">
         {l[words[kind]]}
       </h3>
-      <nav aria-label={l.whatToTrace} className="border-b border-line px-1.5" data-segments="kind">
-        <ul className="-mb-px grid auto-cols-fr grid-flow-col">{kinds.map(choice)}</ul>
-      </nav>
+      <HeadTabs label={l.whatToTrace} data="kind">
+        {kinds.map(choice)}
+      </HeadTabs>
       {children}
     </section>
   );

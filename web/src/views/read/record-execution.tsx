@@ -54,7 +54,7 @@ export function RecordExecution({
           place && (
             <Fragment key={event.id}>
               {createPortal(
-                <EntryLabel event={event} past={superseded(event, items, limits)} />,
+                <EntryLabel event={event} past={superseded(event, { events, limits }, items)} />,
                 place.label,
               )}
               {place.words.map(({ slot, word }, i) => createPortal(<Word word={word} />, slot, i))}

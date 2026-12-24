@@ -1,6 +1,7 @@
 import { Link, useLocation, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import type { Event, Item } from "../../api.gen";
+import { Around } from "../../spec/around";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
 import { Heading } from "../../components/panel";
@@ -20,9 +21,9 @@ import type { Chosen } from "./selection";
 
 // ItemDetail shows the chosen item: its title and its line, what the plan says
 // of it, the criteria and the impacts it names, its mark, and the entries that
-// name it. The result of
-// a criterion belongs to Trace and Review. At 760 px and under it is a screen of its
-// own, with the way back to the list, its place and the items around it.
+// name it. The result of a criterion belongs to Trace and Review. At 760 px and
+// under it is a screen of its own, with the way back to the list, its place and
+// the items around it.
 export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
   const l = useLabels();
   const router = useRouter();
@@ -63,30 +64,6 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
     ) : (
       <span className="flex-1" />
     );
-  // The same two on a desk, over the item. A faint arrow stands where there is
-  // none, so neither moves.
-  const around = (id: string | undefined, label: string, which: "previous" | "next") => {
-    const icon = <Icon name={which === "previous" ? "chevron-left" : "chevron-right"} />;
-    const frame = "flex size-7 items-center justify-center rounded-control";
-    return id ? (
-      <Link
-        to="/specs/$month/$day/plan"
-        params={params}
-        search={planAt({ m: milestone, item: id, filter: search.filter })}
-        resetScroll={false}
-        id={`plan-around-${which}`}
-        aria-label={fill(label, { id })}
-        title={fill(label, { id })}
-        className={`${frame} text-accent hover:bg-hover`}
-      >
-        {icon}
-      </Link>
-    ) : (
-      <span aria-disabled="true" className={`${frame} text-muted opacity-50`}>
-        {icon}
-      </span>
-    );
-  };
   return (
     <div className="space-y-3">
       <BackRow
@@ -121,10 +98,16 @@ export function ItemDetail({ chosen, item }: { chosen: Chosen; item: Item }) {
             </h3>
             {item.phase && <Phase phase={item.phase} />}
             <LineLink params={params} record="plan" line={item.line} id="plan-detail-read" />
-            <span className="ml-auto hidden gap-1 desk:flex" data-around="">
-              {around(place?.previous, l.previousItem, "previous")}
-              {around(place?.next, l.nextItem, "next")}
-            </span>
+            <Around
+              origin="plan-around"
+              ids={chosen.visible.map(({ id }) => id)}
+              id={item.id}
+              linkTo={(id) => ({
+                to: "/specs/$month/$day/plan",
+                params,
+                search: planAt({ m: milestone, item: id, filter: search.filter }),
+              })}
+            />
           </div>
           <p
             className="max-w-measure text-lg/snug font-semibold break-words"

@@ -1,16 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
+import { PickMenu, pickLink } from "../../spec/pick-menu";
 import { count, fill, useLabels } from "../../i18n/labels";
 import { planAt } from "../../navigation/search";
 import { LineLink } from "../../spec/line-link";
 import { DeclarationPill } from "../../spec/marks";
-import { MilestoneLabel, milestoneLink, type MilestoneRow } from "./milestones";
+import { MilestoneLabel, type MilestoneRow } from "./milestones";
 import { final, type Chosen } from "./selection";
-
-// A short menu needs no filter: its milestones fit on the screen together.
-const filteredFrom = 9;
 
 // MilestoneHead stands over the checklist and the detail: the chosen milestone,
 // what it delivers, its place and its count. Under 69.5rem, where the index
@@ -34,7 +31,7 @@ export function MilestoneHead({ chosen, rows }: { chosen: Chosen; rows: Mileston
   const row = "flex min-w-0 items-center gap-2.5 text-lg/6 font-semibold";
   return (
     <section
-      className="milestone-anchor grid grid-cols-[minmax(0,1fr)_auto] items-center @min-[48rem]/head:grid-cols-[minmax(0,1fr)_auto_auto] gap-y-1.5 rounded-panel border border-line bg-panel px-4 py-3"
+      className="menu-anchor grid grid-cols-[minmax(0,1fr)_auto] items-center @min-[48rem]/head:grid-cols-[minmax(0,1fr)_auto_auto] gap-y-1.5 rounded-panel border border-line bg-panel px-4 py-3"
       aria-labelledby="plan-m-current"
       data-panel="plan-milestone"
     >
@@ -132,51 +129,22 @@ function Arrow({
 }
 
 function MilestoneMenu({ chosen, rows }: { chosen: Chosen; rows: MilestoneRow[] }) {
-  const l = useLabels();
-  const [q, setQ] = useState("");
-  const wanted = q.toLocaleLowerCase();
-  const matching = rows.filter(
-    (m) => !wanted || `${m.id} ${m.text}`.toLocaleLowerCase().includes(wanted),
-  );
-  const close = () => document.getElementById("milestone-menu")?.hidePopover();
   return (
-    <div
-      id="milestone-menu"
-      popover="auto"
-      className="overflow-y-auto rounded-control border border-line bg-panel p-1.5 text-ink shadow-lg"
-    >
-      {rows.length >= filteredFrom && (
-        <input
-          type="search"
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-          placeholder={l.filterSpecs}
-          aria-label={l.filterSpecs}
-          className="mb-1 min-h-target w-full rounded-control border border-line bg-panel px-3"
-        />
+    <PickMenu id="milestone-menu" rows={rows} apart={final}>
+      {(m, close) => (
+        <Link
+          to="/specs/$month/$day/plan"
+          params={chosen.params}
+          search={planAt({ m: m.id, item: undefined, filter: chosen.search.filter })}
+          resetScroll={false}
+          onClick={close}
+          id={`plan-pick-${m.id}`}
+          className={pickLink}
+          data-chosen={m.id === chosen.milestone ? "" : undefined}
+        >
+          <MilestoneLabel m={m} />
+        </Link>
       )}
-      {matching.length === 0 ? (
-        <p className="px-2 py-2 text-sm text-muted">{fill(l.noMilestoneMatch, { q })}</p>
-      ) : (
-        <ul className="space-y-0.5">
-          {matching.map((m) => (
-            <li key={m.id} className={m.id === final ? "mt-1 border-t border-line pt-1" : ""}>
-              <Link
-                to="/specs/$month/$day/plan"
-                params={chosen.params}
-                search={planAt({ m: m.id, item: undefined, filter: chosen.search.filter })}
-                resetScroll={false}
-                onClick={close}
-                id={`plan-pick-${m.id}`}
-                className={milestoneLink}
-                data-chosen={m.id === chosen.milestone ? "" : undefined}
-              >
-                <MilestoneLabel m={m} />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </PickMenu>
   );
 }

@@ -12,7 +12,8 @@ import { ImpactText, responseState } from "../../spec/impact";
 import { LineLink } from "../../spec/line-link";
 import { DeclarationPill, StateIcon } from "../../spec/marks";
 import { Linked } from "./kinds";
-import { Declaration, Part, Row, Rows, Thread } from "./parts";
+import { Part } from "../../spec/part";
+import { Declaration, Row, Rows, Thread } from "./parts";
 
 // Impacts lists the expected impacts, or says why the requirements declare
 // that there is none.

@@ -10,7 +10,8 @@ import { BackRow, useScreen } from "../../navigation/screen";
 import { useSpec } from "../../spec/context";
 import { LineLink } from "../../spec/line-link";
 import { Linked } from "./kinds";
-import { CriterionLinks, Declaration, Part, Row, Rows, Thread } from "./parts";
+import { Part } from "../../spec/part";
+import { CriterionLinks, Declaration, Row, Rows, Thread } from "./parts";
 
 type Kind = "goals" | "risks";
 

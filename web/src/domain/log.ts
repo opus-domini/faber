@@ -2,8 +2,8 @@ import type { Event } from "../api.gen";
 import { entriesOf } from "./checklist";
 import { findingsOf, groupsOf, itemsOf, wordsOf } from "./entries";
 
-// The filters of the log, in the order the view lists them.
-export const logKeys = ["action", "group", "links"] as const;
+// The keys that narrow the log.
+const logKeys = ["action", "group", "links"] as const;
 export type LogKey = (typeof logKeys)[number];
 
 export interface LogFilter {
@@ -82,15 +82,14 @@ export function choicesOf(events: Event[], key: LogKey, filter: LogFilter): Choi
   }));
 }
 
-// earlierOn are the entries before this one that name one of its items,
-// newest first.
-export function earlierOn(entry: Event, events: Event[]): Event[] {
-  const own = itemsOf(entry);
-  return events
-    .slice(
-      0,
-      events.findIndex((event) => event.id === entry.id),
-    )
-    .filter((event) => itemsOf(event).some((id) => own.includes(id)))
-    .reverse();
+// aroundOn are the entries that name an item this one names, before it and
+// after it, the nearest first.
+export function aroundOn(entry: Event, events: Event[]): { earlier: Event[]; later: Event[] } {
+  const own = new Set(itemsOf(entry));
+  const at = events.findIndex((event) => event.id === entry.id);
+  const same = (event: Event) => itemsOf(event).some((id) => own.has(id));
+  return {
+    earlier: events.slice(0, at).filter(same).reverse(),
+    later: events.slice(at + 1).filter(same),
+  };
 }

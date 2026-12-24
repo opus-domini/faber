@@ -26,7 +26,7 @@ const incoming = new Set<keyof Labels>([
   "impactAddressedBy",
   "choiceEffective",
   "choicePrior",
-  "choiceReplacedBy",
+  "supersededBy",
   "choiceAffectedBy",
   "proof",
   "repairedBy",
@@ -51,7 +51,7 @@ const scopeRelations: Record<string, keyof Labels> = {
 const choiceBacklinks: Record<string, keyof Labels> = {
   Answers: "choicePrior",
   Defers: "choicePrior",
-  Supersedes: "choiceReplacedBy",
+  Supersedes: "supersededBy",
   Affects: "choiceAffectedBy",
 };
 

@@ -1,7 +1,8 @@
 import { useLocation, useRouter } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { use, useEffect, type ReactNode } from "react";
 import { useNavigation } from "./place";
 import { Icon } from "../components/icons";
+import { OpenedByView } from "../components/layout";
 
 // At 760 px and under, the detail of a list takes the place of the list: an
 // item of the Plan, a criterion of the Trace, an entry of the Evidence, a
@@ -16,12 +17,16 @@ export function BackRow({
   label,
   toList,
   place,
+  around,
   children,
 }: {
   id: string;
   label: string;
   toList: () => void;
   place?: { index: number; text: string } | undefined;
+  // The way to the details beside this one, after its place. It takes the room
+  // of the place on the narrowest phones.
+  around?: ReactNode;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -39,29 +44,32 @@ export function BackRow({
         {children}
       </button>
       {place && (
-        <span className="shrink-0 text-sm text-muted" data-place={place.index}>
+        <span
+          className={`shrink-0 text-sm text-muted ${around ? "max-[22.4rem]:hidden" : ""}`}
+          data-place={place.index}
+        >
           {place.text}
         </span>
       )}
+      {around}
     </div>
   );
 }
 
 // useScreen shows a detail that took the place of its list from its top, with
-// the focus on the way back, each time the detail changes. The first drawing of
-// a page moves nothing, and nor does a width where the list stays beside it.
+// the focus on the way back, each time the detail changes or the reader chooses
+// the one the view had opened. The first drawing of a page moves nothing, and
+// nor does a width where the list stays beside it. Back and Forward have a place
+// and a focus of their own.
 export function useScreen(back: string, detail: string) {
   const navigation = useNavigation();
+  const openedByView = use(OpenedByView);
   useEffect(() => {
-    if (navigation.traversed && navigation.returnFocus) return;
+    if (!navigation.moved || navigation.traversed) return;
     const control = document.getElementById(back);
-    if (
-      control &&
-      control.getClientRects().length > 0 &&
-      document.activeElement !== document.body
-    ) {
+    if (control && control.getClientRects().length > 0) {
       window.scrollTo(0, 0);
       control.focus({ preventScroll: true });
     }
-  }, [back, detail, navigation]);
+  }, [back, detail, openedByView, navigation]);
 }

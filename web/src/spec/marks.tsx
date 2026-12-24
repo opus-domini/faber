@@ -36,12 +36,18 @@ export function ResultIcon({ evaluation, word }: { evaluation: string; word: str
 }
 
 // Severity colors a finding that stays open. A resolved one keeps the word.
-export function Severity({ finding: { severity, word } }: { finding: Finding }) {
+export function Severity({
+  finding: { severity, word },
+  size = "md",
+}: {
+  finding: Finding;
+  size?: "sm" | "md";
+}) {
   const l = useLabels();
   const tone = word === "Resolved" ? "grey" : severityTone(severity);
   return (
     <span
-      className={`text-sm whitespace-nowrap ${inkClass[tone]} ${tone === "grey" ? "" : "font-semibold"}`}
+      className={`${size === "sm" ? "text-xs" : "text-sm"} whitespace-nowrap ${inkClass[tone]} ${tone === "grey" ? "" : "font-semibold"}`}
       title={fill(l.recordedValue, { value: severity })}
       data-severity={severity}
       data-tone={tone}
@@ -80,8 +86,9 @@ export function Verdict({ verdict, ground = true }: { verdict: string; ground?: 
   );
 }
 
-// Reviewed says when an evaluation, a research or an entry of evidence held the project, and at which commit. A
-// record of older work can name the revision in words.
+// Reviewed says when an evaluation, a research or an entry of evidence held the
+// project, and at which commit. A record of older work can name the revision in
+// words, which can be long.
 export function Reviewed({
   evaluation: { date, revision },
   brief = false,
@@ -92,7 +99,7 @@ export function Reviewed({
   const l = useLabels();
   const { name, commit, uncommitted } = revisionOf(revision);
   return (
-    <span className="caps-middle text-muted" data-reviewed={revision}>
+    <span className="caps-middle wrap-anywhere text-muted" data-reviewed={revision}>
       {date === "unrecorded" ? l.unrecorded : date}
       {name && " · "}
       {commit ? (
