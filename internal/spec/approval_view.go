@@ -27,8 +27,13 @@ type ApprovalView struct {
 	Unconfirmed []Choice       `json:"unconfirmed"`
 	Uncovered   []RuleLocation `json:"uncovered"`
 	// OpenRisks lists what a plan accepts without a solution.
-	OpenRisks   []Rule       `json:"open_risks,omitempty"`
-	Comparisons []Comparison `json:"comparisons"`
+	OpenRisks []Rule `json:"open_risks,omitempty"`
+	// Unanswered lists what the research recommends and no item answers.
+	Unanswered []Recommendation `json:"unanswered"`
+	// UnreadResearch is the state of a research that fails its check, so its
+	// points could not be compared.
+	UnreadResearch string       `json:"unread_research,omitempty"`
+	Comparisons    []Comparison `json:"comparisons"`
 }
 
 // Count is the number of declarations of one family.
@@ -87,7 +92,7 @@ type FindVersion func(path string, match func([]byte) bool) ([]byte, error)
 func (r Report) ViewApproval(kind string, find FindVersion) ApprovalView {
 	d, scope := r.Records[kind], r.Records[Requirements]
 	v := ApprovalView{Kind: kind, Path: d.Path, Digest: d.Digest, Approval: r.Approval(kind),
-		Open: []Choice{}, Unconfirmed: []Choice{}, Uncovered: scope.UncoveredRules, Comparisons: r.compareApproved(kind, find)}
+		Open: []Choice{}, Unconfirmed: []Choice{}, Uncovered: scope.UncoveredRules, Unanswered: append([]Recommendation{}, d.Unanswered...), UnreadResearch: d.UnreadResearch, Comparisons: r.compareApproved(kind, find)}
 	if v.Uncovered == nil {
 		v.Uncovered = []RuleLocation{}
 	}

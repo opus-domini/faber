@@ -63,54 +63,45 @@ func TestReferenceScopeRemoval(t *testing.T) {
 
 func TestReferenceScopeReconcile(t *testing.T) {
 	const citation = "[REF-01](research.md)"
-	for _, tc := range []struct{ kind, file, input, grant, visible, end string }{
-		{"research", researchDraftFile,
-			`[{"op":"add","kind":"REF","source":"Schedule","revision":"v1","claim":"See [REF-01](research.md).","limitation":"Except holidays."}]`,
-			`{"op":"add","target":"REF","links":[` + grantSource + `]}`, "See " + citation + ".", "Except holidays."},
-		{"plan", planDraftFile,
-			`[{"op":"complete","id":"M01.TASK01","old":"...","text":"Use [REF-01](research.md)."}]`,
-			`{"op":"complete","target":"M01.TASK01","links":[` + grantSource + `]}`, "Use " + citation + ".", "Use " + citation + "."},
-	} {
-		t.Run(tc.kind, func(t *testing.T) {
-			researchLinkProject(t)
-			if tc.kind == "plan" {
-				approveFixture(t, "requirements")
-				cliResult(t, 0, "plan", "new", workflowID)
-			}
-			p, raw, receipt := publishDraftEdit(t, tc.kind, tc.input, tc.grant, tc.kind == "research")
-			body := strings.Replace(readFile(t, tc.file), "## 1.", "\n## 1.", 1)
-			check := func(body, status string) {
-				t.Helper()
-				putFile(t, tc.file, body)
-				got := reconcileDraftEdit(t, tc.kind, raw, p.Review, receipt, 1)
-				if !slices.Equal(got.Effects[0].Links, []authorLinkResult{{Relation: "Cites", ID: "REF-01", Status: status}}) {
-					t.Fatal(got.Effects)
-				}
-			}
-			check(body, "matches")
-			note := strings.Replace(body, tc.end, tc.end+"\n\n  - Other note "+citation+".", 1)
-			check(note, "matches")
-			check(strings.Replace(note, tc.visible, "New wording.", 1), "missing")
-		})
+	const text = "Use " + citation + "."
+	researchLinkProject(t)
+	approveFixture(t, "requirements")
+	cliResult(t, 0, "plan", "new", workflowID)
+	p, raw, receipt := publishDraftEdit(t, "plan", `[{"op":"complete","id":"M01.TASK01","old":"...","text":"`+text+`"}]`,
+		`{"op":"complete","target":"M01.TASK01","links":[`+grantSource+`]}`, false)
+	body := strings.Replace(readFile(t, planDraftFile), "## 1.", "\n## 1.", 1)
+	check := func(body, status string) {
+		t.Helper()
+		putFile(t, planDraftFile, body)
+		got := reconcileDraftEdit(t, "plan", raw, p.Review, receipt, 1)
+		if !slices.Equal(got.Effects[0].Links, []authorLinkResult{{Relation: "Cites", ID: "REF-01", Status: status}}) {
+			t.Fatal(got.Effects)
+		}
 	}
+	check(body, "matches")
+	note := strings.Replace(body, text, text+"\n\n  - Other note "+citation+".", 1)
+	check(note, "matches")
+	check(strings.Replace(note, text, "New wording.", 1), "missing")
 }
 
 func TestReferenceScopeUncite(t *testing.T) {
 	researchLinkProject(t)
+	approveFixture(t, "requirements")
+	cliResult(t, 0, "plan", "new", workflowID)
 	const (
 		text  = "Refer [REF-01](research.md)."
 		note  = "\n\n  Note [REF-01](research.md)."
-		input = `[{"op":"replace","id":"REF-02","old":"` + text + `",` + sourceFields + `}]`
-		grant = `{"op":"replace","target":"REF-02","links":[` + dropSource + `]}`
+		input = `[{"op":"replace","id":"M01.TASK01","old":"` + text + `","text":"Read one clock."}]`
+		grant = `{"op":"replace","target":"M01.TASK01","links":[` + dropSource + `]}`
 	)
-	body := strings.Replace(readFile(t, researchDraftFile), sourceValue, sourceValue+"\n- REF-02: "+text+note, 1)
-	putFile(t, researchDraftFile, body)
-	p, raw, receipt := publishDraftEdit(t, "research", input, grant, true)
-	// The old citation returned to the source. Losing a note with the
-	// same citation cannot prove the requested removal from that source.
-	putFile(t, researchDraftFile, strings.Replace(body, note, "", 1))
-	got := reconcileDraftEdit(t, "research", raw, p.Review, receipt, 1)
-	if !got.CheckOK || !slices.Equal(got.Effects[0].Links, []authorLinkResult{{Relation: "Uncites", ID: "REF-01", Status: "different"}}) {
+	body := strings.Replace(readFile(t, planDraftFile), "M01.TASK01: ...", "M01.TASK01: "+text+note, 1)
+	putFile(t, planDraftFile, body)
+	p, raw, receipt := publishDraftEdit(t, "plan", input, grant, false)
+	// The old citation returned to the task. Losing a note with the same
+	// citation cannot prove the requested removal from that task.
+	putFile(t, planDraftFile, strings.Replace(body, note, "", 1))
+	got := reconcileDraftEdit(t, "plan", raw, p.Review, receipt, 1)
+	if !slices.Equal(got.Effects[0].Links, []authorLinkResult{{Relation: "Uncites", ID: "REF-01", Status: "different"}}) {
 		t.Fatal(got.Effects)
 	}
 }

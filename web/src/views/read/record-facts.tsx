@@ -4,9 +4,11 @@ import { Mark } from "../../components/mark";
 import { fill, useLabels } from "../../i18n/labels";
 import { statusLabel, trackLabel } from "../../i18n/status";
 import type { Labels } from "../../i18n/words";
+import { Reviewed } from "../../spec/marks";
 import type { FactTargets, FieldName } from "./mount-facts";
 
 const names: Record<FieldName, keyof Labels> = {
+  Examined: "examined",
   Track: "track",
   Requirements: "requirementsRecord",
   Plan: "plan",
@@ -56,6 +58,10 @@ export function RecordFacts({
 // A status says itself with its word and its icon.
 function Word({ name, token, written }: { name: FieldName; token: string; written: string }) {
   const l = useLabels();
+  if (name === "Examined") {
+    const [date = "", revision = ""] = token.split(/ on (.*)/);
+    return <Reviewed evaluation={{ date, revision }} />;
+  }
   const title = fill(l.recordedValue, { value: written });
   if (name === "Status") {
     return <Mark token={token} label={statusLabel(l, token)} ground={false} title={title} />;

@@ -73,29 +73,6 @@ func TestDraftVisibility(t *testing.T) {
 	})
 }
 
-func TestResearchVisibilityBoundaries(t *testing.T) {
-	researchLinkProject(t)
-	const (
-		question = `[{"op":"set-section","field":"question","old":"Which clock?","new":"Review it. <span hidden>"}]`
-		grant    = `{"op":"set-section","target":"question"}`
-		add      = `[{"op":"add","kind":"REF",` + sourceFields + `}]`
-	)
-	// A valid source line may still hide the remaining fields or sections.
-	inspectDraftEdit(t, "research", question, grant, 1)
-	for _, token := range []string{"Timers manual", "2026-12-04", "One deadline per order.", "No offline clocks."} {
-		bad := strings.Replace(add, token, token+" <span hidden>", 1)
-		inspectDraftEdit(t, "research", bad, `{"op":"add","target":"REF"}`, 1)
-	}
-	wrapped := strings.NewReplacer("Timers manual", "Timers manual <span hidden>", "No offline clocks.", "No offline clocks.</span>").Replace(add)
-	inspectDraftEdit(t, "research", wrapped, `{"op":"add","target":"REF"}`, 1)
-
-	literal := strings.Replace(question, "<span hidden>", "`<span hidden>`", 1)
-	publishDraftEdit(t, "research", literal, grant, true)
-	if item := readDraftFocus(t, "research", "--item", "REF-01").Item; !item.Complete || item.Text != sourceValue {
-		t.Fatal("the source after the question must remain visible", item)
-	}
-}
-
 func TestRequirementsVisibilityBoundaries(t *testing.T) {
 	draftProject(t, completeDraft+"\n- RISK-01: Clock drift.\n  - Mitigation: Test twice.\n")
 	for _, tc := range []struct{ input, grant string }{

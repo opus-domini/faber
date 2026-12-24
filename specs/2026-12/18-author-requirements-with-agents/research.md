@@ -1,31 +1,45 @@
-<!-- faber:research v7 en -->
+<!-- faber:research v8 en -->
 # Research — author requirements with agents
 
-## 1. Question and Scope
+- **Examined** 2026-12-19 on 84eb05a
 
-A person asks an agent to add a goal, connect two new rules to a criterion or fix one example. Which interface makes the correct change easiest to express, inspect and recover? Compare direct Markdown, commands per family, actions per intent and one command carrying explicit operations. Consider both the human reading the resulting file and the next agent operating without the original conversation.
+## 1. Answer
 
-The owner authorized experiments on disposable drafts in [DEC-02](requirements.md#dec-02). That approval covered neither changes to existing records nor adoption of a new default. The [measured build](#which-revision-the-results-cover) and the [later installation checks](#installed-workflow-and-recovery-after-the-comparison) have separate results.
+**Which interface makes a change to the requirements easy to express, inspect and recover?**
 
-**Decision after measurement.** The [full comparison](#results-of-all-900-sessions) used the owner’s chosen clients, GPT-6.2 Sol and Claude Haiku 5.5. All 700 publications stayed within scope. JSON had the most successful first attempts. Its final answers and cost fell short of the agreed adoption test. Keep guarded editing available by explicit request.
+Guarded JSON edits, and only when a person asks for them. The skill keeps direct Markdown as its default.
 
-### Earlier evidence
+Across 180 matched requests JSON made the right first move 179 times, more than any other interface. Only 154 of its final answers met the evidence standard, against 164 for an edited copy of the file. No task met the adoption rule of [DEC-10](requirements.md#dec-10).
 
-The following decisions refer to their own experiments and builds.
+- **Limit** Two clients and a small family of fixtures.
+- **Limit** Nobody measured what it costs a person to answer each question of an agent.
 
-**First pilot.** The guarded writers preserved the original revision in controlled races. The largest gap was between valid Markdown and the requested change. Of 180 writes in 800 primary sessions, 44 had unintended effects. The structural checker accepted 43 of those 44. No variant earned adoption.
+## 2. Recommendations and Open Points
 
-**Coding-agent follow-up.** In 50 guided shell sessions all ten linked edits succeeded. A repeated phrase prevented eight requested corrections. Seven agents stopped on a conflict whose history could not be reconstructed from the current file. Ten additional controls isolated the matching rule. The public contract was still open at this point.
+- REC-01 (REF-29): **Keep** — Guarded editing on explicit request
+  - All 700 publications stayed within what the request allowed.
 
-**Selector study.** The three methods met the expected outcome in 60 of 66 assignments. A keyed selector handled repeated values. Exact whole values remain useful for a different request, especially in single-column tables. The owner subsequently chose the JSON interface in [DEC-09](requirements.md#dec-09) and the adoption rule in [DEC-10](requirements.md#dec-10).
+- REC-02 (REF-29): **Reject** — JSON as the default of the skill
+  - In the reorder task all 20 files were right, and only 14 answers could show how the agent got there.
+  - Action reached 19 in the same task.
 
-**Before publication.** A valid proposal can exceed the owner's request. Agreement between two models still let a deferred requirement through. Complete CLI examples improved command accuracy. Reviewing each unapproved batch caught additional mistakes, but the prototype reused revoked authority. These diagnostics leave the editor opt-in and AC-17 open.
+- REC-03 (REF-20, REF-21): **Adopt** — A complete command beside each condition in the skills
+  - With whole examples 173 of 173 first commands were accepted, against 40 of 187 with flags described in prose.
+  - Against: An example can drift, so the tests have to run it against the binary.
 
-**Installed workflow.** In [the frontier retest](execution.md#ev-061), 25 of 26 sessions ended with the expected files. Eleven of twelve planned interventions took place. None led to a duplicate save. One created another spec and published extra items. The new measurements leave the comparison open.
+- REC-04 (REF-19): **Reject** — Agreement between two models as authority to save
+  - Both models included a rule that the owner had deferred, in all four original edits.
 
-## 2. Sources
+- REC-05 (REF-20): **Reject** — The approval prototype in production
+  - It accepted an earlier permission after a later refusal.
 
-The initial repository observations use `65d2842`. Later studies specify their revisions. External pages were consulted on 2026-12-18. Online manuals and default branches can change.
+- REC-06 (REF-22): **Adopt** — Separate permission before an agent starts a spec
+  - One agent judged a request to be a new topic, created a second spec and published three items that nobody asked for.
+
+- REC-07 (REF-29): **Defer** — Another comparison
+  - It pays off when a change of the workflow alters what the agent sees.
+
+## 3. Sources
 
 - REF-01: [ADR 0006](../../../docs/internals/adr/0006-consistent-artifact-commands.md), [ADR 0008](../../../docs/internals/adr/0008-one-word-per-record.md) and `internal/cli/records.go`. Local command conventions cover records, with no item writer yet.
 - REF-02: `internal/spec/{drafts,inspect,structure,scope,criteria,choice_links,edit}.go`, `internal/cli/operations.go` and `internal/ui/api.go`. Current inspection and publication primitives. No guarantee about a future writer.
@@ -59,7 +73,31 @@ The initial repository observations use `65d2842`. Later studies specify their r
 - REF-30: [Command replay](execution.md#ev-090) on 2026-12-19. The same terminal requests ran on the candidate with the revised recovery limit, help and installed skill. The witness compared inputs and complete responses as well as the observed files.
 - REF-31: [Capability checks](execution.md#ev-092), [authority and delivery](execution.md#ev-093) and [archived proposals](execution.md#ev-094) on 2026-12-19. Follow the frozen inventories in [EV-086](execution.md#ev-086) and [EV-088](execution.md#ev-088). These are installed workflow regressions on disposable projects. Keep the earlier failures and both editions distinct from REF-29.
 
-## 3. Comparison with This Project
+## 4. Evidence
+
+### Scope and permission
+
+Consider both the human reading the resulting file and the next agent operating without the original conversation.
+
+The owner authorized experiments on disposable drafts in [DEC-02](requirements.md#dec-02). That approval covered neither changes to existing records nor adoption of a new default. The [measured build](#which-revision-the-results-cover) and the [later installation checks](#installed-workflow-and-recovery-after-the-comparison) have separate results.
+
+### Earlier evidence
+
+The following decisions refer to their own experiments and builds.
+
+**First pilot.** The guarded writers preserved the original revision in controlled races. The largest gap was between valid Markdown and the requested change. Of 180 writes in 800 primary sessions, 44 had unintended effects. The structural checker accepted 43 of those 44. No variant earned adoption.
+
+**Coding-agent follow-up.** In 50 guided shell sessions all ten linked edits succeeded. A repeated phrase prevented eight requested corrections. Seven agents stopped on a conflict whose history could not be reconstructed from the current file. Ten additional controls isolated the matching rule. The public contract was still open at this point.
+
+**Selector study.** The three methods met the expected outcome in 60 of 66 assignments. A keyed selector handled repeated values. Exact whole values remain useful for a different request, especially in single-column tables. The owner subsequently chose the JSON interface in [DEC-09](requirements.md#dec-09) and the adoption rule in [DEC-10](requirements.md#dec-10).
+
+**Before publication.** A valid proposal can exceed the owner's request. Agreement between two models still let a deferred requirement through. Complete CLI examples improved command accuracy. Reviewing each unapproved batch caught additional mistakes, but the prototype reused revoked authority. These diagnostics leave the editor opt-in and AC-17 open.
+
+**Installed workflow.** In [the frontier retest](execution.md#ev-061), 25 of 26 sessions ended with the expected files. Eleven of twelve planned interventions took place. None led to a duplicate save. One created another spec and published extra items. The new measurements leave the comparison open.
+
+### About the sources
+
+The initial repository observations use `65d2842`. Later studies specify their revisions. External pages were consulted on 2026-12-18. Online manuals and default branches can change.
 
 ### What a returning agent sees
 
@@ -696,9 +734,7 @@ In `s05-codex` the target was still `willow-4`. A peer had reordered it and chan
 
 A future interface could let the CLI reuse an inspected proposal without asking the agent to transcribe a digest. It would still have to bind the complete request, selection, destination and reviewed bytes. The laboratory does not establish that a new interface would perform better.
 
-## 4. Recommendation, Risks and Uncertainties
-
-### Adversarial Consensus Summary
+### Final assessment
 
 **Final assessment.** The domain reviewer and the skeptic independently accepted completion of the paired comparison. A third reviewer reconstructed the native usage, assignment order and observed writes. They agreed that the evidence does not justify changing the skill default. The strongest positive signal is the JSON editor's first-attempt accuracy. The strongest counterexample is Reorder. Both JSON and Action succeeded on all 20 initial proposals and preserved the requested file in all 20 cases. Only 14 JSON answers established the recovery, versus 19 for Action.
 

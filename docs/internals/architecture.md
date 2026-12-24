@@ -90,7 +90,7 @@ The [Markdown records](adr/0005-executable-engineering-workflow.md) are the sour
 
 | Record | What the inspection uses |
 |---|---|
-| `research.md` | Registered `REF-` sources for citations in the requirements and plan. |
+| `research.md` | The [answer](adr/0024-answer-one-question-in-a-research.md), the `REC-` points with the sources they rest on, and the `REF-` sources. The items of the requirements and plan that cite a point answer it. |
 | `requirements.md` | Each [criterion](adr/0014-structured-acceptance-criteria.md) links to requirement IDs and owns its constraints, scenarios and examples. The inspector preserves each step's keyword and the phase that `And` or `But` continues. |
 | `plan.md` | Milestone tasks linked to their intended impacts, validations linked to criteria, closure criteria and final checks grouped by phase. Each declaration has a stable ID and a source line. |
 | `execution.md` | The [execution](adr/0022-compute-the-progress-of-an-execution.md) records digests of the plan and requirements. Faber replays its entries in order, computes section 1 from them and compares it with the file. |

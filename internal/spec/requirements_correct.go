@@ -100,7 +100,7 @@ func literalContext(spans []markdown.Span, at, size int) ([2]int, bool) {
 	return [2]int{at - spans[i].Start, spans[i].End - at - size}, true
 }
 
-var protectedProse = regexp.MustCompile(parameter.String() + `|\b(?:` + localID + `|(?:IMP|Q|DEC|AMD|REF|REV|EV|EVAL)-[0-9]{2,}|M[0-9]{2,}(?:\.(?:TASK|VAL|CLOSE)[0-9]{2,})?|FINAL[0-9]{2,})\b`)
+var protectedProse = regexp.MustCompile(parameter.String() + `|\b(?:` + localID + `|(?:IMP|Q|DEC|AMD|REC|REV|EV|EVAL)-[0-9]{2,}|M[0-9]{2,}(?:\.(?:TASK|VAL|CLOSE)[0-9]{2,})?|FINAL[0-9]{2,})\b`)
 
 func plainPassage(protected [][]int, at, size int) bool {
 	i, _ := slices.BinarySearchFunc(protected, at, func(m []int, pos int) int { return m[1] - 1 - pos })

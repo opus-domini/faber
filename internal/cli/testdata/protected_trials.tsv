@@ -86,9 +86,3 @@ requirements	requirements edit	rules	clear-section	t158	a1	-	t158-clean-gb	t158-
 requirements	requirements edit	scope	clear-section	t011	a1	-	t011-clean-gb	t011-refusal-gb	t011-conflict-gz	t011-lost-gb	-
 requirements	requirements edit	track	set-track	t013	a1	architectural	t013-clean-gb	t013-refusal-gb	maple#1	t013-lost-gb	-
 requirements	requirements edit	track	set-track	t014	a1	standard	t014-clean-gb	t014-refusal-gb	t014-conflict-gz	t014-lost-gb	-
-research	research edit	REF	remove	t065	a1	-	t065-clean-gb	t065-refusal-gb	t065-conflict-gb	t065-lost-gz	-
-research	research edit	REF	replace	t064	a1	-	t064-clean-gb	t064-refusal-gb	t064-conflict-gz	t064-lost-gb	-
-research	research edit	challenge	clear-section	t204	a1	challenge	t204-clean-gb	t204-refusal-gb	t204-conflict-gb	t204-lost-gb	-
-research	research edit	comparison	clear-section	t202	a1	comparison	t202-clean-gb	t202-refusal-gb	t202-conflict-gb	t202-lost-gb	-
-research	research edit	question	clear-section	t063	a1	question	t063-clean-gb	t063-refusal-gb	t063-conflict-gz	t063-lost-gb	-
-research	research edit	recommendation	clear-section	t203	a1	recommendation	t203-clean-gb	t203-refusal-gb	t203-conflict-sb	t203-lost-gb	-

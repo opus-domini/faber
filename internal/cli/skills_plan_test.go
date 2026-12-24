@@ -24,7 +24,7 @@ func (s *installedCommands) inspectDraftSlot(kind, field, id string) {
 		s.cover(kind+" show", kind, strings.Split(strings.TrimPrefix(selector, "--"), " ")[0])
 		var focus draftFocus
 		text := s.run(kind + " show <id> " + selector)
-		if err := json.Unmarshal([]byte(text), &focus); err != nil || !focus.Eligible || focus.Digest != digest(base) || focus.State != "partial" {
+		if err := json.Unmarshal([]byte(text), &focus); err != nil || !*focus.Eligible || focus.Digest != digest(base) || focus.State != "partial" {
 			s.t.Fatal(kind, selector, text, err)
 		}
 		switch selector {
@@ -55,48 +55,49 @@ func (s *installedCommands) refuseDraftEdit(code int, kind, required, input, dia
 	}
 }
 
+// The skill shows a whole record. Its example has to pass the check that it asks
+// for, and the selectors have to find the parts it names.
 func (s *installedCommands) researchDraft() {
 	s.t.Helper()
-	s.inspectDraftSlot("research", "question", "REF-01")
-	s.previewSample("research", "research edit", "<id>", 1)
-	base := s.run("requirements show <id>")
-	path := "specs/" + s.values["<id>"] + "/research.md"
-	const prose = `{"op":"set-section","target":"question"},{"op":"set-section","target":"recommendation"},{"op":"set-section","target":"challenge"}`
-	s.exercise("research", "research edit", "<id>", path,
-		prose+`,{"op":"complete","target":"REF-01"},{"op":"add","target":"REF"},{"op":"set-section","target":"comparison","links":[{"relation":"Cites","id":"REF-02"}]}`,
-		`[{"op":"set-section","field":"question","old":"","new":"When should an order expire?"},
-		  {"op":"set-section","field":"recommendation","old":"","new":"Review both clocks."},
-		  {"op":"set-section","field":"challenge","old":"","new":"Consider offline behavior."},
-		  {"op":"complete","id":"REF-01","old":"...","source":"Timers manual","revision":"2026-01-04","claim":"Each order has a deadline.","limitation":"No offline examples."},
-		  {"op":"add","kind":"REF","source":"UI guide","revision":"v1","claim":"Shows a countdown.","limitation":"No server checks."},
-		  {"op":"set-section","field":"comparison","old":"","new":"Compare [REF-02](research.md) with checkout."}]`, "REF-02")
-	const remove = `{"op":"remove","id":"REF-02","old":"**Source** UI guide · **Revision** v1 · **Claim** Shows a countdown. · **Limitation** No server checks."}`
-	const retire = `{"op":"remove","target":"REF-02"},{"op":"retire","target":"REF-02"}`
-	s.refuseDraftEdit(1, "research", retire, "["+remove+"]", "Cited by")
-	s.exercise("research", "research edit", "<id>", path,
-		`{"op":"set-section","target":"comparison","links":[{"relation":"Uncites","id":"REF-02"},{"relation":"Cites","id":"REF-01"}]}`,
-		`[{"op":"set-section","field":"comparison","old":"Compare [REF-02](research.md) with checkout.","new":"Compare [REF-01](research.md) with checkout."}]`)
-	s.exercise("research", "research edit", "<id>", path,
-		`{"op":"clear-section","target":"comparison","links":[{"relation":"Uncites","id":"REF-01"}]},
-		 {"op":"clear-section","target":"question"},{"op":"clear-section","target":"recommendation"},{"op":"clear-section","target":"challenge"},`+retire,
-		`[{"op":"clear-section","field":"comparison","old":"Compare [REF-01](research.md) with checkout."},
-		  {"op":"clear-section","field":"question","old":"When should an order expire?"},
-		  {"op":"clear-section","field":"recommendation","old":"Review both clocks."},
-		  {"op":"clear-section","field":"challenge","old":"Consider offline behavior."},`+remove+"]")
-	s.exercise("research", "research edit", "<id>", path,
-		`{"op":"replace","target":"REF-01"},{"op":"set-section","target":"question"},
-		 {"op":"set-section","target":"comparison","links":[{"relation":"Cites","id":"REF-01"}]},
-		 {"op":"set-section","target":"recommendation"},{"op":"set-section","target":"challenge"}`,
-		`[{"op":"replace","id":"REF-01","old":"**Source** Timers manual · **Revision** 2026-01-04 · **Claim** Each order has a deadline. · **Limitation** No offline examples.",
-		   "source":"Timers manual","revision":"2026-01-04","claim":"Each order has one server deadline.","limitation":"Offline use remains unverified."},
-		  {"op":"set-section","field":"question","old":"","new":"Which clock enforces order expiry?"},
-		  {"op":"set-section","field":"comparison","old":"","new":"Compare the deadline in [REF-01](research.md) with local displays."},
-		  {"op":"set-section","field":"recommendation","old":"","new":"Use the server deadline."},
-		  {"op":"set-section","field":"challenge","old":"","new":"Verify behavior on reconnect."}]`)
-	body := s.run("research show <id>")
-	if !strings.Contains(body, "- Retired: REF-02") || strings.Contains(body, "- REF-02:") || !strings.Contains(body, "Each order has one server deadline.") ||
-		!strings.Contains(body, "[REF-01](research.md)") || strings.Contains(body, "...") || s.run("requirements show <id>") != base {
-		s.t.Fatal("changed research identity, meaning or scope", body)
+	scope := s.run("requirements show <id>")
+	skill := readFile(s.t, s.root+"/.agents/skills/faber-research/SKILL.md")
+	_, rest, _ := strings.Cut(skill, "```markdown\n")
+	example, _, ok := strings.Cut(rest, "```\n")
+	draft := s.run("research show <id>")
+	header, _, stamped := strings.Cut(draft, "## 1. ")
+	if !ok || !stamped || !strings.Contains(header, "\n- **Examined** "+today()) {
+		s.t.Fatal("the skill shows no record, or the draft names no day", draft)
+	}
+	putFile(s.t, s.record("research"), header+example)
+	s.values["<item-id>"], s.values["<field>"] = "REC-02", "answer"
+	for _, selector := range []string{"--index", "--item <item-id>", "--section <field>"} {
+		s.cover("research show", "research", strings.Split(strings.TrimPrefix(selector, "--"), " ")[0])
+		var focus draftFocus
+		text := s.run("research show <id> " + selector + " --json")
+		if err := json.Unmarshal([]byte(text), &focus); err != nil || focus.Eligible != nil || focus.Reasons != nil || focus.State != "recognized" {
+			s.t.Fatal(selector, text, err)
+		}
+		switch {
+		case focus.Items != nil:
+			var ids []string
+			for _, item := range *focus.Items {
+				ids = append(ids, item.ID)
+			}
+			if !slices.Equal(ids, []string{"answer", "recommendations", "REC-01", "REC-02", "REC-03", "sources", "REF-01", "REF-02"}) {
+				s.t.Fatal(ids)
+			}
+		case focus.Item.ID == "REC-02":
+			if len(focus.Item.Links) != 2 || !strings.Contains(focus.Item.Block, "- Against: ") {
+				s.t.Fatal("lost the sources or the facts of the recommendation", text)
+			}
+		default:
+			if !strings.HasPrefix(focus.Item.Text, "**Which clock") || !strings.Contains(focus.Item.Text, "- **Limit** ") {
+				s.t.Fatal("expected the whole answer", text)
+			}
+		}
+	}
+	if s.run("requirements show <id>") != scope {
+		s.t.Fatal("the research changed the scope")
 	}
 }
 

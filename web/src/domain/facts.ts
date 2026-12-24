@@ -111,6 +111,8 @@ export interface Counted {
   entries?: number;
   evaluations?: number;
   findings?: number;
+  recommendations?: number;
+  openPoints?: number;
 }
 
 export function counted(record: Document): Counted {
@@ -131,6 +133,13 @@ export function counted(record: Document): Counted {
       return recognized || record.state === "partial"
         ? { evaluations: record.evaluations.length, findings: record.findings.length }
         : {};
+    case "research": {
+      if (!recognized) return {};
+      const questions = record.recommendations.filter(({ word }) => word === "Open");
+      const open = questions.filter(({ answered_by }) => !answered_by.length).length;
+      const other = record.recommendations.length - questions.length;
+      return { ...(other && { recommendations: other }), ...(open && { openPoints: open }) };
+    }
     default:
       return {};
   }

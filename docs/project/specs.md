@@ -4,7 +4,7 @@ A spec is one change, from the first question to the last review. It has one dat
 
 ```text
 specs/2026-12/13-expire-stale-reservations/
-├── research.md        Optional. A comparison of competing approaches.
+├── research.md        Optional. The answer to one question, and its sources.
 ├── requirements.md    What must be true, and how to tell.
 ├── plan.md            Design, milestones and planned checks.
 ├── execution.md       Computed progress, then one log of evidence.
@@ -50,7 +50,7 @@ Every record says where it stands in a short list right under its title. The lis
 |---|---|
 | Requirements | `Track` and `Status`. After a decision also `Decided by`, `Date` and `Source`. |
 | Plan | `Requirements` and `Status`. After a decision the same three. |
-| Research | None. |
+| Research | `Examined`, the day and the commit that the author read. |
 | Execution | `Plan` and `Requirements`. |
 | Review | `Requirements`. |
 
@@ -363,7 +363,7 @@ faber requirements reconcile <id> --from - --review <reference> --writer-status 
 2. **Publish.** If you may publish, send the unchanged preview on standard input. Keep the exit status and the JSON receipt separately.
 3. **Reconcile.** Send the same preview with that exit status and receipt. While the record is still incomplete it exits 1, also when every change is there. If a reply is missing, use [the recovery procedure](../guides/troubleshooting.md#did-a-draft-edit-reach-the-file). Never send a proposal again automatically.
 
-`faber plan edit` and `faber research edit` work the same way, each with its own role and file. The [CLI reference](../reference/cli.md#reviewed-edits) lists every operation and field.
+`faber plan edit` works the same way, with its own role and file. The [CLI reference](../reference/cli.md#reviewed-edits) lists every operation and field.
 
 ### Change an approved rule
 
@@ -453,7 +453,7 @@ In [Read](../guides/spec-ui.md#trace-a-decision), follow an ID to the entry that
 
 Start with the decision at the top of `requirements.md`. Separate the owner's decisions from suggested defaults and questions. If a change was recorded as an amendment, its entry names the date, the affected IDs, the person who decided and the impact. A structural check can pass with the decision still pending.
 
-Follow `AC-01 (FR-01, NFR-01)` to the rule and invariant it tests. When a choice depends on research, follow its `REF-01` to the comparison and the source. The optional research record covers the question, sources, comparison and recommendation.
+Follow `AC-01 (FR-01, NFR-01)` to the rule and invariant it tests. When a rule or a choice depends on [research](#answer-one-question-first), follow its `REC-01` to what was found and from there to the source.
 
 In `plan.md` read the tasks, validations and closure criteria of one milestone. The first line of each item must make sense on its own. Put implementation details, commands and expected failures on indented lines below it. Group the final integrated checks by phase.
 
@@ -514,16 +514,65 @@ The command creates the directory with the draft of `requirements.md` and prints
 
 **A spec is created once.** Run the command again and Faber names the spec that already has the slug. The other records join a spec that exists, so a mistyped slug is an error and never a second spec.
 
-**Start with research when a fact is in dispute.** If nobody agrees on which clock decides the deadline, compare the options before the requirements settle:
+**Two specs can share a slug.** Use the full ID from `faber status` to address one, and `--date YYYY-MM-DD` to start another on purpose.
+
+### Answer one question first
+
+Start with research when a fact is in dispute. If nobody agrees on which clock decides the deadline, find out before the requirements settle:
 
 ```bash
 faber spec new compare-expiry-clocks
 faber research new compare-expiry-clocks
 ```
 
-Complete the source slot with a declaration such as `- REF-01: Clock contract in the checkout API` and keep cloned material in `.work/refs/`. The requirements draft waits in the same directory until the team picks a direction. Inspect `faber research show <id> --index --json` before an authorized edit. To fill the initial slot with `complete`, supply `REF-01`, its exact old value and the source, revision, claim and limitation. Keep any source cited in research, requirements or the plan, including after execution starts. Resolve unknown or unreadable dependencies before changing references.
+A research answers one question, and its first two sections are enough to decide:
 
-**Two specs can share a slug.** Use the full ID from `faber status` to address one, and `--date YYYY-MM-DD` to start another on purpose.
+```markdown
+## 1. Answer
+
+**Which clock decides that a reservation expired?**
+
+The database clock. Checkout and the API ask two clocks today, and both can accept the same seat.
+
+- **Limit** Nothing ran under production load.
+
+## 2. Recommendations and Open Points
+
+- REC-01 (REF-01): **Fix** — Checkout trusts the clock of its own server
+  - `pay.go:41` compares with the local time. In 3 of 200 runs both callers accepted the same seat.
+
+- REC-02 (REF-01, REF-02): **Adopt** — Read the database clock once per request
+  - It costs 0.4 ms.
+  - Against: One more argument in four callers.
+
+- REC-03: **Open** — Does a payment that started before the deadline count?
+
+## 3. Sources
+
+- REF-01: Two-client run on the test cluster, 2026-12-13. 200 runs, failures included.
+- REF-02: PostgreSQL 18 manual, section 9.9, date and time functions.
+```
+
+| Word | What it asks of the reader |
+|---|---|
+| **Fix** | Something is wrong today. |
+| **Adopt** | Start doing this. |
+| **Open** | Someone has to decide or measure it. |
+| **Keep**, **Defer**, **Reject** | Nothing. The point is closed until new facts appear. |
+
+A `Limit` names what the author did not examine and that could change the answer. Tables, diagrams and long runs go in an optional last section, `## 4. Evidence`, where headings are free. Keep cloned material in `.work/refs/`.
+
+**Link each point from the item that answers it.** Write `[REC-01](research.md)` in the rule, the decision or the task that takes it up, or in the non-goal that leaves it out. While a decision waits, the checks and [`faber approve`](../reference/cli.md#faber-approve) list each point to fix, adopt or settle that no item answers:
+
+```text
+$ faber requirements check compare-expiry-clocks
+Faber requirements check · 2026-12/13-compare-expiry-clocks
+  requirements.md  recognized  sha256:59be16b0a7c1c70e02c8f9c5bd6c3f2b5a3a7bb6d6a92a2a54c84c5b0f0f1a11
+    REC-03  unanswered  Open — Does a payment that started before the deadline count?
+Hint: No item answers these points of the research. Link each one, as [REC-03](research.md), from the item that takes it up or leaves it out. If nobody decided that yet, ask the owner
+```
+
+The list never fails a check, and a link says where the answer is, not that it is a good one. Read both. [ADR 0024](../internals/adr/0024-answer-one-question-in-a-research.md) explains the format.
 
 ### Add linked items
 

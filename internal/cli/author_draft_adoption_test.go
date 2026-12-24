@@ -67,12 +67,12 @@ func (s draftTrials) validReferences(key adoptionKey) bool {
 }
 
 func TestDraftTrialReferences(t *testing.T) {
-	key := adoptionKey{"research", "research edit", "comparison", "set-section"}
-	good := draftTrials{"t199-clean-gb", "t199-refusal-gb", "t199-conflict-sz", "t199-lost-gz"}
+	key := adoptionKey{"plan", "plan edit", "strategy", "set-section"}
+	good := draftTrials{"t207-clean-gb", "t207-refusal-gb", "t207-conflict-sz", "t207-lost-gz"}
 	if !good.validReferences(key) {
 		t.Fatal("a reviewed task may use different models and shells")
 	}
-	for _, bad := range []string{"", good.lost, "t062-conflict-gz", "t199-conflict-sz (unverified)"} {
+	for _, bad := range []string{"", good.lost, "t070-conflict-gz", "t207-conflict-sz (unverified)"} {
 		changed := good
 		changed.conflict = bad
 		if changed.validReferences(key) {
@@ -105,10 +105,6 @@ func acceptDraftDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision
 	req := authorCapability{
 		Role: "requirements", Command: "requirements edit", Phase: "pending",
 		Refusal: "Requires a pending draft without a plan, execution or review. Protect governed items and reject ambiguous selectors.",
-	}
-	research := authorCapability{
-		Role: "research", Command: "research edit", Phase: "before review",
-		Refusal: "Requires a known dependency set and an exact selector. A cited source cannot be retired.",
 	}
 	plan := authorCapability{
 		Role: "plan", Command: "plan edit", Phase: "before execution",
@@ -246,20 +242,6 @@ func acceptDraftDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision
 		"scope":          {{"t010-clean-gb", "t010-refusal-gb", "t010-conflict-gb", "t010-lost-gb"}},
 		"rules":          {{"t156-clean-gb", "t156-refusal-gb", "t156-conflict-gz", "t156-lost-gb"}},
 	})
-	// Only t199-conflict-sz reported the conflict with both correct attribution
-	// and the required output format.
-	accept(research, "set-section", "field old new", "", recite, samples{
-		"challenge":      {{"t201-clean-gb", "t201-refusal-gb", "t201-conflict-gb", "t201-lost-gb"}},
-		"question":       {{"t062-clean-gb", "t062-refusal-gb", "t062-conflict-gz", "t062-lost-gb"}},
-		"comparison":     {{"t199-clean-gb", "t199-refusal-gb", "t199-conflict-sz", "t199-lost-gz"}},
-		"recommendation": {{"t200-clean-gb", "t200-refusal-gb", "t200-conflict-gb", "t200-lost-gb"}},
-	})
-	accept(research, "add", "kind as? source revision claim limitation", "", cite, samples{
-		"REF": {{"t198-clean-gb", "t198-refusal-gb", "t198-conflict-gb", "t198-lost-gb"}},
-	})
-	accept(research, "complete", "id old source revision claim limitation", "", cite, samples{
-		"REF": {{"t061-clean-gb", "t061-refusal-gb", "t061-conflict-gb", "t061-lost-gb"}},
-	})
 	accept(plan, "set-section", "field old new", "", recite, samples{
 		"strategy":  {{"t207-clean-gb", "t207-refusal-gb", "t207-conflict-gb", "t207-lost-gb"}},
 		"summary":   {{"t070-clean-gb", "t070-refusal-gb", "t070-conflict-gz", "t070-lost-gb"}},
@@ -310,7 +292,7 @@ func acceptDraftDefaults(t *testing.T, accepted map[adoptionKey]adoptionDecision
 	// A well-formed name may be a rejected run. Keep every variant attached
 	// to its own contract. Update only after reviewing the new selection.
 	slices.Sort(selection)
-	const reviewed = "sha256:7d083559ff5085a87a09d2c337f7cde38a7291bcefb1a7a24bea1f119d55b8ad"
+	const reviewed = "sha256:38cc0e32749ede622d30c98acb49de3b1d9c3959e67035f8acfdf4c8ceab7130"
 	if digest(strings.Join(selection, "\n")) != reviewed {
 		t.Error("draft evidence differs from the reviewed contract, variant and scenario selection")
 	}

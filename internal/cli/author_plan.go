@@ -6,6 +6,22 @@ import (
 	"github.com/opus-domini/faber/internal/spec"
 )
 
+const (
+	draftDecision     = "DEC"
+	draftDifferent    = "different"
+	draftRetire       = "retire"
+	setDraftSection   = "set-section"
+	clearDraftSection = "clear-section"
+	setDraftField     = "set-field"
+	clearDraftField   = "clear-field"
+	completeDraftItem = "complete"
+	replaceDraftItem  = "replace"
+	removeDraftItem   = "remove"
+	unlinkDraftItem   = "unlink"
+	linkDraftItem     = "link"
+	addDraftItem      = "add"
+)
+
 const planEditHelp = `Inspect an existing dated plan with plan show --index, --section or --item.
 Use the plan role and specs/<id>/plan.md as the destination. Supply one JSON
 array even for one operation. Inspect the resulting check for remaining gaps.
@@ -62,14 +78,14 @@ func preparePlan(snapshot map[string]string, id string, input []byte) (authorPla
 	if err := refuseApproval(id, input); err != nil {
 		return authorPlan{}, err
 	}
-	return prepareDraft(spec.Plan, snapshot, id, input, planCapabilities())
+	return prepareDraft(snapshot, id, input)
 }
 
 func planCapabilities() []authorCapability {
-	ops := slices.Concat(sectionCapabilities(spec.Plan, "summary", "decisions", "strategy", "risks"), planFieldCapabilities())
+	ops := slices.Concat(sectionCapabilities("summary", "decisions", "strategy", "risks"), planFieldCapabilities())
 	for _, family := range []string{"M", "TASK", "VAL", "CLOSE", "FINAL"} {
-		add := draftCapability(spec.Plan, family, addDraftItem, "kind", "text", "as?")
-		remove := draftCapability(spec.Plan, family, removeDraftItem, "id", oldField)
+		add := draftCapability(family, addDraftItem, "kind", "text", "as?")
+		remove := draftCapability(family, removeDraftItem, "id", oldField)
 		if family != "M" {
 			add.Fields = append(add.Fields, "parent")
 			add.Selector = []string{"parent"}
@@ -83,13 +99,13 @@ func planCapabilities() []authorCapability {
 			add.Relations = append([]string{relation}, add.Relations...)
 			remove.Relations = []string{relation, uncitesRelation}
 			for _, action := range []string{linkDraftItem, unlinkDraftItem} {
-				link := draftCapability(spec.Plan, family, action, "id", "target")
+				link := draftCapability(family, action, "id", "target")
 				link.Relations = []string{relation}
 				ops = append(ops, link)
 			}
 		}
-		ops = append(ops, add, remove, draftCapability(spec.Plan, family, completeDraftItem, "id", oldField, "text"),
-			draftCapability(spec.Plan, family, replaceDraftItem, "id", oldField, "text"))
+		ops = append(ops, add, remove, draftCapability(family, completeDraftItem, "id", oldField, "text"),
+			draftCapability(family, replaceDraftItem, "id", oldField, "text"))
 	}
 	for _, action := range []string{decideOp, answerOp, deferOp, supersedeOp} {
 		ops = append(ops, planDecisionCapability(action))
@@ -109,8 +125,8 @@ func planFieldCapabilities() []authorCapability {
 		case "boundary":
 			selector = []string{"name"}
 		}
-		set := draftCapability(spec.Plan, field, setDraftField, slices.Concat([]string{"field"}, selector, []string{oldField, newField})...)
-		remove := draftCapability(spec.Plan, field, clearDraftField, slices.Concat([]string{"field"}, selector, []string{oldField})...)
+		set := draftCapability(field, setDraftField, slices.Concat([]string{"field"}, selector, []string{oldField, newField})...)
+		remove := draftCapability(field, clearDraftField, slices.Concat([]string{"field"}, selector, []string{oldField})...)
 		set.Selector, remove.Selector = selector, selector
 		ops = append(ops, set, remove)
 	}
@@ -118,7 +134,7 @@ func planFieldCapabilities() []authorCapability {
 }
 
 func planDecisionCapability(action string) authorCapability {
-	op := draftCapability(spec.Plan, draftDecision, action, "actor", "date", "source", "title", "why", "alternative?", "scope?", "affects?")
+	op := draftCapability(draftDecision, action, "actor", "date", "source", "title", "why", "alternative?", "scope?", "affects?")
 	op.Relations = choiceRelations(action)
 	switch action {
 	case decideOp:
@@ -129,6 +145,32 @@ func planDecisionCapability(action string) authorCapability {
 		op.Fields = append(op.Fields, "defers", "revisit_when")
 	case supersedeOp:
 		op.Fields = append(op.Fields, "id", "answers?", "defers?", "revisit_when?")
+	}
+	return op
+}
+
+func sectionCapabilities(fields ...string) []authorCapability {
+	var ops []authorCapability
+	for _, field := range fields {
+		ops = append(ops, draftCapability(field, setDraftSection, "field", oldField, newField),
+			draftCapability(field, clearDraftSection, "field", oldField))
+	}
+	return ops
+}
+
+func draftCapability(subject, action string, fields ...string) authorCapability {
+	op := authorCapability{Role: spec.Plan, Command: planEditCommand, Subject: subject, Action: action, Fields: fields, Phase: "before execution",
+		Refusal: "Requires exact scope approval, an unapproved or superseded plan and an exact selector. Preserve decisions, coverage and the execution boundary."}
+	switch action {
+	case addDraftItem, completeDraftItem:
+		op.Relations = []string{citesRelation}
+	case removeDraftItem:
+		op.Generated = []string{draftRetire}
+		op.Relations = []string{uncitesRelation}
+	case clearDraftSection, clearDraftField:
+		op.Relations = []string{uncitesRelation}
+	case replaceDraftItem, setDraftSection, setDraftField:
+		op.Relations = []string{uncitesRelation, citesRelation}
 	}
 	return op
 }

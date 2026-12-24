@@ -8,13 +8,11 @@ import (
 
 const (
 	amendmentSubject        = "AMD"
-	referenceSubject        = "REF"
 	findingSubject          = "REV"
 	phaseField              = "phase"
 	statusField             = "status"
 	taskSubject             = "TASK"
 	adrEditCommand          = "adr edit"
-	researchEditCommand     = "research edit"
 	planEditCommand         = "plan edit"
 	requirementsEditCommand = "requirements edit"
 	riskSubject             = "RISK"
@@ -78,10 +76,9 @@ var (
 		"problem", contextField, "goals", "non-goals", "functional", "non-functional", "criteria",
 		"impact-context", "risks", "choices", "challenge", "scope", "rules",
 	}
-	researchSections = []string{"question", "comparison", "recommendation", "challenge"}
-	planSections     = []string{summaryField, "strategy", "decisions", "risks"}
-	planFields       = []string{"branch", "boundary", "delivers"}
-	planItems        = []string{"M", taskSubject, validationSubject, closureSubject, finalSubject}
+	planSections = []string{summaryField, "strategy", "decisions", "risks"}
+	planFields   = []string{"branch", "boundary", "delivers"}
+	planItems    = []string{"M", taskSubject, validationSubject, closureSubject, finalSubject}
 )
 
 var editorDefaults = map[editorAction][]string{
@@ -116,13 +113,6 @@ var editorDefaults = map[editorAction][]string{
 	{spec.Requirements, requirementsEditCommand, amendOp}:            {amendmentSubject},
 	{spec.Requirements, requirementsEditCommand, confirmOp}:          {amendmentSubject},
 
-	{spec.Research, researchEditCommand, setDraftSection}:   researchSections,
-	{spec.Research, researchEditCommand, clearDraftSection}: researchSections,
-	{spec.Research, researchEditCommand, addDraftItem}:      {referenceSubject},
-	{spec.Research, researchEditCommand, completeDraftItem}: {referenceSubject},
-	{spec.Research, researchEditCommand, replaceDraftItem}:  {referenceSubject},
-	{spec.Research, researchEditCommand, removeDraftItem}:   {referenceSubject},
-
 	{spec.Plan, planEditCommand, setDraftSection}:   planSections,
 	{spec.Plan, planEditCommand, clearDraftSection}: planSections,
 	{spec.Plan, planEditCommand, setDraftField}:     planFields,
@@ -149,7 +139,6 @@ var editorDefaults = map[editorAction][]string{
 func authorCapabilities() authorCatalog {
 	a := authorCatalog{Limits: authorLimits(), Operations: recordCapabilities()}
 	a.Operations = append(a.Operations, requirementsCapabilities()...)
-	a.Operations = append(a.Operations, researchCapabilities()...)
 	a.Operations = append(a.Operations, planCapabilities()...)
 	a.Operations = append(a.Operations, executionCapabilities()...)
 	a.Operations = append(a.Operations, reviewCapabilities()...)
@@ -178,7 +167,7 @@ func recordCapabilities() []authorCapability {
 			fields = []string{"compact?", "track?"}
 			rule += " Restore the original if a plan, execution or review exists."
 		case spec.Research:
-			rule += " Create only before review."
+			rule += " Create only before review. Write the rest in Markdown and run research check."
 		case spec.Plan:
 			rule += " Requires exact scope approval, known research dependencies and no execution or review."
 		case spec.Execution:

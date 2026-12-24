@@ -151,7 +151,7 @@ func TestRequirementsReconcilePassageCitations(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			draftProject(t, completeDraft)
 			cliResult(t, 0, "research", "new", workflowID)
-			publishDraftEdit(t, "research", fillResearch, fillResearchGrant, true)
+			fillResearch(t)
 			putFile(t, scopeFile, tc.base)
 			e := previewDraft(t, tc.base, tc.request, tc.grant)
 			receipt := callEdit(t, 0, e.Raw, publishArgs(e.Review)...)

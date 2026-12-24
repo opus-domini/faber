@@ -68,6 +68,11 @@ export function reference(records: Records, id: string, from?: string): Referenc
   if (task) return { id, record: "plan", line: task.line, title: task.text };
   const event = records.execution.events.find((event) => event.id === id);
   if (event) return { id, record: "execution", line: event.line, title: event.title };
+  const { recommendations, references } = records.research;
+  const point = recommendations.find((each) => each.id === id);
+  if (point) return { id, record: "research", line: point.line, title: point.title };
+  const source = references.find((each) => each.id === id);
+  if (source) return { id, record: "research", line: source.line, title: source.text };
   const { evaluations, findings } = records.review;
   const part = [...evaluations, ...findings].find((each) => each.id === id);
   if (part) return { id, record: "review", line: part.line, title: part.title };

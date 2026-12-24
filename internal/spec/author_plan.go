@@ -9,9 +9,9 @@ import (
 	"github.com/opus-domini/faber/internal/markdown"
 )
 
-func (d *Document) addDraftItem(kind string, op DraftEdit) (ChoiceChange, error) {
+func (d *Document) addDraftItem(op DraftEdit) (ChoiceChange, error) {
 	var change ChoiceChange
-	at, prefix, phase, err := d.draftGroup(kind, op)
+	at, prefix, phase, err := d.draftGroup(op)
 	if err != nil {
 		return change, err
 	}
@@ -46,16 +46,8 @@ func (d *Document) addDraftItem(kind string, op DraftEdit) (ChoiceChange, error)
 
 // draftGroup returns the end of the exact owning group, the allocation
 // prefix and whether to open the explicitly named new final phase.
-func (d *Document) draftGroup(kind string, op DraftEdit) (int, string, bool, error) {
+func (d *Document) draftGroup(op DraftEdit) (int, string, bool, error) {
 	switch {
-	case kind == Research && op.Kind == draftREF && op.Parent == "":
-		headings, end, err := d.choiceHeadings(2)
-		if len(headings) > 0 {
-			end = headings[0].Offset
-		}
-		return end, "REF-", false, err
-	case kind != Plan:
-		return 0, "", false, fmt.Errorf("expected a research source")
 	case op.Kind == "M" && op.Parent == "":
 		_, end, err := d.choiceHeadings(planMilestones)
 		return end, "M", false, err
@@ -129,10 +121,10 @@ func validItemTarget(family, id string) bool {
 		(family == draftTASK && strings.HasPrefix(id, "IMP-") || family == draftVAL && strings.HasPrefix(id, "AC-"))
 }
 
-func (d *Document) changeDraftItem(kind string, op DraftEdit, f *DraftField) (ChoiceChange, error) {
+func (d *Document) changeDraftItem(op DraftEdit, f *DraftField) (ChoiceChange, error) {
 	var change ChoiceChange
 	if f == nil || f.Retired || f.Kind == sectionField || f.Kind == decisionKind {
-		return change, fmt.Errorf("select a live %s declaration, preserving decision history", kind)
+		return change, fmt.Errorf("select a live plan declaration, preserving decision history")
 	}
 	change.ID, change.Target = f.ID, f.ID
 	if op.Op == draftLink || op.Op == draftUnlink {

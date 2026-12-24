@@ -15,6 +15,8 @@ type Options struct {
 	Language string
 	Track    string
 	Compact  bool
+	// Revision is the commit that a new research starts from.
+	Revision string
 }
 
 type layout struct {
@@ -46,9 +48,9 @@ func form(kind string, compact, pt bool) layout {
 		return layout{title: reviewForm(pt).title}
 	case Research:
 		if pt {
-			return layout{"Pesquisa", []string{"Pergunta e escopo", "Fontes consultadas", "Comparação com o projeto", "Recomendação, riscos e incertezas"}}
+			return layout{"Pesquisa", []string{"Resposta", "Recomendações e pontos em aberto", "Fontes", "Evidências"}}
 		}
-		return layout{"Research", []string{"Question and Scope", "Sources", "Comparison with This Project", "Recommendation, Risks and Uncertainties"}}
+		return layout{"Research", []string{"Answer", "Recommendations and Open Points", "Sources", "Evidence"}}
 	}
 	return layout{}
 }
@@ -79,8 +81,11 @@ func (r Record) render(root *os.Root, opts Options) ([]byte, []*Document, error)
 	if err := r.checkDraftStart(report); err != nil {
 		return nil, nil, err
 	}
-	if r.Kind == Review {
+	switch r.Kind {
+	case Review:
 		return r.reviewDraft(opts.Language, pt), inputs, nil
+	case Research:
+		return r.researchDraft(opts, pt), inputs, nil
 	}
 	f := form(r.Kind, opts.Compact, pt)
 	if len(f.sections) == 0 {
@@ -119,9 +124,6 @@ func (r Record) writeSections(body *strings.Builder, f layout, scope *Document, 
 		}
 		if r.Kind == Plan {
 			writePlan(body, i+1, scope.Criteria, pt)
-		}
-		if r.Kind == Research && i == 1 {
-			body.WriteString("\n- REF-01: ...\n")
 		}
 	}
 }

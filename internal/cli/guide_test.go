@@ -436,6 +436,36 @@ func TestDocumentedChoices(t *testing.T) {
 	}
 }
 
+// The example research stands in the guide, in the installed README and in the
+// skill, and the check lists the point that the guide shows.
+func TestDocumentedResearch(t *testing.T) {
+	const (
+		page = "docs/project/specs.md"
+		id   = "2026-12/13-compare-expiry-clocks"
+		dir  = "specs/" + id + "/"
+	)
+	repo, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	research := guideRecord(t, "project/specs", "## 1. Answer")
+	shown := example{page: page, marker: "$ faber requirements check compare-expiry-clocks"}
+	project := t.TempDir()
+	t.Chdir(project)
+	cliResult(t, 0, "init")
+	cliResult(t, 0, "spec", "new", "compare-expiry-clocks", "--date", "2026-12-13")
+	cliResult(t, 0, "research", "new", id)
+	contains(t, readFile(t, "specs/README.md"), research)
+	contains(t, readFile(t, ".agents/skills/faber-research/SKILL.md"), research)
+	header, _, _ := strings.Cut(readFile(t, dir+"research.md"), "## 1.")
+	putFile(t, dir+"research.md", header+research)
+	cliResult(t, 0, "research", "check", id)
+	putFile(t, dir+"requirements.md", strings.NewReplacer(
+		"- NFR-01: Read one clock.", "- NFR-01: Read one clock, as in [REC-01](research.md) and [REC-02](research.md).",
+	).Replace(holdScope))
+	lab{repo, project}.shows(t, cliResult(t, 0, "requirements", "check", id), shown)
+}
+
 // The guide to specs publishes one edit with three commands. Run them as they
 // stand there, with the values that the reader fills in.
 func TestDocumentedEdit(t *testing.T) {

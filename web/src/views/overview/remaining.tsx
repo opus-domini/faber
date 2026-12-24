@@ -12,8 +12,9 @@ import { overviewRow, part } from "./rows";
 export function Remaining() {
   const { data: spec, params } = useSpec();
   const l = useLabels();
-  const { choices, milestones, final } = waitingIn(spec);
+  const { choices, points, milestones, final } = waitingIn(spec);
   const [choice] = choices;
+  const [point] = points;
   const [milestone] = milestones;
   const row = (key: string, label: string, open: number, link: LinkProps) => (
     <li key={key}>
@@ -34,6 +35,12 @@ export function Remaining() {
         to: "/specs/$month/$day/read/$record",
         params: { ...params, record: choice.record },
         search: { line: choice.choice.line },
+      }),
+    point &&
+      row("points", l.researchPoints, points.length, {
+        to: "/specs/$month/$day/read/$record",
+        params: { ...params, record: "research" },
+        search: { line: point.line },
       }),
     milestone &&
       row(

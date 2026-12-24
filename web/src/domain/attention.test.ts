@@ -9,6 +9,11 @@ describe("what a spec leaves open", () => {
     expect(waiting.final).toBe(2);
   });
 
+  it("waits for the points of a research that no item answers", () => {
+    expect(waitingIn(goldens.expire).points).toEqual([]);
+    expect(waitingIn(goldens.rotate).points.map(({ id }) => id)).toEqual(["REC-02", "REC-04"]);
+  });
+
   it("waits for a question without an answer, and never for a decision or an old draft", () => {
     expect(waitingIn(goldens.expire).choices).toEqual([]);
     const spec = copy(goldens.expire);

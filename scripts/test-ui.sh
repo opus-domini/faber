@@ -701,6 +701,45 @@ read_scope() {
 	until_true 'document.activeElement.matches("[data-source-of] [data-chosen]") && document.activeElement.textContent.includes("RISK-01:")' 'The risk opens at its original line'
 }
 
+# A research reads as one page: the question, what limits the answer, and each point with its
+# word, its sources and the item that answers it. The point that waits is the only amber one.
+read_research() {
+	local address width theme id=2026-12/14-reserve-seat
+	new_project research pt-BR
+	scope_record "$id"
+	research_record "$id"
+	expect_state "$id" research.md recognized
+	serve address
+	open_page "$address/specs/$id"
+	browser click '#overview-remaining-points' >/dev/null
+	until_true 'document.activeElement.dataset.requirement === "REC-02"' 'The overview leads to the first point that waits for an answer'
+	for width in 1920 1024 360; do
+		browser set viewport "$width" 900 >/dev/null
+		for theme in dark light; do
+			browser set media "$theme" >/dev/null
+			check '(() => {
+				const box = el => el.getBoundingClientRect();
+				const rows = [...document.querySelectorAll("[data-requirement]")];
+				const wide = innerWidth === 1920;
+				return rows.length === 5 && document.documentElement.scrollWidth <= innerWidth && rows.every(row => {
+					const [label, body, links] = row.children;
+					return row.scrollWidth <= row.clientWidth + 1 && label.scrollWidth <= label.clientWidth + 1 &&
+						(wide ? box(label).right < box(body).left && (!links.children.length || box(body).right <= box(links).left) : box(label).bottom <= box(body).top + 1);
+				}) && document.querySelectorAll("[data-limits] li").length === 2 &&
+					document.querySelector("[data-point=Open]").textContent === "Em aberto" &&
+					[...document.querySelectorAll("[data-waits]")].map(e => e.closest("[data-requirement]").dataset.requirement).join() === "REC-02,REC-03";
+			})()' "Every point and every source fits its row at $width under $theme"
+		done
+	done
+	browser set viewport 1366 768 >/dev/null
+	browser click '#read-REC-01-to-FR-01' >/dev/null
+	until_true 'location.pathname.endsWith("/read/requirements") && document.activeElement.dataset.requirement === "FR-01"' 'A point leads to the rule that answers it'
+	browser click '[data-requirement=FR-01] [data-record-link] a' >/dev/null
+	until_true 'location.pathname.endsWith("/read/research") && document.activeElement.dataset.requirement === "REC-01"' 'The rule leads back to the point'
+	browser click '#read-REC-01-to-REF-01' >/dev/null
+	until_true 'document.activeElement.dataset.requirement === "REF-01"' 'A point leads to its source'
+}
+
 read_scope_tables() {
 	local address width theme id=2026-12/14-seat-limits
 	new_project scope-tables en
@@ -2441,6 +2480,7 @@ run addresses
 run read_record
 run read_edited_draft
 run read_scope
+run read_research
 run read_impacts
 run read_impact_states
 run read_scope_tables

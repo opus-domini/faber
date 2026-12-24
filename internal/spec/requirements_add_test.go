@@ -32,7 +32,7 @@ Clock drift.
 
 func readDraft(source string) Report {
 	d := &Document{Report: markdown.Report{Path: Record{draftID, Requirements}.Path(), Digest: manifest.HashContent([]byte(source))}, source: []byte(source)}
-	r := Report{ID: draftID, Records: map[string]*Document{Requirements: d, Research: {Report: markdown.Report{State: markdown.Recognized}, References: []string{"REF-01"}}}}
+	r := Report{ID: draftID, Records: map[string]*Document{Requirements: d, Research: {Report: markdown.Report{State: markdown.Recognized}, References: []Source{{ID: "REF-01"}}}}}
 	r.analyze(Requirements, d)
 	return r
 }

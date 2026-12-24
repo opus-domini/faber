@@ -377,7 +377,10 @@ func printApprovalView(cmd *cobra.Command, r approvalReport) {
 	if r.Kind == spec.Plan {
 		rows = append(rows, []string{"Covers", "the work of this plan, and no commit, push, pull request or release"})
 	}
-	if len(r.Open)+len(r.Unconfirmed)+len(r.Uncovered)+len(r.OpenRisks) == 0 {
+	switch {
+	case r.UnreadResearch != "":
+		rows = append(rows, []string{"Research", r.UnreadResearch + ", so its points were not compared"})
+	case len(r.Open)+len(r.Unconfirmed)+len(r.Uncovered)+len(r.OpenRisks)+len(r.Unanswered) == 0:
 		rows = append(rows, []string{"Open points", "none"})
 	}
 	printRows(out, rowIndent, rows)
@@ -394,6 +397,14 @@ func printApprovalView(cmd *cobra.Command, r approvalReport) {
 		for _, risk := range r.OpenRisks {
 			_, _ = fmt.Fprintf(out, "%s%s\n", rowIndent, terminalText(risk.Text))
 		}
+	}
+	if len(r.Unanswered) > 0 {
+		_, _ = fmt.Fprintln(out, "Points of the research that no item answers")
+		rows := make([][]string, len(r.Unanswered))
+		for i, rec := range r.Unanswered {
+			rows[i] = []string{rec.ID, rec.Word, terminalText(rec.Title)}
+		}
+		printRows(out, rowIndent, rows)
 	}
 	for _, c := range r.Comparisons {
 		printComparison(out, stylerOf(cmd), r, c)

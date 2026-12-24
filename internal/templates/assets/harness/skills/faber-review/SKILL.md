@@ -82,7 +82,7 @@ The verdict is yours. Faber refuses one that contradicts your own findings and r
 
 Without an ID, find the review with `faber -C "<root>" review list`. Inspect `faber -C "<root>" status <id> --summary --json`, including diagnostics, `latest_evaluation` and `next_finding`.
 
-- Absent record: opening a review closes scope and design edits, approvals and research edits immediately. A review of pending requirements is possible. Confirm this is the intended point to freeze them and creation is authorized. Run `faber -C "<root>" review new <id> --json` once.
+- Absent record: opening a review closes scope and design edits and approvals immediately. A review of pending requirements is possible. Confirm this is the intended point to freeze them and creation is authorized. Run `faber -C "<root>" review new <id> --json` once.
 - Existing record: read `faber -C "<root>" review show <id>`. Each new evaluation comes after the others and never changes them.
 
 Finish the audit before you write. One command records a whole evaluation, so there is no draft to resume. Supply one JSON array on stdin. `title` states the result in one line that a person understands without the rest. Each other operation is one line or one passage of the evaluation.

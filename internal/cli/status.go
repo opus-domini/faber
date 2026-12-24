@@ -215,6 +215,11 @@ func printDetails(w io.Writer, d *spec.Document) {
 	}
 	printRows(w, detailIndent, issues)
 	printChoices(w, d, widest)
+	unanswered := make([][]string, len(d.Unanswered))
+	for i, rec := range d.Unanswered {
+		unanswered[i] = []string{rec.ID, "unanswered", rec.Word + " — " + terminalText(rec.Title)}
+	}
+	printRows(w, detailIndent, unanswered)
 
 	evaluations := make([][]string, len(d.Evaluations))
 	for i, e := range d.Evaluations {
@@ -259,10 +264,20 @@ func newRecordCheck(kind string) *cobra.Command {
 				d := r.Records[kind]
 				if !asJSON(cmd) {
 					printRecords(cmd, r.ID, []*spec.Document{d})
+					switch {
+					case d.UnreadResearch != "":
+						printHint(cmd.OutOrStdout(), stylerOf(cmd), "The research is "+d.UnreadResearch+", so its points were not compared. Run `faber research check "+r.ID+"`")
+					case len(d.Unanswered) > 0:
+						printHint(cmd.OutOrStdout(), stylerOf(cmd), unansweredHint(d.Unanswered[0]))
+					}
 				}
 				return finishCheck(cmd, artifact{Kind: kind, ID: r.ID, Path: d.Path}, d)
 			})
 		}}
+}
+
+func unansweredHint(rec spec.Recommendation) string {
+	return "No item answers these points of the research. Link each one, as [" + rec.ID + "](research.md), from the item that takes it up or leaves it out. If nobody decided that yet, ask the owner"
 }
 
 func finishCheck(cmd *cobra.Command, file artifact, record interface{ Valid() bool }) error {

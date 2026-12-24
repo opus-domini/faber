@@ -69,7 +69,7 @@ func TestAuthorPlan(t *testing.T) {
 	t.Run("partial then complete", func(t *testing.T) {
 		requirements := planAuthorProject(t, "")
 		initial := readDraftFocus(t, "plan", "--item", "M01.VAL01")
-		if !initial.Eligible || initial.Item.Complete || initial.Item.Parent != "M01" || initial.Item.Links[0].ID != "AC-10" {
+		if !*initial.Eligible || initial.Item.Complete || initial.Item.Parent != "M01" || initial.Item.Links[0].ID != "AC-10" {
 			t.Fatal(initial)
 		}
 		publishDraftEdit(t, "plan", planSummary, summaryGrant, false)
@@ -157,7 +157,7 @@ func TestAuthorPlan(t *testing.T) {
 		before := readDraftFocus(t, "plan", "--item", "DEC-10").Item.Block
 		publishDraftEdit(t, "plan", "["+next+"]", grant, false)
 		f := readDraftFocus(t, "plan", "--item", "DEC-10")
-		if f.Eligible || f.Item.Block != before || len(f.Item.Incoming) != 1 || f.Item.Incoming[0].ID != "DEC-11" {
+		if *f.Eligible || f.Item.Block != before || len(f.Item.Incoming) != 1 || f.Item.Incoming[0].ID != "DEC-11" {
 			t.Fatal(f)
 		}
 		publishDraftEdit(t, "plan", `[{"op":"set-section","field":"decisions","old":"","new":"Use the authoritative clock."}]`,
@@ -194,7 +194,7 @@ func TestAuthorPlan(t *testing.T) {
 		inspectDraftEdit(t, "plan", groupAdd, strings.Replace(groupGrant, `"@expiry"`, `"M01"`, 1), 64)
 		for _, kind := range []string{"execution", "review"} {
 			putFile(t, workflowDir+kind+".md", "")
-			if f := readDraftFocus(t, "plan", "--section", "summary"); f.Eligible || len(f.Reasons) == 0 {
+			if f := readDraftFocus(t, "plan", "--section", "summary"); *f.Eligible || len(f.Reasons) == 0 {
 				t.Fatal(f)
 			}
 			inspectDraftEdit(t, "plan", planSummary, summaryGrant, 1)
@@ -211,7 +211,7 @@ func TestAuthorPlan(t *testing.T) {
 			role, subject, action, field string
 		}{
 			{"plan", "M", "add", "text"}, {"plan", "TASK", "add", "impacts?"}, {"plan", "VAL", "add", "criteria"},
-			{"plan", "DEC", "supersede", "source"}, {"research", "comparison", "set-section", "old"}, {"research", "REF", "complete", "revision"},
+			{"plan", "DEC", "supersede", "source"}, {"plan", "strategy", "set-section", "old"},
 		} {
 			if !slices.ContainsFunc(v.Authoring.Operations, func(o authorCapability) bool {
 				return o.Role == expects.role && o.Subject == expects.subject && o.Action == expects.action && o.Default && o.Refusal != "" &&

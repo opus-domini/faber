@@ -64,7 +64,7 @@ Always use `Makefile` targets so local runs match CI identically:
 Canonical skills live in `.agents/skills/`:
 
 1. `faber-requirements`: discovery and requirements (`specs/.../requirements.md`, full or 4-section compact format), read-only.
-2. `faber-research`: comparative analysis of external references in `.work/refs/` (`specs/.../research.md`), read-only.
+2. `faber-research`: the answer to one question, with recommendations the next records link and their sources (`specs/.../research.md`, references in `.work/refs/`), read-only.
 3. `faber-plan`: technical design and milestone declarations grouped into tasks, validations and closure criteria (`specs/.../plan.md`), read-only.
 4. `faber-execution`: incremental milestone execution on a feature branch with verified evidence in `execution.md`, post-review `fix(review):` remediation, and local commits only with explicit user authorization.
 5. `faber-review`: independent adversarial audit of the diff against requirements, plan, architecture and test quality (writes only `specs/.../review.md`, with one `### EVAL-001` per evaluation and a computed verdict section).

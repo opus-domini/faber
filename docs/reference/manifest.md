@@ -97,7 +97,7 @@ Every adopted repository has the first ten entries. They include eight skills, o
 | `.agents/skills/faber-plan/SKILL.md` | Core skill: write `plan.md` |
 | `.agents/skills/faber-preview/SKILL.md` | Read a spec in the interface of `faber ui` or compare hypothetical designs |
 | `.agents/skills/faber-preview/assets/preview-shell.html` | HTML shell for custom mockups |
-| `.agents/skills/faber-research/SKILL.md` | Core skill: write `research.md` from external references |
+| `.agents/skills/faber-research/SKILL.md` | Core skill: answer one question in `research.md` |
 | `.agents/skills/faber-review/SKILL.md` | Core skill: audit the diff into `review.md` |
 | `.agents/skills/faber-requirements/SKILL.md` | Core skill: write `requirements.md` |
 | `specs/README.md` | Where specs live and the rules their records follow |

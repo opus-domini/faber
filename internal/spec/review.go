@@ -118,6 +118,17 @@ var (
 	resultValue       = regexp.MustCompile(`^(AC-[0-9]{2,}[AC0-9–, -]*?)(?: \(((?:\[REV-[0-9]{3,}\]\(#rev-[0-9]{3,}\)(?:, )?)+)\))?(?: from (\[EVAL-[0-9]{3,}\]\(#eval-[0-9]{3,}\)))?: +(\S.*)$`)
 )
 
+// validReading tells whether a text gives a day, or says that nobody recorded it,
+// and what was read on it.
+func validReading(value string) bool {
+	m := reviewedValue.FindStringSubmatch(value)
+	if m == nil || m[2] != "" && !markdown.OneParagraph(m[2]) {
+		return false
+	}
+	_, err := time.Parse(time.DateOnly, m[1])
+	return err == nil || m[1] == unrecorded
+}
+
 func evaluationID(index int) string { return fmt.Sprintf("EVAL-%03d", index+1) }
 
 type reviewLayout struct {
@@ -306,13 +317,10 @@ func (e *Evaluation) readField(index int, f field) string {
 		}
 		e.Verdict = f.value
 	case index == 1 && f.label == reviewedWord:
+		if !validReading(f.value) {
+			return "Expected - **Reviewed** YYYY-MM-DD on the revision, with a valid date"
+		}
 		m := reviewedValue.FindStringSubmatch(f.value)
-		if m == nil || m[2] != "" && !markdown.OneParagraph(m[2]) {
-			return "Expected - **Reviewed** YYYY-MM-DD on the revision"
-		}
-		if _, err := time.Parse(time.DateOnly, m[1]); err != nil && m[1] != unrecorded {
-			return "The date of " + e.ID + " is not valid"
-		}
 		e.Date, e.Revision = m[1], m[2]
 	case index > 1 && f.label == limitWord:
 		if !markdown.OneParagraph(f.value) {

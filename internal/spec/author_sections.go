@@ -17,7 +17,7 @@ const (
 
 var draftSections = map[string][]string{
 	Requirements: {"problem", "context", goalsField, "non-goals", "functional", "non-functional", "criteria", "impact-context", "risks", "choices"},
-	Research:     {"question", "", "comparison", "recommendation"},
+	Research:     {"answer", "recommendations", "sources", "evidence"},
 	Plan:         {"summary", "decisions", strategyField, "", ""},
 }
 
@@ -130,8 +130,8 @@ func (d *Document) narrativeRange(kind, field string, heading markdown.Line, res
 	return sectionRange{start: start, end: start + len(value), line: first, hidden: hidden}
 }
 
-func (d *Document) challengeSection(kind string) int {
-	if kind == Requirements && (d.draft == nil || !d.draft.compact) {
+func (d *Document) challengeSection() int {
+	if d.draft == nil || !d.draft.compact {
 		return 9
 	}
 	return 4
@@ -140,22 +140,25 @@ func (d *Document) challengeSection(kind string) int {
 // groupField names the prose under a subordinate heading, or nothing when the
 // record has no field for it.
 func (d *Document) groupField(kind string, section int, heading string) string {
-	if kind == Plan {
-		if section == planStrategy && slices.Contains(riskHeadings, heading) {
-			return risksField
-		}
-		return ""
+	if kind == Plan && section == planStrategy && slices.Contains(riskHeadings, heading) {
+		return risksField
 	}
-	eligible := section == d.challengeSection(kind) || kind == Research && section == 3
-	if eligible && (heading == challengeHeading || heading == "### Resumo do consenso adversarial") {
+	if kind == Requirements && section == d.challengeSection() && (heading == challengeHeading || heading == "### Resumo do consenso adversarial") {
 		return challengeField
 	}
 	return ""
 }
 
 // An opaque line locates content, not necessarily the opening fence.
-// Stop at the last visible prose line before examples and hidden comments.
+// Stop at the last visible prose line before examples and hidden comments. No
+// command edits a research, so its reader gets each section whole.
 func (d *Document) narrativeEnd(kind string, at int, lines []markdown.Line) int {
+	if kind == Research {
+		if next := slices.IndexFunc(lines, func(l markdown.Line) bool { return l.Level == 2 }); next >= 0 {
+			return lines[next].Offset
+		}
+		return len(d.source)
+	}
 	for _, l := range lines {
 		if l.Offset < at || l.Opaque || l.Level > 0 || kind == Requirements && structuredNarrative(l) {
 			break

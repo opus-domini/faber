@@ -93,6 +93,8 @@ export interface Document {
   milestones: Milestone[];
   items: Item[];
   final: Item[];
+  recommendations: Recommendation[];
+  references: Source[];
   events: Event[];
   limits: Standing[];
   evaluations: Evaluation[];
@@ -186,6 +188,22 @@ export interface Item {
   entry: string;
   criteria: string[];
   impacts: string[];
+}
+
+export interface Recommendation {
+  id: string;
+  word: string;
+  title: string;
+  line: number;
+  sources: string[];
+  answered_by: string[];
+  waits: boolean;
+}
+
+export interface Source {
+  id: string;
+  line: number;
+  text: string;
 }
 
 export interface Event {

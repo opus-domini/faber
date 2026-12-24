@@ -123,7 +123,7 @@ func (s *installedCommands) load() {
 			s.t.Error("check guarded editor capabilities before issuing project commands")
 		}
 		switch skill {
-		case "requirements", "research", "plan", "review", "docs", "preview":
+		case "requirements", "plan", "review", "docs", "preview":
 			discovery, _, _ := strings.Cut(text, "faber -C")
 			if !strings.Contains(discovery, "default: true") || !strings.Contains(discovery, "default: false") {
 				s.t.Errorf("faber-%s must distinguish default and opt-in edits before project access", skill)

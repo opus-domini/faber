@@ -13,8 +13,8 @@ import (
 
 var (
 	validPhase       = regexp.MustCompile(`^[\pL\d]+(?:[ -][\pL\d]+)*$`)
-	declaration      = regexp.MustCompile(`^- ((FR|NFR|AC|REF)-[0-9]{2,})(?: \((` + localTargets + `)\))?: *(.*)$`)
-	declarationStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+(FR|NFR|AC|REF)-`)
+	declaration      = regexp.MustCompile(`^- ((FR|NFR|AC|REC|REF)-[0-9]{2,})(?: \((` + localTargets + `)\))?: *(.*)$`)
+	declarationStart = regexp.MustCompile(`^\s*(?:[-*+]|\d+[.)])\s+(FR|NFR|AC|REC|REF)-`)
 	milestone        = regexp.MustCompile(`^### (M[0-9]{2,}): *(.*)$`)
 	finalCheck       = regexp.MustCompile(`^(FINAL[0-9]{2,}): *(.*)$`)
 	task             = regexp.MustCompile(`^((M[0-9]{2,})\.(TASK|VAL|CLOSE)[0-9]{2,})(?: \(((?:AC|IMP)-[0-9]{2,}(?:, *(?:AC|IMP)-[0-9]{2,})*)\))?: *(.*)$`)
@@ -67,7 +67,7 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 		}
 		parts := declaration.FindStringSubmatch(l.Raw)
 		if l.ItemLines == 0 || parts == nil {
-			d.Problem(l.Number, "requirement", "Use - "+prefix[1]+"-01: followed by a description")
+			d.Problem(l.Number, "requirement", declarationForm(prefix[1]))
 			continue
 		}
 		id, kind := parts[1], parts[2]
@@ -76,18 +76,37 @@ func (d *Document) declarations(lines []markdown.Line, sections map[string]int) 
 			d.Problem(l.Number, "location", "Move "+id+" to its numbered section")
 		}
 		seen[kind] = true
+		d.declare(lines[i:i+l.ItemLines], kind, id, parts[3], parts[4])
 		if kind == "AC" {
-			d.addCriterion(lines[i:i+l.ItemLines], id, parts[3], parts[4])
 			i += l.ItemLines - 1
-			continue
 		}
-		d.addRequirement(lines[i:i+l.ItemLines], kind, id, parts[3], parts[4])
 	}
 	for _, kind := range slices.Sorted(maps.Keys(sections)) {
-		if !seen[kind] {
+		// A research can rest on the code of the project alone, which needs no ID.
+		if !seen[kind] && kind != referenceKind {
 			d.Incomplete(1, "at least one "+kind+" declaration")
 		}
 	}
+}
+
+func (d *Document) declare(lines []markdown.Line, kind, id, refs, text string) {
+	switch kind {
+	case "AC":
+		d.addCriterion(lines, id, refs, text)
+	case recommendationKind:
+		d.addRecommendation(lines, id, refs, text)
+	case referenceKind:
+		d.addReference(lines, id, refs, text)
+	default:
+		d.addRequirement(lines, id, refs, text)
+	}
+}
+
+func declarationForm(kind string) string {
+	if kind == recommendationKind {
+		return "Use - REC-01 (REF-01): **" + fixWord + "** — title"
+	}
+	return "Use - " + kind + "-01: followed by a description"
 }
 
 // Item locates a plan declaration. Inspection joins its state from the verified execution log.
@@ -340,24 +359,17 @@ type Rule struct {
 	Text string `json:"text"`
 }
 
-func (d *Document) addRequirement(lines []markdown.Line, kind, id, refs, text string) {
+func (d *Document) addRequirement(lines []markdown.Line, id, refs, text string) {
 	l := lines[0]
-	if kind == "REF" {
-		if markdown.EmptyInline(text) || emptyDescription(l) {
-			d.Incomplete(l.Number, id)
-		}
-		d.References = append(d.References, id)
-	} else {
-		if emptyDescription(l) {
-			d.Incomplete(l.Number, id)
-		}
-		d.Rules[id] = Rule{Line: l.Number, Text: paragraphValue(text, lines[1:])}
+	if emptyDescription(l) {
+		d.Incomplete(l.Number, id)
 	}
+	d.Rules[id] = Rule{Line: l.Number, Text: paragraphValue(text, lines[1:])}
 	if refs == "" {
 		return
 	}
 	for _, goal := range d.distinctTargets(l.Number, refs) {
-		if kind == "REF" || !d.hasScope(goal, "G") {
+		if !d.hasScope(goal, "G") {
 			d.Problem(l.Number, "coverage", "Link "+id+" only to declared goals")
 			continue
 		}

@@ -46,46 +46,32 @@ func TestPlanDescriptionVisibility(t *testing.T) {
 }
 
 func TestDraftSectionVisibility(t *testing.T) {
-	for _, tc := range []struct{ kind, field, text string }{
-		{"plan", "summary", "Use one deadline."},
-		{"research", "question", "Which clock?"},
-	} {
-		t.Run(tc.kind, func(t *testing.T) {
-			if tc.kind == "plan" {
-				planAuthorProject(t, "")
-				publishDraftEdit(t, "plan", planSummary, summaryGrant, false)
-				publishDraftEdit(t, "plan", planFill, planFillGrant, true)
-			} else {
-				researchLinkProject(t)
-			}
-			const value = "Confirm the deadline."
-			input := fmt.Sprintf(`[{"op":"set-section","field":%q,"old":%q,"new":%q}]`, tc.field, tc.text, value)
-			grant := fmt.Sprintf(`{"op":"set-section","target":%q}`, tc.field)
-			preview, raw, receipt := publishDraftEdit(t, tc.kind, input, grant, true)
-			file := preview.Proposal.Files[0]
-			for _, hidden := range []string{"**...**", "<span hidden>Draft</span>", "&#x3164;"} {
-				putFile(t, file.Path, strings.Replace(file.After, value, hidden, 1))
-				f := readDraftFocus(t, tc.kind, "--section", tc.field)
-				if f.State != "partial" || f.Item.Text != hidden || f.Item.Complete {
-					t.Errorf("unexpected section for %q: %+v", hidden, f.Item)
-				}
-			}
-
-			// A peer can hide a passage without changing its selected bytes.
-			body := strings.NewReplacer("## 1.", "<div hidden>\n\n## 1.", "## 2.", "</div>\n\n## 2.").Replace(file.After)
-			putFile(t, file.Path, body)
-			index := readDraftFocus(t, tc.kind, "--index")
-			if !slices.ContainsFunc(*index.Items, func(item draftSummary) bool { return item.ID == tc.field && !item.Complete }) {
-				t.Fatal(index)
-			}
-			result := reconcileDraftEdit(t, tc.kind, raw, preview.Review, receipt, 1)
-			if result.Effects[0].Status != draftDifferent {
-				t.Fatal(result.Effects)
-			}
-			change := fmt.Sprintf(`[{"op":"set-section","field":%q,"old":%q,"new":"Test the deadline."}]`, tc.field, value)
-			inspectDraftEdit(t, tc.kind, change, grant, 1)
-		})
+	planAuthorProject(t, "")
+	publishDraftEdit(t, "plan", planSummary, summaryGrant, false)
+	publishDraftEdit(t, "plan", planFill, planFillGrant, true)
+	const value = "Confirm the deadline."
+	preview, raw, receipt := publishDraftEdit(t, "plan", `[{"op":"set-section","field":"summary","old":"Use one deadline.","new":"`+value+`"}]`, summaryGrant, true)
+	file := preview.Proposal.Files[0]
+	for _, hidden := range []string{"**...**", "<span hidden>Draft</span>", "&#x3164;"} {
+		putFile(t, file.Path, strings.Replace(file.After, value, hidden, 1))
+		f := readDraftFocus(t, "plan", "--section", "summary")
+		if f.State != "partial" || f.Item.Text != hidden || f.Item.Complete {
+			t.Errorf("unexpected section for %q: %+v", hidden, f.Item)
+		}
 	}
+
+	// A peer can hide a passage without changing its selected bytes.
+	body := strings.NewReplacer("## 1.", "<div hidden>\n\n## 1.", "## 2.", "</div>\n\n## 2.").Replace(file.After)
+	putFile(t, file.Path, body)
+	index := readDraftFocus(t, "plan", "--index")
+	if !slices.ContainsFunc(*index.Items, func(item draftSummary) bool { return item.ID == "summary" && !item.Complete }) {
+		t.Fatal(index)
+	}
+	result := reconcileDraftEdit(t, "plan", raw, preview.Review, receipt, 1)
+	if result.Effects[0].Status != draftDifferent {
+		t.Fatal(result.Effects)
+	}
+	inspectDraftEdit(t, "plan", `[{"op":"set-section","field":"summary","old":"`+value+`","new":"Test the deadline."}]`, summaryGrant, 1)
 }
 
 func TestPlanKeepsExecutionVisible(t *testing.T) {

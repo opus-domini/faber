@@ -20,8 +20,8 @@ func (d *Document) replaceNarrative(kind, field, old, value string) (string, err
 		return "", fmt.Errorf("use visible prose without headings, declarations or metadata")
 	}
 	span, ok := fields[field]
-	if !ok && kind != Plan && field == challengeField && old == "" && value != "" {
-		return d.addChallenge(kind, value)
+	if !ok && kind == Requirements && field == challengeField && old == "" && value != "" {
+		return d.addChallenge(value)
 	}
 	if !ok {
 		return "", fmt.Errorf("%s has no field %q", kind, field)
@@ -74,12 +74,12 @@ func onlyBreaks(src []byte) bool {
 	return len(bytes.Trim(src, "\r\n")) == 0
 }
 
-func (d *Document) addChallenge(kind string, value string) (string, error) {
-	headings, at, err := d.choiceHeadings(d.challengeSection(kind))
+func (d *Document) addChallenge(value string) (string, error) {
+	headings, at, err := d.choiceHeadings(d.challengeSection())
 	if err != nil {
 		return "", err
 	}
-	if kind == Requirements && d.draft.compact {
+	if d.draft.compact {
 		for _, h := range headings {
 			if groupFamily(h) != "" {
 				at = h.Offset

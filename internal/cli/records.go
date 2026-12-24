@@ -11,6 +11,7 @@ import (
 	"github.com/opus-domini/faber/internal/lang"
 	"github.com/opus-domini/faber/internal/portal"
 	"github.com/opus-domini/faber/internal/spec"
+	"github.com/opus-domini/faber/internal/workspace"
 	"github.com/opus-domini/faber/pkg/faber"
 )
 
@@ -64,12 +65,16 @@ var recordHelp = map[string]struct{ short, long, example string }{
 			"  faber requirements list --json",
 	},
 	spec.Research: {
-		short: "Compare options before committing to one",
-		long: "A research record compares external references and alternatives with their\n" +
-			"sources. Create it before review starts, usually while defining requirements.",
+		short: "Answer one question before deciding",
+		long: "A research answers one question. It says what was found, what to do with it\n" +
+			"(REC-01, ...), on which sources (REF-01, ...) and on which evidence.\n\n" +
+			"new creates the record with the commit that you start to examine. Write the\n" +
+			"rest in Markdown and run check, which names what is missing and where.\n" +
+			"While a decision waits, faber requirements check, faber plan check and\n" +
+			"faber approve name each point to fix, adopt or settle that no item answers.",
 		example: "  faber research new expire-stale-reservations\n" +
 			"  faber research check expire-stale-reservations\n" +
-			"  faber research show expire-stale-reservations\n" +
+			"  faber research show expire-stale-reservations --item REC-01\n" +
 			"  faber research list --json",
 	},
 	spec.Plan: {
@@ -117,7 +122,7 @@ func newRecordCmd(kind string) *cobra.Command {
 	case spec.Requirements:
 		group.AddCommand(newDraftCmd(kind), newRequirementsEditCmd(), newRequirementsReconcileCmd())
 	case spec.Research:
-		group.AddCommand(newDraftCmd(kind), newAuthorEditCmd(researchDomain()), newAuthorReconcileCmd(researchDomain()))
+		group.AddCommand(newDraftCmd(kind))
 	case spec.Plan:
 		group.AddCommand(newDraftCmd(kind), newAuthorEditCmd(planDomain()), newAuthorReconcileCmd(planDomain()))
 	case spec.Execution:
@@ -350,11 +355,11 @@ func newDraftCmd(kind string) *cobra.Command {
 	}
 	switch kind {
 	case spec.Research:
-		cmd.Long += "\nCreate research before the review."
+		cmd.Long += "\nCreate research before the review. Its first line under the title names the\nday and the commit that you start to examine."
 	case spec.Plan:
 		cmd.Long += "\nVerify scope approval and research dependencies before execution or review."
 	case spec.Review:
-		cmd.Long += "\nStarting review closes scope and design edits, approvals and research edits."
+		cmd.Long += "\nStarting review closes scope and design edits and approvals."
 	}
 	cmd.Flags().BoolVar(&preview, "dry-run", false, "Show the path without writing")
 	return cmd
@@ -373,6 +378,11 @@ func createDraft(cmd *cobra.Command, root *os.Root, draft spec.Record, opts spec
 		return err
 	}
 	opts.Language = project.SpecsLang
+	if draft.Kind == spec.Research {
+		if opts.Revision, err = workspace.Revision(root); err != nil {
+			return err
+		}
+	}
 	err = draft.Create(root, opts, preview)
 	if errors.Is(err, fs.ErrExist) {
 		return fmt.Errorf("%s already exists. Read it with `%s %s show %s`", draft.Path(), invocation(root.Name()), draft.Kind, draft.ID)

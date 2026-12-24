@@ -74,11 +74,11 @@ Use the exact project-relative path of the existing record. For a spec include i
 | Record | Named field for a challenge |
 |---|---|
 | Requirements | `risks` in a full record, `impact-context` in a compact record or an existing `challenge` summary |
-| Research | `comparison` or `recommendation` in sections 3 and 4 |
+| Research | `answer` or `recommendations` |
 | Plan | `decisions`, `strategy` or `risks` |
 | ADR | `alternatives` or `consequences` |
 
-Use `challenge` in a research record only when its existing adversarial consensus group is unambiguous. Never guess the destination. If a requested handoff lacks a unique record or field, ask for the missing detail. Leave absent records and unsupported formats alone.
+Never guess the destination. If a requested handoff lacks a unique record or field, ask for the missing detail. Leave absent records and unsupported formats alone.
 
 For a handoff, supply one JSON array on stdin. Keep `<path>` and `<field>` as separate arguments. Submit only the concise summary. A handoff proposes text for the named field. The text may differ from what is there. Applying a change requires a separate decision and the destination’s own command.
 

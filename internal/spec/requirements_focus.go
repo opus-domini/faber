@@ -326,7 +326,7 @@ func (c Choice) protectsTarget() bool {
 	if c.kind() == "Q" {
 		return c.State == questionOpen || c.State == questionDelegated || c.State == questionDeferred
 	}
-	return c.State != "superseded"
+	return c.State != decisionSuperseded
 }
 
 func (idx *draftIndex) edge(from, rel, to string, line int) {

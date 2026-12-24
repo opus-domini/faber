@@ -646,7 +646,7 @@ func TestReviewRefusesHandEdits(t *testing.T) {
 		"no title":                     {"**One timer wins**\n", "One timer wins\n", "Give EVAL-001 a visible title in bold"},
 		"a verdict in small letters":   {"- **Verdict** BLOCKED", "- **Verdict** Blocked", "Expected - **Verdict** APPROVED"},
 		"a phase":                      {"- **Limit** One client.", "- **Phase** local", "Open EVAL-001 with - **Verdict**"},
-		"an impossible day":            {"- **Reviewed** 20", "- **Reviewed** 2026-02-31 on 20", "The date of EVAL-001 is not valid"},
+		"an impossible day":            {"- **Reviewed** 20", "- **Reviewed** 2026-02-31 on 20", "Expected - **Reviewed** YYYY-MM-DD on the revision, with a valid date"},
 		"a comment by hand":            {"<!-- faber:reviewed content " + content + " after EV-001 -->", "<!-- faber:reviewed by Ana -->", "Only `faber review record` writes the comment"},
 		"a word in the results":        {"- **Failed** AC-01", "- **PASS** AC-01", "with one of Failed, Missing, Deferred, Passed, Carried"},
 		"a carried one without source": {"- **Carried** AC-02 from [EVAL-001](#eval-001)", "- **Carried** AC-02", "Write - **Carried** AC-01 from [EVAL-001](#eval-001)"},

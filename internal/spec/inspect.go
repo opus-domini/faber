@@ -52,7 +52,16 @@ type Document struct {
 	Findings              []Finding           `json:"findings,omitempty"`
 	UncoveredRules        []RuleLocation      `json:"uncovered_rules,omitempty"`
 	Coverage              map[string][]string `json:"coverage,omitempty"`
-	References            []string            `json:"references,omitempty"`
+	// Answer, Recommendations and References are what a research holds.
+	Answer          *Answer          `json:"answer,omitempty"`
+	Recommendations []Recommendation `json:"recommendations,omitempty"`
+	References      []Source         `json:"references,omitempty"`
+	// Unanswered lists the recommendations that no item answers yet, while the
+	// requirements or the plan wait for a decision.
+	Unanswered []Recommendation `json:"unanswered,omitempty"`
+	// UnreadResearch is the state of a research that fails its check. Nobody
+	// knows then what it leaves unanswered.
+	UnreadResearch string `json:"unread_research,omitempty"`
 	// Purpose is the first paragraph of the summary of the requirements.
 	Purpose Section `json:"-"`
 	source  []byte
@@ -156,6 +165,7 @@ func (r Report) finish() {
 		plan.unscoredItems, plan.unscoredFinal = plan.Items, plan.Final
 		plan.Items, plan.Final, execution.Evidence = nil, nil, nil
 	}
+	r.answerRecommendations()
 }
 
 // PlanDeclarations retains each planned item and its source location even
@@ -206,8 +216,7 @@ func (r Report) analyze(kind string, d *Document) {
 			d.findUncoveredRules()
 		}
 	case Research:
-		d.CheckSections(lines, len(form(kind, false, false).sections))
-		d.declarations(lines, map[string]int{"REF": 2})
+		d.inspectResearch(lines)
 		d.checkSources(d)
 	case Execution:
 		d.inspectExecution(lines, r.Records[Plan], scope)

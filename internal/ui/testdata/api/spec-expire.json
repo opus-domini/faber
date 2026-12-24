@@ -263,6 +263,8 @@
       "milestones": [],
       "items": [],
       "final": [],
+      "recommendations": [],
+      "references": [],
       "events": [],
       "limits": [],
       "evaluations": [],
@@ -295,6 +297,8 @@
       "milestones": [],
       "items": [],
       "final": [],
+      "recommendations": [],
+      "references": [],
       "events": [],
       "limits": [],
       "evaluations": [],
@@ -461,6 +465,8 @@
           "impacts": []
         }
       ],
+      "recommendations": [],
+      "references": [],
       "events": [],
       "limits": [],
       "evaluations": [],
@@ -493,6 +499,8 @@
       "milestones": [],
       "items": [],
       "final": [],
+      "recommendations": [],
+      "references": [],
       "events": [
         {
           "id": "EV-001",
@@ -671,6 +679,8 @@
       "milestones": [],
       "items": [],
       "final": [],
+      "recommendations": [],
+      "references": [],
       "events": [],
       "limits": [],
       "evaluations": [

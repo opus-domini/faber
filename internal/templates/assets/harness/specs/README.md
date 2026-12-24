@@ -1,6 +1,6 @@
 # specs/
 
-Each directory here is a spec: one change, from the first question to the last review. Its versioned records are the requirements (`requirements.md`), comparative research (`research.md`), the implementation plan (`plan.md`), execution and evidence (`execution.md`) and the independent review verdicts (`review.md`).
+Each directory here is a spec: one change, from the first question to the last review. Its versioned records are the requirements (`requirements.md`), research that answers one question (`research.md`), the implementation plan (`plan.md`), execution and evidence (`execution.md`) and the independent review verdicts (`review.md`).
 
 They live beside the code, so decisions, acceptance criteria and verification evidence are reviewed in pull requests instead of vanishing in chat transcripts.
 
@@ -24,14 +24,14 @@ A change to an approved rule needs a new approval of the affected records. Edit 
 
 ### Keep the history legible
 
-The first line of a record names its format and language, as in `<!-- faber:requirements v7 en -->`. A plan, an execution and a review use v8. Requirements and research use v7. Under the title comes one short list of fields, and Faber writes it:
+The first line of a record names its format and language, as in `<!-- faber:requirements v7 en -->`. Requirements use v7. The other four use v8. Under the title comes one short list of fields, and Faber writes it:
 
 ```markdown
 - **Track** standard (compact)
 - **Status** pending
 ```
 
-`Status` is `pending`, `approved`, `amendment proposed` or `reopened`. After a decision the list also says who decided, when and where. `unrecorded` marks a record from before Faber wrote approvals. Digests stay in a comment below the list. Never edit those lines or that comment by hand. Put a note in a paragraph below them.
+`Status` is `pending`, `approved`, `amendment proposed` or `reopened`. After a decision the list also says who decided, when and where. `unrecorded` marks a record from before Faber wrote approvals. Digests stay in a comment below the list. Never edit those lines or that comment by hand. Only `Examined`, in a research, is the author's to correct. Put a note in a paragraph below them.
 
 Preserve earlier formats as raw source until an explicitly authorized conversion has verified any original pins and compared the result with the original records. A harness update never converts team records.
 
@@ -42,7 +42,7 @@ Each citable impact belongs in full section 8 or compact section 4, before risks
 ```text
 specs/{YYYY-MM}/{DD}-{slug}/
   requirements.md   # Problem, scope, non-goals, requirements and acceptance criteria
-  research.md       # (Optional) Formal comparison with external references (.work/refs/)
+  research.md       # (Optional) One question, its answer, what to do and on which sources
   plan.md           # Technical design, milestone items, validation and final check IDs
   execution.md      # Computed progress, then one log of evidence
   review.md         # Independent diff audit against requirements, plan and architecture
@@ -57,6 +57,47 @@ specs/{YYYY-MM}/{DD}-{slug}/
 Run `faber status` to list the specs and `faber status <id>` to see where one stands. `faber <command> --help` explains every command. Check the actual working tree and the authorized scope before acting.
 
 Markdown is authoritative. Keep generated markers and numbered headings. Preserve stable ID prefixes, field labels and verdict tokens in every language. A check validates structure only. An earlier format requires an explicit conversion. Changing a marker alone loses the contract.
+
+## Answer of the research
+
+`research.md` answers one question. Its first two sections are enough to decide, and the sources follow. The question and every title take one line, with up to 100 characters. Add `## 4. Evidence` only for a table, a diagram or a run that a reader needs in order to check the answer.
+
+```markdown
+## 1. Answer
+
+**Which clock decides that a reservation expired?**
+
+The database clock. Checkout and the API ask two clocks today, and both can accept the same seat.
+
+- **Limit** Nothing ran under production load.
+
+## 2. Recommendations and Open Points
+
+- REC-01 (REF-01): **Fix** — Checkout trusts the clock of its own server
+  - `pay.go:41` compares with the local time. In 3 of 200 runs both callers accepted the same seat.
+
+- REC-02 (REF-01, REF-02): **Adopt** — Read the database clock once per request
+  - It costs 0.4 ms.
+  - Against: One more argument in four callers.
+
+- REC-03: **Open** — Does a payment that started before the deadline count?
+
+## 3. Sources
+
+- REF-01: Two-client run on the test cluster, 2026-12-13. 200 runs, failures included.
+- REF-02: PostgreSQL 18 manual, section 9.9, date and time functions.
+```
+
+| Word | What it says |
+|---|---|
+| **Examined** | Under the title, the day and the commit that the author read. |
+| **Limit** | What the author did not examine and that could change the answer. |
+| **Fix** | Something is wrong today. |
+| **Adopt** | Start doing this. |
+| **Open** | Someone has to decide or measure it. |
+| **Keep**, **Defer**, **Reject** | The point is closed until new facts appear. |
+
+Link each point from the item that answers it or leaves it out, as `[REC-01](research.md)`. While a decision waits, the checks list the points to fix, adopt or settle that no item answers.
 
 ## Trace goals and risks
 
@@ -361,7 +402,7 @@ A new finding is a heading such as `##### REV-002`, with a title in bold, its **
 
 ## Rules
 
-1. **Record the decision.** Keep proposed defaults, owner decisions and dated amendments separate. Link each criterion to the requirements it tests. Cite registered research with `[REF-01](research.md)`.
+1. **Record the decision.** Keep proposed defaults, owner decisions and dated amendments separate. Link each criterion to the requirements it tests. Link each point of the research from the item that answers it or leaves it out, as `[REC-01](research.md)`.
 2. **Keep the plan stable.** Name each part that carries the design and its role, the branch and the risks that stay open. Say what a milestone delivers. Group it into tasks, validations and closure criteria. Give each item a short first line. Indent the details below it. Close a milestone only on what can be proved before the next one. Group final checks by phase.
 3. **Record what ran.** After approval use `faber execution new <id>`. Add each verified result with `faber execution record`, which computes the progress from the entries. State the result in the title, one result or cause per line, and as a limit what the evidence does not cover. Keep earlier entries intact. Name the finding on the line of a reopening and of its new result. Only the reviewer resolves a finding.
 4. **Keep one review history.** After `faber review new <id>`, add each finished evaluation with `faber review record`. State the result in the title, a limit for what nobody checked, one result per criterion and one line about each earlier finding that you checked. A result can be carried from the evaluation that checked it when the reviewer says why it still holds. Earlier evaluations stay as they are.

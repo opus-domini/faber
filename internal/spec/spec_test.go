@@ -70,9 +70,9 @@ func FuzzDraftPath(f *testing.F) {
 	})
 }
 
-// A decision rests on the research that its record cites, and on no other. A
-// plan also rests on what its requirements cite.
-func TestApproveRereadsCitedResearch(t *testing.T) {
+// The view of a decision lists what the research recommends and no item answers,
+// so the decision rests on that text even when its record cites none of it.
+func TestApproveRereadsTheResearch(t *testing.T) {
 	for _, tc := range []struct {
 		name, kind, cites string
 	}{
@@ -104,7 +104,7 @@ func TestApproveRereadsCitedResearch(t *testing.T) {
 			before := p.read(tc.kind)
 			p.write(spec.Research, p.read(spec.Research)+"\nA later note.\n")
 			_, err := r.Approve(p.root, tc.kind, g)
-			if refused := err != nil && strings.Contains(err.Error(), "research.md"); refused != (tc.cites != "") || refused != (p.read(tc.kind) == before) {
+			if refused := err != nil && strings.Contains(err.Error(), "research.md"); !refused || p.read(tc.kind) != before {
 				t.Fatal(err)
 			}
 		})

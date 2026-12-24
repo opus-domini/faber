@@ -19,7 +19,7 @@ func TestAuthorHelp(t *testing.T) {
 			t.Error("wrong destination in usage", tc.command, out)
 		}
 	}
-	for _, record := range []string{"requirements", "research", "plan"} {
+	for _, record := range []string{"requirements", "plan"} {
 		out := cliResult(t, 0, record, "edit", "--help")
 		want := "faber " + record + " reconcile <id> --from - --review <reference> --writer-status <exit> --receipt '<receipt>' --json"
 		if !strings.Contains(out, want) {

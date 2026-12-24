@@ -359,7 +359,8 @@ func (r Report) approve(root *os.Root, kind string, g Approval, preview bool) (E
 }
 
 // Basis returns the digest of each record that a decision on kind rests on: the
-// record itself, the scope under a plan and the research that they cite.
+// record itself, the scope under a plan and the research. The view lists what the
+// research recommends and nothing answers, so that text counts even without a link.
 func (r Report) Basis(kind string) map[string]string {
 	basis, cited := map[string]string{}, false
 	for _, name := range []string{Requirements, Plan} {
@@ -370,7 +371,7 @@ func (r Report) Basis(kind string) map[string]string {
 			break
 		}
 	}
-	if cited {
+	if cited || r.Records[Research].Valid() {
 		basis[Research] = r.Records[Research].Digest
 	}
 	return basis

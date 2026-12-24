@@ -127,6 +127,10 @@ type Document struct {
 	Items       []Item                       `json:"items"`
 	Final       []Item                       `json:"final"`
 
+	// Recommendations and References are what a research holds.
+	Recommendations []Recommendation `json:"recommendations"`
+	References      []spec.Source    `json:"references"`
+
 	Events []Event `json:"events"`
 	// Limits are those that no later entry lifted.
 	Limits      []spec.Standing `json:"limits"`
@@ -134,6 +138,18 @@ type Document struct {
 	Findings    []Finding       `json:"findings"`
 	// Judgements say where each criterion stands after the latest evaluation.
 	Judgements []Judgement `json:"judgements"`
+}
+
+// Recommendation is a point of a research. Waits says that a decision is due and
+// that no item of the requirements or the plan answers the point yet.
+type Recommendation struct {
+	ID         string   `json:"id"`
+	Word       string   `json:"word"`
+	Title      string   `json:"title"`
+	Line       int      `json:"line"`
+	Sources    []string `json:"sources"`
+	AnsweredBy []string `json:"answered_by"`
+	Waits      bool     `json:"waits"`
 }
 
 // Impact includes the entire source span and always supplies an area,
@@ -310,6 +326,15 @@ func describe(r spec.Report) (Spec, error) {
 		}
 		*target = record
 	}
+	for _, d := range []*spec.Document{req, r.Records[spec.Plan]} {
+		for _, rec := range d.Unanswered {
+			for i := range out.Records.Research.Recommendations {
+				if point := &out.Records.Research.Recommendations[i]; point.ID == rec.ID {
+					point.Waits = true
+				}
+			}
+		}
+	}
 	return out, nil
 }
 
@@ -352,6 +377,7 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		Impacts: []Impact{}, Retired: append([]spec.RuleLocation{}, d.Retired...),
 		Scope: []spec.ScopeItem{}, ScopeLinks: map[string][]spec.ChoiceLink{},
 		Rules: map[string]spec.Rule{}, Choices: []spec.Choice{}, Criteria: []spec.Criterion{}, Boundaries: []spec.Boundary{}, Milestones: []Milestone{}, Items: []Item{}, Final: []Item{},
+		Recommendations: []Recommendation{}, References: append([]spec.Source{}, d.References...),
 		Events: []Event{}, Limits: []spec.Standing{}, Evaluations: []Evaluation{}, Findings: []Finding{}, Judgements: []Judgement{},
 	}
 	for _, issue := range d.Issues {
@@ -376,6 +402,15 @@ func describeRecord(kind string, d *spec.Document) (Document, error) {
 		r.Final = items(final, known)
 		for _, item := range slices.Concat(r.Items, r.Final) {
 			declarations[item.Line] = item.ID
+		}
+		for _, rec := range d.Recommendations {
+			r.Recommendations = append(r.Recommendations, Recommendation{
+				ID: rec.ID, Word: rec.Word, Title: rec.Title, Line: rec.Line, Sources: rec.Sources, AnsweredBy: rec.AnsweredBy,
+			})
+			declarations[rec.Line] = rec.ID
+		}
+		for _, source := range d.References {
+			declarations[source.Line] = source.ID
 		}
 		r.Limits = append(r.Limits, d.Limits...)
 		for _, e := range d.Evidence {

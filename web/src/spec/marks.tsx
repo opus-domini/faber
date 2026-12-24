@@ -75,13 +75,13 @@ export function Verdict({ verdict, ground = true }: { verdict: string; ground?: 
   );
 }
 
-// Reviewed says when an evaluation read the project, and at which commit. A
+// Reviewed says when an evaluation or a research read the project, and at which commit. A
 // record of older work can name the revision in words.
 export function Reviewed({
   evaluation: { date, revision },
   brief = false,
 }: {
-  evaluation: Evaluation;
+  evaluation: Pick<Evaluation, "date" | "revision">;
   brief?: boolean;
 }) {
   const l = useLabels();
@@ -175,8 +175,10 @@ export function declarationStyle(id: string) {
   if (id.startsWith("RISK-") || id.startsWith("AMD-"))
     return { tone: "amber", ink: inkClass.amber } as const;
   // The parts of the work carry no color of their own: an item, an entry, an
-  // evaluation and a finding, which is amber only while it stays open.
-  if (/^(M\d|FINAL|EV-|EVAL-|REV-)/.test(id)) return { tone: "grey", ink: "text-ink" } as const;
+  // evaluation, a finding, which is amber only while it stays open, and what a
+  // research says.
+  if (/^(M\d|FINAL|EV-|EVAL-|REV-|REC-|REF-)/.test(id))
+    return { tone: "grey", ink: "text-ink" } as const;
   return { tone: "accent", ink: "text-accent" } as const;
 }
 

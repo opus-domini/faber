@@ -66,6 +66,8 @@ func TestProtectedIdentifierBoundaries(t *testing.T) {
 	const sentence = "Run behavior checks."
 	for _, tc := range []struct{ text, old, next string }{
 		{"Follow FR-02.", ".", "x"},
+		{"Follow REC-02.", ".", "x"},
+		{"Follow REF-02.", ".", "x"},
 		{"Follow FR-02.", ".", "ç"},
 		{"Follow FR-02ç", "ç", "."},
 		{"Named:AC-10", ":", "é"},

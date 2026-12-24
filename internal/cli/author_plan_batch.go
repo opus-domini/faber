@@ -13,7 +13,6 @@ import (
 )
 
 type draftBatch struct {
-	kind    string
 	catalog []authorCapability
 	aliases map[string]string
 	effects []authorEffect
@@ -21,15 +20,15 @@ type draftBatch struct {
 
 var draftName = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
-func prepareDraft(kind string, snapshot map[string]string, id string, input []byte, catalog []authorCapability) (authorPlan, error) {
+func prepareDraft(snapshot map[string]string, id string, input []byte) (authorPlan, error) {
 	var ops []jsontext.Value
 	if err := json.Unmarshal(input, &ops); err != nil || len(ops) == 0 || len(ops) > authorOperations {
 		return authorPlan{}, inputError("input", "Supply a nonempty array of operations within the published limits.")
 	}
-	batch := draftBatch{kind: kind, catalog: catalog, aliases: map[string]string{}}
+	batch := draftBatch{catalog: planCapabilities(), aliases: map[string]string{}}
 	next := maps.Clone(snapshot)
 	r := spec.InspectSnapshot(id, next)
-	base := r.Records[kind]
+	base := r.Records[spec.Plan]
 	for i, raw := range ops {
 		source, err := batch.apply(r, raw)
 		if err != nil {
@@ -44,7 +43,7 @@ func prepareDraft(kind string, snapshot map[string]string, id string, input []by
 		r = spec.InspectSnapshot(id, next)
 	}
 	file := authorFile{Path: base.Path, Before: snapshot[base.Path], After: next[base.Path]}
-	check := map[string]any{beforeCheck: base.Report, afterCheck: r.Records[kind].Report}
+	check := map[string]any{beforeCheck: base.Report, afterCheck: r.Records[spec.Plan].Report}
 	return authorPlan{Files: []authorFile{file}, Effects: batch.effects, Check: check}, nil
 }
 
@@ -113,19 +112,19 @@ func (batch *draftBatch) apply(r spec.Report, raw jsontext.Value) (string, error
 		if choice.Op == supersedeOp && slices.ContainsFunc(batch.effects, func(e authorEffect) bool { return e.ID == choice.ID }) {
 			return "", inputError("id", "Review the new decision before superseding it in a separate request.")
 		}
-		change, err = r.PrepareChoice(batch.kind, choice)
+		change, err = r.PrepareChoice(spec.Plan, choice)
 	} else {
 		op, problem := batch.decode(raw)
 		if problem != nil {
 			return "", problem
 		}
 		alias = op.As
-		change, err = r.PrepareDraft(batch.kind, op)
+		change, err = r.PrepareDraft(op)
 	}
 	if err != nil {
 		return "", err
 	}
-	effect := authorEffect{Op: capability.Action, ID: change.ID, Target: change.Target, Path: r.Records[batch.kind].Path, As: alias, Selector: change.Selector}
+	effect := authorEffect{Op: capability.Action, ID: change.ID, Target: change.Target, Path: r.Records[spec.Plan].Path, As: alias, Selector: change.Selector}
 	for _, link := range change.Links {
 		effect.Links = append(effect.Links, authorLink{Relation: link.Relation, ID: link.ID})
 	}

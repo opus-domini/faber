@@ -4,7 +4,7 @@ import { useLabels, type Labels } from "../../i18n/labels";
 import { DeclarationPill } from "../../spec/marks";
 
 const scope = ["G", "NG", "FR", "NFR", "AC", "IMP", "RISK", "Q", "DEC", "AMD"] as const;
-const work = ["TASK", "VAL", "CLOSE", "FINAL", "EV", "EVAL", "REV"] as const;
+const work = ["TASK", "VAL", "CLOSE", "FINAL", "EV", "EVAL", "REV", "REC", "REF"] as const;
 const families = [...scope, ...work];
 
 function familiesOf(record: Document, items: Item[]) {
@@ -22,6 +22,8 @@ function familiesOf(record: Document, items: Item[]) {
         record.events,
         record.evaluations,
         record.findings,
+        record.recommendations,
+        record.references,
       ].flatMap((list) => list.map(({ id }) => id)),
       ...record.evaluations.flatMap(({ results }) => results.flatMap(({ ids }) => ids)),
     ].map((id) => id.replace(/^M\d+\./, "").match(/^[A-Z]+/)?.[0]),

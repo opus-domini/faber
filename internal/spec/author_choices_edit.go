@@ -33,7 +33,7 @@ func (r Report) prepareChoice(kind string, op ChoiceEdit) (ChoiceChange, error) 
 		return ChoiceChange{}, err
 	}
 	if kind == Plan {
-		if err := r.DraftEligibility(Plan); err != nil {
+		if err := r.DraftEligibility(); err != nil {
 			return ChoiceChange{}, err
 		}
 	}

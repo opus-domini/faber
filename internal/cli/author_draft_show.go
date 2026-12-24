@@ -12,15 +12,17 @@ import (
 	"github.com/opus-domini/faber/internal/spec"
 )
 
+// draftFocus describes part of a plan or of a research. Only a plan has a
+// command that edits it, so only a plan says whether that command accepts one.
 type draftFocus struct {
 	Approval *spec.Approval `json:"approval,omitempty"`
 	spec.Record
 	Path         string           `json:"path"`
 	State        string           `json:"state"`
 	Digest       string           `json:"digest"`
-	Eligible     bool             `json:"eligible"`
+	Eligible     *bool            `json:"eligible,omitempty"`
 	Restrictions []string         `json:"restrictions,omitempty"`
-	Reasons      []string         `json:"reasons"`
+	Reasons      []string         `json:"reasons,omitempty"`
 	Items        *[]draftSummary  `json:"items,omitempty"`
 	Item         *spec.DraftField `json:"item,omitempty"`
 }
@@ -55,24 +57,15 @@ func showDraft(cmd *cobra.Command, root *os.Root, kind, query string, item, sect
 		return err
 	}
 	d := r.Records[kind]
-	focus := draftFocus{Record: spec.Record{Kind: kind, ID: r.ID}, Path: d.Path, Digest: d.Digest, State: d.State, Reasons: []string{}}
-	if kind == spec.Plan {
-		g := r.Approval(kind)
-		focus.Approval = &g
-	}
+	focus := draftFocus{Record: spec.Record{Kind: kind, ID: r.ID}, Path: d.Path, Digest: d.Digest, State: d.State}
 	if err := focus.selectDraft(fields, item, section); err != nil {
 		return err
 	}
-	if err := r.DraftEligibility(kind); err != nil {
-		focus.Reasons = append(focus.Reasons, err.Error())
+	if kind == spec.Plan {
+		g := r.Approval(kind)
+		focus.Approval = &g
+		focus.judgePlanEdit(root, r)
 	}
-	if _, err := projectInfo(root); err != nil {
-		focus.Reasons = append(focus.Reasons, err.Error())
-	}
-	if err := checkDraftAccess(root, r, focus.Path); err != nil {
-		focus.Reasons = append(focus.Reasons, err.Error())
-	}
-	focus.Eligible = len(focus.Reasons) == 0
 	for i, reason := range focus.Reasons {
 		focus.Reasons[i] = projectHint(root.Name(), reason)
 	}
@@ -84,6 +77,28 @@ func showDraft(cmd *cobra.Command, root *os.Root, kind, query string, item, sect
 		return err
 	}
 	return deliverRequirements(cmd.OutOrStdout(), data)
+}
+
+// judgePlanEdit says whether plan edit accepts a change of the selected item,
+// and why not.
+func (f *draftFocus) judgePlanEdit(root *os.Root, r spec.Report) {
+	switch item := f.Item; {
+	case item == nil:
+	case item.Retired:
+		f.Reasons = append(f.Reasons, "A retired ID cannot be reused.")
+	case item.Kind == draftDecision:
+		f.Reasons = append(f.Reasons, "Preserve the decision. Only an explicit sourced supersession may change the outcome.")
+	case item.Kind == "M" && len(item.Incoming) > 0:
+		f.Restrictions = append(f.Restrictions, "A milestone with children cannot be removed.")
+	}
+	_, unadopted := projectInfo(root)
+	for _, err := range []error{r.DraftEligibility(), unadopted, checkDraftAccess(root, r, f.Path)} {
+		if err != nil {
+			f.Reasons = append(f.Reasons, err.Error())
+		}
+	}
+	eligible := len(f.Reasons) == 0
+	f.Eligible = &eligible
 }
 
 func (f *draftFocus) selectDraft(fields []spec.DraftField, item, section string) error {
@@ -104,24 +119,15 @@ func (f *draftFocus) selectDraft(fields []spec.DraftField, item, section string)
 	if f.Item == nil || (f.Item.Kind == "section") != (section != "") {
 		return &spec.RequirementError{Reason: "missing_target", ID: item + section, Detail: "Inspect the current index for the exact item or section."}
 	}
-	switch {
-	case f.Item.Retired:
-		f.Reasons = append(f.Reasons, "A retired ID cannot be reused.")
-	case f.Item.Kind == draftDecision:
-		f.Reasons = append(f.Reasons, "Preserve the decision. Only an explicit sourced supersession may change the outcome.")
-	case f.Item.Kind == referenceSubject && len(f.Item.Incoming) > 0:
-		f.Restrictions = append(f.Restrictions, "Cited sources cannot be removed. Inspect all incoming citations.")
-	case f.Item.Kind == "M" && len(f.Item.Incoming) > 0:
-		f.Restrictions = append(f.Restrictions, "A milestone with children cannot be removed.")
-	}
 	return nil
 }
 
 func (f draftFocus) print(w io.Writer) {
-	printRows(w, rowIndent, [][]string{{f.Path, f.State, f.Digest}, {"Eligible", fmt.Sprint(f.Eligible)}})
-	if f.Approval != nil {
-		printRows(w, rowIndent, [][]string{{"Approval", f.Approval.State}})
+	rows := [][]string{{f.Path, f.State, f.Digest}}
+	if f.Eligible != nil {
+		rows = append(rows, []string{"Eligible", fmt.Sprint(*f.Eligible)}, []string{"Approval", f.Approval.State})
 	}
+	printRows(w, rowIndent, rows)
 	for _, reason := range slices.Concat(f.Reasons, f.Restrictions) {
 		_, _ = fmt.Fprintln(w, rowIndent+terminalText(reason))
 	}
