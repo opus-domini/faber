@@ -151,9 +151,10 @@ describe("the language", () => {
     cleanup();
     openSpec(at(goldens.expire, "/review"), goldens.expire, pt);
     await drawn();
-    const [second, first] = document.querySelectorAll("[data-evaluation-line]");
-    expect(first?.textContent).toMatch(/2 em aberto$/);
-    expect(second?.textContent).toMatch(/1 em aberto$/);
+    expect([...document.querySelectorAll("[data-left]")].map((left) => left.textContent)).toEqual([
+      "1 em aberto",
+      "2 achados, 1 em aberto",
+    ]);
   });
 
   it("writes the state of each record in Portuguese, which no record writes", async () => {

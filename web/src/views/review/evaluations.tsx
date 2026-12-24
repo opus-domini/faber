@@ -1,126 +1,154 @@
-import { Link } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { Link, useLocation } from "@tanstack/react-router";
 import type { Evaluation } from "../../api.gen";
 import { Icon } from "../../components/icons";
 import { Inline } from "../../components/inline";
-import { Panel } from "../../components/panel";
+import { rowText } from "../../components/layout";
+import { inkClass, verdictLook } from "../../components/states";
+import { fatesOf, findingsAt } from "../../domain/verdicts";
 import { count, fill, useLabels } from "../../i18n/labels";
-import { useNavigation } from "../../navigation/place";
-import { OpenCount, Verdict } from "../../spec/marks";
+import { Phrase } from "../../i18n/phrase";
+import { verdictLabel } from "../../i18n/status";
+import { useReveal } from "../../navigation/place";
 import type { Chosen } from "./selection";
 
-// Evaluations is the list of the evaluations, from the latest to the first,
-// each with its verdict and what it left open.
-export function Evaluations({ chosen }: { chosen: Chosen }) {
+// Evaluations lists the evaluations by day, the newest first.
+export function Evaluations({ chosen, implicit }: { chosen: Chosen; implicit: boolean }) {
   const l = useLabels();
-  const { revealInColumn } = useNavigation();
-  const { evaluations, params, evaluation: shown } = chosen;
-  // The chosen evaluation is brought into sight in its column.
-  useEffect(
-    () => revealInColumn(() => document.getElementById(`review-rv-${shown.line}`)),
-    [shown.line, revealInColumn],
-  );
+  const { evaluations, evaluation: current } = chosen;
+  const fromList = useLocation({ select: (location) => location.state.fromList });
+  useReveal(fromList ? undefined : `review-rv-${current.id}`, "center", implicit);
   return (
-    <Panel
-      title={l.evaluations}
-      id="review-evaluations"
-      aside={count(l, "evaluations", evaluations.length)}
-    >
-      <ul className="space-y-0.5 p-1.5">
-        {evaluations.toReversed().map((evaluation) => (
-          <li key={evaluation.line}>
-            <Link
-              to="/specs/$month/$day/review"
-              params={params}
-              search={{ rv: evaluation.id }}
-              resetScroll={false}
-              id={`review-rv-${evaluation.line}`}
-              className="block space-y-1 rounded-control px-2.5 py-2 text-sm text-ink hover:bg-hover"
-              data-chosen={evaluation === shown ? "" : undefined}
-              data-evaluation-line={evaluation.line}
-            >
-              <span className="flex justify-between gap-2 text-xs text-muted">
-                <code translate="no">{evaluation.id}</code>
-                {evaluation.date === "unrecorded" ? l.unrecorded : evaluation.date}
-              </span>
-              <span className="block leading-snug font-semibold break-words" data-written="">
-                <Inline text={evaluation.title} />
-              </span>
-              <span className="flex flex-wrap items-center justify-between gap-x-2">
-                <Verdict verdict={evaluation.verdict} ground={false} />
-                <OpenCount evaluation={evaluation} />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Panel>
+    <ol className="space-y-2 p-1.5" data-evaluations="">
+      {daysOf(evaluations).map(({ date, of }) => (
+        <li key={of[0]!.id}>
+          <h4
+            className="flex min-h-8 items-center px-2.5 text-xs font-semibold text-muted"
+            data-day={date}
+          >
+            {date === "unrecorded" ? l.dateUnrecorded : date}
+          </h4>
+          <ol className="space-y-0.5">
+            {of.map((evaluation) => (
+              <li key={evaluation.id}>
+                <Row
+                  chosen={chosen}
+                  evaluation={evaluation}
+                  chosenAs={evaluation === current ? (implicit ? "first" : "") : undefined}
+                />
+              </li>
+            ))}
+          </ol>
+        </li>
+      ))}
+    </ol>
   );
 }
 
-// useArrows gives the links to the evaluation before and after the one shown,
-// where the list of the evaluations does not stand beside it, or a faint
-// place where there is none. A single evaluation has no arrows.
-export function useArrows(chosen: Chosen, place: "selector" | "head") {
+// daysOf splits the evaluations where the date changes.
+function daysOf(evaluations: Evaluation[]): { date: string; of: Evaluation[] }[] {
+  const days: { date: string; of: Evaluation[] }[] = [];
+  for (const evaluation of evaluations) {
+    const last = days.at(-1);
+    if (last?.date === evaluation.date) last.of.push(evaluation);
+    else days.push({ date: evaluation.date, of: [evaluation] });
+  }
+  return days;
+}
+
+// Row is an evaluation in the list: its ID, its whole title, and under it its
+// verdict and what became of what it found. A narrow list has the verdict beside
+// the ID. One with nothing left open steps
+// back, and only the verdict that stands now has the color of its word.
+function Row({
+  chosen: { spec, params, latest },
+  evaluation,
+  chosenAs,
+}: {
+  chosen: Chosen;
+  evaluation: Evaluation;
+  chosenAs: "" | "first" | undefined;
+}) {
   const l = useLabels();
-  const { evaluations, params, index } = chosen;
-  const size = place === "selector" ? "size-target" : "size-8";
-  const arrow = (to: Evaluation | undefined, label: string, which: "previous" | "next") => {
-    const icon = which === "previous" ? "chevron-left" : "chevron-right";
-    return to ? (
-      <Link
-        to="/specs/$month/$day/review"
-        params={params}
-        search={{ rv: to.id }}
-        resetScroll={false}
-        id={place === "selector" ? `review-${which}` : `review-head-${which}`}
-        aria-label={label}
-        title={label}
-        className={`flex ${size} shrink-0 items-center justify-center rounded-control border border-line hover:bg-hover`}
-      >
-        <Icon name={icon} />
-      </Link>
-    ) : (
+  const { raised } = findingsAt(spec, evaluation);
+  const past = evaluation !== latest && raised.every(({ word }) => word === "Resolved");
+  const look = verdictLook(evaluation.verdict);
+  return (
+    <Link
+      to="/specs/$month/$day/review"
+      params={params}
+      search={{ rv: evaluation.id }}
+      state={{ fromList: true }}
+      resetScroll={false}
+      id={`review-rv-${evaluation.id}`}
+      className={`grid min-h-target grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2.5 gap-y-0.5 rounded-control px-2.5 py-2 text-sm hover:bg-hover @min-[24.5rem]:grid-cols-[4.25rem_minmax(0,1fr)] ${past ? "text-muted" : "text-ink"}`}
+      data-chosen={chosenAs}
+      data-evaluation-row={evaluation.id}
+      data-past={past ? "" : undefined}
+    >
+      <code className="text-xs/5 font-semibold" translate="no">
+        {evaluation.id}
+      </code>
       <span
-        aria-disabled="true"
-        className={`flex ${size} shrink-0 items-center justify-center rounded-control border border-line text-muted opacity-50`}
+        className={`col-span-full min-w-0 font-medium @min-[24.5rem]:col-span-1 @min-[24.5rem]:col-start-2 @min-[24.5rem]:row-start-1 ${rowText}`}
+        data-written=""
       >
-        <Icon name={icon} />
+        <Inline text={evaluation.title} />
+      </span>
+      <span className="contents text-xs text-muted @min-[24.5rem]:col-start-2 @min-[24.5rem]:row-start-2 @min-[24.5rem]:flex @min-[24.5rem]:flex-wrap @min-[24.5rem]:items-baseline @min-[24.5rem]:justify-between @min-[24.5rem]:gap-x-3">
+        <span
+          className={`col-start-2 row-start-1 inline-flex items-baseline gap-1.5 whitespace-nowrap ${evaluation === latest ? inkClass[look.tone] : ""}`}
+          data-verdict={evaluation.verdict}
+        >
+          <span className={`flex self-center [&>svg]:size-3.5 ${inkClass[look.tone]}`}>
+            <Icon name={look.icon} />
+          </span>
+          {verdictLabel(l, evaluation.verdict)}
+        </span>
+        <span className="col-span-full whitespace-nowrap" data-left="">
+          <Left spec={spec} evaluation={evaluation} latest={evaluation === latest} />
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+// Left is what an evaluation leaves today: the latest says how much is open, and
+// an earlier one where the findings it raised were resolved, or where the last of
+// them was.
+function Left({
+  spec,
+  evaluation,
+  latest,
+}: {
+  spec: Chosen["spec"];
+  evaluation: Evaluation;
+  latest: boolean;
+}) {
+  const l = useLabels();
+  const { raised } = findingsAt(spec, evaluation);
+  const open = latest
+    ? evaluation.open.length
+    : raised.filter(({ word }) => word !== "Resolved").length;
+  if (open > 0) {
+    return (
+      <span className="font-medium text-ink">
+        {latest || open === raised.length
+          ? fill(l.openCount, { n: open })
+          : fill(l.someOpen, { n: raised.length, open })}
       </span>
     );
-  };
-  return evaluations.length < 2
-    ? undefined
-    : {
-        previous: arrow(evaluations[index - 1], l.previousEvaluation, "previous"),
-        next: arrow(evaluations[index + 1], l.nextEvaluation, "next"),
-      };
-}
-
-// Selector stands for the list on a phone, where the findings need the
-// width: the evaluation shown, and the one before and after it. On a desk
-// narrower than the list and the evaluation side by side, the head of the
-// evaluation holds the arrows.
-export function Selector({ chosen }: { chosen: Chosen }) {
-  const l = useLabels();
-  const { evaluations, evaluation, index } = chosen;
-  const arrows = useArrows(chosen, "selector");
+  }
+  if (latest) return l.nothingOpen;
+  if (raised.length === 0) return l.noNewFinding;
+  const [last, ...others] = fatesOf(spec, raised);
   return (
-    <div
-      className="flex items-center gap-1 rounded-panel border border-line bg-panel px-1 py-2 desk:hidden"
-      data-selector=""
-    >
-      {arrows?.previous}
-      <div className="min-w-0 flex-1 space-y-1">
-        <span className="block text-xs text-muted">
-          {fill(l.evaluationPlace, { n: index + 1, total: evaluations.length })}
-        </span>
-        <code className="block truncate text-sm font-semibold" translate="no">
-          {evaluation.id}
-        </code>
-        <Verdict verdict={evaluation.verdict} />
-      </div>
-      {arrows?.next}
-    </div>
+    <Phrase
+      label={
+        others.length > 0
+          ? fill(l.resolvedUpTo, { n: raised.length })
+          : count(l, "resolvedIn", raised.length)
+      }
+      values={{ id: <code translate="no">{last!.evaluation}</code> }}
+    />
   );
 }

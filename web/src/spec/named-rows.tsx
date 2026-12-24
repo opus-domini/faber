@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { Inline } from "../../components/inline";
-import { fill, useLabels } from "../../i18n/labels";
-import { useNavigation } from "../../navigation/place";
+import { Inline } from "../components/inline";
+import { fill, useLabels } from "../i18n/labels";
+import { useNavigation } from "../navigation/place";
 
-// The parts of an entry list what they name in rows of one shape: an ID, the
-// title behind it, and at the end what the entry says of it.
+// The parts of a detail list what they name in rows of one shape: an ID, the
+// title behind it, and at the end what the record says of it.
 export function RowList({ children, more }: { children: ReactNode; more?: ReactNode }) {
   return (
     <div className="-mt-1 space-y-1.5">
@@ -25,11 +25,12 @@ export const rowLink =
 export const endLink =
   "pointer-events-auto -mt-7 inline-block min-w-target pt-7 text-accent hover:underline desk:mt-0 desk:min-w-0 desk:pt-0";
 
-export function EntryRow({
+export function NamedRow({
   link,
   title,
   end,
   past = false,
+  children,
   ...data
 }: {
   // The ID, in the link to what it names.
@@ -38,14 +39,12 @@ export function EntryRow({
   title: string | { label: string };
   end?: ReactNode;
   past?: boolean;
+  // What the row opens, under its title and out of the reach of its link.
+  children?: ReactNode;
   [name: `data-${string}`]: string;
 }) {
-  return (
-    <li
-      className={`relative grid min-h-target grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-x-3 px-2 py-1.5 desk:min-h-0 desk:py-1 @md:grid-cols-[4rem_minmax(0,1fr)_auto] ${past ? "text-muted" : ""}`}
-      data-past={past ? "" : undefined}
-      {...data}
-    >
+  const row = (
+    <>
       <span className="font-mono text-xs font-semibold" translate="no">
         {link}
       </span>
@@ -60,6 +59,19 @@ export function EntryRow({
           {end}
         </span>
       )}
+    </>
+  );
+  const shape =
+    "relative grid min-h-target grid-cols-[4rem_minmax(0,1fr)] items-baseline gap-x-3 px-2 py-1.5 desk:min-h-0 desk:py-1 @md:grid-cols-[4rem_minmax(0,1fr)_fit-content(50%)]";
+  const ink = past ? "text-muted" : "";
+  return children === undefined ? (
+    <li className={`${shape} ${ink}`} data-past={past ? "" : undefined} {...data}>
+      {row}
+    </li>
+  ) : (
+    <li className={ink} data-past={past ? "" : undefined} {...data}>
+      <div className={shape}>{row}</div>
+      {children}
     </li>
   );
 }

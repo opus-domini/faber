@@ -446,14 +446,13 @@ describe("an entry of the Evidence", () => {
     await waitFor(() => expect(app.router.state.location.search).toEqual({ entry: "EV-003" }));
   });
 
-  it("links a finding to the evaluation that raised it, even after resolution", async () => {
+  it("links a finding to its story in the Review, even after resolution", async () => {
     const spec = copy(goldens.expire);
     spec.records.execution.events[2]!.outcomes[0]!.findings = ["REV-001"];
     await open("?entry=EV-003", spec);
     const link = one('[data-finding="REV-001"] a');
     expect(link.textContent).toBe("REV-001");
-    expect(link.getAttribute("href")).toContain("rv=EVAL-001");
-    expect(link.getAttribute("href")).toContain("finding=REV-001");
+    expect(link.getAttribute("href")).toBe(at(spec, "/review?finding=REV-001"));
     // A finding is no way of checking, so it has a part of its own.
     expect(steps()).toEqual(["items", "findings", "text", "earlier"]);
     cleanup();

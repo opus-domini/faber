@@ -97,6 +97,13 @@ describe("the revision of an evaluation", () => {
       commit: true,
       uncommitted: true,
     });
+    // A digest is as long as a page is wide, and its first characters name it.
+    expect(revisionOf(`sha256:410397c${"0".repeat(57)}`)).toEqual({
+      name: "sha256:410397c",
+      commit: true,
+      uncommitted: false,
+    });
+    expect(revisionOf("sha256:410397c").commit).toBe(false);
     expect(revisionOf("working diff A")).toEqual({
       name: "working diff A",
       commit: false,

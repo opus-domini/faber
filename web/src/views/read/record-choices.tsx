@@ -66,10 +66,10 @@ export function OutstandingChoices({ document }: { document: Document }) {
   const remember = useCallback(
     (panel: HTMLDetailsElement | null) => {
       if (!panel || !entry) return;
-      if (navigation.traversed) panel.open = navigation.expandedAttention.has(entry);
+      if (navigation.traversed) panel.open = navigation.opened.has(entry);
       return () => {
-        if (panel.open) navigation.expandedAttention.add(entry);
-        else navigation.expandedAttention.delete(entry);
+        if (panel.open) navigation.opened.add(entry);
+        else navigation.opened.delete(entry);
       };
     },
     [entry, navigation],

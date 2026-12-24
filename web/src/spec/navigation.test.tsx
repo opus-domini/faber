@@ -64,7 +64,7 @@ describe("the addresses", () => {
       ["/trace?ac=AC-99", "No criterion AC-99 in these requirements."],
       ["/evidence?entry=EV-999", "No entry EV-999 in the execution record."],
       ["/review?rv=EVAL-999", "No evaluation EVAL-999 in this review."],
-      ["/review?rv=EVAL-002&finding=REV-099", "No finding REV-099 in this review."],
+      ["/review?finding=REV-099", "No finding REV-099 in this review."],
     ];
     for (const [rest, notice] of cases) {
       const { app } = openSpec(at(goldens.expire, rest), goldens.expire);
@@ -75,13 +75,10 @@ describe("the addresses", () => {
     }
   });
 
-  it("open the passage of a finding the address names, at its evaluation", async () => {
-    openSpec(at(goldens.expire, "/review?rv=EVAL-002&finding=REV-002"), goldens.expire);
+  it("open the passage of a finding the address names, in the list of the findings", async () => {
+    openSpec(at(goldens.expire, "/review?finding=REV-002"), goldens.expire);
     await drawn();
-    expect(one('[data-evaluation-line="82"]').hasAttribute("data-chosen")).toBe(true);
-    expect(one('[data-group="kept"] [data-finding="REV-002"]').hasAttribute("data-chosen")).toBe(
-      true,
-    );
+    expect(one('[data-findings] [data-finding="REV-002"]').dataset.chosen).toBe("");
     expect(one('[data-finding-detail="REV-002"] [data-passage]').innerHTML).toContain(
       parsed(goldens.expire.records.review.findings[1]!.text.html),
     );

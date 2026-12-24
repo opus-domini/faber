@@ -97,3 +97,41 @@ export const entryContent = remembered((page) => {
   }
   return entries;
 });
+
+// isLabel tells a block that only names the ones after it: a heading, or a
+// paragraph that is bold from end to end.
+function isLabel(block: Element): boolean {
+  const [only, ...others] = block.children;
+  return (
+    block.matches("h1, h2, h3, h4, h5, h6") ||
+    (block.matches("p") &&
+      others.length === 0 &&
+      only?.matches("strong") === true &&
+      only.textContent === block.textContent)
+  );
+}
+
+// openingOf gives the first blocks of a passage, whole, until they hold enough
+// text to tell what it says, or until a table or a block of code. It never ends
+// on a label, and it gives all of a passage that goes on for less than a line or
+// two.
+export function openingOf(html: string, enough = 90): { html: string; whole: boolean } {
+  const blocks = [...new DOMParser().parseFromString(html, "text/html").body.children];
+  const length = (some: Element[]) => some.reduce((n, block) => n + block.textContent.length, 0);
+  let n = 1;
+  while (
+    n < blocks.length &&
+    !blocks[n]!.matches("table, pre") &&
+    (length(blocks.slice(0, n)) < enough || isLabel(blocks[n - 1]!))
+  ) {
+    n++;
+  }
+  if (length(blocks.slice(n)) < enough) return { html, whole: true };
+  return {
+    html: blocks
+      .slice(0, n)
+      .map((block) => block.outerHTML)
+      .join(""),
+    whole: false,
+  };
+}

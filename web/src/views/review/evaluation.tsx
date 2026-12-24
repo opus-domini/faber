@@ -1,115 +1,172 @@
-import { Link } from "@tanstack/react-router";
-import type { Fragment, Held } from "../../api.gen";
-import { Icon } from "../../components/icons";
+import { Link, useRouter } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import type { Held } from "../../api.gen";
 import { Inline } from "../../components/inline";
-import { Heading, Panel } from "../../components/panel";
-import { fill, useLabels } from "../../i18n/labels";
+import { useLabels } from "../../i18n/labels";
 import { Phrase } from "../../i18n/phrase";
+import { BackRow, useScreen } from "../../navigation/screen";
+import { Around } from "../../spec/around";
+import { Excerpt } from "../../spec/excerpt";
 import { Limits } from "../../spec/limits";
 import { LineLink } from "../../spec/line-link";
-import { Reviewed, Verdict } from "../../spec/marks";
-import { RecordContent } from "../../spec/record-content";
+import { DeclarationPill, Reviewed, Verdict } from "../../spec/marks";
+import { Part } from "../../spec/part";
 import { Criteria } from "./criteria";
-import { useArrows } from "./evaluations";
-import { Findings } from "./findings";
+import { EarlierFindings, NewFindings, isAboutFindings } from "./judged-findings";
 import type { Chosen } from "./selection";
 
-// EvaluationView shows one evaluation in the order a reader judges it: its
-// verdict, what the verdict does not cover, its findings, the result of each
-// criterion and how all of it was checked.
-export function EvaluationView({ chosen, opened }: { chosen: Chosen; opened: string | undefined }) {
+// EvaluationDetail shows one evaluation: its account at the head, then what it
+// judged.
+export function EvaluationDetail({ chosen }: { chosen: Chosen }) {
   const l = useLabels();
-  const { evaluations, params, evaluation, index } = chosen;
-  const total = evaluations.length;
-  const latest = evaluations[total - 1]!;
-  const arrows = useArrows(chosen, "head");
+  const router = useRouter();
+  const { params, evaluations, evaluation } = chosen;
+  useScreen("review-back", evaluation.id);
+  const around = (screen: boolean) => (
+    <Around
+      origin={screen ? "review-screen" : "review"}
+      ids={evaluations.map(({ id }) => id)}
+      id={evaluation.id}
+      screen={screen}
+      linkTo={(id) => ({
+        to: "/specs/$month/$day/review",
+        params,
+        search: { rv: id },
+        ...(screen && { state: true, replace: true }),
+      })}
+    />
+  );
   return (
-    <Panel
-      title={fill(l.evaluationPlace, { n: index + 1, total })}
-      id="review-evaluation"
-      aside={
-        <span className="flex items-center gap-3">
-          {arrows && (
-            <span className="hidden gap-1.5 desk:flex trio:hidden" data-head-arrows="">
-              {arrows.previous}
-              {arrows.next}
-            </span>
-          )}
-          <code className="hidden text-xs text-muted desk:inline" translate="no">
-            {evaluation.id}
-          </code>
-          <LineLink params={params} record="review" line={evaluation.line} id="review-read" />
-        </span>
-      }
-    >
-      <div className="@container space-y-6 px-4 py-4" data-evaluation={evaluation.line}>
-        <div className="space-y-2">
-          <div className="verdict-line">
-            <Verdict verdict={evaluation.verdict} ground={false} />
-            <Reviewed evaluation={evaluation} />
-          </div>
-          <p
-            className="max-w-measure text-lg leading-snug font-semibold break-words"
-            data-evaluation-title=""
-            data-written=""
-          >
-            <Inline text={evaluation.title} />
-          </p>
-          <Content held={evaluation.held} />
-          {latest !== evaluation && (
-            <p
-              className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control bg-sunk px-3 py-2 text-sm"
-              data-not-latest=""
-            >
-              <Icon name="clock" />
-              <span className="flex-1">{l.notTheLatest}</span>
-              <Link
-                to="/specs/$month/$day/review"
-                params={params}
-                search={{ rv: latest.id }}
-                resetScroll={false}
-                id="review-latest"
-                className="inline-flex min-h-target items-center font-semibold text-accent hover:underline desk:min-h-0"
-              >
-                {fill(l.goToEvaluation, { n: total })}
-              </Link>
-            </p>
-          )}
+    <div className="space-y-3">
+      <BackRow
+        id="review-back"
+        label={l.backToEvaluations}
+        toList={() => void router.navigate({ to: "/specs/$month/$day/review", params, search: {} })}
+        around={around(true)}
+      >
+        {l.evaluations}
+      </BackRow>
+      <article
+        className="@container overflow-clip rounded-panel border border-line bg-panel"
+        aria-labelledby="review-evaluation"
+        data-panel="review-evaluation"
+      >
+        <Account chosen={chosen} around={around(false)} />
+        <div className="border-t border-line pt-4">
+          <Judged chosen={chosen} />
         </div>
-        <section aria-labelledby="review-limits" className="space-y-1.5" data-not-covered="">
-          <Heading id="review-limits" title={l.limits} />
-          <Limits evaluation={evaluation} origin="review" />
-        </section>
-        <Findings chosen={chosen} opened={opened} />
-        <Criteria key={evaluation.id} chosen={chosen} />
-        <div className="space-y-2" key={`written-${evaluation.id}`}>
-          <Written id="review-summary" title={l.evaluationSummary} text={evaluation.text} />
-          <Written id="review-checks" title={l.howChecked} text={evaluation.checks} />
-        </div>
-      </div>
-    </Panel>
+      </article>
+    </div>
   );
 }
 
-// Written is a longer part of the evaluation, as the review wrote it, on
-// request.
-function Written({ id, title, text }: { id: string; title: string; text: Fragment }) {
-  if (!text.html) return null;
+// Account is what an evaluation concluded: its title and its verdict, what it
+// says of them in short, and what the verdict does not cover. The label of each
+// text stands beside it where the text keeps its measure, on the edge that the
+// titles of the parts under it share.
+export function Account({ chosen, around }: { chosen: Chosen; around?: ReactNode }) {
+  const l = useLabels();
+  const { params, evaluation, latest } = chosen;
   return (
-    <details className="group/written rounded-control border border-line" data-written-part={id}>
-      <summary
-        id={id}
-        className="flex min-h-target cursor-pointer list-none items-center justify-between gap-3 rounded-control px-3 text-sm font-semibold text-accent hover:bg-hover"
+    <header className="space-y-2 px-4 py-3 text-sm" data-evaluation={evaluation.id}>
+      <div
+        className={`flex gap-x-3 [&>a]:shrink-0 desk:min-h-7 ${around ? "flex-wrap items-center gap-y-1" : "items-baseline desk:pt-0.5"}`}
       >
-        {title}
-        <span className="flex group-open/written:rotate-90">
-          <Icon name="chevron-right" />
+        <DeclarationPill id={evaluation.id} />
+        <span
+          className={`min-w-0 ${around ? "order-last basis-full @md:order-none @md:basis-auto" : ""}`}
+        >
+          <Reviewed evaluation={evaluation} />
         </span>
-      </summary>
-      <div className="border-t border-line px-3 py-3">
-        <RecordContent content={text} className="max-w-measure text-sm/record" data-written="" />
+        <LineLink params={params} record="review" line={evaluation.line} id="review-read" bare />
+        {around}
       </div>
-    </details>
+      <h3
+        id="review-evaluation"
+        className="max-w-measure text-lg/snug font-semibold break-words"
+        data-written=""
+      >
+        <Inline text={evaluation.title} />
+      </h3>
+      <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" data-standing="">
+        <Verdict verdict={evaluation.verdict} ground={false} />
+        {latest !== evaluation && (
+          <span className="text-muted" data-not-latest="">
+            <Phrase
+              label={l.latestIs}
+              values={{
+                id: (
+                  <Link
+                    to="/specs/$month/$day/review"
+                    params={params}
+                    search={{ rv: latest.id }}
+                    resetScroll={false}
+                    id="review-latest"
+                    className="inline-flex min-h-target items-center font-mono text-xs text-accent hover:underline desk:min-h-0"
+                    translate="no"
+                  >
+                    {latest.id}
+                  </Link>
+                ),
+              }}
+            />
+          </span>
+        )}
+      </p>
+      <Content held={evaluation.held} />
+      <dl
+        key={evaluation.id}
+        className="grid gap-x-3 gap-y-1 pt-1 @lg:grid-cols-[6.5rem_minmax(0,1fr)] @lg:gap-y-3"
+      >
+        {evaluation.text.html && (
+          <Said label={l.summary} name="summary">
+            <Excerpt id="review-summary" content={evaluation.text} className="text-sm/normal" />
+          </Said>
+        )}
+        <Said label={l.limits} name="limits">
+          <Limits evaluation={evaluation} origin="review" />
+        </Said>
+      </dl>
+    </header>
+  );
+}
+
+function Said({ label, name, children }: { label: string; name: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="leading-normal text-muted @max-lg:not-first:mt-2">{label}</dt>
+      <dd className="min-w-0 leading-normal" data-account={name}>
+        {children}
+      </dd>
+    </>
+  );
+}
+
+// Judged is what an evaluation judged, as a thread: what it found, what it
+// decided about earlier findings, the result of each criterion, and how it
+// checked all of that.
+export function Judged({ chosen }: { chosen: Chosen }) {
+  const l = useLabels();
+  const { evaluation } = chosen;
+  return (
+    <div key={evaluation.id} className="@container px-4" data-judged={evaluation.id}>
+      {isAboutFindings(evaluation) ? (
+        <>
+          <NewFindings chosen={chosen} />
+          <EarlierFindings chosen={chosen} />
+        </>
+      ) : (
+        <Part icon="flag" title={l.findingsTitle} step="findings">
+          <p className="text-sm text-muted">{l.noFindingHere}</p>
+        </Part>
+      )}
+      <Criteria chosen={chosen} />
+      {evaluation.checks.html && (
+        <Part icon="search" title={l.howChecked} step="checks">
+          <Excerpt id="review-checks" content={evaluation.checks} />
+        </Part>
+      )}
+    </div>
   );
 }
 
@@ -119,7 +176,7 @@ function Content({ held: { known, now, commit } }: { held: Held }) {
   const l = useLabels();
   if (!known) return null;
   return (
-    <p className="text-sm text-muted" data-held={now ? "now" : commit}>
+    <p className="max-w-measure text-muted" data-held={now ? "now" : commit}>
       {now ? (
         l.heldNow
       ) : commit ? (

@@ -9,7 +9,7 @@ import { entryContent, type Said } from "../../spec/nested";
 import { Part } from "../../spec/part";
 import { RecordContent } from "../../spec/record-content";
 import { EntryLink } from "./entry-link";
-import { EntryRow, More, RowList, rowLink, useFold } from "./entry-rows";
+import { NamedRow, More, RowList, rowLink, useFold } from "../../spec/named-rows";
 import { Milestone, PlanLink } from "./plan-link";
 import { titlesOf } from "./titles";
 
@@ -79,7 +79,7 @@ function Findings({ ids, origin }: { ids: string[]; origin: string }) {
       {fold.shown.map((id) => {
         const finding = spec.records.review.findings.find((each) => each.id === id);
         return (
-          <EntryRow
+          <NamedRow
             key={id}
             title={finding?.title ?? ""}
             end={finding && <Severity finding={finding} size="sm" />}
@@ -89,7 +89,7 @@ function Findings({ ids, origin }: { ids: string[]; origin: string }) {
                 <Link
                   to="/specs/$month/$day/review"
                   params={params}
-                  search={{ rv: finding.raised, finding: id }}
+                  search={{ finding: id }}
                   id={`${origin}-${id}`}
                   className={rowLink}
                 >
