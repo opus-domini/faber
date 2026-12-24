@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.9.1](https://github.com/opus-domini/faber/compare/v0.9.0...v0.9.1) (2026-12-24)
+
+**Plan**, **Trace** and **Evidence** in `faber ui` now answer their question at a glance, on a desktop first and on any screen down to a phone.
+
+* **Plan** opens at the first milestone with work left, under one head with its title and its progress. The history of an item lists every entry with its result, date and title.
+* **Trace** lets you choose what to trace at the top of the list. One thread joins what a declaration requires, what validates it and its results.
+* **Evidence** says in each row what is left of an entry: how many of its items it still proves, which entry repaired it or took its place, or how much of what it reopened still waits. The entry shows the titles of its items and findings, not only their IDs.
+
+Arrows lead to the item before and after in the three views. Record formats, commands and managed files are the same as in 0.9.0.
+
+### Features
+
+* **ui:** make the Evidence readable at a glance ([97bc08c](https://github.com/opus-domini/faber/commit/97bc08cc049dbf3707299c93524706a41274f410))
+* **ui:** make the Plan readable at every width ([17b15a3](https://github.com/opus-domini/faber/commit/17b15a3cdc6adc60ec854fe19d8a3fa9cfa30c8c))
+* **ui:** make the Trace readable at a glance ([df12d59](https://github.com/opus-domini/faber/commit/df12d59b177c94b94f666c904418ba8d163779bd))
+
+
+### Build
+
+* move Cosign to its latest stable version ([a020e7f](https://github.com/opus-domini/faber/commit/a020e7f09e48b1a6386787a8d05a527830e8bf21))
+* move TanStack Query to its latest stable version ([8d9320f](https://github.com/opus-domini/faber/commit/8d9320f4276f0cdb324ef9d2aaabbff40f119352))
+
 ## [0.9.0](https://github.com/opus-domini/faber/compare/v0.8.0...v0.9.0) (2026-12-24)
 
 The five records of a spec now share one form that reads well as plain Markdown, on GitHub and in `faber ui`. A research opens with its answer, an execution with its progress and a review with its verdict. When a line is written almost right, the check names it and says what to write.
